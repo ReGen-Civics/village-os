@@ -27,18 +27,20 @@
 import { useCallback, useEffect, useState } from "react";
 import type { OutboxKind, OutboxStatus, OutboxView } from "@shared/saberraBridge";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 
-const KIND_WORDS: Record<OutboxKind, string> = {
-  journal_entry: "Journal entry",
-  team_signal: "Team signal",
+const KIND_WORDS: Record<OutboxKind, MessageDescriptor> = {
+  journal_entry: msg({ message: "Journal entry", context: "sera outbox, kind of item" }),
+  team_signal: msg({ message: "Team signal", context: "sera outbox, kind of item" }),
 };
 
-const STATUS_WORDS: Record<OutboxStatus, string> = {
-  queued: "Waiting",
-  sent: "Sent",
-  failed: "Will try again",
-  held: "Withdrawn",
+const STATUS_WORDS: Record<OutboxStatus, MessageDescriptor> = {
+  queued: msg({ message: "Waiting", context: "sera outbox, status of an item" }),
+  sent: msg({ message: "Sent", context: "sera outbox, status of an item" }),
+  failed: msg({ message: "Will try again", context: "sera outbox, status of an item" }),
+  held: msg({ message: "Withdrawn", context: "sera outbox, status of an item" }),
 };
 
 const STATUS_INK: Record<OutboxStatus, string> = {
@@ -76,19 +78,19 @@ export default function SaberraOutboxPanel({ password }: { password: string }) {
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
         setView(null);
-        setProblem(refusal(d, "What would be sent could not be read."));
+        setProblem(refusal(d, i18n._(msg({ message: "What would be sent could not be read.", context: "sera outbox, refusal" }))));
         return;
       }
       if (!readable(d)) {
         setView(null);
-        setProblem("What would be sent came back in a shape this screen cannot read.");
+        setProblem(i18n._(msg({ message: "What would be sent came back in a shape this screen cannot read.", context: "sera outbox, unreadable answer" })));
         return;
       }
       setView(d);
       setProblem(null);
     } catch {
       setView(null);
-      setProblem("What would be sent could not be read, because the request did not reach the server.");
+      setProblem(i18n._(msg({ message: "What would be sent could not be read, because the request did not reach the server.", context: "sera outbox, request failed" })));
     }
   }, [password]);
 
@@ -96,6 +98,7 @@ export default function SaberraOutboxPanel({ password }: { password: string }) {
     void load();
   }, [load]);
 
+  const failedItems = view ? count(view.counts.failed, "item") : "";
   return (
     <section className="border-t border-gray-100 pt-4" aria-labelledby="saberra-outbox-heading">
       <h3 id="saberra-outbox-heading" className="font-semibold text-gray-900 mb-1">
@@ -124,7 +127,7 @@ export default function SaberraOutboxPanel({ password }: { password: string }) {
             <li>
               <span className="font-medium text-gray-900"><Trans context="SaberraOutboxPanel, span">Waiting: </Trans></span>
               {count(view.counts.queued, "item")}
-              {view.counts.failed > 0 ? `, and ${count(view.counts.failed, "item")} to try again` : ""}.
+              {view.counts.failed > 0 ? t({ message: `, and ${failedItems} to try again`, context: "sera outbox, waiting line, items that will be tried again" }) : ""}.
             </li>
             <li>
               <span className="font-medium text-gray-900"><Trans context="SaberraOutboxPanel, span">Sent: </Trans></span>
@@ -167,15 +170,15 @@ export default function SaberraOutboxPanel({ password }: { password: string }) {
                 <tbody>
                   {view.items.map((item) => (
                     <tr key={item.id} className="border-b border-gray-50 text-gray-700">
-                      <td className="py-2 pr-3">{KIND_WORDS[item.kind] ?? item.kind}</td>
+                      <td className="py-2 pr-3">{KIND_WORDS[item.kind] ? i18n._(KIND_WORDS[item.kind]) : item.kind}</td>
                       <td className="py-2 pr-3 tabular-nums">{item.period}</td>
-                      <td className="py-2 pr-3 font-mono text-xs">{item.codeName ?? "the team"}</td>
+                      <td className="py-2 pr-3 font-mono text-xs">{item.codeName ?? t({ message: "the team", context: "sera outbox, code-name column when the item is a team signal" })}</td>
                       <td className="py-2 pr-3 tabular-nums">
-                        {item.kind === "team_signal" ? "numbers only" : count(item.chars, "character")}
+                        {item.kind === "team_signal" ? t({ message: "numbers only", context: "sera outbox, length column for a team signal" }) : count(item.chars, "character")}
                       </td>
                       <td className="py-2">
                         <span className={`inline-block rounded-full px-2 py-0.5 text-xs ${STATUS_INK[item.status] ?? STATUS_INK.queued}`}>
-                          {STATUS_WORDS[item.status] ?? item.status}
+                          {STATUS_WORDS[item.status] ? i18n._(STATUS_WORDS[item.status]) : item.status}
                         </span>
                       </td>
                     </tr>

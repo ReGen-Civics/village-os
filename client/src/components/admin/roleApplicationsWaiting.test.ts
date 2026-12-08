@@ -1,5 +1,8 @@
+import { i18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
 import { roleApplicationRows, roleApplicationsSentence } from "./roleApplicationsWaiting";
+
+i18n.loadAndActivate({ locale: "en", messages: {} });
 
 const desk = {
   proposals: [

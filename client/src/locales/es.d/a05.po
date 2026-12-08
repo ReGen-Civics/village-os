@@ -1,0 +1,2554 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsJourneys.tsx
+msgctxt "journey list, badge: how many emails the journey sends"
+msgid "{0, plural, one {# email} other {# emails}}"
+msgstr "{0, plural, one {# correo} other {# correos}}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsJourneys.tsx
+msgctxt "journey list, badge: the journey is off"
+msgid "Off"
+msgstr "Apagado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsJourneys.tsx
+msgctxt "journey list, badge: the journey is on"
+msgid "On"
+msgstr "Encendido"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "letter composer, heading for a blank letter"
+msgid "A new letter"
+msgstr "Una carta nueva"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "letter composer, heading when a draft is open"
+msgid "Your letter"
+msgstr "Su carta"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "letter history, after the audience: how many people the last preview counted"
+msgid ", {0} in the last preview"
+msgstr ", {0} en la última vista previa"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "letter history, after the audience: when the letter went"
+msgid ". Went {0}"
+msgstr ". Salió el {0}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "letter history, after the audience: when the letter will go"
+msgid ". Goes {0}"
+msgstr ". Saldrá el {0}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "letter history, note after cancelling a scheduled letter"
+msgid "Cancelled. Open it to change it or send it again."
+msgstr "Cancelada. Ábrala para cambiarla o para enviarla de nuevo."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "letter history, note after moving a scheduled letter to a new time"
+msgid "Moved to {moment}."
+msgstr "Movida a {moment}."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "letter history, numbers: how many emails are waiting to go"
+msgid "Waiting"
+msgstr "En espera"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "letter history, numbers: how many emails arrived"
+msgid "Delivered"
+msgstr "Entregados"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "letter history, numbers: how many emails came back"
+msgid "Bounced"
+msgstr "Rebotados"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "letter history, numbers: how many emails failed"
+msgid "Failed"
+msgstr "Fallidos"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "letter history, numbers: how many emails went"
+msgid "Sent"
+msgstr "Enviados"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "letter history, numbers: how many emails went to the rehearsal inbox"
+msgid "Rehearsed"
+msgstr "Ensayados"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "letter history, numbers: how many emails were left out"
+msgid "Skipped"
+msgstr "Omitidos"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "letter history, numbers: how many readers marked it as spam"
+msgid "Complained"
+msgstr "Con queja de spam"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "letter history, state badge: being sent now"
+msgid "Going out"
+msgstr "Saliendo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "letter history, state badge: not sent yet"
+msgid "Draft"
+msgstr "Borrador"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "letter history, state badge: the letter was cancelled"
+msgid "Cancelled"
+msgstr "Cancelada"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "letter history, state badge: the letter went"
+msgid "Sent"
+msgstr "Enviada"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "letter history, state badge: waiting for its time"
+msgid "Scheduled"
+msgstr "Programada"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsLetters.tsx
+msgctxt "letter history, when moving a scheduled letter without a time"
+msgid "Pick a date and time."
+msgstr "Elija una fecha y una hora."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, journey state: off"
+msgid "Off"
+msgstr "Apagado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, journey state: on"
+msgid "On"
+msgstr "Encendido"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, kind of email: gatherings"
+msgid "Gatherings"
+msgstr "Reuniones"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, kind of email: letters"
+msgid "Letters"
+msgstr "Cartas"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, kind of email: member notices"
+msgid "Member notices"
+msgstr "Avisos a miembros"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, kind of email: paths and welcomes"
+msgid "Paths and welcomes"
+msgstr "Caminos y bienvenidas"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, kind of email: the reader asked for it"
+msgid "Asked for (password links, confirmations)"
+msgstr "Pedido por la persona (enlaces de contraseña, confirmaciones)"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, name of a journey"
+msgid "Gatherings, for everybody who said yes"
+msgstr "Reuniones, para todas las personas que dijeron que sí"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, name of a journey"
+msgid "Gatherings, for the host"
+msgstr "Reuniones, para quien las anfitrionea"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, name of a journey"
+msgid "Somebody asking to join"
+msgstr "Alguien que pide unirse"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, name of a journey"
+msgid "Welcome for a new member"
+msgstr "Bienvenida para un miembro nuevo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, name of a path journey"
+msgid "The {pathName} path"
+msgstr "El camino {pathName}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, next days: an email with no set time"
+msgid "As soon as the post office runs"
+msgstr "En cuanto pase la oficina de correos"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, next days: how many emails wait"
+msgid "{waitingCount, plural, one {# email} other {# emails}} waiting."
+msgstr "{waitingCount, plural, one {# correo} other {# correos}} en espera."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, next days: how many emails wait, when only the first few are listed"
+msgid "{waitingCount, plural, one {# email} other {# emails}} waiting, the first {shownCount} below."
+msgstr "{waitingCount, plural, one {# correo} other {# correos}} en espera, los primeros {shownCount} aparecen abajo."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, one journey: state and how many are on it"
+msgid "{state}, {active} walking it now"
+msgstr "{state}, {active} lo están recorriendo ahora"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, one journey: state, edited by this village, how many are on it"
+msgid "{state}, edited here, {active} walking it now"
+msgstr "{state}, editado aquí, {active} lo están recorriendo ahora"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, run now button while the job runs"
+msgid "Running..."
+msgstr "Ejecutando..."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, run now button: move the journeys on"
+msgid "Move the journeys forward"
+msgstr "Adelantar los recorridos"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, run now button: send the due emails"
+msgid "Send what is due now"
+msgstr "Enviar lo que toca ahora"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, run now button: send the due letters"
+msgid "Send the letters that are due"
+msgstr "Enviar las cartas que tocan"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, run now button: settle the time votes"
+msgid "Settle the time votes"
+msgstr "Cerrar las votaciones de horario"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, run now: the job failed"
+msgid "That job did not run."
+msgstr "Esa tarea no se ejecutó."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, run now: the job finished"
+msgid "{jobWords}: done"
+msgstr "{jobWords}: listo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, what became of an email: going out now"
+msgid "Sending"
+msgstr "Enviando"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, what became of an email: it arrived"
+msgid "Delivered"
+msgstr "Entregado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, what became of an email: it came back"
+msgid "Bounced"
+msgstr "Rebotó"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, what became of an email: it was cancelled"
+msgid "Cancelled"
+msgstr "Cancelado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, what became of an email: it was left out"
+msgid "Not sent"
+msgstr "No se envió"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, what became of an email: it went to the rehearsal inbox"
+msgid "Rehearsed"
+msgstr "Ensayado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, what became of an email: its time passed"
+msgid "Too late to send"
+msgstr "Demasiado tarde para enviarlo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, what became of an email: the provider refused it"
+msgid "Refused"
+msgstr "Rechazado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, what became of an email: the provider took it"
+msgid "Accepted by Resend"
+msgstr "Aceptado por Resend"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, what became of an email: the reader marked it as spam"
+msgid "Marked as spam"
+msgstr "Marcado como spam"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, what became of an email: waiting to go"
+msgid "Waiting"
+msgstr "En espera"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "comms overview, when the numbers cannot be read"
+msgid "The overview could not be read."
+msgstr "No se pudo leer el resumen."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, a stopped address: the question asked before lifting a stop after a spam complaint"
+msgid "Why is it right to write to this address again?"
+msgstr "¿Por qué corresponde volver a escribir a esta dirección?"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, an address with email stopped: the note kept with it"
+msgid "Note: {0}"
+msgstr "Nota: {0}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, an address with email stopped: why and since when"
+msgid "Stopped: {why}, since {since}."
+msgstr "Detenido: {why}, desde el {since}."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, empty list after a search"
+msgid "Nobody matches that search."
+msgstr "Nadie coincide con esa búsqueda."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, empty list with no search"
+msgid "Nobody is in the address book yet."
+msgstr "Todavía no hay nadie en la libreta de direcciones."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, label of the note field when stopping all email to an address"
+msgid "A note on why (optional)"
+msgstr "Una nota sobre el motivo (opcional)"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, note after a change to one person failed"
+msgid "{what} Nothing changed."
+msgstr "{what} No cambió nada."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, note after lifting a stop"
+msgid "Email to this address can go again."
+msgstr "El correo a esta dirección puede volver a salir."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, note after stopping all email to an address"
+msgid "Email to this address is stopped, except essential mail."
+msgstr "El correo a esta dirección está detenido, salvo el correo esencial."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, note after stopping one journey"
+msgid "That journey is stopped for this person."
+msgstr "Ese recorrido se detuvo para esta persona."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, on what grounds a yes stands: brought in with a list"
+msgid "brought in with a list"
+msgstr "traída con una lista"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, on what grounds a yes stands: from their account"
+msgid "from their account"
+msgstr "desde su cuenta"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, on what grounds a yes stands: it follows from something they did"
+msgid "follows from something they did"
+msgstr "se desprende de algo que hizo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, on what grounds a yes stands: they said so"
+msgid "they said so"
+msgstr "así lo dijo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, one journey a person is on: subject, since when, and where it stands"
+msgid "{subject}, since {since}, {tail}"
+msgstr "{subject}, desde el {since}, {tail}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, one journey: it stopped, and why"
+msgid "stopped ({why})"
+msgstr "detenido ({why})"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, one journey: the person is still on it"
+msgid "on it"
+msgstr "en curso"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, one person: how and when they were first met"
+msgid "First met through {firstSource} on {since}."
+msgstr "Se conoció por {firstSource} el {since}."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, one person: the member account they have"
+msgid "Member: {memberName}."
+msgstr "Miembro: {memberName}."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, one person: their time zone"
+msgid "Their time zone is {zone}."
+msgstr "Su zona horaria es {zone}."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, one person: they have no member account"
+msgid "No account."
+msgstr "Sin cuenta."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, what became of an email: going out now"
+msgid "Sending"
+msgstr "Enviando"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, what became of an email: it arrived"
+msgid "Delivered"
+msgstr "Entregado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, what became of an email: it came back"
+msgid "Bounced"
+msgstr "Rebotó"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, what became of an email: it failed"
+msgid "Failed"
+msgstr "Falló"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, what became of an email: it was cancelled"
+msgid "Cancelled"
+msgstr "Cancelado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, what became of an email: it was left out"
+msgid "Not sent"
+msgstr "No se envió"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, what became of an email: it went"
+msgid "Sent"
+msgstr "Enviado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, what became of an email: it went to the rehearsal inbox"
+msgid "Went to the rehearsal inbox"
+msgstr "Fue a la bandeja de ensayo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, what became of an email: its time passed"
+msgid "Too late, not sent"
+msgstr "Demasiado tarde, no se envió"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, what became of an email: the reader marked it as spam"
+msgid "Marked as spam"
+msgstr "Marcado como spam"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, what became of an email: waiting to go"
+msgid "Waiting to send"
+msgstr "En espera de envío"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, what they agreed to: a no"
+msgid "No"
+msgstr "No"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, what they agreed to: a pause with its end date"
+msgid "Paused until {0}"
+msgstr "En pausa hasta el {0}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, what they agreed to: a yes"
+msgid "Yes"
+msgstr "Sí"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, what they agreed to: no grounds recorded"
+msgid "nothing said yet"
+msgstr "todavía no se ha dicho nada"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, when a change to one person did not save"
+msgid "That did not save."
+msgstr "Eso no se guardó."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, when one person cannot be read"
+msgid "That person could not be read."
+msgstr "No se pudo leer a esa persona."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, when the address book cannot be read"
+msgid "The address book could not be read."
+msgstr "No se pudo leer la libreta de direcciones."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, when the address book download fails"
+msgid "The CSV could not be built."
+msgstr "No se pudo armar el CSV."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, why an email was not sent: already sent once"
+msgid "already sent once"
+msgstr "ya se envió una vez"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, why an email was not sent: comms is off"
+msgid "comms is off"
+msgstr "las comunicaciones están apagadas"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, why an email was not sent: email is paused"
+msgid "the village paused email"
+msgstr "la aldea pausó el correo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, why an email was not sent: its time passed"
+msgid "too late to send"
+msgstr "demasiado tarde para enviarlo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, why an email was not sent: no yes on record"
+msgid "no yes on record"
+msgstr "no hay un sí registrado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, why an email was not sent: over the daily limit"
+msgid "over the daily limit"
+msgstr "pasó el límite diario"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, why an email was not sent: sending is not set up"
+msgid "sending is not set up"
+msgstr "el envío no está configurado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, why an email was not sent: the address cannot receive email"
+msgid "the address cannot receive email"
+msgstr "la dirección no puede recibir correo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, why an email was not sent: the address is stopped"
+msgid "address stopped"
+msgstr "dirección detenida"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, why email to an address is stopped: a person here stopped it"
+msgid "Stopped by a person here"
+msgstr "Detenido por una persona aquí"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, why email to an address is stopped: bounced"
+msgid "Bounced"
+msgstr "Rebotó"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, why email to an address is stopped: the person was erased"
+msgid "Erased"
+msgstr "Borrada"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, why email to an address is stopped: the reader asked to stop everything"
+msgid "Asked to stop everything"
+msgstr "Pidió detener todo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "people, why email to an address is stopped: the reader marked it as spam"
+msgid "Marked our email as spam"
+msgstr "Marcó nuestro correo como spam"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, filter by kind of email: any"
+msgid "Any"
+msgstr "Cualquiera"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, filter by what became of it: any"
+msgid "Any"
+msgstr "Cualquiera"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, filter by what wrote it: anything"
+msgid "Anything"
+msgstr "Cualquiera"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, heading of an email while it loads"
+msgid "Reading this email"
+msgstr "Leyendo este correo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, how long an email is kept: no number known"
+msgid "for as long as the village's email record setting says"
+msgstr "mientras el ajuste del registro de correo de la aldea lo indique"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, how long an email is kept: the number of months"
+msgid "{months, plural, one {for # month, as the village is set now (Comms Settings, Dials)} other {for # months, as the village is set now (Comms Settings, Dials)}}"
+msgstr "{months, plural, one {durante # mes, según está configurada la aldea ahora (Configuración de Comunicaciones, Diales)} other {durante # meses, según está configurada la aldea ahora (Configuración de Comunicaciones, Diales)}}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, how many emails the list holds"
+msgid "{0, plural, one {# email} other {# emails}}"
+msgstr "{0, plural, one {# correo} other {# correos}}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, kind of email: gatherings"
+msgid "Gatherings"
+msgstr "Reuniones"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, kind of email: letters"
+msgid "Letters"
+msgstr "Cartas"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, kind of email: member notices"
+msgid "Notices"
+msgstr "Avisos"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, kind of email: paths"
+msgid "Paths"
+msgstr "Caminos"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, kind of email: the reader asked for it"
+msgid "Essential"
+msgstr "Esencial"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, one email's facts: how many times it was tried"
+msgid "Tries"
+msgstr "Intentos"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, one email's facts: its kind"
+msgid "Kind"
+msgstr "Tipo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, one email's facts: its status"
+msgid "What became of it"
+msgstr "Qué fue de él"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, one email's facts: the earliest time it may go"
+msgid "Goes no earlier than"
+msgstr "Sale no antes de"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, one email's facts: the provider's last answer"
+msgid "What the provider said"
+msgstr "Lo que dijo el proveedor"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, one email's facts: the rehearsal address it went to"
+msgid "Sent instead to"
+msgstr "Enviado en su lugar a"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, one email's facts: the reply address"
+msgid "Replies go to"
+msgstr "Las respuestas van a"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, one email's facts: the template or part that wrote it"
+msgid "What wrote it"
+msgstr "Qué lo escribió"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, one email's facts: when it arrived"
+msgid "Delivered"
+msgstr "Entregado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, one email's facts: when it came back"
+msgid "Bounced"
+msgstr "Rebotó"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, one email's facts: when it is too late to send"
+msgid "Worth sending until"
+msgstr "Vale la pena enviarlo hasta"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, one email's facts: when it was written"
+msgid "Written"
+msgstr "Escrito"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, one email's facts: when it will be tried again"
+msgid "Next try"
+msgstr "Próximo intento"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, one email's facts: when the provider took it"
+msgid "Handed to the provider"
+msgstr "Entregado al proveedor"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, one email's facts: when the reader marked it as spam"
+msgid "Marked as spam"
+msgstr "Marcado como spam"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, one email's facts: who it went to"
+msgid "To"
+msgstr "Para"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, one email's facts: why it was not sent"
+msgid "Not sent, because"
+msgstr "No se envió, porque"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, reload button"
+msgid "Reload"
+msgstr "Recargar"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, reload button while the list is being read"
+msgid "Reading"
+msgstr "Leyendo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, the keeping rule in one sentence"
+msgid "An email and its words are kept {how}. The words of essential mail are never kept."
+msgstr "Un correo y sus palabras se guardan {how}. Las palabras del correo esencial nunca se guardan."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, title of the frame that shows one email's words"
+msgid "The email: {subject}"
+msgstr "El correo: {subject}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, toast after cancelling an email"
+msgid "It will not be sent."
+msgstr "No se enviará."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, toast after trying an email again"
+msgid "It is back in the queue."
+msgstr "Volvió a la cola."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, toast when cancelling an email fails"
+msgid "It could not be cancelled."
+msgstr "No se pudo cancelar."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, toast when trying an email again fails"
+msgid "It could not be tried again."
+msgstr "No se pudo intentar de nuevo."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, what became of an email: going out now"
+msgid "Sending"
+msgstr "Enviando"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, what became of an email: it arrived"
+msgid "Delivered"
+msgstr "Entregado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, what became of an email: it came back"
+msgid "Bounced"
+msgstr "Rebotó"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, what became of an email: it failed"
+msgid "Failed"
+msgstr "Falló"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, what became of an email: it was cancelled"
+msgid "Cancelled"
+msgstr "Cancelado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, what became of an email: it was left out"
+msgid "Not sent"
+msgstr "No se envió"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, what became of an email: it went"
+msgid "Sent"
+msgstr "Enviado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, what became of an email: it went to the rehearsal inbox"
+msgid "Sent to the rehearsal inbox"
+msgstr "Enviado a la bandeja de ensayo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, what became of an email: its time passed"
+msgid "Too late, not sent"
+msgstr "Demasiado tarde, no se envió"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, what became of an email: the reader marked it as spam"
+msgid "Marked as spam"
+msgstr "Marcado como spam"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, what became of an email: waiting to go"
+msgid "Waiting to go"
+msgstr "En espera de salir"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, when one email cannot be reached"
+msgid "This email could not be read. Check your connection, then try again."
+msgstr "No se pudo leer este correo. Revise su conexión y vuelva a intentarlo."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, when one email cannot be read"
+msgid "This email could not be read."
+msgstr "No se pudo leer este correo."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, when the list cannot be reached"
+msgid "The record of sent mail could not be read. Check your connection, then reload."
+msgstr "No se pudo leer el registro de correo enviado. Revise su conexión y recargue."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, when the list cannot be read"
+msgid "The record of sent mail could not be read."
+msgstr "No se pudo leer el registro de correo enviado."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, which page of the list this is"
+msgid "Page {pageNumber} of {pages}"
+msgstr "Página {pageNumber} de {pages}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, why an email was not sent, finishing the sentence Not sent, because: address stopped"
+msgid "the address is on the list that receives essential mail only"
+msgstr "la dirección está en la lista que recibe solo correo esencial"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, why an email was not sent, finishing the sentence Not sent, because: bad address"
+msgid "the address cannot be written to"
+msgstr "no se puede escribir a la dirección"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, why an email was not sent, finishing the sentence Not sent, because: comms off"
+msgid "Village Comms is switched off"
+msgstr "Comunicaciones de la aldea está apagado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, why an email was not sent, finishing the sentence Not sent, because: duplicate"
+msgid "the same email had already been written"
+msgstr "ya se había escrito el mismo correo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, why an email was not sent, finishing the sentence Not sent, because: email paused"
+msgid "all email was paused"
+msgstr "todo el correo estaba en pausa"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, why an email was not sent, finishing the sentence Not sent, because: no yes on record"
+msgid "they have not said yes to this kind of email"
+msgstr "la persona no ha dicho que sí a este tipo de correo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, why an email was not sent, finishing the sentence Not sent, because: over the daily limit"
+msgid "they had already had their automated emails for the day"
+msgstr "ya había recibido sus correos automáticos del día"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, why an email was not sent, finishing the sentence Not sent, because: sending not set up"
+msgid "sending is not set up yet"
+msgstr "el envío todavía no está configurado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSentMail.tsx
+msgctxt "sent mail, why an email was not sent, finishing the sentence Not sent, because: too late"
+msgid "it was too late to be worth sending"
+msgstr "era demasiado tarde para que valiera la pena enviarlo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSettings.tsx
+msgctxt "mail settings, checklist heading: every required step is done"
+msgid "Every required step is done. Comms is ready to turn on."
+msgstr "Todos los pasos requeridos están listos. Comunicaciones está listo para encenderse."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSettings.tsx
+msgctxt "mail settings, checklist heading: how many required steps are done"
+msgid "{doneRequired} of {requiredCount} required steps done."
+msgstr "{doneRequired} de {requiredCount} pasos requeridos listos."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSettings.tsx
+msgctxt "mail settings, checklist row button: change a step that is done"
+msgid "Edit"
+msgstr "Editar"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSettings.tsx
+msgctxt "mail settings, checklist row button: close the editor"
+msgid "Close"
+msgstr "Cerrar"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSettings.tsx
+msgctxt "mail settings, checklist row button: set up a step that is not done"
+msgid "Set up"
+msgstr "Configurar"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSettings.tsx
+msgctxt "mail settings, checklist row, read aloud after the label: the step is done"
+msgid " (done)"
+msgstr " (listo)"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSettings.tsx
+msgctxt "mail settings, checklist row, read aloud after the label: the step is not done"
+msgid " (not done yet)"
+msgstr " (aún no está listo)"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSettings.tsx
+msgctxt "mail settings, foot note: where the other keys are, with a button to Integrations"
+msgid "Other keys, such as Stripe and the AI guide, are in <0>Integrations</0>. A key never travels back to a browser once saved."
+msgstr "Otras claves, como las de Stripe y la guía de IA, están en <0>Integraciones</0>. Una clave nunca vuelve a un navegador una vez guardada."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSettings.tsx
+msgctxt "mail settings, note under the page heading while Comms is live"
+msgid "Comms is live. Changes here apply to the next email."
+msgstr "Comunicaciones está en marcha. Los cambios aquí se aplican al próximo correo."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSettings.tsx
+msgctxt "mail settings, note under the page heading while Comms is off"
+msgid "Comms is off. Set everything up here first. Password links, confirmations and member notices still go out while it is off."
+msgstr "Comunicaciones está apagado. Configure todo aquí primero. Los enlaces de contraseña, las confirmaciones y los avisos a miembros siguen saliendo mientras esté apagado."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSettings.tsx
+msgctxt "mail settings, note under the page heading while Comms is rehearsing"
+msgid "Comms is rehearsing. Every gathering, path and letter email goes to the rehearsal inbox, marked as a rehearsal, and nobody else receives one."
+msgstr "Comunicaciones está en ensayo. Cada correo de reuniones, caminos y cartas va a la bandeja de ensayo, marcado como ensayo, y nadie más recibe ninguno."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSettings.tsx
+msgctxt "mail settings, the name of the Comms module above its dials"
+msgid "Village Comms"
+msgstr "Comunicaciones de la aldea"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSettings.tsx
+msgctxt "mail settings, when the settings cannot be read"
+msgid "Comms Settings could not be read."
+msgstr "No se pudo leer la Configuración de Comunicaciones."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, API key: a key is saved"
+msgid "A key is set. It is never shown again once saved."
+msgstr "Hay una clave configurada. Una vez guardada, nunca se vuelve a mostrar."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, API key: a key is saved, with where it comes from"
+msgid "A key is set, {keyDetails}. It is never shown again once saved."
+msgstr "Hay una clave configurada, {keyDetails}. Una vez guardada, nunca se vuelve a mostrar."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, API key: how to make one"
+msgid "Make a key at resend.com/api-keys and paste it here. Choose full access, and this screen can add your domain and connect delivery reports for you."
+msgstr "Cree una clave en resend.com/api-keys y péguela aquí. Elija acceso completo y esta pantalla podrá agregar su dominio y conectar los informes de entrega por usted."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, API key: label of the key field"
+msgid "Resend API key"
+msgstr "Clave de API de Resend"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, API key: placeholder when a key is already saved"
+msgid "Paste a new key to replace it"
+msgstr "Pegue una clave nueva para reemplazarla"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, API key: save button"
+msgid "Save key"
+msgstr "Guardar clave"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, API key: save button while saving"
+msgid "Saving..."
+msgstr "Guardando..."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, API key: the key comes from the host's own settings"
+msgid "from the host's settings"
+msgstr "de los ajustes del servidor"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, API key: the last four characters of the saved key"
+msgid "ending in {last4}"
+msgstr "que termina en {last4}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, API key: the server cannot store a key safely"
+msgid "This server has no village-secrets key, so a key typed here cannot be stored safely. Ask whoever runs the server to set VILLAGE_SECRETS_KEY, or to set RESEND_API_KEY in the host's settings."
+msgstr "Este servidor no tiene una clave de secretos de la aldea, así que una clave escrita aquí no se puede guardar de forma segura. Pida a quien administra el servidor que configure VILLAGE_SECRETS_KEY, o que configure RESEND_API_KEY en los ajustes del servidor."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, API key: toast after saving"
+msgid "Key saved"
+msgstr "Clave guardada"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, copy button beside a value: what it copies"
+msgid "Copy {label}"
+msgstr "Copiar {label}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, copy button: the browser refused"
+msgid "Your browser would not copy it. Select the text and copy it by hand."
+msgstr "Su navegador no la copió. Seleccione el texto y cópielo a mano."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports, by-hand step 1"
+msgid "Open resend.com/webhooks and add an endpoint."
+msgstr "Abra resend.com/webhooks y agregue un punto de conexión."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports, by-hand step 2"
+msgid "Paste this address as the endpoint: {endpoint}"
+msgstr "Pegue esta dirección como punto de conexión: {endpoint}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports, by-hand step 2: the address when the server does not know its own"
+msgid "the address of this site, followed by /api/comms/webhooks/resend"
+msgstr "la dirección de este sitio, seguida de /api/comms/webhooks/resend"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports, by-hand step 3"
+msgid "Tick these events: {events}."
+msgstr "Marque estos eventos: {events}."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports, by-hand step 4"
+msgid "Save it, copy the signing secret Resend shows (it starts with whsec_), and paste it below."
+msgstr "Guárdelo, copie el secreto de firma que muestra Resend (empieza con whsec_) y péguelo abajo."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports: button that hides the by-hand steps"
+msgid "Hide the steps by hand"
+msgstr "Ocultar los pasos a mano"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports: button that shows the by-hand steps"
+msgid "Do it by hand instead"
+msgstr "Hacerlo a mano"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports: button to save the signing secret"
+msgid "Save secret"
+msgstr "Guardar secreto"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports: connect button"
+msgid "Connect delivery reports"
+msgstr "Conectar los informes de entrega"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports: connect button when already connected"
+msgid "Connect again"
+msgstr "Conectar de nuevo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports: connect button while working"
+msgid "Connecting..."
+msgstr "Conectando..."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports: connected"
+msgid "Connected"
+msgstr "Conectado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports: connected through the host's own setting"
+msgid "Connected through the host's RESEND_WEBHOOK_SECRET setting."
+msgstr "Conectado mediante el ajuste RESEND_WEBHOOK_SECRET del servidor."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports: connected, by whom and when"
+msgid "Connected {whoWhen}"
+msgstr "Conectado {whoWhen}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports: connecting again makes a second webhook"
+msgid "Connecting again makes a second webhook in Resend. Remove the older one in Resend's dashboard so its reports stop."
+msgstr "Conectar de nuevo crea un segundo webhook en Resend. Quite el anterior en el panel de Resend para que sus informes dejen de llegar."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports: label of the signing secret field"
+msgid "Signing secret"
+msgstr "Secreto de firma"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports: no report yet"
+msgid "No report has arrived yet."
+msgstr "Todavía no ha llegado ningún informe."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports: the steps were done by hand"
+msgid "by hand"
+msgstr "a mano"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports: toast after connecting"
+msgid "Delivery reports connected"
+msgstr "Informes de entrega conectados"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports: toast after saving the signing secret"
+msgid "Signing secret saved"
+msgstr "Secreto de firma guardado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports: what the connect button does"
+msgid "One press makes the webhook in Resend and keeps its signing secret here, so every report is checked before it counts."
+msgstr "Con un solo clic se crea el webhook en Resend y aquí se guarda su secreto de firma, de modo que cada informe se verifica antes de contar."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports: what the copy button beside the address copies"
+msgid "the delivery-report address"
+msgstr "la dirección de los informes de entrega"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports: when the last report arrived"
+msgid "The last report arrived {0}."
+msgstr "El último informe llegó {0}."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports: when they were connected"
+msgid "on {connectedAt}"
+msgstr "el {connectedAt}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports: where to disconnect"
+msgid "To disconnect, use the danger zone at the foot of this page."
+msgstr "Para desconectar, use la zona de cuidado al pie de esta página."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, delivery reports: who connected them"
+msgid "by {connectedBy}"
+msgstr "por {connectedBy}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sender: label of the address field"
+msgid "Address"
+msgstr "Dirección"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sender: label of the name field"
+msgid "Name people see"
+msgstr "Nombre que ve la gente"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sender: no sending domain yet"
+msgid "Add the sending domain first. The address has to be on it."
+msgstr "Agregue primero el dominio de envío. La dirección tiene que ser de ese dominio."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sender: placeholder of the name field"
+msgid "Your village's name"
+msgstr "El nombre de su aldea"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sender: the address emails go out as"
+msgid "Emails go out as <0>{0}</0>"
+msgstr "Los correos salen como <0>{0}</0>"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sender: the address must be on the sending domain"
+msgid "The address has to end in @{domain}."
+msgstr "La dirección tiene que terminar en @{domain}."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sender: the name or address is blank"
+msgid "Give the sender a name and an address."
+msgstr "Dé un nombre y una dirección al remitente."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sender: the sender comes from the host's own setting"
+msgid ", from the host's EMAIL_FROM setting. Saving here takes over from it."
+msgstr ", según el ajuste EMAIL_FROM del servidor. Al guardar aquí, esto toma su lugar."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain, DNS table column: the record name"
+msgid "Name"
+msgstr "Nombre"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain, DNS table column: the record priority"
+msgid "Priority"
+msgstr "Prioridad"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain, DNS table column: the record type"
+msgid "Type"
+msgstr "Tipo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain, DNS table column: the record value"
+msgid "Value"
+msgstr "Valor"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain, DNS table column: the record's purpose"
+msgid "For"
+msgstr "Para"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain, DNS table column: whether the record was found"
+msgid "Seen"
+msgstr "Visto"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain, DNS table: the record was found"
+msgid "yes"
+msgstr "sí"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain, DNS table: the record was not found yet"
+msgid "not yet"
+msgstr "todavía no"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain: a check is running"
+msgid "(checking...)"
+msgstr "(revisando...)"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain: button to add the first domain"
+msgid "Add domain"
+msgstr "Agregar dominio"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain: button to change to the domain typed"
+msgid "Use this domain"
+msgstr "Usar este dominio"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain: button to check verification"
+msgid "Check verification"
+msgstr "Revisar la verificación"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain: button to confirm Resend says the domain is verified"
+msgid "Resend says it is verified"
+msgstr "Resend dice que está verificado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain: button to take back the confirmation"
+msgid "Take back my confirmation"
+msgstr "Retirar mi confirmación"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain: button while working"
+msgid "Working..."
+msgstr "Trabajando..."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain: how to add the DNS records"
+msgid "Add each record wherever your domain's DNS is managed. Copy the name and the value exactly."
+msgstr "Agregue cada registro donde se administre el DNS de su dominio. Copie el nombre y el valor tal cual."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain: label of the domain field"
+msgid "Sending domain"
+msgstr "Dominio de envío"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain: the domain is verified"
+msgid "verified"
+msgstr "verificado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain: the key can only send, so it cannot check the domain"
+msgid "this key cannot check it"
+msgstr "esta clave no puede revisarlo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain: the key can only send, so the steps are by hand"
+msgid "This key can only send, so add and verify the domain in Resend by hand:"
+msgstr "Esta clave solo puede enviar, así que agregue y verifique el dominio en Resend a mano:"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain: toast after adding the domain"
+msgid "Domain added"
+msgstr "Dominio agregado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain: toast after confirming the domain is verified"
+msgid "Confirmed"
+msgstr "Confirmado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain: toast after taking back the confirmation"
+msgid "Confirmation taken back"
+msgstr "Confirmación retirada"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain: verification has not found the DNS records"
+msgid "Resend could not find the records yet"
+msgstr "Resend todavía no encontró los registros"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain: waiting for the DNS records"
+msgid "waiting for its DNS records"
+msgstr "esperando sus registros DNS"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain: what the copy button beside a record name copies"
+msgid "the {0} record's name"
+msgstr "el nombre del registro {0}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain: what the copy button beside a record value copies"
+msgid "the {0} record's value"
+msgstr "el valor del registro {0}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, sending domain: when it was last checked"
+msgid ", checked {checkedAt}"
+msgstr ", revisado {checkedAt}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "mail settings, when a save is refused with no reason given"
+msgid "That was not saved."
+msgstr "Eso no se guardó."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupEditors.tsx
+msgctxt "save bar, what is being saved: the sender"
+msgid "the sender"
+msgstr "el remitente"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "CommsSetupWords, p"
+msgid "While comms is in preview, every gathering, path and letter email goes to these addresses instead of to the person, marked as a rehearsal. Password links and member notices still reach their person."
+msgstr "Mientras Comunicaciones está en vista previa, cada correo de reuniones, caminos y cartas va a estas direcciones en lugar de ir a la persona, marcado como ensayo. Los enlaces de contraseña y los avisos a miembros siguen llegando a su persona."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, investor words: not reviewed yet"
+msgid "The investor path's emails wait for a person to read them. Until then it sends only its welcome and its three-week check-in."
+msgstr "Los correos del camino de inversionistas esperan a que una persona los lea. Hasta entonces solo envía su bienvenida y su seguimiento de las tres semanas."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, investor words: toast after clearing the review"
+msgid "Review cleared"
+msgstr "Revisión borrada"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, investor words: toast after marking them reviewed"
+msgid "Marked as reviewed"
+msgstr "Marcado como revisado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, investor words: who reviewed them and when"
+msgid "Reviewed by {reviewedBy} on {reviewedOn}."
+msgstr "Revisado por {reviewedBy} el {reviewedOn}."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, recap questions: a question is blank"
+msgid "Both recap questions need words."
+msgstr "Las dos preguntas del resumen necesitan palabras."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, recap questions: toast after going back to the platform's questions"
+msgid "Back to the platform's questions"
+msgstr "Volver a las preguntas de la plataforma"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, rehearsal inbox: none named, the admins get the rehearsals"
+msgid "With none named, rehearsals go to the admins."
+msgstr "Si no se nombra a nadie, los ensayos van a las personas administradoras."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, rehearsal inbox: none named, these admins get the rehearsals"
+msgid "With none named, rehearsals go to the admins: {adminNames}."
+msgstr "Si no se nombra a nadie, los ensayos van a las personas administradoras: {adminNames}."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, rehearsal inbox: the field is blank"
+msgid "Name at least one address, or use the button to send rehearsals to the admins."
+msgstr "Nombre al menos una dirección, o use el botón para enviar los ensayos a las personas administradoras."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, rehearsal inbox: toast after sending rehearsals to the admins again"
+msgid "Rehearsals go to the admins again"
+msgstr "Los ensayos vuelven a ir a las personas administradoras"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, reply-to inboxes: hint under the business inquiries inbox"
+msgid "Receives business and contact form submissions, and replies to the {prosperityPath} path."
+msgstr "Recibe las consultas de negocios y los envíos del formulario de contacto, y las respuestas del camino {prosperityPath}."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, reply-to inboxes: hint under the core team inbox"
+msgid "Receives {stewardPath} proposals, and replies to the {stewardPath} path."
+msgstr "Recibe las propuestas de {stewardPath} y las respuestas del camino {stewardPath}."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, reply-to inboxes: hint under the investor inbox"
+msgid "Receives investor enquiries and document requests, and replies to the {investorPath} path."
+msgstr "Recibe las consultas de inversionistas y las solicitudes de documentos, y las respuestas del camino {investorPath}."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, reply-to inboxes: hint under the resident inbox"
+msgid "Receives {residentPath} proposals and waitlist signups, and replies to the {residentPath} path."
+msgstr "Recibe las propuestas de {residentPath} y las inscripciones en la lista de espera, y las respuestas del camino {residentPath}."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, reply-to inboxes: the name of the investor path when the village has not renamed it"
+msgid "Investor"
+msgstr "Inversionista"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, reply-to inboxes: the name of the Prosperity Creator path when the village has not renamed it"
+msgid "Prosperity Creator"
+msgstr "Creador de prosperidad"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, reply-to inboxes: the name of the resident path when the village has not renamed it"
+msgid "Resident"
+msgstr "Residente"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, reply-to inboxes: the name of the steward path when the village has not renamed it"
+msgid "Village Steward"
+msgstr "Custodio de la aldea"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, reply-to inboxes: when a save is refused with no reason given"
+msgid "Failed to save"
+msgstr "No se pudo guardar"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, tick-box words: the field is blank"
+msgid "The words beside the box cannot be blank."
+msgstr "Las palabras junto a la casilla no pueden quedar en blanco."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, tick-box words: toast after going back to the platform's words"
+msgid "Back to the platform's words"
+msgstr "Volver a las palabras de la plataforma"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, who writes back for a path: nobody is named"
+msgid "Nobody yet"
+msgstr "Nadie todavía"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "mail settings, who writes back for a path: the person named is no longer a member"
+msgid "A member who has left"
+msgstr "Un miembro que se fue"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "save bar, what is being saved: the postal address"
+msgid "the postal address"
+msgstr "la dirección postal"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "save bar, what is being saved: the recap questions"
+msgid "the recap questions"
+msgstr "las preguntas del resumen"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "save bar, what is being saved: the rehearsal inbox"
+msgid "the rehearsal inbox"
+msgstr "la bandeja de ensayo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "save bar, what is being saved: the reply-to inboxes"
+msgid "the reply-to inboxes"
+msgstr "las bandejas de respuesta"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "save bar, what is being saved: the tick-box words"
+msgid "the tick-box words"
+msgstr "las palabras de la casilla"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsSetupWords.tsx
+msgctxt "save bar, what is being saved: who writes back for each path"
+msgid "the path contacts"
+msgstr "los contactos de los caminos"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsWords.tsx
+msgctxt "comms words, asked when leaving an email's words with unsaved edits"
+msgid "Leave these words without saving them?"
+msgstr "¿Salir de estas palabras sin guardarlas?"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsWords.tsx
+msgctxt "comms words, list badge: the platform's own words"
+msgid "Platform words"
+msgstr "Palabras de la plataforma"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/CommsWords.tsx
+msgctxt "comms words, list badge: the village's own version number"
+msgid "Yours, v{0}"
+msgstr "Suyas, v{0}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, a person on the journey who has no name or address"
+msgid "Somebody"
+msgstr "Alguien"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, a person on the journey: address and version"
+msgid "{email}, version {version}"
+msgstr "{email}, versión {version}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, a person on the journey: address, when it looks next, and version"
+msgid "{email}, next look {nextLook}, version {version}"
+msgstr "{email}, próxima revisión {nextLook}, versión {version}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, a step's timing: it only goes in the daytime"
+msgid ", daytime only"
+msgstr ", solo de día"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, a test email is being sent"
+msgid "Sending..."
+msgstr "Enviando..."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, a test email was not sent: see Sent mail"
+msgid "Not sent. Sent mail has the details."
+msgstr "No se envió. Correo enviado tiene los detalles."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, a test email was not sent: sending is not set up"
+msgid "Not sent. Finish the setup in Comms Settings first."
+msgstr "No se envió. Termine primero la configuración en Configuración de Comunicaciones."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, a test email was sent to this address"
+msgid "Sent to {0}."
+msgstr "Enviado a {0}."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, button that turns the journey off"
+msgid "Turn off"
+msgstr "Apagar"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, button that turns the journey on"
+msgid "Turn on"
+msgstr "Encender"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, note after saving a step as a new version"
+msgid "Saved as version {version}."
+msgstr "Guardado como versión {version}."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, note after stopping one person's journey"
+msgid "Stopped."
+msgstr "Detenido."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, note after turning the journey off"
+msgid "Turned off."
+msgstr "Apagado."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, note after turning the journey on"
+msgid "Turned on."
+msgstr "Encendido."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, state of the journey: off"
+msgid "Off"
+msgstr "Apagado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, state of the journey: on"
+msgid "On"
+msgstr "Encendido"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, step editor, after before or after: the event ends"
+msgid "it ends"
+msgstr "termina"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, step editor, after before or after: the event starts"
+msgid "it starts"
+msgstr "empieza"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, step editor, label: when in the day it may go"
+msgid "When"
+msgstr "Cuándo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, step editor, label: which words the email uses"
+msgid "Words"
+msgstr "Palabras"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, step editor, label: who gets the email"
+msgid "Who"
+msgstr "Quién"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, step editor, save button"
+msgid "Save as a new version"
+msgstr "Guardar como versión nueva"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, step editor, save button while saving"
+msgid "Saving..."
+msgstr "Guardando..."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, step editor, the step goes after the event"
+msgid "after"
+msgstr "después"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, step editor, the step goes before the event"
+msgid "before"
+msgstr "antes"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, step editor, unit of the time before or after"
+msgid "days"
+msgstr "días"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, step editor, unit of the time before or after"
+msgid "hours"
+msgstr "horas"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, step editor, unit of the time before or after"
+msgid "minutes"
+msgstr "minutos"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, step editor, when it may go: at any time"
+msgid "Any time"
+msgstr "A cualquier hora"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, step editor, when it may go: daytime only"
+msgid "Daytime only, where they are"
+msgstr "Solo de día, donde estén"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, step editor, who gets it: everyone who said yes"
+msgid "Everyone who said yes"
+msgstr "Todas las personas que dijeron que sí"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, step editor, who gets it: people who came"
+msgid "People who came"
+msgstr "Las personas que vinieron"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, step editor, who gets it: people who missed it"
+msgid "People who missed it"
+msgstr "Las personas que no pudieron venir"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, summary under the title: state, version, whose steps, how many are on it"
+msgid "{stateWords}, version {0}, {stepsWhose}. {1} on it now."
+msgstr "{stateWords}, versión {0}, {stepsWhose}. {1} lo están recorriendo ahora."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, timeline: the conditions that end the journey early"
+msgid "Ends early when: {stopConditions}."
+msgstr "Termina antes cuando: {stopConditions}."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, timeline: the conditions that skip a step"
+msgid "Skipped when: {conditions}"
+msgstr "Se omite cuando: {conditions}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, which words a step uses: none"
+msgid "No words yet"
+msgstr "Todavía sin palabras"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, which words a step uses: the platform's"
+msgid "Platform words"
+msgstr "Palabras de la plataforma"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, which words a step uses: the village's own"
+msgid "Your words"
+msgstr "Sus palabras"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, whose steps the journey uses: the platform's"
+msgid "the platform's steps"
+msgstr "los pasos de la plataforma"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyDetail.tsx
+msgctxt "journey detail, whose steps the journey uses: the village's"
+msgid "your own steps"
+msgstr "sus propios pasos"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyOutcomes.tsx
+msgctxt "journey outcomes, footnote: how the first step is counted"
+msgid "The first step is counted as it stands today."
+msgstr "El primer paso se cuenta tal como está hoy."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyOutcomes.tsx
+msgctxt "journey outcomes, footnote: the counting window"
+msgid "Counted over the {windowDays} days after each email."
+msgstr "Contado durante los {windowDays} días después de cada correo."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyOutcomes.tsx
+msgctxt "journey outcomes, footnote: what counts as reaching the goal"
+msgid "The goal: {goalWords}."
+msgstr "La meta: {goalWords}."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyOutcomes.tsx
+msgctxt "journey outcomes, table cell: the first step cannot be measured for this email"
+msgid "Not measured"
+msgstr "Sin medir"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyOutcomes.tsx
+msgctxt "journey outcomes, when the numbers cannot be read"
+msgid "The numbers could not be read just now."
+msgstr "No se pudieron leer los números en este momento."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyWalk.tsx
+msgctxt "journey walk, a step of the walk-through: it is skipped"
+msgid "Skipped"
+msgstr "Omitido"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyWalk.tsx
+msgctxt "journey walk, a step of the walk-through: it was already sent"
+msgid "Already sent"
+msgstr "Ya enviado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyWalk.tsx
+msgctxt "journey walk, a step of the walk-through: not known yet"
+msgid "Not yet known"
+msgstr "Aún no se sabe"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyWalk.tsx
+msgctxt "journey walk, button"
+msgid "Walk them through it"
+msgstr "Recorrerlo con esa persona"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyWalk.tsx
+msgctxt "journey walk, button while working"
+msgid "Working..."
+msgstr "Trabajando..."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyWalk.tsx
+msgctxt "journey walk, choice: walk a made-up person through it"
+msgid "A made-up person"
+msgstr "Una persona inventada"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyWalk.tsx
+msgctxt "journey walk, choice: walk a real person through it"
+msgid "Someone real"
+msgstr "Alguien real"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyWalk.tsx
+msgctxt "journey walk, result: the journey is off"
+msgid "The journey is off, so nothing goes until it is turned on."
+msgstr "El recorrido está apagado, así que no sale nada hasta que se encienda."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyWalk.tsx
+msgctxt "journey walk, result: who it is for, from when, and the time zone"
+msgid "{person}, from {from}. Daytime emails wait for daytime in {placeZone}."
+msgstr "{person}, desde el {from}. Los correos de día esperan al día en {placeZone}."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/JourneyWalk.tsx
+msgctxt "journey walk, the person has no name or address"
+msgid "This person"
+msgstr "Esta persona"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "letter composer, a problem: no gathering chosen"
+msgid "Choose a gathering."
+msgstr "Elija una reunión."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "letter composer, a problem: no path chosen"
+msgid "Choose a path."
+msgstr "Elija un camino."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "letter composer, a test letter was not sent: see Sent mail"
+msgid "Not sent. Sent mail has the details."
+msgstr "No se envió. Correo enviado tiene los detalles."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "letter composer, a test letter was not sent: sending is not set up"
+msgid "Not sent. Finish the setup in Comms Settings first."
+msgstr "No se envió. Termine primero la configuración en Configuración de Comunicaciones."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "letter composer, a test letter was sent to this address"
+msgid "Sent to {0}."
+msgstr "Enviada a {0}."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "letter composer, audience: everyone who said yes"
+msgid "Everyone who said yes to letters"
+msgstr "Todas las personas que dijeron que sí a las cartas"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "letter composer, audience: members who said yes"
+msgid "Members who said yes to letters"
+msgstr "Los miembros que dijeron que sí a las cartas"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "letter composer, audience: people on a path"
+msgid "People on a path"
+msgstr "Las personas de un camino"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "letter composer, audience: people who came to a gathering"
+msgid "People who came to a gathering"
+msgstr "Las personas que vinieron a una reunión"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "letter composer, label of the letter's body field"
+msgid "The letter"
+msgstr "La carta"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "letter composer, label of the preview line field"
+msgid "Preview line"
+msgstr "Línea de vista previa"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "letter composer, label of the subject field"
+msgid "Subject"
+msgstr "Asunto"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "letter composer, note after saving the draft"
+msgid "Saved."
+msgstr "Guardada."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "letter composer, note after scheduling a letter"
+msgid "Scheduled for {moment}."
+msgstr "Programada para {moment}."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "letter composer, note after sending a letter that already went"
+msgid "This letter already went. History has its numbers."
+msgstr "Esta carta ya salió. El Historial tiene sus números."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "letter composer, note after sending: how many were handed over"
+msgid "Sent. {posted} handed to the post office."
+msgstr "Enviada. {posted} entregadas a la oficina de correos."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "letter composer, note after sending: how many were handed over and how many skipped"
+msgid "Sent. {posted} handed to the post office, {skippedCount} skipped."
+msgstr "Enviada. {posted} entregadas a la oficina de correos, {skippedCount} omitidas."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "letter composer, preview: how many in the group are left out, and why"
+msgid "{leftOut, plural, one {# more in this group is left out: no yes to letters, a pause, or an address that stopped taking email.} other {# more in this group are left out: no yes to letters, a pause, or an address that stopped taking email.}}"
+msgstr "{leftOut, plural, one {# más de este grupo queda fuera: no dijo que sí a las cartas, está en pausa o tiene una dirección que dejó de recibir correo.} other {# más de este grupo quedan fuera: no dijeron que sí a las cartas, están en pausa o tienen una dirección que dejó de recibir correo.}}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "letter composer, preview: how many more people there are than names shown"
+msgid "and {more} more"
+msgstr "y {more} más"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "letter composer, preview: how many people the letter goes to, and who"
+msgid "{count, plural, one {It goes to # person: {names}} other {It goes to # people: {names}}}"
+msgstr "{count, plural, one {Se envía a # persona: {names}} other {Se envía a # personas: {names}}}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/LetterComposer.tsx
+msgctxt "letter composer, scheduling without a time"
+msgid "Pick a date and time to send it."
+msgstr "Elija una fecha y una hora para enviarla."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/PathJourneyOptions.tsx
+msgctxt "path journey options, note after a change was saved"
+msgid "Saved."
+msgstr "Guardado."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/PathJourneyOptions.tsx
+msgctxt "path journey options, note after a change: how many people start the journey now"
+msgid "{started, plural, one {# person starts the journey now.} other {# people start the journey now.}}"
+msgstr "{started, plural, one {# persona empieza el recorrido ahora.} other {# personas empiezan el recorrido ahora.}}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/PathJourneyOptions.tsx
+msgctxt "path journey options, note after including the people already on the path"
+msgid "Included."
+msgstr "Incluidas."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/PathJourneyOptions.tsx
+msgctxt "path journey options, when a change did not save: the status code"
+msgid "That did not save ({0})."
+msgstr "Eso no se guardó ({0})."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/PathJourneyOptions.tsx
+msgctxt "path journey options, when the path cannot be read: the status code"
+msgid "This path could not be read ({0})."
+msgstr "No se pudo leer este camino ({0})."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, an option that leads the vote"
+msgid "leading"
+msgstr "al frente"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, an option the host pinned"
+msgid "pinned"
+msgstr "fijado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, asked before ending a one-off vote"
+msgid "End the vote? The gathering keeps the time it has now, and the votes are deleted."
+msgstr "¿Terminar la votación? La reunión conserva el horario que tiene ahora y los votos se borran."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, asked before ending a weekly vote"
+msgid "End the vote? Planned evenings keep the voted time. Later evenings follow the series' own day and time, and the votes are deleted."
+msgstr "¿Terminar la votación? Las noches ya planeadas conservan el horario votado. Las noches siguientes siguen el día y la hora propios de la serie, y los votos se borran."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, button that pins a time"
+msgid "Pin"
+msgstr "Fijar"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, button that unpins a time"
+msgid "Unpin"
+msgstr "Desfijar"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, checkbox when inviting: every member"
+msgid "Every member"
+msgstr "Todos los miembros"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, checkbox when inviting: people who said yes or maybe"
+msgid "People who said yes or maybe"
+msgstr "Las personas que dijeron que sí o tal vez"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, checkbox when starting a vote: email everyone who said yes or maybe"
+msgid "Email everyone who said yes or maybe"
+msgstr "Enviar un correo a todas las personas que dijeron que sí o tal vez"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, checkbox when starting a vote: notify every member"
+msgid "Notify every member"
+msgstr "Avisar a todos los miembros"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, checkbox: members see who picked each time"
+msgid "Members see who picked each time"
+msgstr "Los miembros ven quién eligió cada horario"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, how many people voted"
+msgid "{voters} voted"
+msgstr "{voters} votaron"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, intro of a new vote on a weekly series"
+msgid "Let people vote on the series' weekday and time. The series follows the leading time, and an evening inside the freeze never moves."
+msgstr "Deje que la gente vote el día y la hora de la serie. La serie sigue el horario que va al frente, y una noche dentro del plazo de congelación nunca se mueve."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, intro of a new vote on one gathering"
+msgid "Let people vote on this gathering's time. The gathering follows the leading time until the vote closes."
+msgstr "Deje que la gente vote el horario de esta reunión. La reunión sigue el horario que va al frente hasta que se cierre la votación."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, intro of a new vote: the first time listed leads"
+msgid "The first time listed leads until somebody votes."
+msgstr "El primer horario de la lista va al frente hasta que alguien vote."
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, label of how long a time must lead before it settles"
+msgid "Settle (minutes a time must lead)"
+msgstr "Asentar (minutos que un horario debe ir al frente)"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, label of the hours before a time freezes"
+msgid "Freeze (hours)"
+msgstr "Congelación (horas)"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, label of the length of a time in minutes"
+msgid "Minutes"
+msgstr "Minutos"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, label of the start of a one-off time"
+msgid "Starts"
+msgstr "Empieza"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, label of the weekday choice"
+msgid "Day"
+msgstr "Día"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, label of the weekly start time"
+msgid "Starts (village time)"
+msgstr "Empieza (hora de la aldea)"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, label of when voting closes"
+msgid "Voting closes (blank: {freeze} hours before the earliest time)"
+msgstr "La votación cierra (en blanco: {freeze} horas antes del primer horario)"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, state of the vote: locked"
+msgid "Vote locked"
+msgstr "Votación cerrada"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, state of the vote: open"
+msgid "Vote open"
+msgstr "Votación abierta"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, the time now on the calendar"
+msgid "On the calendar: {appliedLabel}"
+msgstr "En el calendario: {appliedLabel}"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, toast after adding a time"
+msgid "Time added"
+msgstr "Horario agregado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, toast after ending the vote"
+msgid "Vote ended"
+msgstr "Votación terminada"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, toast after locking the time"
+msgid "Time set"
+msgstr "Horario fijado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, toast after pinning a time"
+msgid "Pinned"
+msgstr "Fijado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, toast after removing a time"
+msgid "Time removed"
+msgstr "Horario quitado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, toast after reopening the vote"
+msgid "Vote reopened"
+msgstr "Votación reabierta"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, toast after saving the vote's settings"
+msgid "Saved"
+msgstr "Guardado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, toast after sending the invitations"
+msgid "Invitations sent"
+msgstr "Invitaciones enviadas"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, toast after starting the vote"
+msgid "Vote started"
+msgstr "Votación iniciada"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, toast after unpinning a time"
+msgid "Pin cleared"
+msgstr "Se quitó la fijación"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, toast when a host action is refused with no reason given"
+msgid "That did not work"
+msgstr "Eso no funcionó"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, weekday name in the day choice"
+msgid "Friday"
+msgstr "viernes"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, weekday name in the day choice"
+msgid "Monday"
+msgstr "lunes"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, weekday name in the day choice"
+msgid "Saturday"
+msgstr "sábado"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, weekday name in the day choice"
+msgid "Sunday"
+msgstr "domingo"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, weekday name in the day choice"
+msgid "Thursday"
+msgstr "jueves"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, weekday name in the day choice"
+msgid "Tuesday"
+msgstr "martes"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, weekday name in the day choice"
+msgid "Wednesday"
+msgstr "miércoles"
+
+# needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
+#: client/src/components/admin/comms/TimePollEditor.tsx
+msgctxt "time poll, when voting closes"
+msgid "Closes {closesLocal}"
+msgstr "Cierra {closesLocal}"

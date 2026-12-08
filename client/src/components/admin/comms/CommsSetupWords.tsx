@@ -47,7 +47,7 @@ export function PostalAddressEditor(props: EditorProps) {
         count={draft.trim() === props.data.settings.postalAddress.trim() ? 0 : 1}
         onSave={() => saveForBar(SETTINGS, "PUT", { postalAddress: draft })}
         onDiscard={() => setDraft(props.data.settings.postalAddress)}
-        what="the postal address"
+        what={t({ message: "the postal address", context: "save bar, what is being saved: the postal address" })}
       />
       <Refused text={refused} />
     </div>
@@ -95,7 +95,7 @@ export function ReplyToEditor(props: EditorProps) {
       toast.error(t({ message: "Failed to load email settings", context: "CommsSetupWords, toast" }));
     }
     setLoading(false);
-  }, [password]);
+  }, [password, t]);
 
   useEffect(() => {
     void load();
@@ -103,7 +103,7 @@ export function ReplyToEditor(props: EditorProps) {
 
   const save = async (): Promise<SaveResult> => {
     const r = await commsCall("/admin/email-config", password, { method: "PUT", body: cfg });
-    if (!r.ok) return { ok: false, reason: refusal(r.data, "Failed to save") };
+    if (!r.ok) return { ok: false, reason: refusal(r.data, t({ message: "Failed to save", context: "mail settings, reply-to inboxes: when a save is refused with no reason given" })) };
     setHeld(cfg);
     // The checklist reads the same document, so it is asked again.
     const fresh = await commsCall<SettingsPayload>(SETTINGS, password);
@@ -112,37 +112,41 @@ export function ReplyToEditor(props: EditorProps) {
   };
 
   if (loading) return <p className="text-sm text-muted-foreground"><Trans context="CommsSetupWords, p">Loading...</Trans></p>;
+  const prosperityPath = pathName("prosperity-creator", t({ message: "Prosperity Creator", context: "mail settings, reply-to inboxes: the name of the Prosperity Creator path when the village has not renamed it" }));
+  const investorPath = pathName("investor", t({ message: "Investor", context: "mail settings, reply-to inboxes: the name of the investor path when the village has not renamed it" }));
+  const stewardPath = pathName("steward", t({ message: "Village Steward", context: "mail settings, reply-to inboxes: the name of the steward path when the village has not renamed it" }));
+  const residentPath = pathName("resident", t({ message: "Resident", context: "mail settings, reply-to inboxes: the name of the resident path when the village has not renamed it" }));
   return (
     <div className="space-y-4">
       <EmailField
         label={t({ message: "Business Inquiries (Prosperity / Contact)", context: "CommsSetupWords, label" })}
         value={cfg.prosperity}
         onChange={(v) => setCfg({ ...cfg, prosperity: v })}
-        hint={`Receives business and contact form submissions, and replies to the ${pathName("prosperity-creator", "Prosperity Creator")} path.`}
+        hint={t({ message: `Receives business and contact form submissions, and replies to the ${prosperityPath} path.`, context: "mail settings, reply-to inboxes: hint under the business inquiries inbox" })}
       />
       <EmailField
         label={t({ message: "Investor", context: "CommsSetupWords, label" })}
         value={cfg.investor}
         onChange={(v) => setCfg({ ...cfg, investor: v })}
-        hint={`Receives investor enquiries and document requests, and replies to the ${pathName("investor", "Investor")} path.`}
+        hint={t({ message: `Receives investor enquiries and document requests, and replies to the ${investorPath} path.`, context: "mail settings, reply-to inboxes: hint under the investor inbox" })}
       />
       <EmailField
         label={t({ message: "Core Team (Steward)", context: "CommsSetupWords, label" })}
         value={cfg.steward}
         onChange={(v) => setCfg({ ...cfg, steward: v })}
-        hint={`Receives ${pathName("steward", "Village Steward")} proposals, and replies to the ${pathName("steward", "Village Steward")} path.`}
+        hint={t({ message: `Receives ${stewardPath} proposals, and replies to the ${stewardPath} path.`, context: "mail settings, reply-to inboxes: hint under the core team inbox" })}
       />
       <EmailField
         label={t({ message: "Resident", context: "CommsSetupWords, label" })}
         value={cfg.resident}
         onChange={(v) => setCfg({ ...cfg, resident: v })}
-        hint={`Receives ${pathName("resident", "Resident")} proposals and waitlist signups, and replies to the ${pathName("resident", "Resident")} path.`}
+        hint={t({ message: `Receives ${residentPath} proposals and waitlist signups, and replies to the ${residentPath} path.`, context: "mail settings, reply-to inboxes: hint under the resident inbox" })}
       />
       <SaveBar
         count={held ? changedKeys<Record<string, unknown>>({ ...held }, { ...cfg }).length : 0}
         onSave={save}
         onDiscard={() => held && setCfg(held)}
-        what="the reply-to inboxes"
+        what={t({ message: "the reply-to inboxes", context: "save bar, what is being saved: the reply-to inboxes" })}
       />
     </div>
   );
@@ -151,6 +155,7 @@ export function ReplyToEditor(props: EditorProps) {
 // ── 7. Who writes back for each path ────────────────────────────────────────
 
 export function PathContactsEditor(props: EditorProps) {
+  const { t } = useLingui();
   const { data } = props;
   const [draft, setDraft] = useState<Record<string, string>>(() =>
     Object.fromEntries(data.paths.map((p) => [p.id, data.settings.pathContacts[p.id] ?? ""])),
@@ -173,8 +178,8 @@ export function PathContactsEditor(props: EditorProps) {
               onChange={(e) => setDraft({ ...draft, [p.id]: e.target.value })}
               className={inputCls}
             >
-              <option value="">Nobody yet</option>
-              {draft[p.id] && !known.has(draft[p.id]) && <option value={draft[p.id]}>A member who has left</option>}
+              <option value="">{t({ message: "Nobody yet", context: "mail settings, who writes back for a path: nobody is named" })}</option>
+              {draft[p.id] && !known.has(draft[p.id]) && <option value={draft[p.id]}>{t({ message: "A member who has left", context: "mail settings, who writes back for a path: the person named is no longer a member" })}</option>}
               {data.members.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
@@ -188,7 +193,7 @@ export function PathContactsEditor(props: EditorProps) {
         count={changedKeys<Record<string, unknown>>(heldContacts, draft).length}
         onSave={() => saveForBar(SETTINGS, "PUT", { pathContacts: draft })}
         onDiscard={() => setDraft(heldContacts)}
-        what="the path contacts"
+        what={t({ message: "the path contacts", context: "save bar, what is being saved: who writes back for each path" })}
       />
       <Refused text={refused} />
     </div>
@@ -198,6 +203,7 @@ export function PathContactsEditor(props: EditorProps) {
 // ── 8. The tick-box words ───────────────────────────────────────────────────
 
 export function ConsentWordsEditor(props: EditorProps) {
+  const { t } = useLingui();
   const current = props.data.settings.consentText;
   const [draft, setDraft] = useState(current);
   const { busy, refused, save, saveForBar } = useSaver(props);
@@ -215,16 +221,16 @@ export function ConsentWordsEditor(props: EditorProps) {
       <div className="flex flex-wrap gap-2">
         <SaveBar
           count={draft.trim() === current.trim() ? 0 : 1}
-          onSave={async () => (!draft.trim() ? { ok: false, reason: "The words beside the box cannot be blank." } : saveForBar(SETTINGS, "PUT", { consentText: draft }))}
+          onSave={async () => (!draft.trim() ? { ok: false, reason: t({ message: "The words beside the box cannot be blank.", context: "mail settings, tick-box words: the field is blank" }) } : saveForBar(SETTINGS, "PUT", { consentText: draft }))}
           onDiscard={() => setDraft(current)}
-          what="the tick-box words"
+          what={t({ message: "the tick-box words", context: "save bar, what is being saved: the tick-box words" })}
         />
         {own && (
           <button
             type="button"
             disabled={busy}
             onClick={async () => {
-              if (await save(SETTINGS, "PUT", { consentText: "" }, "Back to the platform's words")) setDraft(DEFAULT_CONSENT_TEXT);
+              if (await save(SETTINGS, "PUT", { consentText: "" }, t({ message: "Back to the platform's words", context: "mail settings, tick-box words: toast after going back to the platform's words" }))) setDraft(DEFAULT_CONSENT_TEXT);
             }}
             className={secondaryCls}
           >
@@ -240,6 +246,7 @@ export function ConsentWordsEditor(props: EditorProps) {
 // ── 9. The two recap questions ──────────────────────────────────────────────
 
 export function RecapQuestionsEditor(props: EditorProps) {
+  const { t } = useLingui();
   const current = props.data.settings.recapQuestions;
   const [first, setFirst] = useState(current[0]);
   const [second, setSecond] = useState(current[1]);
@@ -258,16 +265,16 @@ export function RecapQuestionsEditor(props: EditorProps) {
       <div className="flex flex-wrap gap-2">
         <SaveBar
           count={(first !== current[0] ? 1 : 0) + (second !== current[1] ? 1 : 0)}
-          onSave={async () => (!first.trim() || !second.trim() ? { ok: false, reason: "Both recap questions need words." } : saveForBar(SETTINGS, "PUT", { recapQuestions: [first, second] }))}
+          onSave={async () => (!first.trim() || !second.trim() ? { ok: false, reason: t({ message: "Both recap questions need words.", context: "mail settings, recap questions: a question is blank" }) } : saveForBar(SETTINGS, "PUT", { recapQuestions: [first, second] }))}
           onDiscard={() => { setFirst(current[0]); setSecond(current[1]); }}
-          what="the recap questions"
+          what={t({ message: "the recap questions", context: "save bar, what is being saved: the recap questions" })}
         />
         {own && (
           <button
             type="button"
             disabled={busy}
             onClick={async () => {
-              if (await save(SETTINGS, "PUT", { recapQuestions: null }, "Back to the platform's questions")) {
+              if (await save(SETTINGS, "PUT", { recapQuestions: null }, t({ message: "Back to the platform's questions", context: "mail settings, recap questions: toast after going back to the platform's questions" }))) {
                 setFirst(DEFAULT_RECAP_QUESTIONS[0]);
                 setSecond(DEFAULT_RECAP_QUESTIONS[1]);
               }
@@ -310,14 +317,17 @@ export function WhoRunsCommsEditor({ data }: EditorProps) {
 // ── 11. Investor words reviewed ─────────────────────────────────────────────
 
 export function InvestorWordsEditor(props: EditorProps) {
+  const { t } = useLingui();
   const r = props.data.settings.investorWordsReviewed;
+  const reviewedBy = r?.by ?? "";
+  const reviewedOn = r ? whenOfIso(r.at) : "";
   const { busy, refused, save } = useSaver(props);
   return (
     <div className="space-y-3">
       <p className="text-sm text-gray-600">
         {r
-          ? `Reviewed by ${r.by} on ${whenOfIso(r.at)}.`
-          : "The investor path's emails wait for a person to read them. Until then it sends only its welcome and its three-week check-in."}{" "}
+          ? t({ message: `Reviewed by ${reviewedBy} on ${reviewedOn}.`, context: "mail settings, investor words: who reviewed them and when" })
+          : t({ message: "The investor path's emails wait for a person to read them. Until then it sends only its welcome and its three-week check-in.", context: "mail settings, investor words: not reviewed yet" })}{" "}
         <a href="/admin?tab=comms-words" className="text-teal-deep underline">
           <Trans context="CommsSetupWords, a">Read them in Words
         </Trans></a>
@@ -326,7 +336,7 @@ export function InvestorWordsEditor(props: EditorProps) {
         <button
           type="button"
           disabled={busy}
-          onClick={() => save(SETTINGS, "PUT", { investorWordsReviewed: false }, "Review cleared")}
+          onClick={() => save(SETTINGS, "PUT", { investorWordsReviewed: false }, t({ message: "Review cleared", context: "mail settings, investor words: toast after clearing the review" }))}
           className={secondaryCls}
         >
           <Trans context="CommsSetupWords, button">Clear the review
@@ -335,7 +345,7 @@ export function InvestorWordsEditor(props: EditorProps) {
         <button
           type="button"
           disabled={busy}
-          onClick={() => save(SETTINGS, "PUT", { investorWordsReviewed: true }, "Marked as reviewed")}
+          onClick={() => save(SETTINGS, "PUT", { investorWordsReviewed: true }, t({ message: "Marked as reviewed", context: "mail settings, investor words: toast after marking them reviewed" }))}
           className={primaryCls}
         >
           <Trans context="CommsSetupWords, button">I have read the investor emails
@@ -351,6 +361,7 @@ export function InvestorWordsEditor(props: EditorProps) {
 export function RehearsalInboxEditor(props: EditorProps) {
   const { t } = useLingui();
   const named = props.data.settings.rehearsalTo;
+  const adminNames = props.data.admins.join(", ");
   const [draft, setDraft] = useState(named.join(", "));
   const { busy, refused, save, saveForBar } = useSaver(props);
   const list = draft
@@ -361,8 +372,8 @@ export function RehearsalInboxEditor(props: EditorProps) {
     <div className="space-y-3">
       <p className="text-sm text-gray-600">
         <Trans context="CommsSetupWords, p">While comms is in preview, every gathering, path and letter email goes to these addresses instead of to the person, marked as a
-        rehearsal. Password links and member notices still reach their person.{" "}
-        {named.length ? "" : `With none named, rehearsals go to the admins${props.data.admins.length ? `: ${props.data.admins.join(", ")}` : ""}.`}</Trans>
+        rehearsal. Password links and member notices still reach their person.</Trans>{" "}
+        {named.length ? "" : adminNames ? t({ message: `With none named, rehearsals go to the admins: ${adminNames}.`, context: "mail settings, rehearsal inbox: none named, these admins get the rehearsals" }) : t({ message: "With none named, rehearsals go to the admins.", context: "mail settings, rehearsal inbox: none named, the admins get the rehearsals" })}
       </p>
       <label className="block">
         <span className="text-sm font-medium text-gray-700 block mb-1"><Trans context="CommsSetupWords, span">Rehearsal inbox</Trans></span>
@@ -378,16 +389,16 @@ export function RehearsalInboxEditor(props: EditorProps) {
       <div className="flex flex-wrap gap-2">
         <SaveBar
           count={JSON.stringify(list) === JSON.stringify(named) ? 0 : 1}
-          onSave={async () => (list.length === 0 ? { ok: false, reason: "Name at least one address, or use the button to send rehearsals to the admins." } : saveForBar(SETTINGS, "PUT", { rehearsalTo: list }))}
+          onSave={async () => (list.length === 0 ? { ok: false, reason: t({ message: "Name at least one address, or use the button to send rehearsals to the admins.", context: "mail settings, rehearsal inbox: the field is blank" }) } : saveForBar(SETTINGS, "PUT", { rehearsalTo: list }))}
           onDiscard={() => setDraft(named.join(", "))}
-          what="the rehearsal inbox"
+          what={t({ message: "the rehearsal inbox", context: "save bar, what is being saved: the rehearsal inbox" })}
         />
         {named.length > 0 && (
           <button
             type="button"
             disabled={busy}
             onClick={async () => {
-              if (await save(SETTINGS, "PUT", { rehearsalTo: [] }, "Rehearsals go to the admins again")) setDraft("");
+              if (await save(SETTINGS, "PUT", { rehearsalTo: [] }, t({ message: "Rehearsals go to the admins again", context: "mail settings, rehearsal inbox: toast after sending rehearsals to the admins again" }))) setDraft("");
             }}
             className={secondaryCls}
           >

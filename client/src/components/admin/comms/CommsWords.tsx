@@ -45,7 +45,7 @@ export default function CommsWords({ password }: { password: string }) {
 
   const choose = (key: string) => {
     if (key === selected) return;
-    if (dirty && !window.confirm("Leave these words without saving them?")) return;
+    if (dirty && !window.confirm(t({ message: "Leave these words without saving them?", context: "comms words, asked when leaving an email's words with unsaved edits" }))) return;
     setDirty(false);
     setSelected(key);
   };
@@ -93,7 +93,7 @@ export default function CommsWords({ password }: { password: string }) {
                         </span>
                         <span className="mt-1 flex flex-wrap gap-1">
                           <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-600">
-                            {item.source === "village" ? `Yours, v${item.version}` : "Platform words"}
+                            {item.source === "village" ? t({ message: `Yours, v${item.version}`, context: "comms words, list badge: the village's own version number" }) : t({ message: "Platform words", context: "comms words, list badge: the platform's own words" })}
                           </span>
                           {item.upgradeAvailable && (
                             <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] text-amber-900"><Trans context="CommsWords, span">Improved version available</Trans></span>

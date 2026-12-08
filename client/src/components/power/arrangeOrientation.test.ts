@@ -5,6 +5,7 @@
  * drop the orientation and update it".
  */
 import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
 import { layoutNestedMap } from "@shared/mapLayout";
 import { addMove, describeMove, middleMoves, nudgeMoves, orderMoves, settleAgainst, withMoves, type PendingMove } from "./arrange";
 import { arrangeSlots } from "./ArrangeLens";
@@ -20,6 +21,10 @@ const village = [
   c("out", "gcc", { order: 3 }),
   c("care", "gcc", { order: 4 }),
 ];
+
+// The code under test draws its words through i18n._, which needs an active locale (English is the source).
+i18n.load("en", {});
+i18n.activate("en");
 
 describe("the middle", () => {
   it("makes a circle the lead of its container", () => {

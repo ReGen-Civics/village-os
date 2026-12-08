@@ -73,7 +73,7 @@ export default function WorkWithUsTab({ password }: { password: string }) {
           <p className="text-sm text-gray-500 mt-1"><Trans context="WorkWithUsTab, p">The intro, the reciprocity (exchange) options, and your AI guide's name and greeting.</Trans></p>
         </div>
         <button onClick={save} disabled={saving} className="min-h-11 shrink-0 whitespace-nowrap px-4 py-2 bg-teal-deep text-white rounded-lg text-sm font-medium disabled:opacity-50">
-          {saving ? "Saving..." : "Save"}
+          {saving ? t({ message: "Saving...", context: "WorkWithUsTab, save button while it saves" }) : t({ message: "Save", context: "WorkWithUsTab, save button" })}
         </button>
       </div>
 

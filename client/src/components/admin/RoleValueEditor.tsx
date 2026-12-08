@@ -66,7 +66,7 @@ export default function RoleValueEditor({
         </div>
       )}
       <button type="button" onClick={() => setOpen((o) => !o)} className="text-xs font-semibold text-gray-600 min-h-[32px]">
-        {open ? "Hide what this role is worth and pays" : "What this role is worth and pays"}
+        {open ? t({ message: "Hide what this role is worth and pays", context: "RoleValueEditor, toggle when open" }) : t({ message: "What this role is worth and pays", context: "RoleValueEditor, toggle when closed" })}
       </button>
       {open && (
         <div className="mt-2 space-y-2">

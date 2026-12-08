@@ -27,8 +27,8 @@ export default function TokenNamingLink({
 }) {
   return (
     <p className="text-xs text-muted-foreground mt-2">
-      {what} are named on the Tokens page, with every other token this village
-      runs.{" "}
+      <Trans context="token naming link, note under a module's token">{what} are named on the Tokens page, with every other token this village
+      runs.</Trans>{" "}
       <button type="button" onClick={() => onOpenTab("tokens")} className="font-medium text-teal-deep underline">
         <Trans context="TokenNamingLink, button">Open Tokens →
       </Trans></button>

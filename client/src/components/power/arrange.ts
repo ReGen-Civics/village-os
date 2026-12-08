@@ -17,6 +17,7 @@
  * `settleAgainst` takes those moves off again, so the list the bar offers to
  * publish is always one that publishes.
  */
+import { t } from "@lingui/core/macro";
 import { parentingRefusal, type CircleLayer, type CircleLink } from "@shared/circleView";
 
 export interface PendingMove {
@@ -121,8 +122,8 @@ export function dropRefusal(
 ): string | null {
   const picture = withMoves(circles, moves);
   const moving = picture.find((c) => c.id === circleId);
-  if (!moving) return "That circle is no longer on the map.";
-  if (moving.isExample) return "A standing example is not moved. Publish your own circles and it is removed.";
+  if (!moving) return t({ message: "That circle is no longer on the map.", context: "arrange mode, refusal when a dragged circle is gone" });
+  if (moving.isExample) return t({ message: "A standing example is not moved. Publish your own circles and it is removed.", context: "arrange mode, refusal when the dragged circle is a standing example" });
   // Dropped back where it already sits: nothing to refuse, and nothing to record.
   if ((moving.parentCircleId ?? null) === parentId) return null;
   return parentingRefusal(picture, circleId, parentId)?.message ?? null;

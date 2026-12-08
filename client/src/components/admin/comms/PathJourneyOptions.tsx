@@ -17,6 +17,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 
 interface PathView {
   key: string;
@@ -41,10 +42,10 @@ export default function PathJourneyOptions({ password, journeyKey, onChanged }: 
     if (!isPath) return;
     const res = await fetch(`${API_BASE}/admin/comms/paths/${encodeURIComponent(journeyKey)}`, { headers: authHeaders(password) });
     const body = await res.json().catch(() => null);
-    if (!res.ok) return setError(refusal(body, `This path could not be read (${res.status}).`));
+    if (!res.ok) return setError(refusal(body, t({ message: `This path could not be read (${res.status}).`, context: "path journey options, when the path cannot be read: the status code" })));
     setError("");
     setView(body as PathView);
-  }, [password, journeyKey, isPath]);
+  }, [password, journeyKey, isPath, t]);
 
   useEffect(() => {
     void load();
@@ -64,10 +65,10 @@ export default function PathJourneyOptions({ password, journeyKey, onChanged }: 
     });
     const body = await res.json().catch(() => null);
     setBusy(false);
-    if (!res.ok) return setNote(refusal(body, `That did not save (${res.status}).`));
+    if (!res.ok) return setNote(refusal(body, t({ message: `That did not save (${res.status}).`, context: "path journey options, when a change did not save: the status code" })));
     setView(body as PathView);
     const started = Number(body?.started ?? 0);
-    setNote(started > 0 ? `${done} ${started} ${started === 1 ? "person starts" : "people start"} the journey now.` : done);
+    setNote(started > 0 ? `${done} ${t({ message: plural(started, { one: "# person starts the journey now.", other: "# people start the journey now." }), context: "path journey options, note after a change: how many people start the journey now" })}` : done);
     onChanged?.();
   };
 
@@ -86,7 +87,7 @@ export default function PathJourneyOptions({ password, journeyKey, onChanged }: 
             className="mt-0.5 h-4 w-4"
             checked={view.includeExisting}
             disabled={busy}
-            onChange={(e) => change({ includeExisting: e.target.checked }, e.target.checked ? "Included." : "Saved.")}
+            onChange={(e) => change({ includeExisting: e.target.checked }, e.target.checked ? t({ message: "Included.", context: "path journey options, note after including the people already on the path" }) : t({ message: "Saved.", context: "path journey options, note after a change was saved" }))}
           />
           <span>
             <Trans context="PathJourneyOptions, span">Include people already on this path
@@ -105,7 +106,7 @@ export default function PathJourneyOptions({ password, journeyKey, onChanged }: 
               className="mt-0.5 h-4 w-4"
               checked={view.rungEmails}
               disabled={busy}
-              onChange={(e) => change({ rungEmails: e.target.checked }, "Saved.")}
+              onChange={(e) => change({ rungEmails: e.target.checked }, t({ message: "Saved.", context: "path journey options, note after a change was saved" }))}
             />
             <span>
               <Trans context="PathJourneyOptions, span">Rung emails

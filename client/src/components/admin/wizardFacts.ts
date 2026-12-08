@@ -14,21 +14,24 @@
  * Here and not in Admin.tsx, which is held by the monolith ratchet; re-exported
  * through setupProgress.ts so the wizard's existing import carries it.
  */
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useGameConfig } from "@/lib/gameApi";
 import { moduleIsOn, useModules } from "@/modules/ModuleProvider";
 
 export interface ContentEditor {
   tab: string;
-  label: string;
-  hint: string;
+  /** Read through `i18n._` where it is drawn, so a language switch redraws it. */
+  label: MessageDescriptor;
+  hint: MessageDescriptor;
   /** Edits content that only shows on a brochure page, which a village may switch off. */
   brochure?: boolean;
 }
 
-export const PAGE_OFF_HINT = "Its page is switched off in this village, so nobody sees this yet.";
+export const PAGE_OFF_HINT: MessageDescriptor = msg({ message: "Its page is switched off in this village, so nobody sees this yet.", context: "admin setup wizard, content step, an editor whose page is switched off" });
 
 export function contentEditorHint(c: ContentEditor, brochureOn: boolean | null): string {
-  return c.brochure && brochureOn === false ? PAGE_OFF_HINT : c.hint;
+  return i18n._(c.brochure && brochureOn === false ? PAGE_OFF_HINT : c.hint);
 }
 
 export function useWizardFacts(): { brochureOn: boolean | null; mapOn: boolean } {

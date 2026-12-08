@@ -18,6 +18,8 @@ import { storedDisplayCurrency, type FxTable } from "./CurrencyPicker";
 import type { PowerCircle } from "./types";
 import type { ResourcesData, ResourcesRule } from "./ResourcesLens";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import GrowingTextField from "@/components/form/GrowingTextField";
 
 const headers = (): Record<string, string> => {
@@ -64,7 +66,7 @@ function useCircleBurn(on: boolean): Map<string, BurnRow> | null {
     let live = true;
     fetch("/api/resources/burn", { headers: headers() })
       .then(async (r) => {
-        if (r.status === 404) return { readings: [{ kind: "module_off", sentence: MODULE_OFF_SENTENCE }] };
+        if (r.status === 404) return { readings: [{ kind: "module_off", sentence: i18n._(MODULE_OFF_SENTENCE) }] };
         return r.ok ? r.json() : null;
       })
       .then((d) => {
@@ -84,8 +86,10 @@ function useCircleBurn(on: boolean): Map<string, BurnRow> | null {
 }
 
 /** Held here so the 404 branch says the same thing the server would say. */
-const MODULE_OFF_SENTENCE =
-  "This village is not keeping circle budgets. Nothing here says what a circle may issue, so an ask is measured against nothing.";
+const MODULE_OFF_SENTENCE = msg({
+  message: "This village is not keeping circle budgets. Nothing here says what a circle may issue, so an ask is measured against nothing.",
+  context: "resources panel, said when the module is off",
+});
 
 function isIso(unit: string): boolean {
   return /^[A-Z]{3}$/.test(unit);
@@ -173,11 +177,11 @@ export default function ResourcesPanel({
       const askedJson = await asked.json().catch(() => null);
       if (asked.status === 409 && askedJson?.threadId) {
         setOpenedThread(String(askedJson.threadId));
-        setProblem("You already have this ask open. The link below goes to it.");
+        setProblem(t({ message: "You already have this ask open. The link below goes to it.", context: "resources panel, refusal when the ask is already open" }));
         return;
       }
       if (!asked.ok) {
-        setProblem(String(askedJson?.error ?? "That did not go through"));
+        setProblem(String(askedJson?.error ?? t({ message: "That did not go through", context: "resources panel, refusal when the server gave no reason" })));
         return;
       }
       const posted = await fetch("/api/forum/threads", {
@@ -187,7 +191,7 @@ export default function ResourcesPanel({
       });
       const thread = await posted.json().catch(() => null);
       if (!posted.ok) {
-        setProblem(String(thread?.error ?? "The forum did not take the proposal"));
+        setProblem(String(thread?.error ?? t({ message: "The forum did not take the proposal", context: "resources panel, refusal when the forum would not post the proposal" })));
         return;
       }
       setOpenedThread(String(thread.id));
@@ -270,7 +274,7 @@ export default function ResourcesPanel({
               {me.viewer.canRequest && (
                 <>
                   <label className="block text-xs text-muted-foreground">
-                    Under which rule
+                    <Trans context="ResourcesPanel, request form label">Under which rule</Trans>
                     <select
                       className="mt-1 w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-background text-foreground"
                       value={askRule?.id ?? ""}
@@ -278,13 +282,15 @@ export default function ResourcesPanel({
                     >
                       {askable.map((r) => (
                         <option key={r.id} value={r.id}>
-                          {r.scope === "circle" ? circleName(r.scopeId) : (resources?.seatNames?.[r.scopeId] ?? r.scopeId)}: up to {ruleAmount(r)}
+                          {t({ message: `${r.scope === "circle" ? circleName(r.scopeId) : (resources?.seatNames?.[r.scopeId] ?? r.scopeId)}: up to ${ruleAmount(r)}`, context: "resources panel, request form, a rule and the most it allows" })}
                         </option>
                       ))}
                     </select>
                   </label>
                   <label className="block text-xs text-muted-foreground">
-                    How much{askRule ? ` (${isIso(askRule.unit) ? askRule.unit : askRule.unit.replace(/^token:/, "")})` : ""}
+                    {askRule
+                      ? t({ message: `How much (${isIso(askRule.unit) ? askRule.unit : askRule.unit.replace(/^token:/, "")})`, context: "resources panel, request form label with the unit" })
+                      : t({ message: "How much", context: "resources panel, request form label" })}
                     <input
                       type="number"
                       min="0"
@@ -303,7 +309,7 @@ export default function ResourcesPanel({
                     </Trans></p>
                   )}
                   <label className="block text-xs text-muted-foreground">
-                    What for
+                    <Trans context="ResourcesPanel, request form label">What for</Trans>
                     <GrowingTextField
                       className="mt-1 w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-background text-foreground"
                       rows={2}
@@ -318,7 +324,7 @@ export default function ResourcesPanel({
                     onClick={submit}
                     className="w-full text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-semibold disabled:opacity-50"
                   >
-                    {busy ? "Opening the decision…" : "Request approval"}
+                    {busy ? t({ message: "Opening the decision…", context: "resources panel, request button while it works" }) : t({ message: "Request approval", context: "resources panel, request button" })}
                   </button>
                 </>
               )}
@@ -349,12 +355,12 @@ export default function ResourcesPanel({
                     return (
                       <div key={c.id} className="text-xs text-foreground/90">
                         <span className="font-semibold">{c.name}.</span>{" "}
-                        {budget ? `Holds ${money(budget.amountMinor, budget.unit)}${budget.seasonId ? ` for season ${budget.seasonId}` : " as a standing envelope"}. ` : ""}
+                        {budget ? `${budget.seasonId ? t({ message: `Holds ${money(budget.amountMinor, budget.unit)} for season ${budget.seasonId}.`, context: "resources panel, in words, a circle's budget for a season" }) : t({ message: `Holds ${money(budget.amountMinor, budget.unit)} as a standing envelope.`, context: "resources panel, in words, a circle's standing budget" })} ` : ""}
                         {rules
                           .map((r) =>
                             r.approval === "none"
-                              ? `Up to ${ruleAmount(r)} alone`
-                              : `Up to ${ruleAmount(r)} with ${resources.vocab.approvals.find((a) => a.id === r.approval)?.label.toLowerCase() ?? r.approval}`,
+                              ? t({ message: `Up to ${ruleAmount(r)} alone`, context: "resources panel, in words, a spending rule needing no approval" })
+                              : t({ message: `Up to ${ruleAmount(r)} with ${resources.vocab.approvals.find((a) => a.id === r.approval)?.label.toLowerCase() ?? r.approval}`, context: "resources panel, in words, a spending rule needing approval" }),
                           )
                           .join(". ")}
                         {rules.length ? "." : ""}
