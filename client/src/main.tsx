@@ -7,6 +7,7 @@ import { installCrashReporting } from "./lib/crashReport";
 import { installStaleChunkRecovery } from "./lib/staleChunk";
 import { installRouteGrowth } from "./lib/routeGrowth";
 import { installSignedReads } from "./lib/signedReads";
+import { installServerWords } from "./lib/serverWords/install";
 import "./index.css";
 // Light mode as an old sea chart, where the village chose it (look.light_paper; lib/paperLook.ts).
 import "./seaChart.css";
@@ -104,6 +105,8 @@ warmFirstScreenFonts();
 // Every read of the village's own API carries the sign-in, bare fetch or not
 // (lib/signedReads.ts). Before the first read.
 installSignedReads();
+// A refusal the server sent with a code reads in the reader's language (lib/serverWords/). The words load on the first refusal.
+installServerWords();
 // Consume the preloaded config now, so it has usually resolved before the
 // first render and useGameConfig/useBrandImages start with it (gameApi.ts).
 // The village's light-mode paper rides on it (lib/paperLook.ts, seaChart.css). A failed

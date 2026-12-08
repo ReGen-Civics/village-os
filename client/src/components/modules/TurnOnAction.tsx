@@ -32,6 +32,7 @@ import ConsentCard from "./ConsentCard";
 import { dryRunTurnOn, proposeTurnOn, proposalHref, switchInOrder, type DryRun } from "./switchModules";
 import { alsoNeedsLine, joinNames, turnOnPlan, type LibraryViewer, type PlanModule } from "@shared/moduleSwitch";
 import type { ModuleLifecycle } from "@shared/modules";
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { MenuChoice } from "@shared/moduleMenu";
 import { saveMenuChoices } from "@/lib/moduleMenuApi";
@@ -218,8 +219,8 @@ export default function TurnOnAction({
         >
           <p className="font-semibold text-foreground"><Trans context="TurnOnAction, p">Propose turning on {joinNames(names)}</Trans></p>
           <p className="text-sm text-muted-foreground">
-            <Trans context="TurnOnAction, p">The village votes on it. If the vote carries, {names.length > 1 ? "they come" : "it comes"} on.
-          </Trans></p>
+            {t({ message: plural(names.length, { one: "The village votes on it. If the vote carries, it comes on.", other: "The village votes on it. If the vote carries, they come on." }), context: "turn-on proposal form, what a yes vote does" })}
+          </p>
           <fieldset className="space-y-1">
             <legend className="text-sm font-medium text-foreground"><Trans context="TurnOnAction, legend">Who should see it</Trans></legend>
             {(["members", "public"] as const).map((v) => (

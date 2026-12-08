@@ -112,7 +112,9 @@ export default function ShapePicker({
             {busy ? "…" : t({ message: "Declare this shape", context: "shape picker, button that declares the shape" })}
           </button>
           <button type="button" onClick={() => onPreview(null)} className="text-xs text-muted-foreground">
-            <Trans context="ShapePicker, button">Back to {saved ? "the declared shape" : "circles"}</Trans>
+            {saved
+              ? <Trans context="ShapePicker, button that drops the preview and goes back to the declared shape">Back to the declared shape</Trans>
+              : <Trans context="ShapePicker, button that drops the preview and goes back to the circles">Back to circles</Trans>}
           </button>
         </div>
       )}

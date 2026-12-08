@@ -66,7 +66,7 @@ import { authToken } from "@/lib/gameApi";
 import { toast } from "sonner";
 import { Inbox } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { msg } from "@lingui/core/macro";
+import { msg, plural } from "@lingui/core/macro";
 import { i18n, type MessageDescriptor } from "@lingui/core";
 import { Link } from "wouter";
 import ApprovalsSection, { useApprovalsKey } from "@/components/governance/work/ApprovalsSection";
@@ -698,8 +698,7 @@ function Review() {
         {owed?.local && owed.local.count > 0 && (
           <div className={card}>
             <h2 className="text-sm font-semibold text-foreground">
-              <Trans context="Review, h2">{owed.local.count === 1 ? "One erasure" : `${owed.local.count} erasures`} started here and did not finish
-            </Trans></h2>
+              {t({ message: `${plural(owed.local.count, { one: "One erasure", other: "# erasures" })} started here and did not finish`, context: "Review, heading over the erasures that started here and did not finish" })}</h2>
             <p className="text-sm text-muted-foreground mt-2">
               <Trans context="Review, p">{stoppedSentence(owed.local.stoppedAt)}
               {agedFor(owed.local.oldestSince)}. Finishing runs the same steps again, and every step
@@ -725,8 +724,7 @@ function Review() {
         {owed && owed.count > 0 && (
           <div className={card}>
             <h2 className="text-sm font-semibold text-foreground">
-              <Trans context="Review, h2">{owed.count === 1 ? "One member" : `${owed.count} members`} left, and this village is not finished on their behalf
-            </Trans></h2>
+              {t({ message: `${plural(owed.count, { one: "One member", other: "# members" })} left, and this village is not finished on their behalf`, context: "Review, heading over the members who left and whose erasure is not finished" })}</h2>
             <p className="text-sm text-muted-foreground mt-2">
               <Trans context="Review, p">Their data is gone from here. {waitingSentence(owed.waitingOn)} has not confirmed deleting
               its own copy{agedFor(owed.oldestSince)}. Nothing asks again on its own, because the people
@@ -867,7 +865,9 @@ function Review() {
           <div key={batch.batchId} className={card}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="font-display text-xl text-foreground">
-                <Trans context="Review, h2">{batch.items.length} proposal(s) from {batch.moduleId ?? "an integration"}</Trans>
+                {batch.moduleId
+                  ? <Trans context="Review, h2">{batch.items.length} proposal(s) from {batch.moduleId}</Trans>
+                  : <Trans context="Review, h2">{batch.items.length} proposal(s) from an integration</Trans>}
               </h2>
               <p className="text-xs text-muted-foreground"><Trans context="Review, p">Arrived {when(batch.receivedAt)}</Trans></p>
             </div>
@@ -909,8 +909,9 @@ function Review() {
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <p className="text-sm font-medium text-foreground">{item.kind}</p>
                     <p className="text-xs text-muted-foreground">
-                      <Trans context="Review, p">{item.trustTier}, confidence{" "}
-                      {item.confidence === null ? "not stated" : item.confidence.toFixed(2)}</Trans>
+                      {item.confidence === null
+                        ? <Trans context="Review, p">{item.trustTier}, confidence not stated</Trans>
+                        : <Trans context="Review, p">{item.trustTier}, confidence {item.confidence.toFixed(2)}</Trans>}
                     </p>
                   </div>
 

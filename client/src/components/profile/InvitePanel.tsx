@@ -31,7 +31,7 @@ import { Link } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
 // A value import of the runtime: the build compiles the English of a file that imports it.
 import { i18n, type MessageDescriptor } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
+import { msg, plural } from "@lingui/core/macro";
 import { useModules } from "@/modules/ModuleProvider";
 
 type Standing = "open" | "used" | "expired" | "revoked";
@@ -221,9 +221,8 @@ export default function InvitePanel() {
                       )}
                       {inv.standing === "open" && (
                         <span className="text-muted-foreground">
-                          <Trans context="InvitePanel, span">{" "}
-                          · {inv.daysLeft} {inv.daysLeft === 1 ? "day" : "days"} left
-                        </Trans></span>
+                          {" "}{t({ message: plural(inv.daysLeft, { one: "· # day left", other: "· # days left" }), context: "invite list, an open invite: days left before it lapses" })}
+                        </span>
                       )}
                     </span>
                     {inv.standing === "open" && (

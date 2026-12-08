@@ -23,6 +23,7 @@ import AgreementDocumentUpload from "./AgreementDocumentUpload";
 import { takePrefill } from "@/lib/profilePrefill";
 import {
   SECTION_FIELDS,
+  fieldWords,
   readGroup,
   readPath,
   writeGroup,
@@ -312,7 +313,7 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
     return (
     <div key={f.path.join(".")} className={f.kind === "long" ? "sm:col-span-2" : ""}>
       <label htmlFor={id} className="text-xs font-medium text-foreground block mb-1">
-        {f.label}
+        {fieldWords(f.label)}
         {f.claim && (
           <span className="ml-2 inline-block whitespace-nowrap text-xs font-normal rounded-full px-2 py-0.5 border border-notice/60 bg-notice/10 text-notice">
             <Trans context="ContentEditorTab, span">a claim about your jurisdiction
@@ -336,7 +337,7 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
           className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-deep/40"
         />
       )}
-      <p className="text-xs text-muted-foreground mt-0.5">{f.help}</p>
+      <p className="text-xs text-muted-foreground mt-0.5">{fieldWords(f.help)}</p>
     </div>
     );
   };
@@ -427,7 +428,7 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
           {/* Field editor for document sections. No JSON in sight. */}
           {spec && docData && (
             <div className="mb-6 space-y-5">
-              <p className="text-sm text-muted-foreground max-w-2xl">{spec.intro}</p>
+              <p className="text-sm text-muted-foreground max-w-2xl">{fieldWords(spec.intro)}</p>
 
               <div className="grid sm:grid-cols-2 gap-4">
                 {spec.fields.map((f) =>
@@ -440,8 +441,8 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
                 const write = (next: any[]) => setDocGroup(g.path, next);
                 return (
                   <div key={g.path.join(".")}>
-                    <p className="text-xs font-medium text-foreground">{g.label}</p>
-                    <p className="text-xs text-muted-foreground mb-2 max-w-2xl">{g.help}</p>
+                    <p className="text-xs font-medium text-foreground">{fieldWords(g.label)}</p>
+                    <p className="text-xs text-muted-foreground mb-2 max-w-2xl">{fieldWords(g.help)}</p>
                     <div className="space-y-3">
                       {rows.map((row: any, i: number) => (
                         <div key={i} className="border border-gray-200 rounded-xl p-4 bg-gray-50">
@@ -496,7 +497,7 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
                       onClick={() => write([...rows, Object.fromEntries(g.fields.map((f) => [f.path[0], ""]))])}
                       className={`mt-2 ${BTN_SECONDARY}`}
                     >
-                      + {g.addLabel}
+                      + {fieldWords(g.addLabel)}
                     </button>
                   </div>
                 );

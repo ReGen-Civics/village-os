@@ -312,8 +312,10 @@ export default function SwapCard({ pairs, onDone }: { pairs: SwapPair[]; onDone:
           onClick={() => setShowHistory(!showHistory)}
           className="inline-flex items-center gap-1.5 text-xs text-teal-deep font-medium"
         >
-          <Trans context="SwapCard, button"><History className="w-3.5 h-3.5" /> {showHistory ? "Hide" : "See"} how this rate has moved
-        </Trans></button>
+          {showHistory
+            ? <Trans context="SwapCard, button that hides the rate history"><History className="w-3.5 h-3.5" /> Hide how this rate has moved</Trans>
+            : <Trans context="SwapCard, button that shows the rate history"><History className="w-3.5 h-3.5" /> See how this rate has moved</Trans>}
+        </button>
 
         {showHistory && (
           <div className="border border-border rounded-lg p-3">

@@ -1,0 +1,40 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (b4final), 7 Dec 2026
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, Lift the stop failed, with no reason"
+msgid "The stop was not lifted. Reload to try again."
+msgstr "La parada no se levantó. Vuelva a cargar la página para intentarlo de nuevo."
+
+# needs-native-review: hard-coded English made translatable (b4final), 7 Dec 2026
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, Lift the stop failed, with the reason the server gave"
+msgid "The stop was not lifted. {said}"
+msgstr "La parada no se levantó. {said}"
+
+# needs-native-review: hard-coded English made translatable (b4final), 7 Dec 2026
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, Stop it failed, with no reason"
+msgid "The stop did not go through. Reload to try again."
+msgstr "La parada no se completó. Vuelva a cargar la página para intentarlo de nuevo."
+
+# needs-native-review: hard-coded English made translatable (b4final), 7 Dec 2026
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, Stop it failed, with the reason the server gave"
+msgid "The stop did not go through. {said}"
+msgstr "La parada no se completó. {said}"
+
+# needs-native-review: hard-coded English made translatable (b4final), 7 Dec 2026
+#: client/src/components/admin/spring/springWords.ts
+msgctxt "the Spring, Now: not well, the asker is named"
+msgid "A new signing key waits for a second admin, asked by {0} on {1}."
+msgstr "Una clave de firma nueva espera a un segundo administrador, solicitada por {0} el {1}."
+
+# needs-native-review: hard-coded English made translatable (b4final), 7 Dec 2026
+#: client/src/components/admin/spring/springWords.ts
+msgctxt "the Spring, Now: not well, the asker is not named"
+msgid "A new signing key waits for a second admin, asked by an admin on {0}."
+msgstr "Una clave de firma nueva espera a un segundo administrador, solicitada por un administrador el {0}."

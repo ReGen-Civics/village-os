@@ -163,7 +163,9 @@ export default function InvoluntaryExitDialog({
     >
       <DialogContent className="max-w-xl">
         <DialogHeader>
-          <DialogTitle><Trans context="InvoluntaryExitDialog, DialogTitle">Ask {memberName || "this member"} to leave</Trans></DialogTitle>
+          <DialogTitle>{memberName
+            ? <Trans context="InvoluntaryExitDialog, DialogTitle">Ask {memberName} to leave</Trans>
+            : <Trans context="InvoluntaryExitDialog, DialogTitle when no name is known">Ask this member to leave</Trans>}</DialogTitle>
           <DialogDescription>
             <Trans context="InvoluntaryExitDialog, DialogDescription">This opens a departure against a person and notifies them. It follows the
             exit process your village has published, and everything recorded here goes

@@ -135,6 +135,11 @@ export function BadgeDefinitionRow({
   onSaved: () => void;
 }) {
   const { t } = useLingui();
+  const ruleThreshold = b.rule?.threshold;
+  const ruleMetric = String(b.rule?.metric ?? "").replace(/_/g, " ");
+  const ruleMaxStack = b.rule?.maxStack;
+  const capabilityList = (b.capabilities ?? []).join(", ");
+  const denyList = (b.denies ?? []).join(", ");
   return (
     <div className={`border rounded-lg px-4 py-3 ${b.active ? "border-gray-200" : "border-gray-100 opacity-60"}`}>
       <div className="flex items-center justify-between flex-wrap gap-2">
@@ -144,10 +149,10 @@ export function BadgeDefinitionRow({
             {b.isExample && <ExampleChip className="ml-2 align-middle" />}
           </p>
           <p className="text-xs text-gray-500">
-            {b.kind === "earned" && b.rule ? `at ${b.rule.threshold} ${String(b.rule.metric).replace(/_/g, " ")}${b.rule.stackable ? ` · stacks ×${b.rule.maxStack}` : ""} · ` : ""}
-            {(b.capabilities ?? []).length ? `grants ${b.capabilities.join(", ")} · ` : ""}
-            {(b.denies ?? []).length ? `denies ${b.denies.join(", ")} · ` : ""}
-            {b.description || "no description"}
+            {b.kind === "earned" && b.rule ? (b.rule.stackable ? t({ message: `at ${ruleThreshold} ${ruleMetric} · stacks ×${ruleMaxStack} · `, context: "badges tab, how an earned badge triggers, stackable" }) : t({ message: `at ${ruleThreshold} ${ruleMetric} · `, context: "badges tab, how an earned badge triggers" })) : ""}
+            {(b.capabilities ?? []).length ? t({ message: `grants ${capabilityList} · `, context: "badges tab, what a badge grants" }) : ""}
+            {(b.denies ?? []).length ? t({ message: `denies ${denyList} · `, context: "badges tab, what a badge denies" }) : ""}
+            {b.description || t({ message: "no description", context: "badges tab, a badge with no description" })}
           </p>
           <BadgeMultipliersEditor badge={b} call={call} onSaved={onSaved} />
         </div>

@@ -292,6 +292,7 @@ export function CrowdpoolCampaignsEditor({ password, onSaved }: { password: stri
 }
 
 export function CrowdpoolAdminTab({ password }: { password: string }) {
+  const { t } = useLingui();
   const [status, setStatus] = useState<any>(null);
 
   const loadStatus = useCallback(async () => {
@@ -324,7 +325,9 @@ export function CrowdpoolAdminTab({ password }: { password: string }) {
       */}
       <div className="bg-white border border-gray-100 rounded-xl p-5">
         <h3 className="font-semibold text-gray-900 mb-1"><Trans context="ModuleConfigPanels, h3">What the hub answered</Trans></h3>
-        <p className="text-xs text-gray-500 mb-3"><Trans context="ModuleConfigPanels, p">Hub: {status?.hubBaseUrl || "not set"}</Trans></p>
+        <p className="text-xs text-gray-500 mb-3">{status?.hubBaseUrl
+          ? <Trans context="ModuleConfigPanels, crowdpool hub address line">Hub: {status.hubBaseUrl}</Trans>
+          : <Trans context="ModuleConfigPanels, crowdpool hub address line when none is set">Hub: not set</Trans>}</p>
         {(status?.campaigns ?? []).length === 0 && (
           <p className="text-sm text-muted-foreground"><Trans context="ModuleConfigPanels, p">Nothing synced yet. The sync runs every ten minutes.</Trans></p>
         )}
@@ -333,7 +336,7 @@ export function CrowdpoolAdminTab({ password }: { password: string }) {
             <li key={c.key} className="text-sm text-gray-700">
               <span className="font-medium">{c.key}</span>
               {c.title ? <span className="text-gray-500"> · {c.title}</span> : null}
-              <span className="text-muted-foreground"> · {c.lastSyncAt ? `last read ${new Date(c.lastSyncAt).toLocaleString()}` : "never read"}</span>
+              <span className="text-muted-foreground"> · {c.lastSyncAt ? t({ message: `last read ${new Date(c.lastSyncAt).toLocaleString()}`, context: "crowdpool campaigns list, when the hub was last read" }) : t({ message: "never read", context: "crowdpool campaigns list, the hub was never read" })}</span>
             </li>
           ))}
         </ul>

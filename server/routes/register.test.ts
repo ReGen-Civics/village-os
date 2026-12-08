@@ -90,14 +90,14 @@ describe("sign-up holds the password and the name to the rules the other doors k
     const door = signUp();
     const res = await door.post("wren@example.test", { password });
     expect(res.status).toBe(400);
-    expect(res.body).toEqual({ error: ACCOUNT_WORDS.passwordShort, field: "password" });
+    expect(res.body).toEqual({ error: ACCOUNT_WORDS.passwordShort, code: "auth.password.short", field: "password" });
     expect(door.added).toEqual([]);
   });
 
   it("refuses a password past the cap, and takes one at the floor and one at the cap", async () => {
     const long = signUp();
     const res = await long.post("wren@example.test", { password: "x".repeat(PASSWORD_MAX + 1) });
-    expect(res).toEqual({ status: 400, body: { error: ACCOUNT_WORDS.passwordLong, field: "password" } });
+    expect(res).toEqual({ status: 400, body: { error: ACCOUNT_WORDS.passwordLong, code: "auth.password.long", field: "password" } });
     expect(long.added).toEqual([]);
     for (const password of ["x".repeat(PASSWORD_MIN), "y".repeat(PASSWORD_MAX)]) {
       const door = signUp();
@@ -111,14 +111,14 @@ describe("sign-up holds the password and the name to the rules the other doors k
     expect((await door.post("wren@example.test", { name: "  Wren   Field  " })).status).toBe(200);
     expect(door.added[0].name).toBe("Wren   Field");
 
-    for (const [name, error] of [
-      ["   ", ACCOUNT_WORDS.nameNeeded],
-      [["Wren"], ACCOUNT_WORDS.nameNeeded],
-      ["n".repeat(NAME_MAX + 1), ACCOUNT_WORDS.nameLong],
+    for (const [name, error, code] of [
+      ["   ", ACCOUNT_WORDS.nameNeeded, "auth.name.needed"],
+      [["Wren"], ACCOUNT_WORDS.nameNeeded, "auth.name.needed"],
+      ["n".repeat(NAME_MAX + 1), ACCOUNT_WORDS.nameLong, "auth.name.long"],
     ] as const) {
       const refused = signUp();
       const res = await refused.post("wren@example.test", { name });
-      expect(res, JSON.stringify(name).slice(0, 40)).toEqual({ status: 400, body: { error, field: "name" } });
+      expect(res, JSON.stringify(name).slice(0, 40)).toEqual({ status: 400, body: { error, code, field: "name" } });
       expect(refused.added).toEqual([]);
     }
     const atCap = signUp();

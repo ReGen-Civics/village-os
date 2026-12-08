@@ -80,6 +80,14 @@ export default function HandsForPower({
 
   if (here.length === 0) return null;
 
+  const offered = (hand: HandRow) => {
+    const who = hand.userName || t({ message: "A member", context: "hands raised for a power, a hand with no name" });
+    const offer = asOffer(hand.powerLabel);
+    return hand.powerLabel
+      ? t({ message: `${who} offered to ${offer}.`, context: "hands raised for a power, who offered which power" })
+      : t({ message: `${who} offered to take this on.`, context: "hands raised for a power, who offered when no power is named" });
+  };
+
   const put = async (hand: HandRow) => {
     if (busy) return;
     setBusy(true);
@@ -114,8 +122,8 @@ export default function HandsForPower({
         {here.map((hand) => (
           <li key={hand.id} className="rounded-lg bg-muted/40 p-3">
             <p className="text-sm text-foreground">
-              <Trans context="HandsForPower, p">{hand.userName || "A member"} offered {hand.powerLabel ? `to ${asOffer(hand.powerLabel)}` : "to take this on"}.
-            </Trans></p>
+              {offered(hand)}
+            </p>
             {hand.note.trim() !== "" && (
               <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{hand.note}</p>
             )}

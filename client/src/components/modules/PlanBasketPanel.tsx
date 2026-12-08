@@ -4,6 +4,7 @@
  * panel. It renders nothing until a module has been added from its page or a
  * starter set, so a founder who never plans never sees it.
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { Link } from "wouter";
 import { ClipboardList } from "lucide-react";
 import TurnOnAction from "./TurnOnAction";
@@ -13,7 +14,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 
 const money = (amount: number, currency: string) => {
   try {
-    const fmt = new Intl.NumberFormat("en", { style: "currency", currency });
+    const fmt = new Intl.NumberFormat(displayLocale("en"), { style: "currency", currency });
     const digits = fmt.resolvedOptions().maximumFractionDigits ?? 2;
     return fmt.format(amount / Math.pow(10, digits));
   } catch {

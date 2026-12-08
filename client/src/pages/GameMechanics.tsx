@@ -64,7 +64,7 @@ import PurposeAlignmentField, { usePurposeAlignment } from "@/components/governa
 import { AskVillageButton, mayAskVillageOn } from "./gameMechanicsAskVillage";
 import { BTN_PRIMARY, BTN_SECONDARY, BTN_NOTICE, CHIP_SOFT, FIELD, HINT, LINK, NOTE, RING, TILE } from "@/components/journey/look";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { msg } from "@lingui/core/macro";
+import { msg, plural } from "@lingui/core/macro";
 import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import MicInput from "@/components/form/MicInput";
@@ -930,9 +930,9 @@ export default function GameMechanics() {
                       <span className="min-w-0 font-semibold text-foreground">
                         {cat}
                         <span className="ml-2 text-xs font-normal text-muted-foreground">
-                          <Trans context="GameMechanics, span">{vars.length} {dialSearch ? "matching " : ""}dial{vars.length === 1 ? "" : "s"}
-                          {tuned > 0 ? ` · ${tuned} village-tuned` : ""}
-                          {stagedHere > 0 ? ` · ${stagedHere} staged` : ""}</Trans>
+                          {[dialSearch ? t({ message: `${plural(vars.length, { one: "# matching dial", other: "# matching dials" })}`, context: "game mechanics, category row, how many dials match the search" }) : t({ message: `${plural(vars.length, { one: "# dial", other: "# dials" })}`, context: "game mechanics, category row, how many dials it holds" }),
+                          tuned > 0 ? t({ message: `${tuned} village-tuned`, context: "game mechanics, category row, how many dials the village has tuned" }) : "",
+                          stagedHere > 0 ? t({ message: `${stagedHere} staged`, context: "game mechanics, category row, how many dials have a staged change" }) : ""].filter(Boolean).join(" · ")}
                         </span>
                       </span>
                       <ChevronDown aria-hidden="true" className={`size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
@@ -948,7 +948,7 @@ export default function GameMechanics() {
                                 <span className="font-medium text-foreground">{v.label}</span>
                                 <span className="font-semibold text-notice">
                                   {/* A paragraph keeps its line breaks and links its addresses, never markup. */}
-                                  {v.withheld ? "set, kept private" : v.type === "longtext" ? <LongText text={v.value} /> : displayValue(v, v.value)}
+                                  {v.withheld ? t({ message: "set, kept private", context: "game mechanics, dial value, a value the village keeps private" }) : v.type === "longtext" ? <LongText text={v.value} /> : displayValue(v, v.value)}
                                   {stagedValue !== undefined && (
                                     <span className="ml-2 text-foreground">→ {displayValue(v, stagedValue)}</span>
                                   )}

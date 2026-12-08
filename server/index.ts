@@ -1105,6 +1105,8 @@ import { latestSettlementRefusals } from "./repos/settlementBallots";
 import { CYCLE_SETTLEMENT } from "../shared/moonSettlement";
 import { memberMoonFlows, moonOneCycle, withVillageMoons } from "./lib/villageMoon";
 import { precompressedAssets } from "./lib/precompressedAssets";
+import { refuse, refuseWith, refusalWords } from "./lib/refuse";
+import { voteRefusal } from "./lib/voteRefusalWords";
 import { memberFirstName } from "../shared/memberFirstName";
 import { exportCanvasForMember } from "./lib/canvasExport";
 import { GRATITUDE_PAY_COPY_RETIRED, retireContentCopy } from "./lib/retiredContentCopy";
@@ -8140,7 +8142,7 @@ async function startServer() {
     // would loosen the only per-target defence.
     const { email, password } = req.body;
     if (!email || !password) {
-      return res.status(400).json({ error: "Missing email or password" });
+      return refuse(res, 400, "auth.login.missing", "Missing email or password");
     }
     // Normalized the way members.byEmail compares (case-insensitively), so
     // case variants of one address share one bucket.
@@ -8151,7 +8153,8 @@ async function startServer() {
       (await atLimit(ipBucket, Math.max(1, numberVar("abuse.login_ip_per_quarter_hour")), 15 * 60 * 1000)) ||
       (await atLimit(acctBucket, Math.max(1, numberVar("abuse.login_account_per_quarter_hour")), 15 * 60 * 1000))
     ) {
-      return res.status(429).json({ error: "Too many attempts. Try again in a few minutes." });
+      // Written as a status(429) and not as `refuse(`: scripts/check-route-limits.mjs looks for that word to know this door is bounded.
+      return res.status(429).json(refusalWords("auth.tooMany", "Too many attempts. Try again in a few minutes."));
     }
     const user = await members.byEmail(email);
     // One bcrypt compare on every attempt, a dummy hash when there is no
@@ -8159,7 +8162,8 @@ async function startServer() {
     if (!(await verifyPassword(password, user?.passwordHash)) || !user) {
       await recordHit(ipBucket);
       await recordHit(acctBucket);
-      return res.status(401).json({ error: "Invalid credentials" });
+      // ONE code for no account and a wrong password: the sentence leaks neither, and a second code would.
+      return refuse(res, 401, "auth.login.invalid", "Invalid credentials");
     }
     // A stop that holds: a stopped agent account cannot sign in until a person lifts the stop (shared/agentStop.ts).
     if (await isAgentStopped(getPool(), String(user.id))) return res.status(403).json({ error: "agent_stopped", message: AGENT_STOP_WORDS.stopped });
@@ -18962,7 +18966,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to send " + mergedConfig().currency.nameLower });
     const { to, toEmail, amount, message } = req.body ?? {};
     const outcome = await sendGratitude(gratitudeDeps, { fromUser: user, to, toEmail, amount, message });
-    if (!outcome.ok) return res.status(outcome.status).json({ error: outcome.error });
+    if (!outcome.ok) return refuseWith(res, outcome.status, outcome);
     await addActivity("gratitude", `${firstName(user.name)} appreciated ${firstName(outcome.recipient.name)}`, { actorUserId: user.id, entityType: "user", entityRef: outcome.recipient.id });
     await notify({
       userId: outcome.recipient.id,
@@ -23109,7 +23113,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       { mayVoteNow: voteGate.allowed, deniedByWarning: voteGate.source === "denied by warning badge", leftTheVillage: await leftTheVillage(getPool(), user), isAgent: await isAgentAccount(getPool(), String(user.id)), notAFoundingMember: launchRule().roll === "founders" && user.role !== "founder" },
       req.body?.standsForSteward === true, // 0218: castVote honours it on the Birthing alone, and reports what it stored
     );
-    if (!result.ok) return res.status(409).json({ error: result.error });
+    if (!result.ok) return refuseWith(res, 409, voteRefusal(result.error));
     // The launch carries the moment a third founder says yes with no founder's no standing (Rye, 2026-11-27).
     // A vote that is recorded is never failed by what the carry does afterwards: the five-minute job reads it again.
     const carry = await carryAtOnceIfMet(carryDeps(), req.params.id).catch((e) => { console.error("[governance] carrying at once failed after a recorded vote", e); return { carried: false as const }; });

@@ -173,7 +173,9 @@ export function useAgentWords() {
     stopped: (name: string, n: number) =>
       t({ message: `${name} is stopped. ${plural(n, { one: "# agent key ended.", other: "# agent keys ended." })} It gets no new key and cannot sign in until a person lifts the stop.`, context: "Agents section, after Stop it" }),
     stopFailed: (said: string) =>
-      t({ message: `The stop did not go through. ${said || "Reload to try again."}`, context: "Agents section, Stop it failed" }),
+      said
+        ? t({ message: `The stop did not go through. ${said}`, context: "Agents section, Stop it failed, with the reason the server gave" })
+        : t({ message: "The stop did not go through. Reload to try again.", context: "Agents section, Stop it failed, with no reason" }),
     heldStop: (by: string, on: string, reason: string | null) =>
       reason
         ? t({ message: `Stopped by ${by} on ${on}: "${reason}". It gets no new key and cannot sign in until a person lifts the stop.`, context: "Agents section, a held stop with its reason" })
@@ -182,7 +184,10 @@ export function useAgentWords() {
     liftAsk: (name: string) => t({ message: `Lift the stop on ${name}? It can make a key and sign in again at once.`, context: "Agents section, the one ask before lifting a stop" }),
     liftYes: t({ message: "Yes, lift it", context: "Agents section, a button: confirm lifting the stop" }),
     lifted: (name: string) => t({ message: `The stop on ${name} is lifted. It can make a key and sign in again.`, context: "Agents section, after Lift the stop" }),
-    liftFailed: (said: string) => t({ message: `The stop was not lifted. ${said || "Reload to try again."}`, context: "Agents section, Lift the stop failed" }),
+    liftFailed: (said: string) =>
+      said
+        ? t({ message: `The stop was not lifted. ${said}`, context: "Agents section, Lift the stop failed, with the reason the server gave" })
+        : t({ message: "The stop was not lifted. Reload to try again.", context: "Agents section, Lift the stop failed, with no reason" }),
     fullTitle: t({ message: "Full access", context: "Agents section, the full-access card's heading" }),
     fullOff: t({ message: "Full access is off. No role's agent has it.", context: "Agents section, full access off" }),
     fullOn: (role: string) =>

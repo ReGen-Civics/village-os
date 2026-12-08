@@ -24,6 +24,7 @@ import {
 } from "@shared/needs";
 import { SCREENS, rungMeaning, type Drafts, type NeedDraft } from "./needsCopy";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
 
 /* -------------------------------------------------------------------------- *
  * Module-scope pieces. NOT ONE of these is declared inside a component body.
@@ -156,7 +157,7 @@ export function ScreenRail({ at, onGo }: { at: number; onGo: (n: number) => void
               : "border-border bg-background text-muted-foreground"
           }`}
         >
-          {s.n}. {s.title}
+          {s.n}. {i18n._(s.title)}
         </button>
       ))}
     </nav>

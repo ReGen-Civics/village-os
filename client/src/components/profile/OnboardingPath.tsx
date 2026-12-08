@@ -9,6 +9,7 @@
  *
  * Its own file because Profile.tsx sits under the file-lines ratchet.
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { useCallback, useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { gameFetch } from "@/lib/gameApi";
@@ -36,7 +37,7 @@ export function humanDate(iso: string): string {
   if (!m) return iso;
   const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+  return d.toLocaleDateString(displayLocale("en-GB"), { day: "numeric", month: "long", timeZone: "UTC" });
 }
 
 export const ONBOARDING_WORDS = {

@@ -114,9 +114,10 @@ export default function JourneyView({ map, launch, comms, onPlaySpring }: Props)
                 </ul>
               ) : (
                 <div className="sg-empty">
-                  <Trans context="JourneyView, div">{m.seeds.length ? "Everything it needs grows in the platform layers above. " : "No keys to plant. "}
-                  Its settings and content live on <a href={`/modules/${m.id}`}>its own page</a>.
-                </Trans></div>
+                  {m.seeds.length
+                    ? <Trans context="JourneyView, a guild whose keys all grow in the platform layers">Everything it needs grows in the platform layers above. Its settings and content live on <a href={`/modules/${m.id}`}>its own page</a>.</Trans>
+                    : <Trans context="JourneyView, a guild with no keys of its own">No keys to plant. Its settings and content live on <a href={`/modules/${m.id}`}>its own page</a>.</Trans>}
+                </div>
               )}
             </section>
           );
@@ -128,7 +129,7 @@ export default function JourneyView({ map, launch, comms, onPlaySpring }: Props)
             <div className="sg-av" aria-hidden="true" />
             <div>
               <div className="nm"><Trans context="JourneyView, div">Your next yes</Trans></div>
-              <div className="rl">{next ? next.provider : "nothing waiting"}</div>
+              <div className="rl">{next ? next.provider : t({ message: "nothing waiting", context: "journey view, the next-yes card when nothing is waiting" })}</div>
             </div>
           </div>
           <div className="sg-dock-body">

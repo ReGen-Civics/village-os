@@ -194,8 +194,8 @@ export default function EnterTheLandGate({
             </div>
             <p className="text-xs tracking-[0.24em] uppercase text-muted-foreground">
               {villageLocation
-                ? `a living village · ${villageLocation}`
-                : "a living village"}
+                ? t({ message: `a living village · ${villageLocation}`, context: "land gate, small line under the village name, with its place" })
+                : t({ message: "a living village", context: "land gate, small line under the village name" })}
             </p>
             {plan?.pin && (
               <p className="mt-2 text-[11px] tracking-[0.18em] text-muted-foreground opacity-80">{formatLatLon(plan.pin)}</p>

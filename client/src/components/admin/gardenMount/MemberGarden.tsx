@@ -107,7 +107,7 @@ export default function MemberGarden({ personKey, villageName, places, doors, on
   const states: GardenPlaceState[] = GARDEN_PLACE_KEYS.map((place) =>
     open.has(place) && doors[place] ? { place, href: doors[place], ...(place === "gate" && moves !== null ? { waiting: moves } : {}) } : { place, closed: true, onAsk: () => ask(place) },
   );
-  const View = view ? lazyPart<PlaceViewProps>(view.place, "View") : null;
+  const View = view ? lazyPart<PlaceViewProps>(view.place, "View") : null; // i18n-ok: key, the name of the export lazyPart loads
   const band = (
     <StatusBand
       label={villageName || t({ message: "The village", context: "member garden, the band when the village has no name" })}

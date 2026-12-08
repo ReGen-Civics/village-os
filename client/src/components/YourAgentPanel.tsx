@@ -377,19 +377,21 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
 
           {tokens.length > 0 && (
             <ul className="space-y-2 mb-4">
-              {tokens.map((t) => (
-                <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-card border border-border px-3 py-2">
+              {tokens.map((tk) => (
+                <li key={tk.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-card border border-border px-3 py-2">
                   <div className="min-w-0">
                     <div className="text-sm font-medium text-card-foreground">
-                      {t.name} <span className="text-xs text-muted-foreground font-mono">{t.prefix}...</span>
-                      {!t.live && <span className="ml-2 text-xs text-muted-foreground">({t.revokedAt ? "revoked" : "expired"})</span>}
+                      {tk.name} <span className="text-xs text-muted-foreground font-mono">{tk.prefix}...</span>
+                      {!tk.live && <span className="ml-2 text-xs text-muted-foreground">({tk.revokedAt ? t({ message: "revoked", context: "your agent, token list: a token you revoked" }) : t({ message: "expired", context: "your agent, token list: a token that ran out" })})</span>}
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      <Trans context="YourAgentPanel, div">{t.scopes.join(", ")} · expires {when(t.expiresAt).slice(0, 10)}{t.lastUsedAt ? ` · last used ${when(t.lastUsedAt)}` : " · never used"}</Trans>
+                      {tk.lastUsedAt
+                        ? <Trans context="your agent, token list: scopes, expiry and when it was last used">{tk.scopes.join(", ")} · expires {when(tk.expiresAt).slice(0, 10)} · last used {when(tk.lastUsedAt)}</Trans>
+                        : <Trans context="your agent, token list: scopes, expiry and that it was never used">{tk.scopes.join(", ")} · expires {when(tk.expiresAt).slice(0, 10)} · never used</Trans>}
                     </div>
                   </div>
-                  {t.live && (
-                    <button type="button" onClick={() => revoke(t.id)} className="inline-flex items-center gap-1 text-xs text-destructive hover:text-destructive/80">
+                  {tk.live && (
+                    <button type="button" onClick={() => revoke(tk.id)} className="inline-flex items-center gap-1 text-xs text-destructive hover:text-destructive/80">
                       <Trans context="YourAgentPanel, button"><Trash2 className="w-3.5 h-3.5" /> Revoke
                     </Trans></button>
                   )}
@@ -598,8 +600,12 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
                 <li key={s.id} className="rounded-lg bg-card border border-border px-3 py-2">
                   <p className="text-sm text-card-foreground">{s.text}</p>
                   <p className="text-xs text-muted-foreground">
-                    <Trans context="YourAgentPanel, p">{when(s.createdAt)} · source: {s.sources.length ? s.sources.join(", ") : "the conversation"} · {s.status}
-                    {s.correction ? ` · you said: ${s.correction}` : ""}</Trans>
+                    {(() => {
+                      const source = s.sources.length ? s.sources.join(", ") : t({ message: "the conversation", context: "your agent, remembered statement: where it came from when no source is named" });
+                      return s.correction
+                        ? <Trans context="your agent, remembered statement: date, source, status and the member's correction">{when(s.createdAt)} · source: {source} · {s.status} · you said: {s.correction}</Trans>
+                        : <Trans context="your agent, remembered statement: date, source and status">{when(s.createdAt)} · source: {source} · {s.status}</Trans>;
+                    })()}
                   </p>
                   {s.status === "active" && (
                     <div className="mt-1 flex flex-wrap gap-3">
@@ -637,7 +643,9 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
                   <div className="text-sm text-card-foreground">
                     <Trans context="your agent, a draft RSVP waiting for your yes">Say <strong>{d.payload.status}</strong> to <strong>{d.event?.title ?? d.payload.eventId}</strong></Trans>
                     {d.event ? <span className="text-xs text-muted-foreground"> ({when(d.event.startsAt)})</span> : null}
-                    <span className="block text-xs text-muted-foreground"><Trans context="YourAgentPanel, span">proposed by the {d.source === "token" ? "agent" : "assistant"} · {when(d.createdAt)}</Trans></span>
+                    <span className="block text-xs text-muted-foreground">{d.source === "token"
+                      ? <Trans context="your agent, a draft proposed through the member's token">proposed by the agent · {when(d.createdAt)}</Trans>
+                      : <Trans context="your agent, a draft proposed by the in-app assistant">proposed by the assistant · {when(d.createdAt)}</Trans>}</span>
                   </div>
                   <div className="flex gap-2">
                     <button type="button" onClick={() => decideDraft(d.id, "confirm")} className="text-sm border border-notice/70 bg-teal-deep text-white rounded-lg px-3 py-1.5"><Trans context="YourAgentPanel, button">Yes, send it</Trans></button>

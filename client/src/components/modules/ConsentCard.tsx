@@ -15,6 +15,7 @@
 import { useState } from "react";
 import { ShieldAlert } from "lucide-react";
 import { joinNames } from "@shared/moduleSwitch";
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 export default function ConsentCard({
@@ -34,12 +35,13 @@ export default function ConsentCard({
 }) {
   const { t } = useLingui();
   const [read, setRead] = useState(false);
+  const who = joinNames(names);
   return (
     <div role="group" aria-label={t({ message: "Before this turns on", context: "ConsentCard, aria-label" })} className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
       <p className="flex items-center gap-2 font-semibold">
-        <Trans context="ConsentCard, p"><ShieldAlert className="w-5 h-5 text-amber-700" aria-hidden="true" />
-        {joinNames(names)} {names.length === 1 ? "touches" : "touch"} money
-      </Trans></p>
+        <ShieldAlert className="w-5 h-5 text-amber-700" aria-hidden="true" />
+        {t({ message: `${who} ${plural(names.length, { one: "touches", other: "touch" })} money`, context: "consent card, heading: which modules touch money" })}
+      </p>
       <ul className="mt-2 list-disc pl-5 space-y-1 text-sm leading-relaxed">
         <li><Trans context="ConsentCard, li">Credits bought here stay credits. Nobody can withdraw them or turn them back into money.</Trans></li>
         <li><Trans context="ConsentCard, li">Every person who runs this village signs in with their own account.</Trans></li>

@@ -33,6 +33,7 @@ import {
 import { suggestedDomain, type BeatId } from "./springModel";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { i18n, type MessageDescriptor } from "@lingui/core";
+import type { ModuleLifecycle } from "@shared/modules";
 import { msg } from "@lingui/core/macro";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import MicInput from "@/components/form/MicInput";
@@ -713,8 +714,18 @@ function NurseryBody({ comms, setComms }: PacketProps) {
   );
 }
 
+const COMMS_LEVEL_WORD: Record<ModuleLifecycle, MessageDescriptor> = {
+  off: msg({ message: "off", context: "Spring plot packet, the comms switch level written in a sentence" }),
+  preview: msg({ message: "preview", context: "Spring plot packet, the comms switch level written in a sentence" }),
+  members: msg({ message: "members", context: "Spring plot packet, the comms switch level written in a sentence" }),
+  public: msg({ message: "public", context: "Spring plot packet, the comms switch level written in a sentence" }),
+};
+
 function TransplantBody({ comms, phase, setComms }: PacketProps) {
   const { t } = useLingui();
+  const level = comms?.lifecycle ?? "off"; // i18n-ok: the lifecycle key, drawn through COMMS_LEVEL_WORD
+  const levelWord: MessageDescriptor | undefined = COMMS_LEVEL_WORD[level as ModuleLifecycle];
+  const commsLevel = levelWord ? i18n._(levelWord) : level;
   const [ready, setReady] = useState(false);
   const [filling, setFilling] = useState(false);
   const { busy, error, doing } = useDoing();
@@ -740,7 +751,7 @@ function TransplantBody({ comms, phase, setComms }: PacketProps) {
           ? t({ message: "Before launch, any founder can do this alone. After launch, switching a module on takes the power to switch modules, or a vote.", context: "Spring plot packet, the open-the-post-office step: who may do it, before launch" })
           : t({ message: "Your village has launched. If you do not hold the power to switch modules, the Module Library will offer you a proposal instead.", context: "Spring plot packet, the open-the-post-office step: who may do it, after launch" })}
       </div>
-      <p className="sg-why"><Trans context="SpringPackets, p">Comms is {comms?.lifecycle ?? "off"} right now.</Trans></p>
+      <p className="sg-why"><Trans context="SpringPackets, p">Comms is {commsLevel} right now.</Trans></p>
       <div className={`sg-readbar${filling ? " go" : ""}`} aria-hidden="true">
         <i />
       </div>

@@ -778,7 +778,7 @@ function ThreadView({ id }: { id: string }) {
                             title={t({ message: `Make ${m.name ?? them} the owner`, context: "messages, thread, tooltip of the make-owner button" })}
                           >
                             <TreeCrown className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span className="sr-only"><Trans context="Messages, span">Make {m.name ?? "them"} the owner</Trans></span>
+                            <span className="sr-only"><Trans context="Messages, span">Make {m.name ?? them} the owner</Trans></span>
                           </button>
                           <button
                             type="button"
@@ -791,7 +791,7 @@ function ThreadView({ id }: { id: string }) {
                             title={t({ message: `Remove ${m.name ?? them}`, context: "messages, thread, tooltip of the remove-member button" })}
                           >
                             <UserMinus className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span className="sr-only"><Trans context="Messages, span">Remove {m.name ?? "them"}</Trans></span>
+                            <span className="sr-only"><Trans context="Messages, span">Remove {m.name ?? them}</Trans></span>
                           </button>
                         </span>
                       )}

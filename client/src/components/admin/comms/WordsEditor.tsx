@@ -33,26 +33,30 @@ import {
   type WordsPreview as Preview,
 } from "./wordsApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+
+const gatheringLink = "{{gathering.url}}"; // i18n-ok: a field token the founder types, shown inside a sentence
 
 /** How long the editor waits after the last keystroke before asking for a new preview. */
 const PREVIEW_PAUSE_MS = 700;
 
 type FieldName = "subject" | "preheader" | "bodyMd";
 
-const KIND_LABELS: Record<WordsDetail["kind"], string> = {
-  essential: "Always sent: the reader asked for it",
-  events: "Gathering emails",
-  paths: "Path emails",
-  letters: "Letters",
-  notices: "Notices",
+const KIND_LABELS: Record<WordsDetail["kind"], MessageDescriptor> = {
+  essential: msg({ message: "Always sent: the reader asked for it", context: "words editor, kind of email under the heading: always sent" }),
+  events: msg({ message: "Gathering emails", context: "words editor, kind of email under the heading: gathering emails" }),
+  paths: msg({ message: "Path emails", context: "words editor, kind of email under the heading: path emails" }),
+  letters: msg({ message: "Letters", context: "words editor, kind of email under the heading: letters" }),
+  notices: msg({ message: "Notices", context: "words editor, kind of email under the heading: notices" }),
 };
 
-const RULE_LABELS: Record<VoiceRule, string> = {
-  dash: "Dash",
-  "filler-word": "Filler word",
-  contrast: "Contrast",
-  passive: "Vague",
-  "rhetorical-opener": "Question opener",
+const RULE_LABELS: Record<VoiceRule, MessageDescriptor> = {
+  dash: msg({ message: "Dash", context: "words editor, voice check: name of the dash rule" }),
+  "filler-word": msg({ message: "Filler word", context: "words editor, voice check: name of the filler word rule" }),
+  contrast: msg({ message: "Contrast", context: "words editor, voice check: name of the contrast frame rule" }),
+  passive: msg({ message: "Vague", context: "words editor, voice check: name of the vague wording rule" }),
+  "rhetorical-opener": msg({ message: "Question opener", context: "words editor, voice check: name of the question opener rule" }),
 };
 
 const draftOf = (d: WordsDetail): WordsDraft => ({
@@ -67,12 +71,14 @@ const when = (epochSeconds: number) =>
   new Date(epochSeconds * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 function sourceLine(d: WordsDetail): string {
-  if (d.live.source === "village") return `Your village's words, version ${d.live.version}`;
-  return `The platform's words, version ${d.live.version}. Saving an edit gives your village its own copy.`;
+  const { version } = d.live;
+  if (d.live.source === "village") return i18n._(msg({ message: `Your village's words, version ${version}`, context: "words editor, line under the heading: the village's own copy" }));
+  return i18n._(msg({ message: `The platform's words, version ${version}. Saving an edit gives your village its own copy.`, context: "words editor, line under the heading: the platform's copy" }));
 }
 
 /** The field picker: every field this email knows, grouped, each one click from the words. */
 function FieldPicker({ fields, onPick }: { fields: WordsField[]; onPick: (key: string) => void }) {
+  const { t } = useLingui();
   const groups = useMemo(() => {
     const out: Array<{ label: string; fields: WordsField[] }> = [];
     for (const f of fields) {
@@ -95,11 +101,11 @@ function FieldPicker({ fields, onPick }: { fields: WordsField[]; onPick: (key: s
                   key={f.key}
                   type="button"
                   onClick={() => onPick(f.key)}
-                  title={`${f.hint}${f.optional ? " Left out of the email when we don't know it." : ""}`}
+                  title={f.hint + (f.optional ? ` ${t({ message: "Left out of the email when we don't know it.", context: "words editor, field picker, hover note on a field that may be left out" })}` : "")}
                   className="rounded border border-gray-200 bg-white px-2 py-1 text-xs text-gray-700 hover:border-gray-400"
                 >
                   {f.label}
-                  {f.optional ? " (if known)" : ""}
+                  {f.optional ? ` ${t({ message: "(if known)", context: "words editor, field picker, tag on a field that may be missing" })}` : ""}
                 </button>
               ))}
             </div>
@@ -125,8 +131,8 @@ function Compare({ detail, onAdopt, busy }: { detail: WordsDetail; onAdopt: () =
   return (
     <div className="space-y-3">
       <div className="flex flex-col gap-3 md:flex-row">
-        {column(`Yours, version ${detail.live.version}`, detail.live)}
-        {column(`The platform's new words, version ${platform.version}`, platform)}
+        {column(i18n._(msg({ message: `Yours, version ${detail.live.version}`, context: "words editor, side by side: heading over the village's own words" })), detail.live)}
+        {column(i18n._(msg({ message: `The platform's new words, version ${platform.version}`, context: "words editor, side by side: heading over the platform's newer words" })), platform)}
       </div>
       <button
         type="button"
@@ -245,7 +251,7 @@ export default function WordsEditor({
     const answer = await saveWords(password, templateKey, draft);
     setBusy(false);
     if (!answer.ok) return setNotice({ tone: "error", text: answer.error, problems: answer.problems });
-    landed(answer.body.detail, `Saved as version ${answer.body.saved}. Emails written from now on use these words.`);
+    landed(answer.body.detail, t({ message: `Saved as version ${answer.body.saved}. Emails written from now on use these words.`, context: "words editor, line after saving a new version" }));
   };
 
   const restore = async (version: number) => {
@@ -254,7 +260,7 @@ export default function WordsEditor({
     const answer = await restoreWords(password, templateKey, version);
     setBusy(false);
     if (!answer.ok) return setNotice({ tone: "error", text: answer.error });
-    landed(answer.body.detail, `Version ${version} is live again.`);
+    landed(answer.body.detail, t({ message: `Version ${version} is live again.`, context: "words editor, line after bringing an older version back" }));
   };
 
   const adopt = async () => {
@@ -263,7 +269,7 @@ export default function WordsEditor({
     const answer = await adoptWords(password, templateKey);
     setBusy(false);
     if (!answer.ok) return setNotice({ tone: "error", text: answer.error });
-    landed(answer.body.detail, `The platform's words are live as version ${answer.body.adopted}.`);
+    landed(answer.body.detail, t({ message: `The platform's words are live as version ${answer.body.adopted}.`, context: "words editor, line after taking the platform's newer words" }));
   };
 
   const test = async () => {
@@ -273,6 +279,14 @@ export default function WordsEditor({
     setBusy(false);
     if (!answer.ok) return setNotice({ tone: "error", text: answer.error });
     setNotice({ tone: answer.body.status === "sent" ? "ok" : "error", text: testOutcome(answer.body) });
+  };
+
+  const versionLine = (v: WordsDetail["versions"][number]) => {
+    const name = v.editedByName ?? t({ message: "a former member", context: "words editor, version list, name shown when the editor has left" });
+    const platformVersion = v.platformVersion ?? 1;
+    return v.editedBy
+      ? t({ message: `, by ${name}`, context: "words editor, version list, who saved a version" })
+      : t({ message: `, the platform's words, version ${platformVersion}`, context: "words editor, version list, a version that came from the platform" });
   };
 
   if (loadError) return <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{loadError}</p>;
@@ -293,7 +307,7 @@ export default function WordsEditor({
       <div>
         <h3 className="text-lg font-semibold text-gray-900">{detail.label}</h3>
         <p className="text-xs text-gray-500">
-          {KIND_LABELS[detail.kind]}. {sourceLine(detail)}
+          {i18n._(KIND_LABELS[detail.kind])}. {sourceLine(detail)}
         </p>
       </div>
 
@@ -308,7 +322,7 @@ export default function WordsEditor({
               onClick={() => setComparing(!comparing)}
               className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100"
             >
-              {comparing ? "Hide the comparison" : "Compare side by side"}
+              {comparing ? t({ message: "Hide the comparison", context: "words editor, button that closes the side by side view" }) : t({ message: "Compare side by side", context: "words editor, button that opens the side by side view" })}
             </button>
           </div>
           {comparing && (
@@ -355,8 +369,8 @@ export default function WordsEditor({
               className="w-full rounded-lg border border-gray-200 px-3 py-2 font-mono text-xs leading-relaxed text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-300"
             />
             <p className="mt-1 text-xs text-gray-500">
-              A blank line starts a new paragraph. A line that is only a link, like [See the gathering]({"{{gathering.url}}"}), becomes the
-              email's button: keep to one.
+              <Trans context="words editor, help under the email body box">A blank line starts a new paragraph. A line that is only a link, like [See the gathering]({gatheringLink}), becomes the
+              email's button: keep to one.</Trans>
             </p>
           </div>
 
@@ -370,7 +384,7 @@ export default function WordsEditor({
               <ul className="mt-1 space-y-1">
                 {voice.map((f, i) => (
                   <li key={i} className="text-xs text-amber-900">
-                    <Trans context="WordsEditor, li"><span className="font-semibold">{RULE_LABELS[f.rule]}</span> in the {f.where}: "{f.match}". {f.hint}</Trans>
+                    <Trans context="WordsEditor, li"><span className="font-semibold">{i18n._(RULE_LABELS[f.rule])}</span> in the {f.where}: "{f.match}". {f.hint}</Trans>
                   </li>
                 ))}
               </ul>
@@ -437,7 +451,7 @@ export default function WordsEditor({
                   </p>
                   <p className="text-xs text-gray-500">
                     {when(v.createdAt)}
-                    {v.editedBy ? `, by ${v.editedByName ?? "a former member"}` : `, the platform's words, version ${v.platformVersion ?? 1}`}
+                    {versionLine(v)}
                   </p>
                 </div>
                 {v.state === "live" ? (

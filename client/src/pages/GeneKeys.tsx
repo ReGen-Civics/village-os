@@ -407,7 +407,9 @@ export default function GeneKeysPage({ visitor = false }: { visitor?: boolean } 
                         </span>
                         <span className="flex flex-1 flex-col">
                           <span className="font-medium">
-                            <Trans context="GeneKeys, span">{w.from === 0 && mine === null ? "From midnight" : `From ${clock(w.from)}`} to {clock(w.to - 1)}</Trans>
+                            {w.from === 0 && mine === null
+                              ? <Trans context="GeneKeys, span">From midnight to {clock(w.to - 1)}</Trans>
+                              : <Trans context="GeneKeys, span">From {clock(w.from)} to {clock(w.to - 1)}</Trans>}
                           </span>
                           <span className="text-sm text-muted-foreground">
                             {v.names} · {v.type}
