@@ -24034,9 +24034,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
     }
 
     const role = rolesRepo.all().find((x: any) => x.id === roleId) as any;
-    if (!role) return refuse(res, 404, "governance.thereNoRoleName", "There is no role by that name.");
+    if (!role) return refuse(res, 404, "role.thereNoRoleName", "There is no role by that name.");
     if (role.isExample) {
-      return refuse(res, 409, "governance.onePlatformSExampleRolesNotOne", "That is one of the platform's example roles, not one of this village's. Declare a role of your own first.");
+      return refuse(res, 409, "power.onePlatformSExampleRoles", "That is one of the platform's example roles, not one of this village's. Declare a role of your own first.");
     }
     const grants: string[] = Array.isArray(role.capabilities) ? role.capabilities.map(String) : [];
     if (grants.includes(capability)) {
@@ -24567,7 +24567,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const reason = String(req.body?.reason ?? "").trim().slice(0, 20000);
 
     const role = rolesRepo.all().find((r: any) => r.id === roleId) as any;
-    if (!role) return refuse(res, 404, "governance.thereNoRoleName", "There is no role by that name.");
+    if (!role) return refuse(res, 404, "role.thereNoRoleName", "There is no role by that name.");
     if (!loadRoleHolders().some((h) => h.roleId === roleId && h.userId === userId)) {
       return refuse(res, 409, "governance.nobodyIdSitsRoleThere", "Nobody by that id sits in that role, so there is no role to take back.");
     }
@@ -24585,7 +24585,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     }
     const subjectRef = `${userId}@${roleId}`;
     if (subjectRef.length > 64) {
-      return refuse(res, 409, "governance.roleSNameTooLongRecordHold", "That role's name is too long for the record to hold beside the member. Shorten the role id first.");
+      return refuse(res, 409, "power.roleSNameTooLong", "That role's name is too long for the record to hold beside the member. Shorten the role id first.");
     }
     if (reason.length < 40) {
       return refuse(res,
