@@ -244,9 +244,21 @@ export function register(app: Express, deps: Deps): void {
     // The record lists every draft published or put back lately, whatever door it went through (the draft page, the role
     // editor, the circles map, a vote), so the inbox's record is never shorter than what changed (7 Dec 2026 audit).
     // A draft approved here already has its own row: its put-back path names it.
-    const decidedCards = await Promise.all(decided.map((p) => card(p, names)));
+    const recent = await recentlyDecidedDrafts(pool);
+    const draftNow = new Map(recent.map((d) => [d.id, d]));
+    // A draft approved here keeps its one row, but the row reads the draft as it stands now: one put back since, on its own
+    // page or anywhere else, says Put back and offers no put-back of its own (Night QA 2, 8 Dec 2026).
+    const decidedCards = await Promise.all(
+      decided.map(async (p) => {
+        const c = await card(p, names);
+        const d = draftNow.get(draftIdIn(parseBody(p.body)) ?? "");
+        if (!d || d.status !== "reverted" || c.state !== "approved") return c;
+        const at = d.revertedAt ?? c.resolvedAt;
+        return { ...c, state: "reverted", canRevert: false, decision: { state: "reverted", by: null, at: at ?? "" }, resolvedAt: at };
+      }),
+    );
     const inInbox = new Set(decided.map((p) => draftIdIn(parseBody(p.body))).filter((x): x is string => !!x));
-    const drafts30 = (await recentlyDecidedDrafts(pool)).filter((d) => !inInbox.has(d.id));
+    const drafts30 = recent.filter((d) => !inInbox.has(d.id));
     for (const d of drafts30) for (const who of [d.createdBy, d.publishedBy]) if (who && !names.has(who)) names.set(who, firstName((await members.byId(who))?.name));
     const all = [...decidedCards, ...drafts30.map((d) => draftRecord(d, names))].sort((a, b) => decidedAt(b) - decidedAt(a));
     res.set("Cache-Control", "no-store").json({ waiting: [...cards, ...draftCards], decided: all });

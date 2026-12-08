@@ -402,6 +402,17 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
     expect(decided.some((d) => d.title === "An old arrangement")).toBe(false);
   });
 
+  it("a draft approved here and then put back on its own page reads Put back in the record, once, and offers no Put it back (Night QA 2)", async () => {
+    const filed = await call("POST", "/api/agent-proposals/role-change", { roleId: role, fields: { aim: "Tend the beds and the seed store." }, why: "The aim leaves the seed store out" }, ANA.id);
+    expect((await call("POST", `/api/approval-inbox/draft:${filed.body.draftId}/approve`, {}, ADMIN.id)).status).toBe(200);
+    // Published by the approve, then put back on the draft page, which writes nothing to the inbox's own row.
+    await q("UPDATE org_drafts SET status = 'reverted', published_at = DATE_SUB(NOW(), INTERVAL 1 HOUR), published_by = ?, reverted_at = NOW() WHERE id = ?", [ADMIN.id, filed.body.draftId]);
+    const rows = ((await call("GET", "/api/approval-inbox", undefined, ADMIN.id)).body.decided as any[]).filter((d) => d.title === "Proposed change to Gardener");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ state: "reverted", canRevert: false });
+    expect(rows[0].decision.state).toBe("reverted");
+  });
+
   // ── 6B item 9: plain words, and filing again on today's words ────────────────
 
   it("a page-words card says what changes field by field, and never carries the stored block as its words", async () => {
