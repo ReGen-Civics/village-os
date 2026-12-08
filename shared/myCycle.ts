@@ -13,7 +13,15 @@
  *
  * The functions are pure, so the route, the popover and the tests all read the same answer.
  */
-import { addDays } from "./moonRecap";
+/**
+ * YYYY-MM-DD plus n days. Its own copy of shared/moonRecap.ts `addDays`, on purpose: the moon popover imports this file
+ * on every page the corner moon stands on, and importing moonRecap would carry that whole module into the chunk
+ * (+100 KB on #2379's first run). myCycle.test.ts holds the two to the same answer.
+ */
+export function addDays(day: string, n: number): string {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
 
 export const MY_CYCLE_ROUTE = "/api/me/cycle";
 
