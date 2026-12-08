@@ -201,6 +201,12 @@ type Deps = Pick<
   voiceTranscribe?: Pick<VoiceTranscribeDeps, "enabled" | "transcribe" | "providers">;
   /** Bytes free on the volume uploads stream to; a suite hands in its own to fill the disk (server/lib/uploadDisk.ts). */
   freeBytes?: (dir: string) => Promise<number | null>;
+  /**
+   * The address this device has already proved at the entrance, as its key, or null (EntranceHandle.verifiedAddress).
+   * An application from that same address is confirmed as it is sent, with no confirmation email (the lead's Q4, 7 Dec
+   * 2026). Absent: every application waits for its link, as before.
+   */
+  verifiedAddress?: (req: Request) => Promise<string | null>;
 };
 
 /** The admin's switch for the public link (sheet 19i: on unless switched off). */
@@ -892,6 +898,16 @@ export function register(app: Express, deps: Deps): void {
       throw e;
     }
 
+    // THE ADDRESS IS ALREADY PROVED (the lead's Q4, 7 Dec 2026): this device confirmed a code sent to this same address at
+    // the entrance, so the application is confirmed now, with the same transaction and the same follow-on as the link,
+    // and no confirmation email goes. Any other address, or a device with no proved entry, waits for its link as before.
+    const proved = deps.verifiedAddress ? await deps.verifiedAddress(req).catch(() => null) : null;
+    if (proved && proved === emailKey) {
+      const at = now();
+      const confirmed = await confirmAndAsk(decide, hashOf(token), new Date(at.getTime() - OPEN_CONFIRM_HOURS * 60 * 60_000), at);
+      if (confirmed) return res.json({ sent: true, confirmed: true, email, message: OPEN_WORDS.confirmed, ...(await afterConfirmed(confirmed, at)) });
+    }
+
     const byId = new Map(roles.map((r) => [r.id, r.name]));
     const roleNames = proposal.roles.map((r) => byId.get(r.roleId) ?? "").filter(Boolean);
     // A mail door that throws is a send that did not go: the application is kept all the same.
@@ -969,21 +985,13 @@ export function register(app: Express, deps: Deps): void {
     }
   }
 
-  app.post("/api/open-proposals/confirm", async (req, res) => {
-    if (await overLimit(`open-proposal:confirm:${clientIp(req)}`, 30, 60 * 60_000)) return refuse(res, 429, "apply.tooManyOpens", OPEN_WORDS.tooManyOpens);
-    const token = typeof req.body?.token === "string" ? req.body.token.trim() : "";
-    const at = now();
-    // Confirmed, and the circle asked, in one transaction (part B). A used, old or unknown token asks nobody.
-    const confirmed = token && token.length <= 100 ? await confirmAndAsk(decide, hashOf(token), new Date(at.getTime() - OPEN_CONFIRM_HOURS * 60 * 60_000), at) : null;
-    if (!confirmed) {
-      // A kept application's later link (server/lib/openProposalKept.ts): the address is confirmed, the application was already in.
-      const kept = token && token.length <= 100 ? await keptAddressAnswers(hashOf(token), at) : null;
-      if (!kept) return refuse(res, 410, "apply.confirmGone", OPEN_WORDS.confirmGone);
-      const lang = languageOf(kept);
-      const replyMoons = await replyMoonsFor(getPool(), kept.body.roles.map((r) => r.roleId));
-      const steps = stepsAfterSubmit(lang, replyMoons);
-      return res.json({ confirmed: true, message: OPEN_WORDS.addressConfirmed, statusPath: null, locale: lang, replyMoons, afterFounding: replyMoons === null, ...(steps.length ? { steps } : {}) });
-    }
+  /**
+   * WHAT FOLLOWS A CONFIRMED ADDRESS, wherever it was confirmed: by the emailed link (POST /api/open-proposals/confirm)
+   * or as it was sent, from an address this device had already proved at the entrance (intake). The alignment and
+   * the letters yes are recorded, the circle told, the status link made and mailed, and an account holder told. Returns
+   * what the confirmed page reads.
+   */
+  async function afterConfirmed(confirmed: NonNullable<Awaited<ReturnType<typeof confirmAndAsk>>>, at: Date) {
     await alignedAtApplication(confirmed.proposal, at);
     await lettersYesAtConfirm(confirmed.proposal, at);
     try {
@@ -1037,7 +1045,25 @@ export function register(app: Express, deps: Deps): void {
     await tellApplicant(confirmed.proposal.id, "confirmed");
     // The language the applicant proposed in, so the confirmed page can speak it, and the first-reply window to date the next step.
     const steps = stepsAfterSubmit(languageOf(confirmed.proposal), replyMoons);
-    res.json({ confirmed: true, message: OPEN_WORDS.confirmed, statusPath, locale: languageOf(confirmed.proposal), replyMoons, afterFounding: replyMoons === null, ...(steps.length ? { steps } : {}) });
+    return { statusPath, locale: languageOf(confirmed.proposal), replyMoons, afterFounding: replyMoons === null, ...(steps.length ? { steps } : {}) };
+  }
+
+  app.post("/api/open-proposals/confirm", async (req, res) => {
+    if (await overLimit(`open-proposal:confirm:${clientIp(req)}`, 30, 60 * 60_000)) return refuse(res, 429, "apply.tooManyOpens", OPEN_WORDS.tooManyOpens);
+    const token = typeof req.body?.token === "string" ? req.body.token.trim() : "";
+    const at = now();
+    // Confirmed, and the circle asked, in one transaction (part B). A used, old or unknown token asks nobody.
+    const confirmed = token && token.length <= 100 ? await confirmAndAsk(decide, hashOf(token), new Date(at.getTime() - OPEN_CONFIRM_HOURS * 60 * 60_000), at) : null;
+    if (!confirmed) {
+      // A kept application's later link (server/lib/openProposalKept.ts): the address is confirmed, the application was already in.
+      const kept = token && token.length <= 100 ? await keptAddressAnswers(hashOf(token), at) : null;
+      if (!kept) return refuse(res, 410, "apply.confirmGone", OPEN_WORDS.confirmGone);
+      const lang = languageOf(kept);
+      const replyMoons = await replyMoonsFor(getPool(), kept.body.roles.map((r) => r.roleId));
+      const steps = stepsAfterSubmit(lang, replyMoons);
+      return res.json({ confirmed: true, message: OPEN_WORDS.addressConfirmed, statusPath: null, locale: lang, replyMoons, afterFounding: replyMoons === null, ...(steps.length ? { steps } : {}) });
+    }
+    res.json({ confirmed: true, message: OPEN_WORDS.confirmed, ...(await afterConfirmed(confirmed, at)) });
   });
 
   // ── The desk ──────────────────────────────────────────────────────────────
