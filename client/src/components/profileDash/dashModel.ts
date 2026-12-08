@@ -7,6 +7,9 @@
  * `null`, and the component draws nothing for a null. Whole numbers only
  * (Rye, 2026-09-04), so every count is rounded once, here.
  */
+// A value import of the runtime, so the build compiles the messages below (config/navWords.ts says why).
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 /** A whole number, grouped for the reader's locale: 1240 reads "1,240". */
 export const whole = (n: number): string =>
@@ -76,8 +79,12 @@ export function cashSummary(entries: ReadonlyArray<{ amountMinor: number; curren
   };
 }
 
+/** A moon row's label in the active language. Call it while rendering. */
+export const moonLabel = (row: Pick<MoonRow, "label">): string => i18n._(row.label);
+
 export interface MoonRow {
-  label: string;
+  /** A message: draw it with `moonLabel(row)` where the row is shown, so a language switch redraws it. */
+  label: MessageDescriptor;
   tokens: number;
   voice: number;
   /** Earned Equity issued in the moon, which End of Moon pays as a share of a role's reward (launch rehearsal F4). */
@@ -98,10 +105,17 @@ export function moonRows(
   tokens: { village: string | null; voice: string | null; equity?: string | null },
   cash: ReadonlyArray<{ amountMinor: number; state: string; owedAt: string }>,
 ): MoonRow[] {
-  const windows: Array<{ label: string; startsAt: string; endsAt: string | null }> = [];
-  if (moons.current) windows.push({ label: "This moon", startsAt: moons.current.startsAt, endsAt: null });
+  const windows: Array<{ label: MessageDescriptor; startsAt: string; endsAt: string | null }> = [];
+  if (moons.current) windows.push({ label: msg({ message: "This moon", context: "treasury panel, earned by moon: the current moon's row" }), startsAt: moons.current.startsAt, endsAt: null });
   const past = [...moons.past].sort((a, b) => b.cycleNumber - a.cycleNumber).slice(0, windows.length ? 2 : 3);
-  past.forEach((m, i) => windows.push({ label: i === 0 ? "Last moon" : `${i + 1} moons ago`, startsAt: m.startsAt, endsAt: m.endsAt }));
+  past.forEach((m, i) => {
+    const ago = i + 1;
+    windows.push({
+      label: i === 0 ? msg({ message: "Last moon", context: "treasury panel, earned by moon: the row for the moon before this one" }) : msg({ message: `${ago} moons ago`, context: "treasury panel, earned by moon: a row for an older moon, the count of moons back" }),
+      startsAt: m.startsAt,
+      endsAt: m.endsAt,
+    });
+  });
   return windows.map((w) => {
     const a = Date.parse(w.startsAt);
     const b = w.endsAt ? Date.parse(w.endsAt) : Infinity;

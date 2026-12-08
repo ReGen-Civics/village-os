@@ -18,6 +18,7 @@ import InfoTip from "@/components/InfoTip";
 import { CrowdpoolStyles, MiniRing, phaseLabel, pledgedIsFloor, pooledLine, timeAgo } from "@/components/crowdpool/PoolPieces";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { useLingui, Trans } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 import ComingSoonPanel from "@/components/ComingSoonPanel";
 import { H1, LEDE, NOTE, WORLD } from "@/components/journey/look";
 
@@ -67,6 +68,7 @@ export default function Crowdpool() {
   const retry = () => { setLoadFailed(false); setAttempt((n) => n + 1); };
   // A campaign that names no currency is shown in the village's own (readiness R154).
   const villageCurrency = String(useGameConfig()?.project?.fiatCurrency ?? "");
+  const crowdpoolTip = t({ message: "A crowdpool gathers pledges of money, goods, tools and hands for one build. Nothing moves through this page; every claim finishes on the hub's own page.", context: "crowdpool page, what the word crowdpool means" });
 
   useEffect(() => {
     if (!crowdpool) return;
@@ -91,9 +93,7 @@ export default function Crowdpool() {
           {/* R47: the Trail line leads and the tooltip defines the word. The
               ring line is the Lore, last and quiet. */}
           <p className={`${LEDE} mx-auto`}>
-            Open a ring to see what its{" "}
-            <InfoTip tip="A crowdpool gathers pledges of money, goods, tools and hands for one build. Nothing moves through this page; every claim finishes on the hub's own page."><Trans context="Crowdpool, InfoTip">crowdpool</Trans></InfoTip>{" "}
-            still needs.
+            <Trans context="Crowdpool, lede">Open a ring to see what its <InfoTip tip={crowdpoolTip}>crowdpool</InfoTip> still needs.</Trans>
           </p>
           <p className={`${NOTE} mt-2 text-sm italic`}>
             <Trans context="Crowdpool, p">Each ring fills as the pool does, and the pool becomes walls.
@@ -135,10 +135,9 @@ export default function Crowdpool() {
                     <p className="text-sm mt-1.5" style={{ color: "#e4d3ae" }}>
                       {/* The floor qualifier lives in `pooledLine` so this card
                           and the campaign page cannot drift apart on it. */}
-                      {pooledLine(c.pledgedTotal ?? 0, c.totalValue ?? 0, c.currency || villageCurrency, pledgedIsFloor(c.hubContract))} pooled
                       {typeof c.daysRemaining === "number" && c.daysRemaining > 0
-                        ? `, ${c.daysRemaining} ${c.daysRemaining === 1 ? "day" : "days"} left`
-                        : ""}
+                        ? t({ message: `${pooledLine(c.pledgedTotal ?? 0, c.totalValue ?? 0, c.currency || villageCurrency, pledgedIsFloor(c.hubContract))} pooled, ${plural(c.daysRemaining, { one: "# day", other: "# days" })} left`, context: "crowdpool page, a campaign card, how much is pooled and the days left" })
+                        : t({ message: `${pooledLine(c.pledgedTotal ?? 0, c.totalValue ?? 0, c.currency || villageCurrency, pledgedIsFloor(c.hubContract))} pooled`, context: "crowdpool page, a campaign card, how much is pooled" })}
                     </p>
                     <p className="text-xs mt-1 inline-flex items-center gap-1.5" style={{ color: "#c9a25e" }}>
                       <MushroomNetwork className="w-3.5 h-3.5" />

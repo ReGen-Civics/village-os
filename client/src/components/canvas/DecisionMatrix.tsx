@@ -43,6 +43,8 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { ChevronRight, ExternalLink } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { authToken } from "@/lib/gameApi";
 import { CANVAS_CREDIT, CANVAS_DECISION_MATRIX_COLUMNS } from "@shared/governanceCanvasText";
 import type { DecisionMatrix as Matrix, DecisionMatrixRow } from "@shared/decisionMatrix";
@@ -60,10 +62,10 @@ const ROW_GRID = "grid gap-2 @min-[40rem]:grid-cols-5 @min-[40rem]:gap-4";
 
 /** Why the read failed, in words, and whether asking again could help. */
 function readFailure(status: number | null, error: unknown): { message: string; retry: boolean } {
-  if (status === 401 || error === "auth_required") return { message: "Sign in to read the matrix.", retry: false };
+  if (status === 401 || error === "auth_required") return { message: i18n._(msg({ message: "Sign in to read the matrix.", context: "decision matrix, shown when the reader is signed out" })), retry: false };
   if (status === 403 && typeof error === "string" && error) return { message: error, retry: false };
   if (status === 503 && typeof error === "string" && error) return { message: error, retry: true };
-  return { message: "The matrix could not be read just now.", retry: true };
+  return { message: i18n._(msg({ message: "The matrix could not be read just now.", context: "decision matrix, shown when the read failed" })), retry: true };
 }
 
 function Cell({ label, children }: { label: string; children: ReactNode }) {
@@ -174,7 +176,7 @@ export default function DecisionMatrix({
         aria-controls="decision-matrix-body"
         className="mt-1 text-sm font-medium rounded-lg px-3 py-1.5 text-notice border border-notice bg-card hover:bg-muted"
       >
-        {open ? "Hide who decides what" : "Show who decides what"}
+        {open ? t({ message: "Hide who decides what", context: "decision matrix, toggle button when open" }) : t({ message: "Show who decides what", context: "decision matrix, toggle button when closed" })}
       </button>
 
       {open && (

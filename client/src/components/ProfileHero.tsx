@@ -24,7 +24,7 @@ import { MyGeneKeysSeal } from "@/components/geneKeys/ProfileGeneKeys";
 import BadgeFlower, { type FlowerBadge } from "@/components/badges/BadgeFlower";
 import BadgeRoster from "@/components/badges/BadgeRoster";
 import MoonString from "@/components/profile/MoonString";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -79,6 +79,7 @@ export default function ProfileHero({
   /** The featured cap that came with them, for the roster's picker. */
   maxFeatured?: number | null;
 }) {
+  const { t } = useLingui();
   const [party, setParty] = useState<Character[]>([]);
   const [archetypesServed, setArchetypes] = useState<Archetype[]>([]);
   const archetypes = useArchetypesInLanguage(archetypesServed); // the village's class words in the reader's language
@@ -113,7 +114,8 @@ export default function ProfileHero({
     const d = new Date(joined);
     if (!Number.isFinite(d.getTime())) return "";
     try {
-      return `Joined ${new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(d)}`;
+      const when = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(d);
+      return t({ message: `Joined ${when}`, context: "profile hero, when the member joined" });
     } catch {
       return "";
     }
@@ -168,6 +170,11 @@ export default function ProfileHero({
   }, []);
 
   const nameOf = (key: string) => archetypes.find((a) => a.key === key)?.name ?? key;
+  const frontLabel = (key: string) => {
+    const who = nameOf(key);
+    return t({ message: `Front ${who}`, context: "profile hero, button that puts a character in front" });
+  };
+  const heldCount = flower.length;
   const subtitleOf = (key: string) => archetypes.find((a) => a.key === key)?.subtitle ?? "";
   const initial = (key: string) => nameOf(key).replace(/^The\s+/i, "").slice(0, 1);
 
@@ -186,12 +193,12 @@ export default function ProfileHero({
       const d = await res.json().catch(() => null);
       if (d?.party) setParty(d.party);
       else load();
-      setSaid(`${label} now fronts your sheet.`);
+      setSaid(t({ message: `${label} now fronts your sheet.`, context: "profile hero, after a character is put in front" }));
       // The quest chips, the balance and the journey below all describe this
       // profile, and all three read once on mount. See lib/profileRefresh.ts.
       announceProfileChange();
     } catch {
-      setSaid("That didn't go through. Try again.");
+      setSaid(t({ message: "That didn't go through. Try again.", context: "profile hero, when putting a character in front failed" }));
     }
   };
 
@@ -236,7 +243,7 @@ export default function ProfileHero({
           <div className="absolute inset-0 rounded-full shadow-[0_0_40px_color-mix(in_srgb,var(--color-dash-gold)_25%,transparent)]" aria-hidden="true" />
           <BadgeFlower
             badges={flower}
-            label={`Your badges, ${flower.length} held. Open the roster and pick which show on your card.`}
+            label={t({ message: `Your badges, ${heldCount} held. Open the roster and pick which show on your card.`, context: "profile hero, screen reader label of the badge flower" })}
             onOpen={() => setRoster(true)}
           />
           {/* A plain gold edge round the face. It used to be an arc that filled with the ladder, an XP ring in all
@@ -276,7 +283,7 @@ export default function ProfileHero({
                never the sentence that tells a member with six characters that
                they have none. */
             <p role="status" className="m-0 text-lg text-muted-foreground">
-              Your characters didn't load.{" "}
+              <Trans context="profile hero, when the characters failed to load">Your characters didn't load.</Trans>{" "}
               <button
                 type="button"
                 onClick={() => load()}
@@ -317,9 +324,9 @@ export default function ProfileHero({
                   key={c.id}
                   type="button"
                   onClick={() => front(c.id)}
-                  aria-label={`Front ${nameOf(c.archetypeKey)}`}
+                  aria-label={frontLabel(c.archetypeKey)}
                   aria-pressed={c.isPrimary}
-                  title={`Front ${nameOf(c.archetypeKey)}`}
+                  title={frontLabel(c.archetypeKey)}
                   className={`relative h-24 w-[76px] shrink-0 overflow-hidden rounded-[14px] border-[3px] bg-muted p-0 transition ${
                     c.isPrimary
                       ? "border-dash-gold shadow-[0_0_18px_color-mix(in_srgb,var(--color-dash-gold)_60%,transparent)]"

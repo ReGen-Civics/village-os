@@ -20,6 +20,8 @@
  * a worried person does, and the server stores one report either way. Telling
  * them it failed would read as the report having been lost.
  */
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 export interface ReportResponse {
   ok: boolean;
@@ -36,22 +38,26 @@ export interface ReportFeedback {
 }
 
 /** Sent, and what follows. */
-export const REPORT_SENT =
-  "Report sent. A steward reads it, and you get a notification once it is closed.";
+export const REPORT_SENT = msg({
+  message: "Report sent. A steward reads it, and you get a notification once it is closed.",
+  context: "report button, the report went through",
+});
 /** Already on file. The village is holding it either way. */
-export const REPORT_ALREADY =
-  "You already reported this. It is with the stewards, and you get a notification once it is closed.";
+export const REPORT_ALREADY = msg({
+  message: "You already reported this. It is with the stewards, and you get a notification once it is closed.",
+  context: "report button, this member already reported it",
+});
 /** The honest failure: nothing was filed, and pressing again is the fix. */
-export const REPORT_FAILED = "That report did not send. Try again in a moment.";
+export const REPORT_FAILED = msg({ message: "That report did not send. Try again in a moment.", context: "report button, the report did not go through" });
 
 export function reportFeedback(res: ReportResponse): ReportFeedback {
   if (res.ok) {
-    return { tone: "success", message: res.fresh === false ? REPORT_ALREADY : REPORT_SENT };
+    return { tone: "success", message: i18n._(res.fresh === false ? REPORT_ALREADY : REPORT_SENT) };
   }
   // 409 on a report route means one thing: this member already filed it.
-  if (res.status === 409) return { tone: "success", message: REPORT_ALREADY };
+  if (res.status === 409) return { tone: "success", message: i18n._(REPORT_ALREADY) };
   const said = (res.error ?? "").trim();
-  return { tone: "error", message: said || REPORT_FAILED };
+  return { tone: "error", message: said || i18n._(REPORT_FAILED) };
 }
 
 /**
@@ -74,8 +80,15 @@ export function resolutionLine(
   formatDate: (iso: string) => string,
 ): string | null {
   if (report.status === "open") return null;
-  const verb = report.status === "dismissed" ? "Dismissed" : "Marked handled";
-  if (!report.resolvedAt) return `${verb}, before this queue kept a record of who and when.`;
-  const who = (report.resolvedBy ?? "").trim() || "a steward";
-  return `${verb} by ${who} on ${formatDate(report.resolvedAt)}.`;
+  const dismissed = report.status === "dismissed";
+  if (!report.resolvedAt) {
+    return dismissed
+      ? i18n._(msg({ message: "Dismissed, before this queue kept a record of who and when.", context: "report queue, how a report was closed, no record of who" }))
+      : i18n._(msg({ message: "Marked handled, before this queue kept a record of who and when.", context: "report queue, how a report was closed, no record of who" }));
+  }
+  const who = (report.resolvedBy ?? "").trim() || i18n._(msg({ message: "a steward", context: "report queue, who closed a report, when only the role is known" }));
+  const when = formatDate(report.resolvedAt);
+  return dismissed
+    ? i18n._(msg({ message: `Dismissed by ${who} on ${when}.`, context: "report queue, how a report was closed, dismissed" }))
+    : i18n._(msg({ message: `Marked handled by ${who} on ${when}.`, context: "report queue, how a report was closed, handled" }));
 }

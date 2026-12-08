@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
 import {
   cashSummary,
   daysUntil,
   earnedIn,
+  moonLabel,
   moonRows,
   pickTokens,
   whole,
 } from "./dashModel";
 import { todayCards } from "./TodayStrip";
+
+// The labels are messages; the language is English here, as on a first visit.
+i18n.load("en", {});
+i18n.activate("en");
 
 describe("treasury arithmetic", () => {
   const ledger = [
@@ -34,7 +40,7 @@ describe("treasury arithmetic", () => {
       { village: "credit", voice: "voice" },
       [{ amountMinor: 5000, state: "paid", owedAt: "2026-09-20T00:00:00Z" }],
     );
-    expect(rows.map((r) => [r.label, r.tokens, r.voice, r.cashMinor, r.cashPaid])).toEqual([
+    expect(rows.map((r) => [moonLabel(r), r.tokens, r.voice, r.cashMinor, r.cashPaid])).toEqual([
       ["This moon", 40, 5, 0, false],
       ["Last moon", 140, 0, 5000, true],
       ["2 moons ago", 0, 0, 0, false],

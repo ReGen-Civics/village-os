@@ -4,6 +4,8 @@ import { announceThemeChange } from "@/lib/liveTheme";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
 import { changedKeys } from "@/lib/unsavedChanges";
 import { FONT_CATALOG, offeringsFor, type FontRole } from "@shared/fontCatalog";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 /** The four roles an uploaded face can fill (server/lib/brandFonts.ts, gap G2). */
@@ -32,10 +34,19 @@ type UploadRole = (typeof UPLOAD_ROLES)[number];
  * itself so the mount is one import and one JSX line.
  */
 
-const ROLE_LABELS: Record<FontRole, { title: string; hint: string }> = {
-  display: { title: "Headings", hint: "The village's voice at full volume." },
-  body: { title: "Body text", hint: "Paragraphs, forms, the long middle of every page." },
-  accent: { title: "Accent", hint: "Handwritten moments: quotes, celebrations." },
+const ROLE_LABELS: Record<FontRole, { title: MessageDescriptor; hint: MessageDescriptor }> = {
+  display: {
+    title: msg({ message: "Headings", context: "admin typography: the role an uploaded font fills" }),
+    hint: msg({ message: "The village's voice at full volume.", context: "admin typography: what the headings font is for" }),
+  },
+  body: {
+    title: msg({ message: "Body text", context: "admin typography: the role an uploaded font fills" }),
+    hint: msg({ message: "Paragraphs, forms, the long middle of every page.", context: "admin typography: what the body font is for" }),
+  },
+  accent: {
+    title: msg({ message: "Accent", context: "admin typography: the role an uploaded font fills" }),
+    hint: msg({ message: "Handwritten moments: quotes, celebrations.", context: "admin typography: what the accent font is for" }),
+  },
 };
 
 const ROLE_FIELDS: Record<FontRole, "fontDisplay" | "fontBody" | "fontAccent"> = {
@@ -102,14 +113,14 @@ export default function TypographyPanel({ password }: { password: string }) {
           theme: { fontDisplay: next.fontDisplay ?? "", fontBody: next.fontBody ?? "", fontAccent: next.fontAccent ?? "" },
         }),
       });
-      if (!res.ok) return { ok: false, reason: "The server did not accept the typography." };
+      if (!res.ok) return { ok: false, reason: t({ message: "The server did not accept the typography.", context: "admin typography, a save the server refused" }) };
       const data = await res.json();
       setTheme(data.brand?.theme ?? next);
       setSaved(data.brand?.theme ?? next);
       announceThemeChange();
       return { ok: true };
     } catch {
-      return { ok: false, reason: "The save could not reach the server." };
+      return { ok: false, reason: t({ message: "The save could not reach the server.", context: "admin typography, a save that got no answer" }) };
     }
   };
 
@@ -132,14 +143,14 @@ export default function TypographyPanel({ password }: { password: string }) {
         body: form,
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message ?? data.error ?? "Upload failed");
+      if (!res.ok) throw new Error(data.message ?? data.error ?? t({ message: "Upload failed", context: "admin typography, a font upload failed" }));
       toast.success(t`"${data.family}" uploaded and set as the ${roleWords[uploadRole]} face`);
       setFamily("");
       setAck(false);
       if (fileRef.current) fileRef.current.value = "";
       await load();
     } catch (e: any) {
-      toast.error(e.message || "Upload failed");
+      toast.error(e.message || t({ message: "Upload failed", context: "admin typography, a font upload failed" }));
     }
     setUploading(false);
   };
@@ -160,10 +171,11 @@ export default function TypographyPanel({ password }: { password: string }) {
           const current = theme[field] || "";
           const options = offeringsFor(role);
           const matched = options.find((o) => o.stack === current);
+          const roleTitle = i18n._(ROLE_LABELS[role].title);
           return (
             <div key={role}>
-              <label className="block text-sm font-medium text-gray-900">{ROLE_LABELS[role].title}</label>
-              <p className="text-xs text-muted-foreground mb-1.5">{ROLE_LABELS[role].hint}</p>
+              <label className="block text-sm font-medium text-gray-900">{roleTitle}</label>
+              <p className="text-xs text-muted-foreground mb-1.5">{i18n._(ROLE_LABELS[role].hint)}</p>
               <select
                 value={matched?.id ?? (current ? "__custom" : "__default")}
                 onChange={(e) => {
@@ -176,12 +188,12 @@ export default function TypographyPanel({ password }: { password: string }) {
                 }}
                 className="w-full text-sm border border-gray-200 rounded-lg px-2.5 py-2 bg-white"
               >
-                <option value="__default">Platform default</option>
+                <option value="__default">{t({ message: "Platform default", context: "admin typography, the choice that leaves a font role to the platform" })}</option>
                 {options.map((o) => (
                   <option key={o.id} value={o.id}>{o.family} · {o.hint}</option>
                 ))}
                 {/* An uploaded face or hand-edited stack that matches no offering. */}
-                {current && !matched && <option value="__custom">Custom: {current.slice(0, 40)}</option>}
+                {current && !matched && <option value="__custom">{t({ message: `Custom: ${current.slice(0, 40)}`, context: "admin typography, a font stack that matches no offering" })}</option>}
               </select>
               {/* Or the stack itself, typed (gap G2): an uploaded face first, then
                   its fallbacks. The server keeps only what a stack is made of. */}
@@ -189,7 +201,7 @@ export default function TypographyPanel({ password }: { password: string }) {
                 value={current}
                 onChange={(e) => setTheme({ ...theme, [field]: e.target.value.slice(0, 300) })}
                 placeholder={t({ message: "or type a stack", context: "admin typography: a typed font stack field" })}
-                aria-label={t`${ROLE_LABELS[role].title}: the font stack, typed`}
+                aria-label={t({ message: `${roleTitle}: the font stack, typed`, context: "admin typography: the stack of a role, typed by hand" })}
                 className="mt-1.5 w-full text-xs border border-border rounded-lg px-2 py-1.5 font-mono"
               />
               {/* Preview in the actual face — the fonts are bundled, so this renders truthfully. */}
@@ -230,7 +242,7 @@ export default function TypographyPanel({ password }: { password: string }) {
         ) : null}
         {!theme.fontFaces?.length && theme.fontFaceName && theme.fontFaceUrl && (
           <p className="text-xs text-gray-600 mb-3 bg-gray-50 rounded-lg px-3 py-2">
-            Active custom face: <span className="font-medium">{theme.fontFaceName}</span>
+            <Trans context="admin typography, the custom face now active">Active custom face:</Trans> <span className="font-medium">{theme.fontFaceName}</span>
             {theme.fontLicenceAck && (
               <span className="text-muted-foreground"> <Trans context="TypographyPanel, span">· licence confirmed by {theme.fontLicenceAck.by} on {theme.fontLicenceAck.at.slice(0, 10)}</Trans></span>
             )}
@@ -266,7 +278,7 @@ export default function TypographyPanel({ password }: { password: string }) {
             disabled={uploading}
             className="px-3 py-2 bg-white border border-gray-200 text-teal-deep rounded-lg text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
           >
-            {uploading ? "Uploading..." : "Upload & activate"}
+            {uploading ? t({ message: "Uploading...", context: "admin typography, upload button while it runs" }) : t({ message: "Upload & activate", context: "admin typography, the upload button" })}
           </button>
         </div>
         <label className="flex items-start gap-2 text-xs text-gray-600">

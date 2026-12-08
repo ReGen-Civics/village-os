@@ -263,12 +263,12 @@ export default function CanvasPublicLines() {
       .then(async (r) => {
         const d = await r.json().catch(() => ({}));
         if (!r.ok || !Array.isArray(d?.blocks)) {
-          setFailed(typeof d?.error === "string" && d.error ? d.error : "The canvas's public lines could not be read just now.");
+          setFailed(typeof d?.error === "string" && d.error ? d.error : t({ message: "The canvas's public lines could not be read just now.", context: "canvas public lines, shown when the read failed" }));
           return;
         }
         setLines(byId(d.blocks as CanvasPublicBlock[]));
       })
-      .catch(() => setFailed("The canvas's public lines could not be read just now."));
+      .catch(() => setFailed(t({ message: "The canvas's public lines could not be read just now.", context: "canvas public lines, shown when the read failed" })));
   }, [signedIn]);
 
   useEffect(load, [load]);

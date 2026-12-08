@@ -25,7 +25,9 @@ import {
 } from "@/lib/journalApi";
 import GrowingTextarea from "./GrowingTextarea";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, HINT, LABEL } from "./ui";
-import { Trans } from "@lingui/react/macro";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 /**
  * The longest message the server queues. It is FEEDBACK_MESSAGE_MAX in
@@ -36,16 +38,17 @@ const FEEDBACK_MESSAGE_MAX = 2000;
 
 type Part = "observation" | "feeling" | "need" | "request";
 
-const PARTS: { key: Part; label: string; hint: string }[] = [
-  { key: "observation", label: "What I saw", hint: "What happened, as a camera would have caught it." },
-  { key: "feeling", label: "How I felt", hint: "Your feeling, in a word or two." },
-  { key: "need", label: "What I need", hint: "What mattered to you underneath the feeling." },
-  { key: "request", label: "What I'm asking for", hint: "One thing they could do, that they can say yes or no to." },
+const PARTS: { key: Part; label: MessageDescriptor; hint: MessageDescriptor }[] = [
+  { key: "observation", label: msg({ message: "What I saw", context: "give feedback, the first of four parts" }), hint: msg({ message: "What happened, as a camera would have caught it.", context: "give feedback, hint under 'What I saw'" }) },
+  { key: "feeling", label: msg({ message: "How I felt", context: "give feedback, the second of four parts" }), hint: msg({ message: "Your feeling, in a word or two.", context: "give feedback, hint under 'How I felt'" }) },
+  { key: "need", label: msg({ message: "What I need", context: "give feedback, the third of four parts" }), hint: msg({ message: "What mattered to you underneath the feeling.", context: "give feedback, hint under 'What I need'" }) },
+  { key: "request", label: msg({ message: "What I'm asking for", context: "give feedback, the fourth of four parts" }), hint: msg({ message: "One thing they could do, that they can say yes or no to.", context: "give feedback, hint under 'What I'm asking for'" }) },
 ];
 
 const EMPTY = { observation: "", feeling: "", need: "", request: "" };
 
 export default function FeedbackGive({ onSent }: { onSent: () => void }) {
+  const { t, i18n } = useLingui();
   const [people, setPeople] = useState<FeedbackPerson[] | null>(null);
   const [recipient, setRecipient] = useState<string>("");
   const [parts, setParts] = useState<Record<Part, string>>(EMPTY);
@@ -62,7 +65,7 @@ export default function FeedbackGive({ onSent }: { onSent: () => void }) {
       .catch((err) => {
         if (!live) return;
         setPeople([]);
-        setProblem(problemText(err, "The people open to feedback could not be read just now."));
+        setProblem(problemText(err, t({ message: "The people open to feedback could not be read just now.", context: "give feedback, the list of people failed to load" })));
       });
     return () => {
       live = false;
@@ -90,7 +93,7 @@ export default function FeedbackGive({ onSent }: { onSent: () => void }) {
         setMessage(own);
         setShapedByHand(true);
       } else {
-        setProblem(problemText(err, "The guide could not shape it just now."));
+        setProblem(problemText(err, t({ message: "The guide could not shape it just now.", context: "give feedback, the guide could not shape the message" })));
       }
     } finally {
       setBusy(null);
@@ -103,13 +106,14 @@ export default function FeedbackGive({ onSent }: { onSent: () => void }) {
     setProblem(null);
     try {
       await sendFeedback({ ...draft(), message: message.trim() });
-      setDone(`Queued for ${person?.name ?? "them"}. It arrives in the next Monday batch, village time, unsigned.`);
+      const who = person?.name ?? t({ message: "them", context: "give feedback, a person whose name is not known, as in 'Queued for them'" });
+      setDone(t({ message: `Queued for ${who}. It arrives in the next Monday batch, village time, unsigned.`, context: "give feedback, the message was queued" }));
       setParts(EMPTY);
       setMessage(null);
       setRecipient("");
       onSent();
     } catch (err) {
-      setProblem(problemText(err, "It was not queued. Try again in a moment."));
+      setProblem(problemText(err, t({ message: "It was not queued. Try again in a moment.", context: "give feedback, queueing failed" })));
     } finally {
       setBusy(null);
     }
@@ -169,10 +173,10 @@ export default function FeedbackGive({ onSent }: { onSent: () => void }) {
           {PARTS.map((part) => (
             <div key={part.key}>
               <label htmlFor={`fb-${part.key}`} className={LABEL}>
-                {part.label}
+                {i18n._(part.label)}
               </label>
               <p id={`fb-${part.key}-hint`} className={HINT}>
-                {part.hint}
+                {i18n._(part.hint)}
               </p>
               <div className="mt-1">
                 <GrowingTextarea
@@ -190,7 +194,7 @@ export default function FeedbackGive({ onSent }: { onSent: () => void }) {
             </div>
           ))}
           <button type="button" className={BTN_SECONDARY} onClick={() => void shape()} disabled={!ready || busy !== null}>
-            {busy === "shape" ? "Shaping..." : "Shape it"}
+            {busy === "shape" ? t({ message: "Shaping...", context: "give feedback, shape button while the guide works" }) : t({ message: "Shape it", context: "give feedback, button that asks the guide to shape the message" })}
           </button>
           {!ready && <p className={HINT}><Trans context="FeedbackGive, p">Fill in all four parts to shape the message.</Trans></p>}
         </div>
@@ -216,7 +220,7 @@ export default function FeedbackGive({ onSent }: { onSent: () => void }) {
             (village time), and you can withdraw it until then.
           </Trans></p>
           <button type="button" className={BTN_PRIMARY} onClick={() => void send()} disabled={!message.trim() || busy !== null}>
-            {busy === "send" ? "Queueing..." : "Send in the next batch"}
+            {busy === "send" ? t({ message: "Queueing...", context: "give feedback, send button while it works" }) : t({ message: "Send in the next batch", context: "give feedback, button that queues the message" })}
           </button>
         </div>
       )}

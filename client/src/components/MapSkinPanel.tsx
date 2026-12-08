@@ -180,7 +180,7 @@ export default function MapSkinPanel() {
         <label className="block text-sm font-medium text-gray-900 mb-1" htmlFor={`skin-${key}`}>
           {label}{" "}
           <span className="font-normal text-muted-foreground">
-            {Math.round(shown * 100)}%{value === null ? " (map default)" : ""}
+            {Math.round(shown * 100)}%{value === null ? ` ${t({ message: "(map default)", context: "map style panel, slider note when the dial is unset" })}` : ""}
           </span>
         </label>
         <div className="flex items-center gap-2">
@@ -289,7 +289,7 @@ export default function MapSkinPanel() {
             onChange={(e) => set({ theme: e.target.value })}
             className="w-full text-sm border border-gray-200 rounded-lg px-2.5 py-2 bg-white"
           >
-            <option value="">Keep the map's own theme</option>
+            <option value="">{t({ message: "Keep the map's own theme", context: "map style panel, land theme choice that leaves the map as it is" })}</option>
             {MAP_THEMES.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
         </div>
@@ -309,27 +309,27 @@ export default function MapSkinPanel() {
         </div>
 
         {/* theme-ok: neutral colour-input default, never rendered as chrome */}
-        {colourRow("accent", "Accent", "#157f7d")}
+        {colourRow("accent", t({ message: "Accent", context: "map style panel, accent colour label" }), "#157f7d")}
         {/* theme-ok: neutral colour-input default, never rendered as chrome */}
-        {colourRow("parchment", "Parchment", "#f3e7cf")}
+        {colourRow("parchment", t({ message: "Parchment", context: "map style panel, parchment colour label" }), "#f3e7cf")}
 
-        {scaleRow("label_scale", "Label size", "How large place names are drawn.")}
-        {scaleRow("global_scale", "Map scale", "How large the whole plate is drawn.")}
+        {scaleRow("label_scale", t({ message: "Label size", context: "map style panel, label size slider label" }), t({ message: "How large place names are drawn.", context: "map style panel, label size slider hint" }))}
+        {scaleRow("global_scale", t({ message: "Map scale", context: "map style panel, map scale slider label" }), t({ message: "How large the whole plate is drawn.", context: "map style panel, map scale slider hint" }))}
 
-        {choiceRow("icon_mode", "Icon style", ICON_MODES,
-          "Painted buildings, flat isometric ones, or let the map choose per building.")}
-        {choiceRow("flow_style", "Flow lines", FLOW_STYLES,
-          "How water, energy and the rest are drawn moving between places.")}
-        {choiceRow("label_style", "Place names", LABEL_STYLES,
-          "Ribbons under each place, or carved tablets.")}
+        {choiceRow("icon_mode", t({ message: "Icon style", context: "map style panel, icon style choice label" }), ICON_MODES,
+          t({ message: "Painted buildings, flat isometric ones, or let the map choose per building.", context: "map style panel, icon style choice hint" }))}
+        {choiceRow("flow_style", t({ message: "Flow lines", context: "map style panel, flow lines choice label" }), FLOW_STYLES,
+          t({ message: "How water, energy and the rest are drawn moving between places.", context: "map style panel, flow lines choice hint" }))}
+        {choiceRow("label_style", t({ message: "Place names", context: "map style panel, place names choice label" }), LABEL_STYLES,
+          t({ message: "Ribbons under each place, or carved tablets.", context: "map style panel, place names choice hint" }))}
 
         <div className="space-y-3 self-center">
-          {toggleRow("mist", "Dream mist", "A soft haze over the land.")}
-          {toggleRow("glow", "Village pulse", "Lit buildings breathe when something is happening there.")}
+          {toggleRow("mist", t({ message: "Dream mist", context: "map style panel, dream mist switch label" }), t({ message: "A soft haze over the land.", context: "map style panel, dream mist switch hint" }))}
+          {toggleRow("glow", t({ message: "Village pulse", context: "map style panel, village pulse switch label" }), t({ message: "Lit buildings breathe when something is happening there.", context: "map style panel, village pulse switch hint" }))}
         </div>
 
-        {dialRow("brush", "Paint brush")}
-        {dialRow("palette", "Palette")}
+        {dialRow("brush", t({ message: "Paint brush", context: "map style panel, paint brush slider label" }))}
+        {dialRow("palette", t({ message: "Palette", context: "map style panel, palette slider label" }))}
       </div>
 
       {/* The caveat that used to live here is gone: the map's applySkinExport
@@ -342,7 +342,7 @@ export default function MapSkinPanel() {
 
       <button onClick={save} disabled={saving}
         className="px-4 py-2 bg-teal-deep text-white rounded-lg text-sm font-medium disabled:opacity-50">
-        {saving ? "Saving..." : "Save map style"}
+        {saving ? t({ message: "Saving...", context: "map style panel, save button while saving" }) : t({ message: "Save map style", context: "map style panel, save button" })}
       </button>
     </div>
   );

@@ -129,7 +129,7 @@ export default function Login() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
+                    placeholder={t({ message: "you@example.com", context: "sign in, email field placeholder" })}
                     className={`${FIELD} w-full pl-12 pr-4 py-3`}
                     required
                   />

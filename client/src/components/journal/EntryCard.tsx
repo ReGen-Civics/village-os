@@ -70,7 +70,7 @@ export default function EntryCard({
       const back = await patchEntry(synced.id, { privacy: next });
       onChanged(back ?? { ...synced, privacy: next });
     } catch (err) {
-      setProblem(problemText(err, "That change did not save. Try again in a moment."));
+      setProblem(problemText(err, t({ message: "That change did not save. Try again in a moment.", context: "journal entry card, a change failed to save" })));
     } finally {
       setBusy(false);
     }
@@ -87,7 +87,7 @@ export default function EntryCard({
       onChanged(back ?? { ...synced, answers, reflection: nextReflection });
       setEditing(null);
     } catch (err) {
-      setProblem(problemText(err, "That change did not save. Try again in a moment."));
+      setProblem(problemText(err, t({ message: "That change did not save. Try again in a moment.", context: "journal entry card, a change failed to save" })));
     } finally {
       setBusy(false);
     }
@@ -101,7 +101,7 @@ export default function EntryCard({
       await deleteEntry(synced.id);
       onDeleted(synced.id);
     } catch (err) {
-      setProblem(problemText(err, "It could not be forgotten just now. Try again in a moment."));
+      setProblem(problemText(err, t({ message: "It could not be forgotten just now. Try again in a moment.", context: "journal entry card, forgetting an entry failed" })));
       setBusy(false);
     }
   };
@@ -135,7 +135,7 @@ export default function EntryCard({
         ) : (
           <ChevronDown className="mt-1 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         )}
-        <span className="sr-only">{open ? "Hide this entry" : "Show this entry"}</span>
+        <span className="sr-only">{open ? t({ message: "Hide this entry", context: "journal entry card, screen reader label to collapse it" }) : t({ message: "Show this entry", context: "journal entry card, screen reader label to expand it" })}</span>
       </button>
 
       {open && (
@@ -188,7 +188,7 @@ export default function EntryCard({
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" className={BTN_PRIMARY} onClick={() => void saveEdit()} disabled={busy}>
-                  {busy ? "Saving..." : "Save changes"}
+                  {busy ? t({ message: "Saving...", context: "journal entry card, edit button while saving" }) : t({ message: "Save changes", context: "journal entry card, save an edit" })}
                 </button>
                 <button type="button" className={BTN_SECONDARY} onClick={() => setEditing(null)} disabled={busy}>
                   <Trans context="EntryCard, button">Cancel
@@ -224,7 +224,7 @@ export default function EntryCard({
                     <Trans context="EntryCard, button">Edit
                   </Trans></button>
                   <button type="button" className={BTN_QUIET} onClick={() => void setPrivate(!isPrivate)} disabled={busy}>
-                    {isPrivate ? "Share it with organisational memory" : "Keep it private"}
+                    {isPrivate ? t({ message: "Share it with organisational memory", context: "journal entry card, button to share a private entry" }) : t({ message: "Keep it private", context: "journal entry card, button to make an entry private" })}
                   </button>
                   <button type="button" className={BTN_QUIET} onClick={() => setConfirmDelete(true)}>
                     <Trans context="EntryCard, button">Forget this entry
@@ -234,8 +234,8 @@ export default function EntryCard({
               {synced && (
                 <p className="text-xs text-muted-foreground">
                   {isPrivate
-                    ? "Private: it stays in this village, for you alone."
-                    : "Shared with the village's organisational memory when that is connected, under code-names."}
+                    ? t({ message: "Private: it stays in this village, for you alone.", context: "journal entry card, what private means" })
+                    : t({ message: "Shared with the village's organisational memory when that is connected, under code-names.", context: "journal entry card, what shared means" })}
                 </p>
               )}
               {synced && confirmDelete && (
@@ -248,7 +248,7 @@ export default function EntryCard({
                       onClick={() => void forget()}
                       disabled={busy}
                     >
-                      {busy ? "Forgetting..." : "Yes, forget it"}
+                      {busy ? t({ message: "Forgetting...", context: "journal entry card, forget button while it works" }) : t({ message: "Yes, forget it", context: "journal entry card, confirm forgetting an entry" })}
                     </button>
                     <button type="button" className={BTN_SECONDARY} onClick={() => setConfirmDelete(false)} disabled={busy}>
                       <Trans context="EntryCard, button">Keep it

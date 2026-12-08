@@ -6,6 +6,8 @@
  * answer, so a page can tell "members only" from "something went wrong" and a
  * money re-confirm from a refusal.
  */
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { authToken } from "@/lib/gameApi";
 import type { AlignmentState, AlignMethod } from "@shared/alignments";
 import type { SigningAnswer } from "@shared/membershipSigning";
@@ -83,14 +85,14 @@ export async function call<T>(path: string, method: "GET" | "POST" = "GET", body
       return {
         ok: false,
         status: res.status,
-        error: String(data?.message ?? data?.error ?? "Something went wrong. Try again"),
+        error: String(data?.message ?? data?.error ?? i18n._(msg({ message: "Something went wrong. Try again", context: "alignment calls, the server refused with no message" }))),
         code: typeof data?.error === "string" ? data.error : null,
         body: data,
       };
     }
     return { ok: true, status: res.status, data: data as T };
   } catch {
-    return { ok: false, status: 0, error: "Nothing answered. Check your connection and try again", code: null, body: null };
+    return { ok: false, status: 0, error: i18n._(msg({ message: "Nothing answered. Check your connection and try again", context: "alignment calls, the request got no answer" })), code: null, body: null };
   }
 }
 

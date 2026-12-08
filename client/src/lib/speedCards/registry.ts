@@ -121,12 +121,13 @@ export function buildRegistry({ entries, itemsOf, account, registered, words, sh
     if (isGroup(e)) {
       const key = groupKeyOf(e);
       for (const l of itemsOf(e)) put(fromLink(l, e.label, key));
-    } else put(fromLink(e, words.more, "More"));
+    } else put(fromLink(e, words.more, "More")); // i18n-ok: key, the group key; its shown name is words.more
   }
+  // i18n-ok: key, the group key; its shown name is words.yours
   for (const a of account) put({ ...fromLink(a, words.yours, "Yours"), label: short?.[a.href] ?? a.label });
   for (const d of registered) {
     const { useShown: _shown, defaultAfter: _after, ...card } = d;
-    put({ ...card, group: d.group ?? words.yours, groupKey: "Yours" });
+    put({ ...card, group: d.group ?? words.yours, groupKey: "Yours" }); // i18n-ok: key, the group key; its shown name is words.yours
   }
   // Yours last, whatever order the registered cards arrived in.
   const order = Array.from(groups.keys()).filter((g) => g !== words.yours);

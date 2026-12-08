@@ -195,7 +195,7 @@ function ScarletMacawDrawing(props: GlyphProps) {
   );
 }
 /* The four paths' glyphs and the seed: the menu draws each path by one, and the bar draws the reader's (config/nav.ts, config/mobileNav.ts PATH_GLYPHS). */
-export const Cell = /* @__PURE__ */ asIcon("Cell", CellDrawing);
+export const Cell = /* @__PURE__ */ asIcon("Cell", CellDrawing); // i18n-ok: the glyph's component name, not shown
 export const CellRing = /* @__PURE__ */ asIcon("CellRing", CellRingDrawing);
 export const SteppingStones = /* @__PURE__ */ asIcon("SteppingStones", SteppingStonesDrawing);
 export const SeedPodHome = /* @__PURE__ */ asIcon("SeedPodHome", SeedPodHomeDrawing);

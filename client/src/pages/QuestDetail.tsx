@@ -157,7 +157,7 @@ export default function QuestDetail() {
   const gate = quest ? gateLabel(quest, stages) : null;
   const gateText =
     quest?.requiresRole && !quest.roleRequired && roleName
-      ? `Held for: ${roleName}`
+      ? t({ message: `Held for: ${roleName}`, context: "quest page, lock line when the quest is held for a role" })
       : gate;
   const now = new Date();
   const Icon = iconFor(quest?.icon);
@@ -182,6 +182,7 @@ export default function QuestDetail() {
   const why = story && story !== lead ? story : "";
   // Whoever runs the place, in the village's own word (Admin, Make This Yours).
   const catalyst = villageWord(cfg?.project?.catalystName, CATALYST_FALLBACK);
+  const catalystName = catalyst.aName;
   useCrumbLeaf(quest?.title); // the last crumb (components/nav/Breadcrumbs.tsx)
 
   if (loaded && !quest) {
@@ -192,13 +193,13 @@ export default function QuestDetail() {
             <Compass className="w-12 h-12 mx-auto mb-4 text-muted-foreground opacity-40" />
             <h1 className="font-display text-2xl font-bold text-foreground mb-3">
               {failed
-                ? "Quests couldn't be loaded just now."
-                : "That quest isn't on the board."}
+                ? t({ message: "Quests couldn't be loaded just now.", context: "quest page, heading when the read failed" })
+                : t({ message: "That quest isn't on the board.", context: "quest page, heading when the quest is missing" })}
             </h1>
             <p className="text-muted-foreground mb-8">
               {failed
-                ? "Reload to try again."
-                : "It may have been completed and retired, or the link may be old."}
+                ? t({ message: "Reload to try again.", context: "quest page, line when the read failed" })
+                : t({ message: "It may have been completed and retired, or the link may be old.", context: "quest page, line when the quest is missing" })}
             </p>
             <Link
               href="/quests"
@@ -508,7 +509,7 @@ export default function QuestDetail() {
                 </Trans></h2>
                 <p className="text-sm text-muted-foreground leading-relaxed">
                   {quest.deliverable ??
-                    "A link or a few words showing what you did. The circle reads it before consenting."}
+                    t({ message: "A link or a few words showing what you did. The circle reads it before consenting.", context: "quest page, what you will share, when the quest names no deliverable" })}
                 </p>
                 {/* The quest's value, worked out by the function the consent pays
                     from (0265). The block says it all: no sentence under it
@@ -555,8 +556,8 @@ export default function QuestDetail() {
                   {/* R47: the lock names its fix where the stage has one. */}
                   {quest.minStage
                     ? (gateFix(quest, stages, cfg?.project?.commitmentName) ??
-                      `Keep walking the ${ladder} and this opens on its own.`)
-                    : `Ask ${catalyst.aName} or the circle about stepping into it.`}
+                      t({ message: `Keep walking the ${ladder} and this opens on its own.`, context: "quest page, lock line when a stage is needed" }))
+                    : t({ message: `Ask ${catalystName} or the circle about stepping into it.`, context: "quest page, lock line when no stage is named" })}
                 </p>
               </div>
             )}

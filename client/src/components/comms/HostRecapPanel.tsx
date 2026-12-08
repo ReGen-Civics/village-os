@@ -18,6 +18,7 @@ import { RECAP_EMPTY, type RecapAnswerRow, type RecapView } from "@shared/comms/
 import { authToken } from "@/lib/gameApi";
 import AttendanceList from "./AttendanceList";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 import GrowingTextField from "@/components/form/GrowingTextField";
 
 // The Authorization header is attached HERE, in this declaration, so the auth
@@ -47,8 +48,6 @@ export function recapLinkIn(search: string): { eventId: string; occurrenceKey: s
   return { eventId, occurrenceKey: /^\d{4}-\d{2}-\d{2}$/.test(occ) ? occ : "" };
 }
 
-const nameOf = (a: Pick<RecapAnswerRow, "name" | "guest">) => `${a.name ?? (a.guest ? "A guest" : "A member who has since left")}${a.guest ? " (guest)" : ""}`;
-
 export default function HostRecapPanel({
   eventId,
   occurrenceKey,
@@ -62,6 +61,10 @@ export default function HostRecapPanel({
   withTitle?: boolean;
 }) {
   const { t } = useLingui();
+  const nameOf = (a: Pick<RecapAnswerRow, "name" | "guest">) => {
+    const who = a.name ?? (a.guest ? t({ message: "A guest", context: "host recap, name shown for a guest with no name" }) : t({ message: "A member who has since left", context: "host recap, name shown for a member who has left" }));
+    return a.guest ? t({ message: `${who} (guest)`, context: "host recap, a guest's name in the answers" }) : who;
+  };
   const [view, setView] = useState<RecapView | null>(null);
   const [open, setOpen] = useState(startOpen);
   const [body, setBody] = useState("");
@@ -104,13 +107,13 @@ export default function HostRecapPanel({
       const out = await res.json().catch(() => ({}));
       setBusy(null);
       if (!res.ok) {
-        setNote(String(out?.error ?? "That didn't go through. Try again."));
+        setNote(String(out?.error ?? t({ message: "That didn't go through. Try again.", context: "host recap, a call was refused" })));
         return null;
       }
       return out;
     } catch {
       setBusy(null);
-      setNote("That didn't go through. Try again.");
+      setNote(t({ message: "That didn't go through. Try again.", context: "host recap, a call was refused" }));
       return null;
     }
   };
@@ -119,7 +122,7 @@ export default function HostRecapPanel({
     const out = await call("draft", `${url}/draft`, { notes: body });
     if (out?.bodyMd) {
       setBody(String(out.bodyMd));
-      setNote(out.polished ? "Drafted, with your notes polished. Read it over, then save or send." : "Drafted. Read it over, then save or send.");
+      setNote(out.polished ? t({ message: "Drafted, with your notes polished. Read it over, then save or send.", context: "host recap, after the draft is made from your notes" }) : t({ message: "Drafted. Read it over, then save or send.", context: "host recap, after the draft is made" }));
     }
   };
 
@@ -127,7 +130,7 @@ export default function HostRecapPanel({
     const out = await call("save", url, { bodyMd: body, missedNoteMd: missed, recordingUrl: recording });
     if (out?.manage) {
       take(out as RecapView, false);
-      setNote("Draft saved.");
+      setNote(t({ message: "Draft saved.", context: "host recap, after the draft is saved" }));
     }
     return Boolean(out);
   };
@@ -136,7 +139,8 @@ export default function HostRecapPanel({
     if (!(await saveDraft())) return;
     const out = await call("send", `${url}/send`, {});
     if (out?.ok) {
-      setNote(`Sent to ${Number(out.came) + Number(out.missed)} people.`);
+      const sentTo = Number(out.came) + Number(out.missed);
+      setNote(t({ message: `Sent to ${sentTo} people.`, context: "host recap, after the recap is sent" }));
       load(false);
     }
   };
@@ -147,13 +151,19 @@ export default function HostRecapPanel({
   const reach = view.audience.came + view.audience.missed;
   const q1 = view.answers.filter((a) => a.questionKey === "q1");
   const q2 = view.answers.filter((a) => a.questionKey === "q2");
+  const q1Yes = q1.filter((a) => a.answer === "yes").length;
+  const q1No = q1.filter((a) => a.answer === "no").length;
+  const cameCount = view.audience.came;
+  const missedCount = view.audience.missed;
+  const nextTitle = view.next?.title ?? "";
+  const nextWhen = view.next?.when ?? "";
 
   return (
     <section aria-label={t({ message: "After the gathering", context: "HostRecapPanel, aria-label" })} className="mt-3 rounded-xl border border-border bg-background p-3">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="text-sm font-medium text-foreground">
         {withTitle ? `${view.title}: ` : ""}
-        {sent ? "Recap sent" : "Write the recap"}
-        <span className="ml-2 text-xs text-muted-foreground">{open ? "Hide" : "Open"}</span>
+        {sent ? t({ message: "Recap sent", context: "host recap, heading button when the recap is sent" }) : t({ message: "Write the recap", context: "host recap, heading button when the recap is not sent" })}
+        <span className="ml-2 text-xs text-muted-foreground">{open ? t({ message: "Hide", context: "host recap, heading button, closes the panel" }) : t({ message: "Open", context: "host recap, heading button, opens the panel" })}</span>
       </button>
       {open && (
         <div className="mt-3 space-y-4">
@@ -167,15 +177,15 @@ export default function HostRecapPanel({
           ) : (
             <div className="space-y-2">
               <label className="block text-xs text-muted-foreground">
-                What happened
+                <Trans context="host recap, label of the notes box">What happened</Trans>
                 <GrowingTextField value={body} onChange={(e) => setBody(e.target.value)} rows={6} maxLength={20000} className={box} />
               </label>
               <label className="block text-xs text-muted-foreground">
-                A note for people who missed it (optional)
+                <Trans context="host recap, label of the note for people who missed it">A note for people who missed it (optional)</Trans>
                 <GrowingTextField value={missed} onChange={(e) => setMissed(e.target.value)} rows={2} maxLength={5000} className={box} />
               </label>
               <label className="block text-xs text-muted-foreground">
-                Recording link (optional)
+                <Trans context="host recap, label of the recording link">Recording link (optional)</Trans>
                 <input value={recording} onChange={(e) => setRecording(e.target.value)} inputMode="url" maxLength={500} className={box} />
               </label>
               <div className="flex flex-wrap items-center gap-2">
@@ -186,14 +196,14 @@ export default function HostRecapPanel({
                   <Trans context="HostRecapPanel, button">Save draft
                 </Trans></button>
                 <button type="button" className={primary} disabled={busy !== null || !body.trim() || blocked} onClick={send}>
-                  {reach === 1 ? "Send to 1 person" : `Send to ${reach} people`}
+                  {t({ message: plural(reach, { one: "Send to # person", other: "Send to # people" }), context: "host recap, send button" })}
                 </button>
               </div>
               <p className="text-xs text-muted-foreground">
                 {view.audience.missed > 0
-                  ? `${view.audience.came} get the recap, ${view.audience.missed} get it with your note for people who missed it.`
-                  : "Everyone who said yes gets the recap."}
-                {view.next ? ` It offers the next gathering: ${view.next.title}, ${view.next.when}.` : ""}
+                  ? t({ message: `${cameCount} get the recap, ${missedCount} get it with your note for people who missed it.`, context: "host recap, who gets which version of the recap" })
+                  : t({ message: "Everyone who said yes gets the recap.", context: "host recap, who gets the recap" })}
+                {view.next ? ` ${t({ message: `It offers the next gathering: ${nextTitle}, ${nextWhen}.`, context: "host recap, the recap points to the next gathering" })}` : ""}
               </p>
               {blocked && (
                 <p className="text-xs text-muted-foreground">{view.sendable.reason}</p>
@@ -211,8 +221,8 @@ export default function HostRecapPanel({
             {view.answers.length === 0 && <p className="text-xs text-muted-foreground"><Trans context="HostRecapPanel, p">No answers yet.</Trans></p>}
             {q1.length > 0 && (
               <p className="text-sm text-foreground">
-                {view.questions[0]} Yes: {q1.filter((a) => a.answer === "yes").length}, No: {q1.filter((a) => a.answer === "no").length}
-                <span className="block text-xs text-muted-foreground">{q1.map((a) => `${nameOf(a)}: ${a.answer === "yes" ? "Yes" : "No"}`).join(", ")}</span>
+                {view.questions[0]} <Trans context="host recap, answers, count of yes and no">Yes: {q1Yes}, No: {q1No}</Trans>
+                <span className="block text-xs text-muted-foreground">{q1.map((a) => `${nameOf(a)}: ${a.answer === "yes" ? t({ message: "Yes", context: "host recap, answers, one person said yes" }) : t({ message: "No", context: "host recap, answers, one person said no" })}`).join(", ")}</span>
               </p>
             )}
             {q2.length > 0 && (

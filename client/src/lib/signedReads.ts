@@ -41,7 +41,7 @@ export function signInFor(input: FetchInput, init: RequestInit | undefined, toke
   if (url.origin !== origin || !url.pathname.startsWith("/api/")) return null;
   const own = new Headers(init?.headers ?? req?.headers ?? undefined);
   if (own.has("authorization")) return null;
-  return `Bearer ${token}`;
+  return `Bearer ${token}`; // i18n-ok: an HTTP header value, not words
 }
 
 /** Wrap window.fetch. Returns the undo, for tests. */

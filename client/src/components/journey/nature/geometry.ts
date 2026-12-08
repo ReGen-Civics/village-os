@@ -404,7 +404,7 @@ export function rootStrip(width: number, height: number, branches = 6, seed = 7,
     const ey = y + up * len;
     hyphae.push(`M${fx(x)} ${fx(y)} Q${fx(x + len * 0.5)} ${fx(y + up * len * 0.1)} ${fx(ex)} ${fx(ey)}`);
     const fl = len * 0.5;
-    hyphae.push(`M${fx(ex)} ${fx(ey)} q${fx(fl * 0.4)} ${fx(-up * fl * 0.1)} ${fx(fl)} ${fx(-up * fl * 0.35)}`);
+    hyphae.push(`M${fx(ex)} ${fx(ey)} q${fx(fl * 0.4)} ${fx(-up * fl * 0.1)} ${fx(fl)} ${fx(-up * fl * 0.35)}`); // i18n-ok: SVG path data, not words
   }
   return { main, hyphae };
 }

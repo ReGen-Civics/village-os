@@ -2,6 +2,8 @@
  * The member's own list doors (server/routes/memberTasks.ts), one function each.
  * Every save waits for the server's answer before the card says it is saved.
  */
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { gameFetch } from "@/lib/gameApi";
 import type { Horizon, ReasonCode, TaskSource, TaskStatus, Tier } from "@shared/memberTasks";
 import type { FeedbackContext, ScreenReason } from "@shared/memberTaskFeedback";
@@ -60,10 +62,10 @@ async function write(path: string, method: string, body: unknown): Promise<Write
   try {
     const res = await gameFetch(path, { method, body: JSON.stringify(body ?? {}) });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) return { ok: false, status: res.status, error: String(data?.error ?? "That did not save. Try again."), task: data?.task ?? null };
+    if (!res.ok) return { ok: false, status: res.status, error: String(data?.error ?? i18n._(msg({ message: "That did not save. Try again.", context: "your list: a write was refused with no reason given" }))), task: data?.task ?? null };
     return { ok: true, task: data?.task ?? null };
   } catch {
-    return { ok: false, status: 0, error: "That did not reach the village. Check your connection and try again." };
+    return { ok: false, status: 0, error: i18n._(msg({ message: "That did not reach the village. Check your connection and try again.", context: "your list: a write got no answer from the network" })) };
   }
 }
 

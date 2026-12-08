@@ -9,6 +9,9 @@
  * money and no terms ever reach this card.
  */
 import type { ReactNode } from "react";
+// A value import of the runtime, so the build compiles these messages (client/src/config/navWords.ts says why).
+import { i18n as appI18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Link } from "wouter";
 import { civilDayWords, questPipsWords } from "@shared/seasonPlans";
 import type {
@@ -16,23 +19,26 @@ import type {
   PlanCard as PlanCardData,
 } from "./seasonPlansApi";
 import { EYEBROW, TILE } from "@/components/journey/look";
+import { live } from "@/components/seasonPlaces/liveWords";
 
-export const PLAN_CARD_WORDS = {
-  filed: "Filed",
-  notFiled: "Not filed yet",
-  changed: "Has changes not filed yet",
-  holds: "Holds",
-  handsBack: "Hands back",
-  applied: "Asked the village",
-  aim: "Aim",
-  serves: "Serves",
-  howItHelps: "How it helps",
-  seasonalGoals: "Seasonal goals",
-  doneWhen: "Done when",
-  thisMoon: "This moon",
-  measures: "Measures",
-  noSeats: "No roles yet.",
-} as const;
+const PLAN_CARD_MSGS = {
+  filed: msg({ message: "Filed", context: "season plan card: filed" }),
+  notFiled: msg({ message: "Not filed yet", context: "season plan card: not filed" }),
+  changed: msg({ message: "Has changes not filed yet", context: "season plan card: changed" }),
+  holds: msg({ message: "Holds", context: "season plan card: holds" }),
+  handsBack: msg({ message: "Hands back", context: "season plan card: hands back" }),
+  applied: msg({ message: "Asked the village", context: "season plan card: applied" }),
+  aim: msg({ message: "Aim", context: "season plan card: aim" }),
+  serves: msg({ message: "Serves", context: "season plan card: serves" }),
+  howItHelps: msg({ message: "How it helps", context: "season plan card: how it helps" }),
+  seasonalGoals: msg({ message: "Seasonal goals", context: "season plan card: seasonal goals" }),
+  doneWhen: msg({ message: "Done when", context: "season plan card: done when" }),
+  thisMoon: msg({ message: "This moon", context: "season plan card: this moon" }),
+  measures: msg({ message: "Measures", context: "season plan card: measures" }),
+  noRoles: msg({ message: "No roles yet.", context: "season plan card: no roles" }),
+};
+
+export const PLAN_CARD_WORDS = live(PLAN_CARD_MSGS, appI18n);
 
 /** Quest pips: filled to the quests done, outlined to the most agreed. */
 export function QuestPips({
@@ -163,7 +169,7 @@ export default function PlanCard({
               card.seats.map(s => <Chip key={s.id}>{s.name}</Chip>)
             ) : (
               <span className="text-muted-foreground">
-                {PLAN_CARD_WORDS.noSeats}
+                {PLAN_CARD_WORDS.noRoles}
               </span>
             )}
           </dd>
