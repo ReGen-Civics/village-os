@@ -27,7 +27,28 @@ export const LEAD_APPROVED_NEEDS_PRESS = true;
 export const YES_GOOD_FOR_MS = 60 * 60 * 1000;
 
 /** What kind of write waits for the press. */
-export const CONFIRM_KINDS = ["full_access", "lead_approved", "accept_proposals"] as const;
+export const CONFIRM_KINDS = ["full_access", "lead_approved", "accept_proposals", "batch"] as const;
+
+/**
+ * ONE YES FOR A BATCH (the lead, 8 Dec 2026: "Go with your suggestions", Option A). The connector's `admin_batch`
+ * gathers several admin writes under ONE card: every write is checked before the person is asked and again before
+ * any is made, the card lists each one in full, one press makes them in order, and the first refusal stops the rest.
+ * Money, secrets, erasure, the veto, the agent accounts and the power list never reach it (the floor refuses them),
+ * and a power-group write or an email send goes alone, through admin_request. Each write is recorded with this card's
+ * id, who pressed it and when.
+ */
+export const BATCH_MIN = 2;
+export const BATCH_MAX = 20;
+
+/** One write on a card, shown in full: the agent's sentence, the platform's line, and exactly what is sent. */
+export interface ConfirmWrite {
+  method: string;
+  path: string;
+  summary: string;
+  platformSays: string | null;
+  body: unknown;
+  agentSays: { by: string; note: string } | null;
+}
 export type ConfirmKind = (typeof CONFIRM_KINDS)[number];
 
 /** A row's states. `waiting` is the only one the holder presses; `confirmed` is the only one a write spends. */
@@ -52,6 +73,8 @@ export interface AgentConfirmation {
     items?: Array<{ code: string | null; summary: string }>;
     /** A power-group write (the lead, 1 Dec 2026; shared/agentPowerDoor.ts): which group, which powers, which person. */
     power?: { group: string; adds: string[]; removes: string[]; person: string | null; action: "add" | "remove" | null; sentence: string };
+    /** Every write this yes covers, in the order it is made, with exactly what it sends (8 Dec 2026). */
+    writes?: ConfirmWrite[];
   } | null;
   /** What the agent says was approved: its statement, never a fact. */
   agentSays: { by: string; note: string } | null;
@@ -69,4 +92,6 @@ export const AGENT_CONFIRM_WORDS = {
   notYours: "Only the person who holds this agent presses Yes or No here.",
   personOnly: "A person presses Yes or No in the app, never an agent.",
   gone: "That yes is no longer waiting: it was pressed, or it lapsed after an hour.",
+  batchAlone: "A power-group change or an email send goes alone, through admin_request, so the person reads it on its own card. Nothing was asked.",
+  batchSize: `Send between ${BATCH_MIN} and ${BATCH_MAX} writes. One write goes through admin_request.`,
 } as const;
