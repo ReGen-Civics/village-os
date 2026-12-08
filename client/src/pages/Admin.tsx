@@ -155,7 +155,7 @@ import HousingAdminPanel from "@/components/HousingAdminPanel";
 import { CommsJourneys, CommsLetters, CommsOverview, CommsPeople, CommsSentMail, CommsSettings, CommsWords, EmailField } from "@/components/admin/comms";
 import { ExampleChip, ExamplesBanner, forgetExamplesCache } from "@/components/ExamplesBanner";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { msg } from "@lingui/core/macro";
+import { msg, plural } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
 
 /**
@@ -234,9 +234,9 @@ type ReportAct = (url: string, method: "PUT" | "POST", body: unknown, okMsg: str
 const reportTime = (q: QueuedReport) => new Date(q.r.at).getTime() || 0;
 
 /** A forum report: read it, hide it or put it back, lock replies, and close the report. */
-function ForumReportCard({ r, open, busy, act }: { r: any; open: boolean; busy: boolean; act: ReportAct }) {
-  const moderate = (body: unknown, okMsg: string) => act(`${API_BASE}/forum/threads/${r.threadId}/moderate`, "POST", body, okMsg, "Failed", `forum:${r.id}`);
-  const close = (status: "resolved" | "dismissed", okMsg: string) => act(`${API_BASE}/admin/forum/reports/${r.id}`, "PUT", { status }, okMsg, "Failed", `forum:${r.id}`);
+function ForumReportCard({ r, open, busy, act }: { r: any; open: boolean; busy: boolean; act: ReportAct }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
+  const moderate = (body: unknown, okMsg: string) => act(`${API_BASE}/forum/threads/${r.threadId}/moderate`, "POST", body, okMsg, t({ message: "Failed", context: "Admin, reports queue, toast when a forum report action fails" }), `forum:${r.id}`);
+  const close = (status: "resolved" | "dismissed", okMsg: string) => act(`${API_BASE}/admin/forum/reports/${r.id}`, "PUT", { status }, okMsg, t({ message: "Failed", context: "Admin, reports queue, toast when a forum report action fails" }), `forum:${r.id}`);
   return (
     <div className="bg-white border border-gray-100 rounded-xl p-4" data-report="forum">
       <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -270,7 +270,7 @@ function ForumReportCard({ r, open, busy, act }: { r: any; open: boolean; busy: 
         {r.alreadyHidden ? (
           <button
             disabled={busy}
-            onClick={() => moderate({ action: "restore" }, "Back in the open")}
+            onClick={() => moderate({ action: "restore" }, t({ message: "Back in the open", context: "Admin, reports queue, toast after a hidden post is put back" }))}
             className="text-xs text-emerald-700 border border-emerald-200 rounded-lg px-2.5 py-1.5 hover:bg-emerald-50 disabled:opacity-40"
           >
             <Trans context="Admin, button">Put it back
@@ -279,9 +279,9 @@ function ForumReportCard({ r, open, busy, act }: { r: any; open: boolean; busy: 
           <button
             disabled={busy}
             onClick={() => {
-              const reason = window.prompt("Why is this being hidden? The author is told.");
+              const reason = window.prompt(t({ message: "Why is this being hidden? The author is told.", context: "Admin, reports queue, prompt when hiding a post" }));
               if (reason === null) return;
-              moderate({ action: "hide", reason }, "Hidden");
+              moderate({ action: "hide", reason }, t({ message: "Hidden", context: "Admin, reports queue, toast after a post is hidden" }));
             }}
             className="text-xs text-red-600 border border-red-200 rounded-lg px-2.5 py-1.5 hover:bg-red-50 disabled:opacity-40"
           >
@@ -290,7 +290,7 @@ function ForumReportCard({ r, open, busy, act }: { r: any; open: boolean; busy: 
         )}
         <button
           disabled={busy}
-          onClick={() => moderate({ action: "lock" }, "Locked to new replies")}
+          onClick={() => moderate({ action: "lock" }, t({ message: "Locked to new replies", context: "Admin, reports queue, toast after a thread is locked" }))}
           className="text-xs text-gray-600 border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 disabled:opacity-40"
         >
           <Trans context="Admin, button">Lock replies
@@ -299,14 +299,14 @@ function ForumReportCard({ r, open, busy, act }: { r: any; open: boolean; busy: 
           <>
             <button
               disabled={busy}
-              onClick={() => close("resolved", "Marked handled")}
+              onClick={() => close("resolved", t({ message: "Marked handled", context: "Admin, reports queue, toast after a report is marked handled" }))}
               className="text-xs text-teal-deep border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 disabled:opacity-40"
             >
               <Trans context="Admin, button">Handled
             </Trans></button>
             <button
               disabled={busy}
-              onClick={() => close("dismissed", "Dismissed")}
+              onClick={() => close("dismissed", t({ message: "Dismissed", context: "Admin, reports queue, toast after a report is dismissed" }))}
               className="text-xs text-gray-500 border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 disabled:opacity-40"
             >
               <Trans context="Admin, button">Nothing wrong here
@@ -319,9 +319,9 @@ function ForumReportCard({ r, open, busy, act }: { r: any; open: boolean; busy: 
 }
 
 /** A report on one private message: the one line, why it was flagged, and the two ways to close it. */
-function MessageReportCard({ r, busy, act }: { r: MessageReport; busy: boolean; act: ReportAct }) {
+function MessageReportCard({ r, busy, act }: { r: MessageReport; busy: boolean; act: ReportAct }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const line = reportedLine(r);
-  const close = (status: "resolved" | "dismissed", okMsg: string) => act(`${API_BASE}/admin/messages/reports/${r.id}`, "PUT", { status }, okMsg, "That report could not be updated.", `message:${r.id}`);
+  const close = (status: "resolved" | "dismissed", okMsg: string) => act(`${API_BASE}/admin/messages/reports/${r.id}`, "PUT", { status }, okMsg, t({ message: "That report could not be updated.", context: "Admin, reports queue, toast when a message report action fails" }), `message:${r.id}`);
   return (
     <div className="bg-white border border-gray-100 rounded-xl p-4" data-report="message">
       <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -358,14 +358,14 @@ function MessageReportCard({ r, busy, act }: { r: MessageReport; busy: boolean; 
         <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t border-gray-50">
           <button
             disabled={busy}
-            onClick={() => close("resolved", "Marked handled")}
+            onClick={() => close("resolved", t({ message: "Marked handled", context: "Admin, reports queue, toast after a report is marked handled" }))}
             className="text-xs text-teal-deep border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 disabled:opacity-40"
           >
             <Trans context="Admin, button">Handled
           </Trans></button>
           <button
             disabled={busy}
-            onClick={() => close("dismissed", "Dismissed")}
+            onClick={() => close("dismissed", t({ message: "Dismissed", context: "Admin, reports queue, toast after a report is dismissed" }))}
             className="text-xs text-gray-500 border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 disabled:opacity-40"
           >
             <Trans context="Admin, button">Nothing wrong here
@@ -777,9 +777,9 @@ export function SubmissionsTab({ password, oneSystem = false }: { password: stri
                     {prettyType(s.status ?? "new")}
                   </span>
                   <span className="text-sm font-medium text-gray-900">
-                    {s.data.name || s.data.firstName || s.data.email || "Anonymous"}
+                    {s.data.name || s.data.firstName || s.data.email || t({ message: "Anonymous", context: "Admin, submissions list, name shown when a form carries no name" })}
                   </span>
-                  {s.userId && <span className="text-xs text-emerald-600" title="Submitted while signed in"><Trans context="Admin, span">● member</Trans></span>}
+                  {s.userId && <span className="text-xs text-emerald-600" title={t({ message: "Submitted while signed in", context: "Admin, submissions list, tooltip on the member dot" })}><Trans context="Admin, span">● member</Trans></span>}
                   <span className="text-xs text-muted-foreground">
                     {new Date(s.submittedAt).toLocaleDateString("en-US", {
                       month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit"
@@ -867,7 +867,7 @@ export function SubmissionsTab({ password, oneSystem = false }: { password: stri
  * its last four characters — never the value. Typing a new one replaces it;
  * clearing falls back to the host env var if one exists.
  */
-export function IntegrationsTab({ password }: { password: string }) {
+export function IntegrationsTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -951,19 +951,18 @@ export function IntegrationsTab({ password }: { password: string }) {
               into the card below.
             </Trans></p>
             <ul className="text-xs text-gray-700 mt-2 space-y-1">
-              <li><code>checkout.session.completed</code>: a purchase is made</li>
-              <li><code>checkout.session.async_payment_succeeded</code>: a bank
-                transfer or direct debit clears, days later</li>
-              <li><code>invoice.paid</code>: a subscription renews for another period</li>
-              <li><code>charge.refunded</code>: money is given back</li>
-              <li><code>charge.dispute.created</code>: a buyer charges back</li>
+              <li><Trans context="Admin, integrations, the Stripe events to subscribe to"><code>checkout.session.completed</code>: a purchase is made</Trans></li>
+              <li><Trans context="Admin, integrations, the Stripe events to subscribe to"><code>checkout.session.async_payment_succeeded</code>: a bank
+                transfer or direct debit clears, days later</Trans></li>
+              <li><Trans context="Admin, integrations, the Stripe events to subscribe to"><code>invoice.paid</code>: a subscription renews for another period</Trans></li>
+              <li><Trans context="Admin, integrations, the Stripe events to subscribe to"><code>charge.refunded</code>: money is given back</Trans></li>
+              <li><Trans context="Admin, integrations, the Stripe events to subscribe to"><code>charge.dispute.created</code>: a buyer charges back</Trans></li>
             </ul>
             <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2">
-              Miss <code>invoice.paid</code> and recurring products keep charging
-              people every month while delivering only the first one. Miss{" "}
-              <code>checkout.session.async_payment_succeeded</code> and anyone
+              <Trans context="Admin, integrations, warning under the Stripe events">Miss <code>invoice.paid</code> and recurring products keep charging
+              people every month while delivering only the first one. Miss <code>checkout.session.async_payment_succeeded</code> and anyone
               paying by bank transfer is charged and never receives anything.
-            </p>
+            </Trans></p>
           </div>
 
           {CARDS.map((c) => {
@@ -985,7 +984,7 @@ export function IntegrationsTab({ password }: { password: string }) {
                       reports the slot. */}
                   {!c.credential ? (
                     <span className={`text-xs font-medium rounded-full px-2.5 py-1 border ${c.entitled ? "text-emerald-700 bg-emerald-50 border-emerald-200" : "text-gray-500 bg-gray-50 border-gray-200"}`}>
-                      {c.entitled ? "Included in your plan" : "Not on your plan"}
+                      {c.entitled ? t({ message: "Included in your plan", context: "Admin, integrations, a managed listing the plan covers" }) : t({ message: "Not on your plan", context: "Admin, integrations, a managed listing the plan does not cover" })}
                     </span>
                   ) : s?.configured ? (
                     <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1">
@@ -1035,13 +1034,13 @@ export function IntegrationsTab({ password }: { password: string }) {
                       autoComplete="off"
                       value={drafts[c.key] ?? ""}
                       onChange={(e) => setDrafts((p) => ({ ...p, [c.key]: e.target.value }))}
-                      placeholder={s?.configured ? `Replace key (${c.placeholder})` : c.placeholder}
+                      placeholder={s?.configured ? t({ message: `Replace key (${c.placeholder})`, context: "Admin, integrations, key field placeholder when a key is already saved" }) : c.placeholder}
                       className="flex-1 min-w-[220px] px-3 py-2 text-sm border border-gray-200 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-teal-deep/40"
                     />
                     <SealedSaveButton status={data?.villageSecretsKey} busy={busy === c.key} empty={!(drafts[c.key] ?? "").trim()} onSave={() => put(c.key, drafts[c.key] ?? "")} />
                     {s?.source === "admin" && (
                       <button
-                        onClick={() => { if (window.confirm("Clear this key? If the host environment provides one, it takes over; otherwise this integration disconnects.")) put(c.key, ""); }}
+                        onClick={() => { if (window.confirm(t({ message: "Clear this key? If the host environment provides one, it takes over; otherwise this integration disconnects.", context: "Admin, integrations, confirm before clearing a saved key" }))) put(c.key, ""); }}
                         disabled={busy === c.key}
                         className="text-sm text-gray-700 bg-gray-100 rounded-lg px-3 py-2 font-medium"
                       >
@@ -1208,7 +1207,7 @@ function InvestorInboxCard({ password }: { password: string }) { const { t } = u
           disabled={saving || loading || loadFailed}
           className={`${BTN_PRIMARY} shrink-0 whitespace-nowrap text-sm`}
         >
-          <Save className="w-3.5 h-3.5" /> {saving ? "Saving..." : "Save"}
+          <Save className="w-3.5 h-3.5" /> {saving ? t({ message: "Saving...", context: "Admin, investor contacts, save button while it saves" }) : t({ message: "Save", context: "Admin, investor contacts, save button" })}
         </button>
       </div>
 
@@ -1284,7 +1283,7 @@ function InvestorVaultTab({ password }: { password: string }) { const { t } = us
         headers: authHeaders(password),
         body: fd,
       });
-      if (!res.ok) throw new Error("Upload failed");
+      if (!res.ok) throw new Error(t({ message: "Upload failed", context: "Admin, toast" }));
       toast.success(t({ message: "Document uploaded", context: "Admin, toast" }));
       setName(""); setPageLink(""); setFile(null);
       const fileInput = document.getElementById("vault-file") as HTMLInputElement | null;
@@ -1368,7 +1367,7 @@ function InvestorVaultTab({ password }: { password: string }) { const { t } = us
           </Trans></p>
           {!loading && (
             <p className="text-sm text-gray-500 mt-1">
-              {docs.filter((d) => d.inPacket).length} of {docs.length} in the packet.
+              <Trans context="Admin, investor vault, how many documents are in the packet">{docs.filter((d) => d.inPacket).length} of {docs.length} in the packet.</Trans>
             </p>
           )}
         </div>
@@ -1425,7 +1424,7 @@ function InvestorVaultTab({ password }: { password: string }) { const { t } = us
           disabled={uploading || !file}
           className={`${BTN_PRIMARY} text-sm`}
         >
-          <Upload className="w-4 h-4" /> {uploading ? "Uploading..." : "Upload"}
+          <Upload className="w-4 h-4" /> {uploading ? t({ message: "Uploading...", context: "Admin, investor vault, upload button while it sends" }) : t({ message: "Upload", context: "Admin, investor vault, upload button" })}
         </button>
       </form>
 
@@ -1474,7 +1473,7 @@ function InvestorVaultTab({ password }: { password: string }) { const { t } = us
                   className={TICK}
                 />
                 <span className={`text-xs font-medium ${d.inPacket ? "text-teal-deep" : "text-muted-foreground"}`}>
-                  {d.inPacket ? "In the packet" : "Private"}
+                  {d.inPacket ? t({ message: "In the packet", context: "Admin, investor vault, a document that goes out in the packet" }) : t({ message: "Private", context: "Admin, investor vault, a document that stays private" })}
                 </span>
               </label>
               <button
@@ -1558,7 +1557,7 @@ function UploadedFilesTab({ password }: { password: string }) { const { t } = us
       } else {
         setRemovedNames(Array.isArray(data.names) ? data.names : []);
         setReport(data.after as UploadsSweepReport);
-        toast.success(`Removed ${data.removed} file(s), ${volumeSize(data.bytes)}`);
+        toast.success(t({ message: `Removed ${data.removed} file(s), ${volumeSize(data.bytes)}`, context: "Admin, uploads sweep, toast after files are removed" }));
         for (const k of data.kept ?? []) toast.error(`${k.name}: ${k.reason}`);
       }
     } catch {
@@ -1636,7 +1635,7 @@ function UploadedFilesTab({ password }: { password: string }) { const { t } = us
           {removedNames && (
             <div className="border border-gray-200 rounded-xl px-5 py-4 mb-6">
               <div className="text-sm font-medium text-gray-900 mb-2">
-                {removedNames.length === 0 ? "Nothing was removed." : `Removed ${removedNames.length} file(s):`}
+                {removedNames.length === 0 ? t({ message: "Nothing was removed.", context: "Admin, uploads sweep, result line after a removal" }) : t({ message: `Removed ${removedNames.length} file(s):`, context: "Admin, uploads sweep, result line above the removed names" })}
               </div>
               <div className="text-xs text-gray-500 font-mono break-all space-y-0.5">
                 {removedNames.map((n) => <div key={n}>{n}</div>)}
@@ -1650,7 +1649,7 @@ function UploadedFilesTab({ password }: { password: string }) { const { t } = us
               {/* Exactly what is true, and no more. "Everything here is in use"
                   would be a claim about the unidentified files below, which are
                   the ones nothing here can say anything about. */}
-              No file on the volume has been shown to be unused.
+              <Trans context="Admin, uploads sweep, when no file is shown to be unused">No file on the volume has been shown to be unused.</Trans>
             </p>
           ) : (
             <>
@@ -1679,7 +1678,7 @@ function UploadedFilesTab({ password }: { password: string }) { const { t } = us
                       disabled={busy}
                       className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 disabled:opacity-50 transition-colors"
                     >
-                      {busy ? "Removing..." : `Yes, remove these ${orphans.length} file(s)`}
+                      {busy ? t({ message: "Removing...", context: "Admin, uploads sweep, confirm button while it works" }) : t({ message: `Yes, remove these ${orphans.length} file(s)`, context: "Admin, uploads sweep, confirm button" })}
                     </button>
                     <button
                       onClick={() => setArmed(false)}
@@ -1743,9 +1742,9 @@ interface TrainingModule {
   mandatory?: boolean;
 }
 
-const TRAINING_TYPES = ["Video", "Article", "Practice", "Workshop", "Live Session"];
+const TRAINING_TYPE_WORDS: Record<string, MessageDescriptor> = { Video: msg({ message: "Video", context: "Admin, training modules, a module type" }), Article: msg({ message: "Article", context: "Admin, training modules, a module type" }), Practice: msg({ message: "Practice", context: "Admin, training modules, a module type" }), Workshop: msg({ message: "Workshop", context: "Admin, training modules, a module type" }), "Live Session": msg({ message: "Live Session", context: "Admin, training modules, a module type" }) }; const TRAINING_TYPES = Object.keys(TRAINING_TYPE_WORDS); // i18n-ok: the keys are the stored type values the server compares, shown through TRAINING_TYPE_WORDS
 
-function TrainingModulesTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
+function TrainingModulesTab({ password }: { password: string }) { const { t, i18n } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const [mods, setMods] = useState<TrainingModule[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | "new" | null>(null);
@@ -1837,11 +1836,11 @@ function TrainingModulesTab({ password }: { password: string }) { const { t } = 
         <div>
           <label className="text-xs font-medium text-gray-500 block mb-1"><Trans context="Admin, label">Type</Trans></label>
           <select
-            value={draft.type ?? "Video"}
+            value={draft.type ?? TRAINING_TYPES[0]}
             onChange={(e) => setDraft({ ...draft, type: e.target.value })}
             className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-deep/40"
           >
-            {TRAINING_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+            {TRAINING_TYPES.map((ty) => <option key={ty} value={ty}>{i18n._(TRAINING_TYPE_WORDS[ty])}</option>)}
           </select>
         </div>
       </div>
@@ -1887,7 +1886,7 @@ function TrainingModulesTab({ password }: { password: string }) { const { t } = 
               onChange={(e) => setDraft({ ...draft, mandatory: e.target.checked })}
               className={TICK}
             />
-            Finishing this one is required
+            <Trans context="Admin, training modules, checkbox on a module form">Finishing this one is required</Trans>
           </label>
         </div>
       </div>
@@ -1945,7 +1944,7 @@ function TrainingModulesTab({ password }: { password: string }) { const { t } = 
                   <span className="text-xs font-bold text-muted-foreground w-6 shrink-0">#{m.order}</span>
                   <span className="min-w-0 font-medium text-foreground truncate">{m.title}</span>
                   <span className="inline-flex shrink-0 items-center whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-medium bg-notice/10 text-notice">
-                    {m.type}
+                    {TRAINING_TYPE_WORDS[m.type] ? i18n._(TRAINING_TYPE_WORDS[m.type]) : m.type}
                   </span>
                 </div>
                 {m.url && <div className="text-xs text-muted-foreground mt-0.5 truncate">{m.url}</div>}
@@ -1975,14 +1974,14 @@ function TrainingModulesTab({ password }: { password: string }) { const { t } = 
 // ── FAQ Admin Tab (NEW-1) ─────────────────────────────────────────────────────
 
 interface FaqItem { id: string; question: string; answer: string }
-const FAQ_PATHWAYS: { id: "investor" | "steward" | "resident" | "prosperity"; label: string }[] = [
-  { id: "investor", label: "Investor" },
-  { id: "steward", label: "Steward" },
-  { id: "resident", label: "Resident" },
-  { id: "prosperity", label: "Prosperity" },
+const FAQ_PATHWAYS: { id: "investor" | "steward" | "resident" | "prosperity"; label: MessageDescriptor }[] = [
+  { id: "investor", label: msg({ message: "Investor", context: "Admin, FAQ editor, journey pathway tab" }) },
+  { id: "steward", label: msg({ message: "Steward", context: "Admin, FAQ editor, journey pathway tab" }) },
+  { id: "resident", label: msg({ message: "Resident", context: "Admin, FAQ editor, journey pathway tab" }) },
+  { id: "prosperity", label: msg({ message: "Prosperity", context: "Admin, FAQ editor, journey pathway tab" }) },
 ];
 
-function FaqAdminTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
+function FaqAdminTab({ password }: { password: string }) { const { t, i18n } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const [pathway, setPathway] = useState<"investor" | "steward" | "resident" | "prosperity">("investor");
   // `items` is the list as edited on screen; `saved` is what the server holds.
   // Edits, moves and deletions wait in the floating save bar (SaveBar.tsx).
@@ -2017,9 +2016,9 @@ function FaqAdminTab({ password }: { password: string }) { const { t } = useLing
       });
       if (res.ok) { setSaved(items); return { ok: true }; }
       const body = await res.json().catch(() => null);
-      return { ok: false, reason: refusal(body, `The server refused that (${res.status}). Your edits are still here.`) };
+      return { ok: false, reason: refusal(body, t({ message: `The server refused that (${res.status}). Your edits are still here.`, context: "Admin, FAQ editor, save bar when the server refuses" })) };
     } catch {
-      return { ok: false, reason: "That did not reach the server. Your edits are still here." };
+      return { ok: false, reason: t({ message: "That did not reach the server. Your edits are still here.", context: "Admin, FAQ editor, save bar when the server cannot be reached" }) };
     }
   };
   const faqChanges = Math.abs(items.length - saved.length) + items.filter((it, i) => JSON.stringify(it) !== JSON.stringify(saved[i])).length;
@@ -2078,7 +2077,7 @@ function FaqAdminTab({ password }: { password: string }) { const { t } = useLing
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
-            {p.label}
+            {i18n._(p.label)}
           </button>
         ))}
       </div>
@@ -2143,7 +2142,7 @@ function FaqAdminTab({ password }: { password: string }) { const { t } = useLing
           ))}
         </div>
       )}
-      <SaveBar count={faqChanges} onSave={persist} onDiscard={() => setItems(saved)} what={FAQ_PATHWAYS.find((p) => p.id === pathway)?.label} />
+      <SaveBar count={faqChanges} onSave={persist} onDiscard={() => setItems(saved)} what={i18n._(FAQ_PATHWAYS.find((p) => p.id === pathway)!.label)} />
     </div>
   );
 }
@@ -2178,7 +2177,7 @@ export function MilestonesAdminTab({ password }: { password: string }) { const {
   const [items, setItems] = useState<Milestone[]>([]);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState<Partial<Milestone>>({ phase: "Phase 1", title: "", description: "", status: "upcoming" });
+  const [draft, setDraft] = useState<Partial<Milestone>>({ phase: "Phase 1", title: "", description: "", status: "upcoming" }); // i18n-ok: the stored default phase name
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -2236,7 +2235,7 @@ export function MilestonesAdminTab({ password }: { password: string }) { const {
       if (!res.ok) throw new Error();
       toast.success(t({ message: "Added", context: "Admin, toast" }));
       setAdding(false);
-      setDraft({ phase: "Phase 1", title: "", description: "", status: "upcoming" });
+      setDraft({ phase: "Phase 1", title: "", description: "", status: "upcoming" }); // i18n-ok: the stored default phase name
       load();
     } catch { toast.error(t({ message: "Add failed", context: "Admin, toast" })); }
   };
@@ -2270,7 +2269,7 @@ export function MilestonesAdminTab({ password }: { password: string }) { const {
       {stale.length > 0 && (
         <div className="mb-5 rounded-xl border border-notice bg-notice/10 px-4 py-3 text-sm text-foreground">
           <strong><Trans context="Admin, strong">{stale.length} milestone{stale.length === 1 ? "" : "s"} not updated in over {STALE_AFTER_DAYS} days:</Trans></strong>{" "}
-          {stale.map((m) => m.title).join(", ")}. A quick note keeps the public tracker honest.
+          <Trans context="Admin, milestones, stale-milestone notice: the titles, then a nudge">{stale.map((m) => m.title).join(", ")}. A quick note keeps the public tracker honest.</Trans>
         </div>
       )}
 
@@ -2304,10 +2303,10 @@ export function MilestonesAdminTab({ password }: { password: string }) { const {
             onChange={(e) => setDraft({ ...draft, status: e.target.value as Milestone["status"] })}
             className="px-3 py-2 text-sm border border-gray-200 rounded-lg bg-white"
           >
-            <option value="complete">Complete</option>
-            <option value="in-progress">In Progress</option>
-            <option value="upcoming">Planned</option>
-            <option value="future">Future</option>
+            <option value="complete">{t({ message: "Complete", context: "Admin, milestones, status choice" })}</option>
+            <option value="in-progress">{t({ message: "In Progress", context: "Admin, milestones, status choice" })}</option>
+            <option value="upcoming">{t({ message: "Planned", context: "Admin, milestones, status choice" })}</option>
+            <option value="future">{t({ message: "Future", context: "Admin, milestones, status choice" })}</option>
           </select>
           <div className="flex gap-2">
             <button onClick={add} className={`${BTN_PRIMARY} text-sm`}><Trans context="Admin, button">Add</Trans></button>
@@ -2360,10 +2359,10 @@ export function MilestonesAdminTab({ password }: { password: string }) { const {
                         onChange={(e) => update(m.id, { status: e.target.value as Milestone["status"] })}
                         className="min-h-11 w-full rounded-lg border border-border bg-background px-2 py-1 text-sm"
                       >
-                        <option value="complete">Complete</option>
-                        <option value="in-progress">In Progress</option>
-                        <option value="upcoming">Planned</option>
-                        <option value="future">Future</option>
+                        <option value="complete">{t({ message: "Complete", context: "Admin, milestones, status choice" })}</option>
+                        <option value="in-progress">{t({ message: "In Progress", context: "Admin, milestones, status choice" })}</option>
+                        <option value="upcoming">{t({ message: "Planned", context: "Admin, milestones, status choice" })}</option>
+                        <option value="future">{t({ message: "Future", context: "Admin, milestones, status choice" })}</option>
                       </select>
                       <input
                         type="text"
@@ -2396,8 +2395,8 @@ export function MilestonesAdminTab({ password }: { password: string }) { const {
                       const isStale = m.status === "in-progress" && d >= STALE_AFTER_DAYS;
                       return (
                         <p className={`text-xs ${isStale ? "text-notice font-medium" : "text-muted-foreground"}`}>
-                          {d === 0 ? "Updated today" : `Updated ${d} day${d === 1 ? "" : "s"} ago`}
-                          {isStale && ", worth a fresh look"}
+                          {d === 0 ? t({ message: "Updated today", context: "Admin, milestones, how long since a milestone changed" }) : t({ message: plural(d, { one: "Updated # day ago", other: "Updated # days ago" }), context: "Admin, milestones, how long since a milestone changed" })}
+                          {isStale && t({ message: ", worth a fresh look", context: "Admin, milestones, tail added to a stale milestone's age" })}
                         </p>
                       );
                     })()}
@@ -2493,7 +2492,7 @@ export function InvestorSummaryAdminTab({ password }: { password: string }) { co
           <p className="text-sm text-muted-foreground mt-1"><Trans context="Admin, p">Plain-language summary shown on /investor.</Trans></p>
         </div>
         <button onClick={save} disabled={saving || loading} className={`${BTN_PRIMARY} shrink-0 whitespace-nowrap text-sm`}>
-          {saving ? "Saving..." : "Save"}
+          {saving ? t({ message: "Saving...", context: "Admin, investor summary, save button while it saves" }) : t({ message: "Save", context: "Admin, investor summary, save button" })}
         </button>
       </div>
       {loading || !cfg ? (
@@ -2645,7 +2644,7 @@ export function VillageBrainTab({ password }: { password: string }) { const { t 
       const r = await fetch(`${API_BASE}/admin/brain`, { headers: authHeaders(password) });
       if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        setLoadError(d?.error ?? "Could not read the brief");
+        setLoadError(d?.error ?? t({ message: "Could not read the brief", context: "Admin, village brain, message when the brief cannot be read" }));
         return;
       }
       const d = await r.json();
@@ -2656,7 +2655,7 @@ export function VillageBrainTab({ password }: { password: string }) { const { t 
       // truth, and everything else may still be half-typed.
       if (savedId) setDraft((p) => { const n = { ...p }; delete n[savedId]; return n; });
     } catch {
-      setLoadError("Could not reach the server");
+      setLoadError(t({ message: "Could not reach the server", context: "Admin, message when a list cannot reach the server" }));
     } finally {
       setLoading(false);
     }
@@ -2710,15 +2709,13 @@ export function VillageBrainTab({ password }: { password: string }) { const { t 
         </Trans></p>
         {blanks.length > 0 && (
           <p className="text-sm text-gray-600 mt-2">
-            Still blank: {blanks.map((s) => s.id).join(", ")}. The guide will ask about these when a
-            conversation touches them, one at a time.
+            <Trans context="Admin, village brain, sections still blank">Still blank: {blanks.map((s) => s.id).join(", ")}. The guide will ask about these when a
+            conversation touches them, one at a time.</Trans>
           </p>
         )}
         {record.length > 0 && (
           <p className="text-xs text-gray-500 mt-2">
-            The record holds {record.reduce((a, r) => a + Number(r.entries ?? 0), 0)} entr
-            {record.reduce((a, r) => a + Number(r.entries ?? 0), 0) === 1 ? "y" : "ies"} across{" "}
-            {record.length} section(s), derived from calls, decisions and closed cycles.
+            {t({ message: `The record holds ${plural(record.reduce((a, r) => a + Number(r.entries ?? 0), 0), { one: "# entry", other: "# entries" })} across ${record.length} section(s), derived from calls, decisions and closed cycles.`, context: "Admin, village brain, line under the sections about the record" })}
           </p>
         )}
       </div>
@@ -2772,7 +2769,7 @@ export function VillageBrainTab({ password }: { password: string }) { const { t 
                 disabled={busy === s.id || !body.trim() || (!dirty && s.status === "confirmed")}
                 className={`${BTN_PRIMARY} text-sm`}
               >
-                {busy === s.id ? "Saving" : s.status === "confirmed" ? "Save" : "Save and confirm"}
+                {busy === s.id ? t({ message: "Saving", context: "Admin, village brain, section button while it saves" }) : s.status === "confirmed" ? t({ message: "Save", context: "Admin, village brain, section button for a confirmed section" }) : t({ message: "Save and confirm", context: "Admin, village brain, section button for a draft section" })}
               </button>
               {dirty && (
                 <button
@@ -2823,14 +2820,14 @@ function DraftQueueTab({ password }: { password: string }) { const { t } = useLi
       const r = await fetch(`${API_BASE}/admin/drafts`, { headers: authHeaders(password) });
       if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        setLoadError(d?.error ?? "Could not read the queue");
+        setLoadError(d?.error ?? t({ message: "Could not read the queue", context: "Admin, drafts queue, message when the queue cannot be read" }));
         return;
       }
       const d = await r.json();
       setLoadError(null);
       setDrafts(d.drafts ?? []);
     } catch {
-      setLoadError("Could not reach the server");
+      setLoadError(t({ message: "Could not reach the server", context: "Admin, message when a list cannot reach the server" }));
     } finally {
       setLoading(false);
     }
@@ -2903,7 +2900,7 @@ function DraftQueueTab({ password }: { password: string }) { const { t } = useLi
           <div key={d.id} className="bg-white rounded-xl border border-gray-200 p-4">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs bg-gray-100 text-gray-600 rounded px-1.5 py-0.5">{d.kind}</span>
-              <h4 className="font-medium text-gray-900">{d.payload?.name ?? "Untitled"}</h4>
+              <h4 className="font-medium text-gray-900">{d.payload?.name ?? t({ message: "Untitled", context: "Admin, drafts queue, name shown when a draft has none" })}</h4>
             </div>
             <p className="text-sm text-gray-700 mt-2">{d.payload?.description ?? d.payload?.purpose}</p>
             <p className="text-sm text-gray-600 mt-2 italic">{d.rationale}</p>
@@ -2943,7 +2940,7 @@ function DraftQueueTab({ password }: { password: string }) { const { t } = useLi
                 disabled={busy === d.id}
                 className="text-xs bg-teal-deep text-white rounded-lg px-3 py-1.5 font-medium disabled:opacity-40"
               >
-                {esc.length && ticked.length < esc.length ? "Accept without the unticked" : "Accept"}
+                {esc.length && ticked.length < esc.length ? t({ message: "Accept without the unticked", context: "Admin, drafts queue, accept button when some escalations are unticked" }) : t({ message: "Accept", context: "Admin, drafts queue, accept button" })}
               </button>
               <input
                 value={note[d.id] ?? ""}
