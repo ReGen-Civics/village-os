@@ -1,0 +1,94 @@
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+msgctxt "moon popover: the dates read failed"
+msgid "Your moon's dates did not load. My moon has them."
+msgstr "Las fechas de su luna no cargaron. Mi luna las tiene."
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+msgctxt "moon popover: a part"
+msgid "This moon"
+msgstr "Esta luna"
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+msgctxt "moon popover: today's row"
+msgid "Today"
+msgstr "Hoy"
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+msgctxt "moon popover: the halfway day"
+msgid "Full moon, halfway check-in"
+msgstr "Luna llena, revisión de medio camino"
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+msgctxt "moon popover: the moon's last day"
+msgid "Last day of this moon"
+msgstr "Último día de esta luna"
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+msgctxt "moon popover: the next moon's first day"
+msgid "New moon: the next moon begins"
+msgstr "Luna nueva: empieza la próxima luna"
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+msgctxt "moon popover: a part"
+msgid "Reviews"
+msgstr "Revisiones"
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+msgctxt "moon popover: the prepare-by day"
+msgid "Prepare your review"
+msgstr "Prepare su revisión"
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+msgctxt "moon popover: the review's send-by day"
+msgid "Your review of this moon is due"
+msgstr "Vence su revisión de esta luna"
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+msgctxt "moon popover: the door into this moon in My moon"
+msgid "Open it"
+msgstr "Abrir"
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+msgctxt "moon popover: the invoice's due day"
+msgid "Your invoice is due"
+msgstr "Vence su factura"
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+msgctxt "moon popover: the door into an earlier moon in My moon"
+msgid "Open it"
+msgstr "Abrir"
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+msgctxt "moon popover: a part"
+msgid "Season"
+msgstr "Temporada"
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+msgctxt "moon popover: the season review window, opens on the left, due in the words"
+msgid "Your season review, due {0}"
+msgstr "Su revisión de temporada, vence el {0}"
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+msgctxt "moon popover: the next season's first day"
+msgid "{0} begins"
+msgstr "Empieza {0}"
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+msgctxt "moon popover: the door to My moon"
+msgid "Open My moon"
+msgstr "Abrir Mi luna"
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+msgctxt "moon popover: the door to the calendar"
+msgid "Village calendar"
+msgstr "Calendario de la aldea"
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+msgctxt "sheet horizon: the moon, a button that opens the moon popover"
+msgid "Open this moon's dates and calendar"
+msgstr "Abrir las fechas y el calendario de esta luna"
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+msgctxt "moon popover: the next moon's review send-by day"
+msgid "The next moon's review is due"
+msgstr "Vence la revisión de la próxima luna"

@@ -77,6 +77,11 @@ import type { CalendarItem, LunarSummary } from "@shared/gatherings";
 import { moonCountLabel } from "@shared/villageMoon";
 import { getFormattingLocale } from "@/i18n/i18n";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { Link } from "wouter";
+import MoonCyclePanel from "./MoonCyclePanel";
+
+/** Dispatched on `window` to open the moon's panel from elsewhere on the page (the sheet's horizon moon). */
+export const MOON_OPEN_EVENT = "village:moon-open";
 
 /**
  * The moon's window in the reader's language (go-live pass, M10): "9 Nov to
@@ -165,6 +170,13 @@ export default function MoonDock() {
   const panel = useRef<HTMLDivElement | null>(null);
   const reduced = useReducedMotion();
 
+  // The horizon's moon (profileSheet/SheetHorizon.tsx) opens this same panel.
+  useEffect(() => {
+    const openIt = () => setOpen(true);
+    window.addEventListener(MOON_OPEN_EVENT, openIt);
+    return () => window.removeEventListener(MOON_OPEN_EVENT, openIt);
+  }, []);
+
   const close = useCallback(() => {
     setOpen(false);
     button.current?.focus();
@@ -235,7 +247,7 @@ export default function MoonDock() {
           role="dialog"
           aria-modal="false"
           aria-label={t({ message: `${name}. This moon's calendar.`, context: "MoonDock, aria-label" })}
-          className="pointer-events-auto absolute bottom-[var(--moon-panel-bottom)] left-4 right-4 max-h-[55vh] overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-xl sm:right-auto sm:w-80 md:bottom-[7.5rem] md:left-6"
+          className="pointer-events-auto absolute bottom-[var(--moon-panel-bottom)] left-4 right-4 max-h-[calc(100dvh-20rem)] overflow-y-auto md:max-h-[70vh] rounded-2xl border border-border bg-card p-5 shadow-xl sm:right-auto sm:w-96 md:bottom-[7.5rem] md:left-6"
         >
           <div className="mb-3 flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -256,6 +268,9 @@ export default function MoonDock() {
             <Trans context="MoonDock, p">{lunar.phaseName}, day {lunar.day} of {lunar.length}.
           </Trans></p>
 
+          {/* The member's own dates: this moon, the reviews and the season (GET /api/me/cycle). */}
+          <MoonCyclePanel />
+
           {upcoming.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               <Trans context="MoonDock, p">Nothing is on the calendar this moon yet.
@@ -273,6 +288,15 @@ export default function MoonDock() {
               ))}
             </ul>
           )}
+
+          <div className="mt-4 flex flex-wrap gap-x-4 border-t border-border pt-3 text-sm">
+            <Link href="/profile#my-moon" onClick={close} className="inline-flex min-h-11 items-center font-medium text-notice underline underline-offset-2">
+              {t({ message: "Open My moon", context: "moon popover: the door to My moon" })}
+            </Link>
+            <Link href="/events" onClick={close} className="inline-flex min-h-11 items-center font-medium text-notice underline underline-offset-2">
+              {t({ message: "Village calendar", context: "moon popover: the door to the calendar" })}
+            </Link>
+          </div>
         </div>
       )}
 

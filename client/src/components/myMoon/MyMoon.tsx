@@ -19,6 +19,7 @@
  * It loads as its own chunk (`MyMoonMount`). `MyMoonView` takes the payload
  * and draws it, so a test can render any moon without a server.
  */
+import { moonFromSearch } from "@shared/myCycle";
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import {
@@ -241,7 +242,8 @@ export function MyMoonView({ data, villageRoles, onCycle, reload, initialRoomVie
 /** The loader: reads `/api/me/moon`, and draws nothing at all while the module is off. */
 export default function MyMoon() {
   const MW = useMoonWords();
-  const [cycle, setCycle] = useState<string | null>(null);
+  // A link straight into one moon (/profile?moon=<cycle>#my-moon, shared/myCycle.ts) opens on it.
+  const [cycle, setCycle] = useState<string | null>(() => (typeof window === "undefined" ? null : moonFromSearch(window.location.search)));
   const [data, setData] = useState<MyMoonData | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "off" | "failed">("loading");
   const [error, setError] = useState<string | null>(null);
@@ -249,6 +251,11 @@ export default function MyMoon() {
 
   const load = useCallback(async (): Promise<SeraState | null> => {
     const r = await api.fetchMyMoon(cycle);
+    // A link to a moon this village does not know opens the moon My moon would have opened anyway.
+    if (!r.ok && r.status === 404 && cycle) {
+      setCycle(null);
+      return null;
+    }
     if (!r.ok) {
       // The module ships off, and an off module answers 404: then My moon is not here at all.
       if (r.status === 404 || r.status === 401) setState("off");

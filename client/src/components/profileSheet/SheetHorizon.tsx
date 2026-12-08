@@ -18,7 +18,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import MoonGlyph from "@/components/calendar/MoonGlyph";
-import { useVillageMoon } from "@/components/profile/MoonDock";
+import { MOON_OPEN_EVENT, useVillageMoon } from "@/components/profile/MoonDock";
 import { moonCountLabel } from "@shared/villageMoon";
 
 /** The commissioned horizon painting, when there is one: a 2880 by 760 image. Null draws the quiet night sky. */
@@ -94,10 +94,15 @@ export default function SheetHorizon({ season }: { season: { name: string; day: 
       data-sheet-horizon=""
     >
       {lunar ? (
-        <span className="relative inline-flex size-16 shrink-0 items-center justify-center sm:size-20" aria-hidden="true">
-          <span className="absolute inset-0 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-dash-gold-lit)_22%,transparent),transparent_70%)]" />
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event(MOON_OPEN_EVENT))}
+          aria-label={t({ message: "Open this moon's dates and calendar", context: "sheet horizon: the moon, a button that opens the moon popover" })}
+          className="relative inline-flex size-16 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring sm:size-20"
+        >
+          <span className="absolute inset-0 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-dash-gold-lit)_22%,transparent),transparent_70%)]" aria-hidden="true" />
           <MoonGlyph phase={lunar.phase} size={44} hemisphere={answer?.hemisphere ?? "north"} />
-        </span>
+        </button>
       ) : null}
       <div className="min-w-0 flex-1">
         {lunar ? (
