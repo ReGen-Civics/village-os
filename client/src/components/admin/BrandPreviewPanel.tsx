@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 import {
   previewRows,
@@ -75,6 +78,7 @@ export interface BrandPreviewState {
  * rows are recomputed locally, which is fourteen fields of string comparison.
  */
 export function useBrandPreview(password: string, draft?: BrandLike | null): BrandPreviewState {
+  const { t } = useLingui();
   const [answer, setAnswer] = useState<PreviewAnswer | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -90,7 +94,7 @@ export function useBrandPreview(password: string, draft?: BrandLike | null): Bra
         const body = await res.json().catch(() => null);
         if (!live) return;
         if (!res.ok) {
-          setError(refusal(body, "The preview could not be loaded."));
+          setError(refusal(body, t({ message: "The preview could not be loaded.", context: "brand preview, error line when the preview did not load" })));
           setAnswer(null);
           return;
         }
@@ -98,7 +102,7 @@ export function useBrandPreview(password: string, draft?: BrandLike | null): Bra
       })
       .catch(() => {
         if (live) {
-          setError("The preview could not be loaded.");
+          setError(t({ message: "The preview could not be loaded.", context: "brand preview, error line when the preview did not load" }));
           setAnswer(null);
         }
       })
@@ -122,14 +126,14 @@ export function useBrandPreview(password: string, draft?: BrandLike | null): Bra
       const body = await res.json().catch(() => null);
       if (!res.ok) {
         setResynced("failed");
-        setError(refusal(body, "The live settings could not be reloaded."));
+        setError(refusal(body, t({ message: "The live settings could not be reloaded.", context: "brand preview, error line when the live settings did not reload" })));
         return;
       }
       setResynced(body?.changed ? "changed" : "already-current");
       reload();
     } catch {
       setResynced("failed");
-      setError("The live settings could not be reloaded.");
+      setError(t({ message: "The live settings could not be reloaded.", context: "brand preview, error line when the live settings did not reload" }));
     } finally {
       setResyncing(false);
     }
@@ -158,33 +162,35 @@ export function useBrandPreview(password: string, draft?: BrandLike | null): Bra
   };
 }
 
-const CHIP: Record<PreviewRow["read"], { label: string; className: string }> = {
-  set: { label: "Set", className: "bg-teal-deep/10 text-teal-deep" },
-  blank: { label: "Blank", className: "bg-muted text-muted-foreground" },
-  unreadable: { label: "Could not read", className: "bg-destructive/10 text-destructive" },
+const CHIP: Record<PreviewRow["read"], { label: MessageDescriptor; className: string }> = {
+  set: { label: msg({ message: "Set", context: "brand preview, state chip: the field has a saved value" }), className: "bg-teal-deep/10 text-teal-deep" },
+  blank: { label: msg({ message: "Blank", context: "brand preview, state chip: the field was saved empty" }), className: "bg-muted text-muted-foreground" },
+  unreadable: { label: msg({ message: "Could not read", context: "brand preview, state chip: the saved value could not be read" }), className: "bg-destructive/10 text-destructive" },
 };
 
 /** One field's state, in one word. Module scope, so React can match its type. */
 function StateChip({ read }: { read: PreviewRow["read"] }) {
+  const { i18n: here } = useLingui();
   const chip = CHIP[read];
   return (
     <span className={`text-[11px] font-medium px-1.5 py-0.5 rounded ${chip.className}`}>
-      {chip.label}
+      {here._(chip.label)}
     </span>
   );
 }
 
 /** The sentence under a field, saying where its value came from. */
 function provenance(row: PreviewRow): string {
-  if (row.read === "unreadable") return "We could not read what you have saved for this one.";
-  if (row.from === "draft" && row.unsaved !== false) return "Typed here, saved once you press Save.";
-  if (row.read === "blank" && row.from === "none") return "Never set. The platform value shows here.";
-  if (row.read === "blank") return "Saved as blank. The platform value shows here.";
-  if (row.inherited) return "The platform value shows here.";
-  return "Your own value.";
+  if (row.read === "unreadable") return i18n._(msg({ message: "We could not read what you have saved for this one.", context: "brand preview, line under a field: the saved value could not be read" }));
+  if (row.from === "draft" && row.unsaved !== false) return i18n._(msg({ message: "Typed here, saved once you press Save.", context: "brand preview, line under a field: an unsaved edit" }));
+  if (row.read === "blank" && row.from === "none") return i18n._(msg({ message: "Never set. The platform value shows here.", context: "brand preview, line under a field: never set" }));
+  if (row.read === "blank") return i18n._(msg({ message: "Saved as blank. The platform value shows here.", context: "brand preview, line under a field: saved as blank" }));
+  if (row.inherited) return i18n._(msg({ message: "The platform value shows here.", context: "brand preview, line under a field: the platform value is inherited" }));
+  return i18n._(msg({ message: "Your own value.", context: "brand preview, line under a field: the village's own value" }));
 }
 
 function PreviewLine({ row }: { row: PreviewRow }) {
+  const { t } = useLingui();
   const isImage = row.group === "images";
   return (
     <li className="flex items-start gap-3 py-2.5 border-b border-border last:border-b-0">
@@ -194,7 +200,7 @@ function PreviewLine({ row }: { row: PreviewRow }) {
             <img src={row.effective} alt="" className="w-full h-full object-cover" />
           ) : (
             <span className="text-[10px] text-muted-foreground px-1 text-center leading-tight">
-              {row.read === "unreadable" ? "?" : "none"}
+              {row.read === "unreadable" ? "?" : t({ message: "none", context: "brand preview, image slot with no image" })}
             </span>
           )}
         </span>
@@ -205,12 +211,12 @@ function PreviewLine({ row }: { row: PreviewRow }) {
           <StateChip read={row.read} />
           {row.unsaved === true ? (
             <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">
-              Unsaved
+              <Trans context="brand preview, badge on a field with an unsaved edit">Unsaved</Trans>
             </span>
           ) : null}
           {row.stale === true ? (
             <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">
-              Live site is behind
+              <Trans context="brand preview, badge on a field the live site has not caught up with">Live site is behind</Trans>
             </span>
           ) : null}
         </span>
@@ -220,7 +226,7 @@ function PreviewLine({ row }: { row: PreviewRow }) {
         <span className="block text-xs text-muted-foreground mt-0.5">{provenance(row)}</span>
         {row.stale === true ? (
           <span className="block text-xs text-amber-900 mt-0.5 break-words">
-            The live site is showing {row.serving || "nothing"} for this.
+            <Trans context="brand preview, line under a field the live site has not caught up with">The live site is showing {row.serving || t({ message: "nothing", context: "brand preview, what the live site shows when the field is empty" })} for this.</Trans>
           </span>
         ) : null}
       </span>
@@ -236,6 +242,7 @@ export default function BrandPreviewPanel({
   /** The wizard's in-memory brand object. Omit to preview only what is saved. */
   draft?: BrandLike | null;
 }) {
+  const { t } = useLingui();
   const { loading, rows, summary, error, savedError, reload, resync, resyncing, resynced } =
     useBrandPreview(password, draft);
 
@@ -243,10 +250,10 @@ export default function BrandPreviewPanel({
     <div className="mt-6 border border-border rounded-xl bg-card p-5">
       <div className="flex items-start justify-between gap-3 flex-wrap mb-3">
         <div>
-          <h4 className="font-semibold text-foreground">Check before you save</h4>
+          <h4 className="font-semibold text-foreground"><Trans context="brand preview, panel heading">Check before you save</Trans></h4>
           <p className="text-xs text-muted-foreground mt-0.5 max-w-prose">
-            Read straight from your saved settings each time this runs, so it shows what the record
-            holds and what your unsaved edits will change.
+            <Trans context="brand preview, panel intro">Read straight from your saved settings each time this runs, so it shows what the record
+            holds and what your unsaved edits will change.</Trans>
           </p>
         </div>
         <button
@@ -254,7 +261,7 @@ export default function BrandPreviewPanel({
           disabled={loading}
           className="px-3 py-2 text-sm font-medium rounded-lg border border-border text-teal-deep disabled:opacity-50"
         >
-          {loading ? "Checking..." : "Check again"}
+          {loading ? t({ message: "Checking...", context: "brand preview, check button while it works" }) : t({ message: "Check again", context: "brand preview, check button" })}
         </button>
       </div>
 
@@ -265,11 +272,11 @@ export default function BrandPreviewPanel({
       {savedError ? (
         <div className="border border-destructive/40 bg-destructive/5 rounded-lg p-3 mb-3">
           <p className="text-sm font-medium text-destructive">
-            We could not read your saved settings.
+            <Trans context="brand preview, heading when the saved settings could not be read">We could not read your saved settings.</Trans>
           </p>
           <p className="text-xs text-destructive mt-1">{savedError}</p>
           <p className="text-xs text-muted-foreground mt-1">
-            Fields below marked "could not read" are exactly that. None of them is a blank field.
+            <Trans context="brand preview, note when the saved settings could not be read">Fields below marked "could not read" are exactly that. None of them is a blank field.</Trans>
           </p>
         </div>
       ) : null}
@@ -277,30 +284,29 @@ export default function BrandPreviewPanel({
       {summary && summary.stale > 0 ? (
         <div className="border border-amber-300 bg-amber-50 rounded-lg p-3 mb-3">
           <p className="text-sm font-medium text-amber-900">
-            Your saved settings and the live site disagree on {summary.stale}{" "}
-            {summary.stale === 1 ? "field" : "fields"}.
+            <Plural context="brand preview, banner when the live site disagrees with the saved settings" value={summary.stale} one="Your saved settings and the live site disagree on # field." other="Your saved settings and the live site disagree on # fields." />
           </p>
           <p className="text-xs text-amber-900 mt-1 max-w-prose">
-            The site serves the settings it read when it last started, so a change written straight
-            to the database does not reach it on its own. Reloading catches it up with no deploy.
+            <Trans context="brand preview, explanation under the disagreement banner">The site serves the settings it read when it last started, so a change written straight
+            to the database does not reach it on its own. Reloading catches it up with no deploy.</Trans>
           </p>
           <button
             onClick={resync}
             disabled={resyncing}
             className="mt-2 px-3 py-2 text-sm font-medium rounded-lg bg-teal-deep text-white disabled:opacity-50"
           >
-            {resyncing ? "Reloading..." : "Reload the live settings"}
+            {resyncing ? t({ message: "Reloading...", context: "brand preview, reload button while it works" }) : t({ message: "Reload the live settings", context: "brand preview, reload button" })}
           </button>
         </div>
       ) : null}
 
       {resynced === "changed" ? (
-        <p className="text-sm text-teal-deep mb-3">The live settings moved to match what is saved.</p>
+        <p className="text-sm text-teal-deep mb-3"><Trans context="brand preview, result after a reload that changed something">The live settings moved to match what is saved.</Trans></p>
       ) : null}
       {resynced === "already-current" ? (
         <p className="text-sm text-muted-foreground mb-3">
-          The live settings already matched what is saved, so something else explains what you are
-          seeing.
+          <Trans context="brand preview, result after a reload that changed nothing">The live settings already matched what is saved, so something else explains what you are
+          seeing.</Trans>
         </p>
       ) : null}
 
@@ -311,7 +317,7 @@ export default function BrandPreviewPanel({
           ))}
         </ul>
       ) : loading ? (
-        <p className="text-sm text-muted-foreground">Reading your saved settings...</p>
+        <p className="text-sm text-muted-foreground"><Trans context="brand preview, shown while the settings load">Reading your saved settings...</Trans></p>
       ) : null}
     </div>
   );

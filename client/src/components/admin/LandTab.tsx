@@ -38,6 +38,8 @@ import {
   seedFrame,
 } from "@shared/land";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import { BTN_DANGER, BTN_PRIMARY, TICK } from "@/components/journey/look";
 
 /*
@@ -54,6 +56,9 @@ import { BTN_DANGER, BTN_PRIMARY, TICK } from "@/components/journey/look";
  * frame, and a village anywhere else never sees the offer.
  */
 const SEED = seedFrame();
+const SEED_LAT = SEED.centre.lat.toFixed(5);
+const SEED_LON = SEED.centre.lon.toFixed(5);
+const SEED_SPAN = SEED.spanM.toLocaleString();
 const NEAR_SEED_M = 25_000;
 
 type Parcel = {
@@ -76,10 +81,10 @@ type Parcel = {
 };
 
 /** What each visibility setting actually does, in the founder's words. */
-const VISIBILITY: Array<{ id: Parcel["visibility"]; title: string; detail: string }> = [
-  { id: "hidden", title: "Nobody", detail: "Visitors get no point on a map at all." },
-  { id: "approximate", title: "Roughly where", detail: "Rounded to about a kilometre - the valley, not the driveway." },
-  { id: "exact", title: "Exactly where", detail: "The coordinates you typed, as you typed them." },
+const VISIBILITY: Array<{ id: Parcel["visibility"]; title: MessageDescriptor; detail: MessageDescriptor }> = [
+  { id: "hidden", title: msg({ message: "Nobody", context: "land tab, who can see where the land is: option name" }), detail: msg({ message: "Visitors get no point on a map at all.", context: "land tab, who can see where the land is: what Nobody does" }) },
+  { id: "approximate", title: msg({ message: "Roughly where", context: "land tab, who can see where the land is: option name" }), detail: msg({ message: "Rounded to about a kilometre - the valley, not the driveway.", context: "land tab, who can see where the land is: what Roughly where does" }) },
+  { id: "exact", title: msg({ message: "Exactly where", context: "land tab, who can see where the land is: option name" }), detail: msg({ message: "The coordinates you typed, as you typed them.", context: "land tab, who can see where the land is: what Exactly where does" }) },
 ];
 
 export default function LandTab({ password }: { password: string }) {
@@ -202,7 +207,7 @@ export default function LandTab({ password }: { password: string }) {
    * visibility note tells a founder this button gives them.
    */
   const removePicture = async () => {
-    if (!window.confirm("Remove this picture? The map goes back to its own ground, and the file is deleted.")) return;
+    if (!window.confirm(t({ message: "Remove this picture? The map goes back to its own ground, and the file is deleted.", context: "LandTab, confirm before removing the picture" }))) return;
     setBusy("fetching");
     const res = await fetch(`${API_BASE}/admin/land/imagery?slug=${encodeURIComponent(slug)}`, {
       method: "DELETE",
@@ -281,9 +286,11 @@ export default function LandTab({ password }: { password: string }) {
    */
   const removeParcel = async () => {
     if (slug === DEFAULT_PARCEL_SLUG) return;
-    const name = active?.label || label || "this piece of land";
-    const kept = active?.imagery?.url ? " Its picture is deleted with it." : "";
-    if (!window.confirm(`Remove ${name}?${kept} The map stops offering it.`)) return;
+    const name = active?.label || label || t({ message: "this piece of land", context: "LandTab, name used in the remove confirm when the land has no name" });
+    const ask = active?.imagery?.url
+      ? t({ message: `Remove ${name}? Its picture is deleted with it. The map stops offering it.`, context: "LandTab, confirm before removing a piece of land that has a picture" })
+      : t({ message: `Remove ${name}? The map stops offering it.`, context: "LandTab, confirm before removing a piece of land" });
+    if (!window.confirm(ask)) return;
     setBusy("removing");
     const res = await fetch(`${API_BASE}/admin/land/parcel?slug=${encodeURIComponent(slug)}`, {
       method: "DELETE",
@@ -292,7 +299,7 @@ export default function LandTab({ password }: { password: string }) {
     const d = await res.json().catch(() => ({}));
     setBusy("");
     if (!res.ok && d?.error !== "no-parcel") {
-      return toast.error(refusal(d, "That piece of land could not be removed"));
+      return toast.error(refusal(d, t({ message: "That piece of land could not be removed", context: "LandTab, toast when a piece of land could not be removed" })));
     }
     setParcels((prev) => prev.filter((p) => p.slug !== slug));
     setSlug(DEFAULT_PARCEL_SLUG);
@@ -324,7 +331,7 @@ export default function LandTab({ password }: { password: string }) {
                   : "bg-card text-muted-foreground border-border"
               }`}
             >
-              {p.label || "The land"}
+              {p.label || t({ message: "The land", context: "LandTab, tab name of a piece of land with no name" })}
               {!p.centre && <span className="opacity-60"> <Trans context="LandTab, span">· not placed</Trans></span>}
             </button>
           ))}
@@ -360,13 +367,13 @@ export default function LandTab({ password }: { password: string }) {
           />
           {parsed && parsed.ok && (
             <div className={`mt-1.5 text-xs ${parsed.swap === "none" ? "text-muted-foreground" : "text-notice"}`}>
-              Read as {formatName(parsed.format)}:{" "}
+              <Trans context="LandTab, how the pasted coordinates were read">Read as {formatName(parsed.format)}:</Trans>{" "}
               <span className="font-mono">
                 {parsed.lat}, {parsed.lon}
               </span>
               {parsed.swap !== "none" && parsed.swapped && (
                 <>
-                  {" · those two look like they arrived the other way round. "}
+                  {" · "}<Trans context="LandTab, note when the pasted coordinates look swapped">those two look like they arrived the other way round.</Trans>{" "}
                   <button
                     onClick={() => setText(`${parsed.swapped!.lat}, ${parsed.swapped!.lon}`)}
                     className="underline font-medium"
@@ -410,12 +417,12 @@ export default function LandTab({ password }: { password: string }) {
           />
           {nearSeedMismatch && (
             <div className="mt-2 rounded-lg border border-notice/40 bg-notice/10 px-3 py-2 text-xs text-foreground">
-              This map's buildings were placed on a frame centred at{" "}
+              <Trans context="LandTab, note when the picture's frame is not the map's frame">This map's buildings were placed on a frame centred at{" "}
               <span className="font-mono">
-                {SEED.centre.lat.toFixed(5)}, {SEED.centre.lon.toFixed(5)}
+                {SEED_LAT}, {SEED_LON}
               </span>{" "}
-              and {SEED.spanM.toLocaleString()} m across. A picture framed anywhere else moves the ground
-              under every one of them.{" "}
+              and {SEED_SPAN} m across. A picture framed anywhere else moves the ground
+              under every one of them.</Trans>{" "}
               <button onClick={useMapFrame} className="underline font-medium">
                 <Trans context="LandTab, button">Use the map's frame
               </Trans></button>
@@ -451,7 +458,7 @@ export default function LandTab({ password }: { password: string }) {
                   className={`mt-0.5 ${TICK}`}
                 />
                 <span className="min-w-0 text-sm text-muted-foreground">
-                  <span className="font-medium text-foreground">{v.title}</span> - {v.detail}
+                  <span className="font-medium text-foreground">{i18n._(v.title)}</span> - {i18n._(v.detail)}
                 </span>
               </label>
             ))}
@@ -474,14 +481,14 @@ export default function LandTab({ password }: { password: string }) {
             disabled={busy !== "" || !parsed?.ok || spanBad}
             className={BTN_PRIMARY}
           >
-            {busy === "saving" ? "Saving..." : "Save this location"}
+            {busy === "saving" ? t({ message: "Saving...", context: "LandTab, save button while it works" }) : t({ message: "Save this location", context: "LandTab, save button" })}
           </button>
           <button
             onClick={fetchPicture}
             disabled={busy !== "" || !active?.centre || !provider?.ready}
             className="text-sm border border-border text-muted-foreground rounded-lg px-4 py-2 font-medium disabled:opacity-40"
           >
-            {busy === "fetching" ? "Fetching..." : "Fetch the picture"}
+            {busy === "fetching" ? t({ message: "Fetching...", context: "LandTab, fetch button while it works" }) : t({ message: "Fetch the picture", context: "LandTab, fetch button" })}
           </button>
           {active?.imagery?.url && (
             <button
@@ -503,7 +510,7 @@ export default function LandTab({ password }: { password: string }) {
               disabled={busy !== ""}
               className={BTN_DANGER}
             >
-              {busy === "removing" ? "Removing..." : "Remove this piece of land"}
+              {busy === "removing" ? t({ message: "Removing...", context: "LandTab, remove land button while it works" }) : t({ message: "Remove this piece of land", context: "LandTab, remove land button" })}
             </button>
           )}
         </div>
@@ -536,8 +543,8 @@ export default function LandTab({ password }: { password: string }) {
           <p className="text-xs text-muted-foreground mt-1.5">{active.imagery.attribution}</p>
           <p className="text-xs text-muted-foreground mt-2">
             {active.seedFrame
-              ? "This picture matches the map's own frame, so the map keeps its coastline and place names."
-              : "This picture sets its own frame. The map measures and places everything against it, and shows none of another place's names."}
+              ? t({ message: "This picture matches the map's own frame, so the map keeps its coastline and place names.", context: "LandTab, note under the picture when its frame is the map's" })
+              : t({ message: "This picture sets its own frame. The map measures and places everything against it, and shows none of another place's names.", context: "LandTab, note under the picture when it sets its own frame" })}
           </p>
         </div>
       )}
@@ -574,8 +581,8 @@ export default function LandTab({ password }: { password: string }) {
 
 /** The parser's format id, said the way a founder would say it. */
 function formatName(format: string): string {
-  if (format === "decimal") return "a pair of decimal numbers";
-  if (format === "dms") return "degrees, minutes and seconds";
-  if (format === "google-url") return "a Google Maps link";
+  if (format === "decimal") return i18n._(msg({ message: "a pair of decimal numbers", context: "LandTab, the way the pasted coordinates were read" }));
+  if (format === "dms") return i18n._(msg({ message: "degrees, minutes and seconds", context: "LandTab, the way the pasted coordinates were read" }));
+  if (format === "google-url") return i18n._(msg({ message: "a Google Maps link", context: "LandTab, the way the pasted coordinates were read" }));
   return format;
 }
