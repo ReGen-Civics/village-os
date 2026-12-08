@@ -1115,18 +1115,6 @@ msgstr "Esto todavía trae una dirección de correo electrónico. Quítela antes
 
 # needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
 #: client/src/lib/serverWords/families/quest.ts
-msgctxt "server message: quest share card"
-msgid "The poster could not be made just now. Try again shortly."
-msgstr "No se pudo hacer el afiche en este momento. Intente de nuevo en un momento."
-
-# needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
-#: client/src/lib/serverWords/families/quest.ts
-msgctxt "server message: quest share card"
-msgid "Too many poster requests. Try again shortly."
-msgstr "Demasiadas solicitudes de afiche. Intente de nuevo en un momento."
-
-# needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
-#: client/src/lib/serverWords/families/quest.ts
 msgctxt "server message: quest steps"
 msgid "Choose a file first."
 msgstr "Elija primero un archivo."
@@ -1202,12 +1190,6 @@ msgstr "Escriba primero unas pocas palabras."
 msgctxt "server message: quest steps"
 msgid "You turned this in. Take it back first to change a step."
 msgstr "Usted entregó esto. Retírelo primero para cambiar un paso."
-
-# needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
-#: client/src/lib/serverWords/families/quest.ts
-msgctxt "server message: quest withdraw"
-msgid "You already turned this in, so a steward is reading it. Ask the steward if you want it handed back."
-msgstr "Usted ya entregó esto, así que un custodio lo está leyendo. Pídale al custodio que se lo devuelva si lo desea."
 
 # needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
 #: client/src/lib/serverWords/families/quest.ts

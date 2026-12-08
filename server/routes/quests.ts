@@ -475,8 +475,10 @@ export function register(app: Express, deps: Deps): void {
      */
     const guard = await limitState(`og-quest:${clientIp(req)}`, 120, 60 * 60 * 1000);
     if (guard === "over") {
-      res.set("Retry-After", "600");
-      return refuse(res, 429, "quest.poster.tooManyRequests", "Too many poster requests. Try again shortly.");
+      return res
+        .status(429)
+        .set("Retry-After", "600")
+        .json({ error: "Too many poster requests. Try again shortly." });
     }
     /*
      * AND WHEN THE GUARD CANNOT CHECK, THIS ONE ROUTE REFUSES (Rye, 2026-09-23).
@@ -496,8 +498,10 @@ export function register(app: Express, deps: Deps): void {
      */
     if (guard === "unavailable") {
       console.error(`[og-quest] refusing to raster: the abuse guard could not check ${clientIp(req)}`);
-      res.set("Retry-After", "600");
-      return refuse(res, 503, "quest.poster.notMadeNow", "The poster could not be made just now. Try again shortly.");
+      return res
+        .status(503)
+        .set("Retry-After", "600")
+        .json({ error: "The poster could not be made just now. Try again shortly." });
     }
     const sharp = (await import("sharp")).default;
     // basename and nothing else: image_url is admin-typed and this reads disk.
@@ -1407,11 +1411,13 @@ export function register(app: Express, deps: Deps): void {
     const mine = await claimsRepo.forUser(user.id);
     const active = mine.find((c) => c.questId === req.params.id && (c.status === "claimed" || c.status === "submitted"));
     if (!active) return refuse(res, 404, "quest.submit.noClaim", "No active claim for this quest");
-    const turnedIn = () =>
-      refuse(res, 409, "quest.withdraw.alreadyTurnedIn", "You already turned this in, so a steward is reading it. Ask the steward if you want it handed back.", undefined, { status: "submitted" });
-    if (active.status === "submitted") return turnedIn();
+    const turnedIn = {
+      error: "You already turned this in, so a steward is reading it. Ask the steward if you want it handed back.",
+      status: "submitted",
+    };
+    if (active.status === "submitted") return res.status(409).json(turnedIn);
     const removed = await claimsRepo.remove(active.id);
-    if (!removed) return turnedIn();
+    if (!removed) return res.status(409).json(turnedIn);
     // What the member gave for its steps (0439) goes with the claim, files and all:
     // nothing was turned in, and a row naming a claim that no longer exists is nobody's.
     for (const row of await removeStepSubmissionsForClaim(getPool(), active.id)) forgetStepFile(UPLOADS_DIR, row.fileName);

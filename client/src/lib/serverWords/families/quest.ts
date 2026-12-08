@@ -48,8 +48,6 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "quest.notPictureAddDocument": msg({ message: "That is not a picture. Add it as a document.", context: "server message: quest steps" }),
   "quest.onlyEarnedGrantedBadgeGate": msg({ message: "Only an earned or granted badge can gate a quest. A badge members give themselves gates nothing.", context: "server message: quests" }),
   "quest.onlyPersonDoingQuestTake": msg({ message: "Only the person doing the quest can take its new price.", context: "server message: quest pay" }),
-  "quest.poster.notMadeNow": msg({ message: "The poster could not be made just now. Try again shortly.", context: "server message: quest share card" }),
-  "quest.poster.tooManyRequests": msg({ message: "Too many poster requests. Try again shortly.", context: "server message: quest share card" }),
   "quest.proposalCarriedEmailAddressNone": msg({ message: "This proposal carried an email address, so none of it was stored.", context: "server message: quest proposals" }),
   "quest.proposedQuestNeedsTitle": msg({ message: "A proposed quest needs a title.", context: "server message: quest proposals" }),
   "quest.questAlreadyVillageSOwn": msg({ message: "This quest is already the village's own. Edit it with Save.", context: "server message: quests" }),
@@ -67,7 +65,6 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "quest.submit.stepsOwed": msg({ message: "Steps {steps} need something from you before you turn this in.", context: "server message: quest turn-in" }),
   "quest.tooManyTriesHourTry": msg({ message: "Too many tries in an hour. Try again shortly.", context: "server message: quest pay" }),
   "quest.turnedTakeBackFirstChange": msg({ message: "You turned this in. Take it back first to change a step.", context: "server message: quest steps" }),
-  "quest.withdraw.alreadyTurnedIn": msg({ message: "You already turned this in, so a steward is reading it. Ask the steward if you want it handed back.", context: "server message: quest withdraw" }),
   "quest.workApprovedPaidCannotTaken": msg({ message: "This work was approved and paid, so it cannot be taken back.", context: "server message: quest steps" }),
   "quest.writeFewWordsFirst": msg({ message: "Write a few words first.", context: "server message: quest steps" }),
 };
