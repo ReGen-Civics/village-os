@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { handledOnThisDevice, loadSubmissionRows, plainLoadProblem } from "./adminQueueModel";
+import { i18n } from "@lingui/core";
+i18n.load("en", {});
+i18n.activate("en"); // navGroups() and the admin helpers say their words through Lingui
 
 beforeEach(() => {
   localStorage.clear();

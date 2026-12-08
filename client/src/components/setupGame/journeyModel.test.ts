@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
 import type { SettingsPayload } from "@/components/admin/comms/commsSettingsApi";
 import type { LaunchItem, SeedState, SetupGameMap } from "./setupGameApi";
 import { layerEstablished, nextYes, orderedLayers, seedLight } from "./journeyModel";
+
+i18n.load("en", {});
+i18n.activate("en");
 
 function seed(id: string, over: Partial<SeedState> = {}): SeedState {
   return {

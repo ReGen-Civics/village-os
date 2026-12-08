@@ -10,6 +10,7 @@
  * lying about what it allowed.
  */
 import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
 import { parentingRefusal } from "@shared/circleView";
 import {
   addMove,
@@ -31,6 +32,10 @@ const c = (id: string, parentCircleId: string | null = null, extra: Record<strin
 const village = [c("gcc"), c("dev", "gcc"), c("web", "dev"), c("care", "gcc"), c("demo", null, { isExample: true })];
 const parentOf = (circles: Array<{ id: string; parentCircleId?: string | null }>, id: string) =>
   circles.find((x) => x.id === id)?.parentCircleId ?? null;
+
+// The code under test draws its words through i18n._, which needs an active locale (English is the source).
+i18n.load("en", {});
+i18n.activate("en");
 
 describe("the picture the pending moves leave", () => {
   it("draws each moved circle where it was dropped, the last drop winning", () => {

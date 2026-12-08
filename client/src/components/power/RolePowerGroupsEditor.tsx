@@ -12,7 +12,7 @@
 import { useState } from "react";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
 import { capabilityLabel } from "@shared/capabilities";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 interface GroupRow {
   id: string;
@@ -30,6 +30,7 @@ export default function RolePowerGroupsEditor({
   role: { id: string; name?: string };
   call: (path: string, body?: unknown, method?: string) => Promise<any>;
 }) {
+  const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const [groups, setGroups] = useState<GroupRow[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
@@ -48,7 +49,7 @@ export default function RolePowerGroupsEditor({
   /** Saved from the page's one save bar (components/SaveBar.tsx). */
   const savePowers = async (): Promise<SaveResult> => {
     const d = await call(`/admin/org-roles/${role.id}/power-groups`, { roleIds: picked }, "PUT");
-    if (!d) return { ok: false, reason: "That did not save. The reason is in the note above." };
+    if (!d) return { ok: false, reason: t({ message: "That did not save. The reason is in the note above.", context: "role power groups, refusal when the save did not go through" }) };
     setSaved(d.roleIds ?? picked);
     setPicked(d.roleIds ?? picked);
     return { ok: true };
@@ -65,7 +66,7 @@ export default function RolePowerGroupsEditor({
         }}
         className="text-xs font-semibold text-foreground min-h-[32px]"
       >
-        {open ? "Hide the powers this role carries" : "Powers this role carries"}
+        {open ? t({ message: "Hide the powers this role carries", context: "role power groups, toggle button when open" }) : t({ message: "Powers this role carries", context: "role power groups, toggle button when closed" })}
       </button>
       {open && (
         <div className="mt-2 space-y-2">
@@ -86,7 +87,7 @@ export default function RolePowerGroupsEditor({
                 <span className="font-medium text-foreground">{g.name}</span>
                 {g.grantsAdmin && <span className="ml-1 text-xs text-muted-foreground"><Trans context="RolePowerGroupsEditor, span">(opens the admin panel)</Trans></span>}
                 <span className="block text-xs text-muted-foreground">
-                  {g.capabilities.length ? g.capabilities.map(capabilityLabel).join("; ") : "No powers yet"}
+                  {g.capabilities.length ? g.capabilities.map(capabilityLabel).join("; ") : t({ message: "No powers yet", context: "role power groups, a group that carries no powers" })}
                 </span>
               </span>
             </label>

@@ -29,18 +29,20 @@ export default function JourneyOutcomes({ password, journeyKey, labels = {} }: {
         else setError(answer.error);
       })
       .catch(() => {
-        if (live) setError("The numbers could not be read just now.");
+        if (live) setError(t({ message: "The numbers could not be read just now.", context: "journey outcomes, when the numbers cannot be read" }));
       });
     return () => {
       live = false;
     };
-  }, [password, journeyKey]);
+  }, [password, journeyKey, t]);
 
   if (error) return <p className="text-sm text-red-700">{error}</p>;
   if (!data) return null;
   const any = data.steps.some((s) => s.sent > 0);
   const showNext = data.nextStepRule !== null;
   const showGoal = data.goals.length > 0;
+  const windowDays = data.windowDays;
+  const goalWords = data.goals.map((g) => STOP_LABELS[g].toLowerCase()).join(", or ");
 
   return (
     <section aria-label={t({ message: "What each email did", context: "JourneyOutcomes, aria-label" })}>
@@ -73,7 +75,7 @@ export default function JourneyOutcomes({ password, journeyKey, labels = {} }: {
                   <td className="px-3 py-2">{s.unsubscribed}</td>
                   <td className="px-3 py-2">{s.rsvpd}</td>
                   <td className="px-3 py-2">{s.came}</td>
-                  {showNext && <td className="px-3 py-2">{s.tookNextStep === null ? (s.sent ? "Not measured" : "0") : s.tookNextStep}</td>}
+                  {showNext && <td className="px-3 py-2">{s.tookNextStep === null ? (s.sent ? t({ message: "Not measured", context: "journey outcomes, table cell: the first step cannot be measured for this email" }) : "0") : s.tookNextStep}</td>}
                   {showGoal && <td className="px-3 py-2">{s.reachedGoal}</td>}
                 </tr>
               ))}
@@ -82,9 +84,13 @@ export default function JourneyOutcomes({ password, journeyKey, labels = {} }: {
         </div>
       )}
       <p className="mt-2 text-xs text-gray-500">
-        Counted over the {data.windowDays} days after each email.
-        {showGoal ? ` The goal: ${data.goals.map((g) => STOP_LABELS[g].toLowerCase()).join(", or ")}.` : ""}
-        {showNext ? " The first step is counted as it stands today." : ""}
+        {[
+          t({ message: `Counted over the ${windowDays} days after each email.`, context: "journey outcomes, footnote: the counting window" }),
+          showGoal ? t({ message: `The goal: ${goalWords}.`, context: "journey outcomes, footnote: what counts as reaching the goal" }) : "",
+          showNext ? t({ message: "The first step is counted as it stands today.", context: "journey outcomes, footnote: how the first step is counted" }) : "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
       </p>
     </section>
   );

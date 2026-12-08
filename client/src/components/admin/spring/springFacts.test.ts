@@ -1,5 +1,9 @@
+import { i18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
 import { freshnessOf, nextThing, springFacts, verdictOf, type Fact, type NowReads, type Read } from "./springFacts";
+
+// connectionRows says its words through the Lingui runtime.
+i18n.loadAndActivate({ locale: "en", messages: {} });
 
 const AT = Date.parse("2026-11-28T20:00:00Z");
 const ok = <T,>(body: T): Read<T> => ({ phase: "ready", body, at: AT });

@@ -20,6 +20,7 @@ import {
   tokenFacts,
   visitorFacts,
   walkedOf,
+  VISITOR_APPLICATIONS_PATH,
   yourPath,
   yourPathAll,
   type PathFacts,
@@ -358,5 +359,28 @@ describe("yourPath: the walk and newness", () => {
     expect(companionStepFor("agreements")).toBeNull();
     expect(companionLine({ step: companionStepFor("visitor"), visitor: true, locale: "es" })?.short).toBe("Empiece por los roles que le llaman.");
     expect(companionLine({ step: companionStepFor("agreements") })).toBeNull();
+  });
+});
+
+describe("yourPath: a visitor whose application is confirmed (the lead's Q3, 7 Dec 2026)", () => {
+  const confirmed = proposal({ ref: "op-1", statusHref: VISITOR_APPLICATIONS_PATH, step: null, by: null });
+
+  it("moves on from Arriving to in review, and sends them to their own list, never to a member's door", () => {
+    const a = yourPath(visitorFacts(NOW, TZ, null, [confirmed]));
+    expect(a.state).toBe("in-review");
+    expect(a.step.href).toBe(VISITOR_APPLICATIONS_PATH);
+    expect(sayPath(a, "en").step).toBe("Follow your proposal");
+    expect(sayPath(a, "es").step).toBe("Siga su propuesta");
+    expect(a.walked).toEqual(["proposed", "confirmed"]);
+  });
+
+  it("CONTROL: with no confirmed application the same visitor is still arriving", () => {
+    const a = yourPath(visitorFacts(NOW, TZ));
+    expect(a.state).toBe("visitor");
+    expect(a.walked).toEqual([]);
+  });
+
+  it("a member in review is still offered a quest", () => {
+    expect(yourPath(account({ person: { kind: "account", role: "user", founderPowerStands: false, proposals: [proposal()] } })).step.href).toBe("/quests");
   });
 });

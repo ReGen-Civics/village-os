@@ -42,6 +42,27 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.60 (2026-12-08)
+
+### What changed for your village
+
+- **A verified visitor confirms at once.** When a visitor who has already confirmed their address on this device sends a proposal for that same address, it is confirmed straight away with no extra email. Any other address, an unverified device or a test entry still gets the confirm email.
+- **Visitors have a profile like members.** A verified visitor can add a photo, a short bio and their characters from About you. Their photo is kept private. When the Gene Keys module is open to members or the public, a visitor can also work out their Human Design and Gene Keys; birth details stay on their device and their lines are private. Delete my data removes all of it.
+- **Live Sessions: the agenda library shows while the agenda is built.** Items brought to a circle's library during a call now appear in the open room within about 15 seconds, newest first. A room run from a template, such as the Monday rhythm, shows the library under the flow from the first stage.
+- **The session card leads with the day's meaning.** The daily card opens with the day's theme and what it asks of the team, in plain words. The gate, line and channel numbers move into a fold. The personal Today card does the same.
+- **About 950 more of the app's sentences can be translated and changed with Edit words.** Admin screens (events, housing, land, brand, modules, needs, org chart, players, power panels) and member pieces (map, my moon, onboarding path, greenhouse, profile) now go through the village's word list. The English reads the same; the Spanish is a first draft marked for a native speaker to read over.
+- **The admin helper keeps pay and terms away from the AI.** When the helper reads applications to answer an admin, it no longer hands any pay, allowance, bonus, offer or agreed terms to the AI provider. Ids, roles, status, stage and consent still go, so its answers are unchanged.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+Yes, one addition: migration 0459 adds a table for visitors' profile details. Nothing existing changes. Going back to 1.4.59 is safe; the older version ignores the new table.
+
+---
+
 ## 1.4.59 (2026-12-07)
 
 ### What changed for your village

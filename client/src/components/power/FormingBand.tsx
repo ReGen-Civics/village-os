@@ -19,6 +19,9 @@ import { cssColourForCircle } from "@shared/circleView";
 import { arcPath } from "./CapacityArc";
 import { haloWidth } from "./CircleLabel";
 import type { PowerCircle } from "./types";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 
 /** The size a name on the band is drawn at, and the smallest it may shrink to, in screen pixels. */
 const NAME_PX = 11;
@@ -52,8 +55,11 @@ export function sharedLastWord(names: string[]): string | null {
 
 /** "8 councils forming", or "8 forming" when the shared word does not take a plain s. */
 export function bandCaption(count: number, word: string | null): string {
-  const plural = word && !/(s|x|z|ch|sh|y)$/i.test(word) ? ` ${word.toLowerCase()}${count === 1 ? "" : "s"}` : "";
-  return `${count}${plural} forming`;
+  // i18n-ok: the English plural of the village's own circle word, which is data and not a message
+  const noun = word && !/(s|x|z|ch|sh|y)$/i.test(word) ? `${word.toLowerCase()}${count === 1 ? "" : "s"}` : "";
+  return noun
+    ? i18n._(msg({ message: `${count} ${noun} forming`, context: "map, caption of the band of forming circles, with the circles' shared word" }))
+    : i18n._(msg({ message: `${count} forming`, context: "map, caption of the band of forming circles" }));
 }
 
 /** Fit a name to the room its arc gives it: shrink to the floor, then shorten. */
@@ -100,6 +106,7 @@ export default function FormingBand({
   onHover: (id: string | null) => void;
   onOpen: (id: string) => void;
 }) {
+  const { t } = useLingui();
   const unit = pxPerWorld > 0 ? 1 / pxPerWorld : 1;
   return (
     <g data-forming-band>
@@ -170,7 +177,7 @@ export default function FormingBand({
                     data-circle-id={r.id}
                     role="button"
                     tabIndex={interactive ? 0 : -1}
-                    aria-label={`${keys?.get(r.id) ? `${keys.get(r.id)}, ` : ""}${full}, forming, no roles yet. Press Enter to open it`}
+                    aria-label={`${keys?.get(r.id) ? `${keys.get(r.id)}, ` : ""}${t({ message: `${full}, forming, no roles yet. Press Enter to open it`, context: "map, forming circle read aloud" })}`}
                     onMouseEnter={() => interactive && onHover(r.id)}
                     onMouseLeave={() => onHover(null)}
                     onClick={(e: ReactMouseEvent) => {

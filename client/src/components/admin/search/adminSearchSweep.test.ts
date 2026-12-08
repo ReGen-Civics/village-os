@@ -12,6 +12,9 @@ import { CONTROL_ENTRIES, OUTSIDE_ENTRIES, dialEntry, rankAdminSearch } from "@s
 import { VARIABLES } from "@shared/gameVariables";
 import { navGroups } from "../adminNavGroups";
 import { pageEntries, searchEntries } from "./adminSearchModel";
+import { i18n } from "@lingui/core";
+i18n.load("en", {});
+i18n.activate("en"); // navGroups() and the admin helpers say their words through Lingui
 
 // Both shapes of the menu: before setup is complete it carries the setup tab too.
 const groups = [...navGroups(false), ...navGroups(true)];

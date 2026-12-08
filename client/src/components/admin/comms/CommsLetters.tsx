@@ -25,15 +25,17 @@ import {
   type LetterView,
 } from "./lettersApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import { moduleOffOf } from "@/lib/moduleOff";
 import { CommsModuleOff } from "@/components/admin/ModuleOffNote";
 
-const STATE_LABEL: Record<LetterState, string> = {
-  draft: "Draft",
-  scheduled: "Scheduled",
-  sending: "Going out",
-  sent: "Sent",
-  cancelled: "Cancelled",
+const STATE_LABEL: Record<LetterState, MessageDescriptor> = {
+  draft: msg({ message: "Draft", context: "letter history, state badge: not sent yet" }),
+  scheduled: msg({ message: "Scheduled", context: "letter history, state badge: waiting for its time" }),
+  sending: msg({ message: "Going out", context: "letter history, state badge: being sent now" }),
+  sent: msg({ message: "Sent", context: "letter history, state badge: the letter went" }),
+  cancelled: msg({ message: "Cancelled", context: "letter history, state badge: the letter was cancelled" }),
 };
 
 const STATE_STYLE: Record<LetterState, string> = {
@@ -47,21 +49,21 @@ const STATE_STYLE: Record<LetterState, string> = {
 function Numbers({ l }: { l: LetterView }) {
   const { t } = useLingui();
   const n = l.numbers;
-  const cells: Array<[string, number]> = [
-    ["Sent", n.sent],
-    ["Delivered", n.delivered],
-    ["Bounced", n.bounced],
-    ["Complained", n.complained],
-    ["Skipped", n.skipped],
+  const cells: Array<[MessageDescriptor, number]> = [
+    [msg({ message: "Sent", context: "letter history, numbers: how many emails went" }), n.sent],
+    [msg({ message: "Delivered", context: "letter history, numbers: how many emails arrived" }), n.delivered],
+    [msg({ message: "Bounced", context: "letter history, numbers: how many emails came back" }), n.bounced],
+    [msg({ message: "Complained", context: "letter history, numbers: how many readers marked it as spam" }), n.complained],
+    [msg({ message: "Skipped", context: "letter history, numbers: how many emails were left out" }), n.skipped],
   ];
-  if (n.waiting) cells.push(["Waiting", n.waiting]);
-  if (n.failed) cells.push(["Failed", n.failed]);
-  if (n.rehearsed) cells.push(["Rehearsed", n.rehearsed]);
+  if (n.waiting) cells.push([msg({ message: "Waiting", context: "letter history, numbers: how many emails are waiting to go" }), n.waiting]);
+  if (n.failed) cells.push([msg({ message: "Failed", context: "letter history, numbers: how many emails failed" }), n.failed]);
+  if (n.rehearsed) cells.push([msg({ message: "Rehearsed", context: "letter history, numbers: how many emails went to the rehearsal inbox" }), n.rehearsed]);
   return (
     <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600" aria-label={t({ message: "Numbers", context: "CommsLetters, aria-label" })}>
-      {cells.map(([label, value]) => (
-        <div key={label} className="flex gap-1">
-          <dt>{label}</dt>
+      {cells.map(([label, value], i) => (
+        <div key={i} className="flex gap-1">
+          <dt>{i18n._(label)}</dt>
           <dd className="font-semibold text-gray-900">{value}</dd>
         </div>
       ))}
@@ -70,21 +72,23 @@ function Numbers({ l }: { l: LetterView }) {
 }
 
 function Scheduled({ password, l, onChanged }: { password: string; l: LetterView; onChanged: (note: string) => void }) {
+  const { t } = useLingui();
   const [when, setWhen] = useState("");
   const [error, setError] = useState("");
   /** Cancel the scheduled letter, asked first in the page (AskFirst). A refusal stays in the question. */
   const cancel = async (): Promise<string | null> => {
     const answer = await cancelLetter(password, l.id);
     if (!answer.ok) return answer.error;
-    onChanged("Cancelled. Open it to change it or send it again.");
+    onChanged(t({ message: "Cancelled. Open it to change it or send it again.", context: "letter history, note after cancelling a scheduled letter" }));
     return null;
   };
   const move = async () => {
     const iso = localToIso(when);
-    if (!iso) return setError("Pick a date and time.");
+    if (!iso) return setError(t({ message: "Pick a date and time.", context: "letter history, when moving a scheduled letter without a time" }));
     const answer = await rescheduleLetter(password, l.id, iso);
     if (!answer.ok) return setError(answer.error);
-    onChanged(`Moved to ${momentLabel(answer.body.scheduledFor)}.`);
+    const moment = momentLabel(answer.body.scheduledFor);
+    onChanged(t({ message: `Moved to ${moment}.`, context: "letter history, note after moving a scheduled letter to a new time" }));
   };
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
@@ -182,7 +186,7 @@ export default function CommsLetters({ password }: { password: string }) {
       {open !== null && (
         <section aria-label={t({ message: "Write", context: "CommsLetters, aria-label" })}>
           <div className="mb-2 flex items-center justify-between">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-500">{editing ? "Your letter" : "A new letter"}</h3>
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-500">{editing ? t({ message: "Your letter", context: "letter composer, heading when a draft is open" }) : t({ message: "A new letter", context: "letter composer, heading for a blank letter" })}</h3>
             <button type="button" onClick={() => setOpen(null)} className="text-sm text-gray-700 underline">
               <Trans context="CommsLetters, button">Close
             </Trans></button>
@@ -203,13 +207,13 @@ export default function CommsLetters({ password }: { password: string }) {
                   <p className="min-w-0 truncate text-sm font-medium text-gray-900" title={l.subject}>
                     {l.subject}
                   </p>
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATE_STYLE[l.state]}`}>{STATE_LABEL[l.state]}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATE_STYLE[l.state]}`}>{i18n._(STATE_LABEL[l.state])}</span>
                 </div>
                 <p className="mt-1 text-xs text-gray-500">
                   {l.audienceLabel}
-                  {l.recipientCount ? `, ${l.recipientCount} in the last preview` : ""}
-                  {l.sentAt ? `. Went ${momentLabel(l.sentAt)}` : ""}
-                  {l.state === "scheduled" && l.scheduledFor ? `. Goes ${momentLabel(l.scheduledFor)}` : ""}
+                  {l.recipientCount ? t({ message: `, ${l.recipientCount} in the last preview`, context: "letter history, after the audience: how many people the last preview counted" }) : ""}
+                  {l.sentAt ? t({ message: `. Went ${momentLabel(l.sentAt)}`, context: "letter history, after the audience: when the letter went" }) : ""}
+                  {l.state === "scheduled" && l.scheduledFor ? t({ message: `. Goes ${momentLabel(l.scheduledFor)}`, context: "letter history, after the audience: when the letter will go" }) : ""}
                 </p>
                 {(l.state === "sent" || l.state === "sending") && <Numbers l={l} />}
                 {l.state === "scheduled" && <Scheduled password={password} l={l} onChanged={(line) => done(line, false)} />}

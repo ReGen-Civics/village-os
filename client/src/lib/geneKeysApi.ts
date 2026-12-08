@@ -82,9 +82,9 @@ export async function readHandleGeneKeys(handle: string): Promise<GeneKeysView |
   return (await call<{ geneKeys: GeneKeysView | null }>(`/api/gene-keys/people/${encodeURIComponent(handle)}`)).geneKeys ?? null;
 }
 
-/** The birth-town list as text; client/src/components/geneKeys/places.ts parses it. */
-export async function readPlacesText(): Promise<string> {
-  const res = await gameFetch("/api/gene-keys/places", { headers: { Accept: "text/plain" } });
+/** The birth-town list as text; client/src/components/geneKeys/places.ts parses it. A visitor reads it through their own door. */
+export async function readPlacesText(path = "/api/gene-keys/places"): Promise<string> {
+  const res = await gameFetch(path, { headers: { Accept: "text/plain" } });
   if (!res.ok) throw new GeneKeysRefusal("The town list did not load. Try again.", res.status);
   return res.text();
 }

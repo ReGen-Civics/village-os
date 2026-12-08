@@ -22,6 +22,8 @@ import type { QuestFeedAnswer } from "@shared/seraQuestFeed";
 import { droppedWords, syncHealth, syncHealthWords } from "@shared/seraSyncHealth";
 import { API_BASE, authHeaders } from "./adminApi";
 import { LevelRing, QuestCard, ToolBadges, type QuestState } from "./SaberraBridgeQuests";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 const plural = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
@@ -29,8 +31,11 @@ const plural = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? o
 function countdown(ms: number): string {
   const h = Math.floor(ms / 3_600_000);
   const m = Math.floor((ms % 3_600_000) / 60_000);
-  if (h >= 48) return `in ${Math.floor(h / 24)} days`;
-  return h > 0 ? `in ${h} h ${m} min` : `in ${m} min`;
+  if (h >= 48) {
+    const days = Math.floor(h / 24);
+    return i18n._(msg({ message: `in ${days} days`, context: "sera bridge board, how long until it starts" }));
+  }
+  return h > 0 ? i18n._(msg({ message: `in ${h} h ${m} min`, context: "sera bridge board, how long until it starts" })) : i18n._(msg({ message: `in ${m} min`, context: "sera bridge board, how long until it starts" }));
 }
 
 const villageDate = (iso: string | null): string => villageTime(iso);
@@ -54,6 +59,13 @@ export function BridgeView({ a, now, onFeed }: { a: BridgeAnswer; now: number; o
   const conn = [a.connection.mayCall, a.connection.addressSet, a.connection.held > 0].filter(Boolean).length;
   const list = [a.lists.linkedPeople > 0, a.lists.imported > 0, a.lists.listsOn > 0].filter(Boolean).length;
   const agree = agreementState(now);
+  const lastImportTasks = a.lists.lastBatch ? plural(a.lists.lastBatch.tasks, "task") : "";
+  const lastImportAt = a.lists.lastBatch ? villageDate(a.lists.lastBatch.at) : "";
+  const membersOff = plural(a.feedback.membersOff ?? 0, "member");
+  const notesHeld = a.feedback.notesHeld;
+  const suggestionsWaiting = plural(a.reviewQueue.waiting, "suggestion");
+  const ownerTasks = plural(a.needsOwner.waiting, "task");
+  const startsIn = agree.phase === "before" ? countdown(agree.ms) : "";
   const st = (k: number, of: number): QuestState => (k >= of ? "done" : k > 0 ? "active" : "waiting");
 
   return (
@@ -78,14 +90,14 @@ export function BridgeView({ a, now, onFeed }: { a: BridgeAnswer; now: number; o
           className="min-h-[44px] inline-flex items-center gap-1 rounded px-1 text-teal-deep underline focus:outline-none focus:ring-2 focus:ring-teal-deep"
         >
           <span aria-hidden="true">{showChecks ? "▾" : "▸"}</span>
-          {showChecks ? "Hide the checks" : "See the checks"}
+          {showChecks ? t({ message: "Hide the checks", context: "sera bridge board, toggle when open" }) : t({ message: "See the checks", context: "sera bridge board, toggle when closed" })}
         </button>
         {showChecks && (
           <ul id="sera-bridge-checks" className="mt-1 space-y-0.5">
             {checks.map((c) => (
               <li key={c.id}>
                 <span aria-hidden="true">{c.done ? "✓" : "○"}</span> {c.label}
-                <span className="sr-only">{c.done ? ": done" : ": not done"}</span>
+                <span className="sr-only">{c.done ? t({ message: ": done", context: "sera bridge board, spoken state of a check" }) : t({ message: ": not done", context: "sera bridge board, spoken state of a check" })}</span>
               </li>
             ))}
           </ul>
@@ -98,17 +110,17 @@ export function BridgeView({ a, now, onFeed }: { a: BridgeAnswer; now: number; o
           <p><Trans context="SaberraBridgeBoard, p">{plural(a.connection.held, "fact")} held.</Trans></p>
           <p>
             {a.connection.privacySet
-              ? "Privacy connection set: a steward can remove a member's tasks in Sera."
-              : "Removing a member's tasks in Sera needs a full-scope connection (not set)."}
+              ? t({ message: "Privacy connection set: a steward can remove a member's tasks in Sera.", context: "sera bridge board, connection card, privacy set" })
+              : t({ message: "Removing a member's tasks in Sera needs a full-scope connection (not set).", context: "sera bridge board, connection card, privacy not set" })}
           </p>
           {a.connection.tokens?.length ? (
             <details className="mt-1">
               <summary className="cursor-pointer"><Trans context="SaberraBridgeBoard, summary">Which key each act uses</Trans></summary>
               <ul className="mt-1 space-y-0.5">
-                {a.connection.tokens.map((t) => (
-                  <li key={t.act}>
-                    {t.act}: {t.uses === "sync" ? "the routine sync key" : t.uses === "privacy" ? "the privacy key" : "the connection key (no separate sync key)"}
-                    {t.set ? "" : ", not set"}
+                {a.connection.tokens.map((tok) => (
+                  <li key={tok.act}>
+                    {tok.act}: {tok.uses === "sync" ? t({ message: "the routine sync key", context: "sera bridge board, which key an act uses" }) : tok.uses === "privacy" ? t({ message: "the privacy key", context: "sera bridge board, which key an act uses" }) : t({ message: "the connection key (no separate sync key)", context: "sera bridge board, which key an act uses" })}
+                    {tok.set ? "" : t({ message: ", not set", context: "sera bridge board, a key that is not set" })}
                   </li>
                 ))}
               </ul>
@@ -123,8 +135,8 @@ export function BridgeView({ a, now, onFeed }: { a: BridgeAnswer; now: number; o
               <p><Trans context="SaberraBridgeBoard, p">{plural(a.lists.imported, "task")} imported, {a.lists.importedOpen} still open.</Trans></p>
               <p>
                 {a.lists.lastBatch
-                  ? `Last import: ${plural(a.lists.lastBatch.tasks, "task")}, ${villageDate(a.lists.lastBatch.at)}.`
-                  : "No import yet. A steward imports from Admin, Players."}
+                  ? t({ message: `Last import: ${lastImportTasks}, ${lastImportAt}.`, context: "sera bridge board, lists card, last import" })
+                  : t({ message: "No import yet. A steward imports from Admin, Players.", context: "sera bridge board, lists card, no import yet" })}
               </p>
             </>
           ) : (
@@ -163,13 +175,13 @@ export function BridgeView({ a, now, onFeed }: { a: BridgeAnswer; now: number; o
               </Trans></p>
               <p>
                 {a.feedback.membersOff
-                  ? `${plural(a.feedback.membersOff, "member")} turned feedback off; nothing of theirs is sent.`
-                  : "Every member has feedback on."}
+                  ? t({ message: `${membersOff} turned feedback off; nothing of theirs is sent.`, context: "sera bridge board, feedback card, members who turned it off" })
+                  : t({ message: "Every member has feedback on.", context: "sera bridge board, feedback card, all on" })}
               </p>
               <p>
                 {a.feedback.notesReleased
-                  ? "Notes are released to Sera."
-                  : `Notes held until the agreement: ${a.feedback.notesHeld}.`}
+                  ? t({ message: "Notes are released to Sera.", context: "sera bridge board, feedback card, notes released" })
+                  : t({ message: `Notes held until the agreement: ${notesHeld}.`, context: "sera bridge board, feedback card, notes held" })}
               </p>
             </>
           ) : (
@@ -205,7 +217,7 @@ export function BridgeView({ a, now, onFeed }: { a: BridgeAnswer; now: number; o
         </QuestCard>
 
         <QuestCard title={t({ message: "Review queue", context: "SaberraBridgeBoard, title" })} state={a.reviewQueue.waiting > 0 ? "active" : "done"}>
-          <p>{a.reviewQueue.waiting > 0 ? `${plural(a.reviewQueue.waiting, "suggestion")} waiting.` : "Nothing waiting."}</p>
+          <p>{a.reviewQueue.waiting > 0 ? t({ message: `${suggestionsWaiting} waiting.`, context: "sera bridge board, review queue card, how many wait" }) : t({ message: "Nothing waiting.", context: "sera bridge board, review queue card, none waiting" })}</p>
           {a.reviewQueue.waiting > 0 && (
             <a href="/governance/work" className="inline-flex items-center min-h-[44px] text-teal-deep underline focus:outline-none focus:ring-2 focus:ring-teal-deep rounded">
               <Trans context="SaberraBridgeBoard, a">Open the review queue
@@ -216,16 +228,17 @@ export function BridgeView({ a, now, onFeed }: { a: BridgeAnswer; now: number; o
         <QuestCard title={t({ message: "Needs Owner", context: "SaberraBridgeBoard, title" })} state={!a.needsOwner.ready ? "building" : a.needsOwner.waiting > 0 ? "active" : "done"}>
           <p>
             {!a.needsOwner.ready
-              ? "The queue is not in this database yet."
+              ? t({ message: "The queue is not in this database yet.", context: "sera bridge board, needs owner card, no queue table" })
               : a.needsOwner.waiting > 0
-                ? `${plural(a.needsOwner.waiting, "task")} from Sera waiting for an owner.`
-                : "No task is waiting for an owner."}
+                ? t({ message: `${ownerTasks} from Sera waiting for an owner.`, context: "sera bridge board, needs owner card, how many wait" })
+                : t({ message: "No task is waiting for an owner.", context: "sera bridge board, needs owner card, none waiting" })}
           </p>
           {!!a.needsOwner.items?.length && (
             <ul className="space-y-0.5">
-              {a.needsOwner.items.map((it, i) => (
-                <li key={i}>{it.title}{it.role ? `, for ${it.role}` : ""}</li>
-              ))}
+              {a.needsOwner.items.map((it, i) => {
+                const role = it.role;
+                return <li key={i}>{it.title}{role ? t({ message: `, for ${role}`, context: "sera bridge board, needs owner card, the role a task is for" }) : ""}</li>;
+              })}
             </ul>
           )}
         </QuestCard>
@@ -234,7 +247,7 @@ export function BridgeView({ a, now, onFeed }: { a: BridgeAnswer; now: number; o
           <p>
             <Trans context="SaberraBridgeBoard, p">With {SERA_AGREEMENT.party}, {SERA_AGREEMENT.label}.
           </Trans></p>
-          <p>{agree.phase === "before" ? `Starts ${countdown(agree.ms)}.` : "The agreed time has passed. Notes release once it is signed."}</p>
+          <p>{agree.phase === "before" ? t({ message: `Starts ${startsIn}.`, context: "sera bridge board, agreement card, when it starts" }) : t({ message: "The agreed time has passed. Notes release once it is signed.", context: "sera bridge board, agreement card, time passed" })}</p>
         </QuestCard>
       </ul>
 
@@ -248,6 +261,7 @@ export function BridgeView({ a, now, onFeed }: { a: BridgeAnswer; now: number; o
 }
 
 export default function SaberraBridgeBoard({ password }: { password: string }) {
+  const { t } = useLingui();
   const [a, setA] = useState<BridgeAnswer | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setTry] = useState(0);
@@ -262,10 +276,10 @@ export default function SaberraBridgeBoard({ password }: { password: string }) {
         if (live) setA(body);
       })
       .catch(() => live && setFailed(true));
-    const t = setInterval(() => setNow(Date.now()), 60_000);
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
     return () => {
       live = false;
-      clearInterval(t);
+      clearInterval(timer);
     };
   }, [password, attempt]);
 
@@ -285,9 +299,9 @@ export default function SaberraBridgeBoard({ password }: { password: string }) {
         body: JSON.stringify({ dryRun }),
       });
       const body = await r.json().catch(() => ({}));
-      return r.ok ? (body as QuestFeedAnswer) : String(body?.error ?? "The quest feed did not run.");
+      return r.ok ? (body as QuestFeedAnswer) : String(body?.error ?? t({ message: "The quest feed did not run.", context: "sera bridge board, error when the feed run fails" }));
     } catch {
-      return "Could not reach the village.";
+      return t({ message: "Could not reach the village.", context: "sera bridge board, error when the village cannot be reached" });
     }
   };
   return <BridgeView a={a} now={now} onFeed={onFeed} />;

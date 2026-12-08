@@ -4,10 +4,13 @@
  * running season and when it rolls. The clock badge on an expired seat is
  * SeatGlyph's; this file draws only the forward-looking marks.
  */
+import { useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 import { arcPath } from "./SeatGlyph";
 import { daysUntil, termEndingSoon } from "./types";
 
 export function TermArc({ x, y, r, termEnds }: { x: number; y: number; r: number; termEnds: string | null | undefined }) {
+  const { t } = useLingui();
   if (!termEndingSoon(termEnds)) return null;
   const days = daysUntil(termEnds) ?? 0;
   // The arc grows as the date nears: 30 days out a sliver, on the day a
@@ -22,7 +25,7 @@ export function TermArc({ x, y, r, termEnds }: { x: number; y: number; r: number
       strokeLinecap="round"
       aria-hidden="true"
     >
-      <title>term ends in {days} day{days === 1 ? "" : "s"}</title>
+      <title>{t({ message: `term ends in ${plural(days, { one: "# day", other: "# days" })}`, context: "map, hover words of a role whose term is ending" })}</title>
     </path>
   );
 }
@@ -51,12 +54,13 @@ export function SeasonRing({
    */
   pxPerWorld?: number;
 }) {
+  const { t } = useLingui();
   if (!season.current && !season.nextRollAt) return null;
   const days = daysUntil(season.nextRollAt);
   const label = [
     season.current?.name ?? null,
     season.nextRollAt && days !== null && days >= 0
-      ? `rolls in ${days} day${days === 1 ? "" : "s"}`
+      ? t({ message: `rolls in ${plural(days, { one: "# day", other: "# days" })}`, context: "map, season ring, when the season rolls" })
       : null,
   ]
     .filter(Boolean)

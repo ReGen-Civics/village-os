@@ -50,7 +50,7 @@ import { voiceLint } from "../../shared/comms/voiceLint";
 import { PRESENT_WINDOW_MS } from "../../shared/sessions";
 import { asTheVillageGuide } from "../../shared/guideName";
 import {
-  CARD_LIMITS, callNames, parseSky, plainReading, readRoom, skyLines,
+  CARD_LIMITS, callNames, dayMeaning, parseSky, plainReading, readRoom, skyLines,
   type CardLine, type CardPerson, type CardReading, type CardSky, type CardSuggestion, type CardSystem, type CardView, type CardsAnswer, type RoomFacts,
 } from "../../shared/sessionCard";
 
@@ -136,7 +136,9 @@ const systemPrompt = (guide: string): string => [
   "You are given the facts of the day's sky and of the people present, and a plain draft built from them.",
   "Weave the draft into a short collective reading the whole room reads together, and a few sentences for each person read.",
   "Each person read is called by a key, p1, p2 and so on. Write each person's key where their name goes, exactly as given, and name each key in the collective reading once. Use no other key and no name.",
-  "Keep every fact as given: gate, line, channel and centre numbers and names, signs, phases, types and authorities. Add no fact, number, prediction or promise.",
+  "Open the collective reading with what the day means and what it asks of the group today, in plain words, as the draft's first paragraph does. Then how the day leans, then who is here.",
+  "Never write a gate, line or channel number, or any digit at all: say what a fact means for the people here. The numbers are shown elsewhere on the card for those who want them.",
+  "Keep every other fact as given: centre names, signs, phases, types and authorities. Add no fact, prediction or promise.",
   "It is a lens for being present: invite, never predict, never tell anyone what will happen, never steer anyone away from work or from each other.",
   "Label each collective paragraph with the system its facts come from: human-design, western, or both.",
   "Plain warm words, no headings, no lists, no emoji, no dashes between clauses. Each paragraph under 90 words, each person's line under 60.",
@@ -167,6 +169,7 @@ function factsForMaia(f: RoomFacts): { data: unknown; keyOf: Map<string, string>
     data: {
       sky: f.sky,
       skyInWords: skyLines(f),
+      todayMeans: dayMeaning({ gates: { Sun: f.sky.sun, Earth: f.sky.earth } }),
       mood: f.mood,
       openCenters: f.openCenters,
       types: f.types,
@@ -247,6 +250,8 @@ export async function weaveReading(deps: CardDeps, f: RoomFacts, draft: CardRead
     if (!line || line.length > CARD_LIMITS.line) return null;
     lines[p.userId] = line;
   }
+  // A number in the reading is a gate, a line or a channel read out: the room asked for the meaning only.
+  if ([...collective.map((c) => c.text), ...Object.values(lines)].some((t) => /\d/.test(t))) return null;
   // Words that still trip the house voice check are served plain instead.
   if ([...collective.map((c) => c.text), ...Object.values(lines)].some((t) => voiceLint(t, "body").length > 0)) return null;
   return { ...draft, collective, lines, source: "maia" };

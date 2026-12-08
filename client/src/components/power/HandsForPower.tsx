@@ -29,7 +29,9 @@ import { useState } from "react";
 import { Hand } from "lucide-react";
 import { authToken } from "@/lib/gameApi";
 import { asOffer } from "@shared/powerHands";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import GrowingTextField from "@/components/form/GrowingTextField";
 
 export interface HandRow {
@@ -53,9 +55,9 @@ const headers = (): Record<string, string> => {
 };
 
 /** Why this member is only reading, keyed by the rule the server named. */
-const WATCHING: Record<HandRow["whoMay"], string> = {
-  "any-member": "Somebody is opening this one.",
-  "live-holders": "Whoever holds this power is the one who can put this hand to the village.",
+const WATCHING: Record<HandRow["whoMay"], MessageDescriptor> = {
+  "any-member": msg({ message: "Somebody is opening this one.", context: "hands raised for a power, why a member can only read" }),
+  "live-holders": msg({ message: "Whoever holds this power is the one who can put this hand to the village.", context: "hands raised for a power, why a member can only read" }),
 };
 
 export default function HandsForPower({
@@ -68,6 +70,7 @@ export default function HandsForPower({
   /** Told when a vote opens, so the page can read the hands again. */
   onOpened?: () => void;
 }) {
+  const { t } = useLingui();
   const here = hands.filter((h) => h.capability === capability);
   const [asking, setAsking] = useState<string | null>(null);
   const [why, setWhy] = useState("");
@@ -88,11 +91,11 @@ export default function HandsForPower({
         body: JSON.stringify({ reason: why, roleId: roleId || hand.seatRole?.id || "" }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d?.message ?? d?.error ?? "Could not open the vote");
+      if (!r.ok) throw new Error(d?.message ?? d?.error ?? t({ message: "Could not open the vote", context: "hands raised for a power, error when the vote did not open" }));
       setAsking(null);
       setWhy("");
       setRoleId("");
-      setSaid("The village has been asked. Voting is open.");
+      setSaid(t({ message: "The village has been asked. Voting is open.", context: "hands raised for a power, after the vote opened" }));
       onOpened?.();
     } catch (e) {
       setSaid(e instanceof Error ? e.message : String(e));
@@ -118,7 +121,7 @@ export default function HandsForPower({
             )}
 
             {!hand.youMayPut ? (
-              <p className="mt-2 text-xs text-muted-foreground">{WATCHING[hand.whoMay]}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{i18n._(WATCHING[hand.whoMay])}</p>
             ) : hand.rolesCarrying.length === 0 ? (
               <p className="mt-2 text-xs text-muted-foreground">
                 <Trans context="HandsForPower, p">No role here carries this power yet, so there is no role to vote anybody into. The
@@ -128,13 +131,13 @@ export default function HandsForPower({
               <div className="mt-3 flex flex-col gap-2">
                 {hand.rolesCarrying.length > 1 && (
                   <label className="text-xs text-muted-foreground">
-                    Which role the village would seat them in
+                    <Trans context="HandsForPower, select label">Which role the village would seat them in</Trans>
                     <select
                       value={roleId}
                       onChange={(e) => setRoleId(e.target.value)}
                       className="mt-1 block w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
                     >
-                      <option value="">Choose a role</option>
+                      <option value=""><Trans context="HandsForPower, select option">Choose a role</Trans></option>
                       {hand.rolesCarrying.map((r) => (
                         <option key={r.id} value={r.id}>
                           {r.name}
@@ -144,7 +147,7 @@ export default function HandsForPower({
                   </label>
                 )}
                 <label className="text-xs text-muted-foreground">
-                  Why this person for this role. The whole village reads it before voting.
+                  <Trans context="HandsForPower, textarea label">Why this person for this role. The whole village reads it before voting.</Trans>
                   <GrowingTextField
                     value={why}
                     onChange={(e) => setWhy(e.target.value)}
@@ -180,7 +183,7 @@ export default function HandsForPower({
                   setRoleId(hand.seatRole?.id ?? "");
                   setAsking(hand.id);
                 }}
-                aria-label={`Put ${hand.userName || "this hand"} to the village for ${hand.powerLabel || capability}`}
+                aria-label={hand.userName ? t({ message: `Put ${hand.userName} to the village for ${hand.powerLabel || capability}`, context: "hands raised for a power, button read aloud" }) : t({ message: `Put this hand to the village for ${hand.powerLabel || capability}`, context: "hands raised for a power, button read aloud when the hand has no name" })}
                 className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-foreground hover:bg-muted"
               >
                 <Trans context="HandsForPower, button">Put this to the village

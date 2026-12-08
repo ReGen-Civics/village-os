@@ -174,6 +174,23 @@ describe("pulling today's card", () => {
     expect(out.value.card?.reading.source).toBe("plain");
   });
 
+  it("keeps the plain words when the guide reads out the card's own gate or line by number (the lead, 7 Dec 2026)", async () => {
+    lines.mockResolvedValue({ chart: WREN, maia: true });
+    const first = harness(KEYED, JSON.stringify(WOVEN));
+    first.setPrefs(withConsent({}, cardDisclosure("platform", null, "Testvale", KEYED), new Date(NOW).toISOString()));
+    const woven = await pullTodayCard(first.deps, { id: "7", prefs: first.prefs() }, body(), NOW);
+    if (!woven.ok) throw new Error(woven.error);
+    expect(woven.value.card?.reading.source).toBe("guide");
+    const drawn = woven.value.card!.card;
+    for (const sky of [`Your gate ${drawn.gate} is lit today.`, `Line ${drawn.line} of your card speaks today.`]) {
+      const h = harness(KEYED, JSON.stringify({ ...WOVEN, sky }));
+      h.setPrefs(withConsent({}, cardDisclosure("platform", null, "Testvale", KEYED), new Date(NOW).toISOString()));
+      const out = await pullTodayCard(h.deps, { id: "7", prefs: h.prefs() }, body(), NOW);
+      if (!out.ok) throw new Error(out.error);
+      expect(out.value.card?.reading.source, sky).toBe("plain");
+    }
+  });
+
   it("asks nothing on a village with no key, and serves the plain card", async () => {
     lines.mockResolvedValue({ chart: WREN, maia: true });
     const h = harness({} as NodeJS.ProcessEnv);

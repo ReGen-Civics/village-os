@@ -6,12 +6,12 @@
  */
 import type { SettingsPayload } from "@/components/admin/comms/commsSettingsApi";
 import type { LaunchItem, SeedState, SetupGameMap } from "./setupGameApi";
-import { LAYER_WORD, orderedLayers, seedLight } from "./journeyModel";
-import { Trans } from "@lingui/react/macro";
-
-const SAID = { alive: "Alive", planted: "Planted, not proven", open: "Not planted", unknown: "Not knowable here" } as const;
+import { LAYER_WORD, LIGHT_SAID, orderedLayers, seedLight } from "./journeyModel";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
 
 export default function FieldNotes({ map, launch, comms }: { map: SetupGameMap; launch: LaunchItem[]; comms: SettingsPayload | null }) {
+  const { t } = useLingui();
   const rows = new Map(launch.map((i) => [i.id, i]));
   const seen = new Set<string>();
   const lines: Array<{ s: SeedState; where: string }> = [];
@@ -51,14 +51,14 @@ export default function FieldNotes({ map, launch, comms }: { map: SetupGameMap; 
               <tr key={s.id}>
                 <td>
                   <b>{s.title}</b>
-                  {s.keystone ? " (keystone)" : ""}
+                  {s.keystone ? ` ${t({ message: "(keystone)", context: "field notes, tag after a planting that holds others up" })}` : ""}
                 </td>
                 <td>{where}</td>
                 <td>
-                  {SAID[l.light]}.{l.detail ? ` ${l.detail}` : ""}
+                  {i18n._(LIGHT_SAID[l.light])}.{l.detail ? ` ${l.detail}` : ""}
                 </td>
                 <td>{s.consequence}</td>
-                <td>{l.spring ? "In the Spring plot" : l.fixAt ? <a href={l.fixAt}>{l.fixLabel || "Open"}</a> : s.byHand ?? "On the hosting service"}</td>
+                <td>{l.spring ? t({ message: "In the Spring plot", context: "field notes, where to plant it: the Spring plot" }) : l.fixAt ? <a href={l.fixAt}>{l.fixLabel || t({ message: "Open", context: "field notes, link to where a planting is done" })}</a> : s.byHand ?? t({ message: "On the hosting service", context: "field notes, where to plant it: the hosting service" })}</td>
               </tr>
             );
           })}

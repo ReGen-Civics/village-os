@@ -16,6 +16,8 @@ import { useMemo, type ReactNode } from "react";
 import { layoutNestedMap, wrapLabel, type NestedInput } from "@shared/mapLayout";
 import type { MapModel, MapStatus } from "@/lib/structureMapModel";
 import { Trans } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 const STROKE: Record<MapStatus, string> = {
   new: "var(--color-open)",
@@ -33,12 +35,12 @@ const SEAT_FILL: Record<MapStatus, string> = {
 };
 const DASHED = (s: MapStatus) => s === "retire" || s === "moved";
 
-export const STATUS_WORDS: Record<MapStatus, string> = {
-  new: "New",
-  match: "Takes over a live role",
-  retire: "Retiring",
-  moved: "Moves out",
-  same: "Stays as it is",
+export const STATUS_WORDS: Record<MapStatus, MessageDescriptor> = {
+  new: msg({ message: "New", context: "structure map, status of a circle or role the draft creates" }),
+  match: msg({ message: "Takes over a live role", context: "structure map, status of a new role that takes over a live one" }),
+  retire: msg({ message: "Retiring", context: "structure map, status of a circle or role the draft retires" }),
+  moved: msg({ message: "Moves out", context: "structure map, status of a live role that moves out" }),
+  same: msg({ message: "Stays as it is", context: "structure map, status of a circle or role the draft leaves alone" }),
 };
 
 export default function StructureMap({
@@ -121,7 +123,7 @@ export default function StructureMap({
                 strokeWidth={c.status === "same" ? 1.4 : 2}
                 strokeDasharray={DASHED(c.status) ? "6 5" : undefined}
               />
-              <title>{`${c.name}: ${STATUS_WORDS[c.status]}`}</title>
+              <title>{`${c.name}: ${i18n._(STATUS_WORDS[c.status])}`}</title>
               {(holds ? label.lines.slice(0, 1) : label.lines).map((line, i) => (
                 <text
                   key={i}
@@ -159,7 +161,7 @@ export default function StructureMap({
                 onClick={s.rowKey ? () => onSeat(String(s.rowKey)) : undefined}
                 data-seat={s.id}
               />
-              <title>{`${s.name}: ${STATUS_WORDS[s.status]}`}</title>
+              <title>{`${s.name}: ${i18n._(STATUS_WORDS[s.status])}`}</title>
             </g>
           );
         })}
@@ -184,7 +186,7 @@ export function StructureMapList({ model, onSeat }: { model: MapModel; onSeat: (
       ) : (
         <span>{s.name}</span>
       )}{" "}
-      <span className="text-muted-foreground">({STATUS_WORDS[s.status]})</span>
+      <span className="text-muted-foreground">({i18n._(STATUS_WORDS[s.status])})</span>
     </li>
   );
   const branch = (parent: string | null, depth: number): ReactNode => {
@@ -195,7 +197,7 @@ export function StructureMapList({ model, onSeat }: { model: MapModel; onSeat: (
         {list.map((c) => (
           <li key={c.id}>
             <span className="font-semibold">{c.name}</span>{" "}
-            <span className="text-muted-foreground text-sm">({STATUS_WORDS[c.status]})</span>
+            <span className="text-muted-foreground text-sm">({i18n._(STATUS_WORDS[c.status])})</span>
             {model.seats.some((s) => s.circleId === c.id) && (
               <ul className="pl-4 mt-1 space-y-1">{model.seats.filter((s) => s.circleId === c.id).map(seatItem)}</ul>
             )}
