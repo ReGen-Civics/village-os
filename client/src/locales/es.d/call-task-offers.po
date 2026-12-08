@@ -1,0 +1,76 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: why a task is on Your list, made translatable (call task offers), 8 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "YourListCard, why this is here"
+msgid "You marked it high."
+msgstr "Usted la marcó como alta."
+
+# needs-native-review: why a task is on Your list, made translatable (call task offers), 8 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "YourListCard, why this is here"
+msgid "It is due within two days."
+msgstr "Vence en menos de dos días."
+
+# needs-native-review: why a task is on Your list, made translatable (call task offers), 8 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "YourListCard, why this is here"
+msgid "Its date has passed."
+msgstr "Ya pasó su fecha."
+
+# needs-native-review: why a task is on Your list, made translatable (call task offers), 8 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "YourListCard, why this is here"
+msgid "A steward pinned it."
+msgstr "Una persona custodia la fijó."
+
+# needs-native-review: why a task is on Your list, made translatable (call task offers), 8 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "YourListCard, why this is here"
+msgid "You pinned it to the top."
+msgstr "Usted la fijó arriba."
+
+# needs-native-review: why a task is on Your list, made translatable (call task offers), 8 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "YourListCard, why this is here"
+msgid "Someone handed it to you."
+msgstr "Alguien se la pasó."
+
+# needs-native-review: why a task is on Your list, made translatable (call task offers), 8 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "YourListCard, why this is here"
+msgid "It came from a session."
+msgstr "Vino de una sesión."
+
+# needs-native-review: why a task is on Your list, made translatable (call task offers), 8 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "YourListCard, why this is here"
+msgid "You made it from your journal."
+msgstr "La hizo desde su diario."
+
+# needs-native-review: why a task is on Your list, made translatable (call task offers), 8 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "YourListCard, why this is here"
+msgid "It came from Organisational Memory."
+msgstr "Vino de Memoria Organizacional."
+
+# needs-native-review: why a task is on Your list, made translatable (call task offers), 8 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "YourListCard, why this is here"
+msgid "It came from a call, for a role you hold."
+msgstr "Vino de una llamada, para un rol que usted tiene."
+
+# needs-native-review: why a task is on Your list, made translatable (call task offers), 8 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "YourListCard, why this is here"
+msgid "You added it."
+msgstr "Usted la agregó."
+
+# needs-native-review: why a task is on Your list, made translatable (call task offers), 8 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "YourListCard, why this is here"
+msgid "You chose today for it."
+msgstr "Usted eligió hoy para ella."

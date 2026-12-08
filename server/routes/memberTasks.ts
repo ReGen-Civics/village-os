@@ -42,7 +42,7 @@ import {
   type PresetName, type TaskSource,
 } from "../../shared/memberTasks";
 import {
-  acceptOffer, bumpNotNow, insertTask, listIsOn, membersWithListOn, ownTask, ownTasks, patchTask, setListOn, setStatus, type MemberTaskRow,
+  acceptOffer, bumpNotNow, closeSiblingOffers, insertTask, listIsOn, membersWithListOn, ownTask, ownTasks, patchTask, setListOn, setStatus, type MemberTaskRow,
 } from "../repos/memberTasks";
 
 /** Re-exported so server/index.ts reaches it on its one exempt import line for this module. */
@@ -101,8 +101,8 @@ export function listOut(rows: MemberTaskRow[], today: string, preset: PresetName
     offers: rows.filter(isOffer).map(out),
     open: ranked.map((r) => ({ ...out(r.task), score: r.score, horizonNow: r.horizon, reasons: r.reasons, always: r.always, shown: r.shown })),
     done: rows.filter((t) => t.status === "done").map(out),
-    // A returned offer is the circle's now, so it is not offered back for restoring.
-    removed: rows.filter((t) => t.status === "removed" && t.offerState !== "returned").map(out),
+    // A returned offer is the circle's now, and a taken one is another holder's: neither is offered back for restoring.
+    removed: rows.filter((t) => t.status === "removed" && t.offerState !== "returned" && t.offerState !== "taken").map(out),
   };
 }
 
@@ -265,7 +265,13 @@ export function register(app: Express, deps: Deps): void {
     const version = versionOf(req.body);
     if (!version) return res.status(400).json({ error: "version_required" });
     const id = String(req.params.id);
-    await answer(res, uid, id, await acceptOffer(getPool(), uid, id, version));
+    const result = await acceptOffer(getPool(), uid, id, version);
+    if (result === "ok") {
+      // A call's task went to every holder of its role: the first Accept takes it for the role.
+      const took = await ownTask(getPool(), uid, id);
+      if (took?.source === "call" && took.externalId) await closeSiblingOffers(getPool(), "call", took.externalId, uid);
+    }
+    await answer(res, uid, id, result);
   });
 
   app.post("/api/member-tasks/me/:id/not-now", async (req, res) => {

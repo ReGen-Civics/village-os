@@ -16,7 +16,7 @@
  * An offer that names no role, or a role in no circle, goes on the agenda
  * items for no circle in particular.
  */
-import type { Pool } from "mysql2/promise";
+import type { Pool, PoolConnection } from "mysql2/promise";
 import { LIBRARY_LIMITS } from "../../shared/sessionLibrary";
 import { originDayWords } from "../../shared/memberTasks";
 import { offersMadeBefore, returnOffer, roleHomes, type DueOffer } from "../repos/memberTasks";
@@ -43,6 +43,22 @@ export function agendaItemFor(offer: Pick<DueOffer, "title" | "quote" | "originD
   return { circleId: role?.circleId ?? null, title, note, label: role?.name.slice(0, 120) ?? "" };
 }
 
+/**
+ * The agenda item's source key. An offer a whole role was given (a call's
+ * task) is keyed on what it came from, so every holder's copy makes one item.
+ */
+export function agendaRef(offer: Pick<DueOffer, "id" | "source" | "externalId">): string {
+  return offer.source === "call" && offer.externalId ? offer.externalId.slice(0, 64) : offer.id;
+}
+
+/** Add the item once: a source key already there means it was added before. Inside the caller's transaction. */
+export async function putOnAgenda(conn: PoolConnection, ref: string, item: ReturnType<typeof agendaItemFor>, now: Date): Promise<boolean> {
+  if ((await library.sourceByRef(conn, "unclaimed_task", ref, true)).length) return false;
+  const libraryId = await library.insertItemRow(conn, { circleId: item.circleId, title: item.title, aim: null, note: item.note, broughtByNo: 0, now });
+  await library.insertSource(conn, { libraryId, kind: "unclaimed_task", ref, label: item.label, now });
+  return true;
+}
+
 /** Return every offer older than `days`. Answers a line for the scheduler's log. */
 export async function returnUnclaimedOffers(pool: Pool, opts: { days: number; now?: Date }): Promise<string> {
   const now = opts.now ?? new Date();
@@ -61,10 +77,7 @@ export async function returnUnclaimedOffers(pool: Pool, opts: { days: number; no
         continue;
       }
       // Sent already (a run that got this far before): the board row still goes back, with no second item.
-      if (!(await library.sourceByRef(conn, "unclaimed_task", offer.id, true)).length) {
-        const libraryId = await library.insertItemRow(conn, { circleId: item.circleId, title: item.title, aim: null, note: item.note, broughtByNo: 0, now });
-        await library.insertSource(conn, { libraryId, kind: "unclaimed_task", ref: offer.id, label: item.label, now });
-      }
+      await putOnAgenda(conn, agendaRef(offer), item, now);
       await conn.commit();
       returned += 1;
     } catch (err) {

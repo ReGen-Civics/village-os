@@ -34,22 +34,25 @@ import {
   type ListPayload, type ListTask, type RankedTask,
 } from "./yourListApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 import MicInput from "@/components/form/MicInput";
 
 export const HORIZON_WORDS: Record<Horizon, string> = { today: "Today", week: "This week", later: "Later" };
 export const TIER_WORDS: Record<Tier, string> = { high: "High", priority: "Priority", not_yet: "Not yet" };
-export const REASON_WORDS: Record<ReasonCode, string> = {
-  tier_high: "You marked it high.",
-  due_soon: "It is due within two days.",
-  overdue: "Its date has passed.",
-  pinned: "A steward pinned it.",
-  pinned_by_you: "You pinned it to the top.",
-  handed_to_you: "Someone handed it to you.",
-  from_session: "It came from a session.",
-  from_journal: "You made it from your journal.",
-  from_library: "It came from Organisational Memory.",
-  added_by_you: "You added it.",
-  chosen_today: "You chose today for it.",
+export const REASON_WORDS: Record<ReasonCode, MessageDescriptor> = {
+  tier_high: msg({ message: "You marked it high.", context: "YourListCard, why this is here" }),
+  due_soon: msg({ message: "It is due within two days.", context: "YourListCard, why this is here" }),
+  overdue: msg({ message: "Its date has passed.", context: "YourListCard, why this is here" }),
+  pinned: msg({ message: "A steward pinned it.", context: "YourListCard, why this is here" }),
+  pinned_by_you: msg({ message: "You pinned it to the top.", context: "YourListCard, why this is here" }),
+  handed_to_you: msg({ message: "Someone handed it to you.", context: "YourListCard, why this is here" }),
+  from_session: msg({ message: "It came from a session.", context: "YourListCard, why this is here" }),
+  from_journal: msg({ message: "You made it from your journal.", context: "YourListCard, why this is here" }),
+  from_library: msg({ message: "It came from Organisational Memory.", context: "YourListCard, why this is here" }),
+  from_call: msg({ message: "It came from a call, for a role you hold.", context: "YourListCard, why this is here" }),
+  added_by_you: msg({ message: "You added it.", context: "YourListCard, why this is here" }),
+  chosen_today: msg({ message: "You chose today for it.", context: "YourListCard, why this is here" }),
 };
 
 type Live = Extract<ListPayload, { on: true }>;
@@ -65,6 +68,7 @@ function TaskRow({ task, busy, onDone, onPick, onPin, onTier, others, selected, 
   onPin: () => void;
   onTier: (t: Tier) => void;
 }) {
+  const { i18n } = useLingui();
   const [why, setWhy] = useState(false);
   const [sheet, setSheet] = useState<"remove" | "redirect" | null>(null);
   return (
@@ -101,7 +105,7 @@ function TaskRow({ task, busy, onDone, onPick, onPin, onTier, others, selected, 
       </div>
       {why && (
         <ul className={`${HINT} mt-1 list-disc pl-5`}>
-          {task.reasons.map((r) => <li key={r}>{REASON_WORDS[r]}</li>)}
+          {task.reasons.map((r) => <li key={r}>{i18n._(REASON_WORDS[r])}</li>)}
         </ul>
       )}
       {sheet && (

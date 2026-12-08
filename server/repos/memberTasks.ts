@@ -217,7 +217,7 @@ export async function setStatus(
   const args: unknown[] = to === "removed" ? [reason] : [];
   // A removed task comes back only inside the restore window.
   // An offer that went back to its role is the circle's now: it never comes back onto this board.
-  const window = to === "open" ? ` AND (\`status\` <> 'removed' OR \`removed_at\` > (NOW() - INTERVAL ${RESTORE_DAYS} DAY)) AND (\`offer_state\` IS NULL OR \`offer_state\` <> 'returned')` : "";
+  const window = to === "open" ? ` AND (\`status\` <> 'removed' OR \`removed_at\` > (NOW() - INTERVAL ${RESTORE_DAYS} DAY)) AND (\`offer_state\` IS NULL OR \`offer_state\` NOT IN ('returned', 'taken'))` : "";
   const [res] = await db.query<ResultSetHeader>(
     `UPDATE \`member_tasks\` SET \`status\` = ?${extra}, \`version\` = \`version\` + 1 WHERE \`user_id\` = ? AND \`id\` = ? AND \`version\` = ?${window}`,
     [to, ...args, userId, id, version],
@@ -267,6 +267,8 @@ export async function acceptOffer(db: Queryable, userId: string, id: string, ver
 export interface DueOffer {
   id: string;
   userId: string;
+  source: TaskSource;
+  externalId: string | null;
   title: string;
   roleId: string | null;
   quote: string | null;
@@ -277,12 +279,12 @@ export interface DueOffer {
 /** Open offers made at or before `before`, oldest first. What the return sweep needs and nothing private. */
 export async function offersMadeBefore(db: Queryable, before: Date, limit = 500): Promise<DueOffer[]> {
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT `id`, `user_id`, `title`, `role_id`, `origin_quote`, DATE_FORMAT(`origin_date`, '%Y-%m-%d') AS `origin_date`, `serves_goal_id` FROM `member_tasks` " +
+    "SELECT `id`, `user_id`, `source`, `external_id`, `title`, `role_id`, `origin_quote`, DATE_FORMAT(`origin_date`, '%Y-%m-%d') AS `origin_date`, `serves_goal_id` FROM `member_tasks` " +
       "WHERE `offer_state` = 'offered' AND `status` = 'open' AND `offered_at` <= ? ORDER BY `offered_at`, `id` LIMIT ?",
     [before, limit],
   );
   return rows.map((r) => ({
-    id: String(r.id), userId: String(r.user_id), title: String(r.title ?? ""), roleId: r.role_id == null ? null : String(r.role_id),
+    id: String(r.id), userId: String(r.user_id), source: String(r.source) as TaskSource, externalId: r.external_id == null ? null : String(r.external_id), title: String(r.title ?? ""), roleId: r.role_id == null ? null : String(r.role_id),
     quote: r.origin_quote == null ? null : String(r.origin_quote), originDate: r.origin_date == null ? null : String(r.origin_date),
     seasonGoalId: r.serves_goal_id == null ? null : String(r.serves_goal_id),
   }));
@@ -301,6 +303,56 @@ export async function returnOffer(db: Queryable, userId: string, id: string): Pr
   );
   if (res.affectedRows === 1) await recordTaskEvent(db, id, userId, "returned", null, null);
   return res.affectedRows === 1;
+}
+
+export interface NewOffer {
+  title: string;
+  tier: Tier;
+  source: TaskSource;
+  externalId: string;
+  origin: Omit<TaskOrigin, "roleId">;
+  roleId: string | null;
+  createdOn: string;
+}
+
+/**
+ * Put one offer on a member's board. INSERT IGNORE on (user, source, external
+ * id): the same offer twice, or after they removed it, adds nothing.
+ */
+export async function insertOffer(db: Queryable, userId: string, o: NewOffer): Promise<string | null> {
+  const id = `mt-${randomUUID()}`;
+  const [res] = await db.query<ResultSetHeader>(
+    "INSERT IGNORE INTO `member_tasks` (`id`, `user_id`, `title`, `tier`, `source`, `external_id`, `created_on`, `offer_state`, `offered_at`, " +
+      "`origin_kind`, `origin_ref`, `origin_quote`, `origin_date`, `serves_goal_id`, `role_id`) VALUES (?,?,?,?,?,?,?,'offered',NOW(),?,?,?,?,?,?)",
+    [id, userId, o.title, o.tier, o.source, o.externalId, o.createdOn, o.origin.kind, o.origin.ref, o.origin.quote, o.origin.date, o.origin.seasonGoalId, o.roleId],
+  );
+  if (res.affectedRows !== 1) return null;
+  await recordTaskEvent(db, id, userId, "add", { source: o.source, offered: true }, null);
+  return id;
+}
+
+/**
+ * One holder took an offer the whole role was given: every other holder's
+ * copy still waiting closes as taken. Their board says nothing more about it.
+ */
+export async function closeSiblingOffers(db: Queryable, source: TaskSource, externalId: string, exceptUserId: string): Promise<number> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT `id`, `user_id` FROM `member_tasks` WHERE `source` = ? AND `external_id` = ? AND `user_id` <> ? AND `offer_state` = 'offered' AND `status` = 'open'",
+    [source, externalId, exceptUserId],
+  );
+  let closed = 0;
+  for (const r of rows) {
+    const [res] = await db.query<ResultSetHeader>(
+      "UPDATE `member_tasks` SET `offer_state` = 'taken', `status` = 'removed', `removed_at` = NOW(), `remove_reason` = 'taken', `version` = `version` + 1 " +
+        "WHERE `id` = ? AND `user_id` = ? AND `offer_state` = 'offered' AND `status` = 'open'",
+      [r.id, r.user_id],
+    );
+    if (res.affectedRows === 1) {
+      closed += 1;
+      await recordTaskEvent(db, String(r.id), String(r.user_id), "taken", null, exceptUserId);
+    }
+  }
+  return closed;
 }
 
 /** Each role's name and its circle, when that circle still exists. For the return sweep's agenda items. */
