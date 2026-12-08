@@ -70,6 +70,8 @@ const DECIDED_WORDS: Record<string, MessageDescriptor> = {
   // A seating somebody filled by hand in Admin, closed with "Already seated by hand" (agentProposals.ts `/resolve`).
   taken: msg({ message: "Done by hand", context: "approval inbox: a decided proposal" }),
   dismissed: msg({ message: "Dismissed", context: "approval inbox: a decided proposal" }),
+  // A draft published through another door: its own page, the role editor, the circles map, a vote.
+  published: msg({ message: "Published", context: "approval inbox: a decided proposal" }),
 };
 
 const DAY_MS = 86_400_000;

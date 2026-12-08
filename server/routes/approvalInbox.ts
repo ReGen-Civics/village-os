@@ -31,6 +31,7 @@ import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { recordEvent } from "../lib/events";
 import { listDrafts } from "../lib/orgDrafts";
+import { recentlyDecidedDrafts, type DecidedDraftRow } from "../repos/orgDrafts";
 import { fileListing, fileMapPublish, filePageCopy, fileSetting, pageCopyShown, pageCopyView, refilePageCopy, runApproval, runRevert, type Filing, type FilingDeps, type RouteRunner } from "../lib/approvalInbox";
 import { addProposal, decideProposal, expireOld, resolveProposal, listInboxDecided, listInboxWaiting, proposalById, type StoredProposal } from "../repos/agentProposals";
 import { APPROVAL_INBOX_READERS, EXPIRES_AFTER_MS, INBOX_WORDS, expiresAt, isExpired, type InboxBody, type InboxCall } from "../../shared/approvalInbox";
@@ -64,6 +65,32 @@ function parseBody(raw: string | null): InboxBody | null {
     return null;
   }
 }
+
+/** The draft an approved role change put onto the chart, read from its stored put-back path. */
+export function draftIdIn(body: InboxBody | null): string | null {
+  const m = /^\/api\/admin\/org\/drafts\/([^/]+)\/revert$/.exec(String(body?.revert?.path ?? ""));
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+/** A draft decided through another door, as a line in the inbox's record. Never offers a put-back here. */
+function draftRecord(d: DecidedDraftRow, names: Map<string, string>) {
+  const at = d.status === "reverted" ? d.revertedAt : d.publishedAt;
+  return {
+    id: `${DRAFT_PREFIX}${d.id}`,
+    kind: "role_change",
+    title: d.title,
+    by: names.get(String(d.createdBy)) ?? "Someone",
+    at: d.publishedAt,
+    expiresAt: null,
+    words: { what: d.title, before: "", after: "" },
+    canRevert: false,
+    decision: at ? { state: d.status === "reverted" ? "reverted" : "published", by: d.publishedBy, at } : null,
+    resolvedAt: at,
+    state: d.status === "reverted" ? "reverted" : "published",
+  };
+}
+
+const decidedAt = (c: { decision: { at: string } | null; resolvedAt?: string | null }): number => Date.parse(c.decision?.at ?? c.resolvedAt ?? "") || 0;
 
 export function register(app: Express, deps: Deps): void {
   const { authedUser, getPool, isAdmin, overLimit, members, liveHoldersOf, port, clientIp, today } = deps;
@@ -194,7 +221,15 @@ export function register(app: Express, deps: Deps): void {
       state: "waiting",
       changes: d.changes.length,
     }));
-    res.set("Cache-Control", "no-store").json({ waiting: [...cards, ...draftCards], decided: await Promise.all(decided.map((p) => card(p, names))) });
+    // The record lists every draft published or put back lately, whatever door it went through (the draft page, the role
+    // editor, the circles map, a vote), so the inbox's record is never shorter than what changed (7 Dec 2026 audit).
+    // A draft approved here already has its own row: its put-back path names it.
+    const decidedCards = await Promise.all(decided.map((p) => card(p, names)));
+    const inInbox = new Set(decided.map((p) => draftIdIn(parseBody(p.body))).filter((x): x is string => !!x));
+    const drafts30 = (await recentlyDecidedDrafts(pool)).filter((d) => !inInbox.has(d.id));
+    for (const d of drafts30) for (const who of [d.createdBy, d.publishedBy]) if (who && !names.has(who)) names.set(who, firstName((await members.byId(who))?.name));
+    const all = [...decidedCards, ...drafts30.map((d) => draftRecord(d, names))].sort((a, b) => decidedAt(b) - decidedAt(a));
+    res.set("Cache-Control", "no-store").json({ waiting: [...cards, ...draftCards], decided: all });
   });
 
   /** Approve one. Returns the HTTP-shaped answer so a batch can reuse it. */

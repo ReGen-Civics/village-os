@@ -49,18 +49,18 @@
  * No route in this file calls `publishDraft`, writes `org_roles`, or writes
  * `org_role_assignments`. Accepting produces a draft and stops.
  *
- * That is not tidiness, it is where a governance line falls. Under the model
- * landing in this release, every change to the live Game after the Birthing is
- * a proposal with a veto window, and roles and seats are Game changes.
- * Accepting INTO a draft is a capability holder's act and stays here.
- * PUBLISHING a draft into the live chart once `readGameStart().started` is
- * true has to go through the proposal path, and the direct route has to
- * refuse and redirect the way `PATCH /api/admin/economy/rules/:id` already
- * does after launch.
+ * That boundary is where a governance line falls. Accepting INTO a draft is
+ * an intake moderator's act and stays here. PUBLISHING a draft is a separate
+ * act with exactly three doors (server/lib/orgDraftDecide.ts): a live holder
+ * of `org.decide` publishes it straight onto the chart, with no window (the
+ * founder's ruling of 2026-09-14); an admin publishes it before a launch vote
+ * has carried; or anybody with standing puts it to the village, which opens
+ * an `org_draft` ballot. Each door asks the gate and refuses an agent
+ * (server/lib/publishIsAPerson.ts).
  *
- * So: if a later change adds a publish call to this file, it needs that
- * launch-state refusal in the same commit. A quest is a different matter and
- * needs none of this, because a quest is activity rather than structure.
+ * So: a later change that adds a publish call to this file goes through one
+ * of those doors, never around them. A quest is a different matter and needs
+ * none of this, because a quest is activity rather than structure.
  *
  * ── EDIT BEFORE ACCEPT IS THE CENTRE OF THIS, NOT A CONVENIENCE ──────────
  *

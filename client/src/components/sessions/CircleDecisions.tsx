@@ -33,6 +33,7 @@ import {
 } from "@shared/sessionDecisions";
 import { gameFetch } from "@/lib/gameApi";
 import { cn } from "@/lib/utils";
+import { Link } from "wouter";
 import { BTN_PRIMARY, BTN_QUIET, CHIP, HINT, INPUT, LABEL, PANEL, UNDER_BOX } from "./roomUi";
 
 type Sent<T> = { ok: true; body: T } | { ok: false; error: string };
@@ -47,6 +48,21 @@ async function call<T>(path: string, method: string, body?: unknown): Promise<Se
   } catch {
     return { ok: false, error: DECISION_COPY.failed };
   }
+}
+
+/** A round of consent between meetings that wrote no session entry: its date and the round, and no review date. */
+function BetweenMeetings({ decision }: { decision: CircleDecision & { consent: { proposalId: string; href: string } } }) {
+  return (
+    <li className="rounded-xl border border-border bg-card px-4 py-3" data-testid={`decision-consent-${decision.consent.proposalId}`}>
+      <p className="whitespace-pre-line break-words font-semibold text-foreground">{decision.text}</p>
+      <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
+        <span>{DECISION_COPY.decidedBetween(dateWords(decision.decidedOn))}</span>
+        <Link href={decision.consent.href} className="inline-flex min-h-11 items-center font-medium text-notice underline underline-offset-2 hover:text-foreground">
+          {DECISION_COPY.readRound}
+        </Link>
+      </p>
+    </li>
+  );
 }
 
 function Decision({
@@ -273,7 +289,10 @@ export default function CircleDecisions({
             <p className={HINT}>{DECISION_COPY.empty(circleName)}</p>
           ) : (
             <ul className="space-y-3">
-              {log.decisions.map((d) => (
+              {log.decisions.map((d) =>
+                d.consent ? (
+                  <BetweenMeetings key={`consent-${d.consent.proposalId}`} decision={d as CircleDecision & { consent: { proposalId: string; href: string } }} />
+                ) : (
                 <Decision
                   key={d.entryId}
                   circleId={circleId}
@@ -284,7 +303,8 @@ export default function CircleDecisions({
                     say(words);
                   }}
                 />
-              ))}
+                ),
+              )}
             </ul>
           ))}
         {/* Mounted from the start, so what landed is read out when its words arrive. */}
