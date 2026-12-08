@@ -300,7 +300,7 @@ export async function personKeyForContact(deps: GuestDeps, contact: ContactRow):
 
 // ── The confirmation, from the email ────────────────────────────────────────
 
-const GONE: ActResult = { ok: false, status: 404, error: "This link isn't ours any more. Ask again on the calendar." };
+const GONE: ActResult = { ok: false, status: 404, ...refusalWords("comms.linkIsntOursAnyMore", "This link isn't ours any more. Ask again on the calendar.") };
 const EXPIRED = "This link has expired. Ask again on the calendar and we'll send a new one.";
 
 interface Found {

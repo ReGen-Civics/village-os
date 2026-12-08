@@ -1584,12 +1584,12 @@ export async function vetoWindowOn(pool: Pool, ballotId: string, now: Date = new
   const row = await landingRow(pool, ballotId);
   if (!row) return { open: true, known: false };
   if (row.landingStatus === "applied") {
-    return { open: false, known: true, error: "This one has already landed. Bringing it back is a new proposal." };
+    return { open: false, known: true, ...refusalWords("apply.oneAlreadyLandedBringingBack", "This one has already landed. Bringing it back is a new proposal.") };
   }
   const notYet = await notYetInEffectVetoRefusalFor(pool, row, now);
   if (notYet) return { open: false, known: true, error: notYet };
   if (!row.landsAt) {
-    return { open: false, known: true, error: "This one took effect the moment it carried, so there is no window on it." };
+    return { open: false, known: true, ...refusalWords("apply.oneTookEffectMomentCarried", "This one took effect the moment it carried, so there is no window on it.") };
   }
   if (!vetoIsInTime(row.landsAt, now)) return { open: false, known: true, error: lateVetoRefusal(row.landsAt) };
   return { open: true, known: true };

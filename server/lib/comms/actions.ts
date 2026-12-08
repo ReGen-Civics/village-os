@@ -100,7 +100,7 @@ export const contactIdOf = (payload: LinkPayload): string | null => (typeof payl
 
 const isReason = (r: string): r is SuppressionReason => (SUPPRESSION_REASONS as readonly string[]).includes(r);
 
-const gone = { ok: false as const, status: 404, error: "We no longer hold this address." };
+const gone = { ok: false as const, status: 404, ...refusalWords("comms.noLongerHoldAddress", "We no longer hold this address.") };
 
 // ── letters_confirm ─────────────────────────────────────────────────────────
 

@@ -288,7 +288,7 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
 
 // ── The admin half ──────────────────────────────────────────────────────────
 
-const APPOINTMENT = { error: "Running the village's email is an appointment" };
+const APPOINTMENT = { ...refusalWords("comms.runningVillageSEmailAppointment", "Running the village's email is an appointment") };
 
 /** One CSV cell: quoted when it must be, and never read as a formula by a spreadsheet. */
 export function csvCell(value: unknown): string {

@@ -16,6 +16,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "approval.lifecycleOffPreviewMembersPublic": msg({ message: "lifecycle is off, preview, members or public.", context: "server message: approval inbox" }),
   "approval.listingNotAvailableVillageYet": msg({ message: "Listing is not available in this village yet.", context: "server message: approval inbox" }),
   "approval.longerThanProposalCarry": msg({ message: "That is longer than a proposal can carry.", context: "server message: approval inbox" }),
+  "approval.moneyAlwaysPersonsActModule": msg({ message: "Money is always a person's act. A module that sells tokens cannot be switched by a proposal.", context: "server message: approval inbox" }),
   "approval.namePagesContentBlockSection": msg({ message: "Name the Pages content block: section.", context: "server message: approval inbox" }),
   "approval.notRouteApprovalMayCall": msg({ message: "not a route an approval may call", context: "server message: approval inbox" }),
   "approval.oneCannotUndoneHereChange": msg({ message: "This one cannot be undone from here. Change it the way you would any other change.", context: "server message: approval inbox" }),

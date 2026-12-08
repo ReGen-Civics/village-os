@@ -1549,7 +1549,7 @@ export async function uncastDelegatedVote(
   opts?: { endDelegation?: boolean },
 ): Promise<UncastResult> {
   const ballot = await ballotById(pool, ballotId);
-  if (!ballot) return { removed: 0, eligible: false, delegationEnded: false, error: "No such ballot" };
+  if (!ballot) return { removed: 0, eligible: false, delegationEnded: false, ...refusalWords("ballot.vote.noBallot", "No such ballot") };
   if (ballot.status !== "open") {
     return {
       removed: 0,
@@ -1564,7 +1564,7 @@ export async function uncastDelegatedVote(
       removed: 0,
       eligible: false,
       delegationEnded: false,
-      error: "The voting period has ended. Votes are locked until a human closes the ballot",
+      ...refusalWords("ballot.vote.ended", "The voting period has ended. Votes are locked until a human closes the ballot"),
     };
   }
   // THE DELETE COMES FIRST, AND THE DELEGATION GOES ONLY IF SOMETHING WENT.

@@ -9451,7 +9451,7 @@ async function startServer() {
     const chosenCategory = String(category ?? "");
     if (!chosenCategory) return refuse(res, 400, "forum.pickCategoryThread", "Pick a category for this thread");
     if (!forumCategories().some((c: any) => c.id === chosenCategory)) {
-      return res.status(400).json({ error: `Unknown category "${chosenCategory}"` });
+      return refuse(res, 400, "forum.unknownCategory", "Unknown category \"{chosenCategory}\"", { chosenCategory });
     }
     const threadKind = ["discussion", "decision", "post", "event", "announcement"].includes(kind) ? kind : "discussion";
     if (threadKind !== "post" && !String(title ?? "").trim()) {

@@ -87,7 +87,7 @@ export async function fileSetting(deps: FilingDeps, args: Record<string, unknown
     const id = clip(args.id, 80);
     const def = deps.module(id);
     if (!def || def.core) return { ok: false, ...refusalWords("approval.thereNoModuleIdSwitched", "There is no module by that id that can be switched.") };
-    const refused = refuse(`${def.id} ${def.name}`) ?? (def.sellsToken ? { ok: false as const, error: "Money is always a person's act. A module that sells tokens cannot be switched by a proposal." } : null);
+    const refused = refuse(`${def.id} ${def.name}`) ?? (def.sellsToken ? { ok: false as const, ...refusalWords("approval.moneyAlwaysPersonsActModule", "Money is always a person's act. A module that sells tokens cannot be switched by a proposal.") } : null);
     if (refused) return refused;
     const lifecycle = clip(args.lifecycle, 12);
     if (!isLifecycle(lifecycle)) return { ok: false, ...refusalWords("approval.lifecycleOffPreviewMembersPublic", "lifecycle is off, preview, members or public.") };

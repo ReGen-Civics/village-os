@@ -721,14 +721,14 @@ export async function launchVoteBlocked(
 ): Promise<{ error: string; open: string[] } | null> {
   const status = await launchStatus(pool, deps);
   if (status.launchedAt) {
-    return { error: "This village has already started its Game.", open: [] };
+    return { ...refusalWords("launch.villageAlreadyStartedItsGame", "This village has already started its Game."), open: [] };
   }
   if (!status.readyToLaunch) {
     const open = status.items
       .filter((i) => i.severity === "blocking" && i.state !== "ok" && i.carriedByVote !== true)
       .map((i) => i.title);
     return {
-      error: `${open.length} item(s) on the journey still block the launch vote.`,
+      ...refusalWords("launch.itemsJourneyStillBlockLaunch", "{length} item(s) on the journey still block the launch vote.", { length: open.length }),
       open,
     };
   }

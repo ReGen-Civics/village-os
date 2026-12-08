@@ -124,7 +124,7 @@ import {
   NOT_SORTED_WORDS,
 } from "../../shared/fixDesk";
 import { cleanContextPath, readStoredContext, sanitizeReportContext, scrubContextText, stampReportContext } from "../../shared/fixDeskContext";
-import { refuse } from "../lib/refuse";
+import { refusalWords, refuse } from "../lib/refuse";
 
 // The screenshot's folder and its names live beside the rest of the feedback spine (server/lib/feedback.ts),
 // because erasure takes the files off too.
@@ -278,7 +278,7 @@ export function register(app: Express, deps: Deps): void {
   }
 
   /** One answer for a report that is not this person's and for one that does not exist, so an id cannot be confirmed. */
-  const NOT_YOURS = { error: "That report is not among yours. Open Your reports to see the ones you sent." };
+  const NOT_YOURS = { ...refusalWords("feedback.reportNotAmongYoursOpen", "That report is not among yours. Open Your reports to see the ones you sent.") };
 
   const HOUR = 60 * 60 * 1000;
   const reportId = (req: Request) => String(req.params.id ?? "").slice(0, FEEDBACK_ID_MAX);
@@ -431,7 +431,7 @@ export function register(app: Express, deps: Deps): void {
   });
 
   /** A report the board names that is not in the table (any more). */
-  const NO_SUCH_REPORT = { error: "That report is not here any more. Reload the board." };
+  const NO_SUCH_REPORT = { ...refusalWords("feedback.reportNotHereAnyMore", "That report is not here any more. Reload the board.") };
 
   /** The desk's doors to anybody who is not signed in as someone who may triage. The machine code stays as it was. */
   const DESK_SIGN_IN = { error: "auth_required", message: "Sign in as someone who looks after the village's reports, then try again." };
@@ -480,13 +480,13 @@ export function register(app: Express, deps: Deps): void {
 
   /** What each refusal of `acceptFeedback` answers: a status that fits, and one plain sentence the board shows. */
   const ACCEPT_REFUSED: Record<AcceptRefusalReason, { status: number; error: string }> = {
-    not_found: { status: 404, error: "That report is not here any more. Reload the board." },
-    is_repeat: { status: 409, error: "This report repeats another one. Accept the first report instead." },
-    not_waiting: { status: 409, error: "This report is no longer waiting. Somebody has already moved it." },
-    not_founder: { status: 403, error: "Only a founder's own report is accepted this way." },
-    red_needs_founder: { status: 403, error: "A red report is accepted only by a founder." },
-    not_green: { status: 409, error: "Only a report the judge called green is accepted this way." },
-    day_cap: { status: 409, error: "Today's work orders are used up. Try again later, or raise Work orders a day in the Greenhouse." },
+    not_found: { status: 404, ...refusalWords("feedback.reportNotHereAnyMore", "That report is not here any more. Reload the board.") },
+    is_repeat: { status: 409, ...refusalWords("feedback.reportRepeatsAnotherOneAccept", "This report repeats another one. Accept the first report instead.") },
+    not_waiting: { status: 409, ...refusalWords("feedback.reportNoLongerWaitingSomebody", "This report is no longer waiting. Somebody has already moved it.") },
+    not_founder: { status: 403, ...refusalWords("feedback.onlyFoundersOwnReportAccepted", "Only a founder's own report is accepted this way.") },
+    red_needs_founder: { status: 403, ...refusalWords("feedback.redReportAcceptedOnlyFounderSpbp", "A red report is accepted only by a founder.") },
+    not_green: { status: 409, ...refusalWords("feedback.onlyReportJudgeCalledGreen", "Only a report the judge called green is accepted this way.") },
+    day_cap: { status: 409, ...refusalWords("feedback.todaysWorkOrdersUsedUp", "Today's work orders are used up. Try again later, or raise Work orders a day in the Greenhouse.") },
     not_sorted: { status: 403, error: NOT_SORTED },
   };
 
@@ -506,9 +506,9 @@ export function register(app: Express, deps: Deps): void {
   });
 
   const ASK_REFUSED: Record<"not_found" | "empty" | "anonymous", { status: number; error: string }> = {
-    not_found: { status: 404, error: "That report is not here any more. Reload the board." },
-    empty: { status: 400, error: "Write the question first." },
-    anonymous: { status: 409, error: "Nobody signed this report, so a question cannot reach anyone. Accept or decline it as it stands." },
+    not_found: { status: 404, ...refusalWords("feedback.reportNotHereAnyMore", "That report is not here any more. Reload the board.") },
+    empty: { status: 400, ...refusalWords("feedback.writeQuestionFirst", "Write the question first.") },
+    anonymous: { status: 409, ...refusalWords("feedback.nobodySignedReportQuestionCannot", "Nobody signed this report, so a question cannot reach anyone. Accept or decline it as it stands.") },
   };
 
   app.post("/api/admin/feedback/:id/ask", async (req, res) => {
@@ -530,14 +530,14 @@ export function register(app: Express, deps: Deps): void {
 
   /** What each refusal of `requeueFeedback` answers, in the same plain words. */
   const REQUEUE_REFUSED: Record<RequeueRefusal, { status: number; error: string }> = {
-    not_found: { status: 404, error: "That report is not here any more. Reload the board." },
-    is_repeat: { status: 409, error: "This report repeats another one. Build the first report again instead." },
-    not_back: { status: 409, error: "This report has not come back to the desk, so there is nothing to build again. Reload the board." },
-    desk_off: { status: 409, error: "The fix desk is off, so nothing would be built. Turn it on in the Greenhouse first." },
-    red_needs_founder: { status: 403, error: "A red report is sent to be built only by a founder. Ask a founder to press it." },
-    not_sorted: { status: 403, error: "This one has never been sorted, so only a founder can send it to be built again. Ask a founder to press it." },
+    not_found: { status: 404, ...refusalWords("feedback.reportNotHereAnyMore", "That report is not here any more. Reload the board.") },
+    is_repeat: { status: 409, ...refusalWords("feedback.reportRepeatsAnotherOneBuild", "This report repeats another one. Build the first report again instead.") },
+    not_back: { status: 409, ...refusalWords("feedback.reportNotComeBackDesk", "This report has not come back to the desk, so there is nothing to build again. Reload the board.") },
+    desk_off: { status: 409, ...refusalWords("feedback.fixDeskOffNothingWould", "The fix desk is off, so nothing would be built. Turn it on in the Greenhouse first.") },
+    red_needs_founder: { status: 403, ...refusalWords("feedback.redReportSentBuiltOnly", "A red report is sent to be built only by a founder. Ask a founder to press it.") },
+    not_sorted: { status: 403, ...refusalWords("feedback.oneNeverBeenSortedOnly", "This one has never been sorted, so only a founder can send it to be built again. Ask a founder to press it.") },
     how_it_felt: { status: 409, error: HOW_IT_FELT_WORDS },
-    day_cap: { status: 409, error: "Today's work orders are used up. Try again later, or raise Work orders a day in the Greenhouse." },
+    day_cap: { status: 409, ...refusalWords("feedback.todaysWorkOrdersUsedUp", "Today's work orders are used up. Try again later, or raise Work orders a day in the Greenhouse.") },
   };
 
   /**
@@ -588,7 +588,7 @@ export function register(app: Express, deps: Deps): void {
   /** One builder's picture, to an admin alone, with the attachment door's private headers. Never a redirect. */
   app.get("/api/admin/feedback/:id/pictures/:pictureId", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json(DESK_SIGN_IN);
-    const gone = { error: "That picture is not here any more. Reload the board." };
+    const gone = { ...refusalWords("feedback.pictureNotHereAnyMore", "That picture is not here any more. Reload the board.") };
     const pic = await pictureOn(getPool(), reportId(req), String(req.params.pictureId ?? "").slice(0, 64));
     const file = pic ? builderPictureFile(pic, builderPicturesDir(uploadsDir)) : null;
     if (!file) return res.status(404).json(gone);
@@ -636,7 +636,7 @@ export function register(app: Express, deps: Deps): void {
     }
     const row = await deskRowById(pool, reportId(req));
     if (!row) return res.status(404).json({ error: NO_SUCH_REPORT.error, reason: "not_found" });
-    const NOT_BUILDING = { error: "This report is not being built right now, so there is nothing to look at. Reload the board.", reason: "not_building" };
+    const NOT_BUILDING = { ...refusalWords("feedback.reportNotBeingBuiltRight", "This report is not being built right now, so there is nothing to look at. Reload the board."), reason: "not_building" };
     if (row.duplicateOf) {
       return refuse(res, 409, "feedback.reportCountedFirstReportSame", "This report is counted with the first report of the same thing. Look at the pictures on that first report.", undefined, { reason: "is_repeat" });
     }
@@ -695,7 +695,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await isAdmin(req))) return res.status(401).json(DESK_SIGN_IN);
     const [[row]] = await getPool().query<any[]>("SELECT screenshot_file FROM feedback_items WHERE id = ? LIMIT 1", [req.params.id]);
     const name = feedbackShotName(row?.screenshot_file);
-    const gone = { error: "That picture is not here any more. Reload the board." };
+    const gone = { ...refusalWords("feedback.pictureNotHereAnyMore", "That picture is not here any more. Reload the board.") };
     if (!name) return res.status(404).json(gone);
     const file = path.join(shotsDir, name);
     if (!fs.existsSync(file)) return res.status(404).json(gone);

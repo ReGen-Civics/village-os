@@ -60,6 +60,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "org.roleSOrderWholeNumber": msg({ message: "A role's order is a whole number.", context: "server message: org chart" }),
   "org.roleSWordsArriveSet": msg({ message: "A role's words arrive as a set of fields.", context: "server message: org draft revise" }),
   "org.roleStandingExampleOpenAccount": msg({ message: "That role is a standing example. Open an account for a real venture role.", context: "server message: org accounts" }),
+  "org.runOwnCreditsCannotGo": msg({ message: "You run {label}, so your own credits cannot go into its account. Members pay a venture, and the venture redeems.", context: "server message: org accounts" }),
   "org.seatingAlreadyBeenClaimedEnded": msg({ message: "That seating has already been claimed or ended", context: "server message: org" }),
   "org.sendFocusNoteBoth": msg({ message: "Send a focus, a note, or both", context: "server message: org seatings" }),
   "org.thereAlreadyProposedReorganisationsWaiti": msg({ message: "There are already {openCap} proposed reorganisations waiting. Decide on some before more arrive.", context: "server message: org drafts" }),

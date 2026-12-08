@@ -33,6 +33,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "role.notOneRoleVillage": msg({ message: "{heading}: \"{title}\" is not one role in this village.", context: "server message: role edit" }),
   "role.notReachedStageRoleAsks": msg({ message: "{firstName} has not reached the {stageName} stage this role asks for.", context: "server message: role" }),
   "role.nothingFiledTakeBack": msg({ message: "Nothing filed to take back", context: "server message: role renewal" }),
+  "role.onlyAdministratorsCircleLeadsSee": msg({ message: "Only administrators and circle leads can see this.", context: "server message: role measures" }),
   "role.onlyGrantingRoleHolderPower": msg({ message: "Only the granting role or the holder of the power to fill roles", context: "server message: role renewal" }),
   "role.onlyMembersRaiseTensionRole": msg({ message: "Only members can raise a tension with a role.", context: "server message: role tensions" }),
   "role.pasteWordsFirst": msg({ message: "Paste the words first.", context: "server message: role card import" }),

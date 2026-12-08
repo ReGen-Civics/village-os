@@ -13,5 +13,7 @@ export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
   "mint.anotherRuleTookRuleS": msg({ message: "Another rule took this rule's place while the vote was landing. Nothing was written.", context: "server message: mint rule create" }),
+  "mint.noSuchGrant": msg({ message: "No such grant", context: "server message: mint requests" }),
   "mint.puttingGrantVillageMemberWho": msg({ message: "Putting a grant to the village is for a member who holds proposal.open", context: "server message: mint request votes" }),
+  "mint.villageAlreadyVotingGrant": msg({ message: "The village is already voting on this grant.", context: "server message: mint requests" }),
 };

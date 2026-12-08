@@ -498,7 +498,7 @@ describe("the verifier can go red, and stays quiet on a faithful rewrite", () =>
   });
 
   it("checks a handed-on refusal that carries other fields: they ride in the fourth argument, the same text in the same order", async () => {
-    const old = `import { refuse } from "./lib/refuse";\nexport const f = (res: any, r: any) => { if (!r.ok) return res.status(409).json({ error: r.error, ballotId: r.alreadyOpen?.id ?? null, \\...(r.field ? { field: r.field } : {}) }); };\n`.replace("\\...", "...");
+    const old = `import { refuse } from "./lib/refuse";\nexport const f = (res: any, r: any) => { if (!r.ok) return res.status(409).json({ error: r.error, ballotId: r.alreadyOpen?.id ?? null, ...(r.field ? { field: r.field } : {}) }); };\n`;
     const good = old.replace(/res\.status\(409\)\.json\(\{ error: r\.error, (.*) \}\)/, "refuseWith(res, 409, r, { $1 })").replace(`{ refuse }`, `{ refuse, refuseWith }`);
     expect((await verifyRewrite(old, good, "x.ts")).problems).toEqual([]);
     expect((await verifyRewrite(old, good.replace("ballotId: r.alreadyOpen?.id ?? null", "ballotId: null"), "x.ts")).problems.join("\n")).toMatch(/the other fields changed/);
