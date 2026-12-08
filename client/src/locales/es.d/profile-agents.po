@@ -59,11 +59,6 @@ msgid "Connect Claude, or make a token for another tool, in the Macaw Nest. Anyt
 msgstr "Conecte Claude, o cree un token para otra herramienta, en el Nido de la Guacamaya. Todo lo que su agente escribiría espera ahí su sí."
 
 # needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
-msgctxt "Profile agents tab: the newest acts"
-msgid "Lately"
-msgstr "Últimamente"
-
-# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
 msgctxt "Profile agents tab: the acts failed"
 msgid "This list did not load. The Macaw Nest has the whole history."
 msgstr "Esta lista no cargó. El Nido de la Guacamaya tiene todo el historial."
@@ -82,3 +77,23 @@ msgstr "Sus agentes"
 msgctxt "sheet search: words for the agents"
 msgid "agents, Claude, connector, token, Macaw Nest, waiting for your yes"
 msgstr "agentes, Claude, conector, token, Nido de la Guacamaya, esperan su sí"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+msgctxt "Profile agents tab: the whole list of acts"
+msgid "Everything your agents did, newest first"
+msgstr "Todo lo que hicieron sus agentes, lo más reciente primero"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+msgctxt "Profile agents tab: Show all, while it loads"
+msgid "Loading the rest…"
+msgstr "Cargando el resto…"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+msgctxt "Profile agents tab: load the whole list of acts"
+msgid "Show all"
+msgstr "Mostrar todo"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+msgctxt "Profile agents tab: a later page failed"
+msgid "The rest did not load. Try Show all again."
+msgstr "El resto no cargó. Pruebe Mostrar todo de nuevo."

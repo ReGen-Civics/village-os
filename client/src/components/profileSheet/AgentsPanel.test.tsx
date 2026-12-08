@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 /**
- * The sheet's Agents tab reads the Macaw Nest's own two routes: the summary and the newest acts. With an agent it
- * draws the three figures and the latest acts; with none, one line on how to start. Either way one door to /nest.
+ * The sheet's Agents tab reads the Macaw Nest's own two routes: the summary and the acts. With an agent it draws the
+ * three figures and every act, the first page and then Show all paging through the rest; with none, one line on how to start. Either way one door to /nest.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Router } from "wouter";
 
 const gameFetch = vi.fn();
@@ -32,8 +32,32 @@ describe("the Agents tab", () => {
     expect(screen.getByText("2").nextSibling?.textContent).toBe("tokens live");
     expect(screen.getByText("3").nextSibling?.textContent).toBe("waiting for your yes");
     expect(await screen.findByText("Drafted your moon recap")).toBeTruthy();
-    expect(gameFetch).toHaveBeenCalledWith("/api/agent/nest/acts?limit=5");
+    expect(gameFetch).toHaveBeenCalledWith("/api/agent/nest/acts?limit=20");
+    // One page and no more: no Show all.
+    expect(screen.queryByRole("button", { name: "Show all" })).toBeNull();
     expect(screen.getByRole("link", { name: /Open the Macaw Nest/ }).getAttribute("href")).toBe("/nest");
+  });
+
+  it("shows every act: Show all pages through next, in place, until it is null", async () => {
+    const act = (id: string, what: string) => ({ id, what, at: "2026-12-08T10:00:00Z" });
+    gameFetch.mockImplementation((url: string) => {
+      if (url === "/api/me/nest/summary") return reply(200, { setUp: true, connected: true, liveTokens: 1, waiting: 0 });
+      if (!url.startsWith("/api/agent/nest/acts")) return reply(404, {});
+      if (url.includes("before=c2")) return reply(200, { acts: [act("a3", "Third act")], next: null });
+      if (url.includes("before=c1")) return reply(200, { acts: [act("a2", "Second act")], next: "c2" });
+      return reply(200, { acts: [act("a1", "First act")], next: "c1" });
+    });
+    view();
+    expect(await screen.findByText("First act")).toBeTruthy();
+    expect(screen.queryByText("Second act")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+    expect(await screen.findByText("Third act")).toBeTruthy();
+    expect(screen.getByText("Second act")).toBeTruthy();
+    expect(gameFetch).toHaveBeenCalledWith("/api/agent/nest/acts?limit=200&before=c1");
+    expect(gameFetch).toHaveBeenCalledWith("/api/agent/nest/acts?limit=200&before=c2");
+    // In order, newest first, and the button goes once the list is whole.
+    expect(Array.from(document.querySelectorAll("[data-agents-acts] li")).map((li) => li.textContent?.slice(0, 5))).toEqual(["First", "Secon", "Third"]);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Show all" })).toBeNull());
   });
 
   it("says how to start when no agent is set up, and lists no acts", async () => {

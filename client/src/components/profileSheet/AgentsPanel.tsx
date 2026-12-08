@@ -3,7 +3,11 @@
  * door; everything an agent can be given, made or revoked lives in the Macaw Nest (/nest), which every member has.
  *
  *   the summary     Claude connected or not, tokens live, yeses waiting   GET /api/me/nest/summary
- *   the latest      the newest few things your agents did, as you          GET /api/agent/nest/acts?limit=5
+ *   the whole list  everything your agents did as you, newest first: the     GET /api/agent/nest/acts, paged
+ *                   first page, then Show all loads the rest in place by
+ *                   following `next` until it is null (the lead, 8 Dec 2026:
+ *                   "the whole list of all agent actions that their agents
+ *                   have made")
  *   the door        Open the Macaw Nest
  *
  * Both reads are the Nest's own, shipped with it (#2345), so the tab and the Nest can never tell a member two
@@ -18,7 +22,9 @@ import { authToken, gameFetch } from "@/lib/gameApi";
 import { EYEBROW, HINT, TILE } from "@/components/journey/look";
 
 export const NEST_HREF = "/nest";
-const LATEST = 5;
+/** The first page, then Show all reads the rest in pages this size, the same sizes the Nest uses. */
+export const FIRST_PAGE = 20;
+export const ALL_PAGE = 200;
 
 export interface NestSummary {
   setUp: boolean;
@@ -35,10 +41,20 @@ interface Act {
 
 type Read<T> = T | null | "failed";
 
+async function readActs(limit: number, before: string | null): Promise<{ acts: Act[]; next: string | null }> {
+  const r = await gameFetch(`/api/agent/nest/acts?limit=${limit}${before ? `&before=${encodeURIComponent(before)}` : ""}`);
+  if (!r.ok) throw new Error(String(r.status));
+  const d = await r.json();
+  return { acts: Array.isArray(d?.acts) ? (d.acts as Act[]) : [], next: typeof d?.next === "string" ? d.next : null };
+}
+
 export default function AgentsPanel() {
   const { t, i18n } = useLingui();
   const [summary, setSummary] = useState<Read<NestSummary>>(null);
   const [acts, setActs] = useState<Read<Act[]>>(null);
+  const [next, setNext] = useState<string | null>(null);
+  const [loadingAll, setLoadingAll] = useState(false);
+  const [allFailed, setAllFailed] = useState(false);
 
   useEffect(() => {
     if (!authToken()) return;
@@ -50,16 +66,36 @@ export default function AgentsPanel() {
         setSummary({ setUp: d?.setUp === true, connected: d?.connected === true, liveTokens: Number(d?.liveTokens) || 0, waiting: Number(d?.waiting) || 0 });
       })
       .catch(() => live && setSummary("failed"));
-    gameFetch(`/api/agent/nest/acts?limit=${LATEST}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((d) => {
-        if (live) setActs(Array.isArray(d?.acts) ? (d.acts as Act[]).slice(0, LATEST) : []);
+    readActs(FIRST_PAGE, null)
+      .then((page) => {
+        if (!live) return;
+        setActs(page.acts);
+        setNext(page.next);
       })
       .catch(() => live && setActs("failed"));
     return () => {
       live = false;
     };
   }, []);
+
+  /** Show all: every later page, in place, until the list says there is no more. */
+  const showAll = async () => {
+    setLoadingAll(true);
+    setAllFailed(false);
+    try {
+      let cursor = next;
+      while (cursor) {
+        const page = await readActs(ALL_PAGE, cursor);
+        setActs((have) => [...(Array.isArray(have) ? have : []), ...page.acts]);
+        cursor = page.next;
+        setNext(cursor);
+      }
+    } catch {
+      setAllFailed(true);
+    } finally {
+      setLoadingAll(false);
+    }
+  };
 
   const when = (iso: string) => {
     const d = new Date(iso);
@@ -124,7 +160,7 @@ export default function AgentsPanel() {
       {s?.setUp ? (
         <div className="mt-6">
           <h3 className="m-0 mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            {t({ message: "Lately", context: "Profile agents tab: the newest acts" })}
+            {t({ message: "Everything your agents did, newest first", context: "Profile agents tab: the whole list of acts" })}
           </h3>
           {acts === "failed" ? (
             <p role="status" className={HINT}>{t({ message: "This list did not load. The Macaw Nest has the whole history.", context: "Profile agents tab: the acts failed" })}</p>
@@ -140,6 +176,22 @@ export default function AgentsPanel() {
               ))}
             </ul>
           )}
+          {Array.isArray(acts) && next ? (
+            <button
+              type="button"
+              onClick={() => void showAll()}
+              disabled={loadingAll}
+              className="jw-btn mt-3 inline-flex min-h-11 items-center rounded-xl border border-border px-4 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-60"
+              data-agents-all=""
+            >
+              {loadingAll
+                ? t({ message: "Loading the rest…", context: "Profile agents tab: Show all, while it loads" })
+                : t({ message: "Show all", context: "Profile agents tab: load the whole list of acts" })}
+            </button>
+          ) : null}
+          {allFailed ? (
+            <p role="status" className={`mt-2 ${HINT}`}>{t({ message: "The rest did not load. Try Show all again.", context: "Profile agents tab: a later page failed" })}</p>
+          ) : null}
         </div>
       ) : null}
     </section>
