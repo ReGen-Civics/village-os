@@ -300,8 +300,9 @@ export function register(app: Express, deps: Deps): void {
       actorUserId: user.id,
       entityType: "map_scene",
       entityRef: String(result.version),
-      // The shape of the land is public news, the same way a new gathering is.
+      // The shape of the land is public news, the same way a new gathering is: to whoever reaches the map.
       audience: "public",
+      originModuleId: "map",
     });
 
     res.json({ ok: true, version: result.version, live: await liveCard() });
@@ -397,6 +398,7 @@ export function register(app: Express, deps: Deps): void {
       entityType: "map_scene",
       entityRef: String(version),
       audience: "public",
+      originModuleId: "map",
     });
 
     res.json({ ok: true, version: result.version, live: await liveCard() });

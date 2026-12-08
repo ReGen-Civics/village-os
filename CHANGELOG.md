@@ -42,6 +42,29 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.70 (2026-12-08)
+
+### What changed for your village
+
+- **Visitors see only the Pulse lines that are theirs to see.** Map, conflict, badge and event lines now say which module they came from, so they follow that module's visibility. Governance lines reach a visitor only while governance is open to visitors; members and admins keep every line.
+- **Live Sessions ask one place who may host and settle.** Who hosts a room and who settles an item is now decided in the village's one capability gate. Nobody gains or loses a right.
+- **Draft titles in the Approvals record go only to those who decide structure.** A role draft published or put back is listed for admins and holders of the power to decide the village's structure, and not for every inbox reader.
+- **The Confirmed page tells the truth.** A proposal sent from an address already proved now says it has reached us, instead of asking the person to confirm an address they never had to confirm. In English and Spanish.
+
+### For contributors
+
+- A guard test (server/lib/eventOrigins.test.ts) fails on any public Pulse event with no module of origin that is not on its named allow-list.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.69 is safe.
+
+---
+
 ## 1.4.69 (2026-12-08)
 
 ### What changed for your village

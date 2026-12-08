@@ -12283,6 +12283,7 @@ async function startServer() {
       entityType: "event",
       entityRef: created.id,
       audience: created.status === "draft" ? "admin" : "public",
+      originModuleId: "events",
     });
     res.json({ success: true, event: created });
   });

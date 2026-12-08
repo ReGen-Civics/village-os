@@ -261,7 +261,13 @@ export function register(app: Express, deps: Deps): void {
     const inInbox = new Set(decided.map((p) => draftIdIn(parseBody(p.body))).filter((x): x is string => !!x));
     const drafts30 = recent.filter((d) => !inInbox.has(d.id));
     for (const d of drafts30) for (const who of [d.createdBy, d.publishedBy]) if (who && !names.has(who)) names.set(who, firstName((await members.byId(who))?.name));
-    const all = [...decidedCards, ...drafts30.map((d) => draftRecord(d, names))].sort((a, b) => decidedAt(b) - decidedAt(a));
+    // A draft is structure work, so its title in the record goes only to an admin and the holders of the power to decide
+    // structure, never to every reader of the inbox (the lead, 8 Dec 2026, QA finding 40). Whoever reads the rest is unchanged.
+    const readsStructure = (await isAdmin(req)) || (await liveHoldersOf("org.decide")).includes(String(user.id));
+    const isDraftRow = (c: { kind?: string; id?: string }) => c.kind === "role_change" || String(c.id ?? "").startsWith(DRAFT_PREFIX);
+    const all = [...decidedCards, ...drafts30.map((d) => draftRecord(d, names))]
+      .filter((c) => readsStructure || !isDraftRow(c))
+      .sort((a, b) => decidedAt(b) - decidedAt(a));
     res.set("Cache-Control", "no-store").json({ waiting: [...cards, ...draftCards], decided: all });
   });
 
