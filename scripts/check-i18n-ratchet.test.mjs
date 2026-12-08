@@ -110,6 +110,12 @@ export const A = ({ on }) => <p>{on ? <Trans context="x">Heating is on now</Tran
   assert.deepEqual(kinds(ok), []);
 });
 
+check("macro-literal: a plain {\" by \"} child of a <Trans> is text to the macro, so it is not a hit", () => {
+  const src = `import { Trans } from "@lingui/react/macro";
+export const A = ({ who }) => <p><Trans context="x">{" by "}{who}</Trans></p>;`;
+  assert.deepEqual(kinds(src), []);
+});
+
 check("child-literal: a lower-case word rendered through a ternary or ||", () => {
   assert.deepEqual(kinds(`export const A = ({ ok }) => <p>{ok ? "set" : "not set"}</p>;`), ["child-literal", "child-literal"]);
   assert.deepEqual(kinds(`export const A = ({ n }) => <p>{n || "nobody yet"}</p>;`), ["child-literal"]);

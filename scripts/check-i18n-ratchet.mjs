@@ -286,7 +286,7 @@ export function copyHits(text, fileName) {
       if (isWordsLiteral(node.text)) {
         const child = jsxChildOf(node);
         const inside = underMacroElement(node);
-        const rendered = child && !(ts.isConditionalExpression(node.parent) && node.parent.condition === node);
+        const rendered = child && !(ts.isConditionalExpression(node.parent) && node.parent.condition === node) && !(inside && node.parent === child);
         if (rendered && inside) hit(node, "macro-literal", node.text);
         else if (rendered && !underMacroCall(node) && !inside && !hitAlready.has(node)) hit(node, "child-literal", node.text);
         else if (!child && inTemplateSpanBranch(node) && underMacroCall(node)) hit(node, "macro-literal", node.text);
