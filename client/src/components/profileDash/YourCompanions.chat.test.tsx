@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 /**
- * Scarlet's chat (the lead, 7 Dec 2026): opened from the corner, the message box comes first; and a message that
- * did not send says why and keeps the words, never a bare "That did not send.".
+ * Scarlet's chat (the lead, 7 Dec 2026): opened from the corner, the message box comes first. (Why a message did
+ * not send is the Technical Operations role's, by the lead's word, 8 Dec 2026.)
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 
 const gameFetch = vi.fn();
 vi.mock("@/lib/gameApi", () => ({ gameFetch: (...a: unknown[]) => gameFetch(...a) }));
 
-import YourCompanions, { chatFailure } from "./YourCompanions";
+import YourCompanions from "./YourCompanions";
 
 const SCARLET = {
   id: "c1", scope: "personal", scopeId: "", provider: "village", engine: "the village guide", engineConnected: true, chatEngine: "the village guide",
@@ -32,13 +32,6 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
-async function sendWords(words: string) {
-  const box = await screen.findByRole("textbox");
-  fireEvent.change(box, { target: { value: words } });
-  fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
-  return box as HTMLTextAreaElement;
-}
-
 describe("Scarlet's chat", () => {
   it("comes first when opened from the corner, above the companions and their cards", async () => {
     render(<YourCompanions chatFirst />);
@@ -53,39 +46,5 @@ describe("Scarlet's chat", () => {
     const talk = await screen.findByRole("heading", { name: "Talk to Scarlet" });
     const kicker = screen.getByText(/Your companions · 1/);
     expect(kicker.compareDocumentPosition(talk) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it("says the village took too long when no answer came back, and keeps the words", async () => {
-    chatPost = () => Promise.resolve(new Response("<html>Gateway Timeout</html>", { status: 504 }));
-    render(<YourCompanions chatFirst />);
-    const box = await sendWords("where do I find the key for my agents?");
-    expect(await screen.findByText("Scarlet took too long to answer. Your words are still here: send again, or ask something shorter.")).toBeTruthy();
-    expect(box.value).toBe("where do I find the key for my agents?");
-  });
-
-  it("says the connection dropped when the request never arrived", async () => {
-    chatPost = () => Promise.reject(new TypeError("Failed to fetch"));
-    render(<YourCompanions chatFirst />);
-    await sendWords("hello");
-    expect(await screen.findByText(/The village could not be reached/)).toBeTruthy();
-  });
-
-  it("shows the server's own sentence when it sent one", async () => {
-    chatPost = () => json(409, { error: "the village guide has no key in this village yet, so companions cannot talk in their own words." });
-    render(<YourCompanions chatFirst />);
-    await sendWords("hello");
-    await waitFor(() => expect(screen.getAllByText(/has no key in this village yet/).length).toBeGreaterThan(0));
-  });
-});
-
-describe("chatFailure", () => {
-  it("names each way a message can fail", () => {
-    expect(chatFailure({ status: 503, json: { error: "assistant-unavailable" } })).toEqual({ kind: "budget" });
-    expect(chatFailure({ status: 502, json: { error: "assistant-error" } })).toEqual({ kind: "model" });
-    expect(chatFailure({ status: 429, json: { error: "That is a lot of chat for one hour." } })).toEqual({ kind: "said", said: "That is a lot of chat for one hour." });
-    expect(chatFailure({ status: 0, json: null })).toEqual({ kind: "offline" });
-    expect(chatFailure({ status: 504, json: null })).toEqual({ kind: "slow" });
-    expect(chatFailure({ status: 401, json: null })).toEqual({ kind: "signedOut" });
-    expect(chatFailure({ status: 500, json: null })).toEqual({ kind: "other", status: 500 });
   });
 });
