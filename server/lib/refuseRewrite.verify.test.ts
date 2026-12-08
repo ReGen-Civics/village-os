@@ -656,7 +656,33 @@ function baseRef(): string | null {
 
 const base = baseRef();
 
-describe.skipIf(!base)("every refusal this branch rewrote keeps its status and its other fields (git diff against origin/main)", () => {
+/**
+ * Whether this branch wrote a refusal rewrite at all: a line in a changed server file (tests aside) that calls `refuse(res, N, "code", ...)`,
+ * `refusalWords(...)` or `refuseWith(...)` and that the merge base does not have. The verifier below is strict on purpose (any unit that is
+ * not one of the four rewrites fails the file, so a hand edit cannot hide inside a codemod batch). That strictness belongs to a branch that
+ * rewrites refusals. Once the 2b batch landed on main, every other branch (and main itself, whose diff against its own merge base is
+ * empty) met it too: an ordinary hand edit to a file that names a helper failed the first test, and the CONTROL found no rewritten route
+ * to mutate. A branch that wrote no rewrite has none to verify, so the block is skipped there and says why; a codemod batch still runs it
+ * whole. The first describe above (the verifier going red on purpose) runs on every branch.
+ */
+function branchRewritesRefusals(): boolean {
+  if (!base) return false;
+  const files = git("diff", "--name-only", "--diff-filter=M", base, "HEAD", "--", "server")
+    .split("\n")
+    .filter((f) => /\.ts$/.test(f) && !/\.(test|spec)\.ts$/.test(f) && f !== "server/lib/refuse.ts");
+  const REWRITE = /refuse\(res, \d{3}, "[^"]+", |refusalWords\(|refuseWith\(/;
+  for (const f of files) {
+    const text = fs.readFileSync(path.join(ROOT, f), "utf8");
+    if (!REWRITE.test(text)) continue;
+    const was = new Set(git("show", `${base}:${f}`).split("\n").map((l) => l.trim()));
+    if (text.split("\n").some((l) => REWRITE.test(l) && !was.has(l.trim()))) return true;
+  }
+  return false;
+}
+const rewrote = branchRewritesRefusals();
+if (base && !rewrote) console.log(`refuse-rewrite verifier: this branch wrote no refusal rewrite against ${base.slice(0, 9)}; nothing to verify`);
+
+describe.skipIf(!base || !rewrote)("every refusal this branch rewrote keeps its status and its other fields (git diff against origin/main)", () => {
   it("is faithful in each changed server file", async () => {
     const changed = git("diff", "--name-only", "--diff-filter=M", base as string, "HEAD", "--", "server")
       .split("\n")
