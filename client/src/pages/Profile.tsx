@@ -60,7 +60,7 @@ import YourPathCard from "@/components/path/YourPathCard";
 import WeekStrip from "@/components/today/WeekStrip";
 import { SeedOfLife } from "@/components/journey/nature";
 import { rememberPath, type PathView } from "@/lib/usePath";
-import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 const OnboardingPath = lazy(() => import("@/components/profile/OnboardingPath"));
 // MEET YOUR COMPANION (approved design, 14 Nov 2026): the guided welcome and its resume card, never on the first page.
 const CompanionWelcomeMount = lazy(() => import("@/components/companionWelcome/CompanionWelcomeMount"));
@@ -163,11 +163,25 @@ export default function Profile() {
   const [pathError, setPathError] = useState("");
   const config = useGameConfig();
   /** The sheet's open tab (profileDash/ProfileTabs.tsx): one panel at a time, at every width. */
-  const [tab, setTab] = useState<SheetTab>("road");
+  const [tab, setTab] = useState<SheetTab>("today");
   /** The quest log in full (the board, the asks, the quests), under the one list of follow-ups. */
   const [logOpen, setLogOpen] = useState(false);
   /** A place on the sheet: a tab opens, and "log" opens the quest log in full. Stable, for the tabs' hash listener. */
-  const onPlace = useCallback((place: ProfileTab) => (place === "log" ? setLogOpen(true) : setTab(place)), []);
+  const onPlace = useCallback((place: ProfileTab) => {
+    // The quest log lives on Today: open the page, then the log in full.
+    if (place === "log") {
+      setTab("today");
+      setLogOpen(true);
+    } else setTab(place);
+  }, []);
+  /** Where the tab strip sits before it sticks: a tab chosen further down the page opens at the panel's start. */
+  const tabsTopRef = useRef<HTMLDivElement>(null);
+  const onTab = useCallback((place: ProfileTab) => {
+    onPlace(place);
+    const top = tabsTopRef.current?.getBoundingClientRect().top;
+    // 96 is the strip's sticky offset (top-24) under the site header.
+    if (top !== undefined && top < 96) window.scrollTo({ top: window.scrollY + top - 96 });
+  }, [onPlace]);
   const heldSeats = useHeldSeats(!!user);
   const commitment = useMyCommitment(!!user);
   /** A crossing the profile claimed off /api/game/me (useClaimedAdvance), played as the full-screen moment. */
@@ -646,6 +660,19 @@ export default function Profile() {
         <HorizonSky />
         <NightMotes />
         <div className="relative mx-auto max-w-[1300px] px-4 sm:px-10">
+          {/* THE TABS, AT THE TOP, AT EVERY WIDTH (the lead, 8 Dec 2026: "do we lose the top tabs"; tabs at the top,
+              and "desktop could also have those pages"). Today is the first page: the search, the horizon, the plate
+              and the quest log. The others are one panel each. */}
+          <div ref={tabsTopRef} aria-hidden="true" />
+          <div className="sticky top-24 z-30 -mx-4 bg-background/95 px-4 backdrop-blur sm:-mx-10 sm:px-10">
+            <ProfileTabs
+              tab={tab}
+              onTab={onTab}
+              counts={{ roles: heldSeats?.length ?? null, powers: prog ? heldPowers : null }}
+            />
+          </div>
+
+          <div role="tabpanel" id={panelId("today")} aria-labelledby={tabButtonId("today")} hidden={tab !== "today"} className={tab === "today" ? "block" : "hidden"}>
           {/* THE TOP ROW: the search over the sheet and settings, and the two doors (Settings, Invite). */}
           <div className="flex items-start gap-3 pt-4 sm:gap-4 sm:pt-8">
             <div className="min-w-0 flex-1">
@@ -687,6 +714,7 @@ export default function Profile() {
               maxFeatured={dash.maxFeatured}
               keys={keys}
               stats={stats}
+              seed={path ? { total: PATH_MILESTONES.length, walked: path.walked.length, label: t({ message: `Your path: ${path.walked.length} of ${PATH_MILESTONES.length} steps walked`, context: "your path, the seed drawing" }) } : null}
               about={about}
               footer={
                 /* The walk so far, as the seed: a person's steps are their own walk, never a fill toward a rank. */
@@ -778,15 +806,10 @@ export default function Profile() {
               </div>
             </div>
           </m.div>
+          </div>
 
-          {/* THE TABS, and one panel at a time under them. */}
-          <div className="mt-8 sm:mt-12">
-            <ProfileTabs
-              tab={tab}
-              onTab={onPlace}
-              counts={{ roles: heldSeats?.length ?? null, powers: prog ? heldPowers : null }}
-            />
-
+          {/* One panel at a time under the tabs. */}
+          <div>
             {panel(
               "road",
               <>
@@ -959,9 +982,22 @@ export default function Profile() {
             <p className="m-0">
               {t({ message: "Your account, notifications, language and inner life live in settings.", context: "Profile: the line at the foot of the sheet" })}
             </p>
-            <Link href="/profile/settings" className={`${LINK} inline-flex min-h-11 items-center`}>
-              {t({ message: "Open settings", context: "Profile: the foot of the sheet's door to the settings page" })}
-            </Link>
+            <nav aria-label={t({ message: "Quick links", context: "Profile: the foot of the sheet's links to other pages" })} className="flex flex-wrap items-center gap-x-5">
+              {[
+                { href: "/quests", label: t({ message: "Quests", context: "profile, quick links" }) },
+                { href: "/circles", label: t({ message: "Circles", context: "profile, quick links" }) },
+                { href: "/housing", label: t({ message: "Housing", context: "profile, quick links" }) },
+              ]
+                .filter((l) => storyShown(l.href))
+                .map((l) => (
+                  <Link key={l.href} href={l.href} className={`${LINK} inline-flex min-h-11 items-center`}>
+                    {l.label}
+                  </Link>
+                ))}
+              <Link href="/profile/settings" className={`${LINK} inline-flex min-h-11 items-center`}>
+                {t({ message: "Open settings", context: "Profile: the foot of the sheet's door to the settings page" })}
+              </Link>
+            </nav>
           </div>
         </div>
         <MoonDock />
