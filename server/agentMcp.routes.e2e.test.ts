@@ -413,6 +413,8 @@ describe.skipIf(!DB_CONFIGURED)("signing a connector in with OAuth (B4, check 33
     expect(r.json.scopes.map((s: any) => s.scope)).not.toContain("admin");
     // Only the scopes that open a connector tool are offered.
     expect(r.json.scopes.map((s: any) => s.scope)).toEqual(["moon.read", "moon.write", "tasks.write", "moon.review", "roles.read", "roles.propose", "letters.draft", "applicants.read", "onboarding.write", "settings.propose", "listing.propose", "pages.propose", "map.propose", "sessions.write", "consent.answer"]);
+    // Ticked by default: reading the moon, and adding agenda items (the lead, 7 Dec 2026). Every other write is opt-in.
+    expect(r.json.scopes.filter((s: any) => s.ticked).map((s: any) => s.scope)).toEqual(["moon.read", "sessions.write"]);
     // An admin is offered the admin scope too, never ticked.
     const asAdmin = await call("GET", `/api/agent/oauth/request?client_id=${clientId}&redirect_uri=${encodeURIComponent(REDIRECT)}`);
     expect(asAdmin.json.scopes.find((s: any) => s.scope === "admin")).toMatchObject({ ticked: false, write: true });

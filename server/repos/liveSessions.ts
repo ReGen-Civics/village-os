@@ -396,6 +396,11 @@ export async function touchPerson(q: Queryable, sessionId: number, no: number, n
   return Number(r.affectedRows ?? 0);
 }
 
+/** Left the room: no last seen, so the person reads as away at once. */
+export async function clearSeen(q: Queryable, sessionId: number, no: number): Promise<void> {
+  await q.query("UPDATE `live_session_people` SET `last_seen_at` = NULL WHERE `session_id` = ? AND `member_no` = ?", [sessionId, no]);
+}
+
 export async function writeArrival(q: Queryable, sessionId: number, no: number, score: number, wish: string | null, now: Date): Promise<void> {
   await q.query(
     "UPDATE `live_session_people` SET `arrival_score` = ?, `arrival_wish` = ?, `last_seen_at` = ? WHERE `session_id` = ? AND `member_no` = ?",

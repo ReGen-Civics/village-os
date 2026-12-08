@@ -75,6 +75,7 @@ import { call as alignCall } from "@/components/alignment/alignmentsApi";
 
 import { ApplicantGeneKeys } from "@/components/geneKeys/ProfileGeneKeys";
 import CircleConsent from "@/components/roleProposal/CircleConsent";
+import ProposalAdvice from "@/components/roleProposal/ProposalAdvice";
 import BeyondTheRoleRead from "@/components/beyond/BeyondTheRoleRead";
 import { consentWords } from "@/components/roleProposal/consentWords";
 import YourTurn from "@/components/governance/YourTurn";
@@ -482,6 +483,15 @@ function SeatApplication() {
                 seal={ConsentSeal}
               />
               </div>
+            )}
+
+            {/* Advice on a role proposal, from the roles the village names to advise: never counted toward consent. */}
+            {app.proposal && (
+              <ProposalAdvice
+                applicationId={app.id}
+                advice={app.proposal.advice}
+                mayAdvise={!!app.proposal.mayAdvise}
+              />
             )}
 
             {/* Who adopts it in this village, read on the server from who holds the power (E8). */}

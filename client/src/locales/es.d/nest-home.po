@@ -1,0 +1,220 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest: eyebrow over what your agents did"
+msgid "Only you see this"
+msgstr "Solo usted ve esto"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest: heading"
+msgid "What your agents did"
+msgstr "Lo que hicieron sus agentes"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest: what the list of your agents' acts holds"
+msgid "Every change an agent made as you, every token you made and every connector you allowed, newest first."
+msgstr "Cada cambio que un agente hizo en su nombre, cada token que usted creó y cada conector que permitió, del más reciente al más antiguo."
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest: the acts list failed"
+msgid "This list did not load. Reload the page to try again."
+msgstr "Esta lista no cargó. Vuelva a cargar la página para intentarlo de nuevo."
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest: the acts list is loading"
+msgid "Reading your agents' acts."
+msgstr "Leyendo lo que hicieron sus agentes."
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest: no acts yet"
+msgid "Nothing yet. When you make a token or connect Claude, it shows here."
+msgstr "Nada todavía. Cuando cree un token o conecte Claude, aparecerá aquí."
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest, for an admin: a door to the admin view"
+msgid "What every agent did"
+msgstr "Lo que hizo cada agente"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest, for an admin: a door to the admin view"
+msgid "Each agent and connector"
+msgstr "Cada agente y conector"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest, for an admin: a door to the admin view"
+msgid "What agents may do"
+msgstr "Lo que pueden hacer los agentes"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest: eyebrow over the admin doors"
+msgid "For admins"
+msgstr "Para administradores"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest: heading over the admin doors"
+msgid "The village's agents"
+msgstr "Los agentes de la aldea"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest: eyebrow over the page name"
+msgid "Your agents"
+msgstr "Sus agentes"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest: the page's name"
+msgid "The Macaw Nest"
+msgstr "El Nido de la Guacamaya"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest: what the page is for"
+msgid "Make a token for your agent, connect Claude, answer what your agent asks, and see what your agents did. Nothing an agent writes for you happens until you say yes."
+msgstr "Cree un token para su agente, conecte Claude, responda lo que su agente le pide y vea lo que hicieron sus agentes. Nada de lo que un agente escriba por usted ocurre hasta que usted diga que sí."
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest: the main button up top"
+msgid "Make your token"
+msgstr "Cree su token"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest: the second button up top"
+msgid "Connect Claude"
+msgstr "Conectar Claude"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest: signed out"
+msgid "Sign in to make a token or connect your agent."
+msgstr "Inicie sesión para crear un token o conectar su agente."
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest: signed out, the way in"
+msgid "Sign in"
+msgstr "Iniciar sesión"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/ProfileSettings.tsx
+msgctxt "settings: eyebrow over the door to the Macaw Nest"
+msgid "Your agents"
+msgstr "Sus agentes"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/ProfileSettings.tsx
+msgctxt "settings: what the Macaw Nest holds"
+msgid "Make a token, connect Claude, and see what your agents did, in the Macaw Nest."
+msgstr "Cree un token, conecte Claude y vea lo que hicieron sus agentes, en el Nido de la Guacamaya."
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/ProfileSettings.tsx
+msgctxt "settings: the door to the Macaw Nest"
+msgid "Open the Macaw Nest"
+msgstr "Abrir el Nido de la Guacamaya"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, where your connectors are managed"
+msgid "End or make one in the Macaw Nest, open to every member."
+msgstr "Termine o cree uno en el Nido de la Guacamaya, abierto a cada miembro."
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, a link to the members' Macaw Nest page"
+msgid "Open the Macaw Nest"
+msgstr "Abrir el Nido de la Guacamaya"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, the button up top to the members' Macaw Nest, where a token is made"
+msgid "Make your token"
+msgstr "Cree su token"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/OAuthAuthorize.tsx
+msgctxt "OAuthAuthorize, p"
+msgid "It never sends money or recaps, approves or pays anything, and it never sees an amount or a pay route. You can end it any time in the Macaw Nest."
+msgstr "Nunca envía dinero ni resúmenes, no aprueba ni paga nada, y nunca ve un monto ni una forma de pago. Puede terminarlo cuando quiera en el Nido de la Guacamaya."
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/config/navWords.ts
+msgctxt "site menu: the Macaw Nest, every member's agent home"
+msgid "Your agents"
+msgstr "Sus agentes"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest: the guide for a member with no agent yet"
+msgid "Get your agent set up"
+msgstr "Configure su agente"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest guide, step one"
+msgid "Connect Claude: add the village connector in Claude, and Claude signs you in here. There is no secret to copy."
+msgstr "Conecte Claude: agregue el conector de la aldea en Claude, y Claude inicia su sesión aquí. No hay ningún secreto que copiar."
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest guide, step two"
+msgid "Or make a token, for Claude Code or another tool that asks for one. Choose what it may do."
+msgstr "O cree un token, para Claude Code u otra herramienta que se lo pida. Elija qué puede hacer."
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest guide, step three"
+msgid "Ask your agent about your moon. Anything it would write waits here for your yes."
+msgstr "Pregúntele a su agente sobre su luna. Todo lo que quiera escribir espera aquí su sí."
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest guide: a button"
+msgid "Connect Claude"
+msgstr "Conectar Claude"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest guide: a button"
+msgid "Make your token"
+msgstr "Cree su token"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest: which of your tokens did an act"
+msgid "By your token {0} ({1})"
+msgstr "Con su token {0} ({1})"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest: which connector did an act"
+msgid "By the connector {0}"
+msgstr "Con el conector {0}"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest: Show all, while it loads"
+msgid "Loading the rest…"
+msgstr "Cargando el resto…"
+
+# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
+#: client/src/pages/Nest.tsx
+msgctxt "the Macaw Nest: load the whole list of your agents' acts"
+msgid "Show all"
+msgstr "Mostrar todo"

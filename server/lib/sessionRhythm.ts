@@ -51,7 +51,7 @@ import * as library from "../repos/sessionLibrary";
 import { listOrgAssignments, listOrgRoles, type LapseContext } from "./orgChart";
 import { ensureMemberNo, memberNo, type Outcome, type Refusal } from "./liveSessions";
 import { keptSeat, standingIn } from "./circleStanding";
-import { libraryViewer, mapLibrary } from "./sessionLibrary";
+import { libraryViewer, mapLibrary, withAlso } from "./sessionLibrary";
 import { attachOwnCalendar, detachOwnCalendar, filterOwnCalendar, importedNext, ownCalendars, ownCalendarsAvailable, type ImportedMeeting, type OwnCalendar } from "./circleOwnCalendar";
 import { civilParts } from "../../shared/lunar";
 import { OWN_CALENDAR_COPY, OWN_CALENDAR_REFUSALS, type OwnCalendarView } from "../../shared/sessionCalendar";
@@ -61,7 +61,7 @@ import { effectiveLifecycle } from "./modules";
 import { LIFECYCLE_RANK, type ModuleLifecycle } from "../../shared/modules";
 import { numberVar } from "./variables";
 import { nextInWindow } from "../../shared/comms/quietHours";
-import { canSeeBrought, waitsForMeeting, type LibraryViewer } from "../../shared/sessionLibrary";
+import { canSeeBrought, circlesOf, waitsForMeeting, type LibraryViewer } from "../../shared/sessionLibrary";
 import { randomBytes } from "node:crypto";
 import { liveHoldersOf, liveSeatIdsFor } from "../../shared/sessionTasks";
 import type { Recurrence } from "../../shared/gatherings";
@@ -182,10 +182,11 @@ async function viewerOf(pool: Pool, who: RhythmAsker, deps: RhythmDeps): Promise
 type Waiting = { circleId: string; rhythmKey: string | null }[];
 
 async function waitingItems(pool: Pool, v: { no: number | null; lib: LibraryViewer }): Promise<Waiting> {
-  const rows = (await library.liveRows(pool, { admin: v.lib.admin, no: v.no, standing: Array.from(v.lib.standing), limit: 500 })).map(mapLibrary);
+  const rows = await withAlso(pool, (await library.liveRows(pool, { admin: v.lib.admin, no: v.no, standing: Array.from(v.lib.standing), limit: 500 })).map(mapLibrary));
+  // One entry per circle it waits for: its own with its meeting, and any other it is suggested for, any meeting (0460).
   return rows
     .filter((r) => r.status === "waiting" && r.circleId != null && canSeeBrought(r, v.lib))
-    .map((r) => ({ circleId: r.circleId!, rhythmKey: r.rhythmKey }));
+    .flatMap((r) => circlesOf(r).map((c) => ({ circleId: c, rhythmKey: c === r.circleId ? r.rhythmKey : null })));
 }
 
 /** How many of them wait for a circle at all. */
@@ -696,12 +697,15 @@ export async function runComingUpNotes(deps: RhythmNoticeDeps, now = new Date())
   const soon = comingWithinADay(rhythms, imported, Array.from(circles.keys()), now, zone);
   if (!soon.length) return "no circle meets in the next day";
   // Everything waiting, read once: a circle's members may read its own items and those for no circle.
-  const waiting = (await library.liveRows(pool, { admin: true, no: null, standing: [], limit: 500 })).map(mapLibrary).filter((r) => r.status === "waiting");
+  const waiting = (await withAlso(pool, (await library.liveRows(pool, { admin: true, no: null, standing: [], limit: 500 })).map(mapLibrary))).filter((r) => r.status === "waiting");
   let sent = 0;
   for (const { circleId, next, rhythmKey, name, keys } of soon) {
     const circle = circles.get(circleId)!;
     // An item for one meeting waits for that one; an item for any meeting waits for each.
-    const titles = waiting.filter((i) => i.circleId === circleId && waitsForMeeting(i.rhythmKey, rhythmKey, keys)).map((i) => i.title);
+    // Its other circles (0460) take it for any of their meetings.
+    const titles = waiting
+      .filter((i) => (i.circleId === circleId && waitsForMeeting(i.rhythmKey, rhythmKey, keys)) || (i.circleId !== circleId && circlesOf(i).includes(circleId)))
+      .map((i) => i.title);
     const when = meetingPhrase(new Date(next.at), now, zone);
     const title = name ? RHYTHM_NOTICES.comingUpNamed(circle.name, when, name) : RHYTHM_NOTICES.comingUp(circle.name, when);
     const body = RHYTHM_NOTICES.agenda(titles.slice(0, 3), Math.max(0, titles.length - 3));

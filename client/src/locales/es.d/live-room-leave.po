@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the live session room, leaving it, 7 Dec 2026
+#: client/src/components/sessions/roomWords.ts
+msgctxt "live session room: leaveRoom"
+msgid "Leave the room"
+msgstr "Salir de la sala"

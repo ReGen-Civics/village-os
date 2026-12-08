@@ -46,7 +46,7 @@ describe("the menu by membership", () => {
 
   for (const a of AUDIENCES) {
     describe(a.name, () => {
-      it("sees five groups at most, and five rows at most in each (Village six), and five links at most in each folder", () => {
+      it("sees five groups at most, and five rows at most in each (Village six, the account menu six), and five links at most in each folder", () => {
         const bar = barFor(a);
         expect(bar.length).toBeLessThanOrEqual(5);
         for (const { group, links } of bar) {
@@ -56,7 +56,8 @@ describe("the menu by membership", () => {
         }
         if (a.signedIn) {
           const rows = navRows(ACCOUNT_MENU.filter(visibleTo(a)));
-          expect(rows.length, "the account menu").toBeLessThanOrEqual(5);
+          // Six since Your agents took its own row under My Profile (the lead, 8 Dec 2026: "27. I meant to just add it to this list here").
+          expect(rows.length, "the account menu").toBeLessThanOrEqual(6);
           for (const r of rows) if (r.kind === "folder") expect(r.links.length, `account / ${r.label}`).toBeLessThanOrEqual(5);
         }
       });
