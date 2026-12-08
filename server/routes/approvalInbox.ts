@@ -30,10 +30,12 @@ import type express from "express";
 import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { recordEvent } from "../lib/events";
-import { listDrafts } from "../lib/orgDrafts";
+import { listDrafts, type Draft } from "../lib/orgDrafts";
+import { draftView } from "../lib/orgDraftView";
+import { publishDoorFor } from "../lib/orgDraftDecide";
 import { fileListing, fileMapPublish, filePageCopy, fileSetting, pageCopyShown, pageCopyView, refilePageCopy, runApproval, runRevert, type Filing, type FilingDeps, type RouteRunner } from "../lib/approvalInbox";
 import { addProposal, decideProposal, expireOld, resolveProposal, listInboxDecided, listInboxWaiting, proposalById, type StoredProposal } from "../repos/agentProposals";
-import { APPROVAL_INBOX_READERS, EXPIRES_AFTER_MS, INBOX_WORDS, expiresAt, isExpired, type InboxBody, type InboxCall } from "../../shared/approvalInbox";
+import { APPROVAL_INBOX_READERS, EXPIRES_AFTER_MS, INBOX_WORDS, draftCardWords, expiresAt, isExpired, type InboxBody, type InboxCall } from "../../shared/approvalInbox";
 import { loopbackPathRefused } from "../lib/loopbackPath";
 import { publishRefusal } from "../lib/publishIsAPerson";
 
@@ -169,6 +171,19 @@ export function register(app: Express, deps: Deps): void {
     };
   };
 
+  /**
+   * A role change's card words: the live card and the draft, field by field, and why it cannot be published yet. Pay
+   * and terms are never read here (a connector cannot propose them); a draft whose view cannot be read says so.
+   */
+  async function draftWords(pool: ReturnType<Deps["getPool"]>, d: Draft): Promise<{ before: string; after: string; blocked: string | null }> {
+    try {
+      return draftCardWords(await draftView(pool, d, { readsTerms: false, circleName: () => null }));
+    } catch (err) {
+      console.error(`[approval-inbox] could not read draft ${d.id}`, err);
+      return { before: "", after: d.rationale ?? "", blocked: "This draft could not be read here. Open the draft to see it." };
+    }
+  }
+
   app.get("/api/approval-inbox", async (req, res) => {
     const user = await reader(req, res);
     if (!user) return;
@@ -181,18 +196,23 @@ export function register(app: Express, deps: Deps): void {
     const names = new Map<string, string>();
     for (const id of Array.from(nameIds)) names.set(id, firstName((await members.byId(id))?.name));
     const cards = await Promise.all(waiting.map((p) => card(p, names)));
-    const draftCards = agentDrafts.map((d) => ({
-      id: `${DRAFT_PREFIX}${d.id}`,
-      kind: "role_change",
-      title: d.title,
-      by: names.get(String(d.createdBy)) ?? "Someone",
-      at: null,
-      expiresAt: null,
-      words: { what: d.title, before: "The role as it is", after: d.rationale ?? "" },
-      canRevert: false,
-      decision: null,
-      state: "waiting",
-      changes: d.changes.length,
+    const draftCards = await Promise.all(agentDrafts.map(async (d) => {
+      const read = await draftWords(pool, d);
+      return {
+        id: `${DRAFT_PREFIX}${d.id}`,
+        kind: "role_change",
+        title: d.title,
+        by: names.get(String(d.createdBy)) ?? "Someone",
+        at: d.createdAt ?? null,
+        expiresAt: null,
+        words: { what: d.title, before: read.before, after: read.after },
+        canRevert: false,
+        decision: null,
+        state: "waiting",
+        changes: d.changes.length,
+        // Why it cannot be published as it is, in publishing's own words, or null. The card offers no Approve while set.
+        blocked: read.blocked,
+      };
     }));
     res.set("Cache-Control", "no-store").json({ waiting: [...cards, ...draftCards], decided: await Promise.all(decided.map((p) => card(p, names))) });
   });
@@ -210,7 +230,11 @@ export function register(app: Express, deps: Deps): void {
       if (refused) return refused;
       const draft = (await listDrafts(pool, { status: "open" })).find((d) => d.id === draftId && d.sourceKind === "agent");
       if (!draft) return { status: 404, body: { error: "not_found", message: INBOX_WORDS.gone } };
-      const a = await run({ method: "POST", path: `/api/org/drafts/${encodeURIComponent(draftId)}/publish-by-power`, body: { expectedChanges: draft.changes.map((c) => c.id) } });
+      // The door the draft page offers this person (publishDoorFor): the holder's, or the admin panel's before a launch
+      // vote. With neither, the holder's door answers, because its refusal says what to do instead.
+      const door = await publishDoorFor(pool, { userId: uid, isAdmin: await isAdmin(req) }, await liveHoldersOf("org.decide"));
+      const path = door === "admin" ? `/api/admin/org/drafts/${encodeURIComponent(draftId)}/publish` : `/api/org/drafts/${encodeURIComponent(draftId)}/publish-by-power`;
+      const a = await run({ method: "POST", path, body: { expectedChanges: draft.changes.map((c) => c.id) } });
       if (a.status >= 300) return { status: 409, body: { error: "refused", message: String((a.body as any)?.message ?? (a.body as any)?.error ?? "The route refused.") } };
       const body: InboxBody = {
         words: { what: draft.title, before: "The role as it was", after: draft.rationale ?? "" },

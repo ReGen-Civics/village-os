@@ -74,7 +74,31 @@ describe("the approval inbox", () => {
     render(<ApprovalInbox headers={() => ({})} />);
     await screen.findByText("Set Start after open to 14");
     fireEvent.click(screen.getByTestId("inbox-prop_a").querySelectorAll("button")[0]);
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("That needs a power you do not hold."));
+    // It stays on screen until read: a refusal that left in four seconds read as "nothing happened" (7 Dec 2026).
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("That needs a power you do not hold.", expect.objectContaining({ duration: expect.any(Number) })));
+  });
+
+  it("a role change publishing would refuse says why, and offers no Approve and no tick (7 Dec 2026)", async () => {
+    const R = { ...A, id: "draft:d1", kind: "role_change", title: "Proposed change to Gardener", expiresAt: null, canRevert: false, changes: 1, blocked: "This cannot be published as it is: A role answers for 3 to 6 things." };
+    stub({ waiting: [A, R] });
+    render(<ApprovalInbox headers={() => ({})} />);
+    const card = await screen.findByTestId("inbox-draft:d1");
+    expect(within(card).getByTestId("blocked-draft:d1").textContent).toContain("A role answers for 3 to 6 things");
+    expect(within(card).queryByText("Approve")).toBeNull();
+    expect(within(card).queryByRole("checkbox")).toBeNull();
+    expect(within(card).getByText("Decline")).toBeTruthy();
+    // Control: the card beside it keeps both.
+    expect(within(screen.getByTestId("inbox-prop_a")).getByText("Approve")).toBeTruthy();
+  });
+
+  it("when several approved together are refused, it says how many and the first reason", async () => {
+    stub({ postBody: { results: [{ id: "prop_a", ok: false, message: "Nobody holds that power." }, { id: "prop_b", ok: false, message: "Nobody holds that power." }] } });
+    render(<ApprovalInbox headers={() => ({})} />);
+    await screen.findByText("Set Start after open to 14");
+    fireEvent.click(screen.getByLabelText("Set Start after open to 14"));
+    fireEvent.click(screen.getByLabelText("Change the words on home"));
+    fireEvent.click(screen.getByText(/Approve 2 selected/));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("2 could not be approved. The first: Nobody holds that power.", expect.anything()));
   });
 
   it("offers to put an approved one back", async () => {
