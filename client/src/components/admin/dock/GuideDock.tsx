@@ -65,6 +65,7 @@
  * chosen pill) is the garden's gold with the ground as its ink, the one pair
  * the garden measures for it. No numbered palette class and no literal colour.
  */
+import { MAX_MESSAGE_CHARS } from "@shared/assistantLimits";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { ArrowRight, Loader2, X } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -825,6 +826,8 @@ export default function GuideDock({
                   inputRef={input}
                   within={within}
                   value={draft}
+                  // The server's own limit (shared/assistantLimits.ts): the count shows before Send and Send waits past it.
+                  maxLength={MAX_MESSAGE_CHARS}
                   onChange={onDraft}
                   onSend={() => void send()}
                   onSpoken={heard}
