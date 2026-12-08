@@ -79,7 +79,8 @@ describe("Treasury in the account menu", () => {
     env.doors = { mint: false, cashPay: false, pay: false };
     await openAccountMenu();
     await act(async () => {});
-    expect(screen.getByRole("link", { name: "My Profile" })).toBeInTheDocument();
+    // The menu is open: My profile is its first row, a folder since "Your agents" went under it (the lead, 8 Dec 2026).
+    expect(screen.getByRole("button", { name: /^My profile/ })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Treasury desk" })).toBeNull();
   });
 });

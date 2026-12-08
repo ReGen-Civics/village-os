@@ -543,6 +543,26 @@ describe.skipIf(!DB_CONFIGURED)("your agent over HTTP", () => {
     expect(strayRead.status, "a surviving row reopened the erased member").toBe(401);
     expect(strayRead.json.reason).toBe("holder gone");
   });
+
+  it("the Macaw Nest: each member reads their own agents' acts and summary, never anyone else's", async () => {
+    // The lead, 8 Dec 2026: the Nest open to every member, with what their own agents did (server/routes/agentNest.ts).
+    const acts = await call("GET", "/api/agent/nest/acts", undefined, ana.token);
+    expect(acts.status, acts.text).toBe(200);
+    expect(acts.json.acts.length).toBeGreaterThan(0);
+    expect(acts.json.acts.some((a: any) => a.kind === "agent_token" && /minted agent token/.test(a.text))).toBe(true);
+    const [mine] = await pool.query<any[]>("SELECT DISTINCT actor_user_id FROM health_events WHERE id IN (?)", [acts.json.acts.map((a: any) => a.id)]); // module-review-ok: the e2e harness reading its own scratch schema
+    expect(mine.map((r: any) => r.actor_user_id)).toEqual([ana.id]);
+    const carasIds = new Set(((await call("GET", "/api/agent/nest/acts", undefined, cara.token)).json.acts as any[]).map((a) => a.id));
+    expect(acts.json.acts.some((a: any) => carasIds.has(a.id)), "no act of ana's reaches cara").toBe(false);
+
+    const summary = await call("GET", "/api/me/nest/summary", undefined, ana.token);
+    expect(summary.status, summary.text).toBe(200);
+    const [[live]] = await pool.query<any[]>("SELECT COUNT(*) AS n FROM agent_tokens WHERE user_id = ? AND revoked_at IS NULL AND expires_at > UTC_TIMESTAMP()", [ana.id]); // module-review-ok: the e2e harness reading its own scratch schema
+    expect(summary.json).toEqual({ connected: false, liveTokens: Number(live.n), waiting: 0, href: "/nest" });
+
+    expect((await call("GET", "/api/agent/nest/acts", undefined, "")).status).toBe(401);
+    expect((await call("GET", "/api/me/nest/summary", undefined, "")).status).toBe(401);
+  });
 });
 
 /**

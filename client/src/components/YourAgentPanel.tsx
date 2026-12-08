@@ -121,7 +121,11 @@ function CopyLine({ value }: { value: string }) {
   );
 }
 
-export default function YourAgentPanel({ person }: { person?: string } = {}) {
+/**
+ * `startOpen`: the Macaw Nest (/nest) draws the panel unfolded, since the whole page is about agents. The connector's
+ * card carries the id `connect-claude` and the mint `make-your-token`, which the Nest's two buttons reach.
+ */
+export default function YourAgentPanel({ person, startOpen = false }: { person?: string; startOpen?: boolean } = {}) {
   const { t } = useLingui();
   // `isAdmin` draws the connector switch, which saves a game variable: the account's own role.
   const isAdmin = useIsAdmin("account-role");
@@ -153,7 +157,7 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
    * shorter, and it is the least often needed thing on it: a member sets an
    * agent up once and never opens it again.
    */
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [inboxBusy, setInboxBusy] = useState(false);
   const [inboxNote, setInboxNote] = useState("");
 
@@ -381,7 +385,7 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
           in silence. */}
       {/* The connector's address, always in sight and above the fold (the Macaw Nest audit, F2): it used to show only
           right after a key was saved. A saved Anthropic key turns this same card into "One more step", as before. */}
-      <div className="mb-5">
+      <div id="connect-claude" className="mb-5 scroll-mt-24">
         <ConnectorSetupPanel standing moment={keySaved ? "key" : "connect"} person={person} origin={setup?.origin} isAdmin={keySaved && isAdmin} />
       </div>
       <p aria-live="polite" className="sr-only">
@@ -432,7 +436,7 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
             </div>
           )}
 
-          <div className="rounded-lg bg-card border border-border p-3 mb-4">
+          <div id="make-your-token" className="rounded-lg bg-card border border-border p-3 mb-4 scroll-mt-24">
             <fieldset className="mb-3">
               <legend className="block text-xs font-medium text-card-foreground mb-1"><Trans context="YourAgentPanel, legend: the first question before minting a token">What is it for?</Trans></legend>
               <div className="flex flex-col gap-1 sm:flex-row sm:gap-4">

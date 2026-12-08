@@ -135,7 +135,8 @@ export const MENU_SHAPE: readonly ShapeGroup[] = [
   {
     key: MENU_ACCOUNT,
     items: [
-      e("/profile"),
+      e("/profile", "My profile"),
+      e("/nest", "My profile"),
       e("/messages", undefined, "messaging", "Messages"),
       e(TASK_BOARD_PATH, undefined, "sessions", TASK_MENU.label),
       e("/governance/work", "Your things"),
