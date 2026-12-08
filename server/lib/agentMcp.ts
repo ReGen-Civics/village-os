@@ -589,7 +589,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       type: "object",
       properties: {
         title: { type: "string", description: `What the item is, in one line (up to ${LIBRARY_LIMITS.title} characters).` },
-        circleId: { type: "string", description: "The circle whose sessions it is for, from get_roles. Leave it out for no circle in particular." },
+        circleId: { type: "string", description: "The circle whose sessions it is for: its id or its name, as the member says it. Leave it out for no circle in particular. A name that matches no circle is refused with the list of circles." },
         aim: { type: "string", enum: [...ITEM_AIMS], description: "What the room does with it: report, explore or decide. Optional." },
         note: { type: "string", description: "Anything the room should read first. Optional, with no email or phone number in it." },
         confirmToken: { type: "string", description: "From the first call. Leave it out to see what would be added." },
@@ -597,7 +597,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       required: ["title"],
       additionalProperties: false,
     },
-    routes: [`POST ${LIBRARY_API}`],
+    routes: ["GET /api/sessions", `POST ${LIBRARY_API}`],
     async run(args, ctx) {
       // The library route's own cleaning (cleanBrought), so the echo the member says yes to is what is stored.
       const title = cleanLine(args.title, LIBRARY_LIMITS.title + 1);
@@ -609,8 +609,27 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       const aim = typeof args.aim === "string" && args.aim ? args.aim : null;
       if (aim && !(ITEM_AIMS as readonly string[]).includes(aim)) return { ok: false, error: `aim is one of ${ITEM_AIMS.join(", ")}.` };
       if (args.circleId !== undefined && args.circleId !== null && typeof args.circleId !== "string") return { ok: false, error: "circleId is a circle's id, from get_roles." };
-      const circleId = typeof args.circleId === "string" && args.circleId.trim() ? args.circleId.trim() : null;
-      if (circleId && circleId.length > 64) return { ok: false, error: "That is not a circle's id: take it from get_roles." };
+      const asked = typeof args.circleId === "string" && args.circleId.trim() ? args.circleId.trim() : null;
+      if (asked && asked.length > 64) return { ok: false, error: "That is not a circle's id or name." };
+      // A circle by its id or by its name, read from the sessions page's own list, so the tool needs no roles.read
+      // (the coordinator, 7 Dec 2026: an assistant without get_roles guessed a name and the library refused it).
+      let circleId: string | null = null;
+      if (asked) {
+        const list = await ctx.dispatch("GET", "/api/sessions");
+        if (list.status === 404) return { ok: false, error: "The agenda library is not open here: the sessions module is off in this village." };
+        if (list.status !== 200) return refusal("The circles could not be read", list);
+        const circles = ((((list.body as { circles?: unknown[] } | null)?.circles ?? []) as unknown[]).filter((c): c is { id: string; name: string } =>
+          !!c && typeof (c as { id?: unknown }).id === "string" && typeof (c as { name?: unknown }).name === "string"));
+        const found = matchCircle(asked, circles);
+        if (!found) {
+          return {
+            ok: false,
+            error: `No circle is called "${asked}". Ask the member which of these it is for, or leave the circle out for none in particular.`,
+            detail: { circles: circles.map((c) => ({ id: c.id, name: c.name })) },
+          };
+        }
+        circleId = found.id;
+      }
       const body = { title, aim, note, circleId };
       const echo = { method: "POST", path: LIBRARY_API, body };
       if (args.confirmToken === undefined) {
@@ -1150,6 +1169,24 @@ export const MCP_TOOLS: readonly ToolDef[] = [
 ];
 
 /** The tools a token with these scopes may list and call. */
+/**
+ * The circle a member named, by id or by name: an exact id first, then a name
+ * with case and spacing set aside, then a name with "the" and "circle" set aside.
+ * Null when nothing matches or two circles would.
+ */
+export function matchCircle<C extends { id: string; name: string }>(asked: string, circles: readonly C[]): C | null {
+  const byId = circles.find((c) => c.id === asked);
+  if (byId) return byId;
+  const plain = (v: string) => v.toLowerCase().replace(/\s+/g, " ").trim();
+  const bare = (v: string) => plain(v).replace(/^the /, "").replace(/ circle$/, "");
+  for (const key of [plain, bare]) {
+    const hits = circles.filter((c) => key(c.name) === key(asked));
+    if (hits.length === 1) return hits[0]!;
+    if (hits.length > 1) return null;
+  }
+  return null;
+}
+
 export function toolsFor(scopes: readonly AgentScope[]): ToolDef[] {
   return MCP_TOOLS.filter((t) => scopes.includes(t.scope));
 }
