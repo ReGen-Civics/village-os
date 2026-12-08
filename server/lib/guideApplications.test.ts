@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { TRACK } from "../../shared/applicantOnboarding";
+import { deliverablesBesideGoals, goalsOfApplication } from "../../shared/seatApplications";
 import { GUIDE_APPLICATION_WORDS, guideApplicationsOf, readGuideApplications, withoutJudgement } from "./guideApplications";
 
 const desk = {
@@ -120,5 +121,56 @@ describe("pay amounts never reach the guide (the rule: an assistant never reads 
     const out = guideApplicationsOf({ status: 403, body: null }, { status: 403, body: null }, { status: 200, body: { openProposals: [{ id: "op-w", agreedTerms: MONEY }] } });
     if (!out.ok) throw new Error(out.error);
     expect(out.waitingOnYou.applications).toEqual([{ id: "op-w" }]);
+  });
+});
+
+/**
+ * The member door writes the terms choice into the application's own words (`doorDeliverables`,
+ * client/src/components/governance/roleApplicationType.ts): "Wants to talk about the terms: <the member's note>" and
+ * the commitment. The members' read serves those words as `deliverables`, and for an application with no goals list as
+ * `goals[0].title`. Its readers who may read about the applicant also get `aboutYou` (the references' names and how to
+ * reach them) and `beyond` (Beyond the role, "never an AI", shared/beyondTheRole.ts). None of it reaches the guide.
+ */
+describe("an application's own words, its references and Beyond the role never reach the guide", () => {
+  const written = "Aim: keep the seed bank\nWants to talk about the terms: Allowance: I would need 900 a moon, not 600\nCommitment: 60%";
+  const served = (stored: { answers: unknown; deliverables: string }, id: string) => ({
+    id,
+    status: "awaiting-holder",
+    seats: [{ id: "r-seed", name: "Seed keeper" }],
+    goals: goalsOfApplication(stored as never),
+    deliverables: deliverablesBesideGoals(stored as never),
+    aboutYou: { references: [{ name: "Pat Reference", how: "worked together", contact: "+506 8888 0000" }], about: { based: "Uvita", story: "my story" }, backgroundCheck: null },
+    beyond: { grow: "how I grow", team: "the team", land: "the land", gift: "my gift" },
+    referencesGiven: 1,
+  });
+  const rows = {
+    status: 200,
+    body: {
+      applications: [
+        served({ answers: { goals: [{ text: "Run the seed bank" }] }, deliverables: `${written}\n\n- Run the seed bank` }, "sa-new"),
+        served({ answers: null, deliverables: written }, "sa-old"),
+      ],
+    },
+  };
+
+  it("the terms choice and its figures are not in what the guide reads, in either shape", () => {
+    // The rows as served really carry the words, so the test proves the stripping and not an empty fixture.
+    expect(JSON.stringify(rows)).toContain("Wants to talk about the terms");
+    const out = guideApplicationsOf({ status: 200, body: { proposals: [] } }, rows);
+    if (!out.ok) throw new Error(out.error);
+    const text = JSON.stringify(out);
+    for (const words of ["Wants to talk about the terms", "900", "Commitment: 60%"]) expect(text).not.toContain(words);
+  });
+
+  it("nor the references, what the person wrote about themselves, or Beyond the role", () => {
+    const out = guideApplicationsOf({ status: 200, body: { proposals: [] } }, rows);
+    if (!out.ok) throw new Error(out.error);
+    const text = JSON.stringify(out);
+    for (const words of ["Pat Reference", "+506 8888 0000", "my story", "Uvita", "my gift", "how I grow"]) expect(text).not.toContain(words);
+    // What the guide needs to tell the asker stays.
+    expect(out.members.applications).toEqual([
+      { id: "sa-new", status: "awaiting-holder", seats: [{ id: "r-seed", name: "Seed keeper" }], referencesGiven: 1 },
+      { id: "sa-old", status: "awaiting-holder", seats: [{ id: "r-seed", name: "Seed keeper" }], referencesGiven: 1 },
+    ]);
   });
 });
