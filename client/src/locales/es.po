@@ -7461,6 +7461,12 @@ msgctxt "change request step"
 msgid "Decided"
 msgstr "Decidido"
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read my moon"
+msgstr "leer mi luna"
+
 # needs-native-review: hard-coded English made translatable (a02), 7 Dec 2026
 #: client/src/components/admin/ProfileImportDoor.tsx
 msgctxt "village file import door, button that opens the importer"
@@ -16655,6 +16661,12 @@ msgstr "Esa dirección ya tiene una propuesta pendiente para uno de estos roles.
 msgid "Turn your village's moons over quickly and read what your settings would do: who the settlement thanks, what each rule pays, when Claims Week opens, and what a member can give. A good thing to do before the vote below."
 msgstr "Pase rápido por las lunas de su aldea y lea lo que harían sus ajustes: a quién agradece la liquidación, cuánto paga cada regla, cuándo abre la Semana de Reclamos y cuánto puede dar un miembro. Es bueno hacerlo antes de la votación de abajo."
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "withdraw agenda item"
+msgstr "retirar un tema de agenda"
+
 # needs-native-review: fix desk intake, 4 Dec 2026
 #: client/src/components/feedback/FixDeskPanel.tsx
 msgctxt "fix desk: the panel's close button, read aloud"
@@ -16760,6 +16772,12 @@ msgstr "Leyendo los círculos de la aldea…"
 msgctxt "SwapCard, button"
 msgid "Not now"
 msgstr "Ahora no"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: how an agent's act ended"
+msgid "it asked for your yes first"
+msgstr "primero pidió su sí"
 
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, one person: a heading"
@@ -24500,6 +24518,12 @@ msgctxt "consent between meetings: amend"
 msgid "Amend it"
 msgstr "Enmendarla"
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: how an agent's act ended"
+msgid "it was not done"
+msgstr "no se hizo"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/fundingRounds/RoundParts.tsx
 msgctxt "funding rounds"
@@ -29544,6 +29568,12 @@ msgctxt "the phone's More sheet: read aloud when edit mode opens"
 msgid "Editing your cards. Drag a card, or use its arrows, to move it."
 msgstr "Editando sus tarjetas. Arrastre una tarjeta, o use sus flechas, para moverla."
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: the member allowed a connector"
+msgid "Allowed the connector \"{connector}\" to: {may}."
+msgstr "Permitió que el conector \"{connector}\" pueda: {may}."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/ModuleConfigPanels.tsx
 msgctxt "ModuleConfigPanels, h2"
@@ -33999,6 +34029,12 @@ msgctxt "role terms: check"
 msgid "Keep your note on {label} to {max} characters."
 msgstr "Mantenga su nota sobre {label} en {max} caracteres como máximo."
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "link sera person"
+msgstr "vincular a una persona de Sera"
+
 #: client/src/pages/ProposeARole.tsx
 #~ msgid "Pick up to {maxRoles} roles for {seasonName}, say what you bring, and send it. Your name and email come from your account."
 #~ msgstr "Elige hasta {maxRoles} roles para {seasonName}, cuenta lo que traes y envíalo. Tu nombre y tu correo vienen de tu cuenta."
@@ -34085,6 +34121,12 @@ msgstr "Solo una persona fundadora puede sacar un reporte del carril rojo. Pída
 msgctxt "StructureDraft, aria-label"
 msgid "Map view"
 msgstr "Vista de mapa"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "update moon item"
+msgstr "cambiar un elemento de la luna"
 
 # needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
 #: client/src/components/review/StructureDraft.tsx
@@ -35062,6 +35104,12 @@ msgstr "el equipo"
 msgctxt "proposal wizard"
 msgid "Which rules move, and what they become."
 msgstr "Qué reglas cambian, y en qué se convierten."
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: how an agent's act ended"
+msgid "done"
+msgstr "hecho"
 
 # needs-native-review: the proposal stays open through the final conversation, 27 Nov 2026
 #~ msgctxt "applicant onboarding: finalAdded"
@@ -36178,6 +36226,12 @@ msgctxt "admin gate, the plaque's line"
 msgid "Everyone proposing to join or work with the village"
 msgstr "Todas las personas que proponen unirse a la aldea o trabajar con ella"
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "set board access"
+msgstr "cambiar el acceso a un tablero"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/review/ConsentQueue.tsx
 msgctxt "ConsentQueue, p"
@@ -36630,6 +36684,12 @@ msgstr "Elija un encuentro con cuota de asiento"
 msgctxt "messages, title of a direct chat when the other person has no name"
 msgid "A member"
 msgstr "Un miembro"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read the roles"
+msgstr "leer los roles"
 
 # needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
 #: client/src/pages/Admin.tsx
@@ -41997,6 +42057,12 @@ msgctxt "CommsSentMail, p"
 msgid "No email matches these filters."
 msgstr "Ningún correo coincide con estos filtros."
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "propose changes"
+msgstr "proponer cambios"
+
 # needs-native-review: hard-coded English made translatable (p2b-s1), 7 Dec 2026
 #: client/src/lib/serverWords/families/comms.ts
 msgctxt "server message: comms settings"
@@ -44008,6 +44074,12 @@ msgstr "Pedidos a la aldea que fallaron: ninguno registrado"
 msgctxt "admin look, what an exact colour slot paints"
 msgid "Light mist"
 msgstr "Neblina clara"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "set moon goals"
+msgstr "fijar las metas de la luna"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/valuation/NoSignBandNote.tsx
@@ -49447,6 +49519,12 @@ msgctxt "the Tower, the connection line, comms off"
 msgid "Mail is connected and the comms module is off. Password links, confirmations and member notices still go out."
 msgstr "El correo está conectado y el módulo de comunicaciones está apagado. Los enlaces de contraseña, las confirmaciones y los avisos a miembros siguen saliendo."
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "accept proposals"
+msgstr "aceptar propuestas"
+
 # needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
 #: client/src/components/geneKeys/CircleLines.tsx
 msgctxt "CircleLines, how many of the six lines are held"
@@ -51113,6 +51191,12 @@ msgstr "Nada que nombrar"
 msgctxt "split control: it is editable"
 msgid "You can change this split for your proposal. Type a percent or an amount."
 msgstr "Puede cambiar este reparto para su propuesta. Escriba un porcentaje o un monto."
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "mark my task"
+msgstr "marcar mi tarea"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/canvas/CanvasBlockFrames.tsx
@@ -58509,6 +58593,12 @@ msgstr "Nombre al miembro para quien se confirma este rol"
 #~ msgid "We reply within {days} days."
 #~ msgstr "Respondemos en un plazo de {days} días."
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read proposal lessons"
+msgstr "leer las lecciones de las propuestas"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable governance.default_method, choice consensus, label"
@@ -59086,6 +59176,12 @@ msgstr "Sera no ha enviado cifras para este rol."
 msgctxt "investor interest: preferred structure"
 msgid "Equity"
 msgstr "Participación en el capital"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "propose map publish"
+msgstr "proponer publicar el mapa"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
@@ -63989,6 +64085,12 @@ msgctxt "carry step, last option of the new-role picker: leave the person where 
 msgid "Keep this role for now"
 msgstr "Dejar este rol por ahora"
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "undo sera action"
+msgstr "deshacer una acción de Sera"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, title"
@@ -65311,6 +65413,12 @@ msgstr "El equipo no cargó. Actualiza la página en un momento para ver quién 
 msgctxt "the Tower, the desk's trail, brief"
 msgid "Who"
 msgstr "Quién"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read the review queue"
+msgstr "leer la cola de revisión"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/TreasurySync.tsx
@@ -69986,6 +70094,12 @@ msgctxt "NotificationBell, span"
 msgid "Newest {0}"
 msgstr "Lo más reciente: {0}"
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read consent proposal"
+msgstr "leer una propuesta de consentimiento"
+
 # needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
 #: client/src/lib/serverWords/families/quest.ts
 msgctxt "server message: quest proposals"
@@ -71528,6 +71642,12 @@ msgctxt "the Spring, Now: a well line"
 msgid "No note from a member is waiting."
 msgstr ""
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "draft agenda item"
+msgstr "redactar un tema de agenda"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/canvas/CanvasMoon.tsx
 msgid "The canvas moon is on the village calendar."
@@ -72889,6 +73009,12 @@ msgstr "en punto"
 msgctxt "EntryCard, p"
 msgid "Your confirmed reflection"
 msgstr "Su reflexión confirmada"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: the member saved their own key"
+msgid "Saved your own assistant key ({provider})."
+msgstr "Guardó su propia clave de asistente ({provider})."
 
 # needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
 #: client/src/pages/GameMechanics.tsx
@@ -75421,6 +75547,12 @@ msgctxt "ProposeQuest, button"
 msgid "<0/> Talk it through with {assistantName}"
 msgstr "<0/> Conversarlo con {assistantName}"
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "my conversations"
+msgstr "mis conversaciones"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/ArchetypesPanel.tsx
 msgctxt "ArchetypesPanel, label"
@@ -77673,6 +77805,12 @@ msgstr "La forma de la aldea. {circle} no ha fijado una propia."
 msgctxt "PlayerCard, label"
 msgid "Change stage"
 msgstr "Cambiar etapa"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read the season"
+msgstr "leer la temporada"
 
 # needs-native-review: hard-coded English made translatable (m10), 7 Dec 2026
 #: client/src/lib/powersCopy.ts
@@ -85454,6 +85592,12 @@ msgctxt "garden band, one place waits"
 msgid "{name} this morning: one place needs you."
 msgstr "{name} esta mañana: un lugar le necesita."
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read my roles"
+msgstr "leer mis roles"
+
 # needs-native-review: how roles are going, its own page, 27 Nov 2026
 #: client/src/pages/RoleProgress.tsx
 msgctxt "role measures, how to read"
@@ -91574,6 +91718,12 @@ msgctxt "admin look, what a game token paints"
 msgid "Map lines"
 msgstr "Líneas del mapa"
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "draft letter"
+msgstr "redactar una carta"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/EmailPages.tsx
 msgctxt "EmailPages, p"
@@ -93923,6 +94073,12 @@ msgstr "Sera tiene {0} tarea(s) para este miembro. Todavía no ha cambiado nada.
 msgctxt "player card health, decisions recorded"
 msgid "Decisions recorded in the circle, last 3 moons"
 msgstr "Decisiones registradas en el círculo, últimas 3 lunas"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: the member made a token"
+msgid "Made a token ({prefix}) that may: {may}. It lasts until {until}."
+msgstr "Creó un token ({prefix}) que puede: {may}. Dura hasta el {until}."
 
 #: client/src/components/sessions/GatheringSeed.tsx
 msgctxt "coming up, i'll be there"
@@ -98668,6 +98824,12 @@ msgctxt "role sign sheet, nothing to show"
 msgid "Nothing to show in this window yet"
 msgstr "Aún no hay nada que mostrar en este periodo"
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "propose listing"
+msgstr "proponer una publicación de roles"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/WorkWithUsTab.tsx
 msgctxt "WorkWithUsTab, placeholder"
@@ -99399,6 +99561,12 @@ msgstr "Cómo trabajamos juntos"
 msgctxt "calendar moon grid, the dates a moon spans inside one month"
 msgid "{firstDay} to {lastDay} {firstMonth} {firstYear}"
 msgstr "{firstDay} al {lastDay} de {firstMonth} de {firstYear}"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: how an agent's act ended"
+msgid "read (open)"
+msgstr "leído (abierto)"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/ChangeRequestsSection.tsx
@@ -100696,6 +100864,12 @@ msgstr "La asignación se renueva con la luna nueva. Nada de lo que se le dio se
 #~ msgctxt "Admin, p"
 #~ msgid "The Introductions module is off. Turn it on in the Module Library."
 #~ msgstr "El módulo Presentaciones está apagado. Enciéndalo en la Biblioteca de módulos."
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: an agent used a connector tool"
+msgid "Through the connector: {tool}, {outcome}."
+msgstr "A través del conector: {tool}, {outcome}."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/SeatSettingsFields.tsx
@@ -106017,6 +106191,12 @@ msgctxt "Command Centre sign-in gate, a signed-in person who is not on the found
 msgid "Signed in as {0}, but this area is for the founding team."
 msgstr "Sesión iniciada como {0}, pero esta área es para el equipo fundador."
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "import moon pack"
+msgstr "importar un paquete de luna"
+
 # needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
 #: client/src/components/review/OutsideBatchCard.tsx
 msgctxt "review queue, how a proposal is backed"
@@ -108908,6 +109088,12 @@ msgstr "Qué hago con regularidad"
 msgctxt "words editor, kind of email under the heading: letters"
 msgid "Letters"
 msgstr "Cartas"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "propose role change"
+msgstr "proponer un cambio de rol"
 
 # needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
 #: client/src/lib/serverWords/families/recording.ts
@@ -120470,6 +120656,12 @@ msgctxt "role card panels: copyPrompt"
 msgid "Copy the prompt"
 msgstr "Copiar el mensaje"
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "suggest task"
+msgstr "sugerir una tarea"
+
 # needs-native-review: thanks for fixes, 4 Dec 2026
 #: client/src/components/admin/store/FixThanksView.tsx
 msgctxt "the Store, thanks for fixes: a fix's size"
@@ -122731,6 +122923,12 @@ msgctxt "AlignmentMarks, aria-label"
 msgid "Parties"
 msgstr "Partes"
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "list my consent asks"
+msgstr "listar mis consultas de consentimiento"
+
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/admin/greenhouse/leafSwitch.ts
 #: client/src/components/modules/useModuleSwitch.ts
@@ -124691,6 +124889,12 @@ msgstr "Organigrama"
 msgctxt "game variable map.concierge_enabled, description"
 msgid "The 'what do you want to do?' bar that routes a member to the right circle, role or quest. Deterministic matching always runs first; the assistant is only consulted for ambiguous asks, and only when an API key is configured."
 msgstr "La barra de '¿qué quiere hacer?' que dirige a un miembro al círculo, rol o misión correctos. La coincidencia determinista siempre corre primero; al asistente solo se le consulta para pedidos ambiguos, y solo cuando hay una clave de API configurada."
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "suggest moon item"
+msgstr "sugerir un elemento de la luna"
 
 # needs-native-review: the neutral village welcome, 26 Nov 2026
 #: client/src/pages/VillageWelcome.tsx
@@ -130298,6 +130502,12 @@ msgctxt "future venture pitch, part 1"
 msgid "Your concept and offering"
 msgstr "Su idea y lo que ofrece"
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "my onboarding path"
+msgstr "mi camino de bienvenida"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Contribute.tsx
 msgctxt "Contribute, a"
@@ -130328,6 +130538,12 @@ msgstr "Queda esta luna"
 msgctxt "module map, benefit 4"
 msgid "The Living Map draws the land the village stands on"
 msgstr "El Mapa vivo dibuja la tierra donde está la aldea"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "admin request"
+msgstr "una solicitud de administración"
 
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
@@ -136907,6 +137123,12 @@ msgctxt "roles page: hide the roles beyond the reader's percent"
 msgid "Hide them again"
 msgstr "Ocultarlos otra vez"
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "propose setting"
+msgstr "proponer un ajuste"
+
 # needs-native-review: the Store's command centre, 2026-11-30
 #: client/src/components/admin/store/commandWords.ts
 msgctxt "the Store, the Outstanding vital: no token lines"
@@ -137274,6 +137496,12 @@ msgstr "Todavía no está abierto para usted"
 msgctxt "team sheet group"
 msgid "Open now"
 msgstr "Abiertos ahora"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "hand task to role"
+msgstr "entregar una tarea a un rol"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/TimePollEditor.tsx
@@ -149724,6 +149952,12 @@ msgctxt "TurnOnAction: the proposal's summary for a menu name and place"
 msgid "Menu name and place for {joined}"
 msgstr "Nombre y lugar en el menú para {joined}"
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "propose seating"
+msgstr "proponer que alguien ocupe un rol"
+
 # needs-native-review: module starter sets, 26 Nov 2026
 #: client/src/components/modules/starterSetWords.ts
 msgctxt "module starter set village-voice, name"
@@ -156161,6 +156395,12 @@ msgctxt "decision page, calling off a vote needs a reason"
 msgid "Calling off a vote records why, in a sentence the roll will read."
 msgstr "Cancelar una votación registra el motivo, en una frase que el padrón leerá."
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read proposal queue"
+msgstr "leer la cola de propuestas"
+
 # needs-native-review: the Store's capital plans, 2026-11-30
 #: client/src/components/admin/store/CapitalPlansView.tsx
 msgctxt "the Store, Capital plans: an empty list"
@@ -160022,6 +160262,12 @@ msgctxt "Spring plot packet, trade step: where to paste the new key"
 msgid "Paste it here, never into a chat with any AI."
 msgstr "Péguela aquí, nunca en un chat con una IA."
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "propose page copy"
+msgstr "proponer palabras para una página"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/MapVocabularyPanel.tsx
 msgctxt "MapVocabularyPanel, aria-label"
@@ -161297,6 +161543,12 @@ msgctxt "game variable org.voice_dictation_per_person_day, label"
 msgid "Spoken recordings one member may have written down in a day"
 msgstr "Grabaciones habladas que un miembro puede hacer escribir en un día"
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "add agenda item"
+msgstr "agregar un tema a la agenda"
+
 # needs-native-review: Edit words screens, 5 Dec 2026
 #: client/src/components/words/wordsSentences.ts
 msgctxt "edit words: a fixed part is missing from the box"
@@ -161426,6 +161678,12 @@ msgstr "En sus manos"
 #~ msgctxt "governance now: eyebrow"
 #~ msgid "How the village decides"
 #~ msgstr "Cómo decide la aldea"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read a role's terms"
+msgstr "leer los términos de un rol"
 
 # needs-native-review: the task board, 26 Nov 2026
 #: client/src/components/tasks/taskWords.ts
@@ -167683,6 +167941,12 @@ msgctxt "founding application, the total across roles"
 msgid "Across your {0} roles: {pctTotal}% commitment in all, and {1} together."
 msgstr "Entre sus {0} roles: {pctTotal}% de compromiso en total, y {1} en conjunto."
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "answer consent ask"
+msgstr "responder una consulta de consentimiento"
+
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, a list on the third shelf"
 msgid "Writes a lead approves in the chat"
@@ -170436,6 +170700,12 @@ msgctxt "guide dock, the day's answers are used up"
 msgid "The guide has answered all it can for today. It starts again tomorrow."
 msgstr "La guía ya respondió todo lo que puede por hoy. Vuelve a empezar mañana."
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read the role signals"
+msgstr "leer las señales de los roles"
+
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: picked"
@@ -172430,6 +172700,12 @@ msgstr "Minutos que una hora debe ir adelante en la votación antes de que el en
 msgctxt "module builder journey"
 msgid "A connected tool: organisational memory"
 msgstr "Una herramienta conectada: memoria organizacional"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: the member removed their own key"
+msgid "Removed your own assistant key."
+msgstr "Quitó su propia clave de asistente."
 
 # needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
 #. placeholder {0}: kept.length
@@ -176124,6 +176400,12 @@ msgctxt "budget upload field"
 msgid "The sheet"
 msgstr "La hoja"
 
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: the member ended a token"
+msgid "Ended a token."
+msgstr "Terminó un token."
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: profile overhaul, the card's unwritten parts, 25 Nov 2026
 #: client/src/components/playerCard/PlayerRoleCard.tsx
@@ -177217,6 +177499,12 @@ msgstr "última noticia {0}"
 msgctxt "season page"
 msgid "You're in"
 msgstr "Ya está dentro"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "discard my proposals"
+msgstr "descartar mis propuestas"
 
 # needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
 #: client/src/components/season/YourPlan.tsx

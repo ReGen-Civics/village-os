@@ -6285,6 +6285,11 @@ msgctxt "change request step"
 msgid "Decided"
 msgstr "Decided"
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read my moon"
+msgstr "read my moon"
+
 #: client/src/components/admin/ProfileImportDoor.tsx
 msgctxt "village file import door, button that opens the importer"
 msgid "Start from my profile"
@@ -14058,6 +14063,11 @@ msgstr "That address already has a proposal waiting for one of these roles. Deci
 msgid "Turn your village's moons over quickly and read what your settings would do: who the settlement thanks, what each rule pays, when Claims Week opens, and what a member can give. A good thing to do before the vote below."
 msgstr "Turn your village's moons over quickly and read what your settings would do: who the settlement thanks, what each rule pays, when Claims Week opens, and what a member can give. A good thing to do before the vote below."
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "withdraw agenda item"
+msgstr "withdraw agenda item"
+
 #: client/src/components/feedback/FixDeskPanel.tsx
 msgctxt "fix desk: the panel's close button, read aloud"
 msgid "Close Fixes & features"
@@ -14147,6 +14157,11 @@ msgstr "Reading the village's circles…"
 msgctxt "SwapCard, button"
 msgid "Not now"
 msgstr "Not now"
+
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: how an agent's act ended"
+msgid "it asked for your yes first"
+msgstr "it asked for your yes first"
 
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, one person: a heading"
@@ -20696,6 +20711,11 @@ msgctxt "consent between meetings: amend"
 msgid "Amend it"
 msgstr "Amend it"
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: how an agent's act ended"
+msgid "it was not done"
+msgstr "it was not done"
+
 #: client/src/components/fundingRounds/RoundParts.tsx
 msgctxt "funding rounds"
 msgid "Not funded this round"
@@ -24956,6 +24976,11 @@ msgctxt "the phone's More sheet: read aloud when edit mode opens"
 msgid "Editing your cards. Drag a card, or use its arrows, to move it."
 msgstr "Editing your cards. Drag a card, or use its arrows, to move it."
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: the member allowed a connector"
+msgid "Allowed the connector \"{connector}\" to: {may}."
+msgstr "Allowed the connector \"{connector}\" to: {may}."
+
 #: client/src/components/admin/ModuleConfigPanels.tsx
 msgctxt "ModuleConfigPanels, h2"
 msgid "<0/> Crowdpool"
@@ -28709,6 +28734,11 @@ msgctxt "role terms: check"
 msgid "Keep your note on {label} to {max} characters."
 msgstr "Keep your note on {label} to {max} characters."
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "link sera person"
+msgstr "link sera person"
+
 #: client/src/pages/ProposeARole.tsx
 #~ msgid "Pick up to {maxRoles} roles for {seasonName}, say what you bring, and send it. Your name and email come from your account."
 #~ msgstr "Pick up to {maxRoles} roles for {seasonName}, say what you bring, and send it. Your name and email come from your account."
@@ -28782,6 +28812,11 @@ msgstr "Only a founder may move a report out of the red lane. Ask a founder, or 
 msgctxt "StructureDraft, aria-label"
 msgid "Map view"
 msgstr "Map view"
+
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "update moon item"
+msgstr "update moon item"
 
 #: client/src/components/review/StructureDraft.tsx
 msgctxt "draft summary, how many retirements a draft makes"
@@ -29608,6 +29643,11 @@ msgstr "the team"
 msgctxt "proposal wizard"
 msgid "Which rules move, and what they become."
 msgstr "Which rules move, and what they become."
+
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: how an agent's act ended"
+msgid "done"
+msgstr "done"
 
 #: client/src/components/admin/watchtower/VitalsView.tsx
 msgctxt "the Sun Watchtower, payouts waiting: nothing owed"
@@ -30545,6 +30585,11 @@ msgctxt "admin gate, the plaque's line"
 msgid "Everyone proposing to join or work with the village"
 msgstr "Everyone proposing to join or work with the village"
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "set board access"
+msgstr "set board access"
+
 #: client/src/components/review/ConsentQueue.tsx
 msgctxt "ConsentQueue, p"
 msgid "No finished work is waiting for a witness."
@@ -30923,6 +30968,11 @@ msgstr "Choose a gathering with a seat fee"
 msgctxt "messages, title of a direct chat when the other person has no name"
 msgid "A member"
 msgstr "A member"
+
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read the roles"
+msgstr "read the roles"
 
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, member exit, confirm before resolving an exit"
@@ -35480,6 +35530,11 @@ msgctxt "CommsSentMail, p"
 msgid "No email matches these filters."
 msgstr "No email matches these filters."
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "propose changes"
+msgstr "propose changes"
+
 #: client/src/lib/serverWords/families/comms.ts
 msgctxt "server message: comms settings"
 msgid "This server does not know its own public address yet, so Resend would have nowhere to send reports. Set FRONTEND_URL in the host's settings."
@@ -37172,6 +37227,11 @@ msgstr "Requests to the village that failed: none recorded"
 msgctxt "admin look, what an exact colour slot paints"
 msgid "Light mist"
 msgstr "Light mist"
+
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "set moon goals"
+msgstr "set moon goals"
 
 #: client/src/components/valuation/NoSignBandNote.tsx
 msgctxt "no-sign band"
@@ -41766,6 +41826,11 @@ msgctxt "the Tower, the connection line, comms off"
 msgid "Mail is connected and the comms module is off. Password links, confirmations and member notices still go out."
 msgstr "Mail is connected and the comms module is off. Password links, confirmations and member notices still go out."
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "accept proposals"
+msgstr "accept proposals"
+
 #: client/src/components/geneKeys/CircleLines.tsx
 msgctxt "CircleLines, how many of the six lines are held"
 msgid "{held} of 6 lines held"
@@ -43174,6 +43239,11 @@ msgstr "Nothing to name"
 msgctxt "split control: it is editable"
 msgid "You can change this split for your proposal. Type a percent or an amount."
 msgstr "You can change this split for your proposal. Type a percent or an amount."
+
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "mark my task"
+msgstr "mark my task"
 
 #: client/src/components/canvas/CanvasBlockFrames.tsx
 msgid "Where the words and the settings part"
@@ -49399,6 +49469,11 @@ msgstr "Name the member this role is being confirmed for"
 #~ msgid "We reply within {days} days."
 #~ msgstr "We reply within {days} days."
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read proposal lessons"
+msgstr "read proposal lessons"
+
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable governance.default_method, choice consensus, label"
 msgid "Consensus"
@@ -49890,6 +49965,11 @@ msgstr "Sera has sent no figures for this role to go on."
 msgctxt "investor interest: preferred structure"
 msgid "Equity"
 msgstr "Equity"
+
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "propose map publish"
+msgstr "propose map publish"
 
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable exchange.price_change_max_pct, description"
@@ -54033,6 +54113,11 @@ msgctxt "carry step, last option of the new-role picker: leave the person where 
 msgid "Keep this role for now"
 msgstr "Keep this role for now"
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "undo sera action"
+msgstr "undo sera action"
+
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, title"
 msgid "Collapse menu"
@@ -55145,6 +55230,11 @@ msgstr "The team didn't load. Refresh the page in a moment to see who holds the 
 msgctxt "the Tower, the desk's trail, brief"
 msgid "Who"
 msgstr "Who"
+
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read the review queue"
+msgstr "read the review queue"
 
 #: client/src/components/TreasurySync.tsx
 msgctxt "treasury sync"
@@ -59079,6 +59169,11 @@ msgctxt "NotificationBell, span"
 msgid "Newest {0}"
 msgstr "Newest {0}"
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read consent proposal"
+msgstr "read consent proposal"
+
 #: client/src/lib/serverWords/families/quest.ts
 msgctxt "server message: quest proposals"
 msgid "This proposal carried an email address, so none of it was stored."
@@ -60387,6 +60482,11 @@ msgctxt "the Spring, Now: a well line"
 msgid "No note from a member is waiting."
 msgstr "No note from a member is waiting."
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "draft agenda item"
+msgstr "draft agenda item"
+
 #: client/src/components/canvas/CanvasMoon.tsx
 msgid "The canvas moon is on the village calendar."
 msgstr "The canvas moon is on the village calendar."
@@ -61533,6 +61633,11 @@ msgstr "o'clock"
 msgctxt "EntryCard, p"
 msgid "Your confirmed reflection"
 msgstr "Your confirmed reflection"
+
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: the member saved their own key"
+msgid "Saved your own assistant key ({provider})."
+msgstr "Saved your own assistant key ({provider})."
 
 #: client/src/pages/GameMechanics.tsx
 msgctxt "GameMechanics, shown when a proposal could not be saved"
@@ -63680,6 +63785,11 @@ msgctxt "ProposeQuest, button"
 msgid "<0/> Talk it through with {assistantName}"
 msgstr "<0/> Talk it through with {assistantName}"
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "my conversations"
+msgstr "my conversations"
+
 #: client/src/components/admin/ArchetypesPanel.tsx
 msgctxt "ArchetypesPanel, label"
 msgid "Identifier"
@@ -65584,6 +65694,11 @@ msgstr "The village's way. {circle} has not set one of its own."
 msgctxt "PlayerCard, label"
 msgid "Change stage"
 msgstr "Change stage"
+
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read the season"
+msgstr "read the season"
 
 #: client/src/lib/powersCopy.ts
 msgctxt "powers, who holds a power, the panel holds it and the village could take it on"
@@ -72145,6 +72260,11 @@ msgctxt "garden band, one place waits"
 msgid "{name} this morning: one place needs you."
 msgstr "{name} this morning: one place needs you."
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read my roles"
+msgstr "read my roles"
+
 #: client/src/pages/RoleProgress.tsx
 msgctxt "role measures, how to read"
 msgid "No data means nothing has been recorded yet. 0 means none."
@@ -77313,6 +77433,11 @@ msgctxt "admin look, what a game token paints"
 msgid "Map lines"
 msgstr "Map lines"
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "draft letter"
+msgstr "draft letter"
+
 #: client/src/pages/EmailPages.tsx
 msgctxt "EmailPages, p"
 msgid "This is already stopped. Nothing more to do here."
@@ -79300,6 +79425,11 @@ msgstr "Sera holds {0} task(s) for this member. Nothing has changed yet."
 msgctxt "player card health, decisions recorded"
 msgid "Decisions recorded in the circle, last 3 moons"
 msgstr "Decisions recorded in the circle, last 3 moons"
+
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: the member made a token"
+msgid "Made a token ({prefix}) that may: {may}. It lasts until {until}."
+msgstr "Made a token ({prefix}) that may: {may}. It lasts until {until}."
 
 #: client/src/components/sessions/GatheringSeed.tsx
 msgctxt "coming up, i'll be there"
@@ -83300,6 +83430,11 @@ msgctxt "role sign sheet, nothing to show"
 msgid "Nothing to show in this window yet"
 msgstr "Nothing to show in this window yet"
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "propose listing"
+msgstr "propose listing"
+
 #: client/src/components/admin/WorkWithUsTab.tsx
 msgctxt "WorkWithUsTab, placeholder"
 msgid "Description"
@@ -83920,6 +84055,11 @@ msgstr "How we work together"
 msgctxt "calendar moon grid, the dates a moon spans inside one month"
 msgid "{firstDay} to {lastDay} {firstMonth} {firstYear}"
 msgstr "{firstDay} to {lastDay} {firstMonth} {firstYear}"
+
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: how an agent's act ended"
+msgid "read (open)"
+msgstr "read (open)"
 
 #: client/src/components/governance/ChangeRequestsSection.tsx
 msgctxt "start a change request"
@@ -85024,6 +85164,11 @@ msgstr "The allowance resets with the new moon. Nothing you were given is ever t
 #~ msgctxt "Admin, p"
 #~ msgid "The Introductions module is off. Turn it on in the Module Library."
 #~ msgstr "The Introductions module is off. Turn it on in the Module Library."
+
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: an agent used a connector tool"
+msgid "Through the connector: {tool}, {outcome}."
+msgstr "Through the connector: {tool}, {outcome}."
 
 #: client/src/components/governance/SeatSettingsFields.tsx
 msgctxt "SeatSettingsFields, p"
@@ -89514,6 +89659,11 @@ msgctxt "Command Centre sign-in gate, a signed-in person who is not on the found
 msgid "Signed in as {0}, but this area is for the founding team."
 msgstr "Signed in as {0}, but this area is for the founding team."
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "import moon pack"
+msgstr "import moon pack"
+
 #: client/src/components/review/OutsideBatchCard.tsx
 msgctxt "review queue, how a proposal is backed"
 msgid "Quoted from the source, with an anchor"
@@ -91951,6 +92101,11 @@ msgstr "What I do regularly"
 msgctxt "words editor, kind of email under the heading: letters"
 msgid "Letters"
 msgstr "Letters"
+
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "propose role change"
+msgstr "propose role change"
 
 #: client/src/lib/serverWords/families/recording.ts
 msgctxt "server message: recording"
@@ -101689,6 +101844,11 @@ msgctxt "role card panels: copyPrompt"
 msgid "Copy the prompt"
 msgstr "Copy the prompt"
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "suggest task"
+msgstr "suggest task"
+
 #: client/src/components/admin/store/FixThanksView.tsx
 msgctxt "the Store, thanks for fixes: a fix's size"
 msgid "large"
@@ -103603,6 +103763,11 @@ msgctxt "AlignmentMarks, aria-label"
 msgid "Parties"
 msgstr "Parties"
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "list my consent asks"
+msgstr "list my consent asks"
+
 #: client/src/components/admin/greenhouse/leafSwitch.ts
 #: client/src/components/modules/useModuleSwitch.ts
 #~ msgctxt "module switch, setting name"
@@ -105247,6 +105412,11 @@ msgstr "Org Chart"
 msgctxt "game variable map.concierge_enabled, description"
 msgid "The 'what do you want to do?' bar that routes a member to the right circle, role or quest. Deterministic matching always runs first; the assistant is only consulted for ambiguous asks, and only when an API key is configured."
 msgstr "The 'what do you want to do?' bar that routes a member to the right circle, role or quest. Deterministic matching always runs first; the assistant is only consulted for ambiguous asks, and only when an API key is configured."
+
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "suggest moon item"
+msgstr "suggest moon item"
 
 #: client/src/pages/VillageWelcome.tsx
 msgctxt "village welcome: a button"
@@ -109976,6 +110146,11 @@ msgctxt "future venture pitch, part 1"
 msgid "Your concept and offering"
 msgstr "Your concept and offering"
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "my onboarding path"
+msgstr "my onboarding path"
+
 #: client/src/pages/Contribute.tsx
 msgctxt "Contribute, a"
 msgid "<0/> Continue to Zeffy"
@@ -110001,6 +110176,11 @@ msgstr "Left this moon"
 msgctxt "module map, benefit 4"
 msgid "The Living Map draws the land the village stands on"
 msgstr "The Living Map draws the land the village stands on"
+
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "admin request"
+msgstr "admin request"
 
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: agendaFitLine"
@@ -115563,6 +115743,11 @@ msgctxt "roles page: hide the roles beyond the reader's percent"
 msgid "Hide them again"
 msgstr "Hide them again"
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "propose setting"
+msgstr "propose setting"
+
 #: client/src/components/admin/store/commandWords.ts
 msgctxt "the Store, the Outstanding vital: no token lines"
 msgid "Nothing outstanding"
@@ -115866,6 +116051,11 @@ msgstr "Not open to you yet"
 msgctxt "team sheet group"
 msgid "Open now"
 msgstr "Open now"
+
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "hand task to role"
+msgstr "hand task to role"
 
 #: client/src/components/admin/comms/TimePollEditor.tsx
 msgctxt "TimePollEditor, button"
@@ -126370,6 +126560,11 @@ msgctxt "TurnOnAction: the proposal's summary for a menu name and place"
 msgid "Menu name and place for {joined}"
 msgstr "Menu name and place for {joined}"
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "propose seating"
+msgstr "propose seating"
+
 #: client/src/components/modules/starterSetWords.ts
 msgctxt "module starter set village-voice, name"
 msgid "Village voice"
@@ -131813,6 +132008,11 @@ msgctxt "decision page, calling off a vote needs a reason"
 msgid "Calling off a vote records why, in a sentence the roll will read."
 msgstr "Calling off a vote records why, in a sentence the roll will read."
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read proposal queue"
+msgstr "read proposal queue"
+
 #: client/src/components/admin/store/CapitalPlansView.tsx
 msgctxt "the Store, Capital plans: an empty list"
 msgid "No plan is linked for you yet."
@@ -135070,6 +135270,11 @@ msgctxt "Spring plot packet, trade step: where to paste the new key"
 msgid "Paste it here, never into a chat with any AI."
 msgstr "Paste it here, never into a chat with any AI."
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "propose page copy"
+msgstr "propose page copy"
+
 #: client/src/components/admin/MapVocabularyPanel.tsx
 msgctxt "MapVocabularyPanel, aria-label"
 msgid "Remove phase {k}"
@@ -136150,6 +136355,11 @@ msgctxt "game variable org.voice_dictation_per_person_day, label"
 msgid "Spoken recordings one member may have written down in a day"
 msgstr "Spoken recordings one member may have written down in a day"
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "add agenda item"
+msgstr "add agenda item"
+
 #: client/src/components/words/wordsSentences.ts
 msgctxt "edit words: a fixed part is missing from the box"
 msgid "Keep {part} in your words. It fills itself in."
@@ -136260,6 +136470,11 @@ msgstr "Holding"
 #~ msgctxt "governance now: eyebrow"
 #~ msgid "How the village decides"
 #~ msgstr "How the village decides"
+
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read a role's terms"
+msgstr "read a role's terms"
 
 #: client/src/components/tasks/taskWords.ts
 msgctxt "task board: waitingCard.button"
@@ -141556,6 +141771,11 @@ msgctxt "founding application, the total across roles"
 msgid "Across your {0} roles: {pctTotal}% commitment in all, and {1} together."
 msgstr "Across your {0} roles: {pctTotal}% commitment in all, and {1} together."
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "answer consent ask"
+msgstr "answer consent ask"
+
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, a list on the third shelf"
 msgid "Writes a lead approves in the chat"
@@ -143881,6 +144101,11 @@ msgctxt "guide dock, the day's answers are used up"
 msgid "The guide has answered all it can for today. It starts again tomorrow."
 msgstr "The guide has answered all it can for today. It starts again tomorrow."
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read the role signals"
+msgstr "read the role signals"
+
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: picked"
 msgid "{n} of at most {max} picked."
@@ -145556,6 +145781,11 @@ msgstr "Minutes a time must lead the vote before the gathering moves to it. Zero
 msgctxt "module builder journey"
 msgid "A connected tool: organisational memory"
 msgstr "A connected tool: organisational memory"
+
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: the member removed their own key"
+msgid "Removed your own assistant key."
+msgstr "Removed your own assistant key."
 
 #. placeholder {0}: kept.length
 #: client/src/components/power/ArrangeBar.tsx
@@ -148685,6 +148915,11 @@ msgctxt "budget upload field"
 msgid "The sheet"
 msgstr "The sheet"
 
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: the member ended a token"
+msgid "Ended a token."
+msgstr "Ended a token."
+
 #: client/src/components/playerCard/PlayerRoleCard.tsx
 msgctxt "player card: unwritten parts, one"
 msgid "One part of your card is not written yet."
@@ -149606,6 +149841,11 @@ msgstr "heard {0}"
 msgctxt "season page"
 msgid "You're in"
 msgstr "You're in"
+
+#: client/src/pages/nestActWords.ts
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "discard my proposals"
+msgstr "discard my proposals"
 
 #: client/src/components/season/YourPlan.tsx
 msgctxt "season, your plan tab: saved"
