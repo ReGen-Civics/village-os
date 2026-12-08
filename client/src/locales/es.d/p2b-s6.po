@@ -1326,18 +1326,6 @@ msgstr "Esta sesión está cerrada, y su registro queda como estaba."
 # needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
 #: client/src/lib/serverWords/families/map.ts
 msgctxt "server message: map masterplan"
-msgid "\"{originalName}\" could not be read, so it was not kept."
-msgstr "\"{originalName}\" no se pudo leer, así que no se guardó."
-
-# needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
-#: client/src/lib/serverWords/families/map.ts
-msgctxt "server message: map masterplan"
-msgid "Pictures cannot be processed on this server right now, so the plan was not kept. A PDF of the plan works."
-msgstr "Las imágenes no se pueden procesar en este servidor ahora mismo, así que no se guardó el plano. Un PDF del plano funciona."
-
-# needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
-#: client/src/lib/serverWords/families/map.ts
-msgctxt "server message: map masterplan"
 msgid "That file is over {value} MB. Export the plan at a smaller size and upload it again."
 msgstr "Ese archivo pesa más de {value} MB. Exporte el plano en un tamaño menor y súbalo de nuevo."
 

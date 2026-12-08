@@ -123,11 +123,11 @@ export function register(app: Express, deps: Deps): void {
         // The picture half needs sharp; a server without it cannot strip a
         // photograph, and storing one unstripped is the harm this door closes.
         console.error("[MASTERPLAN] could not read the plan", e);
-        return kind === "image"
-          ? refuse(res, kind === "image" ? 503 : 400, "map.picturesCannotProcessedServerRight", "Pictures cannot be processed on this server right now, so the plan was not kept. A PDF of the plan works.")
-          : refuse(res,
-          kind === "image" ? 503 : 400,
-          "map.couldNotReadNotKept", "\"{originalName}\" could not be read, so it was not kept.", { originalName });
+        return res.status(kind === "image" ? 503 : 400).json({
+          error: kind === "image"
+            ? "Pictures cannot be processed on this server right now, so the plan was not kept. A PDF of the plan works."
+            : `"${originalName}" could not be read, so it was not kept.`,
+        });
       }
 
       let width: number | null = null;
