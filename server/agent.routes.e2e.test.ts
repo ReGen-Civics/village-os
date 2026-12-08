@@ -182,6 +182,19 @@ afterAll(async () => {
 });
 
 describe.skipIf(!DB_CONFIGURED)("your agent over HTTP", () => {
+  it("offers each member only the scopes they may mint: no admin or sera.undoable box for a plain member", async () => {
+    // The Macaw Nest audit (8 Dec 2026): the page offered every member the admin and sera.undoable boxes, which the
+    // mint then refused. What the page offers is now cleanScopes' own answer, scope by scope.
+    const plain = await call("GET", "/api/agent/setup", undefined, ana.token);
+    expect(plain.status, plain.text).toBe(200);
+    expect(plain.json.scopes).not.toContain("admin");
+    expect(plain.json.scopes).not.toContain("sera.undoable");
+    expect(plain.json.scopes).toEqual(expect.arrayContaining(["calendar.read", "moon.read", "sessions.write"]));
+    const founder = await call("GET", "/api/agent/setup");
+    expect(founder.json.scopes, "an admin is offered the admin scope").toContain("admin");
+    expect(founder.json.scopes, "an admin is not Sera's agent account").not.toContain("sera.undoable");
+  });
+
   it("serves the four skills and the OpenAPI slice to anyone", async () => {
     const skills = await call("GET", "/api/agent/v1/skills", undefined, "");
     expect(skills.status).toBe(200);
