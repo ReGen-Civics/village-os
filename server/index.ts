@@ -7576,12 +7576,12 @@ async function startServer() {
       // Rate-limited like the bootstrap route: the compare is constant time,
       // but an unlimited endpoint is still a place to grind at a secret.
       if (await overLimit(`uploads-archive:${clientIp(req)}`, 10, 60 * 60 * 1000)) {
-        return res.status(429).json({ error: "Too many attempts." });
+        return refuse(res, 429, "common.tooManyAttempts", "Too many attempts.");
       }
       return res.status(401).json({ error: "auth_required" });
     }
     if (uploadsExportInFlight) {
-      return res.status(409).json({ error: "An uploads export is already running on this instance." });
+      return refuse(res, 409, "backup.uploadsExportAlreadyRunningInstance", "An uploads export is already running on this instance.");
     }
 
     uploadsExportInFlight = true;
@@ -7630,7 +7630,7 @@ async function startServer() {
       // is no status left to set. Destroying the socket is what makes the
       // client's `curl` exit non-zero instead of writing a short tar that
       // untars into a partial backup nobody questions.
-      if (!res.headersSent) res.status(500).json({ error: "uploads export failed" });
+      if (!res.headersSent) refuse(res, 500, "backup.uploadsExportFailed", "uploads export failed");
       else res.destroy();
     } finally {
       uploadsExportInFlight = false;
@@ -7723,7 +7723,7 @@ async function startServer() {
   app.post("/api/forms/submit", async (req, res) => {
     const { type, data, hp } = req.body;
     if (!type || !data) {
-      return res.status(400).json({ error: "Missing type or data" });
+      return refuse(res, 400, "form.missingTypeData", "Missing type or data");
     }
     /*
      * The type is caller-controlled input, so it is checked against the list
@@ -7750,7 +7750,7 @@ async function startServer() {
     if (hp) return res.json({ success: true });
     // Rate limit: modest cap per IP to blunt spam floods.
     if (await overLimit(`submit:${clientIp(req)}`, 6, 10 * 60 * 1000)) {
-      return res.status(429).json({ error: "Too many submissions. Please try again shortly." });
+      return refuse(res, 429, "form.tooManySubmissionsPleaseTry", "Too many submissions. Please try again shortly.");
     }
     // A packet request is checked as its form checks it (shared/prosperityPacket.ts); a bad one is refused and nothing is stored.
     if (type === PROSPERITY_PACKET_FORM && packetProblems(packetFrom(data)).length) return res.status(400).json({ error: "invalid_request", problems: packetProblems(packetFrom(data)) });
@@ -9043,12 +9043,12 @@ async function startServer() {
   app.put("/api/admin/modules/:id/image", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const def = MODULES_BY_ID[req.params.id];
-    if (!def) return res.status(404).json({ error: "No such module" });
+    if (!def) return refuse(res, 404, "module.noSuchModule", "No such module");
     const imageUrl = req.body?.imageUrl ?? null;
     if (imageUrl !== null && (typeof imageUrl !== "string" || !imageUrl.startsWith("/api/uploads/"))) {
-      return res.status(400).json({
-        error: "Card images come from this village's own uploads. Upload the picture first, then set the address it came back with.",
-      });
+      return refuse(res,
+        400,
+        "module.cardImagesComeVillageS", "Card images come from this village's own uploads. Upload the picture first, then set the address it came back with.");
     }
     const existing = moduleConfig<any>(req.params.id);
     const config: Record<string, any> = {
@@ -9079,7 +9079,7 @@ async function startServer() {
    */
   app.post("/api/admin/modules/:id/examples/clear", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
-    if (!MODULES_BY_ID[req.params.id]) return res.status(404).json({ error: "No such module" });
+    if (!MODULES_BY_ID[req.params.id]) return refuse(res, 404, "module.noSuchModule", "No such module");
     if (retiresWith(req.params.id).every((id) => isRetired(id))) {
       return res.json({ success: true, removed: 0, alreadyRetired: true });
     }
@@ -9093,11 +9093,11 @@ async function startServer() {
     // the toast was reporting "N example row(s) cleared" over rows still on
     // the page with the tombstone deliberately unstamped. Say so instead.
     if (!outcome.retired) {
-      return res.status(409).json({
-        error: "Some example rows could not be cleared, so nothing was marked retired. Try again in a moment",
-        removed: outcome.removed,
-        retired: false,
-      });
+      return refuse(res,
+        409,
+        "module.someExampleRowsCouldNot",
+        "Some example rows could not be cleared, so nothing was marked retired. Try again in a moment",
+        undefined, { removed: outcome.removed, retired: false });
     }
     res.json({ success: true, removed: outcome.removed, retired: true });
   });
@@ -10458,11 +10458,11 @@ async function startServer() {
   app.post("/api/assistant/coordinate", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to ask the concierge" });
-    if (!boolVar("map.concierge_enabled")) return res.status(404).json({ error: "The concierge is off" });
+    if (!boolVar("map.concierge_enabled")) return refuse(res, 404, "assistant.conciergeOff", "The concierge is off");
     const query = String(req.body?.query ?? "").trim();
-    if (!query || query.length < 3) return res.status(400).json({ error: "Ask a fuller question" });
+    if (!query || query.length < 3) return refuse(res, 400, "assistant.askFullerQuestion", "Ask a fuller question");
     if (await overLimit(`coordinate:${clientIp(req)}`, 30, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "Too many questions this hour. Take a breath" });
+      return refuse(res, 429, "assistant.tooManyQuestionsHourTake", "Too many questions this hour. Take a breath");
     }
 
     const candidates: Candidate[] = [
@@ -11521,7 +11521,7 @@ async function startServer() {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first" });
     if (await overLimit(`feed-token:${user.id}`, 10, 24 * 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "You have made enough addresses today. Try again tomorrow." });
+      return refuse(res, 429, "event.madeEnoughAddressesTodayTry", "You have made enough addresses today. Try again tomorrow.");
     }
     const minted = await mintFeedToken(getPool(), user.id, Number(user.tokenVersion ?? 0)); // writes the audit line; a session ended since its check answers 401
     if (!minted.ok) return res.status(minted.status).json({ error: minted.error, message: "Sign in first" });
@@ -11568,7 +11568,7 @@ async function startServer() {
    * then there is no such picture to serve.
    */
   app.get("/api/events/who-is-here", async (req, res) => {
-    if (effectiveLifecycle("stays") === "off") return res.status(404).json({ error: "Not found" });
+    if (effectiveLifecycle("stays") === "off") return refuse(res, 404, "common.notFound", "Not found");
     const tz = villageTimezone();
     const dayKey = /^\d{4}-\d{2}-\d{2}$/;
     const today = villageDateKey(tz);
@@ -11611,7 +11611,7 @@ async function startServer() {
       projectName: mergedConfig().project.name,
     });
     const rendered = renderWeeklyBrief(data);
-    if (!rendered) return res.status(500).json({ error: "The brief could not be put together" });
+    if (!rendered) return refuse(res, 500, "event.briefCouldNotPutTogether", "The brief could not be put together");
     const prefs = resolveNotifyPrefs(user.prefs);
     res.json({
       week,
@@ -11661,10 +11661,10 @@ async function startServer() {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first" });
     if (!hasCapability("event.rsvp", await capabilityCtx(user))) {
-      return res.status(403).json({ error: "Meet-me windows open once you are part of the village" });
+      return refuse(res, 403, "event.meetMeWindowsOpenOnce", "Meet-me windows open once you are part of the village");
     }
     if (await overLimit(`meet-me:${user.id}`, 1, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "One new window an hour is plenty. Try again soon" });
+      return refuse(res, 429, "event.oneNewWindowHourPlenty", "One new window an hour is plenty. Try again soon");
     }
     const outcome = await createMeetMe(getPool(), {
       userId: user.id,
@@ -11703,7 +11703,7 @@ async function startServer() {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first" });
     const gone = await cancelMeetMe(getPool(), req.params.id, user.id);
-    if (!gone) return res.status(404).json({ error: "Not found" });
+    if (!gone) return refuse(res, 404, "common.notFound", "Not found");
     res.json({ success: true });
   });
 
@@ -11718,14 +11718,14 @@ async function startServer() {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first" });
     if (!hasCapability("event.rsvp", await capabilityCtx(user))) {
-      return res.status(403).json({ error: "Posting to the calendar opens once you are part of the village" });
+      return refuse(res, 403, "event.postingCalendarOpensOncePart", "Posting to the calendar opens once you are part of the village");
     }
     const layer = req.body?.layer === "public" ? "public" : req.body?.layer === "private" ? "private" : null;
     if (!layer) {
-      return res.status(400).json({ error: "Pick a layer: private for your own calendar, public to ask the crew" });
+      return refuse(res, 400, "event.pickLayerPrivateOwnCalendar", "Pick a layer: private for your own calendar, public to ask the crew");
     }
     if (await overLimit(`member-event:${user.id}`, 10, 24 * 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "Ten calendar posts in a day is plenty. Try again tomorrow" });
+      return refuse(res, 429, "event.tenCalendarPostsDayPlenty", "Ten calendar posts in a day is plenty. Try again tomorrow");
     }
     const problem = validateGatheringBody(req.body, true);
     if (problem) return res.status(400).json({ error: problem });
@@ -11775,7 +11775,7 @@ async function startServer() {
     const viewer = await calendarViewer(req);
     const manages = viewer.isAdmin || (await mayManageEvents(req));
     const g = await getCalendarItemFor(getPool(), req.params.id, { ...viewer, isAdmin: manages }, { includeDrafts: manages });
-    if (!g) return res.status(404).json({ error: "Not found" });
+    if (!g) return refuse(res, 404, "common.notFound", "Not found");
     await attachWaitlistInfo(getPool(), [g], viewer.userId);
     res.json({
       event: g,
@@ -11793,12 +11793,12 @@ async function startServer() {
    */
   app.post("/api/events/:id/rsvp", async (req, res) => {
     if (!boolVar("events.rsvp_enabled")) {
-      return res.status(403).json({ error: "RSVPs are closed for this village" });
+      return refuse(res, 403, "common.rsvpsClosedVillage", "RSVPs are closed for this village");
     }
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to RSVP" });
     if (!hasCapability("event.rsvp", await capabilityCtx(user))) {
-      return res.status(403).json({ error: "You cannot RSVP yet" });
+      return refuse(res, 403, "common.cannotRsvpYet", "You cannot RSVP yet");
     }
 
     const outcome = await rsvp(
@@ -11887,12 +11887,12 @@ async function startServer() {
    */
   app.post("/api/events/:id/waitlist", async (req, res) => {
     if (!boolVar("events.rsvp_enabled")) {
-      return res.status(403).json({ error: "RSVPs are closed for this village" });
+      return refuse(res, 403, "common.rsvpsClosedVillage", "RSVPs are closed for this village");
     }
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to queue for a seat" });
     if (!hasCapability("event.rsvp", await capabilityCtx(user))) {
-      return res.status(403).json({ error: "You cannot RSVP yet" });
+      return refuse(res, 403, "common.cannotRsvpYet", "You cannot RSVP yet");
     }
     const outcome = await joinWaitlist(
       getPool(),
@@ -11956,7 +11956,7 @@ async function startServer() {
     const viewer = await calendarViewer(req);
     const manages = viewer.isAdmin || (await mayManageEvents(req));
     const g = await getCalendarItemFor(getPool(), req.params.id, { ...viewer, isAdmin: manages }, { includeDrafts: manages });
-    if (!g) return res.status(404).json({ error: "Not found" });
+    if (!g) return refuse(res, 404, "common.notFound", "Not found");
     const occ = typeof req.query.occurrence === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.occurrence)
       ? req.query.occurrence
       : "";
@@ -11975,7 +11975,7 @@ async function startServer() {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first" });
     if (!hasCapability("event.rsvp", await capabilityCtx(user))) {
-      return res.status(403).json({ error: "You cannot take slots yet" });
+      return refuse(res, 403, "event.cannotTakeSlotsYet", "You cannot take slots yet");
     }
     const outcome = await signupSlot(
       getPool(),
@@ -12023,8 +12023,8 @@ async function startServer() {
     const actor = await consentActor(req);
     if (!actor.ok) return res.status(actor.status).json(actor.body);
     const userId = String(req.body?.userId ?? "").trim();
-    if (!userId) return res.status(400).json({ error: "Name who was here" });
-    if (!actor.userId) return res.status(403).json({ error: "A check-in needs a named steward" });
+    if (!userId) return refuse(res, 400, "event.nameWhoHere", "Name who was here");
+    if (!actor.userId) return refuse(res, 403, "event.checkNeedsNamedSteward", "A check-in needs a named steward");
 
     const outcome = await checkIn(getPool(), {
       eventId: req.params.id,
@@ -12113,7 +12113,7 @@ async function startServer() {
       projectName: mergedConfig().project.name,
     });
     const rendered = renderWeeklyBrief(data);
-    if (!rendered) return res.status(500).json({ error: "The brief could not be put together" });
+    if (!rendered) return refuse(res, 500, "event.briefCouldNotPutTogether", "The brief could not be put together");
     const cfg = (moduleConfig<any>("events")?.brief ?? {}) as { enabled?: unknown; day?: unknown; hour?: unknown };
     res.json({
       week,
@@ -12133,7 +12133,7 @@ async function startServer() {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const actor = adminActor(req);
     if (await overLimit(`ext-cal-add:${actor?.id ?? clientIp(req)}`, 20, 24 * 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "Enough calendars for one day. Try again tomorrow." });
+      return refuse(res, 429, "event.enoughCalendarsOneDayTry", "Enough calendars for one day. Try again tomorrow.");
     }
     const outcome = await addExternalCalendar(getPool(), {
       name: String(req.body?.name ?? ""),
@@ -12161,10 +12161,10 @@ async function startServer() {
   app.post("/api/admin/events/calendars/:id/poll", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     if (await overLimit(`ext-cal-poll:${req.params.id}`, 12, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "That calendar was fetched enough this hour. The scheduler polls it every three hours." });
+      return refuse(res, 429, "event.calendarFetchedEnoughHourScheduler", "That calendar was fetched enough this hour. The scheduler polls it every three hours.");
     }
     const poll = await pollExternalCalendar(getPool(), req.params.id, { timezone: villageTimezone() });
-    if (poll.error === "no such calendar") return res.status(404).json({ error: "Not found" });
+    if (poll.error === "no such calendar") return refuse(res, 404, "common.notFound", "Not found");
     const calendars = await listExternalCalendars(getPool());
     res.json({ success: poll.ok, calendar: calendars.find((c) => c.id === req.params.id) ?? null, poll: { ok: poll.ok, imported: poll.imported, retired: poll.retired, error: poll.error } });
   });
@@ -12173,7 +12173,7 @@ async function startServer() {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const actor = adminActor(req);
     const gone = await removeExternalCalendar(getPool(), req.params.id, actor?.id ?? "admin");
-    if (!gone) return res.status(404).json({ error: "Not found" });
+    if (!gone) return refuse(res, 404, "common.notFound", "Not found");
     await recordEvent(getPool(), {
       kind: "calendar_unsubscribed",
       text: "detached an external calendar",
@@ -12200,9 +12200,9 @@ async function startServer() {
     if (!(await guardCapability(req, res, "event.manage"))) return;
     const index = Number(req.params.index);
     const name = typeof req.body?.name === "string" ? req.body.name : "";
-    if (name.length > 80) return res.status(400).json({ error: "A month name is 80 characters at most" });
+    if (name.length > 80) return refuse(res, 400, "event.monthNameCharactersMost", "A month name is 80 characters at most");
     const saved = await setMonthName(getPool(), index, name);
-    if (!saved) return res.status(400).json({ error: "Month index must be 1 to 13" });
+    if (!saved) return refuse(res, 400, "event.monthIndexMust", "Month index must be 1 to 13");
     const actor = await authedUser(req);
     await recordEvent(getPool(), {
       kind: "calendar_month_named",
@@ -12241,8 +12241,8 @@ async function startServer() {
   app.post("/api/admin/events/:id/slots", async (req, res) => {
     if (!(await guardCapability(req, res, "event.manage"))) return;
     const g = await getGathering(getPool(), req.params.id);
-    if (!g) return res.status(404).json({ error: "Not found" });
-    if (!String(req.body?.label ?? "").trim()) return res.status(400).json({ error: "Name the slot: a dish, a ride, a task" });
+    if (!g) return refuse(res, 404, "common.notFound", "Not found");
+    if (!String(req.body?.label ?? "").trim()) return refuse(res, 400, "event.nameSlotDishRideTask", "Name the slot: a dish, a ride, a task");
     const id = await createSlot(getPool(), req.params.id, req.body ?? {});
     res.json({ success: true, id, slots: await listSlotsFor(getPool(), req.params.id, "", { userId: null, withNames: true }) });
   });
@@ -12250,14 +12250,14 @@ async function startServer() {
   app.put("/api/admin/events/:id/slots/:slotId", async (req, res) => {
     if (!(await guardCapability(req, res, "event.manage"))) return;
     const changed = await updateSlot(getPool(), req.params.id, req.params.slotId, req.body ?? {});
-    if (!changed) return res.status(404).json({ error: "Not found" });
+    if (!changed) return refuse(res, 404, "common.notFound", "Not found");
     res.json({ success: true });
   });
 
   app.delete("/api/admin/events/:id/slots/:slotId", async (req, res) => {
     if (!(await guardCapability(req, res, "event.manage"))) return;
     const gone = await deleteSlot(getPool(), req.params.id, req.params.slotId);
-    if (!gone) return res.status(404).json({ error: "Not found" });
+    if (!gone) return refuse(res, 404, "common.notFound", "Not found");
     res.json({ success: true });
   });
 
@@ -12283,14 +12283,14 @@ async function startServer() {
     const problem = validateGatheringBody(req.body, false);
     if (problem) return res.status(400).json({ error: problem });
     const updated = await updateGathering(getPool(), req.params.id, req.body);
-    if (!updated) return res.status(404).json({ error: "Not found" });
+    if (!updated) return refuse(res, 404, "common.notFound", "Not found");
     res.json({ success: true, event: updated });
   });
 
   app.delete("/api/admin/events/:id", async (req, res) => {
     if (!(await guardCapability(req, res, "event.manage"))) return;
     const gone = await deleteGathering(getPool(), req.params.id);
-    if (!gone) return res.status(404).json({ error: "Not found" });
+    if (!gone) return refuse(res, 404, "common.notFound", "Not found");
     res.json({ success: true });
   });
 
@@ -13054,7 +13054,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
      * has one it is not running.
      */
     if (LIFECYCLE_RANK[effectiveLifecycle("network")] < LIFECYCLE_RANK.members) {
-      return res.status(404).json({ error: "Not found" });
+      return refuse(res, 404, "common.notFound", "Not found");
     }
     const [rows] = await getPool().query<any[]>(
       // Examples never federate. Inbound sync already filters example peers;
@@ -13195,11 +13195,11 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
     if (!actor) return res.status(401).json({ error: "auth_required", message: "Publishing needs a named admin" });
     const type = String(req.body?.type ?? "");
     if (!SHARED_ITEM_TYPES.includes(type as any)) {
-      return res.status(400).json({ error: `type must be one of: ${SHARED_ITEM_TYPES.join(", ")}` });
+      return refuse(res, 400, "network.typeMustOne", "type must be one of: {SHARED_ITEM_TYPES}", { SHARED_ITEM_TYPES: SHARED_ITEM_TYPES.join(", ") });
     }
     const title = String(req.body?.title ?? "").trim();
     const detail = String(req.body?.detail ?? "").trim();
-    if (title.length < 4 || detail.length < 10) return res.status(400).json({ error: "A title and enough detail to act on" });
+    if (title.length < 4 || detail.length < 10) return refuse(res, 400, "network.titleEnoughDetailAct", "A title and enough detail to act on");
     const id = `sh-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     await getPool().query(
       "INSERT INTO shared_items (id, type, title, detail, contact, created_by) VALUES (?,?,?,?,?,?)",
@@ -13220,9 +13220,9 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
       return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     }
     const status = req.body?.status === "closed" ? "closed" : req.body?.status === "open" ? "open" : null;
-    if (!status) return res.status(400).json({ error: "status must be open or closed" });
+    if (!status) return refuse(res, 400, "network.statusMustOpenClosed", "status must be open or closed");
     const [r] = await getPool().query<any>("UPDATE shared_items SET status = ? WHERE id = ?", [status, req.params.id]);
-    if (!(r as any).affectedRows) return res.status(404).json({ error: "no such item" });
+    if (!(r as any).affectedRows) return refuse(res, 404, "network.noSuchItem", "no such item");
     res.json({ success: true });
   });
 
@@ -13261,7 +13261,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
     }
     await getPool().query("DELETE FROM peer_shared_cache WHERE peer_id = ?", [req.params.id]);
     const [r] = await getPool().query<any>("DELETE FROM peer_instances WHERE id = ?", [req.params.id]);
-    if (!(r as any).affectedRows) return res.status(404).json({ error: "no such peer" });
+    if (!(r as any).affectedRows) return refuse(res, 404, "network.noSuchPeer", "no such peer");
     res.json({ success: true });
   });
 
@@ -13271,7 +13271,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
     // Resuming after an identity change means ACCEPTING the new identity:
     // re-read the handshake and store what actually answers there now.
     const [[peer]] = await getPool().query<any[]>("SELECT * FROM peer_instances WHERE id = ?", [req.params.id]);
-    if (!peer) return res.status(404).json({ error: "no such peer" });
+    if (!peer) return refuse(res, 404, "network.noSuchPeer", "no such peer");
     try {
       // Discovery-first, like addPeer and syncPeers. This asked for
       // /api/platform/info directly, which meant a village that speaks ONLY
@@ -13292,7 +13292,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
       );
       res.json({ success: true });
     } catch {
-      res.status(502).json({ error: "that address does not answer the handshake right now" });
+      refuse(res, 502, "network.addressDoesNotAnswerHandshake", "that address does not answer the handshake right now");
     }
   });
 
@@ -13649,10 +13649,10 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const proposed = Array.isArray(parsed.drafts) ? parsed.drafts : [];
     const roleCount = proposed.filter((d: any) => d?.kind === "role").length;
     if (roleCount > cap && req.body?.overrideBatchCap !== true) {
-      return res.status(409).json({
-        error: `That is ${roleCount} roles for ${memberCount} people. Ask her to prioritize, or send overrideBatchCap to accept the batch anyway.`,
-        reply: parsed.reply,
-      });
+      return refuse(res,
+        409,
+        "assistant.rolesPeopleAskHerPrioritize",
+        "That is {roleCount} roles for {memberCount} people. Ask her to prioritize, or send overrideBatchCap to accept the batch anyway.", { roleCount, memberCount }, { reply: parsed.reply });
     }
 
     // The proposer's ceiling bounds what a draft may ask for, and this route is
@@ -15481,7 +15481,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
    */
   app.get("/api/admin/modules/:id/events", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
-    if (!MODULES_BY_ID[req.params.id]) return res.status(404).json({ error: "No such module" });
+    if (!MODULES_BY_ID[req.params.id]) return refuse(res, 404, "module.noSuchModule", "No such module");
     const [rows] = await getPool().query<any[]>(
       "SELECT e.kind, e.from_value, e.to_value, e.at, u.name AS by_name FROM module_events e " +
         "LEFT JOIN users u ON u.id = e.by_user_id WHERE e.module_id = ? ORDER BY e.at DESC LIMIT 100",
@@ -17122,7 +17122,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
 
   app.post("/api/assistant/proposal", async (req, res) => { // limit-ok: bounded two calls down, in callAssistant (server/lib/assistant.ts), 30 an hour per IP then this mode's day budget, before any provider call; a refusal that bought nothing writes no usage row
     const kind = String(req.body?.kind ?? "work-with-us");
-    if (!PROPOSAL_KINDS[kind]) return res.status(400).json({ error: "unknown proposal kind" });
+    if (!PROPOSAL_KINDS[kind]) return refuse(res, 400, "assistant.unknownProposalKind", "unknown proposal kind");
     return handleProposalAssistant(req, res, kind);
   });
 
@@ -17444,7 +17444,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
 
   app.post("/api/admin/investor-docs/upload", adminOnly, upload.single("file"), async (req, res) => { // limit-ok: adminOnly is mounted as middleware (a reference, not a call the gate can see) and answers 401 before multer writes a byte
     if (!req.file) {
-      return res.status(400).json({ error: "Missing file" });
+      return refuse(res, 400, "common.missingFile", "Missing file");
     }
     const name = typeof req.body.name === "string" && req.body.name.trim()
       ? req.body.name.trim()
@@ -17461,10 +17461,10 @@ Send an empty drafts array when you are still listening. A role payload is {name
       if (e instanceof CarriesLocationData) return res.status(400).json({ error: e.message });
       if (e instanceof LocationDataSurvived) {
         console.error("[uploads] refused a vault document whose metadata survived the strip", e.markers);
-        return res.status(500).json({ error: "That file kept its metadata through the re-encode, so it was not stored." });
+        return refuse(res, 500, "common.fileKeptItsMetadataThrough", "That file kept its metadata through the re-encode, so it was not stored.");
       }
       console.error("[uploads] could not store a vault document", e);
-      return res.status(400).json({ error: "That file could not be stored." });
+      return refuse(res, 400, "investor.fileCouldNotStored", "That file could not be stored.");
     }
     /*
      * WRITE THE COLUMNS THE TABLE ACTUALLY HAS.
@@ -17505,7 +17505,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // nothing references. Every press of this button used to leave one.
       try { fs.unlinkSync(path.join(UPLOADS_DIR, filename)); } catch { /* already gone */ }
       console.error("[VAULT] could not record a document, and removed its file", e);
-      return res.status(500).json({ error: "That document could not be saved." });
+      return refuse(res, 500, "investor.documentCouldNotSaved", "That document could not be saved.");
     }
     res.json(entry);
   });
@@ -17529,11 +17529,11 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // decision to publish somebody's financials.
     const inPacket = req.body?.inPacket;
     if (typeof inPacket !== "boolean") {
-      return res.status(400).json({ error: "inPacket must be true or false" });
+      return refuse(res, 400, "investor.inpacketMustTrueFalse", "inPacket must be true or false");
     }
     const docs: any[] = investorDocsRepo.all();
     const target = docs.find((d) => d.id === req.params.id);
-    if (!target) return res.status(404).json({ error: "Not found" });
+    if (!target) return refuse(res, 404, "common.notFound", "Not found");
     // An EDIT still goes through the whole-table write, which is the only
     // update this repo offers besides `insert` and `remove`. The payload is
     // never empty here, so it carries a version stamp and a concurrent writer
@@ -17550,7 +17550,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     }
     const docs: any[] = investorDocsRepo.all();
     const target = docs.find((d) => d.id === req.params.id);
-    if (!target) return res.status(404).json({ error: "Not found" });
+    if (!target) return refuse(res, 404, "common.notFound", "Not found");
     // By id: a vault holding one document would otherwise be emptied through
     // an unstamped payload and take a concurrent upload with it (0123).
     await investorDocsRepo.remove([String(req.params.id)]);
@@ -17831,7 +17831,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // Unthrottled, this was a free lead-spam channel AND an email cannon. Cap is admin-tunable and per-IP, so keep
     // it generous enough for a shared NAT. The limit counts requests, so ONE address per request: lib/publicAddress.ts.
     if (await overLimit(`investor-docs:${clientIp(req)}`, Math.max(1, numberVar("abuse.investor_docs_per_ip_hourly")), 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "Too many requests. Please try again shortly." });
+      return refuse(res, 429, "common.tooManyRequestsPleaseTry", "Too many requests. Please try again shortly.");
     }
     const { name: rawName, email: rawEmail, accredited, investmentRange, message } = req.body ?? {};
     const name = typeof rawName === "string" ? rawName.trim().slice(0, 190) : "", email = singlePublicAddress(rawEmail);
@@ -18387,7 +18387,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
 
   app.put("/api/admin/investor-summary", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
-    if (!req.body || typeof req.body !== "object") return res.status(400).json({ error: "Body required" });
+    if (!req.body || typeof req.body !== "object") return refuse(res, 400, "common.bodyRequired", "Body required");
     // The document this route saves is served verbatim to the public route
     // above it. See ctaLinkProblem, in the visit-config block: it refuses a
     // link into the vault and a link whose scheme runs code.
@@ -19961,10 +19961,10 @@ Send an empty drafts array when you are still listening. A role payload is {name
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const founderAddress = stringVar("hypha.founder_base_address").trim();
     if (!/^0x[0-9a-fA-F]{40}$/.test(founderAddress)) {
-      return res.status(409).json({
-        error: "Set the founder Base account address first. The field is at the top of this panel.",
-        firstSteps: HYPHA_FIRST_STEPS,
-      });
+      return refuse(res,
+        409,
+        "hypha.setFounderBaseAccountAddress",
+        "Set the founder Base account address first. The field is at the top of this panel.", undefined, { firstSteps: HYPHA_FIRST_STEPS });
     }
     try {
       const found = await discoverCandidates({
@@ -20003,17 +20003,17 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const contractAddress = String(req.body?.contractAddress ?? "").trim();
     const known = hyphaContracts().map((c) => c.slug);
     if (!known.includes(tokenSlug)) {
-      return res.status(400).json({ error: `Bind one of: ${known.join(", ")}` });
+      return refuse(res, 400, "hypha.bindOne", "Bind one of: {known}", { known: known.join(", ") });
     }
     if (!/^0x[0-9a-fA-F]{40}$/.test(contractAddress)) {
-      return res.status(400).json({ error: "That is not a Base contract address" });
+      return refuse(res, 400, "hypha.notBaseContractAddress", "That is not a Base contract address");
     }
     const identity = await readTokenIdentity(contractAddress);
     if (!identity) {
-      return res.status(502).json({
-        error:
-          "That contract did not answer with a name, a symbol and a decimals figure, so nothing was stored. Check the address and that the Base endpoint is reachable.",
-      });
+      return refuse(res,
+        502,
+        "hypha.contractDidNotAnswerName",
+        "That contract did not answer with a name, a symbol and a decimals figure, so nothing was stored. Check the address and that the Base endpoint is reachable.");
     }
     await hyphaRepo.saveBinding(getPool(), {
       tokenSlug,
@@ -20037,7 +20037,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   app.delete("/api/admin/hypha/bindings/:slug", requireModule("hypha"), async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const gone = await hyphaRepo.removeBinding(getPool(), String(req.params.slug).toLowerCase());
-    if (!gone) return res.status(404).json({ error: "Nothing is bound to that slug" });
+    if (!gone) return refuse(res, 404, "hypha.nothingBoundSlug", "Nothing is bound to that slug");
     res.json({ success: true, message: "Unbound. Nothing on Base changed; this village stopped claiming that contract." });
   });
 
@@ -20117,9 +20117,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const actor = adminActor(req);
     if (!actor) return res.status(401).json({ error: "auth_required" });
     const note = String(req.body?.note ?? "").trim();
-    if (!note) return res.status(400).json({ error: "Say what this outcome turned out to be. An orphan closed with no words is one nobody can audit" });
+    if (!note) return refuse(res, 400, "hypha.sayWhatOutcomeTurnedOut", "Say what this outcome turned out to be. An orphan closed with no words is one nobody can audit");
     const done = await hyphaRepo.resolveOutcome(getPool(), String(req.params.id), actor.id, note);
-    if (!done) return res.status(404).json({ error: "That outcome is already answered, or there is no such delivery" });
+    if (!done) return refuse(res, 404, "hypha.outcomeAlreadyAnsweredThereNo", "That outcome is already answered, or there is no such delivery");
     res.json({ success: true, message: "Answered. The delivery stays on the record with your note beside it." });
   });
 
@@ -26107,7 +26107,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   };
   registerShareCardRoutes(app, { uploadsDir: UPLOADS_DIR, picture: (page) => chosenSharePicture(mergedConfig(), contentRepo.get() ?? null, page), origin: requestOrigin, limitState: (bucket, max, windowMs) => limitState(getPool(), bucket, max, windowMs), clientIp });
   app.all("/api/{*splat}", (req, res) => {
-    res.status(404).json({ error: `No such endpoint: ${req.method} ${req.path}` });
+    refuse(res, 404, "splat.noSuchEndpoint", "No such endpoint: {method} {path}", { method: req.method, path: req.path });
   });
   app.get("/assets/{*splat}", fileMiss);
   /*

@@ -27,6 +27,7 @@ import type { Pool } from "mysql2/promise";
 import type { PlantingPhase } from "../../shared/guilds";
 import { readConfigDocument, writeConfigDocument } from "../repos/appConfigDocs";
 import { numberVar } from "./variables";
+import { refusalWords } from "./refuse";
 
 export const PENDING_ROTATION_KEY = "signing-key-rotation-pending";
 
@@ -108,10 +109,10 @@ export function decideRotation(a: RotationAsk): RotationDecision {
   if (!pending) return { kind: "ask", existing: null };
   if (pending.requestedBy === a.actor) return { kind: "ask", existing: pending };
   if (!a.actorIsPerson) {
-    return { kind: "refuse", status: 403, error: "A co-sign is a second person, signed in with their own login. An agent cannot give one." };
+    return { kind: "refuse", status: 403, ...refusalWords("common.coSignSecondPersonSigned", "A co-sign is a second person, signed in with their own login. An agent cannot give one.") };
   }
   if (!a.signers.includes(a.actor)) {
-    return { kind: "refuse", status: 403, error: "Co-signing a new signing key is for an admin with their own login." };
+    return { kind: "refuse", status: 403, ...refusalWords("signing.coSigningNewSigningKey", "Co-signing a new signing key is for an admin with their own login.") };
   }
   return { kind: "cosign", pending };
 }

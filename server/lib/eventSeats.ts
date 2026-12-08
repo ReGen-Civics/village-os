@@ -56,6 +56,7 @@ import { TREASURY, memberAccount, postTransfer, tokenDef } from "./ledger";
 import { EVENT_ESCROW } from "./spending";
 import { seatFeeDestination } from "./orgAccounts";
 import { villageTimezone } from "./villageReaders";
+import { refusalWords } from "./refuse";
 
 export interface SeatPrice {
   tokenType: string;
@@ -276,7 +277,7 @@ export async function chargeForPlace(
     // A member reads this sentence, so it carries the price the host set and
     // not the ledger's minor units.
     const asked = fromLedgerUnits(claimed.tokenType, claimed.amount);
-    return { ok: false, error: `This one asks for ${asked} ${name} and your balance does not cover it` };
+    return { ok: false, ...refusalWords("event.oneAsksBalanceDoesNot", "This one asks for {asked} {name} and your balance does not cover it", { asked, name }) };
   }
   return { ok: true, charged: claimed.amount, tokenType: claimed.tokenType, duplicate: result.duplicate };
 }

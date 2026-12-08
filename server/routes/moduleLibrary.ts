@@ -100,6 +100,7 @@ import { register as registerPlantingRequests, type PlantingDeps } from "./plant
 export { plantingDoor } from "./plantingRequests";
 import { liveModuleProposal, moduleLifecycleRows, moduleVoteWrites } from "../repos/moduleHistory";
 import { moduleNeeds } from "../../shared/moduleNeeds";
+import { refuse } from "../lib/refuse";
 
 /**
  * What the change-set validator needs to take a module switch to a vote.
@@ -268,7 +269,7 @@ export function register(app: Express, deps: Deps): void {
     const { admin, user, holder, launched } = await whoIs(req);
     if (!user && !admin) return res.status(401).json({ error: "auth_required" });
     const def = MODULES_BY_ID[req.params.id];
-    if (!def) return res.status(404).json({ error: "No such module" });
+    if (!def) return refuse(res, 404, "module.noSuchModule", "No such module");
     const steward = admin || (launched && holder);
     const pool = getPool();
     const [rows, votes, proposal] = await Promise.all([

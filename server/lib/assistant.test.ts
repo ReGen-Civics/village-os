@@ -253,7 +253,7 @@ describe("guard order", () => {
     // Otherwise one abusive caller spends a whole mode's day on rejections.
     const h = harness({ villageKey: "k", limited: (b) => b.startsWith("assist:") });
     const r = await callAssistant(req());
-    expect(r).toEqual({ ok: false, status: 429, error: expect.stringContaining("Slow down") });
+    expect(r).toEqual({ ok: false, status: 429, error: expect.stringContaining("Slow down"), code: "common.slowDownMomentThenKeep" });
     expect(h.buckets).toEqual(["assist:10.0.0.1"]);
   });
 
@@ -418,23 +418,24 @@ describe("sanitizeMessages", () => {
 
   it("bounds the conversation", () => {
     const many = Array.from({ length: MAX_TURNS + 1 }, () => ({ role: "user", content: "hi" }));
-    expect(sanitizeMessages(many)).toEqual({ ok: false, error: "conversation too long" });
+    expect(sanitizeMessages(many)).toEqual({ ok: false, error: "conversation too long", code: "assistant.conversationTooLong" });
   });
 
   it("insists the last word is the person's", () => {
     const r = sanitizeMessages([{ role: "user", content: "hi" }, { role: "assistant", content: "and I say" }]);
-    expect(r).toEqual({ ok: false, error: "last message must be from the user" });
+    expect(r).toEqual({ ok: false, error: "last message must be from the user", code: "assistant.lastMessageMustUser" });
   });
 
   it("refuses a body that is not a list", () => {
-    expect(sanitizeMessages(undefined)).toEqual({ ok: false, error: "messages required" });
-    expect(sanitizeMessages("hello")).toEqual({ ok: false, error: "messages required" });
+    expect(sanitizeMessages(undefined)).toEqual({ ok: false, error: "messages required", code: "assistant.messagesRequired" });
+    expect(sanitizeMessages("hello")).toEqual({ ok: false, error: "messages required", code: "assistant.messagesRequired" });
   });
 
   it("refuses a list with nothing usable in it", () => {
     expect(sanitizeMessages([{ role: "user", content: 42 }])).toEqual({
       ok: false,
       error: "last message must be from the user",
+      code: "assistant.lastMessageMustUser",
     });
   });
 });
@@ -1126,7 +1127,7 @@ describe("one person's hour on an admin mode", () => {
   it("refuses a person over their hour in the burst guard's own shape, spending none of the day and sending nothing", async () => {
     const h = limiterHarness({ state: (b) => (b === "assistant-person:launch:u-founder" ? "over" : "under") });
     const r = await callAssistant(req({ mode: "launch", userId: "u-founder" }));
-    expect(r).toEqual({ ok: false, status: 429, error: expect.stringContaining("Slow down") });
+    expect(r).toEqual({ ok: false, status: 429, error: expect.stringContaining("Slow down"), code: "common.slowDownMomentThenKeep" });
     expect(h.buckets.some(([b]) => b.startsWith("assistant-day:"))).toBe(false);
     expect(h.posts()).toBe(0);
     // Another admin, and the same admin on another mode, still have theirs.
@@ -1143,7 +1144,7 @@ describe("one person's hour on an admin mode", () => {
   it("holds on the Sera road too: whoever answers, one person cannot spend the mode's day alone", async () => {
     const ask = vi.fn(async () => ({ ok: true as const, text: "hi" }));
     limiterHarness({ state: (b) => (b.startsWith("assistant-person:") ? "over" : "under") });
-    expect(await callAssistant(req({ mode: "organize", userId: "u-founder", sera: ask as any }))).toEqual({ ok: false, status: 429, error: expect.stringContaining("Slow down") });
+    expect(await callAssistant(req({ mode: "organize", userId: "u-founder", sera: ask as any }))).toEqual({ ok: false, status: 429, error: expect.stringContaining("Slow down"), code: "common.slowDownMomentThenKeep" });
     expect(ask).not.toHaveBeenCalled();
   });
 

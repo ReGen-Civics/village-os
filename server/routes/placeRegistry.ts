@@ -34,6 +34,7 @@ import {
   type ReadCtx,
 } from "../lib/places";
 import { boolVar } from "../lib/variables";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -106,10 +107,10 @@ export function register(app: Express, deps: Deps): void {
     const viewer = await authedUser(req);
     if (!viewer) return res.status(401).json({ error: "auth_required" });
     const key = req.params?.key;
-    if (!looksLikeKey(key)) return res.status(404).json({ error: "No such place." });
+    if (!looksLikeKey(key)) return refuse(res, 404, "place.noSuchPlace", "No such place.");
     const viewPeople = await mayViewPeople(req, viewer);
     const card = await placeCard(ctxFor(viewPeople), key, viewPeople);
-    if (!card) return res.status(404).json({ error: "No such place." });
+    if (!card) return refuse(res, 404, "place.noSuchPlace", "No such place.");
     res.setHeader("Cache-Control", "private, no-cache");
     res.json(card);
   });
@@ -119,11 +120,11 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return res.status(401).json({ error: "auth_required" });
     if (!(await guardCapability(req, res, "place.tend"))) return;
     if (await overLimit(`place-import:${String(me.id)}`, IMPORTS_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That is a lot of seed loads for one hour. Try again a little later." });
+      return refuse(res, 429, "place.lotSeedLoadsOneHour", "That is a lot of seed loads for one hour. Try again a little later.");
     }
     const seed = req.body?.seed;
     if (JSON.stringify(seed ?? null).length > SEED_MAX_BYTES) {
-      return res.status(413).json({ error: "That seed is larger than the registry reads." });
+      return refuse(res, 413, "place.seedLargerThanRegistryReads", "That seed is larger than the registry reads.");
     }
     const pool = getPool();
     const scene = (await publishedScene(pool))?.scene ?? null;
@@ -135,7 +136,7 @@ export function register(app: Express, deps: Deps): void {
       roles: (await listOrgRoles(pool)).filter((r) => r.active && !r.isExample).map((r) => ({ id: r.id, name: r.name })),
       now: new Date(),
     });
-    if (!out.ok) return res.status(400).json({ error: "The seed was not loaded.", problems: out.problems });
+    if (!out.ok) return refuse(res, 400, "place.seedNotLoaded", "The seed was not loaded.", undefined, { problems: out.problems });
     res.status(201).json(out);
   });
 }
