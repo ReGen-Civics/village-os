@@ -29949,6 +29949,12 @@ msgctxt "Command Centre, timeline bucket: items that are done"
 msgid "Completed"
 msgstr "Completado"
 
+# needs-native-review: Scarlet's chat says why a message did not send, 8 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions chat: the model call failed"
+msgid "{name}'s thinking service did not answer. Your words are still here: send again in a minute."
+msgstr "El servicio con el que piensa {name} no respondió. Tus palabras siguen aquí: envía de nuevo en un minuto."
+
 #: client/src/components/openProposal/RoleCardBridge.tsx
 msgid "No season goal served"
 msgstr "No sirve a ninguna meta de la temporada"
@@ -46074,6 +46080,12 @@ msgctxt "live session room: decisionsHeading"
 msgid "Decisions"
 msgstr "Decisiones"
 
+# needs-native-review: Scarlet's chat says why a message did not send, 8 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions chat: the day's budget is spent"
+msgid "{name} has used up today's share of the village's thinking. Try again tomorrow, or ask a steward to raise it."
+msgstr "{name} ya usó su parte de hoy del pensamiento de la aldea. Inténtalo mañana, o pide a una persona custodia que la aumente."
+
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, keys kept with the other keys, brief"
@@ -51648,9 +51660,9 @@ msgstr "Guardar las palabras"
 
 # needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
 #: client/src/components/profileDash/YourCompanions.tsx
-msgctxt "companions chat: the message did not send"
-msgid "That did not send."
-msgstr "Eso no se envió."
+#~ msgctxt "companions chat: the message did not send"
+#~ msgid "That did not send."
+#~ msgstr "Eso no se envió."
 
 # needs-native-review: QA round 4, 27 Nov 2026
 #: client/src/components/profile/FirstWeekCard.tsx
@@ -62634,6 +62646,12 @@ msgstr "Hay una clave configurada, {keyDetails}. Una vez guardada, nunca se vuel
 #~ msgctxt "CommsPeople, p"
 #~ msgid "Stopped: {0}, since {1}.{2}"
 #~ msgstr "Detenido: {0}, desde {1}.{2}"
+
+# needs-native-review: Scarlet's chat says why a message did not send, 8 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions chat: signed out"
+msgid "You were signed out. Sign in again, then send. Your words are still here."
+msgstr "Se cerró tu sesión. Vuelve a entrar y envía. Tus palabras siguen aquí."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/voice/TalkItOut.tsx
@@ -115578,6 +115596,12 @@ msgstr "Proponga una misión"
 #~ msgid "Pick a day to see what is on. The village keeps two clocks: the twelve months everyone shares, and the moons the land turns by."
 #~ msgstr "Elige un día para ver lo que hay. La aldea lleva dos relojes: los doce meses que todos compartimos y las lunas con que gira la tierra."
 
+# needs-native-review: Scarlet's chat says why a message did not send, 8 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions chat: no connection"
+msgid "The village could not be reached. Check your connection, then send again. Your words are still here."
+msgstr "No se pudo llegar a la aldea. Revisa tu conexión y envía de nuevo. Tus palabras siguen aquí."
+
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: aiHelp"
@@ -139281,6 +139305,12 @@ msgctxt "mic button, the server's refusal"
 msgid "Sign in to have your words written down."
 msgstr "Inicie sesión para que se escriban sus palabras."
 
+# needs-native-review: Scarlet's chat says why a message did not send, 8 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions chat: the server timed out"
+msgid "{name} took too long to answer. Your words are still here: send again, or ask something shorter."
+msgstr "{name} tardó demasiado en responder. Tus palabras siguen aquí: envía de nuevo, o pregunta algo más corto."
+
 # needs-native-review: the guide's dock in Admin and on the road to launch, 28 Nov 2026
 #: client/src/components/admin/dock/dockWords.tsx
 msgctxt "guide dock, what the helper conversation is for, brief"
@@ -150976,6 +151006,13 @@ msgstr "Elige cómo se pagan los agradecimientos"
 msgctxt "live session room: nightHint"
 msgid "If you have not answered by then, your answer counts as no objection."
 msgstr "Si no ha respondido para entonces, su respuesta cuenta como sin objeción."
+
+# needs-native-review: Scarlet's chat says why a message did not send, 8 Dec 2026
+#. placeholder {0}: "status" in f ? f.status : 0
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions chat: the message did not send, with the status"
+msgid "That did not send (the village answered {0}). Your words are still here: try again."
+msgstr "No se envió (la aldea respondió {0}). Tus palabras siguen aquí: inténtalo de nuevo."
 
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/EventsAdminPanel.tsx

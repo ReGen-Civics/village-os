@@ -25324,6 +25324,11 @@ msgctxt "Command Centre, timeline bucket: items that are done"
 msgid "Completed"
 msgstr "Completed"
 
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions chat: the model call failed"
+msgid "{name}'s thinking service did not answer. Your words are still here: send again in a minute."
+msgstr "{name}'s thinking service did not answer. Your words are still here: send again in a minute."
+
 #: client/src/components/openProposal/RoleCardBridge.tsx
 msgid "No season goal served"
 msgstr "No season goal served"
@@ -38951,6 +38956,11 @@ msgctxt "live session room: decisionsHeading"
 msgid "Decisions"
 msgstr "Decisions"
 
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions chat: the day's budget is spent"
+msgid "{name} has used up today's share of the village's thinking. Try again tomorrow, or ask a steward to raise it."
+msgstr "{name} has used up today's share of the village's thinking. Try again tomorrow, or ask a steward to raise it."
+
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, keys kept with the other keys, brief"
 msgid "Same key in Integrations."
@@ -43656,9 +43666,9 @@ msgid "Save the words"
 msgstr "Save the words"
 
 #: client/src/components/profileDash/YourCompanions.tsx
-msgctxt "companions chat: the message did not send"
-msgid "That did not send."
-msgstr "That did not send."
+#~ msgctxt "companions chat: the message did not send"
+#~ msgid "That did not send."
+#~ msgstr "That did not send."
 
 #: client/src/components/profile/FirstWeekCard.tsx
 msgctxt "profile: a newcomer's first week, the start date"
@@ -52934,6 +52944,11 @@ msgstr "A key is set, {keyDetails}. It is never shown again once saved."
 #~ msgctxt "CommsPeople, p"
 #~ msgid "Stopped: {0}, since {1}.{2}"
 #~ msgstr "Stopped: {0}, since {1}.{2}"
+
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions chat: signed out"
+msgid "You were signed out. Sign in again, then send. Your words are still here."
+msgstr "You were signed out. Sign in again, then send. Your words are still here."
 
 #: client/src/components/voice/TalkItOut.tsx
 msgctxt "talk it out: offline"
@@ -97650,6 +97665,11 @@ msgstr "Propose a quest"
 #~ msgid "Pick a day to see what is on. The village keeps two clocks: the twelve months everyone shares, and the moons the land turns by."
 #~ msgstr "Pick a day to see what is on. The village keeps two clocks: the twelve months everyone shares, and the moons the land turns by."
 
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions chat: no connection"
+msgid "The village could not be reached. Check your connection, then send again. Your words are still here."
+msgstr "The village could not be reached. Check your connection, then send again. Your words are still here."
+
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: aiHelp"
 msgid "Let AI help me with this"
@@ -117663,6 +117683,11 @@ msgctxt "mic button, the server's refusal"
 msgid "Sign in to have your words written down."
 msgstr "Sign in to have your words written down."
 
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions chat: the server timed out"
+msgid "{name} took too long to answer. Your words are still here: send again, or ask something shorter."
+msgstr "{name} took too long to answer. Your words are still here: send again, or ask something shorter."
+
 #: client/src/components/admin/dock/dockWords.tsx
 msgctxt "guide dock, what the helper conversation is for, brief"
 msgid "Finds things. Prepares changes."
@@ -127541,6 +127566,12 @@ msgstr "Choose how thanks are paid"
 msgctxt "live session room: nightHint"
 msgid "If you have not answered by then, your answer counts as no objection."
 msgstr "If you have not answered by then, your answer counts as no objection."
+
+#. placeholder {0}: "status" in f ? f.status : 0
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions chat: the message did not send, with the status"
+msgid "That did not send (the village answered {0}). Your words are still here: try again."
+msgstr "That did not send (the village answered {0}). Your words are still here: try again."
 
 #: client/src/components/EventsAdminPanel.tsx
 msgctxt "weekly brief, the evening picker"
