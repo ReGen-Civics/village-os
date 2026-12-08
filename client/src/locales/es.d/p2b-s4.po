@@ -1571,12 +1571,6 @@ msgstr "No se pudieron mover los enlaces de las metas y no se movió nada. Inté
 
 # needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
 #: client/src/lib/serverWords/families/season.ts
-msgctxt "server message: season places"
-msgid "Somebody decided this proposal a moment ago."
-msgstr "Otra persona decidió esta propuesta hace un momento."
-
-# needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
-#: client/src/lib/serverWords/families/season.ts
 msgctxt "server message: season plans"
 msgid "Nothing to save."
 msgstr "No hay nada que guardar."

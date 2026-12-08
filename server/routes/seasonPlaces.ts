@@ -90,7 +90,6 @@ import {
   writePlace,
   type StoredPlace,
 } from "../repos/seasonPlaces";
-import { refusalWords } from "../lib/refuse";
 
 export const SEASON_PLACES_JOB = "season-places-fill";
 const FILL_EVERY_MS = 60 * 60 * 1000;
@@ -203,7 +202,7 @@ export function register(app: Express, deps: Deps): void {
         if (!moved) throw Object.assign(new Error("the proposal moved before its vote opened"), { code: "SP_MOVED" });
       },
     }).catch((e) => {
-      if (e?.code === "SP_MOVED") return { ok: false as const, ...refusalWords("season.somebodyDecidedProposalMomentAgo", "Somebody decided this proposal a moment ago.") };
+      if (e?.code === "SP_MOVED") return { ok: false as const, error: "Somebody decided this proposal a moment ago." };
       throw e;
     });
     if (!result.ok) return { ok: false as const, status: 409, error: result.error };
