@@ -27,8 +27,8 @@ describe("a view that moved opens where it lives now", () => {
       expect(kit.viewFromSearch(`?place=hall&view=${view}&find=B-71`)).toEqual({ place: "fire", view, params: { find: "B-71" } });
     }
     // Held opens the approvals desk, where its suggestions are let through or cleared now.
-    expect(kit.viewFromSearch("?place=hall&view=held&find=B-71")).toEqual({ place: "fire", view: "approvals", params: { find: "B-71" } });
-    expect(kit.viewFromSearch("?place=fire&view=held")).toEqual({ place: "fire", view: "approvals", params: {} });
+    expect(kit.viewFromSearch("?place=hall&view=held&find=B-71")).toEqual({ place: "fire", view: "approvals", params: { focus: "group-connector", find: "B-71" } });
+    expect(kit.viewFromSearch("?place=fire&view=held")).toEqual({ place: "fire", view: "approvals", params: { focus: "group-connector" } });
   });
 
   it("the Hall's hidden page view did not move: it stays the Hall's", () => {
@@ -47,8 +47,8 @@ describe("a view that moved opens where it lives now", () => {
 
   it("offers the bar the new address for an old one, and nothing for an address that is already home", () => {
     expect(kit.movedAddress("?place=hall&view=decided&kind=claim")).toBe("/admin?place=fire&view=decided&kind=claim");
-    expect(kit.movedAddress("?place=hall&view=held&kind=claim")).toBe("/admin?place=fire&view=approvals&kind=claim");
-    expect(kit.movedAddress("?place=fire&view=held")).toBe("/admin?place=fire&view=approvals");
+    expect(kit.movedAddress("?place=hall&view=held&kind=claim")).toBe("/admin?place=fire&view=approvals&focus=group-connector&kind=claim");
+    expect(kit.movedAddress("?place=fire&view=held")).toBe("/admin?place=fire&view=approvals&focus=group-connector");
     expect(kit.movedAddress("?place=stage&view=investors")).toBe("/admin?place=gate&view=investors");
     expect(kit.movedAddress("?place=fire&view=decided")).toBeNull();
     expect(kit.movedAddress("?place=gate")).toBeNull();

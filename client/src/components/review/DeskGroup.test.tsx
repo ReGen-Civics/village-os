@@ -42,4 +42,20 @@ describe("a group of the approvals desk", () => {
     });
     expect(screen.getByTestId("desk-group-g").hidden).toBe(false);
   });
+
+  it("hides by what was drawn, never by how many elements are there: an empty wrapper and a hidden section draw nothing (Night QA 2)", async () => {
+    // The witness anchor's wrapper, with a section inside that answered nothing.
+    const { rerender } = render(<DeskGroup id="w" title="Finished work to witness" count={null}><div id="witness">{null}</div></DeskGroup>);
+    expect(screen.getByTestId("desk-group-w").hidden).toBe(true);
+    // A section the server refused its reader, hidden with its words still inside it.
+    await act(async () => {
+      rerender(<DeskGroup id="w" title="Finished work to witness" count={null}><section hidden><h2>Approvals</h2><p>Nothing here is live yet.</p></section></DeskGroup>);
+    });
+    expect(screen.getByTestId("desk-group-w").hidden).toBe(true);
+    // Control: the same section shown draws something.
+    await act(async () => {
+      rerender(<DeskGroup id="w" title="Finished work to witness" count={null}><section><h2>Approvals</h2></section></DeskGroup>);
+    });
+    expect(screen.getByTestId("desk-group-w").hidden).toBe(false);
+  });
 });

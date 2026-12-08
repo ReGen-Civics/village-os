@@ -13,6 +13,23 @@ import { ChevronRight } from "lucide-react";
 import { Trans } from "@lingui/react/macro";
 import { CHIP_SOFT } from "@/components/journey/look";
 
+/** Elements that show something with no words of their own. */
+const SHOWS = new Set(["IMG", "SVG", "INPUT", "BUTTON", "SELECT", "TEXTAREA", "VIDEO", "CANVAS", "IFRAME"]);
+
+/**
+ * Whether `node` drew anything a person can see: a visible element with words of its own, or one that shows something
+ * without words. A `hidden` element, and everything inside it, drew nothing.
+ */
+export function drewSomething(node: Element): boolean {
+  for (const c of Array.from(node.children)) {
+    if ((c as HTMLElement).hidden) continue;
+    if (SHOWS.has(c.tagName.toUpperCase())) return true;
+    if (Array.from(c.childNodes).some((n) => n.nodeType === 3 && (n.textContent ?? "").trim() !== "")) return true;
+    if (drewSomething(c)) return true;
+  }
+  return false;
+}
+
 export default function DeskGroup({
   id,
   title,
@@ -31,14 +48,16 @@ export default function DeskGroup({
   const body = useRef<HTMLDivElement>(null);
   const bodyId = `desk-${id}`;
 
-  // Whether the section drew anything, watched as it reads: it may draw nothing at first and its cards later.
+  // Whether the section drew anything a person can see, watched as it reads: it may draw nothing at first and its cards
+  // later. Judged by what was drawn, never by how many elements are there: a section that answers nothing inside a
+  // wrapper (the witness anchor's div), or one hidden because the server refused its reader, drew nothing (Night QA 2).
   useLayoutEffect(() => {
     const el = body.current;
     if (!el) return;
-    const check = () => setEmpty(el.childElementCount === 0);
+    const check = () => setEmpty(!drewSomething(el));
     check();
     const watch = new MutationObserver(check);
-    watch.observe(el, { childList: true });
+    watch.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
     return () => watch.disconnect();
   }, []);
 

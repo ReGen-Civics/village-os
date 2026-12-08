@@ -42,7 +42,7 @@ const HELD = {
   released: false,
 };
 
-function serve(connector: "reader" | "refused", stock: { changes?: unknown[]; held?: unknown[]; erasure?: unknown } = {}) {
+function serve(connector: "reader" | "refused", stock: { changes?: unknown[]; held?: unknown[]; erasure?: unknown; slowConnector?: boolean } = {}) {
   const calls: Array<{ url: string; method: string; body: any }> = [];
   vi.stubGlobal(
     "fetch",
@@ -55,6 +55,8 @@ function serve(connector: "reader" | "refused", stock: { changes?: unknown[]; he
       if (path === "/api/review/erasure") return stock.erasure ? answer(200, stock.erasure) : answer(403, { error: "forbidden" });
       if (method === "POST" && path === "/api/admin/proposals/accept") return answer(200, { results: [{ id: "pc_3", ok: true }] });
       if (method === "POST" && path.startsWith("/api/admin/proposals/held/")) return answer(200, { success: true });
+      // The connector's desk answers after the page has drawn, when a test says so.
+      if (stock.slowConnector && path.startsWith("/api/admin/proposals")) await new Promise((r) => setTimeout(r, 150));
       if (path.startsWith("/api/admin/proposals/held")) return connector === "reader" ? answer(200, { held: stock.held ?? [HELD] }) : answer(403, { error: "forbidden" });
       if (path.startsWith("/api/admin/proposals")) return connector === "reader" ? answer(200, { timezone: "UTC", changes: stock.changes ?? [], decided: [] }) : answer(403, { error: "forbidden" });
       if (path.startsWith("/api/admin/quest-claims/owed")) return answer(200, []);
@@ -124,4 +126,36 @@ describe("the approvals desk on the review page", () => {
     fireEvent.click(within(group).getByText("Finish them"));
     await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url === "/api/review/erasure/retry")).toBe(true));
   });
+
+  it("hides the witness group from a reader who may not witness: its wrapper alone draws nothing (Night QA 2)", async () => {
+    serve("reader", { held: [HELD] });
+    renderReview();
+    await screen.findByTestId("desk-group-connector");
+    await waitFor(() => expect(screen.getByTestId("desk-group-witness").hidden).toBe(true));
+  });
+
+  for (const [how, address] of [
+    ["#group-connector", "/governance/work#group-connector"],
+    ["?focus=group-connector, which every old Held address carries", "/governance/work?focus=group-connector"],
+  ] as const) {
+    it(`lands on the connector's group from ${how}, waiting for the group that draws after its own read (Night QA 2)`, async () => {
+      const scrolled: string[] = [];
+      const was = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function (this: Element) {
+        scrolled.push(this.id);
+      };
+      window.history.replaceState(null, "", address);
+      try {
+        serve("reader", { held: [HELD], slowConnector: true });
+        renderReview();
+        await screen.findByTestId("desk-group-connector");
+        await waitFor(() => expect(scrolled).toContain("group-connector"));
+        // Once, not on every read after.
+        expect(scrolled.filter((x) => x === "group-connector")).toHaveLength(1);
+      } finally {
+        Element.prototype.scrollIntoView = was;
+        window.history.replaceState(null, "", "/");
+      }
+    });
+  }
 });

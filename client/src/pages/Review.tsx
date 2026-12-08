@@ -59,7 +59,7 @@ import OwedPostings from "@/components/review/OwedPostings";
 import OwedCancels, { type OwedCancelsSummary } from "@/components/review/OwedCancels";
 import { announceErasureRetry, type ErasureRetryAnswer } from "@/components/review/erasureRetry";
 import { blockedReasons, NOTHING_LEFT_OUT, notReadLines, type NotRead } from "@/components/review/draftNotes";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { authToken } from "@/lib/gameApi";
 import { toast } from "sonner";
@@ -317,13 +317,21 @@ function Review() {
     void load();
   }, [load, user?.id]);
 
-  // A link to a section (#approvals from /approvals, #witness from a bell) lands on it once the page has drawn it.
+  // A link to a section (#approvals from /approvals, #witness from a bell, #group-connector or `focus=group-connector` from
+  // an old Held address) lands on it once the page has drawn it. A group that appears after its own read (the connector's,
+  // read after the page) is waited for, and the page scrolls once per target (Night QA 2).
   const drawn = !loading && approvals.open !== null;
+  const scrolledTo = useRef<string | null>(null);
   useEffect(() => {
     if (!drawn) return;
-    const id = window.location.hash.replace(/^#/, "");
-    if (id) document.getElementById(id)?.scrollIntoView?.({ block: "start" });
-  }, [drawn]);
+    const id = window.location.hash.replace(/^#/, "") || new URLSearchParams(window.location.search).get("focus") || "";
+    if (!id || scrolledTo.current === id) return;
+    const el = document.getElementById(id);
+    if (!el) return;
+    scrolledTo.current = id;
+    el.scrollIntoView?.({ block: "start" });
+    // Read defensively: a connector read that failed part-way can leave either list unset for a moment.
+  }, [drawn, connector.state, connector.heldState, connector.changes?.length ?? 0, connector.held?.length ?? 0]);
 
   /**
    * The edited payload for one card, or a sentence saying why it cannot be
