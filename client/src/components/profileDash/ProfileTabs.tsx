@@ -247,19 +247,29 @@ export default function ProfileTabs({ tab, onTab, counts }: { tab: SheetTab; onT
     const l = listRef.current;
     if (l) setMore(l.scrollLeft + l.clientWidth < l.scrollWidth - 4);
   }, []);
-  // The chosen tab is always in sight: /profile#agents on a phone used to select a tab off the strip's edge.
+  // The chosen tab is always in sight: /profile#agents on a phone used to select a tab off the strip's edge. Again when
+  // a count lands or the face loads, since either widens the tabs before it.
+  const countsKey = JSON.stringify(counts ?? {});
   useEffect(() => {
-    const l = listRef.current;
-    const b = l?.querySelector<HTMLElement>(`#${tabButtonId(tab)}`);
-    if (l && b) {
-      // Where the tab sits along the strip's own scroll, measured on screen (offsetLeft counts from another box).
-      const left = b.getBoundingClientRect().left - l.getBoundingClientRect().left + l.scrollLeft;
-      const right = left + b.getBoundingClientRect().width;
-      if (left < l.scrollLeft) l.scrollLeft = Math.max(0, left - 16);
-      else if (right > l.scrollLeft + l.clientWidth) l.scrollLeft = right - l.clientWidth + 16;
-    }
-    measure();
-  }, [tab, measure]);
+    const bring = () => {
+      const l = listRef.current;
+      const b = l?.querySelector<HTMLElement>(`#${tabButtonId(tab)}`);
+      if (l && b) {
+        // Where the tab sits along the strip's own scroll, measured on screen (offsetLeft counts from another box).
+        const left = b.getBoundingClientRect().left - l.getBoundingClientRect().left + l.scrollLeft;
+        const right = left + b.getBoundingClientRect().width;
+        if (left < l.scrollLeft) l.scrollLeft = Math.max(0, left - 16);
+        else if (right > l.scrollLeft + l.clientWidth) l.scrollLeft = right - l.clientWidth + 16;
+      }
+      measure();
+    };
+    bring();
+    let alive = true;
+    void document.fonts?.ready.then(() => alive && bring());
+    return () => {
+      alive = false;
+    };
+  }, [tab, countsKey, measure]);
   useEffect(() => {
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
