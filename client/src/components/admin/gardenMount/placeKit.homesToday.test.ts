@@ -3,7 +3,7 @@
  * declarations, and until a later step declares a view in its new place, every address opens exactly what it did.
  */
 import { describe, expect, it } from "vitest";
-import { VIEW_HOMES, homeOfView } from "@shared/gardenHomes";
+import { VIEW_HOMES, formerHomeOfView, homeOfView } from "@shared/gardenHomes";
 import { PLACE_KEYS, hasView, hallFromReview, movedAddress, placeWhenOff, viewFromSearch, viewWhenOff } from "./placeKit";
 import type { GardenPlaceKey } from "@shared/gardenArt";
 
@@ -39,7 +39,11 @@ describe("the home table", () => {
 
   it("a row is followed only once its new place declares the view", () => {
     expect(homeOfView("hall", "held", () => false)).toEqual({ place: "hall", view: "held" });
-    expect(homeOfView("hall", "held", (p, v) => p === "fire" && v === "held")).toEqual({ place: "fire", view: "held" });
+    // Held's row leads to the approvals desk (the lead, 8 Dec 2026), and is followed once the Fire declares the desk.
+    expect(homeOfView("hall", "held", (p, v) => p === "fire" && v === "held")).toEqual({ place: "hall", view: "held" });
+    expect(homeOfView("hall", "held", (p, v) => p === "fire" && v === "approvals")).toEqual({ place: "fire", view: "approvals", params: { focus: "group-connector" } });
+    // The desk's former home is the Hall's Approvals, never Held, whose rows sit after it (Night QA 2).
+    expect(formerHomeOfView("fire", "approvals")).toEqual({ place: "hall", view: "approvals" });
     expect(homeOfView("library", "words", () => true)).toEqual({ place: "library", view: "words" });
   });
 });

@@ -28,7 +28,8 @@ export const PLACE: PlaceMeta = {
     // in the Hall right now"). Same words and same catalogue entries as the Hall's, so no new translation. Declaring
     // them here is what turns on their aliases from the Hall's addresses (shared/gardenHomes.ts).
     { key: "waiting", label: msg({ message: "Waiting", context: "admin garden, the Hall's view: what waits on you" }) },
-    { key: "held", label: msg({ message: "Held", context: "admin garden, the Hall's view: held suggestions" }) },
+    // Held is not a room any more (the lead, 8 Dec 2026): its suggestions are let through or cleared on the approvals
+    // desk, and its old addresses land there (shared/gardenHomes.ts).
     { key: "decided", label: msg({ message: "Decided", context: "admin garden, the Hall's view: what was decided" }) },
     { key: "batches", label: msg({ message: "Batches", context: "admin garden, the Hall's view: proposal batches" }) },
     { key: "approvals", label: msg({ message: "Approvals", context: "admin garden, the Hall's view: the approvals page" }) },

@@ -58,9 +58,8 @@ import ConsentQueue, { useConsentClaims } from "@/components/review/ConsentQueue
 import OwedPostings from "@/components/review/OwedPostings";
 import OwedCancels, { type OwedCancelsSummary } from "@/components/review/OwedCancels";
 import { announceErasureRetry, type ErasureRetryAnswer } from "@/components/review/erasureRetry";
-import ProposedSeatPreview from "@/components/power/ProposedSeatPreview";
 import { blockedReasons, NOTHING_LEFT_OUT, notReadLines, type NotRead } from "@/components/review/draftNotes";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { authToken } from "@/lib/gameApi";
 import { toast } from "sonner";
@@ -75,28 +74,22 @@ import GovernanceTabs from "@/components/governance/now/GovernanceTabs";
 import QuestProposalCard, { type QuestCard, type QuestTyped } from "@/components/review/QuestProposalCard";
 import type { Batch, ProposalCard, Queue, StuckDraft } from "@/components/review/queueTypes";
 import { draftToBody, loadPayOptions } from "@/components/WorkValueEditor";
-import { CHANGE_LIMIT_HREF, countWithEdits, limitSentence, readWithdrawRefusal } from "@/lib/reviewBatchLimit";
-import { STRUCTURE_KINDS } from "@shared/structurePlan";
+import { readWithdrawRefusal } from "@/lib/reviewBatchLimit";
 import { PROPOSE_QUEST_MODULE } from "@shared/questIdeas";
-import { SeraFold, SeraMemberPage, SeraTop, useSeraOnReview } from "@/components/review/SeraOnReview";
-import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, EYEBROW, FIELD, H1, HINT, LABEL, LEDE, LINK, TILE, WORLD } from "@/components/journey/look";
+import { SeraFold, SeraMemberPage, useSeraOnReview } from "@/components/review/SeraOnReview";
+import SeraDifferences, { SeraSummaryLine } from "@/components/review/SeraDifferences";
+import DeskGroup from "@/components/review/DeskGroup";
+import ConnectorWaiting from "@/components/reviewInbox/ConnectorWaiting";
+import HeldList from "@/components/reviewInbox/HeldList";
+import { useConnectorDesk } from "@/components/reviewInbox/useConnectorDesk";
+import { sourceText } from "@/components/reviewInbox/sourceWords";
+import { BTN_PRIMARY, BTN_SECONDARY, EYEBROW, H1, HINT, LEDE, LINK, WORLD } from "@/components/journey/look";
 import { byArrival } from "@/components/governance/deciderOrder";
 import { mayAsk } from "@/lib/myCapabilities";
-import GrowingTextField from "@/components/form/GrowingTextField";
+import OutsideBatchCard from "@/components/review/OutsideBatchCard";
 
-/** The kinds that change the chart, as the structure review reads them. */
-const CHART_KINDS: readonly string[] = STRUCTURE_KINDS;
-
-/**
- * A hand-kept map keyed by the server's own union, which is the shape
- * `check-mirror-annotations.mjs` asks for. A key added on the server without
- * a sentence here is a compile error and never an empty paragraph.
- */
-const EVIDENCE_WORDS: Record<ProposalCard["evidence"], MessageDescriptor> = {
-  quoted: msg({ message: "Quoted from the source, with an anchor", context: "review queue, how a proposal is backed" }),
-  anchored: msg({ message: "Anchored to a source, with no verbatim quote", context: "review queue, how a proposal is backed" }),
-  absent: msg({ message: "No quote and no source. Held to stewards, never shown to members", context: "review queue, how a proposal is backed" }),
-};
+/** Nothing is searched for on this page, so no row is marked found. */
+const NONE_FOUND: ReadonlySet<string> = new Set();
 
 const DROP_WORDS: Record<string, MessageDescriptor> = {
   contained_an_email: msg({ message: "carried an email address", context: "review queue, why records were refused, ends the sentence 'N from a source ...'" }),
@@ -219,6 +212,12 @@ function Review() {
   const sera = useSeraOnReview();
   // The Approvals section, once /approvals (the lead, 27 Nov 2026): whether this person holds a key that opens it.
   const approvals = useApprovalsKey(user?.id);
+  // The connector's waiting changes and what it held back, read into the desk (option A, slice 2). A reader the server
+  // refuses gets no group; the desk decides nothing itself, every press is the change's own route.
+  const connector = useConnectorDesk(() => undefined);
+  useEffect(() => {
+    if (authToken()) void connector.loadAll();
+  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /**
    * Ask every unconfirmed store again. This is the only thing that can finish
@@ -318,13 +317,21 @@ function Review() {
     void load();
   }, [load, user?.id]);
 
-  // A link to a section (#approvals from /approvals, #witness from a bell) lands on it once the page has drawn it.
+  // A link to a section (#approvals from /approvals, #witness from a bell, #group-connector or `focus=group-connector` from
+  // an old Held address) lands on it once the page has drawn it. A group that appears after its own read (the connector's,
+  // read after the page) is waited for, and the page scrolls once per target (Night QA 2).
   const drawn = !loading && approvals.open !== null;
+  const scrolledTo = useRef<string | null>(null);
   useEffect(() => {
     if (!drawn) return;
-    const id = window.location.hash.replace(/^#/, "");
-    if (id) document.getElementById(id)?.scrollIntoView?.({ block: "start" });
-  }, [drawn]);
+    const id = window.location.hash.replace(/^#/, "") || new URLSearchParams(window.location.search).get("focus") || "";
+    if (!id || scrolledTo.current === id) return;
+    const el = document.getElementById(id);
+    if (!el) return;
+    scrolledTo.current = id;
+    el.scrollIntoView?.({ block: "start" });
+    // Read defensively: a connector read that failed part-way can leave either list unset for a moment.
+  }, [drawn, connector.state, connector.heldState, connector.changes?.length ?? 0, connector.held?.length ?? 0]);
 
   /**
    * The edited payload for one card, or a sentence saying why it cannot be
@@ -622,6 +629,12 @@ function Review() {
     );
   }
 
+  const witness = (consent.claims ?? []).filter((c) => c.status === "submitted").length;
+  // Everything in the outside group a person acts on: proposals and quests, a draft from the queue waiting to publish or
+  // stuck, and the note an accept just left. A group holding any of them starts open.
+  const outsideCount =
+    (queue?.counts?.proposals ?? 0) + (queue?.counts?.quests ?? 0) + Object.keys(stuck).length +
+    (queue?.openDrafts ?? []).filter((d) => d.batchId && !stuck[d.draftId]).length + (notRead.lines.length > 0 ? 1 : 0);
   const drops = queue?.drops ?? [];
   const totalDropped = drops.reduce((n, d) => n + d.dropped, 0);
   const readsProposals = queue?.scope?.proposals ?? true;
@@ -656,16 +669,31 @@ function Review() {
         </div>
         <GovernanceTabs signedIn={!!authToken()} />
 
-        <SeraTop sera={sera} queue={queue} witness={(consent.claims ?? []).filter((c) => c.status === "submitted").length} approvals={approvals.waiting} onReload={load} />
+        <SeraSummaryLine read={sera.read} witness={witness} approvals={approvals.waiting} />
+        {/* The desk, folded by kind (the lead, 8 Dec 2026: option A). Each group folds; an empty one is not drawn. */}
+        <DeskGroup id="record" title={sera.read.phase === "listed" ? t({ message: `What ${sera.read.list.agent}'s record says differs`, context: "approvals desk: a group" }) : t({ message: "What an outside record says differs", context: "approvals desk: a group" })} count={sera.waits}>
+          <SeraDifferences read={sera.read} draftOpen={(queue?.openDrafts ?? []).length > 0} onRetry={sera.load} onReload={load} />
+        </DeskGroup>
         {/* Everything below keeps the page's own measure; only the Sera list widens at 1280. */}
         <div className="max-w-4xl space-y-6">
         {/* Approvals, once /approvals (the lead, 27 Nov 2026); the connector's role changes and seatings are listed here, once. */}
         {/* What your own agent asked to make for you waits here for your yes (shared/agentWriteConfirm.ts). */}
-        <AgentConfirmations headers={headers} />
-        <ApprovalsSection approvals={approvals} headers={headers} />
+        <DeskGroup id="approvals" title={t({ message: "Approvals", context: "approvals desk: a group" })} count={approvals.open ? approvals.waiting : null}>
+          <ApprovalsSection approvals={approvals} headers={headers} inDesk />
+        </DeskGroup>
+        {connector.state === "ok" && (
+          <DeskGroup id="connector" title={t({ message: "The connector's changes", context: "approvals desk: a group" })} count={connector.changes.length + (connector.heldState === "ok" ? connector.held.length : 0)}>
+            {connector.changes.length > 0 && <ConnectorWaiting desk={connector} title={sourceText("connector", i18n).title} count={connector.changes.length} found={NONE_FOUND} />}
+            {connector.heldState === "ok" && connector.held.length > 0 && <HeldList desk={connector} />}
+          </DeskGroup>
+        )}
+        <DeskGroup id="agent" title={t({ message: "What your agent asks to do", context: "approvals desk: a group" })} count={null}>
+          <AgentConfirmations headers={headers} />
+        </DeskGroup>
 
         {/* Finished work, the summary line's other jump. Consent is the one step that
             releases value, and a claim sitting here is somebody's work going unpaid. */}
+        <DeskGroup id="witness" title={t({ message: "Finished work to witness", context: "approvals desk: a group" })} count={witness}>
         <div id="witness" className="scroll-mt-24"><ConsentQueue
           claims={consent.claims}
           refused={consent.refused}
@@ -675,6 +703,7 @@ function Review() {
           onRetry={() => void load()}
         /></div>
         <OwedPostings headers={headers} />
+        </DeskGroup>
 
         {/* The queue's own failure, in a card of its own. It used to be the
             whole page, which was right while the queue was all the page held. */}
@@ -697,6 +726,7 @@ function Review() {
             is a different problem from a vendor that will not answer: the work
             is here, it can be finished here, and until it is the member is
             partly erased in the village's own tables. */}
+        <DeskGroup id="left" title={t({ message: "Members who left", context: "approvals desk: a group" })} count={null}>
         {owed?.local && owed.local.count > 0 && (
           <div className={card}>
             <h2 className="text-sm font-semibold text-foreground">
@@ -744,6 +774,9 @@ function Review() {
 
         {/* The drop count, printed out loud. On an empty queue it is the whole
             story, and it is the one number that cannot come from the rows. */}
+        </DeskGroup>
+
+        <DeskGroup id="outside" title={t({ message: "Outside proposals and quests", context: "approvals desk: a group" })} count={queue ? outsideCount : null}>
         {totalDropped > 0 && (
           <div className={card}>
             <h2 className="text-sm font-semibold text-foreground">
@@ -851,130 +884,10 @@ function Review() {
           </div>
         )}
 
-        {nothingWaiting && (
-          <div className={card}>
-            <h2 className="font-semibold text-foreground"><Trans context="Review, h2">Nothing waiting</Trans></h2>
-            <p className="text-sm text-muted-foreground mt-1">
-              {readsProposals
-                ? t({ message: "Roles, circles and quests an outside service proposes land here for you to read before they exist. Nothing creates itself.", context: "review queue, empty state" })
-                : t({ message: "Quests proposed for this village land here for you to read before they go on the board. Nothing creates itself.", context: "review queue, empty state" })}
-            </p>
-          </div>
-        )}
-
         <SeraFold sera={sera} batches={queue?.batches ?? []} when={when} />
         {byArrival((queue?.batches ?? []).filter((b) => !sera.folds(b)), (b) => b.receivedAt).map((batch) => (
-          <div key={batch.batchId} className={card}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-display text-xl text-foreground">
-                {batch.moduleId
-                  ? <Trans context="Review, h2">{batch.items.length} proposal(s) from {batch.moduleId}</Trans>
-                  : <Trans context="Review, h2">{batch.items.length} proposal(s) from an integration</Trans>}
-              </h2>
-              <p className="text-xs text-muted-foreground"><Trans context="Review, p">Arrived {when(batch.receivedAt)}</Trans></p>
-            </div>
-
-            {/* A batch that changes the chart opens whole, as one change, on its
-                own page: the map, the seats that already exist, and the draft. */}
-            {batch.items.some((i) => CHART_KINDS.includes(i.kind)) && (
-              <Link
-                href={`/review/structure/${encodeURIComponent(batch.batchId)}`}
-                className={`${BTN_PRIMARY} mt-3`}
-              >
-                <Trans context="Review, Link">Review it as one structure change
-              </Trans></Link>
-            )}
-
-            {typeof batch.proposedChanges === "number" && typeof queue?.proposalChangeLimit === "number" && (
-              <div className="mt-3">
-                <p className="text-sm text-muted-foreground">
-                  {limitSentence(
-                    queue.proposalChangeLimit,
-                    countWithEdits(batch.proposedChanges, batch.proposedChangesByItem, edits),
-                    queue.mayChangeProposalLimit === true,
-                  )}
-                </p>
-                {queue.mayChangeProposalLimit === true && (
-                  <Link
-                    href={CHANGE_LIMIT_HREF}
-                    className={`${BTN_SECONDARY} mt-3`}
-                  >
-                    <Trans context="Review, Link">Change the limit
-                  </Trans></Link>
-                )}
-              </div>
-            )}
-
-            <div className="mt-4 space-y-4">
-              {batch.items.map((item) => (
-                <div key={item.id} className={TILE}>
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="text-sm font-medium text-foreground">{item.kind}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {item.confidence === null
-                        ? <Trans context="Review, p">{item.trustTier}, confidence not stated</Trans>
-                        : <Trans context="Review, p">{item.trustTier}, confidence {item.confidence.toFixed(2)}</Trans>}
-                    </p>
-                  </div>
-
-                  {/* The evidence, the way the Calls tab renders it: the quote
-                      verbatim, in quotation marks, with a formatted time. */}
-                  {item.quote ? (
-                    <p className="text-xs text-muted-foreground mt-2 italic">
-                      <Trans context="Review, p">&ldquo;{item.quote}&rdquo;, {when(item.sourceOccurredAt)}</Trans>
-                    </p>
-                  ) : (
-                    <p className="text-xs text-muted-foreground mt-2">{i18n._(EVIDENCE_WORDS[item.evidence])}</p>
-                  )}
-                  {item.sourceRef && (
-                    <p className="text-xs text-muted-foreground mt-1"><Trans context="Review, p">Source: {item.sourceRef}</Trans></p>
-                  )}
-                  {item.kind === "role.proposed" && (
-                    <ProposedSeatPreview text={edits[item.id] ?? JSON.stringify(item.payload, null, 2)} />
-                  )}
-
-                  {/* The textarea. This is the redaction path and the reason
-                      the page exists. */}
-                  <label className={`${LABEL} mt-3 block`} htmlFor={`edit-${item.id}`}>
-                    <Trans context="Review, label">What it proposes. Change anything before you accept it.
-                  </Trans></label>
-                  <GrowingTextField
-                    id={`edit-${item.id}`}
-                    value={edits[item.id] ?? JSON.stringify(item.payload, null, 2)}
-                    onChange={(e) => setEdits((s) => ({ ...s, [item.id]: e.target.value }))}
-                    rows={8}
-                    spellCheck={false}
-                    className={`${FIELD} mt-1 text-xs font-mono`} // design-ok: the proposal is JSON, and a steward redacts it character by character
-                  />
-
-                  <div className="flex flex-wrap gap-2 mt-3">
-                    <button
-                      disabled={busy === item.id}
-                      onClick={() => void acceptOne(item)}
-                      className={BTN_NOTICE}
-                    >
-                      <Trans context="Review, button">Accept this one
-                    </Trans></button>
-                    <button
-                      disabled={busy === item.id}
-                      onClick={() => void rejectOne(item)}
-                      className={BTN_SECONDARY}
-                    >
-                      <Trans context="Review, button">Reject
-                    </Trans></button>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <button
-              disabled={busy === batch.batchId}
-              onClick={() => void acceptBatch(batch)}
-              className={`${BTN_PRIMARY} mt-4`}
-            >
-              <Trans context="Review, button">Accept all {batch.items.length}, with my edits
-            </Trans></button>
-          </div>
+          <OutsideBatchCard key={batch.batchId} batch={batch} queue={queue} edits={edits} setEdits={setEdits} busy={busy} when={when}
+            acceptOne={(i) => void acceptOne(i)} rejectOne={(i) => void rejectOne(i)} acceptBatch={(b) => void acceptBatch(b)} />
         ))}
 
         {byArrival(queue?.quests ?? [], (q) => q.receivedAt).map((q) => (
@@ -987,6 +900,17 @@ function Review() {
             onReject={(reason) => void rejectQuest(q, reason)}
           />
         ))}
+        </DeskGroup>
+        {nothingWaiting && (
+          <div className={card}>
+            <h2 className="font-semibold text-foreground"><Trans context="Review, h2">Nothing waiting</Trans></h2>
+            <p className="text-sm text-muted-foreground mt-1">
+              {readsProposals
+                ? t({ message: "Roles, circles and quests an outside service proposes land here for you to read before they exist. Nothing creates itself.", context: "review queue, empty state" })
+                : t({ message: "Quests proposed for this village land here for you to read before they go on the board. Nothing creates itself.", context: "review queue, empty state" })}
+            </p>
+          </div>
+        )}
         </div>
       </div>
       </div>
