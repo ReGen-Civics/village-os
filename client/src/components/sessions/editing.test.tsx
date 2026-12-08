@@ -96,6 +96,7 @@ function doors(): RoomActions {
     leave: async () => true,
     library: async () => [],
     bringFromLibrary: (...a) => ok("bringFromLibrary", ...a),
+    settleLibrary: (...a) => ok("settleLibrary", ...a),
     sendTension: (...a) => ok("sendTension", ...a),
   };
 }

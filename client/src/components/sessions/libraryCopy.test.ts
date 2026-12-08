@@ -15,6 +15,9 @@ describe("the agenda library's words match the shared tables (the Spanish crawl,
     expect(LIBRARY_COPY.broughtByYou("18 Nov")).toBe(SHARED.broughtByYou("18 Nov"));
     expect(LIBRARY_COPY.changedBy("Ana")).toBe(SHARED.changedBy("Ana"));
     for (const n of [1, 3]) expect(LIBRARY_COPY.startWith(n)).toBe(SHARED.startWith(n));
+    expect(LIBRARY_COPY.settleWith("a date for the work day")).toBe(SHARED.settleWith("a date for the work day"));
+    expect(LIBRARY_COPY.neededByOn("14 December")).toBe(SHARED.neededByOn("14 December"));
+    expect(LIBRARY_COPY.alsoFor("Water, Kitchen")).toBe(SHARED.alsoFor("Water, Kitchen"));
     for (const c of ["Garden", "Garden circle", null]) {
       expect(LIBRARY_COPY.saved(c)).toBe(SHARED.saved(c));
       expect(broughtFor(c)).toBe(sharedFor(c));

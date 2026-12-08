@@ -521,6 +521,39 @@ describe("add_agenda_item (sessions.write)", () => {
     expect(l.calls.filter((c) => c.method !== "GET")).toEqual([]);
   });
 
+  // 0460, the lead, 7 Dec 2026: "ask a few basic questions ... This covers the connector path too."
+  it("asks the questions the member has not answered, and sends each answer it has", async () => {
+    const l = library();
+    const bare = (await ask(callTool("add_agenda_item", { title: "Ratify the new hire policies", circleId: "Anchor" }), ["sessions.write"], l.ctx)).result.structuredContent;
+    expect(bare.questions).toHaveLength(3);
+    expect(bare.echo.body).toEqual({ title: "Ratify the new hire policies", aim: null, note: null, circleId: "anchor" });
+    const full = { title: "Ratify the new hire policies", circleId: "Anchor", alsoCircles: ["general circle"], outcomeWanted: "The circle consents", neededBy: "2026-12-14" };
+    const first = (await ask(callTool("add_agenda_item", full), ["sessions.write"], l.ctx)).result.structuredContent;
+    expect(first.questions).toBeUndefined();
+    expect(first.echo.body).toEqual({
+      title: "Ratify the new hire policies",
+      aim: null,
+      note: null,
+      circleId: "anchor",
+      circleIds: ["anchor", "general"],
+      outcomeWanted: "The circle consents",
+      neededBy: "2026-12-14",
+    });
+    const second = await ask(callTool("add_agenda_item", { ...full, confirmToken: first.confirmToken }), ["sessions.write"], l.ctx);
+    expect(second.result.structuredContent.written).toBe(true);
+    expect(l.calls.filter((c) => c.method === "POST")).toEqual([{ method: "POST", path: "/api/sessions/library", body: first.echo.body }]);
+  });
+
+  it("refuses an unknown other circle with the list, other circles without its own, and a day that is not one", async () => {
+    const l = library();
+    const unknown = (await ask(callTool("add_agenda_item", { title: "x", circleId: "anchor", alsoCircles: ["Kitchen"] }), ["sessions.write"], l.ctx)).result.structuredContent;
+    expect(unknown.error).toContain('No circle is called "Kitchen"');
+    expect(unknown.detail.circles).toHaveLength(3);
+    expect((await ask(callTool("add_agenda_item", { title: "x", alsoCircles: ["water"] }), ["sessions.write"], l.ctx)).result.structuredContent.error).toContain("circleId first");
+    expect((await ask(callTool("add_agenda_item", { title: "x", neededBy: "14/12/2026" }), ["sessions.write"], l.ctx)).result.structuredContent.error).toContain("YYYY-MM-DD");
+    expect(l.calls.filter((c) => c.method !== "GET")).toEqual([]);
+  });
+
   it("matches an id before a name, and refuses a name two circles share", () => {
     const circles = [{ id: "a", name: "Land" }, { id: "b", name: "land circle" }, { id: "land", name: "Something else" }];
     expect(matchCircle("land", circles)?.id).toBe("land");

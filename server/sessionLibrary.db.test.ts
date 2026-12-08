@@ -30,7 +30,7 @@ import { register as registerTasks } from "./routes/sessionTasks";
 import { register as registerLibrary } from "./routes/sessionLibrary";
 import { lastClosedInCircle, lastMeetingInCircle, lastMeetingPerCircle } from "./repos/liveSessions";
 import { SESSION_LIMITS, SESSION_REFUSALS } from "../shared/sessions";
-import { LIBRARY_NOTICES, LIBRARY_REFUSALS, type LibraryCard } from "../shared/sessionLibrary";
+import { LIBRARY_NOTICES, LIBRARY_REFUSALS, resolvedEntry, type LibraryCard } from "../shared/sessionLibrary";
 
 type Handler = (req: any, res: any) => Promise<unknown> | unknown;
 
@@ -531,5 +531,100 @@ describe.skipIf(!configured)("the agenda library against a real schema", () => {
     await forgetMemberSessions(pool, "m-founder", async (id) => PEOPLE[id] ?? null);
     expect(await row(seed)).toMatchObject({ edited_by_no: null });
     expect((await q("SELECT `note`, `note_by_no` FROM `live_session_library` WHERE `id` = ?", [seed]))[0]).toEqual({ note: null, note_by_no: null });
+  });
+
+  // ── The library asks and settles (0460, the lead, 7 Dec 2026) ─────────────
+  // After the export case, which erases two people: these use the others.
+
+  let ratify = 0;
+  let rack = 0;
+  let gate = 0;
+  let kitchenRoom = 0;
+  const settle = async (who: string, sessionId: number, itemId: number, body: Record<string, unknown>) =>
+    as(who, "POST /api/sessions/:id/library/:itemId/settle", { params: { id: String(sessionId), itemId: String(itemId) }, body });
+
+  it("asks which circles, what would settle it and by when, and reads every answer back", async () => {
+    ratify = await brought("m-eve", {
+      title: "Ratify the new hire policies",
+      aim: "decide",
+      circleIds: ["c-garden", "c-kitchen"],
+      outcomeWanted: "The circle consents to the policies",
+      neededBy: "2026-12-14",
+    });
+    expect(await card("m-eve", ratify)).toMatchObject({
+      circleId: "c-garden",
+      alsoCircles: [{ id: "c-kitchen", name: "Kitchen circle" }],
+      outcomeWanted: "The circle consents to the policies",
+      neededBy: "2026-12-14",
+      settledAs: null,
+    });
+    expect((await bring("m-eve", { title: "x", neededBy: "2026-02-30" })).body.error).toBe(LIBRARY_REFUSALS.neededByBad);
+    expect((await bring("m-eve", { title: "x", circleIds: ["c-garden", "c-moon"] })).status).toBe(400);
+    // Its circles change as one list, its own first, and the questions change with its words.
+    expect((await change("m-eve", ratify, { circleIds: ["c-garden"], neededBy: null })).status).toBe(200);
+    expect(await card("m-eve", ratify)).toMatchObject({ alsoCircles: [], neededBy: null });
+    expect((await change("m-eve", ratify, { circleIds: ["c-garden", "c-kitchen"], neededBy: "2026-12-14" })).status).toBe(200);
+    expect(await card("m-eve", ratify)).toMatchObject({ alsoCircles: [{ id: "c-kitchen", name: "Kitchen circle" }], neededBy: "2026-12-14" });
+    // Somebody else may not move its circles.
+    expect((await change("m-ana", ratify, { circleIds: ["c-garden"] })).status).toBe(403);
+    rack = await brought("m-eve", { title: "Tool rack for the kitchen", circleId: "c-kitchen" });
+    gate = await brought("m-eve", { title: "Paint the garden gate", circleId: "c-garden" });
+  });
+
+  it("offers an item in a room of any circle it is suggested for, and asks the room's hosts, not everybody, to settle it", async () => {
+    kitchenRoom = await opened("m-ben", "Kitchen, Monday", "c-kitchen");
+    await join("m-ana", kitchenRoom);
+    const forBen = (await roomList("m-ben", kitchenRoom)).body.items as LibraryCard[];
+    // The garden's item suggested for the kitchen too; never a garden-only one. Ben has no standing in the kitchen,
+    // so its own items stay with the people who have (the visibility rule as it was).
+    expect(forBen.map((c) => c.title)).toEqual(["Ratify the new hire policies"]);
+    expect(forBen.every((c) => c.canSettle)).toBe(true);
+    const forAna = (await roomList("m-ana", kitchenRoom)).body.items as LibraryCard[];
+    expect(forAna.find((c) => c.id === ratify)?.canSettle).toBe(false);
+    expect(await settle("m-ana", kitchenRoom, ratify, { as: "dismissed" })).toMatchObject({ status: 403, body: { error: LIBRARY_REFUSALS.settleNotYours } });
+    // A garden-only item is not this room's to settle.
+    expect((await settle("m-ben", kitchenRoom, gate, { as: "dismissed" })).status).toBe(403);
+  });
+
+  it("resolves an item on the spot with a short answer the record keeps, and tells whoever added it", async () => {
+    const before = (await view("m-ben", kitchenRoom)).version;
+    expect((await settle("m-ben", kitchenRoom, ratify, { as: "resolved", answer: "  " })).body.error).toBe(LIBRARY_REFUSALS.answerNeeded);
+    expect((await settle("m-ben", kitchenRoom, ratify, { as: "maybe" })).body.error).toBe(LIBRARY_REFUSALS.settleHow);
+    expect(await settle("m-ben", kitchenRoom, ratify, { as: "resolved", answer: "Consented as written, review in March" })).toMatchObject({ status: 200, body: { ok: true, as: "resolved" } });
+    const after = await view("m-ben", kitchenRoom);
+    expect(after.version).toBeGreaterThan(before);
+    expect(after.entries.map((e: any) => e.text)).toContain(resolvedEntry("Ratify the new hire policies", "Consented as written, review in March"));
+    expect((await q("SELECT `status`, `settled_as`, `resolution`, `session_id` FROM `live_session_library` WHERE `id` = ?", [ratify]))[0]).toEqual({
+      status: "taken_up",
+      settled_as: "resolved",
+      resolution: "Consented as written, review in March",
+      session_id: kitchenRoom,
+    });
+    const told = noticesOf("m-eve", "session_item_settled").filter((n) => n.body === "Ratify the new hire policies");
+    expect(told.map((n) => n.title)).toEqual([LIBRARY_NOTICES.resolved("Kitchen, Monday")]);
+    // It is not waiting any more: the room offers it no more, and a second settling finds it moved.
+    expect(((await roomList("m-ben", kitchenRoom)).body.items as LibraryCard[]).map((c) => c.id)).not.toContain(ratify);
+    expect((await settle("m-ben", kitchenRoom, ratify, { as: "dismissed" })).body.error).toBe(LIBRARY_REFUSALS.moved);
+    // Whoever added it reads how, and may add it again, which unsettles it.
+    expect(await card("m-eve", ratify)).toMatchObject({ status: "taken_up", settledAs: "resolved", resolution: "Consented as written, review in March", canBringAgain: true });
+    expect((await again("m-eve", ratify)).status).toBe(200);
+    expect(await card("m-eve", ratify)).toMatchObject({ status: "waiting", settledAs: null, resolution: null });
+    for (const who of ["m-ana", "m-ben", "m-eve"]) expect(privacyProblems((await roomList(who, kitchenRoom)).body), who).toEqual([]);
+  });
+
+  it("lets whoever added an item dismiss it from the room, and tells nobody", async () => {
+    await join("m-eve", kitchenRoom);
+    const quiet = notices.length;
+    expect(await settle("m-eve", kitchenRoom, rack, { as: "dismissed" })).toMatchObject({ status: 200, body: { as: "dismissed" } });
+    expect((await q("SELECT `status`, `settled_as`, `resolution` FROM `live_session_library` WHERE `id` = ?", [rack]))[0]).toEqual({ status: "taken_up", settled_as: "dismissed", resolution: null });
+    expect(notices.length).toBe(quiet);
+  });
+
+  it("keeps a settled item when whoever settled it leaves the village, as somebody who has left", async () => {
+    const hours = await brought("m-ana", { title: "Kitchen opening hours", circleIds: ["c-kitchen", "c-garden"] });
+    expect((await settle("m-ben", kitchenRoom, hours, { as: "resolved", answer: "Seven to seven" })).status).toBe(200);
+    expect((await q("SELECT `settled_by_no` FROM `live_session_library` WHERE `id` = ?", [hours]))[0].settled_by_no).toBe(await noOf("m-ben"));
+    await forgetMemberSessions(pool, "m-ben", async (id) => PEOPLE[id] ?? null);
+    expect((await q("SELECT `settled_by_no`, `settled_as` FROM `live_session_library` WHERE `id` = ?", [hours]))[0]).toEqual({ settled_by_no: 0, settled_as: "resolved" });
   });
 });

@@ -84,8 +84,10 @@ import {
   releaseForDiscard,
   sentTensionsFor,
   settleForClose,
+  settleInRoom,
   takenBySession,
   writeTakes,
+  type RoomSettledRecord,
   type SettledRecord,
   type TakenRecord,
 } from "./sessionLibrary";
@@ -105,7 +107,7 @@ import { VOTE_REFUSALS as VR, isAgendaVote } from "../../shared/sessionVotes";
 import { ON_BEHALF_REFUSALS as OB } from "../../shared/sessionOnBehalf";
 import { liveHoldersOf, taskBoardLink, taskDateWords } from "../../shared/sessionTasks";
 import { holderFirstName } from "../../shared/roleHolderLabel";
-import { LIBRARY_REFUSALS, cleanIds } from "../../shared/sessionLibrary";
+import { LIBRARY_REFUSALS, cleanIds, cleanSettle } from "../../shared/sessionLibrary";
 import { numberVar, stringVar } from "./variables";
 import { moonOneCycle, villageMoonFor } from "./villageMoon";
 import { civilDate, moonPhase, moonPhaseGlyph, moonPhaseName, seasonInstants } from "../../shared/lunar";
@@ -962,6 +964,45 @@ export async function bringFromLibrary(
     const position = items.reduce((m, i) => Math.max(m, i.position), 0) + 1;
     const taken = await writeTakes(conn, { sessionId, take: plan.take, position, takerNo: actor.no, inRoom: people, now });
     return done({ ids: taken.map((t) => t.libraryId), taken, title: s.title });
+  });
+}
+
+/**
+ * Resolve or dismiss a waiting library item from an open room without taking it onto the agenda (0460, the lead,
+ * 7 Dec 2026): the room's facilitator or secretary, whoever brought it, or an admin, all in the room. Resolving
+ * writes one line into the room's record, so it is measured against the entries' room first. The room's version
+ * moves, so every screen reads its list again.
+ */
+export async function settleFromLibrary(
+  pool: Pool,
+  sessionId: number,
+  libraryId: number,
+  actor: Actor & { userId: string },
+  raw: unknown,
+  deps: { lapseContext?: () => LapseContext },
+  now = new Date(),
+): Promise<Outcome<{ settled: RoomSettledRecord; title: string }>> {
+  const input = cleanSettle(raw);
+  if (!input.ok) return refuse(input.status, input.error);
+  const viewer = await libraryViewer(pool, { userId: actor.userId, no: actor.no, admin: actor.admin }, deps);
+  return inRoom(pool, sessionId, actor, async (room) => {
+    const { conn, s } = room;
+    if (input.value.as === "resolved") {
+      const counts = await repo.entryCounts(conn, sessionId, actor.no);
+      if (counts.all + 1 > SESSION_LIMITS.maxEntries || counts.mine + 1 > SESSION_LIMITS.maxEntriesPerPerson) return refuse(409, R.entriesFull);
+    }
+    const out = await settleInRoom(conn, {
+      sessionId,
+      libraryId,
+      as: input.value.as,
+      answer: input.value.answer,
+      viewer,
+      room: { circleId: s.circleId, facilitatorNo: s.facilitatorNo, secretaryNo: s.secretaryNo },
+      actorNo: actor.no,
+      now,
+    });
+    if (!out.ok) return refuse(out.status, out.error);
+    return done({ settled: out.settled, title: s.title });
   });
 }
 

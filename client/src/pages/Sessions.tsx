@@ -61,7 +61,7 @@ import type { PickerCircle } from "@shared/circlePicker";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocation } from "wouter";
 import { SESSION_LIMITS, SESSION_LIST_COPY, SESSION_REFUSALS, SESSIONS_API, cleanLine, type SessionListRow } from "@shared/sessions";
-import { LIBRARY_REFUSALS, offeredFor, waitsForMeeting, type LibraryCard, type LibraryPayload } from "@shared/sessionLibrary";
+import { LIBRARY_REFUSALS, isFor, offeredFor, waitsForMeeting, type LibraryCard, type LibraryPayload } from "@shared/sessionLibrary";
 import { type ComingUpPayload, type ComingUpRow } from "@shared/sessionRhythm";
 import { TEMPLATES_API, type SessionTemplate, type TemplatesPayload } from "@shared/sessionTemplates";
 import Layout from "@/components/Layout";
@@ -352,7 +352,7 @@ export default function Sessions() {
     // An item for another of the circle's meetings is offered, and left for the person to choose (0401).
     const keys = new Set((row.rhythms ?? []).map((l) => l.key));
     const meetingKey = row.nextFrom === "rhythm" ? (row.nextRhythmKey ?? null) : null;
-    setPicked(offeredFor(items, row.circleId).filter((c) => c.circleId === row.circleId && waitsForMeeting(c.rhythmKey, meetingKey, keys)).map((c) => c.id));
+    setPicked(offeredFor(items, row.circleId).filter((c) => isFor(c, row.circleId) && waitsForMeeting(c.circleId === row.circleId ? c.rhythmKey : null, meetingKey, keys)).map((c) => c.id));
     setStartError(null);
     startForm.current?.closest("section")?.scrollIntoView?.({ block: "start" });
     window.requestAnimationFrame(() => document.getElementById("sessions-start-title")?.focus({ preventScroll: true }));
