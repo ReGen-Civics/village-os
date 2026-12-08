@@ -61,7 +61,7 @@ Nothing. To use the season consent rule, set the three role-proposal settings in
 
 ### Does it touch your data
 
-Yes, two additions. Migration 0460 adds five empty columns to the agenda library and a new table for the circles an item concerns. Migration 0461 adds eight empty columns and one index to member tasks. Nothing existing changes. Going back to 1.4.61 is safe; the older version ignores the new columns and table, and reads a settled library item as taken up.
+Yes, two additions. Migration 0460 adds five empty columns to the agenda library and a new table for the circles an item concerns. Migration 0461 adds six empty columns and one index to member tasks. Nothing existing changes. Going back to 1.4.61 is safe; the older version ignores the new columns and table, and reads a settled library item as taken up.
 
 ---
 
