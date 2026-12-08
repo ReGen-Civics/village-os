@@ -87,7 +87,13 @@ describe("your agent, connecting Claude", () => {
 
 describe("your agent, the words for each scope", () => {
   it("has words for every scope the server knows, never the scope's own id", () => {
-    const missing = AGENT_SCOPES.filter((s) => !SCOPE_WORDS[s] || SCOPE_WORDS[s] === s);
+    const missing = AGENT_SCOPES.filter((s) => !SCOPE_WORDS[s] || SCOPE_WORDS[s].message === s);
     expect(missing).toEqual([]);
+  });
+
+  it("says every scope through the catalog, so a member reading in Spanish is not handed English", () => {
+    // Each sentence is a Lingui message (an id and its English), never a bare string the catalog cannot reach.
+    const bare = Object.entries(SCOPE_WORDS).filter(([, w]) => typeof w === "string" || !(w as { id?: unknown }).id).map(([s]) => s);
+    expect(bare).toEqual([]);
   });
 });
