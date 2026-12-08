@@ -79,10 +79,10 @@ import { escapeHtml } from "../lib/comms/mailer";
 import { plainLetterHtml } from "../lib/letterHtml";
 import type { Express } from "express";
 import type { PoolConnection } from "mysql2/promise";
-import { isVillageHeld, type Capability } from "../../shared/capabilities";
+import { hasCapability, isVillageHeld, type Capability } from "../../shared/capabilities";
 import { whoMayPutHandToVillage, type HandOpenerRule } from "../../shared/powerHands";
 import { readsApplicants } from "../lib/applicantReaders";
-import { applicantDeciderPeople, communityPeople, communityRoleId, deciderAuthority, onboardingPeople, onboardingRoleId, withOnboardingPeople } from "../lib/onboardingRole";
+import { applicantDeciderPeople, communityPeople, communityRoleId, deciderAuthority, onboardingPeople, onboardingRoleId, welcomesPeopleToRead, withOnboardingPeople } from "../lib/onboardingRole";
 import {
   ADOPTING_POWER,
   adoptionPath,
@@ -1059,7 +1059,11 @@ export function register(app: Express, deps: Deps): void {
       const over = overLimitRoles(await seatsWithoutRoom(getPool(), { seatIds: a.seatIds, candidateUserId: a.candidateUserId, at: new Date(), calendar: seatCalendar(), lapse: lapse(), before: a, ...limitInputs(a) }));
       if (over.length) overLimit = { ask: OVER_LIMIT_WORDS.ask, roles: over.map((o) => ({ ...o, words: OVER_LIMIT_WORDS.role(o.name, o.used, o.adding, o.target) })) };
     }
-    res.json({ application: overLimit ? { ...application, overLimit } : application });
+    // The saved split a decider kept in Compare (server/routes/proposalCompare.ts, GET held/:ref) is read by
+    // `intake.moderate` or a holder of the role that welcomes people. Said here so the page asks it only for them.
+    const readsSavedSplit =
+      hasCapability("intake.moderate", await capabilityCtx(viewer)) || (!!onboardingRoleId() && (await welcomesPeopleToRead(getPool(), viewer)));
+    res.json({ application: { ...application, ...(overLimit ? { overLimit } : {}), readsSavedSplit } });
   });
 
   /** The application a holder door acts on, or null after answering. */

@@ -115,6 +115,24 @@ afterEach(() => {
 
 const heading = () => screen.findByRole("heading", { name: "Ana Quillfeather proposes to hold Kitchen keeper" });
 
+describe("the saved split, for deciders (TermsWeOffer HeldByThem)", () => {
+  const splitAsks = () => asked.filter((a) => a.includes("/api/admin/proposal-compare/held/"));
+
+  it("a member the split route would refuse never asks it, so their page carries no 401", async () => {
+    render(<SeatApplication />);
+    await heading();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(splitAsks()).toEqual([]);
+  });
+
+  it("a reader the server says may read it asks once", async () => {
+    answer = () => json({ application: served("open", READER, undefined, { readsSavedSplit: true }) });
+    render(<SeatApplication />);
+    await heading();
+    await waitFor(() => expect(splitAsks()).toHaveLength(1));
+  });
+});
+
 describe("the circle's answer on the application page", () => {
   it("every member reads where it stands, with the tally by role title", async () => {
     render(<SeatApplication />);

@@ -23,6 +23,11 @@ import type { ReactNode } from "react";
 
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
+// The module is on in these tests (the hook asks nothing while it is off: see the off case in SeraDifferences.test.tsx).
+vi.mock("@/modules/ModuleProvider", async (orig) => {
+  const real = await orig<typeof import("@/modules/ModuleProvider")>();
+  return { ...real, useModuleOn: (id: string) => (id === "saberra" ? true : real.useModuleOn(id)) };
+});
 vi.mock("@/lib/gameApi", () => ({ authToken: () => "a-token", useGameConfig: () => ({ currency: { names: {} } }) }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 

@@ -23,6 +23,12 @@ export interface ServedApplication {
   statusWords: string;
   /** The application whose terms this one amends (seat settings PR8), or null. */
   supersedesId?: string | null;
+  /**
+   * Whether this reader may read the saved split a decider kept in Compare (the split route's own test:
+   * `intake.moderate`, or holding the role that welcomes people). Only the one-application read says it; the page asks
+   * the split only when it is true, so nobody else's page carries the route's 401.
+   */
+  readsSavedSplit?: boolean;
   candidate: { id: string; name: string | null };
   seats: Array<{ id: string; name: string; aim: string | null }>;
   note: string | null;

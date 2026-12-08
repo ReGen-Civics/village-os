@@ -450,7 +450,7 @@ function SeatApplication() {
               )}
             </section>
 
-            {app.you && !app.you.isCandidate && <HeldByThem applicationRef={app.id} />}
+            {app.you && !app.you.isCandidate && app.readsSavedSplit && <HeldByThem applicationRef={app.id} />}
             {app.offer && <TermsWeOffer offer={app.offer} mayEdit={!!app.you?.mayEditTerms} savePath={`/api/governance/role-applications/${encodeURIComponent(app.id)}/terms`} onSaved={() => void load()} prefill={prefillFromSearch(window.location.search)} />}
             <AboutYouView about={app.aboutYou} />
             {/* Beyond the role: the candidate's own words back, read-only (the lead, 1 Dec 2026). Nothing when empty. */}

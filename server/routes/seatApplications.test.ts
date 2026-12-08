@@ -81,6 +81,8 @@ interface State {
   viewer: { id: string; stage: string } | null;
   villageHeld: string[];
   holders: string[];
+  /** Powers the reader holds through a role, for a case that needs one (the capability ctx's roleCapabilities). */
+  roleCaps?: string[];
   pool: () => any;
 }
 
@@ -128,7 +130,7 @@ function harness() {
         ({
           stageIndex: LADDER.indexOf(state.viewer?.stage ?? "visitor"),
           stageIndexOf: (id: string) => LADDER.indexOf(id),
-          roleCapabilities: [],
+          roleCapabilities: [...(state.roleCaps ?? [])],
           villageHeld: [...state.villageHeld],
         }) as unknown as CapabilityCtx,
       // The one gate's shape: refuse with the route's own refusal unless the reader holds the key.
@@ -315,6 +317,20 @@ describe.skipIf(!configured)("applying, adopting and seating, on a real schema",
       expect(stored!.deliverables).toContain("- Share the plan, done when every lead has it");
       const read = await h.call("GET", `/api/governance/role-applications/${a.body.id}`);
       expect(read.body.application.goals).toHaveLength(2);
+    });
+
+    it("says whether this reader may read the saved split, by the split route's own key, so no other page asks it", async () => {
+      const s = await goalSeat(["Food grows every season"]);
+      const a = await apply({ seatIds: [s], deliverables: undefined, answers: { aim: "Food grows.", goals: [{ ...GOAL, moves: "Food grows every season" }] } });
+      expect(a.status).toBe(201);
+      const url = `/api/governance/role-applications/${a.body.id}`;
+      expect((await h.call("GET", url)).body.application.readsSavedSplit).toBe(false);
+      h.state.roleCaps = ["intake.moderate"];
+      try {
+        expect((await h.call("GET", url)).body.application.readsSavedSplit).toBe(true);
+      } finally {
+        h.state.roleCaps = [];
+      }
     });
 
     it("the terms step: each written setting is answered and the commitment chosen, and both are kept", async () => {
