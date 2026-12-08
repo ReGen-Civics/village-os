@@ -95,7 +95,8 @@ async function evaluate(expression: string, bound: Record<string, unknown>): Pro
       },
     },
   );
-  const fn = new AsyncFunction("__scope", `with (__scope) { return (${expression}); }`);
+  const js = ts.transpileModule(`(${expression});`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText.trim().replace(/;$/, "");
+  const fn = new AsyncFunction("__scope", `with (__scope) { return ${js}; }`);
   return fn(scope);
 }
 
