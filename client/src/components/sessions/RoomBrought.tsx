@@ -54,7 +54,8 @@ export function dayWords(day: string): string {
 /**
  * Resolve or dismiss, on one row (0460, the lead, 7 Dec 2026). Each asks once, inline: Resolve opens one short line
  * for the record, Dismiss asks whether. Only for the room's hosts, whoever brought it, and admins (`canSettle`), and only
- * once they have joined the room, as Add.
+ * once they have joined the room, as Add. Dismiss shows only where `canDismiss` says so: an item for no circle is
+ * dismissed only by whoever brought it (QA finding 39).
  */
 function SettleControls({ card, busy, onSettle }: { card: LibraryCard; busy: boolean; onSettle: (input: SettleInput) => Promise<boolean> }) {
   const [mode, setMode] = useState<"resolve" | "dismiss" | null>(null);
@@ -123,9 +124,11 @@ function SettleControls({ card, busy, onSettle }: { card: LibraryCard; busy: boo
       <button type="button" className={BTN_QUIET} disabled={busy} onClick={() => setMode("resolve")}>
         {LIBRARY_COPY.resolve}
       </button>
-      <button type="button" className={BTN_QUIET} disabled={busy} onClick={() => setMode("dismiss")}>
-        {LIBRARY_COPY.dismiss}
-      </button>
+      {card.canDismiss && (
+        <button type="button" className={BTN_QUIET} disabled={busy} onClick={() => setMode("dismiss")}>
+          {LIBRARY_COPY.dismiss}
+        </button>
+      )}
     </div>
   );
 }
