@@ -7,6 +7,9 @@
  * drops either half fails here.
  */
 import { describe, expect, it } from "vitest";
+// The words come through Lingui; an English locale is what the app boots with.
+import "@/i18n/i18n";
+import { i18n } from "@lingui/core";
 import {
   REPORT_ALREADY,
   REPORT_FAILED,
@@ -22,7 +25,7 @@ describe("reportFeedback", () => {
   it("confirms a fresh report and says what happens next", () => {
     const out = reportFeedback({ ok: true, status: 200, fresh: true });
     expect(out.tone).toBe("success");
-    expect(out.message).toBe(REPORT_SENT);
+    expect(out.message).toBe(i18n._(REPORT_SENT));
     // The two halves of the promise, held separately from the wording.
     expect(out.message.toLowerCase()).toContain("sent");
     expect(out.message.toLowerCase()).toContain("notification");
@@ -31,7 +34,7 @@ describe("reportFeedback", () => {
   it("treats a route that answers no fresh flag as a plain confirmation", () => {
     // The forum route answers `{ success: true }` with no `fresh` field. An
     // absent flag must not read as a duplicate.
-    expect(reportFeedback({ ok: true, status: 200 }).message).toBe(REPORT_SENT);
+    expect(reportFeedback({ ok: true, status: 200 }).message).toBe(i18n._(REPORT_SENT));
   });
 
   it("reads a second press as reassurance, never as a failure", () => {
@@ -39,11 +42,11 @@ describe("reportFeedback", () => {
     // and the forum route's 409.
     const again = reportFeedback({ ok: true, status: 200, fresh: false });
     expect(again.tone).toBe("success");
-    expect(again.message).toBe(REPORT_ALREADY);
+    expect(again.message).toBe(i18n._(REPORT_ALREADY));
 
     const conflict = reportFeedback({ ok: false, status: 409, error: "You already reported this" });
     expect(conflict.tone, "an anxious double press is not an error").toBe("success");
-    expect(conflict.message).toBe(REPORT_ALREADY);
+    expect(conflict.message).toBe(i18n._(REPORT_ALREADY));
     expect(conflict.message.toLowerCase()).toContain("notification");
   });
 
@@ -62,7 +65,7 @@ describe("reportFeedback", () => {
     ]) {
       const out = reportFeedback(res);
       expect(out.tone).toBe("error");
-      expect(out.message).toBe(REPORT_FAILED);
+      expect(out.message).toBe(i18n._(REPORT_FAILED));
     }
   });
 });

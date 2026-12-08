@@ -9,6 +9,8 @@
  * way the setter talks to the server.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+// The words come through Lingui; an English locale is what the app boots with.
+import "@/i18n/i18n";
 
 vi.mock("@/lib/gameApi", () => ({ authToken: () => token }));
 let token = "a-token";

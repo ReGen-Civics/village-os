@@ -18,7 +18,7 @@
  * A dialog, so focus moves into it and Escape closes it.
  */
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import FramelessImg from "@/components/FramelessImg";
 import { capabilityLabel } from "@shared/capabilities";
 import { youCanNow } from "@shared/doorsOpened";
@@ -40,6 +40,7 @@ export default function LevelUpMoment({
   portrait: { src: string | null; label: string } | null;
   onClose: () => void;
 }) {
+  const { t } = useLingui();
   const doors = advance.unlocked.map((key) => youCanNow(capabilityLabel(key))).filter(Boolean);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [broken, setBroken] = useState(false);
@@ -55,7 +56,7 @@ export default function LevelUpMoment({
   }, [onClose]);
 
   const first = name.trim().split(/\s+/)[0] ?? name;
-  const heading = doors[0] ? `${doors[0]}.` : `${first}, the village saw what you carried.`;
+  const heading = doors[0] ? `${doors[0]}.` : t({ message: `${first}, the village saw what you carried.`, context: "level-up moment, heading when no door opened: the member's first name, then a line" });
   const rest = doors.slice(1);
 
   return (

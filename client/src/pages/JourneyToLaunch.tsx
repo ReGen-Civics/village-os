@@ -46,6 +46,8 @@ import HandOverPowers from "@/components/governance/HandOverPowers";
 import { useBrochurePages } from "@/lib/brochure";
 import { moduleIsOn, useModules } from "@/modules/ModuleProvider";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import { launchDoors, launchRecord, type LaunchFactsAnswer } from "@shared/launchFacts";
 import { readLaunchFacts } from "@/lib/launchReads";
 import { useLaunchLabelWords } from "@/lib/launchWords";
@@ -67,25 +69,25 @@ import { useLaunchLabelWords } from "@/lib/launchWords";
  * village that thinks it is ready. `leftoverGroups` below renders whatever the
  * server sent that this list does not name.
  */
-const GROUP_META: Record<LaunchGroup, { title: string; blurb: string }> = {
-  identity: { title: "Who runs this village", blurb: "Named admins, attributable acts: the platform's oldest requirement." },
-  brand: { title: "Make it yours", blurb: "The name, the words, the images. A fork stops being a template here." },
-  integrations: { title: "Connections", blurb: "Third-party keys, each honest about what stops without it." },
-  modules: { title: "What your village runs", blurb: "Everything ships off; opening each part is a decision." },
+const GROUP_META: Record<LaunchGroup, { title: MessageDescriptor; blurb: MessageDescriptor }> = {
+  identity: { title: msg({ message: "Who runs this village", context: "journey to launch, checklist section title" }), blurb: msg({ message: "Named admins, attributable acts: the platform's oldest requirement.", context: "journey to launch, checklist section line: who runs this village" }) },
+  brand: { title: msg({ message: "Make it yours", context: "journey to launch, checklist section title" }), blurb: msg({ message: "The name, the words, the images. A fork stops being a template here.", context: "journey to launch, checklist section line: make it yours" }) },
+  integrations: { title: msg({ message: "Connections", context: "journey to launch, checklist section title" }), blurb: msg({ message: "Third-party keys, each honest about what stops without it.", context: "journey to launch, checklist section line: connections" }) },
+  modules: { title: msg({ message: "What your village runs", context: "journey to launch, checklist section title" }), blurb: msg({ message: "Everything ships off; opening each part is a decision.", context: "journey to launch, checklist section line: what your village runs" }) },
   governance: {
-    title: "How the village decides and cares",
+    title: msg({ message: "How the village decides and cares", context: "journey to launch, checklist section title" }),
     // Each row here appears only where it applies: the canvas and conflict-door rows only while their modules are on.
-    blurb: "The terms of leaving and closing, a vote members can answer, and what the village's governance modules ask for.",
+    blurb: msg({ message: "The terms of leaving and closing, a vote members can answer, and what the village's governance modules ask for.", context: "journey to launch, checklist section line: how the village decides and cares" }),
   },
-  reach: { title: "Being reachable", blurb: "Domain, deliverability, and the drills only a human can do." },
+  reach: { title: msg({ message: "Being reachable", context: "journey to launch, checklist section title" }), blurb: msg({ message: "Domain, deliverability, and the drills only a human can do.", context: "journey to launch, checklist section line: being reachable" }) },
 };
 const GROUP_ORDER: LaunchGroup[] = ["identity", "brand", "governance", "integrations", "modules", "reach"];
 
 /** A section for a group this build has not been taught, named as itself. */
-const groupMeta = (g: string): { title: string; blurb: string } =>
+const groupMeta = (g: string): { title: MessageDescriptor | string; blurb: MessageDescriptor } =>
   GROUP_META[g as LaunchGroup] ?? {
-    title: String(g || "Other"),
-    blurb: "These came from a newer server than this page. They still count towards launch.",
+    title: g ? String(g) : msg({ message: "Other", context: "journey to launch, checklist section title for a group this page has not been taught" }),
+    blurb: msg({ message: "These came from a newer server than this page. They still count towards launch.", context: "journey to launch, checklist section line for a group this page has not been taught" }),
   };
 
 /**
@@ -308,10 +310,10 @@ export default function JourneyToLaunch() {
     fetch("/api/admin/launch/propose", { method: "POST", headers: headers(), body: JSON.stringify({ slate }) })
       .then(async (r) => {
         const d = await r.json();
-        if (!r.ok) throw new Error(d.message ?? d.error ?? "Refused");
+        if (!r.ok) throw new Error(d.message ?? d.error ?? t({ message: "Refused", context: "journey to launch, error when the launch vote is refused and no reason came back" }));
         load();
       })
-      .catch((e) => setAskRefusal(String(e?.message ?? "The vote did not open.")))
+      .catch((e) => setAskRefusal(String(e?.message ?? t({ message: "The vote did not open.", context: "journey to launch, error when the launch vote did not open" }))))
       .finally(() => setBusy(""));
   };
 
@@ -363,9 +365,9 @@ export default function JourneyToLaunch() {
           <div className="container">
             <div className="flex items-center gap-3 mb-2">
               <FlaskConical className="w-6 h-6 text-amber-on-band" />
-              <span className="text-amber-on-band font-medium text-sm tracking-widest uppercase">{onCanvas ? "Canvas" : "Test run"}</span>
+              <span className="text-amber-on-band font-medium text-sm tracking-widest uppercase">{onCanvas ? t({ message: "Canvas", context: "journey to launch, member view, eyebrow above the heading" }) : t({ message: "Test run", context: "journey to launch, member view, eyebrow above the heading" })}</span>
             </div>
-            <h1 className="font-display text-3xl md:text-4xl font-bold mb-2">{onCanvas ? "How this village governs itself" : "See what these settings would do"}</h1>
+            <h1 className="font-display text-3xl md:text-4xl font-bold mb-2">{onCanvas ? t({ message: "How this village governs itself", context: "journey to launch, member view, heading on the canvas tab" }) : t({ message: "See what these settings would do", context: "journey to launch, member view, heading on the test run tab" })}</h1>
             <p className={`text-white text-sm max-w-2xl ${onCanvas ? "hidden" : ""}`}>
               <Trans context="JourneyToLaunch, p">Turn this village's moons over quickly and read what its rules would pay, who a
               settlement would thank, when Claims Week opens, and what you could give each moon.
@@ -417,18 +419,18 @@ export default function JourneyToLaunch() {
           <div className="flex items-center gap-3 mb-2">
             <TreePine className="w-6 h-6 text-amber-on-band" />
             <span className="text-amber-on-band font-medium text-sm tracking-widest uppercase">
-              {launched ? "Launched" : "Journey to Launch"}
+              {launched ? t({ message: "Launched", context: "journey to launch, eyebrow above the heading once launched" }) : t({ message: "Journey to Launch", context: "journey to launch, eyebrow above the heading" })}
             </span>
           </div>
           <h1 className="font-display text-3xl md:text-4xl font-bold mb-2">
-            {launched ? "This village is live" : "Everything between here and open doors"}
+            {launched ? t({ message: "This village is live", context: "journey to launch, heading once launched" }) : t({ message: "Everything between here and open doors", context: "journey to launch, heading" })}
           </h1>
           <p className="text-white text-sm max-w-2xl mb-6">
             {launched && record === "marked" ? (
               <Trans context="JourneyToLaunch, p">This village was marked launched on {launchedOn}. No launch vote carried. This checklist stays as the record of what that took.</Trans>
             ) : launched
-              ? `The village voted to start its Game on ${launchedOn}. This checklist stays as the record of what that took.`
-              : "Live status, not a to-do list someone forgot to update: every item below is either observed by the server right now, or confirmed by a named admin."}
+              ? t({ message: `The village voted to start its Game on ${launchedOn}. This checklist stays as the record of what that took.`, context: "journey to launch, line under the heading once the village voted to start" })
+              : t({ message: "Live status, not a to-do list someone forgot to update: every item below is either observed by the server right now, or confirmed by a named admin.", context: "journey to launch, line under the heading before launch" })}
           </p>
           <p className="text-sm mb-6">
             <a href="/setup-game" className="text-amber-on-band underline font-medium">
@@ -519,8 +521,8 @@ export default function JourneyToLaunch() {
                 return (
                   <section key={g} className="bg-white border border-stone-200 rounded-xl overflow-hidden">
                     <header className="px-5 pt-4 pb-3 border-b border-stone-100">
-                      <h2 className="font-semibold text-stone-900">{meta.title}</h2>
-                      <p className="text-xs text-stone-500">{meta.blurb}</p>
+                      <h2 className="font-semibold text-stone-900">{typeof meta.title === "string" ? meta.title : i18n._(meta.title)}</h2>
+                      <p className="text-xs text-stone-500">{i18n._(meta.blurb)}</p>
                     </header>
                     <ul className="divide-y divide-stone-100">
                       {group.map((i) => (
@@ -568,7 +570,7 @@ export default function JourneyToLaunch() {
                                       : "text-white bg-teal-deep border-teal-deep"
                                   }`}
                                 >
-                                  {i.state === "ok" ? "Un-confirm" : "Mark done"}
+                                  {i.state === "ok" ? t({ message: "Un-confirm", context: "journey to launch, checklist row, button that takes a confirmation back" }) : t({ message: "Mark done", context: "journey to launch, checklist row, button that confirms a manual item" })}
                                 </button>
                               )}
                               {/*
@@ -594,7 +596,7 @@ export default function JourneyToLaunch() {
                                       : "text-white bg-teal-deep border-teal-deep"
                                   }`}
                                 >
-                                  {i.declinedBy ? "Undo" : "Decline"}
+                                  {i.declinedBy ? t({ message: "Undo", context: "journey to launch, checklist row, button that takes a decline back" }) : t({ message: "Decline", context: "journey to launch, checklist row, button that records a decline" })}
                                 </button>
                               )}
                             </div>

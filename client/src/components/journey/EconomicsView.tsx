@@ -22,7 +22,7 @@ export function EconomicsView({ headers }: { headers: (extra?: Record<string, st
   const { t } = useLingui();
   const catalyst = useCatalyst();
   // The recognition token by the name this village gave it, never a literal.
-  const tokenName = useTokenName("Recognition");
+  const tokenName = useTokenName("Recognition"); // i18n-ok: token kind key
   const tokenLower = useTokenNameLower();
   const [data, setData] = useState<any>(null);
   const [failed, setFailed] = useState(false);

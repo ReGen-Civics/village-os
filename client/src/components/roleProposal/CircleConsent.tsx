@@ -35,7 +35,7 @@ import { H2, INPUT, LEDE, PANEL, PRIMARY, SECONDARY } from "./parts";
 import GrowingTextField from "@/components/form/GrowingTextField";
 
 /** What a screen reader hears for the two circles meeting, in English (the drawn label is `useConsentWords().seal`). */
-export const CONSENT_SEAL = "The circle consented";
+export const CONSENT_SEAL = "The circle consented"; // i18n-ok: English reference for tests; the label drawn is `useConsentWords().seal`
 
 /**
  * The drawing for a consent reached, handed in by the page (decider calm). It is

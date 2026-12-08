@@ -10,6 +10,8 @@
  * API this file touches. Everything else here is arithmetic and storage.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+// The words come through Lingui; an English locale is what the app boots with.
+import "@/i18n/i18n";
 import { hapticsEnabled, setHapticsEnabled } from "./haptics";
 import {
   SOUND_MANIFEST,

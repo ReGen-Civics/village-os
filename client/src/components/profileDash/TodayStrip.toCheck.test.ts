@@ -5,7 +5,12 @@
  * member who may not consent, or for an empty queue.
  */
 import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
 import { todayCards } from "./TodayStrip";
+
+// The card words are messages; the language is English here, as on a first visit.
+i18n.load("en", {});
+i18n.activate("en");
 
 const quiet = { consents: null, tasks: null, messages: null, session: null };
 

@@ -10,6 +10,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { i18n } from "@lingui/core";
 
 vi.mock("@/lib/gameApi", () => ({ authToken: () => "a-session" }));
 
@@ -67,7 +68,7 @@ describe("what leaving keeps", () => {
 
   it("says a vote already cast on an open ballot still counts", () => {
     render(<VotesCastNotice />);
-    expect(screen.getByText(VOTE_CAST_STAYS)).toBeTruthy();
-    expect(VOTE_CAST_STAYS).toContain("A vote you already cast on an open ballot still counts");
+    expect(screen.getByText(i18n._(VOTE_CAST_STAYS))).toBeTruthy();
+    expect(i18n._(VOTE_CAST_STAYS)).toContain("A vote you already cast on an open ballot still counts");
   });
 });

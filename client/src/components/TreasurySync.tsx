@@ -26,6 +26,7 @@ import { ContributionWord } from "@/components/ContributionWord";
 import { CONTRIBUTION_MIRROR_SLUG, CONTRIBUTION_TOKEN_SLUG } from "@shared/contributionToken";
 import { useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { authToken } from "@/lib/gameApi";
 import { formatMoney } from "@shared/money";
@@ -112,12 +113,12 @@ export function InvoiceTrack({ row, own = false }: { row: TrackRow; own?: boolea
             {s.done && (
               <p className="text-xs text-muted-foreground">
                 {when(s.at)}
-                {s.by ? `, by ${own && s.by === "member" ? "you" : s.actorLabel ?? TRACK_ACTOR_WORDS[s.by]}` : ""}
-                {s.note ? `. Bank reference ${s.note}` : ""}
+                {s.by ? t({ message: `, by ${own && s.by === "member" ? t({ message: "you", context: "treasury sync, an invoice step: done by you" }) : s.actorLabel ?? TRACK_ACTOR_WORDS[s.by]}`, context: "treasury sync, an invoice step: who did it" }) : ""}
+                {s.note ? t({ message: `. Bank reference ${s.note}`, context: "treasury sync, an invoice step: the bank's reference for the payment" }) : ""}
               </p>
             )}
             {s.step === "sent" && s.done && (
-              <p className="text-xs text-muted-foreground">{s.emailedAt ? `Emailed to Sera ${when(s.emailedAt)}` : "Not emailed to Sera yet"}</p>
+              <p className="text-xs text-muted-foreground">{s.emailedAt ? t({ message: `Emailed to Sera ${when(s.emailedAt)}`, context: "treasury sync, an invoice step: when the invoice was emailed to the record keeper" }) : t({ message: "Not emailed to Sera yet", context: "treasury sync, an invoice step: the invoice has not been emailed to the record keeper" })}</p>
             )}
           </li>
         );
@@ -225,7 +226,7 @@ export default function TreasurySync({ tracks }: { tracks: TrackRow[] }) {
       const out = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (res.status === 429) startCooldown();
-        setError(res.status === 429 ? "You synced a moment ago. Try again in a minute." : res.status === 401 ? "Your sign-in has run out. Sign in again and try once more." : "The sync did not finish. Try again in a moment.");
+        setError(res.status === 429 ? t({ message: "You synced a moment ago. Try again in a minute.", context: "treasury sync, a refusal: synced too lately" }) : res.status === 401 ? t({ message: "Your sign-in has run out. Sign in again and try once more.", context: "treasury sync, a refusal: the sign-in ran out" }) : t({ message: "The sync did not finish. Try again in a moment.", context: "treasury sync, a refusal: the sync failed" }));
         return;
       }
       const v = (out.view ?? null) as View | null;
@@ -233,9 +234,9 @@ export default function TreasurySync({ tracks }: { tracks: TrackRow[] }) {
       setLoad("ready");
       startCooldown();
       const n = v ? v.tokens.filter((t) => t.disagree).length + v.invoices.filter((i) => i.disagree).length : 0;
-      setStatus(n === 0 ? "Synced. Every source that was read agrees." : `Synced. ${n} ${n === 1 ? "row differs" : "rows differ"}, and the Treasurer can see ${n === 1 ? "it" : "them"}.`);
+      setStatus(n === 0 ? t({ message: "Synced. Every source that was read agrees.", context: "treasury sync, after a sync: nothing differs" }) : t({ message: plural(n, { one: "Synced. # row differs, and the Treasurer can see it.", other: "Synced. # rows differ, and the Treasurer can see them." }), context: "treasury sync, after a sync: how many rows differ" }));
     } catch {
-      setError("The sync did not finish. Try again in a moment.");
+      setError(t({ message: "The sync did not finish. Try again in a moment.", context: "treasury sync, a refusal: the sync failed" }));
     } finally {
       setBusy(false);
     }
@@ -278,7 +279,7 @@ export default function TreasurySync({ tracks }: { tracks: TrackRow[] }) {
             className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border px-4 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-40"
           >
             <RefreshCw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} aria-hidden="true" />
-            {busy ? "Syncing" : cooldown > 0 ? `Sync again in ${cooldown}s` : "Sync"}
+            {busy ? t({ message: "Syncing", context: "treasury sync, button while a sync runs" }) : cooldown > 0 ? t({ message: `Sync again in ${cooldown}s`, context: "treasury sync, button while the cooldown runs (s for seconds)" }) : t({ message: "Sync", context: "treasury sync, the sync button" })}
           </button>
         </div>
         <p id="treasury-sync-note" className="text-sm text-muted-foreground">
@@ -314,17 +315,17 @@ export default function TreasurySync({ tracks }: { tracks: TrackRow[] }) {
 
             {view.tokens.length > 0 && (
               <section aria-label={t({ message: "Tokens, by source", context: "treasury sync" })} className="space-y-2">
-                {view.tokens.map((t) => (
-                  <div key={t.slug} className={`rounded-lg border p-3 ${t.disagree ? "border-l-4 border-amber-400" : "border-border"}`}>
+                {view.tokens.map((tk) => (
+                  <div key={tk.slug} className={`rounded-lg border p-3 ${tk.disagree ? "border-l-4 border-amber-400" : "border-border"}`}>
                     {/* The contribution token and its Hypha mirror are one token, read by the village's own word (the lead, 19 Nov 2026). */}
-                    <p className="font-medium text-card-foreground">{t.slug === CONTRIBUTION_TOKEN_SLUG || t.slug === CONTRIBUTION_MIRROR_SLUG ? <ContributionWord /> : t.name}</p>
-                    <Pair label={SOURCE_SHORT_WORDS.village} value={groupDecimal(t.village)} />
+                    <p className="font-medium text-card-foreground">{tk.slug === CONTRIBUTION_TOKEN_SLUG || tk.slug === CONTRIBUTION_MIRROR_SLUG ? <ContributionWord /> : tk.name}</p>
+                    <Pair label={SOURCE_SHORT_WORDS.village} value={groupDecimal(tk.village)} />
                     <Pair
                       label={SOURCE_SHORT_WORDS.chain}
-                      value={t.chain === null ? "Not on chain" : `${groupDecimal(t.chain)}${t.chainStale ? ` (as of ${instant(t.chainReadAt)})` : ""}`}
-                      muted={t.chain === null}
+                      value={tk.chain === null ? t({ message: "Not on chain", context: "treasury sync, a token that is not on the chain" }) : `${groupDecimal(tk.chain)}${tk.chainStale ? ` ${t({ message: `(as of ${instant(tk.chainReadAt)})`, context: "treasury sync, the chain was read at an earlier time" })}` : ""}`}
+                      muted={tk.chain === null}
                     />
-                    {t.disagree && <DiffersPill detail={`this village's records say ${t.village}, the chain says ${t.chain ?? "nothing"}`} />}
+                    {tk.disagree && <DiffersPill detail={t({ message: `this village's records say ${tk.village}, the chain says ${tk.chain ?? t({ message: "nothing", context: "treasury sync, the chain says nothing about a token" })}`, context: "treasury sync, how a token differs between the village and the chain" })} />}
                   </div>
                 ))}
               </section>
@@ -344,10 +345,10 @@ export default function TreasurySync({ tracks }: { tracks: TrackRow[] }) {
                     <Pair label={SOURCE_SHORT_WORDS.village} value={`${formatMoney(i.villageMinor, i.currency)}, ${MW.invoiceStatus[i.status as InvoiceStatus] ?? i.status}`} />
                     <Pair
                       label={SOURCE_SHORT_WORDS.sera}
-                      value={!seraRead ? "Not read" : i.seraMinor === null ? "No record" : `${formatMoney(i.seraMinor, i.seraCurrency ?? i.currency)}, ${i.seraStatus ? SERA_STATUS_WORDS[i.seraStatus] : ""}`}
+                      value={!seraRead ? t({ message: "Not read", context: "treasury sync, the record keeper could not be read" }) : i.seraMinor === null ? t({ message: "No record", context: "treasury sync, the record keeper has no record of the invoice" }) : `${formatMoney(i.seraMinor, i.seraCurrency ?? i.currency)}, ${i.seraStatus ? SERA_STATUS_WORDS[i.seraStatus] : ""}`}
                       muted={!seraRead || i.seraMinor === null}
                     />
-                    {i.disagree && <DiffersPill detail={`Sera's record differs from this village's for invoice ${i.ref}`} />}
+                    {i.disagree && <DiffersPill detail={t({ message: `Sera's record differs from this village's for invoice ${i.ref}`, context: "treasury sync, how an invoice differs between the village and the record keeper" })} />}
                   </div>
                 ))}
               </section>

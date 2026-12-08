@@ -46,7 +46,7 @@ import { i18n as appI18n, type I18n } from "@lingui/core";
 function statShapes(page: ResolvedPage | null) {
   const labels = page?.stats.fields;
   return [
-    { key: "acres", label: "Total Acres", icon: Mountain },
+    { key: "acres", label: "Total Acres", /* i18n-ok: placeholder; withStatedUnit swaps in the translated "Total {unit}" before it is drawn */ icon: Mountain },
     { key: "plannedHomes", label: labels?.plannedHomesLabel ?? "", icon: Home },
     { key: "guestRooms", label: labels?.guestRoomsLabel ?? "", icon: Tent },
     { key: "appraisal", label: labels?.appraisalLabel ?? "", icon: Building },

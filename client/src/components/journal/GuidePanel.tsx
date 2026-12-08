@@ -28,10 +28,12 @@ import MyGuide, { useGuideState } from "@/components/guide/MyGuide";
 import { JOURNAL_ON_SERA, journalGuide, type GuideState } from "@shared/guideChoice";
 import { saveGuide } from "@/lib/guideApi";
 import { useLingui, Trans } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
 import { guideLabelIn } from "@/lib/guideNameWords";
 import { BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, HINT } from "./ui";
 
-export const GUIDE_RESTING = "The guide is resting. Your journal works without it.";
+/** A message, drawn with `i18n._(GUIDE_RESTING)` where it is shown, so it follows the reader's language. */
+export const GUIDE_RESTING = msg({ message: "The guide is resting. Your journal works without it.", context: "journal guide, no guide is available right now" });
 
 /**
  * The most messages one ask may carry, from the contract. The server refuses a
@@ -72,7 +74,7 @@ export default function GuidePanel({
   onAddQuestion: (prompt: string) => void;
   onConfirmReflection: (text: string) => void;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   // Kept in this tab (components/chat/chatDraft.ts): closing the guide halfway through a thought keeps it.
   const [draft, setDraft] = useChatDraft("journal-guide");
   const [busy, setBusy] = useState(false);
@@ -118,8 +120,8 @@ export default function GuidePanel({
       // The typed words stay in the box, so nothing is lost by asking.
       setProblem(
         isAssistantUnavailable(err)
-          ? GUIDE_RESTING
-          : problemText(err, "The guide could not answer just now. Your journal works without it."),
+          ? i18n._(GUIDE_RESTING)
+          : problemText(err, t({ message: "The guide could not answer just now. Your journal works without it.", context: "journal guide, an ask failed" })),
       );
     } finally {
       setBusy(false);
@@ -179,7 +181,7 @@ export default function GuidePanel({
                 m.role === "user" ? "ml-8 bg-teal-deep/10 text-foreground" : "mr-8 bg-muted text-foreground"
               }`}
             >
-              <span className="sr-only">{m.role === "user" ? "You said: " : "The guide said: "}</span>
+              <span className="sr-only">{m.role === "user" ? t({ message: "You said:", context: "journal guide, screen reader label before a member's message" }) : t({ message: "The guide said:", context: "journal guide, screen reader label before the guide's message" })}{" "}</span>
               {m.content}
             </p>
           ))}
@@ -239,7 +241,7 @@ export default function GuidePanel({
               key={messages.length}
               suggested={latest.suggestedTasks ?? []}
               done={latest.doneTasks ?? []}
-              guideName={guideLabelIn(latest.guide?.name ?? guideState?.options.find((o) => o.id === guideState.answering)?.name ?? "The guide")}
+              guideName={guideLabelIn(latest.guide?.name ?? guideState?.options.find((o) => o.id === guideState.answering)?.name ?? t({ message: "The guide", context: "journal guide, the guide's name when it has none" }))}
             />
           )}
           {kept && <p role="status" className="text-sm text-open"><Trans context="GuidePanel, p">Kept as your reflection. You can change it when you read the page back.</Trans></p>}
@@ -261,11 +263,11 @@ export default function GuidePanel({
             busy={busy}
             maxLength={2000}
             label={<Trans context="GuidePanel, label">Your message to the guide</Trans>}
-            sendLabel="Ask"
+            sendLabel={t({ message: "Ask", context: "journal guide, send button label" })}
             sendText={
               <>
                 <Send className="h-4 w-4" aria-hidden="true" />
-                {busy ? "Asking..." : "Ask"}
+                {busy ? t({ message: "Asking...", context: "journal guide, send button while the guide answers" }) : t({ message: "Ask", context: "journal guide, send button" })}
               </>
             }
             sendClassName={`${BTN_PRIMARY} shrink-0`}
@@ -279,7 +281,7 @@ export default function GuidePanel({
                 type="button"
                 className={BTN_SECONDARY}
                 disabled={busy}
-                onClick={() => void ask("Reflect back what I have written so far.")}
+                onClick={() => void ask(t({ message: "Reflect back what I have written so far.", context: "journal guide, the question the 'Reflect this back to me' button sends" }))}
               >
                 <Trans context="GuidePanel, button">Reflect this back to me
               </Trans></button>

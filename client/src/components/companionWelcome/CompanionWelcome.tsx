@@ -22,6 +22,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import { PetDrawing } from "@/components/profileDash/CompanionPet";
 import { BTN_GOLD, BTN_LINE, KICKER } from "@/components/profileDash/dashUi";
 import type { ProfileTab } from "@/components/profileDash/ProfileTabs";
@@ -49,6 +51,7 @@ import { guideLabelIn } from "@/lib/guideNameWords";
 import "./companionWelcome.css";
 import MicInput from "@/components/form/MicInput";
 
+// i18n-ok: given names offered as ideas for the companion, proper names kept as typed
 const NAME_IDEAS = ["Pip", "Juniper", "Bramble", "Nova"];
 /** The approved board's small buttons, for the footers. */
 const SMALL = "!min-h-9 !px-3.5 !py-1.5 !text-[13px]";
@@ -60,7 +63,7 @@ interface Stop {
   tab: ProfileTab;
   find: () => HTMLElement | null;
   say: (c: { first: string; name: string; mates: string }) => string;
-  act: string;
+  act: MessageDescriptor;
 }
 
 const sectionOf = (id: string) => () => {
@@ -69,14 +72,65 @@ const sectionOf = (id: string) => () => {
 };
 
 const STOPS: Stop[] = [
-  { id: "card", tab: "today", find: sectionOf("hero-name"), act: "Tap your ring", say: ({ first }) => `This is you, ${first}. Your portrait, your stage and your XP ring. Watch it fill as you play.` },
-  { id: "today", tab: "today", find: sectionOf("today-h"), act: "Mark today's mood", say: () => "Today is your morning page. What's due, who's waiting on you, and one next step, always." },
-  { id: "companions", tab: "quests", find: sectionOf("companions"), act: "Wave to us", say: ({ name, mates }) => `Here's where ${mates ? `${name}, ${mates}` : name} live. We ask a few questions a day and draft things for your yes. Nothing moves without you.` },
-  { id: "tasks", tab: "quests", find: sectionOf("my-tasks"), act: "Cheer a task on", say: () => "Your tasks. Everything you do for the village lands here, even the surprise ones." },
-  { id: "roles", tab: "roles", find: sectionOf("roles"), act: "Peek at your roles", say: () => "Your roles and how much of you each one gets. Change your commitment here whenever life changes." },
-  { id: "progress", tab: "roles", find: sectionOf("powers-h"), act: "Unlock a glow", say: () => "Progression shows the powers you've unlocked. New ones glow when you earn them." },
-  { id: "treasury", tab: "treasury", find: sectionOf("treasury"), act: "Open the purse", say: () => "The Treasury: cash owed to you and every token you hold. Every number has a story you can open." },
-  { id: "moon", tab: "roles", find: sectionOf("my-moon"), act: "Fill the moon", say: () => "And the moon. We work moon to moon. When it's full, we look back at what you got done." },
+  {
+    id: "card",
+    tab: "today",
+    find: sectionOf("hero-name"),
+    act: msg({ message: "Tap your ring", context: "companion welcome, tour stop, button on the profile card stop" }),
+    say: ({ first }) => i18n._(msg({ message: `This is you, ${first}. Your portrait, your stage and your XP ring. Watch it fill as you play.`, context: "companion welcome, tour stop, the profile card" })),
+  },
+  {
+    id: "today",
+    tab: "today",
+    find: sectionOf("today-h"),
+    act: msg({ message: "Mark today's mood", context: "companion welcome, tour stop, button on the today stop" }),
+    say: () => i18n._(msg({ message: "Today is your morning page. What's due, who's waiting on you, and one next step, always.", context: "companion welcome, tour stop, the morning page" })),
+  },
+  {
+    id: "companions",
+    tab: "quests",
+    find: sectionOf("companions"),
+    act: msg({ message: "Wave to us", context: "companion welcome, tour stop, button on the companions stop" }),
+    say: ({ name, mates }) => {
+      const who = mates ? `${name}, ${mates}` : name;
+      return i18n._(msg({ message: `Here's where ${who} live. We ask a few questions a day and draft things for your yes. Nothing moves without you.`, context: "companion welcome, tour stop, the companions" }));
+    },
+  },
+  {
+    id: "tasks",
+    tab: "quests",
+    find: sectionOf("my-tasks"),
+    act: msg({ message: "Cheer a task on", context: "companion welcome, tour stop, button on the tasks stop" }),
+    say: () => i18n._(msg({ message: "Your tasks. Everything you do for the village lands here, even the surprise ones.", context: "companion welcome, tour stop, the tasks" })),
+  },
+  {
+    id: "roles",
+    tab: "roles",
+    find: sectionOf("roles"),
+    act: msg({ message: "Peek at your roles", context: "companion welcome, tour stop, button on the roles stop" }),
+    say: () => i18n._(msg({ message: "Your roles and how much of you each one gets. Change your commitment here whenever life changes.", context: "companion welcome, tour stop, the roles" })),
+  },
+  {
+    id: "progress",
+    tab: "roles",
+    find: sectionOf("powers-h"),
+    act: msg({ message: "Unlock a glow", context: "companion welcome, tour stop, button on the progression stop" }),
+    say: () => i18n._(msg({ message: "Progression shows the powers you've unlocked. New ones glow when you earn them.", context: "companion welcome, tour stop, the progression" })),
+  },
+  {
+    id: "treasury",
+    tab: "treasury",
+    find: sectionOf("treasury"),
+    act: msg({ message: "Open the purse", context: "companion welcome, tour stop, button on the treasury stop" }),
+    say: () => i18n._(msg({ message: "The Treasury: cash owed to you and every token you hold. Every number has a story you can open.", context: "companion welcome, tour stop, the treasury" })),
+  },
+  {
+    id: "moon",
+    tab: "roles",
+    find: sectionOf("my-moon"),
+    act: msg({ message: "Fill the moon", context: "companion welcome, tour stop, button on the moon stop" }),
+    say: () => i18n._(msg({ message: "And the moon. We work moon to moon. When it's full, we look back at what you got done.", context: "companion welcome, tour stop, the moon" })),
+  },
 ];
 
 // ── the welcome ─────────────────────────────────────────────────────────────
@@ -442,7 +496,7 @@ function Welcome({ firstName, companions, payload, startBeat, onTab, onClose, on
               <Bubble who={cname} text={s.say({ first: firstName, name: cname, mates })} speak={speak} quiet={quiet} live>
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   <button type="button" onClick={act} className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border border-dash-gold bg-background px-3 py-1.5 text-xs font-semibold text-dash-gold-lit ${FOCUS}`}>
-                    ✦ {s.act}
+                    ✦ {i18n._(s.act)}
                   </button>
                   <span className="flex-1" />
                   {stop > 0 ? (
@@ -552,7 +606,7 @@ function Welcome({ firstName, companions, payload, startBeat, onTab, onClose, on
         <div className="flex items-center gap-2.5">
           <Pet kind={kind} tint={tint} size={56} motion={motion} />
           <div className="min-w-0 flex-1">
-            <Bubble key={sample ?? "ask"} who={cname} text={sample ? `“${sample}”` : `How should I be with you, ${firstName}? Pick a character and I'll show you how I'd sound.`} speak={speak} quiet={quiet} />
+            <Bubble key={sample ?? "ask"} who={cname} text={sample ? `“${sample}”` : t({ message: `How should I be with you, ${firstName}? Pick a character and I'll show you how I'd sound.`, context: "companion welcome, what the companion says while the character is not yet picked" })} speak={speak} quiet={quiet} />
           </div>
         </div>
         <div role="group" aria-label={t({ message: `Character`, context: "companion welcome" })} className="grid grid-cols-2 gap-2">
@@ -639,13 +693,13 @@ function Welcome({ firstName, companions, payload, startBeat, onTab, onClose, on
     const items: { key: string; id: SheetId; label: string; color: string; on: boolean; shared?: boolean }[] = [
       ...(gk
         ? [
-            { key: "gk", id: "gk" as const, label: "Gene Keys", color: "var(--color-dash-gold)", on: Boolean(gk.guideUses) },
-            { key: "hd", id: "gk" as const, label: "Human Design", color: "var(--color-dash-session)", on: Boolean(gk.guideUses), shared: true },
+            { key: "gk", id: "gk" as const, label: t({ message: "Gene Keys", context: "companion welcome, lens card name" }), color: "var(--color-dash-gold)", on: Boolean(gk.guideUses) },
+            { key: "hd", id: "gk" as const, label: t({ message: "Human Design", context: "companion welcome, lens card name" }), color: "var(--color-dash-session)", on: Boolean(gk.guideUses), shared: true },
           ]
         : []),
-      { key: "vedic", id: "vedic", label: "Vedic chart", color: "var(--color-dash-voice)", on: has("vedic") },
-      { key: "type", id: "type", label: "Personality type", color: "var(--color-dash-thanks)", on: has("type") },
-      { key: "own", id: "own", label: "In your own words", color: "var(--color-dash-cash)", on: has("own") },
+      { key: "vedic", id: "vedic", label: t({ message: "Vedic chart", context: "companion welcome, lens card name" }), color: "var(--color-dash-voice)", on: has("vedic") },
+      { key: "type", id: "type", label: t({ message: "Personality type", context: "companion welcome, lens card name" }), color: "var(--color-dash-thanks)", on: has("type") },
+      { key: "own", id: "own", label: t({ message: "In your own words", context: "companion welcome, lens card name" }), color: "var(--color-dash-cash)", on: has("own") },
     ];
     const count = new Set(items.filter((i) => i.on).map((i) => i.id)).size;
     body = (
@@ -686,12 +740,14 @@ function Welcome({ firstName, companions, payload, startBeat, onTab, onClose, on
       </>
     );
   } else if (beat === 4) {
+    const roleCount = roles.length;
+    const roleWords = t({ message: plural(roleCount, { one: "a role", other: "# roles" }), context: "companion welcome, how many roles the member holds, in the hatching line" });
     body = (
       <>
         <Bubble
           key="family"
           who={cname}
-          text={roles.length ? `I hatched! And I'm not alone, ${firstName}. You hold ${roles.length === 1 ? "a role" : `${roles.length} roles`}, and each role has its own companion. Meet the family!` : `I hatched! Hello, ${firstName}. When you take on a role, its own companion hatches here to help with that work.`}
+          text={roles.length ? t({ message: `I hatched! And I'm not alone, ${firstName}. You hold ${roleWords}, and each role has its own companion. Meet the family!`, context: "companion welcome, what the companion says when the member holds roles" }) : t({ message: `I hatched! Hello, ${firstName}. When you take on a role, its own companion hatches here to help with that work.`, context: "companion welcome, what the companion says when the member holds no role" })}
           speak={speak}
           quiet={quiet}
         />

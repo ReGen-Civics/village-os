@@ -36,7 +36,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { ExternalLink, Printer } from "lucide-react";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { authToken } from "@/lib/gameApi";
 import {
   CANVAS_CREDIT,
@@ -83,7 +83,7 @@ const NO_FOCUS: readonly CanvasBlockId[] = [];
  */
 export function CanvasBaseline({
   focus = NO_FOCUS,
-  focusLabel = "This week",
+  focusLabel,
   season = null,
 }: {
   focus?: readonly CanvasBlockId[];
@@ -91,6 +91,8 @@ export function CanvasBaseline({
   /** The loaded season, when there is one: each card's week line is read from it. */
   season?: Pick<CanvasSeason, "name" | "weeks"> | null;
 } = {}) {
+  const { t } = useLingui();
+  const focusWord = focusLabel ?? t({ message: "This week", context: "canvas baseline, tag on a block the season week names" });
   const [data, setData] = useState<CanvasPayload | null>(null);
   /** Why the read failed, and whether asking again could help: a refusal (401, 403) gets the same answer twice. */
   const [failed, setFailed] = useState<{ message: string; retry: boolean } | null>(null);
@@ -101,11 +103,11 @@ export function CanvasBaseline({
       .then(async (r) => {
         const d = await r.json().catch(() => ({}));
         if (r.ok) return setData(d as CanvasPayload);
-        if (r.status === 401 || d?.error === "auth_required") return setFailed({ message: "Sign in to read the canvas.", retry: false });
+        if (r.status === 401 || d?.error === "auth_required") return setFailed({ message: t({ message: "Sign in to read the canvas.", context: "canvas baseline, shown when the reader is signed out" }), retry: false });
         if (r.status === 403 && typeof d?.error === "string" && d.error) return setFailed({ message: d.error, retry: false });
-        setFailed({ message: "The canvas could not be read just now.", retry: true });
+        setFailed({ message: t({ message: "The canvas could not be read just now.", context: "canvas baseline, shown when the read failed" }), retry: true });
       })
-      .catch(() => setFailed({ message: "The canvas could not be read just now.", retry: true }));
+      .catch(() => setFailed({ message: t({ message: "The canvas could not be read just now.", context: "canvas baseline, shown when the read failed" }), retry: true }));
   }, []);
   useEffect(() => {
     load();
@@ -116,11 +118,11 @@ export function CanvasBaseline({
     try {
       const r = await fetch("/api/canvas/readings", { method: "POST", headers: headers(), body: JSON.stringify(reading) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) return String(d?.error ?? "That reading was not saved.");
+      if (!r.ok) return String(d?.error ?? t({ message: "That reading was not saved.", context: "canvas baseline, reading form, refused save" }));
       load();
       return null;
     } catch {
-      return "That reading did not reach the server.";
+      return t({ message: "That reading did not reach the server.", context: "canvas baseline, reading form, network failure" });
     }
   };
 
@@ -225,7 +227,7 @@ export function CanvasBaseline({
               view={byId.get(block.id) ?? { id: block.id, latest: null, history: [] }}
               mayRecord={!!data.mayRecord}
               onSave={save}
-              focusLabel={inFocus.has(block.id) ? focusLabel : undefined}
+              focusLabel={inFocus.has(block.id) ? focusWord : undefined}
               season={season ? { name: season.name, weeks: seasonWeeksOf(season, block.id) } : undefined}
             />
           ))}

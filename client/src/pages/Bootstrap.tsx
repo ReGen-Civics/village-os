@@ -67,33 +67,39 @@ export default function Bootstrap() {
       const data = await res.json().catch(() => ({}) as Record<string, unknown>);
 
       if (!res.ok) {
-        setError(String(data?.error ?? `The server answered ${res.status}.`));
+        setError(String(data?.error ?? t({ message: `The server answered ${res.status}.`, context: "bootstrap page, a refusal with no sentence" })));
         // Each refusal has one cause and one next step. Saying which is the
         // whole point of this page.
         if (res.status === 503) {
           setHint(
-            "This deployment has no bootstrap password set. Add ADMIN_PASSWORD to the environment " +
-              "with a value of your own, redeploy, and come back to this page.",
+            t({
+              message: "This deployment has no bootstrap password set. Add ADMIN_PASSWORD to the environment with a value of your own, redeploy, and come back to this page.",
+              context: "bootstrap page, hint when no bootstrap password is set",
+            }),
           );
         } else if (res.status === 401) {
           setHint(
-            "That is not this deployment's bootstrap password. It is the ADMIN_PASSWORD variable " +
-              "in your hosting environment, not your account password and not the shared word from " +
-              "any other village.",
+            t({
+              message: "That is not this deployment's bootstrap password. It is the ADMIN_PASSWORD variable in your hosting environment, not your account password and not the shared word from any other village.",
+              context: "bootstrap page, hint when the bootstrap password is wrong",
+            }),
           );
         } else if (res.status === 403) {
           setHint(
-            "This village already has a founder, so the shared password has spent its power. To " +
-              "recover an account you have lost, set BREAK_GLASS_ADMIN_EMAIL in the environment to " +
-              "the address you are typing above, redeploy, and try once more.",
+            t({
+              message: "This village already has a founder, so the shared password has spent its power. To recover an account you have lost, set BREAK_GLASS_ADMIN_EMAIL in the environment to the address you are typing above, redeploy, and try once more.",
+              context: "bootstrap page, hint when the village already has a founder",
+            }),
           );
         } else if (res.status === 409) {
           setHint(
-            "That address belongs to a standing example identity, which can never sign in. Use a " +
-              "real address of your own.",
+            t({
+              message: "That address belongs to a standing example identity, which can never sign in. Use a real address of your own.",
+              context: "bootstrap page, hint when the address is an example identity",
+            }),
           );
         } else if (res.status === 429) {
-          setHint("Five attempts an hour, per address. Wait a little and try again.");
+          setHint(t({ message: "Five attempts an hour, per address. Wait a little and try again.", context: "bootstrap page, hint when too many attempts" }));
         }
         return;
       }
@@ -106,8 +112,8 @@ export default function Bootstrap() {
       if (typeof data?.claimUrl === "string") setClaimUrl(data.claimUrl);
       if (typeof data?.emailNote === "string" && data.emailNote) setNote(data.emailNote);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The request did not reach the server.");
-      setHint("Check that the village is running and that you are on the right address.");
+      setError(err instanceof Error ? err.message : t({ message: "The request did not reach the server.", context: "bootstrap page, the request did not arrive" }));
+      setHint(t({ message: "Check that the village is running and that you are on the right address.", context: "bootstrap page, hint when the request did not arrive" }));
     } finally {
       setLoading(false);
     }
@@ -247,9 +253,9 @@ export default function Bootstrap() {
                     <ShowPasswordButton shown={showPassword} onToggle={() => setShowPassword((v) => !v)} />
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    This is the <code className="font-mono">ADMIN_PASSWORD</code> variable where
+                    <Trans context="Bootstrap, field note">This is the <code className="font-mono">ADMIN_PASSWORD</code> variable where
                     this village is hosted, not your account password. It is never stored here and
-                    never appears in a link.
+                    never appears in a link.</Trans>
                   </p>
                 </div>
 
@@ -265,7 +271,7 @@ export default function Bootstrap() {
                   disabled={loading}
                   className={`${BTN_PRIMARY} w-full`}
                 >
-                  {loading ? "Checking..." : "Claim this village"}
+                  {loading ? t({ message: "Checking...", context: "bootstrap page, claim button while it works" }) : t({ message: "Claim this village", context: "bootstrap page, claim button" })}
                   {!loading && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
                 </button>
               </form>

@@ -13,27 +13,31 @@ import type { GeneKeysView } from "@shared/geneKeys";
 import { useGuideName } from "@/hooks/useGuideName";
 import { useMyGeneKeys } from "./useMyGeneKeys";
 import { Trans } from "@lingui/react/macro";
+import { useLingui } from "@/i18n/runtime";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 /** The line for a member's type and authority. Emotional authority leads: waiting is the one thing to say first. */
 export function maiaTypeLine(view: Pick<GeneKeysView, "type" | "authority">): string {
-  if (view.authority === "Emotional") return "No rush on this one. You decide best after a night, so sleep on it.";
+  if (view.authority === "Emotional") return i18n._(msg({ message: "No rush on this one. You decide best after a night, so sleep on it.", context: "guide line under a suggestion, for emotional authority" }));
   switch (view.type) {
     case "Generator":
-      return "Notice your gut as you read it. If it lights you up, that is your yes.";
+      return i18n._(msg({ message: "Notice your gut as you read it. If it lights you up, that is your yes.", context: "guide line under a suggestion, for a Generator" }));
     case "Manifesting Generator":
-      return "If it lights you up, go, and tell the circle what you are starting.";
+      return i18n._(msg({ message: "If it lights you up, go, and tell the circle what you are starting.", context: "guide line under a suggestion, for a Manifesting Generator" }));
     case "Projector":
-      return "If this calls you, tell its circle you would welcome an invitation.";
+      return i18n._(msg({ message: "If this calls you, tell its circle you would welcome an invitation.", context: "guide line under a suggestion, for a Projector" }));
     case "Manifestor":
-      return "If you start it, give the circle a heads up first so they can make room.";
+      return i18n._(msg({ message: "If you start it, give the circle a heads up first so they can make room.", context: "guide line under a suggestion, for a Manifestor" }));
     case "Reflector":
-      return "No rush. See how it sits with you across this moon.";
+      return i18n._(msg({ message: "No rush. See how it sits with you across this moon.", context: "guide line under a suggestion, for a Reflector" }));
     default:
       return "";
   }
 }
 
 export default function MaiaTypeLine({ className = "" }: { className?: string }) {
+  useLingui(); // redraws the line when the language changes
   const { mine } = useMyGeneKeys();
   // The village's own name for its guide (shared/guideName.ts), never a borrowed one.
   const guide = useGuideName();

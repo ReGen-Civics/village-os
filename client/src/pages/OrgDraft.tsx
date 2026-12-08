@@ -64,7 +64,7 @@ function WhoActs({ decide }: { decide: DecideAnswer | null }) {
 
 function Proposer({ view }: { view: DraftView }) {
   const p = view.proposer;
-  if (!p && view.source.kind !== "human") return <span className="font-display text-lg font-bold text-foreground">{view.source.moduleId === "saberra" ? "Sera" : <Trans context="draft page: who proposed it">An agent</Trans>}</span>;
+  if (!p && view.source.kind !== "human") return <span className="font-display text-lg font-bold text-foreground">{view.source.moduleId === "saberra" ? "Sera" /* i18n-ok: the agent's name, a brand word */ : <Trans context="draft page: who proposed it">An agent</Trans>}</span>;
   if (!p) return <Trans context="draft page">Not recorded</Trans>;
   return (
     <span>

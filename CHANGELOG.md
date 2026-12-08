@@ -42,6 +42,23 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.59 (2026-12-07)
+
+### What changed for your village
+
+- **About 3,400 more of the app's sentences can now be translated and changed with Edit words.** Words that were written straight into the code on the calendar, wallet, agents, canvas, messages, companions, governance, gratitude, journal, joining and many more screens now go through the village's word list, so they show in Spanish where a translation exists and an admin can change them in place. The English reads the same as before.
+- **Spanish for these screens arrives as a first draft.** Each new Spanish line is marked for a native speaker to read over; until then some of these screens show their English to Spanish readers.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.58 is safe.
+
+---
+
 ## 1.4.58 (2026-12-07)
 
 ### What changed for your village

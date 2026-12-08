@@ -21,6 +21,8 @@ import { APPLY_TEXT } from "@shared/applyLimits";
 /** Each answer here (shared/applyLimits.ts): kept whole, counted under its box, and held at send when over. */
 const QUEST_PROSE_MAX = APPLY_TEXT.questProse;
 import { useLingui, Trans } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import { useReplyPromise } from "@/components/ContributorRoutes";
 import Sprout from "@/components/motion/Sprout";
 import MicInput from "@/components/form/MicInput";
@@ -53,18 +55,25 @@ type Held = Extract<IdeaReceipt, { queued: false }>;
  * waited on a queue their idea was never in. Keyed by the server's own union,
  * so a hold-back added there without words here is a compile error.
  */
-const HELD_WHY: Record<IdeaHold, (held: Held, team: string) => string> = {
-  over_allowance: (h, team) =>
-    h.member
-      ? `You already have ${h.allowance ?? "several"} Quest ideas waiting for a steward, which is as many as one person can have in the review queue at once. When a steward decides on one of yours, send this one again.`
-      : `${h.allowance ?? "Several"} ideas from visitors are already waiting for a steward, which is as many as the review queue holds from people who are not signed in. If you have an account with ${team}, sign in and send it again. Otherwise, try again in a few days.`,
+const HELD_WHY: Record<IdeaHold, (held: Held, team: string) => MessageDescriptor> = {
+  over_allowance: (h, team) => {
+    const allowance = h.allowance;
+    if (h.member) {
+      return allowance != null
+        ? msg({ message: `You already have ${allowance} Quest ideas waiting for a steward, which is as many as one person can have in the review queue at once. When a steward decides on one of yours, send this one again.`, context: "propose a quest, why an idea was held in the inbox: a member is over the allowance, count known" })
+        : msg({ message: "You already have several Quest ideas waiting for a steward, which is as many as one person can have in the review queue at once. When a steward decides on one of yours, send this one again.", context: "propose a quest, why an idea was held in the inbox: a member is over the allowance, count unknown" });
+    }
+    return allowance != null
+      ? msg({ message: `${allowance} ideas from visitors are already waiting for a steward, which is as many as the review queue holds from people who are not signed in. If you have an account with ${team}, sign in and send it again. Otherwise, try again in a few days.`, context: "propose a quest, why an idea was held in the inbox: a visitor is over the allowance, count known" })
+      : msg({ message: `Several ideas from visitors are already waiting for a steward, which is as many as the review queue holds from people who are not signed in. If you have an account with ${team}, sign in and send it again. Otherwise, try again in a few days.`, context: "propose a quest, why an idea was held in the inbox: a visitor is over the allowance, count unknown" });
+  },
   contained_an_email: () =>
-    "Its words carry an email address. A Quest can end up on the public board, so an idea with an address in it stays out of the review queue. Take the address out of the title and your answers, and send it again. The Email field is fine: only the team reads it.",
+    msg({ message: "Its words carry an email address. A Quest can end up on the public board, so an idea with an address in it stays out of the review queue. Take the address out of the title and your answers, and send it again. The Email field is fine: only the team reads it.", context: "propose a quest, why an idea was held in the inbox: it carried an email address" }),
   empty_payload: () =>
-    "It arrived with nothing to title it by. Add a title, or a first line saying what you want to do, and send it again.",
+    msg({ message: "It arrived with nothing to title it by. Add a title, or a first line saying what you want to do, and send it again.", context: "propose a quest, why an idea was held in the inbox: it had nothing to title it by" }),
   identifier_too_long: (_h, team) =>
-    `It could not be filed for review. Send it again, and if the same thing happens, tell the ${team} team through the contact form.`,
-  not_filed: () => "The review queue could not take it just now. Send it again in a little while.",
+    msg({ message: `It could not be filed for review. Send it again, and if the same thing happens, tell the ${team} team through the contact form.`, context: "propose a quest, why an idea was held in the inbox: it could not be filed" }),
+  not_filed: () => msg({ message: "The review queue could not take it just now. Send it again in a little while.", context: "propose a quest, why an idea was held in the inbox: the queue could not take it" }),
 };
 
 export default function ProposeQuest() {
@@ -76,6 +85,7 @@ export default function ProposeQuest() {
   // recognition token: Gratitude never pays work (Rye, 2026-11-01: "Gratitude
   // ONLY for the recognition token and NOT for the credit or earned equity
   // tokens"). Registry names by slug, so a village's rename reaches it.
+  // i18n-ok: fallback shown only until the village's own name for the token loads; the guard reads it as a literal
   const creditsName = useTokenNameFor("credits", "Credits");
   // The village's own word for the contribution token, never the registry's "Earned Equity" (the lead, 19 Nov 2026).
   const equityName = useShareNames().equity;
@@ -135,12 +145,12 @@ export default function ProposeQuest() {
     e.preventDefault();
     setError("");
     if (!form.name.trim() || !form.email.trim() || !form.whatYouWantToDo.trim()) {
-      setError("Add your name, email, and what you'd like to do.");
+      setError(t({ message: "Add your name, email, and what you'd like to do.", context: "propose a quest, form error when a required field is empty" }));
       return;
     }
     // Every word stays in its box; a box over its limit holds the send and says how much to trim (never cut).
     if ([form.whatYouWantToDo, form.resourcesBringing, form.resourcesNeeded, form.compensation, form.timelineMilestones].some((v) => v.length > QUEST_PROSE_MAX)) {
-      setError("One answer is longer than its box holds. Trim the answer marked under its box, then send.");
+      setError(t({ message: "One answer is longer than its box holds. Trim the answer marked under its box, then send.", context: "propose a quest, form error when an answer is too long" }));
       return;
     }
     setSubmitting(true);
@@ -149,7 +159,7 @@ export default function ProposeQuest() {
     if (answer.ok) {
       setIdea(answer.idea);
       setSubmitted(true);
-    } else setError("That didn't send. Try again.");
+    } else setError(t({ message: "That didn't send. Try again.", context: "propose a quest, form error when sending failed" }));
   };
 
   if (submitted && idea && !idea.queued) {
@@ -167,7 +177,7 @@ export default function ProposeQuest() {
                 <Trans context="ProposeQuest, p">It is in the {projectName} team's inbox. It is not in the queue a steward reads to put
                 Quests on the board.
               </Trans></p>
-              <p className="text-foreground mb-8">{HELD_WHY[idea.held](idea, projectName)}</p>
+              <p className="text-foreground mb-8">{i18n._(HELD_WHY[idea.held](idea, projectName))}</p>
               <div className="flex flex-wrap justify-center gap-3">
                 <button
                   onClick={() => {
@@ -454,7 +464,7 @@ export default function ProposeQuest() {
                 minRows={2}
                 value={form.compensation}
                 onChange={(v) => set("compensation", v)}
-                placeholder={`${tokenExamples ? `${tokenExamples}, ` : ""}cash, revenue share, a joint venture, or nothing. It's a gift, totally up to you.`}
+                placeholder={tokenExamples ? t({ message: `${tokenExamples}, cash, revenue share, a joint venture, or nothing. It's a gift, totally up to you.`, context: "propose a quest, compensation box placeholder, with the village's pay tokens first" }) : t({ message: "cash, revenue share, a joint venture, or nothing. It's a gift, totally up to you.", context: "propose a quest, compensation box placeholder" })}
                 className={field}
               />
               </VoiceArea>
@@ -487,7 +497,7 @@ export default function ProposeQuest() {
               className={`${BTN_PRIMARY} w-full`}
             >
               <SeedGlint className="w-5 h-5" />
-              {submitting ? "Sending…" : "Send your Quest proposal"}
+              {submitting ? t({ message: "Sending…", context: "propose a quest, submit button while sending" }) : t({ message: "Send your Quest proposal", context: "propose a quest, submit button" })}
             </button>
             <p className="text-xs text-muted-foreground text-center">
               <Trans context="ProposeQuest, p">Your proposal goes straight to the {projectName} team. No idea is too small. The

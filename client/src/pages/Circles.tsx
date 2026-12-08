@@ -26,6 +26,7 @@ import SeatTradingCard from "@/components/power/SeatTradingCard";
 import { useClassNames } from "@/components/power/useClassNames";
 import { useModule } from "@/modules/ModuleProvider";
 import { useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 import { useUserOrVisitor } from "@/lib/newcomer";
 import { fromOrgSeat, orgHolderName, seasonForSheet, seatHistoryShown } from "@shared/roleSheetInputs";
 import { roleSheetWords } from "@/components/power/roleSheetMirror";
@@ -44,9 +45,6 @@ import { Trans } from "@lingui/react/macro";
  * of circles"). A link already sent to /circles#role-measures still lands there, on the page's title.
  */
 export const MOVED_MEASURES = { hash: "#role-measures", to: "/admin/role-progress#role-measures" } as const;
-
-/** The link from a circle's panel to its own card (`/circles/:id`). */
-const OPEN_CARD = "Open this circle's card";
 
 /** Sentences a village left blank are not drawn. */
 const filled = (...texts: string[]) => texts.filter((t) => t.trim() !== "");
@@ -202,7 +200,7 @@ function CircleCard({ circle, expanded, onToggle, index, onOpenSeat, coordinator
                 href={`/circles/${encodeURIComponent(circle.id)}`}
                 className="inline-flex min-h-11 items-center gap-1.5 font-medium text-foreground underline underline-offset-2"
               >
-                {OPEN_CARD}
+                <Trans context="circles page, the link from a circle's panel to its own card">Open this circle's card</Trans>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
 
@@ -353,16 +351,17 @@ export default function Circles() {
                 seats
                   .flatMap((s: any) => s.holders ?? [])
                   .filter((h: any) => h?.userId && !h?.lapsed)
-                  .map((h: any) => [String(h.userId), { id: String(h.userId), name: orgHolderName(h, roleSheetWords().words.agent) || "A member" }] as const),
+                  .map((h: any) => [String(h.userId), { id: String(h.userId), name: orgHolderName(h, roleSheetWords().words.agent) || t({ message: "A member", context: "circles page, a role holder with no name" }) }] as const),
               ).values(),
             );
+            const seatCount = seats.length;
             const heldSeats = seats.reduce(
               (n: number, s: any) => n + Number(s.holderCount ?? 0),
               0,
             );
             return {
               id: String(c.id ?? c.name ?? `circle-${i}`),
-              name: String(c.name ?? "Untitled circle"),
+              name: String(c.name ?? t({ message: "Untitled circle", context: "circles page, a circle with no name" })),
               anchor: String(c.id) === anchorOf,
               subtitle: c.purpose ?? "",
               description: c.purpose ?? "",
@@ -390,8 +389,8 @@ export default function Circles() {
                 ? Array.from(new Set(heldBy)).join(", ")
                 : seats.length
                   ? heldSeats
-                    ? `${seats.length} role${seats.length === 1 ? "" : "s"}, ${heldSeats} role${heldSeats === 1 ? "" : "s"} held`
-                    : `${seats.length} role${seats.length === 1 ? "" : "s"}, none held yet`
+                    ? t({ message: `${plural(seatCount, { one: "# role", other: "# roles" })}, ${plural(heldSeats, { one: "# role", other: "# roles" })} held`, context: "circles page, how many roles a circle has and how many are held" })
+                    : t({ message: `${plural(seatCount, { one: "# role", other: "# roles" })}, none held yet`, context: "circles page, how many roles a circle has, none held" })
                   : "",
             } as CircleEntry;
           }),

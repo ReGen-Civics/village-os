@@ -33,15 +33,17 @@ import FeedbackTab from "@/components/journal/FeedbackTab";
 import { usePendingEntries, useRememberedChoice, useSignOutForgetsDraft } from "@/components/journal/hooks";
 import { BTN_QUIET, BTN_SECONDARY, dayLabel, timeLabel } from "@/components/journal/ui";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 
 const TABS = ["today", "history", "pulse", "feedback"] as const;
 type Tab = (typeof TABS)[number];
 
-const TAB_LABEL: Record<Tab, string> = {
-  today: "Today",
-  history: "History",
-  pulse: "Pulse",
-  feedback: "Feedback",
+const TAB_LABEL: Record<Tab, MessageDescriptor> = {
+  today: msg({ message: "Today", context: "journal, tab" }),
+  history: msg({ message: "History", context: "journal, tab" }),
+  pulse: msg({ message: "Pulse", context: "journal, tab" }),
+  feedback: msg({ message: "Feedback", context: "journal, tab" }),
 };
 
 /**
@@ -69,7 +71,7 @@ function RefusedPage({ owner, item }: { owner: string; item: OutboxItem }) {
   return (
     <li className="rounded-xl bg-card px-3 py-3">
       <p className="text-sm font-semibold text-foreground">{label}</p>
-      <p className="mt-1 text-sm text-foreground">{item.lastError ?? "The journal did not take this page."}</p>
+      <p className="mt-1 text-sm text-foreground">{item.lastError ?? t({ message: "The journal did not take this page.", context: "journal, a page the journal turned down, when no reason came back" })}</p>
       {confirming ? (
         <div role="group" aria-label={t({ message: "Confirm removing this page", context: "Journal, aria-label" })} className="mt-2">
           <p className="text-sm font-semibold text-destructive">
@@ -87,7 +89,7 @@ function RefusedPage({ owner, item }: { owner: string; item: OutboxItem }) {
       ) : (
         <div className="mt-2 flex flex-wrap gap-2">
           <button type="button" className={BTN_SECONDARY} onClick={() => void retry()} disabled={busy}>
-            {busy ? "Sending..." : "Try again"}
+            {busy ? t({ message: "Sending...", context: "journal, turned-down page, retry button while sending" }) : t({ message: "Try again", context: "journal, turned-down page, retry button" })}
           </button>
           <button type="button" className={BTN_QUIET} onClick={() => setConfirming(true)} disabled={busy}>
             <Trans context="Journal, button">Remove from this device
@@ -136,13 +138,13 @@ export default function Journal() {
       const result = await flushOutbox(owner);
       setSyncing(false);
       if (!byHand) return;
-      if (result.offline) setSyncNote("Still offline. Your pages are safe on this device.");
-      else if (result.sessionEnded) setSyncNote("Your session has ended. Sign in again and your pages go to your journal.");
-      else if (result.kept.length) setSyncNote("Some pages could not be sent yet. They stay on this device.");
-      else if (result.refused.length) setSyncNote("The journal did not take every page. Each one says why, above.");
-      else setSyncNote(result.sent.length ? "Everything is in your journal." : "Nothing was waiting.");
+      if (result.offline) setSyncNote(t({ message: "Still offline. Your pages are safe on this device.", context: "journal, sync note when offline" }));
+      else if (result.sessionEnded) setSyncNote(t({ message: "Your session has ended. Sign in again and your pages go to your journal.", context: "journal, sync note when the session ended" }));
+      else if (result.kept.length) setSyncNote(t({ message: "Some pages could not be sent yet. They stay on this device.", context: "journal, sync note when some pages are kept" }));
+      else if (result.refused.length) setSyncNote(t({ message: "The journal did not take every page. Each one says why, above.", context: "journal, sync note when some pages were turned down" }));
+      else setSyncNote(result.sent.length ? t({ message: "Everything is in your journal.", context: "journal, sync note when all pages were sent" }) : t({ message: "Nothing was waiting.", context: "journal, sync note when no page was waiting" }));
     },
-    [owner],
+    [owner, t],
   );
 
   // Flush on open, and again whenever the browser comes back online.
@@ -215,7 +217,7 @@ export default function Journal() {
               journal.
             </Trans></p>
             <button type="button" className={BTN_SECONDARY} onClick={() => void sync(true)} disabled={syncing}>
-              {syncing ? "Syncing..." : "Sync now"}
+              {syncing ? t({ message: "Syncing...", context: "journal, sync button while syncing" }) : t({ message: "Sync now", context: "journal, button that sends waiting pages" })}
             </button>
           </div>
         )}
@@ -252,7 +254,7 @@ export default function Journal() {
                     tab === t ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  {TAB_LABEL[t]}
+                  {i18n._(TAB_LABEL[t])}
                 </button>
               ))}
             </div>

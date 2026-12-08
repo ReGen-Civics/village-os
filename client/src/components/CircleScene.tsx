@@ -43,7 +43,7 @@ function Ground({ children, moon = false }: { children: React.ReactNode; moon?: 
 }
 
 const leaf = (x: number, y: number, s: number, fill: string, o = 1) => (
-  <path d={`M${x} ${y} q ${4 * s} ${-7 * s} 0 ${-14 * s} q ${-4 * s} ${7 * s} 0 ${14 * s} Z`} fill={fill} opacity={o} />
+  <path /* i18n-ok: SVG path data, not words */ d={`M${x} ${y} q ${4 * s} ${-7 * s} 0 ${-14 * s} q ${-4 * s} ${7 * s} 0 ${14 * s} Z`} fill={fill} opacity={o} />
 );
 
 const SCENES: Record<SceneMotif, React.ReactNode> = {
@@ -68,7 +68,7 @@ const SCENES: Record<SceneMotif, React.ReactNode> = {
       <path d="M188 100 Q 196 76 232 62 Q 260 52 316 48" stroke={T.sun} strokeWidth="2" fill="none" strokeDasharray="1 7" />
       <path d="M96 74 l0 -20 M112 74 l0 -20 M94 56 q 10 -8 20 0" stroke={T.brand} strokeWidth="3" fill="none" strokeLinecap="round" />
       {[[318, 30], [334, 24], [348, 32]].map(([x, y]) => (
-        <path key={x} d={`M${x - 5} ${y} q 5 -5 10 0`} stroke={T.brand} strokeWidth="1.8" fill="none" strokeLinecap="round" opacity="0.8" />
+        <path key={x} /* i18n-ok: SVG path data, not words */ d={`M${x - 5} ${y} q 5 -5 10 0`} stroke={T.brand} strokeWidth="1.8" fill="none" strokeLinecap="round" opacity="0.8" />
       ))}
     </Ground>
   ),
@@ -78,7 +78,7 @@ const SCENES: Record<SceneMotif, React.ReactNode> = {
       <rect x="130" y="62" width="140" height="5" rx="2.5" fill={T.brand} />
       <path d="M140 67 l-6 26 M260 67 l6 26" stroke={T.brand} strokeWidth="3.5" strokeLinecap="round" />
       {[158, 186, 214, 242].map((x) => (
-        <path key={x} d={`M${x - 7} 60 q 7 6 14 0 Z`} fill={T.sun} opacity="0.95" />
+        <path key={x} /* i18n-ok: SVG path data, not words */ d={`M${x - 7} 60 q 7 6 14 0 Z`} fill={T.sun} opacity="0.95" />
       ))}
       <circle cx="122" cy="46" r="5" fill={T.sun} opacity="0.9" />
       <circle cx="278" cy="46" r="5" fill={T.sun} opacity="0.9" />
