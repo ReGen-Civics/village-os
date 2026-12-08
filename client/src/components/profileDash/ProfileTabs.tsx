@@ -252,9 +252,11 @@ export default function ProfileTabs({ tab, onTab, counts }: { tab: SheetTab; onT
     const l = listRef.current;
     const b = l?.querySelector<HTMLElement>(`#${tabButtonId(tab)}`);
     if (l && b) {
-      const left = b.offsetLeft - l.offsetLeft;
-      if (left < l.scrollLeft) l.scrollLeft = left - 16;
-      else if (left + b.offsetWidth > l.scrollLeft + l.clientWidth) l.scrollLeft = left + b.offsetWidth - l.clientWidth + 16;
+      // Where the tab sits along the strip's own scroll, measured on screen (offsetLeft counts from another box).
+      const left = b.getBoundingClientRect().left - l.getBoundingClientRect().left + l.scrollLeft;
+      const right = left + b.getBoundingClientRect().width;
+      if (left < l.scrollLeft) l.scrollLeft = Math.max(0, left - 16);
+      else if (right > l.scrollLeft + l.clientWidth) l.scrollLeft = right - l.clientWidth + 16;
     }
     measure();
   }, [tab, measure]);
