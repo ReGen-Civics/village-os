@@ -42,6 +42,8 @@ interface Call {
 
 const HELPER_CALL = /\b(refuse|refusalWords)\(/g;
 /** Only a file that imports the helper is read: three routes keep a `refuse` of their own with another meaning. */
+/** The first argument of `refuse`: the response, or the response with headers set (`res.set("A", "b").set("C", "d")`). `.*` with the `s` flag already takes any further `.set(...)` calls, so one optional group says the same as a repeated one and cannot backtrack exponentially. */
+const RESPONSE_ARGUMENT = /^res(?:\.set\(.*\))?$/s;
 const IMPORTS_HELPER = /from "[./]+\/(?:lib\/)?refuse"/;
 
 function sourceFiles(dir: string, out: string[] = []): string[] {
@@ -125,7 +127,7 @@ function serverCalls(): { calls: Call[]; unreadable: string[] } {
       const at = `${rel}:${lineOf(text, m.index)}`;
       // refuse(res, status, "code", english, values?, extra?) | refusalWords("code", english, values?)
       const first = m[1] === "refuse" ? 2 : 0;
-      if (m[1] === "refuse" && !/^res(?:\.set\(.*\))*$/s.test(args[0] ?? "")) continue; // a `refuse` that is not this helper's (its first argument is not the response)
+      if (m[1] === "refuse" && !RESPONSE_ARGUMENT.test(args[0] ?? "")) continue; // a `refuse` that is not this helper's (its first argument is not the response)
       const code = stringLiteral(args[first] ?? "");
       const english = args[first + 1] === undefined ? null : englishOf(args[first + 1], rel);
       if (code === null || english === null) {
@@ -313,5 +315,17 @@ describe("a call may name a constant for its English: the gate reads it from the
   it("is in use: server calls name a constant, a ternary status, a header chain, and their English was read", () => {
     const named = calls.filter((c) => !new RegExp(`"${c.english.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`).test(fs.readFileSync(path.join(ROOT, c.file), "utf8")));
     expect(named.length, "calls whose English is written by a constant, not at the call").toBeGreaterThan(100);
+  });
+  it("reads the response argument of a refuse call: res, or res with headers set, however many, and nothing else", () => {
+    expect(RESPONSE_ARGUMENT.test("res")).toBe(true);
+    expect(RESPONSE_ARGUMENT.test('res.set("Retry-After", "600")')).toBe(true);
+    expect(RESPONSE_ARGUMENT.test('res.set("A", "b").set("C", "d")')).toBe(true);
+    expect(RESPONSE_ARGUMENT.test("reply")).toBe(false);
+    expect(RESPONSE_ARGUMENT.test("res.status(400)")).toBe(false);
+    // a long run of set calls, and an unclosed one, answer at once (no exponential backtracking)
+    const started = Date.now();
+    expect(RESPONSE_ARGUMENT.test("res.set(" + ").set(".repeat(5000))).toBe(false);
+    expect(RESPONSE_ARGUMENT.test("res" + '.set("a", "b")'.repeat(2000))).toBe(true);
+    expect(Date.now() - started).toBeLessThan(1000);
   });
 });
