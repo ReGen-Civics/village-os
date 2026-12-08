@@ -4580,7 +4580,7 @@ function BadgesAdminTab({ password }: { password: string }) { const { t } = useL
           </Trans></p>
         </div>
         <button
-          onClick={async () => { const d = await call("/admin/badges/evaluate"); if (d) { toast.success(`${d.newTiers.length} new tier(s) across ${d.badgesEvaluated} earned badge(s)`); load(); } }}
+          onClick={async () => { const d = await call("/admin/badges/evaluate"); if (d) { toast.success(t({ message: `${d.newTiers.length} new tier(s) across ${d.badgesEvaluated} earned badge(s)`, context: "Admin, badges, toast after earned badges are evaluated" })); load(); } }}
           className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium"
         >
           <Trans context="Admin, button">Evaluate earned badges
@@ -4599,33 +4599,33 @@ function BadgesAdminTab({ password }: { password: string }) { const { t } = useL
 
         <div className="border-t border-gray-100 pt-4 space-y-3">
           <div className="grid sm:grid-cols-3 gap-2">
-            <label className="text-xs text-gray-500">Name
+            <label className="text-xs text-gray-500"><Trans context="Admin, badges, new badge form field">Name</Trans>
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={`${inputCls} w-full mt-1`} />
             </label>
-            <label className="text-xs text-gray-500">Kind
+            <label className="text-xs text-gray-500"><Trans context="Admin, badges, new badge form field for the kind of badge">Kind</Trans>
               <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value, capabilities: [], denies: [] })} className={`${inputCls} w-full mt-1`}>
                 {(data?.kinds ?? ["self", "earned", "granted", "warning", "hypha"]).map((k: string) => <option key={k} value={k}>{k}</option>)}
               </select>
             </label>
-            <label className="text-xs text-gray-500">Description
+            <label className="text-xs text-gray-500"><Trans context="Admin, badges, new badge form field">Description</Trans>
               <input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={`${inputCls} w-full mt-1`} />
             </label>
           </div>
           {form.kind === "earned" && (
             <div className="flex flex-wrap items-end gap-2">
-              <label className="text-xs text-gray-500">Metric (settled events only)
+              <label className="text-xs text-gray-500"><Trans context="Admin, badges, new badge form field for an earned badge's metric">Metric (settled events only)</Trans>
                 <select value={form.metric} onChange={(e) => setForm({ ...form, metric: e.target.value })} className={`${inputCls} w-full mt-1`}>
                   {METRICS.map((m) => <option key={m} value={m}>{m.replace(/_/g, " ")}</option>)}
                 </select>
               </label>
-              <label className="text-xs text-gray-500">Threshold
+              <label className="text-xs text-gray-500"><Trans context="Admin, badges, new badge form field for the count that earns it">Threshold</Trans>
                 <input type="number" min={1} value={form.threshold} onChange={(e) => setForm({ ...form, threshold: e.target.value })} className={`${inputCls} w-24 mt-1 block`} />
               </label>
               <label className="text-xs text-gray-500 flex items-center gap-1.5 pb-2">
-                <input type="checkbox" checked={form.stackable} onChange={(e) => setForm({ ...form, stackable: e.target.checked })} /> stacks
+                <input type="checkbox" checked={form.stackable} onChange={(e) => setForm({ ...form, stackable: e.target.checked })} /> <Trans context="Admin, badges, checkbox label: the badge can be earned more than once">stacks</Trans>
               </label>
               {form.stackable && (
-                <label className="text-xs text-gray-500">Max stack
+                <label className="text-xs text-gray-500"><Trans context="Admin, badges, new badge form field for how many times it can stack">Max stack</Trans>
                   <input type="number" min={1} value={form.maxStack} onChange={(e) => setForm({ ...form, maxStack: e.target.value })} className={`${inputCls} w-20 mt-1 block`} />
                 </label>
               )}
@@ -4679,13 +4679,13 @@ function BadgesAdminTab({ password }: { password: string }) { const { t } = useL
         </Trans></p>
         <div className="flex flex-wrap items-end gap-2 mb-5">
           <select value={award.badgeId} onChange={(e) => setAward({ ...award, badgeId: e.target.value })} className={inputCls}>
-            <option value="">Badge…</option>
+            <option value="">{t({ message: "Badge…", context: "Admin, badges, empty choice in a badge picker" })}</option>
             {(data?.badges ?? []).filter((b: any) => b.active && !["self", "earned"].includes(b.kind)).map((b: any) => (
               <option key={b.id} value={b.id}>{b.name} ({b.kind})</option>
             ))}
           </select>
           <select value={award.userId} onChange={(e) => setAward({ ...award, userId: e.target.value })} className={inputCls}>
-            <option value="">{t({ message: "Member…", context: "Admin, stays, empty choice in a member picker" })}</option>
+            <option value="">{t({ message: "Member…", context: "Admin, badges, empty choice in a member picker" })}</option>
             {players.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
           <input placeholder={t({ message: "Note (required for warnings)", context: "Admin, placeholder" })} value={award.note}
@@ -4713,7 +4713,7 @@ function BadgesAdminTab({ password }: { password: string }) { const { t } = useL
                   ? new Date(Date.now() + Number(award.days) * 86400000).toISOString()
                   : undefined,
               });
-              if (d) { toast.success("Awarded"); setAward({ badgeId: "", userId: "", note: "", days: "" }); load(); }
+              if (d) { toast.success(t({ message: "Awarded", context: "Admin, badges, toast after a badge is awarded" })); setAward({ badgeId: "", userId: "", note: "", days: "" }); load(); }
             }}
             disabled={!award.badgeId || !award.userId}
             className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium disabled:opacity-40"
@@ -4740,7 +4740,7 @@ function BadgesAdminTab({ password }: { password: string }) { const { t } = useL
                   <td className="py-2 pr-3 text-gray-500">{a.expires_at ? new Date(a.expires_at).toLocaleDateString() : "-"}</td>
                   <td className="py-2 text-right">
                     <button onClick={async () => {
-                      if (!window.confirm("Revoke this badge?")) return;
+                      if (!window.confirm(t({ message: "Revoke this badge?", context: "Admin, badges, confirm before revoking a badge" }))) return;
                       const d = await call(`/admin/badges/${a.badge_id}/award/${a.user_id}`, undefined, "DELETE");
                       if (d) load();
                     }} className="text-xs text-gray-500 hover:text-red-600"><Trans context="Admin, button">Revoke</Trans></button>
@@ -4830,7 +4830,7 @@ export function LibraryAdminTab({ password, onOpenTab }: { password: string; onO
           high appraisals need a second steward. Every loan ends exactly once,
           through settle. Fees left blank use the computed defaults.
         </Trans></p>
-        <TokenNamingLink what="Library credits" onOpenTab={onOpenTab} />
+        <TokenNamingLink what={t({ message: "Library credits", context: "Admin, library, the name of the credits, opening a sentence about where they are named" })} onOpenTab={onOpenTab} />
       </div>
 
       {/* Invariants panel */}
@@ -4874,9 +4874,9 @@ export function LibraryAdminTab({ password, onOpenTab }: { password: string; onO
               </Trans></p>
               <button
                 onClick={async () => {
-                  if (!window.confirm("Close credit sales? Existing holders keep every credit; the listing is refused from the next sale on.")) return;
+                  if (!window.confirm(t({ message: "Close credit sales? Existing holders keep every credit; the listing is refused from the next sale on.", context: "Admin, library, confirm before closing credit sales" }))) return;
                   const d = await call("/admin/modules/library/config", { config: { creditSaleEnabled: false } }, "PUT");
-                  if (d) { toast.success("Credit sales closed"); load(); }
+                  if (d) { toast.success(t({ message: "Credit sales closed", context: "Admin, library, toast after credit sales close" })); load(); }
                 }}
                 className="text-sm text-gray-600 bg-white border border-gray-200 rounded-lg px-3 py-1.5 font-medium"
               >
@@ -4908,11 +4908,11 @@ export function LibraryAdminTab({ password, onOpenTab }: { password: string; onO
               </ul>
               <button
                 onClick={async () => {
-                  if (!window.confirm(`Accept caution card ${creditSale.cardVersion} and open library-credit sales? Your name and the time are recorded.`)) return;
+                  if (!window.confirm(t({ message: `Accept caution card ${creditSale.cardVersion} and open library-credit sales? Your name and the time are recorded.`, context: "Admin, library, confirm before opening credit sales" }))) return;
                   const d = await call("/admin/modules/library/config", {
                     config: { creditSaleEnabled: true, creditSaleAck: { cardVersion: creditSale.cardVersion } },
                   }, "PUT");
-                  if (d) { toast.success("Credit sales open. List and price library-credit on the Exchange screen"); load(); }
+                  if (d) { toast.success(t({ message: "Credit sales open. List and price library-credit on the Exchange screen", context: "Admin, library, toast after credit sales open" })); load(); }
                 }}
                 className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium"
               >
@@ -4929,13 +4929,13 @@ export function LibraryAdminTab({ password, onOpenTab }: { password: string; onO
         <div className="grid sm:grid-cols-3 gap-2 mb-2">
           <input placeholder={t({ message: "Item name", context: "Admin, placeholder" })} value={intake.name} onChange={(e) => setIntake({ ...intake, name: e.target.value })} className={inputCls} />
           <select value={intake.donorUserId} onChange={(e) => setIntake({ ...intake, donorUserId: e.target.value })} className={inputCls}>
-            <option value="">Donor…</option>
+            <option value="">{t({ message: "Donor…", context: "Admin, library, empty choice in a donor picker" })}</option>
             {players.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
           <input type="number" min={1} placeholder={t({ message: "Appraisal (credits)", context: "Admin, placeholder" })} value={intake.appraisal} onChange={(e) => setIntake({ ...intake, appraisal: e.target.value })} className={inputCls} />
           <input placeholder={t({ message: "Description", context: "Admin, placeholder" })} value={intake.description} onChange={(e) => setIntake({ ...intake, description: e.target.value })} className={`${inputCls} sm:col-span-2`} />
           <select value={intake.categoryId} onChange={(e) => setIntake({ ...intake, categoryId: e.target.value })} className={inputCls}>
-            <option value="">Category…</option>
+            <option value="">{t({ message: "Category…", context: "Admin, library, empty choice in a category picker" })}</option>
             {(data?.categories ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
           {/* L6: a photo makes the shelf browsable. Paste a URL, or upload
@@ -4948,7 +4948,7 @@ export function LibraryAdminTab({ password, onOpenTab }: { password: string; onO
             const d = await call("/admin/library/intake", { ...intake, appraisal: Number(intake.appraisal), categoryId: intake.categoryId || null, photoUrl: intake.photoUrl || null });
             if (d) {
               forgetExamplesCache("library");
-              toast.success(d.pendingSecondSignoff ? "Recorded. Awaiting a second steward's sign-off" : `Recorded: ${d.award} credit(s) awarded`);
+              toast.success(d.pendingSecondSignoff ? t({ message: "Recorded. Awaiting a second steward's sign-off", context: "Admin, library, toast after an intake needs a second sign-off" }) : t({ message: `Recorded: ${d.award} credit(s) awarded`, context: "Admin, library, toast after an intake is recorded" }));
               setIntake({ name: "", description: "", categoryId: "", appraisal: "", donorUserId: "", minStage: "", photoUrl: "" });
               load();
             }
@@ -4988,11 +4988,11 @@ export function LibraryAdminTab({ password, onOpenTab }: { password: string; onO
                   <td className="py-2 pr-3 text-gray-500">{players.find((p: any) => p.id === i.donorUserId)?.name ?? "-"}</td>
                   <td className="py-2 text-right space-x-2 whitespace-nowrap">
                     {i.status === "intake_pending" && (
-                      <button onClick={async () => { const d = await call(`/admin/library/items/${i.id}/approve`); if (d) { toast.success(`Signed off: ${d.award} credit(s) awarded`); load(); } }}
+                      <button onClick={async () => { const d = await call(`/admin/library/items/${i.id}/approve`); if (d) { toast.success(t({ message: `Signed off: ${d.award} credit(s) awarded`, context: "Admin, library, toast after the second sign-off" })); load(); } }}
                         className="text-xs text-teal-deep font-medium hover:underline"><Trans context="Admin, button">Second sign-off</Trans></button>
                     )}
                     {i.status === "available" && (
-                      <button onClick={async () => { if (!window.confirm("Write this item off the shelves?")) return; const d = await call(`/admin/library/items/${i.id}`, { status: "written_off" }, "PUT"); if (d) load(); }}
+                      <button onClick={async () => { if (!window.confirm(t({ message: "Write this item off the shelves?", context: "Admin, library, confirm before writing an item off" }))) return; const d = await call(`/admin/library/items/${i.id}`, { status: "written_off" }, "PUT"); if (d) load(); }}
                         className="text-xs text-gray-500 hover:text-red-600"><Trans context="Admin, button">Write off</Trans></button>
                     )}
                   </td>
@@ -5013,11 +5013,11 @@ export function LibraryAdminTab({ password, onOpenTab }: { password: string; onO
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <p className="text-sm">
                   <b>{l.user_name ?? l.user_id}</b> · {l.item_name} · {String(l.status).replace(/_/g, " ")}
-                  {l.due_on && <> · due {new Date(l.due_on).toLocaleDateString()}</>} · escrow {l.escrow_credits}
+                  {l.due_on && <> {t({ message: `· due ${new Date(l.due_on).toLocaleDateString()}`, context: "Admin, library, open loan line, when it is due" })}</>} {t({ message: `· escrow ${l.escrow_credits}`, context: "Admin, library, open loan line, credits held in escrow" })}
                 </p>
                 <div className="flex items-center gap-2">
                   {l.status === "reserved" && (
-                    <button onClick={async () => { const d = await call(`/admin/library/loans/${l.id}/pickup`); if (d) { toast.success(`Picked up. Due ${d.dueOn}`); load(); } }}
+                    <button onClick={async () => { const d = await call(`/admin/library/loans/${l.id}/pickup`); if (d) { toast.success(t({ message: `Picked up. Due ${d.dueOn}`, context: "Admin, library, toast after a loan is picked up" })); load(); } }}
                       className="text-xs bg-teal-deep text-white rounded-lg px-3 py-1.5 font-medium"><Trans context="Admin, button">Mark picked up</Trans></button>
                   )}
                   <input type="number" min={0} placeholder={t({ message: "wear", context: "Admin, placeholder" })} value={settleDraft[l.id]?.wear ?? ""} title={t({ message: "Wear fee (blank = computed default)", context: "Admin, title" })}
@@ -5030,7 +5030,7 @@ export function LibraryAdminTab({ password, onOpenTab }: { password: string; onO
                         const d = await call(`/admin/library/loans/${l.id}/settle`, {
                           outcome: o, wearFee: settleDraft[l.id]?.wear ?? "", damageFee: settleDraft[l.id]?.damage ?? "",
                         });
-                        if (d) { toast.success(`Settled ${o}: ${d.released} released, ${(d.wearFee ?? 0) + (d.damageFee ?? 0)} to the pool`); load(); }
+                        if (d) { toast.success(t({ message: `Settled ${o}: ${d.released} released, ${(d.wearFee ?? 0) + (d.damageFee ?? 0)} to the pool`, context: "Admin, library, toast after a loan is settled" })); load(); }
                       }}
                       className={`text-xs rounded-lg px-2.5 py-1.5 font-medium border ${o === "closed" ? "border-emerald-300 text-emerald-700" : o === "expired" ? "border-amber-300 text-amber-700" : "border-red-300 text-red-600"}`}
                     >
@@ -5105,7 +5105,7 @@ function HealthAdminTab({ password }: { password: string }) { const { t } = useL
   // the reason attached, and stops counting toward any total.
   const retract = async (id: string) => {
     const note = window.prompt(
-      "Why is this reading being withdrawn?\n\nIt stays on the record, marked as withdrawn, and stops counting toward the totals.",
+      t({ message: "Why is this reading being withdrawn?\n\nIt stays on the record, marked as withdrawn, and stops counting toward the totals.", context: "Admin, health readings, prompt before withdrawing a reading" }),
     );
     if (note === null) return;
     if (!note.trim()) { toast.error(t({ message: "A reason is required", context: "Admin, toast" })); return; }
@@ -5151,18 +5151,18 @@ function HealthAdminTab({ password }: { password: string }) { const { t } = useL
       <div className="bg-white border border-gray-100 rounded-xl p-5">
         <h3 className="font-semibold text-gray-900 mb-3"><Trans context="Admin, h3">Record an entry</Trans></h3>
         <div className="flex flex-wrap items-end gap-2">
-          <label className="text-xs text-gray-500">Metric
+          <label className="text-xs text-gray-500"><Trans context="Admin, health readings, record form field for the metric">Metric</Trans>
             <select value={form.metricKey} onChange={(e) => setForm({ ...form, metricKey: e.target.value, unit: "" })} className={`${inputCls} block mt-1`}>
               {metrics.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
             </select>
           </label>
-          <label className="text-xs text-gray-500">Value
+          <label className="text-xs text-gray-500"><Trans context="Admin, health readings, record form field for the number">Value</Trans>
             <input type="number" min={0} step="any" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} className={`${inputCls} w-28 block mt-1`} />
           </label>
-          <label className="text-xs text-gray-500">Unit
+          <label className="text-xs text-gray-500"><Trans context="Admin, health readings, record form field for the unit">Unit</Trans>
             <input placeholder={selected?.unit ?? ""} value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} className={`${inputCls} w-20 block mt-1`} />
           </label>
-          <label className="text-xs text-gray-500 flex-1 min-w-[180px]">Note (what happened, where)
+          <label className="text-xs text-gray-500 flex-1 min-w-[180px]"><Trans context="Admin, health readings, record form field for the note">Note (what happened, where)</Trans>
             <input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} className={`${inputCls} w-full block mt-1`} />
           </label>
           <button onClick={record} disabled={!form.value}
@@ -5298,7 +5298,7 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
       <div className="bg-white border border-gray-100 rounded-xl p-5">
         <h3 className="font-semibold text-gray-900 mb-3"><Trans context="Admin, h3">A member's open state</Trans></h3>
         <select value={selectedUser} onChange={(e) => setSelectedUser(e.target.value)} className={`${inputCls} mb-3`}>
-          <option value="">Pick a member…</option>
+          <option value="">{t({ message: "Pick a member…", context: "Admin, member exit, empty choice in the member picker" })}</option>
           {players.map((p: any) => <option key={p.id} value={p.id}>{formerIds.has(p.id) ? `${p.name} (former member)` : p.name}</option>)}
         </select>
         {state && (
@@ -5338,7 +5338,7 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
             <div className="flex flex-wrap gap-2 border-t border-gray-100 pt-3">
               {!openExit && state.formerMember ? (<span data-former-member="" className="text-sm text-gray-600 self-center"><Trans context="Admin, span">They already left the village and are a former member, so there is no departure to open. Admitting them again is the only way back.</Trans></span>) : !openExit ? (
                 <>
-                  <button onClick={async () => { const d = await call("/admin/exits", { userId: selectedUser, kind: "voluntary" }); if (d) { toast.success("Exit opened"); load(); loadState(selectedUser); } }}
+                  <button onClick={async () => { const d = await call("/admin/exits", { userId: selectedUser, kind: "voluntary" }); if (d) { toast.success(t({ message: "Exit opened", context: "Admin, toast" })); load(); loadState(selectedUser); } }}
                     className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium"><Trans context="Admin, button">Open exit</Trans></button>
                   <button onClick={() => setInvoluntaryOpen(true)}
                     className="text-sm border border-red-300 text-red-600 rounded-lg px-4 py-2 font-medium"><Trans context="Admin, button">Open involuntary…</Trans></button>
@@ -5349,10 +5349,10 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
                     <Trans context="Admin, span">Exit {openExit.status} since {new Date(openExit.openedAt).toLocaleDateString()}
                     {openExit.noticeEndsAt && ` · notice ends ${new Date(openExit.noticeEndsAt).toLocaleDateString()}`}</Trans>
                   </span>
-                  <button onClick={async () => { const d = await call(`/admin/exits/${openExit.id}/settle-balances`); if (d) { toast.success(`Swept: ${JSON.stringify(d.swept)}`); loadState(selectedUser); } }}
+                  <button onClick={async () => { const d = await call(`/admin/exits/${openExit.id}/settle-balances`); if (d) { toast.success(t({ message: `Swept: ${JSON.stringify(d.swept)}`, context: "Admin, member exit, toast after balances are swept" })); loadState(selectedUser); } }}
                     className="text-sm border border-teal-deep text-teal-deep rounded-lg px-3 py-2 font-medium"><Trans context="Admin, button">Sweep balances</Trans></button>
                   <button onClick={async () => {
-                    if (!window.confirm("Resolve this exit? A member still holding tokens, or owed cash by the village, stays on as a former member, with their account and balances, and their membership and roles end. An account with nothing of value left becomes a tombstone: identity removed, contributions kept.")) return;
+                    if (!window.confirm(t({ message: "Resolve this exit? A member still holding tokens, or owed cash by the village, stays on as a former member, with their account and balances, and their membership and roles end. An account with nothing of value left becomes a tombstone: identity removed, contributions kept.", context: "Admin, member exit, confirm before resolving an exit" }))) return;
                     const d = await call(`/admin/exits/${openExit.id}/resolve`);
                     if (d) { toast.success(`${d.outcome === "former" ? "Resolved. Kept as a former member" : "Resolved. The account is a tombstone"}${d.vacatedRoles.length ? `. Roles opened: ${d.vacatedRoles.join(", ")}` : ""}`); setSelectedUser(""); load(); }
                   }} className="text-sm bg-red-600 text-white rounded-lg px-3 py-2 font-medium"><Trans context="Admin, button">Resolve</Trans></button>
@@ -5401,7 +5401,7 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
         const setRes = (patch: any) => setPolicyDraft({ ...policyDraft, restorative: { ...policyDraft.restorative, ...patch } });
         const mark = (isStale: boolean) => (
           <span className={`ml-2 text-xs rounded-lg px-1.5 py-0.5 border ${isStale ? "border-amber-300 bg-amber-50 text-amber-800" : "border-emerald-300 bg-emerald-50 text-emerald-800"}`}>
-            {isStale ? "Still the platform's words" : "The village's own words"}
+            {isStale ? t({ message: "Still the platform's words", context: "Admin, exit policy, badge on a term that is still the platform's text" }) : t({ message: "The village's own words", context: "Admin, exit policy, badge on a term the village has written" })}
           </span>
         );
         return (
@@ -5416,7 +5416,7 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
           </Trans></p>
 
           <div className="grid sm:grid-cols-2 gap-3 mb-4">
-            <label className="text-xs text-gray-500">Notice period (days)
+            <label className="text-xs text-gray-500"><Trans context="Admin, exit policy, field for the notice period in days">Notice period (days)</Trans>
               <input type="number" min={0} value={policyDraft.voluntary?.noticePeriodDays ?? 0}
                 onChange={(e) => setVol({ noticePeriodDays: Number(e.target.value) })}
                 className={`${inputCls} w-full mt-1 min-h-[44px]`} />
@@ -5442,7 +5442,7 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
 
           <StepListEditor
             label={t({ message: "The steps of a voluntary departure", context: "Admin, label" })}
-            hint="Printed as the numbered list under Choosing to leave."
+            hint={t({ message: "Printed as the numbered list under Choosing to leave.", context: "Admin, exit policy, hint under the voluntary departure steps" })}
             steps={Array.isArray(policyDraft.voluntary?.unwindSteps) ? policyDraft.voluntary.unwindSteps : []}
             onChange={(next) => setVol({ unwindSteps: next })}
           />
@@ -5472,7 +5472,7 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
           */}
           <StepListEditor
             label={t({ message: "Questions asked before an involuntary exit", context: "Admin, label" })}
-            hint="A steward answers each one yes, no, or does not apply when opening a departure. The answers go on the record."
+            hint={t({ message: "A steward answers each one yes, no, or does not apply when opening a departure. The answers go on the record.", context: "Admin, exit policy, hint under the questions asked before an involuntary exit" })}
             steps={Array.isArray(policyDraft.involuntary?.grounds) ? policyDraft.involuntary.grounds : []}
             onChange={(next) => setInv({ grounds: next })}
           />
@@ -5483,18 +5483,18 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
             so they get a picker here and a line on the page.
           */}
           <div className="grid sm:grid-cols-2 gap-3 mb-4">
-            <label className="text-xs text-gray-500">Which circle decides an involuntary exit
-              <CirclePicker value={policyDraft.involuntary?.decidingDomainId ?? ""} onChange={(id) => setInv({ decidingDomainId: id })} className={`${inputCls} w-full mt-1 min-h-[44px]`} circles={circles as any[]} leading={<option value="">not stated on the page</option>} />
+            <label className="text-xs text-gray-500"><Trans context="Admin, exit policy, picker for the circle that decides an involuntary exit">Which circle decides an involuntary exit</Trans>
+              <CirclePicker value={policyDraft.involuntary?.decidingDomainId ?? ""} onChange={(id) => setInv({ decidingDomainId: id })} className={`${inputCls} w-full mt-1 min-h-[44px]`} circles={circles as any[]} leading={<option value="">{t({ message: "not stated on the page", context: "Admin, exit policy, empty choice in a circle picker" })}</option>} />
             </label>
-            <label className="text-xs text-gray-500">Which circle hears an appeal
-              <CirclePicker value={policyDraft.involuntary?.appealDomainId ?? ""} onChange={(id) => setInv({ appealDomainId: id })} className={`${inputCls} w-full mt-1 min-h-[44px]`} circles={circles as any[]} leading={<option value="">not stated on the page</option>} />
+            <label className="text-xs text-gray-500"><Trans context="Admin, exit policy, picker for the circle that hears an appeal">Which circle hears an appeal</Trans>
+              <CirclePicker value={policyDraft.involuntary?.appealDomainId ?? ""} onChange={(id) => setInv({ appealDomainId: id })} className={`${inputCls} w-full mt-1 min-h-[44px]`} circles={circles as any[]} leading={<option value="">{t({ message: "not stated on the page", context: "Admin, exit policy, empty choice in a circle picker" })}</option>} />
             </label>
           </div>
 
           {data?.conflictAgreementStored || data?.restorativeByVote ? <RestorativeInAgreement steps={policyDraft.restorative?.steps} byVote={!!data?.restorativeByVote} /> : (<>
           <StepListEditor
             label={t({ message: "The restorative path", context: "Admin, label" })}
-            hint="Printed under Repair before departure. Its content reaches only the people in the room; these are the steps, never the content."
+            hint={t({ message: "Printed under Repair before departure. Its content reaches only the people in the room; these are the steps, never the content.", context: "Admin, exit policy, hint under the restorative path steps" })}
             steps={Array.isArray(policyDraft.restorative?.steps) ? policyDraft.restorative.steps : []}
             onChange={(next) => setRes({ steps: next })}
           />
@@ -5525,7 +5525,7 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
             )}
           </div>
 
-          <button onClick={async () => { const d = await call("/admin/exit-policy", policyDraft, "PUT", data?.policyVersion ? { "x-content-was": data.policyVersion } : {}); if (d) { toast.success("Policy published"); setExitFromProfile(false); load(); } }}
+          <button onClick={async () => { const d = await call("/admin/exit-policy", policyDraft, "PUT", data?.policyVersion ? { "x-content-was": data.policyVersion } : {}); if (d) { toast.success(t({ message: "Policy published", context: "Admin, exit policy, toast after the policy is published" })); setExitFromProfile(false); load(); } }}
             className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 min-h-[44px] font-medium focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-teal-deep"><Trans context="Admin, button">Publish policy</Trans></button>
         </div>
         );
@@ -5686,10 +5686,10 @@ function CallsAdminTab({ password }: { password: string }) { const { t } = useLi
       <div className="bg-white border border-gray-100 rounded-xl p-5">
         <h3 className="font-semibold text-gray-900 mb-1"><Trans context="Admin, h3">Riverside, automatic ingestion</Trans></h3>
         <p className="text-sm text-gray-500 mb-3 max-w-2xl">
-          Point Riverside's webhook at this village and every finished call arrives here on its
+          <Trans context="Admin, call recordings, how to set up the Riverside webhook">Point Riverside's webhook at this village and every finished call arrives here on its
           own, ready to transcribe and synthesize. In Riverside, add a webhook with this URL and
           set the shared secret as the <code className="text-xs bg-gray-100 text-gray-700 px-1 rounded">x-riverside-secret</code> header.
-        </p>
+        </Trans></p>
         <div className="flex flex-wrap items-center gap-2 mb-3">
           <code className="text-xs bg-gray-100 border border-gray-200 rounded-lg px-3 py-2 select-all">
             {data?.riversideWebhookUrl ?? "…"}
@@ -5699,8 +5699,8 @@ function CallsAdminTab({ password }: { password: string }) { const { t } = useLi
             onClick={() => {
               if (data?.riversideWebhookUrl) {
                 navigator.clipboard?.writeText(data.riversideWebhookUrl).then(
-                  () => toast.success("Webhook URL copied"),
-                  () => toast.error("Couldn't copy. Select and copy the URL by hand"),
+                  () => toast.success(t({ message: "Webhook URL copied", context: "Admin, call recordings, toast after the webhook address is copied" })),
+                  () => toast.error(t({ message: "Couldn't copy. Select and copy the URL by hand", context: "Admin, call recordings, toast when copying the webhook address fails" })),
                 );
               }
             }}
@@ -5742,7 +5742,7 @@ function CallsAdminTab({ password }: { password: string }) { const { t } = useLi
               const d = await call("/admin/recordings", form);
               if (d) {
                 forgetExamplesCache("automation");
-                toast.success(`Ingested (${d.segments} segment(s))`);
+                toast.success(t({ message: `Ingested (${d.segments} segment(s))`, context: "Admin, call recordings, toast after a recording is ingested" }));
                 setForm({ title: "", url: "", transcript: "" });
                 load();
               }
@@ -5784,11 +5784,11 @@ function CallsAdminTab({ password }: { password: string }) { const { t } = useLi
               {exampleDetail && <ExampleChip className="ml-2 align-middle" />}
             </h3>
             {!exampleDetail && !detail.synthesis && detail.transcript && (
-              <button onClick={async () => { const d = await call(`/admin/recordings/${detail.recording.id}/synthesize`); if (d) { toast.success(`${d.tasks} task(s) kept, ${d.dropped} dropped by the evidence rule`); load(); loadDetail(selected); } }}
+              <button onClick={async () => { const d = await call(`/admin/recordings/${detail.recording.id}/synthesize`); if (d) { toast.success(t({ message: `${d.tasks} task(s) kept, ${d.dropped} dropped by the evidence rule`, context: "Admin, call recordings, toast after a recording is synthesized" })); load(); loadDetail(selected); } }}
                 className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium"><Trans context="Admin, button">Synthesize</Trans></button>
             )}
             {!exampleDetail && detail.synthesis && !detail.synthesis.published_at && (
-              <button onClick={async () => { const d = await call(`/admin/syntheses/${detail.synthesis.id}/publish`); if (d) { toast.success(`Published: ${d.notified} role-holder(s) notified`); load(); loadDetail(selected); } }}
+              <button onClick={async () => { const d = await call(`/admin/syntheses/${detail.synthesis.id}/publish`); if (d) { toast.success(t({ message: `Published: ${d.notified} role-holder(s) notified`, context: "Admin, call recordings, toast after a synthesis is published" })); load(); loadDetail(selected); } }}
                 className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium"><Trans context="Admin, button">Publish to forum</Trans></button>
             )}
           </div>
@@ -5838,7 +5838,7 @@ function CallsAdminTab({ password }: { password: string }) { const { t } = useLi
                     disabled={!!detail.synthesis.published_at || exampleDetail}
                     className={`${inputCls} w-full`} />
                   {!detail.synthesis.published_at && !exampleDetail && (
-                    <button onClick={async () => { const d = await call(`/admin/syntheses/${detail.synthesis.id}/body`, { body: bodyDraft }, "PUT"); if (d) { toast.success("Saved"); loadDetail(selected); } }}
+                    <button onClick={async () => { const d = await call(`/admin/syntheses/${detail.synthesis.id}/body`, { body: bodyDraft }, "PUT"); if (d) { toast.success(t({ message: "Saved", context: "Admin, call recordings, toast after the synthesis text is saved" })); loadDetail(selected); } }}
                       className="mt-1 text-sm text-teal-deep font-medium hover:underline"><Trans context="Admin, button">Save edit</Trans></button>
                   )}
                 </div>
@@ -5881,7 +5881,7 @@ function CallsAdminTab({ password }: { password: string }) { const { t } = useLi
 
               <div>
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-                  Suggested tasks, each one evidenced from the tape
+                  <Trans context="Admin, call recordings, heading over the suggested tasks">Suggested tasks, each one evidenced from the tape</Trans>
                   {detail.synthesis.dropped_task_count > 0 && (
                     <span className="text-amber-700"> <Trans context="Admin, span">· {detail.synthesis.dropped_task_count} suggestion(s) dropped for failing the evidence rule</Trans></span>
                   )}
@@ -6438,8 +6438,8 @@ function CyclesTab({ password }: { password: string }) { const { t } = useLingui
                       renames that token, so the sentence points at the card
                       without spelling this village's word for it
                       (scripts/check-village-facts.mjs). */}
-                  Fix the pool setting on its module card under Modules first. The server
-                  refuses this close.
+                  <Trans context="Admin, moon close, shown when the pool setting blocks a close">Fix the pool setting on its module card under Modules first. The server
+                  refuses this close.</Trans>
                 </p>
               )}
             </div>
@@ -6466,11 +6466,9 @@ function CyclesTab({ password }: { password: string }) { const { t } = useLingui
                       <p className="text-xs text-gray-500"><Trans context="Admin, p">Closed {day(c.closedAt)}</Trans></p>
                     </div>
                     <p className="text-sm text-gray-600 mt-1">
-                      {(c.totals ?? []).length} {(c.totals ?? []).length === 1 ? "member" : "members"} acknowledged
-                      {(c.totals ?? []).some((t: any) => t.credited > 0)
-                        ? `, ${(c.totals ?? []).reduce((n: number, t: any) => n + (Number(t.credited) || 0), 0).toLocaleString()} released`
-                        : ""}
-                      .
+                      {(c.totals ?? []).some((tt: any) => tt.credited > 0)
+                        ? t({ message: `${plural((c.totals ?? []).length, { one: "# member", other: "# members" })} acknowledged, ${(c.totals ?? []).reduce((n: number, tt: any) => n + (Number(tt.credited) || 0), 0).toLocaleString()} released.`, context: "Admin, moon close, history line for a closed lunation" })
+                        : t({ message: `${plural((c.totals ?? []).length, { one: "# member", other: "# members" })} acknowledged.`, context: "Admin, moon close, history line for a closed lunation with nothing released" })}
                     </p>
                     <p className="text-xs text-muted-foreground mt-1 break-words">
                       {(c.totals ?? []).map((t: any) => `${t.name} ${t.received}`).join(" · ")}
@@ -6796,7 +6794,7 @@ export function SeasonTab({ password }: { password: string }) { const { t } = us
       </div>
 
       <button onClick={addSeason} className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">
-        <Plus className="w-4 h-4" /> Queue the next season
+        <Plus className="w-4 h-4" /> <Trans context="Admin, seasons, button to queue another season">Queue the next season</Trans>
         {cfg.suggestion?.endsOn && (
           <span className="text-xs text-muted-foreground">({cfg.suggestion.startsOn} → {cfg.suggestion.endsOn})</span>
         )}
