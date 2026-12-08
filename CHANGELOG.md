@@ -53,7 +53,7 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ### For contributors
 
-- A guard test (server/eventOrigins.test.ts) fails on any public Pulse event with no module of origin that is not on its named allow-list.
+- A guard test (server/lib/eventOrigins.test.ts) fails on any public Pulse event with no module of origin that is not on its named allow-list.
 
 ### What you must do
 
