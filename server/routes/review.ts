@@ -113,7 +113,7 @@ import { defaultDisplayCurrency } from "../../shared/money";
 import { readWorkValueInput } from "../../shared/workValue";
 import { register as registerStructureReview } from "./structureReview";
 import { archivedRefusal, circleIdFor, proposedCircleName, seatIdFor } from "../../shared/structurePlan";
-import { refuseWith } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -610,7 +610,7 @@ export function register(app: Express, deps: Deps): void {
     const actor = await actorId(req);
     if (!actor) return res.status(401).json({ error: "auth_required", message: "Accepting a proposal needs a named person" });
     const proposal = await proposalById(getPool(), String(req.params.id));
-    if (!proposal) return res.status(404).json({ error: "No such proposal" });
+    if (!proposal) return refuse(res, 404, "review.noSuchProposal", "No such proposal");
     if (proposal.status !== "proposed") {
       return res.status(409).json({ error: `That proposal was already ${proposal.status}` });
     }
@@ -642,7 +642,7 @@ export function register(app: Express, deps: Deps): void {
       // outside service cannot get from anywhere else.
       note: String(req.body?.note ?? "").slice(0, 2000),
     });
-    if (!ok) return res.status(409).json({ error: "That proposal was already decided" });
+    if (!ok) return refuse(res, 409, "review.proposalAlreadyDecided", "That proposal was already decided");
     res.json({ success: true });
   });
 
@@ -730,7 +730,7 @@ export function register(app: Express, deps: Deps): void {
     if (!actor) return res.status(401).json({ error: "auth_required", message: "Accepting a batch needs a named person" });
     const batchId = String(req.params.batchId);
     const rows = (await proposalsInBatch(getPool(), batchId)).filter((p) => p.status === "proposed");
-    if (!rows.length) return res.status(404).json({ error: "Nothing in that batch is waiting for a decision" });
+    if (!rows.length) return refuse(res, 404, "common.nothingBatchWaitingDecision", "Nothing in that batch is waiting for a decision");
 
     // Per-item edits, keyed by proposal id. An item the steward did not touch
     // is accepted exactly as it arrived.
@@ -812,7 +812,7 @@ export function register(app: Express, deps: Deps): void {
       decidedBy: actor,
       note: String(req.body?.note ?? "").slice(0, 2000),
     }, notify); // and hears the no, with the steward's reason when one was typed
-    if (!ok) return res.status(409).json({ error: "That proposal was already decided" });
+    if (!ok) return refuse(res, 409, "review.proposalAlreadyDecided", "That proposal was already decided");
     res.json({ success: true });
   });
 }

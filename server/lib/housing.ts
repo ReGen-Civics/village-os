@@ -49,6 +49,7 @@
  */
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import { randomUUID } from "crypto";
+import { refusalWords } from "./refuse";
 
 /** This deployment is one village; the column exists for the retrofit (0069). */
 const VILLAGE = "local";
@@ -337,7 +338,7 @@ export function readAvailabilityPatch(
     if (typeof v !== "number" || !Number.isInteger(v) || v < 0 || v > MAX_HOMES) {
       return {
         ok: false,
-        error: `Homes open and homes taken must be whole numbers from 0 to ${MAX_HOMES}, or null to clear`,
+        ...refusalWords("housing.homesOpenHomesTakenMust", "Homes open and homes taken must be whole numbers from 0 to {MAX_HOMES}, or null to clear", { MAX_HOMES }),
       };
     }
     patch[field] = v;
@@ -356,7 +357,7 @@ export function readAvailabilityPatch(
       // Refused instead of read as 'founder'. That silent coercion is what
       // turned every save on a hamlet counted by reservations, a rename
       // included, into a flip back to the typed number.
-      return { ok: false, error: "Homes taken is counted by the founder or by reservations" };
+      return { ok: false, ...refusalWords("housing.homesTakenCountedFounderReservations", "Homes taken is counted by the founder or by reservations") };
     }
     patch.takenSource = rawSource;
   }
@@ -904,7 +905,7 @@ export function readHomeTypePatch(
     const v = b[field];
     if (v === undefined) continue;
     if (v !== null && typeof v !== "string") {
-      return { ok: false, error: "A home's name, size and price are text, or null to clear" };
+      return { ok: false, ...refusalWords("housing.homeSNameSizePrice", "A home's name, size and price are text, or null to clear") };
     }
     patch[field] = v === null ? null : v.trim().slice(0, MAX_HOME_TEXT) || null;
   }
@@ -913,7 +914,7 @@ export function readHomeTypePatch(
     const v = b[field];
     if (v === undefined) continue;
     if (v !== null && typeof v !== "string") {
-      return { ok: false, error: "A home's description and features are text, or null to clear" };
+      return { ok: false, ...refusalWords("housing.homeSDescriptionFeaturesText", "A home's description and features are text, or null to clear") };
     }
     // Trimmed at the ends only. The newlines INSIDE `features` are the list,
     // so nothing here touches them.
