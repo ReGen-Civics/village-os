@@ -24,6 +24,7 @@ import { MyGeneKeysSeal } from "@/components/geneKeys/ProfileGeneKeys";
 import BadgeFlower, { type FlowerBadge } from "@/components/badges/BadgeFlower";
 import BadgeRoster from "@/components/badges/BadgeRoster";
 import MoonString from "@/components/profile/MoonString";
+import { SeedOfLife } from "@/components/journey/nature";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 const headers = (): Record<string, string> => {
@@ -60,6 +61,7 @@ export default function ProfileHero({
   about,
   keys,
   stats,
+  seed,
   footer,
   badges,
   maxFeatured,
@@ -78,6 +80,8 @@ export default function ProfileHero({
   keys?: ReactNode;
   /** The plate's small figures: seats held, paths walked, how much you give. */
   stats?: ReactNode;
+  /** The walk so far, drawn as the seed of life in the portrait until the member sets a picture. */
+  seed?: { total: number; walked: number; label: string } | null;
   /** The next-rung bar, under the party. */
   footer?: ReactNode;
   /** Every badge held, featured first, drawn as the flower round the portrait. Off /api/badges/of, which the page already reads. */
@@ -217,6 +221,12 @@ export default function ProfileHero({
         onError={() => setBroken((b) => ({ ...b, [c.id]: true }))}
         className="h-full w-full object-cover object-top"
       />
+    ) : size === "hero" && seed ? (
+      /* NO PICTURE YET: the partial seed of life, one circle per step walked, stands in until a member sets one (the
+         lead, 8 Dec 2026: "I like the current standard image of the partial seed of life for the profile"). */
+      <span className="flex h-full w-full items-center justify-center p-3" data-plate-seed="">
+        <SeedOfLife size="fill" total={seed.total} walked={seed.walked} label={seed.label} />
+      </span>
     ) : (
       <span className={`flex h-full w-full items-center justify-center font-display text-foreground ${size === "hero" ? "text-5xl" : "text-lg"}`}>
         {c ? initial(c.archetypeKey) : name.slice(0, 1)}
