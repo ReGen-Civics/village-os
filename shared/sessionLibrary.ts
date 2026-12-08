@@ -114,7 +114,7 @@ export const LIBRARY_TENSION_API = `${LIBRARY_API}/from-tension`;
 
 // ── Where an item came from ──────────────────────────────────────────────────
 
-export const LIBRARY_SOURCE_KINDS = ["role_tension", "room_tension", "decision_review", "sera_agent", "circle_consent"] as const;
+export const LIBRARY_SOURCE_KINDS = ["role_tension", "room_tension", "decision_review", "sera_agent", "circle_consent", "unclaimed_task"] as const;
 export type LibrarySourceKind = (typeof LIBRARY_SOURCE_KINDS)[number];
 
 /** Where an item came from: a tension raised with a role (its name), one named in a room (its circle's name, or ""), or a decision's review (its circle's name, shared/sessionDecisions.ts). */
@@ -793,10 +793,13 @@ export const resolvedEntry = (title: string, answer: string): string => `Resolve
 /** The line a card says about where it came from, keyed by the source union. */
 /**
  * Who an item says added it when nobody in particular did (`brought_by_no` 0):
- * a decision's review is the circle's own. Null for anything else, which keeps
+ * a decision's review is the circle's own, and an unclaimed task's is the
+ * village's. Null for anything else, which keeps
  * the name the library would give it.
  */
 export function addedByCircle(kind: string, label: string): string | null {
+  // An offered task nobody took up is put on the agenda by the village itself, never by a person.
+  if (kind === "unclaimed_task") return "the village";
   return kind === "decision_review" && label.trim() ? `the ${circleWords(label)}` : null;
 }
 
@@ -808,6 +811,8 @@ export const LIBRARY_SOURCE_LINE: Record<LibrarySourceKind, (label: string) => s
   sera_agent: () => "Drafted by Sera's agent",
   // A proposal sent for consent between meetings that did not settle in its window (shared/circleConsent.ts).
   circle_consent: (circle) => (circle ? `A proposal the ${circleWords(circle)} did not settle between meetings` : "A proposal not settled between meetings"),
+  // A task offered to a member that nobody took up in time (server/lib/memberTaskOffers.ts). The label is its role's name.
+  unclaimed_task: (role) => (role ? `A task for ${role} that nobody has taken up yet` : "A task nobody has taken up yet"),
 };
 
 /** Sending a room's tension on, from the room's backlog or from "From last time". */

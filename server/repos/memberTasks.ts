@@ -13,7 +13,7 @@ import { randomUUID } from "node:crypto";
 import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { forgetMemberTaskFeedback } from "./memberTaskFeedback";
 import {
-  RESTORE_DAYS, type Horizon, type RemoveReason, type TaskInput, type TaskSource, type TaskStatus, type Tier,
+  RESTORE_DAYS, type Horizon, type OfferState, type OriginKind, type RemoveReason, type TaskInput, type TaskOrigin, type TaskSource, type TaskStatus, type Tier,
 } from "../../shared/memberTasks";
 
 export type Queryable = Pool | PoolConnection;
@@ -41,6 +41,10 @@ export interface MemberTaskRow {
   /** Set when the library moved this task to a role nobody holds yet ("" when it named no role id). */
   seraRoleId: string | null;
   notNowCount: number;
+  /** Null for an ordinary task (drizzle/0461; the season goal and role columns are 0314's). */
+  offerState: OfferState | null;
+  offeredAt: string | null;
+  origin: TaskOrigin;
   version: number;
   createdOn: string;
   doneAt: string | null;
@@ -49,7 +53,7 @@ export interface MemberTaskRow {
 }
 
 const COLUMNS =
-  "`id`, `user_id`, `title`, `private_detail`, `tier`, `horizon`, DATE_FORMAT(`due_on`, '%Y-%m-%d') AS `due_on`, `minutes`, `status`, `remove_reason`, `pinned`, `member_pinned`, `source`, `external_id`, `import_batch`, `member_edited`, `confidence`, `requested_by`, `sera_role_id`, `not_now_count`, `version`, DATE_FORMAT(`created_on`, '%Y-%m-%d') AS `created_on`, `done_at`, `removed_at`, `updated_at`";
+  "`id`, `user_id`, `title`, `private_detail`, `tier`, `horizon`, DATE_FORMAT(`due_on`, '%Y-%m-%d') AS `due_on`, `minutes`, `status`, `remove_reason`, `pinned`, `member_pinned`, `source`, `external_id`, `import_batch`, `member_edited`, `confidence`, `requested_by`, `sera_role_id`, `not_now_count`, `offer_state`, `offered_at`, `origin_kind`, `origin_ref`, `origin_quote`, DATE_FORMAT(`origin_date`, '%Y-%m-%d') AS `origin_date`, `serves_goal_id`, `role_id`, `version`, DATE_FORMAT(`created_on`, '%Y-%m-%d') AS `created_on`, `done_at`, `removed_at`, `updated_at`";
 
 const iso = (v: unknown): string | null => (v == null ? null : v instanceof Date ? v.toISOString() : String(v));
 
@@ -75,6 +79,16 @@ function toRow(r: RowDataPacket): MemberTaskRow {
     requestedBy: r.requested_by == null ? null : String(r.requested_by),
     seraRoleId: r.sera_role_id == null ? null : String(r.sera_role_id),
     notNowCount: Number(r.not_now_count ?? 0),
+    offerState: (r.offer_state ?? null) as OfferState | null,
+    offeredAt: iso(r.offered_at),
+    origin: {
+      kind: (r.origin_kind ?? null) as OriginKind | null,
+      ref: r.origin_ref == null ? null : String(r.origin_ref),
+      quote: r.origin_quote == null ? null : String(r.origin_quote),
+      date: r.origin_date == null ? null : String(r.origin_date),
+      seasonGoalId: r.serves_goal_id == null ? null : String(r.serves_goal_id),
+      roleId: r.role_id == null ? null : String(r.role_id),
+    },
     version: Number(r.version ?? 1),
     createdOn: String(r.created_on),
     doneAt: iso(r.done_at),
@@ -202,7 +216,8 @@ export async function setStatus(
         : ", `done_at` = NULL, `removed_at` = NULL, `remove_reason` = NULL";
   const args: unknown[] = to === "removed" ? [reason] : [];
   // A removed task comes back only inside the restore window.
-  const window = to === "open" ? ` AND (\`status\` <> 'removed' OR \`removed_at\` > (NOW() - INTERVAL ${RESTORE_DAYS} DAY))` : "";
+  // An offer that went back to its role is the circle's now: it never comes back onto this board.
+  const window = to === "open" ? ` AND (\`status\` <> 'removed' OR \`removed_at\` > (NOW() - INTERVAL ${RESTORE_DAYS} DAY)) AND (\`offer_state\` IS NULL OR \`offer_state\` <> 'returned')` : "";
   const [res] = await db.query<ResultSetHeader>(
     `UPDATE \`member_tasks\` SET \`status\` = ?${extra}, \`version\` = \`version\` + 1 WHERE \`user_id\` = ? AND \`id\` = ? AND \`version\` = ?${window}`,
     [to, ...args, userId, id, version],
@@ -234,13 +249,77 @@ export async function bumpNotNow(db: Queryable, userId: string, id: string): Pro
   return res.affectedRows === 1;
 }
 
+// ── Offers (drizzle/0461; the season goal and role columns are 0314's) ────────────────────────────────────────────────
+
+/** The member takes an offer: it joins their list. Only an open offer, only at the version they saw. */
+export async function acceptOffer(db: Queryable, userId: string, id: string, version: number): Promise<"ok" | "conflict" | "missing"> {
+  const [res] = await db.query<ResultSetHeader>(
+    "UPDATE `member_tasks` SET `offer_state` = 'accepted', `version` = `version` + 1 WHERE `user_id` = ? AND `id` = ? AND `version` = ? AND `status` = 'open' AND `offer_state` = 'offered'",
+    [userId, id, version],
+  );
+  if (res.affectedRows === 1) {
+    await recordTaskEvent(db, id, userId, "accept", null, userId);
+    return "ok";
+  }
+  return (await ownTask(db, userId, id)) ? "conflict" : "missing";
+}
+
+export interface DueOffer {
+  id: string;
+  userId: string;
+  title: string;
+  roleId: string | null;
+  quote: string | null;
+  originDate: string | null;
+  seasonGoalId: string | null;
+}
+
+/** Open offers made at or before `before`, oldest first. What the return sweep needs and nothing private. */
+export async function offersMadeBefore(db: Queryable, before: Date, limit = 500): Promise<DueOffer[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT `id`, `user_id`, `title`, `role_id`, `origin_quote`, DATE_FORMAT(`origin_date`, '%Y-%m-%d') AS `origin_date`, `serves_goal_id` FROM `member_tasks` " +
+      "WHERE `offer_state` = 'offered' AND `status` = 'open' AND `offered_at` <= ? ORDER BY `offered_at`, `id` LIMIT ?",
+    [before, limit],
+  );
+  return rows.map((r) => ({
+    id: String(r.id), userId: String(r.user_id), title: String(r.title ?? ""), roleId: r.role_id == null ? null : String(r.role_id),
+    quote: r.origin_quote == null ? null : String(r.origin_quote), originDate: r.origin_date == null ? null : String(r.origin_date),
+    seasonGoalId: r.serves_goal_id == null ? null : String(r.serves_goal_id),
+  }));
+}
+
+/**
+ * An unclaimed offer leaves the member's board: removed (a tombstone, so a
+ * resync never brings it back) and marked returned. Guarded on still being an
+ * open offer, so a member's Accept in the same moment wins.
+ */
+export async function returnOffer(db: Queryable, userId: string, id: string): Promise<boolean> {
+  const [res] = await db.query<ResultSetHeader>(
+    "UPDATE `member_tasks` SET `offer_state` = 'returned', `status` = 'removed', `removed_at` = NOW(), `remove_reason` = 'unclaimed', `version` = `version` + 1 " +
+      "WHERE `user_id` = ? AND `id` = ? AND `offer_state` = 'offered' AND `status` = 'open'",
+    [userId, id],
+  );
+  if (res.affectedRows === 1) await recordTaskEvent(db, id, userId, "returned", null, null);
+  return res.affectedRows === 1;
+}
+
+/** Each role's name and its circle, when that circle still exists. For the return sweep's agenda items. */
+export async function roleHomes(db: Queryable, roleIds: readonly string[]): Promise<Map<string, { name: string; circleId: string | null }>> {
+  if (!roleIds.length) return new Map();
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT r.`id`, r.`name`, c.`id` AS `circle_id` FROM `org_roles` r LEFT JOIN `circles` c ON c.`id` = r.`circle_id` WHERE r.`id` IN (?)",
+    [roleIds],
+  );
+  return new Map(rows.map((r) => [String(r.id), { name: String(r.name ?? ""), circleId: r.circle_id == null ? null : String(r.circle_id) }]));
+}
+
 /**
  * Clear the words of tombstones past the restore window. The row, its source and
  * its external id stay, so a re-sent task is still recognised and ignored.
  */
 export async function clearOldTombstones(db: Queryable): Promise<number> {
   const [res] = await db.query<ResultSetHeader>(
-    `UPDATE \`member_tasks\` SET \`title\` = '', \`private_detail\` = NULL WHERE \`status\` = 'removed' AND \`removed_at\` <= (NOW() - INTERVAL ${RESTORE_DAYS} DAY) AND (\`title\` <> '' OR \`private_detail\` IS NOT NULL)`,
+    `UPDATE \`member_tasks\` SET \`title\` = '', \`private_detail\` = NULL, \`origin_quote\` = NULL WHERE \`status\` = 'removed' AND \`removed_at\` <= (NOW() - INTERVAL ${RESTORE_DAYS} DAY) AND (\`title\` <> '' OR \`private_detail\` IS NOT NULL OR \`origin_quote\` IS NOT NULL)`,
   );
   return res.affectedRows;
 }

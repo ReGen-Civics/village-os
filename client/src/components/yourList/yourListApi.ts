@@ -28,6 +28,20 @@ export interface ListTask {
   source: TaskSource;
   version: number;
   createdOn: string;
+  /** Waiting under "Offered to you" until the member accepts it (drizzle/0461). */
+  offered?: boolean;
+  /** Where it came from: the card's one line, and the words said. */
+  origin?: TaskOriginOut | null;
+}
+
+export interface TaskOriginOut {
+  /** "From Monday's call (7 Dec 2026), serves: Wells drilled", or null. */
+  line: string | null;
+  quote: string | null;
+  date: string | null;
+  kind: "call" | "meeting" | null;
+  roleId: string | null;
+  goal: string | null;
 }
 
 export interface RankedTask extends ListTask {
@@ -40,7 +54,7 @@ export interface RankedTask extends ListTask {
 
 export type ListPayload =
   | { on: false }
-  | { on: true; today: string; counts: Record<Horizon, number> & { hidden: number }; open: RankedTask[]; done: ListTask[]; removed: ListTask[] };
+  | { on: true; today: string; counts: Record<Horizon, number> & { hidden: number }; offers?: ListTask[]; open: RankedTask[]; done: ListTask[]; removed: ListTask[] };
 
 export type WriteResult = { ok: true; task: ListTask | null } | { ok: false; status: number; error: string; task?: ListTask | null };
 
@@ -118,4 +132,8 @@ export async function saveFeedbackSwitch(on: boolean): Promise<boolean | null> {
     return null;
   }
 }
+/** Take an offer: it joins the list. */
+export const acceptOffer = (t: ListTask) => write(`${LIST_URL}/${encodeURIComponent(t.id)}/accept`, "POST", { version: t.version });
+/** Later: the offer stays offered, pushed down. */
+export const laterOffer = (t: ListTask) => write(`${LIST_URL}/${encodeURIComponent(t.id)}/not-now`, "POST", {});
 export const undoTask = (t: ListTask) => write(`${LIST_URL}/${encodeURIComponent(t.id)}/undo`, "POST", { version: t.version });
