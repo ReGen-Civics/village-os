@@ -67,6 +67,7 @@ import { boolVar, numberVar } from "../lib/variables";
 import { firstNameOf, peopleTier, VISITOR_NEUTRAL_NAME } from "../lib/peopleLock";
 import { membersHidingFirstName, userIdForHandle } from "../lib/profile";
 import { badgeNoticeTitle } from "../../shared/doorsOpened";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -244,9 +245,9 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first" });
     const ids = Array.isArray(req.body?.badgeIds) ? req.body.badgeIds.map(String).slice(0, 20) : null;
-    if (!ids) return res.status(400).json({ error: "badgeIds required (may be empty; a clean byline is a choice)" });
+    if (!ids) return refuse(res, 400, "badge.badgeidsRequiredMayEmptyClean", "badgeIds required (may be empty; a clean byline is a choice)");
     const max = numberVar("badges.max_featured");
-    if (ids.length > max) return res.status(400).json({ error: `Pick at most ${max}` });
+    if (ids.length > max) return refuse(res, 400, "badge.pickMost", "Pick at most {max}", { max });
     const conn = await getPool().getConnection();
     try {
       await conn.beginTransaction();
@@ -261,7 +262,7 @@ export function register(app: Express, deps: Deps): void {
         );
         if (Number((r as any).affectedRows) !== ids.length) {
           await conn.rollback();
-          return res.status(400).json({ error: "You can only feature badges you actively hold" });
+          return refuse(res, 400, "badge.onlyFeatureBadgesActivelyHold", "You can only feature badges you actively hold");
         }
       }
       await conn.commit();
@@ -285,7 +286,7 @@ export function register(app: Express, deps: Deps): void {
     const tier = peopleTier(!!(await authedUser(req)), boolVar("org.public_people"));
     const badgeId = String(req.query.badge ?? "");
     const skill = String(req.query.skill ?? "").toLowerCase();
-    if (!badgeId && !skill) return res.status(400).json({ error: "say what to match: ?badge=<id> or ?skill=<tag>" });
+    if (!badgeId && !skill) return refuse(res, 400, "badge.sayWhatMatchBadgeId", "say what to match: ?badge=<id> or ?skill=<tag>");
     let rows: any[];
     if (badgeId) {
       [rows] = await getPool().query<any[]>(
@@ -324,7 +325,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first" });
     const badge = await badgeById(getPool(), req.params.id);
-    if (!badge || !badge.active) return res.status(404).json({ error: "No such badge" });
+    if (!badge || !badge.active) return refuse(res, 404, "badge.noSuchBadge", "No such badge");
     // Otherwise every member could self-claim the example badge and the
     // definition would quietly accumulate real award rows.
     if (await isExampleRow(getPool(), "badges", req.params.id)) {
@@ -341,7 +342,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first" });
     const badge = await badgeById(getPool(), req.params.id);
-    if (!badge || badge.kind !== "self") return res.status(404).json({ error: "No such self badge" });
+    if (!badge || badge.kind !== "self") return refuse(res, 404, "badge.noSuchSelfBadge", "No such self badge");
     await getPool().query("DELETE FROM badge_awards WHERE badge_id = ? AND user_id = ?", [badge.id, user.id]);
     res.json({ success: true });
   });
@@ -352,10 +353,10 @@ export function register(app: Express, deps: Deps): void {
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first" });
     const tag = String(req.body?.tag ?? "").toLowerCase().trim().replace(/\s+/g, "-").slice(0, 40);
     if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(tag)) {
-      return res.status(400).json({ error: "A skill is 2-40 characters: letters, numbers, dashes" });
+      return refuse(res, 400, "badge.skillCharactersLettersNumbersDashes", "A skill is 2-40 characters: letters, numbers, dashes");
     }
     if ((await skillsFor(getPool(), user.id)).length >= 20) {
-      return res.status(409).json({ error: "Twenty skills is a portfolio. Retire one to add another" });
+      return refuse(res, 409, "badge.twentySkillsPortfolioRetireOne", "Twenty skills is a portfolio. Retire one to add another");
     }
     await addSkill(getPool(), user.id, tag);
     res.json({ success: true, skills: await skillsFor(getPool(), user.id) });
@@ -382,7 +383,7 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/admin/badges", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const { name, description, icon, kind, capabilities, denies, rule, seasonScope, multiplier, multipliers } = req.body ?? {};
-    if (!String(name ?? "").trim()) return res.status(400).json({ error: "A name is required" });
+    if (!String(name ?? "").trim()) return refuse(res, 400, "common.nameRequired", "A name is required");
     const candidate = {
       kind: String(kind ?? "granted"),
       capabilities: Array.isArray(capabilities) ? capabilities.map(String) : [],
@@ -402,7 +403,7 @@ export function register(app: Express, deps: Deps): void {
     const villageHeld = await villageHeldKeysOf(getPool(), candidate.capabilities);
     if (villageHeld.length) return res.status(409).json(badgeVillageRefusal(villageHeld));
     const id = String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || `badge-${Date.now()}`;
-    if (await badgeById(getPool(), id)) return res.status(409).json({ error: `A badge with id "${id}" already exists` });
+    if (await badgeById(getPool(), id)) return refuse(res, 409, "badge.badgeIdAlreadyExists", "A badge with id \"{id}\" already exists", { id });
     await getPool().query(
       "INSERT INTO badges (id, name, description, icon, kind, capabilities, denies, rule, season_scope, multiplier, multipliers) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
       [id, String(name).trim().slice(0, 120), description ?? null, icon ?? null, candidate.kind,
@@ -422,7 +423,7 @@ export function register(app: Express, deps: Deps): void {
       return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     }
     const existing = await badgeById(getPool(), req.params.id);
-    if (!existing) return res.status(404).json({ error: "No such badge" });
+    if (!existing) return refuse(res, 404, "badge.noSuchBadge", "No such badge");
     const merged = {
       name: req.body?.name !== undefined ? String(req.body.name).trim().slice(0, 120) : existing.name,
       description: req.body?.description !== undefined ? req.body.description : existing.description,
@@ -457,10 +458,10 @@ export function register(app: Express, deps: Deps): void {
     if (villageHeld.length) return res.status(409).json(badgeVillageRefusal(villageHeld));
     const deciding = await openBadgeBallotIds(getPool(), req.params.id);
     if (deciding.length) {
-      return res.status(409).json({
-        error: "The village is voting on this badge, so it stays as the roll read it until that vote is over.",
-        ballotIds: deciding,
-      });
+      return refuse(res,
+        409,
+        "badge.villageVotingBadgeStaysRoll",
+        "The village is voting on this badge, so it stays as the roll read it until that vote is over.", undefined, { ballotIds: deciding });
     }
     // KIND IS THE AUTHORITY EACH AWARD WAS MADE UNDER. Flipping it
     // retroactively re-interprets every existing award: a self-claimed badge
@@ -600,7 +601,7 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/admin/badges/:id/award", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const badge = await badgeById(getPool(), req.params.id);
-    if (!badge) return res.status(404).json({ error: "No such badge" });
+    if (!badge) return refuse(res, 404, "badge.noSuchBadge", "No such badge");
     // An award is the one thing that makes a definition live — a warning
     // example carries a real deny, so awarding it would suspend a real member.
     if (badge.isExample) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
@@ -613,14 +614,14 @@ export function register(app: Express, deps: Deps): void {
     }
     const { userId, note, expiresAt } = req.body ?? {};
     const target = await members.byId(String(userId ?? ""));
-    if (!target) return res.status(404).json({ error: "No such member" });
+    if (!target) return refuse(res, 404, "appreciation.send.noMember", "No such member");
     // The revoke direction checks both sides; award checked only the badge. A
     // REAL warning on an example identity writes an is_example = 0 award, and
     // badgesOpenState counts exactly that shape — so the award survives the
     // holder's deletion at retirement and blocks turning badges off forever.
     if (isExampleUser(target)) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     if (badge.kind === "warning" && !String(note ?? "").trim()) {
-      return res.status(400).json({ error: "A warning needs a note. The member deserves to know why" });
+      return refuse(res, 400, "badge.warningNeedsNoteMemberDeserves", "A warning needs a note. The member deserves to know why");
     }
     // R157: a power the village holds moves only by its vote, and no badge
     // carrying a power is an administrator's to give themselves.
@@ -657,7 +658,7 @@ export function register(app: Express, deps: Deps): void {
     const revoked = await revokeBadge(getPool(), {
       badgeId: req.params.id, userId: String(req.params.userId), actorUserId: adminActor(req)?.id ?? null,
     });
-    if (!revoked) return res.status(404).json({ error: "No such award" });
+    if (!revoked) return refuse(res, 404, "badge.noSuchAward", "No such award");
     res.json({ success: true });
   });
 

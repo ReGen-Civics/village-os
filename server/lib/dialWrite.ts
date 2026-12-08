@@ -41,6 +41,7 @@ import { readGameStart } from "./gameStart";
 import { closedAtLaunchRefusal, closesAtLaunch, voteRuleDialClosed } from "./launchDoors";
 import { setVariable } from "./variables";
 import { SOURCE_CAP_KEYS, WEIGHT_CAP_ON_KEY, WEIGHT_CAP_PCT_KEY } from "./governanceWeights";
+import { refusalWords } from "./refuse";
 
 /** The dials a started Game answers for itself: the mode and token by a governance_mode ballot, the caps by a proposal. */
 export const WEIGHT_KEYS_AFTER_START = new Set<string>(["governance.weight_mode", "governance.weight_token", WEIGHT_CAP_ON_KEY, WEIGHT_CAP_PCT_KEY, ...SOURCE_CAP_KEYS]);
@@ -122,7 +123,7 @@ export function dialWritePath(f: DialPathFacts, key: string): DialPathAnswer {
       path: "deployment",
       before: {
         status: 403,
-        body: { error: "This dial is not one the village governs. It belongs to whoever runs the deployment, and it stays with them." },
+        body: { ...refusalWords("dial.dialNotOneVillageGoverns", "This dial is not one the village governs. It belongs to whoever runs the deployment, and it stays with them.") },
       },
       after: null,
     };
@@ -132,7 +133,7 @@ export function dialWritePath(f: DialPathFacts, key: string): DialPathAnswer {
     return { path: "village", before: null, after: { status: 409, body: { error: closedAtLaunchRefusal(key), code: "vote_rule_dial_closed_at_launch", proposeInstead: true } } };
   }
   if (WEIGHT_KEYS_AFTER_START.has(key) && f.started) {
-    return { path: "village", before: null, after: { status: 409, body: { error: "The village started its Game, so how a vote is weighed is the village's to decide. Raise it as a proposal." } } };
+    return { path: "village", before: null, after: { status: 409, body: { ...refusalWords("dial.villageStartedItsGameHow", "The village started its Game, so how a vote is weighed is the village's to decide. Raise it as a proposal.") } } };
   }
   // Not started, and the same dial closes once it starts (the vote rules, the issuance cap, how a vote is weighed): the
   // founder's line. Read off the same two checks above, asked as if the Game had started.
@@ -227,7 +228,7 @@ export async function writeDial(
   // A dial the village does not govern stays with the deployment for anyone acting through the capability. 0334: the
   // quorum fallback's ON is the failsafe door's, OFF is the village's vote (Rye, 2026-11-06). All three: dialWritePath.
   if (decided.before) return decided.before;
-  if (raw === undefined || raw === null) return { status: 400, body: { error: "A value is required" } };
+  if (raw === undefined || raw === null) return { status: 400, body: { ...refusalWords("dial.valueRequired", "A value is required") } };
   // The launch vote needs three yeses (Rye, 2026-11-28). A smaller number was stored and never applied, so it is refused.
   if (key === "governance.launch_min_electorate" && Number(String(raw).trim()) < 3) {
     return { status: 400, body: { error: LAUNCH_NUMBER_BELOW_THREE } };
@@ -294,7 +295,7 @@ export async function writeDial(
     // validator allows 255, so without this a slug between the two saves
     // cleanly here and then fails the claim INSERT under strict mode, which
     // is a refusal the member meets and the admin never sees.
-    if (slug.length > 120) return { status: 400, body: { error: "A Hypha space slug cannot be longer than 120 characters." } };
+    if (slug.length > 120) return { status: 400, body: { ...refusalWords("dial.hyphaSpaceSlugCannotLonger", "A Hypha space slug cannot be longer than 120 characters.") } };
   }
 
   const result = await setVariable(getPool(), key, String(raw));

@@ -69,6 +69,7 @@ import {
   scheduledLetters,
   upcomingEmails,
 } from "../repos/commsOverview";
+import { refusalWords, refuse } from "../lib/refuse";
 
 export type CommsSettingsDeps = Pick<
   AppDeps,
@@ -106,7 +107,7 @@ const UPCOMING_DAYS = 7;
 const TESTS_PER_WINDOW = 6;
 const TEST_WINDOW_MS = 10 * 60 * 1000;
 
-const REFUSED = { status: 403, body: { error: "Running the village's email is an appointment" } };
+const REFUSED = { status: 403, body: { ...refusalWords("comms.runningVillageSEmailAppointment", "Running the village's email is an appointment") } };
 
 const nowIso = (): string => new Date().toISOString();
 
@@ -114,11 +115,11 @@ const nowIso = (): string => new Date().toISOString();
 function providerRefusal(a: Extract<AdminAnswer<unknown>, { ok: false }>): { status: number; error: string } {
   switch (a.refusal) {
     case "no_key":
-      return { status: 409, error: "Paste the Resend key first. This step talks to Resend with it." };
+      return { status: 409, ...refusalWords("comms.pasteResendKeyFirstStep", "Paste the Resend key first. This step talks to Resend with it.") };
     case "bad_key":
       return { status: 409, error: `Resend did not accept the key. Paste it again from resend.com/api-keys. (${a.error})` };
     case "not_found":
-      return { status: 404, error: "Resend has no record of that domain any more. Add it again." };
+      return { status: 404, ...refusalWords("comms.resendNoRecordDomainAny", "Resend has no record of that domain any more. Add it again.") };
     case "unavailable":
       return { status: 502, error: `Resend is busy or having trouble. Try again in a minute. (${a.error})` };
     case "unreachable":
@@ -198,7 +199,7 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
   /** A read's two refusals, the status route's own: no member session, then no power to look. */
   async function mayLook(req: Request, res: Response): Promise<boolean> {
     if (!(await authedUser(req))) {
-      res.status(401).json({ error: "Sign in to see the village's email" });
+      refuse(res, 401, "comms.signSeeVillageSEmail", "Sign in to see the village's email");
       return false;
     }
     if (!(await mayStillSee(req, "comms.manage"))) {
@@ -223,7 +224,7 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
         if (typeof id !== "string" || !id.trim()) continue;
         const m = await members.byId(id.trim());
         if (!m || !isPresent(m)) {
-          return res.status(400).json({ error: "That person is not a member who can write back. Choose somebody from the list." });
+          return refuse(res, 400, "comms.personNotMemberWhoWrite", "That person is not a member who can write back. Choose somebody from the list.");
         }
       }
     }
@@ -247,13 +248,13 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
     }
     const nameProblem = senderNameProblem(name);
     if (nameProblem) return res.status(400).json({ error: nameProblem });
-    if (addressProblem(address) !== null) return res.status(400).json({ error: "The sender address does not look like an email address." });
+    if (addressProblem(address) !== null) return refuse(res, 400, "comms.senderAddressDoesNotLook", "The sender address does not look like an email address.");
     const settings = await readCommsSettings(pool);
     if (settings.domain && !addressOnDomain(address, settings.domain)) {
-      return res.status(400).json({ error: `The address has to end in @${settings.domain}, the domain this village sends from.` });
+      return refuse(res, 400, "comms.addressEndDomainVillageSends", "The address has to end in @{domain}, the domain this village sends from.", { domain: settings.domain });
     }
     const line = `${name} <${address}>`;
-    if (!validEmailSender(line)) return res.status(400).json({ error: "That name and address cannot make an email's From line." });
+    if (!validEmailSender(line)) return refuse(res, 400, "comms.nameAddressCannotMakeEmail", "That name and address cannot make an email's From line.");
     await emailConfigRepo.put({ ...(emailConfigRepo.get() ?? {}), sender: line });
     await recordCommsSettings(pool, { senderName: name });
     res.json(await settingsPayload(req));
@@ -323,9 +324,9 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
     if (!(await guardCapability(req, res, "comms.manage", REFUSED))) return;
     const pool = getPool();
     const s = await readCommsSettings(pool);
-    if (!s.domain) return res.status(409).json({ error: "Add the sending domain first." });
+    if (!s.domain) return refuse(res, 409, "comms.addSendingDomainFirst", "Add the sending domain first.");
     if (!s.domainId) {
-      return res.status(409).json({ error: "This key cannot ask Resend about the domain. Verify it in Resend's dashboard, then confirm it here." });
+      return refuse(res, 409, "comms.keyCannotAskResendAbout", "This key cannot ask Resend about the domain. Verify it in Resend's dashboard, then confirm it here.");
     }
     const api = admin();
     const asked = await api.verifyDomain(s.domainId);
@@ -342,14 +343,14 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
     if (!(await guardCapability(req, res, "comms.manage", REFUSED))) return;
     const pool = getPool();
     const s = await readCommsSettings(pool);
-    if (!s.domain) return res.status(409).json({ error: "Add the sending domain first." });
+    if (!s.domain) return refuse(res, 409, "comms.addSendingDomainFirst", "Add the sending domain first.");
     if (s.domainId) {
-      return res.status(409).json({ error: "This key can ask Resend about the domain itself, so press Check verification." });
+      return refuse(res, 409, "comms.keyAskResendAboutDomain", "This key can ask Resend about the domain itself, so press Check verification.");
     }
-    if (typeof req.body?.verified !== "boolean") return res.status(400).json({ error: "Say whether Resend shows the domain as verified, yes or no." });
+    if (typeof req.body?.verified !== "boolean") return refuse(res, 400, "comms.sayWhetherResendShowsDomain", "Say whether Resend shows the domain as verified, yes or no.");
     const actor = await actorOf(req);
     if (req.body.verified) {
-      if (!actor) return res.status(401).json({ error: "Confirming the domain by hand needs a named person." });
+      if (!actor) return refuse(res, 401, "comms.confirmingDomainHandNeedsNamed", "Confirming the domain by hand needs a named person.");
       await recordCommsSettings(pool, { domainStatus: "verified", domainConfirmedBy: actor.name, domainCheckedAt: nowIso() });
     } else {
       await recordCommsSettings(pool, { domainStatus: "unknown", domainConfirmedBy: null, domainCheckedAt: null });
@@ -369,7 +370,7 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
   app.post("/api/admin/comms/settings/key-rights", async (req, res) => {
     if (!(await guardCapability(req, res, "comms.manage", REFUSED))) return;
     const key = secretStatus("resend_api_key");
-    if (!key.configured) return res.status(409).json({ error: "Paste the Resend key first. This step talks to Resend with it." });
+    if (!key.configured) return refuse(res, 409, "comms.pasteResendKeyFirstStep", "Paste the Resend key first. This step talks to Resend with it.");
     const asked = await admin().listDomains();
     if (!asked.ok && asked.refusal !== "no_rights") {
       const r = providerRefusal(asked);
@@ -386,12 +387,12 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
     if (!villageSecretsConfigured()) return res.status(503).json({ error: NO_VILLAGE_SECRETS_KEY_SENTENCE });
     const url = webhookUrl(commsPostOffice.origin());
     if (!url) {
-      return res.status(409).json({
-        error: "This server does not know its own public address yet, so Resend would have nowhere to send reports. Set FRONTEND_URL in the host's settings.",
-      });
+      return refuse(res,
+        409,
+        "comms.serverDoesNotKnowIts", "This server does not know its own public address yet, so Resend would have nowhere to send reports. Set FRONTEND_URL in the host's settings.");
     }
     const actor = await actorOf(req);
-    if (!actor) return res.status(401).json({ error: "Connecting delivery reports needs a named person." });
+    if (!actor) return refuse(res, 401, "comms.connectingDeliveryReportsNeedsNamed", "Connecting delivery reports needs a named person.");
     const made = await admin().createWebhook(url, DELIVERY_REPORT_EVENTS);
     if (!made.ok) {
       if (made.refusal === "no_rights") {
@@ -414,7 +415,7 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
     if (!(await guardCapability(req, res, "comms.manage", REFUSED))) return;
     const secret = String(req.body?.secret ?? "").trim();
     const actor = await actorOf(req);
-    if (!actor) return res.status(401).json({ error: "Changing the delivery-report secret needs a named person." });
+    if (!actor) return refuse(res, 401, "comms.changingDeliveryReportSecretNeeds", "Changing the delivery-report secret needs a named person.");
     const pool = getPool();
     if (!secret) {
       // Clearing needs no sealing key, the way the secrets store allows it.
@@ -423,9 +424,9 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
       return res.json(await settingsPayload(req));
     }
     if (!/^whsec_[A-Za-z0-9+/=]{16,}$/.test(secret)) {
-      return res.status(400).json({
-        error: "That does not look like a Resend signing secret. It starts with whsec_, and Resend shows it on the webhook's page.",
-      });
+      return refuse(res,
+        400,
+        "comms.doesNotLookLikeResend", "That does not look like a Resend signing secret. It starts with whsec_, and Resend shows it on the webhook's page.");
     }
     if (!villageSecretsConfigured()) return res.status(503).json({ error: NO_VILLAGE_SECRETS_KEY_SENTENCE });
     await putSecret(pool, "resend_webhook_secret", secret, actor.id);
@@ -441,9 +442,9 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
     const user = await authedUser(req);
     const address = String(user?.email ?? "").trim();
     if (!user || addressProblem(address) !== null) {
-      return res.status(409).json({
-        error: "Sign in with your own account to send yourself a test. A shared admin password has no inbox to send it to.",
-      });
+      return refuse(res,
+        409,
+        "comms.signOwnAccountSendYourself", "Sign in with your own account to send yourself a test. A shared admin password has no inbox to send it to.");
     }
     const now = Date.now();
     const slot = tests.get(String(user.id));
@@ -451,7 +452,7 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
       if (tests.size > 1000) tests.clear();
       tests.set(String(user.id), { n: 1, resetAt: now + TEST_WINDOW_MS });
     } else if (++slot.n > TESTS_PER_WINDOW) {
-      return res.status(429).json({ error: "That is a lot of tests in a few minutes. Wait a little and try again." });
+      return refuse(res, 429, "comms.lotTestsFewMinutesWait", "That is a lot of tests in a few minutes. Wait a little and try again.");
     }
 
     /*

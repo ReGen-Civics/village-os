@@ -90,7 +90,7 @@ describe("a draft cannot exceed its author", () => {
       payload: rolePayload({ capabilities: ["forum.moderate", "exchange.manage"] }),
       proposerHolds: ["forum.post"],
     });
-    expect(r).toEqual({ ok: false, error: expect.stringContaining("does not hold") });
+    expect(r).toEqual({ ok: false, error: expect.stringContaining("does not hold"), code: "draft.draftAsksCapabilitiesItsAuthor", values: { over: "forum.moderate, exchange.manage" } });
   });
 
   it("allows what the proposer does hold", () => {

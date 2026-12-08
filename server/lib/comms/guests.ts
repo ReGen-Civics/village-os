@@ -91,6 +91,7 @@ import { signLink, type LinkPayload } from "./links";
 import { memberOf, suppressionsPortFor, type MembersPort } from "./permissions";
 import { post, type PostOfficeDeps } from "./postOffice";
 import { loadEmailVillage, renderTemplate } from "./render";
+import { refusalWords } from "../refuse";
 
 // ── What this file is handed ────────────────────────────────────────────────
 
@@ -190,7 +191,7 @@ export async function requestGuestSeat(
   const nameProblem = guestNameProblem(input.name);
   if (nameProblem) return { ok: false, status: 400, error: nameProblem };
   const email = typeof input.email === "string" ? input.email.trim() : "";
-  if (addressProblem(email) !== null) return { ok: false, status: 400, error: "Check your email address. It doesn't look right." };
+  if (addressProblem(email) !== null) return { ok: false, status: 400, ...refusalWords("comms.checkEmailAddressDoesnT", "Check your email address. It doesn't look right.") };
   const name = String(input.name).trim();
 
   const { evening, refusal } = await guestDoorFacts(deps, input.eventId, input.occurrenceKey);
@@ -198,7 +199,7 @@ export async function requestGuestSeat(
 
   const pool = deps.getPool();
   const contact = await ensureContact(deps, { email, name, source: "guest", timezone: typeof input.timezone === "string" ? input.timezone : null, locale: typeof input.locale === "string" ? input.locale : null });
-  if (!contact) return { ok: false, status: 400, error: "Check your email address. It doesn't look right." };
+  if (!contact) return { ok: false, status: 400, ...refusalWords("comms.checkEmailAddressDoesnT", "Check your email address. It doesn't look right.") };
   const row = await contactById(pool, contact.id);
 
   const token = crypto.randomBytes(24).toString("hex");
@@ -270,7 +271,7 @@ export async function takeSeatOrQueue(pool: Pool, eventId: string, personKey: st
     if (queued.reason === "already_going") return { kind: "going" };
     if (queued.reason !== "not_full") return seatRefusal(queued.reason, queued.message);
   }
-  return { kind: "refused", status: 409, error: "The room kept changing. Press again." };
+  return { kind: "refused", status: 409, ...refusalWords("comms.roomKeptChangingPressAgain", "The room kept changing. Press again.") };
 }
 
 /** Give a seat or a queue place back. The seat goes to whoever waited longest. */
@@ -384,13 +385,13 @@ export function guestConfirmAction(deps: GuestDeps): ActionHandler {
           },
         };
       }
-      if (body.choice !== "confirm") return { ok: false, status: 400, error: "Press Confirm my place." };
+      if (body.choice !== "confirm") return { ok: false, status: 400, ...refusalWords("comms.pressConfirmMyPlace", "Press Confirm my place.") };
 
       if (!found.request.live) return { ok: false, status: 410, error: EXPIRED };
       const door = await guestDoorFacts(deps, eventId, occ);
       if (door.refusal) return { ok: false, status: door.refusal === "not_found" ? 404 : 409, error: GUEST_REFUSAL_WORDS[door.refusal] };
       if (who.member && !(await deps.memberMayRsvp(who.key))) {
-        return { ok: false, status: 403, error: "Your account can't answer gatherings yet. Sign in to see what opens it." };
+        return { ok: false, status: 403, ...refusalWords("comms.accountTAnswerGatheringsYet", "Your account can't answer gatherings yet. Sign in to see what opens it.") };
       }
       // The expiry is decided in the same statement as the write, so a press
       // a second too late changes nothing.

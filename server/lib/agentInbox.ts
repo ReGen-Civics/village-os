@@ -34,6 +34,7 @@ import { recordEvent } from "./events";
 import { holderStands, whileSessionHolds } from "./sessionHold";
 import { usersRepo } from "../repos/users";
 import { enabledInboxUserIds, forgetInboxOf, replaceInboxOn } from "../repos/memberAgent";
+import { refusalWords } from "./refuse";
 
 export const DELIVERY_KINDS = ["test", "week_ahead", "weekly_digest", "opportunity"] as const;
 export type DeliveryKind = (typeof DELIVERY_KINDS)[number];
@@ -216,12 +217,12 @@ export async function setInbox(
 ): Promise<SetInboxResult> {
   if (!memberSecretsKey(env)) return { ok: false, status: 503, error: NO_MEMBER_SECRETS_KEY_SENTENCE };
   const url = String(rawUrl ?? "").trim();
-  if (!url || url.length > 2048) return { ok: false, status: 400, error: "Give the URL your agent listens on" };
+  if (!url || url.length > 2048) return { ok: false, status: 400, ...refusalWords("agent.giveUrlAgentListens", "Give the URL your agent listens on") };
   const guard = await guardOutboundUrl(url);
   // Generic on purpose: the guard's own sentence names the address a host
   // resolved to, and a member-reachable route must not be an oracle for what
   // an internal name points at.
-  if (!guard.ok) return { ok: false, status: 400, error: "That URL is not reachable from here. It must be a public https host" };
+  if (!guard.ok) return { ok: false, status: 400, ...refusalWords("agent.urlNotReachableHereMust", "That URL is not reachable from here. It must be a public https host") };
   const prior = await getInbox(pool, userId);
   const id = `inb-${randomBytes(8).toString("hex")}`;
   // The holder and the session are asked UNDER THE MEMBER'S ROW LOCK, and the

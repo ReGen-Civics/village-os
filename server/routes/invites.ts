@@ -43,6 +43,7 @@ import {
 import { whileSessionHolds } from "../lib/sessionHold";
 import { memberFirstName } from "../../shared/memberFirstName";
 import { createInviteOn, invitesBy, openInviteCount, revokeInvite } from "../repos/memberInvites";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "members" | "guardCapability" | "mayAct" | "overLimit" | "clientIp"> & {
   invites: InviteDoor;
@@ -150,7 +151,7 @@ export function register(app: Express, deps: Deps): void {
     if (!user) return res.status(401).json({ error: "auth_required" });
     const revoked = await revokeInvite(getPool(), String(req.params.id ?? ""), String(user.id));
     if (!revoked) {
-      return res.status(409).json({ error: "That invitation has already been used or withdrawn, or somebody else made it." });
+      return refuse(res, 409, "invite.invitationAlreadyBeenUsedWithdrawn", "That invitation has already been used or withdrawn, or somebody else made it.");
     }
     res.json({ revoked: true });
   });
@@ -168,7 +169,7 @@ export function register(app: Express, deps: Deps): void {
    */
   app.get("/api/invites/check", async (req, res) => {
     if (await overLimit(`invite-check:${clientIp(req)}`, 60, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "Too many attempts. Try again in a few minutes." });
+      return refuse(res, 429, "auth.tooMany", "Too many attempts. Try again in a few minutes.");
     }
     const inviteOnly = invites.required();
     const token = readInviteToken(req.query.token);

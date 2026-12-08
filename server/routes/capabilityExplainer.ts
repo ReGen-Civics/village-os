@@ -28,6 +28,7 @@ import {
   STAGE_UNLOCKS,
   TRANSFERABLE,
 } from "../../shared/capabilities";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "isAdmin" | "members" | "capabilityCtx" | "stageOf">;
 
@@ -45,7 +46,7 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/admin/members/:id/capabilities", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const target = await members.byId(String(req.params.id));
-    if (!target) return res.status(404).json({ error: "No such member" });
+    if (!target) return refuse(res, 404, "appreciation.send.noMember", "No such member");
     const ctx = await capabilityCtx(target);
     // 0098: the ladder is no longer re-implemented here. It used to be, under
     // a comment admitting that "if that order ever changes, this explanation

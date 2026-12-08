@@ -167,6 +167,7 @@ import {
 } from "../repos/governanceExecutorPending";
 import { voteReasonOf } from "../repos/voteReasons";
 import { lastDigestedCycleEnd } from "../repos/digestBoundaries";
+import { refusalWords } from "./refuse";
 /*
  * The digest composer is re-exported from beside the `composeDigest` dep that
  * takes it, so a caller wiring the landing job reaches one module for the job
@@ -525,28 +526,28 @@ export async function recordVeto(
 ): Promise<VetoResult> {
   const reason = String(input.reason ?? "").trim();
   if (!reason) {
-    return { ok: false, error: "A veto carries a reason. Say what you saw, so the village can answer it." };
+    return { ok: false, ...refusalWords("apply.vetoCarriesReasonSayWhat", "A veto carries a reason. Say what you saw, so the village can answer it.") };
   }
   if (reason.length > 4000) {
-    return { ok: false, error: "That is longer than the record holds. 4000 characters maximum." };
+    return { ok: false, ...refusalWords("apply.longerThanRecordHoldsCharacters", "That is longer than the record holds. 4000 characters maximum.") };
   }
   const b = await ballotById(deps.pool, input.ballotId);
-  if (!b) return { ok: false, error: "No such ballot" };
+  if (!b) return { ok: false, ...refusalWords("ballot.vote.noBallot", "No such ballot") };
   const row = await landingRow(deps.pool, input.ballotId);
-  if (!row) return { ok: false, error: "No such ballot" };
-  if (row.vetoedAt) return { ok: false, error: "This one was already stopped." };
+  if (!row) return { ok: false, ...refusalWords("ballot.vote.noBallot", "No such ballot") };
+  if (row.vetoedAt) return { ok: false, ...refusalWords("apply.oneAlreadyStopped", "This one was already stopped.") };
   if (b.status !== "passed") {
-    return { ok: false, error: `A ${b.status.replace("_", " ")} decision has nothing to stop.` };
+    return { ok: false, ...refusalWords("apply.decisionNothingStop", "A {replace} decision has nothing to stop.", { replace: b.status.replace("_", " ") }) };
   }
   if (row.landingStatus === "applied") {
-    return { ok: false, error: "This one has already landed. Bringing it back is a new proposal." };
+    return { ok: false, ...refusalWords("apply.oneAlreadyLandedBringingBack", "This one has already landed. Bringing it back is a new proposal.") };
   }
   // A landing that failed at the close, or failed and is being tried again, has
   // not taken effect, and `server/lib/atCloseLanding.ts` says so.
   const notYet = await notYetInEffectVetoRefusalFor(deps.pool, row, nowOf(deps));
   if (notYet) return { ok: false, error: notYet };
   if (!row.landsAt) {
-    return { ok: false, error: "This one took effect the moment it carried, so there is no window on it." };
+    return { ok: false, ...refusalWords("apply.oneTookEffectMomentCarried", "This one took effect the moment it carried, so there is no window on it.") };
   }
   /*
    * THE ROW NOBODY MAY STOP, and it still has a window and a countdown.
@@ -594,7 +595,7 @@ export async function recordVeto(
     reason,
   });
   if (moved === 0) {
-    return { ok: false, error: "Somebody got to this one first, or it landed while you were reading it." };
+    return { ok: false, ...refusalWords("apply.somebodyGotOneFirstLanded", "Somebody got to this one first, or it landed while you were reading it.") };
   }
   // The decision carried and now never lands. Gated on `moved`, so once.
   await closeUnlanded(deps, b.id, "vetoed");

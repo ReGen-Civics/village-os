@@ -36,6 +36,7 @@ import { EXAMPLE_REFUSAL_BODY } from "../lib/examples";
 import { slugify } from "../lib/villageBrain";
 import { markAdminGate } from "../lib/adminGate";
 import { makePowerAssignGate, type PowerAssignGateDeps } from "./seatPowerGroups";
+import { refusalWords, refuse } from "../lib/refuse";
 
 export const GROUP_NAME_MAX = 120;
 export const GROUP_PURPOSE_MIN = 10;
@@ -55,15 +56,15 @@ export function newGroupOf(
   const b = (body ?? {}) as Record<string, unknown>;
   const name = (typeof b.name === "string" ? b.name : "").replace(/\s+/g, " ").trim().slice(0, GROUP_NAME_MAX);
   const purpose = (typeof b.purpose === "string" ? b.purpose : "").trim().slice(0, GROUP_PURPOSE_MAX);
-  if (name.length < 2) return { ok: false, status: 400, body: { error: "Give the group a name people will recognise it by.", field: "name" } };
+  if (name.length < 2) return { ok: false, status: 400, body: { ...refusalWords("power.giveGroupNamePeopleRecognise", "Give the group a name people will recognise it by."), field: "name" } };
   if (purpose.length < GROUP_PURPOSE_MIN) {
-    return { ok: false, status: 400, body: { error: "Say in a sentence what this group is for. It becomes the group's own description.", field: "purpose" } };
+    return { ok: false, status: 400, body: { ...refusalWords("power.saySentenceWhatGroupBecomes", "Say in a sentence what this group is for. It becomes the group's own description."), field: "purpose" } };
   }
   const id = slugify(name, "").slice(0, 64);
-  if (!id) return { ok: false, status: 400, body: { error: "That name has no letters or numbers in it, so there is nothing to call the group.", field: "name" } };
+  if (!id) return { ok: false, status: 400, body: { ...refusalWords("power.nameNoLettersNumbersThere", "That name has no letters or numbers in it, so there is nothing to call the group."), field: "name" } };
   const reserved = reservedRoleIdRefusal(id);
   if (reserved) return { ok: false, status: 409, body: { error: reserved, field: "name" } };
-  if (existingIds.includes(id)) return { ok: false, status: 409, body: { error: "This village already has a group by that name. Choose another, or open that one.", field: "name" } };
+  if (existingIds.includes(id)) return { ok: false, status: 409, body: { ...refusalWords("power.villageAlreadyGroupNameChoose", "This village already has a group by that name. Choose another, or open that one."), field: "name" } };
   return { ok: true, group: { id, name, purpose } };
 }
 
@@ -76,13 +77,13 @@ export function groupWordsOf(
   const b = (body ?? {}) as Record<string, unknown>;
   const name = typeof b.name === "string" ? b.name.replace(/\s+/g, " ").trim().slice(0, GROUP_NAME_MAX) : String(group.name ?? "");
   const purpose = typeof b.purpose === "string" ? b.purpose.trim().slice(0, GROUP_PURPOSE_MAX) : String(group.description ?? "");
-  if (typeof b.name !== "string" && typeof b.purpose !== "string") return { ok: false, status: 400, body: { error: "Send a new name, a new purpose, or both." } };
-  if (name.length < 2) return { ok: false, status: 400, body: { error: "Give the group a name people will recognise it by.", field: "name" } };
+  if (typeof b.name !== "string" && typeof b.purpose !== "string") return { ok: false, status: 400, body: { ...refusalWords("power.sendNewNameNewPurpose", "Send a new name, a new purpose, or both.") } };
+  if (name.length < 2) return { ok: false, status: 400, body: { ...refusalWords("power.giveGroupNamePeopleRecognise", "Give the group a name people will recognise it by."), field: "name" } };
   if (typeof b.purpose === "string" && purpose.length < GROUP_PURPOSE_MIN) {
-    return { ok: false, status: 400, body: { error: "Say in a sentence what this group is for. It becomes the group's own description.", field: "purpose" } };
+    return { ok: false, status: 400, body: { ...refusalWords("power.saySentenceWhatGroupBecomes", "Say in a sentence what this group is for. It becomes the group's own description."), field: "purpose" } };
   }
   const taken = everyGroup.some((g) => g.id !== group.id && String(g.name ?? "").trim().toLowerCase() === name.toLowerCase());
-  if (taken) return { ok: false, status: 409, body: { error: "This village already has a group by that name. Choose another.", field: "name" } };
+  if (taken) return { ok: false, status: 409, body: { ...refusalWords("power.villageAlreadyGroupNameChooseAnother", "This village already has a group by that name. Choose another."), field: "name" } };
   return { ok: true, name, purpose };
 }
 
@@ -133,7 +134,7 @@ export function register(app: Express, deps: Deps): void {
     if (!may.ok) return res.status(may.status).json(may.body);
     const all = deps.rolesRepo.all();
     const idx = all.findIndex((r: any) => r.id === req.params.id);
-    if (idx === -1) return res.status(404).json({ error: "Group not found" });
+    if (idx === -1) return refuse(res, 404, "common.groupNotFound", "Group not found");
     if (all[idx].isExample) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     if (all[idx].id === STEWARD_ROLE_ID) {
       return res.status(409).json({ error: "The Steward role is the village's. Its name and purpose change by the village's own vote.", code: "steward_seat_is_the_villages" });

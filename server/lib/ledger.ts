@@ -52,6 +52,7 @@ import {
   postingRowForKey,
   reversalMirrorRows,
 } from "../repos/tokenLedger";
+import { refusalWords } from "./refuse";
 
 export type TokenType = string;
 
@@ -1077,7 +1078,7 @@ async function postTransferInside(
   const fromAcct = accounts.get(input.from);
   if (!fromAcct || !accounts.get(input.to)) {
     const missing = !fromAcct ? input.from : input.to;
-    return { ok: false, duplicate: false, toBalance: 0, error: `account "${missing}" does not exist` };
+    return { ok: false, duplicate: false, toBalance: 0, ...refusalWords("ledger.accountDoesNotExist", "account \"{missing}\" does not exist", { missing }) };
   }
 
   /*

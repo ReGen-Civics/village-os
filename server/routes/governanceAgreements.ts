@@ -57,6 +57,7 @@ import { villageBallotMethod, type BallotMethod } from "../../shared/governanceE
 import { civilParts } from "../../shared/lunar";
 import { deadlineInVillage } from "../lib/villageReaders";
 import { CANVAS_MEMBERS_ONLY, mayReadCanvas } from "./canvas";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -224,9 +225,9 @@ export function register(app: Express, deps: Deps): void {
         reason: "This build could not record the agreement the village would adopt, so the vote was called off before anybody cast one.",
         withdrawerMayDiscardVotes: true,
       });
-      return res.status(500).json({
-        error: "The agreement could not be recorded and its vote has been called off. Nothing was changed. Try again, and tell an administrator if it happens twice.",
-      });
+      return refuse(res,
+        500,
+        "governance.agreementCouldNotRecordedIts", "The agreement could not be recorded and its vote has been called off. Nothing was changed. Try again, and tell an administrator if it happens twice.");
     }
 
     await addActivity("governance", `The village is deciding whether to adopt an agreement: ${a.title}`, {

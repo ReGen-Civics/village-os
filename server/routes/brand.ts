@@ -37,6 +37,7 @@ import { normaliseProjectCurrency } from "../../shared/money";
 import { BRAND_CURRENCY_FIELD } from "../../shared/brandVote";
 import { GAME_CONFIG } from "../../shared/gameConfig";
 import { badGuidePdf } from "../../shared/guidePdfs";
+import { refuse } from "../lib/refuse";
 
 /** The brand document as this module hands it back and takes it in. */
 type BrandDocument = Record<string, any>;
@@ -71,7 +72,7 @@ export function register(app: Express, deps: Deps): void {
 
   app.put("/api/admin/brand", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
-    if (!req.body || typeof req.body !== "object") return res.status(400).json({ error: "Body required" });
+    if (!req.body || typeof req.body !== "object") return refuse(res, 400, "common.bodyRequired", "Body required");
     // The one overlay field that is a CODE rather than words, so it is
     // normalised and judged before it is merged. Why, and why whitespace
     // normalises to blank rather than being refused: shared/money.ts.
@@ -79,7 +80,7 @@ export function register(app: Express, deps: Deps): void {
     if (badCurrency) return res.status(400).json({ error: badCurrency });
     // The two how-to guides hold one of this village's own uploaded PDFs or nothing, never an outside link (shared/guidePdfs.ts).
     if (badGuidePdf(req.body.images)) {
-      return res.status(400).json({ error: "A how-to guide has to be a PDF you uploaded here. Use Upload PDF, then save." });
+      return refuse(res, 400, "brand.howGuidePdfUploadedHere", "A how-to guide has to be a PDF you uploaded here. Use Upload PDF, then save.");
     }
     const current = getBrand();
     /*

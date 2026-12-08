@@ -42,6 +42,7 @@ import { saveSuggestionRoutes, storedSuggestionRoutes, villageSuggestionRoutes }
 import { makePowerAssignGate, type PowerAssignGateDeps } from "./seatPowerGroups";
 import { contentVersion } from "../../shared/pageContent/resolve";
 import { SUGGESTION_ROUTE, storableSuggestionRoutes, suggestionRoutesProblems, type SuggestionRoutesDocument } from "../../shared/suggestions";
+import { refusalWords } from "../lib/refuse";
 
 export { loadSuggestionRoutes, villageSuggestionRoutes } from "../lib/suggestionRoutes";
 
@@ -127,7 +128,7 @@ export async function applySuggestionRoutesEdit(
   const problems = suggestionRoutesProblems(body);
   if (problems.length) return { ok: false, status: 400, body: { error: problems[0], problems } };
   if (was && was !== contentVersion(storedSuggestionRoutes())) {
-    return { ok: false, status: 409, body: { error: "These routes changed since this page was opened. Reload it to see them, then make your change again." } };
+    return { ok: false, status: 409, body: { ...refusalWords("suggestion.theseRoutesChangedSincePage", "These routes changed since this page was opened. Reload it to see them, then make your change again.") } };
   }
   await saveSuggestionRoutes(storableSuggestionRoutes(body as SuggestionRoutesDocument));
   return { ok: true };

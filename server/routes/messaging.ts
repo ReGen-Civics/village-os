@@ -88,6 +88,7 @@ import {
 import { moduleActivity, requireModule } from "../lib/modules";
 import { numberVar } from "../lib/variables";
 import { isWorkConversation, isWorkKind, syncWork, workOf, type WorkDeps, type WorkKind } from "../lib/sharedWork";
+import { refuse } from "../lib/refuse";
 
 /** Why a shared-work chat refuses membership changes. Muting stays open. */
 const WORK_MEMBERSHIP_REFUSAL = "Everyone on the work is in this chat while they are on it. Mute it to quiet it";
@@ -176,7 +177,7 @@ export function register(app: Express, deps: Deps): void {
     await syncIfWork(String(req.params.id));
     const found = await conversationFor(getPool(), String(req.params.id), user.id);
     if (!found) {
-      res.status(404).json({ error: "Not found" });
+      refuse(res, 404, "common.notFound", "Not found");
       return null;
     }
     return found;
@@ -314,17 +315,17 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to send a message" });
     if (!(await canSendMessages(user))) {
-      return res.status(403).json({ error: "Messaging opens at the member stage" });
+      return refuse(res, 403, "messaging.messagingOpensMemberStage", "Messaging opens at the member stage");
     }
     const targetId = String(req.body?.userId ?? "");
     if (!targetId || targetId === user.id) {
-      return res.status(400).json({ error: "Name someone else to write to" });
+      return refuse(res, 400, "messaging.nameSomeoneElseWrite", "Name someone else to write to");
     }
     if (await overLimit(`msg-open:${user.id}`, 20, 10 * 60 * 1000)) {
-      return res.status(429).json({ error: "That is a lot of new conversations at once. Give it a few minutes" });
+      return refuse(res, 429, "messaging.lotNewConversationsOnceGive", "That is a lot of new conversations at once. Give it a few minutes");
     }
     if (!(await addressableMember(targetId))) {
-      return res.status(404).json({ error: "No member with that id" });
+      return refuse(res, 404, "messaging.noMemberId", "No member with that id");
     }
     const conversation = await openDirect(getPool(), user.id, targetId);
     const roster = await membersOf(getPool(), conversation.id);
@@ -340,22 +341,22 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to start a conversation" });
     if (!(await canSendMessages(user))) {
-      return res.status(403).json({ error: "Messaging opens at the member stage" });
+      return refuse(res, 403, "messaging.messagingOpensMemberStage", "Messaging opens at the member stage");
     }
     if (await overLimit(`msg-open:${user.id}`, 20, 10 * 60 * 1000)) {
-      return res.status(429).json({ error: "That is a lot of new conversations at once. Give it a few minutes" });
+      return refuse(res, 429, "messaging.lotNewConversationsOnceGive", "That is a lot of new conversations at once. Give it a few minutes");
     }
     const name = cleanText(req.body?.name);
-    if (!name) return res.status(400).json({ error: "Give the conversation a name" });
+    if (!name) return refuse(res, 400, "messaging.giveConversationName", "Give the conversation a name");
     const requested: string[] = Array.isArray(req.body?.memberIds) ? req.body.memberIds.map(String) : [];
     const wanted: string[] = Array.from(new Set(requested.filter((id) => id && id !== user.id)));
-    if (!wanted.length) return res.status(400).json({ error: "Choose at least one other person" });
+    if (!wanted.length) return refuse(res, 400, "messaging.chooseLeastOneOtherPerson", "Choose at least one other person");
     const cap = Math.max(2, numberVar("messaging.max_members"));
     if (wanted.length + 1 > cap) {
-      return res.status(400).json({ error: `A group conversation holds up to ${cap} people` });
+      return refuse(res, 400, "messaging.groupConversationHoldsUpPeople", "A group conversation holds up to {cap} people", { cap });
     }
     for (const id of wanted) {
-      if (!(await addressableMember(id))) return res.status(400).json({ error: "One of those members does not exist" });
+      if (!(await addressableMember(id))) return refuse(res, 400, "messaging.oneThoseMembersDoesNot", "One of those members does not exist");
     }
     const conversation = await createGroup(getPool(), { createdBy: user.id, name, memberIds: wanted });
     res.json({ id: conversation.id, kind: conversation.kind, title: conversation.name });
@@ -371,7 +372,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const kind = String(req.params.kind);
-    if (!isWorkKind(kind)) return res.status(404).json({ error: "Not found" });
+    if (!isWorkKind(kind)) return refuse(res, 404, "common.notFound", "Not found");
     const synced = await syncWork(kind, String(req.params.id), workDeps);
     const on = !!synced.work && synced.work.people.includes(user.id);
     const member = on && synced.conversation ? await conversationFor(getPool(), synced.conversation.id, user.id) : null;
@@ -387,10 +388,10 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const kind = String(req.params.kind);
-    if (!isWorkKind(kind)) return res.status(404).json({ error: "Not found" });
+    if (!isWorkKind(kind)) return refuse(res, 404, "common.notFound", "Not found");
     const synced = await syncWork(kind, String(req.params.id), workDeps);
     const member = synced.conversation ? await conversationFor(getPool(), synced.conversation.id, user.id) : null;
-    if (!member) return res.status(404).json({ error: "Not found" });
+    if (!member) return refuse(res, 404, "common.notFound", "Not found");
     res.json({ id: member.conversation.id, kind: member.conversation.kind, title: member.conversation.name });
   });
 
@@ -443,23 +444,23 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to send a message" });
     if (!(await canSendMessages(user))) {
-      return res.status(403).json({ error: "Messaging opens at the member stage" });
+      return refuse(res, 403, "messaging.messagingOpensMemberStage", "Messaging opens at the member stage");
     }
     const perMinute = Math.max(1, numberVar("messaging.sends_per_minute"));
     if (await overLimit(`msg-send:${user.id}`, perMinute, 60 * 1000)) {
-      return res.status(429).json({ error: "Slow down a little. Try again in a minute" });
+      return refuse(res, 429, "messaging.slowDownLittleTryAgain", "Slow down a little. Try again in a minute");
     }
     // A second bucket on the address, so one compromised token cannot spray
     // the village from a script the way a single-bucket guard allows.
     if (await overLimit(`msg-send-ip:${clientIp(req)}`, perMinute * 4, 60 * 1000)) {
-      return res.status(429).json({ error: "Slow down a little. Try again in a minute" });
+      return refuse(res, 429, "messaging.slowDownLittleTryAgain", "Slow down a little. Try again in a minute");
     }
     const found = await requireConversation(req, res, user);
     if (!found) return;
     const body = cleanText(req.body?.body);
-    if (!body) return res.status(400).json({ error: "Say something" });
+    if (!body) return refuse(res, 400, "common.saySomething", "Say something");
     if (body.length > MAX_BODY_CHARS) {
-      return res.status(400).json({ error: `A message holds up to ${MAX_BODY_CHARS} characters` });
+      return refuse(res, 400, "messaging.messageHoldsUpCharacters", "A message holds up to {MAX_BODY_CHARS} characters", { MAX_BODY_CHARS });
     }
     const message = await sendMessage(getPool(), {
       conversationId: found.conversation.id,
@@ -507,19 +508,19 @@ export function register(app: Express, deps: Deps): void {
     }
     if (req.body?.name !== undefined) {
       if (isWorkConversation(found.conversation)) {
-        return res.status(400).json({ error: "A shared work chat is titled by the work" });
+        return refuse(res, 400, "messaging.sharedWorkChatTitledWork", "A shared work chat is titled by the work");
       }
       if (found.conversation.kind === "direct") {
-        return res.status(400).json({ error: "A direct conversation is titled by who is in it" });
+        return refuse(res, 400, "messaging.directConversationTitledWho", "A direct conversation is titled by who is in it");
       }
       if (found.membership.role !== "owner") {
-        return res.status(403).json({ error: "Only the conversation's owner can rename it" });
+        return refuse(res, 403, "messaging.onlyConversationSOwnerRename", "Only the conversation's owner can rename it");
       }
       if (!(await canSendMessages(user))) {
-        return res.status(403).json({ error: "Messaging is suspended for this account" });
+        return refuse(res, 403, "messaging.messagingSuspendedAccount", "Messaging is suspended for this account");
       }
       const name = cleanText(req.body.name);
-      if (!name) return res.status(400).json({ error: "Give the conversation a name" });
+      if (!name) return refuse(res, 400, "messaging.giveConversationName", "Give the conversation a name");
       await renameConversation(getPool(), found.conversation.id, name);
     }
     res.json({ success: true });
@@ -547,25 +548,25 @@ export function register(app: Express, deps: Deps): void {
       return res.status(400).json({ error: WORK_MEMBERSHIP_REFUSAL });
     }
     if (found.conversation.kind === "direct") {
-      return res.status(400).json({ error: "A direct conversation holds exactly two people. Start a group instead" });
+      return refuse(res, 400, "messaging.directConversationHoldsExactlyTwo", "A direct conversation holds exactly two people. Start a group instead");
     }
     if (found.membership.role !== "owner") {
-      return res.status(403).json({ error: "Only the conversation's owner can add people" });
+      return refuse(res, 403, "messaging.onlyConversationSOwnerAdd", "Only the conversation's owner can add people");
     }
     if (!(await canSendMessages(user))) {
-      return res.status(403).json({ error: "Messaging is suspended for this account" });
+      return refuse(res, 403, "messaging.messagingSuspendedAccount", "Messaging is suspended for this account");
     }
     const requested: string[] = Array.isArray(req.body?.userIds) ? req.body.userIds.map(String) : [];
     const wanted: string[] = Array.from(new Set(requested.filter((id) => !!id)));
-    if (!wanted.length) return res.status(400).json({ error: "Choose someone to add" });
+    if (!wanted.length) return refuse(res, 400, "messaging.chooseSomeoneAdd", "Choose someone to add");
     const roster = await membersOf(getPool(), found.conversation.id);
     const live = roster.filter((m) => !m.left).length;
     const cap = Math.max(2, numberVar("messaging.max_members"));
     if (live + wanted.length > cap) {
-      return res.status(400).json({ error: `A group conversation holds up to ${cap} people` });
+      return refuse(res, 400, "messaging.groupConversationHoldsUpPeople", "A group conversation holds up to {cap} people", { cap });
     }
     for (const id of wanted) {
-      if (!(await addressableMember(id))) return res.status(400).json({ error: "One of those members does not exist" });
+      if (!(await addressableMember(id))) return refuse(res, 400, "messaging.oneThoseMembersDoesNot", "One of those members does not exist");
     }
     const added = await addConversationMembers(getPool(), found.conversation.id, wanted);
     res.json({ success: true, added });
@@ -580,19 +581,19 @@ export function register(app: Express, deps: Deps): void {
       return res.status(400).json({ error: WORK_MEMBERSHIP_REFUSAL });
     }
     if (found.conversation.kind === "direct") {
-      return res.status(400).json({ error: "Neither person can remove the other from a direct conversation" });
+      return refuse(res, 400, "messaging.neitherPersonRemoveOtherDirect", "Neither person can remove the other from a direct conversation");
     }
     if (found.membership.role !== "owner") {
-      return res.status(403).json({ error: "Only the conversation's owner can remove people" });
+      return refuse(res, 403, "messaging.onlyConversationSOwnerRemove", "Only the conversation's owner can remove people");
     }
     if (!(await canSendMessages(user))) {
-      return res.status(403).json({ error: "Messaging is suspended for this account" });
+      return refuse(res, 403, "messaging.messagingSuspendedAccount", "Messaging is suspended for this account");
     }
     if (String(req.params.userId) === user.id) {
-      return res.status(400).json({ error: "Use leave to take yourself out" });
+      return refuse(res, 400, "messaging.useLeaveTakeYourselfOut", "Use leave to take yourself out");
     }
     const removed = await removeMember(getPool(), found.conversation.id, String(req.params.userId));
-    if (!removed) return res.status(404).json({ error: "That person is not in this conversation" });
+    if (!removed) return refuse(res, 404, "messaging.personNotConversation", "That person is not in this conversation");
     res.json({ success: true });
   });
 
@@ -605,18 +606,18 @@ export function register(app: Express, deps: Deps): void {
       return res.status(400).json({ error: WORK_MEMBERSHIP_REFUSAL });
     }
     if (found.conversation.kind === "direct") {
-      return res.status(400).json({ error: "A direct conversation has no owner" });
+      return refuse(res, 400, "messaging.directConversationNoOwner", "A direct conversation has no owner");
     }
     if (found.membership.role !== "owner") {
-      return res.status(403).json({ error: "Only the conversation's owner can hand it on" });
+      return refuse(res, 403, "messaging.onlyConversationSOwnerHand", "Only the conversation's owner can hand it on");
     }
     if (!(await canSendMessages(user))) {
-      return res.status(403).json({ error: "Messaging is suspended for this account" });
+      return refuse(res, 403, "messaging.messagingSuspendedAccount", "Messaging is suspended for this account");
     }
     const toUserId = String(req.body?.userId ?? "");
-    if (!toUserId || toUserId === user.id) return res.status(400).json({ error: "Name another member of this conversation" });
+    if (!toUserId || toUserId === user.id) return refuse(res, 400, "messaging.nameAnotherMemberConversation", "Name another member of this conversation");
     const ok = await transferConversationOwnership(getPool(), found.conversation.id, user.id, toUserId);
-    if (!ok) return res.status(400).json({ error: "That person is not in this conversation" });
+    if (!ok) return refuse(res, 400, "messaging.personNotConversation", "That person is not in this conversation");
     res.json({ success: true });
   });
 
@@ -633,25 +634,25 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     if (!(await canSendMessages(user))) {
-      return res.status(403).json({ error: "Messaging is suspended for this account" });
+      return refuse(res, 403, "messaging.messagingSuspendedAccount", "Messaging is suspended for this account");
     }
     const perMinute = Math.max(1, numberVar("messaging.sends_per_minute"));
     if (await overLimit(`msg-send:${user.id}`, perMinute, 60 * 1000)) {
-      return res.status(429).json({ error: "Slow down a little. Try again in a minute" });
+      return refuse(res, 429, "messaging.slowDownLittleTryAgain", "Slow down a little. Try again in a minute");
     }
     const found = await requireConversation(req, res, user);
     if (!found) return;
     const body = cleanText(req.body?.body);
-    if (!body) return res.status(400).json({ error: "Say something" });
+    if (!body) return refuse(res, 400, "common.saySomething", "Say something");
     if (body.length > MAX_BODY_CHARS) {
-      return res.status(400).json({ error: `A message holds up to ${MAX_BODY_CHARS} characters` });
+      return refuse(res, 400, "messaging.messageHoldsUpCharacters", "A message holds up to {MAX_BODY_CHARS} characters", { MAX_BODY_CHARS });
     }
     const edited = await editMessage(getPool(), found.conversation.id, String(req.params.messageId), user.id, body);
     // Same 404 as deleting, and for the same reason: a tombstone and a
     // message that was never yours are both "no message of yours with that
     // id" from here, and telling them apart would say something about a
     // conversation the caller may only be guessing at.
-    if (!edited) return res.status(404).json({ error: "No message of yours with that id" });
+    if (!edited) return refuse(res, 404, "messaging.noMessageYoursId", "No message of yours with that id");
     // No notification, deliberately. An edit is not a new message, and
     // re-ringing everyone for a typo fix is how a thread teaches people to
     // mute it.
@@ -665,7 +666,7 @@ export function register(app: Express, deps: Deps): void {
     const found = await requireConversation(req, res, user);
     if (!found) return;
     const gone = await softDeleteMessage(getPool(), found.conversation.id, String(req.params.messageId), user.id);
-    if (!gone) return res.status(404).json({ error: "No message of yours with that id" });
+    if (!gone) return refuse(res, 404, "messaging.noMessageYoursId", "No message of yours with that id");
     res.json({ success: true });
   });
 
@@ -679,7 +680,7 @@ export function register(app: Express, deps: Deps): void {
       "SELECT id FROM messages WHERE id = ? AND conversation_id = ?",
       [String(req.params.messageId), found.conversation.id],
     );
-    if (!target[0]) return res.status(404).json({ error: "No message with that id" });
+    if (!target[0]) return refuse(res, 404, "messaging.noMessageId", "No message with that id");
     const outcome = await reportMessage(getPool(), {
       conversationId: found.conversation.id,
       messageId: String(req.params.messageId),
@@ -766,7 +767,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await guardCapability(req, res, "intake.moderate"))) return;
     const status = String(req.body?.status ?? "");
     if (!["resolved", "dismissed"].includes(status)) {
-      return res.status(400).json({ error: "status must be resolved or dismissed" });
+      return refuse(res, 400, "common.statusMustResolvedDismissed", "status must be resolved or dismissed");
     }
     // Read the reporter BEFORE the update, so the person who raised this can
     // be told it was looked at.
@@ -775,7 +776,7 @@ export function register(app: Express, deps: Deps): void {
       "UPDATE message_reports SET status = ?, resolved_by = ?, resolved_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'open'",
       [status, adminActor(req)?.id ?? null, req.params.id],
     );
-    if (!r.affectedRows) return res.status(404).json({ error: "No open report with that id" });
+    if (!r.affectedRows) return refuse(res, 404, "common.noOpenReportId", "No open report with that id");
     if (before?.reporter_id) await notifyReportReviewed(String(before.reporter_id), req.params.id, "message");
     res.json({ success: true });
   });

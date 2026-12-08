@@ -34,6 +34,7 @@ import { recordEvent } from "../lib/events";
 import { EXAMPLE_REFUSAL_BODY, isExampleRow } from "../lib/examples";
 import { endSeating, forgetDocumentedHolder } from "../lib/orgChart";
 import { updateSeatingText } from "../repos/orgSeatingText";
+import { refuse } from "../lib/refuse";
 
 /** The longest a seating's focus or note may be. */
 const SEATING_FOCUS_MAX = 200;
@@ -62,7 +63,7 @@ export function register(app: Express, deps: Deps): void {
     );
     const reason = String(req.body?.reason ?? "") || undefined;
     const ok = await endSeating(getPool(), req.params.id, reason);
-    if (!ok) return res.status(404).json({ error: "No live seating with that id" });
+    if (!ok) return refuse(res, 404, "org.noLiveSeatingId", "No live seating with that id");
     if (before?.org_role_id) {
       void recordEvent(getPool(), {
         kind: "org",
@@ -91,16 +92,16 @@ export function register(app: Express, deps: Deps): void {
     for (const [key, max] of [["focus", SEATING_FOCUS_MAX], ["note", SEATING_NOTE_MAX]] as const) {
       const raw = req.body?.[key];
       if (raw === undefined) continue;
-      if (raw !== null && typeof raw !== "string") return res.status(400).json({ error: `${key} must be text` });
+      if (raw !== null && typeof raw !== "string") return refuse(res, 400, "org.mustText", "{key} must be text", { key });
       const v = (raw ?? "").trim();
-      if (v.length > max) return res.status(400).json({ error: `${key} is at most ${max} characters` });
+      if (v.length > max) return refuse(res, 400, "org.mostCharacters", "{key} is at most {max} characters", { key, max });
       text[key] = v || null;
     }
     if (text.focus === undefined && text.note === undefined) {
-      return res.status(400).json({ error: "Send a focus, a note, or both" });
+      return refuse(res, 400, "org.sendFocusNoteBoth", "Send a focus, a note, or both");
     }
     const changed = await updateSeatingText(getPool(), req.params.id, text);
-    if (!changed) return res.status(404).json({ error: "No live seating with that id" });
+    if (!changed) return refuse(res, 404, "org.noLiveSeatingId", "No live seating with that id");
     void recordEvent(getPool(), {
       kind: "org",
       text: text.note ? "a holding's note was changed" : "a holding's focus was changed",
@@ -138,7 +139,7 @@ export function register(app: Express, deps: Deps): void {
       req.params.id,
       String(req.body?.reason ?? "") || "forgotten at their request",
     );
-    if (!r.found) return res.status(404).json({ error: "No documented seating with that id" });
+    if (!r.found) return refuse(res, 404, "org.noDocumentedSeatingId", "No documented seating with that id");
     await recordEvent(getPool(), {
       kind: "audit",
       text: "org:holder-forgotten",

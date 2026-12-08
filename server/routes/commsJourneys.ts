@@ -53,10 +53,11 @@ import { villageTimezone } from "../lib/villageReaders";
 import { contactByEmailKey, contactById } from "../repos/commsContacts";
 import { activeCountsByJourney, activeEnrollmentsOf, journeyVersionList, stopEnrollmentById } from "../repos/commsJourneys";
 import { liveTemplateRows } from "../repos/commsTemplates";
+import { refusalWords, refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "guardCapability" | "mayStillSee" | "getPool" | "commsPostOffice" | "members">;
 
-const REFUSAL = { status: 403, body: { error: "Running the village's email is an appointment" } };
+const REFUSAL = { status: 403, body: { ...refusalWords("comms.runningVillageSEmailAppointment", "Running the village's email is an appointment") } };
 const KEY = /^[a-z][a-z0-9_.-]{0,99}$/;
 const STEP = /^[a-z][a-z0-9_]{0,63}$/;
 const ENROLLMENTS_SHOWN = 100;
@@ -137,7 +138,7 @@ export function register(app: Express, deps: Deps): void {
 
   async function mayLook(req: Request, res: Response): Promise<boolean> {
     if (!(await authedUser(req))) {
-      res.status(401).json({ error: "Sign in to see the village's email" });
+      refuse(res, 401, "comms.signSeeVillageSEmail", "Sign in to see the village's email");
       return false;
     }
     if (!(await mayStillSee(req, "comms.manage"))) {
@@ -152,7 +153,7 @@ export function register(app: Express, deps: Deps): void {
     const key = String(req.params.key ?? "");
     const status = KEY.test(key) ? await journeyStatus(tickDeps, key) : null;
     if (!status) {
-      res.status(404).json({ error: `There is no journey called "${key.slice(0, 100)}".` });
+      refuse(res, 404, "comms.thereNoJourneyCalled", "There is no journey called \"{slice}\".", { slice: key.slice(0, 100) });
       return null;
     }
     return status;
@@ -235,10 +236,10 @@ export function register(app: Express, deps: Deps): void {
     const status = await statusFrom(req, res);
     if (!status) return;
     const state = req.body?.state;
-    if (state !== "on" && state !== "off") return res.status(400).json({ error: "Choose on or off." });
+    if (state !== "on" && state !== "off") return refuse(res, 400, "comms.chooseOff", "Choose on or off.");
     const user = await authedUser(req);
     const done = await setJourneyState(tickDeps, status.key, state, user?.id ?? null);
-    if (!done) return res.status(404).json({ error: "This journey could not be found." });
+    if (!done) return refuse(res, 404, "comms.journeyCouldNotFound", "This journey could not be found.");
     res.json({ key: status.key, state: done.status.state, version: done.status.version, adopted: done.adopted, touched: done.touched });
   });
 
@@ -248,10 +249,10 @@ export function register(app: Express, deps: Deps): void {
     const status = await statusFrom(req, res);
     if (!status) return;
     const stepKey = String(req.params.step ?? "");
-    if (!STEP.test(stepKey)) return res.status(404).json({ error: "This journey has no such step." });
+    if (!STEP.test(stepKey)) return refuse(res, 404, "comms.journeyNoSuchStep", "This journey has no such step.");
     const user = await authedUser(req);
     const saved = await saveJourneyStep(tickDeps, status.key, stepKey, patchOf(req.body), user?.id ?? null);
-    if (!saved) return res.status(404).json({ error: "This journey could not be found." });
+    if (!saved) return refuse(res, 404, "comms.journeyCouldNotFound", "This journey could not be found.");
     if ("problems" in saved) return res.status(400).json({ error: saved.problems[0], problems: saved.problems });
     res.json({ key: status.key, version: saved.version, steps: stepsOf(saved.status.definition) });
   });
@@ -262,10 +263,10 @@ export function register(app: Express, deps: Deps): void {
     const status = await statusFrom(req, res);
     if (!status) return;
     const step = status.definition.steps.find((s) => s.key === String(req.params.step ?? ""));
-    if (!step) return res.status(404).json({ error: "This journey has no such step." });
+    if (!step) return refuse(res, 404, "comms.journeyNoSuchStep", "This journey has no such step.");
     const user = await authedUser(req);
     const to = String(user?.email ?? "").trim();
-    if (!to) return res.status(400).json({ error: "Your account has no email address to send a test to." });
+    if (!to) return refuse(res, 400, "comms.accountNoEmailAddressSend", "Your account has no email address to send a test to.");
     const village = await loadEmailVillage(getPool(), commsPostOffice.origin());
     const derived = derivedValues(step.templateKey, village.url);
     const name = String(user?.name ?? "").trim();
@@ -302,9 +303,9 @@ export function register(app: Express, deps: Deps): void {
       input = { enrollmentId: b.enrollmentId };
     } else if (typeof b.email === "string" && b.email.trim()) {
       const contact = await contactByEmailKey(getPool(), emailKeyOf(b.email));
-      if (!contact) return res.status(404).json({ error: "Nobody with that address is in the address book yet." });
+      if (!contact) return refuse(res, 404, "comms.nobodyAddressAddressBookYet", "Nobody with that address is in the address book yet.");
       const subjectRef = typeof b.subjectRef === "string" && b.subjectRef.trim() ? b.subjectRef.trim().slice(0, 191) : null;
-      if (!subjectRef) return res.status(400).json({ error: "Choose what the journey is about for them." });
+      if (!subjectRef) return refuse(res, 400, "comms.chooseWhatJourneyAboutThem", "Choose what the journey is about for them.");
       input = { contactId: contact.id, subjectRef };
     } else if (b.madeUp && typeof b.madeUp === "object") {
       const m = b.madeUp as Record<string, unknown>;
@@ -320,7 +321,7 @@ export function register(app: Express, deps: Deps): void {
         },
       };
     } else {
-      return res.status(400).json({ error: "Choose somebody to walk through it." });
+      return refuse(res, 400, "comms.chooseSomebodyWalkThrough", "Choose somebody to walk through it.");
     }
     const walk = await walkThrough(tickDeps, status.key, input);
     if ("missing" in walk) {
@@ -362,7 +363,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await guardCapability(req, res, "comms.manage", REFUSAL))) return;
     const id = String(req.params.id ?? "");
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(id) || !(await stopEnrollmentById(getPool(), id, "stopped_by_admin"))) {
-      return res.status(404).json({ error: "That journey is not running for anybody now." });
+      return refuse(res, 404, "comms.journeyNotRunningAnybodyNow", "That journey is not running for anybody now.");
     }
     res.json({ stopped: id });
   });

@@ -92,6 +92,7 @@ import {
 } from "../../shared/alignedRegister";
 import { inApplicationTransaction, readApplication } from "../repos/seatApplications";
 import { publicKeyBlock, signingKey } from "../lib/villageExport";
+import { refuse } from "../lib/refuse";
 
 /** The sweep that seals texts once the key is there, and tells parties of terms that came into force by any door. */
 export const ALIGNMENT_SWEEP_JOB = "alignment-seal-sweep";
@@ -221,7 +222,7 @@ export function register(app: Express, deps: Deps): void {
     if (!gate.ok) return res.status(403).json({ ...gate.body, message: gate.body.error });
     const at = now().getTime();
     const saved = await members.update(String(user.id), (m: any) => stampConfirmed(m, at));
-    if (!saved) return res.status(409).json({ error: "This account cannot be confirmed right now." });
+    if (!saved) return refuse(res, 409, "alignment.accountCannotConfirmedRightNow", "This account cannot be confirmed right now.");
     res.json({ success: true, via: gate.via, ...confirmState(saved) });
   });
 
@@ -241,7 +242,7 @@ export function register(app: Express, deps: Deps): void {
     if (body.applicationId !== undefined) {
       const id = String(body.applicationId ?? "");
       const a = APPLICATION_ID.test(id) ? await readApplication(pool, id) : null;
-      if (!a) return res.status(404).json({ error: "There is no application by that id." });
+      if (!a) return refuse(res, 404, "common.thereNoApplicationId", "There is no application by that id.");
       if (a.candidateUserId !== userId) return res.status(403).json({ error: "not_a_party", message: "Only the member who applied aligns with an application's terms here." });
       if (a.status === "withdrawn" || a.status === "not-adopted") {
         return res.status(409).json({ error: "closed", message: "This application is closed, so there is nothing to align with." });
@@ -276,10 +277,10 @@ export function register(app: Express, deps: Deps): void {
     const textId = String(body.textId ?? "");
     const hash = String(body.contentHash ?? "");
     if (!TEXT_ID.test(textId) || !HASH.test(hash)) {
-      return res.status(400).json({ error: "Name the text and the hash of the words you read." });
+      return refuse(res, 400, "alignment.nameTextHashWordsRead", "Name the text and the hash of the words you read.");
     }
     const v = await viewText(pool, textId, today(), tz(), now());
-    if (!v) return res.status(404).json({ error: "There is no text by that id." });
+    if (!v) return refuse(res, 404, "alignment.thereNoTextId", "There is no text by that id.");
     const party = v.parties.find((p) => p.partyKey === me);
     if (!party) return res.status(403).json({ error: "not_a_party", message: "You are not a party to these terms, so there is nothing for you to align with." });
     if (hash !== v.text.contentHash) return res.status(409).json({ error: "hash_mismatch", message: ALIGN_WORDS.wordsChanged });
@@ -319,7 +320,7 @@ export function register(app: Express, deps: Deps): void {
     const id = String(req.params.id ?? "");
     const pool = getPool();
     const text = TEXT_ID.test(id) ? await readText(pool, id) : null;
-    if (!text) return res.status(404).json({ error: "There is no text by that id." });
+    if (!text) return refuse(res, 404, "alignment.thereNoTextId", "There is no text by that id.");
     const parties = await partiesOf(pool, [text.id]);
     if (!parties.some((p) => p.partyKey === userParty(String(user.id)))) {
       return res.status(403).json({ error: "not_a_party", message: "A receipt is for the parties to the terms." });
@@ -359,7 +360,7 @@ export function register(app: Express, deps: Deps): void {
     const viewer = await authedUser(req);
     if (!viewer) return res.status(401).json(MEMBERS_ONLY);
     const handle = typeof req.query.party === "string" ? req.query.party.trim().replace(/^@/, "") : "";
-    if (!handle) return res.status(400).json({ error: "Name the member by their handle." });
+    if (!handle) return refuse(res, 400, "alignment.nameMemberTheirHandle", "Name the member by their handle.");
     const pool = getPool();
     const userId = deps.idForHandle ? await deps.idForHandle(handle) : await userIdForHandle(pool, handle);
     if (!userId) return res.json({ alignments: [] });
@@ -388,7 +389,7 @@ export function register(app: Express, deps: Deps): void {
     const passed = new Set<Capability>(["terms.read"]);
     const kinds = readableKinds((c) => passed.has(c));
     const wanted = typeof req.query.kind === "string" && req.query.kind ? req.query.kind : null;
-    if (wanted && !REGISTER_KINDS.some((k) => k.id === wanted)) return res.status(400).json({ error: "There is no kind of terms by that name." });
+    if (wanted && !REGISTER_KINDS.some((k) => k.id === wanted)) return refuse(res, 400, "alignment.thereNoKindTermsName", "There is no kind of terms by that name.");
     const subjectTypes = kinds.filter((k) => !wanted || k.id === wanted).map((k) => k.id);
     const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, REGISTER_QUERY_MAX) : "";
     const tz = deps.seatCalendar().timezone || "UTC";
@@ -463,8 +464,8 @@ export function register(app: Express, deps: Deps): void {
     }
     const textId = String(req.params.id ?? "");
     const endingId = String(req.params.endingId ?? "");
-    if (!TEXT_ID.test(textId)) return res.status(400).json({ error: "Name the text by its id." });
-    if (req.params.endingId !== undefined && !ENDING_ID.test(endingId)) return res.status(400).json({ error: "Name the notice or the ask by its id." });
+    if (!TEXT_ID.test(textId)) return refuse(res, 400, "alignment.nameTextItsId", "Name the text by its id.");
+    if (req.params.endingId !== undefined && !ENDING_ID.test(endingId)) return refuse(res, 400, "alignment.nameNoticeAskItsId", "Name the notice or the ask by its id.");
     const party = await actingParty(user, textId, req.body?.as);
     if (!party.ok) return res.status(party.status).json(party.body);
     const out = await act(getPool(), { textId, partyKey: party.partyKey, actorId: userId, now: now(), timezone: tz(), endingId });

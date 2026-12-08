@@ -59,10 +59,11 @@ import { stayCloseFrom } from "../../shared/comms/comeAndPlay";
 import { LETTER_SAMPLE_IDS, renderSampleLetters } from "../../shared/comms/letterSamples";
 import { safeHref } from "../../shared/otherWays";
 import { liveTemplateRow } from "../repos/commsTemplates";
+import { refusalWords, refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "guardCapability" | "mayStillSee" | "getPool" | "commsPostOffice">;
 
-const REFUSAL = { status: 403, body: { error: "Editing the village's email is an appointment" } };
+const REFUSAL = { status: 403, body: { ...refusalWords("comms.editingVillageSEmailAppointment", "Editing the village's email is an appointment") } };
 
 /**
  * The paths whose words are listed: the four every village is born with (their
@@ -120,7 +121,7 @@ export function register(app: Express, deps: Deps): void {
   /** A look: signed in, and holding the power or an admin. */
   async function mayLook(req: Request, res: Response): Promise<boolean> {
     if (!(await authedUser(req))) {
-      res.status(401).json({ error: "Sign in to see the village's email" });
+      refuse(res, 401, "comms.signSeeVillageSEmail", "Sign in to see the village's email");
       return false;
     }
     if (!(await mayStillSee(req, "comms.manage"))) {
@@ -134,7 +135,7 @@ export function register(app: Express, deps: Deps): void {
   async function keyFrom(req: Request, res: Response): Promise<string | null> {
     const key = String(req.params.key ?? "");
     if (!/^[a-z][a-z0-9_.-]{0,99}$/.test(key) || !(await knownKey(deps, key))) {
-      res.status(404).json({ error: `There are no words called "${key.slice(0, 100)}".` });
+      refuse(res, 404, "comms.thereNoWordsCalled", "There are no words called \"{slice}\".", { slice: key.slice(0, 100) });
       return null;
     }
     return key;
@@ -232,14 +233,14 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/admin/comms/letter-previews/send", moduleGate, async (req, res) => {
     if (!(await guardCapability(req, res, "comms.manage", REFUSAL))) return;
     const asked = (req.body as { keys?: unknown } | undefined)?.keys;
-    if (asked !== undefined && !Array.isArray(asked)) return res.status(400).json({ error: "Name the letters as a list." });
+    if (asked !== undefined && !Array.isArray(asked)) return refuse(res, 400, "comms.nameLettersList", "Name the letters as a list.");
     const known: readonly string[] = LETTER_SAMPLE_IDS;
     const unknown = (asked ?? []).filter((k) => typeof k !== "string" || !known.includes(k));
-    if (unknown.length) return res.status(400).json({ error: `There is no sample letter called "${String(unknown[0]).slice(0, 60)}".` });
+    if (unknown.length) return refuse(res, 400, "comms.thereNoSampleLetterCalled", "There is no sample letter called \"{slice}\".", { slice: String(unknown[0]).slice(0, 60) });
     const wanted = new Set<string>(asked?.length ? (asked as string[]) : known);
     const user = await authedUser(req);
     const to = String(user?.email ?? "").trim();
-    if (!to) return res.status(400).json({ error: "Your account has no email address to send a test to." });
+    if (!to) return refuse(res, 400, "comms.accountNoEmailAddressSend", "Your account has no email address to send a test to.");
     const results = [];
     for (const letter of await sampleLetters()) {
       if (!wanted.has(letter.id)) continue;
@@ -312,7 +313,7 @@ export function register(app: Express, deps: Deps): void {
     if (!key) return;
     const user = await authedUser(req);
     const to = String(user?.email ?? "").trim();
-    if (!to) return res.status(400).json({ error: "Your account has no email address to send a test to." });
+    if (!to) return refuse(res, 400, "comms.accountNoEmailAddressSend", "Your account has no email address to send a test to.");
     const { draft } = previewDraft(key, req.body);
     const email = await renderForEditor(req, key, draft);
     const result = await post(commsPostOffice, {
@@ -339,7 +340,7 @@ export function register(app: Express, deps: Deps): void {
     if ("problems" in read) return res.status(400).json({ error: read.problems[0], problems: read.problems });
     const user = await authedUser(req);
     const version = await saveWords(getPool(), key, read.draft, user?.id ?? null);
-    if (version === null) return res.status(404).json({ error: "These words could not be found to save over." });
+    if (version === null) return refuse(res, 404, "comms.theseWordsCouldNotFound", "These words could not be found to save over.");
     res.json({ saved: version, detail: await detailFor(key) });
   });
 
@@ -349,9 +350,9 @@ export function register(app: Express, deps: Deps): void {
     const key = await keyFrom(req, res);
     if (!key) return;
     const version = Number(req.body?.version);
-    if (!Number.isSafeInteger(version) || version < 1) return res.status(400).json({ error: "Name the version to bring back." });
+    if (!Number.isSafeInteger(version) || version < 1) return refuse(res, 400, "comms.nameVersionBringBack", "Name the version to bring back.");
     if (!(await restoreWords(getPool(), key, version))) {
-      return res.status(404).json({ error: `There is no version ${version} of these words.` });
+      return refuse(res, 404, "comms.thereNoVersionTheseWords", "There is no version {version} of these words.", { version });
     }
     res.json({ restored: version, detail: await detailFor(key) });
   });
@@ -363,7 +364,7 @@ export function register(app: Express, deps: Deps): void {
     if (!key) return;
     const user = await authedUser(req);
     const version = await adoptPlatformWords(getPool(), key, user?.id ?? null);
-    if (version === null) return res.status(404).json({ error: "The platform has no words of its own for this email." });
+    if (version === null) return refuse(res, 404, "comms.platformNoWordsItsOwn", "The platform has no words of its own for this email.");
     res.json({ adopted: version, detail: await detailFor(key) });
   });
 }

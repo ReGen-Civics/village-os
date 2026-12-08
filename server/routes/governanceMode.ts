@@ -40,6 +40,7 @@ import { capabilityDecision, hasCapability } from "../../shared/capabilities";
 import { GOVERNANCE_MODE, thresholdSettingsFrom, thresholdsFor } from "../../shared/ballotSubjects";
 import { villageBallotMethod, type BallotMethod } from "../../shared/governanceEngine";
 import { VARIABLES_BY_KEY } from "../../shared/gameVariables";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "capabilityCtx" | "firstName" | "weightModeNow"> & {
   buildElectorate: () => Promise<Array<{ userId: string; weight: number }>>;
@@ -69,24 +70,24 @@ export function register(app: Express, deps: Deps): void {
     const to = String(req.body?.mode ?? "").trim().toLowerCase();
     const choices = (VARIABLES_BY_KEY["governance.weight_mode"]?.choices ?? []).map((c) => c.value);
     if (!choices.includes(to)) {
-      return res.status(400).json({
-        error: `This platform assigns weight in these ways: ${choices.join(", ")}. Name one of them.`,
-      });
+      return refuse(res,
+        400,
+        "governance.platformAssignsWeightTheseWays", "This platform assigns weight in these ways: {choices}. Name one of them.", { choices: choices.join(", ") });
     }
     const token = String(req.body?.weightToken ?? "").trim();
     if (to === "token" && !token) {
-      return res.status(400).json({ error: "Weighing a vote by a token means naming the token. Say which one." });
+      return refuse(res, 400, "governance.weighingVoteTokenMeansNaming", "Weighing a vote by a token means naming the token. Say which one.");
     }
     const reason = String(req.body?.reason ?? "").trim();
     if (reason.length < 40) {
-      return res.status(400).json({
-        error: "Say why, in at least forty characters. This changes how every vote in the village is counted, and the village reads the reason before it answers.",
-      });
+      return refuse(res,
+        400,
+        "governance.sayWhyLeastFortyCharacters", "Say why, in at least forty characters. This changes how every vote in the village is counted, and the village reads the reason before it answers.");
     }
 
     const snapshot = weightModeNow();
     if (to === snapshot.mode && (to !== "token" || token === (snapshot.token ?? ""))) {
-      return res.status(409).json({ error: "That is already how this village weighs a vote." });
+      return refuse(res, 409, "governance.alreadyHowVillageWeighsVote", "That is already how this village weighs a vote.");
     }
 
     const villageMethod = villageBallotMethod(stringVar("governance.default_method"));

@@ -28,6 +28,7 @@ import { recordEvent } from "../lib/events";
 import { carryOne, publishedDraftFor, readCarry, retireEmptyOldChart, type CarryRead, type PersonOf } from "../lib/carryAcross";
 import { listOrgAssignments, type OrgAssignment } from "../lib/orgChart";
 import type { RepoCircle } from "../lib/structureReview";
+import { refuse, refuseWith } from "../lib/refuse";
 
 export type CarryDeps = Pick<
   AppDeps,
@@ -108,9 +109,9 @@ export function register(app: Express, deps: CarryDeps): void {
     // The seating door's gate, in its order: `org.seat`, then `org.seatAgent` for an agent.
     if (!(await guardCapability(req, res, "org.seat"))) return;
     if ((await seatsAnAgent(seatingId)) && !(await guardCapability(req, res, "org.seatAgent"))) return;
-    if (!seatingId || !toSeatId) return res.status(400).json({ error: "Say who moves and to which role." });
+    if (!seatingId || !toSeatId) return refuse(res, 400, "carry.sayWhoMovesWhichRole", "Say who moves and to which role.");
     const draftId = await publishedDraftFor(getPool(), String(req.params.batchId));
-    if (!draftId) return res.status(404).json({ error: "This change has no published structure yet." });
+    if (!draftId) return refuse(res, 404, "carry.changeNoPublishedStructureYet", "This change has no published structure yet.");
     const actor = await actorOf(req);
     const season = seasonState();
     const r = await carryOne(getPool(), {
@@ -123,7 +124,7 @@ export function register(app: Express, deps: CarryDeps): void {
       now: new Date(),
       personOf: await personNamer(deps),
     });
-    if (!r.ok) return res.status(r.status).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, r.status, r);
     if (!r.already) {
       void recordEvent(getPool(), {
         kind: "org",
@@ -154,7 +155,7 @@ export function register(app: Express, deps: CarryDeps): void {
     const actor = await actorOf(req);
     if (!actor) return res.status(401).json({ error: "auth_required", message: "Retiring the old chart needs a named person" });
     const draftId = await publishedDraftFor(getPool(), String(req.params.batchId));
-    if (!draftId) return res.status(404).json({ error: "This change has no published structure yet." });
+    if (!draftId) return refuse(res, 404, "carry.changeNoPublishedStructureYet", "This change has no published structure yet.");
     const r = await retireEmptyOldChart(getPool(), {
       circles: circlesRepo.all() as RepoCircle[],
       draftId,
@@ -162,7 +163,7 @@ export function register(app: Express, deps: CarryDeps): void {
       dryRun: req.body?.dryRun === true,
       personOf: await personNamer(deps),
     });
-    if (!r.ok) return res.status(r.status).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, r.status, r);
     if (!r.dryRun && !r.existing && r.draftId) {
       void recordEvent(getPool(), {
         kind: "org",

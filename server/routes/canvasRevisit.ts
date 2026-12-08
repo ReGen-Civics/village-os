@@ -56,6 +56,7 @@ import { readConfigDocument, writeConfigDocument } from "../repos/appConfigDocs"
 import { readCanvasSeason } from "../repos/canvasSeason";
 import { GAME_CONFIG } from "../../shared/gameConfig";
 import { CANVAS_MEMBERS_ONLY, mayReadCanvas } from "./canvas";
+import { refuse } from "../lib/refuse";
 
 /** The `app_config` key that remembers which gathering was offered, so the offer is made once. */
 export const CANVAS_MOON_KEY = "canvas-moon";
@@ -175,10 +176,10 @@ export function register(app: Express, deps: CanvasRevisitRouteDeps): void {
     if (effectiveLifecycle("events") === "off") return res.status(409).json({ error: MOON_CALENDAR_OFF });
     const already = await offered(deps);
     if (already) {
-      return res.status(409).json({ error: "The canvas moon is already on the calendar's list.", gathering: already });
+      return refuse(res, 409, "canvas.canvasMoonAlreadyCalendarS", "The canvas moon is already on the calendar's list.", undefined, { gathering: already });
     }
     const next = nextNewMoonAfter(new Date());
-    if (!next) return res.status(409).json({ error: "The next new moon could not be worked out, so nothing was offered." });
+    if (!next) return refuse(res, 409, "canvas.nextNewMoonCouldNot", "The next new moon could not be worked out, so nothing was offered.");
     const { startsAt } = await startOf(deps, next);
     const created = await createGathering(
       deps.getPool(),

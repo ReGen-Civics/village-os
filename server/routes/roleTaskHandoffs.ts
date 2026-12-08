@@ -29,6 +29,7 @@ import {
 import { listIsOn } from "../repos/memberTasks";
 import { activeRoles } from "../repos/memberTaskFeedback";
 import { noticeDone, respondToHandoff, sendToRole, sentFrom, waitingFor, withdrawHandoff, type HandoffDeps } from "../lib/roleTaskHandoffs";
+import { refuse, refuseWith } from "../lib/refuse";
 
 export type HandoffRouteDeps = Pick<AppDeps, "authedUser" | "getPool" | "overLimit" | "isAdmin"> & {
   timeZone: () => string;
@@ -59,7 +60,7 @@ export function register(app: Express, deps: HandoffRouteDeps): void {
     }
     const uid = String(me.id);
     if (bucket && (await overLimit(`${bucket}:${uid}`, max, HOUR_MS))) {
-      res.status(429).json({ error: "That is a lot for one hour. Try again a little later." });
+      refuse(res, 429, "role.lotOneHourTryAgain", "That is a lot for one hour. Try again a little later.");
       return null;
     }
     return uid;
@@ -88,7 +89,7 @@ export function register(app: Express, deps: HandoffRouteDeps): void {
     const roleId = await liveRole(body.roleId);
     if (!roleId) return res.status(400).json({ error: HANDOFF_REFUSALS.noRole });
     const words = parseHandoffWords(body, today());
-    if (!words.ok) return res.status(400).json({ error: words.error });
+    if (!words.ok) return refuseWith(res, 400, words);
     const id = await sendToRole(getPool(), rules, { senderId: uid, roleId, words: words.value });
     res.status(201).json({ id });
   });
@@ -115,7 +116,7 @@ export function register(app: Express, deps: HandoffRouteDeps): void {
     const body = (req.body ?? {}) as Record<string, unknown>;
     if (body.action === "accept" && !(await listOn(uid))) return res.status(409).json({ error: HANDOFF_REFUSALS.listOff });
     const out = await respondToHandoff(getPool(), rules, { userId: uid, isAdmin: await isAdmin(req) }, id, body);
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     res.json(out.value);
   });
 
@@ -125,7 +126,7 @@ export function register(app: Express, deps: HandoffRouteDeps): void {
     const id = String(req.params.id ?? "");
     if (!HANDOFF_ID.test(id)) return res.status(404).json({ error: HANDOFF_REFUSALS.notFound });
     const out = await withdrawHandoff(getPool(), uid, id);
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     res.json({ withdrawn: true });
   });
 }

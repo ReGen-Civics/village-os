@@ -86,6 +86,7 @@ import { hasSections, sectionsForReader, villagePayFrom, type PayReader, type Ro
 import { lastEditedOf, sectionsFor, sectionsForMany } from "../lib/roleCardSections";
 import { noSharedCache, readerLocale, roleCardTranslation } from "../lib/contentTranslationRead";
 import { publishRefusal } from "../lib/publishIsAPerson";
+import { refusalWords, refuse } from "../lib/refuse";
 
 type Gate = {
   authedUser(req: any): Promise<any | null>;
@@ -526,7 +527,7 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
       const terms = await g.canReadTerms(req);
       res.set("Cache-Control", "no-store").json(terms ? s : { ...s, pay: null, payFrom: null });
     } catch {
-      res.status(500).json({ error: "Could not read Sera's version." });
+      refuse(res, 500, "role.couldNotReadSeraS", "Could not read Sera's version.");
     }
   });
 
@@ -697,8 +698,8 @@ async function parametersFromSection(lines: Record<string, string[]>, roles: rea
         const it = interviewerFromLine(line);
         if (!it) continue;
         const hits = roles.filter((r) => fold(r.name) === fold(it.title));
-        if (hits.length !== 1) return { ok: false, error: `${spec.heading}: "${it.title}" is not one role in this village.` };
-        if (it.minutes === null) return { ok: false, error: `${spec.heading}: say how many minutes "${it.title}" is, like ${it.title} | 20 minutes.` };
+        if (hits.length !== 1) return { ok: false, ...refusalWords("role.notOneRoleVillage", "{heading}: \"{title}\" is not one role in this village.", { heading: spec.heading, title: it.title }) };
+        if (it.minutes === null) return { ok: false, ...refusalWords("role.sayHowManyMinutesLike", "{heading}: say how many minutes \"{title}\" is, like {title2} | 20 minutes.", { heading: spec.heading, title: it.title, title2: it.title }) };
         list.push({ roleId: hits[0].id, minutes: it.minutes, final: it.final });
       }
       raw = list;

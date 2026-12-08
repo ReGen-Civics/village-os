@@ -116,6 +116,7 @@ import {
   standingObjectionCount,
   updateObjectionText,
 } from "../repos/ballotObjections";
+import { refusalWords } from "./refuse";
 
 export interface BallotRow {
   id: string;
@@ -425,11 +426,11 @@ export async function openBallot(pool: Pool, input: OpenBallotInput): Promise<Op
   const agents = await agentsAmong(pool, input.electorate.map((e) => e.userId));
   const electorate = input.electorate.filter((e) => e.userId && !agents.has(e.userId));
   if (electorate.length === 0) {
-    return { ok: false, error: "Nobody is eligible to vote on this, so the ballot refuses to open. Check who holds ballot.vote and, in custom mode, who holds weight" };
+    return { ok: false, ...refusalWords("ballot.nobodyEligibleVoteBallotRefuses", "Nobody is eligible to vote on this, so the ballot refuses to open. Check who holds ballot.vote and, in custom mode, who holds weight") };
   }
   const totalWeight = electorate.reduce((s, e) => s + Math.max(0, e.weight), 0);
   if (!(totalWeight > 0)) {
-    return { ok: false, error: "The electorate's total voting weight is zero, so no vote could ever count. Allocate weight before opening a ballot" };
+    return { ok: false, ...refusalWords("ballot.electorateSTotalVotingWeight", "The electorate's total voting weight is zero, so no vote could ever count. Allocate weight before opening a ballot") };
   }
   const span = ballotWindow(input.durationDays);
   const days = span.days;
@@ -545,7 +546,7 @@ export async function openBallot(pool: Pool, input: OpenBallotInput): Promise<Op
       const existing = await openBallotFor(pool, input.subjectType, input.subjectRef);
       return {
         ok: false,
-        error: "A ballot is already open on this. One decision, one ballot",
+        ...refusalWords("ballot.ballotAlreadyOpenOneDecision", "A ballot is already open on this. One decision, one ballot"),
         alreadyOpen: existing ?? undefined,
       };
     }
@@ -830,10 +831,10 @@ export async function castVote(
 ): Promise<VoteResult> {
   const choice = String(choiceRaw) as VoteChoice;
   if (!VOTE_CHOICES.includes(choice)) {
-    return { ok: false, error: "A vote is yes, no, or abstain" };
+    return { ok: false, ...refusalWords("ballot.vote.choice", "A vote is yes, no, or abstain") };
   }
   const ballot = await ballotById(pool, ballotId);
-  if (!ballot) return { ok: false, error: "No such ballot" };
+  if (!ballot) return { ok: false, ...refusalWords("ballot.vote.noBallot", "No such ballot") };
   if (ballot.status !== "open") {
     return { ok: false, error: `This ballot is ${statusWords(ballot.status)}. Voting ended when it closed` };
   }
@@ -841,7 +842,7 @@ export async function castVote(
   // this subtraction is two readings of the same clock and holds on a database
   // in any zone. It used to hold only while the pool pinned the session.
   if (Date.parse(ballot.closesAt) <= Date.now()) {
-    return { ok: false, error: "The voting period has ended. Votes are locked until a human closes the ballot" };
+    return { ok: false, ...refusalWords("ballot.vote.ended", "The voting period has ended. Votes are locked until a human closes the ballot") };
   }
   // Before the roll is read: whether they are on it or not, the answer is the
   // same, and it names the real reason (`LEFT_THE_VILLAGE_VOTE`).
@@ -862,7 +863,7 @@ export async function castVote(
   if (rollIsFounders(ballot.subjectType) && standing?.notAFoundingMember === true) return { ok: false, error: STOOD_DOWN_LAUNCH_VOTE };
   const cleanReason = String(reason ?? "").trim().slice(0, 2000);
   if (ballot.method === "consent" && choice === "no" && !cleanReason) {
-    return { ok: false, error: "A no in consent mode is an objection, and an objection carries its reasoning. Say why" };
+    return { ok: false, ...refusalWords("ballot.vote.consentReason", "A no in consent mode is an objection, and an objection carries its reasoning. Say why") };
   }
   // DELEGATION (0174): `followed_user_id` NULL is what "I decided this myself"
   // means, and it is written explicitly here so that a member who had been
@@ -909,19 +910,19 @@ export async function fileObjection(
   standing?: Pick<VoterStanding, "leftTheVillage">,
 ): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const clean = String(text ?? "").trim().slice(0, 2000);
-  if (!clean) return { ok: false, error: "An objection is its reasoning. Say what consequence or risk you see" };
+  if (!clean) return { ok: false, ...refusalWords("ballot.objectionItsReasoningSayWhat", "An objection is its reasoning. Say what consequence or risk you see") };
   const ballot = await ballotById(pool, ballotId);
-  if (!ballot) return { ok: false, error: "No such ballot" };
+  if (!ballot) return { ok: false, ...refusalWords("ballot.vote.noBallot", "No such ballot") };
   if (ballot.method !== "consent") {
-    return { ok: false, error: "Objections belong to consent ballots. On a voting ballot, vote no and say why" };
+    return { ok: false, ...refusalWords("ballot.objectionsBelongConsentBallotsVoting", "Objections belong to consent ballots. On a voting ballot, vote no and say why") };
   }
-  if (ballot.status !== "open") return { ok: false, error: "This ballot has closed" };
+  if (ballot.status !== "open") return { ok: false, ...refusalWords("ballot.ballotClosed", "This ballot has closed") };
   if (standing?.leftTheVillage) return { ok: false, error: LEFT_THE_VILLAGE_OBJECTION };
   const [inRoll] = await pool.query<RowDataPacket[]>(
     "SELECT 1 FROM ballot_electorate WHERE ballot_id = ? AND user_id = ?",
     [ballotId, userId],
   );
-  if (!inRoll[0]) return { ok: false, error: "Objections come from the ballot's own electorate" };
+  if (!inRoll[0]) return { ok: false, ...refusalWords("ballot.objectionsComeBallotSOwn", "Objections come from the ballot's own electorate") };
   const id = `obj-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   await insertObjection(pool, { id, ballotId, userId, text: clean });
   return { ok: true, id };
@@ -941,10 +942,10 @@ export async function ruleObjection(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const ruling = String(input.ruling) as ObjectionRuling;
   if (!OBJECTION_RULINGS.includes(ruling)) {
-    return { ok: false, error: "A ruling is integrated, concern, or withdrawn" };
+    return { ok: false, ...refusalWords("ballot.rulingIntegratedConcernWithdrawn", "A ruling is integrated, concern, or withdrawn") };
   }
   const note = String(input.note ?? "").trim().slice(0, 2000);
-  if (!note) return { ok: false, error: "Every ruling carries its reasoning. Say why" };
+  if (!note) return { ok: false, ...refusalWords("ballot.everyRulingCarriesItsReasoning", "Every ruling carries its reasoning. Say why") };
   // Only an `open` objection takes a ruling, and that guard is in the statement
   // rather than here: two facilitators pressing together cannot both reach the
   // row. Zero rows is the answer this sentence is for, and the sentence stays
@@ -957,7 +958,7 @@ export async function ruleObjection(
     note,
   });
   if (reached === 0) {
-    return { ok: false, error: "That objection is already ruled, or does not exist" };
+    return { ok: false, ...refusalWords("ballot.objectionAlreadyRuledDoesNot", "That objection is already ruled, or does not exist") };
   }
   // A ruled objection is the conflict pathway at work: a key moment for the
   // care holder alone, with nothing about the objection in it (plan 4.2).
@@ -1140,10 +1141,10 @@ export type CloseBallotResult =
 export async function closeBallot(pool: Pool, input: CloseBallotInput): Promise<CloseBallotResult> {
   const note = String(input.outcomeNote ?? "").trim().slice(0, 4000);
   if (!note) {
-    return { ok: false, error: "Closing a ballot records the outcome in a human sentence. The note is required" };
+    return { ok: false, ...refusalWords("ballot.closingBallotRecordsOutcomeHuman", "Closing a ballot records the outcome in a human sentence. The note is required") };
   }
   const ballot = await ballotById(pool, input.ballotId);
-  if (!ballot) return { ok: false, error: "No such ballot" };
+  if (!ballot) return { ok: false, ...refusalWords("ballot.vote.noBallot", "No such ballot") };
   if (ballot.status !== "open") {
     return { ok: false, error: `This ballot is already ${statusWords(ballot.status)}`, alreadyClosed: ballot };
   }
@@ -1179,7 +1180,7 @@ export async function closeBallot(pool: Pool, input: CloseBallotInput): Promise<
   if (!expired && !input.closerMayCloseEarly && !subjectRules.carriesAtOnce) {
     return {
       ok: false,
-      error: "The voting period is still running. Before it ends, only a proposal.decide holder or an admin may close a ballot",
+      ...refusalWords("ballot.votingPeriodStillRunningBefore", "The voting period is still running. Before it ends, only a proposal.decide holder or an admin may close a ballot"),
     };
   }
   /*
@@ -1279,7 +1280,7 @@ ${majorityDecisionLine(outcome === "passed" ? "passed" : "failed", tallies.yesW,
   );
   if (Number(result.affectedRows) === 0) {
     const current = await ballotById(pool, ballot.id);
-    return { ok: false, error: "Someone else closed this ballot first", alreadyClosed: current ?? undefined };
+    return { ok: false, ...refusalWords("ballot.someoneElseClosedBallotFirst", "Someone else closed this ballot first"), alreadyClosed: current ?? undefined };
   }
   const closed = await ballotById(pool, ballot.id);
   if (byMajority && closed) {
@@ -1355,7 +1356,7 @@ async function openQuorumRerun(
   });
   if (!done) {
     const current = await ballotById(pool, first.id);
-    return { ok: false, error: "Someone else closed this ballot first", alreadyClosed: current ?? undefined };
+    return { ok: false, ...refusalWords("ballot.someoneElseClosedBallotFirst", "Someone else closed this ballot first"), alreadyClosed: current ?? undefined };
   }
   const closed = await ballotById(pool, first.id);
   const rerun = await ballotById(pool, rerunId);
@@ -1454,10 +1455,10 @@ export type WithdrawBallotResult =
 export async function withdrawBallot(pool: Pool, input: WithdrawBallotInput): Promise<WithdrawBallotResult> {
   const reason = String(input.reason ?? "").trim().slice(0, 4000);
   if (!reason) {
-    return { ok: false, error: "Calling off a vote records why, in a human sentence. The reason is required" };
+    return { ok: false, ...refusalWords("ballot.callingOffVoteRecordsWhy", "Calling off a vote records why, in a human sentence. The reason is required") };
   }
   const ballot = await ballotById(pool, input.ballotId);
-  if (!ballot) return { ok: false, error: "No such ballot" };
+  if (!ballot) return { ok: false, ...refusalWords("ballot.vote.noBallot", "No such ballot") };
   if (ballot.status !== "open") {
     return {
       ok: false,
@@ -1479,14 +1480,14 @@ export async function withdrawBallot(pool: Pool, input: WithdrawBallotInput): Pr
     if (others > 0) {
       return {
         ok: false,
-        error: "Other people have voted on the launch, so it can no longer be called off. It carries the moment enough of its roll have said yes with nobody saying no, and otherwise it runs its whole window.",
+        ...refusalWords("ballot.otherPeopleVotedLaunchNo", "Other people have voted on the launch, so it can no longer be called off. It carries the moment enough of its roll have said yes with nobody saying no, and otherwise it runs its whole window."),
       };
     }
   }
   if (votes > 0 && !input.withdrawerMayDiscardVotes) {
     return {
       ok: false,
-      error: `${votes} member(s) have already voted on this. Discarding votes that are already cast takes a proposal.decide holder or an admin. Close it and record the outcome instead`,
+      ...refusalWords("ballot.memberSAlreadyVotedDiscarding", "{votes} member(s) have already voted on this. Discarding votes that are already cast takes a proposal.decide holder or an admin. Close it and record the outcome instead", { votes }),
     };
   }
   const [result] = await pool.query<any>(
@@ -1496,7 +1497,7 @@ export async function withdrawBallot(pool: Pool, input: WithdrawBallotInput): Pr
   );
   if (Number(result.affectedRows) === 0) {
     const current = await ballotById(pool, ballot.id);
-    return { ok: false, error: "Someone else closed this ballot first", alreadyClosed: current ?? undefined };
+    return { ok: false, ...refusalWords("ballot.someoneElseClosedBallotFirst", "Someone else closed this ballot first"), alreadyClosed: current ?? undefined };
   }
   const withdrawn = await ballotById(pool, ballot.id);
   return { ok: true, ballot: withdrawn!, votesDiscarded: votes };

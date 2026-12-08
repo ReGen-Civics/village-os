@@ -22,6 +22,7 @@ import { holderView } from "../lib/roleAccess";
 import { villageClock } from "../lib/stewardship";
 import { filedRenewals, openTasksForRoles, setTaskState, taskById, tasksForHolder } from "../repos/roleAccess";
 import { grantingRolesWithOpenTasks, liveHolderIds, liveRoleIdsOfUser } from "../repos/roleAccess";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "guardCapability" | "getPool" | "notify" | "capabilityCtx">;
 
@@ -30,29 +31,29 @@ export function register(app: Express, deps: Deps): void {
 
   app.get("/api/me/role-renewals", async (req, res) => {
     const user = await authedUser(req);
-    if (!user) return res.status(401).json({ error: "Sign in" });
+    if (!user) return refuse(res, 401, "role.sign", "Sign in");
     res.json({ cards: await carryOnCardsFor(getPool(), String(user.id), new Date(), villageClock()) });
   });
 
   app.post("/api/me/role-renewals", async (req, res) => {
     const user = await authedUser(req);
-    if (!user) return res.status(401).json({ error: "Sign in" });
+    if (!user) return refuse(res, 401, "role.sign", "Sign in");
     const r = await fileCarryOn(getPool(), String(user.id), String(req.body?.assignmentId ?? ""), String(req.body?.contribution ?? ""), new Date(), villageClock());
-    if (!r.ok) return res.status(r.status).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, r.status, r);
     res.json({ success: true });
   });
 
   app.delete("/api/me/role-renewals/:assignmentId", async (req, res) => {
     const user = await authedUser(req);
-    if (!user) return res.status(401).json({ error: "Sign in" });
+    if (!user) return refuse(res, 401, "role.sign", "Sign in");
     const ok = await withdrawCarryOn(getPool(), String(user.id), req.params.assignmentId);
-    if (!ok) return res.status(404).json({ error: "Nothing filed to take back" });
+    if (!ok) return refuse(res, 404, "role.nothingFiledTakeBack", "Nothing filed to take back");
     res.json({ success: true });
   });
 
   app.get("/api/me/role-access", async (req, res) => {
     const user = await authedUser(req);
-    if (!user) return res.status(401).json({ error: "Sign in" });
+    if (!user) return refuse(res, 401, "role.sign", "Sign in");
     res.json({ items: holderView(await tasksForHolder(getPool(), String(user.id))) });
   });
 
@@ -77,7 +78,7 @@ export function register(app: Express, deps: Deps): void {
 
   app.get("/api/role-access-tasks", async (req, res) => {
     const user = await authedUser(req);
-    if (!user) return res.status(401).json({ error: "Sign in" });
+    if (!user) return refuse(res, 401, "role.sign", "Sign in");
     const pool = getPool();
     const all = hasCapability("org.seat", await capabilityCtx(user));
     let roleIds: string[] = [];
@@ -92,12 +93,12 @@ export function register(app: Express, deps: Deps): void {
 
   app.post("/api/role-access-tasks/:id", async (req, res) => {
     const user = await authedUser(req);
-    if (!user) return res.status(401).json({ error: "Sign in" });
+    if (!user) return refuse(res, 401, "role.sign", "Sign in");
     const state = String(req.body?.state ?? "");
-    if (!(ACCESS_STATES as readonly string[]).includes(state)) return res.status(400).json({ error: "State must be open, done or not_needed" });
+    if (!(ACCESS_STATES as readonly string[]).includes(state)) return refuse(res, 400, "role.stateMustOpenDoneNot", "State must be open, done or not_needed");
     const task = await taskById(getPool(), req.params.id);
-    if (!task) return res.status(404).json({ error: "No such task" });
-    if (!(await mayHandle(req, user, task.grantingRoleId))) return res.status(403).json({ error: "Only the granting role or the holder of the power to fill roles" });
+    if (!task) return refuse(res, 404, "role.noSuchTask", "No such task");
+    if (!(await mayHandle(req, user, task.grantingRoleId))) return refuse(res, 403, "role.onlyGrantingRoleHolderPower", "Only the granting role or the holder of the power to fill roles");
     await setTaskState(getPool(), task.id, state as any, String(user.id));
     res.json({ success: true });
   });

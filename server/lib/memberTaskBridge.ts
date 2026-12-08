@@ -38,6 +38,7 @@ import type { MemberTaskRow } from "../repos/memberTasks";
 import {
   closeLibraryTask, removeLibraryTask, setSyncRecord, dueOutbox, importPhrase, recentRemovalSent, enqueue, libraryOwnerOf, markLinkSynced, markOutboxDropped, syncableLinks, feedbackOn, insertFeedback, markOutboxFailed, markOutboxSent, notesRelease, sweepOldFeedback, type OutboxRow,
 } from "../repos/memberTaskFeedback";
+import { refusalWords } from "./refuse";
 
 export { libraryOwnerOf };
 
@@ -342,14 +343,14 @@ export async function pullLibrary(
 
 /** Pull for the steward import: a session of its own. */
 export async function pullForImport(owner: string, phrase: string): Promise<{ ok: true; items: unknown[] } | { ok: false; error: string }> {
-  if (!bridgeOn()) return { ok: false, error: "Organisational Memory is off." };
+  if (!bridgeOn()) return { ok: false, ...refusalWords("member.organisationalMemoryOff", "Organisational Memory is off.") };
   const pre = preflight();
   if (!pre.ok) return { ok: false, error: `Not connected: ${pre.gap}` };
   const session = await openSession(pre.client);
-  if (!session) return { ok: false, error: "Sera did not open a session. Try again in a few minutes." };
+  if (!session) return { ok: false, ...refusalWords("member.seraDidNotOpenSession", "Sera did not open a session. Try again in a few minutes.") };
   const listing = await listTools(pre.client, session);
   const tools = new Map<string, ToolInfo>((listing.ok ? listing.tools : []).map((t) => [t.name, t]));
-  if (!tools.has("list_voice_tasks")) return { ok: false, error: "Sera does not offer its task list (list_voice_tasks) yet." };
+  if (!tools.has("list_voice_tasks")) return { ok: false, ...refusalWords("member.seraDoesNotOfferIts", "Sera does not offer its task list (list_voice_tasks) yet.") };
   const r = await pullLibrary(pre.client, session, tools, owner, phrase, null);
   return r.ok ? { ok: true, items: r.items } : r;
 }

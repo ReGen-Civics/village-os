@@ -45,6 +45,7 @@ import { gatheringUrl, hostUserIdOf, memberName } from "../lib/comms/gatheringVa
 import { effectiveLifecycle } from "../lib/modules";
 import { boolVar } from "../lib/variables";
 import { eventCreatorOf, goingAnswers, memberNamesOf, readEventComms, saveEventComms } from "../repos/eventComms";
+import { refusalWords, refuse } from "../lib/refuse";
 
 export type GatheringRoutesDeps = Pick<
   AppDeps,
@@ -117,7 +118,7 @@ export function register(app: Express, deps: GatheringRoutesDeps): void {
 
   app.get("/api/events/:id/comms", async (req, res) => {
     const user = await authedUser(req);
-    if (!user) return res.status(401).json({ error: "Sign in first." });
+    if (!user) return refuse(res, 401, "comms.signFirst", "Sign in first.");
     if (!(await mayStillSee(req, "event.manage"))) return res.status(403).json(HOSTS_ONLY);
     const view = await viewOf(req.params.id, user.id);
     if (!view) return res.status(404).json(NOT_HERE);
@@ -135,7 +136,7 @@ export function register(app: Express, deps: GatheringRoutesDeps): void {
     const { change } = parsed;
     if (change.hostUserId) {
       const [found] = await memberNamesOf(pool, [change.hostUserId]);
-      if (!found) return res.status(400).json({ error: "Choose a member of the village to host." });
+      if (!found) return refuse(res, 400, "comms.chooseMemberVillageHost", "Choose a member of the village to host.");
     }
     const hostBefore = await hostUserIdOf(pool, eventId);
     await saveEventComms(pool, eventId, {
@@ -153,7 +154,7 @@ export function register(app: Express, deps: GatheringRoutesDeps): void {
 
   app.get("/api/events/:id/join", async (req, res) => {
     if (await overLimit(`comms-join:${clientIp(req)}`, JOIN_PER_IP, JOIN_WINDOW_MS)) {
-      return res.status(429).set("Retry-After", "600").json({ error: "Too many requests. Try again in a few minutes." });
+      return res.status(429).set("Retry-After", "600").json({ ...refusalWords("common.tooManyRequestsTryAgain", "Too many requests. Try again in a few minutes.") });
     }
     const row = await getCalendarRow(getPool(), req.params.id);
     const user = await authedUser(req);

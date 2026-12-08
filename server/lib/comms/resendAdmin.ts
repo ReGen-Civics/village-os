@@ -26,6 +26,7 @@
  * A RESULT, NEVER A THROW, for the reason the transport gives.
  */
 import { resendApiBase } from "./transport";
+import { refusalWords } from "../refuse";
 
 /** What the webhook is told to report (5.2). */
 export const DELIVERY_REPORT_EVENTS = [
@@ -153,7 +154,7 @@ export function resendAdmin(opts: ResendAdminOptions): ResendAdmin {
 
   async function call<T>(method: "GET" | "POST", path: string, body: unknown, read: (json: any) => T | null): Promise<AdminAnswer<T>> {
     const key = opts.apiKey();
-    if (!key) return { ok: false, refusal: "no_key", error: "No Resend key is set yet." };
+    if (!key) return { ok: false, refusal: "no_key", ...refusalWords("comms.noResendKeySetYet", "No Resend key is set yet.") };
     const url = `${(opts.baseUrl ?? resendApiBase)()}${path}`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -173,10 +174,10 @@ export function resendAdmin(opts: ResendAdminOptions): ResendAdmin {
       try {
         json = text ? JSON.parse(text) : null;
       } catch {
-        return { ok: false, status: res.status, refusal: "refused", error: "Resend answered with something that is not JSON." };
+        return { ok: false, status: res.status, refusal: "refused", ...refusalWords("comms.resendAnsweredSomethingNotJson", "Resend answered with something that is not JSON.") };
       }
       const value = read(json);
-      if (value === null) return { ok: false, status: res.status, refusal: "refused", error: "Resend answered without what was asked for." };
+      if (value === null) return { ok: false, status: res.status, refusal: "refused", ...refusalWords("comms.resendAnsweredWithoutWhatAsked", "Resend answered without what was asked for.") };
       return { ok: true, value };
     } catch (err) {
       return {

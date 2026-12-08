@@ -69,6 +69,7 @@ import {
 import { effectiveLifecycle } from "../lib/modules";
 import { registerJob } from "../lib/scheduler";
 import { pollForEvent } from "../repos/timePolls";
+import { refusalWords, refuse } from "../lib/refuse";
 
 export type PollRouteDeps = Pick<
   AppDeps,
@@ -76,7 +77,7 @@ export type PollRouteDeps = Pick<
 >;
 
 /** The refusal a signed-in member without the power reads. */
-const HOST_ONLY = { status: 403, body: { error: "Only the people who run the calendar can change a gathering's vote." } };
+const HOST_ONLY = { status: 403, body: { ...refusalWords("comms.onlyPeopleWhoRunCalendar", "Only the people who run the calendar can change a gathering's vote.") } };
 
 const READ_PER_IP = 240;
 const VOTE_PER_IP = 60;
@@ -102,7 +103,7 @@ export async function runTimePollsNow(deps: TimePollDeps): Promise<Record<string
 }
 
 const tooMany = (res: Response) =>
-  res.status(429).set("Retry-After", "600").json({ error: "Too many requests. Try again in a few minutes." });
+  res.status(429).set("Retry-After", "600").json({ ...refusalWords("common.tooManyRequestsTryAgain", "Too many requests. Try again in a few minutes.") });
 
 function answer<T>(res: Response, result: PollResult<T>, body: (value: T) => unknown): void {
   if (!result.ok) {
@@ -147,7 +148,7 @@ export function register(app: Express, deps: PollRouteDeps): void {
     return { visible, user, canManage };
   }
 
-  const notFound = (res: Response) => res.status(404).json({ error: "This gathering has no vote on its time." });
+  const notFound = (res: Response) => refuse(res, 404, "comms.gatheringNoVoteItsTime", "This gathering has no vote on its time.");
 
   app.get("/api/events/:id/time-poll", async (req, res) => {
     if (await overLimit(`time-poll-read:${clientIp(req)}`, READ_PER_IP, WINDOW_MS)) return tooMany(res);
@@ -169,7 +170,7 @@ export function register(app: Express, deps: PollRouteDeps): void {
     if (await overLimit(`time-poll-vote:${clientIp(req)}`, VOTE_PER_IP, WINDOW_MS)) return tooMany(res);
     const ids = req.body?.optionIds;
     if (!Array.isArray(ids) || ids.length > 8 || ids.some((id: unknown) => typeof id !== "string")) {
-      return res.status(400).json({ error: "Send the times you can make as a list." });
+      return refuse(res, 400, "comms.sendTimesMakeList", "Send the times you can make as a list.");
     }
     const linked = await linkedPerson(req);
     // Refused outright, never filed under whoever is signed in: the press was for the link's person.
@@ -177,7 +178,7 @@ export function register(app: Express, deps: PollRouteDeps): void {
     let personKey = linked?.personKey ?? null;
     const viewer = await viewerOf(req);
     if (!personKey) {
-      if (!viewer.user) return res.status(401).json({ error: "Sign in to vote." });
+      if (!viewer.user) return refuse(res, 401, "comms.signVote", "Sign in to vote.");
       if (!viewer.visible) return notFound(res);
       personKey = String(viewer.user.id);
     }
@@ -244,7 +245,7 @@ export function register(app: Express, deps: PollRouteDeps): void {
   app.post("/api/events/:id/time-poll/pin", async (req, res) => {
     if (!(await guardCapability(req, res, "event.manage", HOST_ONLY))) return;
     const optionId = req.body?.optionId;
-    if (optionId !== null && typeof optionId !== "string") return res.status(400).json({ error: "Name the time to pin, or null to clear the pin." });
+    if (optionId !== null && typeof optionId !== "string") return refuse(res, 400, "comms.nameTimePinNullClear", "Name the time to pin, or null to clear the pin.");
     const result = await pinPollOption(polls, eventId(req), optionId);
     if (!result.ok) return res.status(result.status).json({ error: result.error });
     res.json(await hostView(req));
