@@ -17,7 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const session = vi.hoisted(() => ({ user: null as null | { id: string; name: string; role?: string } }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: session.user, loading: false }) }));
 vi.mock("@/lib/haptics", () => ({ haptic: () => false }));
-vi.mock("@/lib/gameApi", () => ({ gameFetch: vi.fn(async () => new Response("{}", { status: 403 })) }));
+vi.mock("@/lib/gameApi", () => ({ gameFetch: vi.fn(async () => new Response("{}", { status: 403 })), useGameConfig: () => null }));
 
 import { useGuideName } from "./useGuideName";
 import MobileFab from "@/components/mobile/MobileFab";
