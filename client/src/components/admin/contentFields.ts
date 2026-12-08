@@ -26,8 +26,12 @@
  * untouched. The raw JSON stays below as the advanced view.
  */
 
-import type { MessageDescriptor } from "@lingui/core";
+// A value import of the runtime: the build compiles the English of a file that imports it.
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
+
+/** A field's words in the reader's language; call it where they are drawn, so a language switch redraws them. */
+export const fieldWords = (d: MessageDescriptor): string => i18n._(d);
 
 export type FieldKind = "text" | "long";
 
