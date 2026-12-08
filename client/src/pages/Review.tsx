@@ -607,7 +607,9 @@ function Review() {
       <Layout>
         <div className={WORLD}>
         <div className="max-w-4xl mx-auto px-4 py-10 space-y-6">
-          {sera.read.phase === "member" ? <SeraMemberPage sera={sera} /> : <div className={card}>
+          {/* Your own agent's waiting yes is yours whatever the queues say: the bell links here, and it lapses in an hour (the Macaw Nest audit, F4). */}
+          <AgentConfirmations headers={headers} />
+          {sera.read.phase === "member" ?<SeraMemberPage sera={sera} /> : <div className={card}>
             <h1 className="font-display text-2xl text-foreground"><Trans context="Review, h1">This queue is not open to you yet</Trans></h1>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
               <li><Trans context="Review, a step">Reading what an outside service proposes, and witnessing finished quests, are jobs the village hands to somebody.</Trans></li>
