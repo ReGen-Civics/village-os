@@ -1,0 +1,386 @@
+/**
+ * THE APPLICANT EDITS THEIR WHOLE APPLICATION, AND EVERY EDIT IS NOTED (the lead, 8 Dec 2026: "Can we change it that
+ * they can edit EVERYTHING and this is accessible in their profile - and that any edits are noted.";
+ * shared/proposalEdits.ts). Over real HTTP and the S5 scratch schema; nothing is sent for real.
+ *
+ * What is pinned, each with a control that fails for the reason claimed:
+ *   - an edit by the emailed link changes the answers in place, keeps what the village keeps, and notes each change
+ *   - a partial edit leaves every answer it does not carry as it was
+ *   - the locks: the roles, the address, a full proposal's kind, and terms once a counter-offer exists
+ *   - the same checks as a new application, and the freeze at the anchor circle (ruling 7)
+ *   - who may edit: the link, a verified visit at the same address, the applicant's own account; nobody else
+ *   - files kept, added and taken off, the taken ones deleted from disk
+ *   - the team reads what changed since they last read it, once
+ *   - erasing the application erases the record of edits
+ */
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import express from "express";
+import type mysql from "mysql2/promise";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
+import { emailKeyOf } from "../../shared/comms/address";
+import { EDIT_REFUSALS } from "../../shared/proposalEdits";
+import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
+import { escapeHtml } from "../lib/comms/mailer";
+import { loadVariables } from "../lib/variables";
+import { createOrgRole, seatHolder } from "../lib/orgChart";
+import { usersRepo } from "../repos/users";
+import { register } from "./openProposals";
+import { signLink } from "../lib/comms/links";
+
+const PDF = Buffer.from("%PDF-1.7\n1 0 obj\n<<>>\nendobj\n" + "x".repeat(200));
+
+const configured = testDbConfigured();
+if (!configured) console.warn("[applicationEdit] TEST_DATABASE_URL not set - DB cases SKIPPED. A skip is not a pass.");
+
+const ORIGIN = "https://village.example.test";
+const NOW_SEASON = { id: "s-now", name: "Season of Seeds", startsOn: "2000-01-01", endsOn: "2037-01-01" };
+const NEXT = { id: "s-next", name: "Season of Roots", startsOn: "2037-01-01", endsOn: "2037-03-20" };
+const person = (id: string, name: string) => ({ id, name, email: `${id}@example.test` });
+const FOUNDER = person("u-ae-founder", "Fern Oak");
+const IA = person("u-ae-ia", "Iva Alder");
+const IB = person("u-ae-ib", "Ivo Birch");
+const FINAL = person("u-ae-final", "Flor Lima");
+const OUTSIDER = person("u-ae-out", "Olly Out");
+
+describe.skipIf(!configured)("the applicant edits their whole application, on a real schema", () => {
+  let db: TestDb;
+  let pool: mysql.Pool;
+  let server: http.Server;
+  let base = "";
+  let gate = "";
+  let roleA = "";
+  let roleFinal = "";
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "applicationedit-"));
+
+  const state = {
+    viewer: null as string | null,
+    sent: [] as OutgoingEmail[],
+    notices: [] as Array<{ userId: string; type: string; title: string; body?: string; dedupeKey: string; link?: string | null }>,
+  };
+
+  const q = (sql: string, args: unknown[] = []) => pool.query<any[]>(sql, args).then(([rows]) => rows); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+  const variable = async (key: string, value: string) => {
+    await q("INSERT INTO game_variables (config_key, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [key, value]);
+    await loadVariables(pool);
+  };
+
+  beforeAll(async () => {
+    db = await provisionTestDb();
+    pool = testPool(db, { connectionLimit: 8 });
+    const have = new Set((await q("SELECT COLUMN_NAME AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'org_roles'")).map((r: any) => String(r.c)));
+    for (const col of ["conversations", "selection_criteria", "conversation_mode"]) if (!have.has(col)) await q(`ALTER TABLE org_roles ADD COLUMN ${col} text NULL`);
+    const users = usersRepo(pool);
+    for (const p of [FOUNDER, IA, IB, FINAL, OUTSIDER]) await users.add({ id: p.id, name: p.name, email: p.email, passwordHash: "x", emailVerifiedAt: "2026-01-01T00:00:00.000Z", paths: [] } as any);
+    await q("INSERT INTO circles (id, name, aliases, is_example) VALUES ('c-ae', 'Core Circle', '[]', 0), ('c-ae-people', 'People Circle', '[]', 0)");
+    gate = await createOrgRole(pool, { id: "ae-role-lead", name: "Lead Steward", seats: 1, circleId: "c-ae", aim: "Hold the money." });
+    roleA = await createOrgRole(pool, { id: "ae-role-ops", name: "Operations Role", seats: 1, circleId: "c-ae", aim: "Hold operations." });
+    const roleB = await createOrgRole(pool, { id: "ae-role-data", name: "Data Role", seats: 1, circleId: "c-ae-people", aim: "Hold data." });
+    roleFinal = await createOrgRole(pool, { id: "ae-role-final", name: "Final Call Role", seats: 1, circleId: "c-ae-people", aim: "Make the final call." });
+    const until = new Date("2036-12-01T00:00:00Z");
+    for (const [r, u] of [[roleA, IA], [roleB, IB], [roleFinal, FINAL]] as const) await seatHolder(pool, r, { userId: u.id, seasonId: "s-now", termEndsAt: until });
+    // One conversation, held by the operations role.
+    await q("UPDATE org_roles SET conversations = ? WHERE id = ?", [JSON.stringify([{ roleId: roleA, minutes: 30, final: false }]), gate]);
+    await variable("org.final_call_role", roleFinal);
+
+    const app = express();
+    app.use(express.json());
+    register(app, {
+      getPool: () => pool,
+      overLimit: async () => false,
+      clientIp: () => "203.0.113.9",
+      proposalFileDir: path.join(dataDir, "private-proposal-files"),
+      guardCapability: async (_req: any, res: any, cap: string, refusal?: { status: number; body: unknown }) => {
+        const ok = !!state.viewer && (cap === "terms.read" ? true : state.viewer === FOUNDER.id);
+        if (ok) return true;
+        if (refusal) res.status(refusal.status).json(refusal.body);
+        else res.status(state.viewer ? 403 : 401).json({ error: state.viewer ? "forbidden" : "auth_required" });
+        return false;
+      },
+      authedUser: async () => (state.viewer ? await usersRepo(pool).byId(state.viewer) : null),
+      commsPostOffice: { getPool: () => pool },
+      deploymentOrigin: () => ORIGIN,
+      projectName: () => "Test Village",
+      escapeHtml,
+      seasonState: () => ({ current: NOW_SEASON, seasons: [NOW_SEASON, NEXT], timezone: "UTC" }),
+      postEmail: async (email: OutgoingEmail) => {
+        state.sent.push(email);
+        return { status: "sent", messageId: "m-1" } as PostResult;
+      },
+      governanceLifecycle: () => "public",
+      notify: async (n: any) => {
+        state.notices.push(n);
+        return { fresh: true };
+      },
+      notifyAdmins: async () => {},
+      members: usersRepo(pool),
+      firstName: (name: string) => String(name ?? "").trim().split(/\s+/)[0] ?? "",
+      liveHoldersOf: async () => [FOUNDER.id],
+      rolesCarrying: () => [],
+      loadRoleHolders: () => [],
+      seatCalendar: () => ({ seasons: [NOW_SEASON, NEXT], currentSeasonId: "s-now", timezone: "UTC" }),
+      lapse: () => ({ currentSeasonId: "s-now", cadence: "season_turn" }),
+      stageOf: async () => "guest",
+      recordStageEvent: async () => {},
+      sessionsOn: () => false,
+      verifiedAddress: async (req: any) => (typeof req.headers["x-test-proved"] === "string" ? req.headers["x-test-proved"] : null),
+    } as any);
+    server = http.createServer(app);
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const addr = server.address();
+    if (!addr || typeof addr === "string") throw new Error("the test server did not report a port");
+    base = `http://127.0.0.1:${addr.port}`;
+  });
+
+  afterAll(async () => {
+    await new Promise<void>((resolve) => server?.close(() => resolve()));
+    await pool?.end();
+    await db?.drop();
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  });
+
+  beforeEach(() => {
+    state.viewer = null;
+    state.sent.length = 0;
+    state.notices.length = 0;
+  });
+
+  const call = async (method: string, p: string, body?: unknown, as: string | null = null, proved: string | null = null) => {
+    state.viewer = as;
+    try {
+      const res = await fetch(`${base}${p}`, { // module-review-ok: a test calling its own local server, never an outside host
+        method,
+        headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), ...(proved ? { "x-test-proved": proved } : {}) },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const text = await res.text();
+      let json: any = null;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        json = null;
+      }
+      return { status: res.status, body: json, text, headers: res.headers };
+    } finally {
+      state.viewer = null;
+    }
+  };
+
+  const tokenOf = (mail: OutgoingEmail) => {
+    const line = mail.text.split("\n").find((l) => /https:\/\/village\.example\.test\//.test(l)) as string;
+    return new URL(/(https:\/\/\S+)/.exec(line)![1]).searchParams.get("token") as string;
+  };
+
+  const confirmed = async (email: string) => {
+    const before = state.sent.length;
+    const r = await call("POST", "/api/open-proposals", { name: "Rowan Field", email, locale: "en", roles: [{ roleId: gate, note: "I keep books." }], why: "I want to hold the money well.", aim: "A clear budget." });
+    expect(r.status, r.text).toBe(200);
+    const mail = state.sent[before];
+    const id = mail.idempotencyKey.split(":")[1];
+    expect((await call("POST", "/api/open-proposals/confirm", { token: tokenOf(mail) })).status).toBe(200);
+    return id;
+  };
+
+  const app = (id: string) => `/api/governance/applications/${id}`;
+  const interviewOf = async (id: string) => Number((await q("SELECT id FROM application_interviews WHERE application_ref = ? ORDER BY position LIMIT 1", [id]))[0].id);
+  const status = async (id: string) => {
+    const r = await call("GET", `/api/application-status/${id}?token=${encodeURIComponent(signLink("application_status", { ref: id }, 1))}`);
+    expect(r.status, r.text).toBe(200);
+    return r.body.status;
+  };
+  const refine = (id: string, body: unknown) => call("POST", `/api/application-status/${id}/proposal?token=${encodeURIComponent(signLink("application_status", { ref: id }, 1))}`, body);
+  const nowOf = async (id: string) => (await status(id)).sixStages.now;
+  /** Shortlisted, the first conversation written up, references asked: References and proposal. */
+  const atReferences = async (email: string) => {
+    const id = await confirmed(email);
+    expect((await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, FOUNDER.id)).status).toBe(200);
+    await q("UPDATE application_interviews SET state = 'scored' WHERE id = ?", [await interviewOf(id)]);
+    expect((await call("POST", `${app(id)}/references/ask`, {}, FOUNDER.id)).status).toBe(200);
+    return id;
+  };
+
+  /**
+   * Everything References and proposal asks (QA round 4): the references asked if they were not, given by the
+   * applicant's own link, and each followed up (fixture SQL: the follow-up door is tested in applicantOnboarding.test).
+   */
+  const readyForFinal = async (id: string) => {
+    const [asked] = await q("SELECT COUNT(*) AS n FROM application_steps WHERE application_ref = ? AND kind = 'refs_asked'", [id]);
+    if (!Number(asked.n)) expect((await call("POST", `${app(id)}/references/ask`, {}, FOUNDER.id)).status).toBe(200);
+    const given = await call("POST", `/api/application-status/${id}/references?token=${encodeURIComponent(signLink("application_status", { ref: id }, 1))}`, {
+      references: [
+        { name: "Ana Reference", email: "ana.reference@example.test", whatsapp: "+506 8888 1234", how: "We kept the books of a farm together.", ally: "" },
+        { name: "Ben Reference", email: "ben.reference@example.test", whatsapp: "+506 8888 1234", how: "He hired me for two harvests.", ally: "" },
+      ],
+    });
+    expect(given.status, given.text).toBe(200);
+    await q("UPDATE application_references SET followed_up_at = NOW(3) WHERE application_ref = ?", [id]);
+  };
+
+  const link = (id: string) => `?token=${encodeURIComponent(signLink("application_status", { ref: id }, 1))}`;
+  const edit = (id: string, body: unknown) => call("POST", `/api/application-status/${id}/edit${link(id)}`, body);
+  const bodyOf = async (id: string) => {
+    const [row] = await q("SELECT name, body_json FROM open_role_proposals WHERE id = ?", [id]);
+    return { name: row.name as string, body: typeof row.body_json === "string" ? JSON.parse(row.body_json) : row.body_json };
+  };
+  const fileDir = path.join(dataDir, "private-proposal-files");
+  const sendPart = async (bytes: Buffer, name: string) => {
+    const fd = new FormData();
+    fd.append("kind", "files");
+    fd.append("part", new Blob([new Uint8Array(bytes)]), name);
+    const res = await fetch(`${base}/api/open-proposals/parts`, { method: "POST", body: fd }); // module-review-ok: a test calling its own local server
+    const json = (await res.json()) as any;
+    expect(res.status, JSON.stringify(json)).toBe(200);
+    return String(json.id);
+  };
+
+  it("an edit by the link changes the answers in place, keeps what the village keeps, and notes each change", async () => {
+    const id = await confirmed("edit-basic@example.test");
+    const was = await bodyOf(id);
+    const r = await edit(id, {
+      name: "Rowan Fields",
+      roles: [{ roleId: gate, note: "I keep books, and I teach it." }],
+      why: "I kept the books of two farms for six years.",
+      aim: "A clear budget.",
+      selfKnowledge: "Projector, 2/4.",
+      links: [{ label: "My work", url: "https://example.test/work" }],
+    });
+    expect(r.status, r.text).toBe(200);
+    expect(r.body.changed).toEqual(["name", "roles", "why", "selfKnowledge", "links"]);
+    const now = await bodyOf(id);
+    expect(now.name).toBe("Rowan Fields");
+    expect(now.body.why).toBe("I kept the books of two farms for six years.");
+    expect(now.body.selfKnowledge).toBe("Projector, 2/4.");
+    // What the village keeps on the application is untouched: its language and its term.
+    expect(now.body.locale).toBe(was.body.locale);
+    expect(now.body.term).toEqual(was.body.term);
+    // Noted: one entry, what each answer said before; the why and aim versions the walkthrough shows grew too.
+    expect(now.body.edits).toHaveLength(1);
+    expect(now.body.edits[0].keys).toEqual(["name", "roles", "why", "selfKnowledge", "links"]);
+    expect(now.body.edits[0].before).toMatchObject({ name: "Rowan Field", why: "I want to hold the money well." });
+    expect(now.body.edits[0].before.selfKnowledge).toBeUndefined();
+    expect(now.body.proposalVersions.map((v: any) => v.why)).toEqual(["I want to hold the money well."]);
+    // CONTROL: the same answers again change nothing and note nothing.
+    const again = await edit(id, { why: "I kept the books of two farms for six years." });
+    expect([again.status, again.body.error, again.body.message]).toEqual([400, "unchanged", EDIT_REFUSALS.unchanged]);
+    expect((await bodyOf(id)).body.edits).toHaveLength(1);
+  });
+
+  it("a partial edit leaves every answer it does not carry as it was", async () => {
+    const id = await confirmed("edit-partial@example.test");
+    expect((await edit(id, { selfKnowledge: "Generator." })).status).toBe(200);
+    const now = await bodyOf(id);
+    expect([now.body.why, now.body.aim, now.body.roles[0].note, now.body.selfKnowledge]).toEqual(["I want to hold the money well.", "A clear budget.", "I keep books.", "Generator."]);
+    // An edit that carries another answer keeps this one as it was.
+    expect((await edit(id, { aim: "A budget in one page." })).status).toBe(200);
+    expect((await bodyOf(id)).body.selfKnowledge).toBe("Generator.");
+    // An answer carried empty is an answer: it is taken off.
+    expect((await edit(id, { selfKnowledge: "" })).status).toBe(200);
+    expect((await bodyOf(id)).body.selfKnowledge).toBeUndefined();
+  });
+
+  it("the locks: roles, the address, the kind, and terms once a counter-offer exists, each said in words", async () => {
+    const id = await confirmed("edit-locks@example.test");
+    const roles = await edit(id, { roles: [{ roleId: roleA, note: "Another role." }] });
+    expect([roles.status, roles.body.error, roles.body.message]).toEqual([409, "roles_fixed", EDIT_REFUSALS.roles_fixed]);
+    const address = await edit(id, { email: "someone-else@example.test", why: "New why." });
+    expect([address.status, address.body.error]).toEqual([409, "address_fixed"]);
+    // CONTROL: the same address, said in capitals, is the same address.
+    expect((await edit(id, { email: "EDIT-LOCKS@example.test", why: "New why." })).status).toBe(200);
+    const kind = await edit(id, { kind: "conversation", why: "Just a chat." });
+    expect([kind.status, kind.body.error]).toEqual([409, "kind_fixed"]);
+    // A counter-offer on the table: the terms change there, everything else here.
+    await q("UPDATE open_role_proposals SET body_json = JSON_SET(body_json, '$.counterOffer', JSON_EXTRACT(?, '$')) WHERE id = ?", [JSON.stringify({ revisions: [{ at: "2026-12-01T00:00:00Z", byId: FOUNDER.id, by: "Fern", changes: [{ key: "rhythm", from: "weekly", to: "monthly" }] }], replies: {} }), id]);
+    const terms = await edit(id, { rampUp: true });
+    expect([terms.status, terms.body.error, terms.body.message]).toEqual([409, "terms_in_offer", EDIT_REFUSALS.terms_in_offer]);
+    expect((await edit(id, { aim: "A budget anyone can read." })).status).toBe(200);
+    // Nothing a refused edit carried was written.
+    const now = await bodyOf(id);
+    expect([now.body.rampUp, now.body.roles.map((r: any) => r.roleId)]).toEqual([undefined, [gate]]);
+  });
+
+  it("an edit meets the same checks as a new application, and the freeze at the anchor circle (ruling 7)", async () => {
+    const id = await confirmed("edit-checks@example.test");
+    const empty = await edit(id, { why: "" });
+    expect([empty.status, empty.body.field]).toEqual([400, "why"]);
+    const badLink = await edit(id, { links: [{ label: "x", url: "http://not-https.example.test" }] });
+    expect([badLink.status, badLink.body.field]).toEqual([400, "links"]);
+    expect((await bodyOf(id)).body.edits).toBeUndefined();
+    // Sent to the anchor circle: fixed, as refining is (fixture SQL stands for the whole road there, tested in applicantFlow).
+    await q("INSERT INTO application_steps (application_ref, kind, detail_json) VALUES (?, 'to_circle', '{}')", [id]);
+    const frozen = await edit(id, { why: "After the send." });
+    expect([frozen.status, frozen.body.error, frozen.body.message]).toEqual([409, "closed", EDIT_REFUSALS.closed]);
+    // CONTROL: the same edit on an application still waiting is saved.
+    const open = await confirmed("edit-checks-open@example.test");
+    expect((await edit(open, { why: "Before any send." })).status).toBe(200);
+  });
+
+  it("who may edit: the link, a verified visit at the same address, the applicant's own account; nobody else", async () => {
+    const id = await confirmed("edit-who@example.test");
+    expect((await call("POST", `/api/application-status/${id}/edit?token=nope`, { why: "x" })).status).toBe(404);
+    expect((await call("POST", `/api/application-status/${id}/edit`, { why: "No proof." })).status).toBe(404);
+    expect((await call("POST", `/api/application-status/${id}/edit`, { why: "Another visit." }, null, emailKeyOf("someone@example.test"))).status).toBe(404);
+    const visit = await call("POST", `/api/application-status/${id}/edit`, { why: "From my visit." }, null, emailKeyOf("edit-who@example.test"));
+    expect(visit.status, visit.text).toBe(200);
+    // A member who is not the applicant reads the same 404 as a stranger; the applicant's own account edits.
+    expect((await call("POST", `/api/governance/applications/${id}/edit`, { why: "Not mine." }, OUTSIDER.id)).status).toBe(404);
+    expect((await call("POST", `/api/governance/applications/${id}/edit`, { why: "Signed out." })).status).toBe(401);
+    await usersRepo(pool).add({ id: "u-ae-applicant", name: "Rowan Field", email: "edit-who@example.test", passwordHash: "x", emailVerifiedAt: "2026-01-01T00:00:00.000Z", paths: [] } as any);
+    const mine = await call("POST", `/api/governance/applications/${id}/edit`, { why: "From my account." }, "u-ae-applicant");
+    expect(mine.status, mine.text).toBe(200);
+    expect((await bodyOf(id)).body.why).toBe("From my account.");
+  });
+
+  it("files are kept, added and taken off, and a taken file is deleted from disk", async () => {
+    const id = await confirmed("edit-files@example.test");
+    const first = await sendPart(PDF, "cv.pdf");
+    expect((await edit(id, { parts: { files: [first] } })).status).toBe(200);
+    const one = (await bodyOf(id)).body.files;
+    expect(one.map((f: any) => f.name)).toEqual(["cv.pdf"]);
+    const onDisk = path.join(fileDir, id, `${one[0].id}.${one[0].kind}`);
+    expect(fs.existsSync(onDisk)).toBe(true);
+    // Another added, the first kept by id.
+    const second = await sendPart(PDF, "portfolio.pdf");
+    expect((await edit(id, { keepFiles: [one[0].id], parts: { files: [second] } })).status).toBe(200);
+    expect((await bodyOf(id)).body.files.map((f: any) => f.name)).toEqual(["cv.pdf", "portfolio.pdf"]);
+    // The first taken off: gone from the application and from disk; the record keeps its name, never its bytes.
+    const two = (await bodyOf(id)).body.files;
+    expect((await edit(id, { keepFiles: [two[1].id] })).status).toBe(200);
+    const now = await bodyOf(id);
+    expect(now.body.files.map((f: any) => f.name)).toEqual(["portfolio.pdf"]);
+    expect(fs.existsSync(onDisk)).toBe(false);
+    expect(now.body.edits.at(-1).before.files).toEqual([{ name: "cv.pdf" }, { name: "portfolio.pdf" }]);
+    // CONTROL: an edit that is refused leaves the file it brought nowhere on disk.
+    const third = await sendPart(PDF, "refused.pdf");
+    const before = fs.readdirSync(path.join(fileDir, id)).sort();
+    expect((await edit(id, { why: "", parts: { files: [third] } })).status).toBe(400);
+    expect(fs.readdirSync(path.join(fileDir, id)).sort()).toEqual(before);
+  });
+
+  it("the team reads what changed since they last read it, once; an outsider reads nothing", async () => {
+    const id = await confirmed("edit-team@example.test");
+    const read = async (who: string) => (await call("GET", `/api/governance/applications/${id}/walkthrough`, undefined, who)).body.walkthrough;
+    // The first read marks nothing: everything is new to them.
+    expect((await read(FOUNDER.id)).changedSinceRead).toEqual([]);
+    await new Promise((r) => setTimeout(r, 20));
+    expect((await edit(id, { selfKnowledge: "Reflector." })).status).toBe(200);
+    expect((await edit(id, { aim: "A budget in one page." })).status).toBe(200);
+    const second = await read(FOUNDER.id);
+    expect(second.changedSinceRead).toEqual(["aim", "selfKnowledge"]);
+    expect(second.proposalEdits.map((e: any) => e.keys)).toEqual([["selfKnowledge"], ["aim"]]);
+    // Read now: nothing new on the next visit.
+    expect((await read(FOUNDER.id)).changedSinceRead).toEqual([]);
+    expect((await call("GET", `/api/governance/applications/${id}/walkthrough`, undefined, OUTSIDER.id)).status).toBe(404);
+  });
+
+  it("erasing the application erases the record of its edits", async () => {
+    const id = await confirmed("edit-erase@example.test");
+    expect((await edit(id, { selfKnowledge: "Manifestor." })).status).toBe(200);
+    expect((await bodyOf(id)).body.edits).toHaveLength(1);
+    expect((await call("POST", `/api/application-status/${id}/erase${link(id)}`)).status).toBe(200);
+    const gone = await bodyOf(id);
+    expect([gone.body.edits, gone.body.selfKnowledge]).toEqual([undefined, undefined]);
+  });
+});

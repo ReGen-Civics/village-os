@@ -1,0 +1,156 @@
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "Their name"
+msgstr "Su nombre"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "The full proposal"
+msgstr "La propuesta completa"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "What they bring to each role"
+msgstr "Lo que aporta a cada rol"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "Why them"
+msgstr "Por qué esta persona"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "Their aim in the role"
+msgstr "Su propósito en el rol"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "Their role card"
+msgstr "Su tarjeta de rol"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "How they got to know us"
+msgstr "Cómo nos conoció"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "About them"
+msgstr "Sobre esta persona"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "References"
+msgstr "Referencias"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "Background check"
+msgstr "Verificación de antecedentes"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "Human Design or Gene Keys"
+msgstr "Diseño Humano o Gene Keys"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "Suggestions on the role card"
+msgstr "Sugerencias sobre la tarjeta de rol"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "Links to their work"
+msgstr "Enlaces a su trabajo"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "Files"
+msgstr "Archivos"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "Voice note"
+msgstr "Nota de voz"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "Pay ask"
+msgstr "Pago solicitado"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "Pay split"
+msgstr "Reparto del pago"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "Ramp-up"
+msgstr "Periodo de arranque"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: the notice near the top"
+msgid "Changed since you last read it"
+msgstr "Cambió desde tu última lectura"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: the link to the record"
+msgid "See what changed"
+msgstr "Ver qué cambió"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an earlier voice note"
+msgid "A voice note, since replaced or taken off"
+msgstr "Una nota de voz, luego reemplazada o quitada"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an earlier answer too long to keep"
+msgid "Too long to keep here"
+msgstr "Demasiado larga para guardarla aquí"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: the kicker"
+msgid "The application"
+msgstr "La solicitud"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: the heading"
+msgid "What the applicant changed"
+msgstr "Lo que cambió la persona que aplica"
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: what this is"
+msgid "Every save that changed something, newest first, with what each answer said before. Their answers now are on the application itself."
+msgstr "Cada vez que guardó un cambio, del más reciente al más antiguo, con lo que decía antes cada respuesta. Sus respuestas actuales están en la solicitud misma."
+
+# needs-native-review: the applicant's edits on the walkthrough, 8 Dec 2026
+#. placeholder {0}: words[k]
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: what one answer said before"
+msgid "{0}, before:"
+msgstr "{0}, antes:"

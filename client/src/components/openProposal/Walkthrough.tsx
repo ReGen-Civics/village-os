@@ -27,11 +27,13 @@ import { trackStageWords } from "./trackStageWords";
 import ConversationGuide from "@/components/openProposal/ConversationGuide";
 import ConversationNotes from "@/components/openProposal/ConversationNotes";
 import ProposalVersions from "@/components/openProposal/ProposalVersions";
+import ProposalEdits, { ChangedSinceRead } from "@/components/openProposal/ProposalEdits";
 import Reflections, { type Reflection } from "@/components/openProposal/Reflections";
 import SendToCircle from "@/components/openProposal/SendToCircle";
 import PrivacyNote from "@/components/openProposal/PrivacyNote";
 import { useDayWords } from "@/components/openProposal/ConversationNotes";
 import type { ProposalVersion } from "@shared/proposalRefine";
+import type { EditKey, ProposalEdit } from "@shared/proposalEdits";
 import type { GuideView } from "@shared/conversationGuide";
 import type { ConversationNotesView } from "@shared/conversationNotes";
 import { GUT_WORDS, LEVEL_WORDS, PANEL_WORDS, type GutAnswer, type InterviewState, type ScoreLevel } from "@shared/applicationReview";
@@ -76,6 +78,9 @@ interface ServedWalkthrough {
   /** The proposal's earlier versions, when the applicant refined it (shared/proposalRefine.ts), and its words now. */
   proposalVersions?: ProposalVersion[];
   proposalNow?: { why: string; aim: string } | null;
+  /** Every edit the applicant made, and what changed since this reader last read it (shared/proposalEdits.ts). */
+  proposalEdits?: ProposalEdit[];
+  changedSinceRead?: EditKey[];
   you: { mayFirstReply?: boolean; mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle?: boolean; mayStartNow?: boolean; startNow?: boolean; isFinalCall: boolean; holdsPower: boolean; mayReopenShortlist?: boolean };
 }
 
@@ -286,6 +291,7 @@ export default function Walkthrough({ applicationRef, onChanged, decideHref = "#
       <h2 id="walk-heading" className={H2}>{OW.heading}</h2>
       {/* Below sm the intro waits: the act comes first on a phone's first screen (QA round 3). */}
       <p className={`mt-1 hidden sm:block ${HINT}`}>{OW.intro}</p>
+      <ChangedSinceRead keys={w.changedSinceRead ?? []} />
 
       {/* Who acts next, then the act, then what happens next (QA round 3): the act on a phone's first screen. */}
       <div className={`mt-4 ${TILE}`} data-walk-next="">
@@ -332,6 +338,7 @@ export default function Walkthrough({ applicationRef, onChanged, decideHref = "#
         w.guide && <ConversationGuide base={base} guide={w.guide} onSaved={() => void load()} />
       )}
       {w.proposalVersions && w.proposalVersions.length > 0 && <ProposalVersions versions={w.proposalVersions} current={w.proposalNow ?? null} />}
+      {w.proposalEdits && w.proposalEdits.length > 0 && <ProposalEdits edits={w.proposalEdits} />}
       {gathered && <Gathered w={w} open={t.now === "final_interview" || t.now === "agreement"} />}
     </section>
   );
