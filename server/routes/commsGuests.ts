@@ -57,6 +57,7 @@ import { recordEvent } from "../lib/events";
 import { isExampleUser } from "../lib/examples";
 import { effectiveLifecycle } from "../lib/modules";
 import { isTombstone } from "../lib/oauthAccounts";
+import { refusalWords, refuse } from "../lib/refuse";
 
 export type CommsGuestsDeps = Pick<
   AppDeps,
@@ -73,7 +74,7 @@ export type CommsGuestsDeps = Pick<
 >;
 
 const tooMany = (res: Response) =>
-  res.status(429).set("Retry-After", "600").json({ error: "Too many tries. Wait a few minutes, then try again." });
+  res.status(429).set("Retry-After", "600").json({ ...refusalWords("comms.tooManyTriesWaitFew", "Too many tries. Wait a few minutes, then try again.") });
 
 /** The evening a request names: `?occurrence=` on a read, `occurrenceKey` in a body. "" for a one-off. */
 const occurrenceOf = (req: Request): string => {
@@ -136,7 +137,7 @@ export function register(app: Express, deps: CommsGuestsDeps): void {
     });
     if (!outcome.ok) return res.status(outcome.status).json({ error: outcome.error, reason: outcome.reason ?? null });
     if (!outcome.sent) {
-      return res.status(503).json({ error: "Our email didn't go out. Try again in a few minutes." });
+      return refuse(res, 503, "comms.ourEmailDidnTGo", "Our email didn't go out. Try again in a few minutes.");
     }
     res.json({ ok: true, message: GUEST_CHECK_YOUR_EMAIL });
   });

@@ -39,6 +39,24 @@ describe("a refusal that carries a code (phase 2a of the no-hard-coded-English e
     expect(refusalWords("a.b", "Plain")).toEqual({ error: "Plain", code: "a.b" });
   });
 
+  it("never lets an `extra` replace the words: an extra holding `error` and `code` changes neither", () => {
+    const { res, sent } = fakeRes();
+    refuse(res, 409, "quest.claim.closed", "This quest is closed.", undefined, { error: "something else", code: "other.code", field: "name" });
+    expect(sent.body).toEqual({ error: "This quest is closed.", code: "quest.claim.closed", field: "name" });
+    const withValues = fakeRes();
+    refuse(withValues.res, 409, "quest.claim.stage", "Opens at {stage}.", { stage: "Member" }, { error: "x", code: "y", values: { stage: "Other" } });
+    expect(withValues.sent.body).toEqual({ error: "Opens at Member.", code: "quest.claim.stage", values: { stage: "Member" } });
+  });
+
+  it("refuseWith keeps the outcome's error and code against an `extra` that holds the same keys", () => {
+    const coded = fakeRes();
+    refuseWith(coded.res, 400, { error: "No such member", code: "appreciation.send.noMember", values: { n: 1 } }, { error: "x", code: "y", values: { n: 2 }, door: "open" });
+    expect(coded.sent.body).toEqual({ error: "No such member", code: "appreciation.send.noMember", values: { n: 1 }, door: "open" });
+    const bare = fakeRes();
+    refuseWith(bare.res, 409, { error: "Something older" }, { error: "x", door: "open" });
+    expect(bare.sent.body).toEqual({ error: "Something older", door: "open" });
+  });
+
   it("answers an outcome a library returned with its code when it has one, and as before when it has none", () => {
     const coded = fakeRes();
     refuseWith(coded.res, 400, { error: "No such member", code: "appreciation.send.noMember" });

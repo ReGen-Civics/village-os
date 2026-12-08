@@ -27,6 +27,7 @@ import type { Pool, RowDataPacket } from "mysql2/promise";
 import { ALL_CAPABILITIES, type Capability } from "../../shared/capabilities";
 import { DRAFT_KINDS, validateDraftPayload, type DraftKind } from "../../shared/draftKinds";
 import { liveConsequence } from "./capabilityConsequence";
+import { refusalWords } from "./refuse";
 
 export interface Escalation {
   capability: Capability;
@@ -125,7 +126,7 @@ export function checkDraft(input: DraftCheck): { ok: true } | { ok: false; error
     const ceiling = new Set(capabilityCeiling(input.proposerHolds) as string[]);
     const over = requested.filter((c) => !ceiling.has(c));
     if (over.length > 0) {
-      return { ok: false, error: `this draft asks for capabilities its author does not hold: ${over.join(", ")}` };
+      return { ok: false, ...refusalWords("draft.draftAsksCapabilitiesItsAuthor", "this draft asks for capabilities its author does not hold: {over}", { over: over.join(", ") }) };
     }
   }
   return { ok: true };
@@ -209,7 +210,7 @@ export async function proposeDraft(
     ],
   );
   const draft = await draftById(pool, id);
-  if (!draft) return { ok: false, error: "the draft did not save" };
+  if (!draft) return { ok: false, ...refusalWords("draft.draftDidNotSave", "the draft did not save") };
   return { ok: true, draft };
 }
 

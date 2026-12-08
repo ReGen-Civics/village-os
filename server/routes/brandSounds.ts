@@ -18,6 +18,7 @@ import multer from "multer";
 import type { AppDeps } from "../lib/appDeps";
 import { writeToVolume } from "../lib/uploads";
 import { SOUND_MOMENT_IDS, type SoundMomentId } from "../../shared/soundMoments";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "guardCapability" | "brandRepo" | "uploadsDir"> & {
   /** The brand document as the rest of the server reads it. */
@@ -75,11 +76,11 @@ export function register(app: Express, deps: Deps): void {
       // The moment comes from the closed list itself, never from the request,
       // so nothing a caller sends reaches the file name.
       const moment = SOUND_MOMENT_IDS.find((m) => m === req.body?.moment);
-      if (!moment) return res.status(400).json({ error: `Name the moment this sound is for: ${SOUND_MOMENT_IDS.join(", ")}.` });
+      if (!moment) return refuse(res, 400, "brand.nameMomentSound", "Name the moment this sound is for: {SOUND_MOMENT_IDS}.", { SOUND_MOMENT_IDS: SOUND_MOMENT_IDS.join(", ") });
       const file = (req as any).file;
-      if (!file?.buffer?.length) return res.status(400).json({ error: "Choose a sound file first." });
+      if (!file?.buffer?.length) return refuse(res, 400, "brand.chooseSoundFileFirst", "Choose a sound file first.");
       const kind = soundKindOf(file.buffer);
-      if (!kind) return res.status(400).json({ error: "Not a sound file this site can play. Upload an OGG (best) or an MP3." });
+      if (!kind) return refuse(res, 400, "brand.notSoundFileSitePlay", "Not a sound file this site can play. Upload an OGG (best) or an MP3.");
       const name = `brand-sound-${moment}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${kind === "ogg" ? "ogg" : "mp3"}`;
       writeToVolume(uploadsDir, name, file.buffer);
       const sounds = soundsOf(getBrand()?.theme);
@@ -92,7 +93,7 @@ export function register(app: Express, deps: Deps): void {
   app.delete("/api/admin/brand/sound/:moment", async (req, res) => {
     if (!(await guardCapability(req, res, "story.tell"))) return;
     const moment = SOUND_MOMENT_IDS.find((m) => m === req.params.moment);
-    if (!moment) return res.status(404).json({ error: "There is no such moment." });
+    if (!moment) return refuse(res, 404, "brand.thereNoSuchMoment", "There is no such moment.");
     const sounds = soundsOf(getBrand()?.theme);
     delete sounds.files[moment];
     await save(sounds);
@@ -102,7 +103,7 @@ export function register(app: Express, deps: Deps): void {
   app.put("/api/admin/brand/sounds", async (req, res) => {
     if (!(await guardCapability(req, res, "story.tell"))) return;
     const v = Number(req.body?.volume);
-    if (!Number.isFinite(v) || v < 0 || v > 1) return res.status(400).json({ error: "The volume is a number from 0 to 1." });
+    if (!Number.isFinite(v) || v < 0 || v > 1) return refuse(res, 400, "brand.volumeNumber", "The volume is a number from 0 to 1.");
     const sounds = soundsOf(getBrand()?.theme);
     sounds.volume = Math.round(v * 100) / 100;
     await save(sounds);

@@ -60,6 +60,7 @@ import {
 } from "../lib/identityConfirm";
 import { describeInvite, type InviteDoor } from "../lib/inviteDoor";
 import { readInviteToken } from "../lib/invites";
+import { refuse } from "../lib/refuse";
 
 /** What this module reaches. The complete list. */
 export interface GoogleAuthDeps {
@@ -260,11 +261,11 @@ export function register(app: Express, deps: GoogleAuthDeps): void {
 
   app.get("/api/auth/google/start", async (req: Request, res: Response) => {
     const avail = deps.availability();
-    if (!avail.available) return res.status(404).json({ error: "Google sign-in is not set up on this village." });
+    if (!avail.available) return refuse(res, 404, "auth.googleSignNotSetUp", "Google sign-in is not set up on this village.");
     // Bounded per IP: `start` mints signed state, and an unbounded minter is a
     // free oracle for anybody probing the deployment.
     if (await deps.overLimit(`oauth-start:${deps.clientIp(req)}`, 30, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "Too many attempts. Try again in a few minutes." });
+      return refuse(res, 429, "auth.tooMany", "Too many attempts. Try again in a few minutes.");
     }
     const next = normalizeNext(typeof req.query.next === "string" ? req.query.next : null);
     /*
@@ -300,7 +301,7 @@ export function register(app: Express, deps: GoogleAuthDeps): void {
       bind: oauthBindHash(binder),
     });
     const parsed = readOAuthState(deps.authSecret, state);
-    if (!parsed) return res.status(500).json({ error: "Could not start sign-in." });
+    if (!parsed) return refuse(res, 500, "auth.couldNotStartSign", "Could not start sign-in.");
     res.redirect(302, googleAuthUrl(avail.config, state, parsed.nonce));
   });
 
@@ -673,7 +674,7 @@ export function register(app: Express, deps: GoogleAuthDeps): void {
     // Bounded like the two doors before it (R109). The handoff is signed and
     // single-use, so this is a ceiling on work, not the defence itself.
     if (await deps.overLimit(`oauth-exchange:${deps.clientIp(req)}`, 60, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "Too many attempts. Try again in a few minutes." });
+      return refuse(res, 429, "auth.tooMany", "Too many attempts. Try again in a few minutes.");
     }
     // The same name the callback set: `__Host-` on https (R041). A bare-named
     // cookie on an https village is never read, which is the point: only this
@@ -684,32 +685,32 @@ export function register(app: Express, deps: GoogleAuthDeps): void {
     const raw = readCookie(req, handoffName);
     if (!raw) {
       clear();
-      return res.status(401).json({ error: "This sign-in has expired. Start again." });
+      return refuse(res, 401, "auth.signExpiredStartAgain", "This sign-in has expired. Start again.");
     }
     const claim = readHandoffToken(deps.authSecret, raw);
     if (!claim) {
       clear();
-      return res.status(401).json({ error: "This sign-in has expired. Start again." });
+      return refuse(res, 401, "auth.signExpiredStartAgain", "This sign-in has expired. Start again.");
     }
     // Single use. A copied cookie is worth one sign-in inside two minutes, and
     // this is what stops it being worth two. See createHandoffLedger for what
     // this does and does not promise across more than one instance.
     if (!spent.claim(claim.jti)) {
       clear();
-      return res.status(401).json({ error: "This sign-in has already been used. Start again." });
+      return refuse(res, 401, "auth.signAlreadyBeenUsedStart", "This sign-in has already been used. Start again.");
     }
     const user = await deps.members.byId(claim.userId);
     // A handoff for an account that has since been erased buys nothing: the
     // callback refuses to sign one, and this refuses to honour one it signed.
     if (!user || isUnclaimable(user)) {
       clear();
-      return res.status(401).json({ error: "This sign-in has expired. Start again." });
+      return refuse(res, 401, "auth.signExpiredStartAgain", "This sign-in has expired. Start again.");
     }
     // A sign-out anywhere in the two-minute window bumps tokenVersion and kills
     // the pending handoff with every other session.
     if (Number(user.tokenVersion ?? 0) !== claim.v) {
       clear();
-      return res.status(401).json({ error: "This sign-in has expired. Start again." });
+      return refuse(res, 401, "auth.signExpiredStartAgain", "This sign-in has expired. Start again.");
     }
     clear();
     const token = deps.encodeToken(user.id, user.email, user.tokenVersion ?? 0);

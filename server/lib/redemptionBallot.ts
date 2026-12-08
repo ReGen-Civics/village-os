@@ -66,6 +66,7 @@ import { redemptionById, retryRelease, settleRedemption } from "./redemptionStor
 import { openBallot, type OpenBallotResult } from "./ballots";
 import type { BallotMethod } from "../../shared/governanceEngine";
 import type { WeightMode } from "./governanceWeights";
+import { refusalWords } from "./refuse";
 
 /** The ballot subject type a redemption opens under. */
 export const REDEMPTION_SUBJECT = "redemption";
@@ -270,7 +271,7 @@ export async function openRedemptionBallot(
   redemptionId: string,
 ): Promise<OpenBallotResult> {
   const row = await redemptionById(pool, redemptionId);
-  if (!row) return { ok: false, error: "that redemption no longer exists" };
+  if (!row) return { ok: false, ...refusalWords("redemption.redemptionNoLongerExists", "that redemption no longer exists") };
   const amount = humanAmount(row.tokenSlug, row.amountUnits);
   const asked = String(row.askedFor ?? "").trim().slice(0, 300);
   const worth = row.currency && row.grossMinor !== null

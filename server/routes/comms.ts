@@ -43,6 +43,7 @@ import { runTimePollsNow, timePollDepsOf } from "./commsPolls";
 import { register as registerLetters, runLettersNow } from "./commsLetters";
 import { register as registerPaths } from "./commsPaths";
 import { register as registerWaitlistLetters } from "./roleWaitlistLetters";
+import { refusalWords, refuse } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -77,9 +78,9 @@ export function register(app: Express, deps: Deps): void {
    * Counts and yes-or-no answers only: no address and no key ever leaves.
    */
   app.get("/api/admin/comms/status", async (req, res) => {
-    if (!(await authedUser(req))) return res.status(401).json({ error: "Sign in to see the village's email" });
+    if (!(await authedUser(req))) return refuse(res, 401, "comms.signSeeVillageSEmail", "Sign in to see the village's email");
     if (!(await mayStillSee(req, "comms.manage"))) {
-      return res.status(403).json({ error: "Running the village's email is an appointment" });
+      return refuse(res, 403, "comms.runningVillageSEmailAppointment", "Running the village's email is an appointment");
     }
     const pool = getPool();
     const readiness = MODULES_BY_ID.comms?.readiness ? await MODULES_BY_ID.comms.readiness() : null;
@@ -103,12 +104,12 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/admin/comms/run", async (req, res) => {
     const may = await guardCapability(req, res, "comms.manage", {
       status: 403,
-      body: { error: "Running the village's email is an appointment" },
+      body: { ...refusalWords("comms.runningVillageSEmailAppointment", "Running the village's email is an appointment") },
     });
     if (!may) return;
     const job = String(req.body?.job ?? "");
     if (!(COMMS_JOBS as readonly string[]).includes(job)) {
-      return res.status(400).json({ error: `Name a job to run: ${COMMS_JOBS.join(", ")}.` });
+      return refuse(res, 400, "comms.nameJobRun", "Name a job to run: {COMMS_JOBS}.", { COMMS_JOBS: COMMS_JOBS.join(", ") });
     }
     const summary = await runners[job as CommsJob]();
     res.json({ job, summary, ranAt: new Date().toISOString() });

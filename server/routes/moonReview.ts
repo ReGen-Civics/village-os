@@ -39,6 +39,7 @@ import {
   adjustPay, approveInvoices, confirmRoute, confirmSplit, returnToMember, reviewQueue, reviewWork, roomPanel, setRange, voidOne,
 } from "../lib/moonReview";
 import type { Deps as MemberDeps } from "./moonRecaps";
+import { refuse } from "../lib/refuse";
 
 type Deps = MemberDeps & {
   moonFor(raw: unknown, res: Response): Promise<Moon | null>;
@@ -169,7 +170,7 @@ export function registerReviewDoors(app: Express, deps: Deps): void {
     if (!uid) return;
     const raw = (req.query as Record<string, unknown>)?.month;
     const month = raw === undefined ? monthOf(new Date()) : readMonth(raw);
-    if (!month) return res.status(400).json({ error: "Give the month as YYYY-MM." });
+    if (!month) return refuse(res, 400, "moon.giveMonthYyyyMm", "Give the month as YYYY-MM.");
     res.json(await payBoard(getPool(), uid, month, { keyHolders, nameOf }));
   });
 

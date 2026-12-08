@@ -726,6 +726,7 @@ describe.skipIf(!DB_CONFIGURED)("the content listing agrees with the section rea
       expect(read.status, `${name} is unlisted, so the reader must still refuse it`).toBe(404);
       expect(await read.json(), "the editor's 'not written' signal is unchanged").toEqual({
         error: "Section not found",
+        code: "content.sectionNotFound",
       });
     }
   });

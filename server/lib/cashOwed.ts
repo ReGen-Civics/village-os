@@ -61,6 +61,7 @@ import { readWorkValue, readWorkValueInput, type WorkValue } from "../../shared/
 import { exponentOf } from "../../shared/money";
 import { departedById } from "./departed";
 import { cashOfLine, type LineReward } from "../../shared/rewardShare";
+import { refusalWords } from "./refuse";
 
 const newId = () => `cash-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -296,7 +297,7 @@ export async function claimCash(pool: Pool, userId: string, id: string): Promise
   if (res.affectedRows === 1) return { ok: true };
   const row = await cashOwedRowById(pool, id);
   // Somebody else's row reads exactly like a row that does not exist.
-  if (!row || String(row.user_id) !== userId) return { ok: false, status: 404, error: "No cash owed to you with that id." };
+  if (!row || String(row.user_id) !== userId) return { ok: false, status: 404, ...refusalWords("cash.noCashOwedId", "No cash owed to you with that id.") };
   return {
     ok: false,
     status: 409,
@@ -324,19 +325,19 @@ export async function markCashPaid(
   rawNote: unknown,
 ): Promise<{ ok: true; entry: CashOwedEntry & { userId: string } } | { ok: false; status: number; error: string }> {
   const note = String(rawNote ?? "").trim();
-  if (!note) return { ok: false, status: 400, error: "Say how it was paid, so the record can be checked later." };
+  if (!note) return { ok: false, status: 400, ...refusalWords("cash.sayHowPaidRecordChecked", "Say how it was paid, so the record can be checked later.") };
   if (note.length > CASH_PAID_NOTE_MAX) {
-    return { ok: false, status: 400, error: `A payment note is at most ${CASH_PAID_NOTE_MAX} characters.` };
+    return { ok: false, status: 400, ...refusalWords("cash.paymentNoteMostCharacters", "A payment note is at most {CASH_PAID_NOTE_MAX} characters.", { CASH_PAID_NOTE_MAX }) };
   }
   const row = await cashOwedRowById(pool, id);
-  if (!row) return { ok: false, status: 404, error: "No cash owed with that id." };
+  if (!row) return { ok: false, status: 404, ...refusalWords("cash.noCashOwedIdXzkn", "No cash owed with that id.") };
   // The witness rule `canConfirm` holds for consent, held here too: the
   // record is only worth checking if the person it pays did not write it.
   if (String(row.user_id) === byUserId) {
-    return { ok: false, status: 409, error: "Someone else marks your own cash paid. Ask another holder." };
+    return { ok: false, status: 409, ...refusalWords("cash.someoneElseMarksOwnCash", "Someone else marks your own cash paid. Ask another holder.") };
   }
   const res = await markCashOwedPaidRow(pool, id, byUserId, note);
-  if (res.affectedRows !== 1) return { ok: false, status: 409, error: "This has already been paid." };
+  if (res.affectedRows !== 1) return { ok: false, status: 409, ...refusalWords("cash.alreadyBeenPaid", "This has already been paid.") };
   const paid = await cashOwedRowById(pool, id);
   return { ok: true, entry: { ...rowToCashEntry(paid!), userId: String(paid!.user_id) } };
 }

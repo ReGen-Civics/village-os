@@ -35,6 +35,7 @@ import { hasRealContent } from "./examples";
 import { markModuleUse, usageMarkPending } from "./moduleUsage";
 import { secretValue } from "./secrets";
 import { isAnswered, stringVar } from "./variables";
+import { refusalWords } from "./refuse";
 
 interface ModuleRow {
   lifecycle: ModuleLifecycle;
@@ -796,9 +797,9 @@ export async function setModuleLifecycle(
 ): Promise<LifecycleResult> {
   if (!pool) throw new Error("module settings not loaded");
   const def = MODULES_BY_ID[id];
-  if (!def) return { ok: false, status: 400, error: `Unknown module "${id}"` };
-  if (def.core) return { ok: false, status: 400, error: `"${def.name}" is core and cannot change lifecycle in v1` };
-  if (!(next in LIFECYCLE_RANK)) return { ok: false, status: 400, error: "lifecycle must be off, preview, members or public" };
+  if (!def) return { ok: false, status: 400, ...refusalWords("module.unknownModule", "Unknown module \"{id}\"", { id }) };
+  if (def.core) return { ok: false, status: 400, ...refusalWords("module.coreCannotChangeLifecycleV", "\"{name}\" is core and cannot change lifecycle in v1", { name: def.name }) };
+  if (!(next in LIFECYCLE_RANK)) return { ok: false, status: 400, ...refusalWords("module.lifecycleMustOffPreviewMembers", "lifecycle must be off, preview, members or public") };
 
   const current = storedLifecycle(id);
   if (next !== "off") {
@@ -831,7 +832,7 @@ export async function setModuleLifecycle(
       (dep) => (MODULES_BY_ID[dep]?.core ? "public" : storedLifecycle(dep)) === "off",
     );
     if (missing.length) {
-      return { ok: false, status: 409, error: `"${def.name}" requires ${missing.join(", ")} to be enabled first`, missing };
+      return { ok: false, status: 409, ...refusalWords("module.requiresEnabledFirst", "\"{name}\" requires {missing} to be enabled first", { name: def.name, missing: missing.join(", ") }), missing };
     }
     /*
      * The publish rank bound (§8 item 11): a module may not stand WIDER than
@@ -872,8 +873,8 @@ export async function setModuleLifecycle(
       return {
         ok: false,
         status: 403,
-        error:
-          "This module touches funds and cannot be enabled while a shared password is the only admin credential. Bootstrap per-admin identities first (economy invariants #11-#12).",
+        ...refusalWords("module.moduleTouchesFundsCannotEnabled",
+          "This module touches funds and cannot be enabled while a shared password is the only admin credential. Bootstrap per-admin identities first (economy invariants #11-#12)."),
       };
     }
   } else {
@@ -1002,7 +1003,7 @@ export async function setModuleConfig(
 ): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
   if (!pool) throw new Error("module settings not loaded");
   const def = MODULES_BY_ID[id];
-  if (!def) return { ok: false, status: 400, error: `Unknown module "${id}"` };
+  if (!def) return { ok: false, status: 400, ...refusalWords("module.unknownModule", "Unknown module \"{id}\"", { id }) };
   if (def.validateConfig) {
     const problem = def.validateConfig(config);
     if (problem) return { ok: false, status: 400, error: problem };

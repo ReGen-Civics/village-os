@@ -113,6 +113,7 @@ import {
 import { balanceOf, memberAccount } from "../lib/ledger";
 import { numberVar, optionalNumberVar, stringVar } from "../lib/variables";
 import { redemptionClosingNoticeFor } from "../lib/closingPolicy";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -333,7 +334,7 @@ export function register(app: Express, deps: Deps): void {
     if (!user) return res.status(401).json({ error: "auth_required" });
     const pool = getPool();
     const row = await redemptionById(pool, String(req.params.id));
-    if (!row || row.userId !== user.id) return res.status(404).json({ error: "no such redemption" });
+    if (!row || row.userId !== user.id) return refuse(res, 404, "redemption.noSuchRedemption", "no such redemption");
     const out = await settleRedemption(pool, {
       id: row.id,
       to: "withdrawn",
@@ -341,7 +342,7 @@ export function register(app: Express, deps: Deps): void {
       note: "Withdrawn by the member who asked",
     });
     if (!out.ok) {
-      return res.status(out.reason === "raced" || out.reason === "terminal" ? 409 : 500).json({ error: out.error });
+      return refuseWith(res, out.reason === "raced" || out.reason === "terminal" ? 409 : 500, out);
     }
     res.json({ redemption: forReading(out.row), released: out.released });
   });
@@ -436,13 +437,13 @@ export function register(app: Express, deps: Deps): void {
     // SERIALIZABLE transaction holding the member's row, so pressing it in a
     // loop is cost the village cannot refuse even when every ask is refused.
     if (await overLimit(`redemption-open:${user.id}`, 30, 24 * 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "You have asked to redeem many times today. Try again tomorrow." });
+      return refuse(res, 429, "common.askedRedeemManyTimesToday", "You have asked to redeem many times today. Try again tomorrow.");
     }
     const body = req.body ?? {};
     const slug = String(body.token ?? body.tokenSlug ?? "").trim().toLowerCase();
     const asked = Number(body.amount);
-    if (!slug) return res.status(400).json({ error: "Name the token you would like to redeem." });
-    if (!Number.isFinite(asked)) return res.status(400).json({ error: "Say how much." });
+    if (!slug) return refuse(res, 400, "redemption.nameTokenWouldLikeRedeem", "Name the token you would like to redeem.");
+    if (!Number.isFinite(asked)) return refuse(res, 400, "redemption.sayHowMuch", "Say how much.");
     /*
      * A FINER NUMBER THAN THE TOKEN CARRIES IS REFUSED, NOT ROUNDED.
      * `toLedgerUnits` rounds, deliberately and for a good reason (0.1 * 1000 is
@@ -495,7 +496,7 @@ export function register(app: Express, deps: Deps): void {
         feeFixed: ctx.feeFixed,
       },
     });
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     /*
      * A VOTE-MODE REQUEST MUST NOT EXIST WITHOUT ITS BALLOT.
      *
@@ -611,13 +612,13 @@ export function register(app: Express, deps: Deps): void {
     if (!actor) return res.status(401).json({ error: "auth_required" });
     const pool = getPool();
     const row = await redemptionById(pool, String(req.params.id));
-    if (!row) return res.status(404).json({ error: "no such redemption" });
+    if (!row) return refuse(res, 404, "redemption.noSuchRedemption", "no such redemption");
     // THE ROW'S OWN QUESTION FIRST. Whether this redemption may move at all is
     // the state machine's answer, and asking it before the person's question
     // means somebody pressing on a decision that has already been made is told
     // that, instead of being asked for a reason nobody needs.
     const movable = canSettleRedemption(row.state, to);
-    if (!movable.ok) return res.status(409).json({ error: movable.error });
+    if (!movable.ok) return refuseWith(res, 409, movable);
     const def = tokenDef(row.tokenSlug);
     const person = await members.byId(row.userId).catch(() => null);
     const ask: ConfirmAsk = {
@@ -638,7 +639,7 @@ export function register(app: Express, deps: Deps): void {
       note: ask.note,
     });
     if (!out.ok) {
-      return res.status(out.reason === "raced" || out.reason === "terminal" ? 409 : 500).json({ error: out.error });
+      return refuseWith(res, out.reason === "raced" || out.reason === "terminal" ? 409 : 500, out);
     }
     const human = fromLedgerUnits(row.tokenSlug, row.amountUnits);
     void recordEvent(pool, {

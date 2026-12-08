@@ -113,6 +113,7 @@ import { CCOS_WORDS_REFUSAL, carriesCcosWords, carriesHandoverWords, HANDOVER_WO
 import { planListOnly } from "../../shared/roleListing";
 import { carriesRoleParams, parseRoleParams } from "../../shared/roleParams";
 import { applyListOnly, readListingRecords, undoListOnly } from "../repos/roleListingRecords";
+import { refuse, refuseWith } from "../lib/refuse";
 
 /** A role's checked value edit. `undefined` leaves a field alone. */
 type RoleValueEdit = { valueMinor?: number | null; valueCurrency?: string | null; valueTokens?: TokenAmount[] | null; cashMinor?: number | null; cashCurrency?: string | null };
@@ -260,7 +261,7 @@ export function register(app: Express, deps: Deps): void {
   /** Every link touching one node, phrased from that node's side. */
   app.get("/api/org/:kind/:id/relations", async (req, res) => {
     const kind = req.params.kind === "circle" ? "circle" : req.params.kind === "org_role" ? "org_role" : null;
-    if (!kind) return res.status(400).json({ error: "kind must be org_role or circle" });
+    if (!kind) return refuse(res, 400, "org.kindMustOrgRoleCircle", "kind must be org_role or circle");
     const [types, relations] = await Promise.all([
       listRelationTypes(getPool()),
       listRelations(getPool()),
@@ -312,7 +313,7 @@ export function register(app: Express, deps: Deps): void {
      */
     const ops = ["create_seat", "update_seat", "rest_seat", "seat_holder", "end_holding", "move_circle", "create_circle", "rest_circle", "update_circle", "set_circle_standing"];
     const op = String(req.body?.op ?? "");
-    if (!ops.includes(op)) return res.status(400).json({ error: `op must be one of: ${ops.join(", ")}` });
+    if (!ops.includes(op)) return refuse(res, 400, "org.opMustOne", "op must be one of: {ops}", { ops: ops.join(", ") });
     // A circle change names its CIRCLE in the seat column, as circle:<id>, so an
     // older release reading the row finds no seat to apply it to (0208).
     if (op === "move_circle" || op === "create_circle" || op === "rest_circle" || op === "update_circle" || op === "set_circle_standing") {
@@ -322,10 +323,10 @@ export function register(app: Express, deps: Deps): void {
         return res.status(400).json({ error: `A circle ${op === "move_circle" ? "move" : op === "create_circle" ? "to make" : op === "update_circle" ? "given new words" : "to rest"} names its circle as circle:<id>` });
       }
       if (target.length > "circle:".length + 64) {
-        return res.status(400).json({ error: "A circle's id is at most 64 characters" });
+        return refuse(res, 400, "org.circleSIdMostCharacters", "A circle's id is at most 64 characters");
       }
       if (parent !== null && parent !== undefined && typeof parent !== "string") {
-        return res.status(400).json({ error: "parentCircleId must be a circle id or null" });
+        return refuse(res, 400, "org.parentcircleidMustCircleIdNull", "parentCircleId must be a circle id or null");
       }
     }
     const r = await addChange(getPool(), req.params.id, {
@@ -475,7 +476,7 @@ export function register(app: Express, deps: Deps): void {
   app.delete("/api/admin/org/relations/:id", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const ok = await deleteRelation(getPool(), String(req.params.id));
-    if (!ok) return res.status(404).json({ error: "No such link" });
+    if (!ok) return refuse(res, 404, "org.noSuchLink", "No such link");
     res.json({ success: true });
   });
 
@@ -726,14 +727,14 @@ export function register(app: Express, deps: Deps): void {
     const mine = await unclaimedSeatingsFor(getPool(), user.name);
     const wanted = mine.find((a) => a.id === req.params.id);
     if (!wanted) {
-      return res.status(403).json({ error: "That role is not recorded under your name" });
+      return refuse(res, 403, "org.roleNotRecordedUnderName", "That role is not recorded under your name");
     }
     const roles = await listOrgRoles(getPool());
     const seatName = roles.find((r) => r.id === wanted.orgRoleId)?.name ?? wanted.orgRoleId;
     if (openSeatClaims().some((s) => s.data?.assignmentId === req.params.id && s.userId === user.id)) {
-      return res.status(409).json({
-        error: "You have already asked for this role, and a steward has it in front of them",
-      });
+      return refuse(res,
+        409,
+        "org.alreadyAskedRoleStewardFront", "You have already asked for this role, and a steward has it in front of them");
     }
     const entry = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -829,7 +830,7 @@ export function register(app: Express, deps: Deps): void {
       return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     }
     const userId = String(req.body?.userId ?? "").trim();
-    if (!userId) return res.status(400).json({ error: "Name the member this role is being confirmed for" });
+    if (!userId) return refuse(res, 400, "org.nameMemberRoleBeingConfirmed", "Name the member this role is being confirmed for");
     if (await hasLeft(userId)) return res.status(409).json({ error: LEFT_THE_VILLAGE });
     // Read for the seat's NAME, before the flip, and never to decide the
     // outcome: `claimSeating`'s own WHERE clause is what refuses a seating
@@ -838,7 +839,7 @@ export function register(app: Express, deps: Deps): void {
     const roles = await listOrgRoles(getPool());
     const seatName = roles.find((r) => r.id === before?.orgRoleId)?.name ?? "a role";
     const ok = await claimSeating(getPool(), req.params.id, userId);
-    if (!ok) return res.status(409).json({ error: "That seating has already been claimed or ended" });
+    if (!ok) return refuse(res, 409, "org.seatingAlreadyBeenClaimedEnded", "That seating has already been claimed or ended");
     const actor = await authedUser(req);
     await recordEvent(getPool(), {
       kind: "role",
@@ -874,7 +875,7 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/org/seat-claims/:id/decline", async (req, res) => {
     if (!(await guardCapability(req, res, "org.seat"))) return;
     const closed = await closeSeatClaim((s) => s.id === req.params.id, "declined");
-    if (!closed) return res.status(404).json({ error: "That ask has already been answered" });
+    if (!closed) return refuse(res, 404, "org.askAlreadyBeenAnswered", "That ask has already been answered");
     const actor = await authedUser(req);
     await recordEvent(getPool(), {
       kind: "role",
@@ -911,7 +912,7 @@ export function register(app: Express, deps: Deps): void {
     const rules = await rolePayRules(getPool());
     const input = readWorkValueInput(body, (slug) => payLineProblem(rules, slug));
     if (!input.ok) {
-      res.status(400).json({ error: input.error });
+      refuseWith(res, 400, input);
       return null;
     }
     const out: RoleValueEdit = {};
@@ -1039,7 +1040,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await isAdmin(req)) && !(await guardCapability(req, res, "org.decide"))) return;
     const raw = Array.isArray(req.body?.ids) ? req.body.ids : [];
     const ids = raw.filter((x: unknown): x is string => typeof x === "string" && x.trim() !== "").map((x: string) => x.trim());
-    if (!ids.length) return res.status(400).json({ error: "Name at least one role to list. Listing none would empty every list." });
+    if (!ids.length) return refuse(res, 400, "org.nameLeastOneRoleList", "Name at least one role to list. Listing none would empty every list.");
     const roles = (await listOrgRoles(getPool())).filter((r) => !r.isExample);
     const known = new Set(roles.map((r) => r.id));
     const unknown = ids.filter((id: string) => !known.has(id));
@@ -1058,7 +1059,7 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/admin/org/listing/undo", async (req, res) => {
     if (!(await isAdmin(req)) && !(await guardCapability(req, res, "org.decide"))) return;
     const record = await undoListOnly(getPool());
-    if (!record) return res.status(409).json({ error: "There is no earlier listing to put back." });
+    if (!record) return refuse(res, 409, "org.thereNoEarlierListingPut", "There is no earlier listing to put back.");
     await recordEvent(getPool(), {
       kind: "org", text: "listing: the earlier listing was put back",
       actorUserId: (await authedUser(req))?.id ?? null,
@@ -1076,7 +1077,7 @@ export function register(app: Express, deps: Deps): void {
     if (carriesCcosWords(req.body)) return res.status(400).json({ error: CCOS_WORDS_REFUSAL });
     if (!(await paramsAreFine(req.body, res))) return;
     const role = (await listOrgRoles(getPool())).find((r) => r.id === req.params.id);
-    if (!role) return res.status(404).json({ error: "Role not found" });
+    if (!role) return refuse(res, 404, "common.roleNotFound", "Role not found");
     if (role.isExample) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     // Refused with a sentence, not a truncation error. `expired` is a SeatState
     // in TypeScript but is DERIVED, so it is not one of the states the 0049
@@ -1136,7 +1137,7 @@ export function register(app: Express, deps: Deps): void {
     const wantsAgent = !!req.body?.isAgent;
     if (wantsAgent && !(await guardCapability(req, res, "org.seatAgent"))) return;
     const role = (await listOrgRoles(getPool())).find((r) => r.id === req.params.id);
-    if (!role) return res.status(404).json({ error: "Role not found" });
+    if (!role) return refuse(res, 404, "common.roleNotFound", "Role not found");
     if (role.isExample) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     if (req.body?.userId && (await hasLeft(String(req.body.userId)))) {
       return res.status(409).json({ error: LEFT_THE_VILLAGE });

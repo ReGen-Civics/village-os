@@ -53,32 +53,36 @@ type Statement = { id: string; text: string; sources: string[]; status: string; 
 type Draft = { id: string; kind: string; payload: { eventId: string; status: string }; source: string; status: string; createdAt: string; event: { id: string; title: string; startsAt: string; status: string } | null };
 
 /** Every scope the server knows has words here: YourAgentPanel.connect.test.tsx holds this to AGENT_SCOPES (the Macaw Nest audit). */
-export const SCOPE_WORDS: Record<string, string> = {
-  "calendar.read": "read the calendar",
-  "directory.read": "read circles, roles and the people you may already see",
-  "me.read": "read your own profile and your RSVPs",
-  "rsvp.write": "answer a gathering, after your yes",
-  "intents.write": "post what you seek or offer, after your yes",
-  "map.draft": "read the masterplan and draft the village map for you to review and publish",
-  "moon.read": "read your moon, your roles, the season and your task board",
-  "tasks.write": "mark your own board tasks Done, Let go or Undo, and hand a task to a role, each after your yes",
-  admin: "call the admin paths the village has opened to agents, as you, with your own admin checks (admins only)",
-  "sera.undoable": "for Sera's agent account only: link people, suggest tasks and moon items, draft agenda items and switch boards, each one undoable for 30 days",
-  "moon.write": "draft your own moon: import a moon pack, change an item, set next moon's goals, each after your yes",
-  "moon.review": "for a reviewer: read the review queue and the role signals, never with amounts",
-  "sessions.write": "add items to the agenda library for a circle's sessions, after your yes",
-  "roles.read": "read the village's chart of roles: circles, open places and holders' first names, never pay or contact details",
-  "roles.propose": "draft a change to a role's card, or propose seating someone in a role, for a person to decide, each after your yes",
-  "letters.draft": "draft a reply to an application you look after, for you to read, change and send yourself, after your yes",
-  "applicants.read": "if you hold interviews: see which applications wait on you, with no names or contact details",
-  "onboarding.write": "read your own onboarding path and tick its items done, each tick after your yes",
-  "settings.propose": "propose a change to a village setting or module, for a person to approve, after your yes",
-  "listing.propose": "propose which roles the village lists, for a person to approve, after your yes",
-  "pages.propose": "propose new words for a page of the village's site, for a person to approve, after your yes",
-  "map.propose": "propose publishing the map draft you saved, for a person to approve, after your yes",
-  "consent.answer": "answer a proposal sent to your circle for consent (consent, advise, object or ask for a call), in your words and after your yes",
-  "live.view": "for QA, offered while your role carries the live view: open the live game in a browser as you, for reading only. Mint it on its own, keep it in your own secrets store as LIVE_QA_TOKEN, and it lasts 7 days",
-  "live.view.admin": "for QA, offered to an admin whose role carries the live view: the same read-only view, reading Admin as you. It never writes, never reads exports, secrets or tokens, and lasts one day. Mint it on its own, only when a second pass over Admin needs it",
+/*
+ * What each scope lets a token do, one line per box in the mint. Lingui messages, so a member reading in Spanish
+ * reads them in Spanish (the page used to hand them English whatever the language).
+ */
+export const SCOPE_WORDS: Record<string, MessageDescriptor> = {
+  "calendar.read": msg({ message: "read the calendar", context: "your agent, what a token may do, one line per scope" }),
+  "directory.read": msg({ message: "read circles, roles and the people you may already see", context: "your agent, what a token may do, one line per scope" }),
+  "me.read": msg({ message: "read your own profile and your RSVPs", context: "your agent, what a token may do, one line per scope" }),
+  "rsvp.write": msg({ message: "answer a gathering, after your yes", context: "your agent, what a token may do, one line per scope" }),
+  "intents.write": msg({ message: "post what you seek or offer, after your yes", context: "your agent, what a token may do, one line per scope" }),
+  "map.draft": msg({ message: "read the masterplan and draft the village map for you to review and publish", context: "your agent, what a token may do, one line per scope" }),
+  "moon.read": msg({ message: "read your moon, your roles, the season and your task board", context: "your agent, what a token may do, one line per scope" }),
+  "tasks.write": msg({ message: "mark your own board tasks Done, Let go or Undo, and hand a task to a role, each after your yes", context: "your agent, what a token may do, one line per scope" }),
+  admin: msg({ message: "call the admin paths the village has opened to agents, as you, with your own admin checks (admins only)", context: "your agent, what a token may do, one line per scope" }),
+  "sera.undoable": msg({ message: "for Sera's agent account only: link people, suggest tasks and moon items, draft agenda items and switch boards, each one undoable for 30 days", context: "your agent, what a token may do, one line per scope" }),
+  "moon.write": msg({ message: "draft your own moon: import a moon pack, change an item, set next moon's goals, each after your yes", context: "your agent, what a token may do, one line per scope" }),
+  "moon.review": msg({ message: "for a reviewer: read the review queue and the role signals, never with amounts", context: "your agent, what a token may do, one line per scope" }),
+  "sessions.write": msg({ message: "add items to the agenda library for a circle's sessions, after your yes", context: "your agent, what a token may do, one line per scope" }),
+  "roles.read": msg({ message: "read the village's chart of roles: circles, open places and holders' first names, never pay or contact details", context: "your agent, what a token may do, one line per scope" }),
+  "roles.propose": msg({ message: "draft a change to a role's card, or propose seating someone in a role, for a person to decide, each after your yes", context: "your agent, what a token may do, one line per scope" }),
+  "letters.draft": msg({ message: "draft a reply to an application you look after, for you to read, change and send yourself, after your yes", context: "your agent, what a token may do, one line per scope" }),
+  "applicants.read": msg({ message: "if you hold interviews: see which applications wait on you, with no names or contact details", context: "your agent, what a token may do, one line per scope" }),
+  "onboarding.write": msg({ message: "read your own onboarding path and tick its items done, each tick after your yes", context: "your agent, what a token may do, one line per scope" }),
+  "settings.propose": msg({ message: "propose a change to a village setting or module, for a person to approve, after your yes", context: "your agent, what a token may do, one line per scope" }),
+  "listing.propose": msg({ message: "propose which roles the village lists, for a person to approve, after your yes", context: "your agent, what a token may do, one line per scope" }),
+  "pages.propose": msg({ message: "propose new words for a page of the village's site, for a person to approve, after your yes", context: "your agent, what a token may do, one line per scope" }),
+  "map.propose": msg({ message: "propose publishing the map draft you saved, for a person to approve, after your yes", context: "your agent, what a token may do, one line per scope" }),
+  "consent.answer": msg({ message: "answer a proposal sent to your circle for consent (consent, advise, object or ask for a call), in your words and after your yes", context: "your agent, what a token may do, one line per scope" }),
+  "live.view": msg({ message: "for QA, offered while your role carries the live view: open the live game in a browser as you, for reading only. Mint it on its own, keep it in your own secrets store as LIVE_QA_TOKEN, and it lasts 7 days", context: "your agent, what a token may do, one line per scope" }),
+  "live.view.admin": msg({ message: "for QA, offered to an admin whose role carries the live view: the same read-only view, reading Admin as you. It never writes, never reads exports, secrets or tokens, and lasts one day. Mint it on its own, only when a second pass over Admin needs it", context: "your agent, what a token may do, one line per scope" }),
 };
 
 const TIER_WORDS: Record<Profile["aboutTier"], MessageDescriptor> = {
@@ -484,7 +488,7 @@ export default function YourAgentPanel({ person, startOpen = false, onTokensChan
                     onChange={(e) => setTokenScopes(e.target.checked ? [...tokenScopes, s] : tokenScopes.filter((x) => x !== s))}
                     className="mt-0.5 h-4 w-4 shrink-0"
                   />
-                  <span><code className="text-[11px]">{s}</code>: {SCOPE_WORDS[s] ?? s}</span>
+                  <span><code className="text-[11px]">{s}</code>: {SCOPE_WORDS[s] ? i18n._(SCOPE_WORDS[s]) : s}</span>
                 </label>
               ))}
             </div>

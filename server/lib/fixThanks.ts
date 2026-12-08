@@ -90,6 +90,7 @@ import {
   type ThanksReportRow,
   type ThanksRow,
 } from "../repos/fixThanks";
+import { refusalWords } from "./refuse";
 
 export interface FixThanksDeps extends HandMintDeps {
   notify(input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; actorUserId?: string | null; dedupeKey: string }): Promise<unknown>;
@@ -306,7 +307,7 @@ export async function giveGameBuilderThanks(
   const { pool } = deps;
   const key = thanksKey(t.reportId, t.userId);
   const nonce = key.slice(0, 120);
-  if (!Number.isInteger(t.amount) || t.amount <= 0) return { ok: false, error: "There is nothing to give for this one." };
+  if (!Number.isInteger(t.amount) || t.amount <= 0) return { ok: false, ...refusalWords("fix.thereNothingGiveOne", "There is nothing to give for this one.") };
   for (let attempt = 1; ; attempt++) {
     const conn = await pool.getConnection();
     try {
@@ -360,7 +361,7 @@ export async function giveGameBuilderThanks(
     } catch (e) {
       try { await conn.rollback(); } catch { /* already gone */ }
       if (lostConcurrencyRace(e) && attempt < 3) continue;
-      if (lostConcurrencyRace(e)) return { ok: false, error: "The village was busy for a moment, so this thanks did not go through. Nothing moved. Send it again." };
+      if (lostConcurrencyRace(e)) return { ok: false, ...refusalWords("fix.villageBusyMomentThanksDid", "The village was busy for a moment, so this thanks did not go through. Nothing moved. Send it again.") };
       throw e;
     } finally {
       conn.release();
@@ -549,35 +550,35 @@ async function candidateFor(pool: Pool, reportId: string, userId: string): Promi
 /** SKIP: recorded with a sentence; moves nothing; the thanks is no longer owed. */
 export async function skipThanks(pool: Pool, t: { reportId: string; userId: string; byUserId: string; why: string }): Promise<Plain> {
   const why = t.why.trim().slice(0, 1000);
-  if (!why) return { ok: false, status: 400, error: "Say in a sentence why this one is skipped. The sentence is kept with it." };
+  if (!why) return { ok: false, status: 400, ...refusalWords("fix.saySentenceWhyOneSkipped", "Say in a sentence why this one is skipped. The sentence is kept with it.") };
   const c = await candidateFor(pool, t.reportId, t.userId);
-  if (!c) return { ok: false, status: 404, error: "This one is not owed thanks now, so there is nothing to skip. Read the list again." };
+  if (!c) return { ok: false, status: 404, ...refusalWords("fix.oneNotOwedThanksNow", "This one is not owed thanks now, so there is nothing to skip. Read the list again.") };
   const settings = thanksSettings();
   const id = await claimThanks(pool, {
     feedbackId: t.reportId, userId: t.userId, rootId: c.root.id, role: c.role, size: c.size,
     amount: 0, tokenSlug: settings.token || THANKS_GRATITUDE, status: "skipped", byUserId: t.byUserId, note: why,
   });
-  if (!id) return { ok: false, status: 409, error: "This one is already sent, waiting or skipped. Read the list again." };
+  if (!id) return { ok: false, status: 409, ...refusalWords("fix.oneAlreadySentWaitingSkipped", "This one is already sent, waiting or skipped. Read the list again.") };
   void recordEvent(pool, { kind: "audit", text: `fix-thanks:skip:${t.reportId}`, actorUserId: t.byUserId, entityType: "user", entityRef: t.userId, audience: "admin" });
   return { ok: true };
 }
 
 /** UN-SKIP: the thanks is owed again. */
 export async function unskip(pool: Pool, t: { reportId: string; userId: string; byUserId: string }): Promise<Plain> {
-  if (!(await unskipThanks(pool, t.reportId, t.userId))) return { ok: false, status: 409, error: "This one is not skipped, so there is nothing to undo. Read the list again." };
+  if (!(await unskipThanks(pool, t.reportId, t.userId))) return { ok: false, status: 409, ...refusalWords("fix.oneNotSkippedThereNothing", "This one is not skipped, so there is nothing to undo. Read the list again.") };
   void recordEvent(pool, { kind: "audit", text: `fix-thanks:unskip:${t.reportId}`, actorUserId: t.byUserId, entityType: "user", entityRef: t.userId, audience: "admin" });
   return { ok: true };
 }
 
 /** A person sets a fix's size. Moves nothing; the amount owed follows it until a thanks is sent. */
 export async function setSize(pool: Pool, t: { rootId: string; size: unknown; byUserId: string }): Promise<Plain> {
-  if (!isFixSize(t.size)) return { ok: false, status: 400, error: "Choose small, medium or large." };
+  if (!isFixSize(t.size)) return { ok: false, status: 400, ...refusalWords("fix.chooseSmallMediumLarge", "Choose small, medium or large.") };
   // Nobody sizes a fix they reported (the coordinator's review, 4 Dec 2026): the size decides what they are thanked.
   const family = [...(await liveRoots(pool)).filter((r) => r.id === t.rootId), ...(await repeatsOf(pool, [t.rootId]))];
   if (family.some((f) => f.submittedBy === t.byUserId)) {
-    return { ok: false, status: 409, error: "Someone else sets the size, because you reported this fix or the same thing. Ask another person who holds the mint power." };
+    return { ok: false, status: 409, ...refusalWords("fix.someoneElseSetsSizeBecause", "Someone else sets the size, because you reported this fix or the same thing. Ask another person who holds the mint power.") };
   }
-  if (!(await setSizeByPerson(pool, t.rootId, t.size))) return { ok: false, status: 404, error: "That report is not one whose size can be set: it is a repeat, a report of how something felt, or it is gone. Read the list again." };
+  if (!(await setSizeByPerson(pool, t.rootId, t.size))) return { ok: false, status: 404, ...refusalWords("fix.reportNotOneWhoseSize", "That report is not one whose size can be set: it is a repeat, a report of how something felt, or it is gone. Read the list again.") };
   void recordEvent(pool, { kind: "audit", text: `fix-thanks:size:${t.rootId}:${t.size}`, actorUserId: t.byUserId, entityType: "feedback", entityRef: t.rootId, audience: "admin" });
   return { ok: true };
 }
@@ -586,10 +587,10 @@ export async function setSize(pool: Pool, t: { rootId: string; size: unknown; by
 export async function confirmWorks(pool: Pool, t: { rootId: string; byUserId: string }): Promise<Plain> {
   const roots = await liveRoots(pool);
   const root = roots.find((r) => r.id === t.rootId);
-  if (!root) return { ok: false, status: 404, error: "That fix is not live, so it cannot be confirmed yet. Read the list again." };
+  if (!root) return { ok: false, status: 404, ...refusalWords("fix.fixNotLiveCannotConfirmed", "That fix is not live, so it cannot be confirmed yet. Read the list again.") };
   const family = [root, ...(await repeatsOf(pool, [root.id]))];
-  if (root.confirmedAt || family.some((f) => f.verdict === "fixed")) return { ok: false, status: 409, error: "Someone already said this works, so it needs no confirming." };
-  if (!(await confirmRoot(pool, root.id, t.byUserId))) return { ok: false, status: 409, error: "Someone confirmed this a moment ago. Read the list again." };
+  if (root.confirmedAt || family.some((f) => f.verdict === "fixed")) return { ok: false, status: 409, ...refusalWords("fix.someoneAlreadySaidWorksNeeds", "Someone already said this works, so it needs no confirming.") };
+  if (!(await confirmRoot(pool, root.id, t.byUserId))) return { ok: false, status: 409, ...refusalWords("fix.someoneConfirmedMomentAgoRead", "Someone confirmed this a moment ago. Read the list again.") };
   void recordEvent(pool, { kind: "audit", text: `fix-thanks:confirmed:${root.id}`, actorUserId: t.byUserId, entityType: "feedback", entityRef: root.id, audience: "admin" });
   return { ok: true };
 }
@@ -601,10 +602,10 @@ export async function confirmWorks(pool: Pool, t: { rootId: string; byUserId: st
  */
 export async function resolveSending(pool: Pool, t: { reportId: string; userId: string; byUserId: string }): Promise<{ ok: true; now: "sent" | "owed" } | { ok: false; status: number; error: string }> {
   const row = await thanksFor(pool, t.reportId, t.userId);
-  if (!row || row.status !== "sending") return { ok: false, status: 409, error: "This one is not stuck part way. Read the list again." };
+  if (!row || row.status !== "sending") return { ok: false, status: 409, ...refusalWords("fix.oneNotStuckPartWay", "This one is not stuck part way. Read the list again.") };
   // A send may still be running: only a claim older than five minutes, on the database's own clock, is settled here.
   if (!(await sendingIsStale(pool, row.id, RESOLVE_AFTER_MINUTES))) {
-    return { ok: false, status: 409, error: "A send for this one is in progress. Try again in a few minutes." };
+    return { ok: false, status: 409, ...refusalWords("fix.sendOneProgressTryAgain", "A send for this one is in progress. Try again in a few minutes.") };
   }
   const moved = await postingByKey(pool, thanksKey(t.reportId, t.userId));
   if (moved) {

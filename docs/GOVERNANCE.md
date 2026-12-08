@@ -11,7 +11,7 @@ This describes a FRESH village: what a village standing up a new instance holds 
 <!-- written by a person: generated -->
 This file is generated. `scripts/generate-governance-doc.mjs` reads the engine, the subject registry, the dials, the capability tables, the module definition, the clock and the route registrations, works out the facts, and writes the whole document. `scripts/check-governance-doc.mjs` regenerates it and fails the build when the committed text and the code have come apart.
 
-It describes the sources at fingerprint `80a5bc161b54e4e2`, which regenerating reproduces.
+It describes the sources at fingerprint `f070e7510031f108`, which regenerating reproduces.
 
 <!-- written by a person: editing -->
 Editing this file by hand does not hold. Change the code, then run:
@@ -495,8 +495,8 @@ What a village publishes, read from the route registrations. The door on each ro
 | GET | `/api/game/mechanics/history` | anyone, including a stranger | none |
 | GET | `/api/game/mechanics/proposals` | anyone, including a stranger | none |
 | POST | `/api/game/mechanics/proposals` | signed in | none |
-| GET | `/api/game/mechanics/proposals/:id/document` | anyone, including a stranger | none |
-| GET | `/api/game/mechanics/proposals/:id/handoff` | anyone, including a stranger | none |
+| GET | `/api/game/mechanics/proposals/:id/document` | could not derive | none |
+| GET | `/api/game/mechanics/proposals/:id/handoff` | could not derive | none |
 | POST | `/api/game/mechanics/proposals/:id/link-hypha` | administrator | none |
 | POST | `/api/game/mechanics/proposals/:id/passed` | administrator | none |
 | POST | `/api/game/mechanics/proposals/:id/sponsor` | signed in | none |
@@ -608,7 +608,7 @@ What a village publishes, read from the route registrations. The door on each ro
 | GET | `/api/governance/weights` | signed in | none |
 | GET | `/api/governance/wizard` | signed in | none |
 
-116 routes: 102 under the governance prefix and 14 under the mechanics prefix. 19 of them answer a stranger, 5 ask for a named power, and 2 could not be classified from the code by this reader.
+116 routes: 102 under the governance prefix and 14 under the mechanics prefix. 17 of them answer a stranger, 5 ask for a named power, and 4 could not be classified from the code by this reader.
 
 The routes that answer a stranger are the village's public record. At the module's `public` lifecycle a stranger reads the ballot list, one decision and the objection lineage as titles, counts, tallies, dials and status. Who voted, how, who has not voted yet, who objected and the document itself are for signed-in members, and ruling 22, still staged, is about what members read.
 
@@ -1182,7 +1182,7 @@ The same facts, for anything that would sooner parse than read. Regenerated with
 
 ```json
 {
-  "commit": "80a5bc161b54e4e2",
+  "commit": "f070e7510031f108",
   "module": {
     "id": "governance",
     "shipsAs": "off",
@@ -2276,14 +2276,14 @@ The same facts, for anything that would sooner parse than read. Regenerated with
     {
       "method": "GET",
       "path": "/api/game/mechanics/proposals/:id/document",
-      "door": "anyone, including a stranger",
+      "door": "could not derive",
       "capability": null,
       "file": "server/index.ts"
     },
     {
       "method": "GET",
       "path": "/api/game/mechanics/proposals/:id/handoff",
-      "door": "anyone, including a stranger",
+      "door": "could not derive",
       "capability": null,
       "file": "server/index.ts"
     },
@@ -3680,7 +3680,7 @@ The tables and columns the rules above rest on. The generator checks every one a
 | `delegations.accepted_at` | a delegation carries a choice only once the delegate accepts it |
 | `role_holder_terms` | a term survives an unrelated appointment |
 
-Checked against the 317 migration files in `drizzle/`.
+Checked against the 318 migration files in `drizzle/`.
 
 ## What this file is made from
 

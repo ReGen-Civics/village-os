@@ -41,7 +41,9 @@ import type { AppDeps } from "../lib/appDeps";
 import { buildPlayerCards } from "../lib/playerCardData";
 import { cardForReader } from "../lib/platformSpeech";
 import { readApplication } from "../repos/seatApplications";
+import { proposalsForApplications } from "../repos/roleProposals";
 import { cardContext, cardSeatTier, type CardDeps } from "./playerCard";
+import { refuse } from "../lib/refuse";
 
 export { orgRoleExtras } from "../lib/orgRoleHealth";
 
@@ -60,7 +62,7 @@ export function register(app: Express, deps: Deps): void {
     const pool = deps.getPool();
     const id = String(req.params.id ?? "");
     const a = APPLICATION_ID.test(id) ? await readApplication(pool, id) : null;
-    if (!a) return res.status(404).json({ error: "There is no application by that id." });
+    if (!a) return refuse(res, 404, "common.thereNoApplicationId", "There is no application by that id.");
     const viewerId = String(viewer.id);
     const isSelf = viewerId === a.candidateUserId;
     const seat = await cardSeatTier(deps, req, viewer, { terms: true, isSelf });
@@ -75,6 +77,17 @@ export function register(app: Express, deps: Deps): void {
       ? s
         ? { id: String(s.id), name: s.name ? String(s.name) : null, startsOn: s.startsOn ? String(s.startsOn) : null, endsOn: s.endsOn ? String(s.endsOn) : null }
         : null
+      : undefined;
+    /*
+     * A ROLE PROPOSAL'S OWN SEASON WORDS. The aim and goals a role proposal sends are kept as an UNFILED plan for
+     * the season it is for, which only its author reads, so every other reader of the application (the circle
+     * asked to consent among them) was told "No season plan filed yet" while the application itself carried them.
+     * Until it is decided, the card reads them from the proposal, as the proposal's own card does. No role words
+     * are laid over: the roles draw as before.
+     */
+    const rp = a.status === "adopted" ? null : (await proposalsForApplications(pool, [a.id])).get(a.id) ?? null;
+    const draft = rp
+      ? { words: {}, newRoles: [], season: { aim: rp.body.season.aim, servesGoals: rp.body.season.servesGoals, seasonalGoals: rp.body.season.seasonalGoals } }
       : undefined;
     const cards = await buildPlayerCards(
       pool,
@@ -93,6 +106,7 @@ export function register(app: Express, deps: Deps): void {
             answers: a.answers ? { aim: a.answers.aim, servesGoal: a.answers.servesGoal, ...(a.answers.serves ? { serves: a.answers.serves } : {}) } : null,
             // Adopted, the card reads as hers: the live sections show the roles she now holds.
             adopted: a.status === "adopted",
+            ...(draft ? { draft } : {}),
           },
         },
       ],
@@ -100,7 +114,7 @@ export function register(app: Express, deps: Deps): void {
     );
     const card = cards.get(a.candidateUserId);
     // A candidate whose account is gone has no card; the page keeps its own list.
-    if (!card) return res.status(404).json({ error: "This application has no card to show." });
+    if (!card) return refuse(res, 404, "application.applicationNoCardShow", "This application has no card to show.");
     res.set("Cache-Control", "no-store").json(cardForReader(req, res, card));
   });
 }

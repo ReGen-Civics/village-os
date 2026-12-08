@@ -19,6 +19,7 @@ import type { AppDeps } from "../lib/appDeps";
 import { dbDocument } from "../repos/store-db";
 import { listOrgRoles } from "../lib/orgChart";
 import { NATURE_ART, NATURE_ART_URL, assignNatureArt, isNatureSlug, readChosenArt, shownRoleIds } from "../../shared/natureArt";
+import { refuse } from "../lib/refuse";
 
 export const NATURE_ART_DIR = path.join("server", "assets", "nature");
 export const NATURE_ART_DOC = "role-nature-art";
@@ -70,10 +71,10 @@ export function register(app: Express, deps: Deps): void {
     if (!(await guardCapability(req, res, "story.tell"))) return;
     const roleId = String(req.params.roleId ?? "");
     const slug = (req.body ?? {}).slug;
-    if (slug !== null && !isNatureSlug(slug)) return res.status(400).json({ error: `Name one of the ${NATURE_ART.length} paintings, or null to go back to automatic.` });
+    if (slug !== null && !isNatureSlug(slug)) return refuse(res, 400, "nature.nameOnePaintingsNullGo", "Name one of the {length} paintings, or null to go back to automatic.", { length: NATURE_ART.length });
     const pool = getPool();
     const { names } = await roleArt(pool);
-    if (!names[roleId]) return res.status(404).json({ error: "There is no role by that id." });
+    if (!names[roleId]) return refuse(res, 404, "common.thereNoRoleId", "There is no role by that id.");
     const doc = dbDocument<{ roles: Record<string, string> }>(pool, NATURE_ART_DOC, { roles: {} });
     await doc.load();
     const roles = readChosenArt(doc.get().roles);

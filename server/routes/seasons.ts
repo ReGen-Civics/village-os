@@ -52,6 +52,7 @@ import { seasonSaved } from "../lib/seasonTurn";
 import { refreshLinkedGoalWords } from "../lib/sessionTemplates";
 import { planTargetAt, planWindowPayload } from "../../shared/seasonPlans";
 import { registerGoalLinkRemap } from "./seasonGoalLinks";
+import { refuse } from "../lib/refuse";
 
 type SeasonConfig = { seasons: any[]; cadence: string; timezone: string };
 
@@ -204,7 +205,7 @@ export function register(app: Express, deps: Deps): { saveCalendar(body: unknown
 
   app.put("/api/admin/seasons", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
-    if (!req.body || typeof req.body !== "object") return res.status(400).json({ error: "Body required" });
+    if (!req.body || typeof req.body !== "object") return refuse(res, 400, "common.bodyRequired", "Body required");
     const saved = await saveCalendar(deps, req.body, adminActor(req)?.id ?? null);
     if (saved.ok) return res.json({ success: true, ...saved.after, seatsMoved: saved.seatsMoved });
     if (saved.refused !== null) return res.status(400).json({ error: saved.refused });

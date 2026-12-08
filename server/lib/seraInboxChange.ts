@@ -24,6 +24,7 @@
 import type { Pool } from "mysql2/promise";
 import { readConfigDocument, writeConfigDocument } from "../repos/appConfigDocs";
 import { SETTINGS_DOC_KEY } from "../../shared/moonRecap";
+import { refusalWords } from "./refuse";
 
 export const PENDING_INBOX_DOC_KEY = "sera-inbox-pending";
 
@@ -83,9 +84,9 @@ export async function decideInbox(deps: InboxDeps, before: string | null, wanted
 export async function confirmInboxChange(deps: InboxDeps, actorUserId: string): Promise<InboxOutcome> {
   const pool = deps.getPool();
   const pending = await pendingInbox(pool);
-  if (!pending) return { ok: false, status: 409, error: "No change to Sera's inbox is waiting." };
-  if (!(await deps.signers()).includes(actorUserId)) return { ok: false, status: 403, error: "Only a holder of cash.pay or of the steward veto can confirm this." };
-  if (pending.proposedBy === actorUserId) return { ok: false, status: 409, error: "A second holder confirms the change. It cannot be the person who proposed it." };
+  if (!pending) return { ok: false, status: 409, ...refusalWords("sera.noChangeSeraSInbox", "No change to Sera's inbox is waiting.") };
+  if (!(await deps.signers()).includes(actorUserId)) return { ok: false, status: 403, ...refusalWords("sera.onlyHolderCashPaySteward", "Only a holder of cash.pay or of the steward veto can confirm this.") };
+  if (pending.proposedBy === actorUserId) return { ok: false, status: 409, ...refusalWords("sera.secondHolderConfirmsChangeCannot", "A second holder confirms the change. It cannot be the person who proposed it.") };
   const settings = (await readConfigDocument<Record<string, unknown>>(pool, SETTINGS_DOC_KEY)) ?? {};
   await writeConfigDocument(pool, SETTINGS_DOC_KEY, { ...settings, seraInbox: pending.address });
   await clearPending(pool);
@@ -96,8 +97,8 @@ export async function confirmInboxChange(deps: InboxDeps, actorUserId: string): 
 
 export async function cancelInboxChange(deps: InboxDeps, actorUserId: string): Promise<InboxOutcome> {
   const pool = deps.getPool();
-  if (!(await deps.signers()).includes(actorUserId)) return { ok: false, status: 403, error: "Only a holder of cash.pay or of the steward veto can cancel this." };
-  if (!(await pendingInbox(pool))) return { ok: false, status: 409, error: "No change to Sera's inbox is waiting." };
+  if (!(await deps.signers()).includes(actorUserId)) return { ok: false, status: 403, ...refusalWords("sera.onlyHolderCashPayStewardVetoCancel", "Only a holder of cash.pay or of the steward veto can cancel this.") };
+  if (!(await pendingInbox(pool))) return { ok: false, status: 409, ...refusalWords("sera.noChangeSeraSInbox", "No change to Sera's inbox is waiting.") };
   await clearPending(pool);
   await deps.audit("sera-inbox:cancelled", actorUserId);
   return { ok: true, address: null, notified: 0 };

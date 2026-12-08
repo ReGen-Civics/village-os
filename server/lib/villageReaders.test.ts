@@ -115,7 +115,7 @@ describe("the catalog is what she is told about", () => {
   it("refuses an unknown reader by name", async () => {
     allOn();
     const r = await callReader("ledger.everything", { pool: {} as any, viewer: admin });
-    expect(r).toEqual({ ok: false, error: "no reader named ledger.everything" });
+    expect(r).toEqual({ ok: false, error: "no reader named ledger.everything", code: "common.noReaderNamed", values: { key: "ledger.everything" } });
   });
 
   it("never touches the database when it refuses", async () => {

@@ -27,6 +27,7 @@ import { buildMeasures, circlesLed, measuresScope, rightNow, rowsInScope, type M
 import { liveSeatIdsFor } from "../../shared/sessionTasks";
 import { listOrgAssignments } from "../lib/orgChart";
 import { applicationFacts, circleLeadSeats, circleNames, holderFacts, startFacts } from "../repos/roleMeasures";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "getPool" | "authedUser" | "isAdmin"> & Partial<Pick<AppDeps, "overLimit" | "lapseContext">>;
 
@@ -52,18 +53,18 @@ export function register(app: Express, deps: Deps): void {
 
   app.get("/api/role-measures", async (req, res) => {
     const user = await authedUser(req);
-    if (!user) return res.status(401).json({ error: "Sign in to see this." });
+    if (!user) return refuse(res, 401, "common.signSee", "Sign in to see this.");
     const asked = typeof req.query?.circle === "string" && req.query.circle ? String(req.query.circle) : null;
     // A cheap gate before the seat reads, so nobody can make them run without end. It answers as a refusal (403),
     // never 429, so a member who leads nothing learns nothing from it either.
     // An admin is told plainly to slow down: they may read, so a refusal would be untrue for them.
     if (overLimit && (await overLimit(`role-measures-gate:${user.id}`, 40, 60_000))) {
-      return (await isAdmin(req).catch(() => false)) ? res.status(429).json({ error: "Slow down a little." }) : res.status(403).json(REFUSED);
+      return (await isAdmin(req).catch(() => false)) ? refuse(res, 429, "role.slowDownLittle", "Slow down a little.") : res.status(403).json(REFUSED);
     }
     const scope = await scopeOf(req, String(user.id));
     if (scope.kind === "none") return res.status(403).json(REFUSED);
     if (asked !== null && scope.kind === "circles" && !scope.circleIds.includes(asked)) return res.status(403).json(REFUSED);
-    if (overLimit && (await overLimit(`role-measures:${user.id}`, 20, 60_000))) return res.status(429).json({ error: "Slow down a little." });
+    if (overLimit && (await overLimit(`role-measures:${user.id}`, 20, 60_000))) return refuse(res, 429, "role.slowDownLittle", "Slow down a little.");
     try {
       const pool = getPool();
       const [apps, holders, starts] = await Promise.all([applicationFacts(pool), holderFacts(pool), startFacts(pool)]);
@@ -81,7 +82,7 @@ export function register(app: Express, deps: Deps): void {
       const circle = asked === null ? null : { id: asked, known: names.size === 0 || names.has(asked) };
       res.json({ rows, totals, rightNow: stagesNow, scope: scope.kind, at: new Date(now).toISOString(), circle });
     } catch {
-      res.status(500).json({ error: "Could not read the measures." });
+      refuse(res, 500, "role.couldNotReadMeasures", "Could not read the measures.");
     }
   });
 
@@ -93,8 +94,8 @@ export function register(app: Express, deps: Deps): void {
    */
   app.get("/api/role-measures/scope", async (req, res) => {
     const user = await authedUser(req);
-    if (!user) return res.status(401).json({ error: "Sign in to see this." });
-    if (overLimit && (await overLimit(`role-measures-scope:${user.id}`, 60, 60_000))) return res.status(429).json({ error: "Slow down a little." });
+    if (!user) return refuse(res, 401, "common.signSee", "Sign in to see this.");
+    if (overLimit && (await overLimit(`role-measures-scope:${user.id}`, 60, 60_000))) return refuse(res, 429, "role.slowDownLittle", "Slow down a little.");
     const scope = await scopeOf(req, String(user.id));
     res.json(scope.kind === "circles" ? { scope: "circles", circleIds: scope.circleIds } : { scope: scope.kind });
   });

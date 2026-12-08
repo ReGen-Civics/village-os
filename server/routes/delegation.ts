@@ -82,6 +82,7 @@ import {
   voterIdentityNow,
   votesFollowedBy,
 } from "../lib/delegation";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "capabilityCtx" | "members" | "firstName">;
 
@@ -217,17 +218,17 @@ export function register(app: Express, deps: Deps): void {
     if (!user) return res.status(401).json({ error: "auth_required" });
     const ctx = await capabilityCtx(user);
     if (!hasCapability("ballot.vote", ctx)) {
-      return res.status(403).json({
-        error: "Voting is not open to your account at the moment, so there is no voice here to hand on yet",
-      });
+      return refuse(res,
+        403,
+        "delegation.votingNotOpenAccountMoment", "Voting is not open to your account at the moment, so there is no voice here to hand on yet");
     }
     if (await leftTheVillage(getPool(), user)) {
-      return res.status(403).json({ error: "You have left the village, so there is no voice here to hand on now" });
+      return refuse(res, 403, "delegation.leftVillageThereNoVoice", "You have left the village, so there is no voice here to hand on now");
     }
     const delegateId = String(req.body?.delegateId ?? "").trim();
-    if (!delegateId) return res.status(400).json({ error: "A delegation names the member you are handing your voice to" });
+    if (!delegateId) return refuse(res, 400, "delegation.delegationNamesMemberHandingVoice", "A delegation names the member you are handing your voice to");
     const target = await members.byId(delegateId);
-    if (!target) return res.status(404).json({ error: "No member here by that name" });
+    if (!target) return refuse(res, 404, "delegation.noMemberHereName", "No member here by that name");
     const pool = getPool();
     const result = await setDelegation(pool, String(user.id), delegateId, Number(user.tokenVersion ?? 0));
     if (!result.ok) return res.status(result.status ?? 400).json({ error: result.error });
@@ -273,12 +274,12 @@ export function register(app: Express, deps: Deps): void {
     if (!user) return res.status(401).json({ error: "auth_required" });
     const ctx = await capabilityCtx(user);
     if (!hasCapability("ballot.vote", ctx)) {
-      return res.status(403).json({
-        error: "Voting is not open to your account at the moment, so you cannot carry anybody's voice yet",
-      });
+      return refuse(res,
+        403,
+        "delegation.votingNotOpenAccountMomentCannotCarry", "Voting is not open to your account at the moment, so you cannot carry anybody's voice yet");
     }
     if (await leftTheVillage(getPool(), user)) {
-      return res.status(403).json({ error: "You have left the village, so you cannot carry anybody's voice here now" });
+      return refuse(res, 403, "delegation.leftVillageCannotCarryAnybody", "You have left the village, so you cannot carry anybody's voice here now");
     }
     const pool = getPool();
     const only = String(req.body?.delegatorId ?? "").trim();
@@ -355,9 +356,9 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const ballotId = String(req.body?.ballotId ?? "").trim();
-    if (!ballotId) return res.status(400).json({ error: "Taking a vote back names the vote it is on" });
+    if (!ballotId) return refuse(res, 400, "delegation.takingVoteBackNamesVote", "Taking a vote back names the vote it is on");
     const result = await uncastDelegatedVote(getPool(), ballotId, String(user.id));
-    if (result.error) return res.status(400).json({ error: result.error });
+    if (result.error) return refuseWith(res, 400, result);
     res.json({
       success: true,
       removed: result.removed,

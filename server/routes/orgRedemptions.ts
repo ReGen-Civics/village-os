@@ -50,6 +50,7 @@ import {
 } from "../lib/orgRedemptions";
 import { allTokens } from "../lib/ledger";
 import { registerJob } from "../lib/scheduler";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "guardCapability" | "members" | "notify" | "notifyAdmins" | "overLimit"> & {
   /** Who holds `redemption.confirm` through the village's own powers, admins left out. */
@@ -106,7 +107,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first" });
     if (await overLimit(`org-redemption:${user.id}`, 30, 24 * 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "You have asked to redeem many times today. Try again tomorrow." });
+      return refuse(res, 429, "common.askedRedeemManyTimesToday", "You have asked to redeem many times today. Try again tomorrow.");
     }
     const body = req.body ?? {};
     const pool = getPool();

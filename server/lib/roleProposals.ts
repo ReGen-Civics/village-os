@@ -68,6 +68,7 @@ import type { NotifyInput } from "./notify";
 import { inTransaction, insertEntry, lastTimeInCircle } from "../repos/liveSessions";
 import * as store from "../repos/roleProposals";
 import { readApplications, seatsWithCircles } from "../repos/seatApplications";
+import { refusalWords } from "./refuse";
 
 /**
  * THE WORD FIELDS OF THIS PLATFORM'S ROLES, read off the role reader itself.
@@ -524,7 +525,7 @@ export async function applyProposalChanges(pool: Pool, p: store.StoredProposal, 
   const missing = wordsNotWritten(body, roles);
   if (missing.length) {
     await revertDraft(pool, made.id);
-    return { ok: false, error: `These words could not be written, so nothing was adopted: ${missing.join(", ")}.` };
+    return { ok: false, ...refusalWords("role.theseWordsCouldNotWritten", "These words could not be written, so nothing was adopted: {missing}.", { missing: missing.join(", ") }) };
   }
   return { ok: true, draftId: made.id };
 }

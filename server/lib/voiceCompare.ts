@@ -1,3 +1,4 @@
+import { refusalWords } from "./refuse";
 /**
  * COMPARING THE SPEECH SERVICES ON A TEST VILLAGE (the coordinator, 30 Nov 2026: "It runs the same five takes through
  * each provider whose key is set, and prints stop-to-words per take"). The pure half of
@@ -36,18 +37,18 @@ export function parseCompareArgs(argv: readonly string[]): { ok: true; args: Com
     if (a === "--test-village") args.testVillage = true;
     else if (a === "--takes") {
       const v = argv[i + 1];
-      if (!v || v.startsWith("--")) return { ok: false, error: "--takes needs the folder that holds the five recordings." };
+      if (!v || v.startsWith("--")) return { ok: false, ...refusalWords("voice.takesNeedsFolderHoldsFive", "--takes needs the folder that holds the five recordings.") };
       args.takes = v;
       i += 1;
     } else if (a === "--jfk") {
       const v = argv[i + 1];
-      if (!v || v.startsWith("--")) return { ok: false, error: "--jfk needs the recording of the JFK line (WebM, Ogg or MP4 audio)." };
+      if (!v || v.startsWith("--")) return { ok: false, ...refusalWords("voice.jfkNeedsRecordingJfkLine", "--jfk needs the recording of the JFK line (WebM, Ogg or MP4 audio).") };
       args.jfk = v;
       i += 1;
-    } else return { ok: false, error: "This tool takes only --test-village, --takes <folder> and --jfk <file>. Keys are read from the test village's own Integrations settings, never from the command line." };
+    } else return { ok: false, ...refusalWords("voice.toolTakesOnlyTestVillage", "This tool takes only --test-village, --takes <folder> and --jfk <file>. Keys are read from the test village's own Integrations settings, never from the command line.") };
   }
-  if (!args.testVillage) return { ok: false, error: "Say --test-village: this tool sends recordings to each service a village has a key for, and runs only on a test village." };
-  if (!args.takes) return { ok: false, error: "Name the folder of recordings with --takes <folder>." };
+  if (!args.testVillage) return { ok: false, ...refusalWords("voice.sayTestVillageToolSends", "Say --test-village: this tool sends recordings to each service a village has a key for, and runs only on a test village.") };
+  if (!args.takes) return { ok: false, ...refusalWords("voice.nameFolderRecordingsTakesFolder", "Name the folder of recordings with --takes <folder>.") };
   return { ok: true, args };
 }
 
@@ -76,7 +77,7 @@ const TAKE_ENDINGS = [".webm", ".ogg", ".oga", ".opus", ".m4a", ".mp4"];
 /** The five takes: the first five recordings in the folder, by name, so every run and every service gets the same ones. */
 export function chooseTakes(names: readonly string[]): { ok: true; takes: string[] } | { ok: false; error: string } {
   const takes = names.filter((n) => TAKE_ENDINGS.some((e) => n.toLowerCase().endsWith(e))).sort();
-  if (takes.length < COMPARE_TAKES) return { ok: false, error: `The folder needs ${COMPARE_TAKES} recordings (WebM, Ogg or MP4 audio); it has ${takes.length}.` };
+  if (takes.length < COMPARE_TAKES) return { ok: false, ...refusalWords("voice.folderNeedsRecordingsWebmOgg", "The folder needs {COMPARE_TAKES} recordings (WebM, Ogg or MP4 audio); it has {length}.", { COMPARE_TAKES, length: takes.length }) };
   return { ok: true, takes: takes.slice(0, COMPARE_TAKES) };
 }
 

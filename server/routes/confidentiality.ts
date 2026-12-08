@@ -48,6 +48,7 @@ import { firstDayOf } from "../lib/seatApplicationCloser";
 import type { SeatCalendar } from "../../shared/seatTerms";
 import { providePathFacts } from "../lib/pathFacts";
 import { civilDayOf, type ApplicationFacts } from "../../shared/yourPath";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "overLimit" | "members" | "guardCapability"> & {
   /**
@@ -203,7 +204,7 @@ export function register(app: Express, deps: Deps): void {
     upload.single("file")(req, res, (err: any) => {
       void store(err).catch((e) => {
         console.error("[confidentiality] the document was not attached", e);
-        if (!res.headersSent) res.status(500).json({ error: "The document could not be attached. Nothing was changed." });
+        if (!res.headersSent) refuse(res, 500, "confidentiality.documentCouldNotAttachedNothing", "The document could not be attached. Nothing was changed.");
       });
     });
     async function store(err: any) {
@@ -212,12 +213,12 @@ export function register(app: Express, deps: Deps): void {
         return res.status(tooBig ? 413 : 400).json({ error: tooBig ? "That file is larger than 10 MB." : "That file could not be read." });
       }
       const file = (req as Request & { file?: Express.Multer.File }).file;
-      if (!file) return res.status(400).json({ error: "Pick the agreement's PDF to attach." });
-      if (!/\.pdf$/i.test(file.originalname) || storedFileProblem("pdf", file.buffer)) return res.status(400).json({ error: "Attach the agreement as a PDF." });
+      if (!file) return refuse(res, 400, "confidentiality.pickAgreementSPdfAttach", "Pick the agreement's PDF to attach.");
+      if (!/\.pdf$/i.test(file.originalname) || storedFileProblem("pdf", file.buffer)) return refuse(res, 400, "confidentiality.attachAgreementPdf", "Attach the agreement as a PDF.");
       // The title the admin typed, else the file's own name: the village's words, never the platform's.
       const typed = String((req.body as Record<string, unknown> | undefined)?.title ?? "").replace(/\s+/g, " ").trim();
       const title = (typed || file.originalname.replace(/\.pdf$/i, "").replace(/\s+/g, " ").trim()).slice(0, 200);
-      if (!title) return res.status(400).json({ error: "Give the document a title." });
+      if (!title) return refuse(res, 400, "confidentiality.giveDocumentTitle", "Give the document a title.");
       const sha256 = crypto.createHash("sha256").update(file.buffer).digest("hex");
       await fs.promises.mkdir(deps.documentDir, { recursive: true });
       const target = fileOf(sha256);

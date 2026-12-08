@@ -70,6 +70,7 @@ import {
   type RedemptionQuote,
   type RedemptionState,
 } from "./redemption";
+import { refusalWords } from "./refuse";
 
 // ── The row ────────────────────────────────────────────────────────────────
 
@@ -317,7 +318,7 @@ export async function requestRedemption(pool: Pool, input: RedeemInput): Promise
     const who = await lockUserRowForUpdate(conn, input.userId);
     if (!who.length) {
       await conn.rollback();
-      return { ok: false, status: 404, error: "no such member" };
+      return { ok: false, status: 404, ...refusalWords("common.noSuchMember", "no such member") };
     }
 
     /*
@@ -348,7 +349,7 @@ export async function requestRedemption(pool: Pool, input: RedeemInput): Promise
       // HUMAN in the sentence, minor in the comparison above. Same rule as
       // `redemptionRefusal`'s own conversion.
       const free = fromLedgerUnits(slug, lockedUnits);
-      return { ok: false, status: 409, error: `You hold ${free} ${def?.name ?? slug}, and that is what there is to redeem` };
+      return { ok: false, status: 409, ...refusalWords("redemption.holdWhatThereRedeem", "You hold {free} {value}, and that is what there is to redeem", { free, value: def?.name ?? slug }) };
     }
 
     /*
@@ -469,7 +470,7 @@ export async function requestRedemption(pool: Pool, input: RedeemInput): Promise
   }
 
   const row = await redemptionById(pool, id);
-  if (!row) return { ok: false, status: 500, error: "the redemption was written and could not be read back" };
+  if (!row) return { ok: false, status: 500, ...refusalWords("redemption.redemptionWrittenCouldNotRead", "the redemption was written and could not be read back") };
   return { ok: true, row };
 }
 
@@ -548,7 +549,7 @@ export async function settleRedemption(
   input: SettleInput,
 ): Promise<{ ok: true; released: boolean; row: RedemptionRow } | { ok: false; reason: SettleFailure; error: string }> {
   const row = await redemptionById(pool, input.id);
-  if (!row) return { ok: false, reason: "missing", error: "no such redemption" };
+  if (!row) return { ok: false, reason: "missing", ...refusalWords("redemption.noSuchRedemption", "no such redemption") };
 
   const verdict = canSettleRedemption(row.state, input.to);
   if (!verdict.ok) {
@@ -567,7 +568,7 @@ export async function settleRedemption(
     return {
       ok: false,
       reason: "raced",
-      error: "This redemption has just been decided by somebody else",
+      ...refusalWords("common.redemptionJustBeenDecidedSomebody", "This redemption has just been decided by somebody else"),
     };
   }
 
@@ -715,7 +716,7 @@ export async function retryRelease(
   id: string,
 ): Promise<{ ok: true; released: boolean } | { ok: false; error: string }> {
   const row = await redemptionById(pool, id);
-  if (!row) return { ok: false, error: "no such redemption" };
+  if (!row) return { ok: false, ...refusalWords("redemption.noSuchRedemption", "no such redemption") };
   if (!redemptionReleases(row.state)) {
     return { ok: false, error: `a ${row.state} redemption is not owed anything back` };
   }

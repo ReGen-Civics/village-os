@@ -41,6 +41,7 @@ import {
   ownerOfAddress,
   setDelivery,
 } from "../repos/memberEmails";
+import { refuse } from "../lib/refuse";
 
 /** What this module reaches. The complete list. */
 export interface MemberEmailsDeps {
@@ -90,7 +91,7 @@ export function register(app: Express, deps: MemberEmailsDeps): void {
       return null;
     }
     if (isUnclaimable(me)) {
-      res.status(409).json({ error: "This account cannot hold addresses." });
+      refuse(res, 409, "member.accountCannotHoldAddresses", "This account cannot hold addresses.");
       return null;
     }
     return me;
@@ -111,7 +112,7 @@ export function register(app: Express, deps: MemberEmailsDeps): void {
       (await deps.overLimit(`member-email-send:${deps.clientIp(req)}`, 10, HOUR)) ||
       (await deps.overLimit(`member-email-send-acct:${me.id}`, 5, HOUR))
     ) {
-      return res.status(429).json({ error: "Too many codes asked for. Try again in an hour." });
+      return refuse(res, 429, "member.tooManyCodesAskedTry", "Too many codes asked for. Try again in an hour.");
     }
     const pool = deps.getPool();
     const extras = await extrasFor(pool, me.id);
@@ -124,7 +125,7 @@ export function register(app: Express, deps: MemberEmailsDeps): void {
     const saved = await deps.members.update(me.id, (u: any) => {
       u.prefs = { ...(u.prefs ?? {}), pendingEmail: pending };
     });
-    if (!saved) return res.status(404).json({ error: "No such account." });
+    if (!saved) return refuse(res, 404, "member.noSuchAccount", "No such account.");
     // In the member's own language (shared/mailLanguage.ts), English when they have none.
     const letter = addressCodeLetter(deps.escapeHtml, deps.projectName(), code, languageOfMember(me));
     let sent = false;
@@ -144,7 +145,7 @@ export function register(app: Express, deps: MemberEmailsDeps): void {
     const me = await signedIn(req, res);
     if (!me) return;
     if (await deps.overLimit(`member-email-confirm-acct:${me.id}`, 20, HOUR)) {
-      return res.status(429).json({ error: "Too many attempts. Try again in an hour." });
+      return refuse(res, 429, "member.tooManyAttemptsTryAgain", "Too many attempts. Try again in an hour.");
     }
     // Under the row lock, so two guesses at once each spend a try, and a right
     // code clears the pending one in the same write.
@@ -159,7 +160,7 @@ export function register(app: Express, deps: MemberEmailsDeps): void {
       else prefs.pendingEmail = { ...pending, tries: pending.tries + 1 };
       u.prefs = prefs;
     });
-    if (!saved) return res.status(404).json({ error: "No such account." });
+    if (!saved) return refuse(res, 404, "member.noSuchAccount", "No such account.");
     const { check, address } = seen;
     if (check !== "ok") return res.status(400).json({ error: codeRefusal(check), code: check });
 
@@ -182,11 +183,11 @@ export function register(app: Express, deps: MemberEmailsDeps): void {
     const pool = deps.getPool();
     const address = normalizeAddress(req.params.email);
     if (address === normalizeAddress(me.email)) {
-      return res.status(400).json({ error: "Your main address cannot be removed. Make another address the main one first." });
+      return refuse(res, 400, "member.mainAddressCannotRemovedMake", "Your main address cannot be removed. Make another address the main one first.");
     }
     const before = await extrasFor(pool, me.id);
     const wasTarget = deliveryExtra(before) === address;
-    if (!(await detachAddress(pool, me.id, address))) return res.status(404).json({ error: "That address is not attached to your account." });
+    if (!(await detachAddress(pool, me.id, address))) return refuse(res, 404, "member.addressNotAttachedAccount", "That address is not attached to your account.");
     // Mail that went to the removed address comes home to the main one. The
     // pure rule already falls back when no extra is left; this makes the stored
     // choice say so too, so the page never shows a choice that cannot happen.
@@ -221,15 +222,15 @@ export function register(app: Express, deps: MemberEmailsDeps): void {
     const me = await signedIn(req, res);
     if (!me) return;
     const delivery = req.body?.delivery;
-    if (!isEmailDelivery(delivery)) return res.status(400).json({ error: "Choose main, other or both." });
+    if (!isEmailDelivery(delivery)) return refuse(res, 400, "member.chooseMainOtherBoth", "Choose main, other or both.");
     const pool = deps.getPool();
     const extras: ExtraAddress[] = await extrasFor(pool, me.id);
     let to: string | null = null;
     if (delivery !== "main") {
-      if (!extras.length) return res.status(400).json({ error: "Add and confirm another address first." });
+      if (!extras.length) return refuse(res, 400, "member.addConfirmAnotherAddressFirst", "Add and confirm another address first.");
       const asked = normalizeAddress(req.body?.to);
       to = asked ? (extras.find((e) => e.email === asked)?.email ?? null) : deliveryExtra(extras);
-      if (!to) return res.status(400).json({ error: "That address is not attached to your account." });
+      if (!to) return refuse(res, 400, "member.addressNotAttachedAccount", "That address is not attached to your account.");
     }
     await setDelivery(pool, me.id, delivery, to);
     deps.recordAudit(`auth:email-delivery:${delivery}`, me.id);
@@ -240,7 +241,7 @@ export function register(app: Express, deps: MemberEmailsDeps): void {
   app.get("/api/admin/members/:id/email-addresses", async (req, res) => {
     if (!(await deps.isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const target = await deps.members.byId(String(req.params.id));
-    if (!target) return res.status(404).json({ error: "No such member" });
+    if (!target) return refuse(res, 404, "appreciation.send.noMember", "No such member");
     res.json(await accountEmails(deps.getPool(), target, { withPending: false }));
   });
 }
