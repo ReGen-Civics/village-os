@@ -41,6 +41,7 @@ import type { AppDeps } from "../lib/appDeps";
 import { callAssistant, DEFAULT_ASSISTANT_MODEL, parseJsonReply, resolveKey } from "../lib/assistant";
 import { recordAssistantUsage } from "../lib/assistantUsage";
 import { companionDisclosure, consentFor, saberraDisclosure, withConsent, type CompanionDisclosure } from "../lib/companionConsent";
+import { CHAT_DEADLINE_MS, chatFailureSentence } from "../lib/companionChatFailure";
 import { decideMemberDraft, memberDraftById, proposeMemberDraft } from "../lib/agentProfile";
 import { fromLedgerUnits, recognitionName, villageId } from "../lib/economy";
 import { instanceIdentity } from "../lib/identity";
@@ -549,6 +550,7 @@ export function register(app: Express, deps: Deps): void {
       userId: uid,
       memberKey: line?.memberKey ?? null,
       sera,
+      deadlineMs: CHAT_DEADLINE_MS,
     });
     const paid = call.ok ? { keySource: call.keySource, usage: call.usage, iterations: call.iterations, stopReason: call.stopReason } : call.spent;
     if (paid) {
@@ -564,7 +566,7 @@ export function register(app: Express, deps: Deps): void {
         path: "loop",
       });
     }
-    if (!call.ok) return res.status(call.status).json({ error: call.error, engine });
+    if (!call.ok) return res.status(call.status).json({ error: chatFailureSentence(call.error, engine), code: call.error, engine });
     const parsed = parseJsonReply<any>(call.text, { reply: call.text || "I don't see that anywhere." });
     const reply = typeof parsed?.reply === "string" && parsed.reply.trim() ? parsed.reply.trim().slice(0, 2000) : "I don't see that anywhere.";
     await repo.addMessage(getPool(), { companionId: c.id, ownerUserId: uid, speaker: "companion", engine: provider, body: reply });

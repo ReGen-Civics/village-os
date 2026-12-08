@@ -573,6 +573,16 @@ export interface AssistantRequest {
    * reader read puts it in `prefetch`.
    */
   sera?: SeraAsk | null;
+  /**
+   * ONE DEADLINE FOR THE WHOLE ANSWER (2026-12-07, Scarlet's "That did not
+   * send."). A route a member waits on sits behind a gateway that answers
+   * with its own non-JSON page when the app is slow, and a member mode can
+   * make up to three provider calls in a row, none of them bounded. Set,
+   * every provider call shares this budget in milliseconds, and running out
+   * answers 502 assistant-error as JSON before the gateway does. Absent,
+   * nothing changes for any existing caller.
+   */
+  deadlineMs?: number;
 }
 
 /**
@@ -744,6 +754,7 @@ export async function callAssistant(req: AssistantRequest): Promise<AssistantRes
   let text = "";
 
   const doFetch = deps.fetchImpl ?? fetch;
+  const deadline = req.deadlineMs && req.deadlineMs > 0 ? AbortSignal.timeout(req.deadlineMs) : undefined;
 
   // LANE Q: what a refusal from here on has already bought. Spreads to nothing
   // before the first completed POST, so every existing refusal shape is byte
@@ -752,6 +763,10 @@ export async function callAssistant(req: AssistantRequest): Promise<AssistantRes
     iterations > 0 ? { spent: { usage, iterations, keySource: resolved.source, stopReason } } : {};
 
   for (let i = 0; i <= spec.toolCalls; i++) {
+    if (deadline?.aborted) {
+      console.error(`[assistant:${req.mode}] ran past its ${req.deadlineMs}ms deadline after ${iterations} call(s)`);
+      return { ok: false, status: 502, error: "assistant-error", ...spent() };
+    }
     const today = new Date().toISOString().slice(0, 10);
     if (resolved.source === "member") {
       // LANE L6: a member's own key spends the member's own money, so it
@@ -817,6 +832,7 @@ export async function callAssistant(req: AssistantRequest): Promise<AssistantRes
           method: "POST",
           headers: request.headers,
           body: JSON.stringify(request.body),
+          ...(deadline ? { signal: deadline } : {}),
         });
         if (!r.ok) {
           // The key never reaches a log line, whoever it belongs to.
