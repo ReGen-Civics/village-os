@@ -49,17 +49,24 @@ export function HorizonSky() {
       aria-hidden="true"
       className="horizon-art pointer-events-none absolute inset-x-0 top-0 h-[460px] overflow-hidden sm:h-[380px]"
       data-horizon-art={art ? "painting" : "night"}
-      style={
-        art
-          ? { backgroundImage: `url(${art})`, backgroundSize: "cover", backgroundPosition: "center bottom" }
-          : {
-              // The sheet's own tokens (`--background` and `--muted` are what `.sheet-night` and the light world each
-              // declare; the `--color-*` names are inlined by Tailwind): the ground overhead, lifting toward the horizon
-              // line with a low glow of the earned gold. In the night world it is a night sky, in the light one a dawn.
-              backgroundImage: `${STARS}, radial-gradient(120% 60% at 50% 100%, color-mix(in srgb, var(--sheet-dash-gold, #d9b45a) 12%, transparent), transparent 70%), linear-gradient(to bottom, var(--background), var(--muted))`,
-            }
-      }
+      style={{
+        // The sheet's own tokens (`--background` and `--muted` are what `.sheet-night` and the light world each
+        // declare; the `--color-*` names are inlined by Tailwind): the ground overhead, lifting toward the horizon
+        // line with a low glow of the earned gold. In the night world it is a night sky, in the light one a dawn.
+        backgroundImage: `${STARS}, radial-gradient(120% 60% at 50% 100%, color-mix(in srgb, var(--sheet-dash-gold, #d9b45a) 12%, transparent), transparent 70%), linear-gradient(to bottom, var(--background), var(--muted))`,
+      }}
     >
+      {/* The painting, when a village has one (the lead's pick, 8 Dec 2026). It is a night scene, so it shows at night
+          only, and the light world keeps its dawn. It starts under the tab strip, so nothing it holds sits behind a tab,
+          and its foot is anchored to the horizon line, where the land is. A painting carries no moon of its own: the
+          moon on the horizon is the real one for the day. */}
+      {art ? (
+        <div
+          className="absolute inset-x-0 bottom-0 top-16 hidden dark:block"
+          data-horizon-painting=""
+          style={{ backgroundImage: `url(${art})`, backgroundSize: "cover", backgroundPosition: "center bottom" }}
+        />
+      ) : null}
       {/* The horizon line itself, where the sky meets the page. */}
       <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-dash-gold/25 to-transparent" />
     </div>
