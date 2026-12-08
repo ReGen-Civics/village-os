@@ -62,7 +62,7 @@ export function HorizonSky() {
           moon on the horizon is the real one for the day. */}
       {art ? (
         <div
-          className="absolute inset-x-0 bottom-0 top-16 hidden dark:block"
+          className="absolute inset-x-0 bottom-0 top-16 hidden [[data-mode=dark]_&]:block"
           data-horizon-painting=""
           style={{ backgroundImage: `url(${art})`, backgroundSize: "cover", backgroundPosition: "center bottom" }}
         />
