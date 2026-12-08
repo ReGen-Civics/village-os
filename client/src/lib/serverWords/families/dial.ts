@@ -14,6 +14,10 @@ export const compiledBy = i18n;
 export const words: Readonly<Record<string, MessageDescriptor>> = {
   "dial.dialNotOneVillageGoverns": msg({ message: "This dial is not one the village governs. It belongs to whoever runs the deployment, and it stays with them.", context: "server message: dial write" }),
   "dial.hyphaSpaceSlugCannotLonger": msg({ message: "A Hypha space slug cannot be longer than 120 characters.", context: "server message: dial write" }),
+  "dial.minYesesAboveAskedRoles": msg({ message: "Only {asked} people hold the roles asked, so a round can never reach {value} yeses. Choose {asked} or fewer, or ask more roles.", context: "server message: dial write" }),
+  "dial.minYesesAboveAskedRolesOne": msg({ message: "Only 1 person holds the roles asked, so a round can never reach {value} yeses. Choose 1 or fewer, or ask more roles.", context: "server message: dial write" }),
+  "dial.minYesesAboveCircle": msg({ message: "Only {asked} people hold roles in the village's circles, so a round can never reach {value} yeses. Choose {asked} or fewer, or give roles to more people.", context: "server message: dial write" }),
+  "dial.minYesesAboveCircleOne": msg({ message: "Only 1 person holds a role in the village's circles, so a round can never reach {value} yeses. Choose 1 or fewer, or give roles to more people.", context: "server message: dial write" }),
   "dial.valueRequired": msg({ message: "A value is required", context: "server message: dial write" }),
   "dial.villageStartedItsGameHow": msg({ message: "The village started its Game, so how a vote is weighed is the village's to decide. Raise it as a proposal.", context: "server message: dial write" }),
 };

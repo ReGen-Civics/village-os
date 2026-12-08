@@ -52,7 +52,7 @@ import {
   type NudgeReason,
 } from "../../shared/roleProposalConsent";
 import { changesRoles, wordFieldsOf, type ProposalBody, type WordFieldsContext } from "../../shared/roleProposals";
-import { ANCHOR_WORD, askedByRole } from "../../shared/proposalAskedRoles";
+import { ANCHOR_WORD, askedByRole, roleIdsOf } from "../../shared/proposalAskedRoles";
 import { anchorCircleIdOf } from "../repos/applicationReview";
 import { applicationHref, seatList } from "../../shared/seatApplications";
 import type { WaitingConsent } from "../../shared/waitingOnYou";
@@ -134,6 +134,18 @@ export async function consentRolesFrom(db: Pool | PoolConnection, ids: readonly 
   const out: string[] = [];
   for (const id of ids.flatMap((x) => (x === ANCHOR_WORD ? inAnchor : [x]))) if (!out.includes(id)) out.push(id);
   return out;
+}
+
+/**
+ * The most people a role proposal's round can ask now, read the way `circleAsksFor` asks: the distinct live holders
+ * of the consenting roles (`byRole`), or, when the dial names none, of every role seated in a circle. The candidate
+ * is not taken off, since it is the most any round can ask. The dial write reads it so a minimum of yeses above it
+ * is refused (shared/proposalAskedRoles.ts `minYesesAboveAsked`).
+ */
+export async function peopleAskable(db: Pool | PoolConnection, consentDial: string): Promise<{ count: number; byRole: boolean }> {
+  const roles = await consentRolesFrom(db, roleIdsOf(consentDial));
+  if (roles.length) return { count: new Set((await store.holdersOfRoles(db, roles)).map((h) => h.userId)).size, byRole: true };
+  return { count: (await store.holdersInAnyCircle(db)).length, byRole: false };
 }
 
 /**

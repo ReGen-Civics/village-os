@@ -9,8 +9,10 @@ import { saveEach, type SaveResult } from "@/components/SaveBar";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { changedDials, type DialRow } from "./dials";
 
-export async function saveDials(password: string, dials: readonly DialRow[], drafts: Readonly<Record<string, string>>): Promise<{ result: SaveResult; failedKeys: Set<string> }> {
-  return saveEach(
+export async function saveDials(password: string, dials: readonly DialRow[], drafts: Readonly<Record<string, string>>): Promise<{ result: SaveResult; failedKeys: Set<string>; refusals: Record<string, string> }> {
+  // The server's sentence for each refused dial, so its card can say it beside the field as well as on the bar.
+  const refusals: Record<string, string> = {};
+  const saved = await saveEach(
     changedDials(dials, drafts).map((d) => ({
       key: d.key,
       label: String(d.label ?? d.key),
@@ -21,8 +23,11 @@ export async function saveDials(password: string, dials: readonly DialRow[], dra
           body: JSON.stringify({ value: drafts[d.key] }),
         });
         if (res.ok) return null;
-        return refusal(await res.json().catch(() => ({})), i18n._(msg({ message: "Invalid value", context: "greenhouse dials, error when the server refused a dial value" })));
+        const said = refusal(await res.json().catch(() => ({})), i18n._(msg({ message: "Invalid value", context: "greenhouse dials, error when the server refused a dial value" })));
+        refusals[d.key] = said;
+        return said;
       },
     })),
   );
+  return { ...saved, refusals };
 }

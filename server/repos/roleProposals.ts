@@ -357,6 +357,15 @@ export async function holdersInCircles(db: Db, circleIds: readonly string[]): Pr
   return rows.map((r: any) => ({ userId: String(r.user_id), circleId: String(r.circle_id), roleId: String(r.org_role_id), roleName: String(r.name ?? "") }));
 }
 
+/** Every live member holding a role seated in any circle, once each: the most a round on the circle default can ask. */
+export async function holdersInAnyCircle(db: Db): Promise<string[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT DISTINCT a.user_id FROM org_role_assignments a JOIN org_roles r ON r.id = a.org_role_id LEFT JOIN users u ON u.id = a.user_id " +
+      "WHERE a.ended_at IS NULL AND a.holder_kind = 'member' AND a.is_example = 0 AND a.user_id IS NOT NULL AND (u.is_agent IS NULL OR u.is_agent <> 1) AND r.is_example = 0 AND r.active = 1 AND r.circle_id IS NOT NULL",
+  );
+  return rows.map((r: any) => String(r.user_id));
+}
+
 /**
  * Every live member holding one of these roles, with the circle the role sits in (null for a role in no circle):
  * the same live holders `holdersInCircles` reads, by role instead of by circle (shared/proposalAskedRoles.ts).
