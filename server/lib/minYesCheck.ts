@@ -14,10 +14,29 @@
  * `stuckRound` and `runStuckRounds`).
  */
 import type { Pool } from "mysql2/promise";
-import { minYesesAboveAsked, minYesesWanted, ROLE_PROPOSAL_CONSENT_ROLES_KEY, ROLE_PROPOSAL_MIN_CONSENTS_KEY } from "../../shared/proposalAskedRoles";
+import { ANCHOR_WORD, minYesesAboveAsked, minYesesWanted, roleIdsOf, ROLE_PROPOSAL_CONSENT_ROLES_KEY, ROLE_PROPOSAL_MIN_CONSENTS_KEY } from "../../shared/proposalAskedRoles";
 import { refusalWords, type RefusalWords } from "./refuse";
-import { peopleAskable } from "./roleProposals";
+import { anchorCircleIdOnly, holdersInAnyCircle, holdersOfRoles, rolesInCircle } from "../repos/askedHolders";
 import { stringVar } from "./variables";
+
+/**
+ * The most people a role proposal's round can ask now, read the way `circleAsksFor` asks: the distinct live holders of
+ * the consenting roles ("anchor" naming every role in the anchor circle), or, when the dial names none, of every role
+ * seated in a circle. Read from server/repos/askedHolders.ts alone, so a change set's validation that asks it never
+ * reaches the seat settings model (shared/seatSettings.boundary.test.ts).
+ */
+export async function peopleAskable(db: Pool, consentDial: string): Promise<{ count: number; byRole: boolean }> {
+  const ids = roleIdsOf(consentDial);
+  let roles = [...ids];
+  if (ids.includes(ANCHOR_WORD)) {
+    const anchor = await anchorCircleIdOnly(db);
+    const inAnchor = anchor ? await rolesInCircle(db, anchor) : [];
+    roles = [];
+    for (const id of ids.flatMap((x) => (x === ANCHOR_WORD ? inAnchor : [x]))) if (!roles.includes(id)) roles.push(id);
+  }
+  if (roles.length) return { count: new Set((await holdersOfRoles(db, roles)).map((h) => h.userId)).size, byRole: true };
+  return { count: (await holdersInAnyCircle(db)).length, byRole: false };
+}
 
 /** Why these dial values cannot stand together, or null. Reads the database only when a minimum is set. */
 export async function askedGroupRefusal(pool: Pool, moving: Readonly<Record<string, string>>): Promise<{ key: string; words: RefusalWords } | null> {

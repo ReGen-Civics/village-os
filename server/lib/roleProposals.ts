@@ -137,18 +137,6 @@ export async function consentRolesFrom(db: Pool | PoolConnection, ids: readonly 
 }
 
 /**
- * The most people a role proposal's round can ask now, read the way `circleAsksFor` asks: the distinct live holders
- * of the consenting roles (`byRole`), or, when the dial names none, of every role seated in a circle. The candidate
- * is not taken off, since it is the most any round can ask. The dial write reads it so a minimum of yeses above it
- * is refused (shared/proposalAskedRoles.ts `minYesesAboveAsked`).
- */
-export async function peopleAskable(db: Pool | PoolConnection, consentDial: string): Promise<{ count: number; byRole: boolean }> {
-  const roles = await consentRolesFrom(db, roleIdsOf(consentDial));
-  if (roles.length) return { count: new Set((await store.holdersOfRoles(db, roles)).map((h) => h.userId)).size, byRole: true };
-  return { count: (await store.holdersInAnyCircle(db)).length, byRole: false };
-}
-
-/**
  * The advisers a proposal is sent to: every live holder of the advising roles, never the candidate and never
  * anybody asked to consent (shared/proposalAskedRoles.ts). They are not asks, so they never count.
  */
