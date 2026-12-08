@@ -42,6 +42,25 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.65 (2026-12-08)
+
+### What changed for your village
+
+- **Scarlet's chat says why a message did not send.** In place of a bare "That did not send.", the chat now gives the reason: the village's own sentence, today's share of the guide's thinking used up, the thinking service not answering, no connection, the village taking too long, or being signed out. The words you typed stay in the box, and a dropped connection no longer leaves the panel stuck.
+- **Scarlet's message box comes first.** Opened from the corner, the companions open on the chat, then the companions and their cards, then the guide's doors.
+- **The companions stay put when you scroll** the profile.
+- **My moon and the corner moon agree on the day the moon turns.** Both now read the village's own day, so on the evening a moon turns they no longer show different moons.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.64 is safe.
+
+---
+
 ## 1.4.64 (2026-12-08)
 
 ### What changed for your village
