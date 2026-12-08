@@ -3064,7 +3064,7 @@ function SeasonPatternsTab({ password }: { password: string }) { const { t } = u
           ))}
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <label className="min-w-0 flex-1 basis-48 text-xs text-muted-foreground">New shape
+          <label className="min-w-0 flex-1 basis-48 text-xs text-muted-foreground"><Trans context="Admin, seasons, field label above the name of a new shape">New shape</Trans>
             <input value={newName} onChange={(e) => setNewName(e.target.value)}
               placeholder={t({ message: "Festival Season", context: "Admin, placeholder" })}
               className={`${FIELD} mt-1 text-sm`} />
@@ -3113,7 +3113,7 @@ function SeasonPatternsTab({ password }: { password: string }) { const { t } = u
             className="text-sm border border-gray-200 rounded-lg px-4 py-2"><Trans context="Admin, button">Show me what would change</Trans></button>
           {plan && plan.changes?.length > 0 && plan.blocked?.length === 0 && (
             <button disabled={busy}
-              onClick={async () => { const r = await call("/admin/seasons/roll", { apply: true }); if (r?.applied !== undefined) { toast.success(`${r.applied} change(s) applied`); setPlan(null); void load(); } }}
+              onClick={async () => { const r = await call("/admin/seasons/roll", { apply: true }); if (r?.applied !== undefined) { toast.success(t({ message: `${r.applied} change(s) applied`, context: "Admin, seasons, toast after a season roll applies" })); setPlan(null); void load(); } }}
               className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium"><Trans context="Admin, button">Apply</Trans></button>
           )}
         </div>
@@ -3237,7 +3237,7 @@ function CirclesMapTab({ password }: { password: string }) { const { t } = useLi
     });
     const d = await res.json();
     if (!res.ok) return toast.error(refusal(d, "Alias refused"));
-    toast.success(`"${alias}" now resolves to ${circle.name}`);
+    toast.success(t({ message: `"${alias}" now resolves to ${circle.name}`, context: "Admin, circles map, toast after an alias is added" }));
     setAliasDrafts((p) => ({ ...p, [circle.id]: "" }));
     load();
   };
@@ -3330,7 +3330,7 @@ function CirclesMapTab({ password }: { password: string }) { const { t } = useLi
                     onChange={(id) => assignRole(r.id, id)}
                     className="text-xs border border-gray-200 rounded-lg px-2 py-1 bg-white"
                     circles={circles as any[]}
-                    leading={<option value="">unassigned</option>}
+                    leading={<option value="">{t({ message: "unassigned", context: "Admin, circles map, role without a circle in the picker" })}</option>}
                   />
                 </div>
               ))}
@@ -3373,7 +3373,7 @@ function CirclesMapTab({ password }: { password: string }) { const { t } = useLi
 // ── Tools hub admin (S15): CRUD, audience, click counts, link checks ─────────
 
 const EMPTY_TOOL = {
-  name: "", purpose: "", description: "", url: "", ctaLabel: "Open",
+  name: "", purpose: "", description: "", url: "", ctaLabel: "Open", // i18n-ok: the stored button word, shown through the form's own choices
   category: "", icon: "", visibility: "members", roleIds: [] as string[], gettingStarted: "",
 };
 
@@ -3426,7 +3426,7 @@ export function ToolsAdminTab({ password }: { password: string }) { const { t } 
   };
 
   const remove = async (id: string) => {
-    if (!window.confirm("Remove this tool? Click history is kept.")) return;
+    if (!window.confirm(t({ message: "Remove this tool? Click history is kept.", context: "Admin, tools hub, confirm before removing a tool" }))) return;
     try {
       const res = await fetch(`${API_BASE}/admin/tools/${id}`, { method: "DELETE", headers: authHeaders(password) });
       if (!res.ok) {
@@ -3473,7 +3473,7 @@ export function ToolsAdminTab({ password }: { password: string }) { const { t } 
       const res = await fetch(`${API_BASE}/admin/tools/check-links`, { method: "POST", headers: authHeaders(password) });
       const d = await res.json();
       if (!res.ok) throw new Error(refusal(d, "failed"));
-      toast.success(`Checked ${d.checked} link(s)`);
+      toast.success(t({ message: `Checked ${d.checked} link(s)`, context: "Admin, tools hub, toast after the link check" }));
       load();
     } catch (e: any) { toast.error(e?.message || "Check failed"); }
     setChecking(false);
@@ -3481,8 +3481,8 @@ export function ToolsAdminTab({ password }: { password: string }) { const { t } 
 
   const statusDot = (tool: any) => {
     if (!tool.lastCheckedAt) return <span className="w-2 h-2 rounded-full bg-gray-300 inline-block" title={t({ message: "never checked", context: "Admin, title" })} />;
-    if (tool.lastCheckStatus && tool.lastCheckStatus < 400) return <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" title={`HTTP ${tool.lastCheckStatus}`} />;
-    return <span className="w-2 h-2 rounded-full bg-red-500 inline-block" title={`HTTP ${tool.lastCheckStatus || "unreachable"}`} />;
+    if (tool.lastCheckStatus && tool.lastCheckStatus < 400) return <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" title={t({ message: `HTTP ${tool.lastCheckStatus}`, context: "Admin, tools hub, tooltip with a link's status code" })} />;
+    return <span className="w-2 h-2 rounded-full bg-red-500 inline-block" title={tool.lastCheckStatus ? t({ message: `HTTP ${tool.lastCheckStatus}`, context: "Admin, tools hub, tooltip with a link's status code" }) : t({ message: "HTTP unreachable", context: "Admin, tools hub, tooltip on a link that could not be reached" })} />;
   };
 
   if (off) {
@@ -3505,7 +3505,7 @@ export function ToolsAdminTab({ password }: { password: string }) { const { t } 
         </div>
         <button onClick={checkLinks} disabled={checking}
           className="text-xs border border-gray-200 rounded-lg px-3 py-1.5 text-gray-600 hover:bg-gray-50 disabled:opacity-40">
-          {checking ? "Checking…" : "Check links now"}
+          {checking ? t({ message: "Checking…", context: "Admin, tools hub, link check button while it runs" }) : t({ message: "Check links now", context: "Admin, tools hub, link check button" })}
         </button>
       </div>
       {loading ? <div className="text-center py-12 text-muted-foreground"><Trans context="Admin, div">Loading...</Trans></div> : (
@@ -3554,7 +3554,7 @@ export function ToolsAdminTab({ password }: { password: string }) { const { t } 
           </div>
 
           <div className="border border-gray-200 rounded-xl p-5">
-            <h3 className="font-semibold text-gray-900 mb-3">{editingId ? `Edit: ${form.name}` : "Add a tool"}</h3>
+            <h3 className="font-semibold text-gray-900 mb-3">{editingId ? t({ message: `Edit: ${form.name}`, context: "Admin, tools hub, form heading when editing a tool" }) : t({ message: "Add a tool", context: "Admin, tools hub, form heading for a new tool" })}</h3>
             <div className="grid sm:grid-cols-2 gap-2.5">
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder={t({ message: "Name", context: "Admin, placeholder" })} className="text-sm border border-gray-200 rounded-lg px-3 py-2" />
@@ -3564,18 +3564,18 @@ export function ToolsAdminTab({ password }: { password: string }) { const { t } 
                 placeholder={t({ message: "https:// link", context: "Admin, placeholder" })} className="text-sm border border-gray-200 rounded-lg px-3 py-2 sm:col-span-2 font-mono" />
               <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}
                 className="text-sm border border-gray-200 rounded-lg px-2 py-2 bg-white">
-                <option value="">Category…</option>
+                <option value="">{t({ message: "Category…", context: "Admin, tools hub, category picker's empty choice" })}</option>
                 {(data?.categories ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.label}</option>)}
               </select>
               <select value={form.ctaLabel} onChange={(e) => setForm({ ...form, ctaLabel: e.target.value })}
                 className="text-sm border border-gray-200 rounded-lg px-2 py-2 bg-white">
-                {["Open", "Join", "View"].map((x) => <option key={x} value={x}>{x}</option>)}
+                {["Open", "Join", "View"].map((x) => <option key={x} value={x}>{{ Open: t({ message: "Open", context: "Admin, tools hub, button word choice for a tool" }), Join: t({ message: "Join", context: "Admin, tools hub, button word choice for a tool" }), View: t({ message: "View", context: "Admin, tools hub, button word choice for a tool" }) }[x]}</option>) /* i18n-ok: the array holds the stored button words, each shown through a message */}
               </select>
               <select value={form.visibility} onChange={(e) => setForm({ ...form, visibility: e.target.value })}
                 className="text-sm border border-gray-200 rounded-lg px-2 py-2 bg-white">
-                <option value="public">Everyone (public)</option>
-                <option value="members">Members (signed in)</option>
-                <option value="roles">Specific roles</option>
+                <option value="public">{t({ message: "Everyone (public)", context: "Admin, tools hub, who may see a tool" })}</option>
+                <option value="members">{t({ message: "Members (signed in)", context: "Admin, tools hub, who may see a tool" })}</option>
+                <option value="roles">{t({ message: "Specific roles", context: "Admin, tools hub, who may see a tool" })}</option>
               </select>
               <input value={form.icon} onChange={(e) => setForm({ ...form, icon: e.target.value })}
                 placeholder={t({ message: "Icon slug (e.g. MessageCircle)", context: "Admin, placeholder" })} className="text-sm border border-gray-200 rounded-lg px-3 py-2" />
@@ -3603,7 +3603,7 @@ export function ToolsAdminTab({ password }: { password: string }) { const { t } 
             <div className="flex gap-2 mt-3">
               <button onClick={save} disabled={!form.name || !form.purpose || !form.url || !form.category}
                 className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium disabled:opacity-40">
-                {editingId ? "Save changes" : "Add tool"}
+                {editingId ? t({ message: "Save changes", context: "Admin, tools hub, form button when editing" }) : t({ message: "Add tool", context: "Admin, tools hub, form button for a new tool" })}
               </button>
               {editingId && (
                 <button onClick={() => { setEditingId(""); setForm(EMPTY_TOOL); }}
@@ -3748,13 +3748,13 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
       nights: Number(manual.nights),
       amountMinor: Math.round((Number(manual.amountUsd) || 0) * 100),
     });
-    if (d) { toast.success(`${d.creditsGranted} credit(s) granted`); setManual({ userId: "", accommodationId: "", nights: "", amountUsd: "" }); load(); }
+    if (d) { toast.success(t({ message: `${d.creditsGranted} credit(s) granted`, context: "Admin, stays, toast after a manual purchase" })); setManual({ userId: "", accommodationId: "", nights: "", amountUsd: "" }); load(); }
   };
 
   const grantCredits = async () => {
     const path = grant.kind === "comp" ? "/admin/stays/comp" : "/admin/stays/adjust";
     const d = await post(path, { userId: grant.userId, credits: Number(grant.credits), note: grant.note });
-    if (d) { toast.success(grant.kind === "comp" ? "Comped" : "Adjusted"); setGrant({ userId: "", credits: "", note: "", kind: grant.kind }); load(); }
+    if (d) { toast.success(grant.kind === "comp" ? t({ message: "Comped", context: "Admin, stays, toast after credits are comped" }) : t({ message: "Adjusted", context: "Admin, stays, toast after credits are adjusted" })); setGrant({ userId: "", credits: "", note: "", kind: grant.kind }); load(); }
   };
 
   const money = (minor: number) => `$${(Number(minor || 0) / 100).toFixed(2)}`;
@@ -3778,9 +3778,9 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
           credits post automatically after the configured hour, and the button
           below catches up on demand. Stays are never ended automatically.
         </Trans></p>
-        <TokenNamingLink what="Stay credits" onOpenTab={onOpenTab} />
+        <TokenNamingLink what={t({ message: "Stay credits", context: "Admin, stays, the name of the credits, opening a sentence about where they are named" })} onOpenTab={onOpenTab} />
         <button
-          onClick={async () => { const d = await post("/admin/stays/post-nights"); if (d) { toast.success(`${d.posted} night(s) posted across ${d.swept} stay(s)`); load(); } }}
+          onClick={async () => { const d = await post("/admin/stays/post-nights"); if (d) { toast.success(t({ message: `${d.posted} night(s) posted across ${d.swept} stay(s)`, context: "Admin, stays, toast after nights are posted" })); load(); } }}
           className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium"
         >
           <Trans context="Admin, button">Post nights now
@@ -3813,23 +3813,23 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
                     onClick={async () => { const d = await post(`/admin/stays/accommodations/${a.id}`, { active: !a.active }, "PUT"); if (d) load(); }}
                     className="text-xs text-gray-500 hover:text-gray-900"
                   >
-                    {a.active ? "Deactivate" : "Activate"}
+                    {a.active ? t({ message: "Deactivate", context: "Admin, stays, room button to switch a room off" }) : t({ message: "Activate", context: "Admin, stays, room button to switch a room on" })}
                   </button>
                 )}
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
                 {[
-                  { k: "cg", label: "Credits/night (guest)", cur: a.prices?.["stay-credit"]?.guest },
-                  { k: "cm", label: "Credits/night (member)", cur: a.prices?.["stay-credit"]?.member },
-                  { k: "ug", label: "USD/night (guest)", cur: a.prices?.usd?.guest != null ? a.prices.usd.guest / 100 : undefined },
-                  { k: "um", label: "USD/night (member)", cur: a.prices?.usd?.member != null ? a.prices.usd.member / 100 : undefined },
+                  { k: "cg", label: t({ message: "Credits/night (guest)", context: "Admin, stays, room price field" }), cur: a.prices?.["stay-credit"]?.guest },
+                  { k: "cm", label: t({ message: "Credits/night (member)", context: "Admin, stays, room price field" }), cur: a.prices?.["stay-credit"]?.member },
+                  { k: "ug", label: t({ message: "USD/night (guest)", context: "Admin, stays, room price field" }), cur: a.prices?.usd?.guest != null ? a.prices.usd.guest / 100 : undefined },
+                  { k: "um", label: t({ message: "USD/night (member)", context: "Admin, stays, room price field" }), cur: a.prices?.usd?.member != null ? a.prices.usd.member / 100 : undefined },
                   ...(payableTokens.length
                     ? (() => {
                         const slug = villageToken[a.id] ?? firstPricedVillageToken(a) ?? payableTokens[0].slug;
                         const name = payableTokens.find((t) => t.slug === slug)?.name ?? slug;
                         return [
-                          { k: "vg", label: `${name}/night (guest)`, cur: a.prices?.[slug]?.guest },
-                          { k: "vm", label: `${name}/night (member)`, cur: a.prices?.[slug]?.member },
+                          { k: "vg", label: t({ message: `${name}/night (guest)`, context: "Admin, stays, room price field for a village token" }), cur: a.prices?.[slug]?.guest },
+                          { k: "vm", label: t({ message: `${name}/night (member)`, context: "Admin, stays, room price field for a village token" }), cur: a.prices?.[slug]?.member },
                         ];
                       })()
                     : []),
@@ -3852,7 +3852,7 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
                   field and no question it does not have. */}
               {payableTokens.length > 1 && !a.isExample && (
                 <label className="mt-2 block text-xs text-gray-500">
-                  Which village token
+                  <Trans context="Admin, stays, label above the token choice for a room's prices">Which village token</Trans>
                   <select
                     value={villageToken[a.id] ?? firstPricedVillageToken(a) ?? payableTokens[0].slug}
                     onChange={(e) => setVillageToken((v) => ({ ...v, [a.id]: e.target.value }))}
@@ -3882,13 +3882,13 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
             rooms above is permanently lit for every multi-bed space (the form
             hard-coded 1) and stewards learn to ignore it — worse than no flag. */}
         <div className="mt-4 border-t border-gray-100 pt-4 grid sm:grid-cols-4 gap-2 items-end">
-          <label className="text-xs text-gray-500">Room name
+          <label className="text-xs text-gray-500"><Trans context="Admin, stays, new room form field">Room name</Trans>
             <input value={roomForm.name} onChange={(e) => setRoomForm({ ...roomForm, name: e.target.value })} className={`${inputCls} w-full mt-1`} />
           </label>
-          <label className="text-xs text-gray-500">Description
+          <label className="text-xs text-gray-500"><Trans context="Admin, stays, new room form field">Description</Trans>
             <input value={roomForm.description} onChange={(e) => setRoomForm({ ...roomForm, description: e.target.value })} className={`${inputCls} w-full mt-1`} />
           </label>
-          <label className="text-xs text-gray-500">Sleeps
+          <label className="text-xs text-gray-500"><Trans context="Admin, stays, new room form field for how many it sleeps">Sleeps</Trans>
             <input
               type="number"
               min={1}
@@ -3928,7 +3928,7 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
                   <td className="py-2 pr-3">
                     <button onClick={async () => { const d = await post(`/admin/stays/${s.id}`, { autopay: !s.autopay }, "PUT"); if (d) load(); }}
                       className={`text-xs px-2 py-0.5 rounded-full ${s.autopay ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-700"}`}>
-                      {s.autopay ? "on" : "off"}
+                      {s.autopay ? t({ message: "on", context: "Admin, stays, autopay switch shown as on" }) : t({ message: "off", context: "Admin, stays, autopay switch shown as off" })}
                     </button>
                   </td>
                   <td className="py-2 text-right space-x-2 whitespace-nowrap">
@@ -3948,18 +3948,18 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
                           .filter((slug) => slug !== "usd")
                           .map((slug) => (
                             <option key={slug} value={slug}>
-                              {payableTokens.find((t) => t.slug === slug)?.name ?? (slug === "stay-credit" ? "Stay Credits" : slug)}
+                              {payableTokens.find((pt) => pt.slug === slug)?.name ?? (slug === "stay-credit" ? t({ message: "Stay Credits", context: "Admin, stays, the stay-credit choice when activating a stay" }) : slug)}
                             </option>
                           ))}
                       </select>
-                      <button onClick={async () => { const d = await post(`/admin/stays/${s.id}/activate`, { tokenType: activateToken[s.id] ?? "stay-credit" }); if (d) { toast.success(`Active at ${formatTokenAmount(d.rateSnapshotCredits, d.rateSnapshotDecimals)}/night (${d.audienceSnapshot})`); load(); } }}
+                      <button onClick={async () => { const d = await post(`/admin/stays/${s.id}/activate`, { tokenType: activateToken[s.id] ?? "stay-credit" }); if (d) { toast.success(t({ message: `Active at ${formatTokenAmount(d.rateSnapshotCredits, d.rateSnapshotDecimals)}/night (${d.audienceSnapshot})`, context: "Admin, stays, toast after a stay is activated" })); load(); } }}
                         className="text-xs text-teal-deep font-medium hover:underline">
-                        {s.status === "active" ? "Re-rate" : "Activate"}
+                        {s.status === "active" ? t({ message: "Re-rate", context: "Admin, stays, button to re-rate an active stay" }) : t({ message: "Activate", context: "Admin, stays, button to activate a requested stay" })}
                       </button>
                       </>
                     )}
                     {s.status !== "ended" && s.status !== "cancelled" && (
-                      <button onClick={async () => { if (!window.confirm("End this stay?")) return; const d = await post(`/admin/stays/${s.id}/end`); if (d) load(); }}
+                      <button onClick={async () => { if (!window.confirm(t({ message: "End this stay?", context: "Admin, stays, confirm before ending a stay" }))) return; const d = await post(`/admin/stays/${s.id}/end`); if (d) load(); }}
                         className="text-xs text-gray-500 hover:text-red-600"><Trans context="Admin, button">End</Trans></button>
                     )}
                   </td>
@@ -3978,13 +3978,13 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
           <p className="text-xs text-gray-500 mb-3"><Trans context="Admin, p">Comp is a gift. Adjust is a correction (negative removes). Both land on the ledger, audited.</Trans></p>
           <div className="space-y-2">
             <select value={grant.userId} onChange={(e) => setGrant({ ...grant, userId: e.target.value })} className={`${inputCls} w-full`}>
-              <option value="">Member…</option>
+              <option value="">{t({ message: "Member…", context: "Admin, stays, empty choice in a member picker" })}</option>
               {players.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
             <div className="flex gap-2">
               <select value={grant.kind} onChange={(e) => setGrant({ ...grant, kind: e.target.value })} className={inputCls}>
-                <option value="comp">Comp</option>
-                <option value="adjust">Adjust</option>
+                <option value="comp">{t({ message: "Comp", context: "Admin, stays, choice to gift credits" })}</option>
+                <option value="adjust">{t({ message: "Adjust", context: "Admin, stays, choice to correct a credit balance" })}</option>
               </select>
               <input type="number" placeholder={t({ message: "Credits", context: "Admin, placeholder" })} value={grant.credits} onChange={(e) => setGrant({ ...grant, credits: e.target.value })} className={`${inputCls} w-24`} />
               <input placeholder={t({ message: "Note", context: "Admin, placeholder" })} value={grant.note} onChange={(e) => setGrant({ ...grant, note: e.target.value })} className={`${inputCls} flex-1`} />
@@ -3998,12 +3998,12 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
           <p className="text-xs text-gray-500 mb-3"><Trans context="Admin, p">Cash, Zeffy, bank transfer. Credits are derived from nights × the room's posted rate. You record the money, the server does the math.</Trans></p>
           <div className="space-y-2">
             <select value={manual.userId} onChange={(e) => setManual({ ...manual, userId: e.target.value })} className={`${inputCls} w-full`}>
-              <option value="">Member…</option>
+              <option value="">{t({ message: "Member…", context: "Admin, stays, empty choice in a member picker" })}</option>
               {players.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
             <div className="flex gap-2">
               <select value={manual.accommodationId} onChange={(e) => setManual({ ...manual, accommodationId: e.target.value })} className={`${inputCls} flex-1`}>
-                <option value="">Room…</option>
+                <option value="">{t({ message: "Room…", context: "Admin, stays, empty choice in a room picker" })}</option>
                 {(data?.accommodations ?? []).map((a: any) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
               <input type="number" placeholder={t({ message: "Nights", context: "Admin, placeholder" })} value={manual.nights} onChange={(e) => setManual({ ...manual, nights: e.target.value })} className={`${inputCls} w-20`} />
@@ -4038,7 +4038,7 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
                   <td className="py-2 text-right">
                     {p.status === "paid" && (
                       <button onClick={async () => {
-                        if (!window.confirm("Hold the credits back for a refund? You then refund the money where it was paid.")) return;
+                        if (!window.confirm(t({ message: "Hold the credits back for a refund? You then refund the money where it was paid.", context: "Admin, stays, confirm before holding credits back for a refund" }))) return;
                         const d = await post(`/admin/stays/purchases/${p.id}/refund`);
                         if (d) { toast.success(d.nextStep); load(); }
                       }} className="text-xs text-gray-500 hover:text-red-600"><Trans context="Admin, button">Refund…</Trans></button>
@@ -4058,12 +4058,12 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
         <p className="text-xs text-gray-500 mb-3">
           <Trans context="Admin, p">Disputes and chargebacks suspend purchasing automatically, across every
           module. Lift a suspension once the situation is resolved.
-          {payments && !payments.stripeConfigured && " Stripe is NOT configured. Card checkout is off; manual payments still work."}</Trans>
+          {payments && !payments.stripeConfigured && t({ message: " Stripe is NOT configured. Card checkout is off; manual payments still work.", context: "Admin, stays, payment guardrails, added when card payments are not set up" })}</Trans>
         </p>
         {(payments?.suspensions ?? []).filter((s: any) => !s.lifted_at).map((s: any) => (
           <div key={s.id} className="flex items-center justify-between border-t border-gray-50 py-2 text-sm">
             <span><b>{s.user_name ?? s.user_id}</b>: {s.reason}</span>
-            <button onClick={async () => { const d = await post(`/admin/payments/suspensions/${s.id}/lift`); if (d) { toast.success("Lifted"); load(); } }}
+            <button onClick={async () => { const d = await post(`/admin/payments/suspensions/${s.id}/lift`); if (d) { toast.success(t({ message: "Lifted", context: "Admin, stays, toast after a payment suspension is lifted" })); load(); } }}
               className="text-xs text-teal-deep font-medium hover:underline"><Trans context="Admin, button">Lift</Trans></button>
           </div>
         ))}
@@ -4170,9 +4170,9 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
             </Trans></p>
             <button
               onClick={async () => {
-                if (!window.confirm("Turn swapping off? Members keep every token they hold; no new swaps can start.")) return;
+                if (!window.confirm(t({ message: "Turn swapping off? Members keep every token they hold; no new swaps can start.", context: "Admin, token swapping, confirm before turning swapping off" }))) return;
                 const d = await call("/admin/modules/exchange/config", { config: { tradingEnabled: false } }, "PUT");
-                if (d) { toast.success("Swapping is off"); load(); }
+                if (d) { toast.success(t({ message: "Swapping is off", context: "Admin, token swapping, toast after swapping is turned off" })); load(); }
               }}
               className="text-sm text-gray-600 bg-white border border-gray-200 rounded-lg px-3 py-1.5 font-medium"
             >
@@ -4216,11 +4216,11 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
             </ul>
             <button
               onClick={async () => {
-                if (!window.confirm(`Accept caution card ${data?.legalCardVersion} and open token-for-token swapping? Your name and the time are recorded.`)) return;
+                if (!window.confirm(t({ message: `Accept caution card ${data?.legalCardVersion} and open token-for-token swapping? Your name and the time are recorded.`, context: "Admin, token swapping, confirm before opening swapping" }))) return;
                 const d = await call("/admin/modules/exchange/config", {
                   config: { tradingEnabled: true, legalAck: { cardVersion: data?.legalCardVersion } },
                 }, "PUT");
-                if (d) { toast.success("Swapping is on. Set caps per token below"); load(); }
+                if (d) { toast.success(t({ message: "Swapping is on. Set caps per token below", context: "Admin, token swapping, toast after swapping is turned on" })); load(); }
               }}
               className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium"
             >
@@ -4271,24 +4271,24 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
                           // Listing a real token is the exchange's other
                           // retirement trigger, beside creating one.
                           forgetExamplesCache("exchange");
-                          toast.success(s?.purchasable ? "Delisted" : "Listed");
+                          toast.success(s?.purchasable ? t({ message: "Delisted", context: "Admin, token listings, toast after a token is taken off sale" }) : t({ message: "Listed", context: "Admin, token listings, toast after a token is put on sale" }));
                           load();
                         }
                       }}
                       className={`text-sm rounded-lg px-3 py-1.5 font-medium ${s?.purchasable ? "bg-gray-100 text-gray-600" : "bg-teal-deep text-white"}`}
                     >
-                      {s?.purchasable ? "Delist" : "List for purchase"}
+                      {s?.purchasable ? t({ message: "Delist", context: "Admin, token listings, button to take a token off sale" }) : t({ message: "List for purchase", context: "Admin, token listings, button to put a token on sale" })}
                     </button>
                   )}
                 </div>
                 {!locked && (
                   <div className="mt-3 flex flex-wrap items-end gap-2">
-                    <label className="text-xs text-gray-500">Price (USD each)
+                    <label className="text-xs text-gray-500"><Trans context="Admin, token listings, price field">Price (USD each)</Trans>
                       <input type="number" step="0.01" min="0" value={priceForm[tok.slug]?.usd ?? ""}
                         onChange={(e) => setPriceForm((p) => ({ ...p, [tok.slug]: { ...(p[tok.slug] ?? {}), usd: e.target.value } }))}
                         className={`${inputCls} w-24 mt-1 block`} />
                     </label>
-                    <label className="text-xs text-gray-500 flex-1 min-w-[180px]">Why this price? (required)
+                    <label className="text-xs text-gray-500 flex-1 min-w-[180px]"><Trans context="Admin, token listings, price reason field">Why this price? (required)</Trans>
                       <input value={priceForm[tok.slug]?.note ?? ""}
                         onChange={(e) => setPriceForm((p) => ({ ...p, [tok.slug]: { ...(p[tok.slug] ?? {}), note: e.target.value } }))}
                         className={`${inputCls} w-full mt-1 block`} />
@@ -4299,7 +4299,7 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
                         const d = await call(`/admin/exchange/tokens/${tok.slug}/price`, {
                           priceMinor: Math.round((Number(f.usd) || 0) * 100), note: f.note ?? "",
                         });
-                        if (d) { toast.success("Price posted"); setPriceForm((p) => ({ ...p, [tok.slug]: {} })); load(); }
+                        if (d) { toast.success(t({ message: "Price posted", context: "Admin, token listings, toast after a price is posted" })); setPriceForm((p) => ({ ...p, [tok.slug]: {} })); load(); }
                       }}
                       className="text-sm text-teal-deep font-medium hover:underline pb-2"
                     >
@@ -4316,12 +4316,12 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
                     ) : (
                       <div className="space-y-2">
                         <div className="flex flex-wrap items-end gap-2">
-                          <label className="text-xs text-gray-500">Swapped out / cycle
+                          <label className="text-xs text-gray-500"><Trans context="Admin, token swapping, cap field">Swapped out / cycle</Trans>
                             <input type="number" min={0} className={`${inputCls} w-24 mt-1 block`}
                               value={swapForm[tok.slug]?.perCycle ?? String(s?.maxSwapOutPerCycle ?? 0)}
                               onChange={(e) => setSwapForm((p) => ({ ...p, [tok.slug]: { ...(p[tok.slug] ?? {}), perCycle: e.target.value } }))} />
                           </label>
-                          <label className="text-xs text-gray-500">Per member / cycle
+                          <label className="text-xs text-gray-500"><Trans context="Admin, token swapping, cap field">Per member / cycle</Trans>
                             <input type="number" min={0} className={`${inputCls} w-24 mt-1 block`}
                               value={swapForm[tok.slug]?.perMember ?? String(s?.maxSwapOutPerMemberPerCycle ?? 0)}
                               onChange={(e) => setSwapForm((p) => ({ ...p, [tok.slug]: { ...(p[tok.slug] ?? {}), perMember: e.target.value } }))} />
@@ -4336,17 +4336,17 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
                               }, "PUT");
                               // Same route, same trigger: any settings write
                               // on a real token retires the example market.
-                              if (d) { forgetExamplesCache("exchange"); toast.success(s?.swappable ? "Caps saved" : "Swapping opened"); load(); }
+                              if (d) { forgetExamplesCache("exchange"); toast.success(s?.swappable ? t({ message: "Caps saved", context: "Admin, token swapping, toast after caps are saved" }) : t({ message: "Swapping opened", context: "Admin, token swapping, toast after swapping opens for a token" })); load(); }
                             }}
                             className="text-sm bg-teal-deep text-white rounded-lg px-3 py-1.5 font-medium"
                           >
-                            {s?.swappable ? "Save caps" : "Open swapping"}
+                            {s?.swappable ? t({ message: "Save caps", context: "Admin, token swapping, button when swapping is open" }) : t({ message: "Open swapping", context: "Admin, token swapping, button when swapping is closed" })}
                           </button>
                           {s?.swappable && (
                             <button
                               onClick={async () => {
                                 const d = await call(`/admin/exchange/tokens/${tok.slug}`, { swappable: false }, "PUT");
-                                if (d) { forgetExamplesCache("exchange"); toast.success("Swapping closed"); load(); }
+                                if (d) { forgetExamplesCache("exchange"); toast.success(t({ message: "Swapping closed", context: "Admin, token swapping, toast after swapping closes for a token" })); load(); }
                               }}
                               className="text-sm text-gray-600 bg-gray-100 rounded-lg px-3 py-1.5 font-medium"
                             >
@@ -4369,7 +4369,7 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
                             <button
                               onClick={async () => {
                                 const d = await call(`/admin/exchange/tokens/${tok.slug}/halt`, { reason: swapForm[tok.slug]?.note ?? "" });
-                                if (d) { toast.success("Swapping paused"); setSwapForm((p) => ({ ...p, [tok.slug]: {} })); load(); }
+                                if (d) { toast.success(t({ message: "Swapping paused", context: "Admin, token swapping, toast after swapping is paused" })); setSwapForm((p) => ({ ...p, [tok.slug]: {} })); load(); }
                               }}
                               className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5 font-medium"
                             >
@@ -4389,7 +4389,7 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
                               <button
                                 onClick={async () => {
                                   const d = await call(`/admin/exchange/tokens/${tok.slug}/resume`, { note: swapForm[tok.slug]?.note ?? "" });
-                                  if (d) { toast.success("Swapping resumed"); setSwapForm((p) => ({ ...p, [tok.slug]: {} })); load(); }
+                                  if (d) { toast.success(t({ message: "Swapping resumed", context: "Admin, token swapping, toast after swapping resumes" })); setSwapForm((p) => ({ ...p, [tok.slug]: {} })); load(); }
                                 }}
                                 className="text-sm bg-teal-deep text-white rounded-lg px-3 py-1.5 font-medium"
                               >
@@ -4418,7 +4418,7 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
         </Trans></p>
         <div className="flex flex-wrap items-end gap-2">
           <select value={stockForm.tokenSlug} onChange={(e) => setStockForm({ ...stockForm, tokenSlug: e.target.value })} className={inputCls}>
-            <option value="">Token…</option>
+            <option value="">{t({ message: "Token…", context: "Admin, token listings, empty choice in a token picker" })}</option>
             {(data?.listableTokens ?? []).filter((t: any) => !t.reason).map((t: any) => (
               <option key={t.slug} value={t.slug}>{t.name}</option>
             ))}
@@ -4428,7 +4428,7 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
           <button
             onClick={async () => {
               const d = await call("/admin/exchange/stock", { tokenSlug: stockForm.tokenSlug, amount: Number(stockForm.amount) });
-              if (d) { toast.success(`Treasury now holds ${d.treasuryBalance}`); setStockForm({ tokenSlug: "", amount: "" }); load(); }
+              if (d) { toast.success(t({ message: `Treasury now holds ${d.treasuryBalance}`, context: "Admin, token listings, toast after the treasury is stocked" })); setStockForm({ tokenSlug: "", amount: "" }); load(); }
             }}
             disabled={!stockForm.tokenSlug || !stockForm.amount}
             className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium disabled:opacity-40"
@@ -4685,7 +4685,7 @@ function BadgesAdminTab({ password }: { password: string }) { const { t } = useL
             ))}
           </select>
           <select value={award.userId} onChange={(e) => setAward({ ...award, userId: e.target.value })} className={inputCls}>
-            <option value="">Member…</option>
+            <option value="">{t({ message: "Member…", context: "Admin, stays, empty choice in a member picker" })}</option>
             {players.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
           <input placeholder={t({ message: "Note (required for warnings)", context: "Admin, placeholder" })} value={award.note}
