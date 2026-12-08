@@ -135,8 +135,9 @@ export default function GeneKeysPage({ visitor = false }: { visitor?: boolean } 
   const backWords = next?.startsWith("/sessions/") ? t({ message: "Back to the session", context: "gene keys, back link when the member came from a live session" }) : t({ message: "Back where you were", context: "gene keys, back link when the member came from another page" });
   // Reached from a session card's invitation, the last step also asks the card's own yes (ShareChoices).
   const fromCard = !!next?.startsWith("/sessions/");
-  // Every box starts as the member left it last time; nothing is ticked for somebody new.
-  const { mine: before } = useMyGeneKeys();
+  // Every box starts as the member left it last time; nothing is ticked for somebody new. A visitor has no "who sees"
+  // step and no member route to read, so their page reads nothing here (their lines come through their own door).
+  const { mine: before } = useMyGeneKeys({ skip: visitor });
   const [choices, setChoices] = useState<Choices>(() => seedChoices(null));
   const seeded = useRef(false);
   useEffect(() => {
