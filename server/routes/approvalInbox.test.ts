@@ -39,7 +39,7 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
   let base = "";
   let targetPort = 0;
   let role = "";
-  const state = { viewer: null as string | null, holders: [] as string[], day: "2026-12-01", answer: 200, live: SECTION as Record<string, string> };
+  const state = { viewer: null as string | null, holders: [] as string[], byPower: {} as Record<string, string[]>, day: "2026-12-01", answer: 200, live: SECTION as Record<string, string> };
   const hits: Array<{ method: string; path: string; auth: string; body: any; was: string | undefined }> = [];
 
   const q = (sql: string, args: unknown[] = []) => pool.query<any[]>(sql, args).then(([rows]) => rows); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
@@ -75,7 +75,7 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
       isAdmin: async (req: any) => (await authedUser(req))?.id === ADMIN.id,
       overLimit: async () => false,
       members: usersRepo(pool),
-      liveHoldersOf: async () => state.holders,
+      liveHoldersOf: async (cap: string) => state.byPower[cap] ?? state.holders,
     };
     registerAgentProposals(app, shared as any);
     register(app, {
@@ -108,6 +108,7 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
   beforeEach(async () => {
     state.viewer = null;
     state.holders = [];
+    state.byPower = {};
     state.answer = 200;
     state.day = "2026-12-01";
     state.live = SECTION;
@@ -411,6 +412,35 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ state: "reverted", canRevert: false });
     expect(rows[0].decision.state).toBe("reverted");
+  });
+
+  // The lead, 8 Dec 2026 ("Go with your suggestions", QA finding 40): the record's drafts are structure work, so their
+  // titles go only to the people who decide structure and admins, never to every reader of the inbox.
+  it("shows the record's drafts only to admins and the holders of the power to decide structure", async () => {
+    const elsewhere = await createDraft(pool, { title: "Kitchen card from the role editor", rationale: null, createdBy: BEN.id, sourceKind: "human", openCap: null });
+    if (!elsewhere.ok) throw new Error(elsewhere.error);
+    await q("UPDATE org_drafts SET status = 'published', published_at = NOW(), published_by = ? WHERE id = ?", [BEN.id, elsewhere.id]);
+    const filed = await call("POST", "/api/agent-proposals/role-change", { roleId: role, fields: { aim: "Tend the beds and the herb spiral." }, why: "The herbs need a keeper" }, ANA.id);
+    expect((await call("POST", `/api/approval-inbox/draft:${filed.body.draftId}/approve`, {}, ADMIN.id)).status).toBe(200);
+    const settingId = (await call("POST", "/api/agent-proposals/setting", { target: "variable", key: "org.start_after_open", value: "21" }, ANA.id)).body.id as string;
+    expect((await call("POST", `/api/approval-inbox/${settingId}/approve`, {}, ADMIN.id)).status).toBe(200);
+    const record = async (who: string) => (await call("GET", "/api/approval-inbox", undefined, who)).body.decided as any[];
+    const drafts = (rows: any[]) => rows.filter((d) => d.kind === "role_change" || String(d.id).startsWith("draft:")).map((d) => d.title);
+
+    // Cal holds the power over the village's page words only: the inbox opens, its record holds no structure draft.
+    state.byPower = { "story.tell": [CAL.id], "org.decide": [BEN.id] };
+    const cal = await record(CAL.id);
+    expect(drafts(cal)).toEqual([]);
+    expect(JSON.stringify(cal)).not.toContain("Kitchen card from the role editor");
+    expect(JSON.stringify(cal)).not.toContain("herb spiral");
+    // The rest of the record is unchanged for them.
+    expect(cal.some((d) => d.id === settingId)).toBe(true);
+    // Ben decides structure, and the admin: both read every draft in the record.
+    for (const who of [BEN.id, ADMIN.id]) {
+      const titles = drafts(await record(who));
+      expect(titles).toContain("Kitchen card from the role editor");
+      expect(titles).toContain("Proposed change to Gardener");
+    }
   });
 
   // ── 6B item 9: plain words, and filing again on today's words ────────────────
