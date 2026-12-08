@@ -48,6 +48,26 @@ describe("the sheet's tabs", () => {
     expect(chosen).toEqual(["road", "party", "party", "today"]);
   });
 
+  it("say the chosen tab in the address, replaced and never pushed, and Today clears it", () => {
+    history.replaceState({ kept: 1 }, "", "/profile#cash-owed");
+    const before = history.length;
+    const chosen: string[] = [];
+    render(
+      <I18nProvider i18n={i18n}>
+        <ProfileTabs tab="today" onTab={(t) => chosen.push(t)} />
+      </I18nProvider>,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Road" }));
+    expect(window.location.hash).toBe("#road");
+    // The reader's saved place stays in the entry.
+    expect(history.state).toEqual({ kept: 1 });
+    expect(tabOfAnchor("road")).toBe("road");
+    fireEvent.click(screen.getByRole("tab", { name: "Today" }));
+    expect(window.location.hash).toBe("");
+    expect(history.length).toBe(before);
+    expect(chosen.slice(-2)).toEqual(["road", "today"]);
+  });
+
   it("hands the browser its own scroll restore back as the profile goes, whatever it found", () => {
     // An entry the profile had already taken reads "manual" on the way in. Handing that on left a reload or Back on
     // every later page at the top (QA round 5), so the page after the profile always gets "auto".
