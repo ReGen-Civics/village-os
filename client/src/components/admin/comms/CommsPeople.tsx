@@ -19,6 +19,8 @@ import type { MessageStatus, PermissionBasis, PermissionKind, SkipReason, Suppre
 import { KIND_WORDS } from "@shared/comms/preferences";
 import { API_BASE, authHeaders, refusal } from "../adminApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import { KitFace } from "@/components/kit/KitPieces";
 import { BTN_PRIMARY, BTN_SECONDARY } from "@/components/journey/look";
 
@@ -76,49 +78,49 @@ interface PersonDetail {
 
 const PAGE = 50;
 
-const STATUS_WORDS: Record<MessageStatus, string> = {
-  queued: "Waiting to send",
-  sending: "Sending",
-  sent: "Sent",
-  delivered: "Delivered",
-  bounced: "Bounced",
-  complained: "Marked as spam",
-  failed: "Failed",
-  skipped: "Not sent",
-  expired: "Too late, not sent",
-  rehearsed: "Went to the rehearsal inbox",
-  cancelled: "Cancelled",
+const STATUS_WORDS: Record<MessageStatus, MessageDescriptor> = {
+  queued: msg({ message: "Waiting to send", context: "people, what became of an email: waiting to go" }),
+  sending: msg({ message: "Sending", context: "people, what became of an email: going out now" }),
+  sent: msg({ message: "Sent", context: "people, what became of an email: it went" }),
+  delivered: msg({ message: "Delivered", context: "people, what became of an email: it arrived" }),
+  bounced: msg({ message: "Bounced", context: "people, what became of an email: it came back" }),
+  complained: msg({ message: "Marked as spam", context: "people, what became of an email: the reader marked it as spam" }),
+  failed: msg({ message: "Failed", context: "people, what became of an email: it failed" }),
+  skipped: msg({ message: "Not sent", context: "people, what became of an email: it was left out" }),
+  expired: msg({ message: "Too late, not sent", context: "people, what became of an email: its time passed" }),
+  rehearsed: msg({ message: "Went to the rehearsal inbox", context: "people, what became of an email: it went to the rehearsal inbox" }),
+  cancelled: msg({ message: "Cancelled", context: "people, what became of an email: it was cancelled" }),
 };
 
-const SKIP_WORDS: Record<SkipReason, string> = {
-  no_permission: "no yes on record",
-  suppressed: "address stopped",
-  over_cap: "over the daily limit",
-  paused: "the village paused email",
-  module_off: "comms is off",
-  not_configured: "sending is not set up",
-  bad_address: "the address cannot receive email",
-  expired: "too late to send",
-  duplicate: "already sent once",
+const SKIP_WORDS: Record<SkipReason, MessageDescriptor> = {
+  no_permission: msg({ message: "no yes on record", context: "people, why an email was not sent: no yes on record" }),
+  suppressed: msg({ message: "address stopped", context: "people, why an email was not sent: the address is stopped" }),
+  over_cap: msg({ message: "over the daily limit", context: "people, why an email was not sent: over the daily limit" }),
+  paused: msg({ message: "the village paused email", context: "people, why an email was not sent: email is paused" }),
+  module_off: msg({ message: "comms is off", context: "people, why an email was not sent: comms is off" }),
+  not_configured: msg({ message: "sending is not set up", context: "people, why an email was not sent: sending is not set up" }),
+  bad_address: msg({ message: "the address cannot receive email", context: "people, why an email was not sent: the address cannot receive email" }),
+  expired: msg({ message: "too late to send", context: "people, why an email was not sent: its time passed" }),
+  duplicate: msg({ message: "already sent once", context: "people, why an email was not sent: already sent once" }),
 };
 
-const SUPPRESSION_WORDS: Record<SuppressionReason, string> = {
-  bounced: "Bounced",
-  complained: "Marked our email as spam",
-  unsubscribed_all: "Asked to stop everything",
-  manual: "Stopped by a person here",
-  erased: "Erased",
+const SUPPRESSION_WORDS: Record<SuppressionReason, MessageDescriptor> = {
+  bounced: msg({ message: "Bounced", context: "people, why email to an address is stopped: bounced" }),
+  complained: msg({ message: "Marked our email as spam", context: "people, why email to an address is stopped: the reader marked it as spam" }),
+  unsubscribed_all: msg({ message: "Asked to stop everything", context: "people, why email to an address is stopped: the reader asked to stop everything" }),
+  manual: msg({ message: "Stopped by a person here", context: "people, why email to an address is stopped: a person here stopped it" }),
+  erased: msg({ message: "Erased", context: "people, why email to an address is stopped: the person was erased" }),
 };
 
-const BASIS_WORDS: Record<PermissionBasis, string> = {
-  asked: "they said so",
-  implied: "follows from something they did",
-  account: "from their account",
-  imported: "brought in with a list",
+const BASIS_WORDS: Record<PermissionBasis, MessageDescriptor> = {
+  asked: msg({ message: "they said so", context: "people, on what grounds a yes stands: they said so" }),
+  implied: msg({ message: "follows from something they did", context: "people, on what grounds a yes stands: it follows from something they did" }),
+  account: msg({ message: "from their account", context: "people, on what grounds a yes stands: from their account" }),
+  imported: msg({ message: "brought in with a list", context: "people, on what grounds a yes stands: brought in with a list" }),
 };
 
-const words = <T extends string>(table: Record<T, string>, key: string | null | undefined, fallback = ""): string =>
-  key && key in table ? table[key as T] : key ?? fallback;
+const words = <T extends string>(table: Record<T, MessageDescriptor>, key: string | null | undefined, fallback = ""): string =>
+  key && key in table ? i18n._(table[key as T]) : key ?? fallback;
 
 const day = (epochSeconds: number | null | undefined): string =>
   epochSeconds ? new Date(epochSeconds * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
@@ -151,14 +153,14 @@ export default function CommsPeople({ password }: { password: string }) {
       const params = new URLSearchParams({ q: search, offset: String(offset), limit: String(PAGE) });
       const res = await fetch(`${API_BASE}/admin/comms/people?${params}`, { headers: authHeaders(password) });
       const d = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(refusal(d, "The address book could not be read."));
+      if (!res.ok) throw new Error(refusal(d, t({ message: "The address book could not be read.", context: "people, when the address book cannot be read" })));
       setRows(d.people ?? []);
       setTotal(Number(d.total ?? 0));
     } catch (e: any) {
       setRows(null);
-      setListError(e?.message || "The address book could not be read.");
+      setListError(e?.message || t({ message: "The address book could not be read.", context: "people, when the address book cannot be read" }));
     }
-  }, [password, search, offset]);
+  }, [password, search, offset, t]);
 
   const loadPerson = useCallback(
     async (id: string) => {
@@ -166,14 +168,14 @@ export default function CommsPeople({ password }: { password: string }) {
       try {
         const res = await fetch(`${API_BASE}/admin/comms/people/${encodeURIComponent(id)}`, { headers: authHeaders(password) });
         const d = await res.json().catch(() => null);
-        if (!res.ok) throw new Error(refusal(d, "That person could not be read."));
+        if (!res.ok) throw new Error(refusal(d, t({ message: "That person could not be read.", context: "people, when one person cannot be read" })));
         setDetail(d);
       } catch (e: any) {
         setDetail(null);
-        setDetailError(e?.message || "That person could not be read.");
+        setDetailError(e?.message || t({ message: "That person could not be read.", context: "people, when one person cannot be read" }));
       }
     },
-    [password],
+    [password, t],
   );
 
   useEffect(() => {
@@ -200,12 +202,13 @@ export default function CommsPeople({ password }: { password: string }) {
         body: JSON.stringify(body),
       });
       const d = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(refusal(d, "That did not save."));
+      if (!res.ok) throw new Error(refusal(d, t({ message: "That did not save.", context: "people, when a change to one person did not save" })));
       setNote(done);
       setRestoreReason("");
       setStopNote("");
     } catch (e: any) {
-      setNote(`${e?.message || "That did not save."} Nothing changed.`);
+      const what = e?.message || t({ message: "That did not save.", context: "people, when a change to one person did not save" });
+      setNote(t({ message: `${what} Nothing changed.`, context: "people, note after a change to one person failed" }));
     } finally {
       setBusy(false);
       await Promise.all([loadPerson(openId), loadList()]);
@@ -216,7 +219,7 @@ export default function CommsPeople({ password }: { password: string }) {
     setListError("");
     try {
       const res = await fetch(`${API_BASE}/admin/comms/people-export`, { headers: authHeaders(password) });
-      if (!res.ok) throw new Error(refusal(await res.json().catch(() => null), "The CSV could not be built."));
+      if (!res.ok) throw new Error(refusal(await res.json().catch(() => null), t({ message: "The CSV could not be built.", context: "people, when the address book download fails" })));
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement("a");
       a.href = url;
@@ -224,10 +227,40 @@ export default function CommsPeople({ password }: { password: string }) {
       a.click();
       URL.revokeObjectURL(url);
     } catch (e: any) {
-      setListError(e?.message || "The CSV could not be built.");
+      setListError(e?.message || t({ message: "The CSV could not be built.", context: "people, when the address book download fails" }));
     }
   };
 
+  /** The line under a person's address: who they are, how they were met, their time zone. */
+  const personLine = (d: PersonDetail): string => {
+    const firstSource = d.person.firstSource;
+    const since = day(d.person.createdAt);
+    const zone = d.person.timezone;
+    const memberName = d.member?.name;
+    return [
+      d.person.name ? `${d.person.name}.` : "",
+      memberName ? t({ message: `Member: ${memberName}.`, context: "people, one person: the member account they have" }) : t({ message: "No account.", context: "people, one person: they have no member account" }),
+      t({ message: `First met through ${firstSource} on ${since}.`, context: "people, one person: how and when they were first met" }),
+      zone ? t({ message: `Their time zone is ${zone}.`, context: "people, one person: their time zone" }) : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  };
+  /** Why email to an address is stopped, since when, and the note kept with it. */
+  const stoppedLine = (h: NonNullable<PersonDetail["suppression"]>): string => {
+    const why = words(SUPPRESSION_WORDS, h.reason);
+    const since = day(h.createdAt);
+    const stopped = t({ message: `Stopped: ${why}, since ${since}.`, context: "people, an address with email stopped: why and since when" });
+    return h.detail ? `${stopped} ${t({ message: `Note: ${h.detail}`, context: "people, an address with email stopped: the note kept with it" })}` : stopped;
+  };
+  /** One journey a person is on: its subject, since when, and whether it still runs. */
+  const journeyLine = (j: Journey): string => {
+    const subject = j.subjectRef;
+    const since = day(j.enrolledAt);
+    const why = j.stopReason ?? j.state;
+    const tail = j.state === "active" ? t({ message: "on it", context: "people, one journey: the person is still on it" }) : t({ message: `stopped (${why})`, context: "people, one journey: it stopped, and why" });
+    return t({ message: `${subject}, since ${since}, ${tail}`, context: "people, one journey a person is on: subject, since when, and where it stands" });
+  };
   const held = detail?.suppression ?? null;
   const complained = held?.reason === "complained";
   return (
@@ -272,7 +305,7 @@ export default function CommsPeople({ password }: { password: string }) {
       )}
 
       {rows && rows.length === 0 && !listError && (
-        <p className="text-sm text-gray-500">{search ? "Nobody matches that search." : "Nobody is in the address book yet."}</p>
+        <p className="text-sm text-gray-500">{search ? t({ message: "Nobody matches that search.", context: "people, empty list after a search" }) : t({ message: "Nobody is in the address book yet.", context: "people, empty list with no search" })}</p>
       )}
 
       {rows && rows.length > 0 && (
@@ -350,10 +383,7 @@ export default function CommsPeople({ password }: { password: string }) {
           <div>
             <h3 className="text-lg font-semibold text-gray-900">{detail.person.email}</h3>
             <p className="text-sm text-gray-500">
-              <Trans context="CommsPeople, p">{detail.person.name ? `${detail.person.name}. ` : ""}
-              {detail.member ? `Member: ${detail.member.name}. ` : "No account. "}
-              First met through {detail.person.firstSource} on {day(detail.person.createdAt)}.
-              {detail.person.timezone ? ` Their time zone is ${detail.person.timezone}.` : ""}</Trans>
+              {personLine(detail)}
             </p>
           </div>
 
@@ -368,12 +398,11 @@ export default function CommsPeople({ password }: { password: string }) {
             {held ? (
               <div className="space-y-2">
                 <p className="text-sm text-gray-700">
-                  <Trans context="CommsPeople, p">Stopped: {words(SUPPRESSION_WORDS, held.reason)}, since {day(held.createdAt)}.
-                  {held.detail ? ` Note: ${held.detail}` : ""}</Trans>
+                  {stoppedLine(held)}
                 </p>
                 {complained && (
                   <label className="block text-sm text-gray-700">
-                    Why is it right to write to this address again?
+                    <Trans context="people, a stopped address: the question asked before lifting a stop after a spam complaint">Why is it right to write to this address again?</Trans>
                     <textarea
                       value={restoreReason}
                       onChange={(e) => setRestoreReason(e.target.value)}
@@ -390,7 +419,7 @@ export default function CommsPeople({ password }: { password: string }) {
                     void act(
                       `${API_BASE}/admin/comms/people/${encodeURIComponent(detail.person.id)}/restore`,
                       { reason: restoreReason.trim() },
-                      "Email to this address can go again.",
+                      t({ message: "Email to this address can go again.", context: "people, note after lifting a stop" }),
                     )
                   }
                   className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-sm text-gray-800 disabled:opacity-40"
@@ -402,7 +431,7 @@ export default function CommsPeople({ password }: { password: string }) {
               <div className="space-y-2">
                 <p className="text-sm text-gray-700"><Trans context="CommsPeople, p">Email can go to this address. Essential mail always goes.</Trans></p>
                 <label className="block text-sm text-gray-700">
-                  A note on why (optional)
+                  <Trans context="people, label of the note field when stopping all email to an address">A note on why (optional)</Trans>
                   <input
                     value={stopNote}
                     onChange={(e) => setStopNote(e.target.value)}
@@ -417,7 +446,7 @@ export default function CommsPeople({ password }: { password: string }) {
                     void act(
                       `${API_BASE}/admin/comms/people/${encodeURIComponent(detail.person.id)}/suppress`,
                       { detail: stopNote.trim() },
-                      "Email to this address is stopped, except essential mail.",
+                      t({ message: "Email to this address is stopped, except essential mail.", context: "people, note after stopping all email to an address" }),
                     )
                   }
                   className="px-3 py-1.5 rounded-lg border border-red-300 bg-white text-sm text-red-700 disabled:opacity-40"
@@ -435,11 +464,11 @@ export default function CommsPeople({ password }: { password: string }) {
                 {detail.answers.map((a) => (
                   <tr key={a.kind} className="border-t border-gray-100">
                     <td className="py-1.5 pr-3 text-gray-800">{KIND_WORDS[a.kind].label}</td>
-                    <td className="py-1.5 pr-3 font-medium text-gray-900">{a.state === "yes" ? "Yes" : "No"}</td>
+                    <td className="py-1.5 pr-3 font-medium text-gray-900">{a.state === "yes" ? t({ message: "Yes", context: "people, what they agreed to: a yes" }) : t({ message: "No", context: "people, what they agreed to: a no" })}</td>
                     <td className="py-1.5 text-gray-500">
-                      {a.basis ? words(BASIS_WORDS, a.basis) : "nothing said yet"}
+                      {a.basis ? words(BASIS_WORDS, a.basis) : t({ message: "nothing said yet", context: "people, what they agreed to: no grounds recorded" })}
                       {a.source ? `, ${a.source}` : ""}
-                      {a.pausedUntil ? `. Paused until ${new Date(a.pausedUntil).toLocaleDateString()}` : ""}
+                      {a.pausedUntil ? `. ${t({ message: `Paused until ${new Date(a.pausedUntil).toLocaleDateString()}`, context: "people, what they agreed to: a pause with its end date" })}` : ""}
                     </td>
                   </tr>
                 ))}
@@ -457,7 +486,7 @@ export default function CommsPeople({ password }: { password: string }) {
                   <li key={j.id} className="flex flex-wrap items-center gap-2 text-sm text-gray-700">
                     <span className="font-medium text-gray-900">{j.journeyKey}</span>
                     <span className="text-gray-500">
-                      <Trans context="CommsPeople, span">{j.subjectRef}, since {day(j.enrolledAt)}, {j.state === "active" ? "on it" : `stopped (${j.stopReason ?? j.state})`}</Trans>
+                      {journeyLine(j)}
                     </span>
                     {j.state === "active" && (
                       <button
@@ -467,7 +496,7 @@ export default function CommsPeople({ password }: { password: string }) {
                           void act(
                             `${API_BASE}/admin/comms/people/${encodeURIComponent(detail.person.id)}/journeys/${encodeURIComponent(j.id)}/stop`,
                             {},
-                            "That journey is stopped for this person.",
+                            t({ message: "That journey is stopped for this person.", context: "people, note after stopping one journey" }),
                           )
                         }
                         className="px-2 py-0.5 rounded border border-gray-300 bg-white text-xs text-gray-800 disabled:opacity-40"

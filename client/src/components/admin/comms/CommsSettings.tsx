@@ -57,7 +57,9 @@ import {
   ReplyToEditor,
   WhoRunsCommsEditor,
 } from "./CommsSetupWords";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
 
 // The investor packet card in Admin edits two of the same inboxes with the
 // same field, and imports it from here through the comms barrel.
@@ -88,15 +90,15 @@ function lifecycleNote(lifecycle: string): { tone: "amber" | "gray" | "teal"; te
   if (lifecycle === "preview") {
     return {
       tone: "amber",
-      text: "Comms is rehearsing. Every gathering, path and letter email goes to the rehearsal inbox, marked as a rehearsal, and nobody else receives one.",
+      text: i18n._(msg({ message: "Comms is rehearsing. Every gathering, path and letter email goes to the rehearsal inbox, marked as a rehearsal, and nobody else receives one.", context: "mail settings, note under the page heading while Comms is rehearsing" })),
     };
   }
   if (lifecycle === "members" || lifecycle === "public") {
-    return { tone: "teal", text: "Comms is live. Changes here apply to the next email." };
+    return { tone: "teal", text: i18n._(msg({ message: "Comms is live. Changes here apply to the next email.", context: "mail settings, note under the page heading while Comms is live" })) };
   }
   return {
     tone: "gray",
-    text: "Comms is off. Set everything up here first. Password links, confirmations and member notices still go out while it is off.",
+    text: i18n._(msg({ message: "Comms is off. Set everything up here first. Password links, confirmations and member notices still go out while it is off.", context: "mail settings, note under the page heading while Comms is off" })),
   };
 }
 
@@ -111,6 +113,7 @@ function ChecklistRow({
   onToggle: () => void;
   children: ReactNode;
 }) {
+  const { t } = useLingui();
   const isTest = item.key === "test-email";
   const panelId = `comms-setup-${item.key}`;
   return (
@@ -127,7 +130,7 @@ function ChecklistRow({
         <div className="flex-1 min-w-0">
           <h3 className="text-sm font-semibold text-gray-900">
             {item.n}. {item.label}
-            <span className="sr-only">{item.done ? " (done)" : " (not done yet)"}</span>
+            <span className="sr-only">{item.done ? t({ message: " (done)", context: "mail settings, checklist row, read aloud after the label: the step is done" }) : t({ message: " (not done yet)", context: "mail settings, checklist row, read aloud after the label: the step is not done" })}</span>
             {item.required && (
               <span className="ml-2 text-[10px] uppercase tracking-wide bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded align-middle">
                 <Trans context="CommsSettings, span">required
@@ -160,7 +163,7 @@ function ChecklistRow({
             className={`${secondaryCls} shrink-0 max-w-full inline-flex items-center gap-1`}
           >
             {open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-            {open ? "Close" : item.done ? "Edit" : "Set up"}
+            {open ? t({ message: "Close", context: "mail settings, checklist row button: close the editor" }) : item.done ? t({ message: "Edit", context: "mail settings, checklist row button: change a step that is done" }) : t({ message: "Set up", context: "mail settings, checklist row button: set up a step that is not done" })}
             <span className="sr-only"> {item.label}</span>
           </button>
         )}
@@ -175,6 +178,7 @@ function ChecklistRow({
 }
 
 export default function CommsSettings({ password, openIntegrations }: { password: string; openIntegrations: () => void }) {
+  const { t } = useLingui();
   const [data, setData] = useState<SettingsPayload | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   /** The rows somebody opened or closed by hand. The rest follow "required and not done". */
@@ -185,7 +189,7 @@ export default function CommsSettings({ password, openIntegrations }: { password
   // A search that lands here while the page is already open opens its row too.
   const opens = landing?.open ?? null;
   useEffect(() => {
-    if (opens) setToggled((t) => (t[opens] ? t : { ...t, [opens]: true }));
+    if (opens) setToggled((prev) => (prev[opens] ? prev : { ...prev, [opens]: true }));
   }, [opens, arrival.seq]);
   useLandingFocus(landing?.focus ?? null, data !== null, arrival.seq);
 
@@ -195,9 +199,9 @@ export default function CommsSettings({ password, openIntegrations }: { password
       setData(r.data);
       setFailed(null);
     } else {
-      setFailed(refusal(r.data, "Comms Settings could not be read."));
+      setFailed(refusal(r.data, t({ message: "Comms Settings could not be read.", context: "mail settings, when the settings cannot be read" })));
     }
-  }, [password]);
+  }, [password, t]);
 
   useEffect(() => {
     void load();
@@ -221,6 +225,7 @@ export default function CommsSettings({ password, openIntegrations }: { password
   const required = data.checklist.filter((i) => i.required);
   const doneRequired = required.filter((i) => i.done).length;
   const note = lifecycleNote(data.lifecycle);
+  const requiredCount = required.length;
 
   return (
     <div className="space-y-6">
@@ -243,8 +248,8 @@ export default function CommsSettings({ password, openIntegrations }: { password
           </Trans></h3>
           <p className="text-sm text-gray-600" role="status">
             {data.ready
-              ? "Every required step is done. Comms is ready to turn on."
-              : `${doneRequired} of ${required.length} required steps done.`}
+              ? t({ message: "Every required step is done. Comms is ready to turn on.", context: "mail settings, checklist heading: every required step is done" })
+              : t({ message: `${doneRequired} of ${requiredCount} required steps done.`, context: "mail settings, checklist heading: how many required steps are done" })}
           </p>
         </div>
         <ol className="space-y-3">
@@ -256,7 +261,7 @@ export default function CommsSettings({ password, openIntegrations }: { password
                 key={item.key}
                 item={item}
                 open={open}
-                onToggle={() => setToggled((t) => ({ ...t, [item.key]: !open }))}
+                onToggle={() => setToggled((prev) => ({ ...prev, [item.key]: !open }))}
               >
                 {Editor && <Editor data={data} password={password} apply={setData} />}
               </ChecklistRow>
@@ -273,17 +278,15 @@ export default function CommsSettings({ password, openIntegrations }: { password
           <Trans context="CommsSettings, p">How the post office and the journeys behave: quiet hours, caps, reminder times, the recap window, guests, time votes, letters,
           how long records are kept, and the send rate. Open and click tracking stay off unless you turn them on, and each says why.
         </Trans></p>
-        <ModuleSettingsSection moduleId="comms" moduleName="Village Comms" lifecycle={data.lifecycle} moduleNames={{}} password={password} />
+        <ModuleSettingsSection moduleId="comms" moduleName={t({ message: "Village Comms", context: "mail settings, the name of the Comms module above its dials" })} lifecycle={data.lifecycle} moduleNames={{}} password={password} />
       </section>
 
       <DeliveryDangerZone data={data} password={password} apply={setData} />
 
       <p className="text-sm text-gray-600 border-t border-gray-100 pt-5">
-        Other keys, such as Stripe and the AI guide, are in{" "}
-        <button type="button" onClick={openIntegrations} className="text-teal-deep font-medium hover:underline">
-          <Trans context="CommsSettings, button">Integrations
-        </Trans></button>
-        . A key never travels back to a browser once saved.
+        <Trans context="mail settings, foot note: where the other keys are, with a button to Integrations">Other keys, such as Stripe and the AI guide, are in{" "}
+        <button type="button" onClick={openIntegrations} className="text-teal-deep font-medium hover:underline">Integrations</button>
+        . A key never travels back to a browser once saved.</Trans>
       </p>
     </div>
   );
