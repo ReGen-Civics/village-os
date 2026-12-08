@@ -11,6 +11,7 @@
  *   POST   /api/visitor/me/characters        { archetypeKey, presentation, tone, primary? }
  *   POST   /api/visitor/me/characters/:id/primary
  *   DELETE /api/visitor/me/characters/:id
+ *   ...and /api/visitor/me/gene-keys, in server/routes/visitorGeneKeys.ts
  *
  * The four character doors answer exactly as a member's do, so client/src/pages/Characters.tsx serves a
  * visitor by changing its base path and nothing else.
@@ -32,6 +33,7 @@ import { ACCEPTED_PORTRAIT_TYPES, isPortraitMimeType, MAX_PORTRAIT_BYTES, portra
 import { villageId } from "../lib/economy";
 import { CarriesLocationData, LocationDataSurvived } from "../lib/uploads";
 import { openToVisitors, requireVisitorModule } from "../lib/visitorDoors";
+import { registerVisitorGeneKeys } from "./visitorGeneKeys";
 import { deleteLookAt, isVillageArchetype, lookAt, setBio, setPhoto, setRoots, type VisitorLookRow } from "../repos/visitorLooks";
 
 export interface VisitorLookContext {
@@ -113,6 +115,8 @@ export function registerVisitorLook(app: Express, ctx: VisitorLookContext): void
   // A visitor's look, roots and photo are the member's Profile section (the core profiles module, always public);
   // every door goes through the one visitor check all the same (server/lib/visitorDoors.ts).
   const profileDoor = requireVisitorModule("profiles");
+  // Human Design and Gene Keys: open to visitors only while that module is public (server/routes/visitorGeneKeys.ts).
+  registerVisitorGeneKeys(app, { getPool: ctx.getPool, now: ctx.now, overLimit: ctx.overLimit, visitorOf: ctx.visitorOf });
 
   /** The visitor, or a 401 already sent. */
   async function visitor(req: Request, res: Response): Promise<{ emailKey: string } | null> {
