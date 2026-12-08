@@ -30,6 +30,8 @@
  *
  * Every figure is fake: XTS is the ISO 4217 code reserved for testing.
  */
+import { insertAsks, insertProposal, markSubmitted } from "../repos/roleProposals";
+import { emptyBody } from "../../shared/roleProposals";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -287,6 +289,40 @@ describe.skipIf(!configured)("planning a season, on a real schema", () => {
     expect(r.body.window).toMatchObject({ seasonId: "s-next", opensOn: "2027-02-01", state: "open" });
   });
 
+  it("names the role holders who have not proposed for next season: an application for it, or every role handed back, answers", async () => {
+    const r = await h.call("GET", "/api/season-plans");
+    // Ana holds the host role and proposed for next season; Zed holds the kitchen and only has this season's.
+    expect(r.body.holderCount).toBe(2);
+    expect(r.body.proposedCount).toBe(1);
+    expect(r.body.notProposed).toEqual([{ userId: "u-zed", name: "Zed Lanternwick", handle: "zed", roles: ["Kitchen keeper"] }]);
+    // Mo holds no role, so an accepted application does not make Mo a holder who proposed.
+    expect(r.body.notProposed.some((p: any) => p.userId === "u-mo")).toBe(false);
+  });
+
+  it("says where the circle's consent stands on an application from a role proposal: a state and counts, never a name or a reason", async () => {
+    const proposalId = "rp-00000000000000s1";
+    await insertProposal(pool, { id: proposalId, userId: "u-ana", targetSeasonId: "s-next", body: emptyBody(), now: new Date() });
+    expect(await markSubmitted(pool, proposalId, "sa-00000000000000a1", new Date())).toBe(true);
+    const closes = new Date(Date.now() + 86_400_000);
+    await insertAsks(pool, [
+      { proposalId, userId: "u-mo", circleId: "c-anchor", askedAt: new Date(), closesAt: closes },
+      { proposalId, userId: "u-zed", circleId: "c-anchor", askedAt: new Date(), closesAt: closes },
+    ]);
+    await pool.query("UPDATE role_proposal_asks SET answer = 'object', reason = 'Too many roles at once.', answered_at = NOW() WHERE proposal_id = ? AND user_id = 'u-zed'", [proposalId]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    try {
+      const r = await h.call("GET", "/api/season-plans");
+      const ana = r.body.people.find((p: any) => p.userId === "u-ana");
+      expect(ana.applications[0].consent).toMatchObject({ state: "objected", asked: 2, consented: 0, objected: 1 });
+      expect(JSON.stringify(ana.applications[0].consent)).not.toContain("Too many roles");
+      // An application from the member door has no consent to show.
+      const mo = r.body.people.find((p: any) => p.userId === "u-mo");
+      expect(mo.applications[0].consent).toBeUndefined();
+    } finally {
+      await pool.query("DELETE FROM role_proposal_asks WHERE proposal_id = ?", [proposalId]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+      await pool.query("DELETE FROM role_proposals WHERE id = ?", [proposalId]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    }
+  });
+
   it("carries no terms and no money anywhere, though every application behind it does", async () => {
     const r = await h.call("GET", "/api/season-plans");
     expect(moneyIn(r.body)).toEqual([]);
@@ -341,6 +377,10 @@ describe.skipIf(!configured)("planning a season, on a real schema", () => {
     await h.call("POST", "/api/season-plans/mine/file");
     const zed = (await h.call("GET", "/api/season-plans?handle=zed")).body.people[0];
     expect(zed.handingBack).toEqual([{ id: "seat-kitchen", name: "Kitchen keeper" }]);
+    // Handing back every role held is an answer for next season too.
+    const all = (await h.call("GET", "/api/season-plans")).body;
+    expect(all.notProposed).toEqual([]);
+    expect(all.proposedCount).toBe(2);
   });
 
   it("refuses to file a plan with no aim, and refuses everything with no season to plan", async () => {

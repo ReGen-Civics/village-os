@@ -13,6 +13,9 @@
  *   reaches the people who answer it on its own: in the holder's "Waiting on
  *   you" on the profile and the Today strip, and as a ballot when it goes to a
  *   vote.)
+ *   NOT PROPOSED   the members who hold a role now and have not proposed for
+ *                  the season yet, by name with their roles (next-season
+ *                  proposals, 7 Dec 2026)
  *   NOT FILED YET  the members who have not filed, by name (Rye, 2026-10-09)
  *
  * No terms and no money reach this panel. An application's terms are read on
@@ -147,6 +150,9 @@ export default function VillagePlans() {
     );
 
   const people = data.people ?? [];
+  const holderCount = data.holderCount ?? 0;
+  const proposedCount = data.proposedCount ?? 0;
+  const notProposed = data.notProposed ?? [];
   return (
     <section aria-labelledby="everyone-h" className={`${CARD} space-y-5`}>
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -170,6 +176,69 @@ export default function VillagePlans() {
             </li>
           ))}
         </ul>
+      )}
+
+      {holderCount > 0 && (
+        <div
+          aria-labelledby="sp-not-proposed"
+          role="group"
+          className={TILE}
+          data-plans-proposed=""
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 id="sp-not-proposed" className="font-semibold text-foreground">
+              {t({
+                message: "Holds a role, has not proposed yet",
+                context:
+                  "SeasonPlans, heading of the role holders who have not proposed",
+              })}
+            </h3>
+            <span className={CHIP_SOFT}>
+              {t({
+                message: `${proposedCount} of ${holderCount} role holders have proposed for this season`,
+                context: "SeasonPlans, count of role holders who have proposed",
+              })}
+            </span>
+          </div>
+          <p className={`${HINT} mt-1`}>
+            {t({
+              message:
+                "A role proposal for this season, or a filed plan handing every role back, counts as an answer.",
+              context: "SeasonPlans, what counts as having proposed",
+            })}
+          </p>
+          {notProposed.length === 0 ? (
+            <p className={`${HINT} mt-1`}>
+              {t({
+                message: "Every role holder has proposed.",
+                context: "SeasonPlans, when every role holder has proposed",
+              })}
+            </p>
+          ) : (
+            <ul className="mt-2 space-y-1 text-foreground">
+              {notProposed.map(p => (
+                <li key={p.userId}>
+                  {p.handle ? (
+                    <Link
+                      href={`/profile/${encodeURIComponent(p.handle)}`}
+                      className={LINK}
+                    >
+                      {p.name}
+                    </Link>
+                  ) : (
+                    p.name
+                  )}
+                  {p.roles.length > 0 && (
+                    <span className="text-muted-foreground">
+                      {": "}
+                      {p.roles.join(", ")}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
 
       <div aria-labelledby="sp-not-filed" role="group" className={TILE}>

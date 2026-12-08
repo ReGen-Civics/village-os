@@ -131,7 +131,7 @@ export function register(app: Express, deps: Deps): void {
     if (effectiveLifecycle(MOON_REVIEW_MODULE) === "off") return { moon: null };
     const pool = getPool();
     const rhythm = await rhythmDoc(pool).catch(() => undefined);
-    const moon = resolveMoon(activeClock(), defaultCycleId(activeClock(), await store.recapsOf(pool, uid)), timeZone(), new Date(), rhythm);
+    const moon = resolveMoon(activeClock(), defaultCycleId(activeClock(), await store.recapsOf(pool, uid), new Date(), timeZone()), timeZone(), new Date(), rhythm);
     if (!moon) return { moon: null };
     const recap = await store.recapFor(pool, uid, moon.ref.cycleId);
     return { moon: { today: today(), walkthroughDay: moon.ref.endOfMoonFriday, sendBy: moon.ref.sendBy, recap: recap?.status ?? "none", returnedNote: recap?.status === "returned" } };
@@ -142,7 +142,7 @@ export function register(app: Express, deps: Deps): void {
     if (!uid) return;
     const pool = getPool();
     const asked = (req.query as Record<string, unknown>)?.cycle;
-    const cycle = typeof asked === "string" && asked ? asked : defaultCycleId(activeClock(), await store.recapsOf(pool, uid));
+    const cycle = typeof asked === "string" && asked ? asked : defaultCycleId(activeClock(), await store.recapsOf(pool, uid), new Date(), timeZone());
     const moon = await moonFor(cycle, res);
     if (!moon) return;
     res.json(await myMoon(pool, uid, moon, { ...frameDeps(), clock: activeClock(), cashPayHolderNames }));

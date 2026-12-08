@@ -22,27 +22,27 @@ There is no timestamp and no author line, on purpose. Both would change on every
 
 ## Who may change what
 
-Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 325 open and 88 founder:
+Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 330 open and 88 founder:
 
 - **open**, the whole village. Community-governable. These are the dials the village decides together, through the proposal loop. A founder can close one of these to their community; the platform ceiling says it may be open.
 - **founder**, the founder or an admin. Founder-held. Legal posture, infrastructure, privacy windows and abuse guards. They stay visible to everybody and they are never proposable. Nothing can open one of these to the village.
 
 The BOUNDS are constitutional in every case. Governance moves a value between the min and the max printed below; nothing here moves the min or the max. That is what keeps a vote from turning a dial into a different mechanism.
 
-Each dial also says WHEN a change lands. 386 of them as soon as it is saved, and 27 of them at the next cycle close.
+Each dial also says WHEN a change lands. 391 of them as soon as it is saved, and 27 of them at the next cycle close.
 
 - **instant**, as soon as it is saved. The new value is live immediately.
 - **cycle-close**, at the next cycle close. Changing one of these mid-cycle would move the basis a settlement is already being measured against, so the new value waits for the cycle to close. That gap is deliberate: it gives the village the window between a decision passing and the decision biting.
 
 ## At a glance
 
-413 dials in 41 categories. 201 carry a minimum and a maximum. By type: 162 integer, 21 decimal, 19 percentage, 63 boolean, 42 choice, 93 text, 13 longtext.
+418 dials in 41 categories. 203 carry a minimum and a maximum. By type: 164 integer, 21 decimal, 19 percentage, 64 boolean, 42 choice, 95 text, 13 longtext.
 
 | Category | Dials | the whole village | the founder or an admin |
 | --- | --- | --- | --- |
 | Membership | 3 | 3 | 0 |
 | Season places | 5 | 5 | 0 |
-| Governance | 60 | 50 | 10 |
+| Governance | 63 | 53 | 10 |
 | Village | 14 | 13 | 1 |
 | Gratitude | 11 | 11 | 0 |
 | Ledger | 30 | 18 | 12 |
@@ -76,7 +76,7 @@ Each dial also says WHEN a change lands. 386 of them as soon as it is saved, and
 | Introductions | 4 | 4 | 0 |
 | Exit | 10 | 10 | 0 |
 | Needs | 5 | 5 | 0 |
-| Journal | 2 | 2 | 0 |
+| Journal | 4 | 4 | 0 |
 | Hidden map | 11 | 11 | 0 |
 | Connector | 1 | 1 | 0 |
 | Live Sessions | 2 | 2 | 0 |
@@ -155,6 +155,9 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Cycles of silence before a role leaves the count | `governance.absent_cycles` | Governance | integer | `3` | the whole village |
 | Consent between meetings runs as a trial | `consent.trial` | Governance | boolean | `true` | the whole village |
 | Hours the anchor circle has to answer a proposal | `consent.window_hours` | Governance | integer | `48` | the whole village |
+| The roles that consent to a member's role proposal | `org.role_proposal_consent_roles` | Governance | text | blank | the whole village |
+| The fewest yeses that consent a member's role proposal | `org.role_proposal_min_consents` | Governance | integer | `0` | the whole village |
+| The roles that advise on a member's role proposal | `org.role_proposal_advise_roles` | Governance | text | blank | the whole village |
 | A daily notice of the proposals waiting on a member's answer | `consent.daily_digest` | Governance | boolean | `false` | the whole village |
 | The village's own circle, for budget lines about the whole village | `budgets.village_circle_id` | Village | text | blank | the whole village |
 | Light mode's paper | `look.light_paper` | Village | choice | `plain` | the whole village |
@@ -485,6 +488,8 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Whether naming the village's needs target is asked before launch | `needs.launch_requirement` | Needs | choice | `recommended` | the whole village |
 | Members who must answer before a pulse average shows | `journal.pulse_floor` | Journal | integer | `1` | the whole village |
 | Every member has a task board unless a steward turns one off | `memberTasks.listDefault` | Journal | boolean | `true` | the whole village |
+| Tasks from Organisational Memory arrive as offers | `memberTasks.libraryOffers` | Journal | boolean | `false` | the whole village |
+| Days an offered task waits | `memberTasks.offerReturnDays` | Journal | integer | `14` | the whole village |
 | Vouched pins that open the whole map | `hiddenmap.unlock_pins` | Hidden map | integer | `7` | the whole village |
 | Vouches one pin needs before it counts | `hiddenmap.vouches_per_pin` | Hidden map | integer | `1` | the whole village |
 | How exactly a new pin is shown beyond the open members | `hiddenmap.default_precision` | Hidden map | choice | `region` | the whole village |
@@ -634,7 +639,7 @@ When on, a circle picks a team for a season only while it holds a place in that 
 
 ## Governance
 
-60 dials. 50 for the whole village, 10 for the founder or an admin.
+63 dials. 53 for the whole village, 10 for the founder or an admin.
 
 ### What a role asks for before anyone applies
 
@@ -1530,6 +1535,49 @@ How long a proposal sent for consent stays open. Asking for a call pauses it; an
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
+
+### The roles that consent to a member's role proposal
+
+The roles whose holders are asked to consent or object when a member submits a role proposal for next season. Paste role ids from the org chart, separated by commas, or write anchor for every role seated in the anchor circle. A person holding several of them is asked once, and the member who proposes is never asked about their own proposal. Leave it empty and the holders of the circles the proposed roles sit in are asked. A holder of the power to place people in roles still records the adoption.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.role_proposal_consent_roles` |
+| Type | text, free text, one line |
+| Default | blank |
+| Range | no bounds are set |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a structural vote, at a higher bar |
+
+### The fewest yeses that consent a member's role proposal
+
+Set above 0, a member's role proposal is consented the moment this many of the people asked have said yes and nobody has objected. Any objection blocks it, silence never counts, and answers stay open until it is decided. 0 keeps the platform's rule: everyone asked says yes, or the 2 business days pass with no objection and at least one yes.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.role_proposal_min_consents` |
+| Type | integer, a whole number |
+| Default | `0` |
+| Range | 0 to 20 |
+| Counted in | yeses |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a structural vote, at a higher bar |
+
+### The roles that advise on a member's role proposal
+
+The roles whose holders are sent a submitted role proposal to read and advise on. Advice is a comment the circle and the member read; it never counts toward consent and never blocks. Paste role ids from the org chart, separated by commas. A holder of a consenting role consents instead. Leave it empty and nobody is sent a proposal to advise on.
+
+| Fact | Value |
+| --- | --- |
+| Key | `org.role_proposal_advise_roles` |
+| Type | text, free text, one line |
+| Default | blank |
+| Range | no bounds are set |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a structural vote, at a higher bar |
 
 ### A daily notice of the proposals waiting on a member's answer
 
@@ -6764,7 +6812,7 @@ What it may be set to:
 
 ## Journal
 
-2 dials. 2 for the whole village.
+4 dials. 4 for the whole village.
 
 ### Members who must answer before a pulse average shows
 
@@ -6791,6 +6839,35 @@ When on, every member has a task board on their profile unless a steward turns t
 | Type | boolean, on or off |
 | Default | `true` |
 | Range | on or off |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Tasks from Organisational Memory arrive as offers
+
+When on, a new task from Organisational Memory waits under Offered to you until the member accepts it, hands it on, or says later. Only accepting puts it on their list. When off, new tasks go straight onto the list, which is how boards worked before. Tasks already on a board are never changed.
+
+| Fact | Value |
+| --- | --- |
+| Key | `memberTasks.libraryOffers` |
+| Type | boolean, on or off |
+| Default | `false` |
+| Range | on or off |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Days an offered task waits
+
+How many days a task offered to a member waits for their answer. After that it leaves their board, goes back to its role, and is added to that circle's agenda items so a person can take it up there. It is never moved onto another person.
+
+| Fact | Value |
+| --- | --- |
+| Key | `memberTasks.offerReturnDays` |
+| Type | integer, a whole number |
+| Default | `14` |
+| Range | 1 to 90 |
+| Counted in | days |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -7085,6 +7162,7 @@ The generator reads these and fails loudly if any of them moves:
 - `shared/mintCapWords.ts`
 - `shared/moonSettlement.ts`
 - `shared/needs.ts`
+- `shared/proposalAskedRoles.ts`
 - `shared/rolePrerequisites.ts`
 - `shared/villageMoon.ts`
 - `shared/villageSeasons.ts`

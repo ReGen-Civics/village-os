@@ -45,7 +45,13 @@ interface ChatLine {
 }
 
 async function send(path: string, method: string, body?: unknown): Promise<{ ok: boolean; status: number; json: any }> {
-  const r = await gameFetch(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+  let r: Response;
+  try {
+    r = await gameFetch(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch {
+    // Offline, or the connection dropped: status 0, so the caller can say so instead of a bare "did not send".
+    return { ok: false, status: 0, json: null };
+  }
   let json: any = null;
   try {
     json = await r.json();
@@ -73,6 +79,28 @@ function doneCount(kind: string, n: number): string {
   }
 }
 
+/**
+ * Why a chat message did not send (the lead, 7 Dec 2026: "That did not send." and nothing else). The server's own
+ * sentence when it sent one; its short codes named; and when no answer came back at all, whether it was the
+ * connection or the village taking too long. The chat panel turns the kind into words; the words typed stay.
+ */
+export type ChatFailure =
+  | { kind: "said"; said: string }
+  | { kind: "budget" | "model" | "offline" | "slow" | "signedOut" }
+  | { kind: "other"; status: number };
+
+export function chatFailure(r: { status: number; json: any }): ChatFailure {
+  const said = typeof r.json?.error === "string" ? r.json.error.trim() : "";
+  if (said === "assistant-unavailable") return { kind: "budget" };
+  if (said === "assistant-error") return { kind: "model" };
+  if (said && /\s/.test(said)) return { kind: "said", said };
+  if (r.status === 0) return { kind: "offline" };
+  if (r.status === 502 || r.status === 503 || r.status === 504) return { kind: "slow" };
+  if (r.status === 401) return { kind: "signedOut" };
+  return { kind: "other", status: r.status };
+}
+
+
 function doneLine(c: CompanionView): string {
   if (c.doneThisWeek.length === 0) return i18n._(msg({ message: "Nothing done with your yes this week yet.", context: "companions card, foot line: nothing was done this week" }));
   const done = c.doneThisWeek.map((d) => doneCount(d.kind, d.count)).join(", ");
@@ -92,7 +120,7 @@ function dueWords(day: string): string {
 
 const INPUT = "min-h-11 w-full rounded-xl border border-dash-edge bg-background px-3 text-[15px] text-foreground";
 
-export default function YourCompanions() {
+export default function YourCompanions({ chatFirst = false }: { chatFirst?: boolean } = {}) {
   const { t } = useLingui();
   const [data, setData] = useState<CompanionsPayload | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -147,6 +175,9 @@ export default function YourCompanions() {
 
   return (
     <section id="companions" aria-labelledby="comp-h" className={`${PANEL} @container flex scroll-mt-28 flex-col gap-4 p-4 sm:gap-[22px] sm:p-7`}>
+      {/* Opened from the corner, the chat comes first and everything else below it (the lead, 7 Dec 2026: "right at
+          the top when I open Scarlet, not underneath all the other notifications and options"). */}
+      {chatFirst && current ? <ChatPanel key={`chat-${current.id}`} c={current} consent={data.consent} onChanged={load} /> : null}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1.5">
           <p id={openQ + openD > 0 ? undefined : "comp-h"} className={KICKER}><Trans context="YourCompanions, p">Your companions · {army.length}</Trans></p>
@@ -219,7 +250,7 @@ export default function YourCompanions() {
       {current ? (
         <div className="flex flex-wrap items-start gap-4 sm:gap-5">
           <CompanionCard key={current.id} c={current} ceiling={data.ceiling} onChanged={load} onLook={() => setLookFor(current)} />
-          <ChatPanel key={`chat-${current.id}`} c={current} consent={data.consent} onChanged={load} />
+          {chatFirst ? null : <ChatPanel key={`chat-${current.id}`} c={current} consent={data.consent} onChanged={load} />}
         </div>
       ) : (
         <p className="m-0 text-sm text-muted-foreground"><Trans context="YourCompanions, p">Every companion is resting. Wake one in Customize this section.</Trans></p>
@@ -525,7 +556,25 @@ function ChatPanel({ c, consent, onChanged }: { c: CompanionView; consent: Compa
       setAgreed(false);
       return;
     }
-    if (!r.ok) return setNote(r.json?.error ?? t({ message: "That did not send.", context: "companions chat: the message did not send" }));
+    if (!r.ok) {
+      const f = chatFailure(r);
+      const name = c.name;
+      return setNote(
+        f.kind === "said"
+          ? f.said
+          : f.kind === "budget"
+            ? t({ message: `${name} has used up today's share of the village's thinking. Try again tomorrow, or ask a steward to raise it.`, context: "companions chat: the day's budget is spent" })
+            : f.kind === "model"
+              ? t({ message: `${name}'s thinking service did not answer. Your words are still here: send again in a minute.`, context: "companions chat: the model call failed" })
+              : f.kind === "offline"
+                ? t({ message: "The village could not be reached. Check your connection, then send again. Your words are still here.", context: "companions chat: no connection" })
+                : f.kind === "slow"
+                  ? t({ message: `${name} took too long to answer. Your words are still here: send again, or ask something shorter.`, context: "companions chat: the server timed out" })
+                  : f.kind === "signedOut"
+                    ? t({ message: "You were signed out. Sign in again, then send. Your words are still here.", context: "companions chat: signed out" })
+                    : t({ message: `That did not send (the village answered ${"status" in f ? f.status : 0}). Your words are still here: try again.`, context: "companions chat: the message did not send, with the status" }),
+      );
+    }
     setText("");
     setLines(r.json?.messages ?? []);
     if (r.json?.refusal) setNote(r.json.refusal);

@@ -18,7 +18,6 @@ vi.mock("@/components/profile/AlignedSection", () => ({ default: () => <div data
 vi.mock("@/components/profile/PrivacyPanel", () => ({ default: () => <div data-stub="privacy" /> }));
 vi.mock("@/components/NotifyPrefsPanel", () => ({ default: () => <div data-stub="notify" /> }));
 vi.mock("@/components/guide/GuideChoiceCard", () => ({ default: () => <div data-stub="guide" /> }));
-vi.mock("@/components/YourAgentPanel", () => ({ default: () => <div data-stub="agent" /> }));
 
 import ProfileSettings, { SETTINGS_GROUPS } from "./ProfileSettings";
 
@@ -47,8 +46,10 @@ describe("ProfileSettings", () => {
     expect(panel()).toBe("agents");
     expect(window.location.hash).toBe("#agents");
     expect(stub("guide")).toBeTruthy();
-    expect(stub("agent")).toBeTruthy();
-    expect(document.getElementById("your-agent")).toBeTruthy();
+    // Your agent lives in the Macaw Nest now (the lead, 8 Dec 2026): the group holds the door to it, at the old anchor.
+    const door = document.getElementById("your-agent")!;
+    expect(door.getAttribute("data-testid")).toBe("settings-nest-door");
+    expect(door.querySelector("a")!.getAttribute("href")).toBe("/nest");
   });
 
   it("opens the group its address names", () => {

@@ -13,7 +13,12 @@
  * origin is the one the page was served from, or the one /api/agent/setup
  * reported when the caller has it.
  *
- * DISMISSED PER PERSON. The choice is kept in this browser under a key that
+ * STANDING, in the member's own Your agent panel (the Macaw Nest audit, F2, 8 Dec 2026): the address used to show
+ * only right after a key was saved, so a member who never saved one, or came back later, never saw where to connect.
+ * With `standing` it is always drawn, never dismissed, and says plainly there is no secret to copy. A saved Anthropic
+ * key still turns it into the "One more step" card, admin switch and all, as the lead asked on 2026-11-11.
+ *
+ * DISMISSED PER PERSON (all the other places). The choice is kept in this browser under a key that
  * carries the person's id, so one browser shared by two people asks each of
  * them once. Storage can be refused (a private window); the panel then shows
  * every time it is asked for, which is the safe side.
@@ -53,9 +58,10 @@ export default function ConnectorSetupPanel({
   isAdmin = false,
   password,
   initialSwitch,
+  standing = false,
 }: {
   /** What the person just did, so the first line can say so. */
-  moment: "key" | "download";
+  moment: "key" | "download" | "connect";
   /** Who is looking, so a dismissal is theirs. */
   person?: string | null;
   /** The village's public origin, when the caller has it from /api/agent/setup. */
@@ -65,9 +71,12 @@ export default function ConnectorSetupPanel({
   password?: string;
   /** For tests: skip the read of the switch. */
   initialSwitch?: boolean;
+  /** Always drawn, with no "Got it": the member's own panel, where the address has to stay findable. */
+  standing?: boolean;
 }) {
   const { t } = useLingui();
-  const [hidden, setHidden] = useState(() => connectorDismissed(person));
+  const [dismissed, setHidden] = useState(() => connectorDismissed(person));
+  const hidden = !standing && dismissed;
   const [on, setOn] = useState<boolean | null>(initialSwitch ?? null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
@@ -128,12 +137,12 @@ export default function ConnectorSetupPanel({
   };
 
   return (
-    <section data-testid="connector-setup" aria-labelledby="connector-setup-title" className={`${CARD_FEATURED} space-y-4`}>
+    <section data-testid={moment === "connect" ? "connector-standing" : "connector-setup"} aria-labelledby="connector-setup-title" className={`${CARD_FEATURED} space-y-4`}>
       <div className="flex items-start gap-3">
         <Plug className="mt-1 h-5 w-5 shrink-0 text-notice" aria-hidden="true" />
         <div className="min-w-0 space-y-1">
           <p className={EYEBROW}>
-            {moment === "key" ? <Trans context="connector setup panel, eyebrow after a key">One more step</Trans> : <Trans context="connector setup panel, eyebrow after a download">Before you hand it over</Trans>}
+            {moment === "key" ? <Trans context="connector setup panel, eyebrow after a key">One more step</Trans> : moment === "connect" ? <Trans context="connector setup panel, eyebrow on the member's own agent panel">Connect Claude</Trans> : <Trans context="connector setup panel, eyebrow after a download">Before you hand it over</Trans>}
           </p>
           <h2 id="connector-setup-title" className={H2}>
             <Trans context="connector setup panel, title">Add the village connector to your Claude</Trans>
@@ -152,6 +161,12 @@ export default function ConnectorSetupPanel({
         <li><Trans context="connector setup panel, step three">Claude opens the village to sign you in. Say yes there.</Trans></li>
         <li><Trans context="connector setup panel, step four">In a chat, ask Claude about your moon. It asks you before it changes anything.</Trans></li>{/* village-ok: Claude is the assistant app this connector plugs into, not a person */}
       </ol>
+
+      {standing && (
+        <p className={HINT} data-testid="connector-no-secret">
+          <Trans context="connector setup panel, on the member's own panel: nothing to copy but the address">There is no secret to copy. Claude signs you in here with your own account, and you choose what it may do. A token below is only for a tool that asks you for one, such as Claude Code.</Trans>{/* village-ok: Claude and Claude Code are the assistant apps this connector plugs into, not people */}
+        </p>
+      )}
 
       <div className={`${TILE} space-y-2`}>
         <code data-testid="connector-url" className="block overflow-x-auto text-xs text-foreground">{url}</code>
@@ -182,11 +197,11 @@ export default function ConnectorSetupPanel({
 
       {note && <p role="status" className={HINT}>{note}</p>}
 
-      <div className="flex flex-wrap gap-3">
+      {!standing && <div className="flex flex-wrap gap-3">
         <button type="button" onClick={dismiss} className={BTN_PRIMARY}>
           <Trans context="connector setup panel, dismiss">Got it</Trans>
         </button>
-      </div>
+      </div>}
     </section>
   );
 }

@@ -178,6 +178,15 @@ export function cleanScopes(raw: unknown, opts: { intentsAllowed: boolean; admin
   return { ok: true, scopes };
 }
 
+/**
+ * The scopes this holder may mint, read off `cleanScopes` itself one scope at a time, so what the page offers and what
+ * the mint accepts cannot drift apart (the Macaw Nest audit, 8 Dec 2026: the page offered every member the admin and
+ * sera.undoable boxes, which the mint then refused). It changes nothing about who may mint what.
+ */
+export function mintableScopes(opts: Parameters<typeof cleanScopes>[1]): AgentScope[] {
+  return AGENT_SCOPES.filter((s) => cleanScopes([s], opts).ok);
+}
+
 function toRow(r: RowDataPacket): AgentTokenRow {
   const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : v ? String(v) : null);
   let scopes: unknown = r.scopes;

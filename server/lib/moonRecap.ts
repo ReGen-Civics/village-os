@@ -33,7 +33,7 @@ import type { Pool } from "mysql2/promise";
 import {
   ATTESTATION_MISSING, EMPTY_SETTINGS, ITEM_TEXT_EMPTY, LIMITS, MOON_WORDS, NO_TERMS, PAYERS_DOC_KEY, EMPTY_PAYERS, PAY_ROUTES,
   RECAP_STATUS_WORDS, SERA_CLOSED_NOTE, SETTINGS_DOC_KEY, SUPPORT_LINE, attestationWords, auditTensions, billRef, billToOf,
-  carriedTooOften, coverage, daysHeldIn, deliverableLines, endOfMoonFriday, goalScore, halfwayDay, heldDuring, invoiceDueOn,
+  carriedTooOften, coverage, daysHeldIn, moonDayInstant, deliverableLines, endOfMoonFriday, goalScore, halfwayDay, heldDuring, invoiceDueOn,
   invoiceSendRefusal, invoiceStatusLine, invoiceTotals, billedTotals, itemDedupeKey, linesFromTerms, memberView, pricedCommitments, scaleBySplit, scaleBySplitDays, moonDays, outsideRolesAudit,
   parseItemFields, parseMoonReviewSettings, parsePayRouteInput, parsePayers, parseRoleAudit, payRouteWords, payerForRoute,
   THANKS_WORDS, parseThanks, periodWords, thanksDedupeKey, readingOf, recapEditable, routeChangeClearsConfirmation, scoreContextOf, seatCoverage, seatReadingOf, sendBy,
@@ -103,8 +103,10 @@ export function moonOf(bounds: CycleBounds, timeZone: string, rhythm: RhythmDoc 
 
 /** The moon a cycle id names, never one that has not begun. Null for an unknown id. */
 export function resolveMoon(clock: CycleClock, cycleId: string | null, timeZone: string, now = new Date(), rhythm: RhythmDoc = EMPTY_RHYTHM): Moon | null {
-  const bounds = cycleId ? boundsForCycleId(clock, cycleId) : clock.boundsFor(now);
-  if (!bounds || bounds.startsAt.getTime() > now.getTime()) return null;
+  // Today is a village day: the moon open today is the moon open at its last minute (moonDayInstant).
+  const today = moonDayInstant(now, clock.mode, timeZone);
+  const bounds = cycleId ? boundsForCycleId(clock, cycleId) : clock.boundsFor(today);
+  if (!bounds || bounds.startsAt.getTime() > today.getTime()) return null;
   return moonOf(bounds, timeZone, rhythm);
 }
 
@@ -128,8 +130,8 @@ export async function rhythmDoc(pool: Pool): Promise<RhythmDoc> {
  * `GET /api/me/moon` with no cycle: the member's OLDEST moon still in Draft or
  * Returned, else the open moon. Moons from another clock are passed over.
  */
-export function defaultCycleId(clock: CycleClock, recaps: ReadonlyArray<Pick<store.RecapRow, "cycleId" | "status">>, now = new Date()): string {
-  const open = clock.boundsFor(now);
+export function defaultCycleId(clock: CycleClock, recaps: ReadonlyArray<Pick<store.RecapRow, "cycleId" | "status">>, now = new Date(), timeZone = "UTC"): string {
+  const open = clock.boundsFor(moonDayInstant(now, clock.mode, timeZone));
   const editable = recaps
     .filter((r) => r.status === "draft" || r.status === "returned")
     .map((r) => ({ id: r.cycleId, n: clock.parseId(r.cycleId) }))
@@ -668,7 +670,7 @@ export async function myMoon(pool: Pool, userId: string, moon: Moon, deps: MyMoo
   const recaps = await store.recapsOf(pool, userId);
   const moons: MyMoonResponse["moons"] = [];
   const seen = new Set<string>();
-  for (const id of [deps.clock.boundsFor(deps.now ?? new Date()).id, ...recaps.map((r) => r.cycleId)]) {
+  for (const id of [deps.clock.boundsFor(moonDayInstant(deps.now ?? new Date(), deps.clock.mode, deps.timeZone)).id, ...recaps.map((r) => r.cycleId)]) {
     if (seen.has(id)) continue;
     seen.add(id);
     const b = boundsForCycleId(deps.clock, id);

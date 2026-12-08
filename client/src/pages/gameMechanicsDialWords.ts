@@ -98,6 +98,7 @@ export const DIAL_CATEGORY_WORDS: Readonly<Record<string, MessageDescriptor>> = 
 /** A dial's unit by its English word. A symbol (%, MB, USD, bps, h UTC) reads the same in every language. */
 export const DIAL_UNIT_WORDS: Readonly<Record<string, MessageDescriptor>> = {
   "vouches": msg({ message: "vouches", context: "game variable unit" }),
+  "yeses": msg({ message: "yeses", context: "game variable unit" }),
   "seasons": msg({ message: "seasons", context: "game variable unit" }),
   "places": msg({ message: "places", context: "game variable unit" }),
   "Gratitude": msg({ message: "Gratitude", context: "game variable unit" }), // village-ok: the server's own words from shared/gameVariables.ts, mirrored here to translate them

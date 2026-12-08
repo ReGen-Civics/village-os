@@ -6,6 +6,7 @@
  * anybody who does not hold terms.read, and the pages say "members read this"
  * in a sentence, so the status travels with the answer.
  */
+import type { ConsentState } from "@shared/roleProposalConsent";
 import { i18n as appI18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { authToken } from "@/lib/gameApi";
@@ -28,6 +29,15 @@ export interface PlanApplication {
   status: ApplicationStatus;
   statusWords: string;
   seats: Array<{ id: string; name: string }>;
+  /** Where the circle's consent stands, on an application from a role proposal (village page only): counts, never names. */
+  consent?: {
+    state: ConsentState;
+    words: string;
+    asked: number;
+    consented: number;
+    objected: number;
+    closesOn: string | null;
+  };
 }
 
 export interface HeldSeat {
@@ -99,6 +109,11 @@ export interface VillagePayload {
   filedCount: number;
   memberCount: number;
   notFiled: Array<{ userId: string; name: string; handle: string | null }>;
+  /** Members who hold a role now, and how many of them have proposed for the season (an application, or every role handed back). */
+  holderCount?: number;
+  proposedCount?: number;
+  /** The role holders who have not, by name, with the roles they hold. */
+  notProposed?: Array<{ userId: string; name: string; handle: string | null; roles: string[] }>;
 }
 
 export interface PlanBody {
