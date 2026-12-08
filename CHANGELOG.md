@@ -42,6 +42,23 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.60 (2026-12-08)
+
+### What changed for your village
+
+- **About 950 more sentences can now be translated and changed with Edit words.** This round covers the member map, My moon, the onboarding path and the greenhouse, and in Admin the events, housing, land, brand, modules, needs, org chart, players, profile import and powers screens. The English reads the same as before.
+- **Spanish for these screens arrives as a first draft,** marked for a native speaker to read over.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.59 is safe.
+
+---
+
 ## 1.4.59 (2026-12-07)
 
 ### What changed for your village
