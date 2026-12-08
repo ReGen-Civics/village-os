@@ -3912,6 +3912,12 @@ msgstr "Modo claro: bordes y campos"
 msgid "Once approved into a role, I will align with the village's confidentiality agreement before I see any confidential records or my role starts."
 msgstr "Una vez que me aprueben para un rol, me alinearé con el acuerdo de confidencialidad de la aldea antes de ver cualquier registro confidencial o de empezar mi rol."
 
+# needs-native-review: visitor Gene Keys, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: open the Gene Keys page"
+msgid "Find your lines"
+msgstr "Encuentre sus líneas"
+
 # needs-native-review: hard-coded English made translatable (m10), 7 Dec 2026
 #: client/src/pages/Events.tsx
 msgctxt "calendar page, a month's name"
@@ -5783,6 +5789,12 @@ msgstr "Meta: {0}"
 msgctxt "edit words: read aloud after a save"
 msgid "Saved. It is waiting to go live for everyone."
 msgstr "Guardado. Está esperando para publicarse para todos."
+
+# needs-native-review: visitor Gene Keys, 2026-12-07
+#: client/src/pages/GeneKeys.tsx
+msgctxt "GeneKeys, h1"
+msgid "Find your lines"
+msgstr "Encuentre sus líneas"
 
 # needs-native-review: new words, 23 Nov 2026
 #: client/src/components/roleCard/lineupParts.tsx
@@ -11504,6 +11516,12 @@ msgctxt "library, the page heading, brief"
 msgid "Words"
 msgstr "Palabras"
 
+# needs-native-review: visitor profile, About you, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: add their photo"
+msgid "Add a photo"
+msgstr "Agregar una foto"
+
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, Now: no grants"
 msgid "None waiting"
@@ -13204,6 +13222,12 @@ msgstr "Eso sumó <0>{0}</0>, menos una comisión de {1}, así que recibe <1>{2}
 msgctxt "profile, door to the pay page"
 msgid "Pay someone for a jar of honey, a haircut, an afternoon of help. You hold {heldText} {tokenName}."
 msgstr "Pague a alguien por un frasco de miel, un corte de pelo, una tarde de ayuda. Tiene {heldText} {tokenName}."
+
+# needs-native-review: visitor profile, About you, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: alt text of their photo"
+msgid "Your photo"
+msgstr "Su foto"
 
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/admin/MapChipsPanel.tsx
@@ -15217,6 +15241,12 @@ msgstr ""
 msgctxt "treasury panel, cash purse: what this money is"
 msgid "Real money the village pays you by bank transfer. The Treasurer marks it paid here when it is sent."
 msgstr "Dinero real que la aldea le paga por transferencia bancaria. La Tesorería lo marca como pagado aquí cuando se envía."
+
+# needs-native-review: visitor Gene Keys, 2026-12-07
+#: client/src/pages/GeneKeys.tsx
+msgctxt "GeneKeys, p"
+msgid "Your birth details below find your lines. Your words stay with your application."
+msgstr "Sus datos de nacimiento, aquí abajo, encuentran sus líneas. Sus palabras se quedan con su solicitud."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/CommsSentMail.tsx
@@ -23357,6 +23387,12 @@ msgctxt "game variable category"
 msgid "Events"
 msgstr "Eventos"
 
+# needs-native-review: visitor profile, About you, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: photo removed"
+msgid "Your photo is removed."
+msgstr "Su foto fue eliminada."
+
 # needs-native-review: make this yours, step 1, 26 Nov 2026
 #: client/src/components/admin/GuideSetupStep.tsx
 msgctxt "setup guide step, sera"
@@ -29351,6 +29387,12 @@ msgstr "Preseleccionar a {first}"
 #~ msgid "{0}, {1}"
 #~ msgstr "{0}, {1}"
 
+# needs-native-review: visitor profile, About you, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: the bio field"
+msgid "A few words about you"
+msgstr "Unas palabras sobre usted"
+
 # needs-native-review: ruling 7 and the reference rule, 27 Nov 2026
 #: client/src/components/openProposal/onboardingWords.ts
 msgctxt "applicant onboarding: sendToCircle.yes"
@@ -33690,6 +33732,7 @@ msgstr "Un veto necesita a la mayoría de las personas custodias"
 #~ msgstr "Este rol abre después del equipo fundador. Puede postularse desde ya. Primero estamos formando el equipo fundador, así que puede pasar un tiempo antes de que le respondamos."
 
 # needs-native-review: visitor profile, 2026-11-25
+#: client/src/components/visitor/VisitorAboutYou.tsx
 #: client/src/pages/VisitorProfile.tsx
 msgctxt "visitor profile: details saved"
 msgid "Saved."
@@ -38755,6 +38798,12 @@ msgctxt "game variable events.upcoming_days, label"
 msgid "Show gatherings this far ahead"
 msgstr "Mostrar encuentros con esta anticipación"
 
+# needs-native-review: visitor profile, About you, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: the bio field's hint"
+msgid "Who you are, and what you bring."
+msgstr "Quién es usted y lo que trae."
+
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
 #: client/src/pages/GeneKeys.tsx
 msgctxt "gene keys, choose-a-window heading when the birth time is unknown"
@@ -39742,6 +39791,12 @@ msgstr "Desactivar"
 msgctxt "the Fire, fixes board: how many reporters a press told"
 msgid "The {count} people who reported it were told in their notifications."
 msgstr "Se avisó en sus notificaciones a las {count} personas que lo reportaron."
+
+# needs-native-review: visitor profile, About you, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: photo saved"
+msgid "Your photo is saved. Only you see it here."
+msgstr "Su foto quedó guardada. Solo usted la ve aquí."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: profile overhaul, the companions' corner, 25 Nov 2026
@@ -42618,6 +42673,14 @@ msgctxt "role editor: role visibility"
 msgid "Open: listed and taking applications now"
 msgstr "Abierto: publicado y recibiendo solicitudes ahora"
 
+# needs-native-review: today's card, the sky fold, 2026-12-07
+#. placeholder {0}: card.card.gate
+#. placeholder {1}: card.card.line
+#: client/src/pages/TodayCard.tsx
+msgctxt "today's card: the sky fold, the drawn card's numbers"
+msgid "Your card: gate {0}, line {1}."
+msgstr "Tu carta: puerta {0}, línea {1}."
+
 #: client/src/components/admin/spring/springWords.ts
 msgctxt "the Spring, where a fact was read"
 msgid "the crash list"
@@ -42787,6 +42850,12 @@ msgstr "Arroyo, nacimiento, quebrada."
 msgctxt "moon recap: ADMIN_WORDS: tabs.settings"
 msgid "Village settings"
 msgstr "Ajustes de la aldea"
+
+# needs-native-review: the session card's numbers fold, 2026-12-07
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "PullACard: the fold that holds the day's gate, line and sign numbers"
+msgid "Details: today's sky, in numbers"
+msgstr "Detalles: el cielo de hoy, en números"
 
 # needs-native-review: rooms audit, feedback and reports to the Fire, 1 Dec 2026
 #: client/src/components/admin/gardenOutside/breadcrumbs.ts
@@ -43713,6 +43782,12 @@ msgstr ""
 msgctxt "wallet, notice after cancelling checkout"
 msgid "Checkout cancelled. Nothing was charged."
 msgstr "Pago cancelado. No se cobró nada."
+
+# needs-native-review: visitor profile, About you, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: the characters they chose"
+msgid "Your roots"
+msgstr "Sus raíces"
 
 # needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
 #: client/src/components/companionWelcome/CompanionWelcome.tsx
@@ -47173,6 +47248,12 @@ msgctxt "SecretsKeyBanner, span"
 msgid "On Railway:"
 msgstr "En Railway:"
 
+# needs-native-review: visitor profile, About you, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: open the characters page"
+msgid "Choose your roots"
+msgstr "Elegir sus raíces"
+
 # needs-native-review: the circle card, 26 Nov 2026
 #: client/src/components/circleCard/circleWords.ts
 msgctxt "circle card, adopt"
@@ -48746,6 +48827,12 @@ msgctxt "pay board"
 msgid "A member"
 msgstr "Una persona miembro"
 
+# needs-native-review: visitor profile, About you, 2026-12-07
+#: client/src/pages/Characters.tsx
+msgctxt "Characters, Link: a visitor signs in with the code sent to their email"
+msgid "Sign in with your email"
+msgstr "Entrar con su correo"
+
 # needs-native-review: admin phone pass, 7 Dec 2026
 #: client/src/components/EventsAdminPanel.tsx
 msgctxt "EventsAdminPanel, a gathering's status"
@@ -49361,6 +49448,12 @@ msgstr "Ayer"
 msgctxt "HousingAdminPanel, p"
 msgid "Reservations count {0} right now, and that is the number every visitor sees. Yours comes back if you switch this hamlet over."
 msgstr "Las reservas cuentan {0} en este momento, y ese es el número que ve cada visitante. El suyo vuelve si cambia este caserío."
+
+# needs-native-review: visitor profile, About you, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: replace their photo"
+msgid "Change photo"
+msgstr "Cambiar la foto"
 
 # needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
 #: client/src/components/profileDash/TreasuryPanel.tsx
@@ -58615,6 +58708,12 @@ msgctxt "live session room: roundStart"
 msgid "Start a speaking round"
 msgstr "Empezar una ronda de palabra"
 
+# needs-native-review: visitor Gene Keys, 2026-12-07
+#: client/src/pages/GeneKeys.tsx
+msgctxt "GeneKeys, p: a visitor's own words from their application, shown back to them"
+msgid "In your application you wrote"
+msgstr "En su solicitud usted escribió"
+
 # needs-native-review: Pull a card, today's card, 27 Nov 2026
 #: client/src/pages/TodayCard.tsx
 msgctxt "today's card: the reading's eyebrow, in plain words"
@@ -63307,6 +63406,12 @@ msgctxt "sign-in gate, what is behind a module"
 msgid "What this project charges for and what it accepts: application fees, donations, deposits and memberships."
 msgstr "Lo que esta aldea cobra y lo que acepta: cuotas de solicitud, donaciones, depósitos y membresías."
 
+# needs-native-review: visitor Gene Keys, 2026-12-07
+#: client/src/pages/GeneKeys.tsx
+msgctxt "GeneKeys, button: a visitor saves their lines to their profile"
+msgid "Save my lines"
+msgstr "Guardar mis líneas"
+
 # needs-native-review: the Treasury, a desk's line, 27 Nov 2026
 #: client/src/pages/GovernanceTreasury.tsx
 msgctxt "treasury: a desk"
@@ -64446,6 +64551,12 @@ msgstr ", y se acuñó {mintedList}."
 msgctxt "today strip, a task's due date: due today"
 msgid "Due today"
 msgstr "Vence hoy"
+
+# needs-native-review: visitor Gene Keys, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: no lines found yet"
+msgid "Find your type, authority and profile. Your birth details never leave this device."
+msgstr "Encuentre su tipo, autoridad y perfil. Sus datos de nacimiento nunca salen de este dispositivo."
 
 #: client/src/components/map/TodayOnTheMap.tsx
 msgctxt "circles map, today card"
@@ -67536,6 +67647,12 @@ msgctxt "a button that opens a new matrix row"
 msgid "Add a row"
 msgstr "Agregar una fila"
 
+# needs-native-review: visitor Gene Keys, 2026-12-07
+#: client/src/pages/GeneKeys.tsx
+msgctxt "GeneKeys, p"
+msgid "Sign in with your email to find your Human Design and Gene Keys."
+msgstr "Inicie sesión con su correo para encontrar su Diseño Humano y sus Gene Keys."
+
 # needs-native-review: Pull a card, today's card, 27 Nov 2026
 #: client/src/pages/TodayCard.tsx
 msgctxt "today's card: the guide's ask, the no"
@@ -69703,6 +69820,12 @@ msgctxt "CarryAcross, p"
 msgid "{0}{1}. Retiring rests them, keeps their history, and never unseats anybody."
 msgstr "{0}{1}. Retirarlos los pone en reposo, guarda su historial y nunca saca a nadie de su puesto."
 
+# needs-native-review: visitor profile, About you, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: remove their photo"
+msgid "Remove photo"
+msgstr "Quitar la foto"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/ChangeRequest.tsx
 msgctxt "review response"
@@ -71236,6 +71359,12 @@ msgstr "(en curso)"
 msgctxt "ProfileJournalCard, Link"
 msgid "Write today"
 msgstr "Escribir hoy"
+
+# needs-native-review: visitor Gene Keys, 2026-12-07
+#: client/src/pages/GeneKeys.tsx
+msgctxt "GeneKeys, button"
+msgid "Saving"
+msgstr "Guardando"
 
 #: client/src/components/fireflyPath/applyWords.ts
 msgctxt "founding application step"
@@ -72915,6 +73044,12 @@ msgstr "Compartir enlace"
 msgctxt "draft page"
 msgid "Withdrawn. It can no longer be published."
 msgstr "Retirado. Ya no se puede publicar."
+
+# needs-native-review: visitor profile, About you, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: save the bio"
+msgid "Save"
+msgstr "Guardar"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/pages/GratitudeWall.tsx
@@ -75897,6 +76032,12 @@ msgstr "esta temporada"
 msgctxt "session card, pull a card panel: share mine"
 msgid "Share mine with the room"
 msgstr "Compartir la mía con la sala"
+
+# needs-native-review: visitor Gene Keys, 2026-12-07
+#: client/src/pages/GeneKeys.tsx
+msgctxt "GeneKeys, p: the Gene Keys module is not open to visitors"
+msgid "Human Design and Gene Keys are not open to visitors yet."
+msgstr "Diseño Humano y Gene Keys todavía no están abiertos a visitantes."
 
 # needs-native-review: Admin search, 2026-11-25
 #: client/src/components/admin/search/AdminSearch.tsx
@@ -82512,6 +82653,12 @@ msgctxt "player card, ends on"
 msgid "Ends {day}"
 msgstr "Termina el {day}"
 
+# needs-native-review: visitor Gene Keys, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: their Human Design authority, like Emotional authority"
+msgid "{authority} authority"
+msgstr "Autoridad {authority}"
+
 # needs-native-review: visitor profile, 2026-11-25
 #: client/src/components/admin/InvitationRequests.tsx
 msgctxt "admin invitation requests: what this is"
@@ -84049,6 +84196,12 @@ msgctxt "live sessions: closeButton"
 msgid "Close the session"
 msgstr "Cerrar la sesión"
 
+# needs-native-review: visitor Gene Keys, 2026-12-07
+#: client/src/pages/GeneKeys.tsx
+msgctxt "GeneKeys, Link"
+msgid "Back to your profile"
+msgstr "Volver a su perfil"
+
 # needs-native-review: new words, 23 Nov 2026
 #: client/src/components/pay/PaySteps.tsx
 msgctxt "pay page, receipt"
@@ -84256,6 +84409,12 @@ msgstr "La votación vinculante se hace en el Hypha de la aldea."
 msgctxt "game variable feedback.fix_desk_day_orders, description"
 msgid "The most reports that may become work orders in any 24 hours, however they were accepted. Past it, a report waits at the desk until fewer than this many became work orders in the last 24 hours. 0 means none at all."
 msgstr "La mayor cantidad de reportes que pueden convertirse en órdenes de trabajo en 24 horas cualesquiera, sin importar cómo se aceptaron. Pasado ese número, un reporte espera en la mesa hasta que menos de esa cantidad se haya convertido en órdenes de trabajo en las últimas 24 horas. 0 significa ninguno."
+
+# needs-native-review: visitor profile, About you, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: the section a visitor fills out about themselves"
+msgid "About you"
+msgstr "Sobre usted"
 
 # needs-native-review: new words, 24 Nov 2026 (public launch QA, the sign-in path)
 #: client/src/pages/Login.tsx
@@ -88396,6 +88555,12 @@ msgctxt "founding application refusal"
 msgid "Say your aim in this role, in a line."
 msgstr "Cuéntenos su objetivo en este rol, en una línea."
 
+# needs-native-review: visitor Gene Keys, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: open the Gene Keys page again"
+msgid "Find them again"
+msgstr "Encontrarlas de nuevo"
+
 # needs-native-review: Edit words screens, 5 Dec 2026
 #: client/src/components/words/WordsEditor.tsx
 msgctxt "edit words: the words are used in more than one file"
@@ -89215,6 +89380,12 @@ msgstr "de {0}"
 msgctxt "admin garden side panel, opens the guide again after she was closed"
 msgid "Open the guide"
 msgstr "Abrir la guía"
+
+# needs-native-review: visitor Gene Keys, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: their Human Design profile, like Profile 2/5"
+msgid "Profile {profile}"
+msgstr "Perfil {profile}"
 
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/admin/CashPayoutsTab.tsx
@@ -94862,6 +95033,12 @@ msgctxt "characters page, a character could not be made the front one"
 msgid "{label} could not be fronted. Try again."
 msgstr "{label} no se pudo poner al frente. Intente de nuevo."
 
+# needs-native-review: visitor profile, About you, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: open the characters page again"
+msgid "Change your roots"
+msgstr "Cambiar sus raíces"
+
 # needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
 #: client/src/components/admin/fire/FixPictures.tsx
 msgctxt "the Fire, fixes board: what the desk's word on the pictures does"
@@ -96821,9 +96998,9 @@ msgstr "{n, plural, one {# minuto} other {# minutos}}"
 #. placeholder {0}: card.sky.gates.Sun.gate
 #. placeholder {1}: card.sky.gates.Sun.line
 #: client/src/components/sessionCard/PullACard.tsx
-msgctxt "PullACard, p"
-msgid "Gate {0}.{1}"
-msgstr "Puerta {0}.{1}"
+#~ msgctxt "PullACard, p"
+#~ msgid "Gate {0}.{1}"
+#~ msgstr "Puerta {0}.{1}"
 
 # needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
 #: client/src/components/profileDash/YourCompanions.tsx
@@ -109013,6 +109190,7 @@ msgid "Nobody holds {nobodyIn}. That is work this village said it needed."
 msgstr "Nadie ocupa {nobodyIn}. Es trabajo que esta aldea dijo que necesitaba."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
+#: client/src/components/visitor/VisitorAboutYou.tsx
 #: client/src/pages/Entrance.tsx
 #: client/src/pages/EntranceCode.tsx
 #: client/src/pages/VisitorProfile.tsx
@@ -118225,6 +118403,12 @@ msgctxt "account emails: code label"
 msgid "Enter the code we sent to {0}"
 msgstr "Escriba el código que enviamos a {0}"
 
+# needs-native-review: visitor Gene Keys, 2026-12-07
+#: client/src/pages/GeneKeys.tsx
+msgctxt "GeneKeys, Link: a visitor signs in with the code sent to their email"
+msgid "Sign in with your email"
+msgstr "Inicie sesión con su correo"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords.ts
 msgctxt "game variable unit"
@@ -123302,6 +123486,12 @@ msgctxt "admin org chart, a circle with no lead role"
 msgid "No lead"
 msgstr "Sin rol guía"
 
+# needs-native-review: visitor profile, About you, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: no roots chosen yet"
+msgid "Pick one to five. Every role and quest grows from these roots."
+msgstr "Elija de una a cinco. Cada rol y cada misión crece de estas raíces."
+
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/EventsAdminPanel.tsx
 msgctxt "EventsAdminPanel, confirm before deleting a gathering"
@@ -124499,6 +124689,12 @@ msgstr "Una propuesta puede incluir como máximo {max} roles."
 #~ msgid "The reported photograph"
 #~ msgstr "La fotografía reportada"
 
+# needs-native-review: visitor Gene Keys, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: the heading of their lines"
+msgid "Human Design and Gene Keys"
+msgstr "Diseño Humano y Gene Keys"
+
 #: client/src/components/admin/PortalVisitorsTab.tsx
 msgctxt "admin portal visitors: what drew them"
 msgid "Curious"
@@ -125043,6 +125239,12 @@ msgstr "Compromiso que pide (%)"
 msgctxt "open proposal decide: rolesHeading"
 msgid "The roles"
 msgstr "Los roles"
+
+# needs-native-review: visitor profile, About you, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: what the About you section is, and who sees it"
+msgid "Your roots, a photo and a few words, as members fill out theirs. Only you see them here. If you are invited in, they become your member profile."
+msgstr "Sus raíces, una foto y unas palabras, como los miembros llenan los suyos. Solo usted los ve aquí. Si le invitan a entrar, pasan a ser su perfil de miembro."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/gate/FormActs.tsx
@@ -137049,6 +137251,12 @@ msgctxt "StructureReview, aria-label"
 msgid "What this change does"
 msgstr "Lo que hace este cambio"
 
+# needs-native-review: visitor Gene Keys, 2026-12-07
+#: client/src/pages/GeneKeys.tsx
+msgctxt "GeneKeys, p: a visitor's lines are saved"
+msgid "Your lines are saved and kept to you. If you are invited in, they come with you, hidden until you choose to show them."
+msgstr "Sus líneas quedaron guardadas y solo para usted. Si le invitan a entrar, vienen con usted, ocultas hasta que decida mostrarlas."
+
 # needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
 #: client/src/components/governance/ObjectionPanel.tsx
 msgctxt "objection panel, the chip on an upheld objection"
@@ -138763,7 +138971,7 @@ msgid "A first financial picture"
 msgstr "Un primer panorama financiero"
 
 # needs-native-review: Pull a card, today's card, 27 Nov 2026
-#. placeholder {0}: card.line
+#. placeholder {0}: card.card.line
 #: client/src/pages/TodayCard.tsx
 msgctxt "today's card: the line bars on the card, read aloud"
 msgid "Line {0} of 6"
@@ -144884,6 +145092,12 @@ msgstr "Lo que dijo la aldea"
 msgctxt "game variable nav.popular_slots, label"
 msgid "Places on the bottom bar for the village's most visited pages"
 msgstr "Lugares en la barra inferior para las páginas más visitadas de la aldea"
+
+# needs-native-review: visitor profile, About you, 2026-12-07
+#: client/src/components/visitor/VisitorAboutYou.tsx
+msgctxt "visitor profile: marks the character that leads"
+msgid "leads"
+msgstr "al frente"
 
 # needs-native-review: the Gate board's filters, 30 Nov 2026
 #: client/src/components/admin/gate/BoardFilters.tsx
