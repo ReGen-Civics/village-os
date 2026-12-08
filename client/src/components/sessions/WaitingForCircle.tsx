@@ -239,7 +239,7 @@ function BroughtCard({
             <span>{card.mine ? LIBRARY_COPY.broughtByYou(when) : LIBRARY_COPY.broughtBy(card.broughtBy, when)}</span>
           </p>
           {card.source && <p className="mt-1 text-sm text-muted-foreground">{LIBRARY_SOURCE_LINE[card.source.kind](card.source.label)}</p>}
-          {(card.neededBy || card.alsoCircles?.length) && (
+          {(!!card.neededBy || !!card.alsoCircles?.length) && (
             <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               {card.neededBy && <span className={CHIP}>{LIBRARY_COPY.neededByOn(dayWords(card.neededBy))}</span>}
               {card.alsoCircles?.length ? <span>{LIBRARY_COPY.alsoFor(card.alsoCircles.map((c) => c.name).join(", "))}</span> : null}

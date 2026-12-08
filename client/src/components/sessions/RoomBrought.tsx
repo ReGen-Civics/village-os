@@ -30,7 +30,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LIBRARY_LIMITS, LIBRARY_MINUTES, LIBRARY_SOURCE_LINE, agendaAimFor, suggestionOrder, type LibraryCard, type SettleInput } from "@shared/sessionLibrary";
 import ClampedNote from "./ClampedNote";
-import { BTN_DANGER, BTN_QUIET, BTN_SECONDARY, CARD, CHIP, EYEBROW, H3, HINT, INPUT, LABEL, type StageProps } from "./roomUi";
+import GrowingText from "./GrowingText";
+import { BTN_DANGER, BTN_QUIET, BTN_SECONDARY, CARD, CHIP, EYEBROW, H3, HINT, LABEL, type StageProps } from "./roomUi";
 import { useRoomWords } from "@/components/sessions/roomWords";
 import { AIM_DEFS, LIBRARY_COPY, broughtFor } from "./libraryCopy";
 
@@ -57,28 +58,36 @@ function SettleControls({ card, busy, onSettle }: { card: LibraryCard; busy: boo
   const [mode, setMode] = useState<"resolve" | "dismiss" | null>(null);
   const [answer, setAnswer] = useState("");
   const answerId = `settle-answer-${card.id}`;
+  const resolve = () => {
+    if (!answer.trim() || busy) return;
+    void onSettle({ as: "resolved", answer: answer.trim() }).then((ok) => {
+      if (ok) setMode(null);
+    });
+  };
   if (mode === "resolve") {
     return (
       <form
         className="mt-3 space-y-2"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!answer.trim()) return;
-          void onSettle({ as: "resolved", answer: answer.trim() }).then((ok) => {
-            if (ok) setMode(null);
-          });
+          resolve();
         }}
       >
         <label htmlFor={answerId} className={LABEL}>
           {LIBRARY_COPY.resolveLabel}
         </label>
-        <input
+        <GrowingText
           id={answerId}
-          className={INPUT}
           value={answer}
-          maxLength={LIBRARY_LIMITS.resolution}
+          onValue={setAnswer}
+          onSubmit={resolve}
+          onCancel={() => setMode(null)}
+          label={LIBRARY_COPY.resolveLabel}
           placeholder={LIBRARY_COPY.resolvePlaceholder}
-          onChange={(e) => setAnswer(e.target.value)}
+          max={LIBRARY_LIMITS.resolution}
+          minRows={1}
+          singleLine
+          mic
           autoFocus
         />
         <div className="flex flex-wrap gap-2">
@@ -151,7 +160,7 @@ function BroughtRow({
             <span>{card.mine ? LIBRARY_COPY.broughtByYou(when) : LIBRARY_COPY.broughtBy(card.broughtBy, when)}</span>
           </p>
           {card.source && <p className="mt-1 text-sm text-muted-foreground">{LIBRARY_SOURCE_LINE[card.source.kind](card.source.label)}</p>}
-          {(card.neededBy || card.alsoCircles?.length) && (
+          {(!!card.neededBy || !!card.alsoCircles?.length) && (
             <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               {card.neededBy && <span className={CHIP}>{LIBRARY_COPY.neededByOn(dayWords(card.neededBy))}</span>}
               {card.alsoCircles?.length ? <span>{LIBRARY_COPY.alsoFor(card.alsoCircles.map((c) => c.name).join(", "))}</span> : null}

@@ -256,14 +256,21 @@ export default function BroughtForm({ idBase, circles, myCircleIds, initial, ini
         <label htmlFor={`${idBase}-outcome`} className={LABEL}>
           {LIBRARY_COPY.outcomeLabel}
         </label>
-        <input
-          id={`${idBase}-outcome`}
-          className={`mt-1 ${INPUT}`}
-          value={outcome}
-          maxLength={LIBRARY_LIMITS.outcomeWanted}
-          placeholder={LIBRARY_COPY.outcomePlaceholder}
-          onChange={(e) => setOutcome(e.target.value)}
-        />
+        <div className="mt-1">
+          <GrowingText
+            id={`${idBase}-outcome`}
+            value={outcome}
+            onValue={setOutcome}
+            onSubmit={() => submit()}
+            onCancel={onCancel}
+            label={LIBRARY_COPY.outcomeLabel}
+            placeholder={LIBRARY_COPY.outcomePlaceholder}
+            max={LIBRARY_LIMITS.outcomeWanted}
+            minRows={1}
+            singleLine
+            mic
+          />
+        </div>
       </div>
       <div>
         <label htmlFor={`${idBase}-needed`} className={LABEL}>

@@ -74,7 +74,7 @@ export const LIBRARY_MSG = {
   resolvePlaceholder: msg({ message: "One short line for the record", context: "the agenda library: the room's card" }),
   resolveYes: msg({ message: "Save the answer", context: "the agenda library: the room's card, a button" }),
   dismiss: msg({ message: "Dismiss", context: "the agenda library: the room's card, a button" }),
-  dismissConfirm: msg({ message: "Dismiss it from the library? The person who added it can add it again.", context: "the agenda library: the room's card" }),
+  dismissConfirm: msg({ message: "Dismiss it? It leaves the agenda items, and the person who added it can add it again.", context: "the agenda library: the room's card" }),
   dismissYes: msg({ message: "Dismiss it", context: "the agenda library: the room's card, a button" }),
   settling: msg({ message: "Saving...", context: "the agenda library: the room's card" }),
 } as const;

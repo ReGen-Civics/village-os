@@ -782,7 +782,7 @@ export const LIBRARY_COPY = {
   resolvePlaceholder: "One short line for the record",
   resolveYes: "Save the answer",
   dismiss: "Dismiss",
-  dismissConfirm: "Dismiss it from the library? The person who added it can add it again.",
+  dismissConfirm: "Dismiss it? It leaves the agenda items, and the person who added it can add it again.",
   dismissYes: "Dismiss it",
   settling: "Saving...",
 } as const;

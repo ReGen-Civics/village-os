@@ -671,6 +671,26 @@ the session, because a closed record refuses anybody who was not in it.
 | `POST /api/sessions/library/:itemId/again` | whoever brought it, admins | the same bucket |
 | `GET /api/sessions/:id/library` | a signed-in member, their own list | none |
 | `POST /api/sessions/:id/library` | anyone in the open room | the same bucket |
+| `POST /api/sessions/:id/library/:itemId/settle` | the room's facilitator or secretary, whoever brought it, admins, in the room | the same bucket |
+
+### It asks, and a room can settle an item (0460)
+
+The lead, 7 Dec 2026, after the Monday team session. Adding an item asks a few more questions, each
+optional: the **other circles** it should be suggested for (`live_session_library_circles`; its
+`circle_id` stays its first circle), **what would settle it** (`outcome_wanted`) and the day it is
+**needed by** (`needed_by`). The people of any of its circles read it, and a room of any of them may
+take it (`circlesOf`, `canSeeBrought`, `mayTakeInto`); the start card and "Get the room ready" offer
+it to each. The connector's `add_agenda_item` takes the same answers (`alsoCircles`,
+`outcomeWanted`, `neededBy`) and its first call lists the questions still open.
+
+In the room, the card is headed "Suggested for this meeting", ordered by what is needed soonest,
+then the newest (`suggestionOrder`). It shows on the Agenda stage, and under a template's flow on
+every other stage. Beside "Add to the agenda", the room's facilitator or secretary, whoever brought
+it, and admins (`maySettleIn`) may **resolve** it on the spot with one short line, kept in the room's
+record as a note, or **dismiss** it. Either way it stays `taken_up` with `settled_as` saying which,
+so the previous release reads it as taken up and "Add it again" undoes it. Whoever brought it hears
+how (`session_item_settled`), unless they settled it themselves. A person who leaves the village is
+kept on what they settled as somebody who has left (`settled_by_no` 0).
 
 ## After the call: tasks
 
