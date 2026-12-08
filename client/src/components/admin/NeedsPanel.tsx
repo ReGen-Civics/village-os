@@ -95,6 +95,7 @@ import {
 } from "./needsCopy";
 import { CARD, FIELD, HINT, PRIMARY, QUIET, DepthLadder, NeedDot, NeedTickRow, Recap, ScreenRail } from "./NeedsPieces";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 
 export { NeedsSetupStep, useNeedsSetupObservation } from "./NeedsSetupStep";
 
@@ -132,7 +133,7 @@ export default function NeedsPanel({
     try {
       const res = await fetch(`${API_BASE}/needs/scope`, { headers: auth });
       if (!res.ok) {
-        setRefused(refusal(await res.json().catch(() => ({})), "The needs scope could not be read."));
+        setRefused(refusal(await res.json().catch(() => ({})), t({ message: "The needs scope could not be read.", context: "needs panel, the scope would not load" })));
         return;
       }
       const data = await res.json();
@@ -143,11 +144,11 @@ export default function NeedsPanel({
       setDrafts(built.drafts);
       setOrder(built.order);
     } catch {
-      setRefused("The needs scope could not be read.");
+      setRefused(t({ message: "The needs scope could not be read.", context: "needs panel, the scope would not load" }));
     } finally {
       setLoading(false);
     }
-  }, [auth]);
+  }, [auth, t]);
 
   const loadCoverage = useCallback(async () => {
     try {
@@ -238,7 +239,7 @@ export default function NeedsPanel({
         });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) {
-          setRefused(refusal(body, "That save was refused and the server said nothing about why."));
+          setRefused(refusal(body, t({ message: "That save was refused and the server said nothing about why.", context: "needs panel, a save the server refused without a reason" })));
           return;
         }
       }
@@ -252,22 +253,23 @@ export default function NeedsPanel({
         });
         if (!res.ok) {
           const body = await res.json().catch(() => ({}));
-          setRefused(refusal(body, `${row.label} could not be taken out of scope.`));
+          setRefused(refusal(body, t({ message: `${row.label} could not be taken out of scope.`, context: "needs panel, a need that could not be retired" })));
           return;
         }
       }
+      const retiredCount = toRetire.length;
       setSaid(
-        toRetire.length > 0
-          ? `Saved. ${wanted.length} need${wanted.length === 1 ? "" : "s"} in scope, ${toRetire.length} retired.`
-          : `Saved. ${wanted.length} need${wanted.length === 1 ? "" : "s"} in scope.`,
+        retiredCount > 0
+          ? t({ message: `Saved. ${plural(wanted.length, { one: "# need", other: "# needs" })} in scope, ${retiredCount} retired.`, context: "needs panel, said after a save that retired some needs" })
+          : t({ message: `Saved. ${plural(wanted.length, { one: "# need", other: "# needs" })} in scope.`, context: "needs panel, said after a save" }),
       );
       await load();
     } catch {
-      setRefused("That save did not reach the server, so nothing was written.");
+      setRefused(t({ message: "That save did not reach the server, so nothing was written.", context: "needs panel, a save that never arrived" }));
     } finally {
       setSaving(false);
     }
-  }, [order, drafts, activeScope, password, load]);
+  }, [order, drafts, activeScope, password, load, t]);
 
   /** A need this list does not name. Refused in the shared rule's own words. */
   const addCustom = useCallback(() => {
@@ -275,7 +277,7 @@ export default function NeedsPanel({
     setSaid("");
     const typed = customName.trim();
     if (!typed) {
-      setRefused("A need this list does not name needs a label of its own.");
+      setRefused(t({ message: "A need this list does not name needs a label of its own.", context: "needs panel, a custom need typed with no name" }));
       return;
     }
     const key = customNeedKey(typed);
@@ -285,7 +287,7 @@ export default function NeedsPanel({
       return;
     }
     if (drafts[key]) {
-      setRefused(`${drafts[key].label} is already on this list.`);
+      setRefused(t({ message: `${drafts[key].label} is already on this list.`, context: "needs panel, a custom need that is already listed" }));
       return;
     }
     setDrafts((prev) => ({
@@ -294,8 +296,8 @@ export default function NeedsPanel({
     }));
     setOrder((prev) => [...prev, key]);
     setCustomName("");
-    setSaid(`${typed} is on the list. It is written to the village when you save.`);
-  }, [customName, drafts]);
+    setSaid(t({ message: `${typed} is on the list. It is written to the village when you save.`, context: "needs panel, said after a custom need is added" }));
+  }, [customName, drafts, t]);
 
   /** Tag one thing as meeting one need. POST /api/admin/needs/links. */
   const addTag = useCallback(async () => {
@@ -303,7 +305,7 @@ export default function NeedsPanel({
     setSaid("");
     const [subjectType, subjectRef] = tagSubject.split(":");
     if (!tagNeed || !subjectType || !subjectRef) {
-      setRefused("Pick a need and a thing that meets it.");
+      setRefused(t({ message: "Pick a need and a thing that meets it.", context: "needs panel, tagging with a choice missing" }));
       return;
     }
     const name =
@@ -318,7 +320,7 @@ export default function NeedsPanel({
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setRefused(refusal(body, "That tag was refused and the server said nothing about why."));
+        setRefused(refusal(body, t({ message: "That tag was refused and the server said nothing about why.", context: "needs panel, a tag the server refused without a reason" })));
         return;
       }
       if (body?.link?.id) {
@@ -327,12 +329,13 @@ export default function NeedsPanel({
           { id: String(body.link.id), needKey: tagNeed, subjectType: subjectType as NeedSubject, subjectRef, subjectName: name },
         ]);
       }
-      setSaid(`${name} is tagged as meeting ${drafts[tagNeed]?.label ?? tagNeed}.`);
+      const needLabel = drafts[tagNeed]?.label ?? tagNeed;
+      setSaid(t({ message: `${name} is tagged as meeting ${needLabel}.`, context: "needs panel, said after a tag is added" }));
       await loadCoverage();
     } catch {
-      setRefused("That tag did not reach the server, so nothing was written.");
+      setRefused(t({ message: "That tag did not reach the server, so nothing was written.", context: "needs panel, a tag that never arrived" }));
     }
-  }, [tagNeed, tagSubject, quests, roles, password, drafts, loadCoverage]);
+  }, [tagNeed, tagSubject, quests, roles, password, drafts, loadCoverage, t]);
 
   /** Take one tag off. DELETE /api/admin/needs/links/:id. */
   const removeTag = useCallback(
@@ -343,18 +346,26 @@ export default function NeedsPanel({
         const res = await fetch(`${API_BASE}/admin/needs/links/${link.id}`, { method: "DELETE", headers: auth });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) {
-          setRefused(refusal(body, "That tag could not be taken off."));
+          setRefused(refusal(body, t({ message: "That tag could not be taken off.", context: "needs panel, a tag that would not come off" })));
           return;
         }
         setFreshLinks((prev) => prev.filter((l) => l.id !== link.id));
-        setSaid(`${link.subjectName} is no longer tagged to ${drafts[link.needKey]?.label ?? link.needKey}.`);
+        const taggedNeed = drafts[link.needKey]?.label ?? link.needKey;
+        setSaid(t({ message: `${link.subjectName} is no longer tagged to ${taggedNeed}.`, context: "needs panel, said after a tag is taken off" }));
         await loadCoverage();
       } catch {
-        setRefused("That change did not reach the server.");
+        setRefused(t({ message: "That change did not reach the server.", context: "needs panel, a tag removal that never arrived" }));
       }
     },
-    [auth, drafts, loadCoverage],
+    [auth, drafts, loadCoverage, t],
   );
+
+  const uncoveredCount = report?.uncovered.length ?? 0;
+  const uncoveredNeeds = report
+    ? report.uncovered.map((k) => report.coverage.find((c) => c.needKey === k)?.label ?? k).join(", ")
+    : "";
+  const rolesHeld = report ? report.seatings.reduce((n, s) => n + s.seatsFilled, 0) : 0;
+  const rolesNeeded = report ? report.seatings.reduce((n, s) => n + s.seatsNeeded, 0) : 0;
 
   if (loading) {
     return (
@@ -468,7 +479,7 @@ export default function NeedsPanel({
                 <NeedTickRow
                   key={key}
                   draft={draft}
-                  hint={def ? expressionsLine(def) : "A need this village wrote for itself."}
+                  hint={def ? expressionsLine(def) : t({ message: "A need this village wrote for itself.", context: "needs panel, the hint under a custom need" })}
                   onToggle={toggle}
                 />
               );
@@ -500,7 +511,7 @@ export default function NeedsPanel({
 
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={save} disabled={saving} className={PRIMARY}>
-              {saving ? "Saving" : "Save what this village is for"}
+              {saving ? t({ message: "Saving", context: "needs panel, save button while saving" }) : t({ message: "Save what this village is for", context: "needs panel, save button on screen 1" })}
             </button>
             <button type="button" onClick={() => setScreen(2)} className={QUIET}>
               <Trans context="NeedsPanel, button">Next: how far, on each
@@ -563,7 +574,7 @@ export default function NeedsPanel({
               <Trans context="NeedsPanel, button">Back
             </Trans></button>
             <button type="button" onClick={save} disabled={saving} className={PRIMARY}>
-              {saving ? "Saving" : "Save these depths"}
+              {saving ? t({ message: "Saving", context: "needs panel, save button while saving" }) : t({ message: "Save these depths", context: "needs panel, save button on screen 2" })}
             </button>
             <button type="button" onClick={() => setScreen(3)} className={QUIET}>
               <Trans context="NeedsPanel, button">Next: for how many
@@ -626,7 +637,7 @@ export default function NeedsPanel({
               <Trans context="NeedsPanel, button">Back
             </Trans></button>
             <button type="button" onClick={save} disabled={saving} className={PRIMARY}>
-              {saving ? "Saving" : "Save these shares"}
+              {saving ? t({ message: "Saving", context: "needs panel, save button while saving" }) : t({ message: "Save these shares", context: "needs panel, save button on screen 3" })}
             </button>
             <button type="button" onClick={() => setScreen(4)} className={QUIET}>
               <Trans context="NeedsPanel, button">Next: how much of each person's needs
@@ -697,6 +708,7 @@ export default function NeedsPanel({
             <div className="grid gap-2 mb-5">
               {(report?.coverage ?? []).map((row) => {
                 const seats = report?.seatings.find((s) => s.needKey === row.needKey);
+                const nobodyIn = seats ? seats.rolesWithNobodyInThem.map((r) => r.name).join(", ") : "";
                 return (
                   <div key={row.needKey} className={`${CARD} px-4 py-3`}>
                     <p className="flex items-center gap-2 text-sm font-medium text-foreground">
@@ -711,8 +723,8 @@ export default function NeedsPanel({
                     ) : null}
                     {seats && seats.rolesWithNobodyInThem.length > 0 ? (
                       <p className={`${HINT} mt-0.5`}>
-                        Nobody holds {seats.rolesWithNobodyInThem.map((r) => r.name).join(", ")}. That is
-                        work this village said it needed.
+                        <Trans context="needs panel, roles nobody holds">Nobody holds {nobodyIn}. That is
+                        work this village said it needed.</Trans>
                       </p>
                     ) : null}
                   </div>
@@ -735,7 +747,7 @@ export default function NeedsPanel({
               <label className="grid gap-1">
                 <span className={HINT}><Trans context="NeedsPanel, span">The need</Trans></span>
                 <select value={tagNeed} onChange={(e) => setTagNeed(e.target.value)} className={FIELD}>
-                  <option value="">Pick a need</option>
+                  <option value="">{t({ message: "Pick a need", context: "needs panel, tag picker placeholder" })}</option>
                   {activeScope.map((r) => (
                     <option key={r.needKey} value={r.needKey}>
                       {r.label}
@@ -746,7 +758,7 @@ export default function NeedsPanel({
               <label className="grid gap-1">
                 <span className={HINT}><Trans context="NeedsPanel, span">What meets it</Trans></span>
                 <select value={tagSubject} onChange={(e) => setTagSubject(e.target.value)} className={FIELD}>
-                  <option value="">Pick a quest or a role</option>
+                  <option value="">{t({ message: "Pick a quest or a role", context: "needs panel, tag picker placeholder" })}</option>
                   {quests.map((q) => (
                     <option key={`quest:${q.id}`} value={`quest:${q.id}`}>
                       {q.title}
@@ -847,20 +859,15 @@ export default function NeedsPanel({
 
           {report && report.uncovered.length > 0 ? (
             <p className="text-sm text-foreground mb-3">
-              {report.uncovered.length} of the needs you took on have nothing tagged to them yet:{" "}
-              {report.uncovered
-                .map((k) => report.coverage.find((c) => c.needKey === k)?.label ?? k)
-                .join(", ")}
-              . Nothing here stops you. A need with nothing meeting it is a gap this screen names and does
-              not block.
+              <Trans context="needs panel, needs with nothing tagged to them">{uncoveredCount} of the needs you took on have nothing tagged to them yet: {uncoveredNeeds}. Nothing here stops you. A need with nothing meeting it is a gap this screen names and does
+              not block.</Trans>
             </p>
           ) : null}
 
           {report && report.seatings.some((s) => s.seatsNeeded > 0) ? (
             <p className="text-sm text-foreground mb-3">
-              {report.seatings.reduce((n, s) => n + s.seatsFilled, 0)} of the{" "}
-              {report.seatings.reduce((n, s) => n + s.seatsNeeded, 0)} roles tagged to these needs are
-              held. The more needs a village takes on, the more roles its economy needs to meet them.
+              <Trans context="needs panel, how many tagged roles are held">{rolesHeld} of the {rolesNeeded} roles tagged to these needs are
+              held. The more needs a village takes on, the more roles its economy needs to meet them.</Trans>
             </p>
           ) : (
             <p className={`${HINT} mb-3`}>
@@ -871,8 +878,8 @@ export default function NeedsPanel({
 
           <p className={`${HINT} mb-4`}>
             {summary && summary.adopted > 0
-              ? "This step counts as done in the Setup Wizard while at least one need is in scope."
-              : "This step stays unfinished in the Setup Wizard while nothing is in scope."}
+              ? t({ message: "This step counts as done in the Setup Wizard while at least one need is in scope.", context: "needs panel, what counts as done for the setup step" })
+              : t({ message: "This step stays unfinished in the Setup Wizard while nothing is in scope.", context: "needs panel, what counts as unfinished for the setup step" })}
           </p>
 
           <div className="flex flex-wrap items-center gap-2">

@@ -67,10 +67,10 @@ export function waitingCount(proposals: readonly DeskProposal[]): number {
 
 const BUTTON = "inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-deep/40";
 
-const copy = (text: string) => {
+const copy = (text: string, say: { ok: string; fail: string }) => {
   void navigator.clipboard?.writeText(text).then(
-    () => toast.success("Copied"),
-    () => toast.error("Could not copy. Select the address and copy it yourself."),
+    () => toast.success(say.ok),
+    () => toast.error(say.fail),
   );
 };
 
@@ -86,6 +86,10 @@ export default function OpenProposalsPanel({ password }: { password: string }) {
   const [made, setMade] = useState<{ label: string; url: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const { t } = useLingui();
+  const copyIt = (text: string) => copy(text, {
+    ok: t({ message: "Copied", context: "open proposals desk, toast after copying a link" }),
+    fail: t({ message: "Could not copy. Select the address and copy it yourself.", context: "open proposals desk, toast when copying a link fails" }),
+  });
 
   /** A recording through the admin door, with this desk's own sign-in (server/routes/openProposals.ts). */
   const hear = useCallback((href: string) => fetch(href, { headers: authHeaders(password) }), [password]);
@@ -103,10 +107,10 @@ export default function OpenProposalsPanel({ password }: { password: string }) {
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(typeof data?.error === "string" ? data.error : "That did not work. Try again.");
+      if (!res.ok) throw new Error(typeof data?.error === "string" ? data.error : t({ message: "That did not work. Try again.", context: "open proposals desk, a call that failed without a reason" }));
       return data;
     },
-    [password],
+    [password, t],
   );
 
   const load = useCallback(() => {
@@ -167,7 +171,7 @@ export default function OpenProposalsPanel({ password }: { password: string }) {
     <details open={desk.proposals.length > 0} className="mb-6 rounded-xl border border-gray-200 bg-white p-4" data-open-proposals-desk="">
       <summary className="flex min-h-10 cursor-pointer items-center gap-2 font-semibold text-gray-900">
         <Link2 className="h-4 w-4" aria-hidden="true" />
-        Role applications from people with no account
+        <Trans context="open proposals desk, the heading">Role applications from people with no account</Trans>
         {desk.proposals.length > 0 && <span className="rounded-full bg-teal-deep px-2 py-0.5 text-xs text-white">{desk.proposals.length}</span>}
       </summary>
 
@@ -181,7 +185,7 @@ export default function OpenProposalsPanel({ password }: { password: string }) {
               disabled={busy}
               onChange={(e) => void act(() => call(`${API_BASE}/admin/open-proposals/settings`, "PUT", { publicLink: e.target.checked }))}
             />
-            The public link is on: anyone with it can propose
+            <Trans context="open proposals desk, the switch for the public link">The public link is on: anyone with it can propose</Trans>
           </label>
           {/* What public proposals are for (Rye, 9 Nov 2026): next season, or this moon (shared/openProposalTerm.ts). */}
           <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-foreground">
@@ -205,7 +209,7 @@ export default function OpenProposalsPanel({ password }: { password: string }) {
           </fieldset>
           <div className="flex flex-wrap items-center gap-2">
             <code className="min-w-0 break-all rounded bg-gray-50 px-2 py-1 text-sm text-gray-800">{publicUrl}</code>
-            <button type="button" className={BUTTON} onClick={() => copy(publicUrl)}>
+            <button type="button" className={BUTTON} onClick={() => copyIt(publicUrl)}>
               <Trans context="OpenProposalsPanel, button"><Copy className="h-4 w-4" aria-hidden="true" />
               Copy
             </Trans></button>
@@ -228,7 +232,7 @@ export default function OpenProposalsPanel({ password }: { password: string }) {
             }}
           >
             <label className="grid min-w-0 flex-1 gap-1 text-sm text-gray-700">
-              Who it's for (only you see this)
+              <Trans context="open proposals desk, the label field for a new link">Who it's for (only you see this)</Trans>
               <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={120} className="min-h-10 rounded-lg border border-gray-200 px-3 py-2 text-gray-900" />
             </label>
             <button type="submit" className={BUTTON} disabled={busy || !label.trim()}>
@@ -242,7 +246,7 @@ export default function OpenProposalsPanel({ password }: { password: string }) {
               </Trans></p>
               <div className="flex flex-wrap items-center gap-2">
                 <code className="min-w-0 break-all rounded bg-white px-2 py-1 text-gray-800">{made.url}</code>
-                <button type="button" className={BUTTON} onClick={() => copy(made.url)}>
+                <button type="button" className={BUTTON} onClick={() => copyIt(made.url)}>
                   <Trans context="OpenProposalsPanel, button"><Copy className="h-4 w-4" aria-hidden="true" />
                   Copy
                 </Trans></button>
@@ -315,7 +319,7 @@ export default function OpenProposalsPanel({ password }: { password: string }) {
                 )}
                 {p.confirmedAt && <p className="text-muted-foreground">{OW.arrivedOn(p.confirmedAt.slice(0, 10))}</p>}
                 <p className="break-words font-semibold text-foreground">
-                  {p.name ?? "Name taken off"} <span className="font-normal text-gray-600">{p.email}</span>
+                  {p.name ?? t({ message: "Name taken off", context: "open proposals desk, a proposer whose name was removed" })} <span className="font-normal text-gray-600">{p.email}</span>
                   {p.via && <span className="font-normal text-gray-500"> <Trans context="OpenProposalsPanel, span">(through the link for {p.via})</Trans></span>}
                 </p>
                 {p.addressUnconfirmed && (
@@ -329,7 +333,7 @@ export default function OpenProposalsPanel({ password }: { password: string }) {
                 <ul className="grid gap-1">
                   {p.roles.map((r) => (
                     <li key={r.roleId} className="break-words text-gray-800">
-                      <span className="font-medium">{r.name ?? "A role no longer offered"}</span>
+                      <span className="font-medium">{r.name ?? t({ message: "A role no longer offered", context: "open proposals desk, a role that is no longer offered" })}</span>
                       {r.early && <span className="ml-2 text-xs font-semibold text-notice" data-early-role="">{t({ message: "Early proposal", context: "admin open proposals" })}</span>}
                       {r.note && <span className="text-gray-600">: {r.note}</span>}
                     </li>

@@ -30,19 +30,22 @@ import {
   type StageField,
 } from "@shared/villagePaths";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
+import type { MessageDescriptor } from "@lingui/core";
 import { KitTextBox } from "@/components/kit/textBox";
 
 /**
  * Where each kind of box shows, said ONCE above its group (mobile pass, 7 Dec 2026): the same five lines stood under
  * every path's boxes and every stage's, eight times and twelve, and pushed the boxes a screen apart on a phone.
  */
-function WhereEachShows({ boxes }: { boxes: ReadonlyArray<{ label: string; shows: string }> }) {
+function WhereEachShows({ boxes }: { boxes: ReadonlyArray<{ field: string; label: MessageDescriptor; shows: MessageDescriptor }> }) {
   return (
     <dl className="mb-3 grid gap-1 text-xs text-muted-foreground" data-ps-where="">
       {boxes.map((b) => (
-        <div key={b.label}>
-          <dt className="inline font-semibold text-foreground">{b.label}: </dt>
-          <dd className="inline">{b.shows}</dd>
+        <div key={b.field}>
+          <dt className="inline font-semibold text-foreground">{i18n._(b.label)}: </dt>
+          <dd className="inline">{i18n._(b.shows)}</dd>
         </div>
       ))}
     </dl>
@@ -54,15 +57,15 @@ type Group = "paths" | "stages" | "ladder";
 
 const DEFAULTS = defaultVillagePathWords();
 
-const PATH_BOXES: Array<{ field: PathField; label: string; shows: string; long?: boolean }> = [
-  { field: "label", label: "Name", shows: "Shows on the join form, on each member's profile, and in this path's emails. The menu, the footer, the homepage card and the membership letter show it too, wherever you have not written your own words for this path in Pages." },
-  { field: "role", label: "Second line", shows: "Shows under the name in the Paths part of each member's profile, and under the name in the menu, on the homepage card and in the membership letter, wherever you have not written your own words there in Pages." },
-  { field: "description", label: "Sentence", shows: "Shows under the name on the join form.", long: true },
+const PATH_BOXES: Array<{ field: PathField; label: MessageDescriptor; shows: MessageDescriptor; long?: boolean }> = [
+  { field: "label", label: msg({ message: "Name", context: "paths editor, a path's name box" }), shows: msg({ message: "Shows on the join form, on each member's profile, and in this path's emails. The menu, the footer, the homepage card and the membership letter show it too, wherever you have not written your own words for this path in Pages.", context: "paths editor, where a path's name shows" }) },
+  { field: "role", label: msg({ message: "Second line", context: "paths editor, a path's second line box" }), shows: msg({ message: "Shows under the name in the Paths part of each member's profile, and under the name in the menu, on the homepage card and in the membership letter, wherever you have not written your own words there in Pages.", context: "paths editor, where a path's second line shows" }) },
+  { field: "description", label: msg({ message: "Sentence", context: "paths editor, a path's sentence box" }), shows: msg({ message: "Shows under the name on the join form.", context: "paths editor, where a path's sentence shows" }), long: true },
 ];
 
-const STAGE_BOXES: Array<{ field: StageField; label: string; shows: string }> = [
-  { field: "name", label: "Name", shows: "Shows on the ladder, on quests and roles that ask for this stage, and when a member reaches it." },
-  { field: "description", label: "Short line", shows: "Shows under the name for a member standing on this stage." },
+const STAGE_BOXES: Array<{ field: StageField; label: MessageDescriptor; shows: MessageDescriptor }> = [
+  { field: "name", label: msg({ message: "Name", context: "stages editor, a stage's name box" }), shows: msg({ message: "Shows on the ladder, on quests and roles that ask for this stage, and when a member reaches it.", context: "stages editor, where a stage's name shows" }) },
+  { field: "description", label: msg({ message: "Short line", context: "stages editor, a stage's short line box" }), shows: msg({ message: "Shows under the name for a member standing on this stage.", context: "stages editor, where a stage's short line shows" }) },
 ];
 
 function clip(text: string, max: number): string {
@@ -135,15 +138,15 @@ export default function PathsStagesEditor({ password }: { password: string }) {
     try {
       const res = await fetch(`${API_BASE}/admin/village-paths`, { headers: authHeaders(password) });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(refusal(body, `The saved words could not be read (${res.status}).`));
+      if (!res.ok) throw new Error(refusal(body, t({ message: `The saved words could not be read (${res.status}).`, context: "paths editor, a load the server refused" })));
       const stored = body?.stored && typeof body.stored === "object" && !Array.isArray(body.stored) ? body.stored : {};
       setSaved(stored);
       setDraft(stored);
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : "The saved words could not be read.");
+      setLoadError(e instanceof Error ? e.message : t({ message: "The saved words could not be read.", context: "paths editor, a load that failed" }));
     }
     setLoading(false);
-  }, [password]);
+  }, [password, t]);
 
   useEffect(() => {
     load();
@@ -187,21 +190,24 @@ export default function PathsStagesEditor({ password }: { password: string }) {
         body: JSON.stringify(draft),
       });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) return { ok: false, reason: refusal(body, `The server refused this save (${res.status}). Nothing changed.`) };
+      if (!res.ok) return { ok: false, reason: refusal(body, t({ message: `The server refused this save (${res.status}). Nothing changed.`, context: "paths editor, a save the server refused" })) };
       const stored = body?.stored && typeof body.stored === "object" ? body.stored : {};
       setSaved(stored);
       setDraft(stored);
-      setMessage({ kind: "ok", text: "Saved. New visitors see these words on their next page load." });
+      setMessage({ kind: "ok", text: t({ message: "Saved. New visitors see these words on their next page load.", context: "paths editor, said after a save" }) });
       // The menu, the footer and any page open in this tab read the config
       // once; read it again so a renamed path shows here now.
       void refreshGameConfig();
       return { ok: true };
     } catch {
-      return { ok: false, reason: "The save could not reach the server. Nothing changed." };
+      return { ok: false, reason: t({ message: "The save could not reach the server. Nothing changed.", context: "paths editor, a save that never arrived" }) };
     }
   };
 
   const ladderTitle = typed("ladder", null, "title");
+  // The two words a founder may type, held as values so the sentence names them as placeholders and not as its own braces.
+  const villageToken = "{village}";
+  const commitmentToken = "{commitment}";
 
   return (
     <div>
@@ -232,9 +238,8 @@ export default function PathsStagesEditor({ password }: { password: string }) {
       )}
 
       <p className="mb-4 text-xs text-muted-foreground">
-        You can type <code className="text-foreground">{"{village}"}</code> for your village's name and{" "}
-        <code className="text-foreground">{"{commitment}"}</code> for what a member signs. The Home page's path cards, the menu and the
-        membership letter's path choices keep their own words, in Pages.
+        <Trans context="paths editor, note about the {village} and {commitment} words">You can type <code className="text-foreground">{villageToken}</code> for your village's name and <code className="text-foreground">{commitmentToken}</code> for what a member signs. The Home page's path cards, the menu and the
+        membership letter's path choices keep their own words, in Pages.</Trans>
       </p>
 
       {loading ? (
@@ -262,7 +267,7 @@ export default function PathsStagesEditor({ password }: { password: string }) {
                         <Box
                           key={box.field}
                           id={`ps-path-${path.id}-${box.field}`}
-                          label={box.label}
+                          label={i18n._(box.label)}
                           max={PATH_LIMITS[box.field]}
                           long={box.long}
                           value={own ?? DEFAULTS.paths[path.id][box.field]}
@@ -288,7 +293,7 @@ export default function PathsStagesEditor({ password }: { password: string }) {
               <Box
                 id="ps-ladder-title"
                 label={t({ message: "Name of the ladder", context: "PathsStagesEditor, label" })}
-                shows="Shows as the heading of the ladder on each member's profile, on the quest board, and when a member reaches a new stage."
+                shows={t({ message: "Shows as the heading of the ladder on each member's profile, on the quest board, and when a member reaches a new stage.", context: "paths editor, where the ladder's name shows" })}
                 max={LADDER_LIMITS.title}
                 value={ladderTitle ?? DEFAULTS.ladder.title}
                 isDefault={ladderTitle === undefined}
@@ -311,7 +316,7 @@ export default function PathsStagesEditor({ password }: { password: string }) {
                         <Box
                           key={box.field}
                           id={`ps-stage-${stage.id}-${box.field}`}
-                          label={box.label}
+                          label={i18n._(box.label)}
                           max={STAGE_LIMITS[box.field]}
                           value={own ?? DEFAULTS.stages[stage.id][box.field]}
                           isDefault={own === undefined}
@@ -331,7 +336,7 @@ export default function PathsStagesEditor({ password }: { password: string }) {
         count={loading || loadError ? 0 : docChangeCount(JSON.stringify(saved), JSON.stringify(draft))}
         onSave={save}
         onDiscard={() => setDraft(saved)}
-        what="the paths and stages"
+        what={t({ message: "the paths and stages", context: "paths editor, name of the save bar" })}
       />
     </div>
   );

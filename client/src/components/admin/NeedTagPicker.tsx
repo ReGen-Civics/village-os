@@ -44,7 +44,10 @@ import {
   type NeedWeight,
 } from "@shared/needs";
 import type { NeedTag } from "@/components/NeedChips";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
+import type { MessageDescriptor } from "@lingui/core";
 
 /** One row of `village_needs`, as `GET /api/needs/scope` sends it. */
 interface ScopeRow {
@@ -54,9 +57,9 @@ interface ScopeRow {
 }
 
 /** What each weight means, in the words the picker shows. */
-const WEIGHT_COPY: Record<NeedWeight, string> = {
-  primary: "Meets it",
-  partial: "Helps with it",
+const WEIGHT_COPY: Record<NeedWeight, MessageDescriptor> = {
+  primary: msg({ message: "Meets it", context: "need tag picker, a tag that meets the need" }),
+  partial: msg({ message: "Helps with it", context: "need tag picker, a tag that only helps with the need" }),
 };
 
 const WEIGHTS: NeedWeight[] = ["primary", "partial"];
@@ -74,6 +77,7 @@ export default function NeedTagPicker({
   /** The saved list, after a write the server confirmed. */
   onChanged: (tags: NeedTag[]) => void;
 }) {
+  const { t } = useLingui();
   const [scope, setScope] = useState<ScopeRow[] | null>(null);
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState("");
@@ -100,7 +104,7 @@ export default function NeedTagPicker({
     };
   }, []);
 
-  const tagFor = (needKey: string) => tags.find((t) => t.needKey === needKey);
+  const tagFor = (needKey: string) => tags.find((g) => g.needKey === needKey);
 
   const link = async (row: ScopeRow, weight: NeedWeight) => {
     setBusy(row.needKey);
@@ -114,7 +118,7 @@ export default function NeedTagPicker({
       if (!res.ok) {
         // The server's sentence, word for word. It names the need and says
         // what is wrong with it, which no message written here could do.
-        setProblem(String(body?.error ?? "That tag did not save."));
+        setProblem(String(body?.error ?? t({ message: "That tag did not save.", context: "need tag picker, a tag the server refused without a reason" })));
         return;
       }
       const saved: NeedTag = {
@@ -124,9 +128,9 @@ export default function NeedTagPicker({
         weight: body.link.weight,
         needActive: row.active,
       };
-      onChanged([...tags.filter((t) => t.needKey !== row.needKey), saved]);
+      onChanged([...tags.filter((g) => g.needKey !== row.needKey), saved]);
     } catch {
-      setProblem("That tag did not save. Check the connection and try again.");
+      setProblem(t({ message: "That tag did not save. Check the connection and try again.", context: "need tag picker, a tag that never arrived" }));
     } finally {
       setBusy("");
     }
@@ -141,12 +145,12 @@ export default function NeedTagPicker({
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setProblem(String(body?.error ?? "That tag did not come off."));
+        setProblem(String(body?.error ?? t({ message: "That tag did not come off.", context: "need tag picker, a tag removal the server refused without a reason" })));
         return;
       }
-      onChanged(tags.filter((t) => t.id !== tag.id));
+      onChanged(tags.filter((g) => g.id !== tag.id));
     } catch {
-      setProblem("That tag did not come off. Check the connection and try again.");
+      setProblem(t({ message: "That tag did not come off. Check the connection and try again.", context: "need tag picker, a tag removal that never arrived" }));
     } finally {
       setBusy("");
     }
@@ -209,7 +213,7 @@ export default function NeedTagPicker({
                       : "px-2.5 py-1 rounded-full text-xs font-medium bg-muted text-muted-foreground hover:opacity-80"
                   }
                 >
-                  {WEIGHT_COPY[w]}
+                  {i18n._(WEIGHT_COPY[w])}
                 </button>
               ))}
               <button
@@ -218,7 +222,7 @@ export default function NeedTagPicker({
                 onClick={() => tag && unlink(tag)}
                 className="px-2.5 py-1 rounded-full text-xs font-medium text-muted-foreground disabled:opacity-40"
               >
-                {tag ? `Untag ${row.label}` : "Untagged"}
+                {tag ? t({ message: `Untag ${row.label}`, context: "need tag picker, button that takes a tag off" }) : t({ message: "Untagged", context: "need tag picker, the button when no tag is set" })}
               </button>
             </li>
           );
