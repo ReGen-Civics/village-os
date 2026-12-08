@@ -65,12 +65,18 @@ const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor as
 interface Sent {
   status?: unknown;
   body?: unknown;
+  /** Each header set on the way, in order: "name=value". */
+  headers?: string[];
 }
 
 function fakeRes(sent: Sent) {
   const res: any = {
     status(n: unknown) {
       sent.status = n;
+      return res;
+    },
+    set(name: unknown, value: unknown) {
+      (sent.headers ??= []).push(`${String(name)}=${String(value)}`);
       return res;
     },
     json(b: unknown) {
@@ -122,6 +128,16 @@ interface Unit {
 
 /** Walk two trees together. A node whose children stop matching is a unit; false means these two nodes themselves differ. */
 function align(a: ts.Node, b: ts.Node, units: Unit[], problems: string[], where: string): boolean {
+  // The ternary shape: a `X.status(S).json({ error: c ? ... })` that became a ternary of calls is a unit by itself.
+  if (ts.isCallExpression(a) && statusJson(a) && ts.isExpression(b) && ts.isConditionalExpression(unparen(b))) {
+    units.push({ before: a, after: b, line: a.getSourceFile().getLineAndCharacterOfPosition(a.getStart()).line + 1 });
+    return true;
+  }
+  // The bare-call shape: an object that held only `error` became `refusalWords(code, words)`, which is the same object with `code` added.
+  if (ts.isObjectLiteralExpression(a) && ts.isCallExpression(b) && b.expression.getText() === "refusalWords") {
+    units.push({ before: a, after: b, line: a.getSourceFile().getLineAndCharacterOfPosition(a.getStart()).line + 1 });
+    return true;
+  }
   if (a.kind !== b.kind) return false;
   let ca = kids(a);
   let cb = kids(b);
@@ -149,12 +165,24 @@ function align(a: ts.Node, b: ts.Node, units: Unit[], problems: string[], where:
 
 const REFUSE_NAMES = new Set(["refuse", "refusalWords", "refuseWith"]);
 
-/** `X.status(S).json(O)`: the receiver, S, and O. */
+/**
+ * `X.status(S).json(O)`: the receiver, S, and O. The chain may also carry `.set(...)` calls (a header the answer sends), in any order around
+ * `.status(S)`; the receiver the helper takes is then `X.set(...)`, the base with those calls in the order they were written, which is what the
+ * codemod writes (`res.status(429).set("Retry-After", "600").json(...)` becomes `refuse(res.set("Retry-After", "600"), 429, ...)`).
+ */
 function statusJson(n: ts.Node): { recv: string; status: ts.Expression; body: ts.Expression } | null {
   if (!ts.isCallExpression(n) || !ts.isPropertyAccessExpression(n.expression) || n.expression.name.text !== "json" || n.arguments.length !== 1) return null;
-  const inner = n.expression.expression;
-  if (!ts.isCallExpression(inner) || !ts.isPropertyAccessExpression(inner.expression) || inner.expression.name.text !== "status" || inner.arguments.length !== 1) return null;
-  return { recv: inner.expression.expression.getText(), status: inner.arguments[0], body: n.arguments[0] };
+  const calls: ts.CallExpression[] = [];
+  let base: ts.Expression = n.expression.expression;
+  while (ts.isCallExpression(base) && ts.isPropertyAccessExpression(base.expression) && /^(?:status|set)$/.test(base.expression.name.text)) {
+    calls.unshift(base);
+    base = base.expression.expression;
+  }
+  const statuses = calls.filter((c) => (c.expression as ts.PropertyAccessExpression).name.text === "status");
+  if (statuses.length !== 1 || statuses[0].arguments.length !== 1) return null;
+  const sets = calls.filter((c) => (c.expression as ts.PropertyAccessExpression).name.text === "set");
+  const recv = base.getText() + sets.map((c) => `.set(${c.arguments.map((a) => a.getText()).join(", ")})`).join("");
+  return { recv, status: statuses[0].arguments[0], body: n.arguments[0] };
 }
 
 const CODE = /^[a-z]+(\.[a-zA-Z]+)+$/;
@@ -170,14 +198,25 @@ async function checkCall(u: Unit): Promise<string[]> {
     if (args[0].getText() !== old.recv) out.push(`receiver changed: ${old.recv} -> ${args[0].getText()}`);
     if (args[1].getText() !== old.status.getText()) out.push(`STATUS CHANGED: ${old.status.getText()} -> ${args[1].getText()}`);
     if (!ts.isStringLiteral(args[2]) || !CODE.test(args[2].text)) out.push("the code is not a literal of the form area.slug");
+    if (!ts.isStringLiteral(args[3])) {
+      // The English is a constant the call keeps naming (the gate reads it from its declaration): it must be the very expression the old `error` was.
+      const was = errorOf(old.body);
+      if (was === null || was.getText() !== args[3].getText()) out.push(`the English is ${args[3].getText()} where the old error was ${was?.getText() ?? "not there"}`);
+    }
   } else if (helper === "refuseWith") {
-    if (args.length !== 3) return ["refuseWith(res, status, outcome) takes three arguments here"];
+    if (args.length < 3 || args.length > 4) return ["refuseWith(res, status, outcome, extra?) takes three or four arguments here"];
     if (args[0].getText() !== old.recv) out.push(`receiver changed: ${old.recv} -> ${args[0].getText()}`);
     if (args[1].getText() !== old.status.getText()) out.push(`STATUS CHANGED: ${old.status.getText()} -> ${args[1].getText()}`);
-    // The old body must be exactly `{ error: <carrier>.error }` for the carrier the new call hands on.
+    // The old body must be `{ error: <carrier>.error, ...others }` for the carrier the new call hands on, and the fourth argument must hold
+    // exactly the others, as the same text in the same order (a field of its own named code or values would be overwritten or doubled).
     const b = old.body;
-    const only = ts.isObjectLiteralExpression(b) && b.properties.length === 1 ? b.properties[0] : null;
-    if (!only || !ts.isPropertyAssignment(only) || only.name.getText() !== "error" || only.initializer.getText() !== `${args[2].getText()}.error`) out.push(`the old body was not { error: ${args[2].getText()}.error }`);
+    const props = ts.isObjectLiteralExpression(b) ? [...b.properties] : [];
+    const errorProps = props.filter((p) => ts.isPropertyAssignment(p) && p.name.getText() === "error");
+    if (errorProps.length !== 1 || (errorProps[0] as ts.PropertyAssignment).initializer.getText() !== `${args[2].getText()}.error`) out.push(`the old body was not { error: ${args[2].getText()}.error, ... }`);
+    const others = props.filter((p) => p !== errorProps[0]);
+    if (others.some((p) => (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) && /^(?:code|values)$/.test(p.name.getText()))) out.push("the old body had a code or values field of its own, which the outcome's would replace");
+    const carried = args[3] && ts.isObjectLiteralExpression(args[3]) ? args[3].properties.map((p) => p.getText()) : args[3] ? ["(not an object)"] : [];
+    if (JSON.stringify(carried) !== JSON.stringify(others.map((p) => p.getText()))) out.push(`the other fields changed: [${others.map((p) => p.getText()).join(" | ")}] -> [${carried.join(" | ")}]`);
     if (out.length) return out;
     // Dynamically: an outcome with no code answers as the old line did; one with a code adds it and nothing else.
     for (const outcome of [{ ok: false, status: 409, error: "Said before" }, { ok: false, status: 409, error: "Said before", code: "a.b", values: { n: 1 } }, { error: undefined }]) {
@@ -188,7 +227,7 @@ async function checkCall(u: Unit): Promise<string[]> {
       const expected: Record<string, unknown> = { ...(before.body as object) };
       if ((outcome as { code?: string }).code) Object.assign(expected, { code: (outcome as { code?: string }).code, values: (outcome as { values?: unknown }).values });
       if (JSON.stringify(plain(after.status)) !== JSON.stringify(plain(before.status))) out.push("status differs when evaluated");
-      if (JSON.stringify(after.body) !== JSON.stringify(expected)) out.push(`body differs: ${JSON.stringify(after.body)} vs ${JSON.stringify(expected)}`);
+      if (JSON.stringify(sortKeys(after.body)) !== JSON.stringify(sortKeys(expected))) out.push(`body differs: ${JSON.stringify(after.body)} vs ${JSON.stringify(expected)}`);
     }
     return out;
   } else return [`unknown helper ${helper}`];
@@ -200,6 +239,7 @@ async function checkCall(u: Unit): Promise<string[]> {
   const was = plain(before.body) as Record<string, unknown>;
   const now = { ...(plain(after.body) as Record<string, unknown>) };
   if (JSON.stringify(plain(after.status)) !== JSON.stringify(plain(before.status))) out.push(`status differs when evaluated: ${JSON.stringify(plain(before.status))} vs ${JSON.stringify(plain(after.status))}`);
+  if (JSON.stringify(after.headers ?? []) !== JSON.stringify(before.headers ?? [])) out.push(`HEADERS DIFFER: ${JSON.stringify(before.headers ?? [])} vs ${JSON.stringify(after.headers ?? [])}`);
   const code = now.code;
   const values = now.values;
   delete now.code;
@@ -219,13 +259,113 @@ function sortKeys(v: unknown): unknown {
   return v;
 }
 
+const unparen = (e: ts.Expression): ts.Expression => (ts.isParenthesizedExpression(e) ? unparen(e.expression) : e);
+
+/** The `error` initializer of an object literal, or null. */
+function errorOf(body: ts.Expression): ts.Expression | null {
+  if (!ts.isObjectLiteralExpression(body)) return null;
+  const p = body.properties.find((x) => ts.isPropertyAssignment(x) && x.name.getText() === "error");
+  return p && ts.isPropertyAssignment(p) ? p.initializer : null;
+}
+
+/** The names a call hands over in its `values` argument, when that is an object literal (or absent): null when it is something else. */
+function valueNames(arg: ts.Expression | undefined): string[] | null {
+  if (arg === undefined || arg.getText() === "undefined") return [];
+  if (!ts.isObjectLiteralExpression(arg)) return null;
+  return arg.properties.map((p) => (ts.isShorthandPropertyAssignment(p) || ts.isPropertyAssignment(p) ? p.name.getText() : "?")).sort();
+}
+
+/**
+ * THE TERNARY SHAPE. `X.status(S).json({ error: c ? "A" : "B", ...rest })` became `c ? refuse(X, S, "a.a", "A", ...) : refuse(X, S, "a.b", "B", ...)`.
+ * Statically: the two trees have the same shape and the same condition text at each node, every leaf is a `refuse` call whose receiver and status
+ * are the old ones' text, whose code is area.slug, whose English is either a literal or the very expression the old branch was, and whose
+ * `values` names are the {names} of its sentence. Dynamically: with each condition replaced by true or false, in every combination, the old
+ * call and the new expression are evaluated against a recorder, and the status, the headers and the body (without code and values) must match.
+ */
+async function checkTernary(u: Unit): Promise<string[]> {
+  const old = statusJson(u.before);
+  if (!old || !ts.isExpression(u.after)) return ["not a status().json() call turned into a ternary"];
+  const now = unparen(u.after as ts.Expression);
+  const wasError = errorOf(old.body);
+  if (!wasError || !ts.isConditionalExpression(unparen(wasError)) || !ts.isConditionalExpression(now)) return ["the ternary shape needs a ternary `error` before and a ternary of calls after"];
+  const out: string[] = [];
+  const oldConds: ts.Expression[] = [];
+  const newConds: ts.Expression[] = [];
+  const walk = (o: ts.Expression, n: ts.Expression): void => {
+    const a = unparen(o);
+    const b = unparen(n);
+    if (ts.isConditionalExpression(a)) {
+      if (!ts.isConditionalExpression(b)) return void out.push(`a ternary branch of the old error is not a ternary after: ${b.getText().slice(0, 60)}`);
+      if (a.condition.getText() !== b.condition.getText()) out.push(`CONDITION CHANGED: ${a.condition.getText()} -> ${b.condition.getText()}`);
+      oldConds.push(a.condition);
+      newConds.push(b.condition);
+      walk(a.whenTrue, b.whenTrue);
+      walk(a.whenFalse, b.whenFalse);
+      return;
+    }
+    if (!ts.isCallExpression(b) || !ts.isIdentifier(b.expression) || b.expression.text !== "refuse") return void out.push(`a branch is not a refuse(...) call: ${b.getText().slice(0, 60)}`);
+    const args = b.arguments;
+    if (args.length < 4 || args.length > 6) return void out.push("refuse(...) with an unexpected number of arguments");
+    if (args[0].getText() !== old.recv) out.push(`receiver changed: ${old.recv} -> ${args[0].getText()}`);
+    if (args[1].getText() !== old.status.getText()) out.push(`STATUS CHANGED: ${old.status.getText()} -> ${args[1].getText()}`);
+    if (!ts.isStringLiteral(args[2]) || !CODE.test(args[2].text)) out.push("the code is not a literal of the form area.slug");
+    if (ts.isStringLiteral(args[3])) {
+      const names = [...new Set([...args[3].text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort();
+      const given = valueNames(args[4]);
+      if (given === null || JSON.stringify(names) !== JSON.stringify(given)) out.push(`the {names} of the sentence (${names.join(",")}) are not the values given (${given?.join(",") ?? "not an object"})`);
+    } else if (args[3].getText() !== a.getText()) out.push(`the English is ${args[3].getText()} where the old branch was ${a.getText()}`);
+  };
+  walk(wasError, now);
+  if (out.length) return out;
+  if (oldConds.length > 6) return ["more than six conditions in one ternary: split it"];
+  const withConditions = (node: ts.Node, conds: ts.Expression[], truth: boolean[]): string => {
+    let text = node.getText();
+    const base = node.getStart();
+    const cuts = conds.map((c, i) => ({ from: c.getStart() - base, to: c.getEnd() - base, to_: String(truth[i]) })).sort((x, y) => y.from - x.from);
+    for (const c of cuts) text = text.slice(0, c.from) + c.to_ + text.slice(c.to);
+    return text;
+  };
+  for (let mask = 0; mask < 1 << oldConds.length; mask++) {
+    const truth = oldConds.map((_, i) => Boolean(mask & (1 << i)));
+    const before: Sent = {};
+    const after: Sent = {};
+    await evaluate(withConditions(u.before, oldConds, truth), { res: fakeRes(before) });
+    await evaluate(withConditions(now, newConds, truth), { res: fakeRes(after) });
+    const was = plain(before.body) as Record<string, unknown>;
+    const got = { ...(plain(after.body) as Record<string, unknown>) };
+    const code = got.code;
+    delete got.code;
+    delete got.values;
+    const at = `(conditions ${truth.join(",")})`;
+    if (JSON.stringify(plain(after.status)) !== JSON.stringify(plain(before.status))) out.push(`status differs when evaluated ${at}`);
+    if (JSON.stringify(after.headers ?? []) !== JSON.stringify(before.headers ?? [])) out.push(`HEADERS DIFFER ${at}`);
+    if (typeof code !== "string") out.push(`no code in the body ${at}`);
+    if (JSON.stringify(sortKeys(got)) !== JSON.stringify(sortKeys(was))) out.push(`BODY DIFFERS ${at} (without code and values): ${JSON.stringify(got)} vs ${JSON.stringify(was)}`);
+  }
+  return [...new Set(out)];
+}
+
 async function checkObject(u: Unit): Promise<string[]> {
+  if (ts.isObjectLiteralExpression(u.before) && ts.isCallExpression(u.after)) {
+    // `{ error: X }` -> `refusalWords(code, X)`: only when `error` was all the object held; then it is checked as `{ ...refusalWords(code, X) }`.
+    const others = u.before.properties.filter((p) => !(ts.isPropertyAssignment(p) && p.name.getText() === "error"));
+    if (others.length) return [`the old object held other fields than error, which a bare refusalWords(...) would drop: ${others.map((p) => p.getText()).join(" | ")}`];
+    const synthetic = ts.createSourceFile("bare.ts", `({ ...${u.after.getText()} })`, ts.ScriptTarget.Latest, true).statements[0] as ts.ExpressionStatement;
+    const object = (synthetic.expression as ts.ParenthesizedExpression).expression as ts.ObjectLiteralExpression;
+    return checkObject({ before: u.before, after: object, line: u.line });
+  }
   if (!ts.isObjectLiteralExpression(u.before) || !ts.isObjectLiteralExpression(u.after)) return ["not an object turned into an object"];
   const out: string[] = [];
   const spreads = u.after.properties.filter((p): p is ts.SpreadAssignment => ts.isSpreadAssignment(p) && ts.isCallExpression(p.expression) && p.expression.expression.getText() === "refusalWords");
   if (spreads.length !== 1) return ["the new object does not carry exactly one ...refusalWords(...)"];
   const code = (spreads[0].expression as ts.CallExpression).arguments[0];
   if (!ts.isStringLiteral(code) || !CODE.test(code.text)) out.push("the code is not a literal of the form area.slug");
+  const englishArg = (spreads[0].expression as ts.CallExpression).arguments[1];
+  if (englishArg && !ts.isStringLiteral(englishArg)) {
+    // A constant the outcome keeps naming: the very expression the old `error` was.
+    const wasError = errorOf(u.before);
+    if (!wasError || wasError.getText() !== englishArg.getText()) out.push(`the English is ${englishArg.getText()} where the old error was ${wasError?.getText() ?? "not there"}`);
+  }
   // Every other property is the same text, in the same order, as before.
   const rest = (o: ts.ObjectLiteralExpression, skip: (p: ts.ObjectLiteralElementLike) => boolean) => o.properties.filter((p) => !skip(p)).map((p) => p.getText());
   const was = rest(u.before, (p) => ts.isPropertyAssignment(p) && p.name.getText() === "error");
@@ -255,9 +395,14 @@ function checkImport(u: Unit): string[] {
   return out;
 }
 
+/** A file that names none of the helpers cannot have had a refusal rewritten (every rewrite adds one): a version bump in it is somebody else's change. */
+export function mentionsRefusalHelper(text: string): boolean {
+  return /\b(?:refuse|refusalWords|refuseWith)\b/.test(text);
+}
+
 export interface Verdict {
   problems: string[];
-  checked: { call: number; handedOn: number; outcome: number; import: number; newImport: number };
+  checked: { call: number; handedOn: number; outcome: number; ternary: number; import: number; newImport: number };
 }
 
 /** Verify one file's rewrite: the text before and the text after. */
@@ -266,7 +411,7 @@ export async function verifyRewrite(before: string, after: string, name: string)
   const b = parse(after.replace(/\r\n/g, "\n"), name);
   const units: Unit[] = [];
   const problems: string[] = [];
-  const checked = { call: 0, handedOn: 0, outcome: 0, import: 0, newImport: 0 };
+  const checked = { call: 0, handedOn: 0, outcome: 0, ternary: 0, import: 0, newImport: 0 };
   if (!align(a, b, units, problems, name)) problems.push(`${name}: the two files do not line up at all`);
   // A new import of the helper where there was none.
   const hadImport = a.statements.some((s) => ts.isImportDeclaration(s) && /(?:^|\/)refuse$/.test((s.moduleSpecifier as ts.StringLiteral).text));
@@ -286,6 +431,9 @@ export async function verifyRewrite(before: string, after: string, name: string)
     } else if (ts.isObjectLiteralExpression(u.before)) {
       checked.outcome++;
       found = await checkObject(u);
+    } else if (ts.isCallExpression(u.before) && ts.isExpression(u.after) && ts.isConditionalExpression(unparen(u.after))) {
+      checked.ternary++;
+      found = await checkTernary(u);
     } else if (ts.isCallExpression(u.before) && ts.isCallExpression(u.after) && ts.isIdentifier(u.after.expression) && u.after.expression.text === "refuseWith") {
       checked.handedOn++;
       found = await checkCall(u);
@@ -367,6 +515,17 @@ describe("the verifier can go red, and stays quiet on a faithful rewrite", () =>
     expect((await verifyRewrite(old, good.replace("refuseWith(res, r.status, r)", "refuseWith(res, 400, r)"), "x.ts")).problems.join("\n")).toMatch(/STATUS CHANGED/);
   });
 
+  it("checks a handed-on refusal that carries other fields: they ride in the fourth argument, the same text in the same order", async () => {
+    const old = `import { refuse } from "./lib/refuse";\nexport const f = (res: any, r: any) => { if (!r.ok) return res.status(409).json({ error: r.error, ballotId: r.alreadyOpen?.id ?? null, ...(r.field ? { field: r.field } : {}) }); };\n`;
+    const good = old.replace(/res\.status\(409\)\.json\(\{ error: r\.error, (.*) \}\)/, "refuseWith(res, 409, r, { $1 })").replace(`{ refuse }`, `{ refuse, refuseWith }`);
+    expect((await verifyRewrite(old, good, "x.ts")).problems).toEqual([]);
+    expect((await verifyRewrite(old, good.replace("ballotId: r.alreadyOpen?.id ?? null", "ballotId: null"), "x.ts")).problems.join("\n")).toMatch(/the other fields changed/);
+    expect((await verifyRewrite(old, good.replace("refuseWith(res, 409, r, { ballotId: r.alreadyOpen?.id ?? null, ...(r.field ? { field: r.field } : {}) })", "refuseWith(res, 409, r)"), "x.ts")).problems.join("\n")).toMatch(/the other fields changed/);
+    const withCode = old.replace("ballotId:", "code: r.code, ballotId:");
+    const goodCode = withCode.replace(/res\.status\(409\)\.json\(\{ error: r\.error, (.*) \}\)/, "refuseWith(res, 409, r, { $1 })").replace(`{ refuse }`, `{ refuse, refuseWith }`);
+    expect((await verifyRewrite(withCode, goodCode, "x.ts")).problems.join("\n")).toMatch(/a code or values field of its own/);
+  });
+
   it("FAILS an import that brings anything but a refusal helper, and any change it does not recognise", async () => {
     const withImport = `import { refuse } from "./lib/refuse";\n${OLD_CALL}`;
     const bad = `import { refuse, somethingElse } from "./lib/refuse";\n${NEW_CALL("409", GOOD).replace(HEAD, "")}`;
@@ -375,6 +534,109 @@ describe("the verifier can go red, and stays quiet on a faithful rewrite", () =>
     expect((await verifyRewrite(OLD_CALL, sneaky, "x.ts")).problems.length).toBeGreaterThan(0);
     const extraLine = NEW_CALL("409", GOOD).replace("};\n", "  console.log(1);\n};\n");
     expect((await verifyRewrite(OLD_CALL, extraLine, "x.ts")).problems.length).toBeGreaterThan(0);
+  });
+});
+
+// --- the hand-work shapes (the codemod's second pass): each has its own control that goes red -------------------------------------
+
+describe("the ternary shape: one call per branch, the condition and the status unchanged", () => {
+  const OLD = `export const f = (res: any, held: boolean, n: number) => {\n  if (n) return res.status(403).json({ error: held ? "Held for members" : "Held for founders", field: "who" });\n};\n`;
+  const NEW = (body: string) => `${HEAD}export const f = (res: any, held: boolean, n: number) => {\n  if (n) return ${body};\n};\n`;
+  const GOOD = `held ? refuse(res, 403, "x.heldMembers", "Held for members", undefined, { field: "who" }) : refuse(res, 403, "x.heldFounders", "Held for founders", undefined, { field: "who" })`;
+
+  it("passes the faithful rewrite, and counts it as a ternary", async () => {
+    const v = await verifyRewrite(OLD, NEW(GOOD), "x.ts");
+    expect(v.problems).toEqual([]);
+    expect(v.checked.ternary).toBe(1);
+  });
+
+  it("FAILS a changed condition, a branch whose status moved, a swapped branch and a dropped field", async () => {
+    expect((await verifyRewrite(OLD, NEW(GOOD.replace("held ?", "!held ?")), "x.ts")).problems.join("\n")).toMatch(/CONDITION CHANGED/);
+    expect((await verifyRewrite(OLD, NEW(GOOD.replace("refuse(res, 403, \"x.heldFounders\"", "refuse(res, 409, \"x.heldFounders\"")), "x.ts")).problems.join("\n")).toMatch(/STATUS CHANGED/);
+    const swapped = GOOD.replace("Held for members", "TMP").replace("Held for founders", "Held for members").replace("TMP", "Held for founders");
+    expect((await verifyRewrite(OLD, NEW(swapped), "x.ts")).problems.join("\n")).toMatch(/BODY DIFFERS/);
+    expect((await verifyRewrite(OLD, NEW(GOOD.replace(", undefined, { field: \"who\" }) : refuse", ") : refuse")), "x.ts")).problems.join("\n")).toMatch(/BODY DIFFERS/);
+  });
+
+  it("FAILS a branch that is not a refuse call, a changed sentence, and values that do not match the sentence", async () => {
+    expect((await verifyRewrite(OLD, NEW(GOOD.replace(/ : refuse.*$/, ` : res.status(403).json({ error: "Held for founders", field: "who" })`)), "x.ts")).problems.join("\n")).toMatch(/not a refuse\(\.\.\.\) call/);
+    expect((await verifyRewrite(OLD, NEW(GOOD.replace("\"Held for members\"", "\"Held for all\"")), "x.ts")).problems.join("\n")).toMatch(/BODY DIFFERS/);
+    const withValues = `export const f = (res: any, held: boolean, n: number) => res.status(400).json({ error: held ? \`Over \${n} bytes\` : "Too short" });\n`;
+    const okValues = `${HEAD}export const f = (res: any, held: boolean, n: number) => held ? refuse(res, 400, "x.over", "Over {n} bytes", { n }) : refuse(res, 400, "x.short", "Too short");\n`;
+    expect((await verifyRewrite(withValues, okValues, "x.ts")).problems).toEqual([]);
+    expect((await verifyRewrite(withValues, okValues.replace("{ n })", "{ m: n })"), "x.ts")).problems.join("\n")).toMatch(/are not the values given|BODY DIFFERS/);
+  });
+
+  it("proves a nested ternary in every combination, a ternary status by its text, and a parenthesised result", async () => {
+    const old = `export const f = (res: any, a: boolean, b: boolean, big: boolean) => void res.status(big ? 413 : 400).json({ error: a ? "A one" : b ? "B one" : "C one" });\n`;
+    const good = `${HEAD}export const f = (res: any, a: boolean, b: boolean, big: boolean) => void (a ? refuse(res, big ? 413 : 400, "x.aOne", "A one") : b ? refuse(res, big ? 413 : 400, "x.bOne", "B one") : refuse(res, big ? 413 : 400, "x.cOne", "C one"));\n`;
+    expect((await verifyRewrite(old, good, "x.ts")).problems).toEqual([]);
+    expect((await verifyRewrite(old, good.replace("\"B one\"", "\"B two\""), "x.ts")).problems.join("\n")).toMatch(/BODY DIFFERS/);
+    expect((await verifyRewrite(old, good.replace("big ? 413 : 400, \"x.cOne\"", "big ? 400 : 413, \"x.cOne\""), "x.ts")).problems.join("\n")).toMatch(/STATUS CHANGED/);
+  });
+
+  it("FAILS an English that is another constant than the one the old branch named", async () => {
+    const old = `export const f = (res: any, held: boolean) => res.status(404).json({ error: held ? WORDS.held : "Not here" });\n`;
+    const good = `${HEAD}export const f = (res: any, held: boolean) => held ? refuse(res, 404, "x.held", WORDS.held) : refuse(res, 404, "x.notHere", "Not here");\n`;
+    expect((await verifyRewrite(old, good, "x.ts")).problems).toEqual([]);
+    expect((await verifyRewrite(old, good.replace("WORDS.held)", "WORDS.other)"), "x.ts")).problems.join("\n")).toMatch(/the English is WORDS\.other where the old branch was WORDS\.held/);
+  });
+});
+
+describe("the constant shape: the call keeps naming the constant the old error named", () => {
+  const OLD = `export const f = (res: any) => res.status(503).json({ error: NO_KEY_SENTENCE });\n`;
+  it("passes the same constant, FAILS another one, a literal that is not the sentence, and a changed status", async () => {
+    const good = `${HEAD}export const f = (res: any) => refuse(res, 503, "x.noKey", NO_KEY_SENTENCE);\n`;
+    expect((await verifyRewrite(OLD, good, "x.ts")).problems).toEqual([]);
+    expect((await verifyRewrite(OLD, good.replace("NO_KEY_SENTENCE", "OTHER_SENTENCE"), "x.ts")).problems.join("\n")).toMatch(/the English is OTHER_SENTENCE where the old error was NO_KEY_SENTENCE/);
+    expect((await verifyRewrite(OLD, good.replace("NO_KEY_SENTENCE", "\"No key.\""), "x.ts")).problems.join("\n")).toMatch(/BODY DIFFERS/);
+    expect((await verifyRewrite(OLD, good.replace("503", "500"), "x.ts")).problems.join("\n")).toMatch(/STATUS CHANGED/);
+  });
+
+  it("holds an outcome that names a constant to the same rule", async () => {
+    const old = `export const f = () => {\n  return { ok: false, status: 404, error: WORDS.gone };\n};\n`;
+    const good = `export const f = () => {\n  return { ok: false, status: 404, ...refusalWords("x.gone", WORDS.gone) };\n};\n`;
+    expect((await verifyRewrite(old, `import { refusalWords } from "./lib/refuse";\n${good}`, "x.ts")).problems).toEqual([]);
+    expect((await verifyRewrite(old, `import { refusalWords } from "./lib/refuse";\n${good.replace("WORDS.gone)", "WORDS.other)")}`, "x.ts")).problems.join("\n")).toMatch(/the English is WORDS\.other where the old error was WORDS\.gone/);
+  });
+});
+
+describe("the headers shape: `.set(...)` calls in the chain are kept, as the receiver of the helper", () => {
+  const OLD = `export const f = (res: any, hot: boolean) => {\n  if (hot) return res.status(429).set("Retry-After", "600").json({ error: "Too many tries." });\n  res.set("Allow", "POST").status(405).json({ error: "Use POST." });\n};\n`;
+  const GOOD = `${HEAD}export const f = (res: any, hot: boolean) => {\n  if (hot) return refuse(res.set("Retry-After", "600"), 429, "x.tooManyTries", "Too many tries.");\n  refuse(res.set("Allow", "POST"), 405, "x.usePost", "Use POST.");\n};\n`;
+  it("passes the faithful rewrite", async () => {
+    expect((await verifyRewrite(OLD, GOOD, "x.ts")).problems).toEqual([]);
+  });
+  it("FAILS a dropped header, a changed header value and a changed status", async () => {
+    expect((await verifyRewrite(OLD, GOOD.replace("res.set(\"Retry-After\", \"600\")", "res"), "x.ts")).problems.join("\n")).toMatch(/receiver changed/);
+    expect((await verifyRewrite(OLD, GOOD.replace("\"600\"", "\"60\""), "x.ts")).problems.join("\n")).toMatch(/receiver changed/);
+    expect((await verifyRewrite(OLD, GOOD.replace("405", "400"), "x.ts")).problems.join("\n")).toMatch(/STATUS CHANGED/);
+  });
+});
+
+describe("the bare-call shape and the files this check leaves alone", () => {
+  const OLD = `const TOO_MANY = { error: "That is a lot of checks in a minute." };\n`;
+  const GOOD = `import { refusalWords } from "./lib/refuse";\nconst TOO_MANY = refusalWords("x.tooManyChecks", "That is a lot of checks in a minute.");\n`;
+  it("passes `{ error }` turned into `refusalWords(code, words)`, and FAILS a changed sentence and a dropped field", async () => {
+    expect((await verifyRewrite(OLD, GOOD, "x.ts")).problems).toEqual([]);
+    expect((await verifyRewrite(OLD, GOOD.replace("in a minute", "in an hour"), "x.ts")).problems.join("\n")).toMatch(/OUTCOME DIFFERS/);
+    const withField = `const TOO_MANY = { error: "That is a lot of checks in a minute.", retry: 60 };\n`;
+    expect((await verifyRewrite(withField, GOOD, "x.ts")).problems.join("\n")).toMatch(/other fields than error/);
+  });
+
+  it("verifies a file that names a refusal helper, and leaves a file that names none (a version bump) to its owner", () => {
+    expect(mentionsRefusalHelper(`export const PLATFORM_VERSION = "1.4.64";\n`)).toBe(false);
+    expect(mentionsRefusalHelper(GOOD)).toBe(true);
+    expect(mentionsRefusalHelper(`return refuseWith(res, 409, r);`)).toBe(true);
+  });
+});
+
+describe("an object a person read and allowed: the same outcome shape, whatever held it", () => {
+  it("checks a bare `{ error }` turned into a spread like any outcome, and FAILS a changed sentence", async () => {
+    const old = `export const a = () => {\n  return { error: "No such ballot" };\n};\n`;
+    const good = `import { refusalWords } from "./lib/refuse";\nexport const a = () => {\n  return { ...refusalWords("ballot.noSuchBallot", "No such ballot") };\n};\n`;
+    expect((await verifyRewrite(old, good, "x.ts")).problems).toEqual([]);
+    expect((await verifyRewrite(old, good.replace("No such ballot\")", "No ballot\")"), "x.ts")).problems.join("\n")).toMatch(/OUTCOME DIFFERS/);
   });
 });
 
@@ -399,14 +661,15 @@ describe.skipIf(!base)("every refusal this branch rewrote keeps its status and i
     const changed = git("diff", "--name-only", "--diff-filter=M", base as string, "HEAD", "--", "server")
       .split("\n")
       .filter((f) => /\.ts$/.test(f) && !/\.(test|spec)\.ts$/.test(f) && f !== "server/lib/refuse.ts");
-    const totals = { files: 0, call: 0, handedOn: 0, outcome: 0, import: 0, newImport: 0 };
+    const totals = { files: 0, call: 0, handedOn: 0, outcome: 0, ternary: 0, import: 0, newImport: 0 };
     const problems: string[] = [];
     for (const f of changed) {
       const before = git("show", `${base}:${f}`);
       const after = fs.readFileSync(path.join(ROOT, f), "utf8");
+      if (!mentionsRefusalHelper(after)) continue;
       const v = await verifyRewrite(before, after, f);
       totals.files++;
-      for (const k of ["call", "handedOn", "outcome", "import", "newImport"] as const) totals[k] += v.checked[k];
+      for (const k of ["call", "handedOn", "outcome", "ternary", "import", "newImport"] as const) totals[k] += v.checked[k];
       problems.push(...v.problems);
     }
     console.log(`refuse-rewrite verifier: ${JSON.stringify(totals)} against ${base?.slice(0, 9)}; ${problems.length} problem(s)`);
@@ -415,14 +678,35 @@ describe.skipIf(!base)("every refusal this branch rewrote keeps its status and i
 
   it("CONTROL: a rewritten route with one status changed, and one with a sentence edited, go red", async () => {
     const changed = git("diff", "--name-only", "--diff-filter=M", base as string, "HEAD", "--", "server").split("\n").filter((f) => /\.ts$/.test(f) && !/\.(test|spec)\.ts$/.test(f) && f !== "server/lib/refuse.ts");
-    const file = changed.find((f) => f !== "server/index.ts" && /refuse\(res, \d{3}, /.test(fs.readFileSync(path.join(ROOT, f), "utf8")));
+    // The call to mutate is one this branch wrote: a line the merge base does not have (a call it already had is no rewrite to check).
+    const NEW_CALL = /refuse\(res, \d{3}, "[^"]+", "/;
+    let file: string | undefined;
+    let before = "";
+    let after = "";
+    let at = -1;
+    for (const f of changed.filter((x) => x !== "server/index.ts")) {
+      const text = fs.readFileSync(path.join(ROOT, f), "utf8");
+      if (!NEW_CALL.test(text)) continue;
+      const was = new Set(git("show", `${base}:${f}`).split("\n").map((l) => l.trim()));
+      const lines = text.split("\n");
+      const i = lines.findIndex((l) => NEW_CALL.test(l) && !was.has(l.trim()));
+      if (i < 0) continue;
+      file = f;
+      before = git("show", `${base}:${f}`);
+      after = text;
+      at = i;
+      break;
+    }
     expect(file, "a rewritten route to mutate").toBeTruthy();
-    const before = git("show", `${base}:${file}`);
-    const after = fs.readFileSync(path.join(ROOT, file as string), "utf8");
     expect((await verifyRewrite(before, after, file as string)).problems).toEqual([]);
-    const status = after.replace(/refuse\(res, (\d{3}), /, (_m, n) => `refuse(res, ${n === "400" ? "409" : "400"}, `);
+    const mutate = (change: (line: string) => string) => {
+      const lines = after.split("\n");
+      lines[at] = change(lines[at]);
+      return lines.join("\n");
+    };
+    const status = mutate((l) => l.replace(/refuse\(res, (\d{3}), /, (_m, n) => `refuse(res, ${n === "400" ? "409" : "400"}, `));
     expect((await verifyRewrite(before, status, file as string)).problems.join("\n")).toMatch(/STATUS CHANGED/);
-    const sentence = after.replace(/(refuse\(res, \d{3}, "[^"]+", ")/, "$1X");
+    const sentence = mutate((l) => l.replace(/(refuse\(res, \d{3}, "[^"]+", ")/, "$1X"));
     expect((await verifyRewrite(before, sentence, file as string)).problems.join("\n")).toMatch(/BODY DIFFERS/);
   }, 600_000);
 });

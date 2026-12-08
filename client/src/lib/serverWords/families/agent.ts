@@ -47,7 +47,6 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "agent.nameTaskTaskidGetMy": msg({ message: "Name the task: taskId, from get_my_moon.", context: "server message: agent mcp" }),
   "agent.noneTheseItemHolderMay": msg({ message: "None of these is an item the holder may withdraw, so nothing would be withdrawn.", context: "server message: agent mcp" }),
   "agent.noneTheseYoursWaitingNothing": msg({ message: "None of these is yours and waiting, so nothing would be put aside. A person puts aside the others on the review page.", context: "server message: agent mcp proposals" }),
-  "agent.notCircleSIdTake": msg({ message: "That is not a circle's id: take it from get_roles.", context: "server message: agent mcp" }),
   "agent.notRouteToolMayCall": msg({ message: "not a route a tool may call", context: "server message: agent mcp" }),
   "agent.nothingWithdrawn": msg({ message: "Nothing was withdrawn.", context: "server message: agent mcp" }),
   "agent.onlyAdminGiveTokenAdmin": msg({ message: "Only an admin can give a token the admin scope", context: "server message: agent tokens" }),
