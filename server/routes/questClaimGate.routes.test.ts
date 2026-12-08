@@ -91,7 +91,7 @@ describe.skipIf(!configured)("the one claim gate, through the board's door (MySQ
     await add("g-closed", { status: "Closed" });
     const r = await claim("g-closed");
     expect(r.status).toBe(409);
-    expect(r.body).toEqual({ error: "This quest is closed, so it is not taking new claims. The board has others open.", status: "Closed" });
+    expect(r.body).toEqual({ error: "This quest is closed, so it is not taking new claims. The board has others open.", code: "quest.claim.closed", status: "Closed" });
   });
 
   it("refuses below the stage floor with 403 naming it, and lets the member through once they reach it", async () => {
@@ -108,7 +108,7 @@ describe.skipIf(!configured)("the one claim gate, through the board's door (MySQ
     await add("g-role", { requiresRole: "builders" });
     const r = await claim("g-role");
     expect(r.status).toBe(403);
-    expect(r.body).toEqual({ error: "This quest is reserved for Builders. Ask a founder about joining.", requiresRole: "builders" });
+    expect(r.body).toEqual({ error: "This quest is reserved for Builders. Ask a founder about joining.", code: "quest.claim.role", values: { role: "Builders" }, requiresRole: "builders" });
     roles = ["builders"];
     expect((await claim("g-role")).status).toBe(200);
   });
