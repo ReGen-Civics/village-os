@@ -189,6 +189,6 @@ describe("the claim route and a closed quest", () => {
     } as any);
     const r = await call(handlers, CLAIM, { params: { id: "q-swale" }, body: {} });
     expect(r.status).toBe(409);
-    expect(r.body).toEqual({ error: "Already claimed", claim: existing });
+    expect(r.body).toEqual({ error: "Already claimed", code: "quest.claim.already", claim: existing });
   });
 });
