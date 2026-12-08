@@ -40,7 +40,7 @@ import { capabilityDecision, hasCapability } from "../../shared/capabilities";
 import { GOVERNANCE_MODE, thresholdSettingsFrom, thresholdsFor } from "../../shared/ballotSubjects";
 import { villageBallotMethod, type BallotMethod } from "../../shared/governanceEngine";
 import { VARIABLES_BY_KEY } from "../../shared/gameVariables";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "capabilityCtx" | "firstName" | "weightModeNow"> & {
   buildElectorate: () => Promise<Array<{ userId: string; weight: number }>>;
@@ -129,7 +129,7 @@ export function register(app: Express, deps: Deps): void {
       openedBy: user.id,
       electorate: await buildElectorate(),
     });
-    if (!result.ok) return res.status(409).json({ error: result.error, ballotId: result.alreadyOpen?.id ?? null });
+    if (!result.ok) return refuseWith(res, 409, result, { ballotId: result.alreadyOpen?.id ?? null });
     res.json({
       success: true,
       ballot: {

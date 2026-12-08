@@ -79,7 +79,7 @@ import {
   closingPolicyDef,
   closingStatementProblem,
 } from "../../shared/closingPolicies";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 /** The one subject ref, so a second change cannot open while one is running (`open_key` is unique while open). */
 export const CLOSING_BALLOT_REF = "closing";
@@ -260,7 +260,7 @@ export function register(app: Express, deps: Deps): void {
           proposedAt: now.toISOString(),
         }),
     });
-    if (!result.ok) return res.status(409).json({ error: result.error, ballotId: result.alreadyOpen?.id ?? null });
+    if (!result.ok) return refuseWith(res, 409, result, { ballotId: result.alreadyOpen?.id ?? null });
 
     await ballot.addActivity("governance", "The village is deciding whether to change what closing it means.", {
       actorUserId: user.id,

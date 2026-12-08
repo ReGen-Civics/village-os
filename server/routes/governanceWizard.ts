@@ -41,7 +41,7 @@ import {
   saveDraft as saveProposalDraft,
 } from "../lib/proposalDrafts";
 import { numberVar } from "../lib/variables";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "capabilityCtx" | "weightModeNow">;
 
@@ -192,7 +192,7 @@ export function register(app: Express, deps: Deps): void {
       payload: req.body?.payload,
       stepIndex: Number(req.body?.stepIndex ?? 0),
     });
-    if (!result.ok) return res.status(400).json({ error: result.error });
+    if (!result.ok) return refuseWith(res, 400, result);
     res.json({ success: true, draft: result.draft, created: result.created });
   });
 

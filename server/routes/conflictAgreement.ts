@@ -91,7 +91,7 @@ import {
 import { villageBallotMethod, type BallotMethod } from "../../shared/governanceEngine";
 import { mayReadCanvas } from "./canvas";
 import { purposeAlignmentRefusal } from "../lib/governingPurpose";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 /** The one subject ref, so a second change cannot open while one is running (`open_key` is unique while open). */
 export const AGREEMENT_BALLOT_REF = "agreement";
@@ -290,7 +290,7 @@ export function register(app: Express, deps: Deps): void {
       now: new Date(),
       gameStarted: (await readGameStart(pool)).started,
     });
-    if (!answer.ok) return res.status(answer.status).json({ error: answer.error, frame: answer.frame ?? null });
+    if (!answer.ok) return refuseWith(res, answer.status, answer, { frame: answer.frame ?? null });
     if (answer.changed) {
       await deps.agreement.put(answer.doc);
       await recordEvent(pool, {
@@ -340,7 +340,7 @@ export function register(app: Express, deps: Deps): void {
 
     const now = new Date();
     const checked = agreementForAdoption(req.body?.agreement ?? req.body, { roleIds: roleIds(), platformSteps: PLATFORM_STEPS, now });
-    if (!checked.ok) return res.status(400).json({ error: checked.error, frame: checked.frame });
+    if (!checked.ok) return refuseWith(res, 400, checked, { frame: checked.frame });
     const standing = current();
     if (standing.stored && sameContent(standing.agreement, checked.content)) {
       return refuse(res, 409, "conflict.whatAgreementAlreadySays", "That is what the agreement already says.");
@@ -402,7 +402,7 @@ export function register(app: Express, deps: Deps): void {
           proposedAt: now.toISOString(),
         }),
     });
-    if (!result.ok) return res.status(409).json({ error: result.error, ballotId: result.alreadyOpen?.id ?? null });
+    if (!result.ok) return refuseWith(res, 409, result, { ballotId: result.alreadyOpen?.id ?? null });
 
     await deps.addActivity("governance", "The village is deciding whether to change its conflict agreement.", {
       actorUserId: user.id,
@@ -445,7 +445,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await mayRead(req, user))) return refuse(res, 403, "conflict.fullAgreementItsContactsVillages", AGREEMENT_MEMBERS_ONLY);
     const { agreement } = current();
     const problem = ombudsAskProblem(req.body, agreement);
-    if (problem) return res.status(problem.status).json({ error: problem.error });
+    if (problem) return refuseWith(res, problem.status, problem);
     if (await deps.overLimit(`ombuds:${user.id}`, 3, 24 * 60 * 60 * 1000)) {
       return refuse(res,
         429,

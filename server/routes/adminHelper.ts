@@ -173,7 +173,7 @@ import {
   type HelperStatus,
   type HelperTab,
 } from "../../shared/adminHelper";
-import { refusalWords, refuse } from "../lib/refuse";
+import { refusalWords, refuse, refuseWith } from "../lib/refuse";
 
 export interface AdminHelperDeps extends Pick<AppDeps, "isAdmin" | "authedUser" | "clientIp" | "overLimit"> {
   villageName(): string;
@@ -522,7 +522,7 @@ export function register(app: Express, deps: AdminHelperDeps): void {
     if (p === null) return res.status(503).json({ error: "helper-off", off: "key" });
 
     const clean = sanitizeMessages(req.body?.messages);
-    if (!clean.ok) return res.status(400).json({ error: clean.error });
+    if (!clean.ok) return refuseWith(res, 400, clean);
     const messages = clean.messages;
     const tabs = cleanTabs(req.body?.tabs);
     const openTab = typeof req.body?.tab === "string" ? req.body.tab : null;
@@ -640,7 +640,7 @@ export function register(app: Express, deps: AdminHelperDeps): void {
       runTool,
     });
     await deps.noteAssistantUsage("adminHelper", ADMIN_HELPER_MODEL, call, actor);
-    if (!call.ok) return res.status(call.status).json({ error: call.error });
+    if (!call.ok) return refuseWith(res, call.status, call);
 
     res.json(await answerFrom(call.text, call.toolsUsed));
   });

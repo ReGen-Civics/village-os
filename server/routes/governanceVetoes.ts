@@ -80,7 +80,7 @@ import {
   STEWARD_VETO,
 } from "../lib/stewardship";
 import { boolVar, stringVar } from "../lib/variables";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "mayAct" | "isAdmin" | "getPool" | "members" | "firstName" | "notify" | "closerFor">;
 
@@ -198,7 +198,7 @@ export function register(app: Express, deps: Deps): void {
     // Is the window still open? The dispatcher owns the instant; this asks it.
     const window = await vetoWindowVerdict(getPool(), ballot.id);
     if (!window.open) {
-      return res.status(409).json({ error: window.error, windowKnown: true });
+      return refuseWith(res, 409, window, { windowKnown: true });
     }
 
     const reason = String(req.body?.reason ?? "").trim();
@@ -206,7 +206,7 @@ export function register(app: Express, deps: Deps): void {
     if (problem) return res.status(400).json({ error: problem, notice: REASON_NOTICE });
 
     const result = await recordVeto(getPool(), { ballotId: ballot.id, decidedBy: user.id, reason });
-    if (!result.ok) return res.status(400).json({ error: result.error, notice: REASON_NOTICE });
+    if (!result.ok) return refuseWith(res, 400, result, { notice: REASON_NOTICE });
 
     const standing = await stewardVetoStands(getPool(), ballot.id);
 
@@ -284,7 +284,7 @@ export function register(app: Express, deps: Deps): void {
       decidedBy: user.id,
       reason: String(req.body?.reason ?? "").trim(),
     });
-    if (!result.ok) return res.status(400).json({ error: result.error });
+    if (!result.ok) return refuseWith(res, 400, result);
 
     res.json({
       success: true,
@@ -322,7 +322,7 @@ export function register(app: Express, deps: Deps): void {
       }
     }
     const result = await redactVetoReason(getPool(), String(req.params.id), user.id);
-    if (!result.ok) return res.status(404).json({ error: result.error });
+    if (!result.ok) return refuseWith(res, 404, result);
     res.json({
       success: true,
       alreadyRedacted: result.alreadyRedacted,

@@ -25,7 +25,7 @@ import { draftChangeCap } from "../lib/orgDrafts";
 import { openDraftBallot, ORG_DECIDE, publishDoorFor } from "../lib/orgDraftDecide";
 import { acceptStructure, batchHeader, draftForBatch, readDecisions, readStructure, type RepoCircle } from "../lib/structureReview";
 import { carryAnswer, register as registerCarry, type CarryDeps } from "./carryAcross";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -113,7 +113,7 @@ export function register(app: Express, deps: Deps): void {
       dryRun: req.body?.dryRun === true,
       roster,
     });
-    if (!r.ok) return res.status(r.status).json({ error: r.error, problems: r.problems ?? [] });
+    if (!r.ok) return refuseWith(res, r.status, r, { problems: r.problems ?? [] });
     if (r.dryRun) {
       return res.json({
         dryRun: true,

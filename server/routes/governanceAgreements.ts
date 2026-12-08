@@ -57,7 +57,7 @@ import { villageBallotMethod, type BallotMethod } from "../../shared/governanceE
 import { civilParts } from "../../shared/lunar";
 import { deadlineInVillage } from "../lib/villageReaders";
 import { CANVAS_MEMBERS_ONLY, mayReadCanvas } from "./canvas";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -204,7 +204,7 @@ export function register(app: Express, deps: Deps): void {
       openedBy: String(user.id),
       electorate: await buildElectorate(),
     });
-    if (!result.ok) return res.status(409).json({ error: result.error, ballotId: result.alreadyOpen?.id ?? null });
+    if (!result.ok) return refuseWith(res, 409, result, { ballotId: result.alreadyOpen?.id ?? null });
 
     const stored: StoredAgreement = {
       ...a,

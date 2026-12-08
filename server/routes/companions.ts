@@ -565,7 +565,7 @@ export function register(app: Express, deps: Deps): void {
         path: "loop",
       });
     }
-    if (!call.ok) return res.status(call.status).json({ error: call.error, engine });
+    if (!call.ok) return refuseWith(res, call.status, call, { engine });
     const parsed = parseJsonReply<any>(call.text, { reply: call.text || "I don't see that anywhere." });
     const reply = typeof parsed?.reply === "string" && parsed.reply.trim() ? parsed.reply.trim().slice(0, 2000) : "I don't see that anywhere.";
     await repo.addMessage(getPool(), { companionId: c.id, ownerUserId: uid, speaker: "companion", engine: provider, body: reply });

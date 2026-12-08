@@ -824,15 +824,15 @@ export function register(app: Express, deps: Deps): void {
     if (files.length && !deps.proposalFileDir) return refuse(res, 400, "common.couldntReadOneThoseFiles", ATTACHMENT_WORDS.fileUnreadable, undefined, { field: "files" });
     const checked = await checkProposalFiles(files);
     // A part over its own size is 413, as multer answers one over the post's own cap (the parts' caps differ, so multer's is the largest).
-    if (!checked.ok) return res.status(checked.error === ATTACHMENT_WORDS.fileTooBig ? 413 : 400).json({ error: checked.error, field: "files" });
+    if (!checked.ok) return refuseWith(res, checked.error === ATTACHMENT_WORDS.fileTooBig ? 413 : 400, checked, { field: "files" });
     // The voice note, only with the applicant's tick, every recording checked by its own bytes (Rye, 14 Nov 2026).
     const voice = parseSentVoice(body.voice, voiceNotes.length, clips.length, clipLimits());
     if (!voice.ok) return res.status(400).json({ error: voice.error, field: "voice" });
     if ((voiceNotes.length || clips.length) && !deps.proposalFileDir) return refuse(res, 400, "common.couldntReadOneThoseFiles", ATTACHMENT_WORDS.fileUnreadable, undefined, { field: "voice" });
     const heardOk = await checkVoiceNotes(voiceNotes);
-    if (!heardOk.ok) return res.status(heardOk.error === VOICE_WORDS.tooBig ? 413 : 400).json({ error: heardOk.error, field: "voice" });
+    if (!heardOk.ok) return refuseWith(res, heardOk.error === VOICE_WORDS.tooBig ? 413 : 400, heardOk, { field: "voice" });
     const clipsOk = await checkVoiceClips(clips);
-    if (!clipsOk.ok) return res.status(clipsOk.error === VOICE_WORDS.tooBig ? 413 : 400).json({ error: clipsOk.error, field: "voice" });
+    if (!clipsOk.ok) return refuseWith(res, clipsOk.error === VOICE_WORDS.tooBig ? 413 : 400, clipsOk, { field: "voice" });
     const { name, email } = parsed.value;
     // The term is the village's, set here and never taken from the form.
     // The goals' words are kept with the card as they read when it was sent, never taken from the form.

@@ -259,7 +259,7 @@ export function register(app: Express, deps: Deps): void {
     const actor = await person(req, res);
     if (!actor) return;
     const out = await undoSeraAction(getPool(), String(req.params.id ?? "").slice(0, 64), actor.id, null);
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     res.json({ undone: true });
   });
 }

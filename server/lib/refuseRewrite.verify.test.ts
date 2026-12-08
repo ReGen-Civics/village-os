@@ -199,13 +199,19 @@ async function checkCall(u: Unit): Promise<string[]> {
       if (was === null || was.getText() !== args[3].getText()) out.push(`the English is ${args[3].getText()} where the old error was ${was?.getText() ?? "not there"}`);
     }
   } else if (helper === "refuseWith") {
-    if (args.length !== 3) return ["refuseWith(res, status, outcome) takes three arguments here"];
+    if (args.length < 3 || args.length > 4) return ["refuseWith(res, status, outcome, extra?) takes three or four arguments here"];
     if (args[0].getText() !== old.recv) out.push(`receiver changed: ${old.recv} -> ${args[0].getText()}`);
     if (args[1].getText() !== old.status.getText()) out.push(`STATUS CHANGED: ${old.status.getText()} -> ${args[1].getText()}`);
-    // The old body must be exactly `{ error: <carrier>.error }` for the carrier the new call hands on.
+    // The old body must be `{ error: <carrier>.error, ...others }` for the carrier the new call hands on, and the fourth argument must hold
+    // exactly the others, as the same text in the same order (a field of its own named code or values would be overwritten or doubled).
     const b = old.body;
-    const only = ts.isObjectLiteralExpression(b) && b.properties.length === 1 ? b.properties[0] : null;
-    if (!only || !ts.isPropertyAssignment(only) || only.name.getText() !== "error" || only.initializer.getText() !== `${args[2].getText()}.error`) out.push(`the old body was not { error: ${args[2].getText()}.error }`);
+    const props = ts.isObjectLiteralExpression(b) ? [...b.properties] : [];
+    const errorProps = props.filter((p) => ts.isPropertyAssignment(p) && p.name.getText() === "error");
+    if (errorProps.length !== 1 || (errorProps[0] as ts.PropertyAssignment).initializer.getText() !== `${args[2].getText()}.error`) out.push(`the old body was not { error: ${args[2].getText()}.error, ... }`);
+    const others = props.filter((p) => p !== errorProps[0]);
+    if (others.some((p) => (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) && /^(?:code|values)$/.test(p.name.getText()))) out.push("the old body had a code or values field of its own, which the outcome's would replace");
+    const carried = args[3] && ts.isObjectLiteralExpression(args[3]) ? args[3].properties.map((p) => p.getText()) : args[3] ? ["(not an object)"] : [];
+    if (JSON.stringify(carried) !== JSON.stringify(others.map((p) => p.getText()))) out.push(`the other fields changed: [${others.map((p) => p.getText()).join(" | ")}] -> [${carried.join(" | ")}]`);
     if (out.length) return out;
     // Dynamically: an outcome with no code answers as the old line did; one with a code adds it and nothing else.
     for (const outcome of [{ ok: false, status: 409, error: "Said before" }, { ok: false, status: 409, error: "Said before", code: "a.b", values: { n: 1 } }, { error: undefined }]) {
@@ -216,7 +222,7 @@ async function checkCall(u: Unit): Promise<string[]> {
       const expected: Record<string, unknown> = { ...(before.body as object) };
       if ((outcome as { code?: string }).code) Object.assign(expected, { code: (outcome as { code?: string }).code, values: (outcome as { values?: unknown }).values });
       if (JSON.stringify(plain(after.status)) !== JSON.stringify(plain(before.status))) out.push("status differs when evaluated");
-      if (JSON.stringify(after.body) !== JSON.stringify(expected)) out.push(`body differs: ${JSON.stringify(after.body)} vs ${JSON.stringify(expected)}`);
+      if (JSON.stringify(sortKeys(after.body)) !== JSON.stringify(sortKeys(expected))) out.push(`body differs: ${JSON.stringify(after.body)} vs ${JSON.stringify(expected)}`);
     }
     return out;
   } else return [`unknown helper ${helper}`];
@@ -489,6 +495,17 @@ describe("the verifier can go red, and stays quiet on a faithful rewrite", () =>
     expect((await verifyRewrite(old, good, "x.ts")).problems).toEqual([]);
     expect((await verifyRewrite(old, good.replace("refuseWith(res, r.status, r)", "refuseWith(res, r.status, q)"), "x.ts")).problems.join("\n")).toMatch(/the old body was not/);
     expect((await verifyRewrite(old, good.replace("refuseWith(res, r.status, r)", "refuseWith(res, 400, r)"), "x.ts")).problems.join("\n")).toMatch(/STATUS CHANGED/);
+  });
+
+  it("checks a handed-on refusal that carries other fields: they ride in the fourth argument, the same text in the same order", async () => {
+    const old = `import { refuse } from "./lib/refuse";\nexport const f = (res: any, r: any) => { if (!r.ok) return res.status(409).json({ error: r.error, ballotId: r.alreadyOpen?.id ?? null, \\...(r.field ? { field: r.field } : {}) }); };\n`.replace("\\...", "...");
+    const good = old.replace(/res\.status\(409\)\.json\(\{ error: r\.error, (.*) \}\)/, "refuseWith(res, 409, r, { $1 })").replace(`{ refuse }`, `{ refuse, refuseWith }`);
+    expect((await verifyRewrite(old, good, "x.ts")).problems).toEqual([]);
+    expect((await verifyRewrite(old, good.replace("ballotId: r.alreadyOpen?.id ?? null", "ballotId: null"), "x.ts")).problems.join("\n")).toMatch(/the other fields changed/);
+    expect((await verifyRewrite(old, good.replace("refuseWith(res, 409, r, { ballotId: r.alreadyOpen?.id ?? null, ...(r.field ? { field: r.field } : {}) })", "refuseWith(res, 409, r)"), "x.ts")).problems.join("\n")).toMatch(/the other fields changed/);
+    const withCode = old.replace("ballotId:", "code: r.code, ballotId:");
+    const goodCode = withCode.replace(/res\.status\(409\)\.json\(\{ error: r\.error, (.*) \}\)/, "refuseWith(res, 409, r, { $1 })").replace(`{ refuse }`, `{ refuse, refuseWith }`);
+    expect((await verifyRewrite(withCode, goodCode, "x.ts")).problems.join("\n")).toMatch(/a code or values field of its own/);
   });
 
   it("FAILS an import that brings anything but a refusal helper, and any change it does not recognise", async () => {

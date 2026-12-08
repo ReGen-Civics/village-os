@@ -231,4 +231,12 @@ check("an apostrophe is not a word break in a code", () => {
   assert.equal(slugOf("The village's own act"), "villagesOwnAct");
 });
 
+check("a handed-on refusal with other fields keeps them in `extra` with --extra; one with a `code` of its own is left alone", () => {
+  const src = IMPORT + `const r = await go();\nif (!r.ok) return res.status(409).json({ error: r.error, ballotId: r.alreadyOpen?.id ?? null });\nif (!r.ok) return res.status(409).json({ error: r.error, code: r.code });\n`;
+  assert.equal(transformSource(src, "server/routes/x.ts", { forwarders: true }).text, src.replace("res.status(409).json({ error: r.error, ballotId: r.alreadyOpen?.id ?? null })", "res.status(409).json({ error: r.error, ballotId: r.alreadyOpen?.id ?? null })"), "without --extra the body stays");
+  const out = transformSource(src, "server/routes/x.ts", { forwarders: true, extra: true });
+  assert.match(out.text, /return refuseWith\(res, 409, r, \{ ballotId: r\.alreadyOpen\?\.id \?\? null \}\);/);
+  assert.match(out.text, /res\.status\(409\)\.json\(\{ error: r\.error, code: r\.code \}\)/);
+});
+
 console.log(`\n  ${run} check(s) passed.`);

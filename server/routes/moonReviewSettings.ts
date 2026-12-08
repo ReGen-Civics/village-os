@@ -39,7 +39,7 @@ import {
 } from "../../shared/moonRecap";
 import { cancelInboxChange, confirmInboxChange, decideInbox, pendingInbox, type InboxDeps } from "../lib/seraInboxChange";
 import { EMPTY_RHYTHM, RHYTHM_DOC_KEY, parseRhythm, rhythmChanges, type RhythmDoc } from "../../shared/moonRhythm";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "guardCapability" | "overLimit" | "members" | "notify"> & {
   /** Who may sign a change of Sera's inbox: live holders of cash.pay and of steward.veto (C7). */
@@ -173,14 +173,14 @@ export function register(app: Express, deps: Deps): void {
     if (!actor) return res.status(401).json({ error: "auth_required" });
     if (await overLimit(`sera-inbox:${actor.id}`, 20, 60 * 60 * 1000)) return refuse(res, 429, "moon.tooManyTriesTryAgain", "Too many tries. Try again in a while.");
     const out = await confirmInboxChange(inbox, String(actor.id));
-    return out.ok ? res.json(out) : res.status(out.status).json({ error: out.error });
+    return out.ok ? res.json(out) : refuseWith(res, out.status, out);
   });
   app.post("/api/moon-review/settings/sera-inbox/cancel", async (req, res) => {
     const actor = await authedUser(req);
     if (!actor) return res.status(401).json({ error: "auth_required" });
     if (await overLimit(`sera-inbox:${actor.id}`, 20, 60 * 60 * 1000)) return refuse(res, 429, "moon.tooManyTriesTryAgain", "Too many tries. Try again in a while.");
     const out = await cancelInboxChange(inbox, String(actor.id));
-    return out.ok ? res.json(out) : res.status(out.status).json({ error: out.error });
+    return out.ok ? res.json(out) : refuseWith(res, out.status, out);
   });
   app.get("/api/moon-review/rhythm", async (req, res, next) => {
     if (!(await guardCapability(req, res, "cash.pay"))) return;

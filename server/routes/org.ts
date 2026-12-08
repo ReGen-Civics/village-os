@@ -295,7 +295,7 @@ export function register(app: Express, deps: Deps): void {
       sourceKind: "human",
       openCap: null,
     });
-    if (!made.ok) return res.status(409).json({ error: made.error });
+    if (!made.ok) return refuseWith(res, 409, made);
     res.json({ success: true, id: made.id });
   });
 
@@ -334,7 +334,7 @@ export function register(app: Express, deps: Deps): void {
       orgRoleId: String(req.body?.orgRoleId ?? ""),
       payload: req.body?.payload ?? {},
     });
-    if (!r.ok) return res.status(400).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 400, r);
     res.json({ success: true, id: r.id });
   });
 
@@ -353,7 +353,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const vision = req.body?.vision ?? null;
     const r = await setDraftVision(getPool(), req.params.id, vision);
-    if (!r.ok) return res.status(400).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 400, r);
     void recordEvent(getPool(), {
       kind: "org",
       text: vision ? "vision written: the draft now says what would make it real" : "vision cleared",
@@ -412,7 +412,7 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/admin/org/drafts/:id/revert", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const r = await revertDraft(getPool(), req.params.id);
-    if (!r.ok) return res.status(409).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 409, r);
     // After the commit, the same as publish: a reverted circle move is raw SQL too.
     res.json({ success: true, reverted: r.reverted, reloaded: await reloadCircles() });
   });
@@ -433,7 +433,7 @@ export function register(app: Express, deps: Deps): void {
     const vote = await withdrawDraftBallot(getPool(), draftId, String(actor.id), mayDiscardVotes);
     if (!vote.ok) return res.status(409).json({ error: vote.error, ballotId: vote.ballotId });
     const r = await withdrawDraft(getPool(), draftId);
-    if (!r.ok) return res.status(r.status === null ? 404 : 409).json({ error: r.error, draftStatus: r.status });
+    if (!r.ok) return refuseWith(res, r.status === null ? 404 : 409, r, { draftStatus: r.status });
     const reopened = await reopenProposalsFor(getPool(), draftId);
     await recordEvent(getPool(), {
       kind: "org",
@@ -455,7 +455,7 @@ export function register(app: Express, deps: Deps): void {
       note: req.body?.note ?? null,
       createdBy: (await authedUser(req))?.id ?? null,
     });
-    if (!r.ok) return res.status(400).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 400, r);
     // The journal already reads by node, so a link shows up on BOTH ends'
     // history without a second write: two events, one row.
     for (const end of [

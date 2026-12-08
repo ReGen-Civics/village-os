@@ -375,10 +375,14 @@ export function scanSource(text, rel, opts = {}) {
     // `error: r.error` is a refusal handed on, not words.
     if (ts.isPropertyAccessExpression(init) && init.name.text === "error" && ts.isIdentifier(init.expression)) {
       const call = obj.parent;
-      if (ts.isCallExpression(call) && call.arguments[0] === obj && ts.isPropertyAccessExpression(call.expression) && call.expression.name.text === "json" && obj.properties.length === 1) {
+      if (ts.isCallExpression(call) && call.arguments[0] === obj && ts.isPropertyAccessExpression(call.expression) && call.expression.name.text === "json") {
         const inner = call.expression.expression;
-        if (ts.isCallExpression(inner) && ts.isPropertyAccessExpression(inner.expression) && inner.expression.name.text === "status" && ts.isIdentifier(inner.expression.expression) && inner.expression.expression.text === "res" && inner.arguments.length === 1) {
-          sites.push({ kind: "forward", start: inner.expression.expression.getStart(sf), end: call.getEnd(), status: inner.arguments[0].getText(sf), carrier: init.expression.text, line: lineOf(prop), origin: null });
+        // Other fields ride along in refuseWith's `extra` (--extra); a `code` or `values` of their own, or a spread that could hold one, stays as it was.
+        const others = obj.properties.filter((p) => p !== prop);
+        const carriesOthers = others.every((p) => (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) && !["code", "values"].includes(p.name.getText(sf)) ? true : ts.isSpreadAssignment(p) && ts.isParenthesizedExpression(p.expression));
+        const forwardable = others.length === 0 || (opts.extra && carriesOthers && !/\/\/|\/\*/.test(text.slice(call.getStart(sf), call.getEnd())));
+        if (forwardable && ts.isCallExpression(inner) && ts.isPropertyAccessExpression(inner.expression) && inner.expression.name.text === "status" && ts.isIdentifier(inner.expression.expression) && inner.expression.expression.text === "res" && inner.arguments.length === 1) {
+          sites.push({ kind: "forward", start: inner.expression.expression.getStart(sf), end: call.getEnd(), status: inner.arguments[0].getText(sf), carrier: init.expression.text, extra: others.length ? `{ ${others.map((p) => p.getText(sf)).join(", ")} }` : null, line: lineOf(prop), origin: null });
           return;
         }
       }
@@ -636,7 +640,7 @@ export function rewriteOf(site, code, text) {
   const old = text.slice(site.start, site.end);
   const lineStart = text.lastIndexOf("\n", site.start) + 1;
   const indent = /^[ \t]*/.exec(text.slice(lineStart))?.[0] ?? "";
-  if (site.kind === "forward") return "refuseWith(" + lineNeutral(["res", site.status, site.carrier], old, indent) + ")";
+  if (site.kind === "forward") return "refuseWith(" + lineNeutral(["res", site.status, site.carrier, ...(site.extra ? [site.extra] : [])], old, indent) + ")";
   const english = site.constant ?? JSON.stringify(site.english);
   if (site.kind === "outcome") {
     const args = [JSON.stringify(code), english, ...(site.values.length ? [valuesText(site.values)] : [])];

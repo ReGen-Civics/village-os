@@ -9062,7 +9062,7 @@ async function startServer() {
       config,
       adminActor(req)?.id ?? (await authedUser(req))?.id ?? null,
     );
-    if (!outcome.ok) return res.status(outcome.status).json({ error: outcome.error });
+    if (!outcome.ok) return refuseWith(res, outcome.status, outcome);
     res.json({ success: true, imageUrl });
   });
 
@@ -9130,7 +9130,7 @@ async function startServer() {
       };
     }
     const result = await setModuleConfig(req.params.id, config, adminActor(req)?.id ?? null);
-    if (!result.ok) return res.status(result.status).json({ error: result.error });
+    if (!result.ok) return refuseWith(res, result.status, result);
     res.json({ success: true, config: moduleConfig(req.params.id) });
   });
 
@@ -12142,7 +12142,7 @@ async function startServer() {
       colour: req.body?.colour ?? null,
       createdBy: actor?.id ?? "admin",
     });
-    if (!outcome.ok) return res.status(400).json({ error: outcome.error, message: outcome.message });
+    if (!outcome.ok) return refuseWith(res, 400, outcome, { message: outcome.message });
     await recordEvent(getPool(), {
       kind: "calendar_subscribed",
       text: `attached the calendar "${outcome.calendar.name}" (${outcome.calendar.urlHost})`,
@@ -12729,7 +12729,7 @@ async function startServer() {
     const actor = (await authedUser(req))?.id ?? adminActor(req)?.id ?? null;
     if (!actor) return res.status(401).json({ error: "auth_required", message: "Confirming a launch step needs a named admin" });
     const r = await confirmManual(getPool(), String(req.body?.id ?? ""), actor, req.body?.done);
-    if (!r.ok) return res.status(400).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 400, r);
     void recordEvent(getPool(), {
       kind: "audit", text: `launch:confirm:${req.body?.id}:${r.answer}`,
       actorUserId: actor, entityType: "launch", entityRef: String(req.body?.id ?? ""), audience: "admin",
@@ -12748,7 +12748,7 @@ async function startServer() {
   app.post("/api/admin/assistant/launch", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const clean = sanitizeMessages(req.body?.messages);
-    if (!clean.ok) return res.status(400).json({ error: clean.error });
+    if (!clean.ok) return refuseWith(res, 400, clean);
     const messages = clean.messages;
 
     const status = await launchStatus(getPool(), launchDeps);
@@ -12789,7 +12789,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
     // LANE Q: the write moved ABOVE the guard. Same status, same body, but a
     // refusal that already bought upstream turns is no longer free in the log.
     await noteAssistantUsage("launch", DEFAULT_ASSISTANT_MODEL, call, actor);
-    if (!call.ok) return res.status(call.status).json({ error: call.error });
+    if (!call.ok) return refuseWith(res, call.status, call);
     const parsed = parseJsonReply<any>(call.text, {
       reply: call.text || "Where would you like to start: the blocking items, or a walkthrough of the whole journey?",
     });
@@ -13241,7 +13241,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
       addedBy: actor,
       selfInstanceId: instanceIdentity().instanceId,
     });
-    if (!r.ok) return res.status(400).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 400, r);
     void recordEvent(getPool(), {
       kind: "audit", text: `network:peer-added:${r.peer.name}`,
       actorUserId: actor, entityType: "peer", entityRef: r.peer.id, audience: "admin",
@@ -13402,7 +13402,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
       movedByUserId: adminActor(req)?.id ?? null,
       note: req.body?.note ? String(req.body.note).slice(0, 500) : null,
     });
-    if (!r.ok) return res.status(409).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 409, r);
     const role = rolesRepo.all().find((x: any) => x.id === roleId) as any;
     const what = CAPABILITY_CONSEQUENCE[cap as Capability] ?? cap;
     await addActivity("governance", `${role?.name ?? roleId} holds this now: ${what}.`, {
@@ -13578,7 +13578,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
     const actor = (await authedUser(req))?.id ?? adminActor(req)?.id ?? null;
     if (!actor) return res.status(401).json({ error: "auth_required", message: "The studio needs a named admin" });
     const clean = sanitizeMessages(req.body?.messages);
-    if (!clean.ok) return res.status(400).json({ error: clean.error });
+    if (!clean.ok) return refuseWith(res, 400, clean);
     const messages = clean.messages;
 
     const query = messages.slice(-3).map((m) => m.content).join("\n");
@@ -13643,7 +13643,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     });
     // LANE Q: the write moved ABOVE the guard.
     await noteAssistantUsage("studio", DEFAULT_ASSISTANT_MODEL, call, actor);
-    if (!call.ok) return res.status(call.status).json({ error: call.error });
+    if (!call.ok) return refuseWith(res, call.status, call);
     const parsed = parseJsonReply<any>(call.text, { reply: call.text || "Tell me about the work here.", drafts: [] });
 
     const proposed = Array.isArray(parsed.drafts) ? parsed.drafts : [];
@@ -13898,7 +13898,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // members is one of its rows (`governance-on-for-members`), so a vote no
     // member could answer is refused here by name: server/lib/launchGovernance.ts.
     const blocked = await launchVoteBlocked(getPool(), launchDeps);
-    if (blocked) return res.status(409).json({ error: blocked.error, open: blocked.open });
+    if (blocked) return refuseWith(res, 409, blocked, { open: blocked.open });
 
     const running = await openBallotFor(getPool(), VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF);
     if (running) {
@@ -13944,7 +13944,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // 0220: the proposal NAMES its founding stewards, founders only, and the
     // reasoning for every rule is in server/lib/launchProposal.ts.
     const slate = await launchSlateProblem(getPool(), req.body?.slate, electorate, firstName);
-    if (!slate.ok) return res.status(409).json({ error: slate.error });
+    if (!slate.ok) return refuseWith(res, 409, slate);
     const villageName = mergedConfig().project.name;
     // Read once: the document says these words and the ballot freezes this copy (audit S3).
     const handoverSelection = (await readLaunchSelection(getPool())).capabilities;
@@ -13995,7 +13995,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         await freezeLaunchSeason(conn, ballotId, namedTurnOf(seasonTurnAtLaunch(seasonsNow, seasonToday)));
       },
     });
-    if (!result.ok) return res.status(409).json({ error: result.error, ballotId: result.alreadyOpen?.id ?? null });
+    if (!result.ok) return refuseWith(res, 409, result, { ballotId: result.alreadyOpen?.id ?? null });
 
     // A fact on the public pulse, with nothing in it about being late or
     // early. A village of two weeks and a village of two years open this same
@@ -14181,7 +14181,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       return refuse(res, 409, "recording.readyQueueHoldsUnpublishedSyntheses", "The ready queue holds {n} unpublished syntheses. Publish or clear before drafting more (backpressure at {maxQueue})", { n: queue.n, maxQueue });
     }
     const dayRefusal = assistantDayRefusal(await assistantDailyCapReached(600));
-    if (dayRefusal) return res.status(dayRefusal.status).json({ error: dayRefusal.error });
+    if (dayRefusal) return refuseWith(res, dayRefusal.status, dayRefusal);
     const apiKey = getEmailConfig().assistant_api_key || process.env.ANTHROPIC_API_KEY;
     if (!apiKey) {
       return refuse(res, 503, "recording.assistantNotConfiguredAnthropicApi", "The assistant is not configured (ANTHROPIC_API_KEY). Everything else keeps working");
@@ -15331,7 +15331,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       return refuse(res, 403, "library.reservedRole", "\"{name}\" is reserved for a role ({requiresRole})", { name: item.name, requiresRole: item.requiresRole });
     }
     const r = await reserveItem(getPool(), { itemId: item.id, userId: user.id });
-    if (!r.ok) return res.status(r.status).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, r.status, r);
     await notifyAdmins("library", `${user.name ?? "A member"} reserved ${item.name}`, `loan:${r.loanId}:reserved`, "/admin", [], { actorUserId: user.id });
     res.json({ success: true, loanId: r.loanId, escrow: r.escrow });
   });
@@ -15346,7 +15346,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       return res.status(409).json({ error: `A ${loan.status} loan cannot be cancelled. Return it instead` });
     }
     const r = await settleLoan(getPool(), { loanId: loan.id, outcome: "cancelled" });
-    if (!r.ok) return res.status(500).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 500, r);
     // SWEEP. Reserve rings the stewards and return rings the stewards; cancel
     // was the one transition in the family that did not, so an item quietly
     // came free and the shelf list was the only place that knew.
@@ -15360,7 +15360,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const loan = await libraryLoanById(getPool(), req.params.id);
     if (!loan || loan.userId !== user.id) return refuse(res, 404, "library.noSuchLoan", "No such loan");
     const r = await markReturned(getPool(), loan.id, user.id);
-    if (!r.ok) return res.status(409).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 409, r);
     await notifyAdmins("library", `${user.name ?? "A member"} returned an item, settle the loan`, `loan:${loan.id}:returned`, "/admin", [], { actorUserId: user.id });
     res.json({ success: true });
   });
@@ -15412,7 +15412,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // L6: the photo column waited a year for this line.
       photoUrl: typeof req.body?.photoUrl === "string" ? req.body.photoUrl.slice(0, 500) : null,
     });
-    if (!r.ok) return res.status(409).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 409, r);
     if (!r.pendingSecondSignoff && r.award > 0) {
       await notify({
         userId: donor.id, type: "library",
@@ -15502,7 +15502,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   app.post("/api/admin/library/items/:id/approve", async (req, res) => {
     if (!(await guardCapability(req, res, "library.keep"))) return;
     const r = await approveIntake(getPool(), req.params.id, adminActor(req)?.id ?? "");
-    if (!r.ok) return res.status(409).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 409, r);
     const item = await libraryItemById(getPool(), req.params.id);
     if (item?.donorUserId && r.award > 0) {
       await notify({
@@ -15547,7 +15547,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // comes into existence, and the person who owes it back was never told.
     const loan = await libraryLoanById(getPool(), req.params.id);
     const r = await markPickedUp(getPool(), req.params.id, adminActor(req)?.id ?? null);
-    if (!r.ok) return res.status(409).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 409, r);
     if (loan) {
       await notify({
         userId: loan.userId,
@@ -15579,7 +15579,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       wearFee: wearFee === undefined || wearFee === null || wearFee === "" ? undefined : Number(wearFee),
       damageFee: damageFee === undefined || damageFee === null || damageFee === "" ? undefined : Number(damageFee),
     });
-    if (!r.ok) return res.status(500).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 500, r);
     if (r.alreadySettled) {
       return res.status(409).json({ error: `Already settled as ${r.outcome} (wear ${r.wearFee}, damage ${r.damageFee}). Legs verified, nothing paid twice`, ...r });
     }
@@ -17135,7 +17135,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // this is the one a stranger meets, and the person it fails is someone
     // trying to offer the village something.
     const clean = sanitizeMessages(req.body?.messages);
-    if (!clean.ok) return res.status(400).json({ error: clean.error });
+    if (!clean.ok) return refuseWith(res, 400, clean);
     const messages = clean.messages;
 
     const guideName = mergedConfig().project.name;
@@ -17198,7 +17198,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     });
     // LANE Q: the write moved ABOVE the guard.
     await noteAssistantUsage("proposal", DEFAULT_ASSISTANT_MODEL, call, askerId);
-    if (!call.ok) return res.status(call.status).json({ error: call.error });
+    if (!call.ok) return refuseWith(res, call.status, call);
     const parsed = parseJsonReply<any>(call.text, {
       reply: call.text || "Tell me a little about what you'd like to bring to the village.",
       complete: false,
@@ -19320,7 +19320,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first" });
     const outcome = await addCharacter(getPool(), villageId(), user.id, req.body ?? {});
-    if (!outcome.ok) return res.status(outcome.status).json({ error: outcome.error });
+    if (!outcome.ok) return refuseWith(res, outcome.status, outcome);
     res.json({ success: true, character: outcome.character });
   });
 
@@ -19555,7 +19555,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
      * running inside the landing job.
      */
     const result = await settleDueCycles(settlementDeps(), { actorUserId: adminActor(req)?.id ?? null });
-    if (!result.ok) return res.status(result.status).json({ error: result.error });
+    if (!result.ok) return refuseWith(res, result.status, result);
 
     const landing = await applyDueGovernance(landingDeps());
     res.json({
@@ -23332,10 +23332,10 @@ Send an empty drafts array when you are still listening. A role payload is {name
       closerMayCloseEarly: isFacilitator,
     });
     if (!result.ok) {
-      return res.status(result.alreadyClosed ? 409 : 400).json({
-        error: result.error,
-        ballot: result.alreadyClosed ? await serveBallot(result.alreadyClosed) : undefined,
-      });
+      return refuseWith(res,
+        result.alreadyClosed ? 409 : 400,
+        result,
+        { ballot: result.alreadyClosed ? await serveBallot(result.alreadyClosed) : undefined });
     }
     /*
      * THE QUORUM FALLBACK ASKED AGAIN (0334). Nothing was decided, so nothing
@@ -23455,10 +23455,10 @@ Send an empty drafts array when you are still listening. A role payload is {name
       withdrawerMayDiscardVotes: isFacilitator,
     });
     if (!result.ok) {
-      return res.status(result.alreadyClosed ? 409 : 400).json({
-        error: result.error,
-        ballot: result.alreadyClosed ? await serveBallot(result.alreadyClosed) : undefined,
-      });
+      return refuseWith(res,
+        result.alreadyClosed ? 409 : 400,
+        result,
+        { ballot: result.alreadyClosed ? await serveBallot(result.alreadyClosed) : undefined });
     }
     /*
      * The subject goes back exactly where it stood before the ballot opened,
@@ -23615,7 +23615,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       openedBy: user.id,
       electorate,
     });
-    if (!result.ok) return res.status(409).json({ error: result.error, ballotId: result.alreadyOpen?.id ?? null });
+    if (!result.ok) return refuseWith(res, 409, result, { ballotId: result.alreadyOpen?.id ?? null });
 
     // Plainly what happened, and nothing about the village that asked. A
     // village of two years sounding out a hard question is doing the same act
@@ -23875,7 +23875,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // 0219: the judgement line; openBallot decides whether one is needed.
       purposeAlignment: req.body?.purposeAlignment,
     });
-    if (!result.ok) return res.status(409).json({ error: result.error, ballotId: result.alreadyOpen?.id ?? null });
+    if (!result.ok) return refuseWith(res, 409, result, { ballotId: result.alreadyOpen?.id ?? null });
 
     await addActivity("governance", `The village is deciding whether to hold a power: ${entry.title}.`, {
       actorUserId: user.id,
@@ -24139,7 +24139,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // 0219: the judgement line; openBallot decides whether one is needed.
       purposeAlignment: req.body?.purposeAlignment,
     });
-    if (!result.ok) return res.status(409).json({ error: result.error, ballotId: result.alreadyOpen?.id ?? null });
+    if (!result.ok) return refuseWith(res, 409, result, { ballotId: result.alreadyOpen?.id ?? null });
 
     await addActivity("governance", `The village is deciding whether ${role.name ?? roleId} looks after this: ${entry.title}.`, {
       actorUserId: user.id,
@@ -24294,7 +24294,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // 0219: the judgement line; openBallot decides whether one is needed.
       purposeAlignment: req.body?.purposeAlignment,
     });
-    if (!result.ok) return res.status(409).json({ error: result.error, ballotId: result.alreadyOpen?.id ?? null });
+    if (!result.ok) return refuseWith(res, 409, result, { ballotId: result.alreadyOpen?.id ?? null });
 
     await addActivity("governance", `The village is deciding whether to hand a power back: ${entry.title}.`, {
       actorUserId: user.id,
@@ -24474,7 +24474,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       openedBy: user.id,
       electorate: setup.electorate,
     });
-    if (!result.ok) return res.status(409).json({ error: result.error, ballotId: result.alreadyOpen?.id ?? null });
+    if (!result.ok) return refuseWith(res, 409, result, { ballotId: result.alreadyOpen?.id ?? null });
 
     /*
      * THE PAYLOAD, WRITTEN AFTER THE BALLOT EXISTS so its key can be the
@@ -24634,7 +24634,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       openedBy: user.id,
       electorate: setup.electorate,
     });
-    if (!result.ok) return res.status(409).json({ error: result.error, ballotId: result.alreadyOpen?.id ?? null });
+    if (!result.ok) return refuseWith(res, 409, result, { ballotId: result.alreadyOpen?.id ?? null });
 
     await addActivity("governance", `The village is deciding whether ${firstName(member.name)} keeps the role in ${who}.`, {
       actorUserId: user.id,
@@ -25004,7 +25004,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const existing = (moduleConfig("map") as any) ?? {};
     const before = villagePowerDeclared();
     const result = await setModuleConfig("map", { ...existing, power }, viewer.id);
-    if (!result.ok) return res.status(result.status).json({ error: result.error });
+    if (!result.ok) return refuseWith(res, result.status, result);
     await recordEvent(getPool(), {
       kind: "org",
       text: `village shape: ${before?.shape ?? "undeclared"} -> ${power.shape}; decides by ${power.decidesBy}`,

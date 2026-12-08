@@ -22,7 +22,7 @@ import { DEFAULT_ASSISTANT_MODEL, callAssistant, parseJsonReply, readReplyFields
 import { seraGuideAsk } from "../lib/seraGuideCall";
 import { guideStateFor } from "./guideChoice";
 import { POWER_REPLY_MAX, namedPowers, namedRoles, powerGuidePrompt, type PowerGuideAnswer, type PowerGuideRole, type PowerGuideRow } from "../../shared/powerGuide";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 export interface PowerGuideDeps extends Pick<AppDeps, "authedUser" | "clientIp" | "overLimit"> {
   villageName(): string;
@@ -102,7 +102,7 @@ export function register(app: Express, deps: PowerGuideDeps): void {
       return refuse(res, 429, "power.sLotAskingOneHour", "That's a lot of asking for one hour. The powers page lists every power and how it opens.");
     }
     const clean = sanitizeMessages(req.body?.messages);
-    if (!clean.ok) return res.status(400).json({ error: clean.error });
+    if (!clean.ok) return refuseWith(res, 400, clean);
 
     const state = guideStateFor(me, me.prefs?.guide, deps.villageGuideName());
     const sera = state.answering === "saberra" ? seraGuideAsk() : null;

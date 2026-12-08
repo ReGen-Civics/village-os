@@ -85,7 +85,7 @@ import {
   searchPeople,
   suppressionOf,
 } from "../repos/commsPeople";
-import { refusalWords, refuse } from "../lib/refuse";
+import { refusalWords, refuse, refuseWith } from "../lib/refuse";
 
 export type PublicDeps = Pick<
   AppDeps,
@@ -225,7 +225,7 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
     const change = preferencesChangeOf(req.body);
     if (!change) return refuse(res, 400, "comms.notChangePageMake", "That is not a change this page can make.");
     const outcome = await applyPreferencesChange(people, contactId, change, "link");
-    if (!outcome.ok) return res.status(outcome.status).json({ error: outcome.error });
+    if (!outcome.ok) return refuseWith(res, outcome.status, outcome);
     res.json({ view: outcome.view, notice: outcome.notice });
   });
 
@@ -281,7 +281,7 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
     const change = preferencesChangeOf(req.body);
     if (!change) return refuse(res, 400, "comms.notChangePageMake", "That is not a change this page can make.");
     const outcome = await applyPreferencesChange(people, contactId, change, "account");
-    if (!outcome.ok) return res.status(outcome.status).json({ error: outcome.error });
+    if (!outcome.ok) return refuseWith(res, outcome.status, outcome);
     res.json({ view: outcome.view, notice: outcome.notice });
   });
 }

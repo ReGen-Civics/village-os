@@ -714,7 +714,7 @@ export function register(app: Express, deps: Deps): void {
     const r = await withdrawDraft(getPool(), draftId);
     // `draftStatus` tells this refusal apart from the break-glass one, which is
     // also a 409 and changes nothing about the draft.
-    if (!r.ok) return res.status(409).json({ error: r.error, draftStatus: r.status });
+    if (!r.ok) return refuseWith(res, 409, r, { draftStatus: r.status });
     const reopened = await reopenProposalsFor(getPool(), draftId);
     void recordEvent(getPool(), {
       kind: "org",
@@ -799,7 +799,7 @@ export function register(app: Express, deps: Deps): void {
       edits: req.body?.edits ?? null,
       note: req.body?.note ?? null,
     }, notify); // the proposer hears it is on the board (lib/questProposals.ts)
-    if (!r.ok) return res.status(r.status).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, r.status, r);
     res.json({ success: true, questId: r.questId });
   });
 

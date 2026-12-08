@@ -46,7 +46,7 @@ import {
   purposePenState,
   writeGoverningPurpose,
 } from "../lib/governingPurpose";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -260,7 +260,7 @@ export function register(app: Express, deps: Deps): void {
       electorate: await buildElectorate(),
       purposeAlignment: req.body?.purposeAlignment,
     });
-    if (!result.ok) return res.status(409).json({ error: result.error, ballotId: result.alreadyOpen?.id ?? null });
+    if (!result.ok) return refuseWith(res, 409, result, { ballotId: result.alreadyOpen?.id ?? null });
 
     /*
      * WHAT THE BALLOT IS ASKING FOR GOES TO ITS OWN ROW, never back out of

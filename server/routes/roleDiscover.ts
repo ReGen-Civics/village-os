@@ -30,7 +30,7 @@ import { readConfigDocument, writeConfigDocument } from "../repos/appConfigDocs"
 import { guideStateFor } from "./guideChoice";
 import { guidePromptName } from "@shared/guideName";
 import { EMPTY_MAPPING, MAPPING_KEY, parseGuideAsk, parseMapping, type GuideSuggestionOut } from "@shared/roleDiscover";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "clientIp" | "overLimit" | "mayAct"> & {
   villageGuideName: () => string;
@@ -128,7 +128,7 @@ export function register(app: Express, deps: Deps): void {
         console.error("[role discover] assistant usage not recorded", e);
       }
     }
-    if (!call.ok) return res.status(call.status).json({ error: call.error });
+    if (!call.ok) return refuseWith(res, call.status, call);
     res.json({ guide: { id: "village", name: village.name }, suggestions: suggestionsFromReply(call.text, new Set(ask.roles.map((r) => r.id))) });
   });
 }
