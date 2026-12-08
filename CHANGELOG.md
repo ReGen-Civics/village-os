@@ -42,6 +42,25 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.68 (2026-12-08)
+
+### What changed for your village
+
+- **The admin helper hands the AI only what it needs.** When the helper reads applications, only a named list of fields reaches the AI provider (ids, role, status, stage, consent, dates, the applicant's name and their own words); any new field is left out by default. Newly left out: the applicant's email, their answers about where they live, objection reasons and advice given.
+- **Your agents' history reads in plain words, in your language.** The Nest's list of what your agents did names each permission in words, where it showed codes, and reads in Spanish for Spanish readers.
+- **No refused requests behind the scenes.** Your work and a role application page no longer ask for things the reader may not see (the outside record's count while that module is off, the saved split and the walkthrough for someone who may not read them), so a member's page sends no refused requests.
+- **Visitor reach is checked in one place.** Pages that mix modules ask the visitor doors' own check; nothing a reader sees changes.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.67 is safe.
+
+---
+
 ## 1.4.67 (2026-12-08)
 
 ### What changed for your village
