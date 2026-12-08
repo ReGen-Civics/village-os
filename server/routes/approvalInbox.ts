@@ -219,7 +219,10 @@ export function register(app: Express, deps: Deps): void {
     await expireOld(pool, EXPIRES_AFTER_MS);
     const [waiting, decided, drafts] = await Promise.all([listInboxWaiting(pool), listInboxDecided(pool), listDrafts(pool, { status: "open" })]);
     const nameIds = new Set<string>([...waiting, ...decided].map((p) => p.proposedBy));
-    const agentDrafts = drafts.filter((d) => d.sourceKind === "agent");
+    // A draft is structure work, so a waiting one, like one in the record below, goes only to an admin and the holders of
+    // the power to decide structure (the lead, 8 Dec 2026, QA findings 40 and 58). Whoever reads the rest is unchanged.
+    const readsStructure = (await isAdmin(req)) || (await liveHoldersOf("org.decide")).includes(String(user.id));
+    const agentDrafts = readsStructure ? drafts.filter((d) => d.sourceKind === "agent") : [];
     for (const d of agentDrafts) if (d.createdBy) nameIds.add(String(d.createdBy));
     const names = new Map<string, string>();
     for (const id of Array.from(nameIds)) names.set(id, firstName((await members.byId(id))?.name));
@@ -261,9 +264,7 @@ export function register(app: Express, deps: Deps): void {
     const inInbox = new Set(decided.map((p) => draftIdIn(parseBody(p.body))).filter((x): x is string => !!x));
     const drafts30 = recent.filter((d) => !inInbox.has(d.id));
     for (const d of drafts30) for (const who of [d.createdBy, d.publishedBy]) if (who && !names.has(who)) names.set(who, firstName((await members.byId(who))?.name));
-    // A draft is structure work, so its title in the record goes only to an admin and the holders of the power to decide
-    // structure, never to every reader of the inbox (the lead, 8 Dec 2026, QA finding 40). Whoever reads the rest is unchanged.
-    const readsStructure = (await isAdmin(req)) || (await liveHoldersOf("org.decide")).includes(String(user.id));
+    // The record's drafts follow the same rule (`readsStructure` above).
     const isDraftRow = (c: { kind?: string; id?: string }) => c.kind === "role_change" || String(c.id ?? "").startsWith(DRAFT_PREFIX);
     const all = [...decidedCards, ...drafts30.map((d) => draftRecord(d, names))]
       .filter((c) => readsStructure || !isDraftRow(c))
