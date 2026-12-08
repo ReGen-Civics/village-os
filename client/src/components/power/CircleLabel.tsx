@@ -21,7 +21,8 @@
 import { m } from "framer-motion";
 import { captionSize } from "./labelFit";
 import type { PowerSeat } from "./types";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 
 /** The halo under a text of this size, in the same world units. */
 export function haloWidth(fontSize: number): number {
@@ -57,6 +58,7 @@ export default function CircleLabel({
   morph: object;
   roles: PowerSeat[];
 }) {
+  const { t } = useLingui();
   const halo = {
     paintOrder: "stroke" as const,
     stroke: "var(--background)",
@@ -171,7 +173,9 @@ export default function CircleLabel({
             const mine = roles.filter((r) => r.circleId === circleId);
             const places = mine.reduce((n, r) => n + r.seats, 0);
             const openN = places - mine.reduce((n, r) => n + r.holderCount, 0);
-            return `${mine.length} role${mine.length === 1 ? "" : "s"}${openN > 0 ? `, ${openN} open` : ""}`;
+            return openN > 0
+              ? t({ message: `${plural(mine.length, { one: "# role", other: "# roles" })}, ${openN} open`, context: "circle label on the map, roles and openings" })
+              : t({ message: `${plural(mine.length, { one: "# role", other: "# roles" })}`, context: "circle label on the map, roles only" });
           })()}
         </text>
       )}

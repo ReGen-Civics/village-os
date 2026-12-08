@@ -52,6 +52,8 @@ import { gameFetch } from "@/lib/gameApi";
 import { CIRCLE_LAYERS, parentChoicesFor, type CircleLayer } from "@shared/circleView";
 import { describeMove, middleMoves, nudgeMoves, publishOrder, settleAgainst, withMoves, type PendingMove } from "./arrange";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 
 type Circle = { id: string; name: string; parentCircleId?: string | null; isExample?: boolean; order?: number; layer?: string | null };
 
@@ -65,7 +67,7 @@ async function send(path: string, init: { method?: string; body?: unknown } = {}
   if (!res.ok) {
     const said = json && typeof json === "object" ? (json.message ?? json.error) : null;
     throw new Error(
-      typeof said === "string" && said ? said : `The village answered ${res.status}, and nothing was changed.`,
+      typeof said === "string" && said ? said : i18n._(msg({ message: `The village answered ${res.status}, and nothing was changed.`, context: "arrange bar, error when the village's answer carried no words" })),
     );
   }
   return json;
@@ -77,12 +79,12 @@ const placementOf = (m: PendingMove) => ({
   ...(m.layer !== undefined ? { layer: m.layer } : {}),
 });
 
-const LAYER_WORDS: Record<CircleLayer, string> = {
-  link: "Link: links the others",
-  lead: "Lead: holds the middle",
-  operating: "Operating: does the work",
-  advisory: "Advisory: counsels",
-  council: "Council",
+const LAYER_WORDS: Record<CircleLayer, MessageDescriptor> = {
+  link: msg({ message: "Link: links the others", context: "arrange bar, governance layer choice" }),
+  lead: msg({ message: "Lead: holds the middle", context: "arrange bar, governance layer choice" }),
+  operating: msg({ message: "Operating: does the work", context: "arrange bar, governance layer choice" }),
+  advisory: msg({ message: "Advisory: counsels", context: "arrange bar, governance layer choice" }),
+  council: msg({ message: "Council", context: "arrange bar, governance layer choice" }),
 };
 
 const selectCls =
@@ -143,8 +145,8 @@ export default function ArrangeBar({
     const redrawn = !!(await reload());
     toast.success(
       redrawn && answer?.reloaded !== false
-        ? "Undone. The circles are back where they were."
-        : "Undone. The map is still catching up, so reload the page in a moment to see the circles back where they were.",
+        ? t({ message: "Undone. The circles are back where they were.", context: "arrange bar, toast after undo" })
+        : t({ message: "Undone. The map is still catching up, so reload the page in a moment to see the circles back where they were.", context: "arrange bar, toast after undo while the map catches up" }),
     );
   };
 
@@ -155,13 +157,16 @@ export default function ArrangeBar({
     setSaid("");
 
     const fresh = await reload();
-    if (!fresh) return refuse("The map could not be read just now, so nothing was published.");
+    if (!fresh) return refuse(t({ message: "The map could not be read just now, so nothing was published.", context: "arrange bar, refusal when the map would not load" }));
     const { kept, dropped } = settleAgainst(fresh.circles, batch);
     const refusals = dropped.map((d) => d.words).filter((w): w is string => !!w);
     if (refusals.length) {
       onSettled(dropped.map((d) => d.move));
+      const reasons = refusals.join(" ");
       return refuse(
-        `${refusals.join(" ")} ${refusals.length === 1 ? "That move is" : "Those moves are"} off the list, the map shows the village as it stands, and nothing was published.`,
+        refusals.length === 1
+          ? t({ message: `${reasons} That move is off the list, the map shows the village as it stands, and nothing was published.`, context: "arrange bar, refusal after one move came off the list" })
+          : t({ message: `${reasons} Those moves are off the list, the map shows the village as it stands, and nothing was published.`, context: "arrange bar, refusal after several moves came off the list" }),
       );
     }
     if (!kept.length) {
@@ -186,9 +191,9 @@ export default function ArrangeBar({
       toast.success(
         redrawn && made?.reloaded !== false
           ? kept.length === 1
-            ? "Published. The map shows the move."
-            : `Published. The map shows all ${kept.length} moves.`
-          : "Published. The map is still catching up, so reload the page in a moment to see the new shape.",
+            ? t({ message: "Published. The map shows the move.", context: "arrange bar, toast after publishing one move" })
+            : t({ message: `Published. The map shows all ${kept.length} moves.`, context: "arrange bar, toast after publishing several moves" })
+          : t({ message: "Published. The map is still catching up, so reload the page in a moment to see the new shape.", context: "arrange bar, toast after publishing while the map catches up" }),
         { duration: 12000 },
       );
       return;
@@ -197,10 +202,10 @@ export default function ArrangeBar({
     let draftId = "";
     let answer: any = null;
     try {
-      const title = kept.length === 1 ? describeMove(fresh.circles, kept[0]) : `Arranging ${kept.length} circles`;
+      const title = kept.length === 1 ? describeMove(fresh.circles, kept[0]) : t({ message: `Arranging ${kept.length} circles`, context: "arrange bar, title of the draft the moves are published as" });
       const made = await send("/api/admin/org/drafts", { body: { title } });
       draftId = String(made?.id ?? "");
-      if (!draftId) throw new Error("The village did not say which draft it made, so nothing was published.");
+      if (!draftId) throw new Error(t({ message: "The village did not say which draft it made, so nothing was published.", context: "arrange bar, error when the village named no draft" }));
       const id = encodeURIComponent(draftId);
       for (const m of publishOrder(fresh.circles, kept)) {
         await send(`/api/admin/org/drafts/${id}/changes`, {
@@ -213,7 +218,7 @@ export default function ArrangeBar({
       answer = await send(`/api/admin/org/drafts/${id}/publish`);
     } catch (e: any) {
       const why = String(e?.message ?? e);
-      return refuse(draftId ? `${why} Nothing was published, and the unpublished draft shows under Vision.` : why);
+      return refuse(draftId ? t({ message: `${why} Nothing was published, and the unpublished draft shows under Vision.`, context: "arrange bar, refusal after the draft was made but not published" }) : why);
     }
     const published = draftId;
     // Read the map BEFORE forgetting the moves, so the picture never flashes back to the old shape.
@@ -223,10 +228,10 @@ export default function ArrangeBar({
     toast.success(
       redrawn && answer?.reloaded !== false
         ? kept.length === 1
-          ? "Published. The map shows the move."
-          : `Published. The map shows all ${kept.length} moves.`
-        : "Published. The map is still catching up, so reload the page in a moment to see the new shape.",
-      { duration: 12000, action: { label: "Undo", onClick: () => void undo(published) } },
+          ? t({ message: "Published. The map shows the move.", context: "arrange bar, toast after publishing one move" })
+          : t({ message: `Published. The map shows all ${kept.length} moves.`, context: "arrange bar, toast after publishing several moves" })
+        : t({ message: "Published. The map is still catching up, so reload the page in a moment to see the new shape.", context: "arrange bar, toast after publishing while the map catches up" }),
+      { duration: 12000, action: { label: t({ message: "Undo", context: "arrange bar, toast button that reverts the publish" }), onClick: () => void undo(published) } },
     );
   };
 
@@ -235,6 +240,7 @@ export default function ArrangeBar({
   const movable = picture.filter((c) => !c.isExample).sort((a, b) => a.name.localeCompare(b.name));
   const choices = pickId ? parentChoicesFor(picture, pickId) : [];
   const count = moves.length;
+  const picked = pickId ? nameIn(pickId) : "";
 
   return (
     <section aria-labelledby="arrange-bar-title" className="mb-4 pb-4 border-b border-border text-sm" data-arrange-bar>
@@ -271,7 +277,7 @@ export default function ArrangeBar({
           disabled={!count || busy}
           className="text-xs px-3 py-1.5 rounded-full bg-teal-deep text-white disabled:opacity-40"
         >
-          {busy ? "Publishing" : count === 1 ? "Publish 1 move" : `Publish ${count} moves`}
+          {busy ? t({ message: "Publishing", context: "arrange bar, publish button while it works" }) : t({ message: `${plural(count, { one: "Publish # move", other: "Publish # moves" })}`, context: "arrange bar, publish button" })}
         </button>
         <button
           type="button"
@@ -291,7 +297,7 @@ export default function ArrangeBar({
           <Trans context="ArrangeBar, p">Move a circle without dragging
         </Trans></p>
         <label className="mt-2 block text-xs text-muted-foreground">
-          Circle
+          <Trans context="ArrangeBar, picker label">Circle</Trans>
           <select
             value={pickId}
             disabled={busy}
@@ -302,7 +308,7 @@ export default function ArrangeBar({
             }}
             className={selectCls}
           >
-            <option value="">Choose a circle</option>
+            <option value=""><Trans context="ArrangeBar, picker option">Choose a circle</Trans></option>
             {movable.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -311,9 +317,9 @@ export default function ArrangeBar({
           </select>
         </label>
         <label className="mt-2 block text-xs text-muted-foreground">
-          Sits inside
+          <Trans context="ArrangeBar, picker label">Sits inside</Trans>
           <select value={toId} disabled={busy || !pickId} onChange={(e) => setToId(e.target.value)} className={selectCls}>
-            <option value="">The village, at the top</option>
+            <option value=""><Trans context="ArrangeBar, picker option, top of the village">The village, at the top</Trans></option>
             {choices.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -339,9 +345,9 @@ export default function ArrangeBar({
           <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label={t({ message: "Its place in the ring", context: "ArrangeBar, aria-label" })}>
             {(
               [
-                ["Earlier in the ring", () => onApply(nudgeMoves(picture, pickId, -1), `${nameIn(pickId)} moves earlier in the ring.`)],
-                ["Later in the ring", () => onApply(nudgeMoves(picture, pickId, 1), `${nameIn(pickId)} moves later in the ring.`)],
-                ["Give it the middle", () => onApply(middleMoves(picture, pickId), `${nameIn(pickId)} now holds the middle.`)],
+                [t({ message: "Earlier in the ring", context: "ArrangeBar, ring placement button" }), () => onApply(nudgeMoves(picture, pickId, -1), t({ message: `${picked} moves earlier in the ring.`, context: "arrange bar, status after moving a circle earlier" }))],
+                [t({ message: "Later in the ring", context: "ArrangeBar, ring placement button" }), () => onApply(nudgeMoves(picture, pickId, 1), t({ message: `${picked} moves later in the ring.`, context: "arrange bar, status after moving a circle later" }))],
+                [t({ message: "Give it the middle", context: "ArrangeBar, ring placement button" }), () => onApply(middleMoves(picture, pickId), t({ message: `${picked} now holds the middle.`, context: "arrange bar, status after giving a circle the middle" }))],
               ] as Array<[string, () => void]>
             ).map(([label, act]) => (
               <button
@@ -358,7 +364,7 @@ export default function ArrangeBar({
         )}
         {onApply && (
           <label className="mt-2 block text-xs text-muted-foreground">
-            Governance layer
+            <Trans context="ArrangeBar, picker label">Governance layer</Trans>
             <select
               value={(picture.find((c) => c.id === pickId)?.layer as string | null | undefined) ?? ""}
               disabled={busy || !pickId}
@@ -366,14 +372,14 @@ export default function ArrangeBar({
                 const layer = (e.target.value || null) as CircleLayer | null;
                 const at = picture.find((c) => c.id === pickId);
                 if (!at) return;
-                onApply([{ circleId: pickId, parentId: at.parentCircleId ?? null, layer }], layer ? `${at.name} becomes ${layer}.` : `${at.name} has no layer now.`);
+                onApply([{ circleId: pickId, parentId: at.parentCircleId ?? null, layer }], layer ? t({ message: `${at.name} becomes ${layer}.`, context: "arrange bar, status after setting a circle's layer" }) : t({ message: `${at.name} has no layer now.`, context: "arrange bar, status after clearing a circle's layer" }));
               }}
               className={selectCls}
             >
-              <option value="">None set</option>
+              <option value=""><Trans context="ArrangeBar, layer option when none is set">None set</Trans></option>
               {CIRCLE_LAYERS.map((l) => (
                 <option key={l} value={l}>
-                  {LAYER_WORDS[l]}
+                  {i18n._(LAYER_WORDS[l])}
                 </option>
               ))}
             </select>

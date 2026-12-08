@@ -22,7 +22,8 @@ import { crossRate, formatMoney } from "@shared/money";
 import { authToken } from "@/lib/gameApi";
 import type { PowerCircle } from "./types";
 import { storedDisplayCurrency, type FxTable } from "./CurrencyPicker";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 
 /** The outer margin the layout grows by while this lens is on: room for
  *  the source ring outside the village line. */
@@ -125,6 +126,7 @@ export default function ResourcesLens({
   circles: PowerCircle[];
   resources: ResourcesData;
 }) {
+  const { t } = useLingui();
   const v = layout.village;
   // The treasury stands at 12 o'clock on the village line.
   const treasury = { x: v.x, y: v.y - v.r };
@@ -154,13 +156,13 @@ export default function ResourcesLens({
   const measuredRows = [
     ...(resources.measured?.fiat ?? []).map((f) => ({
       key: `fiat-${f.module}-${f.currency}`,
-      label: `${f.module}: ${formatMoney(f.totalMinor, f.currency)} in ${f.count} payment${f.count === 1 ? "" : "s"}`,
+      label: t({ message: `${f.module}: ${formatMoney(f.totalMinor, f.currency)} in ${plural(f.count, { one: "# payment", other: "# payments" })}`, context: "resources lens, measured inflow in money" }),
     })),
     ...(resources.measured?.tokens ?? [])
-      .filter((t) => t.direction === "in" && t.count > 0)
-      .map((t) => ({
-        key: `tok-${t.account}-${t.tokenType}`,
-        label: `${t.account.replace(/^sys:/, "")}: ${t.total} ${t.tokenType} in ${t.count} move${t.count === 1 ? "" : "s"}`,
+      .filter((row) => row.direction === "in" && row.count > 0)
+      .map((row) => ({
+        key: `tok-${row.account}-${row.tokenType}`,
+        label: t({ message: `${row.account.replace(/^sys:/, "")}: ${row.total} ${row.tokenType} in ${plural(row.count, { one: "# move", other: "# moves" })}`, context: "resources lens, measured inflow in tokens" }),
       })),
   ].slice(0, 6);
 
@@ -315,6 +317,7 @@ export default function ResourcesLens({
           );
         }
         if (rule.approval === "hypha" || rule.approval === "other") {
+          // i18n-ok: Hypha is the name of the approval tool, not a sentence
           const word = rule.approval === "hypha" ? "Hypha" : (rule.approvalNote ?? "other");
           const w = word.length * 5.4 + 12;
           return (
@@ -377,13 +380,13 @@ export function ResourcesKey({ resources }: { resources: ResourcesData }) {
           <svg width="26" height="6" aria-hidden="true">
             <line x1="0" y1="3" x2="26" y2="3" stroke="var(--color-teal-deep)" strokeWidth="2" strokeDasharray="5 4" />
           </svg>
-          declared
+          <Trans context="ResourcesLens, key entry for the dotted declared line">declared</Trans>
         </span>
         <span className="inline-flex items-center gap-1.5">
           <svg width="26" height="6" aria-hidden="true">
             <line x1="0" y1="3" x2="26" y2="3" stroke="var(--color-sage)" strokeWidth="2.5" />
           </svg>
-          measured
+          <Trans context="ResourcesLens, key entry for the solid measured line">measured</Trans>
         </span>
         <span className="text-muted-foreground"><Trans context="ResourcesLens, span">Dotted is what the village declares. Solid is what the ledger counted.</Trans></span>
       </div>

@@ -19,7 +19,8 @@
  * somewhere.
  */
 import { useMemo } from "react";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 import { Link } from "wouter";
 import { ArrowLeft, Hand } from "lucide-react";
 import CircleScene from "@/components/CircleScene";
@@ -40,6 +41,7 @@ export default function CircleCard({
   /** Step back out to whatever holds this circle. */
   onOut: () => void;
 }) {
+  const { t } = useLingui();
   const seats = useMemo(
     () => data.roles.filter((r) => r.circleId === circle.id),
     [data.roles, circle.id],
@@ -158,20 +160,22 @@ export default function CircleCard({
       </dl>
 
       <p className="text-xs text-muted-foreground mb-1">
-        <Trans context="CircleCard, p">{seats.length} role{seats.length === 1 ? "" : "s"}, {held} of {places} held
-        {children.length > 0 && `, ${children.length} circle${children.length === 1 ? "" : "s"} inside`}</Trans>
+        {children.length > 0
+          ? t({ message: `${plural(seats.length, { one: "# role", other: "# roles" })}, ${held} of ${places} held, ${plural(children.length, { one: "# circle inside", other: "# circles inside" })}`, context: "circle card, counts line when circles sit inside" })
+          : t({ message: `${plural(seats.length, { one: "# role", other: "# roles" })}, ${held} of ${places} held`, context: "circle card, counts line" })}
       </p>
       {open > 0 && (
         <p className="text-xs text-amber-700 mb-3 flex items-center gap-1.5">
-          <Trans context="CircleCard, p"><Hand className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          {open} opening{open === 1 ? "" : "s"}. Tap a dashed one to apply for it.
-        </Trans></p>
+          <Hand className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          {t({ message: `${plural(open, { one: "# opening", other: "# openings" })}. Tap a dashed one to apply for it.`, context: "circle card, openings and how to apply" })}
+        </p>
       )}
 
       {speaksFor.length > 0 && (
         <p className="text-xs text-muted-foreground mb-3">
-          {speaksFor.map((s) => s.name).join(", ")} speak
-          {speaksFor.length === 1 ? "s" : ""} for this circle where it links out.
+          {speaksFor.length === 1
+            ? t({ message: `${speaksFor[0].name} speaks for this circle where it links out.`, context: "circle card, who speaks for it, one person" })
+            : t({ message: `${speaksFor.map((s) => s.name).join(", ")} speak for this circle where it links out.`, context: "circle card, who speaks for it, several people" })}
         </p>
       )}
 

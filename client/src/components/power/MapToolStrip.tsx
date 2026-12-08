@@ -64,7 +64,7 @@ export default function MapToolStrip({
               onClick={() => onMode(m)}
               className={`min-h-10 px-3.5 text-[13px] ${mode === m ? "bg-teal-deep text-white" : "bg-card text-muted-foreground"}`}
             >
-              {m === "now" ? "Now" : "Vision"}
+              {m === "now" ? t({ message: "Now", context: "map tool strip, button for the map as it stands" }) : t({ message: "Vision", context: "map tool strip, button for the map as the village hopes to see it" })}
             </button>
           ))}
         </div>
