@@ -571,8 +571,8 @@ export interface StepAfterSubmit {
  * confirmed page (`steps` on the confirm route's answer, drawn by
  * components/fireflyPath/Thresholds.tsx).
  */
-export function stepsAfterSubmit(lang: ApplicantLanguage | null | undefined, replyMoons: number | null): StepAfterSubmit[] {
-  return applicantSteps(lang, replyMoons);
+export function stepsAfterSubmit(lang: ApplicantLanguage | null | undefined, replyMoons: number | null, opts: { reachedAlready?: boolean } = {}): StepAfterSubmit[] {
+  return applicantSteps(lang, replyMoons, opts);
 }
 
 /** The steps as lines of an email: "Name: when". */

@@ -913,7 +913,7 @@ export function register(app: Express, deps: Deps): void {
     if (proved && proved === emailKey) {
       const at = now();
       const confirmed = await confirmAndAsk(decide, hashOf(token), new Date(at.getTime() - OPEN_CONFIRM_HOURS * 60 * 60_000), at);
-      if (confirmed) return res.json({ sent: true, confirmed: true, email, message: OPEN_WORDS.confirmed, ...(await afterConfirmed(confirmed, at)) });
+      if (confirmed) return res.json({ sent: true, confirmed: true, email, message: OPEN_WORDS.confirmed, ...(await afterConfirmed(confirmed, at, { reachedAlready: true })) });
     }
 
     const byId = new Map(roles.map((r) => [r.id, r.name]));
@@ -999,7 +999,8 @@ export function register(app: Express, deps: Deps): void {
    * the letters yes are recorded, the circle told, the status link made and mailed, and an account holder told. Returns
    * what the confirmed page reads.
    */
-  async function afterConfirmed(confirmed: NonNullable<Awaited<ReturnType<typeof confirmAndAsk>>>, at: Date) {
+  /** `reachedAlready`: confirmed as it was sent, from an address already proved, so no address was confirmed now. */
+  async function afterConfirmed(confirmed: NonNullable<Awaited<ReturnType<typeof confirmAndAsk>>>, at: Date, opts: { reachedAlready?: boolean } = {}) {
     await alignedAtApplication(confirmed.proposal, at);
     await lettersYesAtConfirm(confirmed.proposal, at);
     try {
@@ -1052,7 +1053,7 @@ export function register(app: Express, deps: Deps): void {
     // Somebody who already has an account reads it on their profile too; the email above is theirs either way.
     await tellApplicant(confirmed.proposal.id, "confirmed");
     // The language the applicant proposed in, so the confirmed page can speak it, and the first-reply window to date the next step.
-    const steps = stepsAfterSubmit(languageOf(confirmed.proposal), replyMoons);
+    const steps = stepsAfterSubmit(languageOf(confirmed.proposal), replyMoons, opts);
     return { statusPath, locale: languageOf(confirmed.proposal), replyMoons, afterFounding: replyMoons === null, ...(steps.length ? { steps } : {}) };
   }
 
