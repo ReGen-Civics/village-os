@@ -1,6 +1,6 @@
 /**
  * THE SETTINGS GROUPS' NAMES AND SEARCH WORDS, held once for the two searches that read them: the settings page's
- * own box (pages/ProfileSettings.tsx) and the profile's "Find anything on your sheet or in settings" (sheetSearch.ts).
+ * own box (pages/ProfileSettings.tsx) and the profile's "Find anything on your sheet or in settings" (sheetIndex.ts).
  * Kept beside each other they cannot drift, which two copies of a word list always do.
  */
 import { msg } from "@lingui/core/macro";

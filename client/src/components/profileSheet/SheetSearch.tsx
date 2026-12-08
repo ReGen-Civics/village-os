@@ -17,7 +17,7 @@ import { Search } from "lucide-react";
 import { openFindAnything, useFindAnythingReady } from "@/components/search/findAnythingDoor";
 import MicInput from "@/components/form/MicInput";
 import { useTokenNameLower } from "@/hooks/useTokenNames";
-import { SHEET_SEARCH_HINTS, findOnSheet, type SheetHit } from "./sheetSearch";
+import { SHEET_SEARCH_HINTS, findOnSheet, type SheetHit } from "./sheetIndex";
 
 /** True when a key press is going into something that takes text, where "/" is a letter and not a door. */
 const typingInto = (el: EventTarget | null) =>

@@ -11,7 +11,7 @@ import { i18n } from "@lingui/core";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import SheetSearch from "./SheetSearch";
-import { SETTINGS_ENTRIES, SHEET_ENTRIES, SHEET_SEARCH_HINTS, findOnSheet } from "./sheetSearch";
+import { SETTINGS_ENTRIES, SHEET_ENTRIES, SHEET_SEARCH_HINTS, findOnSheet } from "./sheetIndex";
 
 i18n.load("en", {});
 i18n.activate("en");
