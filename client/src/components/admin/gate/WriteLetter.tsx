@@ -30,9 +30,9 @@ export default function WriteLetter({ cardRef, first, onSent }: { cardRef: strin
   const [said, setSaid] = useState("");
 
   const STATE: Record<LetterState, string> = {
-    sent: t({ message: `Sent to ${first}. It is in their story.`, context: "admin gate card, a person's own letter, what became of it" }),
-    queued: t({ message: `Waiting to go to ${first}. It is in their story.`, context: "admin gate card, a person's own letter, what became of it" }),
-    not_sent: t({ message: "It did not go. The story says why; try again later.", context: "admin gate card, a person's own letter, what became of it" }),
+    sent: t({ message: `Sent to ${first}. It is in their timeline.`, context: "admin gate card, a person's own letter, what became of it" }),
+    queued: t({ message: `Waiting to go to ${first}. It is in their timeline.`, context: "admin gate card, a person's own letter, what became of it" }),
+    not_sent: t({ message: "It did not go. The timeline says why; try again later.", context: "admin gate card, a person's own letter, what became of it" }),
     none: t({ message: "Nothing was sent.", context: "admin gate card, a person's own letter, what became of it" }),
   };
 

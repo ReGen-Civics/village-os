@@ -42,6 +42,23 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.72 (2026-12-08)
+
+### What changed for your village
+
+- **The applicant card says Timeline.** The card's dated diary of an application is called "Timeline" where it said "Story", in every Gate sentence that names it, in English and Spanish ("Cronología").
+- **A shared applicant board link opens the garden.** A link to a garden place now opens the garden view, even for someone who once chose "See the old admin dashboard" on their device. Choosing the old dashboard still works.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.71 is safe.
+
+---
+
 ## 1.4.71 (2026-12-08)
 
 ### What changed for your village

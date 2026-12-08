@@ -694,7 +694,7 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, fa
       <CardFace face={face} />
       {votes.calendarFlagged ? (
         <p className="gate-card-line gate-card-flag" role="note" data-gate-calendar-flag="">
-          <Trans context="admin gate board, a card whose booking from the calendar was flagged">A booking from the calendar needs a look. The story says why.</Trans>
+          <Trans context="admin gate board, a card whose booking from the calendar was flagged">A booking from the calendar needs a look. The timeline says why.</Trans>
         </p>
       ) : null}
       {/* THE COMPACT CARD (the lead, 30 Nov 2026): every action in one row, which wraps to two on a phone; an opened box
