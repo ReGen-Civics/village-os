@@ -595,7 +595,7 @@ describe.skipIf(!configured)("the canvas's five frames", () => {
       // WHERE is a second lock behind it; this pins the first.
       expect(await adopt("teller", forged)).toEqual({
         status: 409,
-        body: { error: "That document is no longer in its owner's notebook, so there is nothing to share. Decline this with a note." },
+        body: { error: "That document is no longer in its owner's notebook, so there is nothing to share. Decline this with a note.", code: "canvas.documentNoLongerItsOwner" },
       });
       expect(await sharedFlag(theirs)).toBe(0);
     });

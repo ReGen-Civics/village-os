@@ -45,6 +45,7 @@ import { taskOut } from "./memberTasks";
 import { register as registerRoleTaskHandoffs } from "./roleTaskHandoffs";
 import { afterStewardClose, sendToRole, type HandoffDeps } from "../lib/roleTaskHandoffs";
 import { parseHandoffWords, type HandoffWords } from "../../shared/roleTaskHandoff";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "overLimit" | "isAdmin" | "adminActor"> & { timeZone: () => string; notify?: AppDeps["notify"] };
 
@@ -77,7 +78,7 @@ export function register(app: Express, deps: Deps): void {
     }
     const uid = String(me.id);
     if (write && (await overLimit(`member-tasks:${uid}`, WRITES_PER_HOUR, HOUR_MS))) {
-      res.status(429).json({ error: "That is a lot of changes for one hour. Try again a little later." });
+      refuse(res, 429, "common.lotChangesOneHourTry", "That is a lot of changes for one hour. Try again a little later.");
       return null;
     }
     if (!(await listIsOn(getPool(), uid, boolVar("memberTasks.listDefault")))) {
@@ -93,21 +94,21 @@ export function register(app: Express, deps: Deps): void {
     const body = (req.body ?? {}) as Record<string, unknown>;
     const version = Number(body.version);
     if (!Number.isInteger(version) || version < 1) return res.status(400).json({ error: "version_required" });
-    if (!REDIRECT_CHOICES.includes(body.reason as ScreenReason)) return res.status(400).json({ error: "Pick a reason." });
+    if (!REDIRECT_CHOICES.includes(body.reason as ScreenReason)) return refuse(res, 400, "member.pickReason", "Pick a reason.");
     const f = parseFeedback(body, "redirect");
     if (!f.ok) return res.status(400).json({ error: f.problem });
     const toUserId = body.toUserId ? String(body.toUserId) : null;
     const toRoleId = body.toRoleId ? String(body.toRoleId) : null;
-    if (!toUserId === !toRoleId) return res.status(400).json({ error: "Hand it to one person or one role." });
+    if (!toUserId === !toRoleId) return refuse(res, 400, "member.handOnePersonOneRole", "Hand it to one person or one role.");
     const pool = getPool();
     const task = await ownTask(pool, uid, String(req.params.id));
     if (!task || task.status !== "open") return res.status(404).json({ error: "not_found" });
     if (toUserId) {
       if (toUserId === uid || !(await redirectPeople(pool, uid, boolVar("memberTasks.listDefault"))).some((p) => p.id === toUserId)) {
-        return res.status(400).json({ error: "That member can't take tasks yet." });
+        return refuse(res, 400, "member.memberTTakeTasksYet", "That member can't take tasks yet.");
       }
     } else if (!(await activeRoles(pool)).some((r) => r.id === toRoleId)) {
-      return res.status(400).json({ error: "No such role." });
+      return refuse(res, 400, "common.noSuchRole", "No such role.");
     }
     // To a role, the task's words travel with a note and a by-when for whoever accepts it (shared/roleTaskHandoff.ts).
     // The task's own date goes along while it is still ahead; a day given here wins.
@@ -231,12 +232,12 @@ export function register(app: Express, deps: Deps): void {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const userId = String(req.params.userId).slice(0, 64);
     const owner = await libraryOwnerOf(getPool(), userId);
-    if (!owner) return res.status(404).json({ error: "This member is not linked to Sera, so Sera holds no tasks under them that we know of." });
+    if (!owner) return refuse(res, 404, "member.memberNotLinkedSeraSera", "This member is not linked to Sera, so Sera holds no tasks under them that we know of.");
     const body = (req.body ?? {}) as Record<string, unknown>;
     const pending = hardDeletePending.get(userId);
     const confirming = body.confirm === true;
     if (confirming && (!pending || pending.code !== body.code || Date.now() - pending.at > 10 * 60_000)) {
-      return res.status(409).json({ error: "Run the dry run again first; the confirmation has expired or does not match." });
+      return refuse(res, 409, "member.runDryRunAgainFirst", "Run the dry run again first; the confirmation has expired or does not match.");
     }
     const r = await callPrivacyTool(HARD_DELETE_TOOL, confirming ? { owner_id: owner, confirm: true } : { owner_id: owner });
     if (!r.ok) return res.status(r.needsFullScope ? 412 : 502).json({ error: r.error, needsFullScope: !!r.needsFullScope });

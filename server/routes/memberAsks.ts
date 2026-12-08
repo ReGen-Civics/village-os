@@ -49,6 +49,7 @@ import {
   readAsk,
   type StoredAsk,
 } from "../repos/memberAsks";
+import { refusalWords, refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "members" | "notify" | "overLimit" | "firstName">;
 
@@ -58,8 +59,8 @@ const HOUR_MS = 60 * 60 * 1000;
 
 const newId = (): string => `ask-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-const NOT_FOUND = { error: "There is no ask here for you." };
-const MEMBERS_ONLY = { error: "Asking opens once the village has let you in." };
+const NOT_FOUND = { ...refusalWords("member.thereNoAskHere", "There is no ask here for you.") };
+const MEMBERS_ONLY = { ...refusalWords("member.askingOpensOnceVillageLet", "Asking opens once the village has let you in.") };
 
 export function register(app: Express, deps: Deps): void {
   const { authedUser, getPool, members, notify, overLimit, firstName } = deps;
@@ -95,25 +96,25 @@ export function register(app: Express, deps: Deps): void {
     if (!(await isCurrentMember(user))) return res.status(403).json(MEMBERS_ONLY);
     const body = req.body ?? {};
     const refused = refuseAskInput(String(user.id), body);
-    if (refused) return res.status(refused.status).json({ error: refused.error });
+    if (refused) return refuseWith(res, refused.status, refused);
     if (await overLimit(`member-ask:${user.id}`, ASKS_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That is a lot of asks in one hour. Try again a little later." });
+      return refuse(res, 429, "member.lotAsksOneHourTry", "That is a lot of asks in one hour. Try again a little later.");
     }
 
     const askedUserId = String(body.askedUserId).trim();
     const asked = await members.byId(askedUserId);
     // A former member and an erased account answer the same as nobody at all.
     if (!asked || !(await isCurrentMember(asked))) {
-      return res.status(404).json({ error: "There is no current member by that name to ask." });
+      return refuse(res, 404, "member.thereNoCurrentMemberName", "There is no current member by that name to ask.");
     }
 
     const pool = getPool();
     const link = cleanLink(body.link) as string;
     const blocking = body.blocking === true;
     const capped = refuseBlockingCap(blocking ? await openBlockingCount(pool, String(user.id)) : 0, blocking);
-    if (capped) return res.status(capped.status).json({ error: capped.error });
+    if (capped) return refuseWith(res, capped.status, capped);
     const loop = refuseHandedBackAgain(await handedBackBefore(pool, String(user.id), askedUserId, link));
-    if (loop) return res.status(loop.status).json({ error: loop.error });
+    if (loop) return refuseWith(res, loop.status, loop);
 
     const id = newId();
     await insertAsk(pool, {
@@ -188,7 +189,7 @@ export function register(app: Express, deps: Deps): void {
       return null;
     }
     if (ask.status !== "open") {
-      res.status(409).json({ error: "This ask is already closed." });
+      refuse(res, 409, "member.askAlreadyClosed", "This ask is already closed.");
       return null;
     }
     return { user, ask };
@@ -198,7 +199,7 @@ export function register(app: Express, deps: Deps): void {
     const found = await askFor(req, res, "asked");
     if (!found) return;
     const { user, ask } = found;
-    if (!(await closeAsk(getPool(), ask.id, "done"))) return res.status(409).json({ error: "This ask is already closed." });
+    if (!(await closeAsk(getPool(), ask.id, "done"))) return refuse(res, 409, "member.askAlreadyClosed", "This ask is already closed.");
     await notify({
       userId: ask.askerUserId,
       type: "ask",
@@ -217,7 +218,7 @@ export function register(app: Express, deps: Deps): void {
     const { user, ask } = found;
     const note = String(req.body?.note ?? "").trim().slice(0, NOTE_MAX) || null;
     if (!(await closeAsk(getPool(), ask.id, "handed_back", note))) {
-      return res.status(409).json({ error: "This ask is already closed." });
+      return refuse(res, 409, "member.askAlreadyClosed", "This ask is already closed.");
     }
     await notify({
       userId: ask.askerUserId,
@@ -235,7 +236,7 @@ export function register(app: Express, deps: Deps): void {
     const found = await askFor(req, res, "asker");
     if (!found) return;
     if (!(await closeAsk(getPool(), found.ask.id, "withdrawn"))) {
-      return res.status(409).json({ error: "This ask is already closed." });
+      return refuse(res, 409, "member.askAlreadyClosed", "This ask is already closed.");
     }
     return res.json({ ok: true });
   });

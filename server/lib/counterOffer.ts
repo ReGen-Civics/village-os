@@ -53,6 +53,7 @@ import type { TermAnswers, TermsWords } from "../../shared/termsWords";
 import { inTransaction } from "../repos/liveSessions";
 import * as proposals from "../repos/openProposals";
 import * as apps from "../repos/seatApplications";
+import { refusalWords } from "./refuse";
 
 type Db = Pool | PoolConnection;
 
@@ -214,8 +215,8 @@ export type Saved = { ok: true; revision: { n: number }; subject: OfferSubject }
 export async function saveOffer(pool: Pool, ref: string, p: { edit: OfferEdit & { roles?: unknown }; expectedRevision: unknown; by: { id: string; name: string }; now: Date }): Promise<Saved> {
   return inTransaction(pool, async (conn): Promise<Saved> => {
     const s = await loadSubject(conn, ref, true);
-    if (!s) return { ok: false, status: 404, error: "There is nothing here." };
-    if (!s.open) return { ok: false, status: 409, error: "This is decided, so its terms are closed." };
+    if (!s) return { ok: false, status: 404, ...refusalWords("counter.thereNothingHere", "There is nothing here.") };
+    if (!s.open) return { ok: false, status: 409, ...refusalWords("counter.decidedItsTermsClosed", "This is decided, so its terms are closed.") };
     if (Number(p.expectedRevision) !== offerVersion(s.co)) return { ok: false, status: 409, error: OFFER_WORDS.moved };
     const roleSent = Array.isArray(p.edit.roles) && p.edit.roles.length > 0;
     const termsSent = (p.edit.words && Object.keys(p.edit.words).length > 0) || (p.edit.commitmentPct !== undefined && p.edit.commitmentPct !== null);
@@ -250,8 +251,8 @@ export type Replied = { ok: true; subject: OfferSubject } | { ok: false; status:
 export async function replyOffer(pool: Pool, ref: string, raw: unknown, now: Date): Promise<Replied> {
   return inTransaction(pool, async (conn): Promise<Replied> => {
     const s = await loadSubject(conn, ref, true);
-    if (!s) return { ok: false, status: 404, error: "There is nothing here." };
-    if (!s.open) return { ok: false, status: 409, error: "This is decided, so its terms are closed." };
+    if (!s) return { ok: false, status: 404, ...refusalWords("counter.thereNothingHere", "There is nothing here.") };
+    if (!s.open) return { ok: false, status: 409, ...refusalWords("counter.decidedItsTermsClosed", "This is decided, so its terms are closed.") };
     // The proposal's settings, and each role's countered values under `roles` (the lead, 18 Nov 2026).
     const given = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
     const settings: Record<string, unknown> = {};

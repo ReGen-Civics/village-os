@@ -76,6 +76,7 @@ import {
   stampedName,
   writeToVolume,
 } from "../lib/uploads";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "isAdmin" | "uploadsDir">;
 
@@ -204,7 +205,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     brandUpload.single("file")(req, res, async (err: any) => {
       if (err) return res.status(400).json({ error: err.message || "Upload failed" });
-      if (!req.file) return res.status(400).json({ error: "Missing file" });
+      if (!req.file) return refuse(res, 400, "common.missingFile", "Missing file");
       const file = req.file;
       const originalName = safeOriginalName(file.originalname);
       const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -313,9 +314,9 @@ async function storeDocument(
   // reason, so a founder reading the message knows which check said no.
   const kind = sniffKind(file.buffer);
   if (ext === ".pdf" && kind !== "pdf") {
-    res.status(400).json({
-      error: `"${originalName}" is named as a PDF, and its contents are not a PDF, so it was not stored.`,
-    });
+    refuse(res,
+      400,
+      "brand.namedPdfItsContentsNot", "\"{originalName}\" is named as a PDF, and its contents are not a PDF, so it was not stored.", { originalName });
     return;
   }
   if (ext !== ".pdf" && !isUtf8Text(file.buffer)) {
@@ -353,10 +354,10 @@ async function storeDocument(
     }
     if (e instanceof LocationDataSurvived) {
       console.error("[BRAND FILE] refused a reference whose metadata survived the strip", e.markers);
-      res.status(500).json({ error: "That file kept its metadata through the re-encode, so it was not stored." });
+      refuse(res, 500, "common.fileKeptItsMetadataThrough", "That file kept its metadata through the re-encode, so it was not stored.");
       return;
     }
     console.error("[BRAND FILE] could not store a reference file", e);
-    res.status(400).json({ error: `"${originalName}" could not be read, so it was not stored.` });
+    refuse(res, 400, "brand.couldNotReadNotStored", "\"{originalName}\" could not be read, so it was not stored.", { originalName });
   }
 }

@@ -36,6 +36,7 @@ import {
 import {
   bumpNotNow, insertTask, listIsOn, membersWithListOn, ownTask, ownTasks, patchTask, setListOn, setStatus, type MemberTaskRow,
 } from "../repos/memberTasks";
+import { refuse, refuseWith } from "../lib/refuse";
 
 /** Re-exported so server/index.ts reaches it on its one exempt import line for this module. */
 export { exportMemberTasks } from "../repos/memberTasks";
@@ -84,7 +85,7 @@ export function register(app: Express, deps: Deps): void {
     }
     const uid = String(me.id);
     if (write && (await overLimit(`member-tasks:${uid}`, WRITES_PER_HOUR, HOUR_MS))) {
-      res.status(429).json({ error: "That is a lot of changes for one hour. Try again a little later." });
+      refuse(res, 429, "common.lotChangesOneHourTry", "That is a lot of changes for one hour. Try again a little later.");
       return null;
     }
     if (!(await listIsOn(getPool(), uid, boolVar("memberTasks.listDefault")))) {
@@ -139,7 +140,7 @@ export function register(app: Express, deps: Deps): void {
     const parsed = parseTaskInput(req.body);
     if (!parsed.ok) return res.status(400).json({ error: parsed.problem });
     const source = String((req.body as any)?.source ?? "self") as TaskSource;
-    if (!MEMBER_SOURCES.includes(source)) return res.status(400).json({ error: "That source is not one a member can set." });
+    if (!MEMBER_SOURCES.includes(source)) return refuse(res, 400, "member.sourceNotOneMemberSet", "That source is not one a member can set.");
     const id = await insertTask(getPool(), uid, { ...parsed.value, source, createdOn: today() }, uid);
     const task = await ownTask(getPool(), uid, id);
     res.status(201).json({ task: task ? taskOut(task) : null });
@@ -232,7 +233,7 @@ export function register(app: Express, deps: Deps): void {
   app.put("/api/admin/member-tasks/access/:userId", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const userId = String(req.params.userId ?? "").trim();
-    if (!userId || userId.length > 64) return res.status(400).json({ error: "Which member?" });
+    if (!userId || userId.length > 64) return refuse(res, 400, "member.whichMember", "Which member?");
     const on = (req.body as any)?.on === true;
     await setListOn(getPool(), userId, on, adminActor(req)?.id ?? null);
     res.json({ userId, on });
@@ -245,24 +246,24 @@ export function register(app: Express, deps: Deps): void {
     const body = (req.body ?? {}) as Record<string, unknown>;
     const userId = String(body.userId ?? "").trim();
     const seraOwnerId = String(body.seraOwnerId ?? "").trim();
-    if (!userId || userId.length > 64) return res.status(400).json({ error: "Which member?" });
-    if (!seraOwnerId || seraOwnerId.length > 128) return res.status(400).json({ error: "Which person in the library? Paste their owner id." });
+    if (!userId || userId.length > 64) return refuse(res, 400, "member.whichMember", "Which member?");
+    if (!seraOwnerId || seraOwnerId.length > 128) return refuse(res, 400, "member.whichPersonLibraryPasteTheir", "Which person in the library? Paste their owner id.");
     let items: unknown[];
     let phrase: string | null = null;
     if (body.pull === true) {
       // Read straight from the library, filtered by the evidence phrase (never by date).
       phrase = typeof body.evidenceContains === "string" ? body.evidenceContains.trim().slice(0, 200) : await importPhrase(getPool());
       const pulled = await pullForImport(seraOwnerId, phrase);
-      if (!pulled.ok) return res.status(502).json({ error: pulled.error });
+      if (!pulled.ok) return refuseWith(res, 502, pulled);
       items = itemsOf(pulled.items);
-      if (!items.length) return res.status(400).json({ error: "The library returned no tasks for that person and phrase." });
+      if (!items.length) return refuse(res, 400, "member.libraryReturnedNoTasksPerson", "The library returned no tasks for that person and phrase.");
       if (body.dryRun === false && phrase) await setImportPhrase(getPool(), phrase);
     } else {
       items = itemsOf(body.items ?? body.answer);
-      if (!items.length) return res.status(400).json({ error: "No tasks found in what was pasted." });
+      if (!items.length) return refuse(res, 400, "member.noTasksFoundWhatPasted", "No tasks found in what was pasted.");
     }
-    if (items.length > 2000) return res.status(400).json({ error: "That is more than 2000 tasks. Split it." });
-    if (!(await memberExists(getPool(), userId))) return res.status(404).json({ error: "No member with that id." });
+    if (items.length > 2000) return refuse(res, 400, "member.moreThanTasksSplit", "That is more than 2000 tasks. Split it.");
+    if (!(await memberExists(getPool(), userId))) return refuse(res, 404, "member.noMemberId", "No member with that id.");
     const plan = planImport(items, seraOwnerId, await heldFromLibrary(getPool(), userId));
     const summary = planSummary(plan);
     // A dry run unless the steward said otherwise in so many words.
@@ -274,7 +275,7 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/admin/member-tasks/import/:batch/remove", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const batch = String(req.params.batch ?? "").trim();
-    if (!/^imp-[0-9a-f-]{36}$/.test(batch)) return res.status(400).json({ error: "That is not an import batch." });
+    if (!/^imp-[0-9a-f-]{36}$/.test(batch)) return refuse(res, 400, "member.notImportBatch", "That is not an import batch.");
     res.json({ batch, removed: await removeBatch(getPool(), batch, adminActor(req)?.id ?? null) });
   });
 }
