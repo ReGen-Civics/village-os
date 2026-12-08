@@ -346,7 +346,7 @@ describe("the sheet's tabs", () => {
     const todayAt = page.indexOf('panelId("today")');
     expect(tabsAt).toBeGreaterThan(-1);
     expect(tabsAt).toBeLessThan(todayAt);
-    expect(page.indexOf("<SheetSearch")).toBeGreaterThan(todayAt);
+    expect(page.indexOf("<SheetTopRow")).toBeGreaterThan(todayAt);
     expect(page.indexOf("<ProfileHero")).toBeGreaterThan(todayAt);
     const roles = page.slice(page.indexOf('"roles",'), page.indexOf('"powers",', page.indexOf('"roles",')));
     expect(roles).toContain("<ProposeBanner");
