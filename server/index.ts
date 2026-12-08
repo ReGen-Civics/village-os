@@ -22898,7 +22898,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       }
       throw err;
     });
-    if (!result.ok) return res.status(409).json({ error: result.error, ballotId: result.alreadyOpen?.id ?? null });
+    if (!result.ok) return refuseWith(res, 409, result, { ballotId: result.alreadyOpen?.id ?? null });
     await addActivity("governance", `The village opened a vote: ${p.title}`, {
       actorUserId: user.id,
       entityType: "ballot",

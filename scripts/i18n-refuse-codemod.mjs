@@ -778,6 +778,8 @@ export function run(argv) {
     resolve: (rel, expr) => resolver.english(path.join(ROOT, rel), expr),
     // `--allow-file x.json`: a JSON array of "server/file.ts:line" a person read and judged to be a refusal a member reads (see the header).
     allow: new Set(values("--allow-file").flatMap((f) => JSON.parse(fs.readFileSync(f, "utf8")))),
+    // `--forward-file x.json`: "server/file.ts:line" of handed-on refusals whose carrier a person traced to an outcome that carries a code.
+    forwardAt: new Set(values("--forward-file").flatMap((f) => JSON.parse(fs.readFileSync(f, "utf8")))),
   };
   const overridesFile = path.join(ROOT, "scripts", "i18n-refuse-families.json");
   if (fs.existsSync(overridesFile)) opts.overrides = JSON.parse(fs.readFileSync(overridesFile, "utf8"));
@@ -818,7 +820,7 @@ export function run(argv) {
         if (onlyFiles.length && !onlyFiles.some((t) => rel.includes(t))) continue;
         report.totals.forwarders++;
         report.forwardersByOrigin[s.origin ?? "(not traced)"] = (report.forwardersByOrigin[s.origin ?? "(not traced)"] ?? 0) + 1;
-        if (opts.forwarders || (s.origin && opts.forwardersFrom.includes(s.origin))) (edits.get(rel) ?? edits.set(rel, []).get(rel)).push({ start: s.start, end: s.end, text: rewriteOf(s, null, perFile.get(rel).text), helper: "refuseWith" });
+        if (opts.forwarders || opts.forwardAt.has(`${rel}:${s.line}`) || (s.origin && opts.forwardersFrom.includes(s.origin))) (edits.get(rel) ?? edits.set(rel, []).get(rel)).push({ start: s.start, end: s.end, text: rewriteOf(s, null, perFile.get(rel).text), helper: "refuseWith" });
         continue;
       }
       if (flag("--only-forwarders") || !inScope(rel, s.area)) continue;

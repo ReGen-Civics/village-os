@@ -124,7 +124,7 @@ import {
   NOT_SORTED_WORDS,
 } from "../../shared/fixDesk";
 import { cleanContextPath, readStoredContext, sanitizeReportContext, scrubContextText, stampReportContext } from "../../shared/fixDeskContext";
-import { refusalWords, refuse } from "../lib/refuse";
+import { refusalWords, refuse, refuseWith } from "../lib/refuse";
 
 // The screenshot's folder and its names live beside the rest of the feedback spine (server/lib/feedback.ts),
 // because erasure takes the files off too.
@@ -496,7 +496,7 @@ export function register(app: Express, deps: Deps): void {
     const r = await acceptFeedback({ getPool, notify }, reportId(req), "person", me.id);
     if (!r.ok) {
       const no = ACCEPT_REFUSED[r.reason];
-      return res.status(no.status).json({ error: no.error, reason: r.reason });
+      return refuseWith(res, no.status, no, { reason: r.reason });
     }
     void recordEvent(getPool(), {
       kind: "audit", text: `feedback:accepted:${r.queued ? "queued" : "planned"}`,
@@ -519,7 +519,7 @@ export function register(app: Express, deps: Deps): void {
     const r = await askReporter({ getPool, notify }, reportId(req), String(req.body?.body ?? ""), me.id);
     if (!r.ok) {
       const no = ASK_REFUSED[r.reason];
-      return res.status(no.status).json({ error: no.error, reason: r.reason });
+      return refuseWith(res, no.status, no, { reason: r.reason });
     }
     void recordEvent(getPool(), {
       kind: "audit", text: "feedback:asked",
@@ -550,7 +550,7 @@ export function register(app: Express, deps: Deps): void {
     const r = await requeueFeedback({ getPool, notify }, reportId(req), me.id);
     if (!r.ok) {
       const no = REQUEUE_REFUSED[r.reason];
-      return res.status(no.status).json({ error: no.error, reason: r.reason });
+      return refuseWith(res, no.status, no, { reason: r.reason });
     }
     void recordEvent(getPool(), {
       kind: "audit", text: "feedback:requeued",
@@ -635,7 +635,7 @@ export function register(app: Express, deps: Deps): void {
         "Your sentence names a member of the village. The builder reads it, and so does anyone reading the public issue on GitHub. Say what is wrong on the page without anyone's name, then press Not yet again.", undefined, { reason: "names_member" });
     }
     const row = await deskRowById(pool, reportId(req));
-    if (!row) return res.status(404).json({ error: NO_SUCH_REPORT.error, reason: "not_found" });
+    if (!row) return refuseWith(res, 404, NO_SUCH_REPORT, { reason: "not_found" });
     const NOT_BUILDING = { ...refusalWords("feedback.reportNotBeingBuiltRight", "This report is not being built right now, so there is nothing to look at. Reload the board."), reason: "not_building" };
     if (row.duplicateOf) {
       return refuse(res, 409, "feedback.reportCountedFirstReportSame", "This report is counted with the first report of the same thing. Look at the pictures on that first report.", undefined, { reason: "is_repeat" });
