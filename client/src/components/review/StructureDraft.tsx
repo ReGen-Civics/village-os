@@ -35,6 +35,8 @@ import { structureMapModel, type MapView } from "@/lib/structureMapModel";
 import { decideStructure, type PlanSeat, type StructureDecisions, type StructurePlan } from "@shared/structurePlan";
 import { stayedBehind, type DraftCounts } from "@shared/structureDraft";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 
 export interface DraftAnswer {
   id: string;
@@ -54,24 +56,26 @@ const primary =
 const secondary =
   "rounded-full border border-border bg-muted px-4 py-2.5 min-h-[44px] font-semibold text-sm disabled:opacity-45 disabled:cursor-not-allowed";
 
-const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
-
 /** What a draft makes, in one phrase: "7 new circles, 26 new seats and 3 moved seats". */
 export function draftPhrase(c: DraftCounts): string {
+  const { circles, seats, moves, retiring, changes } = c;
   const parts = [
-    c.circles ? plural(c.circles, "new circle", "new circles") : null,
-    c.seats ? plural(c.seats, "new role", "new roles") : null,
-    c.moves ? plural(c.moves, "moved role", "moved roles") : null,
-    c.retiring ? plural(c.retiring, "retirement", "retirements") : null,
+    circles ? i18n._(msg({ message: plural(circles, { one: "# new circle", other: "# new circles" }), context: "draft summary, how many circles a draft makes" })) : null,
+    seats ? i18n._(msg({ message: plural(seats, { one: "# new role", other: "# new roles" }), context: "draft summary, how many roles a draft makes" })) : null,
+    moves ? i18n._(msg({ message: plural(moves, { one: "# moved role", other: "# moved roles" }), context: "draft summary, how many roles a draft moves" })) : null,
+    retiring ? i18n._(msg({ message: plural(retiring, { one: "# retirement", other: "# retirements" }), context: "draft summary, how many retirements a draft makes" })) : null,
   ].filter((p): p is string => !!p);
-  if (!parts.length) return plural(c.changes, "change", "changes");
-  return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  if (!parts.length) return i18n._(msg({ message: plural(changes, { one: "# change", other: "# changes" }), context: "draft summary, how many changes a draft makes when it has no other parts" }));
+  if (parts.length === 1) return parts[0];
+  const head = parts.slice(0, -1).join(", ");
+  const last = parts[parts.length - 1];
+  return i18n._(msg({ message: `${head} and ${last}`, context: "draft summary, the last part of what a draft makes after the others" }));
 }
 
-const VIEWS: Array<{ id: MapView; label: string }> = [
-  { id: "after", label: "After" },
-  { id: "changes", label: "What changes" },
-  { id: "before", label: "Before" },
+const VIEWS: Array<{ id: MapView; label: MessageDescriptor }> = [
+  { id: "after", label: msg({ message: "After", context: "structure draft, map view button: the chart after the draft publishes" }) },
+  { id: "changes", label: msg({ message: "What changes", context: "structure draft, map view button: what the draft changes" }) },
+  { id: "before", label: msg({ message: "Before", context: "structure draft, map view button: the chart today" }) },
 ];
 
 export default function StructureDraft({
@@ -122,12 +126,14 @@ export default function StructureDraft({
   const live = draft.status === "published";
   const counts = draft.counts;
   const what = draftPhrase(counts);
+  const changes = counts.changes;
+  const archivedCount = plan?.archived.length ?? 0;
   const blocked = draft.preview?.blocked ?? 0;
   const behind = stayedBehind(plan, waiting, source);
 
   const liveCircleName = new Map(draft.plan.live.circles.map((c) => [c.id, c.name]));
   const newCircleName = new Map(draft.plan.circles.map((c) => [c.id, c.name]));
-  const circleName = (id: string | null) => (id ? newCircleName.get(id) ?? liveCircleName.get(id) ?? id : "the village");
+  const circleName = (id: string | null) => (id ? newCircleName.get(id) ?? liveCircleName.get(id) ?? id : t({ message: "the village", context: "structure draft, the village named inside a sentence when a circle has no parent" }));
 
   const send = async (url: string): Promise<{ ok: boolean; body: any }> => {
     const r = await fetch(url, { method: "POST", headers: headers(), body: "{}" });
@@ -141,17 +147,17 @@ export default function StructureDraft({
       const id = encodeURIComponent(draft.id);
       const r = await send(publishDoor === "power" ? `/api/org/drafts/${id}/publish-by-power` : `/api/admin/org/drafts/${id}/publish`);
       if (!r.ok) {
-        setFailure(String(r.body?.message ?? r.body?.error ?? "The draft did not publish. Nothing changed."));
+        setFailure(String(r.body?.message ?? r.body?.error ?? t({ message: "The draft did not publish. Nothing changed.", context: "structure draft, failure publishing the draft" })));
         return;
       }
       setConfirming(false);
       onChanged(
         r.body?.reloaded === false
-          ? "Published. The map is still catching up, so reload in a moment to see the new shape."
-          : "Published. The new structure is the live chart now.",
+          ? t({ message: "Published. The map is still catching up, so reload in a moment to see the new shape.", context: "structure draft, notice after publishing: the map is catching up" })
+          : t({ message: "Published. The new structure is the live chart now.", context: "structure draft, notice after publishing" }),
       );
     } catch {
-      setFailure("The server could not be reached. Nothing was published.");
+      setFailure(t({ message: "The server could not be reached. Nothing was published.", context: "structure draft, failure publishing the draft: no connection" }));
     } finally {
       setBusy(null);
     }
@@ -163,13 +169,13 @@ export default function StructureDraft({
     try {
       const r = await send(`/api/review/drafts/${encodeURIComponent(draft.id)}/withdraw`);
       if (!r.ok) {
-        setFailure(String(r.body?.error ?? "The draft was not withdrawn."));
+        setFailure(String(r.body?.error ?? t({ message: "The draft was not withdrawn.", context: "structure draft, failure withdrawing the draft" })));
         return;
       }
       const n = Number(r.body?.reopened ?? 0);
-      onChanged(`Withdrawn. ${n === 1 ? "Its proposal is" : `${n} proposals are`} back in the queue, ready to review again.`);
+      onChanged(t({ message: `Withdrawn. ${plural(n, { one: "Its proposal is", other: "# proposals are" })} back in the queue, ready to review again.`, context: "structure draft, notice after withdrawing: how many proposals are back in the queue" }));
     } catch {
-      setFailure("The server could not be reached. The draft is still open.");
+      setFailure(t({ message: "The server could not be reached. The draft is still open.", context: "structure draft, failure withdrawing the draft: no connection" }));
     } finally {
       setBusy(null);
     }
@@ -200,7 +206,9 @@ export default function StructureDraft({
       </Trans></p>
       <div className="flex flex-wrap gap-2.5">
         <button type="button" className={primary} disabled={busy !== null} onClick={() => void publish()}>
-          {busy === "publish" ? "Publishing" : "Yes, publish it now"}
+          {busy === "publish"
+            ? t({ message: "Publishing", context: "structure draft, button while the draft publishes" })
+            : t({ message: "Yes, publish it now", context: "structure draft, button that publishes the draft" })}
         </button>
         <button type="button" className={secondary} disabled={busy !== null} onClick={() => setConfirming(false)}>
           <Trans context="StructureDraft, button">Not yet
@@ -217,7 +225,9 @@ export default function StructureDraft({
         )}
         {mayModerate && (
           <button type="button" className={secondary} disabled={busy !== null} onClick={() => void withdraw()}>
-            {busy === "withdraw" ? "Withdrawing" : "Withdraw the draft"}
+            {busy === "withdraw"
+              ? t({ message: "Withdrawing", context: "structure draft, button while the draft is withdrawn" })
+              : t({ message: "Withdraw the draft", context: "structure draft, button that withdraws the draft" })}
           </button>
         )}
       </div>
@@ -235,10 +245,11 @@ export default function StructureDraft({
   // The draft's seats under the circle they would sit in, read only.
   const groups: Array<{ key: string; name: string; meta: string; seats: PlanSeat[] }> = [];
   for (const c of draft.plan.circles) {
+    const parentName = c.parentId ? circleName(c.parentId) : "";
     groups.push({
       key: `c-${c.key}`,
       name: c.name,
-      meta: [c.parentId ? `Inside ${circleName(c.parentId)}` : null, "New circle"].filter(Boolean).join(" · "),
+      meta: [c.parentId ? t({ message: `Inside ${parentName}`, context: "structure draft, a new circle's parent" }) : null, t({ message: "New circle", context: "structure draft, tag on a circle the draft creates" })].filter(Boolean).join(" · "),
       seats: draft.plan.seats.filter((s) => s.circleId === c.id),
     });
   }
@@ -251,9 +262,9 @@ export default function StructureDraft({
     else loose.push(s);
   }
   for (const [id, seats] of Array.from(byLive.entries())) {
-    groups.push({ key: `l-${id}`, name: circleName(id), meta: "A circle this village already has", seats });
+    groups.push({ key: `l-${id}`, name: circleName(id), meta: t({ message: "A circle this village already has", context: "structure draft, tag on a circle that is already live" }), seats });
   }
-  if (loose.length) groups.push({ key: "loose", name: "Not placed in a circle", meta: "", seats: loose });
+  if (loose.length) groups.push({ key: "loose", name: t({ message: "Not placed in a circle", context: "structure draft, heading for roles outside any circle" }), meta: "", seats: loose });
 
   const jump = (rowKey: string) => {
     setHighlight(rowKey);
@@ -263,14 +274,14 @@ export default function StructureDraft({
   return (
     <div className="grid gap-6" data-testid="your-draft">
       <header className="grid gap-2.5">
-        <h1 className="font-display text-[clamp(28px,4vw,40px)] leading-tight">{live ? "Your draft is live" : "Your draft"}</h1>
+        <h1 className="font-display text-[clamp(28px,4vw,40px)] leading-tight">{live ? t({ message: "Your draft is live", context: "structure draft, page heading once published" }) : t({ message: "Your draft", context: "structure draft, page heading while open" })}</h1>
         <p className="text-muted-foreground max-w-[68ch]">{draft.title}</p>
         <p className="text-base font-semibold" role="status" data-testid="draft-state">
           {live
-            ? `Published. The live chart now holds ${what}.`
+            ? t({ message: `Published. The live chart now holds ${what}.`, context: "structure draft, state line once published" })
             : blocked
-              ? `Nothing is live yet. ${plural(counts.changes, "change", "changes")}, ${blocked} blocked. Each one says why below.`
-              : `Nothing is live yet. ${plural(counts.changes, "change", "changes")}, none blocked.`}
+              ? t({ message: `Nothing is live yet. ${plural(changes, { one: "# change", other: "# changes" })}, ${blocked} blocked. Each one says why below.`, context: "structure draft, state line with some changes blocked" })
+              : t({ message: `Nothing is live yet. ${plural(changes, { one: "# change", other: "# changes" })}, none blocked.`, context: "structure draft, state line with nothing blocked" })}
         </p>
         {behind && (
           <p className="text-sm text-muted-foreground" data-testid="stayed-behind">
@@ -294,16 +305,16 @@ export default function StructureDraft({
 
       <div className={`${card} flex flex-wrap`} role="list" aria-label={t({ message: "What this draft holds", context: "StructureDraft, aria-label" })}>
         {[
-          { n: counts.circles, label: "New circles", tone: "text-open" },
-          { n: counts.seats, label: "New roles", tone: "text-open" },
-          { n: counts.moves, label: "Moved roles", tone: "text-notice" },
-          ...(counts.retiring ? [{ n: counts.retiring, label: "Retiring", tone: "text-muted-foreground" }] : []),
+          { n: counts.circles, id: "New circles", label: msg({ message: "New circles", context: "structure draft, count tile: circles the draft creates" }), tone: "text-open" }, // i18n-ok: id is the test id and the key, not shown
+          { n: counts.seats, id: "New roles", label: msg({ message: "New roles", context: "structure draft, count tile: roles the draft creates" }), tone: "text-open" }, // i18n-ok: id is the test id and the key, not shown
+          { n: counts.moves, id: "Moved roles", label: msg({ message: "Moved roles", context: "structure draft, count tile: live roles the draft moves" }), tone: "text-notice" }, // i18n-ok: id is the test id and the key, not shown
+          ...(counts.retiring ? [{ n: counts.retiring, id: "Retiring", label: msg({ message: "Retiring", context: "structure draft, count tile: roles the draft retires" }), tone: "text-muted-foreground" }] : []), // i18n-ok: id is the test id and the key, not shown
         ].map((s, i) => (
-          <div key={s.label} role="listitem" className={`flex-[1_1_130px] px-4 py-3.5 grid gap-0.5 ${i ? "border-l border-border" : ""}`}>
-            <b className={`font-display font-normal text-[32px] leading-none tabular-nums ${s.tone}`} data-testid={`draft-count-${s.label}`}>
+          <div key={s.id} role="listitem" className={`flex-[1_1_130px] px-4 py-3.5 grid gap-0.5 ${i ? "border-l border-border" : ""}`}>
+            <b className={`font-display font-normal text-[32px] leading-none tabular-nums ${s.tone}`} data-testid={`draft-count-${s.id}`}>
               {s.n}
             </b>
-            <span className="text-[11px] tracking-[0.12em] uppercase text-muted-foreground font-semibold">{s.label}</span>
+            <span className="text-[11px] tracking-[0.12em] uppercase text-muted-foreground font-semibold">{i18n._(s.label)}</span>
           </div>
         ))}
       </div>
@@ -347,7 +358,7 @@ export default function StructureDraft({
                     view === v.id ? "bg-muted text-foreground ring-1 ring-inset ring-ring" : "text-muted-foreground"
                   }`}
                 >
-                  {v.label}
+                  {i18n._(v.label)}
                 </button>
               ))}
             </div>
@@ -358,17 +369,17 @@ export default function StructureDraft({
                 model={model}
                 caption={
                   view === "after"
-                    ? "The chart once this draft publishes."
+                    ? t({ message: "The chart once this draft publishes.", context: "structure draft, map caption for the After view" })
                     : view === "before"
-                      ? "The chart today."
-                      : "Green is new, gold is a live role that moves, dashed is where it leaves or what retires."
+                      ? t({ message: "The chart today.", context: "structure draft, map caption for the Before view" })
+                      : t({ message: "Green is new, gold is a live role that moves, dashed is where it leaves or what retires.", context: "structure draft, map caption for the What changes view" })
                 }
                 highlight={highlight}
                 onSeat={jump}
               />
             )}
             <button type="button" onClick={() => setAsList((v) => !v)} className="justify-self-end text-xs text-muted-foreground underline underline-offset-2 min-h-[32px]">
-              {asList ? "Show the map" : "Show the map as a list"}
+              {asList ? t({ message: "Show the map", context: "structure draft, button back to the map from the list" }) : t({ message: "Show the map as a list", context: "structure draft, button that shows the map as a list" })}
             </button>
           </section>
 
@@ -379,9 +390,12 @@ export default function StructureDraft({
                 <div key={g.key} className="pt-1.5">
                   <div className="px-4 py-3 border-b border-border">
                     <h3 className="font-display text-[17px]">{g.name}</h3>
-                    <p className="text-xs text-muted-foreground">{[g.meta, plural(g.seats.length, "role", "roles")].filter(Boolean).join(" · ")}</p>
+                    <p className="text-xs text-muted-foreground">{[g.meta, plural(g.seats.length, { one: "# role", other: "# roles" })].filter(Boolean).join(" · ")}</p>
                   </div>
-                  {g.seats.map((s) => (
+                  {g.seats.map((s) => {
+                    const fromCircle = s.match ? circleName(s.match.circleId) : "";
+                    const holders = s.match?.holders ?? 0;
+                    return (
                     <div
                       key={s.key}
                       id={`draft-row-${s.key}`}
@@ -391,12 +405,13 @@ export default function StructureDraft({
                       }`}
                     >
                       <div className="min-w-0">
-                        <p className="font-semibold">{s.name || "A role with no name"}</p>
+                        <p className="font-semibold">{s.name || t({ message: "A role with no name", context: "structure draft, a role in the draft that has no name" })}</p>
                         {s.aim && <p className="text-[13px] text-muted-foreground">{s.aim}</p>}
                         {s.match && (
                           <p className="text-[13px] text-muted-foreground">
-                            <Trans context="StructureDraft, p">Our existing role moves here from {circleName(s.match.circleId)}.{" "}
-                            {s.match.holders ? `${plural(s.match.holders, "person keeps it", "people keep it")}.` : "Nobody holds it yet."}</Trans>
+                            {holders
+                              ? t({ message: `Our existing role moves here from ${fromCircle}. ${plural(holders, { one: "# person keeps it", other: "# people keep it" })}.`, context: "structure draft, a live role that moves here, with people who keep it" })
+                              : t({ message: `Our existing role moves here from ${fromCircle}. Nobody holds it yet.`, context: "structure draft, a live role that moves here, nobody holds it" })}
                           </p>
                         )}
                         <RoleFieldChanges payload={s.payload} match={s.match} liveSeats={draft.plan.live.seats} />
@@ -407,7 +422,8 @@ export default function StructureDraft({
                         <span className={`${pillBase} text-open border-current`}><Trans context="StructureDraft, span">New role</Trans></span>
                       )}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ))}
             </div>
@@ -418,18 +434,29 @@ export default function StructureDraft({
       {(plan?.archived ?? []).length > 0 && (
         <details id="draft-archived" className={`${card} px-4 py-3`} data-testid="draft-archived">
           <summary className="cursor-pointer min-h-[24px] text-sm text-muted-foreground">
-            <Trans context="StructureDraft, summary">Archived in {source}, still in the queue · {plural(plan!.archived.length, "item", "items")}. None of it is in the draft.
-          </Trans></summary>
+            {t({ message: `Archived in ${source}, still in the queue · ${plural(archivedCount, { one: "# item", other: "# items" })}. None of it is in the draft.`, context: "structure draft, summary of the archived items still in the queue" })}
+          </summary>
           <ul className="grid gap-2 mt-2">
-            {plan!.archived.map((a) => (
+            {plan!.archived.map((a) => {
+              const liveMatch = a.liveMatch ?? "";
+              return (
               <li key={a.key} className="text-[13px]">
-                <span className="font-semibold">{a.name || (a.kind === "circle" ? "A circle with no name" : "A role with no name")}</span>
+                <span className="font-semibold">{a.name || (a.kind === "circle"
+                  ? t({ message: "A circle with no name", context: "structure draft, an archived circle that has no name" })
+                  : t({ message: "A role with no name", context: "structure draft, an archived role that has no name" }))}</span>
                 <span className="text-muted-foreground">
-                  {" "}· {a.kind === "circle" ? "Circle" : "Role"}
-                  {a.liveMatch ? ` · This village still has ${a.kind === "circle" ? "a circle" : "a role"} called ${a.liveMatch}, and it stays as it is.` : ""}
+                  {" "}· {a.kind === "circle"
+                    ? t({ message: "Circle", context: "structure draft, archived item kind: a circle" })
+                    : t({ message: "Role", context: "structure draft, archived item kind: a role" })}
+                  {a.liveMatch
+                    ? ` · ${a.kind === "circle"
+                      ? t({ message: `This village still has a circle called ${liveMatch}, and it stays as it is.`, context: "structure draft, an archived circle that matches a live circle" })
+                      : t({ message: `This village still has a role called ${liveMatch}, and it stays as it is.`, context: "structure draft, an archived role that matches a live role" })}`
+                    : ""}
                 </span>
               </li>
-            ))}
+              );
+            })}
           </ul>
         </details>
       )}

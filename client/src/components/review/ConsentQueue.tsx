@@ -34,6 +34,8 @@ import { authToken } from "@/lib/gameApi";
 import type { WorkPay } from "@shared/workValue";
 import WorkPayBlock from "@/components/WorkPayBlock";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import type { StepSubmissionView } from "@/components/QuestSteps";
 import { mayAsk } from "@/lib/myCapabilities";
 
@@ -110,10 +112,10 @@ interface Props {
   onRetry: () => void;
 }
 
-const CONFIDENCE_WORDS: Record<NonNullable<ConsentClaim["confidence"]>, string> = {
-  on_track: "says it is on track",
-  at_risk: "flagged a wobble",
-  stuck: "is stuck",
+const CONFIDENCE_WORDS: Record<NonNullable<ConsentClaim["confidence"]>, MessageDescriptor> = {
+  on_track: msg({ message: "says it is on track", context: "consent queue, claimed and underway: how the claimant says it is going" }),
+  at_risk: msg({ message: "flagged a wobble", context: "consent queue, claimed and underway: how the claimant says it is going" }),
+  stuck: msg({ message: "is stuck", context: "consent queue, claimed and underway: how the claimant says it is going" }),
 };
 
 function day(iso: string | null | undefined): string {
@@ -255,15 +257,19 @@ export default function ConsentQueue({ claims, refused, error, headers, onChange
         <div className={card}>
           <h3 className="text-sm font-semibold text-foreground"><Trans context="ConsentQueue, h3">Claimed and still underway ({underway.length})</Trans></h3>
           <ul className="text-sm text-muted-foreground mt-2 space-y-2">
-            {underway.map((c) => (
+            {underway.map((c) => {
+              const userName = c.userName;
+              const questTitle = c.questTitle;
+              return (
               <li key={c.id}>
-                {c.userName} on {c.questTitle}
-                {c.confidence ? `, ${CONFIDENCE_WORDS[c.confidence]}` : ""}
+                <Trans context="ConsentQueue, claimed and still underway: who is on which quest">{userName} on {questTitle}</Trans>
+                {c.confidence ? `, ${i18n._(CONFIDENCE_WORDS[c.confidence])}` : ""}
                 {c.confidenceNote && (c.confidence === "at_risk" || c.confidence === "stuck") && (
                   <span className="block italic"><Trans context="ConsentQueue, span">&ldquo;{c.confidenceNote}&rdquo;</Trans></span>
                 )}
               </li>
-            ))}
+              );
+            })}
           </ul>
         </div>
       )}
@@ -291,6 +297,7 @@ export default function ConsentQueue({ claims, refused, error, headers, onChange
  * because a steward refused the queue may still hold this key.
  */
 export function useConsentClaims(headers: () => Record<string, string>) {
+  const { t } = useLingui();
   const [claims, setClaims] = useState<ConsentClaim[] | null>(null);
   const [refused, setRefused] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -322,15 +329,15 @@ export function useConsentClaims(headers: () => Record<string, string>) {
       const d = await r.json().catch(() => null);
       if (!r.ok || !Array.isArray(d)) {
         setRefused(false);
-        setError((d as { error?: string } | null)?.error ?? "Could not read the claims");
+        setError((d as { error?: string } | null)?.error ?? t({ message: "Could not read the claims", context: "consent queue, failure reading the claims" }));
         return;
       }
       setRefused(false);
       setError(null);
       setClaims(d as ConsentClaim[]);
     } catch {
-      setError("Could not reach the server");
+      setError(t({ message: "Could not reach the server", context: "consent queue, failure reading the claims: no connection" }));
     }
-  }, [headers]);
+  }, [headers, t]);
   return { claims, refused, error, load };
 }
