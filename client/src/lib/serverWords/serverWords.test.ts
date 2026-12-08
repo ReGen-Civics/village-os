@@ -264,3 +264,54 @@ describe("the response a caller reads", () => {
     }
   });
 });
+
+describe("a call may name a constant for its English: the gate reads it from the source it is declared in", () => {
+  it("reads the two shared tables to the very words the code holds (the reader is checked against the modules it stands in for)", () => {
+    for (const [name, table, file] of [
+      ["OPEN_WORDS", OPEN_WORDS, "shared/openProposals.ts"],
+      ["ACCOUNT_WORDS", ACCOUNT_WORDS, "shared/accountRules.ts"],
+    ] as const) {
+      let checked = 0;
+      for (const [key, value] of Object.entries(table)) {
+        if (typeof value !== "string") continue;
+        expect(resolver.english(path.join(ROOT, file), `${name}.${key}`), `${name}.${key}`).toBe(value);
+        checked++;
+      }
+      expect(checked, `${name} has plain sentences to compare`).toBeGreaterThan(3);
+    }
+  });
+
+  it("answers null, so the call is listed, for anything it would have to run: a function, a call in a template, a name it cannot find, a loop variable", () => {
+    const source = [
+      'const PLAIN = "That is gone.";',
+      "const LIMIT = 5 * 2;",
+      "const WORDS = { gone: PLAIN, many: `At most ${LIMIT} at once.`, fn: (n: number) => `Only ${n}`, nested: { deep: \"Deeper.\" } } as const;",
+      "const SPREAD = { ...WORDS };",
+      "const CALLED = `Said ${now()}`;",
+    ].join("\n");
+    const r = makeResolver("/x", () => source);
+    const at = (expr: string) => r.english("/x/a.ts", expr);
+    expect(at("PLAIN")).toBe("That is gone.");
+    expect(at("WORDS.gone")).toBe("That is gone.");
+    expect(at("WORDS.many")).toBe("At most 10 at once.");
+    expect(at("WORDS.nested.deep")).toBe("Deeper.");
+    expect(at("WORDS.fn")).toBeNull();
+    expect(at("SPREAD.gone")).toBeNull();
+    expect(at("CALLED")).toBeNull();
+    expect(at("MISSING")).toBeNull();
+    expect(at("WORDS.missing")).toBeNull();
+    expect(at("pick(WORDS.gone)")).toBeNull();
+  });
+
+  it("splits a call's arguments at its own commas only, whatever sits inside brackets, strings and templates", () => {
+    const text = 'refuse(res.set("A", "b, c"), tooBig ? 413 : 400, "x.y", `Only ${n} (of ${m}), left`, { n, m: f(a, b) }, { extra: [1, 2] }) + 1';
+    const { args, close } = callArguments(text, text.indexOf("("));
+    expect(args).toEqual(['res.set("A", "b, c")', "tooBig ? 413 : 400", '"x.y"', "`Only ${n} (of ${m}), left`", "{ n, m: f(a, b) }", "{ extra: [1, 2] }"]);
+    expect(text.slice(close)).toBe(") + 1");
+  });
+
+  it("is in use: server calls name a constant, a ternary status, a header chain, and their English was read", () => {
+    const named = calls.filter((c) => !new RegExp(`"${c.english.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`).test(fs.readFileSync(path.join(ROOT, c.file), "utf8")));
+    expect(named.length, "calls whose English is written by a constant, not at the call").toBeGreaterThan(100);
+  });
+});
