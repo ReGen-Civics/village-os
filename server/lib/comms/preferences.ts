@@ -49,6 +49,7 @@ import {
   type ChangeResult,
   type PeopleDeps,
 } from "./permissions";
+import { refusalWords } from "../refuse";
 
 /** How long a letters confirmation link stays good. */
 export const LETTERS_CONFIRM_DAYS = 7;
@@ -156,7 +157,7 @@ export async function applyPreferencesChange(
 ): Promise<PreferencesOutcome> {
   const pool = deps.getPool();
   const contact = await contactById(pool, contactId);
-  if (!contact) return { ok: false, status: 404, error: "We no longer hold this address." };
+  if (!contact) return { ok: false, status: 404, ...refusalWords("comms.noLongerHoldAddress", "We no longer hold this address.") };
   const before = await viewOf(deps, contact);
   const source = via === "account" ? "profile" : "preferences";
   const basis: PermissionBasis = via === "account" ? "account" : "asked";
@@ -260,7 +261,7 @@ export async function askToConfirmLetters(
   if (result.status === "sent" || result.status === "duplicate" || result.status === "queued") {
     return { ok: true, status: result.status };
   }
-  return { ok: false, error: "The confirmation email could not be sent just now. Try again in a little while." };
+  return { ok: false, ...refusalWords("comms.confirmationEmailCouldNotSent", "The confirmation email could not be sent just now. Try again in a little while.") };
 }
 
 /** A fresh preferences link for one contact, for a page or an email to hand on. */

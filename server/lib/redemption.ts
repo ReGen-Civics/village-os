@@ -95,6 +95,7 @@ import { defaultDisplayCurrency, exponentOf } from "../../shared/money";
 import { fromLedgerUnits } from "./economy";
 import { MODULE_VOUCHERS, isPriceableToken } from "./spending";
 import { stringVar } from "./variables";
+import { refusalWords } from "./refuse";
 
 /**
  * Tokens held against an open redemption. NOT a faucet, and for 0072's stated
@@ -228,13 +229,13 @@ export function canSettleRedemption(
   to: RedemptionState,
 ): { ok: boolean; error?: string } {
   if (from === "confirmed") {
-    return { ok: false, error: "this redemption is confirmed and the tokens are gone" };
+    return { ok: false, ...refusalWords("redemption.redemptionConfirmedTokensGone", "this redemption is confirmed and the tokens are gone") };
   }
   if (TERMINAL.has(from)) {
     return { ok: false, error: `this redemption is already ${from}` };
   }
   if (to === "requested") {
-    return { ok: false, error: "a redemption cannot go back to waiting" };
+    return { ok: false, ...refusalWords("redemption.redemptionCannotGoBackWaiting", "a redemption cannot go back to waiting") };
   }
   if (!TERMINAL.has(to)) {
     return { ok: false, error: `${to} is not somewhere a redemption ends` };

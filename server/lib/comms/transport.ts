@@ -45,6 +45,7 @@
  * the calls instead (`comms.send_rate_per_second`).
  */
 import type { EmailKind } from "../../../shared/comms/kinds";
+import { refusalWords } from "../refuse";
 
 export interface TransportMessage {
   /** The ledger row's id: the Idempotency-Key and the `msg` tag. */
@@ -287,7 +288,7 @@ export type ResendApiResult =
 export async function resendApi(req: ResendApiRequest): Promise<ResendApiResult> {
   const path = `/${String(req.path ?? "").replace(/^\/+/, "")}`;
   if (/^\/emails(\/|$|\?)/.test(path)) {
-    return { ok: false, retryable: false, error: "Emails are sent through the post office, never through resendApi.", json: null };
+    return { ok: false, retryable: false, ...refusalWords("comms.emailsSentThroughPostOffice", "Emails are sent through the post office, never through resendApi."), json: null };
   }
   if (!req.apiKey) return { ok: false, retryable: false, error: "no_api_key", json: null };
   const answer = await callResend({

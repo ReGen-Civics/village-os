@@ -280,6 +280,7 @@ describe.skipIf(!configured)("the fix desk's spine, on a real schema", () => {
         expect(r.status, p).toBe(403);
         expect(await r.json()).toEqual({
           error: "Only the person who sent a report can read or answer it, from their own browser. Open the village yourself to see it.",
+          code: "feedback.onlyPersonWhoSentReport",
           reason: "connector",
         });
       }

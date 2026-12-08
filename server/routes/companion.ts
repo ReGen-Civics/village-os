@@ -94,6 +94,7 @@ import {
 } from "../lib/villageReaders";
 import { CANVAS_MEMBERS_ONLY, mayReadCanvas } from "./canvas";
 import { canvasOn } from "../lib/canvasModules";
+import { refuse } from "../lib/refuse";
 
 export interface CompanionDeps
   extends Pick<AppDeps, "authedUser" | "isAdmin" | "hasMembership" | "capabilityCtx" | "getPool" | "members" | "clientIp"> {
@@ -355,7 +356,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>", "abou
     const updated = await members.update(String(user.id), (u) => {
       u.prefs = withConsent(u.prefs, d, at);
     });
-    if (!updated) return res.status(404).json({ error: "Your account could not be found." });
+    if (!updated) return refuse(res, 404, "common.accountCouldNotFound", "Your account could not be found.");
     res.json({ consent: consentFor(updated.prefs, d), disclosure: d });
   });
 
@@ -366,7 +367,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>", "abou
     const updated = await members.update(String(user.id), (u) => {
       u.prefs = withoutConsents(u.prefs);
     });
-    if (!updated) return res.status(404).json({ error: "Your account could not be found." });
+    if (!updated) return refuse(res, 404, "common.accountCouldNotFound", "Your account could not be found.");
     res.json({ success: true });
   });
 }

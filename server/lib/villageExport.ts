@@ -52,6 +52,7 @@ import { replaceSigningKeyDoc } from "../repos/signingKeyRow";
 import { DECIDES_BY, DOMAINS, SHAPES } from "../../shared/power";
 import { circlesOnCycles } from "../../shared/circleView";
 import { canonicalJson } from "../../shared/canonicalJson";
+import { refusalWords } from "./refuse";
 
 /*
  * 0083 vocabulary, published as IDS ONLY and sanitised against the closed
@@ -424,7 +425,7 @@ export async function rotateSigningKey(
   cachedKey = null;
   cachedAtRest = null;
   const loaded = await ensureSigningKey(pool, env);
-  if (loaded.privateKeyPem === null) return { ok: false, error: "the new signing key was written and could not be read back" };
+  if (loaded.privateKeyPem === null) return { ok: false, ...refusalWords("village.newSigningKeyWrittenCould", "the new signing key was written and could not be read back") };
   return { ok: true, kid: loaded.kid, previousKid };
 }
 

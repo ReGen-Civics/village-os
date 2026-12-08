@@ -34,6 +34,7 @@ import { guardedFetchJson } from "./toolcheck";
 import { PLATFORM_CALLS, notePlatformCall, type PlatformCallOutcome } from "./integrations";
 import { seraGuideQuestion, type SeraAsk } from "./seraGuideQuestion";
 import { numberVar } from "./variables";
+import { refusalWords } from "./refuse";
 
 export type AssistantMode =
   | "proposal"
@@ -388,13 +389,13 @@ export type Sanitized = { ok: true; messages: ChatMessage[] } | { ok: false; err
  * either a bug or someone trying to put words in her mouth.
  */
 export function sanitizeMessages(incoming: unknown): Sanitized {
-  if (!Array.isArray(incoming)) return { ok: false, error: "messages required" };
-  if (incoming.length > MAX_TURNS) return { ok: false, error: "conversation too long" };
+  if (!Array.isArray(incoming)) return { ok: false, ...refusalWords("assistant.messagesRequired", "messages required") };
+  if (incoming.length > MAX_TURNS) return { ok: false, ...refusalWords("assistant.conversationTooLong", "conversation too long") };
   const messages = incoming
     .filter((m: any) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string")
     .map((m: any) => ({ role: m.role as "user" | "assistant", content: String(m.content).slice(0, MAX_MESSAGE_CHARS) }));
   if (!messages.length || messages[messages.length - 1].role !== "user") {
-    return { ok: false, error: "last message must be from the user" };
+    return { ok: false, ...refusalWords("assistant.lastMessageMustUser", "last message must be from the user") };
   }
   return { ok: true, messages };
 }
@@ -699,7 +700,7 @@ export async function callAssistant(req: AssistantRequest): Promise<AssistantRes
   const burstKey = req.burstKey || `assist:${req.clientIp}`;
   const burst = await spendGate(burstKey, req.burstPerHour ?? ASSIST_BURST_PER_HOUR, 60 * 60 * 1000);
   if (burst === "unavailable") return { ok: false, status: 503, error: LIMITS_UNREADABLE };
-  if (burst === "over") return { ok: false, status: 429, error: "Slow down a moment, then keep going." };
+  if (burst === "over") return { ok: false, status: 429, ...refusalWords("common.slowDownMomentThenKeep", "Slow down a moment, then keep going.") };
 
   // One person's hour on an admin mode (`ModeSpec.personPerHour`), counted once
   // per ask like the burst guard and refused in its words. Before the Sera
@@ -708,7 +709,7 @@ export async function callAssistant(req: AssistantRequest): Promise<AssistantRes
   if (hourly !== null && req.userId) {
     const person = await spendGate(`assistant-person:${req.mode}:${req.userId}`, hourly, 60 * 60 * 1000);
     if (person === "unavailable") return { ok: false, status: 503, error: LIMITS_UNREADABLE };
-    if (person === "over") return { ok: false, status: 429, error: "Slow down a moment, then keep going." };
+    if (person === "over") return { ok: false, status: 429, ...refusalWords("common.slowDownMomentThenKeep", "Slow down a moment, then keep going.") };
   }
 
   if (req.sera) return callSeraRoad(req, spec, req.sera);

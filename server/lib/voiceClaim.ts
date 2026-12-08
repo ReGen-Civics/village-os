@@ -54,6 +54,7 @@ import {
   villageId,
   type ClaimState,
 } from "./economy";
+import { refusalWords } from "./refuse";
 
 /**
  * Where voice sits once Hypha has executed a claim.
@@ -379,14 +380,14 @@ export async function requestClaim(
     return {
       ok: false,
       status: 503,
-      error: "The connection to Hypha is still being finished, so claims cannot be carried yet.",
+      ...refusalWords("voice.connectionHyphaStillBeingFinished", "The connection to Hypha is still being finished, so claims cannot be carried yet."),
     };
   }
   if (!ready.spaceConfigured) {
-    return { ok: false, status: 409, error: "The village has not named its Hypha space yet." };
+    return { ok: false, status: 409, ...refusalWords("voice.villageNotNamedItsHypha", "The village has not named its Hypha space yet.") };
   }
   if (ready.openClaim) {
-    return { ok: false, status: 409, error: "You already have a claim waiting on Hypha." };
+    return { ok: false, status: 409, ...refusalWords("voice.alreadyClaimWaitingHypha", "You already have a claim waiting on Hypha.") };
   }
   if (!ready.windowOpen || ready.balance <= 0 || ready.balance < ready.threshold) {
     return { ok: false, status: 409, error: ready.says };
@@ -405,7 +406,7 @@ export async function requestClaim(
     );
     if (!who.length) {
       await conn.rollback();
-      return { ok: false, status: 404, error: "no such member" };
+      return { ok: false, status: 404, ...refusalWords("common.noSuchMember", "no such member") };
     }
 
     // ONE open claim per member per token. Two pending proposals for one
@@ -419,7 +420,7 @@ export async function requestClaim(
     );
     if (open.length) {
       await conn.rollback();
-      return { ok: false, status: 409, error: "You already have a claim waiting on Hypha." };
+      return { ok: false, status: 409, ...refusalWords("voice.alreadyClaimWaitingHypha", "You already have a claim waiting on Hypha.") };
     }
 
     const [bal] = await conn.query<RowDataPacket[]>(
@@ -429,7 +430,7 @@ export async function requestClaim(
     amountUnits = Number(bal[0]?.balance ?? 0);
     if (amountUnits <= 0 || amountUnits < toLedgerUnits(lane.token, ready.threshold)) {
       await conn.rollback();
-      return { ok: false, status: 409, error: `There is less ${laneName(lane)} here than the claim needs.` };
+      return { ok: false, status: 409, ...refusalWords("voice.thereLessHereThanClaim", "There is less {laneName} here than the claim needs.", { laneName: laneName(lane) }) };
     }
 
     claimId = `${lane.idPrefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -552,13 +553,13 @@ export async function settleClaim(
     [claimId, villageId()],
   );
   const claim = rows[0];
-  if (!claim) return { ok: false, reason: "missing", error: "no such claim" };
+  if (!claim) return { ok: false, reason: "missing", ...refusalWords("voice.noSuchClaim", "no such claim") };
   const lane = laneForToken(String(claim.token_slug));
   if (!lane) {
     return {
       ok: false,
       reason: "unknown-token",
-      error: `that claim is for "${String(claim.token_slug)}", which no claim lane in this build carries`,
+      ...refusalWords("voice.claimWhichNoClaimLane", "that claim is for \"{token_slug}\", which no claim lane in this build carries", { token_slug: String(claim.token_slug) }),
     };
   }
 
@@ -575,7 +576,7 @@ export async function settleClaim(
   if (upd.affectedRows !== 1) {
     // Somebody else moved it between the read and the write. Theirs stands, and
     // this caller must not refund against a state it no longer owns.
-    return { ok: false, reason: "raced", error: "that claim was settled by something else a moment ago" };
+    return { ok: false, reason: "raced", ...refusalWords("voice.claimSettledSomethingElseMoment", "that claim was settled by something else a moment ago") };
   }
 
   if (!claimRefunds(to)) {
@@ -683,9 +684,9 @@ export async function retryRefund(
     [claimId, villageId()],
   );
   const claim = rows[0];
-  if (!claim) return { ok: false, error: "no such claim" };
+  if (!claim) return { ok: false, ...refusalWords("voice.noSuchClaim", "no such claim") };
   const lane = laneForToken(String(claim.token_slug));
-  if (!lane) return { ok: false, error: `no claim lane carries "${String(claim.token_slug)}"` };
+  if (!lane) return { ok: false, ...refusalWords("voice.noClaimLaneCarries", "no claim lane carries \"{token_slug}\"", { token_slug: String(claim.token_slug) }) };
   const state = String(claim.state) as ClaimState;
   if (!claimRefunds(state)) {
     return { ok: false, error: `a ${state} claim is not owed a refund` };

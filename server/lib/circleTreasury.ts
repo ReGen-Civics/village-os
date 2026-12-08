@@ -114,6 +114,7 @@ import {
 } from "../../shared/circleTreasury";
 import { balanceRowFor, heldByTokenRows } from "../repos/tokenBalances";
 import { circleFundingRows, ledgerAccountRows, treasuryFlowRows } from "../repos/tokenLedger";
+import { refusalWords } from "./refuse";
 
 // ── The account, and the only place one is ever created ─────────────────────
 
@@ -358,14 +359,14 @@ export async function fundTreasury(
   }
 
   const def = tokenDef(input.tokenSlug);
-  if (!def) return { ok: false, error: `unknown token "${input.tokenSlug}"` };
+  if (!def) return { ok: false, ...refusalWords("common.unknownToken", "unknown token \"{tokenSlug}\"", { tokenSlug: input.tokenSlug }) };
   if (def.governance !== "platform") {
-    return { ok: false, error: `${input.tokenSlug} is issued on Hypha and cannot be minted here` };
+    return { ok: false, ...refusalWords("circle.issuedHyphaCannotMintedHere", "{tokenSlug} is issued on Hypha and cannot be minted here", { tokenSlug: input.tokenSlug }) };
   }
   // A budget stored in Gratitude before the unit check refused it is refused here.
   if (input.tokenSlug === "gratitude") return { ok: false, error: GRATITUDE_ONLY_SENT };
   const units = Math.trunc(Number(input.amountMinor) || 0);
-  if (units <= 0) return { ok: false, error: "A funding is a positive number of minor units" };
+  if (units <= 0) return { ok: false, ...refusalWords("circle.fundingPositiveNumberMinorUnits", "A funding is a positive number of minor units") };
 
   // The account, by name, before the posting that needs it. See the header.
   await ensureTreasuryAccount(pool, input.circleId, input.circleName);
@@ -441,10 +442,10 @@ export async function spendTreasury(
   }
 
   const units = Math.trunc(Number(input.amountMinor) || 0);
-  if (units <= 0) return { ok: false, error: "A spend is a positive number of minor units" };
+  if (units <= 0) return { ok: false, ...refusalWords("circle.spendPositiveNumberMinorUnits", "A spend is a positive number of minor units") };
   // Gratitude reaches a member only by a member's send (Rye, 2026-10-23).
   if (input.tokenSlug === "gratitude") return { ok: false, error: GRATITUDE_ONLY_SENT };
-  if (!String(input.toUserId ?? "").trim()) return { ok: false, error: "A spend names who is paid" };
+  if (!String(input.toUserId ?? "").trim()) return { ok: false, ...refusalWords("circle.spendNamesWhoPaid", "A spend names who is paid") };
 
   const payee = String(input.toUserId);
   if (!(await input.memberExists(payee))) {
@@ -516,7 +517,7 @@ export async function returnTreasury(
   if (refused) return { ok: false, error: refused };
 
   const units = Math.trunc(Number(input.amountMinor) || 0);
-  if (units <= 0) return { ok: false, error: "A return is a positive number of minor units" };
+  if (units <= 0) return { ok: false, ...refusalWords("circle.returnPositiveNumberMinorUnits", "A return is a positive number of minor units") };
 
   const r = await postTransfer(pool, {
     from: circleTreasuryAccount(input.circleId),

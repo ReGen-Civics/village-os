@@ -30,6 +30,7 @@ import type { AppDeps } from "../lib/appDeps";
 import { secretValue } from "../lib/secrets";
 import { CALCOM_SIGNATURE_HEADER, SIGNATURE_HEADER, readCalendarDelivery } from "../../shared/calendarBooking";
 import { receiveCalendarBooking } from "../lib/calendarBookings";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "getPool" | "clientIp">;
 
@@ -67,34 +68,34 @@ export function register(app: Express, deps: Deps): void {
       if (hits.size > 5000) hits.clear(); // bounded, never a leak
       hits.set(who, { n: 1, resetAt: now + 60_000 });
     } else if (++slot.n > DELIVERIES_PER_MINUTE) {
-      return res.status(429).json({ error: "Too many bookings at once. Retry shortly." });
+      return refuse(res, 429, "calendar.tooManyBookingsOnceRetry", "Too many bookings at once. Retry shortly.");
     }
 
     const secret = secretValue("calendar_booking_webhook_secret");
-    if (!secret) return res.status(503).json({ error: "This village has not connected its booking calendar yet." });
+    if (!secret) return refuse(res, 503, "calendar.villageNotConnectedItsBooking", "This village has not connected its booking calendar yet.");
     const body = Buffer.isBuffer(req.body) ? req.body : null;
     const signature = req.header(SIGNATURE_HEADER) ?? req.header(CALCOM_SIGNATURE_HEADER);
     if (!body || !signatureMatches(secret, body, signature)) {
       // To the log only, and without the body: these come from anybody who has the address.
       console.warn("[calendar-bookings] a delivery was refused (bad signature)");
-      return res.status(401).json({ error: "bad signature" });
+      return refuse(res, 401, "common.badSignature", "bad signature");
     }
 
     let payload: unknown;
     try {
       payload = JSON.parse(body.toString("utf8"));
     } catch {
-      return res.status(400).json({ error: "That delivery is not JSON." });
+      return refuse(res, 400, "calendar.deliveryNotJson", "That delivery is not JSON.");
     }
     const delivery = readCalendarDelivery(payload);
-    if (!delivery) return res.status(400).json({ error: "That is not a booking, a reschedule or a cancellation." });
+    if (!delivery) return refuse(res, 400, "calendar.notBookingRescheduleCancellation", "That is not a booking, a reschedule or a cancellation.");
 
     try {
       const out = await receiveCalendarBooking({ getPool, now: () => new Date() }, delivery);
       return res.json(out.matched ? { ok: true, matched: true, recorded: out.recorded, flagged: out.flag !== null } : { ok: true, matched: false, ...(out.test ? { test: true } : {}) });
     } catch (err) {
       console.error("[calendar-bookings] a booking could not be recorded, so the calendar will retry it", err);
-      return res.status(500).json({ error: "The booking could not be recorded. Retry it." });
+      return refuse(res, 500, "calendar.bookingCouldNotRecordedRetry", "The booking could not be recorded. Retry it.");
     }
   });
 }

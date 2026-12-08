@@ -30,6 +30,7 @@ import {
   type Asked,
   type Person,
 } from "../lib/plantingRequests";
+import { refuse, refuseWith } from "../lib/refuse";
 
 export interface PlantingDeps extends Pick<AppDeps, "isAdmin" | "authedUser" | "notify"> {
   /** Every admin with their own login, as people. */
@@ -81,22 +82,22 @@ export function register(app: Express, deps: PlantingDeps): void {
 
   app.post("/api/admin/planting-requests/:id/cosign", async (req, res) => {
     const me = await person(req, deps);
-    if (!me) return res.status(401).json({ error: "A co-sign is a second person, signed in with their own login. An agent cannot give one." });
+    if (!me) return refuse(res, 401, "common.coSignSecondPersonSigned", "A co-sign is a second person, signed in with their own login. An agent cannot give one.");
     if (!(await deps.plantingAdmins()).some((a) => a.id === me.id)) {
-      return res.status(403).json({ error: "Co-signing a key is for an admin with their own login." });
+      return refuse(res, 403, "planting.coSigningKeyAdminTheir", "Co-signing a key is for an admin with their own login.");
     }
     const out = await cosignPlanting(getPool(), String(req.params.id), me);
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     res.json({ success: true, waiting: await waitingPlantings(getPool()) });
   });
 
   app.post("/api/admin/planting-requests/:id/decline", async (req, res) => {
     const me = await person(req, deps);
-    if (!me) return res.status(401).json({ error: "Sign in with your own login to decline a key." });
+    if (!me) return refuse(res, 401, "planting.signOwnLoginDeclineKey", "Sign in with your own login to decline a key.");
     const may = (await deps.plantingAdmins()).some((a) => a.id === me.id) || (await deps.plantingObjectors()).includes(me.id);
-    if (!may) return res.status(403).json({ error: "Declining a key is for an admin, or a steward or founder role holder." });
+    if (!may) return refuse(res, 403, "planting.decliningKeyAdminStewardFounder", "Declining a key is for an admin, or a steward or founder role holder.");
     const out = await declinePlanting(getPool(), String(req.params.id), me);
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     res.json({ success: true, waiting: await waitingPlantings(getPool()) });
   });
 }

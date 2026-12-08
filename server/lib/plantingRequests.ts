@@ -33,6 +33,7 @@ import { numberVar } from "./variables";
 import * as repo from "../repos/plantingRequests";
 import type { NotifyInput } from "./notify";
 import { launchBallotCarried } from "./launch";
+import { refusalWords } from "./refuse";
 
 /**
  * WHICH SIDE OF LAUNCH A PLANTING IS ON, for the co-sign and for what the
@@ -154,10 +155,10 @@ async function plant(pool: Pool, row: repo.PlantingRequestRow, by: string, env: 
   const value = key && sealed ? openWith(key, sealed) : null;
   if (!value) {
     await repo.decidePlantingRequest(pool, row.id, "expired", by);
-    return { ok: false, status: 409, error: "This key can no longer be opened here, so nothing was saved. Save it again." };
+    return { ok: false, status: 409, ...refusalWords("planting.keyNoLongerOpenedHere", "This key can no longer be opened here, so nothing was saved. Save it again.") };
   }
   if (!(await repo.decidePlantingRequest(pool, row.id, "planted", by))) {
-    return { ok: false, status: 409, error: "Somebody else has just decided this key." };
+    return { ok: false, status: 409, ...refusalWords("planting.somebodyElseJustDecidedKey", "Somebody else has just decided this key.") };
   }
   try {
     await putSecret(pool, row.slot as SecretKey, value, row.requestedBy, env);
@@ -171,21 +172,21 @@ async function plant(pool: Pool, row: repo.PlantingRequestRow, by: string, env: 
 
 export async function cosignPlanting(pool: Pool, id: string, by: Person, env: NodeJS.ProcessEnv = process.env): Promise<Decision> {
   const row = await repo.plantingRequestById(pool, id);
-  if (!row) return { ok: false, status: 404, error: "No such key is waiting." };
+  if (!row) return { ok: false, status: 404, ...refusalWords("planting.noSuchKeyWaiting", "No such key is waiting.") };
   if (row.status !== "pending") return { ok: false, status: 409, error: `This key is already ${row.status}.` };
-  if (row.requestedBy === by.id) return { ok: false, status: 409, error: "A co-sign means somebody else. You asked for this key." };
+  if (row.requestedBy === by.id) return { ok: false, status: 409, ...refusalWords("planting.coSignMeansSomebodyElse", "A co-sign means somebody else. You asked for this key.") };
   return plant(pool, row, by.id, env);
 }
 
 /** Decline (anybody who may), or withdraw (the person who asked). The value is wiped either way. */
 export async function declinePlanting(pool: Pool, id: string, by: Person): Promise<Decision> {
   const row = await repo.plantingRequestById(pool, id);
-  if (!row) return { ok: false, status: 404, error: "No such key is waiting." };
+  if (!row) return { ok: false, status: 404, ...refusalWords("planting.noSuchKeyWaiting", "No such key is waiting.") };
   if (row.status !== "pending") return { ok: false, status: 409, error: `This key is already ${row.status}.` };
   const status = row.requestedBy === by.id ? "withdrawn" : "declined";
   return (await repo.decidePlantingRequest(pool, id, status, by.id))
     ? { ok: true }
-    : { ok: false, status: 409, error: "Somebody else has just decided this key." };
+    : { ok: false, status: 409, ...refusalWords("planting.somebodyElseJustDecidedKey", "Somebody else has just decided this key.") };
 }
 
 /** The job: cooling-offs whose time has come land, unsigned co-signs expire. */

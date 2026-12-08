@@ -1,9 +1,0 @@
-msgid ""
-msgstr ""
-"Content-Type: text/plain; charset=utf-8\n"
-"Language: es\n"
-
-# needs-native-review: approval inbox, a draft published through another door, 2026-12-08
-msgctxt "approval inbox: a decided proposal"
-msgid "Published"
-msgstr "Publicado"

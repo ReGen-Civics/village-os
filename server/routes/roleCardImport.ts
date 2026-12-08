@@ -40,6 +40,7 @@ import { listOrgAssignments, type LapseContext, type OrgRole } from "../lib/orgC
 import { ROLE_WORD_FIELDS } from "../lib/roleProposals";
 import { extractRoleDocumentText, fetchGoogleDocText, ROLE_DOCUMENT_MAX_BYTES, ROLE_DOCUMENT_TEXT_MAX, DOCUMENT_WORDS, type Extracted } from "../lib/roleDocumentText";
 import type * as store from "../repos/roleProposals";
+import { refusalWords } from "../lib/refuse";
 
 const BASE = "/api/governance/role-proposals";
 /** Reads of a document in ten minutes, per member: each one is a parse, and a link is a call to Google. */
@@ -119,18 +120,18 @@ export async function wordsOf(req: any, res: any): Promise<(Extracted & { source
       const tooBig = err?.code === "LIMIT_FILE_SIZE";
       return { ok: false, status: tooBig ? 413 : 400, error: tooBig ? DOCUMENT_WORDS.tooBig : "That upload could not be read. Try the file again.", source: "file" };
     }
-    if (!req.file) return { ok: false, status: 400, error: "Choose the file to bring in.", source: "file" };
+    if (!req.file) return { ok: false, status: 400, ...refusalWords("role.chooseFileBring", "Choose the file to bring in."), source: "file" };
     return { ...(await extractRoleDocumentText({ bytes: req.file.buffer, filename: req.file.originalname })), source: "file" };
   }
   const b = req.body && typeof req.body === "object" ? req.body : {};
   if (typeof b.link === "string" && b.link.trim()) return { ...(await fetchGoogleDocText(b.link)), source: "link" };
   if (typeof b.text === "string") {
     const text = b.text.replace(/\r\n?/g, "\n").trim();
-    if (!text) return { ok: false, status: 400, error: "Paste the words first.", source: "text" };
+    if (!text) return { ok: false, status: 400, ...refusalWords("role.pasteWordsFirst", "Paste the words first."), source: "text" };
     if (text.length > ROLE_DOCUMENT_TEXT_MAX) return { ok: false, status: 413, error: DOCUMENT_WORDS.tooLong, source: "text" };
     return { ok: true, kind: "txt", text, source: "text" };
   }
-  return { ok: false, status: 400, error: "Bring in a file, paste the words, or share a Google Doc link.", source: "text" };
+  return { ok: false, status: 400, ...refusalWords("role.bringFilePasteWordsShare", "Bring in a file, paste the words, or share a Google Doc link."), source: "text" };
 }
 
 export function registerRoleCardRoutes(app: Express, h: RoleCardRouteHelpers): void {

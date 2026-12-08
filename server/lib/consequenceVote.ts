@@ -29,6 +29,7 @@
 import type { Pool } from "mysql2/promise";
 import { parseExitTerms, parseMatrixRow, parseRestorative, type MatrixRowChange } from "../../shared/canvasFrames";
 import { decisionMatrixRowById, removeDecisionMatrixRow, writeDecisionMatrixRow } from "../repos/decisionMatrixRows";
+import { refusalWords } from "./refuse";
 
 /** The door a member files the vote through. */
 export const MECHANICS_PROPOSAL_DOOR = "/api/game/mechanics/proposals";
@@ -73,18 +74,18 @@ export function exitChangeOf(kind: ExitItemKind, raw: unknown): { ok: true; chan
   if (kind === "exit_terms") {
     for (const key of ["decidingDomainId", "appealDomainId"] as const) {
       if (b[key] === undefined) continue;
-      if (typeof b[key] !== "string") return { ok: false, error: "Name a circle by its id, or leave it empty." };
+      if (typeof b[key] !== "string") return { ok: false, ...refusalWords("consequence.nameCircleItsIdLeave", "Name a circle by its id, or leave it empty.") };
       out[key] = String(b[key]).trim();
     }
     if (b.grounds !== undefined) {
       const grounds = Array.isArray(b.grounds) ? b.grounds.map((g) => String(g ?? "").trim()).filter(Boolean) : [];
-      if (!grounds.length) return { ok: false, error: "Give at least one question a steward answers before asking someone to leave." };
+      if (!grounds.length) return { ok: false, ...refusalWords("consequence.giveLeastOneQuestionSteward", "Give at least one question a steward answers before asking someone to leave.") };
       out.grounds = grounds;
     }
   } else if (b.outsideContact !== undefined) {
     out.outsideContact = b.outsideContact;
   }
-  if (!Object.keys(out).length) return { ok: false, error: "Say which part of the exit policy this changes." };
+  if (!Object.keys(out).length) return { ok: false, ...refusalWords("consequence.sayWhichPartExitPolicy", "Say which part of the exit policy this changes.") };
   return { ok: true, change: out };
 }
 

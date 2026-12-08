@@ -25,6 +25,7 @@ import { rsvpStatusOf } from "../../repos/eventComms";
 import type { ActionHandler } from "./actions";
 import { notEnded, occurrenceOf, snapshotOf, whenValues, type GatheringSnapshot } from "./gatheringVars";
 import type { LinkPayload } from "./links";
+import { refusalWords } from "../refuse";
 
 export interface CantMakeItDeps {
   getPool(): Pool;
@@ -107,11 +108,11 @@ export function cantMakeItAction(deps: CantMakeItDeps): ActionHandler {
     describe: (payload) => describe(payload),
     async act(payload, body) {
       const found = await load(payload);
-      if (!found) return { ok: false, status: 404, error: "This gathering isn't on the calendar any more." };
-      if (body.choice !== GIVE_BACK) return { ok: false, status: 400, error: "Press Give my seat back to free it." };
+      if (!found) return { ok: false, status: 404, ...refusalWords("comms.gatheringIsnTCalendarAny", "This gathering isn't on the calendar any more.") };
+      if (body.choice !== GIVE_BACK) return { ok: false, status: 400, ...refusalWords("comms.pressGiveMySeatBack", "Press Give my seat back to free it.") };
       const { t, g, when } = found;
       if (g.status !== "scheduled" && g.status !== "postponed") {
-        return { ok: false, status: 409, error: `${g.title} is cancelled. Nothing to do.` };
+        return { ok: false, status: 409, ...refusalWords("comms.cancelledNothingDo", "{title} is cancelled. Nothing to do.", { title: g.title }) };
       }
       const status = await rsvpStatusOf(deps.getPool(), t.eventId, t.personKey, g.occurrenceKey);
       // A second press finds the seat already free, and says so the same way.

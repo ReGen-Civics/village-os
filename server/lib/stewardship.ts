@@ -184,6 +184,7 @@ import { slateFor } from "../repos/stewardSlate";
 import { capabilityHoldings, moveCapabilityToVillage, STEWARD_ROLE_ID } from "./capabilityHolding";
 import { owedLaunchBallotId, readLaunchCrossing, selectionForLaunch, writeLaunchCrossing } from "./launchHandover";
 import { boolVar, stringVar } from "./variables";
+import { refusalWords } from "./refuse";
 
 /**
  * The role slug is FROZEN and the display name is not.
@@ -829,7 +830,7 @@ async function record(
   }
   const row = await actFor(pool, input.ballotId, input.decidedBy, act);
   if (!row) {
-    return { ok: false, error: "The act could not be read back after it was written.", standing: null };
+    return { ok: false, ...refusalWords("stewardship.actCouldNotReadBack", "The act could not be read back after it was written."), standing: null };
   }
   return { ok: true, row, fresh: !before };
 }
@@ -922,12 +923,12 @@ export async function redactVetoReason(
   redactedBy: string,
 ): Promise<RedactionResult> {
   const before = await vetoActById(pool, vetoId);
-  if (!before) return { ok: false, error: "No such act." };
+  if (!before) return { ok: false, ...refusalWords("stewardship.noSuchAct", "No such act.") };
   if (before.redactedAt) return { ok: true, row: before, alreadyRedacted: true };
   await blankVetoActReason(pool, vetoId, redactedBy);
   await blankVetoMirrors(pool, before.ballotId, before.decidedBy);
   const after = await vetoActById(pool, vetoId);
-  if (!after) return { ok: false, error: "The act could not be read back after it was redacted." };
+  if (!after) return { ok: false, ...refusalWords("stewardship.actCouldNotReadBackAfterRedacted", "The act could not be read back after it was redacted.") };
   return { ok: true, row: after, alreadyRedacted: false };
 }
 

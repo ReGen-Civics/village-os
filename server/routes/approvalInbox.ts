@@ -39,6 +39,7 @@ import { addProposal, decideProposal, expireOld, resolveProposal, listInboxDecid
 import { APPROVAL_INBOX_READERS, EXPIRES_AFTER_MS, INBOX_WORDS, draftCardWords, expiresAt, isExpired, type InboxBody, type InboxCall } from "../../shared/approvalInbox";
 import { loopbackPathRefused } from "../lib/loopbackPath";
 import { publishRefusal } from "../lib/publishIsAPerson";
+import { refusalWords } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "isAdmin" | "overLimit" | "members"> & {
   liveHoldersOf: (capability: string) => Promise<string[]>;
@@ -147,7 +148,7 @@ export function register(app: Express, deps: Deps): void {
 
   /** Run a stored call as the person pressing the button. */
   const runnerFor = (req: any): RouteRunner => async (call: InboxCall) => {
-    if (loopbackPathRefused(call.path)) return { status: 400, body: { error: "not a route an approval may call" } };
+    if (loopbackPathRefused(call.path)) return { status: 400, body: { ...refusalWords("approval.notRouteApprovalMayCall", "not a route an approval may call") } };
     const auth = String(req.headers.authorization ?? "");
     const r = await fetch(`http://127.0.0.1:${port()}${call.path}`, { // module-review-ok: the loopback to this same process, run as the person who pressed Approve, never an outside host
       method: call.method,

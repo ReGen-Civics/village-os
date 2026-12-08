@@ -42,7 +42,7 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
-## 1.4.68 (2026-12-08)
+## 1.4.69 (2026-12-08)
 
 ### What changed for your village
 
@@ -54,6 +54,22 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 ### What you must do
 
 Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.68 is safe.
+
+---
+
+## 1.4.68 (2026-12-08)
+
+### What changed for your village
+
+- **Refusals the server sends now read in your language.** When the app tells someone no (a wrong password, a closed quest, a vote that has ended, and about 1,400 sentences in all), the page now shows the reason in the reader's language, and Edit words can find and change it. The English still travels with every refusal, so nothing breaks for a page or a tool that has not learned the codes. About 430 refusals that build their words in other ways, the notices members receive and the emails the village sends keep their English for now.
+
+### What you must do
+
+Nothing. Your village's own pages, role cards and emails keep the words you wrote.
 
 ### Does it touch your data
 

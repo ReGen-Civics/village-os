@@ -64,6 +64,7 @@ import {
   type SettleOutcome,
 } from "../repos/questOwedPostings";
 import type { ClaimRecord } from "../repos/quests";
+import { refusalWords, refuse } from "../lib/refuse";
 
 /**
  * What the consent gate answers.
@@ -145,9 +146,9 @@ export function register(app: Express, deps: Deps): void {
     req: express.Request,
   ): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
     markAdminGate(req);
-    if (!(await authedUser(req))) return { ok: false, status: 401, error: "Unauthorized" };
+    if (!(await authedUser(req))) return { ok: false, status: 401, ...refusalWords("common.unauthorized", "Unauthorized") };
     if (!(await mayStillSee(req, "quest.consent"))) {
-      return { ok: false, status: 403, error: "Consenting to finished work is for stewards" };
+      return { ok: false, status: 403, ...refusalWords("common.consentingFinishedWorkStewards", "Consenting to finished work is for stewards") };
     }
     return { ok: true };
   }
@@ -253,7 +254,7 @@ export function register(app: Express, deps: Deps): void {
     // out should not have to leave the flag up.
     const allowed = ["on_track", "at_risk", "stuck", ""];
     if (!allowed.includes(value)) {
-      return res.status(400).json({ error: "confidence must be on_track, at_risk, stuck, or empty" });
+      return refuse(res, 400, "quest.confidenceMustTrackRiskStuck", "confidence must be on_track, at_risk, stuck, or empty");
     }
     const note = String(req.body?.note ?? "").slice(0, 280) || null;
     // The same UPDATE, now in server/repos/quests.ts. The ownership test and
@@ -261,7 +262,7 @@ export function register(app: Express, deps: Deps): void {
     // still the only thing that produces the 404 below.
     const wrote = await claimsRepo.setConfidence(req.params.id, user.id, value, note);
     if (!wrote) {
-      return res.status(404).json({ error: "No open claim of yours with that id" });
+      return refuse(res, 404, "quest.noOpenClaimYoursId", "No open claim of yours with that id");
     }
     /*
      * SWEEP (the incomplete loop). This handler's own comment says the point
@@ -375,7 +376,7 @@ export function register(app: Express, deps: Deps): void {
     const actor = await consentActor(req);
     if (!actor.ok) return res.status(actor.status).json(actor.body);
     const claim = await claimsRepo.byId(req.params.id);
-    if (!claim) return res.status(404).json({ error: "Not found" });
+    if (!claim) return refuse(res, 404, "common.notFound", "Not found");
     const settled = await settleOwedForClaim(getPool(), claim.id);
     await announceSettled(claim, settled);
     const paidTokens = settled.flatMap((o) => (o.outcome === "posted" ? [o.row.tokenSlug] : []));
@@ -408,7 +409,7 @@ export function register(app: Express, deps: Deps): void {
     if (!actor.ok) return res.status(actor.status).json(actor.body);
     const { approve } = req.body ?? {};
     const claim = await claimsRepo.byId(req.params.id);
-    if (!claim) return res.status(404).json({ error: "Not found" });
+    if (!claim) return refuse(res, 404, "common.notFound", "Not found");
     // The last door on the example-quest chain. Claim and submit both refuse
     // an example, so a claim can only reach here if it predates those guards
     // — and this is the step that actually mints, so it refuses too. The
@@ -424,7 +425,7 @@ export function register(app: Express, deps: Deps): void {
     // launch question so the steward hears the reason that will not change;
     // the decline stays open, because that is how the claim is cleared.
     if (approve !== false && (await departedById(getPool(), claim.userId))) {
-      return res.status(409).json({ error: "That member has left the village, so nothing can be paid to them. Decline the claim to clear it." });
+      return refuse(res, 409, "quest.memberLeftVillageNothingPaid", "That member has left the village, so nothing can be paid to them. Decline the claim to clear it.");
     }
     // NO SELF-CONSENT — load-bearing, not decorative. Consent mints
     // recognition from the faucet, grants stay credits and advances stages;
@@ -465,9 +466,9 @@ export function register(app: Express, deps: Deps): void {
       // A failed read throws, so the window fails closed.
       const soloFounder = actor.isAdminActor && livingMembers < soloWindow && !(await readGameStart(getPool())).started;
       if (!soloFounder) {
-        return res.status(403).json({
-          error: "You cannot consent to your own claim. Someone else has to witness the work.",
-        });
+        return refuse(res,
+          403,
+          "quest.cannotConsentOwnClaimSomeone", "You cannot consent to your own claim. Someone else has to witness the work.");
       }
       selfConsented = true;
     }
@@ -479,7 +480,7 @@ export function register(app: Express, deps: Deps): void {
       // server/repos/quests.ts.
       const outcome = await claimsRepo.declineOnce(claim.id, new Date().toISOString());
       if (!outcome.ok) {
-        if (outcome.reason === "missing") return res.status(404).json({ error: "Not found" });
+        if (outcome.reason === "missing") return refuse(res, 404, "common.notFound", "Not found");
         /*
          * ALREADY DECLINED IS NOT A REFUSAL, AND SAYING SO WAS A DEFECT.
          *
@@ -641,7 +642,7 @@ export function register(app: Express, deps: Deps): void {
       },
     );
     if (!outcome.ok) {
-      if (outcome.reason === "missing") return res.status(404).json({ error: "Not found" });
+      if (outcome.reason === "missing") return refuse(res, 404, "common.notFound", "Not found");
       if (outcome.reason === "status") {
         return res.status(409).json({
           error: outcome.status === "claimed"

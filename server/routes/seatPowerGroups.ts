@@ -47,6 +47,7 @@ import { CAPABILITY_CONSEQUENCE } from "../../shared/draftKinds";
 import { CAPABILITY_LABELS, capabilityLabel, type Capability, type CapabilityCtx } from "../../shared/capabilities";
 import { holderOnlyDecision, type HolderOnlyAnswer } from "../lib/holderOnly";
 import { markAdminGate } from "../lib/adminGate";
+import { refuse } from "../lib/refuse";
 
 export interface PowerAssignGateDeps {
   authedUser(req: any): Promise<any>;
@@ -121,7 +122,7 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/admin/org-roles/:id/power-groups", async (req, res) => {
     if (!(await isAdmin(req)) && !(await powerAssignGate(req)).ok) return res.status(401).json({ error: "auth_required" });
     const seat = await seatRow(String(req.params.id));
-    if (!seat) return res.status(404).json({ error: "Role not found" });
+    if (!seat) return refuse(res, 404, "common.roleNotFound", "Role not found");
     const linked = (await listSeatGroupLinks(getPool())).filter((l) => l.orgRoleId === seat.id).map((l) => l.roleId);
     res.json({
       seat,
@@ -141,10 +142,10 @@ export function register(app: Express, deps: Deps): void {
     const may = await powerAssignGate(req);
     if (!may.ok) return res.status(may.status).json(may.body);
     const actor = may.actor;
-    if (!Array.isArray(req.body?.roleIds)) return res.status(400).json({ error: "Send roleIds: the list of Power group ids this role carries" });
+    if (!Array.isArray(req.body?.roleIds)) return refuse(res, 400, "seat.sendRoleidsListPowerGroup", "Send roleIds: the list of Power group ids this role carries");
     const wanted = Array.from(new Set((req.body.roleIds as unknown[]).map(String)));
     const seat = await seatRow(String(req.params.id));
-    if (!seat) return res.status(404).json({ error: "Role not found" });
+    if (!seat) return refuse(res, 404, "common.roleNotFound", "Role not found");
     if (seat.isExample) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
 
     const groups = rolesRepo.all() as any[];
@@ -155,7 +156,7 @@ export function register(app: Express, deps: Deps): void {
 
     for (const id of added) {
       const g = byId.get(id);
-      if (!g) return res.status(404).json({ error: `There is no Power group called ${id}` });
+      if (!g) return refuse(res, 404, "seat.thereNoPowerGroupCalled", "There is no Power group called {id}", { id });
       if (g.isExample) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     }
     for (const id of [...added, ...removed]) {
@@ -170,7 +171,7 @@ export function register(app: Express, deps: Deps): void {
       if ([...added, ...removed].some((id) => adminAccessBeyondSeater(byId.get(id), reach))) return res.status(403).json({ error: ADMIN_ACCESS_NOT_HELD, code: "admin_access_not_held" });
     }
     if (added.some((id) => byId.get(id)?.grantsAdmin === true) && (await founderPowerStands(getPool())) && !(await actsAsFounder(getPool(), actor))) {
-      return res.status(403).json({ error: "Until the village starts its Game, only a founder decides which roles can open the admin panel" });
+      return refuse(res, 403, "seat.untilVillageStartsItsGame", "Until the village starts its Game, only a founder decides which roles can open the admin panel");
     }
     if (removed.some((id) => byId.get(id)?.grantsAdmin === true)) {
       // The state the change WOULD leave: this seat's links as asked, every other link as it is.

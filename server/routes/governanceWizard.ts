@@ -41,6 +41,7 @@ import {
   saveDraft as saveProposalDraft,
 } from "../lib/proposalDrafts";
 import { numberVar } from "../lib/variables";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "capabilityCtx" | "weightModeNow">;
 
@@ -200,7 +201,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const gone = await deleteProposalDraft(getPool(), req.params.id, String(user.id));
-    if (!gone) return res.status(404).json({ error: "Not found" });
+    if (!gone) return refuse(res, 404, "common.notFound", "Not found");
     res.json({ success: true });
   });
 }

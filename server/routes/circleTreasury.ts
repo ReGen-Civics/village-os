@@ -102,6 +102,7 @@ import { BLIND_SPOT } from "../../shared/circleBonusGate";
 import { numberVar } from "../lib/variables";
 import { BONUS_PCT_KEY } from "../../shared/circleBonus";
 import { isUnclaimable } from "../lib/oauthAccounts";
+import { refuse } from "../lib/refuse";
 
 /** The hand mint's co-sign dial, read here so treasury funding cannot step around it. */
 const COSIGN_OVER_KEY = "ledger.admin_mint_cosign_over";
@@ -290,7 +291,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const budget = await budgetById(String(req.params.id));
-    if (!budget) return res.status(404).json({ error: "No such budget" });
+    if (!budget) return refuse(res, 404, "common.noSuchBudget", "No such budget");
 
     const permit = await permitFor(req);
     const refused = await permit("set_mode", budget.circleId);
@@ -314,7 +315,7 @@ export function register(app: Express, deps: Deps): void {
     const landed = await queueModeChange(
       getPool(), budget.id, asked, new Date(schedule.from), user.id ?? null,
     );
-    if (!landed) return res.status(404).json({ error: "No such budget" });
+    if (!landed) return refuse(res, 404, "common.noSuchBudget", "No such budget");
 
     res.json({
       success: true,
@@ -328,12 +329,12 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const budget = await budgetById(String(req.params.id));
-    if (!budget) return res.status(404).json({ error: "No such budget" });
+    if (!budget) return refuse(res, 404, "common.noSuchBudget", "No such budget");
     const permit = await permitFor(req);
     const refused = await permit("set_mode", budget.circleId);
     if (refused) return res.status(401).json({ error: "auth_required", message: refused });
     const cleared = await cancelModeChange(getPool(), budget.id);
-    if (!cleared) return res.status(409).json({ error: "Nothing is queued on this budget" });
+    if (!cleared) return refuse(res, 409, "circle.nothingQueuedBudget", "Nothing is queued on this budget");
     res.json({ success: true });
   });
 
@@ -343,7 +344,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const budget = await budgetById(String(req.params.id));
-    if (!budget) return res.status(404).json({ error: "No such budget" });
+    if (!budget) return refuse(res, 404, "common.noSuchBudget", "No such budget");
 
     const at = new Date();
     if (modeAt(budget.mode, budget.pending, at) !== "treasury") {
@@ -358,11 +359,11 @@ export function register(app: Express, deps: Deps): void {
 
     const amountMinor = Math.trunc(Number(req.body?.amountMinor ?? 0) || 0);
     if (amountMinor <= 0) {
-      return res.status(400).json({ error: "amountMinor is a positive whole number of minor units" });
+      return refuse(res, 400, "circle.amountminorPositiveWholeNumberMinor", "amountMinor is a positive whole number of minor units");
     }
     const note = String(req.body?.note ?? "").trim();
     if (!note) {
-      return res.status(400).json({ error: "A reason is required. Minting into a treasury has to explain itself" });
+      return refuse(res, 400, "circle.reasonRequiredMintingIntoTreasury", "A reason is required. Minting into a treasury has to explain itself");
     }
 
     const permit = await permitFor(req, { amountMinor, tokenSlug: token.slug });
@@ -420,7 +421,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const budget = await budgetById(String(req.params.id));
-    if (!budget) return res.status(404).json({ error: "No such budget" });
+    if (!budget) return refuse(res, 404, "common.noSuchBudget", "No such budget");
 
     const at = new Date();
     if (modeAt(budget.mode, budget.pending, at) !== "treasury") {
@@ -435,7 +436,7 @@ export function register(app: Express, deps: Deps): void {
 
     const amountMinor = Math.trunc(Number(req.body?.amountMinor ?? 0) || 0);
     if (amountMinor <= 0) {
-      return res.status(400).json({ error: "amountMinor is a positive whole number of minor units" });
+      return refuse(res, 400, "circle.amountminorPositiveWholeNumberMinor", "amountMinor is a positive whole number of minor units");
     }
 
     const toUserId = String(req.body?.toUserId ?? "");
@@ -474,7 +475,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const budget = await budgetById(String(req.params.id));
-    if (!budget) return res.status(404).json({ error: "No such budget" });
+    if (!budget) return refuse(res, 404, "common.noSuchBudget", "No such budget");
     const token = tokenForBudget(budget);
     if ("error" in token) return res.status(400).json({ error: token.error });
 
@@ -490,9 +491,9 @@ export function register(app: Express, deps: Deps): void {
       ? held.balanceMinor
       : Math.trunc(Number(req.body.amountMinor) || 0);
     if (asked <= 0) {
-      return res.status(409).json({
-        error: `${circleName(budget.circleId)} holds nothing in ${token.slug}, so there is nothing to hand back`,
-      });
+      return refuse(res,
+        409,
+        "circle.holdsNothingThereNothingHand", "{circleName} holds nothing in {slug}, so there is nothing to hand back", { circleName: circleName(budget.circleId), slug: token.slug });
     }
 
     const permit = await permitFor(req);
@@ -605,10 +606,10 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const budget = await budgetById(String(req.params.id));
-    if (!budget) return res.status(404).json({ error: "No such budget" });
+    if (!budget) return refuse(res, 404, "common.noSuchBudget", "No such budget");
 
     const at = parseInstant(req.query.at);
-    if (!at) return res.status(400).json({ error: "at must be an ISO instant" });
+    if (!at) return refuse(res, 400, "circle.mustIsoInstant", "at must be an ISO instant");
 
     const standing = await bonusStanding(req, budget, at);
     if ("error" in standing) return res.status(400).json({ error: standing.error });
@@ -637,10 +638,10 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const budget = await budgetById(String(req.params.id));
-    if (!budget) return res.status(404).json({ error: "No such budget" });
+    if (!budget) return refuse(res, 404, "common.noSuchBudget", "No such budget");
 
     const at = parseInstant(req.body?.at);
-    if (!at) return res.status(400).json({ error: "at must be an ISO instant" });
+    if (!at) return refuse(res, 400, "circle.mustIsoInstant", "at must be an ISO instant");
 
     const token = tokenForBudget(budget);
     if ("error" in token) return res.status(400).json({ error: token.error });
@@ -723,7 +724,7 @@ export function register(app: Express, deps: Deps): void {
 
   app.get("/api/resources/treasuries", async (req, res) => {
     const user = await authedUser(req);
-    if (!user) return res.status(401).json({ error: "Sign in to read what a circle holds" });
+    if (!user) return refuse(res, 401, "circle.signReadWhatCircleHolds", "Sign in to read what a circle holds");
 
     const at = new Date();
     const budgets = await listBudgets(getPool());

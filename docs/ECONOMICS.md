@@ -1501,6 +1501,10 @@ Now an agent account never reaches a route that moves value unless that route si
 
 The lists are kept honest by a scan of the handlers, not by hand (`server/testkit/valueRoutes.ts`, held by `server/valueRoutes.test.ts`). It starts from every posting function `server/lib/ledger.ts` exports, follows each handler's calls to a fixed point, and puts every route that can reach a posting on exactly one list. A new one fails the test until a person places it, and a call the scan cannot follow fails it too until a person reads it. The rules compare a route's words without regard to case, as Express matches routes, so `/api/admin/LIBRARY/adjust` is the same closed route as the lowercase path.
 
+### What a refusal carries (7 Dec 2026)
+
+A refusal from the spend side, the exit path or a circle's treasury now carries a `code` beside its English `error` (`refuse` and `refusalWords`, `server/lib/refuse.ts`), so the page can say it in the reader's language. The English, the status and the rule that refuses are unchanged; no posting, amount or gate moved.
+
 ## 9. What has actually been proven
 
 An audit drove real value through a scratch database and through the built
@@ -3254,6 +3258,13 @@ village's legal review clears it. Code: `server/lib/orgRedemptions.ts` (postings
 These are the exact sentences, quoted out of the functions that return them. The
 angle brackets are the code's own interpolations, so `<name>` is the token's
 display name as the member sees it.
+
+Refusals in the money and voting code (ballots, the economy, cash owed, redemption,
+payments, exchange, the ledger and mint rules) now also carry a `code` and, where the
+sentence names something, `values`, so the member reads the same sentence in their own
+language (docs/I18N.md, "Words the server sends"). The sentence, the HTTP status and
+every other field of the response are exactly as listed here; nothing about what
+refuses a member, or when, changed.
 
 <!-- generated:refusals start -->
 **Sending a token to another member** (`sendRefusal`, `server/lib/spending.ts`):

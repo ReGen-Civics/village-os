@@ -1097,6 +1097,12 @@ msgstr "Pago que registrará el contrato de {role}"
 msgid "\"{0}\" uploaded and set as the {1} face"
 msgstr "\"{0}\" se subió y quedó como la fuente de {1}"
 
+# needs-native-review: approvals desk, 2026-12-08
+#: client/src/components/approvals/ApprovalInbox.tsx
+msgctxt "approval inbox: a filter"
+msgid "Ready for you"
+msgstr "Listo para usted"
+
 # needs-native-review: role journey ease, 7 Dec 2026
 #: client/src/components/roleCard/ClosedRoleNote.tsx
 msgctxt "role card: a held role that takes no more applications"
@@ -3543,6 +3549,14 @@ msgctxt "circle card, open tensions"
 msgid "{n, plural, =0 {No open tensions on this circle's roles} one {# open tension on this circle's roles} other {# open tensions on this circle's roles}}"
 msgstr "{n, plural, =0 {No hay tensiones abiertas en los roles de este círculo} one {# tensión abierta en los roles de este círculo} other {# tensiones abiertas en los roles de este círculo}}"
 
+# needs-native-review: approvals desk, a folded card's line, 2026-12-08
+#. placeholder {0}: c.by
+#. placeholder {1}: day(c.at)
+#: client/src/components/approvals/ApprovalInbox.tsx
+msgctxt "approval inbox: a folded card's line"
+msgid "By {0}, {1}"
+msgstr "Por {0}, {1}"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/CommsSetupWords.tsx
 msgctxt "CommsSetupWords, label"
@@ -3692,6 +3706,12 @@ msgstr "Siguen como reales, con trabajo en curso: {names}"
 msgctxt "CrowdpoolCampaign, h2"
 msgid "The needs shelf"
 msgstr "El estante de necesidades"
+
+# needs-native-review: approvals desk, 2026-12-08
+#: client/src/components/approvals/ApprovalInbox.tsx
+msgctxt "approval inbox: a group of proposals"
+msgid "Other proposals"
+msgstr "Otras propuestas"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/modules/GoLiveCard.tsx
@@ -4959,6 +4979,12 @@ msgstr "Lo que cuidamos"
 #~ msgctxt "voice transcription"
 #~ msgid "Your words are in the box below. Read them and fix anything we got wrong."
 #~ msgstr "Tus palabras están en el recuadro de abajo. Léelas y corrige lo que hayamos entendido mal."
+
+# needs-native-review: approval inbox, several refused at once, 2026-12-07
+#: client/src/components/approvals/ApprovalInbox.tsx
+msgctxt "approval inbox: several refused at once"
+msgid "{n} could not be approved. The first: {first}"
+msgstr "{n} no se pudieron aprobar. La primera razón: {first}"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/StewardSlate.tsx
@@ -6470,6 +6496,12 @@ msgctxt "season plan form, season goals: how it helps"
 msgid "How it helps"
 msgstr "Cómo ayuda"
 
+# needs-native-review: approvals desk, 2026-12-08
+#: client/src/components/approvals/ApprovalInbox.tsx
+msgctxt "approval inbox: the filters, as a group"
+msgid "Show"
+msgstr "Mostrar"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: chosen.length
 #. placeholder {1}: chosen.length === 1 ? "line" : "lines"
@@ -6789,6 +6821,12 @@ msgstr "Ahora no"
 msgctxt "Admin, badges, empty choice in a member picker"
 msgid "Member…"
 msgstr "Miembro…"
+
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "propose which roles the village lists, for a person to approve, after your yes"
+msgstr "proponer qué roles publica la aldea, para que una persona lo apruebe, tras su sí"
 
 # needs-native-review: visitor pages, 26 Nov 2026
 #: client/src/pages/GameMechanics.tsx
@@ -13271,6 +13309,12 @@ msgctxt "Agents section, a route's state today for an agent on the list"
 msgid "Listed agent: {state}"
 msgstr ""
 
+# needs-native-review: approvals desk, 2026-12-08
+#: client/src/components/approvals/ApprovalInbox.tsx
+msgctxt "approval inbox: a group of proposals"
+msgid "Seatings"
+msgstr "Asignaciones de roles"
+
 # needs-native-review: hard-coded English made translatable (a02), 7 Dec 2026
 #: client/src/components/admin/NeedsPanel.tsx
 msgctxt "needs panel, a tag that would not come off"
@@ -14347,6 +14391,12 @@ msgctxt "GameRolesTab, toast after a removal"
 msgid "this group"
 msgstr "este grupo"
 
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "for Sera's agent account only: link people, suggest tasks and moon items, draft agenda items and switch boards, each one undoable for 30 days"
+msgstr "solo para la cuenta de agente de Sera: vincular personas, sugerir tareas y elementos de la luna, redactar temas de agenda y cambiar tableros, cada uno se puede deshacer durante 30 días"
+
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, this week, the ask before cancelling a queued email"
@@ -15288,6 +15338,12 @@ msgstr "Días que se guardan los reportes de fallos del navegador"
 msgctxt "place photo viewer"
 msgid "Make it the cover"
 msgstr "Hacerla la portada"
+
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "draft a change to a role's card, or propose seating someone in a role, for a person to decide, each after your yes"
+msgstr "redactar un cambio a la tarjeta de un rol, o proponer que alguien ocupe un rol, para que una persona decida, cada uno tras su sí"
 
 #: client/src/components/roleCard/CardTips.tsx
 msgctxt "role card tooltip: Digital Companion"
@@ -16315,7 +16371,7 @@ msgstr "{0}: un avalúo valoró la propiedad en <0>{1}</0>."
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: batch.items.length
 #. placeholder {1}: batch.moduleId
-#: client/src/pages/Review.tsx
+#: client/src/components/review/OutsideBatchCard.tsx
 msgctxt "Review, h2"
 msgid "{0} proposal(s) from {1}"
 msgstr "{0} propuesta(s) de {1}"
@@ -18178,6 +18234,12 @@ msgctxt "review, ask again: outside stores asked, none confirmed"
 msgid "Asked about {asked}. None of them confirmed yet."
 msgstr "Se consultó por {asked}. Todavía no lo confirmó ninguno."
 
+# needs-native-review: approvals desk, 2026-12-08
+#: client/src/components/approvals/ApprovalInbox.tsx
+msgctxt "approval inbox: a card that cannot be approved as it is"
+msgid "Fix first"
+msgstr "Corregir primero"
+
 # needs-native-review: hard-coded English made translatable (m01), 7 Dec 2026
 #: client/src/components/GuideChat.tsx
 msgctxt "proposal guide chat, send button while sending"
@@ -19412,7 +19474,7 @@ msgid "One thing to fix before you send:"
 msgstr "Una cosa por corregir antes de enviar:"
 
 # needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
-#: client/src/pages/Review.tsx
+#: client/src/components/review/OutsideBatchCard.tsx
 msgctxt "review queue, how a proposal is backed"
 msgid "Anchored to a source, with no verbatim quote"
 msgstr "Respaldada por una fuente, sin cita textual"
@@ -23849,6 +23911,12 @@ msgctxt "agent sign-in page, what a tool may do, one line per permission"
 msgid "Propose new words for a page of the village's site, for a person to approve, each after your yes"
 msgstr "Proponer nuevas palabras para una página del sitio de la aldea, para que una persona las apruebe, cada una tras su sí"
 
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "read your own profile and your RSVPs"
+msgstr "leer su propio perfil y sus respuestas a las invitaciones"
+
 # needs-native-review: new words, 24 Nov 2026
 #. placeholder {0}: d.paymentRef
 #. placeholder {0}: h.paymentRef
@@ -25518,6 +25586,11 @@ msgctxt "Decision, who may vote, what a signed-out visitor sees about the electo
 msgid "{0, plural, one {# member} other {# members}} may vote, and {votedCount, plural, one {# has} other {# have}} spoken. Members who sign in read who they are and how each one voted."
 msgstr "{0, plural, one {# miembro puede votar} other {# miembros pueden votar}}, y {votedCount, plural, one {# ha hablado} other {# han hablado}}. Los miembros que inician sesión ven quiénes son y cómo votó cada uno."
 
+#: client/src/components/approvals/ApprovalInbox.tsx
+msgctxt "approval inbox: a group's cards that cannot be approved as they are"
+msgid "{fixes, plural, one {# to fix first} other {# to fix first}}"
+msgstr ""
+
 # needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
 #: client/src/components/admin/comms/CommsSetupWords.tsx
 msgctxt "mail settings, who writes back for a path: nobody is named"
@@ -25907,7 +25980,7 @@ msgstr "Nota de estado (opcional, se muestra en la página de inicio)"
 
 # needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
 #. placeholder {0}: batch.items.length
-#: client/src/pages/Review.tsx
+#: client/src/components/review/OutsideBatchCard.tsx
 msgctxt "Review, h2"
 msgid "{0} proposal(s) from an integration"
 msgstr "{0} propuesta(s) de una integración"
@@ -26435,6 +26508,12 @@ msgctxt "new role from a card"
 msgid "Link to a Google Doc shared with anyone who has the link"
 msgstr "Enlace a un Google Doc compartido con cualquier persona que tenga el enlace"
 
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "read your own onboarding path and tick its items done, each tick after your yes"
+msgstr "leer su propio camino de bienvenida y marcar sus pasos como hechos, cada marca tras su sí"
+
 # needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
 #: client/src/components/admin/fire/FixesView.tsx
 msgctxt "the Fire, fixes board: the list is loading"
@@ -26915,6 +26994,12 @@ msgctxt "place page"
 msgid "Adding photos opens at the member stage, or with a role or badge that grants it."
 msgstr "Agregar fotos se abre en la etapa de miembro, o con un rol o una insignia que lo permita."
 
+#. placeholder {0}: sera.read.list.agent
+#: client/src/pages/Review.tsx
+msgctxt "approvals desk: a group"
+msgid "What {0}'s record says differs"
+msgstr ""
+
 # needs-native-review: hard-coded English made translatable (a04), 7 Dec 2026
 #: client/src/components/admin/VotingWeightsPanel.tsx
 msgctxt "voting weights, button that ticks every member"
@@ -27234,7 +27319,7 @@ msgid "Role applications answered within 2 business days"
 msgstr "Postulaciones a roles respondidas en 2 días hábiles"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
-#: client/src/pages/Review.tsx
+#: client/src/components/review/OutsideBatchCard.tsx
 msgctxt "Review, button"
 msgid "Accept this one"
 msgstr "Aceptar esta"
@@ -28079,6 +28164,12 @@ msgctxt "SeraLinkPanel, p"
 msgid "The links to Sera could not be read just now. Reload the page to try again."
 msgstr "Los enlaces a Sera no se pudieron leer en este momento. Recargue la página para intentarlo de nuevo."
 
+# needs-native-review: approvals desk, page groups, 2026-12-08
+#: client/src/pages/Review.tsx
+msgctxt "approvals desk: a group"
+msgid "Members who left"
+msgstr "Miembros que se fueron"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/WorkValueEditor.tsx
 msgctxt "WorkValueEditor, p"
@@ -28789,9 +28880,9 @@ msgstr "Presentarla como propuesta"
 
 # needs-native-review: deciding on /admin/review, 25 Nov 2026
 #: client/src/pages/AdminReview.tsx
-msgctxt "review inbox: views"
-msgid "Held {heldCount}"
-msgstr "Retenidas {heldCount}"
+#~ msgctxt "review inbox: views"
+#~ msgid "Held {heldCount}"
+#~ msgstr "Retenidas {heldCount}"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/companionWelcome/CompanionWelcome.tsx
@@ -34891,6 +34982,12 @@ msgctxt "setup guide step, key hint"
 msgid "Create one at console.anthropic.com. It is write-only: once saved, Admin shows only its last four characters, under Integrations."
 msgstr "Cree una en console.anthropic.com. Es de solo escritura: una vez guardada, Admin muestra solo sus últimos cuatro caracteres, en Integraciones."
 
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "read the calendar"
+msgstr "leer el calendario"
+
 # needs-native-review: the road to launch, 28 Nov 2026
 #: client/src/components/road/roadWords.ts
 msgctxt "road to launch, an item's state"
@@ -35068,9 +35165,9 @@ msgstr "Todavía sin fecha. Acuerden una cuando hablen."
 
 # needs-native-review: the Fire as one list (6B step 5), 2026-11-30
 #: client/src/components/admin/fire/TodayView.tsx
-msgctxt "the Fire, what the Held room is for"
-msgid "Suggestions held before anyone saw them"
-msgstr "Sugerencias retenidas antes de que alguien las viera"
+#~ msgctxt "the Fire, what the Held room is for"
+#~ msgid "Suggestions held before anyone saw them"
+#~ msgstr "Sugerencias retenidas antes de que alguien las viera"
 
 # needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
 #: client/src/pages/SetupGame.tsx
@@ -40936,6 +41033,12 @@ msgstr "Lo que la aldea puede crear de la nada nunca puede reclamar lo que la ge
 msgctxt "introductions, my intents, state of an intent: fulfilled"
 msgid "Fulfilled"
 msgstr "Cumplida"
+
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "post what you seek or offer, after your yes"
+msgstr "publicar lo que usted busca u ofrece, tras su sí"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
@@ -47385,6 +47488,12 @@ msgctxt "voice note, deciders"
 msgid "Recording {0}"
 msgstr "Grabación {0}"
 
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "propose a change to a village setting or module, for a person to approve, after your yes"
+msgstr "proponer un cambio a un ajuste o módulo de la aldea, para que una persona lo apruebe, tras su sí"
+
 # needs-native-review: words from joining, on the profile (the lead, 1 Dec 2026)
 #: client/src/components/profile/JoiningWordsSection.tsx
 msgctxt "joining words: what this is"
@@ -47432,6 +47541,12 @@ msgstr "evento"
 msgctxt "profile paths, standing line on a path the member does not walk"
 msgid "You don't walk this path."
 msgstr "Usted no recorre este camino."
+
+# needs-native-review: approvals desk, 2026-12-08
+#: client/src/components/approvals/ApprovalInbox.tsx
+msgctxt "approval inbox: a group of proposals"
+msgid "Roles and structure"
+msgstr "Roles y estructura"
 
 #: client/src/pages/ProposeARole.tsx
 #~ msgctxt "open proposal field"
@@ -51209,6 +51324,12 @@ msgctxt "work value editor, label of the cash box for a role"
 msgid "Cash it pays each holder, every cycle"
 msgstr "Efectivo que paga a cada titular, cada ciclo"
 
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "propose publishing the map draft you saved, for a person to approve, after your yes"
+msgstr "proponer que se publique el borrador del mapa que usted guardó, para que una persona lo apruebe, tras su sí"
+
 #: client/src/components/governance/PriceAsk.tsx
 #~ msgctxt "price popup nudge, one"
 #~ msgid "You suggested 1 change to the role. If it changes the work, say how it changes the price."
@@ -52367,6 +52488,12 @@ msgctxt "admin gate story, the name of a letter to the applicant"
 msgid "the circle is asked"
 msgstr "se consulta al círculo"
 
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "draft your own moon: import a moon pack, change an item, set next moon's goals, each after your yes"
+msgstr "redactar su propia luna: importar un paquete de luna, cambiar un elemento, fijar las metas de la próxima luna, cada paso tras su sí"
+
 # needs-native-review: hard-coded English made translatable (a04), 7 Dec 2026
 #: client/src/components/admin/VillageCurrencyField.tsx
 msgctxt "VillageCurrencyField, the empty choice when the platform has a default currency"
@@ -53420,6 +53547,12 @@ msgstr "Tomar {n}"
 msgctxt "GeneKeysLines, p"
 msgid "Attraction follows the Moon. With a chosen birth time it may read differently."
 msgstr "La atracción sigue a la Luna. Con otra hora de nacimiento podría leerse distinto."
+
+# needs-native-review: approvals desk, 2026-12-08
+#: client/src/components/approvals/ApprovalInbox.tsx
+msgctxt "approval inbox: a filter"
+msgid "Fix first"
+msgstr "Corregir primero"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/canvas/CanvasFrameAdopt.tsx
@@ -59837,9 +59970,9 @@ msgstr "Son muchas preguntas para una hora. La búsqueda sigue funcionando por s
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: c.by
 #: client/src/components/approvals/ApprovalInbox.tsx
-msgctxt "approval inbox"
-msgid "Proposed by {0}."
-msgstr "Propuesto por {0}."
+#~ msgctxt "approval inbox"
+#~ msgid "Proposed by {0}."
+#~ msgstr "Propuesto por {0}."
 
 # needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
 #: client/src/components/governance/HandOverPowers.tsx
@@ -59937,7 +60070,6 @@ msgstr "Qué contiene"
 msgid "Print this workbook to fill in by hand, or save it as a Markdown file to fill in on a screen. Both happen in your browser, and nothing is sent anywhere."
 msgstr "Imprima este cuaderno para llenarlo a mano, o guárdelo como archivo Markdown para llenarlo en pantalla. Ambas cosas pasan en su navegador y no se envía nada a ningún lado."
 
-#: client/src/components/admin/fire/place.ts
 #: client/src/components/admin/hall/place.ts
 msgctxt "admin garden, the Hall's view: held suggestions"
 msgid "Held"
@@ -61923,7 +62055,7 @@ msgstr "Qué sigue"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: item.sourceRef
-#: client/src/pages/Review.tsx
+#: client/src/components/review/OutsideBatchCard.tsx
 msgctxt "Review, p"
 msgid "Source: {0}"
 msgstr "Fuente: {0}"
@@ -62553,6 +62685,12 @@ msgctxt "Admin, toast"
 msgid "Nothing was removed"
 msgstr "No se quitó nada"
 
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "if you hold interviews: see which applications wait on you, with no names or contact details"
+msgstr "si usted hace entrevistas: ver qué solicitudes lo esperan, sin nombres ni datos de contacto"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/YourAgentPanel.tsx
 msgctxt "YourAgentPanel, p"
@@ -63053,6 +63191,13 @@ msgstr "Todavía no hay espacios declarados."
 msgctxt "server message: voting"
 msgid "You are outside this ballot's electorate, so this vote is not open to you"
 msgstr "Usted está fuera del electorado de esta votación, así que este voto no está abierto para usted"
+
+# needs-native-review: approvals desk, a folded card's line, 2026-12-08
+#. placeholder {0}: c.by
+#: client/src/components/approvals/ApprovalInbox.tsx
+msgctxt "approval inbox: a folded card's line, no date"
+msgid "By {0}"
+msgstr "Por {0}"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
@@ -65647,7 +65792,7 @@ msgid "A role no longer offered"
 msgstr "Un rol que ya no se ofrece"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
-#: client/src/pages/Review.tsx
+#: client/src/components/review/OutsideBatchCard.tsx
 msgctxt "Review, label"
 msgid "What it proposes. Change anything before you accept it."
 msgstr "Lo que propone. Cambie lo que quiera antes de aceptarlo."
@@ -65710,6 +65855,12 @@ msgstr "Registrar decisión"
 msgctxt "admin confidentiality section"
 msgid "Attaching..."
 msgstr "Adjuntando..."
+
+# needs-native-review: approvals desk, 2026-12-08
+#: client/src/components/approvals/ApprovalInbox.tsx
+msgctxt "approval inbox: a filter"
+msgid "All"
+msgstr "Todo"
 
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/roleProposal/proposalWordsMirror.ts
@@ -73094,6 +73245,12 @@ msgctxt "game variable progression.multiplier.member, description"
 msgid "Multiplies the base Gratitude sending allowance for members at the Member stage, so a member here gives this many times 'Base sending allowance per cycle' each cycle. Set it to 0 and members at this stage cannot send yet. It moves the per-person ceiling too, because that is a share of the allowance this produces. Works with: 'Base sending allowance per cycle' and 'Share of an allowance any one person can receive', both under Gratitude."
 msgstr "Multiplica la asignación base de envío de Gratitud para los miembros en la etapa Miembro, así que un miembro aquí da cada ciclo esta cantidad de veces la 'Asignación base de envío por ciclo'. Póngalo en 0 y los miembros en esta etapa todavía no pueden enviar. También mueve el tope por persona, porque ese tope es una parte de la asignación que esto produce. Funciona con: 'Asignación base de envío por ciclo' y 'Parte de una asignación que puede recibir una sola persona', ambos en Gratitud."
 
+# needs-native-review: approvals desk, page groups, 2026-12-08
+#: client/src/pages/Review.tsx
+msgctxt "approvals desk: a group"
+msgid "Finished work to witness"
+msgstr "Trabajo terminado por atestiguar"
+
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/admin/greenhouse/moduleNames.ts
 #: client/src/components/modules/moduleWords.ts
@@ -74467,9 +74624,9 @@ msgstr "{name} ya no abre el panel de administración"
 
 # needs-native-review: deciding on /admin/review, 25 Nov 2026
 #: client/src/pages/AdminReview.tsx
-msgctxt "review inbox: views"
-msgid "Held"
-msgstr "Retenidas"
+#~ msgctxt "review inbox: views"
+#~ msgid "Held"
+#~ msgstr "Retenidas"
 
 # needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
 #: client/src/components/admin/comms/CommsSentMail.tsx
@@ -76203,7 +76360,7 @@ msgid "That was not saved."
 msgstr "Eso no se guardó."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
-#: client/src/pages/Review.tsx
+#: client/src/components/review/OutsideBatchCard.tsx
 msgctxt "Review, Link"
 msgid "Change the limit"
 msgstr "Cambiar el límite"
@@ -76288,6 +76445,12 @@ msgstr "El correo sale, y queda 1 paso de configuración."
 msgctxt "admin pages editors, a save was refused"
 msgid "Save failed."
 msgstr "No se pudo guardar."
+
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "read your moon, your roles, the season and your task board"
+msgstr "leer su luna, sus roles, la temporada y su tablero de tareas"
 
 # needs-native-review: the Gate card's face, 30 Nov 2026
 #: client/src/components/admin/gate/CardFace.tsx
@@ -77395,7 +77558,7 @@ msgid "Questions one companion may ask a day"
 msgstr "Preguntas que un acompañante puede hacer al día"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
-#: client/src/pages/Review.tsx
+#: client/src/components/review/OutsideBatchCard.tsx
 msgctxt "Review, button"
 msgid "Reject"
 msgstr "Rechazar"
@@ -79047,6 +79210,12 @@ msgstr "Todos los roles"
 msgctxt "the Fire, fixes board: refused, too many presses"
 msgid "That is a lot of presses for one hour. Try again soon."
 msgstr "Son muchos toques para una hora. Inténtalo pronto otra vez."
+
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "add items to the agenda library for a circle's sessions, after your yes"
+msgstr "agregar temas a la biblioteca de agenda para las sesiones de un círculo, tras su sí"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/AdminHelperPanel.tsx
@@ -83470,7 +83639,7 @@ msgstr "Aprobarla lo emite."
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: item.trustTier
 #. placeholder {1}: item.confidence.toFixed(2)
-#: client/src/pages/Review.tsx
+#: client/src/components/review/OutsideBatchCard.tsx
 msgctxt "Review, p"
 msgid "{0}, confidence {1}"
 msgstr "{0}, confianza {1}"
@@ -85603,6 +85772,12 @@ msgstr "{n} respuestas sobre propuestas para agentes a su cargo."
 msgctxt "go live plan, variable ANTHROPIC_API_KEY, what breaks without it"
 msgid "The village assistant hides. Every form and the rest of the platform keep working."
 msgstr "El asistente de la aldea se oculta. Cada formulario y el resto de la plataforma siguen funcionando."
+
+# needs-native-review: approvals desk, page groups, 2026-12-08
+#: client/src/pages/Review.tsx
+msgctxt "approvals desk: a group"
+msgid "Approvals"
+msgstr "Aprobaciones"
 
 # needs-native-review: hard-coded English made translatable (a06), 7 Dec 2026
 #: client/src/components/admin/goLivePlan.ts
@@ -87953,6 +88128,12 @@ msgstr "Rechazar el rol de custodio"
 msgctxt "consent between meetings: the send page"
 msgid "Sending for consent opens to members who hold a role."
 msgstr "Enviar para consentimiento está abierto a los miembros que tienen un rol."
+
+# needs-native-review: approvals desk, page groups, 2026-12-08
+#: client/src/pages/Review.tsx
+msgctxt "approvals desk: a group"
+msgid "What your agent asks to do"
+msgstr "Lo que su agente pide hacer"
 
 # needs-native-review: the applicant's walk and the onboarding path, 26 Nov 2026
 #: client/src/components/profile/onboardingPathWords.ts
@@ -94806,6 +94987,12 @@ msgctxt "host recap, heading button when the recap is sent"
 msgid "Recap sent"
 msgstr "Resumen enviado"
 
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "read the masterplan and draft the village map for you to review and publish"
+msgstr "leer el plan maestro y redactar el mapa de la aldea para que usted lo revise y lo publique"
+
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/messages/MessageCountBadge.tsx
 msgctxt "message count badge, read aloud beside the number"
@@ -97703,6 +97890,12 @@ msgctxt "Review, toast"
 msgid "Rejected"
 msgstr "Rechazado"
 
+# needs-native-review: approvals desk, page groups, 2026-12-08
+#: client/src/pages/Review.tsx
+msgctxt "approvals desk: a group"
+msgid "The connector's changes"
+msgstr "Los cambios del conector"
+
 # needs-native-review: Edit words screens, 5 Dec 2026
 #: client/src/components/words/wordsSentences.ts
 msgctxt "edit words: a fixed part was added, no name"
@@ -98111,6 +98304,12 @@ msgctxt "coming up, i'll be there"
 msgid "You said you will be there."
 msgstr "Dijo que estará ahí."
 
+# needs-native-review: approvals desk, 2026-12-08
+#: client/src/components/approvals/ApprovalInbox.tsx
+msgctxt "approval inbox: a filter"
+msgid "Lapses soon"
+msgstr "Vence pronto"
+
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the desk, who it reaches, brief"
@@ -98276,6 +98475,12 @@ msgstr "Roles sin círculo"
 msgctxt "shape the role"
 msgid "Add to my proposal"
 msgstr "Añadir a mi propuesta"
+
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "propose new words for a page of the village's site, for a person to approve, after your yes"
+msgstr "proponer nuevas palabras para una página del sitio de la aldea, para que una persona las apruebe, tras su sí"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: b.denies.join(", ")
@@ -100671,7 +100876,7 @@ msgid "Signed in as {0}, but this area is for the founding team."
 msgstr "Sesión iniciada como {0}, pero esta área es para el equipo fundador."
 
 # needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
-#: client/src/pages/Review.tsx
+#: client/src/components/review/OutsideBatchCard.tsx
 msgctxt "review queue, how a proposal is backed"
 msgid "Quoted from the source, with an anchor"
 msgstr "Citada de la fuente, con un ancla"
@@ -102163,7 +102368,7 @@ msgstr "En la tierra"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: when(batch.receivedAt)
-#: client/src/pages/Review.tsx
+#: client/src/components/review/OutsideBatchCard.tsx
 msgctxt "Review, p"
 msgid "Arrived {0}"
 msgstr "Llegó {0}"
@@ -104859,6 +105064,12 @@ msgctxt "move a step earlier"
 msgid "Move up"
 msgstr "Subir"
 
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "for QA, offered to an admin whose role carries the live view: the same read-only view, reading Admin as you. It never writes, never reads exports, secrets or tokens, and lasts one day. Mint it on its own, only when a second pass over Admin needs it"
+msgstr "para control de calidad, ofrecido a un administrador cuyo rol tenga la vista en vivo: la misma vista de solo lectura, leyendo Admin como usted. Nunca escribe, nunca lee exportaciones, secretos ni tokens, y dura un día. Créelo por separado, solo cuando una segunda revisión de Admin lo necesite"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/priorities/PlaceInLine.tsx
 msgid "Place on your list"
@@ -105341,6 +105552,12 @@ msgctxt "admin quest roots"
 msgid "Roots it grows from"
 msgstr "Raíces de las que crece"
 
+# needs-native-review: approvals desk, page groups, 2026-12-08
+#: client/src/pages/Review.tsx
+msgctxt "approvals desk: a group"
+msgid "What an outside record says differs"
+msgstr "Lo que un registro externo dice distinto"
+
 # needs-native-review: new words, 24 Nov 2026
 #: client/src/components/VentureAccountsCard.tsx
 msgctxt "venture redemption"
@@ -105425,6 +105642,12 @@ msgstr "Lo que pide sostener"
 msgctxt "admin protocols editor"
 msgid "The protocols did not load."
 msgstr "Los protocolos no cargaron."
+
+# needs-native-review: approvals desk, 2026-12-08
+#: client/src/components/approvals/ApprovalInbox.tsx
+msgctxt "approval inbox: a group of proposals"
+msgid "The village map"
+msgstr "El mapa de la aldea"
 
 # needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
 #: client/src/components/characters/RolesThatFit.tsx
@@ -106539,7 +106762,7 @@ msgstr "Insignias"
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: item.quote
 #. placeholder {1}: when(item.sourceOccurredAt)
-#: client/src/pages/Review.tsx
+#: client/src/components/review/OutsideBatchCard.tsx
 msgctxt "Review, p"
 msgid "“{0}”, {1}"
 msgstr "“{0}”, {1}"
@@ -110468,6 +110691,12 @@ msgstr "La lista marcada espera su firma. Confírmela para completar la entrega,
 msgctxt "proposal wizard"
 msgid "Handing one back is one of the ordinary things a village does with a power."
 msgstr "Devolver uno es una de las cosas comunes que una aldea hace con un poder."
+
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "for a reviewer: read the review queue and the role signals, never with amounts"
+msgstr "para quien revisa: leer la cola de revisión y las señales de los roles, nunca con montos"
 
 # needs-native-review: one name per page and the season mark, 27 Nov 2026
 #: client/src/pages/Library.tsx
@@ -115460,6 +115689,12 @@ msgctxt "crowdpool, phase label of a campaign that is closed"
 msgid "Closed"
 msgstr "Cerrado"
 
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "draft a reply to an application you look after, for you to read, change and send yourself, after your yes"
+msgstr "redactar una respuesta a una solicitud que usted atiende, para que usted la lea, la cambie y la envíe, tras su sí"
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/canvas/ConflictAgreementPublic.tsx
 msgid "It names no safety contacts."
@@ -117422,6 +117657,12 @@ msgctxt "settings: words a search for the inner life group matches"
 msgid "Gene Keys, Human Design, lines, character, class"
 msgstr "Gene Keys, Diseño Humano, líneas, personaje, clase"
 
+# needs-native-review: approval inbox, a draft published through another door, 2026-12-08
+#: client/src/components/approvals/ApprovalInbox.tsx
+msgctxt "approval inbox: a decided proposal"
+msgid "Published"
+msgstr "Publicado"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/TakeCurrentPrice.tsx
 msgid "Your claim now pays the quest's new price."
@@ -118091,6 +118332,12 @@ msgstr "¿Descartarlo? Sale de los temas de agenda, y quien lo agregó puede agr
 msgctxt "sign in with google: between the two ways in"
 msgid "or"
 msgstr "o"
+
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "call the admin paths the village has opened to agents, as you, with your own admin checks (admins only)"
+msgstr "llamar las rutas de administración que la aldea abrió a los agentes, como usted, con sus propios controles de administración (solo administradores)"
 
 # needs-native-review: hard-coded English made translatable (a02), 7 Dec 2026
 #: client/src/components/admin/OrgChartTab.tsx
@@ -119243,7 +119490,7 @@ msgid "Next: {0}"
 msgstr "Siguiente: {0}"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
-#: client/src/pages/Review.tsx
+#: client/src/components/review/OutsideBatchCard.tsx
 msgctxt "Review, Link"
 msgid "Review it as one structure change"
 msgstr "Revisarlo como un solo cambio de estructura"
@@ -120186,6 +120433,12 @@ msgstr "Cuánta participación ganada reúne alguien antes de poder llevarla a H
 msgctxt "village file import, choice for how a circle decides"
 msgid "Leave it to the village's way for now"
 msgstr "Dejarlo por ahora a la forma de decidir de la aldea"
+
+# needs-native-review: approvals desk, page groups, 2026-12-08
+#: client/src/components/review/DeskGroup.tsx
+msgctxt "approvals desk: a group with nothing waiting"
+msgid "Nothing here now"
+msgstr "Nada por ahora"
 
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
 #: client/src/pages/LoveLetter.tsx
@@ -123305,6 +123558,12 @@ msgstr "Los miembros ven cuántos cambios esperan y quién los decide. Los cambi
 #~ msgctxt "admin gate board, refused"
 #~ msgid "The board of everyone applying is for the people who welcome newcomers, the admins and the founders. An agent account reads no application, whatever its title. Anything waiting on you is under Coming in."
 #~ msgstr "El tablero de todas las personas que postulan es para quienes dan la bienvenida a las personas nuevas, las personas administradoras y fundadoras. Una cuenta de agente no lee ninguna postulación, tenga el título que tenga. Lo que espera de ti está en Quienes llegan."
+
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "read the village's chart of roles: circles, open places and holders' first names, never pay or contact details"
+msgstr "leer el mapa de roles de la aldea: círculos, lugares abiertos y nombres de pila de quienes los ocupan, nunca pagos ni datos de contacto"
 
 # needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
 #: client/src/components/roleProposal/roleCardWordsMirror.ts
@@ -129367,6 +129626,12 @@ msgctxt "budget upload field"
 msgid "A name for this upload (optional)"
 msgstr "Un nombre para esta carga (opcional)"
 
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "for QA, offered while your role carries the live view: open the live game in a browser as you, for reading only. Mint it on its own, keep it in your own secrets store as LIVE_QA_TOKEN, and it lasts 7 days"
+msgstr "para control de calidad, ofrecido mientras su rol tenga la vista en vivo: abrir el juego en vivo en un navegador como usted, solo para leer. Créelo por separado, guárdelo en su propio almacén de secretos como LIVE_QA_TOKEN, y dura 7 días"
+
 # needs-native-review: hard-coded English made translatable (m01), 7 Dec 2026
 #: client/src/components/EarningsFromTheWork.tsx
 msgctxt "co-creators guide, work count, while the quests are being read"
@@ -131282,6 +131547,12 @@ msgctxt "Google sign-in return, the account is linked to another Google account"
 msgid "This account is already connected to a different Google account. Sign in with your email and password, or ask {catalyst} for help."
 msgstr "Esta cuenta ya está conectada a una cuenta de Google distinta. Inicie sesión con su correo y su contraseña, o pida ayuda a {catalyst}."
 
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "answer a gathering, after your yes"
+msgstr "responder a un encuentro, tras su sí"
+
 # needs-native-review: tooltips on the word, 27 Nov 2026
 #: client/src/pages/Wallet.tsx
 msgctxt "Wallet, p"
@@ -132171,9 +132442,9 @@ msgstr "En espera para la próxima vez"
 
 # needs-native-review: the Fire as one list (6B step 5), 2026-11-30
 #: client/src/components/admin/fire/TodayView.tsx
-msgctxt "the Fire, a room"
-msgid "Held"
-msgstr "Retenidos"
+#~ msgctxt "the Fire, a room"
+#~ msgid "Held"
+#~ msgstr "Retenidos"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
@@ -135190,6 +135461,12 @@ msgstr "Por ahora nadie está proponiendo."
 msgctxt "content editor, legal and tax section, help line of the membership contributionShortNote box"
 msgid "One line, printed just before the suggested contribution figures."
 msgstr "Una línea, impresa justo antes de las cifras sugeridas de contribución."
+
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "answer a proposal sent to your circle for consent (consent, advise, object or ask for a call), in your words and after your yes"
+msgstr "responder una propuesta enviada a su círculo para consentimiento (consentir, aconsejar, objetar o pedir una llamada), con sus palabras y tras su sí"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Introductions.tsx
@@ -138321,8 +138598,8 @@ msgstr "Pida a quien cuida las colas de la aldea que le pase una."
 #. placeholder {0}: c.by
 #. placeholder {1}: day(c.at)
 #: client/src/components/approvals/ApprovalInbox.tsx
-msgid "Proposed by {0} on {1}."
-msgstr "Propuesta por {0} el {1}."
+#~ msgid "Proposed by {0} on {1}."
+#~ msgstr "Propuesta por {0} el {1}."
 
 # needs-native-review: a module's reach, visitors and members, 8 Dec 2026
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
@@ -142787,6 +143064,12 @@ msgstr "Quitar {0} de esta propuesta"
 msgid "Keep this order on the board"
 msgstr "Mantener este orden en el tablero"
 
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "mark your own board tasks Done, Let go or Undo, and hand a task to a role, each after your yes"
+msgstr "marcar sus propias tareas del tablero como Hecha, Soltada o Deshacer, y entregar una tarea a un rol, cada una tras su sí"
+
 # needs-native-review: QA round 4, 27 Nov 2026
 #. placeholder {0}: week.buddy.name
 #: client/src/components/profile/FirstWeekCard.tsx
@@ -143314,6 +143597,12 @@ msgstr "Hay una clave configurada. Una vez guardada, nunca se vuelve a mostrar."
 msgctxt "founding application refusal"
 msgid "We couldn't read one of your recordings. Record it again."
 msgstr "No pudimos leer una de sus grabaciones. Grábela de nuevo."
+
+# needs-native-review: approvals desk, page groups, 2026-12-08
+#: client/src/pages/Review.tsx
+msgctxt "approvals desk: a group"
+msgid "Outside proposals and quests"
+msgstr "Propuestas externas y misiones"
 
 # needs-native-review: new words, 12 Nov 2026
 #: client/src/pages/RoleDraft.tsx
@@ -147405,7 +147694,7 @@ msgstr "Días en que una propuesta reúne perspectivas antes de poder pasar a un
 
 # needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
 #. placeholder {0}: item.trustTier
-#: client/src/pages/Review.tsx
+#: client/src/components/review/OutsideBatchCard.tsx
 msgctxt "Review, p"
 msgid "{0}, confidence not stated"
 msgstr "{0}, confianza no indicada"
@@ -149366,7 +149655,7 @@ msgstr "Exactamente lo que leerá {0}"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: batch.items.length
-#: client/src/pages/Review.tsx
+#: client/src/components/review/OutsideBatchCard.tsx
 msgctxt "Review, button"
 msgid "Accept all {0}, with my edits"
 msgstr "Aceptar los {0}, con mis cambios"
@@ -154868,6 +155157,12 @@ msgctxt "governance page: the canvas"
 msgid "Twelve blocks, from purpose to impact, for a group to talk through together."
 msgstr "Doce bloques, del propósito al impacto, para que un grupo los converse en conjunto."
 
+# needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, what a token may do, one line per scope"
+msgid "read circles, roles and the people you may already see"
+msgstr "leer los círculos, los roles y las personas que usted ya puede ver"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/ProposalWizard.tsx
 msgctxt "ProposalWizard, h2"
@@ -155076,7 +155371,7 @@ msgid "Which step to show"
 msgstr "Qué paso mostrar"
 
 # needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
-#: client/src/pages/Review.tsx
+#: client/src/components/review/OutsideBatchCard.tsx
 msgctxt "review queue, how a proposal is backed"
 msgid "No quote and no source. Held to stewards, never shown to members"
 msgstr "Sin cita y sin fuente. Se reserva a los custodios y nunca se muestra a los miembros"
@@ -161048,6 +161343,12 @@ msgstr "Ocupado"
 msgctxt "edit words: does what the tap would have done"
 msgid "Go there"
 msgstr "Ir allí"
+
+# needs-native-review: approvals desk, 2026-12-08
+#: client/src/components/approvals/ApprovalInbox.tsx
+msgctxt "approval inbox: a group of proposals"
+msgid "Settings and page words"
+msgstr "Ajustes y textos de páginas"
 
 # needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
 #: client/src/components/governance/StewardSlate.tsx

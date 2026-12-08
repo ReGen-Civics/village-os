@@ -85,6 +85,7 @@ import {
   searchPeople,
   suppressionOf,
 } from "../repos/commsPeople";
+import { refusalWords, refuse } from "../lib/refuse";
 
 export type PublicDeps = Pick<
   AppDeps,
@@ -102,7 +103,7 @@ export const ONE_CLICK_PER_IP = 600;
 const PER_MEMBER = 120;
 
 const tooMany = (res: Response) =>
-  res.status(429).set("Retry-After", "600").json({ error: "Too many requests. Try again in a few minutes." });
+  res.status(429).set("Retry-After", "600").json({ ...refusalWords("common.tooManyRequestsTryAgain", "Too many requests. Try again in a few minutes.") });
 
 /** The sentence for a link that is forged, altered, expired, or for something else. */
 export const BAD_LINK = "This link does not work any more. Open the newest email from the village and use the link in it.";
@@ -222,7 +223,7 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
     const contactId = payload ? contactIdOf(payload) : null;
     if (!contactId) return res.status(400).json({ error: BAD_LINK });
     const change = preferencesChangeOf(req.body);
-    if (!change) return res.status(400).json({ error: "That is not a change this page can make." });
+    if (!change) return refuse(res, 400, "comms.notChangePageMake", "That is not a change this page can make.");
     const outcome = await applyPreferencesChange(people, contactId, change, "link");
     if (!outcome.ok) return res.status(outcome.status).json({ error: outcome.error });
     res.json({ view: outcome.view, notice: outcome.notice });
@@ -233,7 +234,7 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
     const found = resolveActionLink(tokenOf(req));
     if (!found) return res.status(400).json({ error: BAD_LINK });
     const description = await found.handler.describe(found.payload, ctx());
-    if (!description) return res.status(404).json({ error: "What this link was about is not here any more." });
+    if (!description) return refuse(res, 404, "comms.whatLinkAboutNotHere", "What this link was about is not here any more.");
     res.json({ purpose: found.purpose, description });
   });
 
@@ -251,7 +252,7 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
   const myContact = async (req: Request, res: Response): Promise<string | null> => {
     const user = await authedUser(req);
     if (!user) {
-      res.status(401).json({ error: "Sign in to choose your email" });
+      refuse(res, 401, "comms.signChooseEmail", "Sign in to choose your email");
       return null;
     }
     if (await overLimit(`comms-me:${user.id}`, PER_MEMBER, WINDOW_MS)) {
@@ -260,7 +261,7 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
     }
     const contact = await ensureContact(people, { email: String(user.email ?? ""), name: user.name ?? null, userId: user.id, source: "account" });
     if (!contact) {
-      res.status(409).json({ error: "Your account's address cannot receive email. Change it in your profile first." });
+      refuse(res, 409, "comms.accountSAddressCannotReceive", "Your account's address cannot receive email. Change it in your profile first.");
       return null;
     }
     return contact.id;
@@ -278,7 +279,7 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
     const contactId = await myContact(req, res);
     if (!contactId) return;
     const change = preferencesChangeOf(req.body);
-    if (!change) return res.status(400).json({ error: "That is not a change this page can make." });
+    if (!change) return refuse(res, 400, "comms.notChangePageMake", "That is not a change this page can make.");
     const outcome = await applyPreferencesChange(people, contactId, change, "account");
     if (!outcome.ok) return res.status(outcome.status).json({ error: outcome.error });
     res.json({ view: outcome.view, notice: outcome.notice });
@@ -304,7 +305,7 @@ export function registerAdmin(app: Express, deps: AdminDeps): void {
 
   const mayLook = async (req: Request, res: Response): Promise<boolean> => {
     if (!(await authedUser(req))) {
-      res.status(401).json({ error: "Sign in to see the village's email" });
+      refuse(res, 401, "comms.signSeeVillageSEmail", "Sign in to see the village's email");
       return false;
     }
     if (!(await mayStillSee(req, "comms.manage"))) {
@@ -365,7 +366,7 @@ export function registerAdmin(app: Express, deps: AdminDeps): void {
     if (!(await mayLook(req, res))) return;
     const pool = getPool();
     const contact = await personContact(pool, String(req.params.id));
-    if (!contact) return res.status(404).json({ error: "Nobody by that id is in the address book." });
+    if (!contact) return refuse(res, 404, "comms.nobodyIdAddressBook", "Nobody by that id is in the address book.");
     const asRow = { ...contact };
     const member = await memberOf(people, asRow);
     const answers = await answersFor(people, asRow, member);
@@ -385,7 +386,7 @@ export function registerAdmin(app: Express, deps: AdminDeps): void {
   app.post("/api/admin/comms/people/:id/suppress", async (req, res) => {
     if (!(await mayAct(req, res))) return;
     const contact = await personContact(getPool(), String(req.params.id));
-    if (!contact) return res.status(404).json({ error: "Nobody by that id is in the address book." });
+    if (!contact) return refuse(res, 404, "comms.nobodyIdAddressBook", "Nobody by that id is in the address book.");
     const detail = typeof req.body?.detail === "string" ? req.body.detail.trim().slice(0, 500) : "";
     await people.suppressions.addSuppression(contact.emailKey, "manual", detail || null, await actorOf(req));
     const stopped = await stopJourneysOf(people, contact.id, "all", "suppressed");
@@ -401,14 +402,14 @@ export function registerAdmin(app: Express, deps: AdminDeps): void {
     if (!(await mayAct(req, res))) return;
     const pool = getPool();
     const contact = await personContact(pool, String(req.params.id));
-    if (!contact) return res.status(404).json({ error: "Nobody by that id is in the address book." });
+    if (!contact) return refuse(res, 404, "comms.nobodyIdAddressBook", "Nobody by that id is in the address book.");
     const held = await suppressionOf(pool, contact.emailKey);
     if (!held) return res.json({ ok: true, restored: false });
     const reason = typeof req.body?.reason === "string" ? req.body.reason.trim().slice(0, 400) : "";
     if (held.reason === "complained" && !reason) {
-      return res.status(400).json({
-        error: "This address marked one of the village's emails as spam. Say why it is right to write to it again.",
-      });
+      return refuse(res,
+        400,
+        "comms.addressMarkedOneVillageS", "This address marked one of the village's emails as spam. Say why it is right to write to it again.");
     }
     const actor = await actorOf(req);
     // The post office's suppressions module makes the same complaint check
@@ -433,7 +434,7 @@ export function registerAdmin(app: Express, deps: AdminDeps): void {
     const pool = getPool();
     const enrollment = await enrollmentById(pool, String(req.params.enrollmentId));
     if (!enrollment || enrollment.contactId !== String(req.params.id)) {
-      return res.status(404).json({ error: "That journey is not this person's." });
+      return refuse(res, 404, "comms.journeyNotPersonS", "That journey is not this person's.");
     }
     const stopped = await stopJourney(
       { getPool },

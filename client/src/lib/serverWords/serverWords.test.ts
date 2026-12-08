@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { ACCOUNT_WORDS } from "../../../../shared/accountRules";
 import { OPEN_WORDS } from "../../../../shared/openProposals";
 import { worded } from "./install";
-import { SERVER_WORDS, serverWord } from "./words";
+import { SERVER_FAMILIES, SERVER_WORDS, serverWord } from "./words";
 
 /**
  * THE TWO SIDES OF A REFUSAL STAY HONEST (phase 2a of the no-hard-coded-English effort; docs/I18N.md).
@@ -147,6 +147,22 @@ describe("the server's refusals and the client's words say the same thing (phase
   it("every {value} in a sentence is passed by each call that sends it", () => {
     const lacking = calls.flatMap((c) => [...c.english.matchAll(/\{(\w+)\}/g)].filter((m) => !new RegExp(String.raw`\b${m[1]}\b`).test(c.rest)).map((m) => `${c.file}:${c.line} never passes {${m[1]}}`));
     expect(lacking).toEqual([]);
+  });
+
+  it("the families are files of lower-case letters, and each holds only its own codes, once", () => {
+    const seen = new Map<string, string>();
+    const problems: string[] = [];
+    for (const [family, words] of Object.entries(SERVER_FAMILIES)) {
+      if (!/^[a-z]+$/.test(family)) problems.push(`families/${family}.ts: a family is named in lower-case letters`);
+      for (const code of Object.keys(words)) {
+        if (!code.startsWith(`${family}.`)) problems.push(`${code} sits in families/${family}.ts but its first segment is not "${family}"`);
+        if (seen.has(code)) problems.push(`${code} is in families/${seen.get(code)}.ts and families/${family}.ts`);
+        seen.set(code, family);
+      }
+    }
+    expect(problems, "run scripts/i18n-refuse-codemod.mjs --normalize after a merge that kept both sides of a family file").toEqual([]);
+    expect(Object.keys(SERVER_WORDS).length).toBe(seen.size);
+    expect(fs.readdirSync(path.join(ROOT, "client", "src", "lib", "serverWords", "families")).filter((f) => f.endsWith(".ts")).length).toBe(Object.keys(SERVER_FAMILIES).length);
   });
 
   it("each message says where it shows, and is named for what it is", () => {

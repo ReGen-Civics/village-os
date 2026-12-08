@@ -30,6 +30,7 @@
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import { ALL_CAPABILITIES, BREAK_GLASS_WAY_THROUGH, HANDOVER_SET, TRANSFERABLE, type Capability } from "../../shared/capabilities";
 import { WIRED_BUT_HELD_BACK } from "./capabilityRegistry";
+import { refusalWords } from "./refuse";
 
 export interface CapabilityHoldingRow {
   capability: string;
@@ -256,7 +257,7 @@ export async function moveCapabilityToVillage(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const cap = input.capability as Capability;
   if (!ALL_CAPABILITIES.includes(cap)) {
-    return { ok: false, error: `"${input.capability}" is not a capability this platform knows about.` };
+    return { ok: false, ...refusalWords("capability.notCapabilityPlatformKnowsAbout", "\"{capability}\" is not a capability this platform knows about.", { capability: input.capability }) };
   }
   if (TRANSFERABLE[cap] !== true) {
     /*
@@ -278,7 +279,7 @@ export async function moveCapabilityToVillage(
     [input.holderRoleId],
   );
   if (roles.length === 0) {
-    return { ok: false, error: `There is no role called "${input.holderRoleId}" to hold it.` };
+    return { ok: false, ...refusalWords("capability.thereNoRoleCalledHold", "There is no role called \"{holderRoleId}\" to hold it.", { holderRoleId: input.holderRoleId }) };
   }
   /*
    * A HOLDER THAT CANNOT ACT IS NOT A HOLDER.

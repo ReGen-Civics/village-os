@@ -26,6 +26,7 @@ import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { actsAsFounder, isAgentAccount } from "../repos/agentAccounts";
 import { confirmWorks, resolveSending, sendThanks, setSize, settleWaitingThanks, skipThanks, thanksView, unskip } from "../lib/fixThanks";
 import type { HandMintDeps } from "../lib/handMint";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "isAdmin" | "authedUser" | "getPool" | "notify" | "overLimit" | "mayAct"> & {
   /** server/index.ts's `guardCapability`: the one gate, with its own refusals. */
@@ -70,7 +71,7 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return null;
     if (!(await guardCapability(req, res, cap))) return null;
     if (await overLimit(`fix-thanks:${me.id}`, 120, HOUR)) {
-      res.status(429).json({ error: "You have pressed this many times this hour. Wait a little, then press again." });
+      refuse(res, 429, "fix.pressedManyTimesHourWait", "You have pressed this many times this hour. Wait a little, then press again.");
       return null;
     }
     return me;
@@ -91,12 +92,12 @@ export function register(app: Express, deps: Deps): void {
     const me = await thanker(req, res, "token.mint");
     if (!me) return;
     const userId = idOf(req.body?.userId);
-    if (!userId) return res.status(400).json({ error: "Say whose thanks to send. Press Send beside their name in the list." });
+    if (!userId) return refuse(res, 400, "fix.sayWhoseThanksSendPress", "Say whose thanks to send. Press Send beside their name in the list.");
     const raw = req.body?.reportIds;
     let reportIds: string[] | undefined;
     if (raw !== undefined && raw !== null) {
       if (!Array.isArray(raw) || raw.length === 0 || raw.length > REPORTS_MAX || raw.some((r) => !idOf(r))) {
-        return res.status(400).json({ error: "Those items could not be read. Press Send beside an item, or Send all, in the list." });
+        return refuse(res, 400, "fix.thoseItemsCouldNotRead", "Those items could not be read. Press Send beside an item, or Send all, in the list.");
       }
       reportIds = raw.map((r) => idOf(r)!);
     }
@@ -110,7 +111,7 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return;
     const reportId = idOf(req.body?.reportId);
     const userId = idOf(req.body?.userId);
-    if (!reportId || !userId) return res.status(400).json({ error: "Press Skip beside the item you mean." });
+    if (!reportId || !userId) return refuse(res, 400, "fix.pressSkipBesideItemMean", "Press Skip beside the item you mean.");
     const out = await skipThanks(getPool(), { reportId, userId, byUserId: me.id, why: String(req.body?.why ?? "") });
     if (!out.ok) return res.status(out.status).json({ error: out.error });
     res.json({ success: true });
@@ -121,7 +122,7 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return;
     const reportId = idOf(req.body?.reportId);
     const userId = idOf(req.body?.userId);
-    if (!reportId || !userId) return res.status(400).json({ error: "Press Un-skip beside the item you mean." });
+    if (!reportId || !userId) return refuse(res, 400, "fix.pressUnSkipBesideItem", "Press Un-skip beside the item you mean.");
     const out = await unskip(getPool(), { reportId, userId, byUserId: me.id });
     if (!out.ok) return res.status(out.status).json({ error: out.error });
     res.json({ success: true });
@@ -132,7 +133,7 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return;
     const reportId = idOf(req.body?.reportId);
     const userId = idOf(req.body?.userId);
-    if (!reportId || !userId) return res.status(400).json({ error: "Press Check it beside the item you mean." });
+    if (!reportId || !userId) return refuse(res, 400, "fix.pressCheckBesideItemMean", "Press Check it beside the item you mean.");
     const out = await resolveSending(getPool(), { reportId, userId, byUserId: me.id });
     if (!out.ok) return res.status(out.status).json({ error: out.error });
     res.json({ success: true, now: out.now });
@@ -143,7 +144,7 @@ export function register(app: Express, deps: Deps): void {
     const me = await thanker(req, res, "token.mint");
     if (!me) return;
     const rootId = idOf(req.body?.rootId);
-    if (!rootId) return res.status(400).json({ error: "Change the size beside the fix you mean." });
+    if (!rootId) return refuse(res, 400, "fix.changeSizeBesideFixMean", "Change the size beside the fix you mean.");
     const out = await setSize(getPool(), { rootId, size: req.body?.size, byUserId: me.id });
     if (!out.ok) return res.status(out.status).json({ error: out.error });
     res.json({ success: true });
@@ -156,7 +157,7 @@ export function register(app: Express, deps: Deps): void {
       return res.status(403).json({ error: "Only a founder confirms that a fix works when nobody who reported it has answered.", reason: "not_founder" });
     }
     const rootId = idOf(req.body?.rootId);
-    if (!rootId) return res.status(400).json({ error: "Press Confirm it works beside the fix you mean." });
+    if (!rootId) return refuse(res, 400, "fix.pressConfirmWorksBesideFix", "Press Confirm it works beside the fix you mean.");
     const out = await confirmWorks(getPool(), { rootId, byUserId: me.id });
     if (!out.ok) return res.status(out.status).json({ error: out.error });
     res.json({ success: true });
