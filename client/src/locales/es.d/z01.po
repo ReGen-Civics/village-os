@@ -1,0 +1,1680 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/AiAgentsApprovalPanel.tsx
+msgctxt "AI agents approval panel, approved by someone not named"
+msgid "Approved by a member on {0}. {1}"
+msgstr "Aprobado por un miembro el {0}. {1}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/AiAgentsApprovalPanel.tsx
+msgctxt "AI agents approval panel, who approved and when"
+msgid "Approved by {0} on {1}. {2}"
+msgstr "Aprobado por {0} el {1}. {2}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/BadgeMultipliersEditor.tsx
+msgctxt "badges tab, a badge with no description"
+msgid "no description"
+msgstr "sin descripción"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/BadgeMultipliersEditor.tsx
+msgctxt "badges tab, how an earned badge triggers"
+msgid "at {ruleThreshold} {ruleMetric} · "
+msgstr "en {ruleThreshold} {ruleMetric} · "
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/BadgeMultipliersEditor.tsx
+msgctxt "badges tab, how an earned badge triggers, stackable"
+msgid "at {ruleThreshold} {ruleMetric} · stacks ×{ruleMaxStack} · "
+msgstr "en {ruleThreshold} {ruleMetric} · se acumula ×{ruleMaxStack} · "
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/BadgeMultipliersEditor.tsx
+msgctxt "badges tab, what a badge denies"
+msgid "denies {denyList} · "
+msgstr "niega {denyList} · "
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/BadgeMultipliersEditor.tsx
+msgctxt "badges tab, what a badge grants"
+msgid "grants {capabilityList} · "
+msgstr "otorga {capabilityList} · "
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, confirm recording a transfer"
+msgid "{0, plural, one {Record # line, {chosenTotals}, paid to {payee} by bank transfer on {transferDate}? This cannot be undone.} other {Record # lines, {chosenTotals}, paid to {payee} by bank transfer on {transferDate}? This cannot be undone.}}"
+msgstr "{0, plural, one {¿Registrar # línea, {chosenTotals}, pagada a {payee} por transferencia bancaria el {transferDate}? Esto no se puede deshacer.} other {¿Registrar # líneas, {chosenTotals}, pagadas a {payee} por transferencia bancaria el {transferDate}? Esto no se puede deshacer.}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/comms/WordsEditor.tsx
+msgctxt "words editor, button that closes the side-by-side view"
+msgid "Hide the comparison"
+msgstr "Ocultar la comparación"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/comms/WordsEditor.tsx
+msgctxt "words editor, button that opens the side-by-side view"
+msgid "Compare side by side"
+msgstr "Comparar lado a lado"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/comms/WordsPreview.tsx
+msgctxt "words preview, shown while the preview is loading"
+msgid "Making the preview..."
+msgstr "Preparando la vista previa..."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/comms/WordsPreview.tsx
+msgctxt "words preview, width toggle for a desktop-sized preview"
+msgid "Desktop"
+msgstr "Escritorio"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/comms/WordsPreview.tsx
+msgctxt "words preview, width toggle for a phone-sized preview"
+msgid "Phone"
+msgstr "Teléfono"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/CompareTab.tsx
+msgctxt "admin compare overlap"
+msgid "{names} both offered: {piece}"
+msgstr "{names} ofrecieron lo mismo: {piece}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/FailuresTab.tsx
+msgctxt "FailuresTab, a resolved item whose clearing time is unknown"
+msgid "{0}, cleared recently"
+msgstr "{0}, resuelto recientemente"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/FailuresTab.tsx
+msgctxt "FailuresTab, a resolved item, how long ago it cleared"
+msgid "{0}, cleared {1} ago"
+msgstr "{0}, resuelto hace {1}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "Hypha panel, one orphan record: verdict, agreement and marker"
+msgid "{verdict} · agreement {agreement, select, given {{agreementId}} other {none given}} · marker {marker, select, given {{markerValue}} other {none given}}"
+msgstr "{verdict} · acuerdo {agreement, select, given {{agreementId}} other {no indicado}} · marca {marker, select, given {{markerValue}} other {no indicada}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/InvoluntaryExitDialog.tsx
+msgctxt "InvoluntaryExitDialog, DialogTitle"
+msgid "Ask {memberName} to leave"
+msgstr "Pedir a {memberName} que se vaya"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/InvoluntaryExitDialog.tsx
+msgctxt "InvoluntaryExitDialog, DialogTitle when no name is known"
+msgid "Ask this member to leave"
+msgstr "Pedir a este miembro que se vaya"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, picture detail under the span field"
+msgid "About {0} m per pixel, in a picture {1} pixels wide."
+msgstr "Unos {0} m por píxel, en una imagen de {1} píxeles de ancho."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, picture detail under the span field, source thins out over open country"
+msgid "About {0} m per pixel, in a picture {1} pixels wide. This source holds less detail over open country than over a city, so a narrow frame can come back softer than this."
+msgstr "Unos {0} m por píxel, en una imagen de {1} píxeles de ancho. Esta fuente tiene menos detalle en campo abierto que en una ciudad, así que un encuadre angosto puede verse más borroso que esto."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/MintDesk.tsx
+msgctxt "hand-mint grants record, what was granted and to whom"
+msgid "<0>{grantAmount} {grantToken}</0> to {grantRecipient}"
+msgstr "<0>{grantAmount} {grantToken}</0> para {grantRecipient}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/ModuleConfigPanels.tsx
+msgctxt "crowdpool campaigns list, the hub was never read"
+msgid "never read"
+msgstr "nunca leído"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/ModuleConfigPanels.tsx
+msgctxt "crowdpool campaigns list, when the hub was last read"
+msgid "last read {0}"
+msgstr "última lectura {0}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/ModuleConfigPanels.tsx
+msgctxt "ModuleConfigPanels, crowdpool hub address line"
+msgid "Hub: {0}"
+msgstr "Hub: {0}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/ModuleConfigPanels.tsx
+msgctxt "ModuleConfigPanels, crowdpool hub address line when none is set"
+msgid "Hub: not set"
+msgstr "Hub: sin definir"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/ModuleStewardPanel.tsx
+msgctxt "module steward panel, card image note while the module is not yet live"
+msgid "You are the only one seeing it. While this module is {served, select, off {off} other {in preview}}, members and visitors get the platform art. Yours appears for everyone once it is live for members.{servedDiffers, select, yes { That is what is being served right now, whatever this is set to, because the module is missing something it requires.} other {}}"
+msgstr "Solo usted lo está viendo. Mientras este módulo está {served, select, off {apagado} other {en vista previa}}, los miembros y visitantes ven el arte de la plataforma. El suyo aparece para todos cuando esté activo para los miembros.{servedDiffers, select, yes { Eso es lo que se muestra ahora mismo, sin importar cómo esté configurado, porque al módulo le falta algo que requiere.} other {}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/ModuleStewardPanel.tsx
+msgctxt "ModuleStewardPanel, confirm clearing examples"
+msgid "They are removed for good, and turning the module off and on does not bring them back."
+msgstr "Se eliminan para siempre, y apagar y volver a encender el módulo no los trae de vuelta."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/ModuleStewardPanel.tsx
+msgctxt "ModuleStewardPanel, confirm clearing examples, with other modules that share them"
+msgid "This clears {twinList} too, because they show the same rows. They are removed for good, and turning the module off and on does not bring them back."
+msgstr "Esto también borra {twinList}, porque muestran las mismas filas. Se eliminan para siempre, y apagar y volver a encender el módulo no los trae de vuelta."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/ModuleStewardPanel.tsx
+msgctxt "ModuleStewardPanel, listing detail, a contract doc exists"
+msgid "contract doc: <0>on the shelf</0>"
+msgstr "documento de contrato: <0>en el estante</0>"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/ModuleStewardPanel.tsx
+msgctxt "ModuleStewardPanel, listing detail, no contract doc yet"
+msgid "contract doc: <0>none yet</0>"
+msgstr "documento de contrato: <0>todavía no</0>"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/PlayerCard.tsx
+msgctxt "PlayerCard, p"
+msgid "Opens the admin panel through {adminViaList}, while they hold it."
+msgstr "Abre el panel de administración mediante {adminViaList}, mientras lo tengan."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/PlayerCard.tsx
+msgctxt "PlayerCard, who sets access after the Game has started"
+msgid "The founder role ended when the village started its Game. Admins now set access, and nobody new can be made a founder. Specific powers on top of this come from Power groups."
+msgstr "El rol de fundación terminó cuando la aldea comenzó su Juego. Ahora las administraciones fijan el acceso, y a nadie nuevo se le puede dar el rol de fundación. Los poderes específicos adicionales vienen de los Grupos de poder."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/PlayerCard.tsx
+msgctxt "PlayerCard, who sets access before the Game has started"
+msgid "Until the village starts its Game, only a founder can change access. The founder role ends at launch, and admins take it over. Specific powers on top of this come from Power groups."
+msgstr "Hasta que la aldea comience su Juego, solo una persona fundadora puede cambiar el acceso. El rol de fundación termina con el lanzamiento, y las administraciones lo asumen. Los poderes específicos adicionales vienen de los Grupos de poder."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/PlayerCard.tsx
+msgctxt "PlayerCard, who sets access while the launch vote is still ahead"
+msgid "Admins set access. A founder can still give the Founder access, until the village's launch vote has carried. Specific powers on top of this come from Power groups."
+msgstr "Las administraciones fijan el acceso. Una persona fundadora aún puede dar el acceso de Fundación, hasta que la votación de lanzamiento de la aldea se apruebe. Los poderes específicos adicionales vienen de los Grupos de poder."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/PowerGroupDialogs.tsx
+msgctxt "PowerGroupDialogs, powers nobody else would hold"
+msgid "{emptied, plural, one {Nobody else holds this power, and the village has taken it on:} other {Nobody else holds these powers, and the village has taken them on:}}"
+msgstr "{emptied, plural, one {Nadie más tiene este poder, y la aldea lo ha asumido:} other {Nadie más tiene estos poderes, y la aldea los ha asumido:}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/PowerGroupDialogs.tsx
+msgctxt "PowerGroupDialogs, remove a holder, they lose the powers at once"
+msgid "They stop being able to do it straight away."
+msgstr "Dejan de poder hacerlo de inmediato."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/PowerGroupDialogs.tsx
+msgctxt "PowerGroupDialogs, remove a holder, you lose the powers at once"
+msgid "You stop being able to do it straight away."
+msgstr "Usted deja de poder hacerlo de inmediato."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/PowerGroupDialogs.tsx
+msgctxt "PowerGroupDialogs, removing another member, powers left unheld"
+msgid "{emptied, plural, one {Once {memberName} is out, nobody can use it until someone is appointed to a group that carries it.} other {Once {memberName} is out, nobody can use them until someone is appointed to a group that carries them.}}"
+msgstr "{emptied, plural, one {Cuando {memberName} salga, nadie podrá usarlo hasta que alguien sea nombrado en un grupo que lo incluya.} other {Cuando {memberName} salga, nadie podrá usarlos hasta que alguien sea nombrado en un grupo que los incluya.}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/PowerGroupDialogs.tsx
+msgctxt "PowerGroupDialogs, you are removing yourself, powers left unheld"
+msgid "{emptied, plural, one {Once you are out, nobody can use it until someone is appointed to a group that carries it.} other {Once you are out, nobody can use them until someone is appointed to a group that carries them.}}"
+msgstr "{emptied, plural, one {Cuando usted salga, nadie podrá usarlo hasta que alguien sea nombrado en un grupo que lo incluya.} other {Cuando usted salga, nadie podrá usarlos hasta que alguien sea nombrado en un grupo que los incluya.}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/PurposeStatementPanel.tsx
+msgctxt "PurposeStatementPanel, box filled from the first line of the profile"
+msgid "This box now holds your first line from ReGen Civics. A purpose statement says more: who it serves, what they are up against, the move, the means, and what becomes true. Nothing is saved until you press Save."
+msgstr "Este cuadro ahora contiene su primera línea de ReGen Civics. Una declaración de propósito dice más: a quién sirve, a qué se enfrenta, el movimiento, los medios y lo que se vuelve verdad. No se guarda nada hasta que presione Guardar."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/PurposeStatementPanel.tsx
+msgctxt "PurposeStatementPanel, box filled from the purpose statement of the profile"
+msgid "This box now holds the purpose statement from your ReGen Civics profile. Nothing is saved until you press Save."
+msgstr "Este cuadro ahora contiene la declaración de propósito de su perfil de ReGen Civics. No se guarda nada hasta que presione Guardar."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraBridgeBoard.tsx
+msgctxt "SaberraBridgeBoard, h3"
+msgid "Organisational Memory"
+msgstr "Memoria organizacional"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraBridgeBoard.tsx
+msgctxt "SaberraBridgeBoard, h3, all checks done"
+msgid "Organisational Memory: complete"
+msgstr "Memoria organizacional: completa"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraBridgeBoard.tsx
+msgctxt "SaberraBridgeBoard, li, a linked member who has no name"
+msgid "A member"
+msgstr "Un miembro"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraBridgeBoard.tsx
+msgctxt "SaberraBridgeBoard, li, what is known of one linked member after the name"
+msgid ": list {listState, select, on {on} other {off}}, {personImported, plural, one {# task} other {# tasks}} imported, {importState, select, done {last import {importedAt}} other {no import yet}}, {syncState, select, done {last synced {syncedAt}} other {not synced yet}}."
+msgstr ": lista {listState, select, on {activada} other {desactivada}}, {personImported, plural, one {# tarea importada} other {# tareas importadas}}, {importState, select, done {última importación {importedAt}} other {sin importación todavía}}, {syncState, select, done {última sincronización {syncedAt}} other {sin sincronizar todavía}}."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraBridgeBoard.tsx
+msgctxt "SaberraBridgeBoard, p"
+msgid "{done, plural, one {# check} other {# checks}} of {checkTotal} done. Each check is a fact this village's server reads, never an estimate."
+msgstr "Se han hecho {done, plural, one {# verificación} other {# verificaciones}} de {checkTotal}. Cada verificación es un hecho que lee el servidor de esta aldea, nunca una estimación."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraBridgeBoard.tsx
+msgctxt "SaberraBridgeBoard, p"
+msgid "{factsHeld, plural, one {# fact} other {# facts}} held."
+msgstr "{factsHeld, plural, one {# hecho guardado} other {# hechos guardados}}."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraBridgeBoard.tsx
+msgctxt "SaberraBridgeBoard, p"
+msgid "{importedTasks, plural, one {# task} other {# tasks}} imported, {importedOpen} still open."
+msgstr "{importedTasks, plural, one {# tarea importada} other {# tareas importadas}}, {importedOpen} todavía abiertas."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraBridgeBoard.tsx
+msgctxt "SaberraBridgeBoard, p"
+msgid "{linkedPeople, plural, one {# member} other {# members}} linked to Sera, {listsOn, plural, one {# list} other {# lists}} turned on."
+msgstr "{linkedPeople, plural, one {# miembro vinculado} other {# miembros vinculados}} a Sera, {listsOn, plural, one {# lista activada} other {# listas activadas}}."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraBridgeBoard.tsx
+msgctxt "SaberraBridgeBoard, p"
+msgid "{questsWaiting, plural, one {# quest} other {# quests}} from Sera waiting for a steward."
+msgstr "{questsWaiting, plural, one {# misión} other {# misiones}} de Sera esperando a una persona custodia."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraBridgeBoard.tsx
+msgctxt "SaberraBridgeBoard, p"
+msgid "Key {keyState, select, set {set} other {not set}}, address {addressState, select, set {set} other {not set}}."
+msgstr "Clave {keyState, select, set {definida} other {sin definir}}, dirección {addressState, select, set {definida} other {sin definir}}."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraBridgeBoard.tsx
+msgctxt "SaberraBridgeBoard, p, the quest feed's last run"
+msgid "{runKind, select, dry {Dry run: } other {Last run {runAt}: }}{runRead} read, {runQueued} {runKind, select, dry {would be queued} other {queued}}, {runSeen} already seen, {runDropped} dropped by Sera for an email{refusedKind, select, some {, {refusedHere} refused here} other {}}.{statusNote}"
+msgstr "{runKind, select, dry {Ensayo: } other {Última ejecución {runAt}: }}{runRead} leídos, {runQueued} {runKind, select, dry {se pondrían en cola} other {en cola}}, {runSeen} ya vistos, {runDropped} descartados por Sera por un correo{refusedKind, select, some {, {refusedHere} rechazados aquí} other {}}.{statusNote}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraBridgeBoard.tsx
+msgctxt "sera bridge board, feedback card, members who turned it off"
+msgid "{membersOff, plural, one {# member turned feedback off; nothing of theirs is sent.} other {# members turned feedback off; nothing of theirs is sent.}}"
+msgstr "{membersOff, plural, one {# miembro desactivó los comentarios; nada suyo se envía.} other {# miembros desactivaron los comentarios; nada suyo se envía.}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraBridgeBoard.tsx
+msgctxt "sera bridge board, lists card, last import"
+msgid "{lastImportTasks, plural, one {Last import: # task, {lastImportAt}.} other {Last import: # tasks, {lastImportAt}.}}"
+msgstr "{lastImportTasks, plural, one {Última importación: # tarea, {lastImportAt}.} other {Última importación: # tareas, {lastImportAt}.}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraBridgeBoard.tsx
+msgctxt "sera bridge board, needs owner card, how many wait"
+msgid "{ownerTasks, plural, one {# task from Sera waiting for an owner.} other {# tasks from Sera waiting for an owner.}}"
+msgstr "{ownerTasks, plural, one {# tarea de Sera esperando a una persona responsable.} other {# tareas de Sera esperando a una persona responsable.}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraBridgeBoard.tsx
+msgctxt "sera bridge board, review queue card, how many wait"
+msgid "{suggestionsWaiting, plural, one {# suggestion waiting.} other {# suggestions waiting.}}"
+msgstr "{suggestionsWaiting, plural, one {# sugerencia en espera.} other {# sugerencias en espera.}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraOutboxPanel.tsx
+msgctxt "SaberraOutboxPanel, li, no leavers waiting"
+msgid "none waiting. When a member leaves, their items here are cleared and their code-name waits for Saberra to confirm a delete. Saberra has no delete endpoint yet, so it stays pending."
+msgstr "ninguno en espera. Cuando un miembro se va, sus elementos aquí se borran y su nombre clave espera a que Saberra confirme el borrado. Saberra todavía no tiene forma de borrar, así que queda pendiente."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraOutboxPanel.tsx
+msgctxt "SaberraOutboxPanel, span"
+msgid "By kind: "
+msgstr "Por tipo: "
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraOutboxPanel.tsx
+msgctxt "SaberraOutboxPanel, span"
+msgid "Members who left: "
+msgstr "Miembros que se fueron: "
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraOutboxPanel.tsx
+msgctxt "SaberraOutboxPanel, span"
+msgid "Withdrawn: "
+msgstr "Retirados: "
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraOutboxPanel.tsx
+msgctxt "sera outbox, by kind line"
+msgid "{journalCount, plural, one {# journal entry} other {# journal entries}} and {signalCount, plural, one {# team signal} other {# team signals}}."
+msgstr "{journalCount, plural, one {# entrada de diario} other {# entradas de diario}} y {signalCount, plural, one {# señal del equipo} other {# señales del equipo}}."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraOutboxPanel.tsx
+msgctxt "sera outbox, length column"
+msgid "{0, plural, one {# character} other {# characters}}"
+msgstr "{0, plural, one {# carácter} other {# caracteres}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraOutboxPanel.tsx
+msgctxt "sera outbox, members who left line, with code-names waiting"
+msgid "{pendingDeletes, plural, one {# code-name kept, marked pending.} other {# code-names kept, marked pending.}} When a member leaves, their items here are cleared and their code-name waits for Saberra to confirm a delete. Saberra has no delete endpoint yet, so it stays pending."
+msgstr "{pendingDeletes, plural, one {# nombre clave guardado, marcado como pendiente.} other {# nombres clave guardados, marcados como pendientes.}} Cuando un miembro se va, sus elementos aquí se borran y su nombre clave espera a que Saberra confirme el borrado. Saberra todavía no tiene forma de borrar, así que queda pendiente."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraOutboxPanel.tsx
+msgctxt "sera outbox, sent line"
+msgid "{sentCount, plural, one {# item.} other {# items.}}"
+msgstr "{sentCount, plural, one {# elemento.} other {# elementos.}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraOutboxPanel.tsx
+msgctxt "sera outbox, waiting line"
+msgid "{queuedCount, plural, one {# item.} other {# items.}}"
+msgstr "{queuedCount, plural, one {# elemento.} other {# elementos.}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraOutboxPanel.tsx
+msgctxt "sera outbox, waiting line, with items that will be tried again"
+msgid "{queuedCount, plural, one {# item} other {# items}}, and {failedCount, plural, one {# item} other {# items}} to try again."
+msgstr "{queuedCount, plural, one {# elemento} other {# elementos}}, y {failedCount, plural, one {# elemento} other {# elementos}} para reintentar."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/SaberraOutboxPanel.tsx
+msgctxt "sera outbox, withdrawn line"
+msgid "{heldCount, plural, one {# item} other {# items}}, made private, deleted, or written by a member who left."
+msgstr "{heldCount, plural, one {# elemento} other {# elementos}}, hechos privados, borrados o escritos por un miembro que se fue."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/store/PayView.tsx
+msgctxt "the Store, pay: who may make this move"
+msgid "Whose move: {movers}"
+msgstr "Le toca a: {movers}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/TokenMeaningField.tsx
+msgctxt "token meaning field, link that opens the editor when nothing is written"
+msgid "write what it means"
+msgstr "escribir qué significa"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/TokenMeaningField.tsx
+msgctxt "token meaning field, link that opens the editor when text exists"
+msgid "edit what it means"
+msgstr "editar qué significa"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/VariablesTab.tsx
+msgctxt "VariablesTab, li, how many settings a module holds, and whether the module is off"
+msgid "{0, plural, one {# setting} other {# settings}}{1, select, off {, module off} other {}}"
+msgstr "{0, plural, one {# ajuste} other {# ajustes}}{1, select, off {, módulo apagado} other {}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/VillageCurrencyField.tsx
+msgctxt "VillageCurrencyField, p"
+msgid "This sets what every price on the site is quoted in, and what a member sees before choosing their own display currency."
+msgstr "Esto define en qué moneda se cotiza cada precio del sitio, y lo que ve un miembro antes de elegir su propia moneda para mostrar."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/VillageCurrencyField.tsx
+msgctxt "VillageCurrencyField, p, unsaved change"
+msgid "Not saved yet. Press Save to keep {picked}."
+msgstr "Todavía no se guarda. Presione Guardar para conservar {picked}."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/VillageCurrencyField.tsx
+msgctxt "VillageCurrencyField, p, unsaved change to no currency"
+msgid "Not saved yet. Press Save to keep no currency of your own."
+msgstr "Todavía no se guarda. Presione Guardar para quedarse sin moneda propia."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/VillageCurrencyField.tsx
+msgctxt "VillageCurrencyField, p, with the platform default named"
+msgid "Platform default: {platformDefault}. This sets what every price on the site is quoted in, and what a member sees before choosing their own display currency."
+msgstr "Predeterminada de la plataforma: {platformDefault}. Esto define en qué moneda se cotiza cada precio del sitio, y lo que ve un miembro antes de elegir su propia moneda para mostrar."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/VotingWeightsPanel.tsx
+msgctxt "voting weights history, a weight changed from one value to another"
+msgid "{oldWeightText} to {newWeightText}"
+msgstr "{oldWeightText} a {newWeightText}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/admin/VotingWeightsPanel.tsx
+msgctxt "voting weights history, a weight set for the first time"
+msgid "set to {newWeightText}"
+msgstr "fijado en {newWeightText}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/companionWelcome/LensSheet.tsx
+msgctxt "companion lens sheet, round badge: initials for Gene Keys when no profile is known"
+msgid "GK"
+msgstr "GK"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "events admin, RSVP list: a guest who gave no name"
+msgid "a guest"
+msgstr "un invitado"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "events admin, RSVP list: marks a named guest"
+msgid "(guest)"
+msgstr "(invitado)"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "events admin, RSVP list: the answer of a member whose account is gone"
+msgid "a member who has since left"
+msgstr "un miembro que ya se fue"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "events admin, tag on a recurring event whose rule has no plain words"
+msgid "repeats"
+msgstr "se repite"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/geneKeys/CircleLines.tsx
+msgctxt "CircleLines, how many of the six lines are held"
+msgid "{held} of 6 lines held"
+msgstr "{held} de 6 líneas ocupadas"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/geneKeys/CircleLines.tsx
+msgctxt "CircleLines, how many of the six lines are held and how many members keep theirs private"
+msgid "{held} of 6 lines held · {hidden, plural, one {# member keeps their lines private} other {# members keep their lines private}}"
+msgstr "{held} de 6 líneas ocupadas · {hidden, plural, one {# miembro mantiene privadas sus líneas} other {# miembros mantienen privadas sus líneas}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/geneKeys/places.ts
+msgctxt "birth place, the time zone named by its city when the browser has no name for it"
+msgid "{city} time"
+msgstr "hora de {city}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/governance/DraftCards.tsx
+msgctxt "DraftCards, how many drafts are waiting"
+msgid "{0, plural, one {One proposal is} other {# proposals are}} half written. They are yours alone until you publish."
+msgstr "{0, plural, one {Una propuesta está} other {# propuestas están}} a medio escribir. Son solo suyas hasta que las publique."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/governance/DraftCards.tsx
+msgctxt "DraftCards, where a saved draft was left, at a named step"
+msgid "You stopped at {stepLabel}, step {0} of {1}."
+msgstr "Usted se detuvo en {stepLabel}, paso {0} de {1}."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/governance/DraftCards.tsx
+msgctxt "DraftCards, where a saved draft was left, at the first step"
+msgid "You stopped at the beginning, step {0} of {1}."
+msgstr "Usted se detuvo en el comienzo, paso {0} de {1}."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/governance/ProposalWizard.tsx
+msgctxt "ProposalWizard, after publishing: how many supporters a proposal needs before a vote"
+msgid "It needs {supportThreshold, plural, one {# supporter} other {# supporters}} before it can go to a vote. Sensing happens where the proposal lives, and anyone can add theirs."
+msgstr "Necesita {supportThreshold, plural, one {# apoyo} other {# apoyos}} antes de poder ir a votación. El sondeo ocurre donde vive la propuesta, y cualquiera puede sumar el suyo."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/governance/SeatPicksField.tsx
+msgctxt "SeatPicksField, one pick that filled up while the member chose"
+msgid "{0} is full: every place is held, so it came off your list."
+msgstr "{0} está llena: todos los lugares están ocupados, así que salió de su lista."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/governance/SeatPicksField.tsx
+msgctxt "SeatPicksField, several picks that filled up while the member chose"
+msgid "{0} are full: every place is held, so it came off your list."
+msgstr "{0} están llenas: todos los lugares están ocupados, así que salieron de su lista."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power crossing to the village: stands in for the date when the record has none"
+msgid "the day this vote closed"
+msgstr "el día en que cerró esta votación"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "TransferCeremony, the crossing sentence when the record does not name who closed the vote"
+msgid "{toWhom} has looked after this since {since}, by a vote of the whole village."
+msgstr "{toWhom} cuida de esto desde {since}, por voto de toda la aldea."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "TransferCeremony, the crossing sentence when the record names who closed the vote"
+msgid "{toWhom} has looked after this since {since}, by a vote of the whole village, closed by {0}."
+msgstr "{toWhom} cuida de esto desde {since}, por voto de toda la aldea, cerrada por {0}."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "TransferCeremony, the village's own note on a vote's outcome"
+msgid "The village's words on it: {0}"
+msgstr "Las palabras de la aldea al respecto: {0}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/HousingAdminPanel.tsx
+msgctxt "housing admin, request row: the home type asked for and the hamlet chosen"
+msgid "{0} in {1}"
+msgstr "{0} en {1}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/HousingAdminPanel.tsx
+msgctxt "housing admin, request row: the home type asked for when no hamlet was chosen"
+msgid "{0} with no hamlet chosen"
+msgstr "{0} sin caserío elegido"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/HousingAdminPanel.tsx
+msgctxt "housing admin, request row: the request came from the map"
+msgid "from the map"
+msgstr "desde el mapa"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/journal/FeedbackGive.tsx
+msgctxt "FeedbackGive, label above the message when no person is named"
+msgid "Exactly what they will read"
+msgstr "Exactamente lo que leerán"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/journal/FeedbackGive.tsx
+msgctxt "FeedbackGive, label above the message, naming the person it goes to"
+msgid "Exactly what {0} will read"
+msgstr "Exactamente lo que leerá {0}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/map/EnterTheLandGate.tsx
+msgctxt "land gate, small line under the village name"
+msgid "a living village"
+msgstr "una aldea viva"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/map/EnterTheLandGate.tsx
+msgctxt "land gate, small line under the village name, with its place"
+msgid "a living village · {villageLocation}"
+msgstr "una aldea viva · {villageLocation}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/map/MapSlate.tsx
+msgctxt "MapSlate, p"
+msgid "A draft is waiting for you: {0, plural, one {# building} other {# buildings}}, {1, plural, one {# feature} other {# features}} and {2, plural, one {# flow} other {# flows}}, in {3, plural, one {# change} other {# changes}}."
+msgstr "Hay un borrador esperándole: {0, plural, one {# edificio} other {# edificios}}, {1, plural, one {# elemento del mapa} other {# elementos del mapa}} y {2, plural, one {# flujo} other {# flujos}}, en {3, plural, one {# cambio} other {# cambios}}."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/map/MapSlate.tsx
+msgctxt "masterplan card, kind and pixel size of the uploaded picture"
+msgid "picture, {0} by {1}"
+msgstr "imagen, {0} por {1}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/map/MapSlate.tsx
+msgctxt "masterplan card, kind of the uploaded file"
+msgid "PDF"
+msgstr "PDF"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/map/MapSlate.tsx
+msgctxt "masterplan card, kind of the uploaded file"
+msgid "picture"
+msgstr "imagen"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/modules/ConsentCard.tsx
+msgctxt "consent card, heading: which modules touch money"
+msgid "{who} {0, plural, one {touches} other {touch}} money"
+msgstr "{who} {0, plural, one {toca} other {tocan}} dinero"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/modules/GoLiveCard.tsx
+msgctxt "go-live card, why Everyone is out of reach, naming the modules that open narrower"
+msgid "{0, plural, one {Everyone is out of reach for now: {narrowDepsText} opens narrower than that. Widen it first.} other {Everyone is out of reach for now: {narrowDepsText} opens narrower than that. Widen them first.}}"
+msgstr "{0, plural, one {Por ahora «Todos» queda fuera de alcance: {narrowDepsText} abre más angosto que eso. Amplíelo primero.} other {Por ahora «Todos» queda fuera de alcance: {narrowDepsText} abren más angostos que eso. Amplíelos primero.}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/modules/TurnOnAction.tsx
+msgctxt "turn-on proposal form, what a yes vote does"
+msgid "{0, plural, one {The village votes on it. If the vote carries, it comes on.} other {The village votes on it. If the vote carries, they come on.}}"
+msgstr "{0, plural, one {La aldea lo vota. Si la votación se aprueba, se activa.} other {La aldea lo vota. Si la votación se aprueba, se activan.}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/OnchainCard.tsx
+msgctxt "on-chain card, the equity and voice rows when the chain read failed"
+msgid "not readable right now. Nothing is shown instead of a wrong number"
+msgstr "no se puede leer en este momento. En lugar de un número equivocado, no se muestra nada"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/PeopleLock.tsx
+msgctxt "PeopleLock, how many places the page declares and how many are held"
+msgid "{seats, plural, one {# place} other {# places}}, {held} of them held"
+msgstr "{seats, plural, one {# lugar} other {# lugares}}, {held} de ellos ocupados"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/power/HandsForPower.tsx
+msgctxt "hands raised for a power, a hand with no name"
+msgid "A member"
+msgstr "Un miembro"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/power/HandsForPower.tsx
+msgctxt "hands raised for a power, who offered when no power is named"
+msgid "{who} offered to take this on."
+msgstr "{who} se ofreció a encargarse de esto."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/power/HandsForPower.tsx
+msgctxt "hands raised for a power, who offered which power"
+msgid "{who} offered to {offer}."
+msgstr "{who} se ofreció a {offer}."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, a dormant circle whose treasury was retired"
+msgid "This circle went dormant on {0} and its treasury of {1} was retired, so those tokens are gone. Funding it again is a new mint, so it meets the village's issuance cap for the cycle it happens in."
+msgstr "Este círculo quedó inactivo el {0} y su tesorería de {1} fue retirada, así que esos tokens ya no existen. Volver a financiarlo es una nueva emisión, así que cuenta contra el tope de emisión de la aldea para el ciclo en que ocurra."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, a dormant circle whose treasury went back to the village"
+msgid "This circle went dormant on {0} and its treasury of {1} was returned to the village treasury. Funding it again is a new mint, so it meets the village's issuance cap for the cycle it happens in."
+msgstr "Este círculo quedó inactivo el {0} y su tesorería de {1} fue devuelta a la tesorería de la aldea. Volver a financiarlo es una nueva emisión, así que cuenta contra el tope de emisión de la aldea para el ciclo en que ocurra."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, spending rule line"
+msgid "<0>{0}</0>: up to {1}, {2}, paid from {3}"
+msgstr "<0>{0}</0>: hasta {1}, {2}, pagado desde {3}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, spending rule line, visible to holders only"
+msgid "<0>{0}</0>: up to {1}, {2}, paid from {3}, holders only"
+msgstr "<0>{0}</0>: hasta {1}, {2}, pagado desde {3}, solo para quienes lo tienen"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/power/SetupWalk.tsx
+msgctxt "setup walk, step heading: how many of the places are held"
+msgid "{0} of {1} held"
+msgstr "{0} de {1} ocupados"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/power/SetupWalk.tsx
+msgctxt "setup walk, step heading: no holder yet"
+msgid "nobody holds this yet"
+msgstr "nadie lo tiene todavía"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/power/ShapePicker.tsx
+msgctxt "ShapePicker, button that drops the preview and goes back to the circles"
+msgid "Back to circles"
+msgstr "Volver a los círculos"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/power/ShapePicker.tsx
+msgctxt "ShapePicker, button that drops the preview and goes back to the declared shape"
+msgid "Back to the declared shape"
+msgstr "Volver a la forma declarada"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/profile/InvitePanel.tsx
+msgctxt "invite list, an open invite: days left before it lapses"
+msgid "{0, plural, one {· # day left} other {· # days left}}"
+msgstr "{0, plural, one {· queda # día} other {· quedan # días}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, recognition left to send this cycle"
+msgid "{0} of {1} left to send"
+msgstr "{0} de {1} por enviar"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, recognition left to send this cycle, with the days until the cycle closes"
+msgid "{0} of {1} left to send · cycle closes in {2, plural, one {# day} other {# days}}"
+msgstr "{0} de {1} por enviar · el ciclo cierra en {2, plural, one {# día} other {# días}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgid "{n, plural, one {# ask} other {# asks}}"
+msgstr "{n, plural, one {# solicitud} other {# solicitudes}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgid "{n, plural, one {# budget spend} other {# budget spends}}"
+msgstr "{n, plural, one {# gasto de presupuesto} other {# gastos de presupuesto}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgid "{n, plural, one {# cash line marked paid} other {# cash lines marked paid}}"
+msgstr "{n, plural, one {# línea de efectivo marcada como pagada} other {# líneas de efectivo marcadas como pagadas}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgid "{n, plural, one {# email opened} other {# emails opened}}"
+msgstr "{n, plural, one {# correo abierto} other {# correos abiertos}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgid "{n, plural, one {# message sent} other {# messages sent}}"
+msgstr "{n, plural, one {# mensaje enviado} other {# mensajes enviados}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgid "{n, plural, one {# payment sent} other {# payments sent}}"
+msgstr "{n, plural, one {# pago enviado} other {# pagos enviados}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgid "{n, plural, one {# purchase} other {# purchases}}"
+msgstr "{n, plural, one {# compra} other {# compras}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgid "{n, plural, one {# quest proposed} other {# quests proposed}}"
+msgstr "{n, plural, one {# misión propuesta} other {# misiones propuestas}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgid "{n, plural, one {# RSVP} other {# RSVPs}}"
+msgstr "{n, plural, one {# confirmación de asistencia} other {# confirmaciones de asistencia}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgid "{n, plural, one {# thank-you sent} other {# thank-yous sent}}"
+msgstr "{n, plural, one {# agradecimiento enviado} other {# agradecimientos enviados}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions army, wide card: how many questions and drafts wait"
+msgid "{q, plural, one {# question} other {# questions}} · {d, plural, one {# draft} other {# drafts}}"
+msgstr "{q, plural, one {# pregunta} other {# preguntas}} · {d, plural, one {# borrador} other {# borradores}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "YourCompanions, h2"
+msgid "{openQ, plural, one {# question} other {# questions}} and {openD, plural, one {# draft} other {# drafts}} wait for you"
+msgstr "{openQ, plural, one {# pregunta} other {# preguntas}} y {openD, plural, one {# borrador} other {# borradores}} esperan por usted"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "YourCompanions, portrait choice note when forging"
+msgid "Forging spends one of your portrait grants. Make one in <0>the portrait studio</0>, the same one your characters use, then choose it here."
+msgstr "Forjar gasta una de sus concesiones de retrato. Cree uno en <0>el estudio de retratos</0>, el mismo que usan sus personajes, y luego elíjalo aquí."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "YourCompanions, portrait choice note when uploading"
+msgid "An upload costs nothing. Make one in <0>the portrait studio</0>, the same one your characters use, then choose it here."
+msgstr "Subir una imagen no cuesta nada. Cree uno en <0>el estudio de retratos</0>, el mismo que usan sus personajes, y luego elíjalo aquí."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "YourCompanions, span"
+msgid "{0, plural, one {# more waits for tomorrow} other {# more wait for tomorrow}}"
+msgstr "{0, plural, one {# más espera para mañana} other {# más esperan para mañana}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/RedemptionPanel.tsx
+msgctxt "RedemptionPanel, open request with an expiry date"
+msgid "<0>{0} {1}</0> for {2}, opened {3}, waiting on a steward. It runs out on {4}."
+msgstr "<0>{0} {1}</0> para {2}, abierta {3}, esperando a una persona custodia. Vence el {4}."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/RedemptionPanel.tsx
+msgctxt "RedemptionPanel, p"
+msgid "<0>{0} {1}</0> for {2}, opened {3}, waiting on a steward."
+msgstr "<0>{0} {1}</0> para {2}, abierta {3}, esperando a una persona custodia."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/RedemptionPanel.tsx
+msgctxt "RedemptionPanel, what the member agreed to when a fee applies"
+msgid "Agreed at {0}, less a fee of {1}, so you receive {2}."
+msgstr "Acordado a {0}, menos una comisión de {1}, así que usted recibe {2}."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/RedemptionPanel.tsx
+msgctxt "RedemptionPanel, what the member agreed to when there is no fee"
+msgid "Agreed at {0}, with no fee."
+msgstr "Acordado a {0}, sin comisión."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/review/ConsentQueue.tsx
+msgctxt "ConsentQueue, a decided consent that was declined"
+msgid "{0} on {1}: declined"
+msgstr "{0} el {1}: rechazado"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/review/ConsentQueue.tsx
+msgctxt "ConsentQueue, a decided consent with an amount"
+msgid "{0} on {1}: consented at {2}"
+msgstr "{0} el {1}: consintió a {2}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/review/ConsentQueue.tsx
+msgctxt "ConsentQueue, a decided consent without an amount"
+msgid "{0} on {1}: consented"
+msgstr "{0} el {1}: consintió"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/SeasonBanner.tsx
+msgctxt "season banner, between seasons: the next season starts today"
+msgid "begins today"
+msgstr "comienza hoy"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/SeasonBanner.tsx
+msgctxt "season banner, between seasons: when the next season starts"
+msgid "begins on {0}"
+msgstr "comienza el {0}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/setupGame/JourneyView.tsx
+msgctxt "journey view, the next-yes card when nothing is waiting"
+msgid "nothing waiting"
+msgstr "nada en espera"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/setupGame/JourneyView.tsx
+msgctxt "JourneyView, a guild whose keys all grow in the platform layers"
+msgid "Everything it needs grows in the platform layers above. Its settings and content live on <0>its own page</0>."
+msgstr "Todo lo que necesita crece en las capas de la plataforma de arriba. Sus ajustes y contenido viven en <0>su propia página</0>."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/setupGame/JourneyView.tsx
+msgctxt "JourneyView, a guild with no keys of its own"
+msgid "No keys to plant. Its settings and content live on <0>its own page</0>."
+msgstr "No hay llaves que plantar. Sus ajustes y contenido viven en <0>su propia página</0>."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the comms switch level written in a sentence"
+msgid "members"
+msgstr "miembros"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the comms switch level written in a sentence"
+msgid "off"
+msgstr "apagado"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the comms switch level written in a sentence"
+msgid "preview"
+msgstr "vista previa"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the comms switch level written in a sentence"
+msgid "public"
+msgstr "público"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "SpringPackets, p"
+msgid "Comms is {commsLevel} right now."
+msgstr "El nivel de las comunicaciones es {commsLevel} en este momento."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/SwapCard.tsx
+msgctxt "SwapCard, button that hides the rate history"
+msgid "<0/> Hide how this rate has moved"
+msgstr "<0/> Ocultar cómo se ha movido esta tasa"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/SwapCard.tsx
+msgctxt "SwapCard, button that shows the rate history"
+msgid "<0/> See how this rate has moved"
+msgstr "<0/> Ver cómo se ha movido esta tasa"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/valuation/ValuationReceipt.tsx
+msgctxt "valuation receipt, what a payee is paid as, a token amount still owed"
+msgid "{amount} {token} (owed)"
+msgstr "{amount} {token} (adeudado)"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/valuation/ValuationReceipt.tsx
+msgctxt "valuation receipt, what a payee is paid as, an amount in cash"
+msgid "{amount} cash"
+msgstr "{amount} en efectivo"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/WorkPayBlock.tsx
+msgctxt "WorkPayBlock, p"
+msgid "{voicesText} is your say in the village's decisions."
+msgstr "{voicesText} es su voz en las decisiones de la aldea."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, a draft proposed by the in-app assistant"
+msgid "proposed by the assistant · {0}"
+msgstr "propuesto por el asistente · {0}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, a draft proposed through the member's token"
+msgid "proposed by the agent · {0}"
+msgstr "propuesto por el agente · {0}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, remembered statement: date, source and status"
+msgid "{0} · source: {source} · {1}"
+msgstr "{0} · fuente: {source} · {1}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, remembered statement: date, source, status and the member's correction"
+msgid "{0} · source: {source} · {1} · you said: {2}"
+msgstr "{0} · fuente: {source} · {1} · usted dijo: {2}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, remembered statement: where it came from when no source is named"
+msgid "the conversation"
+msgstr "la conversación"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, token list: a token that ran out"
+msgid "expired"
+msgstr "vencido"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, token list: a token you revoked"
+msgid "revoked"
+msgstr "revocado"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, token list: scopes, expiry and that it was never used"
+msgid "{0} · expires {1} · never used"
+msgstr "{0} · vence {1} · nunca usado"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/components/YourAgentPanel.tsx
+msgctxt "your agent, token list: scopes, expiry and when it was last used"
+msgid "{0} · expires {1} · last used {2}"
+msgstr "{0} · vence {1} · último uso {2}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, badges, who awarded a badge: by a steward"
+msgid "steward"
+msgstr "persona custodia"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, badges, who awarded a badge: by a vote"
+msgid "vote"
+msgstr "votación"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, badges, who awarded a badge: by the automatic engine"
+msgid "engine"
+msgstr "motor"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, cycles, history line of a closed lunation: dates, how many members, how much was credited"
+msgid "{0} to {1} · {2, plural, one {# member} other {# members}} · {3} {4}"
+msgstr "{0} a {1} · {2, plural, one {# miembro} other {# miembros}} · {3} {4}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, cycles, how many distinct people sent to one receiver"
+msgid "{0, plural, one {# person} other {# people}}"
+msgstr "{0, plural, one {# persona} other {# personas}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, cycles, the moon phase of the open lunation"
+msgid "The moon is {0}."
+msgstr "Fase de la luna: {0}."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, cycles, time left in the open lunation"
+msgid "{0, plural, one {# day left.} other {# days left.}}"
+msgstr "{0, plural, one {Queda # día.} other {Quedan # días.}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, draft queue, a role draft asks for one power no role has"
+msgid "This asks for a power no existing role has. Tick each one you mean to grant. Anything you leave unticked is removed before the role is created."
+msgstr "Esto pide un poder que ningún rol existente tiene. Marque cada uno que quiera otorgar. Todo lo que deje sin marcar se quita antes de crear el rol."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, draft queue, a role draft asks for several powers no role has"
+msgid "This asks for powers no existing role has. Tick each one you mean to grant. Anything you leave unticked is removed before the role is created."
+msgstr "Esto pide poderes que ningún rol existente tiene. Marque cada uno que quiera otorgar. Todo lo que deje sin marcar se quita antes de crear el rol."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, exchange, a token's price and stock line, no price and not on sale"
+msgid "no price posted · {stock} in stock · not listed"
+msgstr "sin precio publicado · {stock} en existencia · no listado"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, exchange, a token's price and stock line, no price and on sale"
+msgid "no price posted · {stock} in stock · LISTED"
+msgstr "sin precio publicado · {stock} en existencia · LISTADO"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, exchange, a token's price and stock line, priced and not on sale"
+msgid "{0} each · {stock} in stock · not listed"
+msgstr "{0} cada uno · {stock} en existencia · no listado"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, exchange, a token's price and stock line, priced and on sale"
+msgid "{0} each · {stock} in stock · LISTED"
+msgstr "{0} cada uno · {stock} en existencia · LISTADO"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, exit terms, why the draft banner cannot come off while one section is still the platform's wording"
+msgid "Not yet available. {0} is still word for word what the platform ships. Ticking this would publish the platform's boilerplate as the village's settled exit terms. Write it in the community's own words first."
+msgstr "Todavía no está disponible. {0} todavía es palabra por palabra lo que trae la plataforma. Marcar esto publicaría el texto genérico de la plataforma como los términos de salida acordados de la aldea. Escríbalo primero con las palabras de la comunidad."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, exit terms, why the draft banner cannot come off while several sections are still the platform's wording"
+msgid "Not yet available. {0} are still word for word what the platform ships. Ticking this would publish the platform's boilerplate as the village's settled exit terms. Write them in the community's own words first."
+msgstr "Todavía no está disponible. {0} todavía son palabra por palabra lo que trae la plataforma. Marcar esto publicaría el texto genérico de la plataforma como los términos de salida acordados de la aldea. Escríbalos primero con las palabras de la comunidad."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, feedback, line under the heading"
+msgid "Bugs and ideas from your members."
+msgstr "Errores e ideas de sus miembros."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, feedback, relay status when it is on but no hub address is set"
+msgid "The platform relay is switched on and this server has no hub address, so nothing is being sent. Everything stays local to this village until FEEDBACK_HUB_URL is set."
+msgstr "El relevo de la plataforma está activado y este servidor no tiene dirección de hub, así que no se envía nada. Todo queda local en esta aldea hasta que se defina FEEDBACK_HUB_URL."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, feedback, relay status when the relay is off"
+msgid "The platform relay is OFF: everything stays local to this village."
+msgstr "El relevo de la plataforma está APAGADO: todo queda local en esta aldea."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, feedback, relay status when the relay is on"
+msgid "The platform relay is ON: a copy of each item (content only, never who) also reaches the team who maintain this software, so a fix can ship to every village."
+msgstr "El relevo de la plataforma está ENCENDIDO: una copia de cada elemento (solo el contenido, nunca quién) también llega al equipo que mantiene este software, para que una corrección pueda llegar a toda aldea."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, feedback, where the relay switch lives"
+msgid "The switch lives in Game Mechanics → platform.feedback_relay."
+msgstr "El interruptor está en Cómo funciona el juego → platform.feedback_relay."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, forum report card, who reported it and when, a flag"
+msgid "Flagged by {0} · {1}"
+msgstr "Marcado por {0} · {1}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, forum report card, who reported it and when, a flag on a reply"
+msgid "Flagged by {0} · {1} · on a reply"
+msgstr "Marcado por {0} · {1} · en una respuesta"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, forum report card, who reported it and when, a hard report"
+msgid "Serious report by {0} · {1}"
+msgstr "Reporte serio de {0} · {1}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, forum report card, who reported it and when, a hard report on a reply"
+msgid "Serious report by {0} · {1} · on a reply"
+msgstr "Reporte serio de {0} · {1} · en una respuesta"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, integrations, a key is connected"
+msgid "Connected · ••••{0}"
+msgstr "Conectado · ••••{0}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, integrations, a key is connected and comes from the host environment"
+msgid "Connected · ••••{0} · from host env"
+msgstr "Conectado · ••••{0} · desde el entorno del servidor"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, integrations, a key is connected and says who set it"
+msgid "Connected · ••••{0} · set by {1}"
+msgstr "Conectado · ••••{0} · definido por {1}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, intents, an incognito intent shows only its topics"
+msgid "incognito: topics only ({0})"
+msgstr "incógnito: solo temas ({0})"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, intents, an incognito intent with no topics"
+msgid "incognito: topics only (untagged)"
+msgstr "incógnito: solo temas (sin etiquetas)"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, p"
+msgid "Disputes and chargebacks suspend purchasing automatically, across every module. Lift a suspension once the situation is resolved."
+msgstr "Las disputas y los contracargos suspenden las compras automáticamente, en todos los módulos. Levante una suspensión cuando la situación esté resuelta."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, products, an order whose payer is unknown"
+msgid "anonymous"
+msgstr "anónimo"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, products, how many periods an order paid for"
+msgid "{0, plural, one {# period} other {# periods}}"
+msgstr "{0, plural, one {# período} other {# períodos}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, season patterns, a circle that sits in no shape and is permanent"
+msgid "circle · permanent"
+msgstr "círculo · permanente"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, season patterns, a role that sits in no shape and is permanent"
+msgid "role · permanent"
+msgstr "rol · permanente"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, season patterns, a row's kind: a circle"
+msgid "circle"
+msgstr "círculo"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, season patterns, a row's kind: a role"
+msgid "role"
+msgstr "rol"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, a room's occupancy when it has room"
+msgid "{0} of {1} in residence"
+msgstr "{0} de {1} en residencia"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, a room's occupancy when it is over capacity"
+msgid "{0} of {1} over capacity"
+msgstr "{0} de {1} sobre la capacidad"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, village brain, a section status badge, confirmed"
+msgid "confirmed"
+msgstr "confirmado"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, village brain, a section status badge, confirmed by a named person"
+msgid "confirmed by {0}"
+msgstr "confirmado por {0}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, village brain, a section status badge, nothing written yet"
+msgid "not yet written"
+msgstr "todavía sin escribir"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, village brain, a section status badge, proposed by a named source and not yet confirmed"
+msgid "from {0}, not confirmed"
+msgstr "de {0}, sin confirmar"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, village brain, a section status badge, proposed by an unnamed source and not yet confirmed"
+msgid "from elsewhere, not confirmed"
+msgstr "de otra parte, sin confirmar"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Badges.tsx
+msgctxt "badges page, tag on a badge you hold"
+msgid "yours"
+msgstr "suya"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Badges.tsx
+msgctxt "badges page, tag on a badge you hold more than once"
+msgid "yours, in fuller bloom"
+msgstr "suya, en plena floración"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Badges.tsx
+msgctxt "Badges, p"
+msgid "Earned at {0} {1}, and it grows fuller as you keep going."
+msgstr "Se gana en {0} {1}, y se vuelve más plena a medida que usted sigue adelante."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Badges.tsx
+msgctxt "Badges, p"
+msgid "Earned at {0} {1}."
+msgstr "Se gana en {0} {1}."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Decision.tsx
+msgctxt "Decision, p"
+msgid "The period is still running, and closing it early is yours to do as someone who decides proposals. Closing always means writing what the village decided."
+msgstr "El período sigue en curso, y cerrarlo antes es cosa suya como persona que decide propuestas. Cerrar siempre significa escribir lo que la aldea decidió."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Decision.tsx
+msgctxt "Decision, p"
+msgid "The voting period has ended and this is waiting for a person. Its proposer, anyone who may decide proposals, or {catalystName} can close it. Closing always means writing what the village decided."
+msgstr "El período de votación terminó y esto espera a una persona. Quien lo propuso, cualquiera que pueda decidir propuestas, o {catalystName} puede cerrarlo. Cerrar siempre significa escribir lo que la aldea decidió."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Decision.tsx
+msgctxt "Decision, this vote's own rules, agreement needed when the vote runs by consent"
+msgid "no objections"
+msgstr "sin objeciones"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Decision.tsx
+msgctxt "Decision, who may vote, what a signed-out visitor sees about the electorate"
+msgid "{0, plural, one {# member} other {# members}} may vote, and {votedCount, plural, one {# has} other {# have}} spoken. Members who sign in read who they are and how each one voted."
+msgstr "{0, plural, one {# miembro puede votar} other {# miembros pueden votar}}, y {votedCount, plural, one {# ha hablado} other {# han hablado}}. Los miembros que inician sesión ven quiénes son y cómo votó cada uno."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Forum.tsx
+msgctxt "forum, thread kind badge for a decision"
+msgid "decision"
+msgstr "decisión"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Forum.tsx
+msgctxt "forum, thread kind badge for an announcement"
+msgid "announcement"
+msgstr "anuncio"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Forum.tsx
+msgctxt "forum, thread kind badge for an event"
+msgid "event"
+msgstr "evento"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "game mechanics, category row, how many dials have a staged change"
+msgid "{stagedHere} staged"
+msgstr "{stagedHere} preparados"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "game mechanics, category row, how many dials it holds"
+msgid "{0, plural, one {# dial} other {# dials}}"
+msgstr "{0, plural, one {# dial} other {# diales}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "game mechanics, category row, how many dials match the search"
+msgid "{0, plural, one {# matching dial} other {# matching dials}}"
+msgstr "{0, plural, one {# dial coincidente} other {# diales coincidentes}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "game mechanics, category row, how many dials the village has tuned"
+msgid "{tuned} village-tuned"
+msgstr "{tuned} ajustados por la aldea"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "game mechanics, dial value, a value the village keeps private"
+msgid "set, kept private"
+msgstr "definido, mantenido en privado"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/GeneKeys.tsx
+msgctxt "GeneKeys, span"
+msgid "From {0} to {1}"
+msgstr "De {0} a {1}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/GeneKeys.tsx
+msgctxt "GeneKeys, span"
+msgid "From midnight to {0}"
+msgstr "Desde la medianoche hasta {0}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Introductions.tsx
+msgctxt "introductions, a match waiting on an answer, stand-in for a person who is not named"
+msgid "them"
+msgstr "ellos"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Introductions.tsx
+msgctxt "introductions, my intents, state of an intent: active"
+msgid "Active"
+msgstr "Activa"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Introductions.tsx
+msgctxt "introductions, my intents, state of an intent: expired"
+msgid "Expired"
+msgstr "Vencida"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Introductions.tsx
+msgctxt "introductions, my intents, state of an intent: fulfilled"
+msgid "Fulfilled"
+msgstr "Cumplida"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Introductions.tsx
+msgctxt "introductions, my intents, state of an intent: paused"
+msgid "Paused"
+msgstr "Pausada"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Introductions.tsx
+msgctxt "introductions, name of who can see it: incognito"
+msgid "Incognito"
+msgstr "Incógnito"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Introductions.tsx
+msgctxt "introductions, name of who can see it: members"
+msgid "Members"
+msgstr "Miembros"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Introductions.tsx
+msgctxt "introductions, name of who can see it: private"
+msgid "Private"
+msgstr "Privado"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Introductions.tsx
+msgctxt "introductions, name of who can see it: public"
+msgid "Public"
+msgstr "Público"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Introductions.tsx
+msgctxt "Introductions, p"
+msgid "You said yes. Waiting for {waitingFor}."
+msgstr "Usted dijo que sí. Esperando a {waitingFor}."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/MasterPlan.tsx
+msgctxt "MasterPlan, p"
+msgid "{0}: an appraisal valued the property at <0>{1}</0>."
+msgstr "{0}: un avalúo valoró la propiedad en <0>{1}</0>."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/MasterPlan.tsx
+msgctxt "MasterPlan, p"
+msgid "An appraisal valued the property at <0>{0}</0>."
+msgstr "Un avalúo valoró la propiedad en <0>{0}</0>."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Mint.tsx
+msgctxt "mint, a rule, a change queued for the next moon, amount read from the source"
+msgid "Queued for the next moon: read from the source"
+msgstr "En cola para la próxima luna: leído de la fuente"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Mint.tsx
+msgctxt "mint, a rule, a change queued for the next moon, amount read from the source, switched off"
+msgid "Queued for the next moon: read from the source, paused"
+msgstr "En cola para la próxima luna: leído de la fuente, en pausa"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Mint.tsx
+msgctxt "mint, a rule, a change queued for the next moon, with its amount"
+msgid "Queued for the next moon: {amount} {token}"
+msgstr "En cola para la próxima luna: {amount} {token}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Mint.tsx
+msgctxt "mint, a rule, a change queued for the next moon, with its amount, switched off"
+msgid "Queued for the next moon: {amount} {token}, paused"
+msgstr "En cola para la próxima luna: {amount} {token}, en pausa"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Mint.tsx
+msgctxt "mint, a rule, what it pays as a fixed amount"
+msgid "{amount} {token} to each {recipient}"
+msgstr "{amount} {token} para cada {recipient}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Mint.tsx
+msgctxt "mint, a rule, what it pays when each piece of work names its own amount"
+msgid "as much {token} as each piece of work names to each {recipient}"
+msgstr "tanto {token} como indique cada trabajo, para cada {recipient}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Mint.tsx
+msgctxt "mint, a rule, what it pays when the work posts its own amount under a ceiling"
+msgid "up to {ceiling} {token}, as much as the work was posted for to each {recipient}"
+msgstr "hasta {ceiling} {token}, tanto como se publicó el trabajo, para cada {recipient}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Mint.tsx
+msgctxt "Mint, button"
+msgid "Back to blank"
+msgstr "Volver a vacío"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Mint.tsx
+msgctxt "Mint, p"
+msgid "The platform default is blank."
+msgstr "El valor predeterminado de la plataforma es vacío."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/ModuleDetail.tsx
+msgctxt "ModuleDetail, p"
+msgid "No longer offered since {since}. {replacer} replaces it. A village already running it keeps running it."
+msgstr "Ya no se ofrece desde {since}. {replacer} lo reemplaza. Una aldea que ya lo usa seguirá usándolo."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/ModuleDetail.tsx
+msgctxt "ModuleDetail, p"
+msgid "No longer offered since {since}. A village already running it keeps running it."
+msgstr "Ya no se ofrece desde {since}. Una aldea que ya lo usa seguirá usándolo."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/ModuleDetail.tsx
+msgctxt "ModuleDetail, p"
+msgid "Resting for now. It needs {needs}, which are off here, and it comes back the moment those are on again."
+msgstr "En reposo por ahora. Necesita {needs}, que están apagados aquí, y vuelve en cuanto estén encendidos otra vez."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/ModuleDetail.tsx
+msgctxt "ModuleDetail, p"
+msgid "Resting for now. It needs {needs}, which is off here, and it comes back the moment that is on again."
+msgstr "En reposo por ahora. Necesita {needs}, que está apagado aquí, y vuelve en cuanto esté encendido otra vez."
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Network.tsx
+msgctxt "network, a peer village row, its sharing is paused"
+msgid "paused"
+msgstr "en pausa"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Network.tsx
+msgctxt "network, a peer village row, never heard from"
+msgid "not heard yet"
+msgstr "todavía sin noticias"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Network.tsx
+msgctxt "network, a peer village row, when it was last heard from"
+msgid "heard {0}"
+msgstr "última noticia {0}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Network.tsx
+msgctxt "network, a shared item, how to reach the person who posted it"
+msgid "reach them: {0}"
+msgstr "contáctelos: {0}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Network.tsx
+msgctxt "Network, p"
+msgid "What this village shares with the network"
+msgstr "Lo que esta aldea comparte con la red"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Network.tsx
+msgctxt "network, the list of peer villages, status of a peer that is syncing"
+msgid "active"
+msgstr "activo"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Network.tsx
+msgctxt "network, the list of peer villages, status of a peer whose sync is paused"
+msgid "paused"
+msgstr "en pausa"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/ResidentJourney.tsx
+msgctxt "resident journey, dues figure, the period when the village names none"
+msgid "month"
+msgstr "mes"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "Review, h2"
+msgid "{0} proposal(s) from an integration"
+msgstr "{0} propuesta(s) de una integración"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "Review, heading over the erasures that started here and did not finish"
+msgid "{0, plural, one {One erasure} other {# erasures}} started here and did not finish"
+msgstr "{0, plural, one {Un borrado comenzó aquí y no terminó} other {# borrados comenzaron aquí y no terminaron}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "Review, heading over the members who left and whose erasure is not finished"
+msgid "{0, plural, one {One member} other {# members}} left, and this village is not finished on their behalf"
+msgstr "{0, plural, one {Un miembro se fue, y esta aldea no ha terminado en su nombre} other {# miembros se fueron, y esta aldea no ha terminado en su nombre}}"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "Review, p"
+msgid "{0}, confidence not stated"
+msgstr "{0}, confianza no indicada"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/SetupGame.tsx
+msgctxt "setup game, a layer of the village stack, already established"
+msgid "established"
+msgstr "establecido"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/SetupGame.tsx
+msgctxt "setup game, a layer of the village stack, not yet grown"
+msgid "to grow"
+msgstr "por crecer"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/SetupGame.tsx
+msgctxt "setup game, a layer of the village stack, the one this view is about"
+msgid "this plot"
+msgstr "esta parcela"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Wallet.tsx
+msgctxt "wallet, a shop listing with no price yet"
+msgid "price coming soon"
+msgstr "precio próximamente"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Wallet.tsx
+msgctxt "wallet, a shop listing, price of one"
+msgid "{0} each"
+msgstr "{0} cada uno"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Wallet.tsx
+msgctxt "wallet, an order line, status of a completed swap"
+msgid "swapped"
+msgstr "intercambiado"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Wallet.tsx
+msgctxt "wallet, an order line, status of an order still waiting"
+msgid "pending"
+msgstr "pendiente"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Wallet.tsx
+msgctxt "wallet, an order line, status of an order that was cancelled"
+msgid "cancelled"
+msgstr "cancelado"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Wallet.tsx
+msgctxt "wallet, an order line, status of an order that was paid"
+msgid "paid"
+msgstr "pagado"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Wallet.tsx
+msgctxt "wallet, an order line, status of an order that was reversed"
+msgid "reversed"
+msgstr "revertido"
+
+# needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
+#: client/src/pages/Wallet.tsx
+msgctxt "wallet, an order line, status of an order under dispute"
+msgid "disputed"
+msgstr "en disputa"

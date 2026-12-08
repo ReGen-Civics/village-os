@@ -17,6 +17,7 @@
  *
  * Drawn in the profile's look (docs/DESIGN_RULE.md, client/src/components/journey/look.ts).
  */
+import { andList } from "@/lib/andList";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { MAX_COMPARE, inCategory, pickedItems, togglePick, type CompareItem, type ComparePayload, type CompareRole, type CompareWay, type PickProblem, type SavedSplitView } from "@shared/proposalCompare";
@@ -382,11 +383,11 @@ function SplitHelper({ items, roles, whoWords, password, maySave, onSaved }: { i
               <p className={`mt-1 ${HINT}`}>{t({ message: "No two of them offered the same piece of work.", context: "admin compare" })}</p>
             ) : (
               <ul className="mt-2 grid gap-2" data-compare-overlaps="">
-                {map.overlaps.map((o) => (
+                {map.overlaps.map((o) => { const names = andList(o.by.map(nameOf)); const piece = o.text; return (
                   <li key={o.pieceId} className="rounded-lg border border-notice/60 bg-notice/10 px-3 py-2 text-sm text-foreground">
-                    {t({ message: `${o.by.map(nameOf).join(" and ")} both offered: ${o.text}`, context: "admin compare overlap" })}
+                    {t({ message: `${names} both offered: ${piece}`, context: "admin compare overlap" })}
                   </li>
-                ))}
+                ); })}
               </ul>
             )}
             {map.unclaimed.length > 0 && (

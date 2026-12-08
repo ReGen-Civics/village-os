@@ -519,9 +519,9 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
             {data.rules.map((r) => (
               <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-sm bg-muted/40 rounded-lg px-3 py-2">
                 <span className="text-foreground/90">
-                  <Trans context="ResourcesAdminPanel, span"><span className="font-semibold">{scopeName(r)}</span>: up to {money(r.amountMinor, r.unit)},{" "}
-                  {approvalLabel(r.approval).toLowerCase()}, paid from {paidFromLabel(r.paidFrom).toLowerCase()}
-                  {r.visibility === "holders" ? ", holders only" : ""}</Trans>
+                  {r.visibility === "holders"
+                    ? <Trans context="ResourcesAdminPanel, spending rule line, visible to holders only"><span className="font-semibold">{scopeName(r)}</span>: up to {money(r.amountMinor, r.unit)}, {approvalLabel(r.approval).toLowerCase()}, paid from {paidFromLabel(r.paidFrom).toLowerCase()}, holders only</Trans>
+                    : <Trans context="ResourcesAdminPanel, spending rule line"><span className="font-semibold">{scopeName(r)}</span>: up to {money(r.amountMinor, r.unit)}, {approvalLabel(r.approval).toLowerCase()}, paid from {paidFromLabel(r.paidFrom).toLowerCase()}</Trans>}
                 </span>
                 <span className="flex gap-2 shrink-0 max-w-full">
                   <button
@@ -726,11 +726,10 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
 
                 {b.dormant && (
                   <p className="text-xs text-muted-foreground">
-                    <Trans context="ResourcesAdminPanel, p">This circle went dormant on {b.dormant.at.slice(0, 10)} and its treasury of{" "}
-                    {money(b.dormant.heldMinor, b.unit)} was{" "}
-                    {b.dormant.destination === "retired" ? "retired, so those tokens are gone" : "returned to the village treasury"}.
-                    Funding it again is a new mint, so it meets the village's issuance cap for the cycle it happens in.
-                  </Trans></p>
+                    {b.dormant.destination === "retired"
+                      ? <Trans context="ResourcesAdminPanel, a dormant circle whose treasury was retired">This circle went dormant on {b.dormant.at.slice(0, 10)} and its treasury of {money(b.dormant.heldMinor, b.unit)} was retired, so those tokens are gone. Funding it again is a new mint, so it meets the village's issuance cap for the cycle it happens in.</Trans>
+                      : <Trans context="ResourcesAdminPanel, a dormant circle whose treasury went back to the village">This circle went dormant on {b.dormant.at.slice(0, 10)} and its treasury of {money(b.dormant.heldMinor, b.unit)} was returned to the village treasury. Funding it again is a new mint, so it meets the village's issuance cap for the cycle it happens in.</Trans>}
+                  </p>
                 )}
 
                 {b.pending ? (

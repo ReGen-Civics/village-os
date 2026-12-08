@@ -593,11 +593,10 @@ function Decision() {
               <section className="rounded-xl border border-border bg-muted p-4">
                 <h2 className="text-base font-bold text-foreground"><Trans context="Decision, h2">Closing this</Trans></h2>
                 <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
-                  <Trans context="Decision, p">{expired
-                    ? `The voting period has ended and this is waiting for a person. Its proposer, anyone who may decide proposals, or ${catalyst.aName} can close it.`
-                    : "The period is still running, and closing it early is yours to do as someone who decides proposals."}{" "}
-                  Closing always means writing what the village decided.
-                </Trans></p>
+                  {expired
+                    ? <Trans context="Decision, p">The voting period has ended and this is waiting for a person. Its proposer, anyone who may decide proposals, or {catalystName} can close it. Closing always means writing what the village decided.</Trans>
+                    : <Trans context="Decision, p">The period is still running, and closing it early is yours to do as someone who decides proposals. Closing always means writing what the village decided.</Trans>}
+                </p>
                 <button
                   type="button"
                   onClick={() => setClosing(true)}
@@ -696,9 +695,8 @@ function Decision() {
               <section className="rounded-xl border border-border bg-card p-4">
                 <h3 className="text-base font-bold text-foreground"><Trans context="Decision, h3">Who may vote</Trans></h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  <Trans context="Decision, p">{ballot.electorateCount} {ballot.electorateCount === 1 ? "member" : "members"} may vote, and {votedCount}{" "}
-                  {votedCount === 1 ? "has" : "have"} spoken. Members who sign in read who they are and how each one voted.
-                </Trans></p>
+                  {t({ message: `${plural(ballot.electorateCount, { one: "# member", other: "# members" })} may vote, and ${plural(votedCount, { one: "# has", other: "# have" })} spoken. Members who sign in read who they are and how each one voted.`, context: "Decision, who may vote, what a signed-out visitor sees about the electorate" })}
+                </p>
               </section>
             ) : (
               <VoterRoll votes={ballot.votes} silent={ballot.silent} live={open} />
@@ -783,7 +781,7 @@ function Decision() {
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted-foreground"><Trans context="Decision, dt">Agreement needed</Trans></dt>
                   <dd className="font-semibold tabular-nums text-foreground">
-                    {ballot.method === "consent" ? "no objections" : `${ballot.unityPct}%`}
+                    {ballot.method === "consent" ? t({ message: "no objections", context: "Decision, this vote's own rules, agreement needed when the vote runs by consent" }) : `${ballot.unityPct}%`}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-3">

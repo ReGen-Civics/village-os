@@ -44,6 +44,7 @@
  * batch, which is what the founder saw on 2026-10-20 with a draft open and no
  * word about it anywhere.
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { gardenGate } from "@/lib/gardenGate";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLingui, Trans } from "@lingui/react/macro";
@@ -79,7 +80,7 @@ const PAY_LEAD: Record<SourcePayStanding, (source: string, label: string | null)
 };
 
 const usd = (n: number): string =>
-  new Intl.NumberFormat("en-US", {
+  new Intl.NumberFormat(displayLocale("en-US"), {
     style: "currency",
     currency: "USD",
     minimumFractionDigits: Number.isInteger(n) ? 0 : 2,

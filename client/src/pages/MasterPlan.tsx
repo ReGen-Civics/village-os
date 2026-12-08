@@ -281,9 +281,10 @@ export default function MasterPlan() {
             {!loaded ? null : appraisal ? (
               <>
                 <p className="text-muted-foreground mb-6">
-                  <Trans context="MasterPlan, p">{appraisal.note ? `${appraisal.note}: an appraisal ` : "An appraisal "}
-                  valued the property at <strong>{appraisal.value}</strong>.
-                </Trans></p>
+                  {appraisal.note
+                    ? <Trans context="MasterPlan, p">{appraisal.note}: an appraisal valued the property at <strong>{appraisal.value}</strong>.</Trans>
+                    : <Trans context="MasterPlan, p">An appraisal valued the property at <strong>{appraisal.value}</strong>.</Trans>}
+                </p>
                 {valuation.fields.support && (
                 <p className="text-muted-foreground break-words">
                   <Emphasized text={valuation.fields.support} />

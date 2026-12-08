@@ -308,7 +308,7 @@ export default function WordsEditor({
               onClick={() => setComparing(!comparing)}
               className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100"
             >
-              {comparing ? "Hide the comparison" : "Compare side by side"}
+              {comparing ? t({ message: "Hide the comparison", context: "words editor, button that closes the side-by-side view" }) : t({ message: "Compare side by side", context: "words editor, button that opens the side-by-side view" })}
             </button>
           </div>
           {comparing && (

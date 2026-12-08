@@ -4,6 +4,7 @@
  * server (`GET /api/modules/:id/history`) decides what each reader may see, so
  * a member never learns about a preview and a visitor sees no names at all.
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { Link } from "wouter";
 import { History } from "lucide-react";
 import { lifecycleWords } from "@shared/moduleSwitch";
@@ -11,7 +12,7 @@ import type { HistoryEvent } from "./catalog";
 import { Trans } from "@lingui/react/macro";
 import { t } from "@lingui/core/macro";
 
-const day = (iso: string) => new Date(iso).toLocaleDateString("en", { year: "numeric", month: "long", day: "numeric" });
+const day = (iso: string) => new Date(iso).toLocaleDateString(displayLocale("en"), { year: "numeric", month: "long", day: "numeric" });
 
 export function historySentence(e: HistoryEvent): string {
   const to = lifecycleWords(e.to).toLowerCase();

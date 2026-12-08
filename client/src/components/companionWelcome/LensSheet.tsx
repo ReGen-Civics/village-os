@@ -153,7 +153,7 @@ export function LensSheet({
     <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="cw-up outline-none absolute inset-x-0 bottom-0 z-40 flex max-h-[86%] flex-col gap-2.5 overflow-y-auto rounded-t-[22px] border-t border-dash-gold-edge bg-card p-[18px] shadow-[0_-20px_40px_rgba(0,0,0,0.5)]">
       <div className="flex items-center gap-2.5">
         <span className="grid size-[34px] shrink-0 place-items-center rounded-full font-display text-[15px] text-dash-gold-ink" style={{ background: GLYPH[id].color }} aria-hidden="true">
-          {id === "gk" ? (gk?.profile ?? "GK") : id === "type" ? (enneagram || "◇") : GLYPH[id].mark}
+          {id === "gk" ? (gk?.profile ?? t({ message: "GK", context: "companion lens sheet, round badge: initials for Gene Keys when no profile is known" })) : id === "type" ? (enneagram || "◇") : GLYPH[id].mark}
         </span>
         <h3 className="m-0 font-display text-[19px] text-foreground">{title}</h3>
       </div>

@@ -219,16 +219,17 @@ export default function Badges() {
                         <span className={`text-[10px] border px-1.5 py-0.5 rounded-full ${meta.cls}`}>{meta.label}</span>
                         {mine && (
                           <span className="text-[10px] bg-teal-deep text-white px-1.5 py-0.5 rounded-full">
-                            {mine.count > 1 ? "yours, in fuller bloom" : "yours"}
+                            {mine.count > 1 ? t({ message: "yours, in fuller bloom", context: "badges page, tag on a badge you hold more than once" }) : t({ message: "yours", context: "badges page, tag on a badge you hold" })}
                           </span>
                         )}
                       </div>
                       {b.description && <p className="text-sm text-muted-foreground mt-1">{b.description}</p>}
                       {b.kind === "earned" && b.rule && (
                         <p className="text-xs text-muted-foreground mt-1">
-                          <Trans context="Badges, p">Earned at {b.rule.threshold} {String(b.rule.metric).replace(/_/g, " ")}
-                          {b.rule.stackable ? ", and it grows fuller as you keep going" : ""}.
-                        </Trans></p>
+                          {b.rule.stackable
+                            ? <Trans context="Badges, p">Earned at {b.rule.threshold} {String(b.rule.metric).replace(/_/g, " ")}, and it grows fuller as you keep going.</Trans>
+                            : <Trans context="Badges, p">Earned at {b.rule.threshold} {String(b.rule.metric).replace(/_/g, " ")}.</Trans>}
+                        </p>
                       )}
                       {(b.capabilities ?? []).length > 0 && (
                         <p className="text-xs text-open mt-1"><Trans context="Badges, p">Grants: {b.capabilities.join(", ")}</Trans></p>

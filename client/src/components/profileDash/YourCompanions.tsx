@@ -12,11 +12,11 @@
  * questions each may ask a day (up to the village's ceiling), which ones rest,
  * and the order of the army ("Customize this section").
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { gameFetch } from "@/lib/gameApi";
 import {
-  DONE_WORDS,
   DRAFT_KIND_LABEL,
   PET_KINDS,
   PET_TINTS,
@@ -30,7 +30,7 @@ import { NATURE_ART, natureArtUrl } from "@shared/natureArt";
 import { BTN_GOLD, BTN_LINE, H2, KICKER, LINK, PANEL, RAISED } from "./dashUi";
 // A value import of the runtime, so the build compiles the messages held outside a component (config/navWords.ts says why).
 import { i18n, type MessageDescriptor } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
+import { msg, plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import ChatComposer from "@/components/chat/ChatComposer";
 import { useChatDraft } from "@/components/chat/chatDraft";
@@ -55,11 +55,27 @@ async function send(path: string, method: string, body?: unknown): Promise<{ ok:
   return { ok: r.ok, status: r.status, json };
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** What a yes made, counted, in the member's language ("2 RSVPs", "1 thank-you sent"). One whole message per kind. */
+function doneCount(kind: string, n: number): string {
+  const ctx = "companions card, foot line: how many of one kind of thing a yes made this week";
+  switch (kind) {
+    case "rsvp": return i18n._(msg({ message: plural(n, { one: "# RSVP", other: "# RSVPs" }), context: ctx }));
+    case "token_payment": return i18n._(msg({ message: plural(n, { one: "# payment sent", other: "# payments sent" }), context: ctx }));
+    case "budget_spend": return i18n._(msg({ message: plural(n, { one: "# budget spend", other: "# budget spends" }), context: ctx }));
+    case "gratitude_note": return i18n._(msg({ message: plural(n, { one: "# thank-you sent", other: "# thank-yous sent" }), context: ctx }));
+    case "message": return i18n._(msg({ message: plural(n, { one: "# message sent", other: "# messages sent" }), context: ctx }));
+    case "quest": return i18n._(msg({ message: plural(n, { one: "# quest proposed", other: "# quests proposed" }), context: ctx }));
+    case "email": return i18n._(msg({ message: plural(n, { one: "# email opened", other: "# emails opened" }), context: ctx }));
+    case "cash_payment": return i18n._(msg({ message: plural(n, { one: "# cash line marked paid", other: "# cash lines marked paid" }), context: ctx }));
+    case "purchase": return i18n._(msg({ message: plural(n, { one: "# purchase", other: "# purchases" }), context: ctx }));
+    case "ask": return i18n._(msg({ message: plural(n, { one: "# ask", other: "# asks" }), context: ctx }));
+    default: return `${n} ${kind}`; // i18n-ok: a kind this build does not know, shown as its key so nothing is hidden
+  }
+}
 
 function doneLine(c: CompanionView): string {
   if (c.doneThisWeek.length === 0) return i18n._(msg({ message: "Nothing done with your yes this week yet.", context: "companions card, foot line: nothing was done this week" }));
-  const done = c.doneThisWeek.map((d) => plural(d.count, DONE_WORDS[d.kind][0], DONE_WORDS[d.kind][1])).join(", ");
+  const done = c.doneThisWeek.map((d) => doneCount(d.kind, d.count)).join(", ");
   return i18n._(msg({ message: `Done this week with your yes: ${done}.`, context: "companions card, foot line: what was done this week, as a list of counts" }));
 }
 
@@ -71,7 +87,7 @@ const engineNotConnectedChip = (engine: string) => i18n._(msg({ message: `${engi
 function dueWords(day: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
   if (!m) return day;
-  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString(displayLocale("en-GB"), { weekday: "short", day: "numeric", month: "short" });
 }
 
 const INPUT = "min-h-11 w-full rounded-xl border border-dash-edge bg-background px-3 text-[15px] text-foreground";
@@ -137,8 +153,8 @@ export default function YourCompanions() {
           {/* D-09: a heading that reads "0 questions and 0 drafts" shouts a zero. At zero the kicker names the section. */}
           {openQ + openD > 0 ? (
             <h2 id="comp-h" data-companions-waiting="" className={H2}>
-              <Trans context="YourCompanions, h2">{plural(openQ, "question", "questions")} and {plural(openD, "draft", "drafts")} wait for you
-            </Trans></h2>
+              {t({ message: `${plural(openQ, { one: "# question", other: "# questions" })} and ${plural(openD, { one: "# draft", other: "# drafts" })} wait for you`, context: "YourCompanions, h2" })}
+            </h2>
           ) : null}
           <p className="m-0 text-sm text-muted-foreground">
             <Trans context="YourCompanions, p">Nothing moves until you say yes.<span className="max-sm:hidden"> Each companion asks at most {data.ceiling} questions a day.</span></Trans>
@@ -190,7 +206,7 @@ export default function YourCompanions() {
                   <span className="text-xs text-dash-gold-lit @sm:text-[13px]">
                     <span className="@sm:hidden">{q + d > 0 ? t({ message: `${q + d} waiting`, context: "companions army, small card: how many items wait for the member" }) : t({ message: "all clear", context: "companions army, small card: nothing waits" })}</span>
                     <span className="@max-sm:hidden">
-                      {plural(q, "question", "questions")} · {plural(d, "draft", "drafts")}
+                      {t({ message: `${plural(q, { one: "# question", other: "# questions" })} · ${plural(d, { one: "# draft", other: "# drafts" })}`, context: "companions army, wide card: how many questions and drafts wait" })}
                     </span>
                   </span>
                 </span>
@@ -217,6 +233,7 @@ export default function YourCompanions() {
 // ── One companion's card ─────────────────────────────────────────────────
 
 function CompanionCard({ c, ceiling, onChanged, onLook }: { c: CompanionView; ceiling: number; onChanged: () => Promise<void>; onLook: () => void }) {
+  const { t } = useLingui();
   const shownToday = c.questions.length;
   const openDrafts = c.drafts.filter((d) => d.status === "open").length;
   return (
@@ -248,7 +265,7 @@ function CompanionCard({ c, ceiling, onChanged, onLook }: { c: CompanionView; ce
         <h4 className="m-0 font-body text-xs uppercase tracking-[0.14em] text-dash-gold-lit sm:text-[13px]">
           <Trans context="YourCompanions, h4">Today's questions · {shownToday} of {Math.min(c.dailyCap, ceiling)}</Trans>
         </h4>
-        {c.heldCount > 0 ? <span className="text-xs text-muted-foreground sm:text-[13px]"><Trans context="YourCompanions, span">{plural(c.heldCount, "more waits", "more wait")} for tomorrow</Trans></span> : null}
+        {c.heldCount > 0 ? <span className="text-xs text-muted-foreground sm:text-[13px]">{t({ message: plural(c.heldCount, { one: "# more waits for tomorrow", other: "# more wait for tomorrow" }), context: "YourCompanions, span" })}</span> : null}
       </div>
       {c.questions.length === 0 ? <p className="m-0 text-sm text-muted-foreground"><Trans context="YourCompanions, p">No questions today.</Trans></p> : null}
       {c.questions.map((it, i) => (
@@ -722,12 +739,20 @@ function LookEditor({ c, onClose, onSaved }: { c: CompanionView; onClose: () => 
               })}
             </div>
             <p className="m-0 text-[13px] text-foreground/80">
-              <Trans context="YourCompanions, p">{tab === "forge" ? "Forging spends one of your portrait grants." : "An upload costs nothing."} Make one in{" "}
-              <Link href="/profile/characters" className={LINK}>
-                the portrait studio
-              </Link>
-              , the same one your characters use, then choose it here.
-            </Trans></p>
+              {tab === "forge"
+                ? <Trans context="YourCompanions, portrait choice note when forging">Forging spends one of your portrait grants. Make one in{" "}
+                  <Link href="/profile/characters" className={LINK}>
+                    the portrait studio
+                  </Link>
+                  , the same one your characters use, then choose it here.
+                </Trans>
+                : <Trans context="YourCompanions, portrait choice note when uploading">An upload costs nothing. Make one in{" "}
+                  <Link href="/profile/characters" className={LINK}>
+                    the portrait studio
+                  </Link>
+                  , the same one your characters use, then choose it here.
+                </Trans>}
+            </p>
           </div>
         )}
         {c.scope === "role" ? <p className="m-0 text-[13px] text-muted-foreground"><Trans context="YourCompanions, p">The look is yours. When the role passes on, the next holder picks their own.</Trans></p> : null}

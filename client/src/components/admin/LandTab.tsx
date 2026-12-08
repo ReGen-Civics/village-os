@@ -436,11 +436,11 @@ export default function LandTab({ password }: { password: string }) {
           )}
           {!spanBad && frameDetail && (
             <p className="mt-1.5 text-xs text-muted-foreground">
-              <Trans context="LandTab, p">About {frameDetail.mpp.toFixed(2)} m per pixel, in a picture {frameDetail.pixels} pixels
-              wide.
               {provider?.detailVariesByPlace
-                ? " This source holds less detail over open country than over a city, so a narrow frame can come back softer than this."
-                : ""}</Trans>
+                ? <Trans context="LandTab, picture detail under the span field, source thins out over open country">About {frameDetail.mpp.toFixed(2)} m per pixel, in a picture {frameDetail.pixels} pixels
+                  wide. This source holds less detail over open country than over a city, so a narrow frame can come back softer than this.</Trans>
+                : <Trans context="LandTab, picture detail under the span field">About {frameDetail.mpp.toFixed(2)} m per pixel, in a picture {frameDetail.pixels} pixels
+                  wide.</Trans>}
             </p>
           )}
         </div>

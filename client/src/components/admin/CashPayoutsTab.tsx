@@ -404,6 +404,8 @@ export default function CashPayoutsTab({ password, asPage = false, withPayBoard 
           {groups.map((g) => {
             const paying = payingFor === g.userId;
             const chosen = pickedRows(g);
+            const chosenTotals = totalsText(chosen);
+            const payee = g.name;
             return (
               <li key={g.userId} className={look.group}>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -486,9 +488,10 @@ export default function CashPayoutsTab({ password, asPage = false, withPayBoard 
                     {confirming ? (
                       <div className="space-y-2">
                         <p className="text-sm text-foreground">
-                          <Trans context="CashPayoutsTab, p">Record {chosen.length} {chosen.length === 1 ? "line" : "lines"}, {totalsText(chosen)}, paid to {g.name} by
-                          bank transfer on {transferDate}? This cannot be undone.
-                        </Trans></p>
+                          {t({ message: plural(chosen.length, {
+                            one: `Record # line, ${chosenTotals}, paid to ${payee} by bank transfer on ${transferDate}? This cannot be undone.`,
+                            other: `Record # lines, ${chosenTotals}, paid to ${payee} by bank transfer on ${transferDate}? This cannot be undone.`,
+                          }), context: "cash desk, confirm recording a transfer" })}</p>
                         <div className="flex gap-2">
                           <button
                             type="button"

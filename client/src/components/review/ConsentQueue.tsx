@@ -280,7 +280,11 @@ export default function ConsentQueue({ claims, refused, error, headers, onChange
           <ul className="text-sm text-muted-foreground mt-2 space-y-1">
             {decided.map((c) => (
               <li key={c.id}>
-                <Trans context="ConsentQueue, li">{c.userName} on {c.questTitle}: {c.status === "consented" ? (c.amount ? `consented at ${c.amount}` : "consented") : "declined"}</Trans>
+                {c.status !== "consented"
+                  ? <Trans context="ConsentQueue, a decided consent that was declined">{c.userName} on {c.questTitle}: declined</Trans>
+                  : c.amount
+                    ? <Trans context="ConsentQueue, a decided consent with an amount">{c.userName} on {c.questTitle}: consented at {c.amount}</Trans>
+                    : <Trans context="ConsentQueue, a decided consent without an amount">{c.userName} on {c.questTitle}: consented</Trans>}
               </li>
             ))}
           </ul>

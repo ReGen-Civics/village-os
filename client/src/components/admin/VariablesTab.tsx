@@ -47,7 +47,7 @@ import { stalemateWarningFor } from "@shared/ballotSubjects";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { ProposeInstead, dialHomeOf, proposesInstead, type DialHome } from "@/components/dials/dialDoors";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { plural } from "@lingui/core/macro";
+import { plural, select } from "@lingui/core/macro";
 import { legacyChoice } from "@shared/choiceValue";
 
 /*
@@ -260,11 +260,10 @@ export default function VariablesTab({ password }: { password: string }) {
           <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-1">
             {moved.map((m) => (
               <li key={m.id} className="text-sm text-gray-900">
-                <Trans context="VariablesTab, li"><a href={`/modules/${m.id}`} className="font-medium text-teal-deep underline">
+                <a href={`/modules/${m.id}`} className="font-medium text-teal-deep underline">
                   {m.name}
                 </a>{" "}
-                {m.keys.length} setting{m.keys.length === 1 ? "" : "s"}
-                {m.lifecycle === "off" ? ", module off" : ""}</Trans>
+                {t({ message: `${plural(m.keys.length, { one: "# setting", other: "# settings" })}${select(m.lifecycle, { off: ", module off", other: "" })}`, context: "VariablesTab, li, how many settings a module holds, and whether the module is off" })}
               </li>
             ))}
           </ul>

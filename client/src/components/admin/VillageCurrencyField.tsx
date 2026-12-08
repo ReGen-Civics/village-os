@@ -27,13 +27,14 @@ import CurrencyAnswerNote from "@/components/admin/CurrencyAnswerNote";
 import { API_BASE } from "@/components/admin/adminApi";
 import { FX_BASE, FX_QUOTES, displayCurrencyProblem } from "@shared/money";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { displayLocale } from "@/lib/displayLocale";
 
 const ANOTHER = "__another";
 
-/** The browser's English name for a currency code, or null when it has none. */
+/** The browser's name for a currency code in the active language, or null when it has none. */
 export function currencyName(code: string): string | null {
   try {
-    const name = new Intl.DisplayNames(["en"], { type: "currency" }).of(code);
+    const name = new Intl.DisplayNames([displayLocale("en")], { type: "currency" }).of(code);
     return name && name !== code ? name : null;
   } catch {
     return null;
@@ -69,9 +70,9 @@ export default function VillageCurrencyField({
   platformDefault: string;
   onChange: (code: string) => void;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const code = value.trim().toUpperCase();
-  const choices = useMemo(() => currencyChoices(code), [code]);
+  const choices = useMemo(() => currencyChoices(code), [code, i18n.locale]);
   const listed = code === "" || choices.some((c) => c.code === code);
   // Open while somebody types a code of their own, and for a stored value the
   // list cannot show (a malformed one), so it is visible and can be fixed.
@@ -158,14 +159,17 @@ export default function VillageCurrencyField({
         </p>
       ) : (
         <p id="project-fiat-currency-note" className="text-[11px] text-muted-foreground mt-0.5">
-          <Trans context="VillageCurrencyField, p">{platformDefault ? `Platform default: ${platformDefault}. ` : ""}This sets what every price on the
-          site is quoted in, and what a member sees before choosing their own display currency.
-        </Trans></p>
+          {platformDefault
+            ? <Trans context="VillageCurrencyField, p, with the platform default named">Platform default: {platformDefault}. This sets what every price on the
+              site is quoted in, and what a member sees before choosing their own display currency.</Trans>
+            : <Trans context="VillageCurrencyField, p">This sets what every price on the
+              site is quoted in, and what a member sees before choosing their own display currency.</Trans>}</p>
       )}
       {unsaved && (
         <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2" role="status">
-          <Trans context="VillageCurrencyField, p">Not saved yet. Press Save to keep {code ? picked : "no currency of your own"}.
-        </Trans></p>
+          {code
+            ? <Trans context="VillageCurrencyField, p, unsaved change">Not saved yet. Press Save to keep {picked}.</Trans>
+            : <Trans context="VillageCurrencyField, p, unsaved change to no currency">Not saved yet. Press Save to keep no currency of your own.</Trans>}</p>
       )}
       <CurrencyAnswerNote answered={!!code} />
     </div>

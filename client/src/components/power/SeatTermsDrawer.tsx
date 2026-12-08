@@ -23,6 +23,7 @@
  * It fetches nothing and imports nothing from `@/lib/gameApi`, for the same
  * reason the card does not: the /review tests mock that module down.
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { useId, useState } from "react";
 import {
   CalendarClock,
@@ -100,7 +101,7 @@ function adoptedWords(a: DrawerAdoption): string {
   const d = new Date(`${a.on}T00:00:00Z`);
   const when = Number.isNaN(d.getTime())
     ? a.on
-    : new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(d);
+    : new Intl.DateTimeFormat(displayLocale("en-GB"), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(d);
   if (a.how === "holder" && a.holderName) return appI18n._(msg({ message: `Adopted by ${a.holderName}, ${when}`, context: "role terms drawer, who adopted the terms for the village" }));
   return appI18n._(msg({ message: `Adopted by vote, ${when}`, context: "role terms drawer, the terms were adopted by a vote" }));
 }

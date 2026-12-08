@@ -68,7 +68,7 @@ export default function WordsPreview({ preview, loading, error }: { preview: Pre
                 !showText && width === w ? "bg-gray-900 text-white" : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
               }`}
             >
-              {w === "phone" ? "Phone" : "Desktop"}
+              {w === "phone" ? t({ message: "Phone", context: "words preview, width toggle for a phone-sized preview" }) : t({ message: "Desktop", context: "words preview, width toggle for a desktop-sized preview" })}
             </button>
           ))}
           <button
@@ -85,7 +85,7 @@ export default function WordsPreview({ preview, loading, error }: { preview: Pre
       </div>
 
       {error && <p className="px-4 py-3 text-sm text-red-700">{error}</p>}
-      {!preview && !error && <p className="px-4 py-8 text-center text-sm text-muted-foreground">{loading ? "Making the preview..." : ""}</p>}
+      {!preview && !error && <p className="px-4 py-8 text-center text-sm text-muted-foreground">{loading ? t({ message: "Making the preview...", context: "words preview, shown while the preview is loading" }) : ""}</p>}
 
       {preview && (
         <div className="p-3">

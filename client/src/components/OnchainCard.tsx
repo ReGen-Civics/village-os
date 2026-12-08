@@ -205,7 +205,7 @@ export default function OnchainCard() {
                   </>
                 ) : (
                   <p className="text-sm text-muted-foreground">
-                    {slug === "equity" || slug === "voice" ? "not readable right now. Nothing is shown instead of a wrong number" : ""}
+                    {slug === "equity" || slug === "voice" ? t({ message: "not readable right now. Nothing is shown instead of a wrong number", context: "on-chain card, the equity and voice rows when the chain read failed" }) : ""}
                   </p>
                 )}
               </div>

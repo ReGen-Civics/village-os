@@ -139,6 +139,7 @@ export default function SeasonBanner() {
   // The count of season goals met is the village's own working number, the same kind as the commons block the
   // landing dropped (24 Nov 2026): a visitor or someone the village has not admitted yet does not see it; a member does.
   const newcomer = useNewcomer();
+  const { t } = useLingui();
   if (!season) return null;
   const planWindow = user && season.planWindow?.state === "open" ? season.planWindow : null;
 
@@ -159,7 +160,7 @@ export default function SeasonBanner() {
               <p className={EYEBROW}>{next.name}</p>
               {next.focus && <p className="text-base text-foreground">{next.focus}</p>}
               <p className={HINT}>
-                {season.daysUntilStart > 0 && next.startsOn ? `begins on ${civilDayWords(next.startsOn)}` : "begins today"}
+                {season.daysUntilStart > 0 && next.startsOn ? t({ message: `begins on ${civilDayWords(next.startsOn)}`, context: "season banner, between seasons: when the next season starts" }) : t({ message: "begins today", context: "season banner, between seasons: the next season starts today" })}
               </p>
             </div>
             {planWindow ? <PlanButton window={planWindow} cardSeason={next.name} cardCloses="" /> : null}

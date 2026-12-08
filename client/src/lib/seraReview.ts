@@ -13,6 +13,7 @@
  * WHITE LABEL (R34). The agent's name is always handed in, from the list's own
  * `agent` or the guide read, and this village is "here" and "ours".
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { i18n, type MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import type { Difference, DifferenceCount, SnapshotRead } from "@shared/seraDifferences";
@@ -345,7 +346,7 @@ export const groupHeading = (g: CircleGroup): string => `${g.name ?? i18n._(msg(
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-const dayMonth = (d: Date) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(d);
+const dayMonth = (d: Date) => new Intl.DateTimeFormat(displayLocale("en-GB"), { day: "numeric", month: "short" }).format(d);
 
 /** "14:05" today, "14:05 on 5 Nov" any other day, in the reader's own zone. */
 export function clockWords(iso: string | null, now: Date = new Date()): string | null {

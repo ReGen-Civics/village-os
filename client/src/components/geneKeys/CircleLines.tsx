@@ -23,7 +23,7 @@ import { readPeopleGeneKeys } from "@/lib/geneKeysApi";
 import { EYEBROW, HINT } from "./ui";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { i18n, type MessageDescriptor } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
+import { msg, plural } from "@lingui/core/macro";
 
 export interface CircleHolder {
   id: string;
@@ -77,7 +77,9 @@ export default function CircleLines({ holders }: { holders: CircleHolder[] }) {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <h4 className="font-display text-2xl text-foreground"><Trans context="CircleLines, h4">Our six lines</Trans></h4>
         <p className={HINT}>
-          <Trans context="CircleLines, p">{held} of 6 lines held{hidden > 0 ? ` · ${hidden} member${hidden === 1 ? " keeps their" : "s keep their"} lines private` : ""}</Trans>
+          {hidden > 0
+            ? t({ message: `${held} of 6 lines held · ${plural(hidden, { one: "# member keeps their lines private", other: "# members keep their lines private" })}`, context: "CircleLines, how many of the six lines are held and how many members keep theirs private" })
+            : t({ message: `${held} of 6 lines held`, context: "CircleLines, how many of the six lines are held" })}
         </p>
       </div>
       <ol className="mt-3 flex flex-col-reverse">
