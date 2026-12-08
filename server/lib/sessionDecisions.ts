@@ -29,6 +29,8 @@ import type { Pool, PoolConnection } from "mysql2/promise";
 import * as store from "../repos/sessionDecisions";
 import * as room from "../repos/liveSessions";
 import * as libraryStore from "../repos/sessionLibrary";
+import { settledInCircle } from "../repos/circleConsent";
+import { CONSENT_HREF, consentDecisionText } from "../../shared/circleConsent";
 import { ensureMemberNo, memberNo, type Outcome, type Refusal } from "./liveSessions";
 import { TensionSentAlready, itemFromTension, libraryViewer } from "./sessionLibrary";
 import { villageTimezone } from "./villageReaders";
@@ -92,12 +94,16 @@ export async function circleDecisionLog(pool: Pool, who: DecisionAsker, circleId
   const reviews = new Map((await store.reviewRows(pool, rows.map((r) => Number(r.id)))).map((r) => [Number(r.entry_id), r] as const));
   const sessionIds = Array.from(new Set(rows.map((r) => Number(r.session_id))));
   const joined = new Set(who.admin || no == null ? [] : (await room.joinedRows(pool, no, sessionIds)).map((r) => Number(r.session_id)));
-  return done({
-    circleId,
-    decisions: rows.map((r) => asDecision(r, reviews.get(Number(r.id)), who.admin || joined.has(Number(r.session_id)), today, zone)),
-    canSetReview: true,
-    today,
-  });
+  const fromSessions = rows.map((r) => asDecision(r, reviews.get(Number(r.id)), who.admin || joined.has(Number(r.session_id)), today, zone));
+  // Consent between meetings that wrote no session entry is in the log too, read from its proposal (7 Dec 2026 audit):
+  // a circle that never met, or a village with Live Sessions off when the round settled, loses no decision.
+  const written = new Set(fromSessions.map((d) => d.text));
+  const between: CircleDecision[] = (await settledInCircle(pool, circleId, DECISION_LIMITS.logSize))
+    .map((p) => ({ p, text: consentDecisionText(p.title, String(p.decidedWords ?? "")) }))
+    .filter(({ text }) => !written.has(text))
+    .map(({ p, text }) => ({ entryId: 0, text, decidedOn: villageKey(p.outcomeAt as Date, zone), session: null, consent: { proposalId: p.id, href: CONSENT_HREF(p.id) }, review: null }));
+  const decisions = [...fromSessions, ...between].sort((a, b) => (a.decidedOn < b.decidedOn ? 1 : a.decidedOn > b.decidedOn ? -1 : 0)).slice(0, DECISION_LIMITS.logSize);
+  return done({ circleId, decisions, canSetReview: true, today });
 }
 
 /**

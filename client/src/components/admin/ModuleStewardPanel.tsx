@@ -45,7 +45,8 @@ import { GoLiveCard } from "@/components/modules/GoLiveCard";
 import SetupNeeded from "@/components/modules/SetupNeeded";
 import ConsentCard from "@/components/modules/ConsentCard";
 // The switch itself (its moves, the menu step, the consent turn): one hook, shared with the Greenhouse leaf.
-import { LIFECYCLE_HINT, LIFECYCLE_LABEL, asLifecycle, rungBarred, useModuleSwitch } from "@/components/modules/useModuleSwitch";
+import { LIFECYCLE_LABEL, asLifecycle, lifecycleHint, rungBarred, useModuleSwitch } from "@/components/modules/useModuleSwitch";
+import { useEntranceKept } from "@/lib/entranceStatus";
 // "In the menu as" and "Where" while a module is turned on (the lead, 27 Nov 2026), with the menu's rules, in its own chunk.
 const MenuPlaceStep = lazy(() => import("@/components/admin/MenuPlaceStep"));
 import { POOL_REASON_COPY, TIER_PILL } from "@shared/moduleCatalog";
@@ -80,6 +81,7 @@ export default function ModuleStewardPanel({
   const { t } = useLingui();
   const token = authToken() ?? "";
   const { lifecycle, planRows, busy, setBusy, pending, setPending, placing, setPlacing, menuAllowed, onMenuChoices, move, arriving, consentOr, press } = useModuleSwitch(m, all, onChanged);
+  const entranceKept = useEntranceKept();
   const [detailOpen, setDetailOpen] = useState(false);
   const [clearAsk, setClearAsk] = useState(false);
   const { settingsOpen, setSettingsOpen, focusKey, setFocusKey, clearFocusKey } = useModuleDeepLink(true);
@@ -220,7 +222,7 @@ export default function ModuleStewardPanel({
                 disabled={busy || barred}
                 aria-pressed={lifecycle === lc}
                 onClick={() => press(lc)}
-                title={i18n._(LIFECYCLE_HINT[lc])}
+                title={lifecycleHint(lc, entranceKept)}
                 className={`min-h-[44px] px-4 text-sm font-medium ${
                   lifecycle === lc ? "bg-teal-deep text-white" : "bg-white text-gray-700 hover:bg-gray-50"
                 } ${barred ? "opacity-40 cursor-not-allowed" : ""}`}
@@ -230,7 +232,7 @@ export default function ModuleStewardPanel({
             );
           })}
         </div>
-        <p className="mt-1.5 text-sm text-gray-600">{i18n._(LIFECYCLE_HINT[lifecycle])}</p>
+        <p className="mt-1.5 text-sm text-gray-600">{lifecycleHint(lifecycle, entranceKept)}</p>
         {viewer.launched && !viewer.canSwitch && (
           <p className="mt-1 text-sm text-gray-600">
             <Trans context="ModuleStewardPanel, p">Since the launch, widening this is the village's call. You can still pause it or turn it off, and the village is told.

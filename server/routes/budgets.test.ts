@@ -178,7 +178,7 @@ function wire() {
     store,
     isFormerMember: async (u: any) => !!u.former,
   } as any);
-  registerPulse(app, { getPool: () => pool } as any);
+  registerPulse(app, { getPool: () => pool, authedUser: async (req: any) => req.user ?? null, isAdmin: async () => false } as any);
 }
 
 async function call(method: string, path: string, user: string | null, body: unknown = {}, params: Record<string, string> = {}, query: Record<string, string> = {}) {
