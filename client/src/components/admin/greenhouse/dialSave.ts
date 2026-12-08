@@ -3,6 +3,8 @@
  * the server, every check and every refusal its own). One write per changed dial, through the save bar's own
  * `saveEach`, so the bar says only what the server said and a refused dial keeps its typed value.
  */
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { saveEach, type SaveResult } from "@/components/SaveBar";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { changedDials, type DialRow } from "./dials";
@@ -19,7 +21,7 @@ export async function saveDials(password: string, dials: readonly DialRow[], dra
           body: JSON.stringify({ value: drafts[d.key] }),
         });
         if (res.ok) return null;
-        return refusal(await res.json().catch(() => ({})), "Invalid value");
+        return refusal(await res.json().catch(() => ({})), i18n._(msg({ message: "Invalid value", context: "greenhouse dials, error when the server refused a dial value" })));
       },
     })),
   );

@@ -19,7 +19,9 @@ import { ExampleRefusal, readRefusal } from "@/components/ExampleRefusal";
 import { toast } from "sonner";
 import { REPORT_FAILED, reportFeedback } from "@/lib/reportFeedback";
 import VoiceArea from "@/components/voice/VoiceArea";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import { useLingui, Trans } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
 import { failureWords } from "@/lib/failureWords";
 import MicInput from "@/components/form/MicInput";
 
@@ -27,6 +29,14 @@ const headers = (): Record<string, string> => {
   const t = authToken();
   return t ? { Authorization: `Bearer ${t}`, "Content-Type": "application/json" } : { "Content-Type": "application/json" };
 };
+
+// The stored kind stays English (the server's key); the badge shows its words.
+const KIND_WORD: Record<string, MessageDescriptor> = {
+  decision: msg({ message: "decision", context: "forum, thread kind badge for a decision" }),
+  event: msg({ message: "event", context: "forum, thread kind badge for an event" }),
+  announcement: msg({ message: "announcement", context: "forum, thread kind badge for an announcement" }),
+};
+const kindWord = (kind: string): string => (KIND_WORD[kind] ? i18n._(KIND_WORD[kind]) : kind);
 
 const KIND_BADGE: Record<string, string> = {
   decision: "bg-purple-50 text-purple-700 border border-purple-200",
@@ -82,7 +92,7 @@ function ThreadList() {
     fetch("/api/forum/threads", { method: "POST", headers: headers(), body: JSON.stringify(draft) })
       .then(async (r) => {
         const d = await r.json();
-        if (!r.ok) throw new Error(d.message ?? d.error ?? "That didn't send. Try again.");
+        if (!r.ok) throw new Error(d.message ?? d.error ?? t({ message: "That didn't send. Try again.", context: "forum, error when a new thread fails to send" }));
         setComposing(false);
         setDraft({ title: "", body: "", category: "", kind: "discussion" });
         // The server has just retired this module's examples; drop the label
@@ -140,15 +150,15 @@ function ThreadList() {
               <div className="flex gap-2">
                 <select value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })}
                   className="text-sm border border-border rounded-lg px-2 py-2 bg-white">
-                  <option value="">Category…</option>
+                  <option value="">{t({ message: "Category…", context: "forum, new thread form, category menu prompt" })}</option>
                   {categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
                 </select>
                 <select value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value })}
                   className="text-sm border border-border rounded-lg px-2 py-2 bg-white">
-                  <option value="discussion">Discussion</option>
-                  <option value="decision">Decision (proposal)</option>
-                  <option value="event">Event</option>
-                  <option value="announcement">Announcement</option>
+                  <option value="discussion">{t({ message: "Discussion", context: "forum, new thread form, kind menu" })}</option>
+                  <option value="decision">{t({ message: "Decision (proposal)", context: "forum, new thread form, kind menu" })}</option>
+                  <option value="event">{t({ message: "Event", context: "forum, new thread form, kind menu" })}</option>
+                  <option value="announcement">{t({ message: "Announcement", context: "forum, new thread form, kind menu" })}</option>
                 </select>
               </div>
               <MicInput value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })}
@@ -166,37 +176,37 @@ function ThreadList() {
               {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
               <button onClick={post} disabled={busy || !draft.body.trim() || !draft.category}
                 className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium disabled:opacity-40">
-                {busy ? "Posting…" : "Post"}
+                {busy ? t({ message: "Posting…", context: "forum, new thread form, post button while sending" }) : t({ message: "Post", context: "forum, new thread form, post button" })}
               </button>
             </div>
           )}
 
           <div className="space-y-2">
-            {(threads ?? []).map((t) => (
-              <Link key={t.id} href={`/forum/${t.id}`}
-                className={`block bg-card border border-border rounded-xl px-4 py-3 hover:border-teal/40 transition-colors ${t.hidden ? "opacity-50" : ""}`}>
+            {(threads ?? []).map((row) => (
+              <Link key={row.id} href={`/forum/${row.id}`}
+                className={`block bg-card border border-border rounded-xl px-4 py-3 hover:border-teal/40 transition-colors ${row.hidden ? "opacity-50" : ""}`}>
                 <div className="flex items-center gap-2">
-                  {t.pinned && <Pin className="w-3.5 h-3.5 text-amber-600" />}
-                  {t.locked && <Lock className="w-3.5 h-3.5 text-gray-400" />}
-                  <span className="font-semibold text-foreground text-sm">{t.title}</span>
+                  {row.pinned && <Pin className="w-3.5 h-3.5 text-amber-600" />}
+                  {row.locked && <Lock className="w-3.5 h-3.5 text-gray-400" />}
+                  <span className="font-semibold text-foreground text-sm">{row.title}</span>
                   {/* Per row, not only in the hero banner: the forum and the
                       feed share this table and this category, the "All" tab
                       sends no category at all, and the two retire together but
                       the banner above names one module. A row that says it is
                       an example is the only marker that cannot go stale. */}
-                  {t.isExample && <ExampleChip />}
-                  {KIND_BADGE[t.kind] && (
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${KIND_BADGE[t.kind]}`}>{t.kind}</span>
+                  {row.isExample && <ExampleChip />}
+                  {KIND_BADGE[row.kind] && (
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${KIND_BADGE[row.kind]}`}>{kindWord(row.kind)}</span>
                   )}
                 </div>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
-                  <span>{t.author.name}</span>
-                  <span className="inline-flex items-center gap-1"><MessageCircle className="w-3 h-3" />{t.replyCount}</span>
-                  <span>{new Date(t.lastActivityAt).toLocaleDateString()}</span>
-                  {t.eventStartsAt && (
+                  <span>{row.author.name}</span>
+                  <span className="inline-flex items-center gap-1"><MessageCircle className="w-3 h-3" />{row.replyCount}</span>
+                  <span>{new Date(row.lastActivityAt).toLocaleDateString()}</span>
+                  {row.eventStartsAt && (
                     <span className="inline-flex items-center gap-1 text-teal-deep font-medium">
                       <Calendar className="w-3 h-3" />
-                      {new Date(t.eventStartsAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}
+                      {new Date(row.eventStartsAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}
                     </span>
                   )}
                 </div>
@@ -214,7 +224,7 @@ function ThreadList() {
                  to a control that is not on their page, so they get the fact
                  and nothing else. */
               <p className="text-center text-sm text-muted-foreground py-12">
-                {user ? "No threads yet. Start the first one." : "No threads yet."}
+                {user ? t({ message: "No threads yet. Start the first one.", context: "forum, empty list for a member" }) : t({ message: "No threads yet.", context: "forum, empty list for a visitor" })}
               </p>
             )}
           </div>
@@ -312,8 +322,8 @@ function ThreadView({ id }: { id: string }) {
       .then(async (r) => {
         const { ok, data: d, refusal: refused } = await readRefusal(r);
         if (refused) { setRefusal({ where, message: refused }); return; }
-        if (!ok) throw new Error(d?.message ?? d?.error ?? "That didn't go through. Try again.");
-        setStatus("Done.");
+        if (!ok) throw new Error(d?.message ?? d?.error ?? t({ message: "That didn't go through. Try again.", context: "forum, error when a reply or action fails" }));
+        setStatus(t({ message: "Done.", context: "forum, status line after an action went through" }));
         setReply("");
         setReplyingTo(null);
         setOutcome("");
@@ -354,7 +364,7 @@ function ThreadView({ id }: { id: string }) {
       if (said.tone === "success") toast.success(said.message);
       else toast.error(said.message);
     } catch {
-      toast.error(REPORT_FAILED);
+      toast.error(i18n._(REPORT_FAILED));
     } finally {
       setBusy(false);
     }
@@ -369,7 +379,7 @@ function ThreadView({ id }: { id: string }) {
     })
       .then(async (r) => {
         const d = await r.json();
-        if (!r.ok) throw new Error(d.message ?? d.error ?? "That didn't save. Try again.");
+        if (!r.ok) throw new Error(d.message ?? d.error ?? t({ message: "That didn't save. Try again.", context: "forum, error when an edit fails to save" }));
         setEditing(null);
         setDraft("");
         load();
@@ -382,7 +392,7 @@ function ThreadView({ id }: { id: string }) {
     return (
       <Layout>
         <div className="container max-w-2xl py-24 text-center text-muted-foreground">
-          This thread was hidden by moderation.
+          <Trans context="forum, a thread hidden by moderation">This thread was hidden by moderation.</Trans>
           <div className="mt-4"><Link href="/forum" className="text-teal-deep font-medium"><Trans context="Forum, Link">← Back to the forum</Trans></Link></div>
         </div>
       </Layout>
@@ -394,13 +404,13 @@ function ThreadView({ id }: { id: string }) {
         <div className="container max-w-2xl py-24 text-center">
           <h1 className="font-display text-2xl font-bold text-foreground mb-3">
             {miss === "failed"
-              ? "This thread didn't load."
-              : "That thread isn't in the forum."}
+              ? t({ message: "This thread didn't load.", context: "forum, thread page heading when the read failed" })
+              : t({ message: "That thread isn't in the forum.", context: "forum, thread page heading when the thread is missing" })}
           </h1>
           <p className="text-muted-foreground mb-8">
             {miss === "failed"
-              ? "Reload to try again."
-              : "It may have been removed, or the link may be old."}
+              ? t({ message: "Reload to try again.", context: "forum, thread page line when the read failed" })
+              : t({ message: "It may have been removed, or the link may be old.", context: "forum, thread page line when the thread is missing" })}
           </p>
           <Link href="/forum" className="text-teal-deep font-medium"><Trans context="Forum, Link">← Back to the forum</Trans></Link>
         </div>
@@ -429,8 +439,10 @@ function ThreadView({ id }: { id: string }) {
   const fmtWhen = (startsAt: string, endsAt?: string) => {
     const s = new Date(startsAt);
     const day = s.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
-    const t = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-    return endsAt ? `${day}, ${t(s)} to ${t(new Date(endsAt))}` : `${day}, ${t(s)}`;
+    const clock = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    const from = clock(s);
+    const until = endsAt ? clock(new Date(endsAt)) : "";
+    return endsAt ? t({ message: `${day}, ${from} to ${until}`, context: "forum, an event's date with start and end times" }) : `${day}, ${from}`;
   };
 
   return (
@@ -443,9 +455,9 @@ function ThreadView({ id }: { id: string }) {
             <div className="flex items-center gap-2 mb-1">
               {thread.pinnedAt && <Pin className="w-4 h-4 text-amber-600" />}
               {thread.lockedAt && <Lock className="w-4 h-4 text-gray-400" />}
-              <h1 className="font-display text-xl font-bold text-foreground">{thread.title ?? "Post"}</h1>
+              <h1 className="font-display text-xl font-bold text-foreground">{thread.title ?? t({ message: "Post", context: "forum, heading of a thread that has no title" })}</h1>
               {KIND_BADGE[thread.kind] && (
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${KIND_BADGE[thread.kind]}`}>{thread.kind}</span>
+                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${KIND_BADGE[thread.kind]}`}>{kindWord(thread.kind)}</span>
               )}
             </div>
             <p className="text-xs text-muted-foreground mb-4">
@@ -495,8 +507,8 @@ function ThreadView({ id }: { id: string }) {
             )}
             {(thread.tags ?? []).length > 0 && (
               <div className="flex gap-1.5 mt-3">
-                {thread.tags.map((t: string) => (
-                  <span key={t} className="text-[10px] bg-muted text-muted-foreground px-1.5 py-0.5 rounded-full">#{t}</span>
+                {thread.tags.map((tagName: string) => (
+                  <span key={tagName} className="text-[10px] bg-muted text-muted-foreground px-1.5 py-0.5 rounded-full">#{tagName}</span>
                 ))}
               </div>
             )}
@@ -525,7 +537,7 @@ function ThreadView({ id }: { id: string }) {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 mt-1 text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium hover:bg-teal-deep-dark"
                   >
-                    {eventMeta.ctaLabel || "Respond"}
+                    {eventMeta.ctaLabel || t({ message: "Respond", context: "forum, event card, button to respond" })}
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 )}
@@ -602,7 +614,7 @@ function ThreadView({ id }: { id: string }) {
                       onClick={() => { setReplyingTo(replyingTo === r.id ? null : r.id); setReply(""); }}
                       className="text-xs text-muted-foreground hover:text-teal-deep"
                     >
-                      {replyingTo === r.id ? "Cancel" : "Reply"}
+                      {replyingTo === r.id ? t({ message: "Cancel", context: "forum, reply button while the reply box is open" }) : t({ message: "Reply", context: "forum, button that opens a reply box under a reply" })}
                     </button>
                   )}
                 </div>
@@ -610,7 +622,7 @@ function ThreadView({ id }: { id: string }) {
                   <div className="mt-2 space-y-2 border-t border-border pt-2">
                     <VoiceArea value={reply} onValue={setReply}>
                     <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={2}
-                      placeholder={`Answering ${r.author.name}…`}
+                      placeholder={t({ message: `Answering ${r.author.name}…`, context: "forum, placeholder of the box that answers a reply" })}
                       className="w-full text-sm border border-border rounded-lg px-3 py-2" />
                     </VoiceArea>
                     <button

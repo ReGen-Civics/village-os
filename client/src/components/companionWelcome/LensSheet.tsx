@@ -99,14 +99,20 @@ export function LensSheet({
   };
 
   const preview = (): string | null => {
-    if (id === "gk") return gk?.has ? `I'll let your lines (${gk.profile}) and your Human Design type (${gk.hdType}) shape how I put things, lightly, and I'll say so when I do.` : null;
+    if (id === "gk") {
+      if (!gk?.has) return null;
+      const profile = gk.profile;
+      const hdType = gk.hdType;
+      return t({ message: `I'll let your lines (${profile}) and your Human Design type (${hdType}) shape how I put things, lightly, and I'll say so when I do.`, context: "companion welcome, lens sheet, preview of what the Gene Keys lens does" });
+    }
     if (id === "vedic") return moon && moon.rashi !== null ? lensNote("vedic", { rashi: moon.rashi, nakshatra: moon.nakshatra }).replace("Their", "Your").replace("Keep your tone", "I'll keep my tone") : null;
     if (id === "type") {
       if (!enneagram && !four.trim() && !useFive) return null;
       const n = lensNote("type", { enneagram: enneagram ? Number(enneagram) : null, four: /^[EI][SN][TF][JP]$/i.test(four.trim()) ? four.trim().toUpperCase() : null, bigFive: useFive ? five : null });
       return n || null;
     }
-    return own.trim() ? `I'll remember, in your words: "${own.trim()}"` : null;
+    const ownWords = own.trim();
+    return ownWords ? t({ message: `I'll remember, in your words: "${ownWords}"`, context: "companion welcome, lens sheet, preview of the own words lens" }) : null;
   };
 
   const save = async () => {
@@ -147,7 +153,7 @@ export function LensSheet({
     <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="cw-up outline-none absolute inset-x-0 bottom-0 z-40 flex max-h-[86%] flex-col gap-2.5 overflow-y-auto rounded-t-[22px] border-t border-dash-gold-edge bg-card p-[18px] shadow-[0_-20px_40px_rgba(0,0,0,0.5)]">
       <div className="flex items-center gap-2.5">
         <span className="grid size-[34px] shrink-0 place-items-center rounded-full font-display text-[15px] text-dash-gold-ink" style={{ background: GLYPH[id].color }} aria-hidden="true">
-          {id === "gk" ? (gk?.profile ?? "GK") : id === "type" ? (enneagram || "◇") : GLYPH[id].mark}
+          {id === "gk" ? (gk?.profile ?? t({ message: "GK", context: "companion lens sheet, round badge: initials for Gene Keys when no profile is known" })) : id === "type" ? (enneagram || "◇") : GLYPH[id].mark}
         </span>
         <h3 className="m-0 font-display text-[19px] text-foreground">{title}</h3>
       </div>

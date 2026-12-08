@@ -62,6 +62,7 @@ import type { Express } from "express";
 import fs from "fs";
 import path from "path";
 import type { AppDeps } from "../lib/appDeps";
+import { refuse } from "../lib/refuse";
 import type { LimitState } from "../repos/rateHits";
 import { stageIndex } from "../../shared/gameConfig";
 import { stageName } from "../lib/villagePaths";
@@ -1193,7 +1194,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to claim quests" });
     const quest: any = await questsRepo.byId(req.params.id);
-    if (!quest) return res.status(404).json({ error: "Quest not found" });
+    if (!quest) return refuse(res, 404, "quest.notFound", "Quest not found");
     // Consent on a claimed quest mints recognition from the faucet, grants
     // stay credits and advances a stage. Refusing the CLAIM closes that whole
     // chain, because consent cannot happen without one. The rules live in ONE
@@ -1205,23 +1206,14 @@ export function register(app: Express, deps: Deps): void {
     const refusal = await claimRefusalFor({ getPool, stageOf, roleIdsFor, minimumAgesOn }, quest, user);
     if (refusal?.kind === "example") return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     if (refusal?.kind === "closed") {
-      return res.status(409).json({
-        error: "This quest is closed, so it is not taking new claims. The board has others open.",
-        status: refusal.status,
-      });
+      return refuse(res, 409, "quest.claim.closed", "This quest is closed, so it is not taking new claims. The board has others open.", undefined, { status: refusal.status });
     }
     if (refusal?.kind === "stage") {
-      return res.status(403).json({
-        error: `This quest opens at the ${stageName(refusal.minStage)} stage. Keep walking the path and it will unlock.`,
-        minStage: refusal.minStage,
-      });
+      return refuse(res, 403, "quest.claim.stage", "This quest opens at the {stage} stage. Keep walking the path and it will unlock.", { stage: stageName(refusal.minStage) }, { minStage: refusal.minStage });
     }
     if (refusal?.kind === "role") {
       const role = loadRoles().find((r) => r.id === refusal.requiresRole);
-      return res.status(403).json({
-        error: `This quest is reserved for ${role?.name ?? refusal.requiresRole}. Ask a founder about joining.`,
-        requiresRole: refusal.requiresRole,
-      });
+      return refuse(res, 403, "quest.claim.role", "This quest is reserved for {role}. Ask a founder about joining.", { role: role?.name ?? refusal.requiresRole }, { requiresRole: refusal.requiresRole });
     }
     if (refusal) return res.status(403).json(await safetyRefusalBody(refusal));
 
@@ -1250,8 +1242,8 @@ export function register(app: Express, deps: Deps): void {
     };
     const taken = await claimsRepo.openClaim(claim);
     if (!taken.ok) {
-      if (taken.reason === "gone") return res.status(404).json({ error: "Quest not found" });
-      return res.status(409).json({ error: "Already claimed", claim: taken.existing });
+      if (taken.reason === "gone") return refuse(res, 404, "quest.notFound", "Quest not found");
+      return refuse(res, 409, "quest.claim.already", "Already claimed", undefined, { claim: taken.existing });
     }
     // The claim stands before anything below runs: the box and the bell are
     // help, and neither may turn a made claim into an error the member retries.
@@ -1294,15 +1286,14 @@ export function register(app: Express, deps: Deps): void {
     const needs = readStepNeeds(stepQuest?.stepNeeds, (stepQuest?.steps ?? []).length);
     const stepRows = active && anyStepNeeds(needs) ? await stepSubmissionsForClaim(getPool(), active.id) : [];
     if (!artifactUrl && !note && !(anyStepNeeds(needs) && stepRows.length > 0)) {
-      return res.status(400).json({ error: "Share a link or a few words as evidence of your work" });
+      return refuse(res, 400, "quest.submit.evidence", "Share a link or a few words as evidence of your work");
     }
-    if (!active) return res.status(404).json({ error: "No active claim for this quest" });
+    if (!active) return refuse(res, 404, "quest.submit.noClaim", "No active claim for this quest");
     const owed = missingSteps(needs, stepRows);
     if (owed.length) {
-      return res.status(409).json({
-        error: owed.length === 1 ? `Step ${owed[0] + 1} needs something from you before you turn this in.` : `Steps ${owed.map((i) => i + 1).join(", ")} need something from you before you turn this in.`,
-        missingSteps: owed,
-      });
+      return owed.length === 1
+        ? refuse(res, 409, "quest.submit.stepOwed", "Step {step} needs something from you before you turn this in.", { step: owed[0] + 1 }, { missingSteps: owed })
+        : refuse(res, 409, "quest.submit.stepsOwed", "Steps {steps} need something from you before you turn this in.", { steps: owed.map((i) => i + 1).join(", ") }, { missingSteps: owed });
     }
     // Turned in again after being taken back: the claim is `claimed` with a
     // turn-in already on it. That is a new turn-in, so the stewards are rung
@@ -1324,7 +1315,7 @@ export function register(app: Express, deps: Deps): void {
       at: new Date().toISOString(),
     });
     if (!moved.ok) {
-      if (moved.reason === "missing") return res.status(404).json({ error: "No active claim for this quest" });
+      if (moved.reason === "missing") return refuse(res, 404, "quest.submit.noClaim", "No active claim for this quest");
       return res.status(409).json({
         error: `This claim was already ${moved.status} when this submission arrived, so nothing was changed.`,
         status: moved.status,

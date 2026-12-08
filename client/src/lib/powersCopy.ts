@@ -7,6 +7,8 @@
  * header; what lives here is the wording, because wording is the part that
  * drifts and the part a test can hold still.
  */
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 
 export interface PowerHolderRow {
   roleName: string;
@@ -58,20 +60,21 @@ export function holderSentence(power: PowerRow): string {
   if (power.heldBy) {
     const who = power.heldBy.roleName;
     if (power.heldBy.people.length === 0) {
-      return `${who} holds this, and nobody is sitting there yet.`;
+      return i18n._(msg({ message: `${who} holds this, and nobody is sitting there yet.`, context: "powers, who holds a power, the role has no holder yet" }));
     }
     // The house form, Rye 2026-10-30: the role first, the holders' first names in parentheses.
-    return `${who} (${namesSentence(power.heldBy.people)}) holds this.`;
+    return i18n._(msg({ message: `${who} (${namesSentence(power.heldBy.people)}) holds this.`, context: "powers, who holds a power, a role and its holders" }));
   }
   // Role powers (2026-11-05): a power a role carries is held by that role's
   // holders today, for the stewards, and saying the panel has it would be false.
   const today = power.heldToday ?? [];
   if (today.length) {
-    return `${namesSentence(today)} ${today.length === 1 ? "holds" : "hold"} this today, for the stewards.`;
+    const names = namesSentence(today);
+    return i18n._(msg({ message: `${names} ${plural(today.length, { one: "holds", other: "hold" })} this today, for the stewards.`, context: "powers, who holds a power, the holders of a role it carries" }));
   }
-  if (power.stage) return `Everyone at the ${power.stage} stage or past it holds this.`;
-  if (power.movable) return "The admin panel looks after this one. It is one the village can take on.";
-  return "The admin panel looks after this one.";
+  if (power.stage) return i18n._(msg({ message: `Everyone at the ${power.stage} stage or past it holds this.`, context: "powers, who holds a power, held by a stage" }));
+  if (power.movable) return i18n._(msg({ message: "The admin panel looks after this one. It is one the village can take on.", context: "powers, who holds a power, the panel holds it and the village could take it on" }));
+  return i18n._(msg({ message: "The admin panel looks after this one.", context: "powers, who holds a power, the panel holds it" }));
 }
 
 /**
@@ -91,7 +94,9 @@ export function heldTheUsualWay(power: PowerRow): boolean {
 export function holderLine(power: PowerRow, visitor: boolean): string | null {
   if (!heldTheUsualWay(power)) return visitor ? visitorHolderSentence(power) : holderSentence(power);
   if (power.movable) return null;
-  return visitor ? "The village's administrators keep this one for now." : "This one stays with the admin panel for now.";
+  return visitor
+    ? i18n._(msg({ message: "The village's administrators keep this one for now.", context: "powers card, for a visitor, the administrators keep a power for now" }))
+    : i18n._(msg({ message: "This one stays with the admin panel for now.", context: "powers card, the admin panel keeps a power for now" }));
 }
 
 /** The card's suggestion line, or null when it goes to a vote, the usual the page says once. */
@@ -110,20 +115,23 @@ export function suggestionLine(power: PowerRow): string | null {
 export function visitorHolderSentence(power: PowerRow): string {
   if (power.heldBy) {
     const who = power.heldBy.roleName;
-    if (power.heldBy.people.length === 0) return `This sits with the ${who} role, which is open for now.`;
-    return `${who} (${namesSentence(power.heldBy.people)}) looks after this.`;
+    if (power.heldBy.people.length === 0) return i18n._(msg({ message: `This sits with the ${who} role, which is open for now.`, context: "powers, for a visitor, the role has no holder yet" }));
+    return i18n._(msg({ message: `${who} (${namesSentence(power.heldBy.people)}) looks after this.`, context: "powers, for a visitor, a role and its holders" }));
   }
   const today = power.heldToday ?? [];
-  if (today.length) return `${namesSentence(today)} ${today.length === 1 ? "looks" : "look"} after this today.`;
-  if (power.stage) return `Every member from the ${power.stage} stage on shares this.`;
-  if (power.movable) return "The village's administrators look after this for now. The village can take it on by its own decision.";
-  return "The village's administrators look after this.";
+  if (today.length) {
+    const names = namesSentence(today);
+    return i18n._(msg({ message: `${names} ${plural(today.length, { one: "looks", other: "look" })} after this today.`, context: "powers, for a visitor, the holders of a role it carries" }));
+  }
+  if (power.stage) return i18n._(msg({ message: `Every member from the ${power.stage} stage on shares this.`, context: "powers, for a visitor, held by a stage" }));
+  if (power.movable) return i18n._(msg({ message: "The village's administrators look after this for now. The village can take it on by its own decision.", context: "powers, for a visitor, the administrators hold it and the village could take it on" }));
+  return i18n._(msg({ message: "The village's administrators look after this.", context: "powers, for a visitor, the administrators hold it" }));
 }
 
 export function suggestionSentence(power: PowerRow): string {
   return power.suggestionsGoTo === "holders"
-    ? "A suggested change to this goes to its holders to review."
-    : "A suggested change to this goes to a village vote.";
+    ? i18n._(msg({ message: "A suggested change to this goes to its holders to review.", context: "powers, where a suggested change goes, to the holders" }))
+    : i18n._(msg({ message: "A suggested change to this goes to a village vote.", context: "powers, where a suggested change goes, to a vote" }));
 }
 
 /**

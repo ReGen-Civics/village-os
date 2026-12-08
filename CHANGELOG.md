@@ -42,6 +42,121 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.64 (2026-12-08)
+
+### What changed for your village
+
+- **Season role proposals ask the right people.** A village can name which roles consent to each role holder's proposal for the next season (the word "anchor" means every role seated in the anchor circle), which roles advise, and how many yeses settle it. Above zero, a proposal is consented once that many people have said yes and nobody has objected; the proposer is never asked about their own. The season page shows how many role holders have proposed. All three settings start empty, which keeps today's rule.
+- **Tasks can arrive as offers.** A task asked of a role now waits under "Offered to you" until the person presses Accept, Not mine (hand it on, with a reason) or Ask me later. Each task can show where it came from: the call, its day, the words said and the season goal it serves. Tasks from a call are offered to every holder of the role; the first to accept takes it, and an offer nobody takes after two weeks goes to that circle's agenda. A setting, off by default, makes every new task from Organisational Memory arrive as an offer.
+- **Live Sessions: suggested for this meeting.** The room's card of library items is headed "Suggested for this meeting", soonest needed first. The facilitator or secretary, the person who brought it, and admins can resolve an item with one line written into the room's record, or dismiss it; the bringer is told. Bringing an item asks which other circles it concerns, what would settle it, and when it is needed by.
+- **Live Sessions: presence holds through a locked phone, and a Leave button.** Someone who joined counts as here for 15 minutes without a sign of life, so a locked phone or a call in front no longer drops them. A small "Leave the room" link sits opposite "All sessions". The next step bar is on every stage for the facilitator.
+- **Your Claude can add agenda items by circle name,** and the connect page ticks that permission by default.
+- **Connecting Claude is plain.** "Your agent" opens with a standing Connect Claude card: the address, a Copy button, and the words "There is no secret to copy". Making a token asks what it is for first, offers each member only the permissions they may hold, and names every permission in words, on the connector's consent page too.
+- **The Macaw Nest is open to every member, at /nest.** "Your agents" sits in the account menu under My profile. The Nest opens with Make your token and Connect Claude, shows yeses waiting on you, your tokens with a revoke button, and the whole history of what your agents did, with Show all. A member with no agent yet sees a "Get your agent set up" guide. Admins also see doors to the admin Nest.
+- **An agent's waiting yes always shows** on Your work, even where the member's queues are closed to them, so it cannot lapse unseen.
+
+### What you must do
+
+Nothing. To use the season consent rule, set the three role-proposal settings in Admin before members submit, because who is asked is fixed when a proposal is sent.
+
+### Does it touch your data
+
+Yes, two additions. Migration 0460 adds five empty columns to the agenda library and a new table for the circles an item concerns. Migration 0461 adds six empty columns and one index to member tasks. Nothing existing changes. Going back to 1.4.63 is safe; the older version ignores the new columns and table, and reads a settled library item as taken up.
+
+---
+
+## 1.4.63 (2026-12-08)
+
+### What changed for your village
+
+- **Your village guide comes first in the companions' menu.** The guide's row now heads the list, above the member's other companions.
+- **Edit words in the companions' menu is for admins.** The row shows only for an admin who may edit words. Anyone else who may edit words still finds it in the account menu and the More sheet.
+- **The two download icons line up.** Beside Edit words and Fixes & features in the companions' menu, the guide download icons now stand in one column.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.62 is safe.
+
+---
+
+## 1.4.62 (2026-12-08)
+
+### What changed for your village
+
+- **Every word written into the app's screens can now be translated and changed with Edit words.** The last screens with words written straight into the code (Admin's messages and go-live plan, and small pieces such as dates, lists and labels across the app) now go through the village's word list. The English reads the same; the Spanish is a first draft marked for a native speaker to read over.
+- **Common refusals speak the reader's language.** When the village says no to signing in, applying, a quest step, a vote or a thank-you, the reason now shows in Spanish for a Spanish reader, and an admin can change its words with Edit words like any other sentence. Other refusals still read in English for now.
+- **New words stay translatable.** The build now refuses any new English written straight into the code, so the app cannot slip back.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.61 is safe.
+
+---
+
+## 1.4.61 (2026-12-08)
+
+### What changed for your village
+
+- **Edit words is in the companions' menu.** For anyone who may edit words, the menu that opens from the companions' button now holds an Edit words switch just above Fixes & features, on a phone and on a computer. It stays in the account menu and the More sheet too. Its mark is now a pencil on lines.
+- **Two how-to guides you can upload.** In Admin, Make this yours, Pictures, How-to guides, upload a PDF guide for Fixes & features and one for Edit words. Once one is uploaded, a small page-and-arrow download icon stands beside that button wherever it appears, so a member can keep the guide. The field takes only a PDF uploaded to your village; with none uploaded, nothing changes.
+- **About 1,970 more of the app's sentences can be translated and changed with Edit words,** mostly on Admin's screens. The English reads the same; the Spanish is a first draft marked for a native speaker to read over.
+
+### What you must do
+
+Nothing. To offer the guides, upload them under How-to guides.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.60 is safe.
+
+---
+
+## 1.4.60 (2026-12-08)
+
+### What changed for your village
+
+- **A verified visitor confirms at once.** When a visitor who has already confirmed their address on this device sends a proposal for that same address, it is confirmed straight away with no extra email. Any other address, an unverified device or a test entry still gets the confirm email.
+- **Visitors have a profile like members.** A verified visitor can add a photo, a short bio and their characters from About you. Their photo is kept private. When the Gene Keys module is open to members or the public, a visitor can also work out their Human Design and Gene Keys; birth details stay on their device and their lines are private. Delete my data removes all of it.
+- **Live Sessions: the agenda library shows while the agenda is built.** Items brought to a circle's library during a call now appear in the open room within about 15 seconds, newest first. A room run from a template, such as the Monday rhythm, shows the library under the flow from the first stage.
+- **The session card leads with the day's meaning.** The daily card opens with the day's theme and what it asks of the team, in plain words. The gate, line and channel numbers move into a fold. The personal Today card does the same.
+- **About 950 more of the app's sentences can be translated and changed with Edit words.** Admin screens (events, housing, land, brand, modules, needs, org chart, players, power panels) and member pieces (map, my moon, onboarding path, greenhouse, profile) now go through the village's word list. The English reads the same; the Spanish is a first draft marked for a native speaker to read over.
+- **The admin helper keeps pay and terms away from the AI.** When the helper reads applications to answer an admin, it no longer hands any pay, allowance, bonus, offer or agreed terms to the AI provider. Ids, roles, status, stage and consent still go, so its answers are unchanged.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+Yes, one addition: migration 0459 adds a table for visitors' profile details. Nothing existing changes. Going back to 1.4.59 is safe; the older version ignores the new table.
+
+---
+
+## 1.4.59 (2026-12-07)
+
+### What changed for your village
+
+- **About 3,400 more of the app's sentences can now be translated and changed with Edit words.** Words that were written straight into the code on the calendar, wallet, agents, canvas, messages, companions, governance, gratitude, journal, joining and many more screens now go through the village's word list, so they show in Spanish where a translation exists and an admin can change them in place. The English reads the same as before.
+- **Spanish for these screens arrives as a first draft.** Each new Spanish line is marked for a native speaker to read over; until then some of these screens show their English to Spanish readers.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.58 is safe.
+
+---
+
 ## 1.4.58 (2026-12-07)
 
 ### What changed for your village

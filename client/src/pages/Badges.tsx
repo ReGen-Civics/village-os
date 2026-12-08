@@ -17,6 +17,8 @@ import { Bloom, SeedGlint, TendingHands } from "@/components/sacred/living";
 import { ExamplesBanner } from "@/components/ExamplesBanner";
 import { failureWords } from "@/lib/failureWords";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import MicInput from "@/components/form/MicInput";
 
 const headers = (): Record<string, string> => {
@@ -96,11 +98,15 @@ export function badgeProvenanceLine(
   const when = longDate(award.awardedAt);
   const who = award.awardedByName;
   const opening = who
-    ? `${who} ${kind === "warning" ? "placed this" : "gave you this"} on ${when}.`
-    : `Recorded on ${when}.`;
+    ? kind === "warning"
+      ? i18n._(msg({ message: `${who} placed this on ${when}.`, context: "badges, who placed a warning and when" }))
+      : i18n._(msg({ message: `${who} gave you this on ${when}.`, context: "badges, who gave a badge and when" }))
+    : i18n._(msg({ message: `Recorded on ${when}.`, context: "badges, when a badge was recorded, no giver" }));
   const again = Number(award.reissueCount ?? 0);
   if (again > 0 && award.lastChangedAt) {
-    return `${opening} Renewed ${again === 1 ? "once" : `${again} times`}, last on ${longDate(award.lastChangedAt)}.`;
+    const last = longDate(award.lastChangedAt);
+    const renewed = i18n._(msg({ message: plural(again, { one: `Renewed once, last on ${last}.`, other: `Renewed # times, last on ${last}.` }), context: "badges, how often a badge was renewed" }));
+    return `${opening} ${renewed}`;
   }
   return opening;
 }
@@ -131,7 +137,7 @@ export default function Badges() {
     fetch(path, { method, headers: headers(), body: body ? JSON.stringify(body) : undefined })
       .then(async (r) => {
         const d = await r.json();
-        if (!r.ok) throw new Error(d.message ?? d.error ?? "That didn't go through. Try again.");
+        if (!r.ok) throw new Error(d.message ?? d.error ?? t({ message: "That didn't go through. Try again.", context: "badges, a change was refused with no sentence" }));
         load();
       })
       .catch((e) => setError(failureWords(e)));
@@ -213,16 +219,17 @@ export default function Badges() {
                         <span className={`text-[10px] border px-1.5 py-0.5 rounded-full ${meta.cls}`}>{meta.label}</span>
                         {mine && (
                           <span className="text-[10px] bg-teal-deep text-white px-1.5 py-0.5 rounded-full">
-                            {mine.count > 1 ? "yours, in fuller bloom" : "yours"}
+                            {mine.count > 1 ? t({ message: "yours, in fuller bloom", context: "badges page, tag on a badge you hold more than once" }) : t({ message: "yours", context: "badges page, tag on a badge you hold" })}
                           </span>
                         )}
                       </div>
                       {b.description && <p className="text-sm text-muted-foreground mt-1">{b.description}</p>}
                       {b.kind === "earned" && b.rule && (
                         <p className="text-xs text-muted-foreground mt-1">
-                          <Trans context="Badges, p">Earned at {b.rule.threshold} {String(b.rule.metric).replace(/_/g, " ")}
-                          {b.rule.stackable ? ", and it grows fuller as you keep going" : ""}.
-                        </Trans></p>
+                          {b.rule.stackable
+                            ? <Trans context="Badges, p">Earned at {b.rule.threshold} {String(b.rule.metric).replace(/_/g, " ")}, and it grows fuller as you keep going.</Trans>
+                            : <Trans context="Badges, p">Earned at {b.rule.threshold} {String(b.rule.metric).replace(/_/g, " ")}.</Trans>}
+                        </p>
                       )}
                       {(b.capabilities ?? []).length > 0 && (
                         <p className="text-xs text-open mt-1"><Trans context="Badges, p">Grants: {b.capabilities.join(", ")}</Trans></p>
@@ -257,13 +264,13 @@ export default function Badges() {
                       {mine?.expiresAt && (
                         <p className="text-xs text-amber-700 mt-1">
                           {b.kind === "warning"
-                            ? `This lifts on ${new Date(mine.expiresAt).toLocaleDateString()}.`
-                            : `Yours until ${new Date(mine.expiresAt).toLocaleDateString()}.`}
+                            ? t({ message: `This lifts on ${new Date(mine.expiresAt).toLocaleDateString()}.`, context: "badges, when a warning lifts" })
+                            : t({ message: `Yours until ${new Date(mine.expiresAt).toLocaleDateString()}.`, context: "badges, until when a badge is held" })}
                         </p>
                       )}
                       {(b.holders ?? []).length > 0 && (
                         <p className="text-xs text-muted-foreground mt-1">
-                          Held by{" "}
+                          <Trans context="Badges, holders line">Held by</Trans>{" "}
                           {b.holders.map((h: any, i: number) => (
                             <span key={h.userId}>
                               {i > 0 ? ", " : ""}
@@ -304,7 +311,7 @@ export default function Badges() {
                               body: JSON.stringify({ badgeIds: next }),
                             }).then(async (r) => {
                               const d = await r.json();
-                              if (!r.ok) throw new Error(d.message ?? d.error ?? "That didn't go through. Try again.");
+                              if (!r.ok) throw new Error(d.message ?? d.error ?? t({ message: "That didn't go through. Try again.", context: "badges, a change was refused with no sentence" }));
                               load();
                             }).catch((e) => setError(failureWords(e)));
                           }}

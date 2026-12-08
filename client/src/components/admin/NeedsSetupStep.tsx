@@ -108,7 +108,7 @@ export function NeedsSetupStep({
       onToggleStep={onToggleStep}
       id="needs"
       title={t({ message: "What this village is for", context: "NeedsSetupStep, title" })}
-      subtitle="The needs this village is taking on, how far it means to get on each, and for how many."
+      subtitle={t({ message: "The needs this village is taking on, how far it means to get on each, and for how many.", context: "NeedsSetupStep, subtitle" })}
     >
       {/* Its own ground, for the same reason the panel has one: the wizard
           around it is painted with frozen light grays, so a responsive token

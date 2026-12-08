@@ -122,7 +122,9 @@ export function useSpringWords() {
                 : t({ message: "The signing key cannot sign right now.", context: "the Spring, Now: not well" }),
         ];
       case "signingWaits":
-        return [t({ message: `A new signing key waits for a second admin, asked by ${d.by || "an admin"} on ${d.since.slice(0, 10)}.`, context: "the Spring, Now: not well" })];
+        return [d.by
+          ? t({ message: `A new signing key waits for a second admin, asked by ${d.by} on ${d.since.slice(0, 10)}.`, context: "the Spring, Now: not well, the asker is named" })
+          : t({ message: `A new signing key waits for a second admin, asked by an admin on ${d.since.slice(0, 10)}.`, context: "the Spring, Now: not well, the asker is not named" })];
       case "crashes":
         return [
           d.count === 1 ? t({ message: "1 kind of crash in members' browsers in the last day.", context: "the Spring, Now: not well" }) : t({ message: `${d.count} kinds of crash in members' browsers in the last day.`, context: "the Spring, Now: not well" }),

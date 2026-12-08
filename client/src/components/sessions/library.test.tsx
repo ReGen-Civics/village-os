@@ -12,7 +12,7 @@
  */
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AIM_DEFS, ROOM_COPY, SESSION_COPY, type SessionItem } from "@shared/sessions";
 import { LIBRARY_COPY, LIBRARY_STATUS_LINE, broughtFor, type LibraryCard, type LibraryPayload } from "@shared/sessionLibrary";
 import { makeView } from "./__tests__/roomFixture";
@@ -27,7 +27,7 @@ vi.mock("wouter", async (importOriginal) => {
 });
 
 import AgendaList from "./AgendaList";
-import RoomBrought from "./RoomBrought";
+import RoomBrought, { LIBRARY_REREAD_MS } from "./RoomBrought";
 import StartChecklist from "./StartChecklist";
 import WaitingForCircle from "./WaitingForCircle";
 
@@ -96,8 +96,10 @@ function doors(): RoomActions {
     close: (...a) => ok("close", ...a),
     toolFeedback: (...a) => ok("toolFeedback", ...a),
     discard: (...a) => ok("discard", ...a),
+    leave: async () => true,
     library: async () => offered,
     bringFromLibrary: (...a) => ok("bringFromLibrary", ...a),
+    settleLibrary: (...a) => ok("settleLibrary", ...a),
     sendTension: (...a) => ok("sendTension", ...a),
   };
 }
@@ -142,7 +144,7 @@ describe("the room's card in the agenda stage", () => {
     const adds = within(section).getAllByRole("button", { name: LIBRARY_COPY.addToAgenda });
     expect(adds).toHaveLength(2);
     expect(adds[0]!.className).toContain("min-h-11");
-    fireEvent.click(adds[0]!);
+    fireEvent.click(within(within(section).getByText("Shed roof").closest("li")!).getByRole("button", { name: LIBRARY_COPY.addToAgenda }));
     await waitFor(() => expect(log).toEqual([{ door: "bringFromLibrary", args: [[11]] }]));
   });
 
@@ -155,6 +157,100 @@ describe("the room's card in the agenda stage", () => {
     expect(within(section).getByText("Tool shed lock")).toBeInTheDocument();
     expect(within(section).queryByRole("button", { name: LIBRARY_COPY.addToAgenda })).toBeNull();
     expect(within(section).getByText(ROOM_COPY.joinFirst)).toBeInTheDocument();
+  });
+
+  // The lead, 7 Dec 2026: "It didn't show during the session when building the agenda, it should come up there."
+  // Items a member's own assistant brought during the call moved no room version, so a screen already on the stage
+  // never read them.
+  it("shows an item brought while the screen is already on the agenda stage, without anything moving in the room", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      offered = [];
+      const view = makeView();
+      const { container } = render(<RoomBrought view={view} actions={doors()} />);
+      await waitFor(() => expect(container).toBeEmptyDOMElement());
+      offered = [card({ id: 21, title: "Ratify the new hire policies", circleId: "water" })];
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(LIBRARY_REREAD_MS);
+      });
+      const section = await screen.findByRole("region", { name: broughtFor("Water") });
+      expect(within(section).getByText("Ratify the new hire policies")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("lists the newest first", async () => {
+    offered = [
+      card({ id: 31, title: "Oldest", broughtAt: "2026-12-01T09:00:00.000Z" }),
+      card({ id: 33, title: "Newest", broughtAt: "2026-12-07T15:00:00.000Z" }),
+      card({ id: 32, title: "Middle", broughtAt: "2026-12-05T09:00:00.000Z" }),
+    ];
+    render(<RoomBrought view={makeView()} actions={doors()} />);
+    const section = await screen.findByRole("region", { name: broughtFor("Water") });
+    const rows = within(section).getAllByRole("listitem").map((li) => li.getAttribute("data-library-id"));
+    expect(rows).toEqual(["33", "32", "31"]);
+  });
+
+  // 0460, the lead, 7 Dec 2026: "show which library items are suggested for this meeting, with two buttons on each".
+  it("offers the room's hosts Resolve and Dismiss on an item, and nobody else", async () => {
+    offered = [
+      card({ id: 41, title: "Ratify the new hire policies", canSettle: true, outcomeWanted: "The circle consents", neededBy: "2026-12-14", alsoCircles: [{ id: "kitchen", name: "Kitchen circle" }] }),
+      card({ id: 42, title: "Tool shed lock", canSettle: false }),
+    ];
+    render(<RoomBrought view={makeView()} actions={doors()} />);
+    const section = await screen.findByRole("region", { name: broughtFor("Water") });
+    expect(within(section).getByText(LIBRARY_COPY.suggestedTitle)).toBeInTheDocument();
+    const ratify = within(section).getByText("Ratify the new hire policies").closest("li")!;
+    expect(within(ratify).getByText(LIBRARY_COPY.settleWith("The circle consents"))).toBeInTheDocument();
+    expect(within(ratify).getByText(/^Needed by /)).toBeInTheDocument();
+    expect(within(ratify).getByText(LIBRARY_COPY.alsoFor("Kitchen circle"))).toBeInTheDocument();
+    const lock = within(section).getByText("Tool shed lock").closest("li")!;
+    expect(within(lock).queryByRole("button", { name: LIBRARY_COPY.resolve })).toBeNull();
+    expect(within(lock).queryByRole("button", { name: LIBRARY_COPY.dismiss })).toBeNull();
+
+    // Resolve asks for one short line, and sends it.
+    fireEvent.click(within(ratify).getByRole("button", { name: LIBRARY_COPY.resolve }));
+    const box = within(ratify).getByLabelText(LIBRARY_COPY.resolveLabel);
+    fireEvent.change(box, { target: { value: "Consented as written" } });
+    fireEvent.click(within(ratify).getByRole("button", { name: LIBRARY_COPY.resolveYes }));
+    await waitFor(() => expect(log).toEqual([{ door: "settleLibrary", args: [41, { as: "resolved", answer: "Consented as written" }] }]));
+  });
+
+  // Seen in the 1440 screenshot (8 Dec 2026): an item with no other circles drew a bare "0" under its title.
+  it("draws no stray number for an item with no other circles and no date", async () => {
+    offered = [card({ id: 71, title: "Water tank repair budget", alsoCircles: [], neededBy: null })];
+    render(<RoomBrought view={makeView()} actions={doors()} />);
+    const row = (await screen.findByText("Water tank repair budget")).closest("li")!;
+    // The stray 0 is its own text node, which a look at the whole text reads as part of a date ("October 1" + "0").
+    const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+    const bare: string[] = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if ((n.nodeValue ?? "").trim() === "0") bare.push(n.nodeValue ?? "");
+    expect(bare).toEqual([]);
+  });
+
+  it("asks once before it dismisses", async () => {
+    offered = [card({ id: 51, title: "Paint the gate", canSettle: true })];
+    render(<RoomBrought view={makeView()} actions={doors()} />);
+    const row = (await screen.findByText("Paint the gate")).closest("li")!;
+    fireEvent.click(within(row).getByRole("button", { name: LIBRARY_COPY.dismiss }));
+    expect(within(row).getByText(LIBRARY_COPY.dismissConfirm)).toBeInTheDocument();
+    fireEvent.click(within(row).getByRole("button", { name: LIBRARY_COPY.keep }));
+    expect(log).toEqual([]);
+    fireEvent.click(within(row).getByRole("button", { name: LIBRARY_COPY.dismiss }));
+    fireEvent.click(within(row).getByRole("button", { name: LIBRARY_COPY.dismissYes }));
+    await waitFor(() => expect(log).toEqual([{ door: "settleLibrary", args: [51, { as: "dismissed" }] }]));
+  });
+
+  it("puts what is needed soonest first", async () => {
+    offered = [
+      card({ id: 61, title: "Newest, no date", broughtAt: "2026-12-07T15:00:00.000Z" }),
+      card({ id: 62, title: "Needed later", broughtAt: "2026-12-01T09:00:00.000Z", neededBy: "2026-12-30" }),
+      card({ id: 63, title: "Needed soon", broughtAt: "2026-11-20T09:00:00.000Z", neededBy: "2026-12-10" }),
+    ];
+    render(<RoomBrought view={makeView()} actions={doors()} />);
+    const section = await screen.findByRole("region", { name: broughtFor("Water") });
+    expect(within(section).getAllByRole("listitem").map((li) => li.getAttribute("data-library-id"))).toEqual(["63", "62", "61"]);
   });
 
   it("names whoever brought an item on the agenda, even when they are not in the room", () => {
@@ -253,6 +349,33 @@ describe("waiting for a circle, on /sessions", () => {
     expect(calls[0]).toEqual({ path: "/api/sessions/library", method: "POST", body: { title: "Pump house", aim: "decide", note: null, circleId: "water" } });
     expect(await screen.findByText(LIBRARY_COPY.saved("Water"))).toHaveAttribute("aria-live", "polite");
     expect(onChanged).toHaveBeenCalled();
+  });
+
+  // 0460, the lead, 7 Dec 2026: "ask a few basic questions, such as which circles it should be suggested for".
+  it("asks which other circles, what would settle it and by when, and sends each answer", async () => {
+    answers["POST /api/sessions/library"] = () => json({ item: card({ id: 9 }) });
+    render(<WaitingForCircle library={payload([])} circles={circles} onChanged={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: LIBRARY_COPY.bringButton }));
+    fireEvent.change(screen.getByLabelText(LIBRARY_COPY.titleLabel), { target: { value: "Ratify the new hire policies" } });
+    // The other circles are asked once its own circle is chosen, and never offer its own.
+    expect(screen.queryByRole("group", { name: LIBRARY_COPY.alsoCirclesLabel })).toBeNull();
+    fireEvent.change(screen.getByLabelText(LIBRARY_COPY.circleLabel), { target: { value: "water" } });
+    const others = screen.getByRole("group", { name: LIBRARY_COPY.alsoCirclesLabel });
+    expect(within(others).queryByLabelText("Water")).toBeNull();
+    fireEvent.click(within(others).getByLabelText("Kitchen"));
+    fireEvent.change(screen.getByLabelText(LIBRARY_COPY.outcomeLabel), { target: { value: "The circle consents" } });
+    fireEvent.change(screen.getByLabelText(LIBRARY_COPY.neededByLabel), { target: { value: "2026-12-14" } });
+    fireEvent.click(screen.getByRole("button", { name: LIBRARY_COPY.addButton }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]!.body).toEqual({
+      title: "Ratify the new hire policies",
+      aim: null,
+      note: null,
+      circleId: "water",
+      circleIds: ["water", "kitchen"],
+      outcomeWanted: "The circle consents",
+      neededBy: "2026-12-14",
+    });
   });
 
   it("chooses the circle for a member who has standing in exactly one, and keeps the server's sentence when it refuses", async () => {

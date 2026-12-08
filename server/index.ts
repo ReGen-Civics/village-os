@@ -290,6 +290,7 @@ import { register as registerMapMasterplanRoutes } from "./routes/mapMasterplan"
 import { register as registerAgentMapRoutes } from "./routes/agentMap";
 import { register as registerAgentMcpRoutes } from "./routes/agentMcp";
 import { register as registerAgentConfirmationRoutes } from "./routes/agentConfirmations";
+import { register as registerAgentNestRoutes } from "./routes/agentNest";
 import { register as registerAgentProposalsRoutes } from "./routes/agentProposals";
 import { register as registerLetterDraftsRoutes } from "./routes/letterDrafts";
 import { register as registerApprovalInboxRoutes } from "./routes/approvalInbox";
@@ -387,6 +388,7 @@ import { register as registerCharacterPortraitRoutes } from "./routes/characterP
 import { register as registerCompanionRoutes } from "./routes/companions";
 import { register as registerOnboardingRoutes } from "./routes/onboarding";
 import { exportMemberTasks, register as registerMemberTaskRoutes } from "./routes/memberTasks";
+import { offerCallTask } from "./lib/callTaskOffers";
 import { register as registerMemberTaskBridgeRoutes } from "./routes/memberTaskBridge";
 import { register as registerMemberAskRoutes } from "./routes/memberAsks";
 import { register as registerStockAvatarRoutes, STOCK_AVATAR_DIR, STOCK_ART_SUBDIR } from "./routes/stockAvatars";
@@ -396,6 +398,7 @@ import { register as registerModuleArtRoutes, MODULE_ART_DIR } from "./routes/mo
 import { register as registerGardenArtRoutes, GARDEN_ART_DIR } from "./routes/gardenArt";
 import { register as registerNatureArtRoutes, NATURE_ART_DIR } from "./routes/natureArt";
 import { pathArtFocus } from "../shared/pathCardArt";
+import { guidePdfs } from "../shared/guidePdfs";
 import { register as registerArchetypeAdminRoutes } from "./routes/archetypes";
 import { register as registerPowerAffinityRoutes, powersForClass, withPowerAffinity } from "./routes/powerAffinity";
 import { register as registerWalletRoutes } from "./routes/wallet";
@@ -882,7 +885,7 @@ import { isUnprovedRaise, UNPROVED_RAISE_REFUSAL } from "./lib/founderGrant";
 import { publicDatabaseError } from "./lib/healthProbe";
 // ── LANE L6 IMPORTS: your agent ─────────────────────────────────────────────
 import {
-  AGENT_SCOPES, CONFIRM_REASON_SENTENCE, READ_SCOPES, cleanScopes, isAgentBearer, listTokens, mintConfirmToken,
+  mintableScopes, CONFIRM_REASON_SENTENCE, READ_SCOPES, cleanScopes, isAgentBearer, listTokens, mintConfirmToken,
   createConfirmSpendBook, holderStands, mintToken, revokeToken, verifyConfirmToken, verifyToken, type AgentScope, type AgentTokenRow,
 } from "./lib/agentTokens";
 import { liveViewMiddleware } from "./lib/liveView"; // the live view for QA: a seated holder's read-only token, past the entrance (the lead, 25 Nov 2026)
@@ -1105,6 +1108,8 @@ import { latestSettlementRefusals } from "./repos/settlementBallots";
 import { CYCLE_SETTLEMENT } from "../shared/moonSettlement";
 import { memberMoonFlows, moonOneCycle, withVillageMoons } from "./lib/villageMoon";
 import { precompressedAssets } from "./lib/precompressedAssets";
+import { refuse, refuseWith, refusalWords } from "./lib/refuse";
+import { voteRefusal } from "./lib/voteRefusalWords";
 import { memberFirstName } from "../shared/memberFirstName";
 import { exportCanvasForMember } from "./lib/canvasExport";
 import { GRATITUDE_PAY_COPY_RETIRED, retireContentCopy } from "./lib/retiredContentCopy";
@@ -3008,7 +3013,7 @@ function mergedConfig() {
       masterPlanHeroAlt: alt("masterPlanHeroAlt"),
       logoAlt: alt("logoAlt"),
       heartLogoAlt: alt("heartLogoAlt"),
-      ...pathArtFocus(brand.images as Record<string, unknown>), // each path card picture's optional focal point (shared/pathCardArt.ts)
+      ...pathArtFocus(brand.images as Record<string, unknown>), ...guidePdfs(brand.images as Record<string, unknown>), // each path card picture's optional focal point (shared/pathCardArt.ts); the two how-to guides (shared/guidePdfs.ts)
     },
   };
 }
@@ -6791,7 +6796,7 @@ async function startServer() {
   registerSeatGrantFreshness(app, seatGrants); // 0322: the seat grants the synchronous gate reads, fresh for every API request
   app.use(liveViewMiddleware({ verify: (t) => verifyToken(getPool(), t), userById: (id) => members.byId(id), stands: holderStands, mayView: mayLiveView, mayViewAdmin: mayLiveViewAdmin, auditAdminView: async (u, row) => { await recordEvent(getPool(), { kind: "audit", text: `live-view:admin-read:${row.prefix}`, actorUserId: String(u.id), entityType: "agent_token", entityRef: row.id, audience: "admin" }); }, sessionFor: (u) => encodeToken(AUTH_TOKEN_SECRET, u.id, u.email, u.tokenVersion ?? 0), overLimit })); // ahead of the people lock and the entrance: a live.view token reads as its holder, and only reads (server/lib/liveView.ts)
   registerPeopleLock(app, { authedUser, getPool, boolVar });
-  const entrance = registerEntrance(app, { getPool, authedUser, boolVar, stringVar, numberVar, turnstileSecret: () => secretValue("turnstile_secret_key"), secret: AUTH_TOKEN_SECRET, clientIp, overLimit, guardCapability, passToken: () => secretValue("entrance_pass_token"), brevo: { apiKey: () => secretValue("brevo_api_key"), listId: () => numberVar("entrance.brevo_list_id") }, isAgent: async (req) => isAgentBearer(req.headers.authorization) && (await verifyToken(getPool(), String(req.headers.authorization).slice(7))).ok, mail: { ready: () => commsPostOffice.hasApiKey() && !!commsPostOffice.sender(), sendEmail: (o) => sendResendEmail(o), escapeHtml, projectName: () => mergedConfig().project.name, origin: () => notifyDeps.origin() }, roleNames: async () => new Map((await listOrgRoles(getPool())).map((r) => [String(r.id), String(r.name)])), accounts: { byEmail: (e) => members.byEmail(e), update: (id, m) => members.update(id, m), encodeToken: (userId, email, v) => encodeToken(AUTH_TOKEN_SECRET, userId, email, v), publicUser, endReachAround: (id, change) => withAgentReachEnded(getPool(), id, change, { notify }).then((r) => r.changed), recordAudit: (t, id) => recordAuthAudit(t, id), add: (m) => members.add(m), makeHandle: (name) => uniqueHandle(slugifyHandle(name)), joined: (u) => void joined(u) } }); // the portal entrance, in front of every later route (shared/entrance.ts)
+  const entrance = registerEntrance(app, { getPool, uploadsDir: UPLOADS_DIR, authedUser, boolVar, stringVar, numberVar, turnstileSecret: () => secretValue("turnstile_secret_key"), secret: AUTH_TOKEN_SECRET, clientIp, overLimit, guardCapability, passToken: () => secretValue("entrance_pass_token"), brevo: { apiKey: () => secretValue("brevo_api_key"), listId: () => numberVar("entrance.brevo_list_id") }, isAgent: async (req) => isAgentBearer(req.headers.authorization) && (await verifyToken(getPool(), String(req.headers.authorization).slice(7))).ok, mail: { ready: () => commsPostOffice.hasApiKey() && !!commsPostOffice.sender(), sendEmail: (o) => sendResendEmail(o), escapeHtml, projectName: () => mergedConfig().project.name, origin: () => notifyDeps.origin() }, roleNames: async () => new Map((await listOrgRoles(getPool())).map((r) => [String(r.id), String(r.name)])), accounts: { byEmail: (e) => members.byEmail(e), update: (id, m) => members.update(id, m), encodeToken: (userId, email, v) => encodeToken(AUTH_TOKEN_SECRET, userId, email, v), publicUser, endReachAround: (id, change) => withAgentReachEnded(getPool(), id, change, { notify }).then((r) => r.changed), recordAudit: (t, id) => recordAuthAudit(t, id), add: (m) => members.add(m), makeHandle: (name) => uniqueHandle(slugifyHandle(name)), joined: (u) => void joined(u) } }); // the portal entrance, in front of every later route (shared/entrance.ts)
 
   // ── LANE L6 ZONE START: your agent ──────────────────────────────────────────
   //
@@ -7088,6 +7093,7 @@ async function startServer() {
     registerAgentMapRoutes(app, { resolveAgent, capabilityCtx, getPool, confirmSecret: AUTH_TOKEN_SECRET });
     registerAgentMcpRoutes(app, { resolveAgent, getPool, notify, confirmSecret: AUTH_TOKEN_SECRET, villageName: () => mergedConfig().project.name, port: () => parseInt(String(process.env.PORT || 3000), 10), listDefault: () => boolVar("memberTasks.listDefault"), today: () => villageDayKey(new Date(), getSeasonConfig().timezone), clientIp, isAdmin, notifyAdmins, powerGroups: () => rolesRepo.all() });
     registerAgentConfirmationRoutes(app, { authedUser, getPool, overLimit }); // a person's yes, pressed in the app, for an agent's approved write (shared/agentWriteConfirm.ts)
+    registerAgentNestRoutes(app, { authedUser, getPool }); // the Macaw Nest for every member: your own agents' acts, and the profile door's summary (server/routes/agentNest.ts)
     registerAgentProposalsRoutes(app, { authedUser, getPool, isAdmin, overLimit, members, liveHoldersOf, capabilityCtx }); // role journey L13: what the connector proposes waits for a person (server/routes/agentProposals.ts)
     registerAgentAccountRoutes(app, { authedUser, getPool, isAdmin, notify, circlesRepo, members, endAgentReach: async (id) => (await endAgentReach(getPool(), id, { notify })).agentTokens }); // notify and circlesRepo: the full-access switch tells the Anchor Circle (server/lib/agentFullAccess.ts)
     registerAgentOAuthRoutes(app, {
@@ -7111,20 +7117,30 @@ async function startServer() {
       if (!user) { res.status(401).json({ error: "auth_required", message: "Sign in first" }); return null; }
       return user;
     };
+    /** Who may mint which scope: one answer for the mint and for what the panel offers. */
+    const mintRules = async (req: express.Request, user: any) => {
+      const holderIsAdmin = await isAdmin(req);
+      return {
+        intentsAllowed: AGENT_INTENT_WRITE,
+        adminAllowed: holderIsAdmin,
+        // Sera's agent: an agent account that is not an admin (addendum v6, B7).
+        seraAllowed: !holderIsAdmin && (await isAgentAccount(getPool(), String(user.id))),
+        liveViewAllowed: await mayLiveView(user), // THE gate, never a role name (server/lib/liveView.ts)
+        liveViewAdminAllowed: await mayLiveViewAdmin(user), // the live view AND the holder's own admin access
+      };
+    };
     /** What the panel needs to render the setup cards without hardcoding a thing. */
     app.get("/api/agent/setup", async (req, res) => {
       const user = await me(req, res);
       if (!user) return;
-      const liveViewOffered = await mayLiveView(user);
-      const liveViewAdminOffered = liveViewOffered && userIsAdmin(user);
       const origin = (process.env.FRONTEND_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
       res.json({
         origin,
         skillsUrl: `${origin}${AGENT_V1}/skills`,
         openapiUrl: `${origin}${AGENT_V1}/openapi.json`,
         tokenEnvVar: "VILLAGE_AGENT_TOKEN",
-        // live.view is offered only to a member the gate seats with the live view for QA.
-        scopes: AGENT_SCOPES.filter((s) => s !== "intents.write" || AGENT_INTENT_WRITE).filter((s) => s !== "live.view" || liveViewOffered).filter((s) => s !== "live.view.admin" || liveViewAdminOffered),
+        // Exactly what this holder's mint would accept: the same rules, asked of cleanScopes scope by scope.
+        scopes: mintableScopes(await mintRules(req, user)),
         readScopes: READ_SCOPES,
         intentsOpen: AGENT_INTENT_WRITE,
         memberSecrets: memberSecretsConfigured(),
@@ -7145,15 +7161,7 @@ async function startServer() {
       if (!user) return;
       // A stop that holds: a stopped agent account gets no new key until a person lifts the stop (shared/agentStop.ts).
       if (await isAgentStopped(getPool(), String(user.id))) return res.status(403).json({ error: "agent_stopped", message: AGENT_STOP_WORDS.stopped });
-      const holderIsAdmin = await isAdmin(req);
-      const scopes = cleanScopes(req.body?.scopes, {
-        intentsAllowed: AGENT_INTENT_WRITE,
-        adminAllowed: holderIsAdmin,
-        // Sera's agent: an agent account that is not an admin (addendum v6, B7).
-        seraAllowed: !holderIsAdmin && (await isAgentAccount(getPool(), String(user.id))),
-        liveViewAllowed: await mayLiveView(user), // THE gate, never a role name (server/lib/liveView.ts)
-        liveViewAdminAllowed: await mayLiveViewAdmin(user), // the live view AND the holder's own admin access
-      });
+      const scopes = cleanScopes(req.body?.scopes, await mintRules(req, user));
       if (!scopes.ok) return res.status(400).json({ error: scopes.error });
       const minted = await mintToken(getPool(), user.id, { name: String(req.body?.name ?? ""), scopes: scopes.scopes, ttlDays: req.body?.ttlDays }, Number(user.tokenVersion ?? 0)); // a session ended since its check answers 401
       if (!minted.ok) return res.status(minted.status).json({ error: minted.error });
@@ -8140,7 +8148,7 @@ async function startServer() {
     // would loosen the only per-target defence.
     const { email, password } = req.body;
     if (!email || !password) {
-      return res.status(400).json({ error: "Missing email or password" });
+      return refuse(res, 400, "auth.login.missing", "Missing email or password");
     }
     // Normalized the way members.byEmail compares (case-insensitively), so
     // case variants of one address share one bucket.
@@ -8151,7 +8159,8 @@ async function startServer() {
       (await atLimit(ipBucket, Math.max(1, numberVar("abuse.login_ip_per_quarter_hour")), 15 * 60 * 1000)) ||
       (await atLimit(acctBucket, Math.max(1, numberVar("abuse.login_account_per_quarter_hour")), 15 * 60 * 1000))
     ) {
-      return res.status(429).json({ error: "Too many attempts. Try again in a few minutes." });
+      // Written as a status(429) and not as `refuse(`: scripts/check-route-limits.mjs looks for that word to know this door is bounded.
+      return res.status(429).json(refusalWords("auth.tooMany", "Too many attempts. Try again in a few minutes."));
     }
     const user = await members.byEmail(email);
     // One bcrypt compare on every attempt, a dummy hash when there is no
@@ -8159,7 +8168,8 @@ async function startServer() {
     if (!(await verifyPassword(password, user?.passwordHash)) || !user) {
       await recordHit(ipBucket);
       await recordHit(acctBucket);
-      return res.status(401).json({ error: "Invalid credentials" });
+      // ONE code for no account and a wrong password: the sentence leaks neither, and a second code would.
+      return refuse(res, 401, "auth.login.invalid", "Invalid credentials");
     }
     // A stop that holds: a stopped agent account cannot sign in until a person lifts the stop (shared/agentStop.ts).
     if (await isAgentStopped(getPool(), String(user.id))) return res.status(403).json({ error: "agent_stopped", message: AGENT_STOP_WORDS.stopped });
@@ -14342,7 +14352,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
           userId: h.userId,
           type: "call_task_suggested",
           title: `From the call: ${String(task.description).slice(0, 120)}`,
-          body: `"${String(task.quote).slice(0, 300)}", suggested for ${task.role_id}. Accept or decline on the thread; nothing happens on its own.`,
+          body: `"${String(task.quote).slice(0, 300)}", suggested for ${task.role_id}. Once it is accepted it is offered on your board, where you accept it or hand it on; nothing happens on its own.`,
           link: `/forum/${thread.id}`,
           actorUserId: admin.id,
           dedupeKey: `calltask:${task.id}:u${h.userId}`,
@@ -14357,7 +14367,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
   });
 
   /** Accept/dismiss records a HUMAN decision. It moves no value, creates no
-   *  quest, applies nothing — suggestions are never timer-mutations. */
+   *  quest, applies nothing — suggestions are never timer-mutations. An
+   *  accepted task is OFFERED to its role's holders, never assigned: each one
+   *  accepts it or hands it on, and a role nobody holds gets an agenda item. */
   app.post("/api/admin/call-tasks/:id/:action", async (req, res, next) => {
     // As above: the enum is a guard now, and an unknown action falls through.
     if (req.params.action !== "accept" && req.params.action !== "dismiss") return next();
@@ -14374,7 +14386,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
       [status, adminActor(req)?.id ?? null, req.params.id],
     );
     if (!(r as any).affectedRows) return res.status(409).json({ error: "Already acted on, or no such suggestion" });
-    res.json({ success: true, status });
+    // Accepted: offered to the role's holders, who each accept or hand it on (server/lib/callTaskOffers.ts).
+    const offers = status === "accepted" ? await offerCallTask(getPool(), req.params.id, { timeZone: getSeasonConfig().timezone }) : null;
+    res.json({ success: true, status, ...(offers ? { offers } : {}) });
   });
 
   // Member exit (S52, F12): the published policy and a departure's steps, in server/routes/exits.ts.
@@ -18047,7 +18061,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   // The rites module tells the map when a member was admitted (only pins from then count) and stamps the rites the
   // village gives the map when one really opens: no rite id in either module (agreed with vos-hidden-map, verified by pirates-qa).
   registerHiddenMapRoutes(app, { notify, authedUser, capabilityCtx, guardCapability, getPool, overLimit, members, firstName, photoDir: hiddenMapDir(UPLOADS_DIR), visitClaims: { stageOf, roleIdsFor, claimsRepo, questsRepo }, admission: ritesAdmission, opened: (u) => stampRitesOfModule("hidden-map", u).then(() => undefined) });
-  registerMemberTaskRoutes(app, { authedUser, getPool, overLimit, isAdmin, adminActor, timeZone: () => getSeasonConfig().timezone });
+  registerMemberTaskRoutes(app, { authedUser, getPool, overLimit, isAdmin, adminActor, timeZone: () => getSeasonConfig().timezone, seasonState });
   registerMemberTaskBridgeRoutes(app, { authedUser, getPool, overLimit, isAdmin, adminActor, notify, timeZone: () => getSeasonConfig().timezone });
   registerSessionCardRoutes(app, { authedUser, isAdmin, getPool, overLimit, members, guideName: () => guidePromptName(getWorkWithUs().assistantName) });
   registerGuideChoiceRoutes(app, { authedUser, members, overLimit, villageGuideName: () => String(getWorkWithUs().assistantName ?? "") });
@@ -18956,7 +18970,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to send " + mergedConfig().currency.nameLower });
     const { to, toEmail, amount, message } = req.body ?? {};
     const outcome = await sendGratitude(gratitudeDeps, { fromUser: user, to, toEmail, amount, message });
-    if (!outcome.ok) return res.status(outcome.status).json({ error: outcome.error });
+    if (!outcome.ok) return refuseWith(res, outcome.status, outcome);
     await addActivity("gratitude", `${firstName(user.name)} appreciated ${firstName(outcome.recipient.name)}`, { actorUserId: user.id, entityType: "user", entityRef: outcome.recipient.id });
     await notify({
       userId: outcome.recipient.id,
@@ -23106,7 +23120,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       { mayVoteNow: voteGate.allowed, deniedByWarning: voteGate.source === "denied by warning badge", leftTheVillage: await leftTheVillage(getPool(), user), isAgent: await isAgentAccount(getPool(), String(user.id)), notAFoundingMember: launchRule().roll === "founders" && user.role !== "founder" },
       req.body?.standsForSteward === true, // 0218: castVote honours it on the Birthing alone, and reports what it stored
     );
-    if (!result.ok) return res.status(409).json({ error: result.error });
+    if (!result.ok) return refuseWith(res, 409, voteRefusal(result.error));
     // The launch carries the moment a third founder says yes with no founder's no standing (Rye, 2026-11-27).
     // A vote that is recorded is never failed by what the carry does afterwards: the five-minute job reads it again.
     const carry = await carryAtOnceIfMet(carryDeps(), req.params.id).catch((e) => { console.error("[governance] carrying at once failed after a recorded vote", e); return { carried: false as const }; });
@@ -24527,7 +24541,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   registerRoleProposalRoutes(app, { authedUser, isAdmin, capabilityCtx, guardCapability, getPool, firstName, overLimit, notify, members, isPresent: notifyDeps.isPresent, seasonState, lapse: lapseContext, mapLifecycle: () => effectiveLifecycle("map"), boolVar, villageName: () => mergedConfig().project.name || null });
   // A circle consents between meetings (docs/CIRCLE_CONSENT_DESIGN.md): /api/consent, outside /api/governance so a person's own assistant can answer with their yes.
   registerCircleConsentRoutes(app, { authedUser, isAdmin, hasMembership, getPool, overLimit, notify, members, lapse: lapseContext, timeZone: () => getSeasonConfig().timezone, boolVar, numberVar, hubKey: () => secretValue("consent_hub_read_key") });
-  registerOpenProposalRoutes(app, { proposalFileDir: path.join(DATA_DIR, "private-proposal-files"), getPool, overLimit, clientIp, guardCapability, mayAct, authedUser, commsPostOffice, deploymentOrigin, projectName: notifyDeps.projectName, escapeHtml, seasonState, notify, notifyAdmins, members, stageOf, recordStageEvent, liveHoldersOf, rolesCarrying, loadRoleHolders, seatCalendar, lapse: lapseContext, boolVar, stringVar, letterSource: () => letterSourceFrom(mergedConfig(), contentRepo.get()), signings: submissionsRepo, mayStillSee, mayReadPay: async (req) => { const u = await authedUser(req); return !!u && ((await isAdmin(req)) || hasCapability("terms.read", await capabilityCtx(u))); } }); // a role proposal from somebody with no account (0305), and its decision
+  registerOpenProposalRoutes(app, { proposalFileDir: path.join(DATA_DIR, "private-proposal-files"), verifiedAddress: (req) => entrance.verifiedAddress(req), getPool, overLimit, clientIp, guardCapability, mayAct, authedUser, commsPostOffice, deploymentOrigin, projectName: notifyDeps.projectName, escapeHtml, seasonState, notify, notifyAdmins, members, stageOf, recordStageEvent, liveHoldersOf, rolesCarrying, loadRoleHolders, seatCalendar, lapse: lapseContext, boolVar, stringVar, letterSource: () => letterSourceFrom(mergedConfig(), contentRepo.get()), signings: submissionsRepo, mayStillSee, mayReadPay: async (req) => { const u = await authedUser(req); return !!u && ((await isAdmin(req)) || hasCapability("terms.read", await capabilityCtx(u))); } }); // a role proposal from somebody with no account (0305), and its decision
   registerApplicantsExport(app, { getPool, authedUser, isAdmin }); // the applicants spreadsheet, admins and founders only (the lead, 2 Dec 2026)
   registerStewardHandoverRoutes(app, { getPool, overLimit, authedUser, liveHoldersOf }); // the launch selection, then every hand-over to the village (Rye, 2026-11-01)
   registerStewardTitleRoutes(app, { getPool, overLimit, authedUser, members }); // making a steward, scoped at that moment (docs/POWER_SOURCES.md 2.4)

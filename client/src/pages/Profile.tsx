@@ -24,7 +24,7 @@ import type { MembershipSigning } from "@shared/membershipSigning";
 import PathFacts from "@/components/profile/PathFacts";
 import InventoryCard from "@/components/profile/InventoryCard";
 import QuietSection from "@/components/profile/QuietSection";
-import { SHEET_SECTIONS } from "@/components/profile/sheetSections";
+import { SHEET_SECTIONS, sectionLine } from "@/components/profile/sheetSections";
 import SeasonPlanSection from "@/components/profile/SeasonPlanSection";
 import JoiningWordsSection from "@/components/profile/JoiningWordsSection";
 import MyRoleCards, { RoleJumpLine } from "@/components/profileDash/MyRoleCards";
@@ -145,6 +145,7 @@ export default function Profile() {
   const { t } = useLingui();
   const storyShown = useStoryPageShown();
   const [, navigate] = useLocation();
+  // i18n-ok: the token kind key; the village's own name for it comes from the config
   const tokenName = useTokenName("Recognition");
   const { user, loading, updateProfile } = useAuth();
   const redemptionModule = useModule("redemption");
@@ -325,8 +326,8 @@ export default function Profile() {
       // claimPaths is already a sentence and is shown as it stands.
       setPathError(
         e?.message === "auth_required"
-          ? "Your session ended. Sign in again to change your paths."
-          : e?.message || "That didn't save. Try again.",
+          ? t({ message: "Your session ended. Sign in again to change your paths.", context: "profile, error when the session ended while choosing a path" })
+          : e?.message || t({ message: "That didn't save. Try again.", context: "profile, error when choosing a path fails to save" }),
       );
     } finally {
       setSavingPath(null);
@@ -343,7 +344,7 @@ export default function Profile() {
       setEditingBio(false);
       return { ok: true };
     } catch (e: any) {
-      const why = e?.message || "That didn't save. Try again.";
+      const why = e?.message || t({ message: "That didn't save. Try again.", context: "profile, error when the bio fails to save" });
       setBioError(why);
       return { ok: false, reason: why };
     } finally {
@@ -525,9 +526,9 @@ export default function Profile() {
                 about={
                   <div className="hidden flex-col gap-2.5 sm:flex">
                     <p className="m-0 max-w-[620px] text-[15px] text-foreground/85">
-                      {user.bio ? `"${user.bio}" ` : "No about line yet. "}
+                      {user.bio ? `"${user.bio}" ` : `${t({ message: "No about line yet.", context: "profile, header, when the member has no about line" })} `}
                       <a href="#about" className={`${LINK} text-sm`}>
-                        {user.bio ? "Edit about me and links" : "Write one"}
+                        {user.bio ? t({ message: "Edit about me and links", context: "profile, header, link to the about section when a bio exists" }) : t({ message: "Write one", context: "profile, header, link to the about section when no bio exists" })}
                       </a>
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
@@ -541,7 +542,7 @@ export default function Profile() {
                         </span>
                       ))}
                       <a href="#sheet-paths" className={`${LINK} text-[13px]`}>
-                        {user.paths.length ? "Walk another path" : "Choose a path"}
+                        {user.paths.length ? t({ message: "Walk another path", context: "profile, header, link to the paths section when a path is chosen" }) : t({ message: "Choose a path", context: "profile, header, link to the paths section when no path is chosen" })}
                       </a>
                     </div>
                   </div>
@@ -626,13 +627,13 @@ export default function Profile() {
             <div className="flex flex-wrap items-start gap-6 sm:gap-8">
               <div className="flex min-w-0 flex-[999_1_660px] flex-col gap-6 sm:gap-8">
                 <p aria-live="polite" className="sr-only">
-                  {surfacedSection && surfacedLabel ? `${surfacedLabel} is newly open to you.` : ""}
+                  {surfacedSection && surfacedLabel ? t({ message: `${surfacedLabel} is newly open to you.`, context: "profile, announced to screen readers when a section has opened" }) : ""}
                 </p>
                 {surfacedSection && surfacedLabel ? (
                   <div className={tabOf("today")}>
                     <SurfacedBanner
                       title={surfacedLabel}
-                      because={surfacedSection.quiet.replace(/, once you walk.*$/, ".")}
+                      because={sectionLine(surfacedSection.because)}
                       onGo={() => {
                         surfaced.acknowledge(surfacedSection.id);
                         setTab("sheet");
@@ -780,12 +781,12 @@ export default function Profile() {
                       </p>
                     )}
                     <p aria-live="polite" role="status" className="sr-only">
-                      {savingBio ? "Saving your bio." : ""}
+                      {savingBio ? t({ message: "Saving your bio.", context: "profile, announced to screen readers while the bio saves" }) : ""}
                     </p>
                   </>
                 ) : (
                   <p className="text-lg leading-relaxed text-muted-foreground">
-                    {user.bio || "No bio yet. Add one to help other villagers know you."}
+                    {user.bio || t({ message: "No bio yet. Add one to help other villagers know you.", context: "profile, about section, when the member has no bio" })}
                   </p>
                 )}
                 {/* Outside the editor, so "Saved" can still show once it closes. */}
@@ -834,8 +835,8 @@ export default function Profile() {
                   <QuietSection
                     key={sec.id}
                     title={label}
-                    quiet={sec.quiet.replace("{path}", label)}
-                    action={`Walk the ${label} path`}
+                    quiet={sectionLine(sec.quiet, { path: label })}
+                    action={t({ message: `Walk the ${label} path`, context: "profile, a section waiting on a path, button that walks the path" })}
                     busy={savingPath === sec.path}
                     onAction={() => sec.path && void togglePath(sec.path)}
                   />
@@ -965,9 +966,9 @@ export default function Profile() {
               </Trans></h2>
               <ul className="space-y-2">
                 {[
-                  { href: "/quests", label: "Quests" },
-                  { href: "/circles", label: "Circles" },
-                  { href: "/housing", label: "Housing" },
+                  { href: "/quests", label: t({ message: "Quests", context: "profile, quick links" }) },
+                  { href: "/circles", label: t({ message: "Circles", context: "profile, quick links" }) },
+                  { href: "/housing", label: t({ message: "Housing", context: "profile, quick links" }) },
                 ]
                   .filter((l) => storyShown(l.href))
                   .map((l) => (

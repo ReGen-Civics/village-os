@@ -20,6 +20,8 @@ import SaveBar, { type SaveResult } from "@/components/SaveBar";
 
 export default function VillageTokensWordField({ password }: { password: string }) {
   const { t } = useLingui();
+  // The mark a page writes to say all the tokens at once. It is a placeholder, not words, so it rides inside the sentence as a value.
+  const tokensMark = "{tokens}";
   const [saved, setSaved] = useState<string | null>(null);
   const [fallback, setFallback] = useState("Village Tokens");
   const [value, setValue] = useState("");
@@ -67,8 +69,7 @@ export default function VillageTokensWordField({ password }: { password: string 
         <Trans context="VillageTokensWordField, label">What your tokens are called together
       </Trans></label>
       <p className="text-xs text-muted-foreground mt-0.5">
-        One word for every token below, used wherever a page speaks of them all at once. Pages write it as{" "}
-        <code className="font-mono">{"{tokens}"}</code>. Leave it blank to keep {fallback}.
+        <Trans context="VillageTokensWordField, p: what the word for all the tokens is for">One word for every token below, used wherever a page speaks of them all at once. Pages write it as <code className="font-mono">{tokensMark}</code>. Leave it blank to keep {fallback}.</Trans>
       </p>
       <div className="mt-2 flex items-center gap-2">
         <input

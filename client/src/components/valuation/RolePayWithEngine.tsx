@@ -50,6 +50,7 @@
  * so it moves as the setter types; the server prices the inputs again on save
  * and decides (PUT /api/org/roles/:id/pay). Admin is light-only by ruling.
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -81,7 +82,7 @@ const toMinor = (text: string, currency: string): number | null => {
 };
 
 /** "20 Nov 2026", in the reader's own zone. */
-const dayWords = (iso: string): string => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
+const dayWords = (iso: string): string => new Intl.DateTimeFormat(displayLocale("en-GB"), { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
 
 export default function RolePayWithEngine({
   role,
@@ -264,7 +265,7 @@ export default function RolePayWithEngine({
   // Outside the band, her figure arrives with its reason written: one true sentence, the person's to edit.
   const herWords = herListing ? t({ message: `${agent} lists this role at ${usd} a month.`, context: "role pay" }) : "";
   const reasonWritten = chosen === "sera" && outside && !reasonTouched;
-  const reasonNow = reasonWritten ? "Other" : reason;
+  const reasonNow = reasonWritten ? "Other" : reason; // i18n-ok: the stored reason key the reason menu compares against
   const noteNow = noteTouched ? note : reasonWritten ? herWords : "";
 
   const lastKind = last ? model.bands.find((b) => b.key === last.band)?.label ?? "" : "";
@@ -288,7 +289,7 @@ export default function RolePayWithEngine({
   const save = async () => {
     if (!work || figure === null) return;
     if (outside && !reasonNow) return toast.error(t`This figure is outside the suggestion's band, so pick a reason.`);
-    const why = reasonNow === "Other" ? noteNow.trim() || "Other" : reasonNow || undefined;
+    const why = reasonNow === "Other" ? noteNow.trim() || "Other" : reasonNow || undefined; // i18n-ok: the stored reason key, kept in English
     const saved = wholeMoney(figure, currency);
     const before = current ? was : t({ message: "no pay set", context: "role pay" });
     // From her row, the record keeps what she listed, what it replaces and what was saved.

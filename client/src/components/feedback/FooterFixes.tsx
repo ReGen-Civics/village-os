@@ -7,6 +7,9 @@
  * the header's "Main Site" button (BAND_BUTTON), so no new class reaches a member's first view. The Community column
  * keeps its link too. Both open the same form (`openGuideFeedback`).
  *
+ * BESIDE IT, when the village has uploaded the Fixes & features guide (a PDF, set in Admin), a small download link
+ * (GuideDownload.tsx): a link of its own, never nested in the button.
+ *
  * The press puts focus on the button before the form opens (a browser that does not focus a pressed button, Safari,
  * would otherwise leave focus on the page), so the panel gives focus back to it when it closes (FixDeskPanel.tsx).
  *
@@ -15,6 +18,7 @@
  */
 import { Trans } from "@lingui/react/macro";
 import { openGuideFeedback } from "@/lib/guideFeedback";
+import { GuideDownloadLink } from "./GuideDownload";
 
 /** The band's own outlined button (the header's "Main Site"), white on the footer's brand ground in both themes. */
 export const BAND_BUTTON =
@@ -36,17 +40,21 @@ export function FixesMark({ className }: { className: string }) {
 
 export function FooterFixes() {
   return (
-    <button
-      type="button"
-      data-footer-fixes=""
-      onClick={(e) => {
-        e.currentTarget.focus();
-        openGuideFeedback();
-      }}
-      className={`${BAND_BUTTON} mt-6`}
-    >
-      <FixesMark className="w-4 h-4" />
-      <Trans context="Layout, Link">Fixes & features</Trans>
-    </button>
+    <div className="mt-6 flex items-center gap-1">
+      <button
+        type="button"
+        data-footer-fixes=""
+        onClick={(e) => {
+          e.currentTarget.focus();
+          openGuideFeedback();
+        }}
+        className={BAND_BUTTON}
+      >
+        <FixesMark className="w-4 h-4" />
+        <Trans context="Layout, Link">Fixes & features</Trans>
+      </button>
+      {/* Beside the button and never inside it: the village's own how-to PDF, drawn only once it is uploaded (Admin). */}
+      <GuideDownloadLink guide="fixes" tone="band" />
+    </div>
   );
 }

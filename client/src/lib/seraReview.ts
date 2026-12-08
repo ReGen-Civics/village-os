@@ -13,6 +13,9 @@
  * WHITE LABEL (R34). The agent's name is always handed in, from the list's own
  * `agent` or the guide read, and this village is "here" and "ours".
  */
+import { displayLocale } from "@/lib/displayLocale";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import type { Difference, DifferenceCount, SnapshotRead } from "@shared/seraDifferences";
 import { pageKey, waitingKind } from "@shared/seraWaiting";
 import { readDoor, type Door } from "@shared/seraDecides";
@@ -180,7 +183,7 @@ export function readList(v: unknown): ListAnswer | null {
   const reads = isObj(v.reads) ? { circles: readOf(v.reads.circles), roles: readOf(v.reads.roles) } : null;
   const whole = isObj(v.lastWholeAt) ? v.lastWholeAt : null;
   return {
-    agent: v.agent.trim() || "The outside service",
+    agent: v.agent.trim() || i18n._(msg({ message: "The outside service", context: "outside service review, the service's name when it gave none" })),
     lastReadAt: typeof v.lastReadAt === "string" ? v.lastReadAt : null,
     lastReadWhole: v.lastReadWhole === true,
     reads,
@@ -254,7 +257,7 @@ export const possessive = (name: string): string => (name.endsWith("s") ? `${nam
 export const SERA_MODULE = "saberra";
 
 /** "1 change", "5 changes". */
-export const changes = (n: number): string => `${n} ${n === 1 ? "change" : "changes"}`;
+export const changes = (n: number): string => i18n._(msg({ message: plural(n, { one: "# change", other: "# changes" }), context: "outside service review, a count of changes" }));
 
 // ── Groups by circle (R37, R31) ─────────────────────────────────────────────
 
@@ -337,20 +340,22 @@ export function groupByCircle(list: readonly ListedDifference[], chartOrder: rea
 }
 
 /** The group's heading, its count in the text (R37). */
-export const groupHeading = (g: CircleGroup): string => `${g.name ?? "Not in a circle"}: ${changes(g.size)}`;
+export const groupHeading = (g: CircleGroup): string => `${g.name ?? i18n._(msg({ message: "Not in a circle", context: "outside service review, heading for changes that belong to no circle" }))}: ${changes(g.size)}`;
 
 // ── The page's own words (R29, R36, R38) ────────────────────────────────────
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-const dayMonth = (d: Date) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(d);
+const dayMonth = (d: Date) => new Intl.DateTimeFormat(displayLocale("en-GB"), { day: "numeric", month: "short" }).format(d);
 
 /** "14:05" today, "14:05 on 5 Nov" any other day, in the reader's own zone. */
 export function clockWords(iso: string | null, now: Date = new Date()): string | null {
   const t = iso ? new Date(iso) : null;
   if (!t || Number.isNaN(t.getTime())) return null;
   const hm = `${pad(t.getHours())}:${pad(t.getMinutes())}`;
-  return sameDay(t, now) ? hm : `${hm} on ${dayMonth(t)}`;
+  if (sameDay(t, now)) return hm;
+  const day = dayMonth(t);
+  return i18n._(msg({ message: `${hm} on ${day}`, context: "outside service review, a time on another day" }));
 }
 
 /** "Last checked 14:05 today.", "Last checked 14:05 yesterday.", "Last checked 14:05 on 3 Nov." */
@@ -359,9 +364,10 @@ export function lastCheckedWords(iso: string | null, now: Date = new Date()): st
   if (!t || Number.isNaN(t.getTime())) return null;
   const hm = `${pad(t.getHours())}:${pad(t.getMinutes())}`;
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-  if (sameDay(t, now)) return `Last checked ${hm} today.`;
-  if (sameDay(t, yesterday)) return `Last checked ${hm} yesterday.`;
-  return `Last checked ${hm} on ${dayMonth(t)}.`;
+  if (sameDay(t, now)) return i18n._(msg({ message: `Last checked ${hm} today.`, context: "outside service review, when the service was last checked, today" }));
+  if (sameDay(t, yesterday)) return i18n._(msg({ message: `Last checked ${hm} yesterday.`, context: "outside service review, when the service was last checked, yesterday" }));
+  const day = dayMonth(t);
+  return i18n._(msg({ message: `Last checked ${hm} on ${day}.`, context: "outside service review, when the service was last checked, another day" }));
 }
 
 /** In step: the last read was whole, nothing waits, and no draft is open (R29). */
@@ -371,44 +377,66 @@ export function inStep(list: Pick<ListAnswer, "lastReadAt" | "lastReadWhole">, w
 
 /** The headline: only what waits for a person (R29). */
 export function headlineWords(agent: string, w: Waiting, step: boolean): string {
-  if (w.toDecide.length > 0) return `${agent} suggests ${changes(w.toDecide.length)} for you to decide`;
-  if (w.small.length > 0) return `${agent} suggests ${w.small.length} small ${w.small.length === 1 ? "change" : "changes"}`;
-  if (step) return `The chart and ${agent} are in step`;
-  return `Nothing from ${agent} waits for you`;
+  if (w.toDecide.length > 0) {
+    const n = w.toDecide.length;
+    return i18n._(msg({ message: `${agent} suggests ${plural(n, { one: "# change", other: "# changes" })} for you to decide`, context: "outside service review, headline, changes to decide" }));
+  }
+  if (w.small.length > 0) {
+    const n = w.small.length;
+    return i18n._(msg({ message: `${agent} suggests ${plural(n, { one: "# small change", other: "# small changes" })}`, context: "outside service review, headline, small changes" }));
+  }
+  if (step) return i18n._(msg({ message: `The chart and ${agent} are in step`, context: "outside service review, headline, nothing differs" }));
+  return i18n._(msg({ message: `Nothing from ${agent} waits for you`, context: "outside service review, headline, nothing waits" }));
 }
 
 /** R29: the small changes that wait because automatic apply is off. Null when there are none. */
 export function smallWords(w: Waiting): string | null {
   const n = w.small.length;
   if (n === 0) return null;
-  if (w.toDecide.length === 0) return `${n === 1 ? "It waits" : "They wait"} for you, because automatic apply is off.`;
-  return `${n} small ${n === 1 ? "change also waits" : "changes also wait"} for you, because automatic apply is off.`;
+  if (w.toDecide.length === 0) {
+    return i18n._(msg({
+      message: plural(n, { one: "It waits for you, because automatic apply is off.", other: "They wait for you, because automatic apply is off." }),
+      context: "outside service review, small changes wait, nothing else does",
+    }));
+  }
+  return i18n._(msg({
+    message: plural(n, { one: "# small change also waits for you, because automatic apply is off.", other: "# small changes also wait for you, because automatic apply is off." }),
+    context: "outside service review, small changes wait beside others",
+  }));
 }
 
 /** R29: the facts that updated by themselves, on their own line. Null when there are none. */
 export function factsWords(w: Waiting): string | null {
   const n = w.facts.length;
   if (n === 0) return null;
-  return n === 1 ? "1 fact updated by itself since yesterday." : `${n} facts updated by themselves since yesterday.`;
+  return i18n._(msg({
+    message: plural(n, { one: "# fact updated by itself since yesterday.", other: "# facts updated by themselves since yesterday." }),
+    context: "outside service review, facts that updated by themselves",
+  }));
 }
 
 /** R36: our changes the service has not caught up with. Null when there are none. */
 export function aheadWords(agent: string, n: number): string | null {
   if (n === 0) return null;
-  const lead = n === 1 ? "1 thing you changed here is still the old way" : `${n} things you changed here are still the old way`;
-  return `${lead} in ${agent}. ${agent} doesn't hear about changes made here, so update ${n === 1 ? "it" : "them"} in ${agent} if you want both to match.`;
+  return i18n._(msg({
+    message: `${plural(n, { one: "# thing you changed here is still the old way", other: "# things you changed here are still the old way" })} in ${agent}. ${agent} doesn't hear about changes made here, so update ${plural(n, { one: "it", other: "them" })} in ${agent} if you want both to match.`,
+    context: "outside service review, our changes the service has not caught up with",
+  }));
 }
 
 /** How a kind came out of the last read, in words. Keyed by the union, so a new read word is a build error here. */
-const READ_WORDS: Record<SnapshotRead, string> = {
-  whole: "came through",
-  "not-asked": "weren't asked for",
-  failed: "didn't come through",
-  "cut-short": "came through cut short",
-  empty: "came back empty",
+const READ_WORDS: Record<SnapshotRead, MessageDescriptor> = {
+  whole: msg({ message: "came through", context: "outside service review, how a kind came out of the last read, in a sentence" }),
+  "not-asked": msg({ message: "weren't asked for", context: "outside service review, how a kind came out of the last read, in a sentence" }),
+  failed: msg({ message: "didn't come through", context: "outside service review, how a kind came out of the last read, in a sentence" }),
+  "cut-short": msg({ message: "came through cut short", context: "outside service review, how a kind came out of the last read, in a sentence" }),
+  empty: msg({ message: "came back empty", context: "outside service review, how a kind came out of the last read, in a sentence" }),
 };
 
-const KIND_WORDS = { circles: ["Circles", "circles"], roles: ["Roles", "roles"] } as const;
+const KIND_WORDS = {
+  circles: [msg({ message: "Circles", context: "outside service review, a kind of difference, starting a sentence" }), msg({ message: "circles", context: "outside service review, a kind of difference, inside a sentence" })],
+  roles: [msg({ message: "Roles", context: "outside service review, a kind of difference, starting a sentence" }), msg({ message: "roles", context: "outside service review, a kind of difference, inside a sentence" })],
+} as const;
 
 export interface ReadTrouble {
   /** Both kinds failed: the service did not answer. */
@@ -424,20 +452,34 @@ export interface ReadTrouble {
  */
 export function readTrouble(list: Pick<ListAnswer, "lastReadAt" | "reads" | "lastWholeAt">, now: Date = new Date()): ReadTrouble | null {
   if (!list.reads || list.lastReadAt === null) return null;
-  const at = clockWords(list.lastReadAt, now) ?? "the last check";
+  const at = clockWords(list.lastReadAt, now) ?? i18n._(msg({ message: "the last check", context: "outside service review, a time that is unknown, inside a sentence" }));
   const bad = (["circles", "roles"] as const).filter((k) => list.reads![k] !== "whole");
   if (bad.length === 0) return null;
   const since = (k: "circles" | "roles") => {
-    const t = clockWords(list.lastWholeAt?.[k] ?? null, now);
-    return t ? `the ${t} check` : "the last full check";
+    const time = clockWords(list.lastWholeAt?.[k] ?? null, now);
+    return time
+      ? i18n._(msg({ message: `the ${time} check`, context: "outside service review, which check the list shows, with a time" }))
+      : i18n._(msg({ message: "the last full check", context: "outside service review, which check the list shows, no time" }));
   };
   if (bad.length === 2 && list.reads.circles === "failed" && list.reads.roles === "failed") {
     const times = [list.lastWholeAt?.circles ?? null, list.lastWholeAt?.roles ?? null];
     const one = times[0] !== null && times[0] === times[1] ? clockWords(times[0], now) : null;
-    return { noAnswer: true, lines: [`This list is from the last full check${one ? `, at ${one}` : ""}. Nothing changed on the chart.`] };
+    const line = one
+      ? i18n._(msg({ message: `This list is from the last full check, at ${one}. Nothing changed on the chart.`, context: "outside service review, the service did not answer, with a time" }))
+      : i18n._(msg({ message: "This list is from the last full check. Nothing changed on the chart.", context: "outside service review, the service did not answer, no time" }));
+    return { noAnswer: true, lines: [line] };
   }
-  const lines = bad.map((k) => `${KIND_WORDS[k][0]} ${READ_WORDS[list.reads![k]]} at ${at}, so ${KIND_WORDS[k][1]} show ${since(k)}.`);
-  if (bad.length === 1) lines.push(`${KIND_WORDS[bad[0] === "roles" ? "circles" : "roles"][0]} are current.`);
+  const lines = bad.map((k) => {
+    const kind = i18n._(KIND_WORDS[k][0]);
+    const read = i18n._(READ_WORDS[list.reads![k]]);
+    const kindLow = i18n._(KIND_WORDS[k][1]);
+    const from = since(k);
+    return i18n._(msg({ message: `${kind} ${read} at ${at}, so ${kindLow} show ${from}.`, context: "outside service review, what the last read could not bring" }));
+  });
+  if (bad.length === 1) {
+    const kind = i18n._(KIND_WORDS[bad[0] === "roles" ? "circles" : "roles"][0]);
+    lines.push(i18n._(msg({ message: `${kind} are current.`, context: "outside service review, the kind that did read whole" })));
+  }
   return { noAnswer: false, lines };
 }
 

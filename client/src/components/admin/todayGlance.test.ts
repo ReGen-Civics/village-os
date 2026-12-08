@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { i18n } from "@lingui/core";
 import { connectionRows, glanceSentence, readLastGlance, rememberGlance, sinceLastVisit } from "./todayGlance";
+
+i18n.loadAndActivate({ locale: "en", messages: {} });
 
 beforeEach(() => localStorage.clear());
 

@@ -16,6 +16,7 @@
  * `pay` ABSENT draws nothing: an older server, or a role payload below the
  * terms tier, where a reader may not know what a role pays.
  */
+import { andList } from "@/lib/andList";
 import { Bloom, OfferingHands, SeedPod } from "@/components/sacred/living";
 import { useLingui, Trans } from "@lingui/react/macro";
 import type { WorkPay } from "@shared/workValue";
@@ -51,9 +52,13 @@ export default function WorkPayBlock({
   const cashNote = !pay.cashPay && pay.cash?.note ? pay.cash.note : null;
   // 0285: the cash the work itself pays, which the village owes and records.
   const ownCash = cashPayWords(pay, rates);
-  const every = pay.cadence === "cycle" ? " each cycle" : "";
+  const every = pay.cadence === "cycle" ? ` ${t({ message: "each cycle", context: "work pay block, the pay comes every cycle" })}` : "";
+  const paidLead = pay.cadence === "cycle"
+    ? t({ message: "Paid each cycle as", context: "work pay block, the start of the pay line when it comes every cycle" })
+    : t({ message: "Paid as", context: "work pay block, the start of the pay line" });
   const badges = pay.badges ?? [];
   const voices = voiceNames(pay);
+  const voicesText = andList(voices);
 
   if (variant === "card") {
     // Valued at zero and paying nothing else: there is nothing to put on a chip.
@@ -77,7 +82,7 @@ export default function WorkPayBlock({
         )}
         {(pay.lines.length > 0 || ownCash) && (
           <span className={value ? "font-normal" : undefined}>
-            {value ? "paid as " : ""}
+            {value ? `${t({ message: "paid as", context: "work pay block, chip: what the work pays, after its value" })} ` : ""}
             {[ownCash?.own, pay.lines.length > 0 ? linesWords(pay.lines) : null].filter(Boolean).join(", ")}
             {every}
           </span>
@@ -103,7 +108,7 @@ export default function WorkPayBlock({
         <>
           {value ? (
             <p className="font-semibold text-foreground">
-              Worth {value.own}
+              <Trans context="work pay block, the value of the work, lead of the full line">Worth</Trans> {value.own}
               {value.converted && <span className="font-normal text-muted-foreground"> ({value.converted})</span>}
             </p>
           ) : cash ? (
@@ -116,7 +121,7 @@ export default function WorkPayBlock({
           )}
           {pay.lines.length > 0 || ownCash ? (
             <p className="text-foreground">
-              Paid{every} as{" "}
+              {paidLead}{" "}
               {ownCash && (
                 <span className="font-semibold">
                   {ownCash.own}
@@ -149,7 +154,7 @@ export default function WorkPayBlock({
           ))}
           {voices.length > 0 && (
             <p data-work-pay-voice="" className="text-xs text-muted-foreground">
-              <Trans context="WorkPayBlock, p">{voices.join(" and ")} is your say in the village&apos;s decisions.
+              <Trans context="WorkPayBlock, p">{voicesText} is your say in the village&apos;s decisions.
             </Trans></p>
           )}
           {badges.length > 0 && (

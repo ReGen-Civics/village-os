@@ -2,6 +2,8 @@
  * The member's own list doors (server/routes/memberTasks.ts), one function each.
  * Every save waits for the server's answer before the card says it is saved.
  */
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { gameFetch } from "@/lib/gameApi";
 import type { Horizon, ReasonCode, TaskSource, TaskStatus, Tier } from "@shared/memberTasks";
 import type { FeedbackContext, ScreenReason } from "@shared/memberTaskFeedback";
@@ -26,6 +28,20 @@ export interface ListTask {
   source: TaskSource;
   version: number;
   createdOn: string;
+  /** Waiting under "Offered to you" until the member accepts it (drizzle/0461). */
+  offered?: boolean;
+  /** Where it came from: the card's one line, and the words said. */
+  origin?: TaskOriginOut | null;
+}
+
+export interface TaskOriginOut {
+  /** "From Monday's call (7 Dec 2026), serves: Wells drilled", or null. */
+  line: string | null;
+  quote: string | null;
+  date: string | null;
+  kind: "call" | "meeting" | null;
+  roleId: string | null;
+  goal: string | null;
 }
 
 export interface RankedTask extends ListTask {
@@ -38,7 +54,7 @@ export interface RankedTask extends ListTask {
 
 export type ListPayload =
   | { on: false }
-  | { on: true; today: string; counts: Record<Horizon, number> & { hidden: number }; open: RankedTask[]; done: ListTask[]; removed: ListTask[] };
+  | { on: true; today: string; counts: Record<Horizon, number> & { hidden: number }; offers?: ListTask[]; open: RankedTask[]; done: ListTask[]; removed: ListTask[] };
 
 export type WriteResult = { ok: true; task: ListTask | null } | { ok: false; status: number; error: string; task?: ListTask | null };
 
@@ -46,10 +62,10 @@ async function write(path: string, method: string, body: unknown): Promise<Write
   try {
     const res = await gameFetch(path, { method, body: JSON.stringify(body ?? {}) });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) return { ok: false, status: res.status, error: String(data?.error ?? "That did not save. Try again."), task: data?.task ?? null };
+    if (!res.ok) return { ok: false, status: res.status, error: String(data?.error ?? i18n._(msg({ message: "That did not save. Try again.", context: "your list: a write was refused with no reason given" }))), task: data?.task ?? null };
     return { ok: true, task: data?.task ?? null };
   } catch {
-    return { ok: false, status: 0, error: "That did not reach the village. Check your connection and try again." };
+    return { ok: false, status: 0, error: i18n._(msg({ message: "That did not reach the village. Check your connection and try again.", context: "your list: a write got no answer from the network" })) };
   }
 }
 
@@ -116,4 +132,8 @@ export async function saveFeedbackSwitch(on: boolean): Promise<boolean | null> {
     return null;
   }
 }
+/** Take an offer: it joins the list. */
+export const acceptOffer = (t: ListTask) => write(`${LIST_URL}/${encodeURIComponent(t.id)}/accept`, "POST", { version: t.version });
+/** Later: the offer stays offered, pushed down. */
+export const laterOffer = (t: ListTask) => write(`${LIST_URL}/${encodeURIComponent(t.id)}/not-now`, "POST", {});
 export const undoTask = (t: ListTask) => write(`${LIST_URL}/${encodeURIComponent(t.id)}/undo`, "POST", { version: t.version });

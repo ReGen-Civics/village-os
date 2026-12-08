@@ -144,6 +144,7 @@ export interface SendInput {
 // in server/lib/departed.ts, and are re-exported here for the doors that import them from this file.
 export { DEPARTED_RECIPIENT, departedRecipient } from "./departed";
 import { DEPARTED_RECIPIENT, departedRecipient } from "./departed";
+import { refusalWords, type RefusalValues } from "./refuse";
 
 /**
  * NOR DOES A STEWARD MINT TO THEM, OR TO A STANDING EXAMPLE.
@@ -174,7 +175,7 @@ export function mintRecipientRefusal(
 
 export type SendOutcome =
   | { ok: true; entry: GratitudeEntry; recipient: any; budget: GratitudeBudget }
-  | { ok: false; status: number; error: string };
+  | { ok: false; status: number; error: string; code?: string; values?: RefusalValues };
 
 /**
  * WHO IT IS FOR, out of the one field a member types on the wall.
@@ -207,7 +208,7 @@ export type SendOutcome =
 async function resolveTyped(
   deps: GratitudeDeps,
   typed: string,
-): Promise<{ ok: true; toId?: string; toEmail?: string } | { ok: false; status: number; error: string }> {
+): Promise<{ ok: true; toId?: string; toEmail?: string } | { ok: false; status: number; error: string; code?: string; values?: RefusalValues }> {
   if (typed.includes("@") && !typed.startsWith("@")) return { ok: true, toEmail: typed };
   // Handles are lowercase by construction (`slugifyHandle` lowercases and the
   // handle pattern admits nothing else), so lowering what was typed costs
@@ -218,7 +219,7 @@ async function resolveTyped(
     return {
       ok: false,
       status: 404,
-      error: "No villager with that handle. A member's handle sits under their name on their profile page.",
+      ...refusalWords("appreciation.send.noHandle", "No villager with that handle. A member's handle sits under their name on their profile page."),
     };
   }
   return { ok: true, toId };
@@ -247,15 +248,15 @@ export async function sendGratitude(deps: GratitudeDeps, input: SendInput): Prom
   const asked = Number(input.amount);
   if (Number.isFinite(asked) && asked > 0 && !Number.isInteger(asked)) {
     const lo = Math.floor(asked);
-    return { ok: false, status: 400, error: `Send ${recognitionName()} in whole amounts, such as ${lo >= 1 ? `${lo} or ${lo + 1}` : "1"}.` };
+    return { ok: false, status: 400, ...refusalWords("appreciation.send.wholeAmounts", "Send {token} in whole amounts, such as {examples}.", { token: recognitionName(), examples: lo >= 1 ? `${lo} or ${lo + 1}` : "1" }) };
   }
   const amt = Math.floor(Number(input.amount) || 0);
   const typed = String(input.to ?? "").trim();
   if ((!typed && !input.toEmail && !input.toId) || amt <= 0) {
-    return { ok: false, status: 400, error: "Recipient and a positive amount are required" };
+    return { ok: false, status: 400, ...refusalWords("appreciation.send.needRecipient", "Recipient and a positive amount are required") };
   }
   if (kind === "gratitude" && boolVar("gratitude.require_message") && !String(input.message ?? "").trim()) {
-    return { ok: false, status: 400, error: "A few words of appreciation are required" };
+    return { ok: false, status: 400, ...refusalWords("appreciation.send.needWords", "A few words of appreciation are required") };
   }
 
   const who = typed ? await resolveTyped(deps, typed) : { ok: true as const, ...input };
@@ -272,18 +273,18 @@ export async function sendGratitude(deps: GratitudeDeps, input: SendInput): Prom
     return {
       ok: false,
       status: 404,
-      error: who.toId ? "No member here with that id" : "No member found with that email",
+      ...(who.toId ? refusalWords("appreciation.send.noMemberId", "No member here with that id") : refusalWords("appreciation.send.noMemberEmail", "No member found with that email")),
     };
   }
   if (departedRecipient(recipient)) return { ok: false, status: 404, error: DEPARTED_RECIPIENT };
-  if (recipient.id === user.id) return { ok: false, status: 400, error: `Send ${recognitionName()} to others` };
+  if (recipient.id === user.id) return { ok: false, status: 400, ...refusalWords("appreciation.send.toOthers", "Send {token} to others", { token: recognitionName() }) };
   // The example identities have fixed, public @examples.invalid addresses, so
   // without this any member can send to one: the sender's real budget is spent
   // and recognition is issued from the faucet into an account belonging to
   // nobody, which the cycle close would then pay a real pool share to. One
   // check here covers hearts too, since both channels come through this door.
   if (isExampleUser(recipient)) {
-    return { ok: false, status: 409, error: "That is a standing example, not a member. Appreciation flows to real people." };
+    return { ok: false, status: 409, ...refusalWords("appreciation.send.example", "That is a standing example, not a member. Appreciation flows to real people.") };
   }
 
   // `total` is a stage fact (base variable times the giver's stage
@@ -295,7 +296,7 @@ export async function sendGratitude(deps: GratitudeDeps, input: SendInput): Prom
   const multiplier = await deps.stageMultiplierFor(user);
   const total = Math.round(numberVar("gratitude.base_budget") * multiplier);
   if (total <= 0) {
-    return { ok: false, status: 403, error: "Your sending budget unlocks as you progress on the path" };
+    return { ok: false, status: 403, ...refusalWords("appreciation.send.budgetLocked", "Your sending budget unlocks as you progress on the path") };
   }
 
   /*
@@ -335,7 +336,7 @@ export async function sendGratitude(deps: GratitudeDeps, input: SendInput): Prom
     multiplier,
     async (conn, allowance, alreadyGiven) => {
       if (amt > allowance.remaining) {
-        return { ok: false, error: `Only ${allowance.remaining} left in your budget this cycle`, status: 400 };
+        return { ok: false, ...refusalWords("appreciation.send.budgetLeft", "Only {left} left in your budget this cycle", { left: allowance.remaining }), status: 400 };
       }
 
       // One count cap, then one share (R73). The refusal NAMES which one
@@ -497,10 +498,10 @@ export async function sendGratitude(deps: GratitudeDeps, input: SendInput): Prom
       // state. (Plain 'gratitude' sends carry no client-side dedupe key and
       // cannot land here; the nonce index that give()'s door uses is never
       // written by this one.)
-      return { ok: false, status: 409, error: "You have already acknowledged this" };
+      return { ok: false, status: 409, ...refusalWords("appreciation.send.acknowledged", "You have already acknowledged this") };
     }
     if (result.error === "no such member") {
-      return { ok: false, status: 404, error: "No such member" };
+      return { ok: false, status: 404, ...refusalWords("appreciation.send.noMember", "No such member") };
     }
     return { ok: false, status: result.status ?? 400, error: result.error };
   }

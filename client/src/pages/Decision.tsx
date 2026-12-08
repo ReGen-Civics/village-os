@@ -56,6 +56,8 @@ import YourTurn from "@/components/governance/YourTurn";
 import { Vesica } from "@/components/journey/nature";
 import { BTN_NOTICE, H1, H2, WORLD } from "@/components/journey/look";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg, plural } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 import {
   answerNomination,
   castVote,
@@ -86,11 +88,11 @@ import GrowingTextField from "@/components/form/GrowingTextField";
  * `string`, so a fifth method added there turns this declaration red instead
  * of shipping a tooltip that quietly describes a different method.
  */
-const METHOD_TIP: Record<BallotMethod, string> = {
-  majority: "More than half of the weight that took a side carries it.",
-  consensus: "Everyone who takes a side has to agree. One no stops it.",
-  consent: "Nobody has to agree. It carries unless somebody names a consequence the village should avoid.",
-  custom: "The village set its own bar for agreement and for turnout, and this ballot froze both when it opened.",
+const METHOD_TIP: Record<BallotMethod, MessageDescriptor> = {
+  majority: msg({ message: "More than half of the weight that took a side carries it.", context: "decision page, tooltip on how a ballot carries, majority" }),
+  consensus: msg({ message: "Everyone who takes a side has to agree. One no stops it.", context: "decision page, tooltip on how a ballot carries, consensus" }),
+  consent: msg({ message: "Nobody has to agree. It carries unless somebody names a consequence the village should avoid.", context: "decision page, tooltip on how a ballot carries, consent" }),
+  custom: msg({ message: "The village set its own bar for agreement and for turnout, and this ballot froze both when it opened.", context: "decision page, tooltip on how a ballot carries, custom" }),
 };
 
 /**
@@ -99,13 +101,15 @@ const METHOD_TIP: Record<BallotMethod, string> = {
  * about how their decision carries. Saying the rule is on the ballot is the
  * only sentence that stays true whatever the method turns out to be.
  */
-const UNKNOWN_METHOD_TIP =
-  "This ballot was decided by a method this page has not been taught to explain. Its rule was frozen when the ballot opened and is on the decision's record.";
+const UNKNOWN_METHOD_TIP = msg({
+  message: "This ballot was decided by a method this page has not been taught to explain. Its rule was frozen when the ballot opened and is on the decision's record.",
+  context: "decision page, tooltip on how a ballot carries, a method this page does not know",
+});
 
-const WEIGHT_MODE_TIP: Record<Ballot["weightMode"], string> = {
-  equal: "Every member on the roll weighs the same here.",
-  token: "Weight came from token balances, read once when this ballot opened and frozen there.",
-  custom: "Weight was allocated by the stewards, and every allocation is on the record.",
+const WEIGHT_MODE_TIP: Record<Ballot["weightMode"], MessageDescriptor> = {
+  equal: msg({ message: "Every member on the roll weighs the same here.", context: "decision page, tooltip on weight, equal" }),
+  token: msg({ message: "Weight came from token balances, read once when this ballot opened and frozen there.", context: "decision page, tooltip on weight, token balances" }),
+  custom: msg({ message: "Weight was allocated by the stewards, and every allocation is on the record.", context: "decision page, tooltip on weight, allocated by stewards" }),
 };
 
 /**
@@ -114,8 +118,10 @@ const WEIGHT_MODE_TIP: Record<Ballot["weightMode"], string> = {
  * have been weighted by token, which is a false statement about their own
  * standing in a vote.
  */
-const UNKNOWN_WEIGHT_TIP =
-  "Weight on this ballot was decided by a mode this page has not been taught to explain. It was frozen when the ballot opened, and the weight record shows what each member carried.";
+const UNKNOWN_WEIGHT_TIP = msg({
+  message: "Weight on this ballot was decided by a mode this page has not been taught to explain. It was frozen when the ballot opened, and the weight record shows what each member carried.",
+  context: "decision page, tooltip on weight, a mode this page does not know",
+});
 
 /**
  * WHICH ANSWER ABOUT WHAT CHANGED THIS PAGE SHOWS.
@@ -151,7 +157,8 @@ function Decision() {
   // nothing on this page gates on it, and who may close still comes from
   // standing exactly as it did before.
   const catalyst = useCatalyst();
-  const { t } = useLingui();
+  const catalystName = catalyst.aName;
+  const { t, i18n } = useLingui();
   const modules = useModules();
   const governance = useModule("governance");
 
@@ -247,7 +254,7 @@ function Decision() {
     setBusy(true);
     setProblem(null);
     const answer = await run();
-    if (!answer.ok) setProblem(answer.error ?? "That did not work");
+    if (!answer.ok) setProblem(answer.error ?? t({ message: "That did not work", context: "decision page, an act was refused with no sentence" }));
     await load();
     setBusy(false);
   };
@@ -275,7 +282,7 @@ function Decision() {
    */
   const onWithdraw = async () => {
     if (withdrawReason.trim().length < 10) {
-      setProblem("Calling off a vote records why, in a sentence the roll will read.");
+      setProblem(t({ message: "Calling off a vote records why, in a sentence the roll will read.", context: "decision page, calling off a vote needs a reason" }));
       return;
     }
     setBusy(true);
@@ -382,10 +389,10 @@ function Decision() {
             {noun(ballot.subjectType)}
           </span>
           <span className="text-xs text-muted-foreground">
-            <Trans context="Decision, span">Decided by <InfoTip tip={METHOD_TIP[ballot.method] ?? UNKNOWN_METHOD_TIP}>{ballot.method}</InfoTip></Trans>
+            <Trans context="Decision, span">Decided by <InfoTip tip={i18n._(METHOD_TIP[ballot.method] ?? UNKNOWN_METHOD_TIP)}>{ballot.method}</InfoTip></Trans>
           </span>
           <span className="text-xs text-muted-foreground">
-            <Trans context="Decision, span">{ballot.electorateCount} on the roll, {weightText(ballot.totalWeight)} <InfoTip tip={WEIGHT_MODE_TIP[ballot.weightMode] ?? UNKNOWN_WEIGHT_TIP}>weight</InfoTip> between them</Trans>
+            <Trans context="Decision, span">{ballot.electorateCount} on the roll, {weightText(ballot.totalWeight)} <InfoTip tip={i18n._(WEIGHT_MODE_TIP[ballot.weightMode] ?? UNKNOWN_WEIGHT_TIP)}>weight</InfoTip> between them</Trans>
           </span>
         </div>
 
@@ -414,12 +421,12 @@ function Decision() {
              settles it is already here. */
           <div className="mt-3 rounded-lg border border-border bg-muted px-4 py-3">
             <p className="text-sm font-semibold text-foreground">
-              {open ? "The village is being asked, and nothing more" : "The village was asked, and nothing more"}
+              {open ? t({ message: "The village is being asked, and nothing more", context: "decision page, an advisory vote, heading while open" }) : t({ message: "The village was asked, and nothing more", context: "decision page, an advisory vote, heading once closed" })}
             </p>
             <p className="mt-0.5 text-sm text-muted-foreground leading-relaxed">
               {open
-                ? "This vote runs on the real engine, with the real roll and the real weights, and closing it changes nothing on its own. What it produces is an answer the village can act on, or not."
-                : "This vote ran on the real engine, with the real roll and the real weights, and closing it changed nothing on its own. What it produced is an answer the village can act on, or not."}
+                ? t({ message: "This vote runs on the real engine, with the real roll and the real weights, and closing it changes nothing on its own. What it produces is an answer the village can act on, or not.", context: "decision page, an advisory vote, explanation while open" })
+                : t({ message: "This vote ran on the real engine, with the real roll and the real weights, and closing it changed nothing on its own. What it produced is an answer the village can act on, or not.", context: "decision page, an advisory vote, explanation once closed" })}
             </p>
           </div>
         )}
@@ -439,8 +446,14 @@ function Decision() {
             className="mt-4 rounded-lg border border-border bg-muted px-4 py-3 text-sm text-foreground leading-relaxed"
           >
             {withdrawn === 0
-              ? "This vote is called off. Nobody had voted, so no vote was thrown away, and the subject can go to a vote again whenever it is ready."
-              : `This vote is called off, and ${withdrawn} ${withdrawn === 1 ? "vote that had been cast is" : "votes that had been cast are"} discarded. The subject can go to a vote again whenever it is ready.`}
+              ? t({ message: "This vote is called off. Nobody had voted, so no vote was thrown away, and the subject can go to a vote again whenever it is ready.", context: "decision page, after calling off a vote nobody had cast" })
+              : t({
+                  message: plural(withdrawn, {
+                    one: "This vote is called off, and # vote that had been cast is discarded. The subject can go to a vote again whenever it is ready.",
+                    other: "This vote is called off, and # votes that had been cast are discarded. The subject can go to a vote again whenever it is ready.",
+                  }),
+                  context: "decision page, after calling off a vote with votes cast",
+                })}
           </p>
         )}
 
@@ -504,13 +517,13 @@ function Decision() {
                 against. The heading changes because a decided question is not
                 a live one. */}
             <section className="rounded-xl border border-border bg-card p-5">
-              <h2 className="text-base font-bold text-foreground">{open ? "Where it stands" : "How it landed"}</h2>
+              <h2 className="text-base font-bold text-foreground">{open ? t({ message: "Where it stands", context: "decision page, heading of the measurements, open" }) : t({ message: "How it landed", context: "decision page, heading of the measurements, closed" })}</h2>
               <p className="mt-0.5 text-sm text-muted-foreground leading-relaxed">
                 {!open
-                  ? "The measurements this closed on. They are frozen here, exactly as the close route read them."
+                  ? t({ message: "The measurements this closed on. They are frozen here, exactly as the close route read them.", context: "decision page, the measurements, closed" })
                   : ballot.method === "consent"
-                    ? "Two measurements, never one. How much of the village has spoken, and whether anything still stands in the way."
-                    : "Two measurements, never one. How much of the village has spoken, and how those who spoke divided."}
+                    ? t({ message: "Two measurements, never one. How much of the village has spoken, and whether anything still stands in the way.", context: "decision page, the measurements, open, consent" })
+                    : t({ message: "Two measurements, never one. How much of the village has spoken, and how those who spoke divided.", context: "decision page, the measurements, open, other methods" })}
               </p>
               <div className="mt-4">
                 <VoteResult
@@ -580,11 +593,10 @@ function Decision() {
               <section className="rounded-xl border border-border bg-muted p-4">
                 <h2 className="text-base font-bold text-foreground"><Trans context="Decision, h2">Closing this</Trans></h2>
                 <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
-                  <Trans context="Decision, p">{expired
-                    ? `The voting period has ended and this is waiting for a person. Its proposer, anyone who may decide proposals, or ${catalyst.aName} can close it.`
-                    : "The period is still running, and closing it early is yours to do as someone who decides proposals."}{" "}
-                  Closing always means writing what the village decided.
-                </Trans></p>
+                  {expired
+                    ? <Trans context="Decision, p">The voting period has ended and this is waiting for a person. Its proposer, anyone who may decide proposals, or {catalystName} can close it. Closing always means writing what the village decided.</Trans>
+                    : <Trans context="Decision, p">The period is still running, and closing it early is yours to do as someone who decides proposals. Closing always means writing what the village decided.</Trans>}
+                </p>
                 <button
                   type="button"
                   onClick={() => setClosing(true)}
@@ -623,8 +635,14 @@ function Decision() {
                 </Trans></p>
                 <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
                   {ballot.votes.length === 0
-                    ? "Nobody has voted yet, so whoever opened this can call it off and no vote is thrown away."
-                    : `${ballot.votes.length} ${ballot.votes.length === 1 ? "member has" : "members have"} already voted. Calling it off discards ${ballot.votes.length === 1 ? "that vote" : "those votes"}, so it takes somebody who decides proposals or ${catalyst.aName}. Closing it and recording the outcome keeps them.`}
+                    ? t({ message: "Nobody has voted yet, so whoever opened this can call it off and no vote is thrown away.", context: "decision page, who can call off a vote nobody has cast" })
+                    : t({
+                        message: plural(ballot.votes.length, {
+                          one: `# member has already voted. Calling it off discards that vote, so it takes somebody who decides proposals or ${catalystName}. Closing it and recording the outcome keeps them.`,
+                          other: `# members have already voted. Calling it off discards those votes, so it takes somebody who decides proposals or ${catalystName}. Closing it and recording the outcome keeps them.`,
+                        }),
+                        context: "decision page, who can call off a vote with votes cast",
+                      })}
                 </p>
                 {!withdrawing ? (
                   <button
@@ -677,9 +695,8 @@ function Decision() {
               <section className="rounded-xl border border-border bg-card p-4">
                 <h3 className="text-base font-bold text-foreground"><Trans context="Decision, h3">Who may vote</Trans></h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  <Trans context="Decision, p">{ballot.electorateCount} {ballot.electorateCount === 1 ? "member" : "members"} may vote, and {votedCount}{" "}
-                  {votedCount === 1 ? "has" : "have"} spoken. Members who sign in read who they are and how each one voted.
-                </Trans></p>
+                  {t({ message: `${plural(ballot.electorateCount, { one: "# member", other: "# members" })} may vote, and ${plural(votedCount, { one: "# has", other: "# have" })} spoken. Members who sign in read who they are and how each one voted.`, context: "Decision, who may vote, what a signed-out visitor sees about the electorate" })}
+                </p>
               </section>
             ) : (
               <VoterRoll votes={ballot.votes} silent={ballot.silent} live={open} />
@@ -724,7 +741,7 @@ function Decision() {
                 onClick={() => setShowDoc((v) => !v)}
                 className="mt-2 min-h-[44px] rounded-lg border border-border px-4 text-sm font-medium text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {showDoc ? "Hide the document" : "Read the document"}
+                {showDoc ? t({ message: "Hide the document", context: "decision page, button over the ballot document" }) : t({ message: "Read the document", context: "decision page, button over the ballot document" })}
               </button>
               )}
               {showDoc && (
@@ -764,7 +781,7 @@ function Decision() {
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted-foreground"><Trans context="Decision, dt">Agreement needed</Trans></dt>
                   <dd className="font-semibold tabular-nums text-foreground">
-                    {ballot.method === "consent" ? "no objections" : `${ballot.unityPct}%`}
+                    {ballot.method === "consent" ? t({ message: "no objections", context: "Decision, this vote's own rules, agreement needed when the vote runs by consent" }) : `${ballot.unityPct}%`}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-3">

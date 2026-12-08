@@ -91,46 +91,66 @@ check("the copy-prop and toast hits are not counted twice as constants", () => {
   assert.deepEqual(kinds(`export const A = () => <input placeholder={ok ? "Your name" : "Their name"} />; toast.error("Nope, not now");`), ["prop", "call"]);
 });
 
-function tree(files, baseline) {
+function tree(files) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "i18n-ratchet-"));
   for (const [rel, body] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
     fs.writeFileSync(path.join(dir, rel), body);
   }
-  if (baseline) {
-    fs.mkdirSync(path.join(dir, "scripts"), { recursive: true });
-    fs.writeFileSync(path.join(dir, "scripts", "i18n-ratchet-baseline.json"), JSON.stringify(baseline));
-  }
   return dir;
 }
 const runOn = (dir, ...args) => spawnSync(process.execPath, [SCRIPT, "--root", dir, ...args], { encoding: "utf8" });
 
-check("end to end: at the baseline passes; one new English string fails, naming the file and line", () => {
-  const files = { "client/src/pages/Home.tsx": `export const A = () => <p>Old text</p>;\n` };
-  const dir = tree(files, { "client/src/pages/Home.tsx": 1 });
-  assert.equal(runOn(dir).status, 0);
-  fs.appendFileSync(path.join(dir, "client/src/pages/Home.tsx"), `export const B = () => <p>Hello there</p>;\n`);
+check("macro-literal: a word the macro cannot translate, inside a <Trans> branch", () => {
+  const src = `import { Trans } from "@lingui/react/macro";
+export const A = ({ on }) => <p><Trans context="x">Heating is {on ? "on" : "off"} now</Trans></p>;`;
+  assert.deepEqual(kinds(src), ["macro-literal", "macro-literal"]);
+  const ok = `import { Trans } from "@lingui/react/macro";
+export const A = ({ on }) => <p>{on ? <Trans context="x">Heating is on now</Trans> : <Trans context="x">Heating is off now</Trans>}</p>;`;
+  assert.deepEqual(kinds(ok), []);
+});
+
+check("macro-literal: a plain {\" by \"} child of a <Trans> is text to the macro, so it is not a hit", () => {
+  const src = `import { Trans } from "@lingui/react/macro";
+export const A = ({ who }) => <p><Trans context="x">{" by "}{who}</Trans></p>;`;
+  assert.deepEqual(kinds(src), []);
+});
+
+check("child-literal: a lower-case word rendered through a ternary or ||", () => {
+  assert.deepEqual(kinds(`export const A = ({ ok }) => <p>{ok ? "set" : "not set"}</p>;`), ["child-literal", "child-literal"]);
+  assert.deepEqual(kinds(`export const A = ({ n }) => <p>{n || "nobody yet"}</p>;`), ["child-literal"]);
+  // a condition is not rendered, a class name is not words, a waiver stands
+  assert.deepEqual(kinds(`export const A = ({ s }) => <p>{s === "open" ? <b>{s}</b> : null}</p>;`), []);
+  assert.deepEqual(kinds(`export const A = ({ s }) => <p className={s ? "mt-2" : "mt-4"}>{s}</p>;`), []);
+  assert.deepEqual(kinds(`// i18n-ok: a stored key
+export const A = ({ ok }) => <p>{ok ? "set" : "unset"}</p>;`), []);
+});
+
+check("end to end: any hit fails, naming the file and line; a clean tree passes; test files are not scanned", () => {
+  const clean = tree({ "client/src/pages/Home.tsx": `export const A = () => <p>{"1"}</p>;
+` });
+  const ok = runOn(clean);
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  assert.match(ok.stdout, /No hardcoded English/);
+  const dir = tree({ "client/src/pages/Home.tsx": `export const A = () => <p>Old text</p>;
+export const B = () => <p>Hello there</p>;
+`, "client/src/Home.test.tsx": `<p>Test words</p>` });
   const r = runOn(dir);
   assert.equal(r.status, 1, r.stdout + r.stderr);
-  assert.match(r.stdout + r.stderr, /client\/src\/pages\/Home\.tsx.*1 -> 2/);
+  assert.match(r.stdout + r.stderr, /2 hardcoded English string\(s\) in 1 file/);
+  assert.match(r.stdout + r.stderr, /Home\.tsx:1/);
   assert.match(r.stdout + r.stderr, /Home\.tsx:2/);
+  assert.doesNotMatch(r.stdout + r.stderr, /Home\.test\.tsx/);
 });
 
-check("end to end: a new file with English fails; test files are not scanned", () => {
-  const dir = tree({ "client/src/New.tsx": `export const A = () => <p>Hi there</p>;\n`, "client/src/New.test.tsx": `<p>Test words</p>` }, {});
-  const r = runOn(dir);
-  assert.equal(r.status, 1);
-  assert.match(r.stdout + r.stderr, /New\.tsx/);
-  assert.doesNotMatch(r.stdout + r.stderr, /New\.test\.tsx/);
-});
-
-check("end to end: --update-baseline only lowers; raising needs --force", () => {
-  const dir = tree({ "client/src/A.tsx": `export const A = () => <div><p>One</p><p>Two</p></div>;\n` }, { "client/src/A.tsx": 1 });
-  assert.equal(runOn(dir, "--update-baseline").status, 1);
-  fs.writeFileSync(path.join(dir, "client/src/A.tsx"), `export const A = () => <div />;\n`);
-  assert.equal(runOn(dir, "--update-baseline").status, 0);
-  const written = JSON.parse(fs.readFileSync(path.join(dir, "scripts/i18n-ratchet-baseline.json"), "utf8"));
-  assert.deepEqual(written, {}, "a file at zero leaves the baseline");
+check("end to end: there is no baseline to raise and no flag that writes one", () => {
+  const dir = tree({ "client/src/A.tsx": `export const A = () => <p>One thing</p>;
+` });
+  fs.mkdirSync(path.join(dir, "scripts"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "scripts", "i18n-ratchet-baseline.json"), JSON.stringify({ "client/src/A.tsx": 5 }));
+  const r = runOn(dir, "--update-baseline", "--force");
+  assert.equal(r.status, 1, "a leftover baseline file absorbs nothing, and the flag does nothing");
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, "scripts/i18n-ratchet-baseline.json"), "utf8"))["client/src/A.tsx"], 5, "the script never writes one");
 });
 
 console.log(`check-i18n-ratchet: ${run} checks passed`);

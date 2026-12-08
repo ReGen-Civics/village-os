@@ -6,6 +6,7 @@
  * holds. Outside a chart (a card drawn alone in a test) there is no host, and the acts block draws nothing.
  */
 import { createContext, useContext } from "react";
+import { t } from "@lingui/core/macro";
 
 export interface ChartHost {
   /** The headers each write sends: the same sign-in the chart reads with. */
@@ -32,7 +33,7 @@ export function chartCall(host: ChartHost, onRefused: (why: string) => void) {
     }).catch(() => null);
     const d = res ? await res.json().catch(() => ({})) : {};
     if (!res || !res.ok) {
-      onRefused(String(d?.message || d?.error || "That did not go through"));
+      onRefused(String(d?.message || d?.error || t({ message: "That did not go through", context: "role card acts, refusal when the village gave no reason" })));
       return null;
     }
     return d;

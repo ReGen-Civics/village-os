@@ -21,7 +21,10 @@
  *
  * Pure apart from `useDisplayRates`, which reads the day's rates once per page.
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { useEffect, useState } from "react";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { crossRate, exponentOf, formatMoney } from "@shared/money";
 import type { PayBadge, PayLine, StatedCash, WorkPay, WorkValue } from "@shared/workValue";
 import { storedText } from "@/lib/safeStorage";
@@ -119,7 +122,7 @@ export function valueWords(
 /** A token amount as a member reads it: whole numbers plain, fractions to the token's own places. */
 function amountWords(amount: number): string {
   const rounded = Math.round(amount * 100) / 100;
-  return Number.isInteger(rounded) ? rounded.toLocaleString("en") : rounded.toLocaleString("en", { maximumFractionDigits: 2 });
+  return Number.isInteger(rounded) ? rounded.toLocaleString(displayLocale("en")) : rounded.toLocaleString(displayLocale("en"), { maximumFractionDigits: 2 });
 }
 
 /** "40 Village Credits". */
@@ -172,7 +175,8 @@ export function factorWords(factor: number): string {
  * beside the base figures and never folds it into them.
  */
 export function badgeWords(b: PayBadge): string {
-  return `${factorWords(b.factor)} ${b.name} with the ${b.badge} badge`;
+  const factor = factorWords(b.factor);
+  return i18n._(msg({ message: `${factor} ${b.name} with the ${b.badge} badge`, context: "work pay card, a badge multiplier on the base pay" }));
 }
 
 /** The lines that pay Voice, by live name, for the sentence saying what Voice is. */

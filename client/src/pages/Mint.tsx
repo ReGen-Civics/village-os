@@ -33,6 +33,8 @@ import { villageMoonSentence, type VillageMoon } from "@shared/villageMoon";
 import { ceilingBinds } from "@shared/workValue";
 import { ROLE_FLAT_AMOUNT_EXPLAINED, flatRoleAmountLine } from "@shared/duesDividend";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg, plural } from "@lingui/core/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import MicInput from "@/components/form/MicInput";
 
 const headers = (): Record<string, string> => {
@@ -124,15 +126,15 @@ const ruleLine = "mt-1 text-sm text-gray-700";
 const ruleWarn = "mt-2 rounded-lg bg-amber-light px-3 py-2 text-sm text-gray-900";
 
 /** Plain words for a machine-readable trigger. */
-const TRIGGER_WORDS: Record<string, string> = {
-  "quest.completed": "A steward confirms finished work",
-  "gratitude.given": "A member thanks another",
-  "role.cycle": "Each moon, to everyone holding a role",
-  "proposal.accepted": "The village accepts a member's proposal to work with it",
-  "journey.stage_reached": "Reaching a stage of the journey",
-  "welcome_aboard.quest": "A welcome quest",
-  "library.contributed": "Lending something to the library",
-  "stay.work_exchange": "A work exchange for a stay",
+const TRIGGER_WORDS: Record<string, MessageDescriptor> = {
+  "quest.completed": msg({ message: "A steward confirms finished work", context: "mint, what the village pays, the trigger of a rule" }),
+  "gratitude.given": msg({ message: "A member thanks another", context: "mint, what the village pays, the trigger of a rule" }),
+  "role.cycle": msg({ message: "Each moon, to everyone holding a role", context: "mint, what the village pays, the trigger of a rule" }),
+  "proposal.accepted": msg({ message: "The village accepts a member's proposal to work with it", context: "mint, what the village pays, the trigger of a rule" }),
+  "journey.stage_reached": msg({ message: "Reaching a stage of the journey", context: "mint, what the village pays, the trigger of a rule" }),
+  "welcome_aboard.quest": msg({ message: "A welcome quest", context: "mint, what the village pays, the trigger of a rule" }),
+  "library.contributed": msg({ message: "Lending something to the library", context: "mint, what the village pays, the trigger of a rule" }),
+  "stay.work_exchange": msg({ message: "A work exchange for a stay", context: "mint, what the village pays, the trigger of a rule" }),
 };
 
 export default function Mint() {
@@ -221,7 +223,7 @@ export default function Mint() {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setDialNote({ key: dial.key, text: body.error || "That value was refused." });
+        setDialNote({ key: dial.key, text: body.error || t({ message: "That value was refused.", context: "mint, dials, error when a value is refused" }) });
         return false;
       }
       setEdits((e) => {
@@ -229,11 +231,13 @@ export default function Mint() {
         delete next[dial.key];
         return next;
       });
-      setDialNote({ key: dial.key, text: `Saved. ${dial.label} is now ${value || "blank"}.` });
+      const dialLabel = dial.label;
+      const dialValue = value || t({ message: "blank", context: "mint, dials, how an empty value reads in the saved note" });
+      setDialNote({ key: dial.key, text: t({ message: `Saved. ${dialLabel} is now ${dialValue}.`, context: "mint, dials, note after a value was saved" }) });
       load();
       return true;
     } catch {
-      setDialNote({ key: dial.key, text: "That did not reach the server. Nothing was changed." });
+      setDialNote({ key: dial.key, text: t({ message: "That did not reach the server. Nothing was changed.", context: "mint, dials, error when the server was not reached" }) });
       return false;
     } finally {
       setBusy("");
@@ -254,11 +258,11 @@ export default function Mint() {
     setBusy("");
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setNote(body.error || "That change was refused.");
+      setNote(body.error || t({ message: "That change was refused.", context: "mint, rules, error when a change is refused" }));
       return;
     }
     if (body.view) setView(body.view);
-    setNote("Queued. It takes effect at the next moon.");
+    setNote(t({ message: "Queued. It takes effect at the next moon.", context: "mint, rules, note after a change was queued" }));
   };
 
   /*
@@ -302,6 +306,21 @@ export default function Mint() {
     );
   }
 
+  // The settlement sentence, said in pieces so each can be translated whole.
+  const preview = view.settlementPreview;
+  const holders = preview.seats;
+  const duesPayers = preview.duesPayers;
+  const holdersThanked = t({ message: plural(holders, { one: "# role holder thanked", other: "# role holders thanked" }), context: "mint, settlement preview, how many role holders are thanked" });
+  const mintedList = preview.mints
+    .map((mint) => {
+      const amount = formatTokenAmount(mint.units, mint.decimals);
+      const token = mint.token;
+      return t({ message: `${amount} of ${token}`, context: "mint, settlement preview, an amount of a token that will be minted" });
+    })
+    .join(", ");
+  const mintedTail = preview.mints.length ? t({ message: `, and ${mintedList} minted.`, context: "mint, settlement preview, what will be minted" }) : ".";
+  const duesNote = duesPayers > 0 ? ` ${t({ message: plural(duesPayers, { one: "# member has paid dues by card this cycle so far.", other: "# members have paid dues by card this cycle so far." }), context: "mint, settlement preview, how many members paid dues by card" })}` : "";
+
   return (
     <Layout>
       <div className="min-h-screen bg-gradient-to-br from-teal-deep/5 to-amber/5 py-10">
@@ -339,12 +358,12 @@ export default function Mint() {
                     hypha.value ? "bg-sage-light text-sage" : "bg-amber-light text-gray-900"
                   }`}
                 >
-                  {hypha.value ? "Saved" : "Not set yet"}
+                  {hypha.value ? t({ message: "Saved", context: "mint, voice claims space, status pill when a slug is set" }) : t({ message: "Not set yet", context: "mint, voice claims space, status pill when no slug is set" })}
                 </span>
               </div>
               <p className="mt-3 text-gray-800">{hypha.description}</p>
               <label className="mt-4 block text-sm font-semibold text-gray-900">
-                DHO slug
+                <Trans context="mint, voice claims space, field label">DHO slug</Trans>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                   <span className="text-sm text-gray-700"><Trans context="Mint, span">app.hypha.earth/</Trans></span>
                   {/* textbox-ok: a web address slug, typed letter by letter */}
@@ -364,8 +383,8 @@ export default function Mint() {
               </label>
               <p className="mt-3 text-sm text-gray-700">
                 {hypha.value
-                  ? "Saved. Voice claims will be raised into this space once the connection is finished. Clearing it puts things back as they were: voice keeps gathering and members are told it cannot be claimed yet."
-                  : "Safe to fill in as soon as you have it. Nothing is lost by leaving it empty while the space is being set up."}
+                  ? t({ message: "Saved. Voice claims will be raised into this space once the connection is finished. Clearing it puts things back as they were: voice keeps gathering and members are told it cannot be claimed yet.", context: "mint, voice claims space, note when a slug is set" })
+                  : t({ message: "Safe to fill in as soon as you have it. Nothing is lost by leaving it empty while the space is being set up.", context: "mint, voice claims space, note when no slug is set" })}
               </p>
               {/*
                 SETTING THE SLUG IS NOT THE LAST STEP, and the panel has to say
@@ -401,7 +420,7 @@ export default function Mint() {
                   <li key={r.id} className="rounded-xl border border-gray-200 p-4">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <p className="font-medium text-gray-900">
-                        {TRIGGER_WORDS[r.trigger] ?? r.trigger}
+                        {TRIGGER_WORDS[r.trigger] ? i18n._(TRIGGER_WORDS[r.trigger]) : r.trigger}
                       </p>
                       <span
                         className={`rounded-full px-3 py-1 text-xs font-semibold ${
@@ -412,7 +431,7 @@ export default function Mint() {
                               : "bg-sage-light text-sage"
                         }`}
                       >
-                        {!r.enabled ? "Paused" : r.problem ? "Paying nobody" : "Paying"}
+                        {!r.enabled ? t({ message: "Paused", context: "mint, a rule, status pill when switched off" }) : r.problem ? t({ message: "Paying nobody", context: "mint, a rule, status pill when it has a problem" }) : t({ message: "Paying", context: "mint, a rule, status pill when it pays" })}
                       </span>
                     </div>
                     {/*
@@ -431,15 +450,17 @@ export default function Mint() {
                     <p className={ruleLine}>
                       {r.trigger === "role.cycle" && r.amount !== null
                         ? flatRoleAmountLine(formatTokenAmount(r.pays.units ?? 0, r.pays.decimals), r.tokenName)
-                        : <>
-                            {r.amount === null
+                        : (() => {
+                            const amount = formatTokenAmount(r.pays.units ?? 0, r.pays.decimals);
+                            const ceiling = formatTokenAmount(r.pays.ceilingUnits, r.pays.decimals);
+                            const token = r.tokenName;
+                            const recipient = r.recipient;
+                            return r.amount === null
                               ? ceilingBinds(r.trigger)
-                                ? `up to ${formatTokenAmount(r.pays.ceilingUnits, r.pays.decimals)} ${r.tokenName}, as much as the work was posted for`
-                                : `as much ${r.tokenName} as each piece of work names`
-                              : `${formatTokenAmount(r.pays.units ?? 0, r.pays.decimals)} ${r.tokenName}`}
-                            {" to each "}
-                            {r.recipient}
-                          </>}
+                                ? t({ message: `up to ${ceiling} ${token}, as much as the work was posted for to each ${recipient}`, context: "mint, a rule, what it pays when the work posts its own amount under a ceiling" })
+                                : t({ message: `as much ${token} as each piece of work names to each ${recipient}`, context: "mint, a rule, what it pays when each piece of work names its own amount" })
+                              : t({ message: `${amount} ${token} to each ${recipient}`, context: "mint, a rule, what it pays as a fixed amount" });
+                          })()}
                     </p>
                     {r.trigger === "role.cycle" ? <p className={ruleLine}>{ROLE_FLAT_AMOUNT_EXPLAINED}</p> : null}
                     {ceilingBinds(r.trigger) ? (
@@ -460,15 +481,23 @@ export default function Mint() {
 
                     {r.pending ? (
                       <p className={ruleWarn}>
-                        <Trans context="Mint, p">Queued for the next moon:{" "}
-                        {r.pending.amount === null ? "read from the source" : `${r.pending.amount} ${r.tokenName}`}
-                        {r.pending.enabled ? "" : ", paused"}</Trans>
+                        {((pending) => {
+                          const token = r.tokenName;
+                          const amount = pending.amount;
+                          return pending.amount === null
+                            ? pending.enabled
+                              ? t({ message: "Queued for the next moon: read from the source", context: "mint, a rule, a change queued for the next moon, amount read from the source" })
+                              : t({ message: "Queued for the next moon: read from the source, paused", context: "mint, a rule, a change queued for the next moon, amount read from the source, switched off" })
+                            : pending.enabled
+                              ? t({ message: `Queued for the next moon: ${amount} ${token}`, context: "mint, a rule, a change queued for the next moon, with its amount" })
+                              : t({ message: `Queued for the next moon: ${amount} ${token}, paused`, context: "mint, a rule, a change queued for the next moon, with its amount, switched off" });
+                        })(r.pending)}
                       </p>
                     ) : null}
 
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <label className="text-sm text-gray-700">
-                        Amount
+                        <Trans context="mint, a rule, amount field label">Amount</Trans>
                         <input
                           type="number"
                           step="0.001"
@@ -488,7 +517,7 @@ export default function Mint() {
                         onClick={() => queue(r, { enabled: !r.enabled })}
                         className="min-h-11 rounded-lg border border-teal-deep px-4 py-2 text-sm font-semibold text-teal-deep disabled:opacity-50"
                       >
-                        {r.enabled ? "Pause at the next moon" : "Resume at the next moon"}
+                        {r.enabled ? t({ message: "Pause at the next moon", context: "mint, a rule, button that pauses it" }) : t({ message: "Resume at the next moon", context: "mint, a rule, button that resumes it" })}
                       </button>
                     </div>
                   </li>
@@ -565,7 +594,7 @@ export default function Mint() {
                             }}
                             className="min-h-11 rounded-lg border border-teal-deep px-4 py-2 text-sm font-semibold text-teal-deep"
                           >
-                            <Trans context="Mint, button">Back to {d.default || "blank"}</Trans>
+                            {d.default ? <Trans context="Mint, button">Back to {d.default}</Trans> : <Trans context="Mint, button">Back to blank</Trans>}
                           </button>
                         )}
                       </div>
@@ -579,7 +608,7 @@ export default function Mint() {
                           <Trans context="Mint, p">Anything from {d.min} to {d.max}. The platform default is {d.default}.
                         </Trans></p>
                       ) : (
-                        <p className="mt-2 text-xs text-gray-700"><Trans context="Mint, p">The platform default is {d.default || "blank"}.</Trans></p>
+                        <p className="mt-2 text-xs text-gray-700">{d.default ? <Trans context="Mint, p">The platform default is {d.default}.</Trans> : <Trans context="Mint, p">The platform default is blank.</Trans>}</p>
                       )}
                     </li>
                   ))}
@@ -630,16 +659,9 @@ export default function Mint() {
               <p className="text-gray-700"><Trans context="Mint, p">Nobody holds a role, so the settlement pays nothing.</Trans></p>
             ) : (
               <p className="text-gray-800">
-                {view.settlementPreview.seats} role holder
-                {view.settlementPreview.seats === 1 ? "" : "s"} thanked
-                {view.settlementPreview.mints.length
-                  ? `, and ${view.settlementPreview.mints
-                      .map((m) => `${formatTokenAmount(m.units, m.decimals)} of ${m.token}`)
-                      .join(", ")} minted.`
-                  : "."}
-                {view.settlementPreview.duesPayers > 0
-                  ? ` ${view.settlementPreview.duesPayers} member${view.settlementPreview.duesPayers === 1 ? " has" : "s have"} paid dues by card this cycle so far.`
-                  : ""}
+                {holdersThanked}
+                {mintedTail}
+                {duesNote}
               </p>
             )}
             <p className="mt-3 text-sm text-gray-700">

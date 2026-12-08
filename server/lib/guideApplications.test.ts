@@ -78,3 +78,47 @@ describe("what Scarlet may tell the asker", () => {
     expect(withoutJudgement([1, "a", null])).toEqual([1, "a", null]);
   });
 });
+
+describe("pay amounts never reach the guide (the rule: an assistant never reads a pay amount)", () => {
+  const MONEY = {
+    v: 1,
+    pay: { kind: "stipend", currency: "USD", amountMinor: 123400, minMinor: 100000, maxMinor: 150000, per: "month" },
+    allowance: { kind: "cash", currency: "USD", amountMinor: 4500, per: "month" },
+    bonus: { kind: "gratitude", capWords: "up to 12300 a season" },
+    term: { reviewOn: "2027-02-01" },
+  };
+  const rows = {
+    status: 200,
+    body: {
+      applications: [
+        {
+          id: "sa-9",
+          status: "awaiting-holder",
+          seats: [{ id: "r-gate", name: "Gate keeper" }],
+          settings: MONEY,
+          alignment: { id: "al-1", title: "Terms for Gate keeper", body: "Pay: 1,234.00 USD a month", money: true },
+          offer: { pay: MONEY.pay },
+          proposal: { id: "rp-1", consent: { state: "open" } },
+        },
+      ],
+    },
+  };
+  const outsideDesk = { status: 200, body: { proposals: [{ id: "op-z", stage: { key: "received" }, agreedTerms: MONEY, termsOffer: { pay: MONEY.pay }, counterOffer: { allowance: MONEY.allowance } }] } };
+
+  it("takes the terms, the agreement's words and the offer out of every application, at any depth, and keeps the rest", () => {
+    const out = guideApplicationsOf(outsideDesk, rows);
+    if (!out.ok) throw new Error(out.error);
+    const text = JSON.stringify(out);
+    for (const figure of ["123400", "100000", "150000", "4500", "1,234.00", "12300"]) expect(text).not.toContain(figure);
+    expect(text).not.toMatch(/"settings"|"alignment"|"offer"|"agreedTerms"|"termsOffer"|"counterOffer"|"amountMinor"|"currency"/);
+    // What the guide needs to tell the asker stays: the application, its roles, where it stands.
+    expect(out.members.applications).toEqual([{ id: "sa-9", status: "awaiting-holder", seats: [{ id: "r-gate", name: "Gate keeper" }], proposal: { id: "rp-1", consent: { state: "open" } } }]);
+    expect(out.outside.applications).toEqual([{ id: "op-z", stage: { key: "received" } }]);
+  });
+
+  it("the same for what waits on the asker", () => {
+    const out = guideApplicationsOf({ status: 403, body: null }, { status: 403, body: null }, { status: 200, body: { openProposals: [{ id: "op-w", agreedTerms: MONEY }] } });
+    if (!out.ok) throw new Error(out.error);
+    expect(out.waitingOnYou.applications).toEqual([{ id: "op-w" }]);
+  });
+});

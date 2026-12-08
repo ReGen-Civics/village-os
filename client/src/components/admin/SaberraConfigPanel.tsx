@@ -44,7 +44,9 @@ import { API_BASE, authHeaders, refusal } from "./adminApi";
 import { useModuleConfig } from "./ModuleConfigPanels";
 import SaberraOutboxPanel from "./SaberraOutboxPanel";
 import { QuestLevel } from "./SaberraBridgeQuests";
-import { ReviewQueueButton, ScheduleControl, SyncRunLog, WHY_WORDS } from "./SaberraSyncSchedule";
+import { ReviewQueueButton, ScheduleControl, SyncRunLog, whyWords } from "./SaberraSyncSchedule";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
 
@@ -139,7 +141,7 @@ export default function SaberraConfigPanel({ password }: { password: string }) {
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
         setStatus(null);
-        setStatusProblem(refusal(d, "The connection could not be read."));
+        setStatusProblem(refusal(d, i18n._(msg({ message: "The connection could not be read.", context: "sera connection, status refusal" }))));
         return;
       }
       // Believed only in its own shape. A body without a connection reading
@@ -149,14 +151,14 @@ export default function SaberraConfigPanel({ password }: { password: string }) {
         typeof d.held !== "number"
       ) {
         setStatus(null);
-        setStatusProblem("The connection reading came back in a shape this screen cannot read.");
+        setStatusProblem(i18n._(msg({ message: "The connection reading came back in a shape this screen cannot read.", context: "sera connection, status unreadable" })));
         return;
       }
       setStatus(d as Status);
       setStatusProblem(null);
     } catch {
       setStatus(null);
-      setStatusProblem("The connection could not be read, because the request did not reach the server.");
+      setStatusProblem(i18n._(msg({ message: "The connection could not be read, because the request did not reach the server.", context: "sera connection, status request failed" })));
     }
   }, [password]);
 
@@ -199,7 +201,7 @@ export default function SaberraConfigPanel({ password }: { password: string }) {
       }
       return r;
     } catch {
-      return { ok: false, reason: "That did not reach the server, so nothing was saved." };
+      return { ok: false, reason: t({ message: "That did not reach the server, so nothing was saved.", context: "sera connection, address save did not reach the server" }) };
     }
   };
   /** Edited and different from what is stored: the bar counts it. */
@@ -219,20 +221,20 @@ export default function SaberraConfigPanel({ password }: { password: string }) {
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setSyncProblem(refusal(d, "The sync did not run."));
+        setSyncProblem(refusal(d, t({ message: "The sync did not run.", context: "sera connection, sync refusal" })));
         return;
       }
       // A reply without its two counts is a reply this cannot report on, and
       // it says so. Printing "undefined suggestions" would be the quiet version.
       if (!d || typeof d.landed !== "number" || typeof d.facts !== "number") {
-        setSyncProblem("The sync answered in a shape this screen cannot read, so what it did is unknown here.");
+        setSyncProblem(t({ message: "The sync answered in a shape this screen cannot read, so what it did is unknown here.", context: "sera connection, sync unreadable" }));
         void loadStatus();
         return;
       }
       setResult(d as SyncResult);
       void loadStatus();
     } catch {
-      setSyncProblem("The sync did not reach the server, so nothing ran.");
+      setSyncProblem(t({ message: "The sync did not reach the server, so nothing ran.", context: "sera connection, sync request failed" }));
     } finally {
       setSyncing(false);
       // A refusal is news for the log too: a press that found a scheduled
@@ -242,6 +244,7 @@ export default function SaberraConfigPanel({ password }: { password: string }) {
   };
 
   const keyState = status?.connection.state;
+  const heldFacts = status ? count(status.held, "fact") : "";
 
   return (
     <div className="bg-gray-50 border border-gray-100 rounded-xl p-4 sm:p-5 space-y-4">
@@ -258,7 +261,7 @@ export default function SaberraConfigPanel({ password }: { password: string }) {
         </Trans></p>
         <div className="grid sm:grid-cols-2 gap-3">
           <label className="text-xs text-gray-600">
-            Service address, which a sync calls
+            <Trans context="sera connection, address field">Service address, which a sync calls</Trans>
             <input
               value={apiUrl}
               onChange={(e) => setApiDraft(e.target.value)}
@@ -269,7 +272,7 @@ export default function SaberraConfigPanel({ password }: { password: string }) {
             />
           </label>
           <label className="text-xs text-gray-600">
-            Dashboard address, which the link out opens
+            <Trans context="sera connection, address field">Dashboard address, which the link out opens</Trans>
             <input
               value={dashboardUrl}
               onChange={(e) => setDashDraft(e.target.value)}
@@ -319,7 +322,7 @@ export default function SaberraConfigPanel({ password }: { password: string }) {
               <ul className="text-sm text-gray-700 space-y-1 mb-3">
                 <li>
                   <span className="font-medium text-gray-900"><Trans context="SaberraConfigPanel, span">Key: </Trans></span>
-                  {keyState === "ready" ? "set." : status.connection.sentence}
+                  {keyState === "ready" ? t({ message: "set.", context: "sera connection, key line, key is set" }) : status.connection.sentence}
                   {keyState === "not-connected" && (
                     <>
                       {" "}
@@ -340,14 +343,14 @@ export default function SaberraConfigPanel({ password }: { password: string }) {
                 <li>
                   <span className="font-medium text-gray-900"><Trans context="SaberraConfigPanel, span">Address: </Trans></span>
                   {status.addressSet
-                    ? "set. A sync calls the service address above."
-                    : "no https service address is saved yet. Enter it above and save."}
+                    ? t({ message: "set. A sync calls the service address above.", context: "sera connection, address line, address is set" })
+                    : t({ message: "no https service address is saved yet. Enter it above and save.", context: "sera connection, address line, no address yet" })}
                 </li>
                 <li>
                   <span className="font-medium text-gray-900"><Trans context="SaberraConfigPanel, span">Held here: </Trans></span>
                   {status.held === 0
-                    ? "nothing from the service yet."
-                    : `${count(status.held, "fact")} from the service.`}
+                    ? t({ message: "nothing from the service yet.", context: "sera connection, held line, nothing held" })
+                    : t({ message: `${heldFacts} from the service.`, context: "sera connection, held line, facts held" })}
                 </li>
               </ul>
             )}
@@ -355,7 +358,7 @@ export default function SaberraConfigPanel({ password }: { password: string }) {
             <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
               <button type="button" className={btnCls} disabled={syncing} onClick={onSync}>
                 <RefreshCw className={`w-4 h-4 ${syncing ? "animate-spin" : ""}`} aria-hidden="true" />
-                {syncing ? "Syncing…" : "Sync now"}
+                {syncing ? t({ message: "Syncing…", context: "sera connection, sync button while running" }) : t({ message: "Sync now", context: "sera connection, sync button" })}
               </button>
               <ScheduleControl config={config} save={save} onSaved={rereadRuns} />
             </div>
@@ -416,7 +419,7 @@ function SyncAnswer({ result }: { result: SyncResult }) {
         <ul className="text-red-700 space-y-1">
           {failures.map((f) => (
             <li key={`${f.kind}-${f.why}`}>
-              {f.label ?? f.kind}: {WHY_WORDS[f.why as FailureWhy] ?? "it failed"}
+              {f.label ?? f.kind}: {whyWords(f.why)}
               {DETAIL_SHOWN[f.why as FailureWhy] && f.detail ? ` (${f.detail})` : ""}
             </li>
           ))}

@@ -29,6 +29,7 @@ vi.mock("@/contexts/AuthContext", () => ({
 vi.mock("@/hooks/useGuideName", () => ({ useGuideName: () => ({ name: "Ceiba", named: true, loaded: true, audience: "member" }) }));
 vi.mock("@/lib/haptics", () => ({ haptic: () => false }));
 vi.mock("@/lib/gameApi", () => ({
+  useGameConfig: () => null, // the how-to guide's download link reads the village's config (feedback/GuideDownload.tsx)
   gameFetch: vi.fn(async () =>
     session.companions ? new Response(JSON.stringify({ companions: session.companions }), { status: 200 }) : new Response("{}", { status: 403 }),
   ),
@@ -95,14 +96,15 @@ afterEach(() => {
  * see (4 my companions + scarlet) and members without Companions would only see Scarlet."
  */
 describe("cornerRows", () => {
-  it("is the member's other companions, then ONE guide row that stands for the personal companion", () => {
+  it("is ONE guide row that stands for the personal companion, first, then the member's other companions", () => {
     const army = [personal(2), companion("2", "Morpho", 0, "role", "blue-morpho"), companion("3", "Kinkajou", 1, "role", "kinkajou")];
     const rows = cornerRows({ signedIn: true, admin: false, army, guide: "Ceiba", t });
-    expect(rows.map((r) => r.key)).toEqual(["companion-2", "companion-3", "guide", "fixes"]);
-    expect(rows[1].sub).toBe("One draft waits for your yes");
+    // The guide comes first (Rye, 8 Dec 2026: "Have scarlet come first in the list").
+    expect(rows.map((r) => r.key)).toEqual(["guide", "companion-2", "companion-3", "fixes"]);
+    expect(rows[2].sub).toBe("One draft waits for your yes");
     // The guide is named by the village's guide setting, never by the companion, and wears the personal companion's face.
-    expect(rows[2]).toMatchObject({ label: "Ceiba", sub: "2 drafts wait for your yes", guidePanel: true, face: { look: { art: "scarlet-macaw" } } });
-    expect(rows[2].href).toBeUndefined();
+    expect(rows[0]).toMatchObject({ label: "Ceiba", sub: "2 drafts wait for your yes", guidePanel: true, face: { look: { art: "scarlet-macaw" } } });
+    expect(rows[0].href).toBeUndefined();
     // The personal companion is never drawn twice.
     expect(rows.filter((r) => r.label === "Scarlet")).toHaveLength(0);
     // No "Ask ... about Admin", no "Ask ..." row: one guide.
@@ -183,8 +185,8 @@ describe("the corner, drawn", () => {
     const trigger = screen.getByRole("button", { name: /Your companions: Scarlet, Morpho\. 2 waiting/ });
     expect(trigger.id).toBe("companions");
     fireEvent.click(trigger);
-    // Morpho, then the guide standing for Scarlet (never Scarlet twice), then Fixes & features nearest the button.
-    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Morpho", "Ceiba2 drafts wait for your yes", "Fixes & featuresReport a problem or suggest an idea"]);
+    // The guide standing for Scarlet first (never Scarlet twice), then Morpho, then Fixes & features nearest the button.
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Ceiba2 drafts wait for your yes", "Morpho", "Fixes & featuresReport a problem or suggest an idea"]);
   });
 
   it("opens the companions panel from a companion's row", async () => {

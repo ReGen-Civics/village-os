@@ -10,8 +10,10 @@
  * and sends no card answer, so an earlier answer stands (`savePayload`).
  */
 import type { OwnGeneKeysView } from "@shared/geneKeys";
-import { fillGuideName } from "@shared/guideName";
-import { Trans } from "@lingui/react/macro";
+import { guideNameAtSentenceStart } from "@shared/guideName";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 export interface Choices {
   visibility: "show" | "hide";
@@ -19,12 +21,17 @@ export interface Choices {
   cards: boolean;
 }
 
+// `guide` is the village's own guide (shared/guideName.ts); a name that opens a sentence is cased as one.
 export const SHARE_WORDS = {
-  // `{name}` is the village's own guide (shared/guideName.ts `fillGuideName`).
-  maia: "Let {name} use my lines to guide me",
-  maiaLine: "{name} shapes quest and role suggestions to how you work best.",
-  cards: "Read me on session cards",
-  cardsLine: "When a live session pulls a card, it reads your lines too, while they are shown and {name} may use them. Your own line on it is private to you until you share it.",
+  maia: (guide: string) => i18n._(msg({ message: `Let ${guide} use my lines to guide me`, context: "gene keys share choices, the box that lets the guide use your lines" })),
+  maiaLine: (guide: string) => {
+    const guideFirst = guideNameAtSentenceStart(guide);
+    return i18n._(msg({ message: `${guideFirst} shapes quest and role suggestions to how you work best.`, context: "gene keys share choices, line under the guide box" }));
+  },
+  get cards() {
+    return i18n._(msg({ message: "Read me on session cards", context: "gene keys share choices, the box that lets session cards read your lines" }));
+  },
+  cardsLine: (guide: string) => i18n._(msg({ message: `When a live session pulls a card, it reads your lines too, while they are shown and ${guide} may use them. Your own line on it is private to you until you share it.`, context: "gene keys share choices, line under the session cards box" })),
 } as const;
 
 /** The boxes as the member left them, or nothing ticked for somebody new. */
@@ -52,14 +59,15 @@ function Box({ checked, onChange, title, line }: { checked: boolean; onChange: (
 }
 
 export default function ShareChoices({ fromCard, choices, onChange, guide }: { fromCard: boolean; choices: Choices; onChange: (c: Choices) => void; guide: string }) {
+  const { t } = useLingui();
   return (
     <>
       <fieldset className="flex flex-col gap-2">
         <legend className="sr-only"><Trans context="ShareChoices, legend">Who sees your lines</Trans></legend>
         {(
           [
-            ["show", "Show them on my profile", "Your seal sits by your portrait. Your circle sees your lines."],
-            ["hide", "Keep them to me", "Only you see them. Nobody else, anywhere."],
+            ["show", t({ message: "Show them on my profile", context: "gene keys share choices, option that shows your lines" }), t({ message: "Your seal sits by your portrait. Your circle sees your lines.", context: "gene keys share choices, line under the show option" })],
+            ["hide", t({ message: "Keep them to me", context: "gene keys share choices, option that keeps your lines private" }), t({ message: "Only you see them. Nobody else, anywhere.", context: "gene keys share choices, line under the private option" })],
           ] as const
         ).map(([value, title, line]) => (
           <label key={value} className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-card p-4">
@@ -77,9 +85,9 @@ export default function ShareChoices({ fromCard, choices, onChange, guide }: { f
           </label>
         ))}
       </fieldset>
-      <Box checked={choices.maia} onChange={(maia) => onChange({ ...choices, maia })} title={fillGuideName(SHARE_WORDS.maia, guide)} line={fillGuideName(SHARE_WORDS.maiaLine, guide)} />
+      <Box checked={choices.maia} onChange={(maia) => onChange({ ...choices, maia })} title={SHARE_WORDS.maia(guide)} line={SHARE_WORDS.maiaLine(guide)} />
       {fromCard ? (
-        <Box checked={choices.cards} onChange={(cards) => onChange({ ...choices, cards })} title={SHARE_WORDS.cards} line={fillGuideName(SHARE_WORDS.cardsLine, guide)} />
+        <Box checked={choices.cards} onChange={(cards) => onChange({ ...choices, cards })} title={SHARE_WORDS.cards} line={SHARE_WORDS.cardsLine(guide)} />
       ) : null}
     </>
   );

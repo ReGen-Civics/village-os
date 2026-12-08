@@ -6,12 +6,15 @@
  * does not hold terms.read, and the page says "members read applications"
  * rather than "something went wrong", so the status travels with the answer.
  */
+// A value import of the runtime, so the build compiles this file's messages (client/src/config/navWords.ts says why).
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import type { BeyondAnswers } from "@shared/beyondTheRole";
 import type { ProposalGoal } from "@shared/proposalGoals";
 import { authToken } from "@/lib/gameApi";
 import type { ApplicationStatus } from "@shared/seatApplications";
 import type { ServedAlignment } from "@/components/alignment/alignmentsApi";
-import type { ConsentOut } from "@/components/roleProposal/proposalApi";
+import type { AdviceOut, ConsentOut } from "@/components/roleProposal/proposalApi";
 
 export interface ServedApplication {
   id: string;
@@ -57,7 +60,16 @@ export interface ServedApplication {
    * consent stands for this reader, and the decision record in words once
    * adopted. Null for an ordinary application; absent from an older server.
    */
-  proposal?: { id: string; changesRoles: boolean; consent: ConsentOut | null; decided: string | null } | null;
+  proposal?: {
+    id: string;
+    changesRoles: boolean;
+    consent: ConsentOut | null;
+    decided: string | null;
+    /** The advice on it, never counted toward consent (shared/proposalAskedRoles.ts). Null for a reader it is not for. */
+    advice?: AdviceOut[] | null;
+    /** This reader holds an advising role and may still advise. */
+    mayAdvise?: boolean;
+  } | null;
   /** Who adopts it in this village, in words, while it waits (E8); null once decided, absent from the list. */
   whoAdopts?: string | null;
   you?: {
@@ -81,10 +93,10 @@ async function call<T>(path: string, method: "GET" | "POST" = "GET"): Promise<Ap
   try {
     const res = await fetch(path, { method, headers: headers(), ...(method === "POST" ? { body: "{}" } : {}) });
     const body = await res.json().catch(() => null);
-    if (!res.ok) return { ok: false, status: res.status, error: String(body?.message ?? body?.error ?? "Something went wrong. Try again") };
+    if (!res.ok) return { ok: false, status: res.status, error: String(body?.message ?? body?.error ?? i18n._(msg({ message: "Something went wrong. Try again", context: "role application, a call failed" }))) };
     return { ok: true, data: body as T };
   } catch {
-    return { ok: false, status: 0, error: "Nothing answered. Check your connection and try again" };
+    return { ok: false, status: 0, error: i18n._(msg({ message: "Nothing answered. Check your connection and try again", context: "role application, no answer from the village" })) };
   }
 }
 

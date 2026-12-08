@@ -70,10 +70,10 @@ export function SeatSomebody({
     // Held rather than assumed. The control says a seating landed only when the
     // response said so, which is the whole of what the save-honesty rule asks.
     if (!ok) {
-      onFailed?.(`That ${roleWord.name.toLowerCase()} was not filled`);
+      onFailed?.(t({ message: `That ${roleWord.name.toLowerCase()} was not filled`, context: "seat somebody, refusal when the role could not be filled" }));
       return;
     }
-    onSeated(seatingAnAgent ? "Agent seated" : "Seated");
+    onSeated(seatingAnAgent ? t({ message: "Agent seated", context: "seat somebody, status after an agent was seated" }) : t({ message: "Seated", context: "seat somebody, status after a person was seated" }));
     setWho("");
     setAgentName("");
     setTermEndsOn("");
@@ -82,20 +82,20 @@ export function SeatSomebody({
   return (
     <>
       <label className="text-xs text-muted-foreground">
-        {seatWord.name} someone
+        {t({ message: `${seatWord.name} someone`, context: "seat somebody, label of the member choice" })}
         <select className={`${inputCls} mt-1`} value={who} onChange={(e) => setWho(e.target.value)}>
-          <option value="">Choose a member...</option>
+          <option value=""><Trans context="SeatSomebody, select option asking for a member">Choose a member...</Trans></option>
           {members.map((m: any) => (
             <option key={m.id} value={m.id}>
               {m.name}
             </option>
           ))}
-          <option value={AGENT}>An agent, not a person</option>
+          <option value={AGENT}><Trans context="SeatSomebody, select option for seating an agent">An agent, not a person</Trans></option>
         </select>
       </label>
       {seatingAnAgent && (
         <label className="text-xs text-muted-foreground">
-          What the agent is called
+          <Trans context="SeatSomebody, label of the agent name box">What the agent is called</Trans>
           <MicInput
             className={`${inputCls} mt-1`}
             value={agentName}

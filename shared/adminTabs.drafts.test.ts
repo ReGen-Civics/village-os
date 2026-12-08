@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { ADMIN_TABS } from "./adminTabs";
 import { navGroups } from "../client/src/components/admin/adminNavGroups";
+import { i18n } from "@lingui/core";
+i18n.load("en", {});
+i18n.activate("en"); // navGroups() says its words through Lingui
 
 // QA pass 1, item 7 (train 155): the Hall's room read "Her Drafts" and named nobody. The drafts are the guide's,
 // written in her studio (POST /api/admin/assistant/studio), so the room says so, in the tab table and the nav alike.

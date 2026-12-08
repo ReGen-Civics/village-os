@@ -63,9 +63,10 @@ export default function QuestCrews({
     gameFetch(`/api/crews/join/${encodeURIComponent(code)}`, { method: "POST" })
       .then(async (r) => {
         const d = await r.json().catch(() => null);
-        setNote(r.ok ? (d?.already ? "You are already in this crew." : `You joined ${d?.name ?? "the crew"}.`) : d?.error ?? "That invite is no longer open.");
+        const crewName = d?.name ?? t({ message: "the crew", context: "quest crews, a crew with no name yet, in the line after joining" });
+        setNote(r.ok ? (d?.already ? t({ message: "You are already in this crew.", context: "quest crews, after following an invite to a crew you are in" }) : t({ message: `You joined ${crewName}.`, context: "quest crews, after joining a crew" })) : d?.error ?? t({ message: "That invite is no longer open.", context: "quest crews, when an invite link is refused" }));
       })
-      .catch(() => setNote("That invite is no longer open."))
+      .catch(() => setNote(t({ message: "That invite is no longer open.", context: "quest crews, when an invite link is refused" })))
       .finally(() => {
         setBusy(false);
         window.history.replaceState({}, "", window.location.pathname);
@@ -83,7 +84,8 @@ export default function QuestCrews({
       body: JSON.stringify({ name: clean }),
     });
     const d = await r.json().catch(() => null);
-    setNote(r.ok ? `${d?.name ?? "Your crew"} is open. Send the invite link.` : d?.error ?? "That did not work.");
+    const opened = d?.name ?? t({ message: "Your crew", context: "quest crews, a crew with no name yet, in the line after opening it" });
+    setNote(r.ok ? t({ message: `${opened} is open. Send the invite link.`, context: "quest crews, after opening a crew" }) : d?.error ?? t({ message: "That did not work.", context: "quest crews, when opening a crew failed" }));
     setName("");
     setOpening(false);
     setBusy(false);
@@ -96,7 +98,8 @@ export default function QuestCrews({
     const r = await gameFetch(`/api/crews/join/${encodeURIComponent(crew.inviteCode)}`, {
       method: "POST",
     });
-    setNote(r.ok ? `You joined ${crew.name}.` : "That crew is full.");
+    const joined = crew.name;
+    setNote(r.ok ? t({ message: `You joined ${joined}.`, context: "quest crews, after joining a crew" }) : t({ message: "That crew is full.", context: "quest crews, when a crew has no room" }));
     setBusy(false);
     load();
   };
@@ -107,7 +110,8 @@ export default function QuestCrews({
     // said "You left" on any answer at all, so a refusal left somebody in a
     // crew they had been told they were out of.
     const r = await gameFetch(`/api/crews/${encodeURIComponent(crew.id)}/leave`, { method: "POST" });
-    setNote(r.ok ? `You left ${crew.name}.` : `That did not go through. You are still in ${crew.name}.`);
+    const left = crew.name;
+    setNote(r.ok ? t({ message: `You left ${left}.`, context: "quest crews, after leaving a crew" }) : t({ message: `That did not go through. You are still in ${left}.`, context: "quest crews, when leaving a crew failed" }));
     setBusy(false);
     load();
   };
@@ -117,7 +121,7 @@ export default function QuestCrews({
     const url = inviteUrl(window.location.origin, questId, crew.inviteCode);
     try {
       await navigator.clipboard.writeText(url);
-      setNote("Invite link copied.");
+      setNote(t({ message: "Invite link copied.", context: "quest crews, after copying the invite link" }));
     } catch {
       setNote(url);
     }

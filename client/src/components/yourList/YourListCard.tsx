@@ -12,6 +12,9 @@
  * Every change waits for the server's answer before the card moves. A removed
  * task can be brought back with Undo, here and for 30 days in "Removed".
  *
+ * Tasks offered to the member wait above the list under "Offered to you"
+ * (OfferedToYou.tsx) until they accept, hand on, or say later.
+ *
  * Done, Remove and Redirect wait ten seconds before they are sent (`holdUndo`),
  * and the card draws the Undo bar for that wait itself. It used to be mounted
  * in Admin only, so on the profile the wait showed nothing to stop it.
@@ -23,30 +26,48 @@ import { daysBetween } from "@shared/memberTasks";
 import type { FeedbackContext } from "@shared/memberTaskFeedback";
 import ReasonSheet, { type ReasonPick } from "./ReasonSheet";
 import RoleHandoffs from "./RoleHandoffs";
+import OfferedToYou from "./OfferedToYou";
 import { holdUndo } from "@/components/admin/adminUndo";
 import UndoBar from "@/components/admin/UndoBar";
 import {
-  addTask, changeTier, markDone, newFeedbackId, pinTask, readFeedbackSwitch, readList, redirectTask, removeTask, saveFeedbackSwitch, undoTask,
+  acceptOffer, addTask, changeTier, laterOffer, markDone, newFeedbackId, pinTask, readFeedbackSwitch, readList, redirectTask, removeTask, saveFeedbackSwitch, undoTask,
   type ListPayload, type ListTask, type RankedTask,
 } from "./yourListApi";
+// A value import of the runtime, so the build compiles these messages (client/src/config/navWords.ts says why).
+import { i18n as appI18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { live as liveWords } from "@/components/seasonPlaces/liveWords";
 import MicInput from "@/components/form/MicInput";
 
-export const HORIZON_WORDS: Record<Horizon, string> = { today: "Today", week: "This week", later: "Later" };
-export const TIER_WORDS: Record<Tier, string> = { high: "High", priority: "Priority", not_yet: "Not yet" };
-export const REASON_WORDS: Record<ReasonCode, string> = {
-  tier_high: "You marked it high.",
-  due_soon: "It is due within two days.",
-  overdue: "Its date has passed.",
-  pinned: "A steward pinned it.",
-  pinned_by_you: "You pinned it to the top.",
-  handed_to_you: "Someone handed it to you.",
-  from_session: "It came from a session.",
-  from_journal: "You made it from your journal.",
-  from_library: "It came from Organisational Memory.",
-  added_by_you: "You added it.",
-  chosen_today: "You chose today for it.",
+const HORIZON_MSGS: Record<Horizon, MessageDescriptor> = {
+  today: msg({ message: "Today", context: "your list card: heading over the tasks for today" }),
+  week: msg({ message: "This week", context: "your list card: heading over the tasks for this week" }),
+  later: msg({ message: "Later", context: "your list card: heading over the tasks for later" }),
 };
+const TIER_MSGS: Record<Tier, MessageDescriptor> = {
+  high: msg({ message: "High", context: "your list card: a task's tier, the top one" }),
+  priority: msg({ message: "Priority", context: "your list card: a task's tier, the middle one" }),
+  not_yet: msg({ message: "Not yet", context: "your list card: a task's tier, the lowest one" }),
+};
+const REASON_MSGS: Record<ReasonCode, MessageDescriptor> = {
+  tier_high: msg({ message: "You marked it high.", context: "your list card: why a task is shown" }),
+  due_soon: msg({ message: "It is due within two days.", context: "your list card: why a task is shown" }),
+  overdue: msg({ message: "Its date has passed.", context: "your list card: why a task is shown" }),
+  pinned: msg({ message: "A steward pinned it.", context: "your list card: why a task is shown" }),
+  pinned_by_you: msg({ message: "You pinned it to the top.", context: "your list card: why a task is shown" }),
+  handed_to_you: msg({ message: "Someone handed it to you.", context: "your list card: why a task is shown" }),
+  from_session: msg({ message: "It came from a session.", context: "your list card: why a task is shown" }),
+  from_journal: msg({ message: "You made it from your journal.", context: "your list card: why a task is shown" }),
+  from_library: msg({ message: "It came from Organisational Memory.", context: "your list card: why a task is shown" }),
+  from_call: msg({ message: "It came from a call, for a role you hold.", context: "your list card: why a task is shown" }),
+  added_by_you: msg({ message: "You added it.", context: "your list card: why a task is shown" }),
+  chosen_today: msg({ message: "You chose today for it.", context: "your list card: why a task is shown" }),
+};
+/** The words, drawn when a screen reads one (seasonPlaces/liveWords.ts). */
+export const HORIZON_WORDS: Record<Horizon, string> = liveWords(HORIZON_MSGS, appI18n);
+export const TIER_WORDS: Record<Tier, string> = liveWords(TIER_MSGS, appI18n);
+export const REASON_WORDS: Record<ReasonCode, string> = liveWords(REASON_MSGS, appI18n);
 
 type Live = Extract<ListPayload, { on: true }>;
 
@@ -61,18 +82,21 @@ function TaskRow({ task, busy, onDone, onPick, onPin, onTier, others, selected, 
   onPin: () => void;
   onTier: (t: Tier) => void;
 }) {
+  const { t } = useLingui();
+  const taskTitle = task.title;
   const [why, setWhy] = useState(false);
   const [sheet, setSheet] = useState<"remove" | "redirect" | null>(null);
   return (
     <li className="rounded-xl border border-border bg-muted px-3.5 py-3 text-foreground">
       <div className="flex flex-wrap items-start gap-2">
-        <input type="checkbox" aria-label={`Select ${task.title}`} className="mt-1 h-11 w-11 shrink-0" checked={selected} onChange={onToggle} />
+        <input type="checkbox" aria-label={t({ message: `Select ${taskTitle}`, context: "your list card: a task's tick box, read aloud" })} className="mt-1 h-11 w-11 shrink-0" checked={selected} onChange={onToggle} />
         <span className="min-w-0 flex-1 break-words text-base">
           {task.memberPinned ? <span className="mr-1 font-semibold"><Trans context="YourListCard, span">Pinned:</Trans></span> : null}
           {task.title}
         </span>
         {task.dueOn && <span className={HINT}><Trans context="YourListCard, span">Due {task.dueOn}</Trans></span>}
       </div>
+      {task.origin?.line && <p className={`${HINT} mt-1`}>{task.origin.line}</p>}
       {task.requestedBy && <p className={`${HINT} mt-1`}><Trans context="YourListCard, p">Asked by {task.requestedBy}</Trans></p>}
       {task.waitingForRole && <p className={`${HINT} mt-1`}><Trans context="YourListCard, p">This one belongs to a role nobody holds yet. A steward will see it.</Trans></p>}
       {task.privateDetail && (
@@ -85,7 +109,7 @@ function TaskRow({ task, busy, onDone, onPick, onPin, onTier, others, selected, 
         <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={onDone}><Trans context="YourListCard, button">It's done</Trans></button>
         <button type="button" className={BTN_QUIET} disabled={busy} aria-expanded={sheet === "remove"} onClick={() => setSheet(sheet === "remove" ? null : "remove")}><Trans context="YourListCard, button">Remove</Trans></button>
         <button type="button" className={BTN_QUIET} disabled={busy} aria-expanded={sheet === "redirect"} onClick={() => setSheet(sheet === "redirect" ? null : "redirect")}><Trans context="YourListCard, button">Hand it on</Trans></button>
-        <button type="button" className={BTN_QUIET} disabled={busy} aria-pressed={!!task.memberPinned} onClick={onPin}>{task.memberPinned ? "Unpin" : "Pin to top"}</button>
+        <button type="button" className={BTN_QUIET} disabled={busy} aria-pressed={!!task.memberPinned} onClick={onPin}>{task.memberPinned ? t({ message: "Unpin", context: "your list card: button, take a task off the top" }) : t({ message: "Pin to top", context: "your list card: button, keep a task at the top" })}</button>
         <label className="inline-flex items-center gap-1 text-sm text-foreground">
           <span className="sr-only"><Trans context="YourListCard, span">Tier</Trans></span>
           <select className="min-h-11 rounded-lg border border-border bg-background px-2 text-foreground" value={task.tier} disabled={busy} onChange={(e) => onTier(e.target.value as Tier)}>
@@ -145,7 +169,7 @@ export default function YourListCard() {
     setProblem(null);
     const r = await fn();
     setBusy(false);
-    if (!r.ok) setProblem((r as { error: string }).error === "conflict" ? "That task changed somewhere else. Here is the latest." : (r as { error: string }).error);
+    if (!r.ok) setProblem((r as { error: string }).error === "conflict" ? t({ message: "That task changed somewhere else. Here is the latest.", context: "your list card: a task was changed elsewhere, so the list was read again" }) : (r as { error: string }).error);
     else after?.(r.task ?? null);
     await load();
   };
@@ -171,7 +195,7 @@ export default function YourListCard() {
   const flipSharing = async () => {
     if (sharing === null) return;
     const next = await saveFeedbackSwitch(!sharing);
-    if (next === null) setProblem("That did not save. Try again.");
+    if (next === null) setProblem(t({ message: "That did not save. Try again.", context: "your list card: the switch to share choices with Organisational Memory was not saved" }));
     else setSharing(next);
   };
 
@@ -179,6 +203,15 @@ export default function YourListCard() {
   const chosen = live.open.filter((t) => selected.includes(t.id));
   // The held action's subject: the same tasks pressed again take the earlier hold's place (adminUndo.ts).
   const bulkKey = `tasks:${chosen.map((t) => t.id).join(",")}`;
+  const chosenCount = chosen.length;
+  const applyingWords = t({ message: `Applying this to ${chosenCount} tasks.`, context: "your list card: the held note while a bulk action waits to be undone" });
+  const doneWords = t({ message: "Marking this done.", context: "your list card: the held note while marking a task done waits to be undone" });
+  const removeWords = t({ message: "Removing this task.", context: "your list card: the held note while removing a task waits to be undone" });
+  const handOnWords = t({ message: "Handing this task on.", context: "your list card: the held note while handing a task on waits to be undone" });
+  const hiddenCount = live.counts.hidden;
+  const hiddenNote = hiddenCount > 0 ? `, ${t({ message: `${hiddenCount} hidden`, context: "your list card: after the counts, how many tasks are hidden" })}` : "";
+  const undoTitle = undo?.title ?? "";
+  const pickReasonWords = t({ message: "Pick a reason.", context: "your list card: a bulk action was pressed with no reason chosen" });
   const applyBulk = async (mode: "remove" | "redirect" | "done", p?: ReasonPick) => {
     setBusy(true);
     setProblem(null);
@@ -190,7 +223,7 @@ export default function YourListCard() {
           ? await removeTask(t, press)
           : press
             ? await redirectTask(t, press, { toUserId: p?.toUserId, toRoleId: p?.toRoleId, handoffNote: p?.handoffNote, ...(p?.handoffDueOn ? { handoffDueOn: p.handoffDueOn } : {}) })
-            : { ok: false as const, error: "Pick a reason." };
+            : { ok: false as const, error: pickReasonWords };
       if (!result.ok) {
         setProblem(result.error);
         setBusy(false);
@@ -212,7 +245,7 @@ export default function YourListCard() {
         <h2 id="your-list-h" className="font-display text-2xl text-foreground"><Trans context="YourListCard, h2">Your list</Trans></h2>
         <p className={HINT}>
           <Trans context="YourListCard, p">{live.counts.today} today, {live.counts.week} this week, {live.counts.later} later
-          {live.counts.hidden > 0 ? `, ${live.counts.hidden} hidden` : ""}</Trans>
+          {hiddenNote}</Trans>
         </p>
       </div>
 
@@ -238,10 +271,21 @@ export default function YourListCard() {
 
       <RoleHandoffs refresh={listTick} />
 
+      <OfferedToYou
+        offers={live.offers ?? []}
+        busy={busy}
+        onAccept={(task) => act(() => acceptOffer(task))}
+        onLater={(task) => act(() => laterOffer(task))}
+        onNotMine={(task, p) => holdUndo(t({ message: "Handing this task on.", context: "YourListCard, undo" }), () => {
+          const press = { feedbackId: newFeedbackId(), reason: p.reason, note: p.note, context: { shownIn: null, rankScore: null, daysOnList: Math.max(0, daysBetween(task.createdOn, live.today)), surface: "profile" as const } };
+          void act(() => redirectTask(task, press, { toUserId: p.toUserId, toRoleId: p.toRoleId, handoffNote: p.handoffNote, ...(p.handoffDueOn ? { handoffDueOn: p.handoffDueOn } : {}) }), (gone) => setUndo(gone));
+        }, `task:${task.id}`)}
+      />
+
       {problem && <p role="alert" className="mt-2 text-sm text-foreground">{problem}</p>}
       {undo && (
         <p className="mt-2 flex items-center gap-2 text-sm text-foreground" role="status">
-          Moved "{undo.title}" off your list.
+          <Trans context="your list card: after a task is moved off the list, with its title">Moved "{undoTitle}" off your list.</Trans>
           <button type="button" className={BTN_QUIET} disabled={busy} onClick={() => act(() => undoTask(undo), () => setUndo(null))}><Trans context="YourListCard, button">Undo</Trans></button>
         </p>
       )}
@@ -250,7 +294,7 @@ export default function YourListCard() {
         <div className="mt-4 rounded-xl border border-border bg-background p-3">
           <p className="text-sm text-foreground"><Trans context="YourListCard, p">{chosen.length} selected. The reason you pick applies to every task you selected.</Trans></p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => holdUndo(`Applying this to ${chosen.length} tasks.`, () => { void applyBulk("done"); }, bulkKey)}><Trans context="YourListCard, button">Done</Trans></button>
+            <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => holdUndo(applyingWords, () => { void applyBulk("done"); }, bulkKey)}><Trans context="YourListCard, button">Done</Trans></button>
             <button type="button" className={BTN_QUIET} disabled={busy} onClick={() => setBulk(bulk === "remove" ? null : "remove")}><Trans context="YourListCard, button">Remove</Trans></button>
             <button type="button" className={BTN_QUIET} disabled={busy} onClick={() => setBulk(bulk === "redirect" ? null : "redirect")}><Trans context="YourListCard, button">Redirect</Trans></button>
           </div>
@@ -260,7 +304,7 @@ export default function YourListCard() {
               busy={busy}
               others={chosen.map((t) => ({ id: t.id, title: t.title }))}
               onCancel={() => setBulk(null)}
-              onPick={(p) => holdUndo(`Applying this to ${chosen.length} tasks.`, () => { void applyBulk(bulk, p); }, bulkKey)}
+              onPick={(p) => holdUndo(applyingWords, () => { void applyBulk(bulk, p); }, bulkKey)}
             />
           )}
         </div>
@@ -289,8 +333,8 @@ export default function YourListCard() {
                           busy={busy}
                           selected={selected.includes(t.id)}
                           onToggle={() => setSelected((cur) => cur.includes(t.id) ? cur.filter((id) => id !== t.id) : [...cur, t.id])}
-                          onDone={() => holdUndo("Marking this done.", () => { void act(() => markDone(t)); }, `task:${t.id}`)}
-                          onPick={(mode, p) => holdUndo(mode === "remove" ? "Removing this task." : "Handing this task on.", () => { void pressed(t, mode, p); }, `task:${t.id}`)}
+                          onDone={() => holdUndo(doneWords, () => { void act(() => markDone(t)); }, `task:${t.id}`)}
+                          onPick={(mode, p) => holdUndo(mode === "remove" ? removeWords : handOnWords, () => { void pressed(t, mode, p); }, `task:${t.id}`)}
                           onPin={() => act(() => pinTask(t, !t.memberPinned))}
                           onTier={(tr2) => act(() => changeTier(t, tr2, contextOf(t)))}
                         />
@@ -307,7 +351,7 @@ export default function YourListCard() {
       <div className="mt-5 flex flex-wrap gap-2">
         {live.counts.hidden > 0 && (
           <button type="button" className={BTN_QUIET} aria-pressed={showHidden} onClick={() => setShowHidden((s) => !s)}>
-            {showHidden ? "Hide the extra tasks" : `Show hidden (${live.counts.hidden})`}
+            {showHidden ? t({ message: "Hide the extra tasks", context: "your list card: button, hide the extra tasks again" }) : t({ message: `Show hidden (${hiddenCount})`, context: "your list card: button, show the hidden tasks" })}
           </button>
         )}
         {live.removed.length > 0 && (

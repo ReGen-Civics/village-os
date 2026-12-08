@@ -15,6 +15,7 @@ import { useCallback, useEffect, useState } from "react";
 import JourneyDetail from "./JourneyDetail";
 import { fetchJourneys, type JourneySummary } from "./journeysApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 import { moduleOffOf } from "@/lib/moduleOff";
 import { CommsModuleOff } from "@/components/admin/ModuleOffNote";
 
@@ -71,13 +72,13 @@ export default function CommsJourneys({ password }: { password: string }) {
                     <span className="block text-sm font-medium text-gray-900">{j.title}</span>
                     <span className="mt-1 flex flex-wrap gap-1">
                       <span className={`rounded px-1.5 py-0.5 text-[11px] ${j.state === "on" ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-600"}`}>
-                        {j.state === "on" ? "On" : "Off"}
+                        {j.state === "on" ? t({ message: "On", context: "journey list, badge: the journey is on" }) : t({ message: "Off", context: "journey list, badge: the journey is off" })}
                       </span>
                       <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-600">
                         <Trans context="CommsJourneys, span">{j.active} on it
                       </Trans></span>
                       <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-600">
-                        {j.steps.length} {j.steps.length === 1 ? "email" : "emails"}
+                        {t({ message: plural(j.steps.length, { one: "# email", other: "# emails" }), context: "journey list, badge: how many emails the journey sends" })}
                       </span>
                     </span>
                   </button>

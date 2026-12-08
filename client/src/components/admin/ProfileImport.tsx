@@ -52,6 +52,9 @@ import {
   type StepResult,
 } from "./profileImportRun";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg, plural } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
+import type { MessageDescriptor } from "@lingui/core";
 
 const BOX = "rounded-xl border border-gray-200 bg-white p-4";
 const PRIMARY =
@@ -60,11 +63,11 @@ const QUIET =
   "px-3 py-2 rounded-lg text-sm font-medium border border-gray-300 bg-white text-gray-800 min-h-[44px] disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-teal-deep";
 const HINT = "text-xs text-gray-600";
 
-const STATUS_WORDS: Record<DecisionStatus, string> = {
-  yours: "Your stewards' answer",
-  suggested: "Suggested, not confirmed",
-  default: "Village OS's default",
-  open: "Not answered yet",
+const STATUS_WORDS: Record<DecisionStatus, MessageDescriptor> = {
+  yours: msg({ message: "Your stewards' answer", context: "village file import, who answered a decision" }),
+  suggested: msg({ message: "Suggested, not confirmed", context: "village file import, who answered a decision" }),
+  default: msg({ message: "Village OS's default", context: "village file import, who answered a decision" }),
+  open: msg({ message: "Not answered yet", context: "village file import, who answered a decision" }),
 };
 
 /* -------------------------------------------------------------------------- *
@@ -74,7 +77,7 @@ const STATUS_WORDS: Record<DecisionStatus, string> = {
 function StatusChip({ status }: { status: DecisionStatus | null }) {
   if (!status) return null;
   const tone = status === "yours" ? "border-emerald-300 text-emerald-800" : "border-amber-300 text-amber-800";
-  return <span className={`text-[11px] font-medium rounded-full border px-2 py-0.5 ${tone}`}>{STATUS_WORDS[status]}</span>;
+  return <span className={`text-[11px] font-medium rounded-full border px-2 py-0.5 ${tone}`}>{i18n._(STATUS_WORDS[status])}</span>;
 }
 
 /** One part of the file: its tick, its title, and what it would set. */
@@ -129,12 +132,13 @@ function Lines({ lines }: { lines: readonly string[] }) {
 }
 
 function Steps({ steps }: { steps: readonly StepResult[] }) {
+  const { t } = useLingui();
   if (!steps.length) return null;
   return (
     <ul className="space-y-1 text-sm" role="status">
       {steps.map((s, i) => (
         <li key={i} className={s.ok ? "text-gray-800" : "text-red-700"}>
-          <span className="font-medium">{s.ok ? "Done" : "Refused"}: {s.label}.</span> {s.message}
+          <span className="font-medium">{s.ok ? t({ message: "Done", context: "village file import, a load step that went through" }) : t({ message: "Refused", context: "village file import, a load step the server refused" })}: {s.label}.</span> {s.message}
         </li>
       ))}
     </ul>
@@ -173,10 +177,10 @@ function PasteBox({
       />
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <button type="button" className={PRIMARY} disabled={busy || !text.trim()} onClick={() => onRead(text)}>
-          {busy ? "Reading..." : "Read the file"}
+          {busy ? t({ message: "Reading...", context: "village file import, read button while reading" }) : t({ message: "Read the file", context: "village file import, read button" })}
         </button>
         <label className={`${QUIET} cursor-pointer inline-flex items-center`}>
-          Or choose the file
+          <Trans context="village file import, button that picks a file from the device">Or choose the file</Trans>
           <input
             type="file"
             accept=".json,application/json,text/plain"
@@ -219,6 +223,7 @@ function DecidesRow({
   pick: { by: string; gloss: string | null } | null;
   onPick: (p: { by: string; gloss: string | null } | null) => void;
 }) {
+  const { t } = useLingui();
   const options = circle.choices.length ? circle.choices : circle.decides ? [circle.decides] : [];
   if (!options.length) return null;
   const name = `decides-${circle.key}`;
@@ -236,7 +241,7 @@ function DecidesRow({
         ))}
         <label className="flex items-center gap-2 text-sm">
           <input type="radio" name={name} checked={!pick} onChange={() => onPick(null)} />
-          {circle.liveDecidesBy ? "Keep the way it decides today" : "Leave it to the village's way for now"}
+          {circle.liveDecidesBy ? t({ message: "Keep the way it decides today", context: "village file import, choice for how a circle decides" }) : t({ message: "Leave it to the village's way for now", context: "village file import, choice for how a circle decides" })}
         </label>
       </div>
     </fieldset>
@@ -257,13 +262,14 @@ function Preview({
   const p = plan.profile;
   const createsCircles = plan.circles.some((c) => !c.reused);
   const restable = restableOldCircles(plan);
+  const fromWeeks = p.from.weeks.join(", ");
   return (
     <div>
       <div className={`${BOX} mb-3`}>
         <p className="text-sm text-gray-900">
-          <span className="font-semibold">{p.from.project ?? "A project"}</span>
-          {p.kind === "village" ? ", its Village OS 1.0 file" : ", its Week 4 card"}
-          {p.from.weeks.length ? `, from weeks ${p.from.weeks.join(", ")}` : ""}.
+          <span className="font-semibold">{p.from.project ?? t({ message: "A project", context: "village file import, the file's project name when it gives none" })}</span>
+          {p.kind === "village" ? t({ message: ", its Village OS 1.0 file", context: "village file import, what kind of file this is" }) : t({ message: ", its Week 4 card", context: "village file import, what kind of file this is" })}
+          {p.from.weeks.length ? t({ message: `, from weeks ${fromWeeks}`, context: "village file import, which weeks the file is from" }) : ""}.
         </p>
         <p className={`${HINT} mt-1`}>
           <Trans context="ProfileImport, p">Read every part. Untick what you do not want. Nothing is set until you press Load at the bottom, and
@@ -322,7 +328,12 @@ function Preview({
           onToggle={(on) => set({ structure: on })}
         >
           <p className="font-medium text-gray-900"><Trans context="ProfileImport, p">Circles</Trans></p>
-          <Lines lines={plan.circles.map((c) => (c.reused ? `${c.name}: your village has this circle already, and its roles go into it.` : `${c.name}: a new circle.`))} />
+          <Lines lines={plan.circles.map((c) => {
+            const circleName = c.name;
+            return c.reused
+              ? t({ message: `${circleName}: your village has this circle already, and its roles go into it.`, context: "village file import, a circle in the file the village already has" })
+              : t({ message: `${circleName}: a new circle.`, context: "village file import, a circle in the file the village does not have" });
+          })} />
           <p className="font-medium text-gray-900 mt-3"><Trans context="ProfileImport, p">Roles</Trans></p>
           <ul className="space-y-2 mt-1">
             {plan.seats.map((s) => (
@@ -364,14 +375,22 @@ function Preview({
       {choices.structure && createsCircles && plan.oldCircles.length ? (
         <Part id="rc-old" title={t({ message: "The circles this village started with", context: "ProfileImport, title" })}>
           <p><Trans context="ProfileImport, p">A village built from your file starts with your circles. These are the ones it has now that your file does not name.</Trans></p>
-          <Lines lines={plan.oldCircles.map((c) => (c.seats ? `${c.name}: ${c.seats} role${c.seats === 1 ? " sits" : "s sit"} in it, so it can only be marked forming.` : c.name))} />
+          <Lines lines={plan.oldCircles.map((c) => {
+            const circleName = c.name;
+            const seatCount = c.seats;
+            return seatCount
+              ? t({ message: `${circleName}: ${plural(seatCount, { one: "# role sits in it, so it can only be marked forming.", other: "# roles sit in it, so it can only be marked forming." })}`, context: "village file import, an old circle that still has people in it" })
+              : c.name;
+          })} />
           <fieldset className="mt-2 space-y-1">
             <legend className="sr-only"><Trans context="ProfileImport, legend">What happens to them</Trans></legend>
             {(
               [
-                ["rest", `Rest them, as part of the draft${restable.length < plan.oldCircles.length ? " (the ones nobody sits in)" : ""}. Reverting the draft brings them back.`],
-                ["forming", "Mark them forming, once the draft is published."],
-                ["keep", "Keep them as they are."],
+                ["rest", restable.length < plan.oldCircles.length
+                  ? t({ message: "Rest them, as part of the draft (the ones nobody sits in). Reverting the draft brings them back.", context: "village file import, what to do with the old circles" })
+                  : t({ message: "Rest them, as part of the draft. Reverting the draft brings them back.", context: "village file import, what to do with the old circles" })],
+                ["forming", t({ message: "Mark them forming, once the draft is published.", context: "village file import, what to do with the old circles" })],
+                ["keep", t({ message: "Keep them as they are.", context: "village file import, what to do with the old circles" })],
               ] as [OldCirclesChoice, string][]
             ).map(([value, words]) => (
               <label key={value} className="flex items-center gap-2 text-sm">
@@ -409,6 +428,7 @@ function Handover({
   onIdentity?: (p: IdentityPrefill) => void;
 }) {
   const { t } = useLingui();
+  const chosenModules = plan.modules ? plan.modules.on.map((m) => m.name).join(", ") : "";
   const [handed, setHanded] = useState<Record<string, boolean>>({});
   // The checklist's ticks: for the founder while they work, saved nowhere.
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
@@ -430,7 +450,7 @@ function Handover({
                 <Lines lines={identityLines(plan.prefill.identity)} />
                 {onIdentity ? (
                   <button type="button" className={`${QUIET} mt-1`} onClick={() => hand("identity", () => onIdentity(plan.prefill.identity!))}>
-                    {handed.identity ? "In the Identity boxes now" : "Put these in the Identity boxes"}
+                    {handed.identity ? t({ message: "In the Identity boxes now", context: "village file import, button that hands identity words to the Identity boxes" }) : t({ message: "Put these in the Identity boxes", context: "village file import, button that hands identity words to the Identity boxes" })}
                   </button>
                 ) : (
                   <p className={HINT}><Trans context="ProfileImport, p">Open Make This Site Yours to put these in the Identity boxes.</Trans></p>
@@ -440,12 +460,12 @@ function Handover({
             {plan.prefill.purpose ? (
               <div>
                 <p className="font-medium text-gray-900">
-                  {plan.prefill.purpose.fromFirstLine ? "Your first line, to start your purpose statement" : "Your purpose statement"}{" "}
+                  {plan.prefill.purpose.fromFirstLine ? t({ message: "Your first line, to start your purpose statement", context: "village file import, the purpose words offered" }) : t({ message: "Your purpose statement", context: "village file import, the purpose words offered" })}{" "}
                   <StatusChip status={statusOf(p, "purpose.statement")} />
                 </p>
                 <p className="whitespace-pre-line">{plan.prefill.purpose.text}</p>
                 <button type="button" className={`${QUIET} mt-1`} onClick={() => hand("purpose", () => offerPrefill("purpose", plan.prefill.purpose!))}>
-                  {handed.purpose ? "In the purpose box now" : "Put it in the purpose box"}
+                  {handed.purpose ? t({ message: "In the purpose box now", context: "village file import, button that hands the purpose words to the purpose box" }) : t({ message: "Put it in the purpose box", context: "village file import, button that hands the purpose words to the purpose box" })}
                 </button>
               </div>
             ) : null}
@@ -538,8 +558,8 @@ function Handover({
         <Part id="rc-modules" title={t({ message: "What your village runs", context: "ProfileImport, title" })} status={statusOf(p, "modules.on")}>
           {plan.modules.on.length ? (
             <p>
-              Your stewards chose {plan.modules.on.map((m) => m.name).join(", ")}. Turn each one on yourself under
-              Modules, in this order.
+              <Trans context="village file import, the modules the stewards chose">Your stewards chose {chosenModules}. Turn each one on yourself under
+              Modules, in this order.</Trans>
             </p>
           ) : (
             <p><Trans context="ProfileImport, p">Your stewards have not chosen any modules yet.</Trans></p>
@@ -584,11 +604,11 @@ function Handover({
 
 function identityLines(p: IdentityPrefill): string[] {
   const out: string[] = [];
-  if (p.name) out.push(`Name: ${p.name}`);
-  if (p.tagline) out.push(`Tagline: ${p.tagline}`);
-  if (p.location) out.push(`Location: ${p.location}`);
-  if (p.memberName) out.push(`What a member is called: ${p.memberName}`);
-  if (p.fiatCurrency) out.push(`The currency your prices are in: ${p.fiatCurrency}`);
+  if (p.name) out.push(i18n._(msg({ message: `Name: ${p.name}`, context: "village file import, a line of the identity words" })));
+  if (p.tagline) out.push(i18n._(msg({ message: `Tagline: ${p.tagline}`, context: "village file import, a line of the identity words" })));
+  if (p.location) out.push(i18n._(msg({ message: `Location: ${p.location}`, context: "village file import, a line of the identity words" })));
+  if (p.memberName) out.push(i18n._(msg({ message: `What a member is called: ${p.memberName}`, context: "village file import, a line of the identity words" })));
+  if (p.fiatCurrency) out.push(i18n._(msg({ message: `The currency your prices are in: ${p.fiatCurrency}`, context: "village file import, a line of the identity words" })));
   return out;
 }
 
@@ -607,10 +627,11 @@ function DraftBox({
   onWithdraw: () => void;
   onRevert: () => void;
 }) {
+  const { t } = useLingui();
   return (
     <section className={`${BOX} mb-3`} aria-labelledby="rc-draft-title">
       <h4 id="rc-draft-title" className="font-semibold text-gray-900">
-        {published ? "Your published draft" : "Your draft, line by line"}
+        {published ? t({ message: "Your published draft", context: "village file import, heading of the draft box" }) : t({ message: "Your draft, line by line", context: "village file import, heading of the draft box" })}
       </h4>
       {preview ? (
         <ul className="mt-2 space-y-1 text-sm">
@@ -632,7 +653,7 @@ function DraftBox({
         ) : (
           <>
             <button type="button" className={PRIMARY} disabled={busy || (preview?.blocked ?? 0) > 0} onClick={onPublish}>
-              {busy ? "Working..." : "Publish this draft"}
+              {busy ? t({ message: "Working...", context: "village file import, button while working" }) : t({ message: "Publish this draft", context: "village file import, publish button" })}
             </button>
             <button type="button" className={QUIET} disabled={busy} onClick={onWithdraw}>
               <Trans context="ProfileImport, button">Withdraw it
@@ -663,6 +684,7 @@ export default function ProfileImport({
   onOpenTab: (tab: string) => void;
   onIdentity?: (p: IdentityPrefill) => void;
 }) {
+  const { t } = useLingui();
   const [text, setText] = useState(keptFileText);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -712,16 +734,23 @@ export default function ProfileImport({
     setChoices(defaultChoices(next));
   };
 
+  /** What the Load button would send, said in a sentence, and whether that is nothing at all. */
   const willSend = useMemo(() => {
-    if (!plan || !choices) return "";
+    if (!plan || !choices) return { text: "", nothing: false };
     const parts: string[] = [];
     const scope = scopeBodyFor(plan, choices);
-    if (scope) parts.push(`${scope.needs.length} human need${scope.needs.length === 1 ? "" : "s"}`);
-    if (choices.totality && plan.totality) parts.push("the whole-village figure");
+    if (scope) {
+      const needCount = scope.needs.length;
+      parts.push(t({ message: plural(needCount, { one: "# human need", other: "# human needs" }), context: "village file import, what Load would send: needs" }));
+    }
+    if (choices.totality && plan.totality) parts.push(t({ message: "the whole-village figure", context: "village file import, what Load would send: the totality" }));
     const lines = draftChangesFor(plan, choices).length;
-    if (lines) parts.push(`a draft of ${lines} line${lines === 1 ? "" : "s"} for you to publish`);
-    return parts.length ? `This sends ${parts.join(", ")}.` : "Nothing is ticked, so this would send nothing.";
-  }, [plan, choices]);
+    if (lines) parts.push(t({ message: `a draft of ${plural(lines, { one: "# line", other: "# lines" })} for you to publish`, context: "village file import, what Load would send: a draft" }));
+    const list = parts.join(", ");
+    return parts.length
+      ? { text: t({ message: `This sends ${list}.`, context: "village file import, what Load would send" }), nothing: false }
+      : { text: t({ message: "Nothing is ticked, so this would send nothing.", context: "village file import, what Load would send: nothing" }), nothing: true };
+  }, [plan, choices, t]);
 
   const load = async () => {
     if (!plan || !choices) return;
@@ -823,9 +852,9 @@ export default function ProfileImport({
           <Preview plan={plan} choices={choices} onChoices={setChoices} />
           <Handover plan={plan} onOpenTab={onOpenTab} onIdentity={onIdentity} />
           <div className={BOX}>
-            <p className="text-sm text-gray-900">{willSend}</p>
-            <button type="button" className={`${PRIMARY} mt-2`} disabled={busy || willSend.startsWith("Nothing")} onClick={load}>
-              {busy ? "Loading..." : "Load what you kept"}
+            <p className="text-sm text-gray-900">{willSend.text}</p>
+            <button type="button" className={`${PRIMARY} mt-2`} disabled={busy || willSend.nothing} onClick={load}>
+              {busy ? t({ message: "Loading...", context: "village file import, button while loading" }) : t({ message: "Load what you kept", context: "village file import, load button" })}
             </button>
           </div>
         </>

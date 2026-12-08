@@ -34,7 +34,8 @@
 import { Link, useLocation } from "wouter";
 import { MushroomNetwork } from "@/components/sacred/living";
 import { internalPath } from "@/lib/internalPath";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 
 export interface PeopleTier {
   /** Are holder names in the payload this page just read? */
@@ -58,6 +59,7 @@ export function PeopleLockNote({
   held: number;
 }) {
   const [location] = useLocation();
+  const { t } = useLingui();
   // Nothing to explain: the names are here, or the village has none to show.
   if (!people || people.visible || held === 0) return null;
 
@@ -67,8 +69,8 @@ export function PeopleLockNote({
         <MushroomNetwork className="w-6 h-6 text-sage" />
       </div>
       <p className="font-display text-2xl font-bold text-foreground mb-2">
-        <Trans context="PeopleLock, p">{seats} {seats === 1 ? "place" : "places"}, {held} of them held
-      </Trans></p>
+        {t({ message: `${plural(seats, { one: "# place", other: "# places" })}, ${held} of them held`, context: "PeopleLock, how many places the page declares and how many are held" })}
+      </p>
       <p className="text-muted-foreground mb-6 leading-relaxed">
         <Trans context="PeopleLock, p">This village keeps the names of the people holding them for members. Every circle,
         every role and every open call is on this page.

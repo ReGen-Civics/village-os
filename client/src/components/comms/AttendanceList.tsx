@@ -65,14 +65,14 @@ export default function AttendanceList({
     try {
       const res = await fetch(url, { method: "POST", headers: headers(), body: JSON.stringify({ occurrenceKey, ...body }) });
       const out = await res.json().catch(() => ({}));
-      if (!res.ok) setNote(String(out?.error ?? "That didn't save. Try again."));
+      if (!res.ok) setNote(String(out?.error ?? t({ message: "That didn't save. Try again.", context: "attendance list, a save was refused" })));
       else {
         take(out as AttendanceView);
-        setNote("Saved.");
+        setNote(t({ message: "Saved.", context: "attendance list, after a save" }));
         onSaved?.();
       }
     } catch {
-      setNote("That didn't save. Try again.");
+      setNote(t({ message: "That didn't save. Try again.", context: "attendance list, a save was refused" }));
     }
     setBusy(false);
   };
@@ -95,7 +95,7 @@ export default function AttendanceList({
                   disabled={!view.started || busy}
                   onChange={(e) => setCame((c) => ({ ...c, [p.personKey]: e.target.checked }))}
                 />
-                <span>{p.name ?? (p.guest ? "A guest" : "A member who has since left")}</span>
+                <span>{p.name ?? (p.guest ? t({ message: "A guest", context: "attendance list, name shown for a guest with no name" }) : t({ message: "A member who has since left", context: "attendance list, name shown for a member who has left" }))}</span>
                 {p.guest && <span className="text-xs text-muted-foreground"><Trans context="AttendanceList, span">guest</Trans></span>}
                 {p.answer === "maybe" && <span className="text-xs text-muted-foreground"><Trans context="AttendanceList, span">said maybe</Trans></span>}
               </label>

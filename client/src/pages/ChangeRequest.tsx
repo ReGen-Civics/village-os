@@ -270,6 +270,7 @@ function ChangeRow({ c, cr, act }: { c: Change; cr: ChangeRequest; act: Act }) {
             if (await act(`/changes/${c.position}`, "PUT", { change: { ...c.change, to }, revision: cr.revision })) setEditing(false);
           }}
         >
+          {/* i18n-ok: class names, not words */}
           <label className={`${LABEL} block grow`}>
             <Trans context="the new value of a setting">New value</Trans>
             <MicInput value={to} onChange={(e) => setTo(e.target.value)} className={field} />

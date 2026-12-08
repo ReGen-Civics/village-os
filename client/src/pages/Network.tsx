@@ -26,6 +26,8 @@ import { Globe2, HandHeart, HelpingHand, Loader2, Plus, RefreshCw, Trash2 } from
 import { ExampleChip, ExamplesBanner, forgetExamplesCache } from "@/components/ExamplesBanner";
 import { failureWords } from "@/lib/failureWords";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import MicInput from "@/components/form/MicInput";
 
@@ -34,16 +36,24 @@ const headers = (): Record<string, string> => {
   return t ? { Authorization: `Bearer ${t}`, "Content-Type": "application/json" } : { "Content-Type": "application/json" };
 };
 
+// A peer's stored status stays English (the server's key); the list shows its words.
+const PEER_STATUS_WORD: Record<string, MessageDescriptor> = {
+  active: msg({ message: "active", context: "network, the list of peer villages, status of a peer that is syncing" }),
+  paused: msg({ message: "paused", context: "network, the list of peer villages, status of a peer whose sync is paused" }),
+};
+const peerStatusWord = (status: string): string => (PEER_STATUS_WORD[status] ? i18n._(PEER_STATUS_WORD[status]) : status);
+
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
 function TypeBadge({ type }: { type: string }) {
+  const { t } = useLingui();
   const need = type === "need";
   return (
     <span className={`inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide rounded-full border px-2 py-0.5 ${
       need ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-emerald-50 text-emerald-700 border-emerald-200"
     }`}>
       {need ? <HelpingHand className="w-3 h-3" /> : <HandHeart className="w-3 h-3" />}
-      {need ? "Need" : "Offer"}
+      {need ? t({ message: "Need", context: "network, badge on a shared item that asks for something" }) : t({ message: "Offer", context: "network, badge on a shared item that gives something" })}
     </span>
   );
 }
@@ -95,7 +105,7 @@ function Network() {
     return fetch(route, { headers: headers(), ...opts })
       .then(async (r) => {
         const d = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(d.message ?? d.error ?? "That did not go through");
+        if (!r.ok) throw new Error(d.message ?? d.error ?? t({ message: "That did not go through", context: "network, error when an action does not go through" }));
         return d;
       })
       .catch((e) => { setError(failureWords(e)); return null; })
@@ -135,8 +145,9 @@ function Network() {
             <div className="flex items-center gap-2 mb-3">
               <Globe2 className="w-4 h-4 text-teal-deep" />
               <p className="font-semibold text-foreground text-sm">
-                <Trans context="Network, p">What {data?.village ?? "this village"} shares with the network
-              </Trans></p>
+                {data?.village
+                  ? <Trans context="Network, p">What {data.village} shares with the network</Trans>
+                  : <Trans context="Network, p">What this village shares with the network</Trans>}</p>
             </div>
             {loadFailed && !data && <LoadFailed onRetry={load} />}
             {data && (data.mine ?? []).length === 0 && (
@@ -168,7 +179,7 @@ function Network() {
                         }}
                         className="text-teal-deep font-medium hover:underline"
                       >
-                        {m.status === "open" ? "Close" : "Reopen"}
+                        {m.status === "open" ? t({ message: "Close", context: "network, button that closes a shared item" }) : t({ message: "Reopen", context: "network, button that reopens a shared item" })}
                       </button>
                     )}
                   </div>
@@ -198,7 +209,7 @@ function Network() {
                   className="w-full text-sm border border-border rounded-lg px-3 py-2" />
                 <button onClick={publish} disabled={busy === "publish" || form.title.trim().length < 4 || form.detail.trim().length < 10}
                   className="inline-flex items-center gap-1.5 text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium disabled:opacity-40">
-                  {busy === "publish" ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />} Publish
+                  {busy === "publish" ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />} <Trans context="network, button that publishes a shared item">Publish</Trans>
                 </button>
               </div>
             )}
@@ -218,8 +229,10 @@ function Network() {
                     const quiet = Number(d.failed ?? 0);
                     setSyncNote(
                       heard === 0 && quiet === 0
-                        ? "Nothing to reach. Every village listed here is an example, so there is no address to call."
-                        : `Heard from ${heard} village(s)${quiet > 0 ? `, ${quiet} did not answer` : ""}.`,
+                        ? t({ message: "Nothing to reach. Every village listed here is an example, so there is no address to call.", context: "network, note after listening to every village when none could be reached" })
+                        : quiet > 0
+                          ? t({ message: `Heard from ${heard} village(s), ${quiet} did not answer.`, context: "network, note after listening to every village, some did not answer" })
+                          : t({ message: `Heard from ${heard} village(s).`, context: "network, note after listening to every village" }),
                     );
                     load();
                   }}
@@ -250,8 +263,8 @@ function Network() {
                     {p.isExample && <ExampleChip className="ml-1.5 align-middle" />}
                     <span className="text-muted-foreground font-normal">
                       {p.version ? ` · ${p.version}` : ""}
-                      {" "}· {p.lastSyncAt ? `heard ${day(p.lastSyncAt)}` : "not heard yet"}
-                      {p.status === "paused" && " · paused"}
+                      {" "}· {p.lastSyncAt ? t({ message: `heard ${day(p.lastSyncAt)}`, context: "network, a peer village row, when it was last heard from" }) : t({ message: "not heard yet", context: "network, a peer village row, never heard from" })}
+                      {p.status === "paused" && <> · {t({ message: "paused", context: "network, a peer village row, its sharing is paused" })}</>}
                     </span>
                   </p>
                   {p.lastError && canManage && (
@@ -269,7 +282,7 @@ function Network() {
                           </div>
                           <p className="text-xs text-muted-foreground mt-1 whitespace-pre-wrap">{it.detail}</p>
                           <p className="text-[11px] text-muted-foreground mt-1.5">
-                            {day(it.createdAt)}{it.contact && ` · reach them: ${it.contact}`}
+                            {day(it.createdAt)}{it.contact && <> · {t({ message: `reach them: ${it.contact}`, context: "network, a shared item, how to reach the person who posted it" })}</>}
                           </p>
                         </div>
                       ))}
@@ -290,14 +303,14 @@ function Network() {
                     className="flex-1 min-w-[220px] text-sm border border-border rounded-lg px-3 py-2" />
                   <button onClick={addPeerUrl} disabled={busy === "peer" || !peerUrl.trim()}
                     className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium disabled:opacity-40">
-                    {busy === "peer" ? "Shaking hands…" : "Add"}
+                    {busy === "peer" ? t({ message: "Shaking hands…", context: "network, add a village button while working" }) : t({ message: "Add", context: "network, add a village button" })}
                   </button>
                 </div>
                 {peers.length > 0 && (
                   <div className="space-y-1 pt-1">
                     {peers.map((p: any) => (
                       <p key={p.id} className="text-[11px] text-muted-foreground flex items-center gap-2">
-                        {p.name} · {p.base_url} · {p.status}
+                        {p.name} · {p.base_url} · {peerStatusWord(p.status)}
                         {p.status === "paused" && (
                           <button
                             onClick={async () => { const d = await call(`/api/admin/network/peers/${p.id}/resume`, { method: "POST" }, p.id); if (d) { loadPeers(); load(); } }}
@@ -308,12 +321,12 @@ function Network() {
                         )}
                         <button
                           onClick={async () => {
-                            if (!window.confirm(`Stop listening to ${p.name}? Their shared items disappear from this page.`)) return;
+                            if (!window.confirm(t({ message: `Stop listening to ${p.name}? Their shared items disappear from this page.`, context: "network, confirm before removing a village that is listened to" }))) return;
                             const d = await call(`/api/admin/network/peers/${p.id}`, { method: "DELETE" }, p.id);
                             if (d) { loadPeers(); load(); }
                           }}
                           className="text-red-500 hover:text-red-700"
-                          aria-label={`Remove ${p.name}`}
+                          aria-label={t({ message: `Remove ${p.name}`, context: "network, remove-a-village button accessible name" })}
                         >
                           <Trash2 className="w-3 h-3" />
                         </button>

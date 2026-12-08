@@ -25,7 +25,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { m } from "framer-motion";
 import { Link } from "wouter";
-import { SYSTEM_LABELS, SIGNS, andList, moonPhaseName, type CardView, type CardsAnswer, type CardSystem } from "@shared/sessionCard";
+import { SYSTEM_LABELS, SIGNS, andList, dayMeaning, moonPhaseName, type CardView, type CardsAnswer, type CardSystem } from "@shared/sessionCard";
 import type { SessionView } from "@shared/sessions";
 import { useModuleOn } from "@/modules/ModuleProvider";
 import { useReducedMotion } from "@/components/natural/useReducedMotion";
@@ -37,40 +37,47 @@ import type { RoomActions } from "@/components/sessions/useSessionRoom";
 import { useGuideName } from "@/hooks/useGuideName";
 import { fillGuideName } from "@shared/guideName";
 import { CARD_POLL_MS, publishCards, useSharedCards } from "./sharedCards";
+// A value import of the runtime, so the build compiles these messages (client/src/config/navWords.ts says why).
+import { i18n as appI18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { live } from "@/components/seasonPlaces/liveWords";
 
 /** How often an open card reads the room's cards, so a card pulled on another phone arrives. */
 export { CARD_POLL_MS };
 
-export const CARD_WORDS = {
-  title: "Pull a card",
-  lede: "Optional. Today's sky and the people here, read together. A lens for being present: take what is useful.",
-  pull: "Pull a card",
-  again: "Pull another",
-  pulling: "Reading the sky",
-  forYou: "For you",
-  shareMine: "Share mine with the room",
-  keepMine: "Keep mine private",
-  sharedMine: "Shared with the room.",
-  privateMine: "Only you see this.",
-  fromOthers: "Shared by",
-  waysToHold: "Ways to hold today",
-  park: "Park for next time",
-  parked: "Parked for next time.",
-  earlier: "Earlier card",
-  newer: "Newer card",
+const CARD_MSGS = {
+  title: msg({ message: "Pull a card", context: "session card, pull a card panel: heading" }),
+  lede: msg({ message: "Optional. Today's sky and the people here, read together. A lens for being present: take what is useful.", context: "session card, pull a card panel: lede" }),
+  pull: msg({ message: "Pull a card", context: "session card, pull a card panel: button that pulls the first card" }),
+  again: msg({ message: "Pull another", context: "session card, pull a card panel: button that pulls another card" }),
+  pulling: msg({ message: "Reading the sky", context: "session card, pull a card panel: pulling" }),
+  forYou: msg({ message: "For you", context: "session card, pull a card panel: label over the reading for the member" }),
+  shareMine: msg({ message: "Share mine with the room", context: "session card, pull a card panel: share mine" }),
+  keepMine: msg({ message: "Keep mine private", context: "session card, pull a card panel: keep mine" }),
+  sharedMine: msg({ message: "Shared with the room.", context: "session card, pull a card panel: shared mine" }),
+  privateMine: msg({ message: "Only you see this.", context: "session card, pull a card panel: private mine" }),
+  fromOthers: msg({ message: "Shared by", context: "session card, pull a card panel: label before the names of the people who shared" }),
+  waysToHold: msg({ message: "Ways to hold today", context: "session card, pull a card panel: ways to hold" }),
+  park: msg({ message: "Park for next time", context: "session card, pull a card panel: button that parks a way to hold for next time" }),
+  parked: msg({ message: "Parked for next time.", context: "session card, pull a card panel: shown once ways are parked" }),
+  earlier: msg({ message: "Earlier card", context: "session card, pull a card panel: button to the earlier card" }),
+  newer: msg({ message: "Newer card", context: "session card, pull a card panel: button to the newer card" }),
   // {name} is the village's own guide (shared/guideName.ts), filled where the card is drawn.
-  maia: "Woven by {name} from today's sky and the lines of the people here.",
-  plain: "Read from today's sky and the lines of the people here.",
-  readNext: "This card was read before you joined in. The next card reads you.",
+  maia: msg({ message: "Woven by {name} from today's sky and the lines of the people here.", context: "session card, pull a card panel: under a card the village guide wove, said with the guide's name" }),
+  plain: msg({ message: "Read from today's sky and the lines of the people here.", context: "session card, pull a card panel: plain" }),
+  readNext: msg({ message: "This card was read before you joined in. The next card reads you.", context: "session card, pull a card panel: read next" }),
   notRead: {
-    "no-lines": "Find your Gene Keys, Human Design and astrology, and the next card will read you too.",
-    hidden: "Your lines are hidden, so the card welcomes you by name and reads nothing of yours.",
-    "no-maia": "Let {name} use your lines and the next card will read you too.",
-    "left-out": "You asked to be left out of cards, so the card welcomes you by name.",
-    "not-asked": "Say yes to session cards in your Gene Keys controls and the next card will read you too.",
+    "no-lines": msg({ message: "Find your Gene Keys, Human Design and astrology, and the next card will read you too.", context: "session card, pull a card panel: why the card did not read the member, no lines yet" }),
+    hidden: msg({ message: "Your lines are hidden, so the card welcomes you by name and reads nothing of yours.", context: "session card, pull a card panel: why the card did not read the member, lines hidden" }),
+    "no-maia": msg({ message: "Let {name} use your lines and the next card will read you too.", context: "session card, pull a card panel: why the card did not read the member, the guide is not allowed to use the lines, said with the guide's name" }),
+    "left-out": msg({ message: "You asked to be left out of cards, so the card welcomes you by name.", context: "session card, pull a card panel: why the card did not read the member, the member left cards off" }),
+    "not-asked": msg({ message: "Say yes to session cards in your Gene Keys controls and the next card will read you too.", context: "session card, pull a card panel: why the card did not read the member, cards never asked" }),
   },
-} as const;
+};
+
+/** The words, drawn when read. A `{name}` stays literal for `fillGuideName` to fill (liveWords.ts). */
+export const CARD_WORDS = live(CARD_MSGS, appI18n, { name: "{name}" });
 
 const SYSTEM_TAG = "font-body text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground";
 
@@ -81,7 +88,7 @@ function SystemTag({ system }: { system: CardSystem }) {
 /** The Sun's line, in the bars the daily card draws too (LineBars.tsx). */
 function SunLine({ line }: { line: number }) {
   const { t } = useLingui();
-  return <LineBars line={line} label={t({ message: `Line ${line} of 6`, context: "PullACard, aria-label" })} />;
+  return <LineBars line={line} className="h-7 w-6" label={t({ message: `Line ${line} of 6`, context: "PullACard, aria-label" })} />;
 }
 
 function timeWords(iso: string): string {
@@ -92,30 +99,42 @@ function timeWords(iso: string): string {
   }
 }
 
+/**
+ * The sky's numbers, folded away (the lead, 7 Dec 2026: "We just need the meaning"). Closed until somebody
+ * opens it; the reading above never needs it.
+ */
 function Sky({ card }: { card: CardView }) {
   const s = card.sky;
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <div className={SOFT}>
-        <SystemTag system="human-design" />
-        <ul className="mt-1.5 space-y-0.5 text-sm text-foreground">
-          <li><Trans context="PullACard, li">Sun in gate {s.gates.Sun.gate}, line {s.gates.Sun.line}</Trans></li>
-          <li><Trans context="PullACard, li">Earth in gate {s.gates.Earth.gate}, line {s.gates.Earth.line}</Trans></li>
-          <li><Trans context="PullACard, li">Moon in gate {s.gates.Moon.gate}</Trans></li>
-        </ul>
+    <details className="group">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+        <Trans context="PullACard: the fold that holds the day's gate, line and sign numbers">Details: today's sky, in numbers</Trans>
+      </summary>
+      <div className="mt-2 grid gap-3 sm:grid-cols-2">
+        <div className={SOFT}>
+          <div className="flex items-center justify-between gap-2">
+            <SystemTag system="human-design" />
+            <SunLine line={s.gates.Sun.line} />
+          </div>
+          <ul className="mt-1.5 space-y-0.5 text-sm text-foreground">
+            <li><Trans context="PullACard, li">Sun in gate {s.gates.Sun.gate}, line {s.gates.Sun.line}</Trans></li>
+            <li><Trans context="PullACard, li">Earth in gate {s.gates.Earth.gate}, line {s.gates.Earth.line}</Trans></li>
+            <li><Trans context="PullACard, li">Moon in gate {s.gates.Moon.gate}</Trans></li>
+          </ul>
+        </div>
+        <div className={SOFT}>
+          <SystemTag system="western" />
+          <ul className="mt-1.5 space-y-0.5 text-sm text-foreground">
+            <li><Trans context="PullACard, li">Sun in {SIGNS[s.signs.Sun]}</Trans></li>
+            <li>
+              <Trans context="PullACard, li">{moonPhaseName(s.moonPhase)} in {SIGNS[s.signs.Moon]}</Trans>
+            </li>
+            {s.retro.length ? <li><Trans context="PullACard, li">Retrograde: {andList(s.retro)}</Trans></li> : null}
+            {s.moonVoidUntil ? <li><Trans context="PullACard, li">Moon void of course until {timeWords(s.moonVoidUntil)}</Trans></li> : null}
+          </ul>
+        </div>
       </div>
-      <div className={SOFT}>
-        <SystemTag system="western" />
-        <ul className="mt-1.5 space-y-0.5 text-sm text-foreground">
-          <li><Trans context="PullACard, li">Sun in {SIGNS[s.signs.Sun]}</Trans></li>
-          <li>
-            <Trans context="PullACard, li">{moonPhaseName(s.moonPhase)} in {SIGNS[s.signs.Moon]}</Trans>
-          </li>
-          {s.retro.length ? <li><Trans context="PullACard, li">Retrograde: {andList(s.retro)}</Trans></li> : null}
-          {s.moonVoidUntil ? <li><Trans context="PullACard, li">Moon void of course until {timeWords(s.moonVoidUntil)}</Trans></li> : null}
-        </ul>
-      </div>
-    </div>
+    </details>
   );
 }
 
@@ -162,23 +181,16 @@ function CardFace({
   const guide = useGuideName().name;
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-4">
-        <SunLine line={card.sky.gates.Sun.line} />
-        <div className="min-w-0">
-          <p className={EYEBROW}>
-            <Trans context="PullACard, p">Card {card.n} · pulled by {card.pulledByName}</Trans>
-          </p>
-          <p className="font-display text-3xl leading-tight lining-nums text-foreground">
-            <Trans context="PullACard, p">Gate {card.sky.gates.Sun.gate}.{card.sky.gates.Sun.line}</Trans>
-          </p>
-          <p className="mt-0.5 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-            <Trans context="PullACard, p"><MoonGlyph phase={card.sky.moonPhase} size={16} />
-            {moonPhaseName(card.sky.moonPhase)} in {SIGNS[card.sky.signs.Moon]}</Trans>
-          </p>
-        </div>
+      <div className="min-w-0">
+        <p className={EYEBROW}>
+          <Trans context="PullACard, p">Card {card.n} · pulled by {card.pulledByName}</Trans>
+        </p>
+        <p className="font-display text-3xl leading-tight text-foreground">{dayMeaning(card.sky).theme}</p>
+        <p className="mt-0.5 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+          <Trans context="PullACard, p"><MoonGlyph phase={card.sky.moonPhase} size={16} />
+          {moonPhaseName(card.sky.moonPhase)} in {SIGNS[card.sky.signs.Moon]}</Trans>
+        </p>
       </div>
-
-      <Sky card={card} />
 
       <div className="space-y-3">
         {card.collective.map((c, i) => (
@@ -244,6 +256,8 @@ function CardFace({
         </section>
       ) : null}
 
+      <Sky card={card} />
+
       <p className={HINT}>{card.source === "maia" ? fillGuideName(CARD_WORDS.maia, guide) : CARD_WORDS.plain}</p>
     </div>
   );
@@ -258,6 +272,7 @@ export default function PullACard({ view, actions, className = "" }: { view: Ses
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const newest = useRef<number | null>(null);
+  const { t } = useLingui();
 
   const take = useCallback((a: CardsAnswer) => {
     setAnswer(a);
@@ -283,7 +298,7 @@ export default function PullACard({ view, actions, className = "" }: { view: Ses
       take(a);
       publishCards(view.id, a);
     } catch (e) {
-      setProblem(e instanceof CardRefusal ? e.message : "That did not work. Try again.");
+      setProblem(e instanceof CardRefusal ? e.message : t({ message: "That did not work. Try again.", context: "pull a card panel: pulling or sharing a card failed" }));
     } finally {
       setBusy(false);
     }

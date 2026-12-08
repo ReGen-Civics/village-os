@@ -21,7 +21,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { useSeason } from "@/lib/gameApi";
 import type { Capability } from "@shared/capabilities";
 import { pickerBounds, previewSeatTerm, voteStartsAt } from "./seatTermPreview";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 const STEWARD_VETO: Capability = "steward.veto";
 
@@ -51,7 +51,7 @@ export default function SeatTermField({
   onChange,
   capAtSeasonEnd = false,
   look = MAP_TERM_LOOK,
-  label = "End date (optional)",
+  label,
   labelNode,
   inputId,
   describedBy,
@@ -78,6 +78,7 @@ export default function SeatTermField({
    */
   byVote?: boolean;
 }) {
+  const { t } = useLingui();
   const season = useSeason();
   const autoId = useId();
   const id = inputId ?? autoId;
@@ -90,7 +91,7 @@ export default function SeatTermField({
     <div data-seat-term>
       {labelNode ?? (
         <label htmlFor={id} className={look.label}>
-          {label}
+          {label ?? t({ message: "End date (optional)", context: "role term field, label of the date box" })}
         </label>
       )}
       <input
@@ -113,9 +114,9 @@ export default function SeatTermField({
                 <Trans context="SeatTermField, button">End it with the season instead
               </Trans></button>
             ) : capAtSeasonEnd ? (
-              "Pick a date to end it sooner."
+              t({ message: "Pick a date to end it sooner.", context: "role term field, hint under the end date when it follows the season cap" })
             ) : (
-              "Pick a date to end it sooner or later."
+              t({ message: "Pick a date to end it sooner or later.", context: "role term field, hint under the end date" })
             )}
           </p>
         )}

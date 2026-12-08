@@ -26,6 +26,7 @@
  * the label carries the news, which is the whole message anyway.
  */
 import { useReducedMotion } from "./useReducedMotion";
+import { useLingui } from "@lingui/react/macro";
 
 export interface BreathingLoaderProps {
   /** What is being waited for. Read out, and printed when `showLabel`. */
@@ -40,12 +41,14 @@ export interface BreathingLoaderProps {
 }
 
 export default function BreathingLoader({
-  label = "Loading",
+  label: labelProp,
   size = 48,
   showLabel = false,
   className,
   decorative = false,
 }: BreathingLoaderProps) {
+  const { t } = useLingui();
+  const label = labelProp ?? t({ message: "Loading", context: "loading leaf, what is read out while a page loads" });
   const reduced = useReducedMotion();
 
   return (

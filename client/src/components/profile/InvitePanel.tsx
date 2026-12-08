@@ -28,7 +28,10 @@ import { Check, Copy, Link2 } from "lucide-react";
 
 import { gameFetch } from "@/lib/gameApi";
 import { Link } from "wouter";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+// A value import of the runtime: the build compiles the English of a file that imports it.
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import { useModules } from "@/modules/ModuleProvider";
 
 type Standing = "open" | "used" | "expired" | "revoked";
@@ -51,17 +54,17 @@ export interface InviteList {
   invites: InviteRow[];
 }
 
-const STANDING_WORDS: Record<Standing, string> = {
-  open: "Waiting to be used",
-  used: "Used",
-  expired: "Expired",
-  revoked: "Withdrawn",
+const STANDING_WORDS: Record<Standing, MessageDescriptor> = {
+  open: msg({ message: "Waiting to be used", context: "invitations list, standing of an invitation link" }),
+  used: msg({ message: "Used", context: "invitations list, standing of an invitation link" }),
+  expired: msg({ message: "Expired", context: "invitations list, standing of an invitation link" }),
+  revoked: msg({ message: "Withdrawn", context: "invitations list, standing of an invitation link" }),
 };
-
-const DID_NOT_SAVE = "That did not save. Try again in a moment.";
 
 export default function InvitePanel() {
   // Where a member writes their own line on an invitation and prints their code, when the village runs rites (QA P1-2).
+  const { t } = useLingui();
+  const DID_NOT_SAVE = t({ message: "That did not save. Try again in a moment.", context: "invitations panel, a change was refused or failed to connect" });
   const ritesOn = useModules().modules.some((m) => m.id === "rites");
   const [list, setList] = useState<InviteList | null>(null);
   const [link, setLink] = useState("");
@@ -126,7 +129,7 @@ export default function InvitePanel() {
       await navigator.clipboard.writeText(link);
       setCopied(true);
     } catch {
-      setSaid("Copying did not work here. Select the link and copy it by hand.");
+      setSaid(t({ message: "Copying did not work here. Select the link and copy it by hand.", context: "invitations panel, the clipboard was refused" }));
     }
   };
 
@@ -152,7 +155,7 @@ export default function InvitePanel() {
                 disabled={busy}
                 className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
               >
-                {busy ? "Making a link..." : "Make an invitation link"}
+                {busy ? t({ message: "Making a link...", context: "invitations panel, button while the link is made" }) : t({ message: "Make an invitation link", context: "invitations panel, button" })}
               </button>
               {ritesOn ? (
                 <Link href="/rites" className="mt-3 block text-sm font-semibold text-foreground underline underline-offset-4">
@@ -183,7 +186,7 @@ export default function InvitePanel() {
                   className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-card-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
-                  {copied ? "Copied" : "Copy link"}
+                  {copied ? t({ message: "Copied", context: "invitations panel, copy button after copying" }) : t({ message: "Copy link", context: "invitations panel, copy button" })}
                 </button>
               </div>
               <p className="text-xs text-muted-foreground">
@@ -211,16 +214,15 @@ export default function InvitePanel() {
                             <Trans context="InvitePanel, a">Used by {inv.usedBy.name}</Trans>
                           </a>
                         ) : (
-                          `Used by ${inv.usedBy.name}`
+                          t({ message: `Used by ${inv.usedBy.name}`, context: "InvitePanel, a" })
                         )
                       ) : (
-                        STANDING_WORDS[inv.standing]
+                        i18n._(STANDING_WORDS[inv.standing])
                       )}
                       {inv.standing === "open" && (
                         <span className="text-muted-foreground">
-                          <Trans context="InvitePanel, span">{" "}
-                          · {inv.daysLeft} {inv.daysLeft === 1 ? "day" : "days"} left
-                        </Trans></span>
+                          {" "}{t({ message: plural(inv.daysLeft, { one: "· # day left", other: "· # days left" }), context: "invite list, an open invite: days left before it lapses" })}
+                        </span>
                       )}
                     </span>
                     {inv.standing === "open" && (

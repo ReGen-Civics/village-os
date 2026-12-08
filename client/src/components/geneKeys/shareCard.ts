@@ -7,6 +7,8 @@
  * the fallbacks index.css itself declares.
  */
 import { withArticle, type GeneKeysView } from "@shared/geneKeys";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 export const CARD_W = 1080;
 export const CARD_H = 1350;
@@ -36,14 +38,17 @@ export function nightInk(): Ink {
 
 /** Every word the card prints, apart from the drawing so a test can read it. */
 export function shareCardWords(view: GeneKeysView, village: string) {
+  const villageUpper = village.toUpperCase();
+  const profile = view.profile;
+  const names = view.names;
   return {
-    eyebrow: `MY LINES IN ${village.toUpperCase()}`,
+    eyebrow: i18n._(msg({ message: `MY LINES IN ${villageUpper}`, context: "gene keys share card, the line on top of the card" })),
     profile: view.profile,
     names: view.names,
     type: `${withArticle(view.type).replace(/^./, (c) => c.toUpperCase())} · ${view.strategy}`,
     keys: view.spheres.map((s) => ({ name: s.name, keyLine: s.keyLine })),
-    footer: "Gene Keys by Richard Rudd · genekeys.com",
-    text: `My lines in ${village}: ${view.profile}, ${view.names}.`,
+    footer: i18n._(msg({ message: "Gene Keys by Richard Rudd · genekeys.com", context: "gene keys share card, the credit at the foot of the card" })),
+    text: i18n._(msg({ message: `My lines in ${village}: ${profile}, ${names}.`, context: "gene keys share card, the text sent with the image" })),
   };
 }
 

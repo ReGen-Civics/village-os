@@ -21,6 +21,7 @@
  * village votes on the draft that ends the vote, so the button says so and
  * asks first (review 27).
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { InDraftGroup, InDraftItem } from "@/lib/seraReview";
@@ -28,7 +29,7 @@ import { draftDoors, errorWords, publishDraftThrough, putDraftToVillage, withdra
 import type { SeraActs } from "@/components/review/useSeraActs";
 import { card, inlineLink, primary, secondary } from "@/components/review/seraStyles";
 
-const dayMonth = (iso: string): string => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(iso));
+const dayMonth = (iso: string): string => new Intl.DateTimeFormat(displayLocale("en-GB"), { day: "numeric", month: "short" }).format(new Date(iso));
 
 /** Whose words an edit is, as the card says it: "Your words", "Ops lead's words", or "Words written here". */
 function EditedWords({ item }: { item: InDraftItem }) {

@@ -29,12 +29,13 @@ import type { PathParticulars } from "@shared/pathLadders";
 import { PLATFORM_DEFAULT_MODEL } from "@shared/valuation";
 import type { DashData, WalletRowLite } from "./useDashData";
 import { formatMoney } from "@shared/money";
-import { cashSummary, earnedIn, moonRows, pickTokens, whole, type MoonRow } from "./dashModel";
+import { cashSummary, earnedIn, moonLabel, moonRows, pickTokens, whole, type MoonRow } from "./dashModel";
 import { KICKER, LINK } from "./dashUi";
 import { useAppWords } from "@/hooks/useAppWords";
 import { useTokenInUse } from "@/hooks/useTokenNameFor";
 import { ContributionWord, CreditsWord, useShareNames } from "@/components/ContributionWord";
 import { CREDITS_TOKEN_SLUG } from "@shared/contributionToken";
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 type Coin = "cash" | "gold" | "voice" | "thanks";
@@ -131,7 +132,7 @@ export default function TreasuryPanel({
   // The village's own headings, where it set them (gap G7); names only, never what a token does.
   const word = useAppWords();
   /** The village's own word for its recognition token, never a literal (scripts/check-village-facts.mjs). */
-  const thanksName = useTokenName("Recognition");
+  const thanksName = useTokenName("Recognition"); // i18n-ok: token kind key
   const config = useGameConfig();
   const [claiming, setClaiming] = useState(false);
   const [said, setSaid] = useState("");
@@ -146,20 +147,27 @@ export default function TreasuryPanel({
   const cash = data.cash ? cashSummary(data.cash) : null;
   const cycleStart = data.cycle?.startsAt ?? null;
   const thisMoon = (token: string | undefined) => (token && data.ledger && cycleStart ? earnedIn(data.ledger, token, cycleStart) : null);
+  /** "+40 this moon" for a purse, or nothing while the moon's earnings are unknown. */
+  const thisMoonDelta = (token: string | undefined) => {
+    const earned = thisMoon(token);
+    if (earned === null) return "";
+    const amount = whole(earned);
+    return t({ message: `+${amount} this moon`, context: "treasury panel, a purse: what it earned this moon" });
+  };
 
   /** Claim every owed line, one by one, the same door CashOwedPanel's own button uses. */
   const claimAll = async () => {
     if (!data.cash || claiming) return;
     setClaiming(true);
     setSaid("");
-    const t = authToken();
+    const bearer = authToken();
     const owed = data.cash.filter((e) => e.state === "owed");
     let done = 0;
     for (const e of owed) {
       try {
         const r = await fetch(`/api/me/cash-owed/${encodeURIComponent(e.id)}/claim`, {
           method: "POST",
-          headers: t ? { Authorization: `Bearer ${t}` } : {},
+          headers: bearer ? { Authorization: `Bearer ${bearer}` } : {},
         });
         if (r.ok) done += 1;
       } catch {
@@ -167,9 +175,18 @@ export default function TreasuryPanel({
       }
     }
     setClaiming(false);
-    setSaid(done === owed.length ? `Claimed ${done} ${done === 1 ? "line" : "lines"}. The treasurer sees them now.` : `Claimed ${done} of ${owed.length}. Try the rest again.`);
+    const asked = owed.length;
+    setSaid(
+      done === asked
+        ? t({ message: plural(done, { one: "Claimed # line. The treasurer sees them now.", other: "Claimed # lines. The treasurer sees them now." }), context: "treasury panel, cash owed: all lines claimed" })
+        : t({ message: `Claimed ${done} of ${asked}. Try the rest again.`, context: "treasury panel, cash owed: some lines did not claim" }),
+    );
     announceProfileChange();
   };
+
+  /** "$50 cash, paid" or "$50 cash owed": the cash that came due in a moon. */
+  const cashDue = (money: string, paid: boolean) =>
+    paid ? t({ message: `${money} cash, paid`, context: "treasury panel, earned by moon: cash that came due and was paid" }) : t({ message: `${money} cash owed`, context: "treasury panel, earned by moon: cash that came due and is still owed" });
 
   const moons: MoonRow[] =
     data.ledger && data.cycle
@@ -193,11 +210,15 @@ export default function TreasuryPanel({
 
   const holdings: Array<{ kind: string; value: string; href: string }> = [];
   const facts = (particulars?.investor?.facts ?? []) as unknown[];
-  if (facts.length) holdings.push({ kind: "Investments", value: `${facts.length} on record`, href: "#sheet-paths" });
+  if (facts.length) holdings.push({ kind: t({ message: "Investments", context: "treasury panel, a holding's heading" }), value: t({ message: `${facts.length} on record`, context: "treasury panel, investments held: how many are on record" }), href: "#sheet-paths" });
   const ventures = particulars?.["prosperity-creator"]?.ventures?.filter((v) => v.live) ?? [];
-  if (ventures.length) holdings.push({ kind: "Ventures", value: `${ventures.length} open: ${ventures.map((v) => v.name).join(", ")}`, href: "#sheet-paths" });
+  if (ventures.length) {
+    const open = ventures.length;
+    const names = ventures.map((v) => v.name).join(", ");
+    holdings.push({ kind: t({ message: "Ventures", context: "treasury panel, a holding's heading" }), value: t({ message: `${open} open: ${names}`, context: "treasury panel, ventures: how many are open, then their names" }), href: "#sheet-paths" });
+  }
   const stays = particulars?.resident?.reservations ?? [];
-  if (stays.length) holdings.push({ kind: "Reservations", value: stays.map((r) => `${r.homeType}, ${r.status}`).join(" · "), href: "#sheet-paths" });
+  if (stays.length) holdings.push({ kind: t({ message: "Reservations", context: "treasury panel, a holding's heading" }), value: stays.map((r) => `${r.homeType}, ${r.status}`).join(" · "), href: "#sheet-paths" });
 
   return (
     <section
@@ -207,9 +228,9 @@ export default function TreasuryPanel({
     >
       <div className="flex flex-wrap items-end gap-4">
         <div className="flex-1">
-          <p className={KICKER}>{seasonName ? `${word("treasury", "kicker") ?? "Your treasury"} · ${seasonName}` : (word("treasury", "kicker") ?? "Your treasury")}</p>
+          <p className={KICKER}>{seasonName ? `${word("treasury", "kicker") ?? t({ message: "Your treasury", context: "treasury panel, kicker above the heading" })} · ${seasonName}` : (word("treasury", "kicker") ?? t({ message: "Your treasury", context: "treasury panel, kicker above the heading" }))}</p>
           <h2 id="tr-h" className="m-0 font-display text-[34px] leading-tight sm:text-[38px]">
-            {word("treasury", "heading") ?? "What you hold"}
+            {word("treasury", "heading") ?? t({ message: "What you hold", context: "treasury panel, heading" })}
           </h2>
         </div>
         <a href="#ledger" className={`${LINK} hidden text-sm sm:inline`}>
@@ -225,7 +246,7 @@ export default function TreasuryPanel({
             glyph={thanksName.trim().slice(0, 1).toUpperCase()}
             name={thanksName}
             value={whole(data.gratitude.receivedThisCycle)}
-            delta="received this cycle"
+            delta={t({ message: "received this cycle", context: "treasury panel, recognition purse: under the amount received" })}
             what={null}
             actions={
               <Link href="/gratitude" className={`${BTN} ${BTN_FILL.thanks}`}>
@@ -242,8 +263,9 @@ export default function TreasuryPanel({
                   />
                 </div>
                 <span className="text-xs text-muted-foreground">
-                  <Trans context="TreasuryPanel, span">{whole(data.gratitude.remaining)} of {whole(data.gratitude.total)} left to send
-                  {typeof data.cycle?.daysRemaining === "number" ? ` · cycle closes in ${data.cycle.daysRemaining} ${data.cycle.daysRemaining === 1 ? "day" : "days"}` : ""}</Trans>
+                  {typeof data.cycle?.daysRemaining === "number"
+                    ? t({ message: `${whole(data.gratitude.remaining)} of ${whole(data.gratitude.total)} left to send · cycle closes in ${plural(data.cycle.daysRemaining, { one: "# day", other: "# days" })}`, context: "treasury panel, recognition left to send this cycle, with the days until the cycle closes" })
+                    : t({ message: `${whole(data.gratitude.remaining)} of ${whole(data.gratitude.total)} left to send`, context: "treasury panel, recognition left to send this cycle" })}
                 </span>
               </div>
             ) : null}
@@ -254,15 +276,15 @@ export default function TreasuryPanel({
           <Purse
             coin="cash"
             glyph="$"
-            name="Cash owed to you"
-            value={cash.outstandingMinor > 0 && cash.currency ? formatMoney(cash.outstandingMinor, cash.currency) : cash.outstandingMinor > 0 ? `${cash.owed + cash.claimed} lines` : "None"}
-            delta={cash.owed + cash.claimed + cash.paid === 0 ? "Nothing owed to you yet" : `${cash.owed + cash.claimed} ${cash.owed + cash.claimed === 1 ? "line" : "lines"} waiting`}
-            what="Real money the village pays you by bank transfer. The Treasurer marks it paid here when it is sent."
+            name={t({ message: "Cash owed to you", context: "treasury panel, cash purse: heading" })}
+            value={cash.outstandingMinor > 0 && cash.currency ? formatMoney(cash.outstandingMinor, cash.currency) : cash.outstandingMinor > 0 ? t({ message: `${cash.owed + cash.claimed} lines`, context: "treasury panel, cash purse: the amount when the currency is unknown, a count of lines" }) : t({ message: "None", context: "treasury panel, cash purse: the amount when nothing is owed" })}
+            delta={cash.owed + cash.claimed + cash.paid === 0 ? t({ message: "Nothing owed to you yet", context: "treasury panel, cash purse: nothing owed" }) : t({ message: plural(cash.owed + cash.claimed, { one: "# line waiting", other: "# lines waiting" }), context: "treasury panel, cash purse: how many lines wait" })}
+            what={t({ message: "Real money the village pays you by bank transfer. The Treasurer marks it paid here when it is sent.", context: "treasury panel, cash purse: what this money is" })}
             actions={
               <>
                 {cash.owed > 0 ? (
                   <button type="button" onClick={claimAll} disabled={claiming} className={`${BTN} ${BTN_FILL.cash} disabled:opacity-60`}>
-                    {claiming ? "Claiming…" : "Claim all"}
+                    {claiming ? t({ message: "Claiming…", context: "treasury panel, cash purse: button while claiming" }) : t({ message: "Claim all", context: "treasury panel, cash purse: button" })}
                   </button>
                 ) : null}
                 {cash.owed + cash.claimed + cash.paid > 0 ? (
@@ -276,9 +298,9 @@ export default function TreasuryPanel({
             {cash.owed + cash.claimed + cash.paid > 0 ? (
               <ol aria-label={t({ message: "Cash status", context: "TreasuryPanel, aria-label" })} className="m-0 mt-1 hidden list-none grid-cols-3 gap-1.5 p-0 sm:grid">
                 {[
-                  { n: cash.owed, label: "Owed", cls: "text-dash-gold-lit" },
-                  { n: cash.claimed, label: "Claimed", cls: "text-foreground" },
-                  { n: cash.paid, label: "Paid", cls: "text-dash-cash" },
+                  { n: cash.owed, label: t({ message: "Owed", context: "treasury panel, cash status: lines owed" }), cls: "text-dash-gold-lit" },
+                  { n: cash.claimed, label: t({ message: "Claimed", context: "treasury panel, cash status: lines claimed" }), cls: "text-foreground" },
+                  { n: cash.paid, label: t({ message: "Paid", context: "treasury panel, cash status: lines paid" }), cls: "text-dash-cash" },
                 ].map((s) => (
                   <li key={s.label} className="rounded-[10px] bg-dash-chip p-2 text-center">
                     <span className={`block text-lg font-semibold ${s.cls}`}>{s.n}</span>
@@ -299,7 +321,7 @@ export default function TreasuryPanel({
             glyph={village.name.trim().slice(0, 1).toUpperCase()}
             name={village.token === CREDITS_TOKEN_SLUG ? <CreditsWord>{tokensName(village.name)}</CreditsWord> : tokensName(village.name)}
             value={whole(held(village))}
-            delta={thisMoon(village.token) === null ? "" : `+${whole(thisMoon(village.token) ?? 0)} this moon`}
+            delta={thisMoonDelta(village.token)}
             what={null}
             actions={
               <>
@@ -322,7 +344,7 @@ export default function TreasuryPanel({
             glyph={contributionName.trim().slice(0, 1).toUpperCase()}
             name={<ContributionWord />}
             value={whole(equity ? held(equity) : 0)}
-            delta={equity && thisMoon(equity.token) !== null ? `+${whole(thisMoon(equity.token) ?? 0)} this moon` : ""}
+            delta={equity ? thisMoonDelta(equity.token) : ""}
             what={null}
             actions={null}
           />
@@ -334,7 +356,7 @@ export default function TreasuryPanel({
             glyph="V"
             name={voice.name}
             value={whole(held(voice))}
-            delta={thisMoon(voice.token) === null ? "" : `+${whole(thisMoon(voice.token) ?? 0)} this moon`}
+            delta={thisMoonDelta(voice.token)}
             what={null}
             actions={
               <Link href="/governance" className={`${BTN} ${BTN_FILL.voice}`}>
@@ -350,11 +372,11 @@ export default function TreasuryPanel({
         {moons.length > 0 ? (
           <div className="hidden min-w-0 flex-[1_1_380px] flex-col gap-3 rounded-[18px] border border-dash-edge bg-dash-raised p-5 sm:flex">
             <h3 className="m-0 text-base" style={BODY_HEADING}>
-              {word("treasury", "byMoon") ?? "By moon"}
+              {word("treasury", "byMoon") ?? t({ message: "By moon", context: "treasury panel, earned by moon: heading" })}
             </h3>
             {moons.map((m) => (
-              <div key={m.label} className="grid grid-cols-[80px_1fr] items-center gap-3">
-                <span className="text-[13px] text-muted-foreground">{m.label}</span>
+              <div key={moonLabel(m)} className="grid grid-cols-[80px_1fr] items-center gap-3">
+                <span className="text-[13px] text-muted-foreground">{moonLabel(m)}</span>
                 <div className="flex flex-col gap-1">
                   {village ? (
                     <div className="flex items-center gap-1.5">
@@ -376,8 +398,8 @@ export default function TreasuryPanel({
                   {data.cash ? (
                     <span className="text-xs text-muted-foreground">
                       {m.cashMinor > 0 && data.cash[0]
-                        ? `${formatMoney(m.cashMinor, data.cash[0].currency)} cash${m.cashPaid ? ", paid" : " owed"}`
-                        : "No cash"}
+                        ? cashDue(formatMoney(m.cashMinor, data.cash[0].currency), m.cashPaid)
+                        : t({ message: "No cash", context: "treasury panel, earned by moon: no cash came due in the moon" })}
                     </span>
                   ) : null}
                 </div>
@@ -388,7 +410,7 @@ export default function TreasuryPanel({
 
         <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-2.5 rounded-2xl border border-dash-edge bg-card p-4 sm:rounded-[18px] sm:bg-dash-raised sm:p-5">
           <h3 className="m-0 text-[15px] sm:text-base" style={BODY_HEADING}>
-            {word("treasury", "coming") ?? "Coming when you finish"}
+            {word("treasury", "coming") ?? t({ message: "Coming when you finish", context: "treasury panel, heading above quests in hand" })}
           </h3>
           {coming.length === 0 ? (
             <p className="m-0 text-[13px] text-muted-foreground">
@@ -420,7 +442,7 @@ export default function TreasuryPanel({
           {latest.length > 0 ? (
             <>
               <h3 className="m-0 mt-1.5 hidden text-base sm:block" style={BODY_HEADING}>
-                {word("treasury", "latest") ?? "Latest in your ledger"}
+                {word("treasury", "latest") ?? t({ message: "Latest in your ledger", context: "treasury panel, heading above the newest ledger lines" })}
               </h3>
               {latest.map((l, i) => (
                 <div key={`${l.at}-${i}`} className="hidden gap-2.5 text-[13px] sm:flex">

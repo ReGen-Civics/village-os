@@ -33,6 +33,7 @@ import { INVESTOR_FIGURE_IDS, JOURNEY_LEGACY_STEP_IDS } from "@shared/pageConten
 import type { PageSpec } from "@shared/pageContent/types";
 import { fillWords, type InvestorWordKey } from "@shared/investorInterest";
 import { useEffect, useState } from "react";
+import { useLingui } from "@lingui/react/macro";
 import { m, AnimatePresence } from "framer-motion";
 import {
   ArrowRight,
@@ -150,6 +151,7 @@ function InvestorJourneyServed({ onRefused }: { onRefused: () => void }) {
 }
 
 function InvestorJourneyFull({ spec, words }: { spec: PageSpec; words: Record<InvestorWordKey, string> }) {
+  const { t } = useLingui();
   const page = useJourneyContent(spec);
   const hero = page?.hero.fields;
   const figures = page?.figures;
@@ -579,7 +581,7 @@ function InvestorJourneyFull({ spec, words }: { spec: PageSpec; words: Record<In
                         type="button"
                         role="checkbox"
                         aria-checked={isCompleted}
-                        aria-label={`${step.title}: mark as ${isCompleted ? "not done" : "done"}`}
+                        aria-label={isCompleted ? t({ message: `${step.title}: mark as not done`, context: "investor journey, stage checkbox accessible name when done" }) : t({ message: `${step.title}: mark as done`, context: "investor journey, stage checkbox accessible name when not done" })}
                         onClick={(e) => {
                           e.stopPropagation();
                           progress.toggle(step);

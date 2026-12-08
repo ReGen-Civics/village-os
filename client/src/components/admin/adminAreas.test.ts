@@ -2,6 +2,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { navGroups } from "./adminNavGroups";
 import { ADMIN_TABS, fallbackAdminTab, homeBaseOn, setHomeBaseOn, tabEntry, tabFromSearch } from "./adminAreas";
+import { i18n } from "@lingui/core";
+i18n.load("en", {});
+i18n.activate("en"); // navGroups() and the admin helpers say their words through Lingui
 
 beforeEach(() => localStorage.clear());
 

@@ -21,6 +21,7 @@ import {
 import { CHIP, MemberOnly, MUTED, Section } from "./moonUi";
 import RoleBed from "./RoleBed";
 import { MOON_GARDEN_WORDS, bedFor } from "./moonGarden";
+import { t } from "@lingui/core/macro";
 import { useMoonWords } from "@/components/myMoon/moonWords";
 
 export function RoleCardsBlock({
@@ -198,17 +199,17 @@ function ReadingLines({ reading }: { reading: Reading | null }) {
 
 /** The garden's own words (the prune, wave 2, C11). Member only, never on the approvers' queue. */
 export const GARDEN_WORDS = {
-  heading: "Your garden this moon",
-  tasks: "What you tended",
-  roles: "Your role cards",
-  flowered: "flowered",
-  bud: "in bud",
-  seed: "seed kept",
-  tended: "tended",
-  resting: "resting",
-  nothingYet: "Nothing to count yet",
-  note: "A gentle note on this moon",
-  onlyYou: "Only you see this garden. It never sets pay and is never ranked.",
+  get heading() { return t({ message: "Your garden this moon", context: "my moon, garden section heading" }); },
+  get tasks() { return t({ message: "What you tended", context: "my moon, garden, label above the work bed" }); },
+  get roles() { return t({ message: "Your role cards", context: "my moon, garden, label above the role beds" }); },
+  get flowered() { return t({ message: "flowered", context: "my moon, garden, work that flowered, read aloud" }); },
+  get bud() { return t({ message: "in bud", context: "my moon, garden, work in bud, read aloud" }); },
+  get seed() { return t({ message: "seed kept", context: "my moon, garden, work carried as a seed, read aloud" }); },
+  get tended() { return t({ message: "tended", context: "my moon, garden, a role bed that was tended, read aloud" }); },
+  get resting() { return t({ message: "resting", context: "my moon, garden, a role bed that is resting, read aloud" }); },
+  get nothingYet() { return t({ message: "Nothing to count yet", context: "my moon, garden, no work counted yet" }); },
+  get note() { return t({ message: "A gentle note on this moon", context: "my moon, garden, summary of the folded note" }); },
+  get onlyYou() { return t({ message: "Only you see this garden. It never sets pay and is never ranked.", context: "my moon, garden, privacy line" }); },
 } as const;
 
 export type Plant = "flowered" | "bud" | "seed";

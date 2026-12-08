@@ -3,6 +3,7 @@
  * from the old door: a proposal already running is shown instead of a second
  * one, and nothing is offered on an answer that is not known yet.
  */
+import { i18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
 import { askedModuleId, runningLine, switchDoor, type DoorModule } from "./switchDoor";
 import type { LibraryViewer } from "@shared/moduleSwitch";
@@ -56,6 +57,7 @@ describe("switchDoor", () => {
 });
 
 describe("runningLine", () => {
+  i18n.loadAndActivate({ locale: "en", messages: {} });
   const now = new Date("2026-10-13T12:00:00Z");
   it("names the day a vote closes", () => {
     expect(runningLine(running, now)).toBe("A vote to turn this on closes Friday.");

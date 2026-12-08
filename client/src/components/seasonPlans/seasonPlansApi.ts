@@ -6,6 +6,9 @@
  * anybody who does not hold terms.read, and the pages say "members read this"
  * in a sentence, so the status travels with the answer.
  */
+import type { ConsentState } from "@shared/roleProposalConsent";
+import { i18n as appI18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { authToken } from "@/lib/gameApi";
 import type { ApplicationStatus } from "@shared/seatApplications";
 import type { PlanCommitments, PlanWindowPayload } from "@shared/seasonPlans";
@@ -26,6 +29,15 @@ export interface PlanApplication {
   status: ApplicationStatus;
   statusWords: string;
   seats: Array<{ id: string; name: string }>;
+  /** Where the circle's consent stands, on an application from a role proposal (village page only): counts, never names. */
+  consent?: {
+    state: ConsentState;
+    words: string;
+    asked: number;
+    consented: number;
+    objected: number;
+    closesOn: string | null;
+  };
 }
 
 export interface HeldSeat {
@@ -97,6 +109,11 @@ export interface VillagePayload {
   filedCount: number;
   memberCount: number;
   notFiled: Array<{ userId: string; name: string; handle: string | null }>;
+  /** Members who hold a role now, and how many of them have proposed for the season (an application, or every role handed back). */
+  holderCount?: number;
+  proposedCount?: number;
+  /** The role holders who have not, by name, with the roles they hold. */
+  notProposed?: Array<{ userId: string; name: string; handle: string | null; roles: string[] }>;
 }
 
 export interface PlanBody {
@@ -120,11 +137,11 @@ async function call<T>(path: string, method: "GET" | "PUT" | "POST" = "GET", bod
     const res = await fetch(path, { method, headers: headers(), ...(body !== undefined ? { body: JSON.stringify(body) } : method === "POST" ? { body: "{}" } : {}) });
     const out = await res.json().catch(() => null);
     if (!res.ok) {
-      return { ok: false, status: res.status, error: String(out?.message ?? out?.error ?? "Something went wrong. Try again"), field: out?.field };
+      return { ok: false, status: res.status, error: String(out?.message ?? out?.error ?? appI18n._(msg({ message: "Something went wrong. Try again", context: "season plans: a read or save failed and the server gave no reason" }))), field: out?.field };
     }
     return { ok: true, data: out as T };
   } catch {
-    return { ok: false, status: 0, error: "Nothing answered. Check your connection and try again" };
+    return { ok: false, status: 0, error: appI18n._(msg({ message: "Nothing answered. Check your connection and try again", context: "season plans: a read or save got no answer from the network" })) };
   }
 }
 

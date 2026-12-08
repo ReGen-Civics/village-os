@@ -15,6 +15,7 @@
  * Nothing here changes the chart: a take is a draft, and the draft is
  * published through the doors every draft has (SeraInDraft.tsx).
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { useEffect, useId, useRef } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Door } from "@shared/seraDecides";
@@ -46,7 +47,7 @@ export function RowTick({ d, acts, compact }: { d: ListedDifference; acts: SeraA
 }
 
 /** "1 Nov", in the reader's own zone, the way the boards date things. */
-const dayMonth = (iso: string): string => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(iso));
+const dayMonth = (iso: string): string => new Intl.DateTimeFormat(displayLocale("en-GB"), { day: "numeric", month: "short" }).format(new Date(iso));
 
 /**
  * The conflict's subtitle: when somebody here rewrote it, only when published

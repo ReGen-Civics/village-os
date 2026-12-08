@@ -16,7 +16,9 @@ import { useEffect, useState } from "react";
 import { authToken } from "@/lib/gameApi";
 import { ArrowDown, History, Loader2, Repeat, ShieldAlert } from "lucide-react";
 import { failureWords } from "@/lib/failureWords";
-import { Trans } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -49,10 +51,10 @@ function refusalText(code: string, body: any): string {
   const said = body?.message ?? body?.error;
   switch (code) {
     case "RECENT_PURCHASE_HOLD":
-      return `${said}${body.clearsAt ? ` They come free on ${day(body.clearsAt)}.` : ""}`;
+      return `${said}${body.clearsAt ? ` ${i18n._(msg({ message: `They come free on ${day(body.clearsAt)}.`, context: "swap card, a refusal: tokens bought lately are held until a date" }))}` : ""}`;
     case "TOKEN_CAP":
     case "MEMBER_CAP":
-      return `${said}${typeof body.remaining === "number" ? ` (${body.remaining} left this lunation)` : ""}`;
+      return `${said}${typeof body.remaining === "number" ? ` ${i18n._(msg({ message: `(${body.remaining} left this lunation)`, context: "swap card, a refusal: how much of the cap is left this moon" }))}` : ""}`;
     case "IN_FLIGHT":
     case "KEY_REUSED":
     case "LEDGER_REFUSED":
@@ -64,13 +66,14 @@ function refusalText(code: string, body: any): string {
     case "NO_PRICE":
       return said;
     case "TRADING_DISABLED":
-      return said ?? "Swapping is not open in this village.";
+      return said ?? i18n._(msg({ message: "Swapping is not open in this village.", context: "swap card, a refusal: swapping is off" }));
     default:
-      return said ?? "That did not go through.";
+      return said ?? i18n._(msg({ message: "That did not go through.", context: "swap card, a refusal with no words from the server" }));
   }
 }
 
 export default function SwapCard({ pairs, onDone }: { pairs: SwapPair[]; onDone: () => void }) {
+  const { t } = useLingui();
   const payTokens = Array.from(new Map(pairs.map((p) => [p.payToken, p])).values());
   const [payToken, setPayToken] = useState(payTokens[0]?.payToken ?? "");
   const options = pairs.filter((p) => p.payToken === payToken);
@@ -113,6 +116,8 @@ export default function SwapCard({ pairs, onDone }: { pairs: SwapPair[]; onDone:
   if (pairs.length === 0) return null;
   const balance = options[0]?.yourBalance ?? payTokens.find((p) => p.payToken === payToken)?.yourBalance ?? 0;
   const payName = payTokens.find((p) => p.payToken === payToken)?.payTokenName ?? payToken;
+  const receiptPayName = receipt ? payTokens.find((p) => p.payToken === receipt.payToken)?.payTokenName ?? receipt.payToken : "";
+  const receiptReceiveName = receipt ? options.find((o) => o.receiveToken === receipt.receiveToken)?.receiveTokenName ?? receipt.receiveToken : "";
 
   const post = (route: string, body: any) =>
     fetch(route, { method: "POST", headers: headers(), body: JSON.stringify(body) }).then(async (r) => {
@@ -152,7 +157,7 @@ export default function SwapCard({ pairs, onDone }: { pairs: SwapPair[]; onDone:
         // trade as it stands now and let them decide again.
         if (e.code === "QUOTE_STALE" && e.body?.quote) {
           setQuote(e.body.quote);
-          setError("The price moved while you were deciding. This is the trade as it stands now.");
+          setError(t({ message: "The price moved while you were deciding. This is the trade as it stands now.", context: "swap card, the quote went stale and the new trade is shown" }));
         } else {
           setError(failureWords(e));
         }
@@ -173,9 +178,9 @@ export default function SwapCard({ pairs, onDone }: { pairs: SwapPair[]; onDone:
 
       {receipt && (
         <p role="status" className="text-sm text-emerald-700 bg-emerald-50 rounded-lg px-4 py-2.5 mb-4">
-          {receipt.replay ? "Already done" : "Swapped"}. Receipt #{receipt.receiptNo}: {receipt.payQuantity}{" "}
-          {payTokens.find((p) => p.payToken === receipt.payToken)?.payTokenName ?? receipt.payToken} for{" "}
-          {receipt.receiveQuantity} {options.find((o) => o.receiveToken === receipt.receiveToken)?.receiveTokenName ?? receipt.receiveToken}.
+          {receipt.replay
+            ? t({ message: `Already done. Receipt #${receipt.receiptNo}: ${receipt.payQuantity} ${receiptPayName} for ${receipt.receiveQuantity} ${receiptReceiveName}.`, context: "swap card, the receipt of a swap that had already gone through" })
+            : t({ message: `Swapped. Receipt #${receipt.receiptNo}: ${receipt.payQuantity} ${receiptPayName} for ${receipt.receiveQuantity} ${receiptReceiveName}.`, context: "swap card, the receipt of a swap that just went through" })}
         </p>
       )}
       {/* The stale-quote refusal lands here and changes the price the member
@@ -193,7 +198,7 @@ export default function SwapCard({ pairs, onDone }: { pairs: SwapPair[]; onDone:
           >
             {payTokens.map((p) => (
               <option key={p.payToken} value={p.payToken}>
-                {p.payTokenName}, you hold {p.yourBalance}
+                {t({ message: `${p.payTokenName}, you hold ${p.yourBalance}`, context: "swap card, a token you can hand over and how much you hold" })}
               </option>
             ))}
           </select>
@@ -232,7 +237,7 @@ export default function SwapCard({ pairs, onDone }: { pairs: SwapPair[]; onDone:
             disabled={busy || !payToken || !receiveToken}
             className="w-full inline-flex items-center justify-center gap-2 text-sm bg-teal-deep text-white rounded-lg px-4 py-3 font-medium disabled:opacity-50"
           >
-            {busy && <Loader2 className="w-4 h-4 animate-spin" />} See the trade
+            {busy && <Loader2 className="w-4 h-4 animate-spin" />} <Trans context="swap card, button that shows the quote">See the trade</Trans>
           </button>
         )}
 
@@ -249,13 +254,13 @@ export default function SwapCard({ pairs, onDone }: { pairs: SwapPair[]; onDone:
               </div>
               <div className="flex justify-between gap-3">
                 <dt><Trans context="SwapCard, dt">The village keeps</Trans></dt>
-                <dd>{quote.takeMinor > 0 ? usd(quote.takeMinor) : "nothing"}</dd>
+                <dd>{quote.takeMinor > 0 ? usd(quote.takeMinor) : t({ message: "nothing", context: "swap card, what the village keeps when it keeps no fee" })}</dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt><Trans context="SwapCard, dt">You can swap</Trans></dt>
                 <dd>
                   {quote.swappableBalance ?? balance} {payName}
-                  {quote.heldFromRecentPurchase > 0 && ` (${quote.heldFromRecentPurchase} still settling)`}
+                  {quote.heldFromRecentPurchase > 0 && ` ${t({ message: `(${quote.heldFromRecentPurchase} still settling)`, context: "swap card, tokens bought lately that cannot be swapped yet" })}`}
                 </dd>
               </div>
             </dl>
@@ -267,7 +272,7 @@ export default function SwapCard({ pairs, onDone }: { pairs: SwapPair[]; onDone:
                 {quote.payPriceNote && (
                   <p>
                     <span className="font-medium text-foreground">{payName}:</span> “{quote.payPriceNote}”
-                    {quote.payPriceSetAt && ` · set ${day(quote.payPriceSetAt)}`}
+                    {quote.payPriceSetAt && ` · ${t({ message: `set ${day(quote.payPriceSetAt)}`, context: "swap card, when a steward set a price" })}`}
                   </p>
                 )}
                 {quote.receivePriceNote && (
@@ -276,14 +281,14 @@ export default function SwapCard({ pairs, onDone }: { pairs: SwapPair[]; onDone:
                       {options.find((o) => o.receiveToken === receiveToken)?.receiveTokenName ?? receiveToken}:
                     </span>{" "}
                     “{quote.receivePriceNote}”
-                    {quote.receivePriceSetAt && ` · set ${day(quote.receivePriceSetAt)}`}
+                    {quote.receivePriceSetAt && ` · ${t({ message: `set ${day(quote.receivePriceSetAt)}`, context: "swap card, when a steward set a price" })}`}
                   </p>
                 )}
               </div>
             )}
             <p className="text-xs text-amber-800 flex items-start gap-1.5 pt-1">
               <ShieldAlert className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-              {quote.finality ?? "Swaps are final."}
+              {quote.finality ?? t({ message: "Swaps are final.", context: "swap card, the finality line when the server sends none" })}
             </p>
             <div className="flex flex-col sm:flex-row gap-2 pt-1">
               <button
@@ -291,7 +296,7 @@ export default function SwapCard({ pairs, onDone }: { pairs: SwapPair[]; onDone:
                 disabled={busy}
                 className="flex-1 inline-flex items-center justify-center gap-2 text-sm bg-teal-deep text-white rounded-lg px-4 py-3 font-medium disabled:opacity-50"
               >
-                {busy && <Loader2 className="w-4 h-4 animate-spin" />} Confirm swap
+                {busy && <Loader2 className="w-4 h-4 animate-spin" />} <Trans context="swap card, button that confirms the swap">Confirm swap</Trans>
               </button>
               <button
                 onClick={() => setQuote(null)}
@@ -307,8 +312,10 @@ export default function SwapCard({ pairs, onDone }: { pairs: SwapPair[]; onDone:
           onClick={() => setShowHistory(!showHistory)}
           className="inline-flex items-center gap-1.5 text-xs text-teal-deep font-medium"
         >
-          <Trans context="SwapCard, button"><History className="w-3.5 h-3.5" /> {showHistory ? "Hide" : "See"} how this rate has moved
-        </Trans></button>
+          {showHistory
+            ? <Trans context="SwapCard, button that hides the rate history"><History className="w-3.5 h-3.5" /> Hide how this rate has moved</Trans>
+            : <Trans context="SwapCard, button that shows the rate history"><History className="w-3.5 h-3.5" /> See how this rate has moved</Trans>}
+        </button>
 
         {showHistory && (
           <div className="border border-border rounded-lg p-3">

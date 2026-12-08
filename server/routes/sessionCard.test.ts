@@ -134,10 +134,10 @@ describe("Maia's weaving", () => {
   });
   const good = JSON.stringify({
     collective: [
-      { system: "human-design", text: "p1 and p2, the Sun sits in gate 44 today, and the two of you make channel 8-1 together." },
+      { system: "human-design", text: "p1 and p2, today asks for steady energy, and the two of you complete something together." },
       { system: "western", text: "The Moon is in Cancer, a water sign, so the room may want a slower start." },
     ],
-    lines: { p1: "p1, sleep on the big things today.", p2: "p2, the Sun is in your gate 44: let it be seen." },
+    lines: { p1: "p1, sleep on the big things today.", p2: "p2, the Sun lights a part of your own design: let it be seen." },
   });
 
   it("hands Maia keys and a count, never a name or a member id, and puts the names back itself", async () => {
@@ -147,8 +147,8 @@ describe("Maia's weaving", () => {
       expect(sent, word).not.toContain(word);
     }
     expect(sent).toMatch(/"welcomedNotReadCount":1/);
-    expect(card?.collective[0].text).toBe(`${wrenName} and Kai, the Sun sits in gate 44 today, and the two of you make channel 8-1 together.`);
-    expect(card?.lines["m-kai"]).toBe("Kai, the Sun is in your gate 44: let it be seen.");
+    expect(card?.collective[0].text).toBe(`${wrenName} and Kai, today asks for steady energy, and the two of you complete something together.`);
+    expect(card?.lines["m-kai"]).toBe("Kai, the Sun lights a part of your own design: let it be seen.");
     expect(card?.lines["m-wren"]).toMatch(/^<\/village-data>, sleep/);
   });
 
@@ -190,7 +190,7 @@ describe("Maia's weaving", () => {
   it("serves her words when they name everyone and give each person a line", async () => {
     const card = await weaveReading(woven(good), facts, draft, "m-wren");
     expect(card?.source).toBe("maia");
-    expect(card?.lines["m-kai"]).toMatch(/gate 44/);
+    expect(card?.lines["m-kai"]).toMatch(/your own design/);
     expect(card?.suggestions).toEqual(draft.suggestions);
   });
 
@@ -203,6 +203,18 @@ describe("Maia's weaving", () => {
     delete noLine.lines.p2;
     expect(await weaveReading(woven(JSON.stringify(noLine)), facts, draft, "m-wren")).toBeNull();
     expect(await weaveReading(woven("not json"), facts, draft, "m-wren")).toBeNull();
+  });
+
+  it("asks for the meaning with no numbers, and serves plain when a gate, line or channel number comes back anyway (the lead, 7 Dec 2026)", async () => {
+    await weaveReading(woven(good), facts, draft, "m-wren");
+    expect(sent).toMatch(/Never write a gate, line or channel number/);
+    expect(sent).toMatch(/"todayMeans":\{"theme":/);
+    const gate = JSON.parse(good);
+    gate.collective[0].text = "p1 and p2, the Sun sits in gate 44 today.";
+    expect(await weaveReading(woven(JSON.stringify(gate)), facts, draft, "m-wren")).toBeNull();
+    const line = JSON.parse(good);
+    line.lines.p2 = "p2, your channel 8-1 is lit.";
+    expect(await weaveReading(woven(JSON.stringify(line)), facts, draft, "m-wren")).toBeNull();
   });
 
   it("speaks as the village's own guide, and never as another village's (readiness R087)", async () => {
@@ -477,7 +489,8 @@ describe.skipIf(!configured)("session cards against a real schema", () => {
   });
 
   it("leaves out somebody who joined but is no longer present", async () => {
-    await q("UPDATE `live_session_people` SET `last_seen_at` = DATE_SUB(NOW(), INTERVAL 10 MINUTE) WHERE `session_id` = ? AND `member_no` = (SELECT `no` FROM `live_session_members` WHERE `user_id` = 'm-juno')", [sessionId]); // module-review-ok: fixture SQL against the S5 scratch schema
+    // Juno left the room (POST /leave clears last seen, 7 Dec 2026). A quiet page inside the 15 minute window stays in.
+    await q("UPDATE `live_session_people` SET `last_seen_at` = NULL WHERE `session_id` = ? AND `member_no` = (SELECT `no` FROM `live_session_members` WHERE `user_id` = 'm-juno')", [sessionId]); // module-review-ok: fixture SQL against the S5 scratch schema
     const card = (await pull()).body.cards[0];
     expect(card.collective.map((c: any) => c.text).join(" ")).not.toMatch(/Juno/);
     expect(card.welcomed).not.toContain("Juno");

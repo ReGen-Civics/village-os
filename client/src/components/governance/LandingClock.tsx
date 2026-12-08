@@ -27,15 +27,16 @@ export function landingReading(
   say: Pick<I18n, "_"> = coreI18n,
 ): { ended: boolean; remainingMs: number; text: string; reading: string } {
   const c = countdown(landsAtIso, nowMs);
-  const left = c.text;
+  // One message for the sighted line and the screen-reader reading, so the tail is translated too.
+  const until = (left: string) => say._(msg({ message: `${left} until it takes effect`, context: "decision page, the countdown to a decision taking effect, under the clock, with the time left" }));
   if (c.ended) {
     return { ended: true, remainingMs: 0, text: say._(msg({ message: "Taking effect now", context: "decision page, the countdown to a decision taking effect, the digits' place when it is time" })), reading: say._(msg({ message: "This decision is taking effect now", context: "decision page, the countdown to a decision taking effect, read aloud when it is time" })) };
   }
   return {
     ended: false,
     remainingMs: c.remainingMs,
-    text: say._(msg({ message: `${left} until it takes effect`, context: "decision page, the countdown to a decision taking effect, under the clock, with the time left" })),
-    reading: c.reading.replace(/ left to vote$/, " until it takes effect"),
+    text: until(c.text),
+    reading: until(c.span),
   };
 }
 

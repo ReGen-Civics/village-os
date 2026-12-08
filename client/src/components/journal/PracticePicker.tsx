@@ -16,17 +16,26 @@ import {
   type JournalPractice,
 } from "@shared/journal";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, HINT } from "./ui";
+import type { I18n, MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 
-const DEPTH_TEXT: Record<JournalDepth, { label: string; line: string }> = {
-  light: { label: "Light", line: "A few questions, about two minutes." },
-  deep: { label: "Deep", line: "Every question, when you have the time." },
+const DEPTH_TEXT: Record<JournalDepth, { label: MessageDescriptor; line: MessageDescriptor }> = {
+  light: {
+    label: msg({ message: "Light", context: "journal practice picker, depth choice: light" }),
+    line: msg({ message: "A few questions, about two minutes.", context: "journal practice picker, what the light depth means" }),
+  },
+  deep: {
+    label: msg({ message: "Deep", context: "journal practice picker, depth choice: deep" }),
+    line: msg({ message: "Every question, when you have the time.", context: "journal practice picker, what the deep depth means" }),
+  },
 };
 
-function countLine(practice: JournalPractice, depth: JournalDepth): string {
+function countLine(practice: JournalPractice, depth: JournalDepth, i18n: I18n): string {
   const questions = questionsFor(practice, depth).length;
-  const q = `${questions} ${questions === 1 ? "question" : "questions"}`;
-  return practice === "pulse" ? `${PULSE_METRICS.length} quick numbers and ${q}` : q;
+  const q = i18n._(msg({ message: plural(questions, { one: "# question", other: "# questions" }), context: "journal practice picker, how many questions a practice has" }));
+  const quick = PULSE_METRICS.length;
+  return practice === "pulse" ? i18n._(msg({ message: `${quick} quick numbers and ${q}`, context: "journal practice picker, the pulse practice's count line" })) : q;
 }
 
 export default function PracticePicker({
@@ -49,7 +58,7 @@ export default function PracticePicker({
   onResume: () => void;
   onDiscard: () => void;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const order = suggested ? [suggested, ...JOURNAL_PRACTICES.filter((p) => p !== suggested)] : [...JOURNAL_PRACTICES];
 
   return (
@@ -88,8 +97,8 @@ export default function PracticePicker({
                 onChange={() => onDepth(d)}
                 className="sr-only"
               />
-              <span className="font-semibold text-foreground">{DEPTH_TEXT[d].label}</span>
-              <span className="text-xs text-muted-foreground">{DEPTH_TEXT[d].line}</span>
+              <span className="font-semibold text-foreground">{i18n._(DEPTH_TEXT[d].label)}</span>
+              <span className="text-xs text-muted-foreground">{i18n._(DEPTH_TEXT[d].line)}</span>
             </label>
           ))}
         </div>
@@ -117,7 +126,7 @@ export default function PracticePicker({
                   </span>
                   <span className="mt-1 text-sm text-muted-foreground">{fillVillage(def.blurb, village)}</span>
                   <span className="mt-2 text-xs font-medium text-muted-foreground">
-                    {def.rhythm}, {countLine(p, depth)}
+                    {def.rhythm}, {countLine(p, depth, i18n)}
                   </span>
                 </button>
               </li>

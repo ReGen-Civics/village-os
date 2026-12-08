@@ -19,6 +19,8 @@ import { actionError } from "@/lib/actionOutcome";
 import { Check, EyeOff, Handshake, Pause, Plus, X } from "lucide-react";
 import VoiceArea from "@/components/voice/VoiceArea";
 import { useLingui, Trans } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import MicInput from "@/components/form/MicInput";
 
 const headers = (): Record<string, string> => {
@@ -33,11 +35,25 @@ const TAP = "min-h-[44px]";
 
 type Tier = "public" | "members" | "incognito" | "private";
 
-const TIER_GLOSS: Record<Tier, string> = {
-  public: "On the board for anyone the village admits",
-  members: "On the board for signed-in members",
-  incognito: "Matched quietly. Nobody sees your words or name unless you both say yes",
-  private: "A note to yourself. Never matched, never shown",
+const TIER_GLOSS: Record<Tier, MessageDescriptor> = {
+  public: msg({ message: "On the board for anyone the village admits", context: "introductions, who can see it: public" }),
+  members: msg({ message: "On the board for signed-in members", context: "introductions, who can see it: members" }),
+  incognito: msg({ message: "Matched quietly. Nobody sees your words or name unless you both say yes", context: "introductions, who can see it: incognito" }),
+  private: msg({ message: "A note to yourself. Never matched, never shown", context: "introductions, who can see it: private" }),
+};
+
+const TIER_NAME: Record<Tier, MessageDescriptor> = {
+  public: msg({ message: "Public", context: "introductions, name of who can see it: public" }),
+  members: msg({ message: "Members", context: "introductions, name of who can see it: members" }),
+  incognito: msg({ message: "Incognito", context: "introductions, name of who can see it: incognito" }),
+  private: msg({ message: "Private", context: "introductions, name of who can see it: private" }),
+};
+
+const LIFECYCLE_NAME: Record<string, MessageDescriptor> = {
+  active: msg({ message: "Active", context: "introductions, my intents, state of an intent: active" }),
+  paused: msg({ message: "Paused", context: "introductions, my intents, state of an intent: paused" }),
+  fulfilled: msg({ message: "Fulfilled", context: "introductions, my intents, state of an intent: fulfilled" }),
+  expired: msg({ message: "Expired", context: "introductions, my intents, state of an intent: expired" }),
 };
 
 interface Intent {
@@ -102,6 +118,7 @@ export default function Introductions() {
 }
 
 function IntroductionsPage() {
+  const { t } = useLingui();
   const { user } = useAuth();
   const [mine, setMine] = useState<Intent[]>([]);
   const [policy, setPolicy] = useState<Policy | null>(null);
@@ -210,7 +227,7 @@ function IntroductionsPage() {
                 body: JSON.stringify({ consent }),
               });
               if (r.ok) {
-                say(consent ? "Thank you. Suggestions and richer matching are on" : "Withdrawn. Your intents are paused");
+                say(consent ? t({ message: "Thank you. Suggestions and richer matching are on", context: "introductions, note after the member agreed to matching" }) : t({ message: "Withdrawn. Your intents are paused", context: "introductions, note after the member withdrew consent" }));
                 loadMine();
                 loadSuggestions();
               }
@@ -232,7 +249,7 @@ function IntroductionsPage() {
                 }),
               });
               if (r.ok) {
-                say("Offer confirmed. It joins the pool");
+                say(t({ message: "Offer confirmed. It joins the pool", context: "introductions, note after a suggested offer was confirmed" }));
                 loadMine();
                 loadSuggestions();
               }
@@ -259,7 +276,7 @@ function IntroductionsPage() {
                 onDone={(created) => {
                   setComposing(false);
                   if (created) {
-                    say("Posted. The matcher is looking");
+                    say(t({ message: "Posted. The matcher is looking", context: "introductions, note after a new intent was posted" }));
                     loadMine();
                   }
                 }}
@@ -288,7 +305,7 @@ function IntroductionsPage() {
                 body: JSON.stringify(patch),
               });
               if (r.ok) {
-                say("Saved");
+                say(t({ message: "Saved", context: "introductions, note after the policy was saved" }));
                 loadMine();
               }
             }}
@@ -415,7 +432,7 @@ function Compose({ onDone }: { onDone: (created: boolean) => void }) {
     setBusy(false);
     if (r?.ok) return onDone(true);
     const body = await r?.json().catch(() => null);
-    setError(String(body?.error ?? "That did not save. Try again in a moment"));
+    setError(String(body?.error ?? t({ message: "That did not save. Try again in a moment", context: "introductions, error when a new intent fails to save" })));
   };
 
   return (
@@ -431,7 +448,7 @@ function Compose({ onDone }: { onDone: (created: boolean) => void }) {
               kind === k ? "bg-teal-deep text-white border-teal-deep" : "border-border text-foreground"
             }`}
           >
-            {k === "seek" ? "I am seeking" : "I can offer"}
+            {k === "seek" ? t({ message: "I am seeking", context: "introductions, compose, kind button" }) : t({ message: "I can offer", context: "introductions, compose, kind button" })}
           </button>
         ))}
       </div>
@@ -465,23 +482,23 @@ function Compose({ onDone }: { onDone: (created: boolean) => void }) {
       />
       <fieldset className="space-y-1">
         <legend className="text-xs font-semibold text-muted-foreground"><Trans context="Introductions, legend">Who can see it</Trans></legend>
-        {(Object.keys(TIER_GLOSS) as Tier[]).map((t) => (
-          <label key={t} className="flex items-start gap-2 text-sm cursor-pointer">
+        {(Object.keys(TIER_GLOSS) as Tier[]).map((tierKey) => (
+          <label key={tierKey} className="flex items-start gap-2 text-sm cursor-pointer">
             {/* The tier names the choice; the gloss explains it. Wrapped in a
                 <label> the two were read as one name, so picking a visibility
                 meant hearing four sentences to find four words. */}
             <input
               type="radio"
               name="tier"
-              checked={tier === t}
-              onChange={() => setTier(t)}
-              aria-label={t.charAt(0).toUpperCase() + t.slice(1)}
-              aria-describedby={`tier-${t}-gloss`}
+              checked={tier === tierKey}
+              onChange={() => setTier(tierKey)}
+              aria-label={i18n._(TIER_NAME[tierKey])}
+              aria-describedby={`tier-${tierKey}-gloss`}
               className="mt-1 accent-teal-deep"
             />
             <span>
-              <span className="font-semibold capitalize">{t}</span>
-              <span id={`tier-${t}-gloss`} className="block text-xs text-muted-foreground">{TIER_GLOSS[t]}</span>
+              <span className="font-semibold">{i18n._(TIER_NAME[tierKey])}</span>
+              <span id={`tier-${tierKey}-gloss`} className="block text-xs text-muted-foreground">{i18n._(TIER_GLOSS[tierKey])}</span>
             </span>
           </label>
         ))}
@@ -493,9 +510,9 @@ function Compose({ onDone }: { onDone: (created: boolean) => void }) {
           onChange={(e) => setWeeks(Number(e.target.value))}
           className="rounded-lg border border-border bg-background px-2 py-1"
         >
-          <option value={2}>2 weeks</option>
-          <option value={4}>4 weeks</option>
-          <option value={8}>8 weeks</option>
+          <option value={2}>{t({ message: "2 weeks", context: "introductions, compose, rests-after menu" })}</option>
+          <option value={4}>{t({ message: "4 weeks", context: "introductions, compose, rests-after menu" })}</option>
+          <option value={8}>{t({ message: "8 weeks", context: "introductions, compose, rests-after menu" })}</option>
         </select>
       </label>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
@@ -535,13 +552,13 @@ function MyIntent({ intent, onChanged, onSay }: { intent: Intent; onChanged: () 
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-sm text-foreground">
-            <span className="font-semibold">{intent.kind === "seek" ? "Seeking" : "Offering"}:</span> {intent.text}
+            <span className="font-semibold">{intent.kind === "seek" ? t({ message: "Seeking", context: "introductions, my intents, label before the text" }) : t({ message: "Offering", context: "introductions, my intents, label before the text" })}:</span> {intent.text}
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">
-            <span className="capitalize">{intent.tier}</span>
+            <span>{i18n._(TIER_NAME[intent.tier])}</span>
             {intent.topics.length > 0 && <> · {intent.topics.join(", ")}</>}
-            {resting && <> · {intent.lifecycle}</>}
-            {intent.inferredFrom?.length ? <> · confirmed from your record</> : null}
+            {resting && <> · {LIFECYCLE_NAME[intent.lifecycle] ? i18n._(LIFECYCLE_NAME[intent.lifecycle]) : intent.lifecycle}</>}
+            {intent.inferredFrom?.length ? <> <Trans context="introductions, my intents, note on an offer taken from the member's record">· confirmed from your record</Trans></> : null}
           </p>
         </div>
         <span className="flex gap-1 shrink-0">
@@ -549,7 +566,7 @@ function MyIntent({ intent, onChanged, onSay }: { intent: Intent; onChanged: () 
             <button
               type="button"
               title={t({ message: "Pause", context: "Introductions, title" })}
-              aria-label={`Pause: ${intent.text}`}
+              aria-label={t({ message: `Pause: ${intent.text}`, context: "introductions, my intents, pause button accessible name" })}
               onClick={() => set({ lifecycle: "paused" })}
               className={`inline-flex items-center justify-center ${TAP} min-w-[44px] rounded-lg border border-border`}
             >
@@ -568,7 +585,7 @@ function MyIntent({ intent, onChanged, onSay }: { intent: Intent; onChanged: () 
             <button
               type="button"
               title={t({ message: "Fulfilled", context: "Introductions, title" })}
-              aria-label={`Mark fulfilled: ${intent.text}`}
+              aria-label={t({ message: `Mark fulfilled: ${intent.text}`, context: "introductions, my intents, fulfilled button accessible name" })}
               onClick={() => set({ lifecycle: "fulfilled" })}
               className={`inline-flex items-center justify-center ${TAP} min-w-[44px] rounded-lg border border-border`}
             >
@@ -615,8 +632,9 @@ function OpportunityCard({
 }) {
   const { t } = useLingui();
   const them = opp.theirs.incognito
-    ? "Someone here"
-    : opp.theirs.counterpart?.firstName ?? "A member";
+    ? t({ message: "Someone here", context: "introductions, a match whose person is not named" })
+    : opp.theirs.counterpart?.firstName ?? t({ message: "A member", context: "introductions, a match whose person has no first name" });
+  const waitingFor = opp.theirs.incognito ? t({ message: "them", context: "introductions, a match waiting on an answer, stand-in for a person who is not named" }) : them;
   /*
    * SWEEP (the incomplete loop). Accept and decline printed their
    * confirmation on success and said NOTHING on failure, so a member who
@@ -635,11 +653,11 @@ function OpportunityCard({
     <li className="rounded-lg border border-border p-3 space-y-2">
       <p className="text-sm text-foreground">
         {opp.theirs.incognito ? (
-          <>Someone here is looking for what you offer.</>
+          <Trans context="introductions, a match whose person is not named">Someone here is looking for what you offer.</Trans>
         ) : (
           <>
             <span className="font-semibold">{them}</span>{" "}
-            {opp.theirs.kind === "seek" ? "is seeking" : "offers"}: {opp.theirs.text}
+            {opp.theirs.kind === "seek" ? t({ message: "is seeking", context: "introductions, a match, after the person's name" }) : t({ message: "offers", context: "introductions, a match, after the person's name" })}: {opp.theirs.text}
           </>
         )}
       </p>
@@ -652,8 +670,8 @@ function OpportunityCard({
                 <button
                   type="button"
                   title={t({ message: "About me? Hide this sentence", context: "Introductions, title" })}
-                  aria-label={`Hide this sentence about you: ${r.text}`}
-                  onClick={() => act(`reasons/${r.index}/hide`, "Hidden. It no longer shows to anyone")}
+                  aria-label={t({ message: `Hide this sentence about you: ${r.text}`, context: "introductions, a match, hide-a-reason button accessible name" })}
+                  onClick={() => act(`reasons/${r.index}/hide`, t({ message: "Hidden. It no longer shows to anyone", context: "introductions, note after a reason was hidden" }))}
                   className="inline-flex items-center gap-1 shrink-0 underline decoration-dotted"
                 >
                   <Trans context="Introductions, button"><EyeOff className="w-3 h-3" aria-hidden="true" />
@@ -674,20 +692,20 @@ function OpportunityCard({
         </Trans></p>
       ) : opp.myAccepted ? (
         <p className="text-sm text-muted-foreground">
-          <Trans context="Introductions, p">You said yes. Waiting for {opp.theirs.incognito ? "them" : them}.
+          <Trans context="Introductions, p">You said yes. Waiting for {waitingFor}.
         </Trans></p>
       ) : (
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => act("accept", "Your yes is in")}
+            onClick={() => act("accept", t({ message: "Your yes is in", context: "introductions, note after the member said yes" }))}
             className={`${TAP} px-4 rounded-lg bg-teal-deep text-white text-sm font-semibold`}
           >
-            {opp.theirAccepted ? "Yes, open the thread" : "Yes, introduce us"}
+            {opp.theirAccepted ? t({ message: "Yes, open the thread", context: "introductions, a match, accept button when the other person already said yes" }) : t({ message: "Yes, introduce us", context: "introductions, a match, accept button" })}
           </button>
           <button
             type="button"
-            onClick={() => act("decline", "Quietly closed")}
+            onClick={() => act("decline", t({ message: "Quietly closed", context: "introductions, note after the member declined" }))}
             className={`${TAP} px-4 rounded-lg border border-border text-sm`}
           >
             <Trans context="Introductions, button">Not now
@@ -793,7 +811,7 @@ function Board({ entries }: { entries: BoardEntry[] }) {
           <li key={b.id} className="rounded-lg border border-border px-3 py-2">
             <p className="text-sm text-foreground">
               <span className="font-semibold">
-                {b.firstName ?? "A member"} {b.kind === "seek" ? "is seeking" : "offers"}:
+                {b.firstName ?? t({ message: "A member", context: "introductions, the board, a person with no first name" })} {b.kind === "seek" ? t({ message: "is seeking", context: "introductions, a match, after the person's name" }) : t({ message: "offers", context: "introductions, a match, after the person's name" })}:
               </span>{" "}
               {b.text}
             </p>

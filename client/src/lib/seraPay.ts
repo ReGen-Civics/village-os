@@ -23,6 +23,9 @@
  *     shut;
  *   - the one way the setter talks to the server from here.
  */
+import { displayLocale } from "@/lib/displayLocale";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { authToken } from "@/lib/gameApi";
 import type { ListedDifference } from "@/lib/seraReview";
 
@@ -71,7 +74,7 @@ export function seraFigure(sera: SeraPay | null, currency: string): { minor: num
   if (!sera || sera.monthlyUsd === null) return null;
   return {
     minor: currency === SERA_CURRENCY ? Math.round(sera.monthlyUsd * 100) : null,
-    usd: `US$${sera.monthlyUsd.toLocaleString("en-US", { maximumFractionDigits: 2 })}`,
+    usd: `US$${sera.monthlyUsd.toLocaleString(displayLocale("en-US"), { maximumFractionDigits: 2 })}`,
   };
 }
 
@@ -132,6 +135,8 @@ function refusalWords(body: unknown, fallback: string): string {
  * A refused WRITE says the server's reason through `say`; a refused READ is
  * quiet, because "nothing to show" is not something that failed to save.
  */
+const NOT_SAVED = msg({ message: "That did not save. Nothing was changed.", context: "role pay setter, a write was refused or did not arrive" });
+
 export async function payCall(path: string, body?: unknown, method = "POST", say?: (words: string) => void): Promise<any> {
   try {
     const res = await fetch(`/api${path}`, {
@@ -141,10 +146,10 @@ export async function payCall(path: string, body?: unknown, method = "POST", say
     });
     const answer = await res.json().catch(() => ({}));
     if (res.ok) return answer;
-    if (method !== "GET") say?.(refusalWords(answer, "That did not save. Nothing was changed."));
+    if (method !== "GET") say?.(refusalWords(answer, i18n._(NOT_SAVED)));
     return null;
   } catch {
-    if (method !== "GET") say?.("That did not save. Nothing was changed.");
+    if (method !== "GET") say?.(i18n._(NOT_SAVED));
     return null;
   }
 }

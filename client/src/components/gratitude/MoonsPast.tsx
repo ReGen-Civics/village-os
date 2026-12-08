@@ -36,7 +36,8 @@ import { useEffect, useState } from "react";
 
 import { moonCountLabel } from "@shared/villageMoon";
 import { useModuleOn } from "@/modules/ModuleProvider";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 
 interface Total {
   name: string;
@@ -76,6 +77,7 @@ export function byName<T extends { name: string }>(totals: readonly T[]): T[] {
 }
 
 export default function MoonsPast({ currency }: { currency: string }) {
+  const { t } = useLingui();
   const [cycles, setCycles] = useState<ClosedCycle[] | null>(null);
   const [moonOne, setMoonOne] = useState<number | null>(null);
 
@@ -122,14 +124,15 @@ export default function MoonsPast({ currency }: { currency: string }) {
       <div className="mt-6 space-y-4">
         {cycles.slice(0, MOONS_SHOWN).map((c) => {
           const totals = byName(c.totals ?? []);
-          const label = moonCountLabel(c.cycleNumber, moonOne) || `Moon ${c.cycleNumber}`;
-          const pool = totals.find((t) => (t.credited ?? 0) > 0);
+          const cycleNumber = c.cycleNumber;
+          const label = moonCountLabel(c.cycleNumber, moonOne) || t({ message: `Moon ${cycleNumber}`, context: "moons past, a closed moon's heading when the village has no moon count" });
+          const pool = totals.find((row) => (row.credited ?? 0) > 0);
           return (
             <article key={c.id} className="rounded-2xl border border-border bg-card p-5 shadow-sm">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <h3 className="font-display text-lg text-card-foreground">{label}</h3>
                 <p className="text-xs text-muted-foreground">
-                  {totals.length} {totals.length === 1 ? "person was named" : "people were named"}
+                  {t({ message: plural(totals.length, { one: "# person was named", other: "# people were named" }), context: "moons past, how many people a closed moon named" })}
                 </p>
               </div>
 
@@ -148,15 +151,15 @@ export default function MoonsPast({ currency }: { currency: string }) {
                     on a settlement report is a person losing their credit.
                     The list is sorted and static, so the index is stable.
                   */}
-                  {totals.map((t, i) => (
+                  {totals.map((row, i) => (
                     <li key={i} className="flex flex-wrap items-baseline gap-x-2 text-sm">
-                      <span className="font-semibold text-notice">{t.name}</span>
+                      <span className="font-semibold text-notice">{row.name}</span>
                       <span className="text-muted-foreground">
-                        {t.received} {currency.toLowerCase()}
+                        {row.received} {currency.toLowerCase()}
                       </span>
-                      {(t.credited ?? 0) > 0 && (
+                      {(row.credited ?? 0) > 0 && (
                         <span className="text-open">
-                          <Trans context="MoonsPast, span">{t.credited} {t.poolToken ?? ""} released
+                          <Trans context="MoonsPast, span">{row.credited} {row.poolToken ?? ""} released
                         </Trans></span>
                       )}
                     </li>

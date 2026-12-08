@@ -8,6 +8,9 @@
  * a Windows checkout may hand the file back with CRLF.
  */
 import { readPlacesText } from "@/lib/geneKeysApi";
+import { displayLocale } from "@/lib/displayLocale";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 export interface Place {
   name: string;
@@ -43,9 +46,9 @@ export function parsePlaces(text: string): Place[] {
 
 let loading: Promise<Place[]> | null = null;
 
-/** The list, read once per page load and shared by every caller. */
-export function loadPlaces(): Promise<Place[]> {
-  loading ??= readPlacesText().then(parsePlaces).catch((e) => {
+/** The list, read once per page load and shared by every caller. `path` is a visitor's own door to the same list. */
+export function loadPlaces(path?: string): Promise<Place[]> {
+  loading ??= readPlacesText(path).then(parsePlaces).catch((e) => {
     loading = null;
     throw e;
   });
@@ -71,30 +74,34 @@ export function searchPlaces(places: Place[], typed: string, max = 6): Place[] {
   return out;
 }
 
-let regions: Intl.DisplayNames | null = null;
+let regions: { locale: string; names: Intl.DisplayNames } | null = null;
 export function countryName(code: string): string {
   try {
-    regions ??= new Intl.DisplayNames(["en"], { type: "region" });
-    return regions.of(code) ?? code;
+    const locale = displayLocale("en");
+    if (regions?.locale !== locale) regions = { locale, names: new Intl.DisplayNames([locale], { type: "region" }) };
+    return regions.names.of(code) ?? code;
   } catch {
     return code;
   }
 }
 
-const zoneWords = new Map<string, string>();
+const zoneWords = new Map<string, string>(); // keyed by locale and zone
 /** "Mountain Time", or the zone's own city when the browser has no name for it. */
 export function zoneName(zone: string): string {
-  const known = zoneWords.get(zone);
+  const locale = displayLocale("en");
+  const key = `${locale}|${zone}`;
+  const known = zoneWords.get(key);
   if (known) return known;
-  let label = `${zone.split("/").pop()?.replace(/_/g, " ") ?? zone} time`;
+  const city = zone.split("/").pop()?.replace(/_/g, " ") ?? zone;
+  let label = i18n._(msg({ message: `${city} time`, context: "birth place, the time zone named by its city when the browser has no name for it" }));
   try {
-    const part = new Intl.DateTimeFormat("en", { timeZone: zone, timeZoneName: "longGeneric" })
+    const part = new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: "longGeneric" })
       .formatToParts(new Date())
       .find((p) => p.type === "timeZoneName");
     if (part && !part.value.startsWith("GMT")) label = part.value;
   } catch {
     // An unknown zone keeps the city label.
   }
-  zoneWords.set(zone, label);
+  zoneWords.set(key, label);
   return label;
 }

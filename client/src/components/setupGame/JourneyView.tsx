@@ -7,8 +7,9 @@
  */
 import type { SettingsPayload } from "@/components/admin/comms/commsSettingsApi";
 import type { LaunchItem, SeedState, SetupGameMap } from "./setupGameApi";
-import { LAYER_WORD, nextYes, orderedLayers, seedLight, type SeedLight } from "./journeyModel";
-import { Trans } from "@lingui/react/macro";
+import { LAYER_WORD, LIGHT_SAID, nextYes, orderedLayers, seedLight, type SeedLight } from "./journeyModel";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
 
 interface Props {
   map: SetupGameMap;
@@ -18,16 +19,17 @@ interface Props {
 }
 
 const DOT: Record<SeedLight["light"], string> = { alive: "alive", planted: "planted", open: "open", unknown: "" };
-const SAID: Record<SeedLight["light"], string> = { alive: "Alive", planted: "Planted, not proven", open: "Not planted", unknown: "Not knowable here" };
 
 function SeedRow({ s, l, onPlaySpring }: { s: SeedState; l: SeedLight; onPlaySpring: () => void }) {
+  const { t } = useLingui();
+  const said = i18n._(LIGHT_SAID[l.light]);
   return (
     <li className="sg-srow">
-      <i className={`sg-dot ${DOT[l.light]}`} aria-label={SAID[l.light]} />
+      <i className={`sg-dot ${DOT[l.light]}`} aria-label={said} />
       <div>
         <span className="tt">{s.title}</span>
         <span className="how">
-          {SAID[l.light]}.{l.detail ? ` ${l.detail}` : ""}
+          {said}.{l.detail ? ` ${l.detail}` : ""}
         </span>
       </div>
       <div className="sg-tags">
@@ -52,7 +54,7 @@ function SeedRow({ s, l, onPlaySpring }: { s: SeedState; l: SeedLight; onPlaySpr
         ) : l.fixAt ? (
           <p>
             <a href={l.fixAt} target={/^https?:/.test(l.fixAt) ? "_blank" : undefined} rel="noreferrer">
-              {l.fixLabel || "Plant it here"}
+              {l.fixLabel || t({ message: "Plant it here", context: "journey, link to where a seed is planted" })}
             </a>
           </p>
         ) : null}
@@ -62,6 +64,7 @@ function SeedRow({ s, l, onPlaySpring }: { s: SeedState; l: SeedLight; onPlaySpr
 }
 
 export default function JourneyView({ map, launch, comms, onPlaySpring }: Props) {
+  const { t } = useLingui();
   const rows = new Map(launch.map((i) => [i.id, i]));
   const lightOf = (s: SeedState) => seedLight(s, rows, comms);
   const next = nextYes(map, lightOf);
@@ -111,9 +114,10 @@ export default function JourneyView({ map, launch, comms, onPlaySpring }: Props)
                 </ul>
               ) : (
                 <div className="sg-empty">
-                  <Trans context="JourneyView, div">{m.seeds.length ? "Everything it needs grows in the platform layers above. " : "No keys to plant. "}
-                  Its settings and content live on <a href={`/modules/${m.id}`}>its own page</a>.
-                </Trans></div>
+                  {m.seeds.length
+                    ? <Trans context="JourneyView, a guild whose keys all grow in the platform layers">Everything it needs grows in the platform layers above. Its settings and content live on <a href={`/modules/${m.id}`}>its own page</a>.</Trans>
+                    : <Trans context="JourneyView, a guild with no keys of its own">No keys to plant. Its settings and content live on <a href={`/modules/${m.id}`}>its own page</a>.</Trans>}
+                </div>
               )}
             </section>
           );
@@ -125,7 +129,7 @@ export default function JourneyView({ map, launch, comms, onPlaySpring }: Props)
             <div className="sg-av" aria-hidden="true" />
             <div>
               <div className="nm"><Trans context="JourneyView, div">Your next yes</Trans></div>
-              <div className="rl">{next ? next.provider : "nothing waiting"}</div>
+              <div className="rl">{next ? next.provider : t({ message: "nothing waiting", context: "journey view, the next-yes card when nothing is waiting" })}</div>
             </div>
           </div>
           <div className="sg-dock-body">
@@ -143,7 +147,7 @@ export default function JourneyView({ map, launch, comms, onPlaySpring }: Props)
                       <Trans context="JourneyView, a">Do the next yes
                     </Trans></a>
                   ) : (
-                    <span className="sg-dim">{next.byHand ?? "Ask whoever runs your hosting."}</span>
+                    <span className="sg-dim">{next.byHand ?? t({ message: "Ask whoever runs your hosting.", context: "journey, next planting: it is done on the hosting service" })}</span>
                   )}
                 </div>
               </>

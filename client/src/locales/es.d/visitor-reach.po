@@ -3,74 +3,137 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Language: es\n"
 
-# needs-native-review: a module's reach, visitors and members, 7 Dec 2026
-#: client/src/components/modules/GoLiveCard.tsx
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
 msgctxt "GoLiveCard, button"
 msgid "Visitors and members"
 msgstr "Visitantes y miembros"
 
-# needs-native-review: a module's reach, visitors and members, 7 Dec 2026
-#: client/src/components/modules/GoLiveCard.tsx
-msgctxt "GoLiveCard, p"
-msgid "Visitors are out of reach for now: {0} opens narrower than that. Widen {1} first."
-msgstr "Por ahora no llega a los visitantes: {0} se abre de forma más estrecha. Amplíe {1} primero."
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+msgctxt "go-live card, why Visitors and members is unavailable, as a tooltip"
+msgid "{narrowDepsText} would need to reach visitors first"
+msgstr "{narrowDepsText} tendría que llegar primero a los visitantes"
 
-# needs-native-review: a module's reach, visitors and members, 7 Dec 2026
-#: client/src/components/admin/greenhouse/greenhouseWords.ts
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+msgctxt "go-live card, why visitors are out of reach, naming the modules that open narrower"
+msgid "{0, plural, one {Visitors are out of reach for now: {narrowDepsText} opens narrower than that. Widen it first.} other {Visitors are out of reach for now: {narrowDepsText} opens narrower than that. Widen them first.}}"
+msgstr "{0, plural, one {Por ahora no llega a los visitantes: {narrowDepsText} se abre de forma más estrecha. Amplíelo primero.} other {Por ahora no llega a los visitantes: {narrowDepsText} se abren de forma más estrecha. Amplíelos primero.}}"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+msgctxt "GoLiveCard, toast after going live"
+msgid "{0} is live for members only"
+msgstr "{0} está activo solo para miembros"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+msgctxt "GoLiveCard, toast after going live"
+msgid "{0} is live for visitors and members"
+msgstr "{0} está activo para visitantes y miembros"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+msgctxt "TurnOnAction, who should see it, radio choice"
+msgid "Members only"
+msgstr "Solo miembros"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+msgctxt "TurnOnAction, who should see it, radio choice"
+msgid "Visitors and members"
+msgstr "Visitantes y miembros"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+msgctxt "module switch, setting name"
+msgid "Members only"
+msgstr "Solo miembros"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+msgctxt "module switch, setting name"
+msgid "Visitors and members"
+msgstr "Visitantes y miembros"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+msgctxt "module switch, what the Members only setting means"
+msgid "Signed-in members see it. Visitors do not."
+msgstr "Lo ven los miembros con sesión iniciada. Los visitantes no."
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+msgctxt "module switch, what the Visitors and members setting means"
+msgid "Verified visitors and signed-in members see it."
+msgstr "Lo ven los visitantes verificados y los miembros con sesión iniciada."
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+msgctxt "module switch hint, while the village keeps an entrance"
+msgid "Nobody reaches it without passing the entrance."
+msgstr "Nadie llega sin pasar por la entrada."
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+msgctxt "module switch toast, where a module now stands"
+msgid "off"
+msgstr "apagado"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+msgctxt "module switch toast, where a module now stands"
+msgid "in preview"
+msgstr "en vista previa"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+msgctxt "module switch toast, where a module now stands"
+msgid "open to members only"
+msgstr "abierto solo para miembros"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+msgctxt "module switch toast, where a module now stands"
+msgid "open to visitors and members"
+msgstr "abierto para visitantes y miembros"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+msgctxt "module history, where a module was turned on"
+msgid "for members only"
+msgstr "solo para miembros"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+msgctxt "module history, where a module was turned on"
+msgid "for visitors and members"
+msgstr "para visitantes y miembros"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
 msgctxt "greenhouse shelf row line"
 msgid "On for members only, or for visitors and members."
 msgstr "Activo solo para miembros, o para visitantes y miembros."
 
-# needs-native-review: a module's reach, visitors and members, 7 Dec 2026
-#: client/src/components/admin/greenhouse/greenhouseWords.ts
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
 msgctxt "greenhouse leaf rung"
 msgid "Members only"
 msgstr "Solo miembros"
 
-# needs-native-review: a module's reach, visitors and members, 7 Dec 2026
-#: client/src/components/admin/greenhouse/greenhouseWords.ts
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
 msgctxt "greenhouse leaf rung"
 msgid "Visitors and members"
 msgstr "Visitantes y miembros"
 
-# needs-native-review: a module's reach, visitors and members, 7 Dec 2026
-#: client/src/components/admin/greenhouse/greenhouseWords.ts
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
 msgctxt "greenhouse leaf rung line"
 msgid "Members only: every signed in member sees it in the menu and can use it. Visitors do not."
 msgstr "Solo miembros: cada miembro con sesión iniciada lo ve en el menú y puede usarlo. Los visitantes no."
 
-# needs-native-review: a module's reach, visitors and members, 7 Dec 2026
-#: client/src/components/admin/greenhouse/greenhouseWords.ts
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
 msgctxt "greenhouse leaf rung line, brief"
 msgid "Members only: no visitors."
 msgstr "Solo miembros: sin visitantes."
 
-# needs-native-review: a module's reach, visitors and members, 7 Dec 2026
-#: client/src/components/admin/greenhouse/greenhouseWords.ts
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
 msgctxt "greenhouse leaf rung line"
 msgid "Visitors and members: visitors see it too, as well as every signed in member."
 msgstr "Visitantes y miembros: lo ven los visitantes y también cada miembro con sesión iniciada."
 
-# needs-native-review: a module's reach, visitors and members, 7 Dec 2026
-#: client/src/components/admin/greenhouse/greenhouseWords.ts
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
 msgctxt "greenhouse leaf rung line, brief"
 msgid "Visitors and members: visitors too."
 msgstr "Visitantes y miembros: también visitantes."
 
 # needs-native-review: a module's reach, visitors and members, 8 Dec 2026
-#: client/src/components/admin/greenhouse/greenhouseWords.ts
 msgctxt "greenhouse tile state"
 msgid "On for members only"
 msgstr "Activo solo para miembros"
 
 # needs-native-review: a module's reach, visitors and members, 8 Dec 2026
-#: client/src/components/admin/greenhouse/greenhouseWords.ts
 msgctxt "greenhouse tile state"
 msgid "On for visitors and members"
 msgstr "Activo para visitantes y miembros"
-
-# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
-#: client/src/components/modules/useModuleSwitch.ts
-msgctxt "module switch hint, while the village keeps an entrance"
-msgid "Nobody reaches it without passing the entrance."
-msgstr "Nadie llega sin pasar por la entrada."

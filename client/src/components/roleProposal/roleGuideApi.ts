@@ -8,7 +8,7 @@
  */
 import { authToken } from "@/lib/gameApi";
 import type { GuideAnswer, GuideAsk } from "@shared/roleGuide";
-import { FAILED, PROPOSALS_URL } from "./proposalApi";
+import { failed, PROPOSALS_URL } from "./proposalApi";
 
 export type GuideReply = { ok: true; answer: GuideAnswer } | { ok: false; status: number; error: string };
 
@@ -21,9 +21,9 @@ export async function askGuide(proposalId: string, ask: GuideAsk): Promise<Guide
       body: JSON.stringify(ask),
     });
     const out = await res.json().catch(() => null);
-    if (!res.ok) return { ok: false, status: res.status, error: typeof out?.error === "string" && out.error.includes(" ") ? out.error : FAILED };
+    if (!res.ok) return { ok: false, status: res.status, error: typeof out?.error === "string" && out.error.includes(" ") ? out.error : failed() };
     return { ok: true, answer: out as GuideAnswer };
   } catch {
-    return { ok: false, status: 0, error: FAILED };
+    return { ok: false, status: 0, error: failed() };
   }
 }

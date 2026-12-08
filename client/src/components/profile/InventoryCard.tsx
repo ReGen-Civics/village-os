@@ -23,7 +23,7 @@ import {
   isEmptyInventory,
   type Inventory,
 } from "@shared/profileInventory";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 const card = "rounded-3xl border border-border bg-card p-5 sm:p-6";
 const row = "rounded-2xl border border-border bg-muted px-4 py-3 text-foreground";
@@ -83,6 +83,7 @@ export function InventoryList({ inventory, lotsOnPath = false }: { inventory: In
 }
 
 export default function InventoryCard({ lotsOnPath = false }: { lotsOnPath?: boolean }) {
+  const { t } = useLingui();
   const [inventory, setInventory] = useState<Inventory | null>(null);
   const [shown, setShown] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
@@ -112,9 +113,9 @@ export default function InventoryCard({ lotsOnPath = false }: { lotsOnPath?: boo
     try {
       const res = await gameFetch(PRIVACY_URL, { method: "PUT", body: JSON.stringify({ showInventory: next }) });
       if (res.ok) setShown(next);
-      else setError("That did not save. Try again.");
+      else setError(t({ message: "That did not save. Try again.", context: "profile, borrowed and booked card, the sharing setting was refused" }));
     } catch {
-      setError("That did not save. Try again.");
+      setError(t({ message: "That did not save. Try again.", context: "profile, borrowed and booked card, the sharing setting failed to connect" }));
     } finally {
       setBusy(false);
     }
@@ -131,7 +132,7 @@ export default function InventoryCard({ lotsOnPath = false }: { lotsOnPath?: boo
       {shown !== null && (
         <label className="mt-5 flex items-center gap-2 text-sm text-foreground">
           <input type="checkbox" checked={shown} disabled={busy} onChange={(e) => void toggle(e.target.checked)} />
-          Show this on my public profile
+          <Trans context="InventoryCard, checkbox label">Show this on my public profile</Trans>
         </label>
       )}
       {error && (

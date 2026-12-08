@@ -30,6 +30,8 @@ import VisitProgramEditor from "./VisitProgramEditor";
 import { VISIT_PAGE } from "@shared/pageContent/visit";
 import { VISIT_PROGRAM_SETTING } from "@shared/adminSearch";
 import { useSettingFromAddress } from "../settingFocus";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { KitTextBox } from "@/components/kit/textBox";
 import { TICK } from "@/components/journey/look";
@@ -37,16 +39,16 @@ import { TICK } from "@/components/journey/look";
 type Doc = Record<string, any>;
 
 /** The `{words}` a founder may type, and what each becomes. */
-const WORDS: [string, string][] = [
-  ["{village}", "your village's name"],
-  ["{tagline}", "your Tagline"],
-  ["{location}", "your Location"],
-  ["{member}", "what a member is called"],
-  ["{commitment}", "what a member signs"],
-  ["{role}", "what a role is called"],
-  ["{token}", "your recognition token"],
-  ["{value}", "your value token"],
-  ["{tokens}", "what your village calls its tokens together"],
+const WORDS: [string, MessageDescriptor][] = [
+  ["{village}", msg({ message: "your village's name", context: "admin pages editor, what a curly-bracket word becomes" })],
+  ["{tagline}", msg({ message: "your Tagline", context: "admin pages editor, what a curly-bracket word becomes" })],
+  ["{location}", msg({ message: "your Location", context: "admin pages editor, what a curly-bracket word becomes" })],
+  ["{member}", msg({ message: "what a member is called", context: "admin pages editor, what a curly-bracket word becomes" })],
+  ["{commitment}", msg({ message: "what a member signs", context: "admin pages editor, what a curly-bracket word becomes" })],
+  ["{role}", msg({ message: "what a role is called", context: "admin pages editor, what a curly-bracket word becomes" })],
+  ["{token}", msg({ message: "your recognition token", context: "admin pages editor, what a curly-bracket word becomes" })],
+  ["{value}", msg({ message: "your value token", context: "admin pages editor, what a curly-bracket word becomes" })],
+  ["{tokens}", msg({ message: "what your village calls its tokens together", context: "admin pages editor, what a curly-bracket word becomes" })],
 ];
 
 function clip(text: string, max: number): string {
@@ -132,6 +134,7 @@ function ListEditor({
   onReset: () => void;
   idBase: string;
 }) {
+  const { t } = useLingui();
   const editable = rows.map((r) => ({ ...r }));
   const setCell = (i: number, key: string, v: string) => {
     editable[i] = { ...editable[i], [key]: v };
@@ -159,13 +162,13 @@ function ListEditor({
               </span>
               {free && (
                 <span className="flex items-center gap-1">
-                  <button type="button" aria-label={`Move ${list.itemLabel} ${i + 1} up`} onClick={() => move(i, -1)} disabled={i === 0} className="inline-flex size-11 items-center justify-center rounded-lg hover:bg-muted disabled:opacity-30">
+                  <button type="button" aria-label={t({ message: `Move ${list.itemLabel} ${i + 1} up`, context: "admin pages editor, a list row button, with the kind of row and its number: move up" })} onClick={() => move(i, -1)} disabled={i === 0} className="inline-flex size-11 items-center justify-center rounded-lg hover:bg-muted disabled:opacity-30">
                     <ArrowUp className="w-3.5 h-3.5" />
                   </button>
-                  <button type="button" aria-label={`Move ${list.itemLabel} ${i + 1} down`} onClick={() => move(i, 1)} disabled={i === editable.length - 1} className="inline-flex size-11 items-center justify-center rounded-lg hover:bg-muted disabled:opacity-30">
+                  <button type="button" aria-label={t({ message: `Move ${list.itemLabel} ${i + 1} down`, context: "admin pages editor, a list row button, with the kind of row and its number: move down" })} onClick={() => move(i, 1)} disabled={i === editable.length - 1} className="inline-flex size-11 items-center justify-center rounded-lg hover:bg-muted disabled:opacity-30">
                     <ArrowDown className="w-3.5 h-3.5" />
                   </button>
-                  <button type="button" aria-label={`Remove ${list.itemLabel} ${i + 1}`} onClick={() => onChange(editable.filter((_, k) => k !== i))} className="inline-flex size-11 items-center justify-center rounded-lg text-destructive hover:bg-destructive/10">
+                  <button type="button" aria-label={t({ message: `Remove ${list.itemLabel} ${i + 1}`, context: "admin pages editor, a list row button, with the kind of row and its number: remove" })} onClick={() => onChange(editable.filter((_, k) => k !== i))} className="inline-flex size-11 items-center justify-center rounded-lg text-destructive hover:bg-destructive/10">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </span>
@@ -240,7 +243,7 @@ function SectionEditor({
         {section.hideable && (
           <label className="shrink-0 max-w-full inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-foreground">
             <input type="checkbox" className={TICK} checked={!resolved.hidden} onChange={(e) => write("hidden", e.target.checked ? undefined : true)} />
-            Show this section
+            <Trans context="admin pages editor, a section checkbox label">Show this section</Trans>
           </label>
         )}
       </header>
@@ -344,14 +347,14 @@ export default function PagesEditor({ password }: { password: string }) {
     setMessage(null);
     try {
       const res = await fetch(`${API_BASE}/admin/content`, { headers: authHeaders(password) });
-      if (!res.ok) throw new Error(refusal(await res.json().catch(() => ({})), `The saved words could not be read (${res.status}).`));
+      if (!res.ok) throw new Error(refusal(await res.json().catch(() => ({})), i18n._(msg({ message: `The saved words could not be read (${res.status}).`, context: "admin pages editor, the saved words could not be read, with the status code" }))));
       const all = (await res.json()) as Doc;
       const own = all?.[pageSectionKey(spec)];
       const doc = own && typeof own === "object" && !Array.isArray(own) ? own : {};
       setSaved(doc);
       setDraft(doc);
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : "The saved words could not be read.");
+      setLoadError(e instanceof Error ? e.message : i18n._(msg({ message: "The saved words could not be read.", context: "admin pages editor, the saved words could not be read" })));
     }
     setLoading(false);
   }, [password, spec]);
@@ -370,7 +373,7 @@ export default function PagesEditor({ password }: { password: string }) {
   }, [arrival.seq]);
 
   const put = async (raw: Doc, done: string): Promise<SaveResult> => {
-    if (loadError) return { ok: false, reason: `${loadError} Saving is off until it reads, so nothing you have written gets overwritten.` };
+    if (loadError) return { ok: false, reason: i18n._(msg({ message: `${loadError} Saving is off until it reads, so nothing you have written gets overwritten.`, context: "PagesEditor, p" })) };
     if (problems.length > 0) return { ok: false, reason: problems.join(" ") };
     const doc = withoutBlanks(spec, raw);
     setSaving(true);
@@ -382,14 +385,14 @@ export default function PagesEditor({ password }: { password: string }) {
         headers: authHeaders(password, { "Content-Type": "application/json", "x-content-was": contentVersion(saved) }),
         body: JSON.stringify(doc),
       });
-      if (!res.ok) throw new Error(refusal(await res.json().catch(() => ({})), "Save failed."));
+      if (!res.ok) throw new Error(refusal(await res.json().catch(() => ({})), i18n._(msg({ message: "Save failed.", context: "admin pages editors, a save was refused" }))));
       setSaved(doc);
       setDraft(doc);
       setMessage({ kind: "ok", text: done });
       setSaving(false);
       return { ok: true };
     } catch (e) {
-      const why = e instanceof Error ? e.message : "Save failed.";
+      const why = e instanceof Error ? e.message : i18n._(msg({ message: "Save failed.", context: "admin pages editors, a save was refused" }));
       setMessage({ kind: "error", text: why });
       setSaving(false);
       return { ok: false, reason: why };
@@ -449,9 +452,10 @@ export default function PagesEditor({ password }: { password: string }) {
       <details className="mb-4 text-xs text-muted-foreground">
         <summary className="cursor-pointer py-3 font-medium text-foreground"><Trans context="PagesEditor, summary">Words you can type in curly brackets</Trans></summary>
         <ul className="mt-2 grid sm:grid-cols-2 gap-1">
-          {WORDS.map(([w, means]) => (
-            <li key={w}><code className="text-foreground">{w}</code> becomes {means}</li>
-          ))}
+          {WORDS.map(([w, means]) => {
+            const meaning = i18n._(means);
+            return <li key={w}><Trans context="admin pages editor, a curly-bracket word and what it becomes"><code className="text-foreground">{w}</code> becomes {meaning}</Trans></li>;
+          })}
         </ul>
       </details>
 
@@ -470,7 +474,7 @@ export default function PagesEditor({ password }: { password: string }) {
             </Trans></p>
             <button
               type="button"
-              onClick={() => put(adoptedDocument(spec, draft), "Every box on this page is now saved as your own.")}
+              onClick={() => put(adoptedDocument(spec, draft), i18n._(msg({ message: "Every box on this page is now saved as your own.", context: "admin pages editor, every box was adopted" })))}
               disabled={saving || loading || !!loadError || problems.length > 0}
               className="mt-2 min-h-11 px-3 py-1.5 text-xs font-medium border border-teal-deep text-teal-deep rounded-lg hover:bg-teal-deep/5 disabled:opacity-50"
             >
@@ -482,7 +486,7 @@ export default function PagesEditor({ password }: { password: string }) {
       {/* Every changed section on this page, saved together from the bar. */}
       <SaveBar
         count={loading ? 0 : changedKeys(saved, draft).length}
-        onSave={() => put(draft, "Saved. Open the page to see it.")}
+        onSave={() => put(draft, i18n._(msg({ message: "Saved. Open the page to see it.", context: "admin pages editors, a save went through" })))}
         onDiscard={() => { setDraft(saved); setMessage(null); }}
         what={spec.label}
       />

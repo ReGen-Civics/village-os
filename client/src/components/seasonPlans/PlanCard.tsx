@@ -9,30 +9,38 @@
  * money and no terms ever reach this card.
  */
 import type { ReactNode } from "react";
+// A value import of the runtime, so the build compiles these messages (client/src/config/navWords.ts says why).
+import { i18n as appI18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Link } from "wouter";
+import { useLingui } from "@lingui/react/macro";
+import { useConsentHeadings } from "@/components/roleProposal/consentWords";
 import { civilDayWords, questPipsWords } from "@shared/seasonPlans";
 import type {
   PlanApplication,
   PlanCard as PlanCardData,
 } from "./seasonPlansApi";
 import { EYEBROW, TILE } from "@/components/journey/look";
+import { live } from "@/components/seasonPlaces/liveWords";
 
-export const PLAN_CARD_WORDS = {
-  filed: "Filed",
-  notFiled: "Not filed yet",
-  changed: "Has changes not filed yet",
-  holds: "Holds",
-  handsBack: "Hands back",
-  applied: "Asked the village",
-  aim: "Aim",
-  serves: "Serves",
-  howItHelps: "How it helps",
-  seasonalGoals: "Seasonal goals",
-  doneWhen: "Done when",
-  thisMoon: "This moon",
-  measures: "Measures",
-  noSeats: "No roles yet.",
-} as const;
+const PLAN_CARD_MSGS = {
+  filed: msg({ message: "Filed", context: "season plan card: filed" }),
+  notFiled: msg({ message: "Not filed yet", context: "season plan card: not filed" }),
+  changed: msg({ message: "Has changes not filed yet", context: "season plan card: changed" }),
+  holds: msg({ message: "Holds", context: "season plan card: holds" }),
+  handsBack: msg({ message: "Hands back", context: "season plan card: hands back" }),
+  applied: msg({ message: "Asked the village", context: "season plan card: applied" }),
+  aim: msg({ message: "Aim", context: "season plan card: aim" }),
+  serves: msg({ message: "Serves", context: "season plan card: serves" }),
+  howItHelps: msg({ message: "How it helps", context: "season plan card: how it helps" }),
+  seasonalGoals: msg({ message: "Seasonal goals", context: "season plan card: seasonal goals" }),
+  doneWhen: msg({ message: "Done when", context: "season plan card: done when" }),
+  thisMoon: msg({ message: "This moon", context: "season plan card: this moon" }),
+  measures: msg({ message: "Measures", context: "season plan card: measures" }),
+  noRoles: msg({ message: "No roles yet.", context: "season plan card: no roles" }),
+};
+
+export const PLAN_CARD_WORDS = live(PLAN_CARD_MSGS, appI18n);
 
 /** Quest pips: filled to the quests done, outlined to the most agreed. */
 export function QuestPips({
@@ -72,12 +80,43 @@ export function QuestPips({
 /** An application's chip: its seats and where it stands, linking its page. */
 export function ApplicationChip({ app }: { app: PlanApplication }) {
   return (
-    <Link
-      href={app.href}
-      className="inline-flex min-h-11 items-center rounded-full border border-notice/60 bg-notice/10 px-3 text-sm font-medium text-notice hover:bg-notice/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    <span className="inline-flex flex-col gap-0.5">
+      <Link
+        href={app.href}
+        className="inline-flex min-h-11 items-center rounded-full border border-notice/60 bg-notice/10 px-3 text-sm font-medium text-notice hover:bg-notice/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {app.seats.map(s => s.name).join(", ")}: {app.statusWords}
+      </Link>
+      {app.consent && app.status === "awaiting-holder" && (
+        <ConsentLine consent={app.consent} />
+      )}
+    </span>
+  );
+}
+
+/**
+ * Where the circle's consent stands on a role proposal, under its chip, so a circle meeting reads which proposals
+ * wait and where each stands: the state and the counts, never a name or a reason (next-season proposals, 7 Dec 2026).
+ */
+function ConsentLine({
+  consent,
+}: {
+  consent: NonNullable<PlanApplication["consent"]>;
+}) {
+  const { t } = useLingui();
+  const headings = useConsentHeadings();
+  const asked = consent.asked;
+  const consented = consent.consented;
+  const objected = consent.objected;
+  return (
+    <span
+      className="px-3 text-xs text-muted-foreground"
+      data-consent-line={consent.state}
     >
-      {app.seats.map(s => s.name).join(", ")}: {app.statusWords}
-    </Link>
+      {headings.states[consent.state]}
+      {asked > 0 &&
+        `. ${t({ message: `${consented} of ${asked} consented, ${objected} objected`, context: "season roster, a role proposal's consent counts" })}`}
+    </span>
   );
 }
 
@@ -163,7 +202,7 @@ export default function PlanCard({
               card.seats.map(s => <Chip key={s.id}>{s.name}</Chip>)
             ) : (
               <span className="text-muted-foreground">
-                {PLAN_CARD_WORDS.noSeats}
+                {PLAN_CARD_WORDS.noRoles}
               </span>
             )}
           </dd>

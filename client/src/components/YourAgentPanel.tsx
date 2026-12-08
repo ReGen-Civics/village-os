@@ -20,6 +20,9 @@ import { Canopy, Firefly } from "@/components/sacred/living";
 import { gameFetch } from "@/lib/gameApi";
 import { useIsAdmin } from "@/contexts/AuthContext";
 import ConnectorSetupPanel from "@/components/agent/ConnectorSetupPanel";
+import { ticksFor, type TokenPurpose } from "@/components/agent/tokenPurpose";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import MicInput from "@/components/form/MicInput";
 
@@ -49,7 +52,8 @@ type Profile = { aboutMe: string; aboutTier: "private" | "assistant" | "members"
 type Statement = { id: string; text: string; sources: string[]; status: string; correction: string | null; createdAt: string };
 type Draft = { id: string; kind: string; payload: { eventId: string; status: string }; source: string; status: string; createdAt: string; event: { id: string; title: string; startsAt: string; status: string } | null };
 
-const SCOPE_WORDS: Record<string, string> = {
+/** Every scope the server knows has words here: YourAgentPanel.connect.test.tsx holds this to AGENT_SCOPES (the Macaw Nest audit). */
+export const SCOPE_WORDS: Record<string, string> = {
   "calendar.read": "read the calendar",
   "directory.read": "read circles, roles and the people you may already see",
   "me.read": "read your own profile and your RSVPs",
@@ -63,15 +67,24 @@ const SCOPE_WORDS: Record<string, string> = {
   "moon.write": "draft your own moon: import a moon pack, change an item, set next moon's goals, each after your yes",
   "moon.review": "for a reviewer: read the review queue and the role signals, never with amounts",
   "sessions.write": "add items to the agenda library for a circle's sessions, after your yes",
+  "roles.read": "read the village's chart of roles: circles, open places and holders' first names, never pay or contact details",
+  "roles.propose": "draft a change to a role's card, or propose seating someone in a role, for a person to decide, each after your yes",
+  "letters.draft": "draft a reply to an application you look after, for you to read, change and send yourself, after your yes",
+  "applicants.read": "if you hold interviews: see which applications wait on you, with no names or contact details",
+  "onboarding.write": "read your own onboarding path and tick its items done, each tick after your yes",
+  "settings.propose": "propose a change to a village setting or module, for a person to approve, after your yes",
+  "listing.propose": "propose which roles the village lists, for a person to approve, after your yes",
+  "pages.propose": "propose new words for a page of the village's site, for a person to approve, after your yes",
+  "map.propose": "propose publishing the map draft you saved, for a person to approve, after your yes",
   "consent.answer": "answer a proposal sent to your circle for consent (consent, advise, object or ask for a call), in your words and after your yes",
   "live.view": "for QA, offered while your role carries the live view: open the live game in a browser as you, for reading only. Mint it on its own, keep it in your own secrets store as LIVE_QA_TOKEN, and it lasts 7 days",
   "live.view.admin": "for QA, offered to an admin whose role carries the live view: the same read-only view, reading Admin as you. It never writes, never reads exports, secrets or tokens, and lasts one day. Mint it on its own, only when a second pass over Admin needs it",
 };
 
-const TIER_WORDS: Record<Profile["aboutTier"], string> = {
-  private: "Private: nobody reads it, not even the assistant",
-  assistant: "Assistant: the in-app assistant may read it when you ask it something",
-  members: "Members: other members' agents may read it through the directory",
+const TIER_WORDS: Record<Profile["aboutTier"], MessageDescriptor> = {
+  private: msg({ message: "Private: nobody reads it, not even the assistant", context: "your agent, who may read the note about you: nobody" }),
+  assistant: msg({ message: "Assistant: the in-app assistant may read it when you ask it something", context: "your agent, who may read the note about you: the assistant" }),
+  members: msg({ message: "Members: other members' agents may read it through the directory", context: "your agent, who may read the note about you: members' agents" }),
 };
 
 const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString() : "");
@@ -102,13 +115,17 @@ function CopyLine({ value }: { value: string }) {
         className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-2 text-xs text-card-foreground hover:bg-muted"
         aria-label={t({ message: "Copy", context: "YourAgentPanel, aria-label" })}
       >
-        <Copy className="w-3.5 h-3.5" />{done ? "Copied" : "Copy"}
+        <Copy className="w-3.5 h-3.5" />{done ? t({ message: "Copied", context: "your agent, button after copying a value" }) : t({ message: "Copy", context: "your agent, button that copies a value" })}
       </button>
     </div>
   );
 }
 
-export default function YourAgentPanel({ person }: { person?: string } = {}) {
+/**
+ * `startOpen`: the Macaw Nest (/nest) draws the panel unfolded, since the whole page is about agents. The connector's
+ * card carries the id `connect-claude` and the mint `make-your-token`, which the Nest's two buttons reach.
+ */
+export default function YourAgentPanel({ person, startOpen = false }: { person?: string; startOpen?: boolean } = {}) {
   const { t } = useLingui();
   // `isAdmin` draws the connector switch, which saves a game variable: the account's own role.
   const isAdmin = useIsAdmin("account-role");
@@ -119,6 +136,12 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
   const [tokens, setTokens] = useState<TokenRow[]>([]);
   const [tokenName, setTokenName] = useState("");
   const [tokenScopes, setTokenScopes] = useState<string[]>([]);
+  // What the token is for (the Macaw Nest audit, F3): Claude through the connector starts where the connector's sign-in starts.
+  const [purpose, setPurpose] = useState<TokenPurpose>("connector");
+  const choosePurpose = (p: TokenPurpose) => {
+    setPurpose(p);
+    if (setup) setTokenScopes(ticksFor(p, setup.scopes, setup.readScopes));
+  };
   const [minting, setMinting] = useState(false);
   const [revealed, setRevealed] = useState<{ token: string; name: string } | null>(null);
   const [card, setCard] = useState<"claude" | "hermes" | "openclaw" | "curl">("claude");
@@ -134,7 +157,7 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
    * shorter, and it is the least often needed thing on it: a member sets an
    * agent up once and never opens it again.
    */
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [inboxBusy, setInboxBusy] = useState(false);
   const [inboxNote, setInboxNote] = useState("");
 
@@ -161,7 +184,7 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
 
   const load = async () => {
     try {
-      const [s, t, i, k, p, st, d] = await Promise.all([
+      const [s, tk, i, k, p, st, d] = await Promise.all([
         gameFetch("/api/agent/setup").then(json<Setup>),
         gameFetch("/api/agent/tokens").then(json<{ tokens: TokenRow[] }>),
         gameFetch("/api/agent/inbox").then(json<{ inbox: Inbox; deliveries: Delivery[] }>),
@@ -170,15 +193,15 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
         gameFetch("/api/agent/statements").then(json<{ statements: Statement[] }>),
         gameFetch("/api/agent/drafts").then(json<{ drafts: Draft[] }>),
       ]);
-      if (s.ok) { setSetup(s.data); setTokenScopes((prev) => (prev.length ? prev : s.data.readScopes)); }
-      if (t.ok) setTokens(t.data.tokens ?? []);
+      if (s.ok) { setSetup(s.data); setTokenScopes((prev) => (prev.length ? prev : ticksFor("connector", s.data.scopes, s.data.readScopes))); }
+      if (tk.ok) setTokens(tk.data.tokens ?? []);
       if (i.ok) { setInbox(i.data.inbox ?? null); setDeliveries(i.data.deliveries ?? []); if (i.data.inbox?.url) setInboxUrl(i.data.inbox.url); }
       if (k.ok) setKeyView(k.data.key ?? null);
       if (p.ok) { setProfile(p.data.profile); setConsentSentence(p.data.consentSentence); }
       if (st.ok) setStatements(st.data.statements ?? []);
       if (d.ok) setDrafts(d.data.drafts ?? []);
     } catch {
-      setError("Could not load this section. Reload the page");
+      setError(t({ message: "Could not load this section. Reload the page", context: "your agent, the section did not load" }));
     }
   };
   useEffect(() => { void load(); }, []);
@@ -187,7 +210,7 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
     setMinting(true); setError("");
     const r = await gameFetch("/api/agent/tokens", { method: "POST", body: JSON.stringify({ name: tokenName, scopes: tokenScopes }) }).then(json<any>);
     setMinting(false);
-    if (!r.ok) { setError(r.data?.error ?? "Could not mint a token"); return; }
+    if (!r.ok) { setError(r.data?.error ?? t({ message: "Could not mint a token", context: "your agent, minting a token failed" })); return; }
     setRevealed({ token: r.data.token, name: tokenName });
     setTokenName("");
     void load();
@@ -204,7 +227,7 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
    */
   const revoke = async (id: string) => {
     const r = await gameFetch(`/api/agent/tokens/${id}`, { method: "DELETE" }).then(json<any>);
-    if (!r.ok) { setError(r.data?.error ?? "Could not revoke that token"); return; }
+    if (!r.ok) { setError(r.data?.error ?? t({ message: "Could not revoke that token", context: "your agent, revoking a token failed" })); return; }
     void load();
   };
 
@@ -212,7 +235,7 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
     setInboxBusy(true); setInboxNote(""); setInboxSecret("");
     const r = await gameFetch("/api/agent/inbox", { method: "PUT", body: JSON.stringify({ url: inboxUrl }) }).then(json<any>);
     setInboxBusy(false);
-    if (!r.ok) { setInboxNote(r.data?.error ?? "Could not save the inbox"); return; }
+    if (!r.ok) { setInboxNote(r.data?.error ?? t({ message: "Could not save the inbox", context: "your agent, saving the agent inbox failed" })); return; }
     setInboxSecret(r.data.secret);
     void load();
   };
@@ -220,13 +243,13 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
     setInboxBusy(true); setInboxNote("");
     const r = await gameFetch("/api/agent/inbox/test", { method: "POST", body: "{}" }).then(json<any>);
     setInboxBusy(false);
-    if (!r.ok) { setInboxNote(r.data?.error ?? "Could not send a test"); return; }
-    setInboxNote(r.data.sent > 0 ? "Delivered. Your agent should have it now" : "Queued. The first attempt did not get through; the village will retry");
+    if (!r.ok) { setInboxNote(r.data?.error ?? t({ message: "Could not send a test", context: "your agent, sending a test to the inbox failed" })); return; }
+    setInboxNote(r.data.sent > 0 ? t({ message: "Delivered. Your agent should have it now", context: "your agent, a test reached the inbox" }) : t({ message: "Queued. The first attempt did not get through; the village will retry", context: "your agent, a test is queued for another try" }));
     void load();
   };
   const removeInboxNow = async () => {
     const r = await gameFetch("/api/agent/inbox", { method: "DELETE" }).then(json<any>);
-    if (!r.ok) { setInboxNote(r.data?.error ?? "Could not remove the inbox"); return; }
+    if (!r.ok) { setInboxNote(r.data?.error ?? t({ message: "Could not remove the inbox", context: "your agent, removing the agent inbox failed" })); return; }
     setInboxUrl(""); setInboxSecret(""); void load();
   };
 
@@ -234,14 +257,14 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
     setKeyBusy(true); setKeyNote("");
     const r = await gameFetch("/api/agent/key", { method: "PUT", body: JSON.stringify({ provider, key: keyValue, baseUrl, model }) }).then(json<any>);
     setKeyBusy(false);
-    if (!r.ok) { setKeyNote(r.data?.error ?? "Could not save the key"); return; }
-    setKeyValue(""); setKeyNote("Saved. The assistant answers on your key from now on");
+    if (!r.ok) { setKeyNote(r.data?.error ?? t({ message: "Could not save the key", context: "your agent, saving the model key failed" })); return; }
+    setKeyValue(""); setKeyNote(t({ message: "Saved. The assistant answers on your key from now on", context: "your agent, the model key was saved" }));
     if (provider === "anthropic") setKeySaved(true);
     void load();
   };
   const removeKey = async () => {
     const r = await gameFetch("/api/agent/key", { method: "DELETE" }).then(json<any>);
-    if (!r.ok) { setKeyNote(r.data?.error ?? "Could not remove the key"); return; }
+    if (!r.ok) { setKeyNote(r.data?.error ?? t({ message: "Could not remove the key", context: "your agent, removing the model key failed" })); return; }
     setKeyNote(""); void load();
   };
 
@@ -250,29 +273,31 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
     const merged = { ...profile, ...next };
     setProfile(merged);
     const r = await gameFetch("/api/agent/profile", { method: "PUT", body: JSON.stringify(merged) }).then(json<any>);
-    if (!r.ok) setProfileNote(r.data?.error ?? "Could not save");
-    else setProfileNote("Saved");
+    if (!r.ok) setProfileNote(r.data?.error ?? t({ message: "Could not save", context: "your agent, saving the note about you failed" }));
+    else setProfileNote(t({ message: "Saved", context: "your agent, the note about you was saved" }));
   };
 
   const decideStatement = async (id: string, action: "correct" | "withdraw", correction?: string) => {
     const r = await gameFetch(`/api/agent/statements/${id}/${action}`, { method: "POST", body: JSON.stringify({ correction }) }).then(json<any>);
     // The editor stays open with the text still in it, which is the rule the
     // rest of this round settled on for a refused piece of writing.
-    if (!r.ok) { setError(r.data?.error ?? "Could not record that"); return; }
+    if (!r.ok) { setError(r.data?.error ?? t({ message: "Could not record that", context: "your agent, correcting or withdrawing a statement failed" })); return; }
     setCorrecting(null); void load();
   };
   const decideDraft = async (id: string, action: "confirm" | "reject") => {
     const r = await gameFetch(`/api/agent/drafts/${id}/${action}`, { method: "POST", body: "{}" }).then(json<any>);
-    if (!r.ok) setError(r.data?.error ?? "Could not decide that draft");
+    if (!r.ok) setError(r.data?.error ?? t({ message: "Could not decide that draft", context: "your agent, confirming or rejecting a draft failed" }));
     void load();
   };
 
+  const deliveredCount = deliveries.filter((d) => d.deliveredAt).length;
+  const deliveryCount = deliveries.length;
   const origin = setup?.origin ?? "";
   const envVar = setup?.tokenEnvVar ?? "VILLAGE_AGENT_TOKEN";
   const skillsUrl = setup?.skillsUrl ?? "";
   const cards: Record<typeof card, { label: string; text: string }> = {
     claude: {
-      label: "Claude Code",
+      label: "Claude Code", // i18n-ok: a product name
       text: [
         `# in your shell, once (the value is the token you copied above)`,
         `export ${envVar}=...`,
@@ -282,7 +307,7 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
       ].join("\n"),
     },
     hermes: {
-      label: "Hermes",
+      label: "Hermes", // i18n-ok: a product name
       text: [
         `# ~/.hermes/skills/village-calendar/SKILL.md`,
         `curl -s ${origin}/api/agent/v1/skills/village-calendar/SKILL.md -o ~/.hermes/skills/village-calendar/SKILL.md`,
@@ -297,11 +322,12 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
         `# add the skills folder from the village, then set:`,
         `${envVar}=...`,
         `VILLAGE_ORIGIN=${origin}`,
+        // i18n-ok: a comment line inside the shell snippet the member copies
         `# skills index: ${skillsUrl}`,
       ].join("\n"),
     },
     curl: {
-      label: "Any OpenAI-compatible agent (curl)",
+      label: t({ message: "Any OpenAI-compatible agent (curl)", context: "your agent, tab for setting up any agent by curl" }),
       text: [
         `curl -s ${origin}/api/agent/v1/calendar \\`,
         `  -H "Authorization: Bearer $${envVar}"`,
@@ -348,7 +374,7 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
           onClick={() => setOpen((v) => !v)}
           className="min-h-11 shrink-0 rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-60"
         >
-          {holdingASecret ? "Copy your secret first" : shown ? "Hide" : "Set up"}
+          {holdingASecret ? t({ message: "Copy your secret first", context: "your agent, the section button while a secret is on screen" }) : shown ? t({ message: "Hide", context: "your agent, button that hides the section" }) : t({ message: "Set up", context: "your agent, button that opens the section" })}
         </button>
       </div>
       <p className="text-sm text-muted-foreground mb-5">
@@ -357,8 +383,13 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
       {/* One sentence a screen reader hears when the button changes what is
           under it. Without it the longest section on the page opens and closes
           in silence. */}
+      {/* The connector's address, always in sight and above the fold (the Macaw Nest audit, F2): it used to show only
+          right after a key was saved. A saved Anthropic key turns this same card into "One more step", as before. */}
+      <div id="connect-claude" className="mb-5 scroll-mt-24">
+        <ConnectorSetupPanel standing moment={keySaved ? "key" : "connect"} person={person} origin={setup?.origin} isAdmin={keySaved && isAdmin} />
+      </div>
       <p aria-live="polite" className="sr-only">
-        {shown ? "Agent settings shown." : "Agent settings hidden."}
+        {shown ? t({ message: "Agent settings shown.", context: "your agent, read aloud when the section opens" }) : t({ message: "Agent settings hidden.", context: "your agent, read aloud when the section closes" })}
       </p>
       <div id="agent-body" hidden={!shown}>
       {error && <p role="alert" className="text-xs text-destructive mb-4">{error}</p>}
@@ -372,19 +403,21 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
 
           {tokens.length > 0 && (
             <ul className="space-y-2 mb-4">
-              {tokens.map((t) => (
-                <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-card border border-border px-3 py-2">
+              {tokens.map((tk) => (
+                <li key={tk.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-card border border-border px-3 py-2">
                   <div className="min-w-0">
                     <div className="text-sm font-medium text-card-foreground">
-                      {t.name} <span className="text-xs text-muted-foreground font-mono">{t.prefix}...</span>
-                      {!t.live && <span className="ml-2 text-xs text-muted-foreground">({t.revokedAt ? "revoked" : "expired"})</span>}
+                      {tk.name} <span className="text-xs text-muted-foreground font-mono">{tk.prefix}...</span>
+                      {!tk.live && <span className="ml-2 text-xs text-muted-foreground">({tk.revokedAt ? t({ message: "revoked", context: "your agent, token list: a token you revoked" }) : t({ message: "expired", context: "your agent, token list: a token that ran out" })})</span>}
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      <Trans context="YourAgentPanel, div">{t.scopes.join(", ")} · expires {when(t.expiresAt).slice(0, 10)}{t.lastUsedAt ? ` · last used ${when(t.lastUsedAt)}` : " · never used"}</Trans>
+                      {tk.lastUsedAt
+                        ? <Trans context="your agent, token list: scopes, expiry and when it was last used">{tk.scopes.join(", ")} · expires {when(tk.expiresAt).slice(0, 10)} · last used {when(tk.lastUsedAt)}</Trans>
+                        : <Trans context="your agent, token list: scopes, expiry and that it was never used">{tk.scopes.join(", ")} · expires {when(tk.expiresAt).slice(0, 10)} · never used</Trans>}
                     </div>
                   </div>
-                  {t.live && (
-                    <button type="button" onClick={() => revoke(t.id)} className="inline-flex items-center gap-1 text-xs text-destructive hover:text-destructive/80">
+                  {tk.live && (
+                    <button type="button" onClick={() => revoke(tk.id)} className="inline-flex items-center gap-1 text-xs text-destructive hover:text-destructive/80">
                       <Trans context="YourAgentPanel, button"><Trash2 className="w-3.5 h-3.5" /> Revoke
                     </Trans></button>
                   )}
@@ -396,14 +429,32 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
           {revealed && (
             <div role="status" className="rounded-xl border border-notice/60 bg-muted p-3 mb-4">
               <p className="text-xs text-notice mb-2">
-                Your token for <strong>{revealed.name}</strong>. This is the only time it is shown; copy it now and give it to your agent as <code>{envVar}</code>.
+                <Trans context="your agent, a freshly minted token, shown once">Your token for <strong>{revealed.name}</strong>. This is the only time it is shown; copy it now and give it to your agent as <code>{envVar}</code>.</Trans>
               </p>
               <CopyLine value={revealed.token} />
               <button type="button" onClick={() => setRevealed(null)} className="mt-2 text-xs text-notice underline"><Trans context="YourAgentPanel, button">I have copied it</Trans></button>
             </div>
           )}
 
-          <div className="rounded-lg bg-card border border-border p-3 mb-4">
+          <div id="make-your-token" className="rounded-lg bg-card border border-border p-3 mb-4 scroll-mt-24">
+            <fieldset className="mb-3">
+              <legend className="block text-xs font-medium text-card-foreground mb-1"><Trans context="YourAgentPanel, legend: the first question before minting a token">What is it for?</Trans></legend>
+              <div className="flex flex-col gap-1 sm:flex-row sm:gap-4">
+                <label className="flex min-h-11 items-center gap-2 text-sm text-card-foreground">
+                  <input type="radio" name="agent-token-purpose" className="h-4 w-4" checked={purpose === "connector"} onChange={() => choosePurpose("connector")} />
+                  <Trans context="YourAgentPanel, a token's purpose">Claude, or another assistant, through the connector</Trans>
+                </label>
+                <label className="flex min-h-11 items-center gap-2 text-sm text-card-foreground">
+                  <input type="radio" name="agent-token-purpose" className="h-4 w-4" checked={purpose === "script"} onChange={() => choosePurpose("script")} />
+                  <Trans context="YourAgentPanel, a token's purpose">A script or another tool</Trans>
+                </label>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {purpose === "connector"
+                  ? t({ message: "Starts on reading your moon and adding agenda items after your yes, as the connector's sign-in does. Tick more if you want.", context: "YourAgentPanel, what a token for the connector starts with" })
+                  : t({ message: "Starts on the reads: the calendar, the people you may see, and your own profile. Tick more if you want.", context: "YourAgentPanel, what a token for a script starts with" })}
+              </p>
+            </fieldset>
             <label htmlFor="agent-token-name" className="block text-xs font-medium text-card-foreground mb-1"><Trans context="YourAgentPanel, label">Mint a token</Trans></label>
             <MicInput
               id="agent-token-name"
@@ -437,7 +488,7 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
               disabled={minting || !tokenName.trim() || tokenScopes.length === 0}
               className="text-sm border border-notice/70 bg-teal-deep text-white rounded-lg px-3 py-1.5 font-medium disabled:opacity-40"
             >
-              {minting ? "Minting…" : "Mint token"}
+              {minting ? t({ message: "Minting…", context: "your agent, mint button while it runs" }) : t({ message: "Mint token", context: "your agent, the mint button" })}
             </button>
           </div>
 
@@ -487,17 +538,17 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
                 </div>
                 {inboxSecret && (
                   <div role="status" className="rounded-xl border border-notice/60 bg-muted p-3 mb-2">
-                    <p className="text-xs text-notice mb-2">Your inbox secret. Shown once; the village does not keep it. Verify <code>{setup.signatureHeader}</code> with it.</p>
+                    <p className="text-xs text-notice mb-2"><Trans context="your agent, the inbox signing secret, shown once">Your inbox secret. Shown once; the village does not keep it. Verify <code>{setup.signatureHeader}</code> with it.</Trans></p>
                     <CopyLine value={inboxSecret} />
                     <button type="button" onClick={() => setInboxSecret("")} className="mt-2 text-xs text-notice underline"><Trans context="YourAgentPanel, button">I have copied it</Trans></button>
                   </div>
                 )}
                 {inbox && (
                   <p className="text-xs text-muted-foreground">
-                    {inbox.enabled ? "On" : `Off: ${inbox.disabledReason ?? "switched off"}`}
-                    {inbox.lastStatus ? ` · last: ${inbox.lastStatus}` : ""}
-                    {inbox.lastDeliveryAt ? ` · delivered ${when(inbox.lastDeliveryAt)}` : ""}
-                    {deliveries.length > 0 ? ` · ${deliveries.filter((d) => d.deliveredAt).length} of the last ${deliveries.length} delivered` : ""}
+                    {inbox.enabled ? t({ message: "On", context: "your agent, the inbox is on" }) : t({ message: `Off: ${inbox.disabledReason ?? t({ message: "switched off", context: "your agent, the inbox is off with no reason given" })}`, context: "your agent, the inbox is off, and why" })}
+                    {inbox.lastStatus ? ` · ${t({ message: `last: ${inbox.lastStatus}`, context: "your agent, the status of the last delivery to the inbox" })}` : ""}
+                    {inbox.lastDeliveryAt ? ` · ${t({ message: `delivered ${when(inbox.lastDeliveryAt)}`, context: "your agent, when the last delivery to the inbox arrived" })}` : ""}
+                    {deliveries.length > 0 ? ` · ${t({ message: `${deliveredCount} of the last ${deliveryCount} delivered`, context: "your agent, how many recent deliveries to the inbox arrived" })}` : ""}
                   </p>
                 )}
                 {inboxNote && <p className="text-xs text-card-foreground mt-1">{inboxNote}</p>}
@@ -517,14 +568,14 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
             <>
               {keyView && (
                 <p className="text-xs text-card-foreground mb-2">
-                  Set: <strong>{keyView.provider}</strong> ending in <code>{keyView.last4}</code>{keyView.baseUrl ? ` at ${keyView.baseUrl}` : ""}{keyView.model ? ` (${keyView.model})` : ""}, {when(keyView.setAt)}.
+                  <Trans context="your agent, the model key you saved">Set: <strong>{keyView.provider}</strong> ending in <code>{keyView.last4}</code>{keyView.baseUrl ? ` at ${keyView.baseUrl}` : ""}{keyView.model ? ` (${keyView.model})` : ""}, {when(keyView.setAt)}.</Trans>
                   <button type="button" onClick={removeKey} className="ml-2 text-destructive underline"><Trans context="YourAgentPanel, button">Remove</Trans></button>
                 </p>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2 min-w-0">
                 <select aria-label={t({ message: "Provider", context: "YourAgentPanel, aria-label" })} value={provider} onChange={(e) => setProvider(e.target.value)} className="w-full min-w-0 text-sm border border-border rounded-lg px-3 py-2 bg-card">
-                  <option value="anthropic">Anthropic</option>
-                  <option value="openai_compatible">OpenAI-compatible</option>
+                  <option value="anthropic">Anthropic</option>{/* i18n-ok: a provider name */}
+                  <option value="openai_compatible">OpenAI-compatible</option>{/* i18n-ok: a provider name */}
                 </select>
                 <input aria-label={t({ message: "API key", context: "YourAgentPanel, aria-label" })} type="password" autoComplete="off" value={keyValue} onChange={(e) => setKeyValue(e.target.value)} placeholder={t({ message: "Your API key", context: "YourAgentPanel, placeholder" })} className="w-full min-w-0 text-sm border border-border rounded-lg px-3 py-2" />
                 {provider === "openai_compatible" && (
@@ -537,10 +588,9 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
               </div>
               {provider === "openai_compatible" && <p className="text-xs text-muted-foreground mb-2"><Trans context="YourAgentPanel, p">OpenAI-compatible covers OpenRouter, Ollama and most gateways: a base URL, a key and a model name.</Trans></p>}
               <button type="button" onClick={saveKey} disabled={keyBusy || keyValue.trim().length < 8} className="text-sm border border-notice/70 bg-teal-deep text-white rounded-lg px-3 py-1.5 font-medium disabled:opacity-40">
-                {keyBusy ? "Saving…" : keyView ? "Replace key" : "Save key"}
+                {keyBusy ? t({ message: "Saving…", context: "your agent, save key button while it runs" }) : keyView ? t({ message: "Replace key", context: "your agent, button that replaces the saved key" }) : t({ message: "Save key", context: "your agent, button that saves the key" })}
               </button>
               {keyNote && <p className="text-xs text-card-foreground mt-2">{keyNote}</p>}
-              {keySaved && <div className="mt-4"><ConnectorSetupPanel moment="key" person={person} origin={setup?.origin} isAdmin={isAdmin} /></div>}
             </>
           )}
         </Card>
@@ -572,13 +622,13 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
             {(Object.keys(TIER_WORDS) as Profile["aboutTier"][]).map((tier) => (
               <label key={tier} className="flex items-start gap-2 text-xs text-card-foreground">
                 <input type="radio" name="agent-about-tier" checked={profile.aboutTier === tier} onChange={() => saveProfile({ aboutTier: tier })} className="mt-0.5" />
-                <span>{TIER_WORDS[tier]}</span>
+                <span>{i18n._(TIER_WORDS[tier])}</span>
               </label>
             ))}
           </div>
           <label className="flex min-h-11 items-start gap-3 py-2 text-xs text-card-foreground">
             <input type="checkbox" checked={profile.matchingConsent} onChange={(e) => saveProfile({ matchingConsent: e.target.checked })} className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{consentSentence || "The assistant may use this note and my profile to suggest introductions."}</span>
+            <span>{consentSentence || t({ message: "The assistant may use this note and my profile to suggest introductions.", context: "your agent, the consent line when the server sends none" })}</span>
           </label>
           {profileNote && <p className="text-xs text-muted-foreground mt-1">{profileNote}</p>}
         </Card>
@@ -593,8 +643,12 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
                 <li key={s.id} className="rounded-lg bg-card border border-border px-3 py-2">
                   <p className="text-sm text-card-foreground">{s.text}</p>
                   <p className="text-xs text-muted-foreground">
-                    <Trans context="YourAgentPanel, p">{when(s.createdAt)} · source: {s.sources.length ? s.sources.join(", ") : "the conversation"} · {s.status}
-                    {s.correction ? ` · you said: ${s.correction}` : ""}</Trans>
+                    {(() => {
+                      const source = s.sources.length ? s.sources.join(", ") : t({ message: "the conversation", context: "your agent, remembered statement: where it came from when no source is named" });
+                      return s.correction
+                        ? <Trans context="your agent, remembered statement: date, source, status and the member's correction">{when(s.createdAt)} · source: {source} · {s.status} · you said: {s.correction}</Trans>
+                        : <Trans context="your agent, remembered statement: date, source and status">{when(s.createdAt)} · source: {source} · {s.status}</Trans>;
+                    })()}
                   </p>
                   {s.status === "active" && (
                     <div className="mt-1 flex flex-wrap gap-3">
@@ -630,9 +684,11 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
               {drafts.map((d) => (
                 <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-card border border-border px-3 py-2">
                   <div className="text-sm text-card-foreground">
-                    Say <strong>{d.payload.status}</strong> to <strong>{d.event?.title ?? d.payload.eventId}</strong>
+                    <Trans context="your agent, a draft RSVP waiting for your yes">Say <strong>{d.payload.status}</strong> to <strong>{d.event?.title ?? d.payload.eventId}</strong></Trans>
                     {d.event ? <span className="text-xs text-muted-foreground"> ({when(d.event.startsAt)})</span> : null}
-                    <span className="block text-xs text-muted-foreground"><Trans context="YourAgentPanel, span">proposed by the {d.source === "token" ? "agent" : "assistant"} · {when(d.createdAt)}</Trans></span>
+                    <span className="block text-xs text-muted-foreground">{d.source === "token"
+                      ? <Trans context="your agent, a draft proposed through the member's token">proposed by the agent · {when(d.createdAt)}</Trans>
+                      : <Trans context="your agent, a draft proposed by the in-app assistant">proposed by the assistant · {when(d.createdAt)}</Trans>}</span>
                   </div>
                   <div className="flex gap-2">
                     <button type="button" onClick={() => decideDraft(d.id, "confirm")} className="text-sm border border-notice/70 bg-teal-deep text-white rounded-lg px-3 py-1.5"><Trans context="YourAgentPanel, button">Yes, send it</Trans></button>

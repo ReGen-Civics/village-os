@@ -58,6 +58,9 @@ import { recordVouch } from "../repos/vouches";
 import { resumePath } from "../../shared/applicationDrafts";
 import { welcomeMailWords } from "../../shared/welcomeMailWords";
 import { languageForAddress } from "../lib/mailLanguage";
+import { lookView, registerVisitorLook } from "./visitorLook";
+import { lookAt } from "../repos/visitorLooks";
+import { carryLookToMember } from "../lib/carryVisitorLook";
 import { forgetVisitorAddress } from "../lib/forgetVisitorAddress";
 
 /** The cookie that holds a sign-in waiting on its code: the entry the code was sent for, signed, short. */
@@ -94,6 +97,8 @@ export interface VisitorContext {
   escapeHtml(s: string): string;
   projectName(): string;
   origin(): string;
+  /** The uploads volume, for the visitor's photo (server/routes/visitorLook.ts). Absent, the look's routes are not served. */
+  uploadsDir?: string;
 }
 
 const NOT_A_VISITOR = { error: "visitor_required", message: "Sign in with your email first: we send a code to it." };
@@ -109,6 +114,9 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
     if (!e || !e.verified || e.isTest) return null;
     return { entryId: id, emailKey: e.emailKey, email: e.email };
   }
+
+  // The profile they fill out, as a member does: character, photo, bio (server/routes/visitorLook.ts).
+  if (ctx.uploadsDir) registerVisitorLook(app, { getPool: ctx.getPool, now: ctx.now, overLimit: ctx.overLimit, uploadsDir: ctx.uploadsDir, visitorOf });
 
   const clearEntryCookie = (req: Request) => entryCookieHeader("", ctx.secureOf(req)).replace(/Max-Age=\d+/, "Max-Age=0");
 
@@ -253,7 +261,8 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("Content-Disposition", `attachment; filename="my-visit-${day}.json"`);
     res.setHeader("Cache-Control", "no-store");
-    res.send(JSON.stringify({ exportedAt: new Date(ctx.now()).toISOString(), village: ctx.projectName(), profile: p }, null, 2));
+    const look = await lookAt(pool(), v.emailKey);
+    res.send(JSON.stringify({ exportedAt: new Date(ctx.now()).toISOString(), village: ctx.projectName(), profile: p, look: look ? { ...lookView(look), geneKeysChart: look.gk?.chart ?? null } : null }, null, 2));
   });
 
   app.delete("/api/visitor/me", async (req, res) => {
@@ -425,6 +434,8 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
     if (!(await decideInvite(db, visitorId, { status: "promoted", by: actorId, at: new Date(ctx.now()), userId: memberId }))) {
       return { ok: false, message: "That request was answered by somebody else just now." };
     }
+    // What they filled out as a visitor becomes their own profile (server/lib/carryVisitorLook.ts).
+    await carryLookToMember(db, vr.emailKey, memberId, ctx.accounts);
     const fresh = (await ctx.accounts.byEmail(entry.email).catch(() => null)) ?? member;
     const mail = await sendPromotionLetter(fresh, entry.name);
     return { ok: true, emailed: mail.sent };

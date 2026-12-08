@@ -36,7 +36,7 @@ import { importRoleFile, importRoleText, type ImportOut } from "./roleCardApi";
 import type { OrgView } from "./StepRoles";
 import { copyText, promptFor } from "./OwnAiPrompt";
 
-import { RC_WORDS } from "./roleCardWords";
+import { roleCardWords, useRoleCardWords } from "./roleCardWordsMirror";
 import { FOCUS, INPUT, LEDE, PANEL, PRIMARY, QUIET, SECONDARY } from "./parts";
 import { useLingui } from "@lingui/react/macro";
 import { useProposalWords } from "@/components/roleProposal/proposalWordsMirror";
@@ -72,7 +72,7 @@ export async function guideFor(step: "words"): Promise<GuideHandoff | null> {
     const s = (await status(step)) as { configured?: unknown; guide?: unknown; bringIn?: unknown } | null;
     if (!s || s.configured !== true || typeof s.bringIn !== "function") return null;
     const bringIn = s.bringIn as (text: string) => void;
-    return { guide: typeof s.guide === "string" && s.guide.trim() ? s.guide.trim() : RC_WORDS.theGuide, bringIn: (text) => bringIn(text) };
+    return { guide: typeof s.guide === "string" && s.guide.trim() ? s.guide.trim() : roleCardWords().theGuide, bringIn: (text) => bringIn(text) };
   } catch {
     return null;
   }
@@ -92,8 +92,9 @@ export default function BringInRole({
   onFilled: (p: ProposalOut) => void;
 }) {
   const RW = useProposalWords();
+  const RCW = useRoleCardWords();
   const { t } = useLingui();
-  const village = useVillageName("This village");
+  const village = useVillageName(t({ message: "This village", context: "role proposal, bring in a description: the village's name before it is known" }));
   const [mode, setMode] = useState<Mode>("file");
   // Open at first when the draft holds no role yet, then the member's own: filling the draft never snaps it shut.
   const [open, setOpen] = useState(() => proposal.roles.length + proposal.newRoles.length === 0);
@@ -161,7 +162,7 @@ export default function BringInRole({
     if (!r.ok) return setError(r.error);
     onFilled(r.data.proposal);
     setReading(null);
-    setSaid(RC_WORDS.filled);
+    setSaid(RCW.filled);
   };
 
   const toggle = (path: string) =>
@@ -191,16 +192,16 @@ export default function BringInRole({
 
   return (
     <details className={`${PANEL} grid gap-3`} open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)} data-bring-in="">
-      <summary className={`flex min-h-[44px] cursor-pointer items-center font-display text-lg font-bold text-foreground ${FOCUS}`}>{RC_WORDS.bringIn}</summary>
+      <summary className={`flex min-h-[44px] cursor-pointer items-center font-display text-lg font-bold text-foreground ${FOCUS}`}>{RCW.bringIn}</summary>
       <div className="mt-2 grid gap-3">
-        <p className={LEDE}>{RC_WORDS.bringInLede}</p>
+        <p className={LEDE}>{RCW.bringInLede}</p>
         <p className="text-sm font-medium text-foreground" data-keeps-nothing="">
-          {RC_WORDS.keepsNothing(village)}
+          {RCW.keepsNothing(village)}
         </p>
-        <div className="flex gap-2" role="group" aria-label={RC_WORDS.how}>
-          {tab("file", RC_WORDS.fromFile, FileUp)}
-          {tab("paste", RC_WORDS.fromPaste, ClipboardPaste)}
-          {tab("link", RC_WORDS.fromLink, Link2)}
+        <div className="flex gap-2" role="group" aria-label={RCW.how}>
+          {tab("file", RCW.fromFile, FileUp)}
+          {tab("paste", RCW.fromPaste, ClipboardPaste)}
+          {tab("link", RCW.fromLink, Link2)}
         </div>
 
         {mode === "file" && (
@@ -208,7 +209,7 @@ export default function BringInRole({
             <div>
               <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} className={SECONDARY}>
                 <FileUp className="h-4 w-4" aria-hidden="true" />
-                {RC_WORDS.chooseFile}
+                {RCW.chooseFile}
               </button>
             </div>
             <input
@@ -223,18 +224,18 @@ export default function BringInRole({
                 if (file) void bringIn(() => importRoleFile(proposal.id, file));
               }}
             />
-            <p className="text-xs text-muted-foreground">{RC_WORDS.fileHint}</p>
+            <p className="text-xs text-muted-foreground">{RCW.fileHint}</p>
           </div>
         )}
         {mode === "paste" && (
           <div className="grid gap-2">
             <label className="grid gap-1 text-sm font-medium text-foreground">
-              {RC_WORDS.pasteLabel}
+              {RCW.pasteLabel}
               <GrowingTextField value={pasted} onChange={(e) => setPasted(e.target.value)} rows={8} className={`${INPUT} font-mono text-sm`} data-role-paste="" />
             </label>
             <div>
               <button type="button" disabled={busy || !pasted.trim()} onClick={() => void bringIn(() => importRoleText(proposal.id, { text: pasted }))} className={PRIMARY}>
-                {RC_WORDS.read}
+                {RCW.read}
               </button>
             </div>
           </div>
@@ -242,20 +243,20 @@ export default function BringInRole({
         {mode === "link" && (
           <div className="grid gap-2">
             <label className="grid gap-1 text-sm font-medium text-foreground">
-              {RC_WORDS.linkLabel}
+              {RCW.linkLabel}
               <input type="url" inputMode="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder={t({ message: "Paste the Google Doc link", context: "BringInRole, placeholder" })} className={INPUT} data-role-link="" />
             </label>
-            <p className="text-xs text-muted-foreground">{RC_WORDS.linkHint}</p>
+            <p className="text-xs text-muted-foreground">{RCW.linkHint}</p>
             <div>
               <button type="button" disabled={busy || !link.trim()} onClick={() => void bringIn(() => importRoleText(proposal.id, { link }))} className={PRIMARY}>
-                {RC_WORDS.fetchLink}
+                {RCW.fetchLink}
               </button>
             </div>
           </div>
         )}
 
         <div role="status" aria-live="polite" className="text-sm text-muted-foreground">
-          {busy ? RC_WORDS.reading : said}
+          {busy ? RCW.reading : said}
         </div>
         {error && (
           <p role="alert" className="text-sm font-medium text-coral" data-import-error="">
@@ -265,19 +266,19 @@ export default function BringInRole({
 
         {handedTo && (
           <p className="rounded-xl border border-border bg-muted p-3 text-sm text-foreground" data-handed-to="">
-            {RC_WORDS.guideReads(handedTo)}
+            {RCW.guideReads(handedTo)}
           </p>
         )}
         {fallback && (
           <div className="grid gap-2 rounded-xl border border-border bg-muted p-3" data-ai-fallback="">
-            <p className="text-sm text-foreground">{RC_WORDS.fallback(village)}</p>
+            <p className="text-sm text-foreground">{RCW.fallback(village)}</p>
             <div>
               <button
                 type="button"
                 className={QUIET}
-                onClick={async () => setSaid((await copyText(`${promptFor(proposal, org, village)}\n\n---\n\n${fallback.words}`)) ? RC_WORDS.copied : RC_WORDS.copyFailed)}
+                onClick={async () => setSaid((await copyText(`${promptFor(proposal, org, village)}\n\n---\n\n${fallback.words}`)) ? RCW.copied : RCW.copyFailed)}
               >
-                {RC_WORDS.copyBoth}
+                {RCW.copyBoth}
               </button>
             </div>
           </div>
@@ -286,11 +287,11 @@ export default function BringInRole({
         {reading && (
           <section aria-labelledby="rc-fills" className="grid gap-3" data-card-preview="">
             <h3 id="rc-fills" className="font-display text-lg font-bold text-foreground">
-              {RC_WORDS.whatFills}
+              {RCW.whatFills}
             </h3>
             {loose.length > 0 && (
               <div role="alert" className="grid gap-1 rounded-xl border border-coral/40 bg-coral/5 p-3 text-sm" data-loose-problems="">
-                <p className="font-semibold text-foreground">{RC_WORDS.checkFirst}</p>
+                <p className="font-semibold text-foreground">{RCW.checkFirst}</p>
                 <ul className="grid list-disc gap-1 pl-5">
                   {loose.map((p, i) => (
                     <li key={`${p.field}-${i}`} className="break-words text-foreground">
@@ -300,12 +301,12 @@ export default function BringInRole({
                 </ul>
               </div>
             )}
-            {reading.read.ignored.length > 0 && <p className="text-sm text-muted-foreground">{RC_WORDS.notRead(reading.read.ignored.join(", "))}</p>}
+            {reading.read.ignored.length > 0 && <p className="text-sm text-muted-foreground">{RCW.notRead(reading.read.ignored.join(", "))}</p>}
             {reading.changes.length === 0 ? (
-              <p className={LEDE}>{RC_WORDS.nothingNew}</p>
+              <p className={LEDE}>{RCW.nothingNew}</p>
             ) : (
               <>
-                <p className={LEDE}>{RC_WORDS.fillsLede}</p>
+                <p className={LEDE}>{RCW.fillsLede}</p>
                 <ul className="grid gap-2">
                   {reading.changes.map((c) => {
                     const problems = reading.read.problems.filter(under(c.path));
@@ -316,12 +317,12 @@ export default function BringInRole({
                     return (
                       <li key={c.path} data-change={c.path} data-ticked={on ? "true" : "false"} className={`min-w-0 rounded-xl border p-3 ${on ? "border-notice border-l-4 bg-notice/10" : "border-border bg-card"}`}>
                         <label className="flex min-h-[44px] items-start gap-3">
-                          <input type="checkbox" className="mt-1 size-5 shrink-0 accent-dash-gold" checked={on} disabled={blocked} onChange={() => toggle(c.path)} aria-label={RC_WORDS.keep(title)} />
+                          <input type="checkbox" className="mt-1 size-5 shrink-0 accent-dash-gold" checked={on} disabled={blocked} onChange={() => toggle(c.path)} aria-label={RCW.keep(title)} />
                           <span className="grid min-w-0 gap-1">
                             <span className="break-words font-semibold text-foreground">{title}</span>
                             {c.kind === "role" ? (
                               <>
-                                <span className="text-xs font-semibold uppercase tracking-wide text-notice">{RC_WORDS.addsRole}</span>
+                                <span className="text-xs font-semibold uppercase tracking-wide text-notice">{RCW.addsRole}</span>
                                 {(c.words ?? [])
                                   .filter((w) => !w.path.endsWith(".name"))
                                   .map((w) => (
@@ -332,13 +333,13 @@ export default function BringInRole({
                                   ))}
                               </>
                             ) : (
-                              <span className="whitespace-pre-line break-words text-sm text-foreground">{c.value ?? RC_WORDS.backToPosted}</span>
+                              <span className="whitespace-pre-line break-words text-sm text-foreground">{c.value ?? RCW.backToPosted}</span>
                             )}
                           </span>
                         </label>
                         {circleAsked && (
                           <label className="mt-2 grid gap-1 text-sm font-medium text-foreground">
-                            {RC_WORDS.pickCircle}
+                            {RCW.pickCircle}
                             <select
                               value={picks[c.path] ?? ""}
                               onChange={(e) => {
@@ -348,7 +349,7 @@ export default function BringInRole({
                               }}
                               className={`${INPUT} min-h-[44px]`}
                             >
-                              <option value="">{RC_WORDS.pickCircle}</option>
+                              <option value="">{RCW.pickCircle}</option>
                               {circles.map((x) => (
                                 <option key={x.id} value={x.id}>
                                   {x.name}
@@ -362,7 +363,7 @@ export default function BringInRole({
                           .map((p, i) => (
                             <p key={`${p.field}-${i}`} className={`mt-2 break-words text-sm ${p.blocks ? "font-medium text-coral" : "text-muted-foreground"}`}>
                               {p.sentence}
-                              {p.blocks && p.kind !== "circle" ? ` ${RC_WORDS.fix}` : ""}
+                              {p.blocks && p.kind !== "circle" ? ` ${RCW.fix}` : ""}
                             </p>
                           ))}
                       </li>
@@ -373,10 +374,10 @@ export default function BringInRole({
             )}
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={busy || ticked.size === 0} onClick={() => void fill()} className={PRIMARY} data-fill-draft="">
-                {RC_WORDS.fill}
+                {RCW.fill}
               </button>
               <button type="button" onClick={() => setReading(null)} className={SECONDARY}>
-                {RC_WORDS.notNow}
+                {RCW.notNow}
               </button>
             </div>
           </section>

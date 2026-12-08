@@ -35,7 +35,7 @@ import { H2, INPUT, LEDE, PANEL, PRIMARY, SECONDARY } from "./parts";
 import GrowingTextField from "@/components/form/GrowingTextField";
 
 /** What a screen reader hears for the two circles meeting, in English (the drawn label is `useConsentWords().seal`). */
-export const CONSENT_SEAL = "The circle consented";
+export const CONSENT_SEAL = "The circle consented"; // i18n-ok: English reference for tests; the label drawn is `useConsentWords().seal`
 
 /**
  * The drawing for a consent reached, handed in by the page (decider calm). It is
@@ -102,7 +102,7 @@ export function ConsentSummary({
           <p className="font-semibold text-foreground" data-state-heading="">
             {decided ? H.adopted : H.states[consent.state]}
           </p>
-          <p className="text-foreground">{decided ?? stateLine(consent.state, consent.closesOn, CW)}</p>
+          <p className="text-foreground">{decided ?? stateLine(consent.state, consent.closesOn, CW, consent.needs)}</p>
         </div>
       </div>
       <ConsentTally consent={consent} />

@@ -104,3 +104,23 @@ describe("what a write may carry", () => {
     expect(p.ok && p.value.privateDetail).toBe("From my morning page: the leak is back.");
   });
 });
+
+describe("offers and where a task came from", () => {
+  it("is due back only once the whole window has passed", async () => {
+    const { offerIsDue } = await import("./memberTasks");
+    const now = new Date("2026-12-21T12:00:00Z");
+    expect(offerIsDue("2026-12-07T12:00:00Z", now, 14)).toBe(true);
+    expect(offerIsDue("2026-12-07T12:00:01Z", now, 14)).toBe(false);
+    expect(offerIsDue(null, now, 14)).toBe(false);
+    expect(offerIsDue("not a date", now, 14)).toBe(false);
+  });
+
+  it("says the call's weekday and day, and the goal it serves", async () => {
+    const { originLine, originDayWords } = await import("./memberTasks");
+    expect(originDayWords("2026-12-11")).toBe("Friday 11 Dec 2026");
+    expect(originLine({ kind: "call", date: "2026-12-07" }, "Investor ready")).toBe("From Monday's call (7 Dec 2026), serves: Investor ready");
+    expect(originLine({ kind: "meeting", date: null }, null)).toBe("From a meeting");
+    expect(originLine({ kind: null, date: null }, "Investor ready")).toBe("Serves: Investor ready");
+    expect(originLine({ kind: null, date: null }, null)).toBeNull();
+  });
+});

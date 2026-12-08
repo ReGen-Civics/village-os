@@ -25,6 +25,8 @@ import { X } from "lucide-react";
 import { CANVAS_BLOCKS, type CanvasBlockId } from "@shared/governanceCanvas";
 import { authToken } from "@/lib/gameApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n as coreI18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import ChatComposer from "@/components/chat/ChatComposer";
 import { useChatDraft } from "@/components/chat/chatDraft";
@@ -57,42 +59,42 @@ interface Turn {
 }
 
 /** What each reader is called on the page. A key missing here is printed as it comes. */
-const READ_FROM: Record<string, string> = {
-  "canvas.answers": "the village's canvas",
-  "canvas.library": "Canvas Resources and the shelf",
-  "matrix.rows": "the Decision Matrix",
-  "events.week": "the calendar",
-  "record.decisions": "the decision record",
-  "roles.all": "the roles",
-  "seats.vacant": "the roles",
-  "circles.all": "the circles",
-  "quests.library": "the quests",
-  "badges.all": "the badges",
+const READ_FROM: Record<string, MessageDescriptor> = {
+  "canvas.answers": msg({ message: "the village's canvas", context: "guide panel, what the guide read from, the canvas answers" }),
+  "canvas.library": msg({ message: "Canvas Resources and the shelf", context: "guide panel, what the guide read from, the canvas library" }),
+  "matrix.rows": msg({ message: "the Decision Matrix", context: "guide panel, what the guide read from, the matrix rows" }),
+  "events.week": msg({ message: "the calendar", context: "guide panel, what the guide read from, this week's events" }),
+  "record.decisions": msg({ message: "the decision record", context: "guide panel, what the guide read from, the decisions" }),
+  "roles.all": msg({ message: "the roles", context: "guide panel, what the guide read from, every role" }),
+  "seats.vacant": msg({ message: "the roles", context: "guide panel, what the guide read from, open roles" }),
+  "circles.all": msg({ message: "the circles", context: "guide panel, what the guide read from, the circles" }),
+  "quests.library": msg({ message: "the quests", context: "guide panel, what the guide read from, the quests" }),
+  "badges.all": msg({ message: "the badges", context: "guide panel, what the guide read from, the badges" }),
 };
 
 /** A refusal in the member's words, by the status and the server's own sentence. */
 export function askFailure(status: number | null, body: { error?: unknown; message?: unknown } | null): string {
-  if (status === 401) return "Sign in to ask.";
+  if (status === 401) return coreI18n._(msg({ message: "Sign in to ask.", context: "guide panel, shown when the reader is signed out" }));
   if (typeof body?.message === "string" && body.message) return body.message;
   if (status === 429 && typeof body?.error === "string") return body.error;
-  if (status === 503) return "The guide cannot answer in its own words right now: the model is not reachable or today's answers are used up. Ask again later.";
-  if (status === 502) return "The model did not answer. Ask again in a moment.";
-  if (status === null) return "That did not reach the server.";
-  return typeof body?.error === "string" && body.error ? body.error : "That did not work. Ask again in a moment.";
+  if (status === 503) return coreI18n._(msg({ message: "The guide cannot answer in its own words right now: the model is not reachable or today's answers are used up. Ask again later.", context: "guide panel, shown when the model cannot answer" }));
+  if (status === 502) return coreI18n._(msg({ message: "The model did not answer. Ask again in a moment.", context: "guide panel, shown when the model gave no answer" }));
+  if (status === null) return coreI18n._(msg({ message: "That did not reach the server.", context: "guide panel, network failure" }));
+  return typeof body?.error === "string" && body.error ? body.error : coreI18n._(msg({ message: "That did not work. Ask again in a moment.", context: "guide panel, shown when the ask failed for another reason" }));
 }
 
 /** Under this height (px) the panel drops its footnote. */
 const SHORT_PANEL = 260;
 
 export default function CompanionPanel({ block, onClose }: { block: CanvasBlockId | null; onClose: () => void }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const name = block ? CANVAS_BLOCKS[block].name : null;
   const [turns, setTurns] = useState<Turn[]>([
     {
       role: "assistant",
       content: name
-        ? `Ask about ${name}. The guide reads what the village adopted for it and its last reading first, then the shelf.`
-        : "Ask about the canvas. The guide reads what the village adopted and its readings first, then the shelf.",
+        ? t({ message: `Ask about ${name}. The guide reads what the village adopted for it and its last reading first, then the shelf.`, context: "guide panel, the first line when a block is chosen" })
+        : t({ message: "Ask about the canvas. The guide reads what the village adopted and its readings first, then the shelf.", context: "guide panel, the first line with no block chosen" }),
     },
   ]);
   // One draft per block, kept in this tab: closing the panel and asking again opens on the same words.
@@ -143,7 +145,7 @@ export default function CompanionPanel({ block, onClose }: { block: CanvasBlockI
       }
       const reply: Turn = { role: "assistant", content: String(d?.reply ?? ""), consulted: d?.consulted };
       const extra: Turn[] = d?.draft
-        ? [{ role: "assistant", content: "The guide drafted an answer to a gathering for you. It waits for your yes in your profile.", local: true }]
+        ? [{ role: "assistant", content: t({ message: "The guide drafted an answer to a gathering for you. It waits for your yes in your profile.", context: "guide panel, note after the guide drafted an answer to a gathering" }), local: true }]
         : [];
       setTurns((t) => [...t, reply, ...extra]);
       setLine(d?.consent?.required ? { provider: d.consent.provider, operator: d.consent.operator, source: d.consent.source, sentence: d.consent.sentence } : null);
@@ -205,11 +207,13 @@ export default function CompanionPanel({ block, onClose }: { block: CanvasBlockI
   };
 
   const readFrom = (c?: Consulted): string => {
-    const read = (c?.readers ?? []).map((k) => READ_FROM[k] ?? k);
+    const read = (c?.readers ?? []).map((k) => (READ_FROM[k] ? i18n._(READ_FROM[k]) : k));
     const refs = c?.references ?? [];
     const parts: string[] = [];
-    if (read.length) parts.push(`Read from ${read.join("; ")}.`);
-    if (refs.length) parts.push(`Shelf: ${refs.join("; ")}.`);
+    const readList = read.join("; ");
+    const shelfList = refs.join("; ");
+    if (read.length) parts.push(t({ message: `Read from ${readList}.`, context: "guide panel, footnote naming what the guide read from" }));
+    if (refs.length) parts.push(t({ message: `Shelf: ${shelfList}.`, context: "guide panel, footnote naming the shelf pages the guide used" }));
     return parts.join(" ");
   };
 

@@ -22,6 +22,9 @@
  * said. A 400 also carries the `field` it named.
  */
 import type { BeyondAnswers } from "@shared/beyondTheRole";
+// A value import of the runtime, so the build compiles the message below (config/navWords.ts says why).
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { authToken } from "@/lib/gameApi";
 import type { PlayerCardPayload } from "@shared/playerCardPayload";
 import type { ConsentAnswer, ConsentState } from "@shared/roleProposalConsent";
@@ -34,7 +37,8 @@ export const PROPOSALS_URL = "/api/governance/role-proposals";
 
 export type Answer<T> = { ok: true; data: T } | { ok: false; status: number; error: string; field?: string; body?: any };
 
-export const FAILED = "That did not reach the server. Try again.";
+/** The sentence for a call that never reached the server, in the reader's language. Call it when the answer is built. */
+export const failed = (): string => i18n._(msg({ message: "That did not reach the server. Try again.", context: "role proposals, a call that never reached the server" }));
 
 async function call<T>(path: string, method: "GET" | "POST" | "PUT" | "DELETE" = "GET", body?: unknown, locale?: string): Promise<Answer<T>> {
   const t = authToken();
@@ -53,14 +57,14 @@ async function call<T>(path: string, method: "GET" | "POST" | "PUT" | "DELETE" =
       return {
         ok: false,
         status: res.status,
-        error: sentence || FAILED,
+        error: sentence || failed(),
         ...(typeof out?.field === "string" ? { field: out.field } : {}),
         body: out,
       };
     }
     return { ok: true, data: out as T };
   } catch {
-    return { ok: false, status: 0, error: FAILED };
+    return { ok: false, status: 0, error: failed() };
   }
 }
 
@@ -95,6 +99,8 @@ export interface NewRoleOut {
 
 export interface ConsentOut {
   state: ConsentState;
+  /** The village's minimum of yeses when it sets one, else null or absent: today's rule (shared/proposalAskedRoles.ts). */
+  needs?: number | null;
   words: string;
   closesAt: string | null;
   closesOn: string | null;
@@ -215,6 +221,17 @@ export const postSharedComment = (token: string, text: string) => call<{ comment
 export const consentUrl = (applicationId: string) => `/api/governance/role-applications/${encodeURIComponent(applicationId)}/consent`;
 export const answerConsent = (applicationId: string, answer: ConsentAnswer, reason?: string) =>
   call<ConsentAnswerOut>(consentUrl(applicationId), "POST", answer === "object" ? { answer, reason } : { answer });
+
+/** One adviser's comment as the page reads it: the words, the day, and the advising roles of its author, never a name. */
+export interface AdviceOut {
+  text: string;
+  on: string;
+  roles: string[];
+}
+
+/** An adviser leaves advice on a role proposal (shared/proposalAskedRoles.ts). It never counts toward consent. */
+export const giveAdvice = (applicationId: string, text: string) =>
+  call<{ advice: AdviceOut[] }>(`/api/governance/role-applications/${encodeURIComponent(applicationId)}/advice`, "POST", { text });
 
 // ── What the pick step reads beside the proposal ────────────────────────────
 

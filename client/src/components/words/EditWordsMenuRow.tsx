@@ -1,38 +1,29 @@
 /**
  * THE ONE ROW IN THE MENUS (docs/EDIT_WORDS_SPEC.md 2.1): "Edit words", a switch in the account menu on a computer and in
- * the More sheet on a phone. It draws nothing unless the server says this person may edit words. A pencil drawn inline,
- * because a new lucide icon costs every first view.
+ * the More sheet on a phone. It draws nothing unless the server says this person may edit words. A pencil on lines
+ * (EditWordsMark.tsx), drawn inline because a new lucide icon costs every first view. When the village has uploaded the
+ * Edit words guide, a small download link stands beside the switch (feedback/GuideDownload.tsx).
  */
 import { useLingui } from "@lingui/react/macro";
+import { GuideDownloadLink } from "@/components/feedback/GuideDownload";
+import { EditWordsMark } from "./EditWordsMark";
 import { setEditing, useCanEditWords, useEditing } from "./wordsSwitch";
 
 export type RowVariant = "menu" | "drawer" | "sheet";
 
-const ROW: Record<RowVariant, string> = {
-  menu: "flex min-h-11 w-full items-center gap-2 px-4 py-2 text-left text-sm text-foreground hover:bg-muted border-t border-border",
-  drawer:
-    "flex min-h-11 w-full items-center gap-2 py-2 text-left text-sm text-white hover:underline",
-  sheet:
-    "flex min-h-11 w-full items-center gap-2 py-1.5 text-left text-sm text-foreground hover:underline",
+/** The row's frame: the menu's rule above it sits on the frame so the download link beside the switch is under it too. */
+const FRAME: Record<RowVariant, string> = {
+  menu: "flex w-full items-center border-t border-border",
+  drawer: "flex w-full items-center",
+  sheet: "flex w-full items-center",
 };
-
-function Pencil() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="size-5 shrink-0"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z" />
-      <path d="M14 7l3 3" />
-    </svg>
-  );
-}
+const ROW: Record<RowVariant, string> = {
+  menu: "flex min-h-11 min-w-0 flex-1 items-center gap-2 px-4 py-2 text-left text-sm text-foreground hover:bg-muted",
+  drawer:
+    "flex min-h-11 min-w-0 flex-1 items-center gap-2 py-2 text-left text-sm text-white hover:underline",
+  sheet:
+    "flex min-h-11 min-w-0 flex-1 items-center gap-2 py-1.5 text-left text-sm text-foreground hover:underline",
+};
 
 export default function EditWordsRow({
   variant,
@@ -46,33 +37,43 @@ export default function EditWordsRow({
   const on = useEditing();
   if (!may) return null;
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      data-edit-words-row=""
-      onClick={() => {
-        setEditing(!on);
-        onDone?.();
-      }}
-      className={ROW[variant]}
-    >
-      <Pencil />
-      <span className="flex-1">
-        {t({
-          message: "Edit words",
-          context:
-            "edit words: the switch in the account menu and the More sheet",
-        })}
-      </span>
-      <span className="text-xs text-muted-foreground" aria-hidden="true">
-        {on
-          ? t({ message: "On", context: "edit words: the switch's state, on" })
-          : t({
-              message: "Off",
-              context: "edit words: the switch's state, off",
-            })}
-      </span>
-    </button>
+    <div className={FRAME[variant]}>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        data-edit-words-row=""
+        onClick={() => {
+          setEditing(!on);
+          onDone?.();
+        }}
+        className={ROW[variant]}
+      >
+        <EditWordsMark className="size-5 shrink-0" />
+        <span className="flex-1">
+          {t({
+            message: "Edit words",
+            context:
+              "edit words: the switch in the account menu and the More sheet",
+          })}
+        </span>
+        <span className="text-xs text-muted-foreground" aria-hidden="true">
+          {on
+            ? t({
+                message: "On",
+                context: "edit words: the switch's state, on",
+              })
+            : t({
+                message: "Off",
+                context: "edit words: the switch's state, off",
+              })}
+        </span>
+      </button>
+      {/* Beside the switch and never inside it; drawn only while the village has uploaded the guide. */}
+      <GuideDownloadLink
+        guide="editWords"
+        tone={variant === "drawer" ? "band" : "plain"}
+      />
+    </div>
   );
 }

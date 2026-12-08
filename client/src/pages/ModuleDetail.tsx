@@ -42,15 +42,17 @@ import type { ModuleDataClass } from "@shared/modules";
 import { ArrowLeft} from "lucide-react";
 import { CouncilCircle } from "@/components/sacred/living";
 import { Link, useRoute } from "wouter";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import { useCrumbLeaf } from "@/components/nav/crumbLeaf";
 
 // Keyed by the union the registry declares, so a new data class cannot ship
 // without the plain-words line this page prints under it.
-const DATA_CLASS_PLAIN: Record<ModuleDataClass, string> = {
-  none: "No personal data",
-  "village-content": "Village content, nothing personal",
-  "member-pii": "Personal member data, protected",
+const DATA_CLASS_PLAIN: Record<ModuleDataClass, MessageDescriptor> = {
+  none: msg({ message: "No personal data", context: "module page, plain words under the kind of data a module holds" }),
+  "village-content": msg({ message: "Village content, nothing personal", context: "module page, plain words under the kind of data a module holds" }),
+  "member-pii": msg({ message: "Personal member data, protected", context: "module page, plain words under the kind of data a module holds" }),
 };
 
 const CARD = "mt-8 rounded-xl border border-teal-deep/30 bg-teal-deep/5 p-4 sm:p-5";
@@ -64,6 +66,7 @@ const CARD = "mt-8 rounded-xl border border-teal-deep/30 bg-teal-deep/5 p-4 sm:p
 const ModuleStewardPanel = lazy(() => import("@/components/admin/ModuleStewardPanel"));
 
 export default function ModuleDetail() {
+  const { t } = useLingui();
   const [, params] = useRoute("/modules/:id");
   const id = params?.id ?? "";
   const catalyst = useCatalyst();
@@ -98,6 +101,7 @@ export default function ModuleDetail() {
   const m = modules.find((x) => x.id === id);
   if (!m) return <NotFound />;
   const names = Object.fromEntries(modules.map((x) => [x.id, x.name]));
+  const needs = m.requires.map((dep) => names[dep] ?? dep).reduce((joined, next) => (joined ? t({ message: `${joined} and ${next}`, context: "module page, two module names joined in the needs line" }) : next), "");
   const poolLine = m.pool ? POOL_REASON_COPY[m.pool.reason] : null;
   const adminRow = adminRows?.find((x: any) => x.id === m.id) ?? null;
   const door = switchDoor({
@@ -123,7 +127,7 @@ export default function ModuleDetail() {
           <ModuleArt
             id={m.id}
             hue={m.card?.hue ?? 200}
-            emblem={m.card?.emblem ?? "Circle"}
+            emblem={m.card?.emblem ?? "Circle" /* i18n-ok: an emblem key that picks an icon, never shown */}
             imageUrl={m.imageUrl}
             className="w-full h-full"
           />
@@ -158,16 +162,25 @@ export default function ModuleDetail() {
             can see the state, in plain words, not only in an admin banner. */}
         {m.withdrawn && (
           <p className="mt-4 text-sm text-orange-800 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2">
-            <Trans context="ModuleDetail, p">No longer offered since {m.withdrawn.since}.
-            {m.withdrawn.replacedBy ? ` ${names[m.withdrawn.replacedBy] ?? m.withdrawn.replacedBy} replaces it.` : ""}
-            {" "}A village already running it keeps running it.
-          </Trans></p>
+            {(() => {
+              const since = m.withdrawn.since;
+              const replacedBy = m.withdrawn.replacedBy;
+              const replacer = replacedBy ? names[replacedBy] ?? replacedBy : "";
+              return replacedBy
+                ? <Trans context="ModuleDetail, p">No longer offered since {since}. {replacer} replaces it. A village already running it keeps running it.</Trans>
+                : <Trans context="ModuleDetail, p">No longer offered since {since}. A village already running it keeps running it.</Trans>;
+            })()}
+          </p>
         )}
         {m.demotedBecause && m.demotedBecause.length > 0 && (
           <p className="mt-4 text-sm text-orange-800 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2">
-            <Trans context="ModuleDetail, p">Resting for now. It needs {m.demotedBecause.join(" and ")}, which {m.demotedBecause.length === 1 ? "is" : "are"} off
-            here, and it comes back the moment {m.demotedBecause.length === 1 ? "that is" : "those are"} on again.
-          </Trans></p>
+            {(() => {
+              const needs = new Intl.ListFormat(i18n.locale || "en", { style: "long", type: "conjunction" }).format(m.demotedBecause);
+              return m.demotedBecause.length === 1
+                ? <Trans context="ModuleDetail, p">Resting for now. It needs {needs}, which is off here, and it comes back the moment that is on again.</Trans>
+                : <Trans context="ModuleDetail, p">Resting for now. It needs {needs}, which are off here, and it comes back the moment those are on again.</Trans>;
+            })()}
+          </p>
         )}
 
         {m.card && (
@@ -198,15 +211,15 @@ export default function ModuleDetail() {
             <div className="rounded-xl border border-border p-4">
               <h3 className="text-sm font-semibold text-foreground mb-1"><Trans context="ModuleDetail, h3">What data it holds</Trans></h3>
               <p className="text-sm text-muted-foreground leading-relaxed">{m.card.dataSummary}</p>
-              <p className="text-xs text-muted-foreground mt-1.5">{DATA_CLASS_PLAIN[m.dataClass] ?? m.dataClass}</p>
+              <p className="text-xs text-muted-foreground mt-1.5">{DATA_CLASS_PLAIN[m.dataClass] ? i18n._(DATA_CLASS_PLAIN[m.dataClass]) : m.dataClass}</p>
             </div>
           )}
           <div className="rounded-xl border border-border p-4">
             <h3 className="text-sm font-semibold text-foreground mb-1"><Trans context="ModuleDetail, h3">Support</Trans></h3>
             <p className="text-sm text-muted-foreground leading-relaxed">
               {m.support?.party === "vendor" && m.support.vendorName
-                ? `${m.support.vendorName} answers for this one, and your village holds the account.`
-                : "Whoever runs this deployment answers for it."}
+                ? t({ message: `${m.support.vendorName} answers for this one, and your village holds the account.`, context: "module page, support, when a vendor answers for the module" })
+                : t({ message: "Whoever runs this deployment answers for it.", context: "module page, support, when the deployment answers for the module" })}
             </p>
             {poolLine && <p className="text-xs text-teal-deep mt-1.5">{poolLine}</p>}
             {m.priceLine && <p className="text-xs text-muted-foreground mt-1.5">{m.priceLine}</p>}
@@ -246,7 +259,7 @@ export default function ModuleDetail() {
 
         {m.requires.length > 0 && (
           <p className="mt-4 text-sm text-muted-foreground">
-            Needs {m.requires.map((dep) => names[dep] ?? dep).join(" and ")} to run.
+            {t({ message: `Needs ${needs} to run.`, context: "module page, line naming the modules this one needs" })}
           </p>
         )}
 
@@ -285,14 +298,14 @@ export default function ModuleDetail() {
               href={door.proposal.ballotId ? `/governance/decisions/${door.proposal.ballotId}` : proposalHref(door.proposal.id)}
               className="mt-3 inline-flex min-h-[44px] items-center rounded-lg bg-teal-deep px-5 text-sm font-semibold text-white"
             >
-              {door.proposal.ballotId ? "Go to the vote" : "Go to the proposal"}
+              {door.proposal.ballotId ? t({ message: "Go to the vote", context: "module page, button to a proposal that has a ballot" }) : t({ message: "Go to the proposal", context: "module page, button to a proposal" })}
             </Link>
           </section>
         )}
         {door.kind === "turn-on" && (
           <section id="propose" className={CARD}>
             <h2 className="font-semibold text-foreground mb-2">
-              {viewer.canSwitch ? `Turn on ${m.name}` : `Want ${m.name} here?`}
+              {viewer.canSwitch ? t({ message: `Turn on ${m.name}`, context: "module page, heading for someone who can switch a module on" }) : t({ message: `Want ${m.name} here?`, context: "module page, heading for someone who can ask for a module" })}
             </h2>
             <TurnOnAction
               ids={[m.id]}
@@ -307,7 +320,7 @@ export default function ModuleDetail() {
                 aria-pressed={inPlan}
                 className="mt-3 min-h-[44px] px-4 rounded-lg border border-border bg-background text-sm font-medium"
               >
-                {inPlan ? "In your plan. Take it out" : "Add to my plan"}
+                {inPlan ? t({ message: "In your plan. Take it out", context: "module page, plan button when the module is in the plan" }) : t({ message: "Add to my plan", context: "module page, plan button" })}
               </button>
             )}
           </section>

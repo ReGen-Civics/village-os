@@ -19,7 +19,10 @@
 import { Link } from "wouter";
 import type { DashData } from "./useDashData";
 import { daysUntil } from "./dashModel";
-import { Trans } from "@lingui/react/macro";
+// A value import of the runtime, so the build compiles the messages in the helpers below (config/navWords.ts says why).
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 type Tone = "gold" | "cash" | "session";
 const TONE_TEXT: Record<Tone, string> = { gold: "text-dash-gold-lit", cash: "text-dash-cash", session: "text-dash-session" };
@@ -45,10 +48,11 @@ const dayWords = (iso: string, now = new Date()): string => {
   if (!Number.isFinite(due.getTime())) return "";
   const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const left = Math.round((day(due) - day(now)) / 86_400_000);
-  if (left < 0) return "Overdue";
-  if (left === 0) return "Due today";
-  if (left === 1) return "Due tomorrow";
-  return `Due ${due.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}`;
+  if (left < 0) return i18n._(msg({ message: "Overdue", context: "today strip, a task's due date: the date has passed" }));
+  if (left === 0) return i18n._(msg({ message: "Due today", context: "today strip, a task's due date: due today" }));
+  if (left === 1) return i18n._(msg({ message: "Due tomorrow", context: "today strip, a task's due date: due tomorrow" }));
+  const date = due.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  return i18n._(msg({ message: `Due ${date}`, context: "today strip, a task's due date: a day further off, the date" }));
 };
 
 /** The cards, in the design's order. Pure, so the order and the wording are testable. */
@@ -58,9 +62,9 @@ export function todayCards(d: Pick<DashData, "consents" | "tasks" | "messages" |
   if (d.asks && d.asks.waiting > 0) {
     out.push({
       key: "asks",
-      kicker: d.asks.blocking > 0 ? "Someone is stuck on you" : "Asked of you",
-      title: d.asks.waiting === 1 ? "One ask waiting on you" : `${d.asks.waiting} asks waiting on you`,
-      meta: d.asks.blocking > 0 ? `${d.asks.blocking} blocking · Open your asks` : "Open your asks",
+      kicker: d.asks.blocking > 0 ? i18n._(msg({ message: "Someone is stuck on you", context: "today strip, asks card: a blocking ask waits" })) : i18n._(msg({ message: "Asked of you", context: "today strip, asks card: kicker" })),
+      title: i18n._(msg({ message: plural(d.asks.waiting, { one: "One ask waiting on you", other: "# asks waiting on you" }), context: "today strip, asks card: how many asks wait" })),
+      meta: d.asks.blocking > 0 ? i18n._(msg({ message: `${d.asks.blocking} blocking · Open your asks`, context: "today strip, asks card: the count of blocking asks, then the link" })) : i18n._(msg({ message: "Open your asks", context: "today strip, asks card: link" })),
       href: "/profile#waiting",
       tone: "gold",
     });
@@ -71,9 +75,12 @@ export function todayCards(d: Pick<DashData, "consents" | "tasks" | "messages" |
     const more = (d.consents?.length ?? 0) - 1;
     out.push({
       key: "consent",
-      kicker: ["Your consent", left === null ? "" : left === 0 ? "closes today" : `${left} ${left === 1 ? "day" : "days"} left`].filter(Boolean).join(" · "),
+      kicker: [
+        i18n._(msg({ message: "Your consent", context: "today strip, consent card: kicker" })),
+        left === null ? "" : left === 0 ? i18n._(msg({ message: "closes today", context: "today strip, consent card: the circle's window closes today" })) : i18n._(msg({ message: plural(left, { one: "# day left", other: "# days left" }), context: "today strip, consent card: days left in the circle's window" })),
+      ].filter(Boolean).join(" · "),
       title: `${consent.circle}: ${consent.roles.join(", ")}`,
-      meta: more > 0 ? `Consent or object · ${more} more waiting` : "Consent or object",
+      meta: more > 0 ? i18n._(msg({ message: `Consent or object · ${more} more waiting`, context: "today strip, consent card: link, and how many more consents wait" })) : i18n._(msg({ message: "Consent or object", context: "today strip, consent card: link" })),
       href: consent.href,
       tone: "gold",
     });
@@ -81,9 +88,9 @@ export function todayCards(d: Pick<DashData, "consents" | "tasks" | "messages" |
   if (d.tasks && d.tasks.waiting > 0) {
     out.push({
       key: "tasks",
-      kicker: d.tasks.nextDue ? dayWords(d.tasks.nextDue, now) : "Waiting on you",
-      title: d.tasks.waiting === 1 ? "One task from your sessions" : `${d.tasks.waiting} tasks from your sessions`,
-      meta: "Open your task board",
+      kicker: d.tasks.nextDue ? dayWords(d.tasks.nextDue, now) : i18n._(msg({ message: "Waiting on you", context: "today strip, tasks card: kicker when no task has a date" })),
+      title: i18n._(msg({ message: plural(d.tasks.waiting, { one: "One task from your sessions", other: "# tasks from your sessions" }), context: "today strip, tasks card: how many session tasks wait" })),
+      meta: i18n._(msg({ message: "Open your task board", context: "today strip, tasks card: link" })),
       href: "/profile#my-tasks",
       tone: "gold",
     });
@@ -92,9 +99,9 @@ export function todayCards(d: Pick<DashData, "consents" | "tasks" | "messages" |
   if (d.toCheck && d.toCheck.waiting > 0) {
     out.push({
       key: "to-check",
-      kicker: "Work to check",
-      title: d.toCheck.waiting === 1 ? (d.toCheck.newest ?? "One quest turned in") : `${d.toCheck.waiting} quests turned in`,
-      meta: "Read it and consent · Open the review page",
+      kicker: i18n._(msg({ message: "Work to check", context: "today strip, quest work card: kicker" })),
+      title: d.toCheck.waiting === 1 ? (d.toCheck.newest ?? i18n._(msg({ message: "One quest turned in", context: "today strip, quest work card: one piece of work waits, no title" }))) : i18n._(msg({ message: `${d.toCheck.waiting} quests turned in`, context: "today strip, quest work card: how many pieces of work wait" })),
+      meta: i18n._(msg({ message: "Read it and consent · Open the review page", context: "today strip, quest work card: link" })),
       href: "/review",
       tone: "gold",
     });
@@ -103,8 +110,8 @@ export function todayCards(d: Pick<DashData, "consents" | "tasks" | "messages" |
     const top = d.messages.top;
     out.push({
       key: "messages",
-      kicker: `${d.messages.unreadTotal} unread`,
-      title: top?.title || "Your messages",
+      kicker: i18n._(msg({ message: `${d.messages.unreadTotal} unread`, context: "today strip, messages card: how many unread" })),
+      title: top?.title || i18n._(msg({ message: "Your messages", context: "today strip, messages card: title when the conversation has none" })),
       meta: top?.preview ?? "",
       href: top ? `/messages/${encodeURIComponent(top.id)}` : "/messages",
       tone: "cash",
@@ -113,9 +120,9 @@ export function todayCards(d: Pick<DashData, "consents" | "tasks" | "messages" |
   if (d.session) {
     out.push({
       key: "session",
-      kicker: `Live session · ${d.session.words}`,
+      kicker: i18n._(msg({ message: `Live session · ${d.session.words}`, context: "today strip, session card: kicker, then when it starts" })),
       title: d.session.title || d.session.circle,
-      meta: "Add to the agenda",
+      meta: i18n._(msg({ message: "Add to the agenda", context: "today strip, session card: link" })),
       href: d.session.href,
       tone: "session",
     });
@@ -130,6 +137,7 @@ export function todayCards(d: Pick<DashData, "consents" | "tasks" | "messages" |
  * exists to end.
  */
 export default function TodayStrip({ data, stepsWaiting = false, pathSpeaks = false }: { data: DashData; stepsWaiting?: boolean; pathSpeaks?: boolean }) {
+  const { t } = useLingui(); // also redraws the card words when the language changes
   const cards = todayCards(data);
   const anyRead = data.consents !== null || data.tasks !== null || data.messages !== null || data.session !== null || data.asks !== null;
   if (!anyRead) return null;
@@ -144,12 +152,12 @@ export default function TodayStrip({ data, stepsWaiting = false, pathSpeaks = fa
           <Trans context="TodayStrip, h2">Today
         </Trans></h2>
         <p className="m-0 hidden text-[15px] text-muted-foreground sm:block">
-          {waiting === 0 ? "Nothing is waiting on you" : waiting === 1 ? "1 thing waiting on you" : `${waiting} things waiting on you`}
+          {waiting === 0 ? t({ message: "Nothing is waiting on you", context: "today strip, count line: nothing waits" }) : t({ message: plural(waiting, { one: "# thing waiting on you", other: "# things waiting on you" }), context: "today strip, count line: how many things wait" })}
         </p>
       </div>
       {cards.length === 0 ? (
         <p className="m-0 rounded-[18px] border border-dash-edge bg-card p-[18px] text-[15px] text-muted-foreground">
-          {stepsWaiting ? "Your steps before your role starts are in the card above." : "Nothing waits on you today. Your tasks and roles are below."}
+          {stepsWaiting ? t({ message: "Your steps before your role starts are in the card above.", context: "today strip, empty state while steps wait" }) : t({ message: "Nothing waits on you today. Your tasks and roles are below.", context: "today strip, empty state" })}
         </p>
       ) : (
         <ul className="m-0 grid list-none gap-2.5 p-0 sm:grid-cols-[repeat(auto-fit,minmax(250px,1fr))] sm:gap-4">

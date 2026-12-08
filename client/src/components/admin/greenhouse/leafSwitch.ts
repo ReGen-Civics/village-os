@@ -7,10 +7,11 @@
  * library's file, so the two can never press differently; its messages are the same catalog entries.
  */
 import { useCallback, useState } from "react";
-import { i18n } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
 import { toast } from "sonner";
 import { useLingui } from "@lingui/react/macro";
+// A value import of the runtime: the build compiles the English of a file that imports it.
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { switchInOrder } from "@/components/modules/switchModules";
 import { moduleMenuFor, type MenuChoice } from "@shared/moduleMenu";
 import { saveMenuChoices } from "@/lib/moduleMenuApi";
@@ -19,34 +20,36 @@ import type { ModuleLifecycle } from "@shared/modules";
 
 // Keyed by the union: the compiler owns the promise that every lifecycle has a sentence, so a fifth one is a build
 // error, not a blank paragraph.
-export const LIFECYCLE_HINT: Record<ModuleLifecycle, string> = {
-  off: "Nobody sees it. Its pages and menu items are gone.",
-  preview: "Only the people who run this village see it.",
-  members: "Signed-in members see it. Visitors do not.",
-  public: "Verified visitors and signed-in members see it.",
+// Both tables are message descriptors: read them with i18n._(...) where they are drawn.
+export const LIFECYCLE_HINT: Record<ModuleLifecycle, MessageDescriptor> = {
+  off: msg({ message: "Nobody sees it. Its pages and menu items are gone.", context: "module switch, what the Off setting means" }),
+  preview: msg({ message: "Only the people who run this village see it.", context: "module switch, what the Preview setting means" }),
+  members: msg({ message: "Signed-in members see it. Visitors do not.", context: "module switch, what the Members only setting means" }),
+  public: msg({ message: "Verified visitors and signed-in members see it.", context: "module switch, what the Visitors and members setting means" }),
 };
 /** Said after the public hint only while the village keeps an entrance, because only then is it true. */
 export const ENTRANCE_LINE = msg({ message: "Nobody reaches it without passing the entrance.", context: "module switch hint, while the village keeps an entrance" });
 
 /** The hint for a rung, with the entrance line on public while the village keeps one (the lead, 7 Dec 2026). */
 export function lifecycleHint(lc: ModuleLifecycle, entranceKept: boolean): string {
-  return lc === "public" && entranceKept ? `${LIFECYCLE_HINT.public} ${i18n._(ENTRANCE_LINE)}` : LIFECYCLE_HINT[lc];
+  const hint = i18n._(LIFECYCLE_HINT[lc]);
+  return lc === "public" && entranceKept ? `${hint} ${i18n._(ENTRANCE_LINE)}` : hint;
 }
-export const LIFECYCLE_LABEL: Record<ModuleLifecycle, string> = {
-  off: "Off",
-  preview: "Preview",
-  members: "Members only",
-  public: "Visitors and members",
+export const LIFECYCLE_LABEL: Record<ModuleLifecycle, MessageDescriptor> = {
+  off: msg({ message: "Off", context: "module switch, setting name" }),
+  preview: msg({ message: "Preview", context: "module switch, setting name" }),
+  members: msg({ message: "Members only", context: "module switch, setting name" }),
+  public: msg({ message: "Visitors and members", context: "module switch, setting name" }),
 };
 /**
  * What the toast says after a switch, so it reads as a sentence: "Rites is now open to members only".
  * The rungs are the lead's rule of 7 Dec 2026: public is visitors and members, members is members only.
  */
-export const LIFECYCLE_NOW: Record<ModuleLifecycle, string> = {
-  off: "off",
-  preview: "in preview",
-  members: "open to members only",
-  public: "open to visitors and members",
+export const LIFECYCLE_NOW: Record<ModuleLifecycle, MessageDescriptor> = {
+  off: msg({ message: "off", context: "module switch toast, where a module now stands" }),
+  preview: msg({ message: "in preview", context: "module switch toast, where a module now stands" }),
+  members: msg({ message: "open to members only", context: "module switch toast, where a module now stands" }),
+  public: msg({ message: "open to visitors and members", context: "module switch toast, where a module now stands" }),
 };
 
 export const asLifecycle = (v: unknown): ModuleLifecycle => (v === "preview" || v === "members" || v === "public" ? v : "off");
@@ -93,7 +96,7 @@ export function useModuleSwitch(m: any, all: any[], onChanged: () => void) {
       toast.error(out.refused.id === m.id ? out.refused.message : `${out.refused.name}: ${out.refused.message}`);
     } else {
       const name = m.name;
-      const level = LIFECYCLE_NOW[to];
+      const level = i18n._(LIFECYCLE_NOW[to]);
       toast.success(t({ message: `${name} is now ${level}`, context: "ModuleStewardPanel: a module's switch moved" }));
       // Its menu name and place, saved the way the menu saves (lib/moduleMenuApi.ts); kept as they were, nothing is written.
       if (lifecycle === "off" && menuChoices.length) {

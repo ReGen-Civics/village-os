@@ -18,6 +18,11 @@
  * The sky maths is shared/geneKeysSky.ts (astronomy-engine), which is why this
  * page is its own lazy chunk: nobody pays for the library until they open it.
  * The page wears the profile's night world, like the seal and the card.
+ *
+ * A VISITOR'S OWN (`visitor`, at /visitor/gene-keys; the lead, 7 Dec 2026, Q2): the same steps on their visit
+ * (server/routes/visitorGeneKeys.ts), open only while the module is public. There is nobody to show
+ * them to, so the "who sees" step is skipped: they are saved kept to the visitor, and come with them, hidden,
+ * when they are invited in. What they wrote about their Human Design in an application is offered back.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearch } from "wouter";
@@ -41,7 +46,10 @@ import { BTN_GOLD, BTN_LINK, BTN_PLAIN, EYEBROW, HINT, INPUT } from "@/component
 import { useGuideName } from "@/hooks/useGuideName";
 import { guideNameAtSentenceStart } from "@shared/guideName";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
 import MicInput from "@/components/form/MicInput";
+import { readVisitorGeneKeys, saveVisitorGeneKeys, VISITOR_PLACES, type VisitorGeneKeysStanding } from "@/lib/visitorGeneKeysApi";
 
 type Step = "form" | "choose" | "result" | "share" | "done";
 
@@ -52,17 +60,19 @@ type Step = "form" | "choose" | "result" | "share" | "done";
  * night wraps, so it is two spans of the same calendar day.
  */
 export const PARTS = [
-  { id: "morning", label: "Morning", spans: [[300, 719]] },
-  { id: "afternoon", label: "Afternoon", spans: [[720, 1019]] },
-  { id: "evening", label: "Evening", spans: [[1020, 1259]] },
-  { id: "night", label: "Night", spans: [[0, 299], [1260, 1439]] },
-  { id: "unknown", label: "No idea", spans: [[0, 1439]] },
+  { id: "morning", label: msg({ message: "Morning", context: "gene keys, part of the day a member was born in" }), spans: [[300, 719]] },
+  { id: "afternoon", label: msg({ message: "Afternoon", context: "gene keys, part of the day a member was born in" }), spans: [[720, 1019]] },
+  { id: "evening", label: msg({ message: "Evening", context: "gene keys, part of the day a member was born in" }), spans: [[1020, 1259]] },
+  { id: "night", label: msg({ message: "Night", context: "gene keys, part of the day a member was born in" }), spans: [[0, 299], [1260, 1439]] },
+  { id: "unknown", label: msg({ message: "No idea", context: "gene keys, part of the day a member was born in" }), spans: [[0, 1439]] },
 ] as const;
 type Part = (typeof PARTS)[number]["id"];
 
 /** The words a member sends to whoever was there, through their own phone's share sheet. Nothing reaches the village. */
-const ASK_WORDS =
-  "Hi! Do you remember roughly what time I was born? Morning, afternoon, evening or night is enough. I'm finding my Gene Keys and the time changes the result.";
+const ASK_WORDS = msg({
+  message: "Hi! Do you remember roughly what time I was born? Morning, afternoon, evening or night is enough. I'm finding my Gene Keys and the time changes the result.",
+  context: "gene keys, the text a member sends to whoever was there at their birth",
+});
 
 interface Picked {
   chart: Chart;
@@ -79,11 +89,26 @@ function clock(minute: number): string {
   return `${hh}:${m < 10 ? "0" : ""}${m} ${h < 12 ? "am" : "pm"}`;
 }
 
-export default function GeneKeysPage() {
+export default function GeneKeysPage({ visitor = false }: { visitor?: boolean } = {}) {
   const { t } = useLingui();
   const modules = useModules();
   const { user } = useAuth();
-  const on = (modules.modules ?? []).some((m) => m.id === "gene-keys" && m.lifecycle !== "off");
+  // A visitor's standing comes from their own door: a 404 is the module closed to them, a 401 is not signed in.
+  const [visit, setVisit] = useState<VisitorGeneKeysStanding | null>(null);
+  useEffect(() => {
+    if (!visitor) return;
+    let live = true;
+    readVisitorGeneKeys()
+      .then((v) => live && setVisit(v))
+      .catch(() => live && setVisit({ state: "signed-out" }));
+    return () => {
+      live = false;
+    };
+  }, [visitor]);
+  const on = visitor ? visit?.state === "open" : (modules.modules ?? []).some((m) => m.id === "gene-keys" && m.lifecycle !== "off");
+  const signedIn = visitor ? visit?.state === "open" : !!user;
+  const fromApplication = visit?.state === "open" ? visit.fromApplication : null;
+  const profileHref = visitor ? "/visitor#about" : "/profile";
 
   const [step, setStep] = useState<Step>("form");
   const [date, setDate] = useState("");
@@ -107,7 +132,7 @@ export default function GeneKeysPage() {
   // Where to go after (`?next=`, an internal path only): the session card's invitation sends a member here
   // from a live room and brings them back to it.
   const next = internalPath(new URLSearchParams(useSearch()).get("next"));
-  const backWords = next?.startsWith("/sessions/") ? "Back to the session" : "Back where you were";
+  const backWords = next?.startsWith("/sessions/") ? t({ message: "Back to the session", context: "gene keys, back link when the member came from a live session" }) : t({ message: "Back where you were", context: "gene keys, back link when the member came from another page" });
   // Reached from a session card's invitation, the last step also asks the card's own yes (ShareChoices).
   const fromCard = !!next?.startsWith("/sessions/");
   // Every box starts as the member left it last time; nothing is ticked for somebody new.
@@ -121,15 +146,15 @@ export default function GeneKeysPage() {
   }, [before]);
 
   useEffect(() => {
-    if (!on || !user) return;
+    if (!on || !signedIn) return;
     let live = true;
-    loadPlaces()
+    loadPlaces(visitor ? VISITOR_PLACES : undefined)
       .then((p) => live && setPlaces(p))
       .catch(() => live && setPlacesFailed(true));
     return () => {
       live = false;
     };
-  }, [on, user]);
+  }, [on, signedIn, visitor]);
 
   const matches = useMemo(() => (places && !place ? searchPlaces(places, typed) : []), [places, place, typed]);
 
@@ -145,7 +170,7 @@ export default function GeneKeysPage() {
     document.getElementById(`gk-${step}-h`)?.focus({ preventScroll: true });
   }, [step]);
 
-  if (!modules.loaded) {
+  if (visitor ? visit === null : !modules.loaded) {
     return (
       <Layout>
         <div className="flex min-h-[50vh] items-center justify-center">
@@ -154,13 +179,14 @@ export default function GeneKeysPage() {
       </Layout>
     );
   }
+  if (visitor && visit?.state !== "open") return <VisitorDoor closed={visit?.state === "closed"} />;
   if (!on) return <ModuleGate moduleId="gene-keys" name="Gene Keys" />;
-  if (!user) return <SignInToSee moduleId="gene-keys" name="Gene Keys" />;
+  if (!user && !visitor) return <SignInToSee moduleId="gene-keys" name="Gene Keys" />;
 
   const read = () => {
-    if (!date) return setProblem("Add your birth date to continue.");
-    if (!unknownTime && !time) return setProblem("Add your birth time, or tick that you don't know it.");
-    if (!place) return setProblem("Pick your birth town from the list, or the nearest one with the same clock.");
+    if (!date) return setProblem(t({ message: "Add your birth date to continue.", context: "gene keys, form problem when the birth date is missing" }));
+    if (!unknownTime && !time) return setProblem(t({ message: "Add your birth time, or tick that you don't know it.", context: "gene keys, form problem when the birth time is missing" }));
+    if (!place) return setProblem(t({ message: "Pick your birth town from the list, or the nearest one with the same clock.", context: "gene keys, form problem when the birth town is missing" }));
     setProblem(null);
     setWorking(true);
     // Let "Reading the sky" paint before the scan, which takes a moment on a slow phone.
@@ -190,7 +216,7 @@ export default function GeneKeysPage() {
           setStep("choose");
         }
       } catch {
-        setProblem("That date could not be read. Check it and try again.");
+        setProblem(t({ message: "That date could not be read. Check it and try again.", context: "gene keys, form problem when the chart could not be worked out" }));
       } finally {
         setWorking(false);
       }
@@ -205,12 +231,17 @@ export default function GeneKeysPage() {
       const [year, month, day] = date.split("-").map(Number);
       // Only the sign numbers leave this device; the date, time and town never do.
       const signs = place ? signsFor({ year, month, day }, place.zone, picked.spans, { lat: place.lat, lon: place.lon }) : undefined;
-      const saved = await saveMyGeneKeys({ chart: picked.chart, source: picked.chosen ? "chosen" : "exact", ...savePayload(choices, fromCard), signs });
-      setMyGeneKeys(saved.mine);
-      setBadge(saved.badgeEarned);
+      const source = picked.chosen ? "chosen" : "exact";
+      if (visitor) {
+        await saveVisitorGeneKeys({ chart: picked.chart, source, signs });
+      } else {
+        const saved = await saveMyGeneKeys({ chart: picked.chart, source, ...savePayload(choices, fromCard), signs });
+        setMyGeneKeys(saved.mine);
+        setBadge(saved.badgeEarned);
+      }
       setStep("done");
     } catch (e) {
-      setProblem(e instanceof GeneKeysRefusal ? e.message : "Your lines did not save. Try again.");
+      setProblem(e instanceof GeneKeysRefusal ? e.message : t({ message: "Your lines did not save. Try again.", context: "gene keys, problem when saving fails" }));
     } finally {
       setWorking(false);
     }
@@ -226,17 +257,24 @@ export default function GeneKeysPage() {
               <h1 id="gk-form-h" tabIndex={-1} className="font-display text-4xl focus:outline-none">
                 <Trans context="GeneKeys, h1">When and where were you born?
               </Trans></h1>
+              {fromApplication ? (
+                <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-card p-4" data-gk-from-application="">
+                  <p className="text-sm font-medium"><Trans context="GeneKeys, p: a visitor's own words from their application, shown back to them">In your application you wrote</Trans></p>
+                  <p className="whitespace-pre-line text-base text-foreground">{fromApplication}</p>
+                  <p className={HINT}><Trans context="GeneKeys, p">Your birth details below find your lines. Your words stay with your application.</Trans></p>
+                </div>
+              ) : null}
               <label className="flex flex-col gap-1.5 text-sm font-medium">
-                Birth date
+                <Trans context="gene keys, form field label">Birth date</Trans>
                 <input className={INPUT} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
               </label>
               <label className="flex flex-col gap-1.5 text-sm font-medium">
-                Birth time
+                <Trans context="gene keys, form field label">Birth time</Trans>
                 <input className={INPUT} type="time" value={time} disabled={unknownTime} onChange={(e) => setTime(e.target.value)} />
               </label>
               <label className="flex min-h-11 items-center gap-3 text-base">
                 <input type="checkbox" className="h-5 w-5 accent-notice" checked={unknownTime} onChange={(e) => setUnknownTime(e.target.checked)} />
-                I don't know my birth time
+                <Trans context="gene keys, form checkbox label">I don't know my birth time</Trans>
               </label>
               {unknownTime ? (
                 <fieldset className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
@@ -250,7 +288,7 @@ export default function GeneKeysPage() {
                         }`}
                       >
                         <input type="radio" name="gk-part" className="sr-only" checked={part === x.id} onChange={() => setPart(x.id)} />
-                        {x.label}
+                        {i18n._(x.label)}
                       </label>
                     ))}
                   </div>
@@ -261,11 +299,11 @@ export default function GeneKeysPage() {
                     onClick={async () => {
                       try {
                         if (navigator.share) {
-                          await navigator.share({ text: ASK_WORDS });
-                          setAsked("Sent. Come back when they answer.");
+                          await navigator.share({ text: i18n._(ASK_WORDS) });
+                          setAsked(t({ message: "Sent. Come back when they answer.", context: "gene keys, note after the ask-someone message was shared" }));
                         } else {
-                          await navigator.clipboard.writeText(ASK_WORDS);
-                          setAsked("Copied. Paste it to whoever was there.");
+                          await navigator.clipboard.writeText(i18n._(ASK_WORDS));
+                          setAsked(t({ message: "Copied. Paste it to whoever was there.", context: "gene keys, note after the ask-someone message was copied" }));
                         }
                       } catch {
                         // A share sheet the member closed is not an error.
@@ -328,10 +366,10 @@ export default function GeneKeysPage() {
               <p className={HINT}><Trans context="GeneKeys, p">We keep your lines and keys. Your birth details never leave this device.</Trans></p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" className={BTN_GOLD} disabled={working} onClick={read}>
-                  {working ? "Reading the sky" : "Show my lines"}
+                  {working ? t({ message: "Reading the sky", context: "gene keys, form button while working out the chart" }) : t({ message: "Show my lines", context: "gene keys, form button that works out the chart" })}
                 </button>
-                <Link href={next ?? "/profile"} className={BTN_PLAIN}>
-                  {next ? backWords : "Back to your profile"}
+                <Link href={next ?? profileHref} className={BTN_PLAIN}>
+                  {next ? backWords : t({ message: "Back to your profile", context: "gene keys, form link back to the profile" })}
                 </Link>
               </div>
               <p className="text-xs text-muted-foreground"><Trans context="GeneKeys, p">Town data: GeoNames (CC BY 4.0)</Trans></p>
@@ -342,12 +380,12 @@ export default function GeneKeysPage() {
             <section aria-labelledby="gk-choose-h" className="flex flex-col gap-4">
               <p className={EYEBROW}><Trans context="GeneKeys, p">Step 1 of 2 · One more check</Trans></p>
               <h1 id="gk-choose-h" tabIndex={-1} className="font-display text-4xl focus:outline-none">
-                {mine === null ? "Your lines shift during that day" : "You were born close to a change"}
+                {mine === null ? t({ message: "Your lines shift during that day", context: "gene keys, choose-a-window heading when the birth time is unknown" }) : t({ message: "You were born close to a change", context: "gene keys, choose-a-window heading when the birth time is near a change" })}
               </h1>
               <p className="text-base text-muted-foreground">
                 {mine === null
-                  ? "Pick the window you were born in. Not sure? Pick the one that reads truer to you."
-                  : "A few minutes either way gives a different result. Pick the time that matches your birth record."}
+                  ? t({ message: "Pick the window you were born in. Not sure? Pick the one that reads truer to you.", context: "gene keys, choose-a-window line when the birth time is unknown" })
+                  : t({ message: "A few minutes either way gives a different result. Pick the time that matches your birth record.", context: "gene keys, choose-a-window line when the birth time is near a change" })}
               </p>
               <ul className="flex flex-col gap-2">
                 {windows.map((w) => {
@@ -369,7 +407,9 @@ export default function GeneKeysPage() {
                         </span>
                         <span className="flex flex-1 flex-col">
                           <span className="font-medium">
-                            <Trans context="GeneKeys, span">{w.from === 0 && mine === null ? "From midnight" : `From ${clock(w.from)}`} to {clock(w.to - 1)}</Trans>
+                            {w.from === 0 && mine === null
+                              ? <Trans context="GeneKeys, span">From midnight to {clock(w.to - 1)}</Trans>
+                              : <Trans context="GeneKeys, span">From {clock(w.from)} to {clock(w.to - 1)}</Trans>}
                           </span>
                           <span className="text-sm text-muted-foreground">
                             {v.names} · {v.type}
@@ -393,13 +433,24 @@ export default function GeneKeysPage() {
               <GeneKeysReveal view={picked.view} chosen={picked.chosen} headingId="gk-result-h" />
               <GeneKeysLines view={picked.view} whose={null} />
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={BTN_GOLD} onClick={() => setStep("share")}>
-                  <Trans context="GeneKeys, button">Next
-                </Trans></button>
+                {visitor ? (
+                  <button type="button" className={BTN_GOLD} disabled={working} onClick={save} data-gk-visitor-save="">
+                    {working ? t({ message: "Saving", context: "GeneKeys, button" }) : t({ message: "Save my lines", context: "GeneKeys, button: a visitor saves their lines to their profile" })}
+                  </button>
+                ) : (
+                  <button type="button" className={BTN_GOLD} onClick={() => setStep("share")}>
+                    <Trans context="GeneKeys, button">Next
+                  </Trans></button>
+                )}
                 <button type="button" className={BTN_PLAIN} onClick={() => setStep("form")}>
                   <Trans context="GeneKeys, button">Change my details
                 </Trans></button>
               </div>
+              {visitor && problem ? (
+                <p role="alert" className="text-sm text-destructive">
+                  {problem}
+                </p>
+              ) : null}
             </section>
           ) : null}
 
@@ -410,7 +461,7 @@ export default function GeneKeysPage() {
                 <Trans context="GeneKeys, h1">Who sees your lines?
               </Trans></h1>
               <ShareChoices fromCard={fromCard} choices={choices} onChange={setChoices} guide={guide} />
-              <p className={HINT}>{fromCard ? "You can change each of these any time on your profile." : "You can change both any time on your profile."}</p>
+              <p className={HINT}>{fromCard ? t({ message: "You can change each of these any time on your profile.", context: "gene keys, share step note when asked from a session card" }) : t({ message: "You can change both any time on your profile.", context: "gene keys, share step note" })}</p>
               {problem ? (
                 <p role="alert" className="text-sm text-destructive">
                   {problem}
@@ -418,7 +469,7 @@ export default function GeneKeysPage() {
               ) : null}
               <div className="flex flex-wrap gap-2">
                 <button type="button" className={BTN_GOLD} disabled={working} onClick={save}>
-                  {working ? "Saving" : "Save"}
+                  {working ? t({ message: "Saving", context: "gene keys, share step button while saving" }) : t({ message: "Save", context: "gene keys, share step save button" })}
                 </button>
                 <button type="button" className={BTN_PLAIN} disabled={working} onClick={() => setStep("result")}>
                   <Trans context="GeneKeys, button">Back
@@ -434,33 +485,65 @@ export default function GeneKeysPage() {
                 {picked.view.names}
               </h1>
               <p className="text-base text-muted-foreground">
-                {choices.visibility === "show" ? "Your seal now sits by your portrait." : "Your lines are saved and kept to you."}
+                {visitor
+                  ? t({ message: "Your lines are saved and kept to you. If you are invited in, they come with you, hidden until you choose to show them.", context: "GeneKeys, p: a visitor's lines are saved" })
+                  : choices.visibility === "show" ? t({ message: "Your seal now sits by your portrait.", context: "gene keys, last step when the seal is shown" }) : t({ message: "Your lines are saved and kept to you.", context: "gene keys, last step when the lines are private" })}
               </p>
               {badge ? (
                 <p role="status" className="rounded-full border border-notice/60 bg-notice/15 px-4 py-2 text-sm font-semibold text-notice">
                   <Trans context="GeneKeys, p">Badge earned: {badge}</Trans>
                 </p>
               ) : null}
-              <RolesForYourLines me={user.id} lines={picked.view.lines} />
+              {user && !visitor ? <RolesForYourLines me={user.id} lines={picked.view.lines} /> : null}
               <div className="flex flex-wrap gap-2">
                 {next ? (
                   <Link href={next} className={BTN_GOLD}>
                     {backWords}
                   </Link>
                 ) : null}
-                <Link href="/profile#gene-keys" className={next ? BTN_PLAIN : BTN_GOLD}>
+                <Link href={visitor ? profileHref : "/profile#gene-keys"} className={next ? BTN_PLAIN : BTN_GOLD}>
                   <Trans context="GeneKeys, Link">See them on your profile
                 </Trans></Link>
-                {/* Your lines are now a deck: the first card waits (shared/myCard.ts). */}
-                <Link href="/profile/today-card" className={BTN_PLAIN}>
-                  <Trans context="GeneKeys, Link: today's card, drawn from the lines just found">Pull today's card</Trans>
-                </Link>
+                {/* Your lines are now a deck: the first card waits (shared/myCard.ts). A member's, drawn on their own profile. */}
+                {visitor ? null : (
+                  <Link href="/profile/today-card" className={BTN_PLAIN}>
+                    <Trans context="GeneKeys, Link: today's card, drawn from the lines just found">Pull today's card</Trans>
+                  </Link>
+                )}
               </div>
               <a className={BTN_LINK} href={GENE_KEYS_SITE} target="_blank" rel="noopener noreferrer">
                 <Trans context="GeneKeys, a">Explore more in depth on genekeys.com
               </Trans></a>
             </section>
           ) : null}
+        </div>
+      </div>
+    </Layout>
+  );
+}
+
+/** A verified visitor's Human Design and Gene Keys at /visitor/gene-keys: this page, kept on their visit. */
+export function VisitorGeneKeys() {
+  return <GeneKeysPage visitor />;
+}
+
+/** A visitor the page cannot serve yet: the module closed to visitors, or no verified visit on this device. */
+function VisitorDoor({ closed }: { closed: boolean }) {
+  return (
+    <Layout>
+      <div className="sheet-night relative min-h-screen bg-background pt-16 pb-32 text-foreground">
+        <div className="container flex max-w-2xl flex-col items-start gap-4">
+          <h1 className="font-display text-4xl"><Trans context="GeneKeys, h1">Find your lines</Trans></h1>
+          <p className="text-base text-muted-foreground">
+            {closed ? (
+              <Trans context="GeneKeys, p: the Gene Keys module is not open to visitors">Human Design and Gene Keys are not open to visitors yet.</Trans>
+            ) : (
+              <Trans context="GeneKeys, p">Sign in with your email to find your Human Design and Gene Keys.</Trans>
+            )}
+          </p>
+          <Link href={closed ? "/visitor#about" : "/visitor/sign-in"} className={BTN_GOLD}>
+            {closed ? <Trans context="GeneKeys, Link">Back to your profile</Trans> : <Trans context="GeneKeys, Link: a visitor signs in with the code sent to their email">Sign in with your email</Trans>}
+          </Link>
         </div>
       </div>
     </Layout>

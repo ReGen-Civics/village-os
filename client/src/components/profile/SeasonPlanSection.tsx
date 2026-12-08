@@ -12,15 +12,22 @@ import { CalendarDays } from "lucide-react";
 import PlanCard from "@/components/seasonPlans/PlanCard";
 import { fetchMine, fetchVillage, type MinePayload, type PlanCard as PlanCardData } from "@/components/seasonPlans/seasonPlansApi";
 import { civilDayWords } from "@shared/seasonPlans";
+import { t } from "@lingui/core/macro";
 
 export const SEASON_SECTION_WORDS = {
-  heading: "Your season",
-  theirs: "Their season",
-  plan: "Plan your season",
-  read: "Read your season",
-  filedOn: (on: string) => `Filed on ${civilDayWords(on)}.`,
-  notFiled: "Not filed yet.",
-  openUntil: (on: string) => `Planning is open until ${civilDayWords(on)}.`,
+  get heading() { return t({ message: "Your season", context: "profile, season section heading on your own profile" }); },
+  get theirs() { return t({ message: "Their season", context: "profile, season section label on another member's profile" }); },
+  get plan() { return t({ message: "Plan your season", context: "profile, season section link to plan the season" }); },
+  get read() { return t({ message: "Read your season", context: "profile, season section link to read the filed plan" }); },
+  filedOn: (on: string) => {
+    const day = civilDayWords(on);
+    return t({ message: `Filed on ${day}.`, context: "profile, season section, when the plan was filed" });
+  },
+  get notFiled() { return t({ message: "Not filed yet.", context: "profile, season section, no plan filed yet" }); },
+  openUntil: (on: string) => {
+    const day = civilDayWords(on);
+    return t({ message: `Planning is open until ${day}.`, context: "profile, season section, when planning closes" });
+  },
 } as const;
 
 function Own() {

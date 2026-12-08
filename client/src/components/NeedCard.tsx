@@ -191,13 +191,14 @@ export default function NeedCard() {
       });
       const d = await r.json();
       if (!r.ok) {
-        setResult({ ok: false, text: d?.error ?? "That answer did not save." });
+        setResult({ ok: false, text: d?.error ?? t({ message: "That answer did not save.", context: "needs card, when an answer did not save" }) });
       } else {
-        setResult({ ok: true, text: `Saved. ${labelFor(key)} is yours alone.` });
+        const need = labelFor(key);
+        setResult({ ok: true, text: t({ message: `Saved. ${need} is yours alone.`, context: "needs card, after an answer is saved" }) });
         load();
       }
     } catch {
-      setResult({ ok: false, text: "That did not reach the village. Try again in a moment." });
+      setResult({ ok: false, text: t({ message: "That did not reach the village. Try again in a moment.", context: "needs card, when a request did not arrive" }) });
     }
     setBusy("");
   };
@@ -212,10 +213,11 @@ export default function NeedCard() {
         body: JSON.stringify({ needKey: key }),
       });
       const d = await r.json();
+      const need = labelFor(key);
       setResult(
         r.ok
-          ? { ok: true, text: `Your answer on ${labelFor(key)} is gone.` }
-          : { ok: false, text: d?.error ?? "That answer is still there." },
+          ? { ok: true, text: t({ message: `Your answer on ${need} is gone.`, context: "needs card, after an answer is taken back" }) }
+          : { ok: false, text: d?.error ?? t({ message: "That answer is still there.", context: "needs card, when taking an answer back failed" }) },
       );
       if (r.ok) {
         setDrafts((all) => {
@@ -226,7 +228,7 @@ export default function NeedCard() {
         load();
       }
     } catch {
-      setResult({ ok: false, text: "That did not reach the village. Try again in a moment." });
+      setResult({ ok: false, text: t({ message: "That did not reach the village. Try again in a moment.", context: "needs card, when a request did not arrive" }) });
     }
     setBusy("");
   };
@@ -261,13 +263,14 @@ export default function NeedCard() {
           const draft = draftFor(key);
           const row = coverage.find((c) => c.needKey === key);
           const met = row && row.total > 0 ? coverageWords(row.counts) : "";
+          const need = labelFor(key);
           return (
             <div key={key} className="border-t border-border pt-5 first:border-t-0 first:pt-0">
               <fieldset>
                 <legend className="text-base font-display font-semibold text-foreground mb-2">
                   {labelFor(key)}
                 </legend>
-                <div role="radiogroup" aria-label={`Where you are with ${labelFor(key)}`} className="flex flex-wrap gap-2 mb-3">
+                <div role="radiogroup" aria-label={t({ message: `Where you are with ${need}`, context: "needs card, screen reader label of the depth choices" })} className="flex flex-wrap gap-2 mb-3">
                   {NEED_DEPTHS.map((rung) => (
                     <label
                       key={rung}
@@ -320,8 +323,8 @@ export default function NeedCard() {
                 <div className="flex items-center justify-between gap-3 pt-3">
                   <p className="text-xs text-muted-foreground">
                     {met
-                      ? `Met here by ${met}.`
-                      : "Nothing in this village meets this yet. Your village knows."}
+                      ? t({ message: `Met here by ${met}.`, context: "needs card, line under a need that the village meets" })
+                      : t({ message: "Nothing in this village meets this yet. Your village knows.", context: "needs card, line under a need the village does not meet" })}
                   </p>
                   <div className="flex items-center gap-2">
                     {drafts[key] && (
@@ -340,7 +343,7 @@ export default function NeedCard() {
                       disabled={busy === key || !draft.depth}
                       className="bg-teal-deep text-white text-sm font-medium rounded-lg px-4 py-2 disabled:opacity-50"
                     >
-                      {busy === key ? "Saving" : "Save"}
+                      {busy === key ? t({ message: "Saving", context: "needs card, save button while saving" }) : t({ message: "Save", context: "needs card, save button" })}
                     </button>
                   </div>
                 </div>
@@ -362,7 +365,7 @@ export default function NeedCard() {
             }}
             className="mt-1 w-full border border-border rounded-lg px-3 py-2 text-sm bg-background text-foreground"
           >
-            <option value="">Choose a need</option>
+            <option value="">{t({ message: "Choose a need", context: "needs card, first option of the list of needs to add" })}</option>
             {unlisted.map((n) => (
               <option key={n.id} value={n.id}>
                 {n.label}

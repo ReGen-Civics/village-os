@@ -14,6 +14,9 @@ import { PULSE_METRICS, fillVillage, type PulseAggregate, type PulseAggregateCel
 import { myPulse, problemText, pulseAggregate, type OwnPulseWeek } from "@/lib/journalApi";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { CARD, HINT, metricName, signed } from "./ui";
+// A value import of the runtime, so the build compiles this file's messages (client/src/config/navWords.ts says why).
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 const RECENT = 12;
@@ -25,11 +28,11 @@ function weekOrder(id: string): number {
 }
 
 export function suppressedSentence(floor: number): string {
-  return `Not enough answers yet to show this without pointing at anyone (needs ${floor}).`;
+  return i18n._(msg({ message: `Not enough answers yet to show this without pointing at anyone (needs ${floor}).`, context: "journal pulse, the village's numbers are held back for privacy" }));
 }
 
 function people(n: number): string {
-  return n === 1 ? "1 person" : `${n} people`;
+  return i18n._(msg({ message: plural(n, { one: "# person", other: "# people" }), context: "journal pulse, how many people answered" }));
 }
 
 function Sparkline({ values, min, max }: { values: number[]; min: number; max: number }) {
@@ -62,23 +65,30 @@ function VillageCell({
 }) {
   if (!latest) return <p className={HINT}><Trans context="PulseTab, p">No answers yet.</Trans></p>;
   if (latest.cell.suppressed || latest.cell.mean === null) {
+    const earlierPeople = earlier && earlier.cell.n !== null ? people(earlier.cell.n) : null;
+    const from = earlierPeople !== null ? i18n._(msg({ message: `, from ${earlierPeople}`, context: "journal pulse, how many people an earlier week's average came from" })) : "";
     return (
       <div>
         <p className="text-sm text-foreground">{suppressedSentence(floor)}</p>
         {earlier && earlier.cell.mean !== null && (
           <p className={`${HINT} mt-1`}>
             <Trans context="PulseTab, p">Week {earlier.weekId}: {signed(earlier.cell.mean, centred)}
-            {earlier.cell.n !== null ? `, from ${people(earlier.cell.n)}` : ""}</Trans>
+            {from}</Trans>
           </p>
         )}
       </div>
     );
   }
+  const latestPeople = latest.cell.n !== null ? people(latest.cell.n) : null;
+  const averageFrom =
+    latestPeople !== null
+      ? i18n._(msg({ message: `average from ${latestPeople},`, context: "journal pulse, this week's average and how many people it came from" }))
+      : i18n._(msg({ message: "average,", context: "journal pulse, this week's average with no head count" }));
   return (
     <p className="text-foreground">
       <span className="text-2xl font-bold">{signed(latest.cell.mean, centred)}</span>
       <span className="ml-2 text-sm text-muted-foreground">
-        {latest.cell.n !== null ? `average from ${people(latest.cell.n)}, ` : "average, "}
+        {averageFrom}{" "}
         <span className="whitespace-nowrap"><Trans context="PulseTab, span">week {latest.weekId}</Trans></span>
       </span>
     </p>
@@ -99,13 +109,13 @@ export default function PulseTab({ village }: { village: string }) {
       .catch((err) => {
         if (!live) return;
         setMine([]);
-        setMineProblem(problemText(err, "Your weeks could not be read just now."));
+        setMineProblem(problemText(err, t({ message: "Your weeks could not be read just now.", context: "journal pulse, the member's weeks failed to load" })));
       });
     pulseAggregate()
       .then((a) => live && setAgg(a))
       .catch((err) => {
         if (!live) return;
-        setAggProblem(problemText(err, "The village's numbers could not be read just now."));
+        setAggProblem(problemText(err, t({ message: "The village's numbers could not be read just now.", context: "journal pulse, the village's numbers failed to load" })));
       });
     return () => {
       live = false;
@@ -162,7 +172,7 @@ export default function PulseTab({ village }: { village: string }) {
                     <p className="font-semibold text-foreground">{metricName(m.key)}</p>
                     <p className="text-xs text-muted-foreground">{fillVillage(m.prompt, village)}</p>
                     <p className="mt-1 text-sm text-foreground">
-                      {values.length ? values.map((v) => signed(v, m.min < 0)).join("  ") : "Not answered yet"}
+                      {values.length ? values.map((v) => signed(v, m.min < 0)).join("  ") : t({ message: "Not answered yet", context: "journal pulse, a metric the member has not answered" })}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">

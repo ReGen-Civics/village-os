@@ -72,6 +72,14 @@ export default function JourneyWalk({ password, detail, enrollmentId }: { passwo
   };
 
   const field = "rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900";
+  /** Who the walk-through is for, from when, and whether the journey is off. */
+  const walkLine = (r: WalkView): string => {
+    const person = r.person.name || r.person.email || t({ message: "This person", context: "journey walk, the person has no name or address" });
+    const from = whenLabel(r.enrolledAt);
+    const placeZone = r.zone;
+    const first = t({ message: `${person}, from ${from}. Daytime emails wait for daytime in ${placeZone}.`, context: "journey walk, result: who it is for, from when, and the time zone" });
+    return r.state === "off" ? `${first} ${t({ message: "The journey is off, so nothing goes until it is turned on.", context: "journey walk, result: the journey is off" })}` : first;
+  };
   return (
     <section aria-label={t({ message: "Walk someone through it", context: "JourneyWalk, aria-label" })} className="rounded-lg border border-gray-200 bg-white p-4">
       <h4 className="text-sm font-semibold uppercase tracking-wide text-gray-500"><Trans context="JourneyWalk, h4">Walk someone through it</Trans></h4>
@@ -80,11 +88,11 @@ export default function JourneyWalk({ password, detail, enrollmentId }: { passwo
         <div className="flex gap-4 text-sm text-gray-700">
           <label className="flex items-center gap-1.5">
             <input type="radio" name="who" checked={who === "madeUp"} onChange={() => setWho("madeUp")} />
-            A made-up person
+            <Trans context="journey walk, choice: walk a made-up person through it">A made-up person</Trans>
           </label>
           <label className="flex items-center gap-1.5">
             <input type="radio" name="who" checked={who === "real"} onChange={() => setWho("real")} />
-            Someone real
+            <Trans context="journey walk, choice: walk a real person through it">Someone real</Trans>
           </label>
         </div>
         {who === "real" ? (
@@ -111,7 +119,7 @@ export default function JourneyWalk({ password, detail, enrollmentId }: { passwo
           </div>
         )}
         <button type="submit" disabled={busy || (who === "real" && !email.trim())} className="rounded-lg bg-gray-900 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60">
-          {busy ? "Working..." : "Walk them through it"}
+          {busy ? t({ message: "Working...", context: "journey walk, button while working" }) : t({ message: "Walk them through it", context: "journey walk, button" })}
         </button>
       </form>
 
@@ -119,8 +127,7 @@ export default function JourneyWalk({ password, detail, enrollmentId }: { passwo
       {result && (
         <div className="mt-4">
           <p className="text-sm text-gray-700">
-            <Trans context="JourneyWalk, p">{result.person.name || result.person.email || "This person"}, from {whenLabel(result.enrolledAt)}. Daytime emails wait for daytime in {result.zone}.
-            {result.state === "off" ? " The journey is off, so nothing goes until it is turned on." : ""}</Trans>
+            {walkLine(result)}
           </p>
           {result.stoppedBy && <p className="mt-1 text-sm text-red-700"><Trans context="JourneyWalk, p">This journey has ended for them, so nothing more goes.</Trans></p>}
           <ol className="mt-2 space-y-2">
@@ -129,7 +136,7 @@ export default function JourneyWalk({ password, detail, enrollmentId }: { passwo
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="font-medium text-gray-900">{s.label}</span>
                   <span className={s.outcome === "sent" ? "text-gray-900" : "text-gray-500"}>
-                    {s.outcome === "sent" ? (s.alreadySent ? "Already sent" : whenLabel(s.sendsAt)) : s.outcome === "skipped" ? "Skipped" : "Not yet known"}
+                    {s.outcome === "sent" ? (s.alreadySent ? t({ message: "Already sent", context: "journey walk, a step of the walk-through: it was already sent" }) : whenLabel(s.sendsAt)) : s.outcome === "skipped" ? t({ message: "Skipped", context: "journey walk, a step of the walk-through: it is skipped" }) : t({ message: "Not yet known", context: "journey walk, a step of the walk-through: not known yet" })}
                   </span>
                 </div>
                 {s.subject && <p className="truncate text-gray-700" title={s.subject}>{s.subject}</p>}

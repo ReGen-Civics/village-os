@@ -14,8 +14,13 @@ import { fromProposedSeat } from "@shared/roleSheetInputs";
 import { normaliseProposedSeat } from "@shared/proposedSeats";
 import { MONEY_LINE, type SeatSettings } from "@shared/seatSettings";
 import { applyPreset, presetById } from "@shared/seatPresets";
+import { i18n } from "@lingui/core";
 import SeatTermsDrawer, { DRAWER_WORDS } from "./SeatTermsDrawer";
 import SeatTradingCard from "./SeatTradingCard";
+
+// DRAWER_WORDS are message descriptors, read through i18n._, which needs an active locale (English is the source).
+i18n.load("en", {});
+i18n.activate("en");
 
 vi.mock("@/components/natural/useReducedMotion", () => ({
   useReducedMotion: () => true,
@@ -45,14 +50,14 @@ describe("SeatTermsDrawer", () => {
 
   it("has one trigger with aria-expanded and aria-controls naming the body it opens", () => {
     render(<SeatTermsDrawer settings={TERMS} />);
-    const trigger = screen.getByRole("button", { name: new RegExp(DRAWER_WORDS.trigger) });
+    const trigger = screen.getByRole("button", { name: new RegExp(i18n._(DRAWER_WORDS.trigger)) });
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     const bodyId = trigger.getAttribute("aria-controls")!;
     expect(bodyId).toBeTruthy();
     const body = document.getElementById(bodyId)!;
     expect(body).not.toBeNull();
     expect(body).not.toBeVisible();
-    expect(trigger).toHaveTextContent(DRAWER_WORDS.triggerSub);
+    expect(trigger).toHaveTextContent(i18n._(DRAWER_WORDS.triggerSub));
 
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
@@ -61,7 +66,7 @@ describe("SeatTermsDrawer", () => {
 
   it("draws a row per set group, the money line on money rows, and names what is not set", () => {
     render(<SeatTermsDrawer settings={TERMS} defaultOpen />);
-    const trigger = screen.getByRole("button", { name: new RegExp(DRAWER_WORDS.trigger) });
+    const trigger = screen.getByRole("button", { name: new RegExp(i18n._(DRAWER_WORDS.trigger)) });
     const body = document.getElementById(trigger.getAttribute("aria-controls")!)!;
     const b = within(body);
     expect(b.getByText("Until the season ends")).toBeInTheDocument();
@@ -83,7 +88,7 @@ describe("SeatTermsDrawer", () => {
     expect(row).toHaveAttribute("aria-expanded", "true");
     const lines = document.getElementById(row.getAttribute("aria-controls")!)!;
     expect(lines).toHaveTextContent("Started from Three to five a moon, by consent");
-    expect(lines).toHaveTextContent(DRAWER_WORDS.customised);
+    expect(lines).toHaveTextContent(i18n._(DRAWER_WORDS.customised));
   });
 
   it("gives the adoption link a 44px tap target", () => {
@@ -94,7 +99,7 @@ describe("SeatTermsDrawer", () => {
 
   it("says when terms could not be read instead of guessing", () => {
     render(<SeatTermsDrawer unreadable defaultOpen />);
-    expect(screen.getByText(DRAWER_WORDS.unreadable)).toBeInTheDocument();
+    expect(screen.getByText(i18n._(DRAWER_WORDS.unreadable))).toBeInTheDocument();
   });
 
   it("sits in the card's settings tray, and the card face never carries a term", () => {

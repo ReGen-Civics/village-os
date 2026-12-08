@@ -190,7 +190,7 @@ export default function SetupGame() {
                     <span key={l.id} className={`sg-layer${est ? " est" : here ? " here" : ""}`}>
                       <i className="ic" />
                       <span className="n">{LAYER_WORD[l.layer] ?? l.title}</span>
-                      <span className="s">{est ? "established" : here ? "this plot" : "to grow"}</span>
+                      <span className="s">{est ? t({ message: "established", context: "setup game, a layer of the village stack, already established" }) : here ? t({ message: "this plot", context: "setup game, a layer of the village stack, the one this view is about" }) : t({ message: "to grow", context: "setup game, a layer of the village stack, not yet grown" })}</span>
                     </span>
                   );
                 })}

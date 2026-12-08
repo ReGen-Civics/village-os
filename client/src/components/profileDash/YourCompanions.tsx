@@ -12,11 +12,11 @@
  * questions each may ask a day (up to the village's ceiling), which ones rest,
  * and the order of the army ("Customize this section").
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { gameFetch } from "@/lib/gameApi";
 import {
-  DONE_WORDS,
   DRAFT_KIND_LABEL,
   PET_KINDS,
   PET_TINTS,
@@ -28,6 +28,9 @@ import {
 import CompanionPet, { PetDrawing } from "./CompanionPet";
 import { NATURE_ART, natureArtUrl } from "@shared/natureArt";
 import { BTN_GOLD, BTN_LINE, H2, KICKER, LINK, PANEL, RAISED } from "./dashUi";
+// A value import of the runtime, so the build compiles the messages held outside a component (config/navWords.ts says why).
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import ChatComposer from "@/components/chat/ChatComposer";
 import { useChatDraft } from "@/components/chat/chatDraft";
@@ -52,18 +55,39 @@ async function send(path: string, method: string, body?: unknown): Promise<{ ok:
   return { ok: r.ok, status: r.status, json };
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** What a yes made, counted, in the member's language ("2 RSVPs", "1 thank-you sent"). One whole message per kind. */
+function doneCount(kind: string, n: number): string {
+  const ctx = "companions card, foot line: how many of one kind of thing a yes made this week";
+  switch (kind) {
+    case "rsvp": return i18n._(msg({ message: plural(n, { one: "# RSVP", other: "# RSVPs" }), context: ctx }));
+    case "token_payment": return i18n._(msg({ message: plural(n, { one: "# payment sent", other: "# payments sent" }), context: ctx }));
+    case "budget_spend": return i18n._(msg({ message: plural(n, { one: "# budget spend", other: "# budget spends" }), context: ctx }));
+    case "gratitude_note": return i18n._(msg({ message: plural(n, { one: "# thank-you sent", other: "# thank-yous sent" }), context: ctx }));
+    case "message": return i18n._(msg({ message: plural(n, { one: "# message sent", other: "# messages sent" }), context: ctx }));
+    case "quest": return i18n._(msg({ message: plural(n, { one: "# quest proposed", other: "# quests proposed" }), context: ctx }));
+    case "email": return i18n._(msg({ message: plural(n, { one: "# email opened", other: "# emails opened" }), context: ctx }));
+    case "cash_payment": return i18n._(msg({ message: plural(n, { one: "# cash line marked paid", other: "# cash lines marked paid" }), context: ctx }));
+    case "purchase": return i18n._(msg({ message: plural(n, { one: "# purchase", other: "# purchases" }), context: ctx }));
+    case "ask": return i18n._(msg({ message: plural(n, { one: "# ask", other: "# asks" }), context: ctx }));
+    default: return `${n} ${kind}`; // i18n-ok: a kind this build does not know, shown as its key so nothing is hidden
+  }
+}
 
 function doneLine(c: CompanionView): string {
-  if (c.doneThisWeek.length === 0) return "Nothing done with your yes this week yet.";
-  return `Done this week with your yes: ${c.doneThisWeek.map((d) => plural(d.count, DONE_WORDS[d.kind][0], DONE_WORDS[d.kind][1])).join(", ")}.`;
+  if (c.doneThisWeek.length === 0) return i18n._(msg({ message: "Nothing done with your yes this week yet.", context: "companions card, foot line: nothing was done this week" }));
+  const done = c.doneThisWeek.map((d) => doneCount(d.kind, d.count)).join(", ");
+  return i18n._(msg({ message: `Done this week with your yes: ${done}.`, context: "companions card, foot line: what was done this week, as a list of counts" }));
 }
+
+/** An engine that is not connected yet, inside a sentence or a chip. */
+const engineNotConnected = (engine: string) => i18n._(msg({ message: `${engine}, not connected yet`, context: "companions: an engine that is not connected yet, after a comma" }));
+const engineNotConnectedChip = (engine: string) => i18n._(msg({ message: `${engine} · not connected yet`, context: "companions: an engine's chip when it is not connected yet" }));
 
 /** A due date as the member reads it: "Fri 31 Oct". A bare day, read as that day wherever the reader is. */
 function dueWords(day: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
   if (!m) return day;
-  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString(displayLocale("en-GB"), { weekday: "short", day: "numeric", month: "short" });
 }
 
 const INPUT = "min-h-11 w-full rounded-xl border border-dash-edge bg-background px-3 text-[15px] text-foreground";
@@ -79,11 +103,11 @@ export default function YourCompanions() {
   const load = useCallback(async () => {
     const r = await send(API, "GET");
     if (r.status === 403 || r.status === 401) {
-      setFailed(r.json?.error ?? "Companions open when you become a member of the village.");
+      setFailed(r.json?.error ?? i18n._(msg({ message: "Companions open when you become a member of the village.", context: "companions section: shown to someone who is not a member yet" })));
       return;
     }
     if (!r.ok) {
-      setFailed("Your companions could not be read just now.");
+      setFailed(i18n._(msg({ message: "Your companions could not be read just now.", context: "companions section: the read failed" })));
       return;
     }
     setFailed(null);
@@ -129,8 +153,8 @@ export default function YourCompanions() {
           {/* D-09: a heading that reads "0 questions and 0 drafts" shouts a zero. At zero the kicker names the section. */}
           {openQ + openD > 0 ? (
             <h2 id="comp-h" data-companions-waiting="" className={H2}>
-              <Trans context="YourCompanions, h2">{plural(openQ, "question", "questions")} and {plural(openD, "draft", "drafts")} wait for you
-            </Trans></h2>
+              {t({ message: `${plural(openQ, { one: "# question", other: "# questions" })} and ${plural(openD, { one: "# draft", other: "# drafts" })} wait for you`, context: "YourCompanions, h2" })}
+            </h2>
           ) : null}
           <p className="m-0 text-sm text-muted-foreground">
             <Trans context="YourCompanions, p">Nothing moves until you say yes.<span className="max-sm:hidden"> Each companion asks at most {data.ceiling} questions a day.</span></Trans>
@@ -177,12 +201,12 @@ export default function YourCompanions() {
                   <span className="font-display text-sm font-semibold text-foreground @3xl:text-2xl">{c.name}</span>
                   <span className="text-[13px] text-foreground/80 @max-sm:hidden">{c.scopeLine}</span>
                   <span className="rounded-full border border-dash-edge bg-dash-chip px-2.5 py-0.5 text-xs text-foreground/80 @max-sm:hidden @3xl:self-start">
-                    {c.engineConnected ? c.engine : `${c.engine} · not connected yet`}
+                    {c.engineConnected ? c.engine : engineNotConnectedChip(c.engine)}
                   </span>
                   <span className="text-xs text-dash-gold-lit @sm:text-[13px]">
-                    <span className="@sm:hidden">{q + d > 0 ? `${q + d} waiting` : "all clear"}</span>
+                    <span className="@sm:hidden">{q + d > 0 ? t({ message: `${q + d} waiting`, context: "companions army, small card: how many items wait for the member" }) : t({ message: "all clear", context: "companions army, small card: nothing waits" })}</span>
                     <span className="@max-sm:hidden">
-                      {plural(q, "question", "questions")} · {plural(d, "draft", "drafts")}
+                      {t({ message: `${plural(q, { one: "# question", other: "# questions" })} · ${plural(d, { one: "# draft", other: "# drafts" })}`, context: "companions army, wide card: how many questions and drafts wait" })}
                     </span>
                   </span>
                 </span>
@@ -209,7 +233,9 @@ export default function YourCompanions() {
 // ── One companion's card ─────────────────────────────────────────────────
 
 function CompanionCard({ c, ceiling, onChanged, onLook }: { c: CompanionView; ceiling: number; onChanged: () => Promise<void>; onLook: () => void }) {
+  const { t } = useLingui();
   const shownToday = c.questions.length;
+  const openDrafts = c.drafts.filter((d) => d.status === "open").length;
   return (
     <div className={`${RAISED} flex min-w-0 flex-[999_1_640px] flex-col gap-3.5 p-4 sm:gap-[18px] sm:p-6`}>
       <div className="flex items-center gap-3 @3xl:gap-4">
@@ -224,7 +250,7 @@ function CompanionCard({ c, ceiling, onChanged, onLook }: { c: CompanionView; ce
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h3 className="m-0 font-display text-[26px] font-semibold text-foreground [overflow-wrap:anywhere] @3xl:text-[30px]">{c.name}</h3>
           <p className="m-0 text-[13px] text-foreground/80 @3xl:text-sm">
-            {c.scopeLine} · {c.engineConnected ? c.engine : `${c.engine}, not connected yet`}
+            {c.scopeLine} · {c.engineConnected ? c.engine : engineNotConnected(c.engine)}
           </p>
           <button type="button" onClick={onLook} className={`${LINK} self-start bg-transparent p-0 text-[13px] @3xl:hidden`}>
             <Trans context="YourCompanions, button">Rename or restyle
@@ -239,7 +265,7 @@ function CompanionCard({ c, ceiling, onChanged, onLook }: { c: CompanionView; ce
         <h4 className="m-0 font-body text-xs uppercase tracking-[0.14em] text-dash-gold-lit sm:text-[13px]">
           <Trans context="YourCompanions, h4">Today's questions · {shownToday} of {Math.min(c.dailyCap, ceiling)}</Trans>
         </h4>
-        {c.heldCount > 0 ? <span className="text-xs text-muted-foreground sm:text-[13px]"><Trans context="YourCompanions, span">{plural(c.heldCount, "more waits", "more wait")} for tomorrow</Trans></span> : null}
+        {c.heldCount > 0 ? <span className="text-xs text-muted-foreground sm:text-[13px]">{t({ message: plural(c.heldCount, { one: "# more waits for tomorrow", other: "# more wait for tomorrow" }), context: "YourCompanions, span" })}</span> : null}
       </div>
       {c.questions.length === 0 ? <p className="m-0 text-sm text-muted-foreground"><Trans context="YourCompanions, p">No questions today.</Trans></p> : null}
       {c.questions.map((it, i) => (
@@ -247,7 +273,7 @@ function CompanionCard({ c, ceiling, onChanged, onLook }: { c: CompanionView; ce
       ))}
 
       <h4 className="m-0 mt-1.5 font-body text-xs uppercase tracking-[0.14em] text-dash-gold-lit sm:text-[13px]">
-        Drafts waiting for your yes · {c.drafts.filter((d) => d.status === "open").length}
+        <Trans context="companions card, heading over the drafts">Drafts waiting for your yes · {openDrafts}</Trans>
       </h4>
       {c.drafts.length === 0 ? <p className="m-0 text-sm text-muted-foreground"><Trans context="YourCompanions, p">No drafts waiting.</Trans></p> : null}
       {c.drafts.map((it) => (
@@ -267,6 +293,7 @@ function cardClass(it: CompanionItemView): string {
 }
 
 function QuestionRow({ it, n, of, name, onChanged }: { it: CompanionItemView; n: number; of: number; name: string; onChanged: () => Promise<void> }) {
+  const { t } = useLingui();
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -275,15 +302,18 @@ function QuestionRow({ it, n, of, name, onChanged }: { it: CompanionItemView; n:
     setError("");
     const r = await send(`/api/me/companion-items/${encodeURIComponent(it.id)}/${path}`, "POST", body);
     setBusy(false);
-    if (!r.ok) return setError(r.json?.error ?? "That did not go through.");
+    if (!r.ok) return setError(r.json?.error ?? t({ message: "That did not go through.", context: "companions, a question: the answer did not go through" }));
     await onChanged();
   };
   const inputId = `ans-${it.id}`;
   return (
     <article className={cardClass(it)}>
       <p className={`m-0 text-[11px] uppercase tracking-[0.12em] sm:text-xs ${it.blocking ? "text-dash-gold-lit" : "text-foreground/80"}`}>
-        <Trans context="YourCompanions, p">Question {n} of {of}
-        {it.blocking ? " · someone is waiting on this" : ""}</Trans>
+        {it.blocking ? (
+          <Trans context="companions, a question's kicker, when someone is waiting on it">Question {n} of {of} · someone is waiting on this</Trans>
+        ) : (
+          <Trans context="YourCompanions, p">Question {n} of {of}</Trans>
+        )}
       </p>
       <p className="m-0 text-base leading-snug text-foreground sm:text-[17px]">{it.title}</p>
       {it.body ? <p className="m-0 text-sm text-foreground/80">{it.body}</p> : null}
@@ -305,7 +335,11 @@ function QuestionRow({ it, n, of, name, onChanged }: { it: CompanionItemView; n:
         </div>
       ) : (
         <p className="m-0 text-sm text-dash-cash">
-          {it.status === "answered" ? `Answered. ${name} has it.` : it.status === "declined" ? `Handed back. ${name} was told.` : `This question ${it.status}.`}
+          {it.status === "answered"
+            ? t({ message: `Answered. ${name} has it.`, context: "companions, a question: it was answered" })
+            : it.status === "declined"
+              ? t({ message: `Handed back. ${name} was told.`, context: "companions, a question: the member handed it back" })
+              : t({ message: `This question ${it.status}.`, context: "companions, a question: any other state, named" })}
         </p>
       )}
       {error ? (
@@ -317,22 +351,23 @@ function QuestionRow({ it, n, of, name, onChanged }: { it: CompanionItemView; n:
   );
 }
 
-const FIELD_LABEL: Record<string, string> = {
-  status: "Your answer (going, maybe or declined)",
-  amountMinor: "Amount",
-  amount: "Amount",
-  note: "Note",
-  message: "Your words",
-  body: "Message",
-  title: "Title",
-  description: "What it is",
-  firstStep: "First step",
-  subject: "Subject",
-  text: "Text",
+const FIELD_LABEL: Record<string, MessageDescriptor> = {
+  status: msg({ message: "Your answer (going, maybe or declined)", context: "companions, a draft's editable field: an RSVP answer" }),
+  amountMinor: msg({ message: "Amount", context: "companions, a draft's editable field: an amount" }),
+  amount: msg({ message: "Amount", context: "companions, a draft's editable field: an amount" }),
+  note: msg({ message: "Note", context: "companions, a draft's editable field: a note" }),
+  message: msg({ message: "Your words", context: "companions, a draft's editable field: the member's words" }),
+  body: msg({ message: "Message", context: "companions, a draft's editable field: a message body" }),
+  title: msg({ message: "Title", context: "companions, a draft's editable field: a title" }),
+  description: msg({ message: "What it is", context: "companions, a draft's editable field: a description" }),
+  firstStep: msg({ message: "First step", context: "companions, a draft's editable field: the first step" }),
+  subject: msg({ message: "Subject", context: "companions, a draft's editable field: an email subject" }),
+  text: msg({ message: "Text", context: "companions, a draft's editable field: free text" }),
 };
 const NUMERIC = new Set(["amountMinor", "amount"]);
 
 function DraftRow({ it, name, onChanged }: { it: CompanionItemView; name: string; onChanged: () => Promise<void> }) {
+  const { t } = useLingui();
   const [editing, setEditing] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
@@ -349,7 +384,7 @@ function DraftRow({ it, name, onChanged }: { it: CompanionItemView; name: string
     const edits = withEdits ? Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, NUMERIC.has(k) ? Number(v) : v])) : undefined;
     const r = await send(`/api/me/companion-items/${encodeURIComponent(it.id)}/confirm`, "POST", edits ? { edits } : {});
     setBusy(false);
-    if (!r.ok) return setError(r.json?.error ?? "That door said no.");
+    if (!r.ok) return setError(r.json?.error ?? t({ message: "That door said no.", context: "companions, a draft: the door the yes opens refused it" }));
     if (typeof r.json?.mailto === "string") window.location.href = r.json.mailto;
     await onChanged();
   };
@@ -357,14 +392,15 @@ function DraftRow({ it, name, onChanged }: { it: CompanionItemView; name: string
     setBusy(true);
     const r = await send(`/api/me/companion-items/${encodeURIComponent(it.id)}/decline`, "POST");
     setBusy(false);
-    if (!r.ok) return setError(r.json?.error ?? "That did not go through.");
+    if (!r.ok) return setError(r.json?.error ?? t({ message: "That did not go through.", context: "companions, a draft: the decline did not go through" }));
     await onChanged();
   };
+  const due = it.dueOn ? dueWords(it.dueOn) : "";
   return (
     <article className={cardClass(it)}>
       <p className="m-0 text-[11px] uppercase tracking-[0.12em] text-foreground/80 sm:text-xs">
-        {it.kind ? DRAFT_KIND_LABEL[it.kind] : "Draft"}
-        {it.dueOn ? ` · due ${dueWords(it.dueOn)}` : ""}
+        {it.kind ? DRAFT_KIND_LABEL[it.kind] : t({ message: "Draft", context: "companions, a draft's kicker when it has no kind" })}
+        {it.dueOn ? ` · ${t({ message: `due ${due}`, context: "companions, a draft's kicker: when it is due" })}` : ""}
       </p>
       <p className="m-0 text-base font-medium leading-snug text-foreground sm:text-[17px]">{it.title}</p>
       {it.detail ? <p className="m-0 whitespace-pre-line text-sm leading-normal text-foreground/80">{it.detail}</p> : null}
@@ -379,7 +415,7 @@ function DraftRow({ it, name, onChanged }: { it: CompanionItemView; name: string
         <div className="flex flex-col gap-2.5">
           {it.editable.map((k) => (
             <label key={k} className="flex flex-col gap-1.5 text-[13px] text-foreground/80">
-              {FIELD_LABEL[k] ?? k}
+              {FIELD_LABEL[k] ? i18n._(FIELD_LABEL[k]) : k}
               <MicInput
                 type={NUMERIC.has(k) ? "number" : "text"}
                 step={NUMERIC.has(k) ? 1 : undefined}
@@ -402,7 +438,7 @@ function DraftRow({ it, name, onChanged }: { it: CompanionItemView; name: string
       ) : it.status === "open" ? (
         <div className="flex flex-wrap gap-2.5">
           <button type="button" disabled={busy} onClick={() => yes(false)} className={`${BTN_GOLD} max-sm:basis-full`}>
-            {it.yesLabel ?? "Yes"}
+            {it.yesLabel ?? t({ message: "Yes", context: "companions, a draft: the yes button when the draft names none" })}
           </button>
           {it.editable.length > 0 ? (
             <button type="button" disabled={busy} onClick={startEdit} className={`${BTN_LINE} max-sm:flex-1`}>
@@ -415,7 +451,11 @@ function DraftRow({ it, name, onChanged }: { it: CompanionItemView; name: string
         </div>
       ) : (
         <p className="m-0 text-sm text-dash-cash">
-          {it.status === "confirmed" ? "Done. It went through its own door, with this source." : it.status === "declined" ? `Declined. Nothing happened, and ${name} was told.` : `This draft ${it.status}.`}
+          {it.status === "confirmed"
+            ? t({ message: "Done. It went through its own door, with this source.", context: "companions, a draft: the yes went through" })
+            : it.status === "declined"
+              ? t({ message: `Declined. Nothing happened, and ${name} was told.`, context: "companions, a draft: the member declined it" })
+              : t({ message: `This draft ${it.status}.`, context: "companions, a draft: any other state, named" })}
         </p>
       )}
       {error ? (
@@ -469,7 +509,7 @@ function ChatPanel({ c, consent, onChanged }: { c: CompanionView; consent: Compa
       setAgreed(true);
       setAsked(null);
     }
-    else setNote(r.json?.error ?? "That did not save.");
+    else setNote(r.json?.error ?? t({ message: "That did not save.", context: "companions chat: the member's agreement did not save" }));
   };
 
   const say = async () => {
@@ -485,7 +525,7 @@ function ChatPanel({ c, consent, onChanged }: { c: CompanionView; consent: Compa
       setAgreed(false);
       return;
     }
-    if (!r.ok) return setNote(r.json?.error ?? "That did not send.");
+    if (!r.ok) return setNote(r.json?.error ?? t({ message: "That did not send.", context: "companions chat: the message did not send" }));
     setText("");
     setLines(r.json?.messages ?? []);
     if (r.json?.refusal) setNote(r.json.refusal);
@@ -522,7 +562,7 @@ function ChatPanel({ c, consent, onChanged }: { c: CompanionView; consent: Compa
             key={m.id}
             className={`m-0 max-w-[88%] rounded-[14px] px-3.5 py-2.5 text-sm leading-normal text-foreground ${m.speaker === "member" ? "self-end bg-dash-next" : "self-start bg-dash-chip"}`}
           >
-            <span className="sr-only">{m.speaker === "member" ? "You: " : `${c.name}: `}</span>
+            <span className="sr-only">{m.speaker === "member" ? `${t({ message: "You", context: "companions chat, screen reader: a line the member wrote" })}: ` : `${c.name}: `}</span>
             {m.body}
           </p>
         ))}
@@ -584,7 +624,7 @@ function LookEditor({ c, onClose, onSaved }: { c: CompanionView; onClose: () => 
   const save = async () => {
     setError("");
     const r = await send(`${API}/${encodeURIComponent(c.id)}`, "PATCH", { name, look });
-    if (!r.ok) return setError(r.json?.error ?? "That did not save.");
+    if (!r.ok) return setError(r.json?.error ?? t({ message: "That did not save.", context: "companions, the look editor: the look did not save" }));
     await onSaved();
     onClose();
   };
@@ -618,16 +658,22 @@ function LookEditor({ c, onClose, onSaved }: { c: CompanionView; onClose: () => 
           />
         </div>
         <div role="tablist" aria-label={t({ message: "How to get a look", context: "YourCompanions, aria-label" })} className="grid grid-cols-4 gap-1.5 rounded-[14px] border border-dash-edge bg-card p-1">
-          {(["choose", "nature", "forge", "upload"] as const).map((t) => (
+          {(["choose", "nature", "forge", "upload"] as const).map((which) => (
             <button
-              key={t}
+              key={which}
               type="button"
               role="tab"
-              aria-selected={tab === t}
-              onClick={() => setTab(t)}
-              className={`min-h-11 rounded-[10px] ${tab === t ? "bg-dash-gold font-semibold text-dash-gold-ink" : "bg-transparent text-foreground"}`}
+              aria-selected={tab === which}
+              onClick={() => setTab(which)}
+              className={`min-h-11 rounded-[10px] ${tab === which ? "bg-dash-gold font-semibold text-dash-gold-ink" : "bg-transparent text-foreground"}`}
             >
-              {t === "choose" ? "Choose" : t === "nature" ? "Painted" : t === "forge" ? "Forge" : "Upload"}
+              {which === "choose"
+                ? t({ message: "Choose", context: "companions, the look editor: tab for choosing a pet" })
+                : which === "nature"
+                  ? t({ message: "Painted", context: "companions, the look editor: tab for painted nature art" })
+                  : which === "forge"
+                    ? t({ message: "Forge", context: "companions, the look editor: tab for a forged portrait" })
+                    : t({ message: "Upload", context: "companions, the look editor: tab for an uploaded portrait" })}
             </button>
           ))}
         </div>
@@ -677,11 +723,12 @@ function LookEditor({ c, onClose, onSaved }: { c: CompanionView; onClose: () => 
             <div className="grid grid-cols-4 gap-2">
               {(portraits ?? []).map((p) => {
                 const on = look.source === tab && look.portraitKey === p.archetypeKey;
+                const portraitKey = p.archetypeKey;
                 return (
                   <button
                     key={p.archetypeKey}
                     type="button"
-                    aria-label={`Your ${p.archetypeKey} portrait`}
+                    aria-label={t({ message: `Your ${portraitKey} portrait`, context: "companions, the look editor: a portrait button, screen reader" })}
                     aria-pressed={on}
                     onClick={() => setLook({ source: tab, portraitKey: p.archetypeKey })}
                     className={`flex min-h-[76px] items-center justify-center rounded-2xl ${on ? "border-2 border-dash-gold bg-dash-next" : "border border-dash-edge bg-dash-raised"}`}
@@ -692,12 +739,20 @@ function LookEditor({ c, onClose, onSaved }: { c: CompanionView; onClose: () => 
               })}
             </div>
             <p className="m-0 text-[13px] text-foreground/80">
-              <Trans context="YourCompanions, p">{tab === "forge" ? "Forging spends one of your portrait grants." : "An upload costs nothing."} Make one in{" "}
-              <Link href="/profile/characters" className={LINK}>
-                the portrait studio
-              </Link>
-              , the same one your characters use, then choose it here.
-            </Trans></p>
+              {tab === "forge"
+                ? <Trans context="YourCompanions, portrait choice note when forging">Forging spends one of your portrait grants. Make one in{" "}
+                  <Link href="/profile/characters" className={LINK}>
+                    the portrait studio
+                  </Link>
+                  , the same one your characters use, then choose it here.
+                </Trans>
+                : <Trans context="YourCompanions, portrait choice note when uploading">An upload costs nothing. Make one in{" "}
+                  <Link href="/profile/characters" className={LINK}>
+                    the portrait studio
+                  </Link>
+                  , the same one your characters use, then choose it here.
+                </Trans>}
+            </p>
           </div>
         )}
         {c.scope === "role" ? <p className="m-0 text-[13px] text-muted-foreground"><Trans context="YourCompanions, p">The look is yours. When the role passes on, the next holder picks their own.</Trans></p> : null}
@@ -717,12 +772,13 @@ function LookEditor({ c, onClose, onSaved }: { c: CompanionView; onClose: () => 
 // ── Customize this section ───────────────────────────────────────────────
 
 function Customize({ data, onSaved, onClose }: { data: CompanionsPayload; onSaved: () => Promise<void>; onClose: () => void }) {
+  const { t } = useLingui();
   const [error, setError] = useState("");
   const all = [...data.companions].sort((a, b) => a.sortOrder - b.sortOrder);
   const patch = async (c: CompanionView, body: Record<string, unknown>) => {
     setError("");
     const r = await send(`${API}/${encodeURIComponent(c.id)}`, "PATCH", body);
-    if (!r.ok) setError(r.json?.error ?? "That did not save.");
+    if (!r.ok) setError(r.json?.error ?? t({ message: "That did not save.", context: "companions, customize: the change did not save" }));
     await onSaved();
   };
   const move = async (i: number, by: number) => {
@@ -752,7 +808,7 @@ function Customize({ data, onSaved, onClose }: { data: CompanionsPayload; onSave
               {c.name} <span className="text-muted-foreground">· {c.scopeLine}</span>
             </span>
             <label className="flex items-center gap-2 text-[13px] text-foreground/80">
-              Questions a day
+              <Trans context="companions, customize: how many questions a companion may ask in a day">Questions a day</Trans>
               <select
                 value={c.dailyCap}
                 onChange={(e) => patch(c, { dailyQuestionCap: Number(e.target.value) })}
@@ -767,14 +823,14 @@ function Customize({ data, onSaved, onClose }: { data: CompanionsPayload; onSave
             </label>
             {c.scope !== "personal" ? (
               <label className="flex items-center gap-2 text-[13px] text-foreground/80">
-                Engine
+                <Trans context="companions, customize: which engine a companion speaks through">Engine</Trans>
                 <select
                   value={c.provider}
                   onChange={(e) => patch(c, { provider: e.target.value })}
                   className="min-h-11 rounded-lg border border-dash-edge bg-background px-2 text-foreground"
                 >
                   <option value="village">{c.chatEngine}</option>
-                  <option value="saberra">{c.outsideConnected ? c.outsideEngine : `${c.outsideEngine}, not connected yet`}</option>
+                  <option value="saberra">{c.outsideConnected ? c.outsideEngine : engineNotConnected(c.outsideEngine)}</option>
                 </select>
               </label>
             ) : (
@@ -782,13 +838,13 @@ function Customize({ data, onSaved, onClose }: { data: CompanionsPayload; onSave
             )}
             <label className="flex min-h-11 items-center gap-2 text-[13px] text-foreground/80">
               <input type="checkbox" checked={c.status === "resting"} onChange={(e) => patch(c, { status: e.target.checked ? "resting" : "active" })} />
-              Resting
+              <Trans context="companions, customize: tick to let a companion rest">Resting</Trans>
             </label>
             <span className="flex gap-1">
-              <button type="button" aria-label={`Move ${c.name} earlier`} disabled={i === 0} onClick={() => move(i, -1)} className={`${BTN_LINE} px-3`}>
+              <button type="button" aria-label={t({ message: `Move ${c.name} earlier`, context: "companions, customize: move a companion up the list, screen reader" })} disabled={i === 0} onClick={() => move(i, -1)} className={`${BTN_LINE} px-3`}>
                 ↑
               </button>
-              <button type="button" aria-label={`Move ${c.name} later`} disabled={i === all.length - 1} onClick={() => move(i, 1)} className={`${BTN_LINE} px-3`}>
+              <button type="button" aria-label={t({ message: `Move ${c.name} later`, context: "companions, customize: move a companion down the list, screen reader" })} disabled={i === all.length - 1} onClick={() => move(i, 1)} className={`${BTN_LINE} px-3`}>
                 ↓
               </button>
             </span>

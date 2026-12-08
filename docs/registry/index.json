@@ -21,21 +21,21 @@
    "file": "pages.json",
    "idForm": "page:<pattern>",
    "source": "the Route patterns in client/src/App.tsx, named by shared/pageTitles.ts and described by shared/findPages.ts",
-   "count": 163,
+   "count": 166,
    "withoutWords": 0
   },
   "route": {
    "file": "routes.json",
    "idForm": "route:<METHOD> <path>",
    "source": "every registration in server/index.ts and server/routes/, read with the TypeScript parser",
-   "count": 1730,
+   "count": 1748,
    "withoutWords": 969
   },
   "setting": {
    "file": "settings.json",
    "idForm": "setting:<plane>.<key>, plane one of dial, key, doc, module",
    "source": "dials (shared/gameVariables.ts), sealed keys (the setup seeds in shared/guilds.ts), app_config documents and module configuration (named by literal in the server)",
-   "count": 491,
+   "count": 496,
    "withoutWords": 0
   },
   "power": {
@@ -49,14 +49,14 @@
    "file": "acts.json",
    "idForm": "act:<admin act id>",
    "source": "ADMIN_ACTS in shared/adminActs.ts",
-   "count": 879,
+   "count": 884,
    "withoutWords": 0
   },
   "notice": {
    "file": "notices.json",
    "idForm": "notice:<type>",
    "source": "NOTIFICATION_KINDS in shared/notificationKinds.ts, with words from shared/notificationKindWords.ts",
-   "count": 141,
+   "count": 142,
    "withoutWords": 0
   },
   "vote": {
@@ -70,7 +70,7 @@
    "file": "jobs.json",
    "idForm": "job:<name>",
    "source": "every registerJob(...) in the server",
-   "count": 84,
+   "count": 85,
    "withoutWords": 0
   },
   "tool": {

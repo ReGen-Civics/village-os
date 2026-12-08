@@ -7,6 +7,8 @@
  * a body that looks like a success.
  */
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import type { EmailKind } from "@shared/comms/kinds";
 import type { VoiceFinding } from "@shared/comms/voiceLint";
 
@@ -115,12 +117,12 @@ const keyPath = (key: string) => encodeURIComponent(key);
 
 export async function fetchWordsList(password: string): Promise<Answer<WordsList>> {
   const res = await fetch(`${API_BASE}/admin/comms/words`, { headers: authHeaders(password) });
-  return read<WordsList>(res, "The list of emails could not be read");
+  return read<WordsList>(res, i18n._(msg({ message: "The list of emails could not be read", context: "words screen, error when the list of emails could not be read" })));
 }
 
 export async function fetchWordsDetail(password: string, key: string): Promise<Answer<WordsDetail>> {
   const res = await fetch(`${API_BASE}/admin/comms/words/${keyPath(key)}`, { headers: authHeaders(password) });
-  return read<WordsDetail>(res, "These words could not be read");
+  return read<WordsDetail>(res, i18n._(msg({ message: "These words could not be read", context: "words screen, error when one email's words could not be read" })));
 }
 
 /**
@@ -135,7 +137,7 @@ export async function previewWords(password: string, key: string, draft: WordsDr
         body: JSON.stringify({ draft }),
       })
     : await fetch(`${API_BASE}/admin/comms/words/${keyPath(key)}/preview`, { headers: authHeaders(password) });
-  return read<WordsPreview>(res, "The preview could not be made");
+  return read<WordsPreview>(res, i18n._(msg({ message: "The preview could not be made", context: "words screen, error when an email's preview could not be made" })));
 }
 
 export async function sendTestWords(
@@ -148,7 +150,7 @@ export async function sendTestWords(
     headers: json(password),
     body: JSON.stringify(draft ? { draft } : {}),
   });
-  return read(res, "The test email could not be sent");
+  return read(res, i18n._(msg({ message: "The test email could not be sent", context: "words screen, error when an email's test could not be sent" })));
 }
 
 export async function saveWords(password: string, key: string, draft: WordsDraft): Promise<Answer<{ saved: number; detail: WordsDetail }>> {
@@ -157,7 +159,7 @@ export async function saveWords(password: string, key: string, draft: WordsDraft
     headers: json(password),
     body: JSON.stringify(draft),
   });
-  return read(res, "These words could not be saved");
+  return read(res, i18n._(msg({ message: "These words could not be saved", context: "words screen, error when an email's words could not be saved" })));
 }
 
 export async function restoreWords(password: string, key: string, version: number): Promise<Answer<{ restored: number; detail: WordsDetail }>> {
@@ -166,7 +168,7 @@ export async function restoreWords(password: string, key: string, version: numbe
     headers: json(password),
     body: JSON.stringify({ version }),
   });
-  return read(res, "That version could not be brought back");
+  return read(res, i18n._(msg({ message: "That version could not be brought back", context: "words screen, error when an older version could not be restored" })));
 }
 
 export async function adoptWords(password: string, key: string): Promise<Answer<{ adopted: number; detail: WordsDetail }>> {
@@ -174,16 +176,17 @@ export async function adoptWords(password: string, key: string): Promise<Answer<
     method: "POST",
     headers: json(password),
   });
-  return read(res, "The platform's words could not be taken");
+  return read(res, i18n._(msg({ message: "The platform's words could not be taken", context: "words screen, error when the platform's newer words could not be adopted" })));
 }
 
 /** What a test's answer means, in a sentence. */
 export function testOutcome(answer: { status: string; reason: string | null; sentTo: string }): string {
-  if (answer.status === "sent") return `Sent to ${answer.sentTo}. It should arrive in a minute or two.`;
-  if (answer.reason === "no_api_key") return "Not sent: the village has no email provider key yet. Add it in Comms Settings.";
-  if (answer.reason === "no_sender") return "Not sent: the village has no sender address yet. Add it in Comms Settings.";
-  if (answer.status === "skipped" && answer.reason === "bad_address") return "Not sent: your account's email address cannot be written to.";
-  return "Not sent: the email provider refused it. Sent mail has the details.";
+  const { sentTo } = answer;
+  if (answer.status === "sent") return i18n._(msg({ message: `Sent to ${sentTo}. It should arrive in a minute or two.`, context: "words screen, line after a test email was sent, naming the address" }));
+  if (answer.reason === "no_api_key") return i18n._(msg({ message: "Not sent: the village has no email provider key yet. Add it in Comms Settings.", context: "words screen, test email not sent because no email provider key is set" }));
+  if (answer.reason === "no_sender") return i18n._(msg({ message: "Not sent: the village has no sender address yet. Add it in Comms Settings.", context: "words screen, test email not sent because no sender address is set" }));
+  if (answer.status === "skipped" && answer.reason === "bad_address") return i18n._(msg({ message: "Not sent: your account's email address cannot be written to.", context: "words screen, test email not sent because the admin's own address cannot receive mail" }));
+  return i18n._(msg({ message: "Not sent: the email provider refused it. Sent mail has the details.", context: "words screen, test email refused by the email provider" }));
 }
 
 /** One letter written in code, rendered with sample values in this village's look. */
@@ -205,7 +208,7 @@ export interface SampleLetterResult {
 
 export async function fetchSampleLetters(password: string): Promise<Answer<{ letters: SampleLetter[] }>> {
   const res = await fetch(`${API_BASE}/admin/comms/letter-previews`, { headers: authHeaders(password) });
-  return read(res, "The letters could not be read");
+  return read(res, i18n._(msg({ message: "The letters could not be read", context: "words screen, error when the sample letters could not be read" })));
 }
 
 /** Sends the chosen sample letters (all six when none are named) to the signed-in admin's own address. */
@@ -218,5 +221,5 @@ export async function sendSampleLetters(
     headers: json(password),
     body: JSON.stringify(keys ? { keys } : {}),
   });
-  return read(res, "The test letters could not be sent");
+  return read(res, i18n._(msg({ message: "The test letters could not be sent", context: "words screen, error when the sample test letters could not be sent" })));
 }

@@ -94,7 +94,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
   // roles. Both absent means everyone sees it. `menuRolesAllow` reads the
   // roles (client/src/lib/adminAccess.ts): a signed-out viewer filters out by
   // the same test, and admin access through a power group opens an admin entry.
-  const tokenName = useTokenName("Recognition");
+  const tokenName = useTokenName("Recognition"); // i18n-ok: token kind key
   // Asked of the gate once per sign-in (GET /api/treasury/doors); unknown or refused shows nothing.
   const treasuryOpen = anyTreasuryDoor(useTreasuryDoors(user ? token : null));
   // The brochure pages are the first village's own story (shared/brochure.ts).
@@ -686,14 +686,14 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                 {storyShown("/housing") && (
                   <li>
                     <Link href="/housing" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/housing", "Housing")}
+                      {footerName("/housing", "Housing")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
                     </Link>
                   </li>
                 )}
                 {storyShown("/good-neighbor") && (
                   <li>
                     <Link href="/rights#good-neighbor" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/good-neighbor", "Good Neighbor Criteria")}
+                      {footerName("/good-neighbor", "Good Neighbor Criteria")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
                     </Link>
                   </li>
                 )}
@@ -739,14 +739,14 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                 {storyShown("/team") && (
                   <li>
                     <Link href="/team" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/team", "Our Team")}
+                      {footerName("/team", "Our Team")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
                     </Link>
                   </li>
                 )}
                 {storyShown("/master-plan") && (
                   <li>
                     <Link href="/master-plan" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/master-plan", "Master Plan")}
+                      {footerName("/master-plan", "Master Plan")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
                     </Link>
                   </li>
                 )}
@@ -830,14 +830,14 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                 {storyShown("/how-we-create") && (
                   <li>
                     <Link href="/how-we-create" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/how-we-create", "How We Create")}
+                      {footerName("/how-we-create", "How We Create")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
                     </Link>
                   </li>
                 )}
                 {storyShown("/co-creators-guide") && (
                   <li>
                     <Link href="/co-creators-guide" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {footerName("/co-creators-guide", "Co-Creators Guide")}
+                      {footerName("/co-creators-guide", "Co-Creators Guide")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
                     </Link>
                   </li>
                 )}
@@ -922,7 +922,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
             </Trans></p>
             <div className="flex items-center gap-2 text-white text-sm">
               <TreePine className="w-4 h-4" />
-              <span>{signoff === undefined ? "\u00a0" : `${signoff ? `${signoff} ` : ""}ReGenCivics.Earth`}</span>
+              <span>{signoff === undefined ? "\u00a0" : `${signoff ? `${signoff} ` : ""}ReGenCivics.Earth`}</span>{/* i18n-ok: the platform's web address, a brand name */}
             </div>
           </div>
         </div>

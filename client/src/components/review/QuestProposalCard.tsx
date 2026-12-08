@@ -79,12 +79,15 @@ export default function QuestProposalCard({
   const set = (key: "stayCreditReward" | "title" | "description") => (e: { target: { value: string } }) =>
     setTyped((t) => ({ ...t, [key]: e.target.value }));
   const [reason, setReason] = useState("");
+  const proposedBy = q.moduleId;
 
   return (
     <div className="bg-card border border-border rounded-xl p-5">
-      <h2 className="font-semibold text-foreground">{String(q.prose.title ?? "A proposed quest")}</h2>
+      <h2 className="font-semibold text-foreground">{String(q.prose.title ?? t({ message: "A proposed quest", context: "review, quest proposal card: heading when the proposal has no title" }))}</h2>
       <p className="text-xs text-muted-foreground mt-1">
-        {q.moduleId === PROPOSE_QUEST_MODULE ? "Proposed through the Propose a Quest form" : `Proposed by ${q.moduleId}`},{" "}
+        {q.moduleId === PROPOSE_QUEST_MODULE
+          ? t({ message: "Proposed through the Propose a Quest form", context: "review, quest proposal card: where the proposal came from" })
+          : t({ message: `Proposed by ${proposedBy}`, context: "review, quest proposal card: which module proposed it" })},{" "}
         {arrived}
       </p>
       {q.prose.description && <p className="text-sm text-muted-foreground mt-2">{String(q.prose.description)}</p>}
@@ -128,7 +131,7 @@ export default function QuestProposalCard({
       </div>
 
       <label className="block text-xs text-foreground mt-4 font-medium">
-        Why, if you reject it (optional). A proposer who was signed in reads this in their notice.
+        <Trans context="QuestProposalCard, label above the reason box">Why, if you reject it (optional). A proposer who was signed in reads this in their notice.</Trans>
         <GrowingTextField
           value={reason}
           onChange={(e) => setReason(e.target.value)}
