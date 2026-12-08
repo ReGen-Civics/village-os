@@ -42,6 +42,42 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.63 (2026-12-08)
+
+### What changed for your village
+
+- **Your village guide comes first in the companions' menu.** The guide's row now heads the list, above the member's other companions.
+- **Edit words in the companions' menu is for admins.** The row shows only for an admin who may edit words. Anyone else who may edit words still finds it in the account menu and the More sheet.
+- **The two download icons line up.** Beside Edit words and Fixes & features in the companions' menu, the guide download icons now stand in one column.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.62 is safe.
+
+---
+
+## 1.4.62 (2026-12-08)
+
+### What changed for your village
+
+- **Every word written into the app's screens can now be translated and changed with Edit words.** The last screens with words written straight into the code (Admin's messages and go-live plan, and small pieces such as dates, lists and labels across the app) now go through the village's word list. The English reads the same; the Spanish is a first draft marked for a native speaker to read over.
+- **Common refusals speak the reader's language.** When the village says no to signing in, applying, a quest step, a vote or a thank-you, the reason now shows in Spanish for a Spanish reader, and an admin can change its words with Edit words like any other sentence. Other refusals still read in English for now.
+- **New words stay translatable.** The build now refuses any new English written straight into the code, so the app cannot slip back.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.61 is safe.
+
+---
+
 ## 1.4.61 (2026-12-08)
 
 ### What changed for your village
