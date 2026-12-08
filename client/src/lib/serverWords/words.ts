@@ -87,5 +87,35 @@ export const SERVER_WORDS: Readonly<Record<string, MessageDescriptor>> = {
  */
 export function serverWord(code: string, values?: Record<string, string | number>, runtime: I18n = appI18n): string | null {
   if (!Object.prototype.hasOwnProperty.call(SERVER_WORDS, code)) return null;
+  if (runtime === appI18n) remember(code, values);
   return runtime._({ ...SERVER_WORDS[code], values });
+}
+
+/**
+ * EDIT WORDS CAN FIND A REFUSAL, WHENEVER IT WAS DRAWN.
+ *
+ * The words index (client/src/i18n/wordsIndex.ts) learns a message when it passes through the app's one i18n
+ * instance, and `serverWord` above goes through that instance, so a refusal drawn while edit mode is on is already
+ * recorded. But the refusal is drawn once, at fetch time, and then lives on the page as plain text: a refusal shown
+ * before edit mode was switched on, or one the index forgot at a page change, would never be drawn again. So the last
+ * few are kept here and drawn again whenever the instance announces a change, which is what switching edit mode on
+ * and a page change both do (runtime.tsx `setWordsTap`, wordsIndex.ts `onPageChange`). With no tap that redraw
+ * records nothing and costs a handful of messages. The listener is put on the first time a refusal is drawn, so a
+ * page that is never refused carries none.
+ */
+const KEPT = 12;
+const drawn = new Map<string, { code: string; values?: Record<string, string | number> }>();
+let listening = false;
+
+function remember(code: string, values?: Record<string, string | number>): void {
+  const key = JSON.stringify([code, values ?? null]);
+  drawn.delete(key);
+  drawn.set(key, { code, values });
+  if (drawn.size > KEPT) drawn.delete(drawn.keys().next().value as string);
+  if (!listening) {
+    listening = true;
+    appI18n.on("change", () => {
+      drawn.forEach((d) => appI18n._({ ...SERVER_WORDS[d.code], values: d.values }));
+    });
+  }
 }
