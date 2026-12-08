@@ -689,6 +689,11 @@ export function groupByCircle(items: readonly LibraryCard[], myCircleIds: readon
   return out;
 }
 
+/** Is this card for this circle: its own, or one of the others it is suggested for (0460). */
+export function isFor(card: Pick<LibraryCard, "circleId" | "alsoCircles">, circleId: string): boolean {
+  return card.circleId === circleId || (card.circleId != null && (card.alsoCircles ?? []).some((c) => c.id === circleId));
+}
+
 /**
  * What the start card offers for the circle chosen there: that circle's
  * waiting items, then the ones for no circle in particular, each oldest first.
@@ -697,7 +702,8 @@ export function groupByCircle(items: readonly LibraryCard[], myCircleIds: readon
 export function offeredFor(items: readonly LibraryCard[], circleId: string | null): LibraryCard[] {
   const waiting = items.filter((i) => i.status === "waiting");
   const byAge = (a: LibraryCard, b: LibraryCard) => Date.parse(a.broughtAt) - Date.parse(b.broughtAt) || a.id - b.id;
-  const own = circleId ? waiting.filter((i) => i.circleId === circleId).sort(byAge) : [];
+  // Its own circle, or one of the others it is suggested for (0460).
+  const own = circleId ? waiting.filter((i) => isFor(i, circleId)).sort(byAge) : [];
   return [...own, ...waiting.filter((i) => i.circleId == null).sort(byAge)];
 }
 
@@ -779,9 +785,10 @@ export const LIBRARY_COPY = {
   dismissConfirm: "Dismiss it from the library? The person who added it can add it again.",
   dismissYes: "Dismiss it",
   settling: "Saving...",
-  /** The line the room's record keeps for an item resolved on the spot. */
-  resolvedEntry: (title: string, answer: string): string => `Resolved from the agenda items: ${title}. ${answer}`,
 } as const;
+
+/** The line the room's record keeps for an item resolved on the spot (0460). Written by the server, kept as said. */
+export const resolvedEntry = (title: string, answer: string): string => `Resolved from the agenda items: ${title}. ${answer}`;
 
 /** The line a card says about where it came from, keyed by the source union. */
 /**

@@ -54,7 +54,7 @@ import { isShippedAgentRead, leadApprovalSubject, leadApprovedBodyProblem, leadS
 import { FULL_ACCESS_KEPT, READS_OPEN_KEPT, fullAccessBodyProblem, fullAccessDecision, fullAccessEmailSend, recipientsProblem, type FullAccessRecipients, type FullAccessSendKind } from "../../shared/agentFullAccess";
 import { POWER_DOOR_WORDS, powerDoorDetail, powerDoorEcho, powerDoorProblem, powerDoorWrite, type PowerDoorDetail, type PowerDoorFacts } from "../../shared/agentPowerDoor";
 import { MOON_ROUTES, PACK_FORBIDDEN_KEY } from "../../shared/moonRecap";
-import { LIBRARY_API, LIBRARY_LIMITS, libraryItemUrl } from "../../shared/sessionLibrary";
+import { LIBRARY_API, LIBRARY_LIMITS, libraryItemUrl, readDay } from "../../shared/sessionLibrary";
 import { ITEM_AIMS, cleanLine, cleanText } from "../../shared/sessions";
 import { HANDOFF_LIMITS, HANDOFF_REFUSALS, HANDOFFS_URL } from "../../shared/roleTaskHandoff";
 import { isDayKey } from "../../shared/memberTasks";
@@ -584,7 +584,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     kind: "write",
     title: "Add an agenda item",
     description:
-      "Adds an item to the agenda library, for one circle or for none in particular, exactly as the holder adding it on the sessions page does: it waits there until somebody brings it into a session. Call it first without confirmToken: it writes nothing and answers with what it would add and a confirmToken. Show that to the member, and after their yes call it again with the same arguments and the confirmToken.",
+      "Adds an item to the agenda library, for one or several circles or for none in particular, exactly as the holder adding it on the sessions page does: it waits there until somebody brings it into a session. Call it first without confirmToken: it writes nothing and answers with what it would add, the questions the member has not answered yet (ask them, they help the circle's sessions find it), and a confirmToken. Show that to the member, and after their yes call it again with the same arguments and the confirmToken.",
     inputSchema: {
       type: "object",
       properties: {
@@ -592,6 +592,14 @@ export const MCP_TOOLS: readonly ToolDef[] = [
         circleId: { type: "string", description: "The circle whose sessions it is for: its id or its name, as the member says it. Leave it out for no circle in particular. A name that matches no circle is refused with the list of circles." },
         aim: { type: "string", enum: [...ITEM_AIMS], description: "What the room does with it: report, explore or decide. Optional." },
         note: { type: "string", description: "Anything the room should read first. Optional, with no email or phone number in it." },
+        alsoCircles: {
+          type: "array",
+          maxItems: LIBRARY_LIMITS.circles - 1,
+          items: { type: "string" },
+          description: "Other circles it should be suggested for, beyond circleId: each by id or name. Optional; needs circleId.",
+        },
+        outcomeWanted: { type: "string", description: `What would settle it, in one line (up to ${LIBRARY_LIMITS.outcomeWanted} characters). Optional.` },
+        neededBy: { type: "string", description: "The day it is needed by, as YYYY-MM-DD. Optional. The circle's sessions see what is needed soonest first." },
         confirmToken: { type: "string", description: "From the first call. Leave it out to see what would be added." },
       },
       required: ["title"],
@@ -611,9 +619,20 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       if (args.circleId !== undefined && args.circleId !== null && typeof args.circleId !== "string") return { ok: false, error: "circleId is a circle's id, from get_roles." };
       const asked = typeof args.circleId === "string" && args.circleId.trim() ? args.circleId.trim() : null;
       if (asked && asked.length > 64) return { ok: false, error: "That is not a circle's id or name." };
+      // The questions asked when an item is added (0460, the lead, 7 Dec 2026), each optional.
+      const alsoAsked = args.alsoCircles === undefined || args.alsoCircles === null ? [] : args.alsoCircles;
+      if (!Array.isArray(alsoAsked) || alsoAsked.some((c) => typeof c !== "string" || !c.trim() || c.length > 64)) return { ok: false, error: "alsoCircles is a list of circles' ids or names." };
+      if (alsoAsked.length > LIBRARY_LIMITS.circles - 1) return { ok: false, error: `Up to ${LIBRARY_LIMITS.circles} circles in all.` };
+      if (alsoAsked.length && !asked) return { ok: false, error: "Name its circle in circleId first; alsoCircles are the others." };
+      if (args.outcomeWanted !== undefined && args.outcomeWanted !== null && typeof args.outcomeWanted !== "string") return { ok: false, error: "outcomeWanted is one line of words." };
+      const outcomeWanted = cleanLine(args.outcomeWanted, LIBRARY_LIMITS.outcomeWanted + 1) || null;
+      if (outcomeWanted && outcomeWanted.length > LIBRARY_LIMITS.outcomeWanted) return { ok: false, error: `Keep what would settle it to ${LIBRARY_LIMITS.outcomeWanted} characters.` };
+      const neededBy = args.neededBy === undefined || args.neededBy === null || args.neededBy === "" ? null : readDay(args.neededBy);
+      if (args.neededBy !== undefined && args.neededBy !== null && args.neededBy !== "" && !neededBy) return { ok: false, error: "neededBy is a day as YYYY-MM-DD." };
       // A circle by its id or by its name, read from the sessions page's own list, so the tool needs no roles.read
       // (the coordinator, 7 Dec 2026: an assistant without get_roles guessed a name and the library refused it).
       let circleId: string | null = null;
+      const alsoIds: string[] = [];
       if (asked) {
         const list = await ctx.dispatch("GET", "/api/sessions");
         if (list.status === 404) return { ok: false, error: "The agenda library is not open here: the sessions module is off in this village." };
@@ -629,8 +648,34 @@ export const MCP_TOOLS: readonly ToolDef[] = [
           };
         }
         circleId = found.id;
+        for (const other of alsoAsked) {
+          const more = matchCircle(other.trim(), circles);
+          if (!more) {
+            return {
+              ok: false,
+              error: `No circle is called "${other.trim()}". Ask the member which of these it is for.`,
+              detail: { circles: circles.map((c) => ({ id: c.id, name: c.name })) },
+            };
+          }
+          alsoIds.push(more.id);
+        }
       }
-      const body = { title, aim, note, circleId };
+      const all = circleId ? Array.from(new Set([circleId, ...alsoIds])) : [];
+      // Only the keys that were answered, so an item added the old way is the body it always was.
+      const body = {
+        title,
+        aim,
+        note,
+        circleId,
+        ...(all.length > 1 ? { circleIds: all } : {}),
+        ...(outcomeWanted ? { outcomeWanted } : {}),
+        ...(neededBy ? { neededBy } : {}),
+      };
+      const questions = [
+        ...(circleId && all.length < 2 ? ["Should it be suggested for any other circles too? (alsoCircles)"] : []),
+        ...(outcomeWanted ? [] : ["What would settle it? (outcomeWanted)"]),
+        ...(neededBy ? [] : ["Is it needed by a certain day? (neededBy, YYYY-MM-DD)"]),
+      ];
       const echo = { method: "POST", path: LIBRARY_API, body };
       if (args.confirmToken === undefined) {
         const { token, expiresAt } = ctx.mintConfirm("add_agenda_item", echo);
@@ -639,9 +684,12 @@ export const MCP_TOOLS: readonly ToolDef[] = [
           result: {
             confirmRequired: true,
             echo,
+            ...(questions.length ? { questions } : {}),
             confirmToken: token,
             expiresAt,
-            message: "Nothing was added. Show this to the member, and after their yes call add_agenda_item again with the same arguments and this confirmToken.",
+            message: questions.length
+              ? "Nothing was added. Ask the member the questions here (each is optional), then show them what would be added, and after their yes call add_agenda_item again with the final arguments: a changed answer needs a new first call for its own confirmToken."
+              : "Nothing was added. Show this to the member, and after their yes call add_agenda_item again with the same arguments and this confirmToken.",
           },
         };
       }

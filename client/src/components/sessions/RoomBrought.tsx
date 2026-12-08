@@ -28,19 +28,14 @@
  * Words come from shared/sessionLibrary.ts, the contract.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LIBRARY_MINUTES, LIBRARY_SOURCE_LINE, agendaAimFor, type LibraryCard } from "@shared/sessionLibrary";
+import { LIBRARY_LIMITS, LIBRARY_MINUTES, LIBRARY_SOURCE_LINE, agendaAimFor, suggestionOrder, type LibraryCard, type SettleInput } from "@shared/sessionLibrary";
 import ClampedNote from "./ClampedNote";
-import { BTN_SECONDARY, CARD, CHIP, H3, HINT, type StageProps } from "./roomUi";
+import { BTN_DANGER, BTN_QUIET, BTN_SECONDARY, CARD, CHIP, EYEBROW, H3, HINT, INPUT, LABEL, type StageProps } from "./roomUi";
 import { useRoomWords } from "@/components/sessions/roomWords";
 import { AIM_DEFS, LIBRARY_COPY, broughtFor } from "./libraryCopy";
 
 /** How often a screen on the agenda stage reads the library again while its tab is in front. */
 export const LIBRARY_REREAD_MS = 15_000;
-
-/** Newest first, then the higher id, so two items brought in the same second keep one order. */
-export function newestFirst(a: Pick<LibraryCard, "broughtAt" | "id">, b: Pick<LibraryCard, "broughtAt" | "id">): number {
-  return (Date.parse(b.broughtAt) || 0) - (Date.parse(a.broughtAt) || 0) || b.id - a.id;
-}
 
 /** "14 October", in the reader's own locale. */
 function shortDay(iso: string): string {
@@ -48,17 +43,95 @@ function shortDay(iso: string): string {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { day: "numeric", month: "long" });
 }
 
+/** A YYYY-MM-DD day as "14 December", read as that calendar day wherever the reader is. */
+function dayWords(day: string): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  return Number.isNaN(d.getTime()) ? day : d.toLocaleDateString(undefined, { day: "numeric", month: "long", timeZone: "UTC" });
+}
+
+/**
+ * Resolve or dismiss, on one row (0460, the lead, 7 Dec 2026). Each asks once, inline: Resolve opens one short line
+ * for the record, Dismiss asks whether. Only for the room's hosts, whoever brought it, and admins (`canSettle`).
+ */
+function SettleControls({ card, busy, onSettle }: { card: LibraryCard; busy: boolean; onSettle: (input: SettleInput) => Promise<boolean> }) {
+  const [mode, setMode] = useState<"resolve" | "dismiss" | null>(null);
+  const [answer, setAnswer] = useState("");
+  const answerId = `settle-answer-${card.id}`;
+  if (mode === "resolve") {
+    return (
+      <form
+        className="mt-3 space-y-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!answer.trim()) return;
+          void onSettle({ as: "resolved", answer: answer.trim() }).then((ok) => {
+            if (ok) setMode(null);
+          });
+        }}
+      >
+        <label htmlFor={answerId} className={LABEL}>
+          {LIBRARY_COPY.resolveLabel}
+        </label>
+        <input
+          id={answerId}
+          className={INPUT}
+          value={answer}
+          maxLength={LIBRARY_LIMITS.resolution}
+          placeholder={LIBRARY_COPY.resolvePlaceholder}
+          onChange={(e) => setAnswer(e.target.value)}
+          autoFocus
+        />
+        <div className="flex flex-wrap gap-2">
+          <button type="submit" className={BTN_SECONDARY} disabled={busy || !answer.trim()}>
+            {busy ? LIBRARY_COPY.settling : LIBRARY_COPY.resolveYes}
+          </button>
+          <button type="button" className={BTN_QUIET} disabled={busy} onClick={() => setMode(null)}>
+            {LIBRARY_COPY.cancel}
+          </button>
+        </div>
+      </form>
+    );
+  }
+  if (mode === "dismiss") {
+    return (
+      <div className="mt-3 space-y-2" role="group" aria-label={LIBRARY_COPY.dismiss}>
+        <p className="text-sm text-foreground">{LIBRARY_COPY.dismissConfirm}</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={BTN_DANGER} disabled={busy} onClick={() => void onSettle({ as: "dismissed" })}>
+            {busy ? LIBRARY_COPY.settling : LIBRARY_COPY.dismissYes}
+          </button>
+          <button type="button" className={BTN_QUIET} disabled={busy} onClick={() => setMode(null)}>
+            {LIBRARY_COPY.keep}
+          </button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      <button type="button" className={BTN_QUIET} disabled={busy} onClick={() => setMode("resolve")}>
+        {LIBRARY_COPY.resolve}
+      </button>
+      <button type="button" className={BTN_QUIET} disabled={busy} onClick={() => setMode("dismiss")}>
+        {LIBRARY_COPY.dismiss}
+      </button>
+    </div>
+  );
+}
+
 function BroughtRow({
   card,
   canAdd,
   busy,
   onAdd,
+  onSettle,
   noCircleTag,
 }: {
   card: LibraryCard;
   canAdd: boolean;
   busy: boolean;
   onAdd: () => void;
+  onSettle: (input: SettleInput) => Promise<boolean>;
   noCircleTag: boolean;
 }) {
   const RC = useRoomWords();
@@ -78,6 +151,13 @@ function BroughtRow({
             <span>{card.mine ? LIBRARY_COPY.broughtByYou(when) : LIBRARY_COPY.broughtBy(card.broughtBy, when)}</span>
           </p>
           {card.source && <p className="mt-1 text-sm text-muted-foreground">{LIBRARY_SOURCE_LINE[card.source.kind](card.source.label)}</p>}
+          {(card.neededBy || card.alsoCircles?.length) && (
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              {card.neededBy && <span className={CHIP}>{LIBRARY_COPY.neededByOn(dayWords(card.neededBy))}</span>}
+              {card.alsoCircles?.length ? <span>{LIBRARY_COPY.alsoFor(card.alsoCircles.map((c) => c.name).join(", "))}</span> : null}
+            </p>
+          )}
+          {card.outcomeWanted && <p className="mt-1 text-sm text-foreground">{LIBRARY_COPY.settleWith(card.outcomeWanted)}</p>}
         </div>
         {canAdd && (
           <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={onAdd}>
@@ -86,6 +166,7 @@ function BroughtRow({
         )}
       </div>
       {card.note && <ClampedNote text={card.note} />}
+      {card.canSettle && <SettleControls card={card} busy={busy} onSettle={onSettle} />}
     </li>
   );
 }
@@ -123,7 +204,8 @@ export default function RoomBrought({ view, actions }: Omit<StageProps, "now">) 
   }, [open, view.id, view.version, sentCount, carriedCount]);
 
   const onAgenda = useMemo(() => new Set(view.items.map((i) => i.libraryId).filter((id): id is number => typeof id === "number")), [view.items]);
-  const shown = (cards ?? []).filter((c) => c.status === "waiting" && !onAgenda.has(c.id)).sort(newestFirst);
+  // Whatever is needed soonest first, then the newest (0460): with no dates, that is newest first, as before.
+  const shown = (cards ?? []).filter((c) => c.status === "waiting" && !onAgenda.has(c.id)).sort(suggestionOrder);
   if (!open || !shown.length) return null;
 
   const canAdd = view.me.joined;
@@ -142,9 +224,27 @@ export default function RoomBrought({ view, actions }: Omit<StageProps, "now">) 
     }
   };
 
+  // Resolve or dismiss without the agenda (0460). The room's version moves on the server's yes, so the list is read again.
+  const settle = async (id: number, input: SettleInput): Promise<boolean> => {
+    setBusy(id);
+    try {
+      const r = await actions.settleLibrary(id, input);
+      if (r.ok) {
+        setCards((prev) => (prev ? prev.filter((c) => c.id !== id) : prev));
+        heading.current?.focus();
+        return true;
+      }
+      if (r.status === 409 || r.status === 404) setCards(await actions.library());
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return (
     <section className={CARD} aria-labelledby="brought-title">
-      <h3 ref={heading} tabIndex={-1} id="brought-title" className={`${H3} outline-none`}>
+      <p className={EYEBROW}>{LIBRARY_COPY.suggestedTitle}</p>
+      <h3 ref={heading} tabIndex={-1} id="brought-title" className={`${H3} mt-1 outline-none`}>
         {broughtFor(view.circleName)}
       </h3>
       {!canAdd && <p className={`${HINT} mt-1`}>{RC.joinFirst}</p>}
@@ -156,6 +256,7 @@ export default function RoomBrought({ view, actions }: Omit<StageProps, "now">) 
             canAdd={canAdd}
             busy={busy != null}
             onAdd={() => void add(c.id)}
+            onSettle={(input) => settle(c.id, input)}
             noCircleTag={view.circleId != null && c.circleId == null}
           />
         ))}

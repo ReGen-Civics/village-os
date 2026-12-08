@@ -56,7 +56,6 @@ import { ensureMemberNo, mapSession, memberNo, namesFor, type MemberLookup, type
 import { SESSION_SOMEONE, isItemAim, type ItemAim } from "../../shared/sessions";
 import { liveSeatIdsFor } from "../../shared/sessionTasks";
 import {
-  LIBRARY_COPY,
   LIBRARY_LIMITS,
   LIBRARY_MINUTES,
   LIBRARY_NOTICES,
@@ -74,6 +73,7 @@ import {
   mayTakeInto,
   maySettleIn,
   readDay,
+  resolvedEntry,
   type SettledAs,
   planTakes,
   tensionAsItem,
@@ -684,7 +684,7 @@ export async function settleInRoom(
       sessionId: t.sessionId,
       itemId: null,
       kind: "note",
-      text: LIBRARY_COPY.resolvedEntry(rec.title, t.answer),
+      text: resolvedEntry(rec.title, t.answer),
       authorNo: t.actorNo,
       ownerSeatId: null,
       dueOn: null,

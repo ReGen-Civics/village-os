@@ -63,7 +63,7 @@ import {
   type SessionState,
   type SessionView,
 } from "@shared/sessions";
-import { LIBRARY_TENSION_API, type LibraryCard } from "@shared/sessionLibrary";
+import { LIBRARY_TENSION_API, type LibraryCard, type SettleInput } from "@shared/sessionLibrary";
 import { onBehalfUndoPath } from "@shared/sessionOnBehalf";
 import { agendaOrderPath, itemVotePath, type AgendaVote } from "@shared/sessionVotes";
 import { entryCheckPath } from "@shared/sessionCheck";
@@ -145,6 +145,8 @@ export interface RoomActions {
   library(): Promise<LibraryCard[] | null>;
   /** Bring items from the agenda library onto this room's agenda, all or none. */
   bringFromLibrary(ids: number[], opts?: WriteOptions): Promise<WriteResult<{ ids?: number[] }>>;
+  /** Resolve a waiting library item here with a short answer, or dismiss it, without the agenda (0460). */
+  settleLibrary(itemId: number, input: SettleInput, opts?: WriteOptions): Promise<WriteResult<{ ok?: boolean }>>;
   /**
    * Send one of this room's tensions, or one from "From last time" (`sessionId`
    * is the session it was named in), to a circle's agenda items, or to none in
@@ -464,6 +466,7 @@ export function useSessionRoom(
       }
     },
     bringFromLibrary: (ids, opts) => write<{ ids?: number[] }>("POST", "/library", { ids }, opts),
+    settleLibrary: (itemId, input, opts) => write<{ ok?: boolean }>("POST", `/library/${itemId}/settle`, input, opts),
     sendTension: (input, opts) => write<{ item?: LibraryCard }>("POST", "", input, opts, LIBRARY_TENSION_API),
     fillingFor,
     fillFor: (userId) => setFillingFor(userId),
