@@ -2790,6 +2790,12 @@ msgctxt "GameDashboard, h2"
 msgid "Quests"
 msgstr "Misiones"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Close"
+msgid "Open a gratitude round."
+msgstr "Abra una ronda de gratitud."
+
 # needs-native-review: the Gate board's "How roles are going" panel, 2026-12-02
 #: client/src/components/admin/gate/ProgressPanel.tsx
 msgctxt "admin gate board, closes the panel of role measures"
@@ -7225,6 +7231,12 @@ msgstr "Entregado"
 #~ msgid "Tick the ones to take and take them together. Pay, anything marked Check first, and a new role apart from its circle are left out of that: each is decided on its own."
 #~ msgstr "Marque las que quiera tomar y tómelas juntas. El pago, todo lo marcado Revisar primero y un rol nuevo separado de su círculo quedan fuera: cada uno se decide por separado."
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Close stage's lede"
+msgid "Gratitude, one word each, and how this session could flow better next time."
+msgstr "Gratitud, una palabra por persona, y cómo esta sesión podría fluir mejor la próxima vez."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/priorities/MyWeekCard.tsx
 msgid "See the team's week"
@@ -7681,6 +7693,12 @@ msgctxt "TheVessel, p"
 msgid "Could not read your {tokenName} just now. Reload the page to try again."
 msgstr "No se pudo leer su {tokenName} en este momento. Recargue la página para intentar de nuevo."
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Close stage's title"
+msgid "Close"
+msgstr "Cierre"
+
 # needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
 #: client/src/components/seasonPlans/PlanCard.tsx
 msgctxt "season plan card: changed"
@@ -7739,6 +7757,12 @@ msgstr "Por cuánto tiempo todavía se puede enviar un resumen"
 #~ msgctxt "my token pay"
 #~ msgid "The Earned Equity and Credits on your pay. Each line issues to your account once the Treasurer approves it."
 #~ msgstr "La Participación Ganada y los Créditos de tu pago. Cada línea se emite a tu cuenta cuando la Tesorería la aprueba."
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: hand an action to somebody"
+msgid "Hand it to"
+msgstr "Pasársela a"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/asks/AsksPanel.tsx
@@ -9525,6 +9549,12 @@ msgstr "Agregar a mi lista"
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Sep"
 msgstr "set"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Items"
+msgid "Catch every action as it comes, with a name or a role on it."
+msgstr "Anote cada acción cuando surja, con un nombre o un rol a cargo."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/sessions/OwnCalendarPanel.tsx
@@ -11893,6 +11923,12 @@ msgstr "Actuar de todos modos"
 msgctxt "YourAgentPanel, button"
 msgid "Remove"
 msgstr "Quitar"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Actions"
+msgid "Read each action out, then wait for a claim."
+msgstr "Lea cada acción en voz alta y espere a que alguien la asuma."
 
 # needs-native-review: hard-coded English made translatable (a03), 7 Dec 2026
 #: client/src/components/admin/SaberraSyncSchedule.tsx
@@ -22616,6 +22652,12 @@ msgstr "Mapa escondido"
 #~ msgid "Close the door for {first}"
 #~ msgstr "Cerrar la puerta a {first}"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Items stage's short name"
+msgid "Items"
+msgstr "Puntos"
+
 # needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
 #: client/src/components/admin/comms/CommsSentMail.tsx
 msgctxt "sent mail, the keeping rule in one sentence"
@@ -22670,6 +22712,12 @@ msgstr "No pudimos escribir esta grabación ahora mismo. Inténtelo de nuevo en 
 msgctxt "consent between meetings: the timeline"
 msgid "Sent for consent."
 msgstr "Enviada para consentimiento."
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: discard, the question"
+msgid "Discard this session?"
+msgstr "¿Descartar esta sesión?"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/review/SeraActs.tsx
@@ -26845,6 +26893,12 @@ msgstr "Una respuesta admite hasta {MAX_ANSWER} caracteres."
 msgctxt "admin protocols editor"
 msgid "Photo at the top of a run (optional)"
 msgstr "Foto al inicio de un recorrido (opcional)"
+
+# needs-native-review: a role proposal's minimum of yeses above the people asked, 8 Dec 2026
+#: client/src/lib/serverWords/families/dial.ts
+msgctxt "server message: dial write"
+msgid "Only {asked} people hold roles in the village's circles, so a round can never reach {value} yeses. Choose {asked} or fewer, or give roles to more people."
+msgstr "Solo {asked} personas ocupan roles en los círculos de la aldea, así que una ronda nunca puede llegar a {value} síes. Elija {asked} o menos, o asigne roles a más personas."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -36486,6 +36540,12 @@ msgctxt "role draft button"
 msgid "Select"
 msgstr "Elegir"
 
+# needs-native-review: a role proposal's minimum of yeses above the people asked, 8 Dec 2026
+#: client/src/lib/serverWords/families/dial.ts
+msgctxt "server message: dial write"
+msgid "Only 1 person holds a role in the village's circles, so a round can never reach {value} yeses. Choose 1 or fewer, or give roles to more people."
+msgstr "Solo 1 persona ocupa un rol en los círculos de la aldea, así que una ronda nunca puede llegar a {value} síes. Elija 1 o menos, o asigne roles a más personas."
+
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
 msgctxt "stage, the ask's yes"
@@ -38110,6 +38170,12 @@ msgctxt "review inbox: decide"
 msgid "Accepted: {summary} The other options are recorded as another option chosen."
 msgstr "Aceptado: {summary} Las demás opciones quedan registradas como otra opción elegida."
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Agenda stage's title"
+msgid "Build the agenda"
+msgstr "Armar la agenda"
+
 # needs-native-review: proposal, never application (the lead, 30 Nov 2026)
 #: client/src/pages/ProposeARole.tsx
 msgctxt "founding application"
@@ -38995,6 +39061,12 @@ msgstr "Guardado como borrador y todavía no adoptado, así que la lista de lanz
 msgctxt "letter history, state badge: being sent now"
 msgid "Going out"
 msgstr "Saliendo"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: discard"
+msgid "This session was discarded."
+msgstr "Esta sesión fue descartada."
 
 # needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
 #: client/src/lib/serverWords/families/quest.ts
@@ -41173,6 +41245,12 @@ msgstr "Esta propuesta ya se decidió, así que no queda nada por decidir."
 msgctxt "proposal wizard"
 msgid "Review on"
 msgstr "Revisar el"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: filled in for somebody"
+msgid "Filled in by the Facilitator"
+msgstr "Completado por la persona facilitadora"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/review/SeraBulk.tsx
@@ -45985,6 +46063,12 @@ msgstr ""
 msgid "Added. The {0} has another meeting."
 msgstr "Agregado. El {0} tiene otra reunión."
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Drop in stage's title"
+msgid "Drop in"
+msgstr "Aterrizar"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Mint.tsx
 msgctxt "Mint, p"
@@ -49283,6 +49367,12 @@ msgctxt "Agents section, the target an approved write names"
 msgid "What it changed: {what}."
 msgstr ""
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Close"
+msgid "Ask for feedback on the facilitation and on this tool."
+msgstr "Pida comentarios sobre la facilitación y sobre esta herramienta."
+
 #: client/src/pages/Propose.tsx
 #: client/src/pages/ProposeARole.tsx
 msgid "Back to the role"
@@ -50371,6 +50461,12 @@ msgctxt "VoiceSpreadBand, label"
 msgid "Carried"
 msgstr "Aprobada"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the facilitator fills in for nobody else"
+msgid "Myself"
+msgstr "Mi propio nombre"
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: deciding on /admin/review, 25 Nov 2026
 #: client/src/components/reviewInbox/ConflictCard.tsx
@@ -50936,6 +51032,12 @@ msgstr "Dos mediciones, nunca una. Cuánto de la aldea ha hablado, y cómo se di
 msgctxt "open proposal: the split heading, with the village's token names"
 msgid "Cash, {0} and {1}"
 msgstr "Efectivo, {0} y {1}"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Agenda"
+msgid "Read the agenda back with its timings, then ask for objections."
+msgstr "Lea de nuevo la agenda con sus tiempos y luego pregunte si hay objeciones."
 
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
 #: client/src/pages/GeneKeys.tsx
@@ -52737,6 +52839,12 @@ msgctxt "needs setup, the role line: how many tagged roles are held"
 msgid "{held} of the {tagged} roles tagged to {label} are held."
 msgstr "{held} de los {tagged} roles etiquetados con {label} están ocupados."
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Actions stage's lede"
+msgid "Every action leaves with a person or a role on it, claimed here and now. Anything nobody can hold goes to the backlog."
+msgstr "Cada acción sale con una persona o un rol a cargo, asumida aquí y ahora. Lo que nadie pueda sostener pasa a los pendientes."
+
 # needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
 #: client/src/pages/GameMechanics.tsx
 msgctxt "game mechanics, category row, how many dials the village has tuned"
@@ -53680,6 +53788,12 @@ msgctxt "gene keys prompt, dialog title when the character has no name"
 msgid "Your character is chosen."
 msgstr "Su personaje está elegido."
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: filled in for somebody"
+msgid "Undo"
+msgstr "Deshacer"
+
 # needs-native-review: the applicant's walk and the onboarding path, 26 Nov 2026
 #: client/src/components/openProposal/onboardingWords.ts
 msgctxt "applicant onboarding: primary.none"
@@ -54230,6 +54344,12 @@ msgstr "Un encuentro cada dos semanas."
 msgctxt "admin invitation requests: select one"
 msgid "Pick {0}"
 msgstr "Elegir a {0}"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the agenda vote"
+msgid "Vote down: {title}"
+msgstr "Votar en contra: {title}"
 
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/modules/moduleWords.ts
@@ -56460,6 +56580,12 @@ msgstr "Continuar"
 msgctxt "sera answers"
 msgid "The answer was not written."
 msgstr "La respuesta no se escribió."
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Drop in"
+msgid "Name who is here and who sent word they could not come."
+msgstr "Nombre a quienes están aquí y a quienes avisaron que no podían venir."
 
 # needs-native-review: player card, 26 Nov 2026
 #: client/src/components/playerCard/playerCardMessages.ts
@@ -61814,6 +61940,12 @@ msgctxt "companion welcome, lens card name"
 msgid "Human Design"
 msgstr "Human Design"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the facilitator fills in for somebody"
+msgid "What you add now goes in as {name}'s, and they are told."
+msgstr "Lo que agregue ahora queda a nombre de {name}, y se le avisa."
+
 # needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/CardTimeline.tsx
 msgctxt "admin gate story, the name of a letter to the applicant"
@@ -62074,6 +62206,12 @@ msgctxt "map chip quests_done_season, under the number"
 msgid "quests done this season"
 msgstr "misiones hechas esta temporada"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Arrival stage's lede"
+msgid "Give one number from 1 to 11 for how you are arriving, and, if you like, what would make it an 11+. Nobody fixes anybody's answer."
+msgstr "Dé un número del 1 al 11 para decir cómo llega y, si quiere, qué lo convertiría en un 11+. Nadie corrige la respuesta de nadie."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/BudgetsTab.tsx
 #~ msgctxt "admin budgets tab"
@@ -62208,6 +62346,12 @@ msgstr "Nivel"
 msgctxt "settlement text copied for Hypha"
 msgid "Pool released: {0} {1}"
 msgstr "Fondo liberado: {0} {1}"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Actions stage's short name"
+msgid "Actions"
+msgstr "Acciones"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #. placeholder {0}: summary.leadingLabel
@@ -62784,6 +62928,12 @@ msgstr "Recuperarla para cambiarla"
 msgctxt "admin menu: a module entry whose module is off"
 msgid "Module off"
 msgstr "Módulo desactivado"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Items"
+msgid "Start the item's clock and say its aim out loud."
+msgstr "Inicie el reloj del punto y diga su propósito en voz alta."
 
 # needs-native-review: hard-coded English made translatable (m02), 7 Dec 2026
 #: client/src/components/WorkPayBlock.tsx
@@ -64936,6 +65086,12 @@ msgstr "Transcribir todas las pendientes"
 msgctxt "carry step, last option of the new-role picker: leave the person where they are"
 msgid "Keep this role for now"
 msgstr "Dejar este rol por ahora"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the agenda vote"
+msgid "The facilitator set the order. The vote is closed."
+msgstr "La persona facilitadora fijó el orden. La votación está cerrada."
 
 # needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
 #: client/src/pages/nestActWords.ts
@@ -68421,6 +68577,12 @@ msgctxt "role draft discover"
 msgid "Birth date"
 msgstr "Fecha de nacimiento"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Close"
+msgid "Close the session to keep the record and send it to the admins."
+msgstr "Cierre la sesión para guardar el registro y enviarlo a quienes administran."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: tokenRow?.name ?? token
 #: client/src/components/RedemptionPanel.tsx
@@ -70591,6 +70753,12 @@ msgstr "Rango al {pct}%: de {min} a {max} al mes en compensación total"
 msgctxt "the Fire, fixes board: unlink a repeat"
 msgid "Not the same: let it stand alone"
 msgstr "No es lo mismo: que quede solo"
+
+# needs-native-review: a role proposal's minimum of yeses above the people asked, 8 Dec 2026
+#: client/src/lib/serverWords/families/dial.ts
+msgctxt "server message: dial write"
+msgid "Only {asked} people hold the roles asked, so a round can never reach {value} yeses. Choose {asked} or fewer, or ask more roles."
+msgstr "Solo {asked} personas ocupan los roles consultados, así que una ronda nunca puede llegar a {value} síes. Elija {asked} o menos, o consulte más roles."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: d.listed
@@ -75982,6 +76150,12 @@ msgctxt "module resources, benefit 2"
 msgid "Funding sources and season budgets, declared in the village's own currency"
 msgstr "Fuentes de fondos y presupuestos de temporada, declarados en la propia moneda de la aldea"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the agenda vote"
+msgid "Vote up: {title}"
+msgstr "Votar a favor: {title}"
+
 #: client/src/components/fireflyPath/Thresholds.tsx
 msgctxt "while you wait"
 msgid "How we live together"
@@ -76678,6 +76852,12 @@ msgctxt "path journey options, note after including the people already on the pa
 msgid "Included."
 msgstr "Incluidas."
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: delete a closed record"
+msgid "This record was deleted."
+msgstr "Este registro fue eliminado."
+
 # needs-native-review: hard-coded English made translatable (a06), 7 Dec 2026
 #: client/src/components/admin/goLivePlan.ts
 msgctxt "go live plan, step 6 (domain), point 1"
@@ -76776,6 +76956,12 @@ msgstr "(abre el panel de administración)"
 msgctxt "OAuthAuthorize, p"
 msgid "A connector that says it is <0>{0}</0> asks to act for you, {1}. It named itself; check the return address before you allow it. When you decide, you go back to <1>{2}</1>."
 msgstr "Un conector que dice ser <0>{0}</0> pide actuar en su nombre, {1}. Se nombró a sí mismo; revise la dirección de regreso antes de permitirlo. Cuando decida, usted vuelve a <1>{2}</1>."
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: delete a closed record"
+msgid "Delete this record"
+msgstr "Eliminar este registro"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
@@ -77059,6 +77245,12 @@ msgstr "Se omite cuando: {conditions}"
 msgctxt "Admin, td"
 msgid "No tools yet. Add the first one below."
 msgstr "Todavía no hay herramientas. Agregue la primera abajo."
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: discard"
+msgid "Discard this session"
+msgstr "Descartar esta sesión"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/asks/AsksPanel.tsx
@@ -82037,6 +82229,12 @@ msgctxt "signing key"
 msgid "Withdrawn. The village keeps its key."
 msgstr "Retirado. La aldea conserva su clave."
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Arrival"
+msgid "If the room is low, offer to lighten the agenda and ask for consent."
+msgstr "Si la sala está baja, ofrezca aligerar la agenda y pida consentimiento."
+
 # needs-native-review: hard-coded English made translatable (m02), 7 Dec 2026
 #: client/src/components/calendar/LayerChips.tsx
 msgctxt "calendar item pill: on your own layer"
@@ -82764,6 +82962,12 @@ msgstr "Dónde está la aldea: {standingWord}"
 msgctxt "admin gate board filters, arrived"
 msgid "Older than 14 days"
 msgstr "Hace más de 14 días"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: discard, the yes"
+msgid "Discard"
+msgstr "Descartar"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
@@ -89565,6 +89769,12 @@ msgstr "¿Busca un rol fundador?"
 msgctxt "game variable hypha.founder_base_address, description"
 msgid "The 0x address that created your DAO and issued its first tokens on Base. The Hypha Bridge panel reads it to list every token this account holds, so you can confirm which contract is which: issue yourself even a tiny amount of each token on Hypha first, because an issuance is what puts the contract on chain."
 msgstr "La dirección 0x que creó su DAO y emitió sus primeras fichas en Base. El panel de Hypha Bridge la lee para listar cada ficha que tiene esta cuenta, para que usted confirme cuál contrato es cuál: emítase primero aunque sea una cantidad mínima de cada ficha en Hypha, porque una emisión es lo que pone el contrato en la cadena."
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Arrival"
+msgid "Go first to set the tone."
+msgstr "Vaya primero para marcar el tono."
 
 # needs-native-review: the guide's dock in Admin and on the road to launch, 28 Nov 2026
 #: client/src/components/admin/dock/dockSuggestions.ts
@@ -97658,6 +97868,12 @@ msgctxt "Admin, label"
 msgid "File"
 msgstr "Archivo"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Close stage's short name"
+msgid "Close"
+msgstr "Cierre"
+
 # needs-native-review: the buddy in the adopt act, 27 Nov 2026
 #: client/src/components/openProposal/BuddyPicker.tsx
 msgctxt "open proposal: the adopt act's buddy"
@@ -99278,6 +99494,12 @@ msgctxt "how we work together: section kicker"
 msgid "Decision rights"
 msgstr "Quién decide"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: delete a closed record, keep it"
+msgid "Keep it"
+msgstr "Conservarlo"
+
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/profile/StartHereCard.tsx
 msgctxt "start here card, the next step for a guest"
@@ -100881,6 +101103,12 @@ msgstr "El Juego ya empezó, así que un cambio al acuerdo de conflicto va a la 
 #~ msgctxt "stage, nobody let in"
 #~ msgid "Nobody holds a key to the investor page yet."
 #~ msgstr "Nadie tiene todavía una llave de la página de inversores."
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Agenda stage's lede"
+msgid "Anyone can add an item. Each one gets an aim and some minutes, and then we consent to the agenda together."
+msgstr "Cualquier persona puede agregar un punto. Cada uno recibe un propósito y algunos minutos, y luego damos juntos el consentimiento a la agenda."
 
 # needs-native-review: the site menu, 26 Nov 2026
 #: client/src/config/navWords.ts
@@ -102787,6 +103015,12 @@ msgctxt "the Store, Capital plans: a field"
 msgid "A line about it (optional)"
 msgstr "Una línea sobre él (opcional)"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Agenda"
+msgid "Start with the action check from last time, if there is one."
+msgstr "Empiece con la revisión de las acciones de la vez pasada, si la hay."
+
 # needs-native-review: fold of Game Mechanics into How we work together, 26 Nov 2026
 #: client/src/pages/Governance.tsx
 msgctxt "how we work together: contents"
@@ -103833,6 +104067,12 @@ msgstr "Propuestas"
 msgctxt "Introductions, h2"
 msgid "Introductions for you"
 msgstr "Presentaciones para usted"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Arrival stage's title"
+msgid "How are you arriving?"
+msgstr "¿Cómo llega?"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: visitor profile, 2026-11-25
@@ -105294,6 +105534,12 @@ msgstr "El terreno"
 msgctxt "role editor, unseat button label"
 msgid "End {0}'s holding of {1}"
 msgstr "Terminar la titularidad de {0} en {1}"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: delete a closed record, the question"
+msgid "Delete this record?"
+msgstr "¿Eliminar este registro?"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/roleCard/WaitlistForm.tsx
@@ -107877,6 +108123,12 @@ msgstr "Un ejemplo permanente no puede ser nombrado custodio."
 #~ msgid "Suggested: {0} a {per}, from your commitment of {pct}%."
 #~ msgstr "Sugerido: {0} por {per}, según tu compromiso del {pct}%."
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Drop in"
+msgid "Read the place line out loud, or ask someone to."
+msgstr "Lea en voz alta la línea del lugar, o pídale a alguien que la lea."
+
 # needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
 #: client/src/lib/serverWords/families/mechanic.ts
 msgctxt "server message: mechanics propose"
@@ -108690,6 +108942,12 @@ msgstr "Lleno"
 msgctxt "review inbox: section"
 msgid "Finished work to witness"
 msgstr "Trabajo terminado por atestiguar"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: discard or delete"
+msgid "That did not go through. Try again in a moment."
+msgstr "Eso no se pudo completar. Intente de nuevo en un momento."
 
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/openProposal/decideWords.ts
@@ -110032,6 +110290,12 @@ msgctxt "open proposal decide: heading"
 msgid "{who} proposes to hold a role next season"
 msgstr "{who} propone ocupar un rol la próxima temporada"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: delete a closed record, the yes"
+msgid "Delete"
+msgstr "Eliminar"
+
 # needs-native-review: the season fold (#1862) in the menu, 27 Nov 2026
 #: client/src/config/navWords.ts
 msgctxt "site menu"
@@ -110043,6 +110307,12 @@ msgstr "Temporada"
 msgctxt "server message: vouches"
 msgid "They are not a member of this village yet. Vouch them in first, and then you can name them a contributor."
 msgstr "Esa persona todavía no es miembro de esta aldea. Primero avale su ingreso, y luego podrá nombrarla contribuyente."
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the agenda vote"
+msgid "Open the vote again"
+msgstr "Abrir de nuevo la votación"
 
 # needs-native-review: the road to launch, 28 Nov 2026
 #: client/src/components/road/roadWords.ts
@@ -112090,6 +112360,12 @@ msgctxt "game variable uploads.orphan_grace_days, description"
 msgid "The uploads volume holds files from five doors: proposal attachments, brand images, village fonts, investor documents and members' photographs. Admin > Uploaded Files lists the ones no row in the database points at, and this is how long a file is left alone before it can appear on that list. The window protects a picture you have just replaced: swapping an image mints a new address by design, so the old file goes unreferenced the moment the new one lands while every browser and every email already sent still points at it. Nothing is ever removed without somebody pressing the button."
 msgstr "El volumen de archivos subidos guarda archivos que llegan por cinco puertas: adjuntos de propuestas, imágenes de marca, fuentes de la aldea, documentos para inversionistas y fotografías de los miembros. Admin > Archivos subidos lista los que ninguna fila de la base de datos señala, y esto es cuánto tiempo se deja en paz un archivo antes de que pueda aparecer en esa lista. El plazo protege una imagen que usted acaba de reemplazar: cambiar una imagen crea una dirección nueva a propósito, así que el archivo viejo queda sin referencias en cuanto llega el nuevo, mientras todos los navegadores y todos los correos ya enviados todavía lo señalan. Nunca se elimina nada sin que alguien presione el botón."
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Arrival"
+msgid "Call two names at a time so the next person can get ready."
+msgstr "Diga dos nombres a la vez para que la siguiente persona pueda prepararse."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, p"
@@ -112587,6 +112863,12 @@ msgctxt "time poll, checkbox: members see who picked each time"
 msgid "Members see who picked each time"
 msgstr "Los miembros ven quién eligió cada horario"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: discard"
+msgid "Everything in it is removed for everyone, and no record is kept. Use this for a session opened by mistake or as a test."
+msgstr "Todo lo que contiene se elimina para todas las personas y no se guarda ningún registro. Úselo para una sesión abierta por error o como prueba."
+
 # needs-native-review: hard-coded English made translatable (a11), 7 Dec 2026
 #: client/src/pages/ProjectHistory.tsx
 msgctxt "Command Centre, decision log: a carried-over answer that was still open"
@@ -112966,6 +113248,12 @@ msgstr "Usar esto"
 #~ msgctxt "Admin, a"
 #~ msgid "Open Review"
 #~ msgstr "Abrir revisión"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: filled in for somebody"
+msgid "Undoing..."
+msgstr "Deshaciendo..."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/ChangeRequest.tsx
@@ -115638,6 +115926,12 @@ msgstr "Aprobado por {approvedBy}, que lo cambió y era la única persona que po
 msgctxt "journey detail, a test email is being sent"
 msgid "Sending..."
 msgstr "Enviando..."
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Drop in stage's lede"
+msgid "Arrive where you are. Feel the ground under you and breathe together before we begin."
+msgstr "Llegue a donde está. Sienta el suelo bajo usted y respiremos juntos antes de empezar."
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
@@ -119152,6 +119446,12 @@ msgctxt "companion welcome"
 msgid "Slide my Big Five too"
 msgstr "Ajustar también mis Cinco Grandes"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Items stage's lede"
+msgid "One item at a time, each with its own clock and its own page. Notes, ideas and actions land on the item they belong to."
+msgstr "Un punto a la vez, cada uno con su propio reloj y su propia página. Las notas, las ideas y las acciones quedan en el punto al que pertenecen."
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable exit.voice_on_exit, choice keep, label"
@@ -122216,6 +122516,12 @@ msgctxt "setup wizard, picture label"
 msgid "Resident hero"
 msgstr "Imagen principal para residentes"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: filled in for somebody"
+msgid "Changed by the Facilitator"
+msgstr "Cambiado por la persona facilitadora"
+
 #: client/src/components/proposalDrafts/AskSera.tsx
 #~ msgid "Ask {name} for a first draft"
 #~ msgstr "Pedirle a {name} un primer borrador"
@@ -122284,6 +122590,12 @@ msgstr "Cada luna nueva"
 msgctxt "moon recap: ADMIN_WORDS: settings.hostName"
 msgid "Host country name"
 msgstr "Nombre del país anfitrión"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: discard, keep the session"
+msgid "Keep it"
+msgstr "Conservarla"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/gate/FormActs.tsx
@@ -122482,6 +122794,12 @@ msgstr "Lanzamiento · {blocking} abiertos"
 msgctxt "role draft link"
 msgid "Roles page"
 msgstr "Página de roles"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: filled in for somebody, {role} is a role"
+msgid "Changed by {role}"
+msgstr "Cambiado por {role}"
 
 # needs-native-review: hard-coded English made translatable (a02), 7 Dec 2026
 #. placeholder {0}: power.label
@@ -124584,6 +124902,12 @@ msgctxt "admin home, since your last look, the time was not saved"
 msgid "your last look"
 msgstr "su última mirada"
 
+# needs-native-review: a role proposal's minimum of yeses above the people asked, 8 Dec 2026
+#: client/src/lib/serverWords/families/dial.ts
+msgctxt "server message: dial write"
+msgid "Only 1 person holds the roles asked, so a round can never reach {value} yeses. Choose 1 or fewer, or ask more roles."
+msgstr "Solo 1 persona ocupa los roles consultados, así que una ronda nunca puede llegar a {value} síes. Elija 1 o menos, o consulte más roles."
+
 # needs-native-review: circle consent between meetings, 30 Nov 2026
 #: client/src/pages/ConsentProposal.tsx
 msgctxt "consent between meetings: the proposer's panel"
@@ -125708,6 +126032,12 @@ msgstr "Resolver"
 msgctxt "rites"
 msgid "Go back to it"
 msgstr "Volver a él"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the agenda vote"
+msgid "The room is voting. Vote items up or down and the agenda sorts itself by the score."
+msgstr "La sala está votando. Vote a favor o en contra de los puntos y la agenda se ordena sola según el puntaje."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/MicButton.tsx
@@ -133552,6 +133882,12 @@ msgctxt "role claim asks, confirm button, spoken name"
 msgid "Confirm {0} as {1}"
 msgstr "Confirmar a {0} como {1}"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the facilitator fills in for somebody"
+msgid "Filling in for"
+msgstr "Completar en nombre de"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/RoleListingPanel.tsx
 msgctxt "role listing panel heading"
@@ -135937,6 +136273,12 @@ msgctxt "circle card, adoption count"
 msgid "{n, plural, one {# change} other {# changes}} adopted since {first}"
 msgstr "{n, plural, one {# cambio adoptado} other {# cambios adoptados}} desde el {first}"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Drop in"
+msgid "Start the breath. Let the quiet sit when it ends."
+msgstr "Empiece la respiración. Deje que el silencio repose cuando termine."
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/roleEdit/RoleEditor.tsx
 msgctxt "role editor, shows the words the role has now"
@@ -137823,6 +138165,12 @@ msgctxt "DraftCards, h2"
 msgid "Pick up where you left off"
 msgstr "Siga donde lo dejó"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: discard"
+msgid "Discarding..."
+msgstr "Descartando..."
+
 # needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
 msgctxt "server message: several places"
@@ -139262,6 +139610,12 @@ msgstr "Retirar el organigrama anterior en el mismo cambio"
 msgctxt "moon recap: QUEUE_WORDS: approvers"
 msgid "Can approve: {who}"
 msgstr "Pueden aprobar: {who}"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Arrival stage's short name"
+msgid "Arrival"
+msgstr "Llegada"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/modules/GoLiveCard.tsx
@@ -142225,6 +142579,12 @@ msgctxt "TokensTab, h3"
 msgid "Create a platform token"
 msgstr "Crear un token de plataforma"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: filled in for somebody, {role} is a role"
+msgid "Filled in by {role}"
+msgstr "Completado por {role}"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/review/SeraOnReview.tsx
 msgid "Arrived {at}, with {count} proposals."
@@ -144301,6 +144661,12 @@ msgctxt "time poll, label of the weekday choice"
 msgid "Day"
 msgstr "Día"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Actions"
+msgid "No action leaves without an owner. Park it if nobody can hold it."
+msgstr "Ninguna acción sale sin alguien a cargo. Déjela en espera si nadie puede sostenerla."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: i18n._(RULE_LABELS[f.rule])
 #. placeholder {1}: f.where
@@ -144340,6 +144706,18 @@ msgstr "Agregar una hora"
 msgctxt "my moon, garden, label above the role beds"
 msgid "Your role cards"
 msgstr "Sus tarjetas de rol"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Actions stage's title"
+msgid "Who does what"
+msgstr "Quién hace qué"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the agenda vote"
+msgid "{up} up, {down} down"
+msgstr "{up} a favor, {down} en contra"
 
 # needs-native-review: hard-coded English made translatable (a03), 7 Dec 2026
 #: client/src/components/admin/RelationsEditor.tsx
@@ -145987,6 +146365,12 @@ msgstr "{0} de nosotros dijimos que estaremos allí."
 msgctxt "calendar: retry the events read"
 msgid "Try again"
 msgstr "Intentar de nuevo"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Items stage's title"
+msgid "The work"
+msgstr "El trabajo"
 
 # needs-native-review: new words, 24 Nov 2026
 #: client/src/components/ErrorBoundary.tsx
@@ -154547,6 +154931,12 @@ msgctxt "PracticePicker, button"
 msgid "Pick it up"
 msgstr "Tomarla"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: delete a closed record"
+msgid "Deleting..."
+msgstr "Eliminando..."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/ReserveHome.tsx
 msgctxt "ReserveHome, span"
@@ -155729,6 +156119,12 @@ msgstr "Los signos vitales de la aldea"
 msgctxt "admin home, one sentence for today, decisions unknown, some connections need a person"
 msgid "{req}. {c}. Everything else is fine."
 msgstr "{req}. {c}. Todo lo demás está bien."
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Items"
+msgid "Close each item with what we learned, in one sentence for the record."
+msgstr "Cierre cada punto con lo que aprendimos, en una frase para el registro."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/hiddenMap/CaptureForm.tsx
@@ -160518,6 +160914,12 @@ msgctxt "open proposals desk, a proposer whose name was removed"
 msgid "Name taken off"
 msgstr "Nombre retirado"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: delete a closed record"
+msgid "Its minutes, decisions and the tasks it left are removed for everyone. This cannot be undone."
+msgstr "Sus actas, sus decisiones y las tareas que dejó se eliminan para todas las personas. Esto no se puede deshacer."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/CommsSentMail.tsx
 msgctxt "CommsSentMail, h2"
@@ -164511,6 +164913,12 @@ msgctxt "Admin, call recordings, toast after the synthesis text is saved"
 msgid "Saved"
 msgstr "Guardado"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Drop in stage's short name"
+msgid "Drop in"
+msgstr "Aterrizar"
+
 # needs-native-review: player card, 26 Nov 2026
 #: client/src/components/playerCard/playerCardMessages.ts
 msgctxt "player card, my roles"
@@ -164819,6 +165227,12 @@ msgstr "Apagado."
 msgctxt "Admin, button"
 msgid "Sweep balances"
 msgstr "Barrer saldos"
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: filled in for somebody"
+msgid "Undone. It is back the way it was."
+msgstr "Deshecho. Quedó como estaba."
 
 # needs-native-review: new words, 24 Nov 2026
 #: client/src/pages/QuestDetail.tsx
@@ -166790,6 +167204,12 @@ msgctxt "AdminMobileNav, button"
 msgid "Sign out"
 msgstr "Cerrar sesión"
 
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: hand an action to somebody"
+msgid "Choose someone"
+msgstr "Elija a alguien"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/HandOverPowers.tsx
 msgctxt "HandOverPowers, button"
@@ -167452,6 +167872,12 @@ msgstr "Abriendo la guía"
 msgctxt "StartTheGame, a village already issuing"
 msgid "This village is already issuing {tokens}, and that does not restart. The day this vote carries is the Game's birthday, and Moon 1 is the moon it falls in."
 msgstr "Esta aldea ya emite {tokens}, y eso no se reinicia. El día en que esta votación se apruebe es el cumpleaños del Juego, y la Luna 1 es la luna en la que cae."
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the agenda vote"
+msgid "Set the order"
+msgstr "Fijar el orden"
 
 #: client/src/components/openProposal/RoleCardBridge.tsx
 msgctxt "open proposal side by side"
@@ -169281,6 +169707,12 @@ msgstr "Los lugares que los miembros han registrado, que se abre para usted cuan
 msgctxt "calendar page, a reply to a gathering did not arrive"
 msgid "That didn't go through. Try again."
 msgstr "Eso no se pudo completar. Intente de nuevo."
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Agenda"
+msgid "More than the time allows? Park an item for next session."
+msgstr "¿Hay más de lo que permite el tiempo? Deje un punto en espera para la próxima sesión."
 
 # needs-native-review: thanks for fixes, 4 Dec 2026
 #: client/src/pages/gameMechanicsDialWords4.ts
@@ -171525,6 +171957,12 @@ msgstr "Siguiente paso"
 #: client/src/components/canvas/ConflictAgreementPublic.tsx
 msgid "That did not reach the server, so nothing was recorded."
 msgstr "Eso no llegó al servidor, así que no se registró nada."
+
+# needs-native-review: the live sessions room, its stages, discard, filling in and the agenda vote, 8 Dec 2026
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Agenda stage's short name"
+msgid "Agenda"
+msgstr "Agenda"
 
 # needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
 #: client/src/pages/Admin.tsx

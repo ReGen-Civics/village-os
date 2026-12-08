@@ -2350,6 +2350,11 @@ msgctxt "GameDashboard, h2"
 msgid "Quests"
 msgstr "Quests"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Close"
+msgid "Open a gratitude round."
+msgstr "Open a gratitude round."
+
 #: client/src/components/admin/gate/ProgressPanel.tsx
 msgctxt "admin gate board, closes the panel of role measures"
 msgid "Hide how roles are going"
@@ -6081,6 +6086,11 @@ msgctxt "people, what became of an email: it arrived"
 msgid "Delivered"
 msgstr "Delivered"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Close stage's lede"
+msgid "Gratitude, one word each, and how this session could flow better next time."
+msgstr "Gratitude, one word each, and how this session could flow better next time."
+
 #: client/src/components/priorities/MyWeekCard.tsx
 msgid "See the team's week"
 msgstr "See the team's week"
@@ -6470,6 +6480,11 @@ msgctxt "TheVessel, p"
 msgid "Could not read your {tokenName} just now. Reload the page to try again."
 msgstr "Could not read your {tokenName} just now. Reload the page to try again."
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Close stage's title"
+msgid "Close"
+msgstr "Close"
+
 #: client/src/components/seasonPlans/PlanCard.tsx
 msgctxt "season plan card: changed"
 msgid "Has changes not filed yet"
@@ -6518,6 +6533,11 @@ msgstr "How long a recap can still be sent"
 #~ msgctxt "my token pay"
 #~ msgid "The Earned Equity and Credits on your pay. Each line issues to your account once the Treasurer approves it."
 #~ msgstr "The Earned Equity and Credits on your pay. Each line issues to your account once the Treasurer approves it."
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: hand an action to somebody"
+msgid "Hand it to"
+msgstr "Hand it to"
 
 #: client/src/components/asks/AsksPanel.tsx
 msgctxt "AsksPanel, placeholder"
@@ -8018,6 +8038,11 @@ msgstr "Add to my list"
 msgctxt "role application, about you, month shown in the consent day"
 msgid "Sep"
 msgstr "Sep"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Items"
+msgid "Catch every action as it comes, with a name or a role on it."
+msgstr "Catch every action as it comes, with a name or a role on it."
 
 #: client/src/components/sessions/OwnCalendarPanel.tsx
 msgid "Leave it empty and every timed event counts. Case and accents do not matter."
@@ -10019,6 +10044,11 @@ msgstr "Act anyway"
 msgctxt "YourAgentPanel, button"
 msgid "Remove"
 msgstr "Remove"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Actions"
+msgid "Read each action out, then wait for a claim."
+msgstr "Read each action out, then wait for a claim."
 
 #: client/src/components/admin/SaberraSyncSchedule.tsx
 msgctxt "sera sync, schedule choice"
@@ -19101,6 +19131,11 @@ msgstr "Hidden map"
 #~ msgid "Close the door for {first}"
 #~ msgstr "Close the door for {first}"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Items stage's short name"
+msgid "Items"
+msgstr "Items"
+
 #: client/src/components/admin/comms/CommsSentMail.tsx
 msgctxt "sent mail, the keeping rule in one sentence"
 msgid "An email and its words are kept {how}. The words of essential mail are never kept."
@@ -19146,6 +19181,11 @@ msgstr "We couldn't write this recording down just now. Try again in a moment, o
 msgctxt "consent between meetings: the timeline"
 msgid "Sent for consent."
 msgstr "Sent for consent."
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: discard, the question"
+msgid "Discard this session?"
+msgstr "Discard this session?"
 
 #: client/src/components/review/SeraActs.tsx
 msgctxt "sera answers"
@@ -22674,6 +22714,11 @@ msgstr "An answer holds up to {MAX_ANSWER} characters."
 msgctxt "admin protocols editor"
 msgid "Photo at the top of a run (optional)"
 msgstr "Photo at the top of a run (optional)"
+
+#: client/src/lib/serverWords/families/dial.ts
+msgctxt "server message: dial write"
+msgid "Only {asked} people hold roles in the village's circles, so a round can never reach {value} yeses. Choose {asked} or fewer, or give roles to more people."
+msgstr "Only {asked} people hold roles in the village's circles, so a round can never reach {value} yeses. Choose {asked} or fewer, or give roles to more people."
 
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, placeholder"
@@ -30799,6 +30844,11 @@ msgctxt "role draft button"
 msgid "Select"
 msgstr "Select"
 
+#: client/src/lib/serverWords/families/dial.ts
+msgctxt "server message: dial write"
+msgid "Only 1 person holds a role in the village's circles, so a round can never reach {value} yeses. Choose 1 or fewer, or give roles to more people."
+msgstr "Only 1 person holds a role in the village's circles, so a round can never reach {value} yeses. Choose 1 or fewer, or give roles to more people."
+
 #: client/src/components/admin/stage/stageWords.ts
 msgctxt "stage, the ask's yes"
 msgid "Yes, show it"
@@ -32174,6 +32224,11 @@ msgctxt "review inbox: decide"
 msgid "Accepted: {summary} The other options are recorded as another option chosen."
 msgstr "Accepted: {summary} The other options are recorded as another option chosen."
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Agenda stage's title"
+msgid "Build the agenda"
+msgstr "Build the agenda"
+
 #: client/src/pages/ProposeARole.tsx
 msgctxt "founding application"
 msgid "Opening the proposal"
@@ -32928,6 +32983,11 @@ msgstr "Saved as a draft and not adopted yet, so the launch checklist and /exit-
 msgctxt "letter history, state badge: being sent now"
 msgid "Going out"
 msgstr "Going out"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: discard"
+msgid "This session was discarded."
+msgstr "This session was discarded."
 
 #: client/src/lib/serverWords/families/quest.ts
 msgctxt "server message: quests"
@@ -34768,6 +34828,11 @@ msgstr "This proposal has been decided, so there is nothing left to decide."
 msgctxt "proposal wizard"
 msgid "Review on"
 msgstr "Review on"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: filled in for somebody"
+msgid "Filled in by the Facilitator"
+msgstr "Filled in by the Facilitator"
 
 #: client/src/components/review/SeraBulk.tsx
 msgctxt "sera answers"
@@ -38834,6 +38899,11 @@ msgstr "Now."
 msgid "Added. The {0} has another meeting."
 msgstr "Added. The {0} has another meeting."
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Drop in stage's title"
+msgid "Drop in"
+msgstr "Drop in"
+
 #: client/src/pages/Mint.tsx
 msgctxt "Mint, p"
 msgid "This breakdown stays here. The public feed publishes village totals only, because at a small size a per-source figure can be read back to one person's balance."
@@ -41612,6 +41682,11 @@ msgctxt "Agents section, the target an approved write names"
 msgid "What it changed: {what}."
 msgstr "What it changed: {what}."
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Close"
+msgid "Ask for feedback on the facilitation and on this tool."
+msgstr "Ask for feedback on the facilitation and on this tool."
+
 #: client/src/pages/Propose.tsx
 #: client/src/pages/ProposeARole.tsx
 msgid "Back to the role"
@@ -42539,6 +42614,11 @@ msgctxt "VoiceSpreadBand, label"
 msgid "Carried"
 msgstr "Carried"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the facilitator fills in for nobody else"
+msgid "Myself"
+msgstr "Myself"
+
 #: client/src/components/reviewInbox/ConflictCard.tsx
 msgctxt "review inbox: a conflict card"
 msgid "Choose one"
@@ -43015,6 +43095,11 @@ msgstr "Two measurements, never one. How much of the village has spoken, and how
 msgctxt "open proposal: the split heading, with the village's token names"
 msgid "Cash, {0} and {1}"
 msgstr "Cash, {0} and {1}"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Agenda"
+msgid "Read the agenda back with its timings, then ask for objections."
+msgstr "Read the agenda back with its timings, then ask for objections."
 
 #: client/src/pages/GeneKeys.tsx
 msgctxt "gene keys, the text a member sends to whoever was there at their birth"
@@ -44542,6 +44627,11 @@ msgctxt "needs setup, the role line: how many tagged roles are held"
 msgid "{held} of the {tagged} roles tagged to {label} are held."
 msgstr "{held} of the {tagged} roles tagged to {label} are held."
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Actions stage's lede"
+msgid "Every action leaves with a person or a role on it, claimed here and now. Anything nobody can hold goes to the backlog."
+msgstr "Every action leaves with a person or a role on it, claimed here and now. Anything nobody can hold goes to the backlog."
+
 #: client/src/pages/GameMechanics.tsx
 msgctxt "game mechanics, category row, how many dials the village has tuned"
 msgid "{tuned} village-tuned"
@@ -45331,6 +45421,11 @@ msgctxt "gene keys prompt, dialog title when the character has no name"
 msgid "Your character is chosen."
 msgstr "Your character is chosen."
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: filled in for somebody"
+msgid "Undo"
+msgstr "Undo"
+
 #: client/src/components/openProposal/onboardingWords.ts
 msgctxt "applicant onboarding: primary.none"
 msgid "Nothing to do"
@@ -45793,6 +45888,11 @@ msgstr "One gathering every other week."
 msgctxt "admin invitation requests: select one"
 msgid "Pick {0}"
 msgstr "Pick {0}"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the agenda vote"
+msgid "Vote down: {title}"
+msgstr "Vote down: {title}"
 
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module commerce, benefit 2"
@@ -47672,6 +47772,11 @@ msgstr "Carry on"
 msgctxt "sera answers"
 msgid "The answer was not written."
 msgstr "The answer was not written."
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Drop in"
+msgid "Name who is here and who sent word they could not come."
+msgstr "Name who is here and who sent word they could not come."
 
 #: client/src/components/playerCard/playerCardMessages.ts
 msgctxt "player card, bonus equity unnamed"
@@ -52184,6 +52289,11 @@ msgctxt "companion welcome, lens card name"
 msgid "Human Design"
 msgstr "Human Design"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the facilitator fills in for somebody"
+msgid "What you add now goes in as {name}'s, and they are told."
+msgstr "What you add now goes in as {name}'s, and they are told."
+
 #: client/src/components/admin/gate/CardTimeline.tsx
 msgctxt "admin gate story, the name of a letter to the applicant"
 msgid "confirm your address"
@@ -52403,6 +52513,11 @@ msgctxt "map chip quests_done_season, under the number"
 msgid "quests done this season"
 msgstr "quests done this season"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Arrival stage's lede"
+msgid "Give one number from 1 to 11 for how you are arriving, and, if you like, what would make it an 11+. Nobody fixes anybody's answer."
+msgstr "Give one number from 1 to 11 for how you are arriving, and, if you like, what would make it an 11+. Nobody fixes anybody's answer."
+
 #: client/src/components/admin/BudgetsTab.tsx
 #~ msgctxt "admin budgets tab"
 #~ msgid "What the village plans to pay in cash this moon, line by line, and what is left once the pay already promised is taken off. The pay engine reads the figure that is left."
@@ -52517,6 +52632,11 @@ msgstr "Tier"
 msgctxt "settlement text copied for Hypha"
 msgid "Pool released: {0} {1}"
 msgstr "Pool released: {0} {1}"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Actions stage's short name"
+msgid "Actions"
+msgstr "Actions"
 
 #. placeholder {0}: summary.leadingLabel
 #: client/src/components/comms/TimePollPanel.tsx
@@ -52999,6 +53119,11 @@ msgstr "Take it back to change it"
 msgctxt "admin menu: a module entry whose module is off"
 msgid "Module off"
 msgstr "Module off"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Items"
+msgid "Start the item's clock and say its aim out loud."
+msgstr "Start the item's clock and say its aim out loud."
 
 #: client/src/components/WorkPayBlock.tsx
 msgctxt "work pay block, the value of the work, lead of the full line"
@@ -54822,6 +54947,11 @@ msgstr "Transcribe all waiting"
 msgctxt "carry step, last option of the new-role picker: leave the person where they are"
 msgid "Keep this role for now"
 msgstr "Keep this role for now"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the agenda vote"
+msgid "The facilitator set the order. The vote is closed."
+msgstr "The facilitator set the order. The vote is closed."
 
 #: client/src/pages/nestActWords.ts
 msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
@@ -57755,6 +57885,11 @@ msgctxt "role draft discover"
 msgid "Birth date"
 msgstr "Birth date"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Close"
+msgid "Close the session to keep the record and send it to the admins."
+msgstr "Close the session to keep the record and send it to the admins."
+
 #. placeholder {0}: tokenRow?.name ?? token
 #: client/src/components/RedemptionPanel.tsx
 msgctxt "RedemptionPanel, p"
@@ -59578,6 +59713,11 @@ msgstr "Band at {pct}%: {min} to {max} a month in total comp"
 msgctxt "the Fire, fixes board: unlink a repeat"
 msgid "Not the same: let it stand alone"
 msgstr "Not the same: let it stand alone"
+
+#: client/src/lib/serverWords/families/dial.ts
+msgctxt "server message: dial write"
+msgid "Only {asked} people hold the roles asked, so a round can never reach {value} yeses. Choose {asked} or fewer, or ask more roles."
+msgstr "Only {asked} people hold the roles asked, so a round can never reach {value} yeses. Choose {asked} or fewer, or ask more roles."
 
 #. placeholder {0}: d.listed
 #. placeholder {1}: d.unlisted
@@ -64139,6 +64279,11 @@ msgctxt "module resources, benefit 2"
 msgid "Funding sources and season budgets, declared in the village's own currency"
 msgstr "Funding sources and season budgets, declared in the village's own currency"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the agenda vote"
+msgid "Vote up: {title}"
+msgstr "Vote up: {title}"
+
 #: client/src/components/fireflyPath/Thresholds.tsx
 msgctxt "while you wait"
 msgid "How we live together"
@@ -64730,6 +64875,11 @@ msgctxt "path journey options, note after including the people already on the pa
 msgid "Included."
 msgstr "Included."
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: delete a closed record"
+msgid "This record was deleted."
+msgstr "This record was deleted."
+
 #: client/src/components/admin/goLivePlan.ts
 msgctxt "go live plan, step 6 (domain), point 1"
 msgid "Railway dashboard, your service, Settings, Networking, add your custom domain."
@@ -64814,6 +64964,11 @@ msgstr "(opens the admin panel)"
 msgctxt "OAuthAuthorize, p"
 msgid "A connector that says it is <0>{0}</0> asks to act for you, {1}. It named itself; check the return address before you allow it. When you decide, you go back to <1>{2}</1>."
 msgstr "A connector that says it is <0>{0}</0> asks to act for you, {1}. It named itself; check the return address before you allow it. When you decide, you go back to <1>{2}</1>."
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: delete a closed record"
+msgid "Delete this record"
+msgstr "Delete this record"
 
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable cycle.mode, choice calendar, label"
@@ -65054,6 +65209,11 @@ msgstr "Skipped when: {conditions}"
 msgctxt "Admin, td"
 msgid "No tools yet. Add the first one below."
 msgstr "No tools yet. Add the first one below."
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: discard"
+msgid "Discard this session"
+msgstr "Discard this session"
 
 #: client/src/components/asks/AsksPanel.tsx
 msgctxt "AsksPanel, p"
@@ -69243,6 +69403,11 @@ msgctxt "signing key"
 msgid "Withdrawn. The village keeps its key."
 msgstr "Withdrawn. The village keeps its key."
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Arrival"
+msgid "If the room is low, offer to lighten the agenda and ask for consent."
+msgstr "If the room is low, offer to lighten the agenda and ask for consent."
+
 #: client/src/components/calendar/LayerChips.tsx
 msgctxt "calendar item pill: on your own layer"
 msgid "mine"
@@ -69851,6 +70016,11 @@ msgstr "Where the village stands: {standingWord}"
 msgctxt "admin gate board filters, arrived"
 msgid "Older than 14 days"
 msgstr "Older than 14 days"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: discard, the yes"
+msgid "Discard"
+msgstr "Discard"
 
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable companions.max_questions_per_day, label"
@@ -75605,6 +75775,11 @@ msgstr "Looking for a founding role?"
 msgctxt "game variable hypha.founder_base_address, description"
 msgid "The 0x address that created your DAO and issued its first tokens on Base. The Hypha Bridge panel reads it to list every token this account holds, so you can confirm which contract is which: issue yourself even a tiny amount of each token on Hypha first, because an issuance is what puts the contract on chain."
 msgstr "The 0x address that created your DAO and issued its first tokens on Base. The Hypha Bridge panel reads it to list every token this account holds, so you can confirm which contract is which: issue yourself even a tiny amount of each token on Hypha first, because an issuance is what puts the contract on chain."
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Arrival"
+msgid "Go first to set the tone."
+msgstr "Go first to set the tone."
 
 #: client/src/components/admin/dock/dockSuggestions.ts
 msgctxt "guide dock, a suggested question"
@@ -82437,6 +82612,11 @@ msgctxt "Admin, label"
 msgid "File"
 msgstr "File"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Close stage's short name"
+msgid "Close"
+msgstr "Close"
+
 #: client/src/components/openProposal/BuddyPicker.tsx
 msgctxt "open proposal: the adopt act's buddy"
 msgid "Their buddy for the first week"
@@ -83806,6 +83986,11 @@ msgctxt "how we work together: section kicker"
 msgid "Decision rights"
 msgstr "Decision rights"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: delete a closed record, keep it"
+msgid "Keep it"
+msgstr "Keep it"
+
 #: client/src/components/profile/StartHereCard.tsx
 msgctxt "start here card, the next step for a guest"
 msgid "Become {article}{member}"
@@ -85155,6 +85340,11 @@ msgstr "The Game has started, so a change to the conflict agreement goes to the 
 #~ msgctxt "stage, nobody let in"
 #~ msgid "Nobody holds a key to the investor page yet."
 #~ msgstr "Nobody holds a key to the investor page yet."
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Agenda stage's lede"
+msgid "Anyone can add an item. Each one gets an aim and some minutes, and then we consent to the agenda together."
+msgstr "Anyone can add an item. Each one gets an aim and some minutes, and then we consent to the agenda together."
 
 #: client/src/config/navWords.ts
 msgctxt "site menu"
@@ -86772,6 +86962,11 @@ msgctxt "the Store, Capital plans: a field"
 msgid "A line about it (optional)"
 msgstr "A line about it (optional)"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Agenda"
+msgid "Start with the action check from last time, if there is one."
+msgstr "Start with the action check from last time, if there is one."
+
 #: client/src/pages/Governance.tsx
 msgctxt "how we work together: contents"
 msgid "How we work together"
@@ -87648,6 +87843,11 @@ msgstr "Proposals"
 msgctxt "Introductions, h2"
 msgid "Introductions for you"
 msgstr "Introductions for you"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Arrival stage's title"
+msgid "How are you arriving?"
+msgstr "How are you arriving?"
 
 #. placeholder {0}: p.email
 #. placeholder {1}: when(p.verifiedAt)
@@ -88883,6 +89083,11 @@ msgstr "The grounds"
 msgctxt "role editor, unseat button label"
 msgid "End {0}'s holding of {1}"
 msgstr "End {0}'s holding of {1}"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: delete a closed record, the question"
+msgid "Delete this record?"
+msgstr "Delete this record?"
 
 #: client/src/components/roleCard/WaitlistForm.tsx
 msgctxt "coming-soon waitlist: the consent tick"
@@ -91068,6 +91273,11 @@ msgstr "A standing example cannot be made a steward."
 #~ msgid "Suggested: {0} a {per}, from your commitment of {pct}%."
 #~ msgstr "Suggested: {0} a {per}, from your commitment of {pct}%."
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Drop in"
+msgid "Read the place line out loud, or ask someone to."
+msgstr "Read the place line out loud, or ask someone to."
+
 #: client/src/lib/serverWords/families/mechanic.ts
 msgctxt "server message: mechanics propose"
 msgid "You have opened {opened} proposal(s) this cycle. The village's ceiling is {cap}. Supporting others' proposals is never limited."
@@ -91754,6 +91964,11 @@ msgstr "Full"
 msgctxt "review inbox: section"
 msgid "Finished work to witness"
 msgstr "Finished work to witness"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: discard or delete"
+msgid "That did not go through. Try again in a moment."
+msgstr "That did not go through. Try again in a moment."
 
 #: client/src/components/openProposal/decideWords.ts
 msgctxt "open proposal decide: review.invited"
@@ -92884,6 +93099,11 @@ msgctxt "open proposal decide: heading"
 msgid "{who} proposes to hold a role next season"
 msgstr "{who} proposes to hold a role next season"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: delete a closed record, the yes"
+msgid "Delete"
+msgstr "Delete"
+
 #: client/src/config/navWords.ts
 msgctxt "site menu"
 msgid "Season"
@@ -92893,6 +93113,11 @@ msgstr "Season"
 msgctxt "server message: vouches"
 msgid "They are not a member of this village yet. Vouch them in first, and then you can name them a contributor."
 msgstr "They are not a member of this village yet. Vouch them in first, and then you can name them a contributor."
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the agenda vote"
+msgid "Open the vote again"
+msgstr "Open the vote again"
 
 #: client/src/components/road/roadWords.ts
 msgctxt "road to launch, an item's state"
@@ -94615,6 +94840,11 @@ msgctxt "game variable uploads.orphan_grace_days, description"
 msgid "The uploads volume holds files from five doors: proposal attachments, brand images, village fonts, investor documents and members' photographs. Admin > Uploaded Files lists the ones no row in the database points at, and this is how long a file is left alone before it can appear on that list. The window protects a picture you have just replaced: swapping an image mints a new address by design, so the old file goes unreferenced the moment the new one lands while every browser and every email already sent still points at it. Nothing is ever removed without somebody pressing the button."
 msgstr "The uploads volume holds files from five doors: proposal attachments, brand images, village fonts, investor documents and members' photographs. Admin > Uploaded Files lists the ones no row in the database points at, and this is how long a file is left alone before it can appear on that list. The window protects a picture you have just replaced: swapping an image mints a new address by design, so the old file goes unreferenced the moment the new one lands while every browser and every email already sent still points at it. Nothing is ever removed without somebody pressing the button."
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Arrival"
+msgid "Call two names at a time so the next person can get ready."
+msgstr "Call two names at a time so the next person can get ready."
+
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, p"
 msgid "No active suspensions."
@@ -95033,6 +95263,11 @@ msgctxt "time poll, checkbox: members see who picked each time"
 msgid "Members see who picked each time"
 msgstr "Members see who picked each time"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: discard"
+msgid "Everything in it is removed for everyone, and no record is kept. Use this for a session opened by mistake or as a test."
+msgstr "Everything in it is removed for everyone, and no record is kept. Use this for a session opened by mistake or as a test."
+
 #: client/src/pages/ProjectHistory.tsx
 msgctxt "Command Centre, decision log: a carried-over answer that was still open"
 msgid "Recorded as open"
@@ -95353,6 +95588,11 @@ msgstr "Use this"
 #~ msgctxt "Admin, a"
 #~ msgid "Open Review"
 #~ msgstr "Open Review"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: filled in for somebody"
+msgid "Undoing..."
+msgstr "Undoing..."
 
 #: client/src/pages/ChangeRequest.tsx
 msgid "A different value for one of the changes. The author may take it in."
@@ -97595,6 +97835,11 @@ msgstr "Approved by {approvedBy}, who changed it and was the only one who could.
 msgctxt "journey detail, a test email is being sent"
 msgid "Sending..."
 msgstr "Sending..."
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Drop in stage's lede"
+msgid "Arrive where you are. Feel the ground under you and breathe together before we begin."
+msgstr "Arrive where you are. Feel the ground under you and breathe together before we begin."
 
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable org.other_ways_gifts_line, description"
@@ -100553,6 +100798,11 @@ msgctxt "companion welcome"
 msgid "Slide my Big Five too"
 msgstr "Slide my Big Five too"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Items stage's lede"
+msgid "One item at a time, each with its own clock and its own page. Notes, ideas and actions land on the item they belong to."
+msgstr "One item at a time, each with its own clock and its own page. Notes, ideas and actions land on the item they belong to."
+
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable exit.voice_on_exit, choice keep, label"
 msgid "The member keeps it"
@@ -103141,6 +103391,11 @@ msgctxt "setup wizard, picture label"
 msgid "Resident hero"
 msgstr "Resident hero"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: filled in for somebody"
+msgid "Changed by the Facilitator"
+msgstr "Changed by the Facilitator"
+
 #: client/src/components/proposalDrafts/AskSera.tsx
 #~ msgid "Ask {name} for a first draft"
 #~ msgstr "Ask {name} for a first draft"
@@ -103199,6 +103454,11 @@ msgstr "Every new moon"
 msgctxt "moon recap: ADMIN_WORDS: settings.hostName"
 msgid "Host country name"
 msgstr "Host country name"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: discard, keep the session"
+msgid "Keep it"
+msgstr "Keep it"
 
 #: client/src/components/admin/gate/FormActs.tsx
 #: client/src/components/admin/hall/HallFormCard.tsx
@@ -103368,6 +103628,11 @@ msgstr "Launch · {blocking} open"
 msgctxt "role draft link"
 msgid "Roles page"
 msgstr "Roles page"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: filled in for somebody, {role} is a role"
+msgid "Changed by {role}"
+msgstr "Changed by {role}"
 
 #. placeholder {0}: power.label
 #: client/src/components/admin/PowerAffinityPanel.tsx
@@ -105147,6 +105412,11 @@ msgctxt "admin home, since your last look, the time was not saved"
 msgid "your last look"
 msgstr "your last look"
 
+#: client/src/lib/serverWords/families/dial.ts
+msgctxt "server message: dial write"
+msgid "Only 1 person holds the roles asked, so a round can never reach {value} yeses. Choose 1 or fewer, or ask more roles."
+msgstr "Only 1 person holds the roles asked, so a round can never reach {value} yeses. Choose 1 or fewer, or ask more roles."
+
 #: client/src/pages/ConsentProposal.tsx
 msgctxt "consent between meetings: the proposer's panel"
 msgid "Your proposal"
@@ -106086,6 +106356,11 @@ msgstr "Resolve"
 msgctxt "rites"
 msgid "Go back to it"
 msgstr "Go back to it"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the agenda vote"
+msgid "The room is voting. Vote items up or down and the agenda sorts itself by the score."
+msgstr "The room is voting. Vote items up or down and the agenda sorts itself by the score."
 
 #: client/src/components/MicButton.tsx
 #: client/src/components/voice/ServerDictation.tsx
@@ -112713,6 +112988,11 @@ msgctxt "role claim asks, confirm button, spoken name"
 msgid "Confirm {0} as {1}"
 msgstr "Confirm {0} as {1}"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the facilitator fills in for somebody"
+msgid "Filling in for"
+msgstr "Filling in for"
+
 #: client/src/components/admin/RoleListingPanel.tsx
 msgctxt "role listing panel heading"
 msgid "Listed roles"
@@ -114721,6 +115001,11 @@ msgctxt "circle card, adoption count"
 msgid "{n, plural, one {# change} other {# changes}} adopted since {first}"
 msgstr "{n, plural, one {# change} other {# changes}} adopted since {first}"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Drop in"
+msgid "Start the breath. Let the quiet sit when it ends."
+msgstr "Start the breath. Let the quiet sit when it ends."
+
 #: client/src/components/roleEdit/RoleEditor.tsx
 msgctxt "role editor, shows the words the role has now"
 msgid "The words now"
@@ -116300,6 +116585,11 @@ msgctxt "DraftCards, h2"
 msgid "Pick up where you left off"
 msgstr "Pick up where you left off"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: discard"
+msgid "Discarding..."
+msgstr "Discarding..."
+
 #: client/src/lib/serverWords/families/common.ts
 msgctxt "server message: several places"
 msgid "The applications could not be read just now. Try again in a moment."
@@ -117522,6 +117812,11 @@ msgstr "Retire the old chart in the same change"
 msgctxt "moon recap: QUEUE_WORDS: approvers"
 msgid "Can approve: {who}"
 msgstr "Can approve: {who}"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Arrival stage's short name"
+msgid "Arrival"
+msgstr "Arrival"
 
 #: client/src/components/modules/GoLiveCard.tsx
 #~ msgctxt "GoLiveCard, button"
@@ -120011,6 +120306,11 @@ msgctxt "TokensTab, h3"
 msgid "Create a platform token"
 msgstr "Create a platform token"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: filled in for somebody, {role} is a role"
+msgid "Filled in by {role}"
+msgstr "Filled in by {role}"
+
 #: client/src/components/review/SeraOnReview.tsx
 msgid "Arrived {at}, with {count} proposals."
 msgstr "Arrived {at}, with {count} proposals."
@@ -121763,6 +122063,11 @@ msgctxt "time poll, label of the weekday choice"
 msgid "Day"
 msgstr "Day"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Actions"
+msgid "No action leaves without an owner. Park it if nobody can hold it."
+msgstr "No action leaves without an owner. Park it if nobody can hold it."
+
 #. placeholder {0}: i18n._(RULE_LABELS[f.rule])
 #. placeholder {1}: f.where
 #. placeholder {2}: f.match
@@ -121796,6 +122101,16 @@ msgstr "Add a time"
 msgctxt "my moon, garden, label above the role beds"
 msgid "Your role cards"
 msgstr "Your role cards"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Actions stage's title"
+msgid "Who does what"
+msgstr "Who does what"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the agenda vote"
+msgid "{up} up, {down} down"
+msgstr "{up} up, {down} down"
 
 #: client/src/components/admin/RelationsEditor.tsx
 msgctxt "org chart links, remove button, spoken name"
@@ -123177,6 +123492,11 @@ msgstr "{0} of us said we will be there."
 msgctxt "calendar: retry the events read"
 msgid "Try again"
 msgstr "Try again"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Items stage's title"
+msgid "The work"
+msgstr "The work"
 
 #: client/src/components/ErrorBoundary.tsx
 msgid "A refresh usually brings it back."
@@ -130418,6 +130738,11 @@ msgctxt "PracticePicker, button"
 msgid "Pick it up"
 msgstr "Pick it up"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: delete a closed record"
+msgid "Deleting..."
+msgstr "Deleting..."
+
 #: client/src/pages/ReserveHome.tsx
 msgctxt "ReserveHome, span"
 msgid "Anything we should know?"
@@ -131419,6 +131744,11 @@ msgstr "The village's vitals"
 msgctxt "admin home, one sentence for today, decisions unknown, some connections need a person"
 msgid "{req}. {c}. Everything else is fine."
 msgstr "{req}. {c}. Everything else is fine."
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Items"
+msgid "Close each item with what we learned, in one sentence for the record."
+msgstr "Close each item with what we learned, in one sentence for the record."
 
 #: client/src/components/hiddenMap/CaptureForm.tsx
 msgid "Counts toward opening your map once a member vouches for it."
@@ -135469,6 +135799,11 @@ msgctxt "open proposals desk, a proposer whose name was removed"
 msgid "Name taken off"
 msgstr "Name taken off"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: delete a closed record"
+msgid "Its minutes, decisions and the tasks it left are removed for everyone. This cannot be undone."
+msgstr "Its minutes, decisions and the tasks it left are removed for everyone. This cannot be undone."
+
 #: client/src/components/admin/comms/CommsSentMail.tsx
 msgctxt "CommsSentMail, h2"
 msgid "Sent mail"
@@ -138838,6 +139173,11 @@ msgctxt "Admin, call recordings, toast after the synthesis text is saved"
 msgid "Saved"
 msgstr "Saved"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Drop in stage's short name"
+msgid "Drop in"
+msgstr "Drop in"
+
 #: client/src/components/playerCard/playerCardMessages.ts
 msgctxt "player card, my roles"
 msgid "My roles"
@@ -139098,6 +139438,11 @@ msgstr "Turned off."
 msgctxt "Admin, button"
 msgid "Sweep balances"
 msgstr "Sweep balances"
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: filled in for somebody"
+msgid "Undone. It is back the way it was."
+msgstr "Undone. It is back the way it was."
 
 #: client/src/pages/QuestDetail.tsx
 msgctxt "quest page: the note under an example quest's poster"
@@ -140767,6 +141112,11 @@ msgctxt "AdminMobileNav, button"
 msgid "Sign out"
 msgstr "Sign out"
 
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: hand an action to somebody"
+msgid "Choose someone"
+msgstr "Choose someone"
+
 #: client/src/components/governance/HandOverPowers.tsx
 msgctxt "HandOverPowers, button"
 msgid "Stop this one"
@@ -141321,6 +141671,11 @@ msgstr "Opening the guide"
 msgctxt "StartTheGame, a village already issuing"
 msgid "This village is already issuing {tokens}, and that does not restart. The day this vote carries is the Game's birthday, and Moon 1 is the moon it falls in."
 msgstr "This village is already issuing {tokens}, and that does not restart. The day this vote carries is the Game's birthday, and Moon 1 is the moon it falls in."
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the agenda vote"
+msgid "Set the order"
+msgstr "Set the order"
 
 #: client/src/components/openProposal/RoleCardBridge.tsx
 msgctxt "open proposal side by side"
@@ -142873,6 +143228,11 @@ msgstr "The places members have logged, which opens to you once others have vouc
 msgctxt "calendar page, a reply to a gathering did not arrive"
 msgid "That didn't go through. Try again."
 msgstr "That didn't go through. Try again."
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: a cue for the facilitator, Agenda"
+msgid "More than the time allows? Park an item for next session."
+msgstr "More than the time allows? Park an item for next session."
 
 #: client/src/pages/gameMechanicsDialWords4.ts
 msgctxt "game variable feedback.thanks_large, label"
@@ -144774,6 +145134,11 @@ msgstr "Next step"
 #: client/src/components/canvas/ConflictAgreementPublic.tsx
 msgid "That did not reach the server, so nothing was recorded."
 msgstr "That did not reach the server, so nothing was recorded."
+
+#: client/src/components/sessions/roomStageWords.ts
+msgctxt "live session room: the Agenda stage's short name"
+msgid "Agenda"
+msgstr "Agenda"
 
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, token swapping, button when swapping is open"
