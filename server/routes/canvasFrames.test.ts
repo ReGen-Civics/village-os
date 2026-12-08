@@ -772,7 +772,7 @@ describe.skipIf(!configured)("the canvas's five frames", () => {
       expect(r.status).toBe(200);
       expect(r.body.outcome).toEqual({ wrote: "module-lifecycle", module: "governance", lifecycle: "members" });
       // Said in the lifecycle's words, never its code.
-      expect(r.body.message).toBe("Adopted. How widely governance is switched on: on for members.");
+      expect(r.body.message).toBe("Adopted. How widely governance is switched on: on for members only.");
       expect(effectiveLifecycle("governance")).toBe("members");
       const fact = (await block("member", "power")).body.observed.find((f: any) => f.id === "governance-on").text;
       expect(fact).toBe("Governance is on for members, so the village can vote here.");
