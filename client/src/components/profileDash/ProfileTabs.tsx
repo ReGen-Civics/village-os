@@ -1,9 +1,10 @@
 /**
- * THE SHEET'S TABS: Road, Roles, Powers, Inventory and Party (B+, the lead's pick, 8 Dec 2026). The page above them,
- * the horizon, the plate and the quest log, is always drawn; below it, ONE tab's panel shows at a time, at every
- * width. They used to be the phone's five (Today, My work, My roles, My treasury, Sheet) and a desktop drew every
+ * THE SHEET'S TABS: Today, Road, Roles, Powers, Inventory and Party (B+, the lead's pick, 8 Dec 2026). The strip sits
+ * at the top of the page, sticky under the site header, and ONE page shows at a time, at every width (the lead, 8 Dec
+ * 2026: keep the tabs at the top, and "desktop could also have those pages"). Today is the first page. They used to be the phone's five (Today, My work, My roles, My treasury, Sheet) and a desktop drew every
  * section at once, which made the page about 13,000px tall at 1440.
  *
+ *   today       the search, the horizon, your card and the quest log (the lead, 8 Dec 2026: the tabs at the top)
  *   road        your path, its next step, the paths you may walk, and your own words
  *   roles       the work roles you hold, My moon and next season
  *   powers      what the village has entrusted to you
@@ -23,12 +24,13 @@ import { useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
 
-export const PROFILE_TABS = ["road", "roles", "powers", "inventory", "party", "agents"] as const;
+export const PROFILE_TABS = ["today", "road", "roles", "powers", "inventory", "party", "agents"] as const;
 export type SheetTab = (typeof PROFILE_TABS)[number];
 /** A place on the sheet: one of the tabs, or the quest log above them. */
 export type ProfileTab = SheetTab | "log" | "words";
 
 const LABEL: Record<SheetTab, MessageDescriptor> = {
+  today: msg({ message: "Today", context: "ProfileTabs: the sheet's first tab, your card and what waits on you" }),
   road: msg({ message: "Road", context: "ProfileTabs: the sheet's tab, your path and its next step" }),
   roles: msg({ message: "Roles", context: "ProfileTabs: the sheet's tab, the work roles you hold" }),
   powers: msg({ message: "Powers", context: "ProfileTabs: the sheet's tab, what the village entrusted to you" }),
@@ -44,6 +46,7 @@ export const tabButtonId = (tab: SheetTab) => `sheet-tab-${tab}`;
 
 /** Which place on the sheet an anchor in the address lives on, so /profile#cash-owed opens Inventory. */
 export const TAB_OF_ANCHOR: Record<string, ProfileTab> = {
+  about: "today",
   "my-tasks": "log",
   "your-quests": "log",
   waiting: "log",
@@ -319,7 +322,7 @@ export default function ProfileTabs({ tab, onTab, counts }: { tab: SheetTab; onT
   };
 
   return (
-    <div className="sticky top-24 z-30 -mx-4 border-b border-dash-edge bg-background/95 px-4 backdrop-blur sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:backdrop-blur-none" data-sheet-tabs="">
+    <div className="border-b border-dash-edge" data-sheet-tabs="">
       <div
         ref={listRef}
         role="tablist"
