@@ -47,6 +47,8 @@
 import { gardenGate } from "@/lib/gardenGate";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLingui, Trans } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg, plural, t } from "@lingui/core/macro";
 import { Link, useParams } from "wouter";
 import Layout from "@/components/Layout";
 import { authToken } from "@/lib/gameApi";
@@ -70,10 +72,10 @@ import MicInput from "@/components/form/MicInput";
 
 /** How each pay standing opens its line. The figure is information, never this village's pay. */
 const PAY_LEAD: Record<SourcePayStanding, (source: string, label: string | null) => string> = {
-  settled: (source) => `Pay in ${source}`,
-  pending: (source) => `Pay in ${source}, still pending`,
-  "agreed-not-paying": (source) => `Pay in ${source}, agreed and not paying yet`,
-  other: (source, label) => (label ? `Pay in ${source}, marked ${label}` : `Pay in ${source}`),
+  settled: (source) => t({ message: `Pay in ${source}`, context: "structure review, a role's pay line, opening: the source's pay is settled" }),
+  pending: (source) => t({ message: `Pay in ${source}, still pending`, context: "structure review, a role's pay line, opening: the source's pay is pending" }),
+  "agreed-not-paying": (source) => t({ message: `Pay in ${source}, agreed and not paying yet`, context: "structure review, a role's pay line, opening: agreed but not paying yet" }),
+  other: (source, label) => (label ? t({ message: `Pay in ${source}, marked ${label}`, context: "structure review, a role's pay line, opening: a status the page does not know, as the source wrote it" }) : t({ message: `Pay in ${source}`, context: "structure review, a role's pay line, opening: the source's pay is settled" })),
 };
 
 const usd = (n: number): string =>
@@ -90,14 +92,18 @@ const usd = (n: number): string =>
  * the line says so. Pay itself is set on the role's own terms, here.
  */
 export function sourcePayWords(p: SourcePay, source: string): string[] {
-  const lead = p.standing ? PAY_LEAD[p.standing](source, p.statusLabel) : `Pay in ${source}`;
-  const what = [p.model, p.monthlyUsd !== null ? `${usd(p.monthlyUsd)} a month for the whole arrangement` : null]
+  const lead = p.standing ? PAY_LEAD[p.standing](source, p.statusLabel) : t({ message: `Pay in ${source}`, context: "structure review, a role's pay line, opening: the source's pay is settled" });
+  const monthly = p.monthlyUsd !== null ? usd(p.monthlyUsd) : "";
+  const what = [p.model, p.monthlyUsd !== null ? t({ message: `${monthly} a month for the whole arrangement`, context: "structure review, a role's pay line: the source's monthly figure covers the whole arrangement" }) : null]
     .filter((x): x is string => !!x)
     .join(", ");
   const out: string[] = [];
   if (what) out.push(`${lead}: ${what}`);
   else if (p.standing) out.push(lead);
-  if (p.terms) out.push(`Pay terms in ${source}: ${p.terms.length > 200 ? `${p.terms.slice(0, 199)}…` : p.terms}`);
+  if (p.terms) {
+    const terms = p.terms.length > 200 ? `${p.terms.slice(0, 199)}…` : p.terms;
+    out.push(t({ message: `Pay terms in ${source}: ${terms}`, context: "structure review, a role's pay line: the terms the source wrote" }));
+  }
   return out;
 }
 
@@ -135,19 +141,15 @@ type Load =
   | { state: "ready"; data: PlanAnswer };
 
 const when = (iso: string | null): string => {
-  if (!iso) return "at a time it did not say";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? "at a time it did not say"
-    : d.toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+  const d = iso ? new Date(iso) : null;
+  if (!d || Number.isNaN(d.getTime())) return t({ message: "at a time it did not say", context: "structure review, header: when an arrival came, when its time is missing" });
+  return d.toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 };
 
-const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
-
-const VIEWS: Array<{ id: MapView; label: string }> = [
-  { id: "before", label: "Before" },
-  { id: "after", label: "After" },
-  { id: "changes", label: "What changes" },
+const VIEWS: Array<{ id: MapView; label: MessageDescriptor }> = [
+  { id: "before", label: msg({ message: "Before", context: "structure review, map view switch: the chart as it is today" }) },
+  { id: "after", label: msg({ message: "After", context: "structure review, map view switch: the chart as it would be" }) },
+  { id: "changes", label: msg({ message: "What changes", context: "structure review, map view switch: what the change does" }) },
 ];
 
 const card = "rounded-2xl border border-border bg-card text-card-foreground";
@@ -184,10 +186,10 @@ function StructureReview() {
       const r = await fetch(`/api/review/batches/${encodeURIComponent(batchId)}/structure`, { headers: headers() });
       if (r.status === 401 || r.status === 403) return setLoad({ state: "refused" });
       if (r.status === 404) return setLoad({ state: "empty" });
-      if (!r.ok) return setLoad({ state: "failed", why: `The server answered ${r.status}` });
+      if (!r.ok) return setLoad({ state: "failed", why: t({ message: `The server answered ${r.status}`, context: "structure review, the page could not load: the server refused it" }) });
       setLoad({ state: "ready", data: (await r.json()) as PlanAnswer });
     } catch {
-      setLoad({ state: "failed", why: "The server could not be reached" });
+      setLoad({ state: "failed", why: t({ message: "The server could not be reached", context: "structure review, the page could not load: no answer" }) });
     }
   }, [batchId, headers]);
 
@@ -214,7 +216,7 @@ function StructureReview() {
   // Any change to the decisions makes an earlier preview stale.
   useEffect(() => setPreview(null), [decisions]);
 
-  const source = (data?.moduleId && MODULES_BY_ID[data.moduleId]?.name) || "The connected service";
+  const source = (data?.moduleId && MODULES_BY_ID[data.moduleId]?.name) || t({ message: "The connected service", context: "structure review, the name used for an outside service whose name is not known" });
 
   if (data && draft && showDraft) {
     return (
@@ -282,8 +284,12 @@ function StructureReview() {
 
   const liveCircleName = new Map(plan.live.circles.map((c) => [c.id, c.name]));
   const newCircleName = new Map(plan.circles.map((c) => [c.id, c.name]));
-  const circleName = (id: string | null) => (id ? newCircleName.get(id) ?? liveCircleName.get(id) ?? id : "the village");
+  const circleName = (id: string | null) => (id ? newCircleName.get(id) ?? liveCircleName.get(id) ?? id : t({ message: "the village", context: "structure review, a circle with no name, in a sentence: the village itself" }));
   const counts = decided.counts;
+  const nRoles = (n: number) => t({ message: plural(n, { one: "# role", other: "# roles" }), context: "structure review, a count of roles" });
+  const nCircles = (n: number) => t({ message: plural(n, { one: "# circle", other: "# circles" }), context: "structure review, a count of circles" });
+  const nPeople = (n: number) => t({ message: plural(n, { one: "# person", other: "# people" }), context: "structure review, a count of people" });
+  const nNotes = (n: number) => t({ message: plural(n, { one: "# note", other: "# notes" }), context: "structure review, a count of notes" });
   const settledOrOut = (s: PlanSeat) => exclude.has(s.key) || !!conflicts[s.key];
   const matchedIn = plan.seats.filter((s) => s.match && !exclude.has(s.key));
   const allKeys = [...plan.circles.map((c) => c.key), ...plan.seats.map((s) => s.key)];
@@ -356,37 +362,44 @@ function StructureReview() {
       });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) {
-        setFailure(String(body?.error ?? `The server answered ${r.status}`));
+        setFailure(String(body?.error ?? t({ message: `The server answered ${r.status}`, context: "structure review, accepting failed: the server refused it" })));
         return;
       }
       if (dryRun) setPreview({ lines: body.lines ?? [], blocked: Number(body.blocked ?? 0) });
       else {
         setDone({ draftId: String(body.draftId), blockedLines: body.blockedLines ?? [], leftInQueue: (body.leftInQueue ?? []).length });
         // The page becomes "Your draft": read again, and the answer carries the draft just made.
-        setNotice("Accepted into a draft. Nothing is live yet.");
+        setNotice(t({ message: "Accepted into a draft. Nothing is live yet.", context: "structure review, the notice after the change was accepted into a draft" }));
         setMode("draft");
         void read(true);
       }
     } catch {
-      setFailure("The server could not be reached. Nothing was accepted.");
+      setFailure(t({ message: "The server could not be reached. Nothing was accepted.", context: "structure review, accepting failed: no answer" }));
     } finally {
       setBusy(null);
     }
   };
 
   const newSeatsCount = plan.seats.filter((s) => !s.match).length;
-  const summary =
-    `${source} suggests ${plural(plan.circles.filter((c) => c.status === "new").length, "new circle", "new circles")} ` +
-    `and ${plural(plan.seats.length, "role", "roles")}` +
-    (plan.seats.some((s) => s.match) ? `, ${plural(plan.seats.filter((s) => s.match).length, "of them named", "of them named")} like a role this village already has` : "") +
-    `. Nothing here is live. Read what changes on the map, settle the roles that already exist, then accept it into a draft.`;
+  const newCircleCount = plan.circles.filter((c) => c.status === "new").length;
+  const seatCount = plan.seats.length;
+  const namedCount = plan.seats.filter((s) => s.match).length;
+  const summary = namedCount
+    ? t({ message: `${source} suggests ${plural(newCircleCount, { one: "# new circle", other: "# new circles" })} and ${plural(seatCount, { one: "# role", other: "# roles" })}, ${namedCount} of them named like a role this village already has. Nothing here is live. Read what changes on the map, settle the roles that already exist, then accept it into a draft.`, context: "structure review, header: the summary, when some roles are named like live ones" })
+    : t({ message: `${source} suggests ${plural(newCircleCount, { one: "# new circle", other: "# new circles" })} and ${plural(seatCount, { one: "# role", other: "# roles" })}. Nothing here is live. Read what changes on the map, settle the roles that already exist, then accept it into a draft.`, context: "structure review, header: the summary, when no role is named like a live one" });
 
+  const modelCircles = model.circles.length;
+  const modelSeats = model.seats.length;
   const caption =
     view === "before"
-      ? `Today: ${plural(model.circles.length, "circle", "circles")} and ${plural(model.seats.length, "role", "roles")}.`
+      ? t({ message: `Today: ${plural(modelCircles, { one: "# circle", other: "# circles" })} and ${plural(modelSeats, { one: "# role", other: "# roles" })}.`, context: "structure review, map caption: the chart as it is today" })
       : view === "after"
-        ? `If this publishes: ${retire ? "the new structure, with the old chart retired where nobody sits" : "the new structure beside today's chart"}.`
-        : `Green is new, gold takes over a live role, dashed retires or moves out.${retire ? "" : " Today's chart stays live beside it."}`;
+        ? retire
+          ? t({ message: "If this publishes: the new structure, with the old chart retired where nobody sits.", context: "structure review, map caption: the chart as it would be, old chart retired" })
+          : t({ message: "If this publishes: the new structure beside today's chart.", context: "structure review, map caption: the chart as it would be, old chart kept" })
+        : retire
+          ? t({ message: "Green is new, gold takes over a live role, dashed retires or moves out.", context: "structure review, map caption: how to read the colours, old chart retired" })
+          : t({ message: "Green is new, gold takes over a live role, dashed retires or moves out. Today's chart stays live beside it.", context: "structure review, map caption: how to read the colours, old chart kept" });
 
   // Seats grouped under the circle they would sit in.
   const groups: Array<{ key: string; circleKey: string | null; name: string; meta: string; purpose: string | null; seats: PlanSeat[]; problem: string | null }> = [];
@@ -394,8 +407,8 @@ function StructureReview() {
     groups.push({
       key: `c-${c.key}`,
       circleKey: c.key,
-      name: c.name || "A circle with no name",
-      meta: [c.parentId ? `Inside ${circleName(c.parentId)}` : null, c.status === "new" ? "New circle" : "Already a circle here"].filter(Boolean).join(" · "),
+      name: c.name || t({ message: "A circle with no name", context: "structure review, a circle the source sent without a name" }),
+      meta: [c.parentId ? t({ message: `Inside ${circleName(c.parentId)}`, context: "structure review, a circle's line: the circle it sits inside" }) : null, c.status === "new" ? t({ message: "New circle", context: "structure review, a circle's line: it would be new" }) : t({ message: "Already a circle here", context: "structure review, a circle's line: the village already has it" })].filter(Boolean).join(" · "),
       purpose: c.purpose,
       seats: plan.seats.filter((s) => s.circleId === c.id),
       problem: c.problem,
@@ -410,27 +423,29 @@ function StructureReview() {
     else unplaced.push(s);
   }
   for (const [id, seats] of Array.from(byLive.entries())) {
-    groups.push({ key: `l-${id}`, circleKey: null, name: circleName(id), meta: "A circle this village already has", purpose: null, seats, problem: null });
+    groups.push({ key: `l-${id}`, circleKey: null, name: circleName(id), meta: t({ message: "A circle this village already has", context: "structure review, a circle's line: a live circle that new roles would join" }), purpose: null, seats, problem: null });
   }
-  if (unplaced.length) groups.push({ key: "unplaced", circleKey: null, name: "Not placed in a circle", meta: "", purpose: null, seats: unplaced, problem: null });
+  if (unplaced.length) groups.push({ key: "unplaced", circleKey: null, name: t({ message: "Not placed in a circle", context: "structure review, the group of roles the source put in no circle" }), meta: "", purpose: null, seats: unplaced, problem: null });
 
   // What the source said about a seat, in words, beside its aim.
   const sourceNotes = (s: PlanSeat): string[] => {
     const out: string[] = [];
-    if (s.sourceStatus === "proposed") out.push(`Proposed in ${source}`);
-    else if (s.sourceStatus === "vacant") out.push(`Open role: nobody holds it in ${source}`);
-    else if (s.sourceStatus === "other" && s.sourceStatusLabel) out.push(`${source} marks it ${s.sourceStatusLabel}`);
-    if (s.otherCircles.length) out.push(`${source} also lists it under ${s.otherCircles.join(", ")}`);
-    if (s.circleUnresolvedAtSource) out.push(`${source} names a circle for it that this read did not include`);
+    if (s.sourceStatus === "proposed") out.push(t({ message: `Proposed in ${source}`, context: "structure review, a role's note: the source calls it proposed" }));
+    else if (s.sourceStatus === "vacant") out.push(t({ message: `Open role: nobody holds it in ${source}`, context: "structure review, a role's note: the source says nobody holds it" }));
+    else if (s.sourceStatus === "other" && s.sourceStatusLabel) out.push(t({ message: `${source} marks it ${s.sourceStatusLabel}`, context: "structure review, a role's note: a status the page does not know, as the source wrote it" }));
+    if (s.otherCircles.length) out.push(t({ message: `${source} also lists it under ${s.otherCircles.join(", ")}`, context: "structure review, a role's note: the source lists it in other circles too" }));
+    if (s.circleUnresolvedAtSource) out.push(t({ message: `${source} names a circle for it that this read did not include`, context: "structure review, a role's note: its circle was not part of what was read" }));
     return out;
   };
   const archivedWhy = (a: StructurePlan["archived"][number]): string => {
     const base =
       a.reason === "archived"
-        ? `Archived in ${source}.`
-        : `Its circle${a.circleName ? `, ${a.circleName},` : ""} is archived in ${source}.`;
-    if (!a.liveMatch) return `${base} Not proposed.`;
-    return `${base} This village still has ${a.kind === "circle" ? "a circle" : "a role"} called ${a.liveMatch}, and it stays as it is.`;
+        ? t({ message: `Archived in ${source}.`, context: "structure review, an archived item: the source archived it" })
+        : a.circleName
+          ? t({ message: `Its circle, ${a.circleName}, is archived in ${source}.`, context: "structure review, an archived item: the source archived the circle it sat in, which has a name" })
+          : t({ message: `Its circle is archived in ${source}.`, context: "structure review, an archived item: the source archived the circle it sat in" });
+    if (!a.liveMatch) return `${base} ${t({ message: "Not proposed.", context: "structure review, an archived item: it is not part of the change" })}`;
+    return `${base} ${a.kind === "circle" ? t({ message: `This village still has a circle called ${a.liveMatch}, and it stays as it is.`, context: "structure review, an archived circle that matches a live circle" }) : t({ message: `This village still has a role called ${a.liveMatch}, and it stays as it is.`, context: "structure review, an archived role that matches a live role" })}`;
   };
 
   const pill = (s: PlanSeat) => {
@@ -450,12 +465,12 @@ function StructureReview() {
             <p className="text-[11px] tracking-[0.16em] uppercase text-muted-foreground font-semibold">
               <Trans context="StructureReview, p">Review · From {source} · Arrived {when(data.receivedAt)}</Trans>
             </p>
-            <h1 className="font-display text-[clamp(28px,4vw,40px)] leading-tight">{data.title ?? "A new shape for the village"}</h1>
+            <h1 className="font-display text-[clamp(28px,4vw,40px)] leading-tight">{data.title ?? t({ message: "A new shape for the village", context: "structure review, the page title when the source sent none" })}</h1>
             <p className="text-muted-foreground max-w-[68ch]">{summary}</p>
             {notice && <p className={`${card} px-4 py-3 text-sm text-foreground`} role="status" data-testid="notice">{notice}</p>}
             {draft && (
               <p className={`${card} px-4 py-3 text-sm flex flex-wrap gap-3 items-center justify-between`} data-testid="draft-banner">
-                <span><Trans context="StructureReview, span">Part of this arrival is already in a draft, {draft.status === "published" ? "and it is live" : "waiting to publish"}.</Trans></span>
+                <span>{draft.status === "published" ? t({ message: "Part of this arrival is already in a draft, and it is live.", context: "structure review, banner: part of the arrival is in a draft that is live" }) : t({ message: "Part of this arrival is already in a draft, waiting to publish.", context: "structure review, banner: part of the arrival is in a draft that waits to publish" })}</span>
                 <button type="button" onClick={() => setMode("draft")} className={choiceClass(false)}>
                   <Trans context="StructureReview, button">Open your draft
                 </Trans></button>
@@ -463,7 +478,7 @@ function StructureReview() {
             )}
             {plan.notes.length > 0 && (
               <p className="text-sm text-muted-foreground">
-                <Trans context="StructureReview, p">{plural(plan.notes.length, "note", "notes")} in this arrival change no structure and stay in the{" "}
+                <Trans context="StructureReview, p">{nNotes(plan.notes.length)} in this arrival change no structure and stay in the{" "}
                 <Link href="/governance/work" className="underline">review queue</Link>.
               </Trans></p>
             )}
@@ -471,11 +486,11 @@ function StructureReview() {
 
           <div className={`${card} flex flex-wrap`} role="list" aria-label={t({ message: "What this change does", context: "StructureReview, aria-label" })}>
             {[
-              { n: counts.newCircles, label: "New circles", tone: "text-open" },
-              { n: counts.newSeats, label: "New roles", tone: "text-open" },
-              { n: counts.matched, label: "Match live roles", tone: "text-notice" },
-              { n: counts.retiringCircles, label: "Old circles retiring", tone: "text-muted-foreground" },
-              { n: counts.unsettled, label: "Need your call", tone: "text-destructive" },
+              { n: counts.newCircles, label: t({ message: "New circles", context: "structure review, the count of circles that would be new" }), tone: "text-open" },
+              { n: counts.newSeats, label: t({ message: "New roles", context: "structure review, the count of roles that would be new" }), tone: "text-open" },
+              { n: counts.matched, label: t({ message: "Match live roles", context: "structure review, the count of roles named like a live role" }), tone: "text-notice" },
+              { n: counts.retiringCircles, label: t({ message: "Old circles retiring", context: "structure review, the count of old circles that would retire" }), tone: "text-muted-foreground" },
+              { n: counts.unsettled, label: t({ message: "Need your call", context: "structure review, the count of roles waiting for a choice" }), tone: "text-destructive" },
             ].map((s, i) => (
               <div key={s.label} role="listitem" className={`flex-[1_1_130px] px-4 py-3.5 grid gap-0.5 ${i ? "border-l border-border" : ""}`}>
                 <b className={`font-display font-normal text-[32px] leading-none tabular-nums ${s.tone}`} data-testid={`count-${s.label}`}>
@@ -501,7 +516,7 @@ function StructureReview() {
                         view === v.id ? "bg-muted text-foreground ring-1 ring-inset ring-ring" : "text-muted-foreground"
                       }`}
                     >
-                      {v.label}
+                      {i18n._(v.label)}
                     </button>
                   ))}
                 </div>
@@ -512,7 +527,7 @@ function StructureReview() {
                     onChange={(e) => setRetire(e.target.checked)}
                     className="w-[18px] h-[18px] accent-[var(--color-notice)]"
                   />
-                  Retire the old chart in the same change
+                  <Trans context="structure review, checkbox: retire the old chart in the same change">Retire the old chart in the same change</Trans>
                 </label>
               </div>
               {asList ? (
@@ -521,12 +536,12 @@ function StructureReview() {
                 <StructureMap model={model} caption={caption} highlight={highlight} onSeat={jump} />
               )}
               <div className="flex flex-wrap gap-3.5 text-xs text-muted-foreground items-center">
-                <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3 h-3 rounded-full bg-open" aria-hidden="true" />New</span>
-                <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3 h-3 rounded-full bg-notice" aria-hidden="true" />Takes over a live role</span>
-                <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3 h-3 rounded-full border border-dashed border-muted-foreground" aria-hidden="true" />Retiring</span>
-                <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3 h-3 rounded-full bg-muted-foreground" aria-hidden="true" />Stays as it is</span>
+                <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3 h-3 rounded-full bg-open" aria-hidden="true" /><Trans context="structure review, map legend: a new item">New</Trans></span>
+                <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3 h-3 rounded-full bg-notice" aria-hidden="true" /><Trans context="structure review, map legend: an item that takes over a live role">Takes over a live role</Trans></span>
+                <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3 h-3 rounded-full border border-dashed border-muted-foreground" aria-hidden="true" /><Trans context="structure review, map legend: an item that retires">Retiring</Trans></span>
+                <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3 h-3 rounded-full bg-muted-foreground" aria-hidden="true" /><Trans context="structure review, map legend: an item that stays as it is">Stays as it is</Trans></span>
                 <button type="button" onClick={() => setAsList((v) => !v)} className="ml-auto underline underline-offset-2 min-h-[32px]">
-                  {asList ? "Show the map" : "Show the map as a list"}
+                  {asList ? t({ message: "Show the map", context: "structure review, the button that goes back from the list to the map" }) : t({ message: "Show the map as a list", context: "structure review, the button that shows the map as a list" })}
                 </button>
               </div>
               {retire && decided.retire.carryFirst.length > 0 && (
@@ -538,7 +553,7 @@ function StructureReview() {
                   <ul className="list-disc pl-5 text-muted-foreground">
                     {decided.retire.carryFirst.map((s) => (
                       <li key={s.id}>
-                        <Trans context="StructureReview, li">{s.name} in {circleName(s.circleId)}, {plural(s.holders, "person", "people")}</Trans>
+                        <Trans context="StructureReview, li">{s.name} in {circleName(s.circleId)}, {nPeople(s.holders)}</Trans>
                       </li>
                     ))}
                   </ul>
@@ -550,19 +565,15 @@ function StructureReview() {
               <section className="grid gap-2.5" aria-labelledby="h-conf">
                 <div className="flex flex-wrap justify-between items-baseline gap-2.5">
                   <h2 id="h-conf" className="font-display text-[22px]">
-                    {matchedIn.length === 0
-                      ? "No roles already exist"
-                      : matchedIn.length === 1
-                        ? "One role already exists"
-                        : `${matchedIn.length} roles already exist`}
+                    {t({ message: plural(matchedIn.length, { 0: "No roles already exist", one: "One role already exists", other: "# roles already exist" }), context: "structure review, heading: how many of the source's roles the village already has" })}
                   </h2>
                   <span className="text-[11px] tracking-[0.16em] uppercase text-muted-foreground font-semibold" data-testid="to-settle">
-                    {counts.unsettled ? `${counts.unsettled} to settle` : "All settled"}
+                    {counts.unsettled ? t({ message: `${counts.unsettled} to settle`, context: "structure review, how many roles still wait for a choice" }) : t({ message: "All settled", context: "structure review, every role has a choice" })}
                   </span>
                 </div>
                 {matchedIn.length > 0 && (
                   <p className="text-muted-foreground">
-                    <Trans context="StructureReview, p">{source} names {plural(matchedIn.length, "role", "roles")} this village already has. Choose what each one does before this can be accepted.
+                    <Trans context="StructureReview, p">{source} names {nRoles(matchedIn.length)} this village already has. Choose what each one does before this can be accepted.
                   </Trans></p>
                 )}
                 <div className="grid gap-2.5">
@@ -580,6 +591,7 @@ function StructureReview() {
                     const theirCircle = circleName(s.circleId);
                     const renamed = theirName.trim() !== "" && theirName !== liveName;
                     const moves = !!s.circleId && s.circleId !== live.circleId;
+                    const holdersWords = live.holders ? t({ message: plural(live.holders, { one: "# person holds it", other: "# people hold it" }), context: "structure review, a live role: how many people hold it" }) : t({ message: "nobody holds it", context: "structure review, a live role: nobody holds it" });
                     const updateSays = [
                       renamed ? t({ message: `${liveName} is renamed ${theirName}.`, context: "a live role takes the name an outside service sent" }) : null,
                       moves
@@ -603,11 +615,11 @@ function StructureReview() {
                           <div>
                             <b>{live.name}</b>
                             <small className="block text-muted-foreground text-xs">
-                              <Trans context="StructureReview, small">Live today · {circleName(live.circleId)} · {live.holders ? plural(live.holders, "person holds it", "people hold it") : "nobody holds it"}</Trans>
+                              <Trans context="StructureReview, small">Live today · {circleName(live.circleId)} · {holdersWords}</Trans>
                             </small>
                           </div>
                         </div>
-                        <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label={`What happens to ${s.name} in ${circleName(s.circleId)}`}>
+                        <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label={t({ message: `What happens to ${s.name} in ${circleName(s.circleId)}`, context: "structure review, the group of choices for a role the village already has" })}>
                           {[
                             {
                               label: t`Update our role with this`,
@@ -684,7 +696,7 @@ function StructureReview() {
                     className={choiceClass(false)}
                     onClick={() => setExclude(allOut ? new Set() : new Set(allKeys))}
                   >
-                    {allOut ? "Keep all" : "Leave all out"}
+                    {allOut ? t({ message: "Keep all", context: "structure review, the button that puts everything back in the change" }) : t({ message: "Leave all out", context: "structure review, the button that leaves everything out of the change" })}
                   </button>
                 </div>
                 <div className={card}>
@@ -698,7 +710,7 @@ function StructureReview() {
                               type="checkbox"
                               checked={!exclude.has(c.key)}
                               onChange={(e) => toggle(c.key, e.target.checked)}
-                              aria-label={`Include the circle ${g.name}`}
+                              aria-label={t({ message: `Include the circle ${g.name}`, context: "structure review, checkbox: keep this circle in the change" })}
                               className="w-[18px] h-[18px] mt-1 accent-[var(--color-notice)]"
                             />
                           ) : (
@@ -708,7 +720,7 @@ function StructureReview() {
                           <div className="min-w-0">
                             <h3 className="font-display text-[17px]">{g.name}</h3>
                             <p className="text-xs text-muted-foreground">
-                              {[g.meta, plural(g.seats.length, "role", "roles")].filter(Boolean).join(" · ")}
+                              {[g.meta, nRoles(g.seats.length)].filter(Boolean).join(" · ")}
                             </p>
                             {g.purpose && <p className="text-xs text-muted-foreground mt-0.5">{g.purpose}</p>}
                             {c?.sourceStatus === "proposed" && (
@@ -743,14 +755,14 @@ function StructureReview() {
                               type="checkbox"
                               checked={!exclude.has(s.key)}
                               onChange={(e) => toggle(s.key, e.target.checked)}
-                              aria-label={`Include ${s.name}`}
+                              aria-label={t({ message: `Include ${s.name}`, context: "structure review, checkbox: keep this role in the change" })}
                               className="w-[18px] h-[18px] mt-1 accent-[var(--color-notice)]"
                             />
                             <div className="min-w-0">
                               <p className="font-semibold">
                                 {conflicts[s.key]?.choice === "rename" && (conflicts[s.key] as { name: string }).name.trim()
                                   ? (conflicts[s.key] as { name: string }).name
-                                  : s.name || "A role with no name"}
+                                  : s.name || t({ message: "A role with no name", context: "structure review, a role the source sent without a name" })}
                               </p>
                               {s.aim && <p className="text-[13px] text-muted-foreground">{s.aim}</p>}
                               {sourceNotes(s).map((n) => (
@@ -797,14 +809,14 @@ function StructureReview() {
                   <details className={`${card} px-4 py-3`}>
                     <summary className="cursor-pointer min-h-[24px] text-sm text-muted-foreground">
                       <span id="h-arch"><Trans context="StructureReview, span">Archived in {source}</Trans></span> ·{" "}
-                      {plural(plan.archived.filter((a) => a.kind === "circle").length, "circle", "circles")},{" "}
-                      {plural(plan.archived.filter((a) => a.kind === "seat").length, "role", "roles")}. Left out of this change.
+                      {nCircles(plan.archived.filter((a) => a.kind === "circle").length)},{" "}
+                      {nRoles(plan.archived.filter((a) => a.kind === "seat").length)}. <Trans context="structure review, archived items: they are left out of the change">Left out of this change.</Trans>
                     </summary>
                     <ul className="grid gap-2 mt-2">
                       {plan.archived.map((a) => (
                         <li key={a.key} className="text-[13px]">
-                          <span className="font-semibold">{a.name || (a.kind === "circle" ? "A circle with no name" : "A role with no name")}</span>
-                          <span className="text-muted-foreground"> · {a.kind === "circle" ? "Circle" : "Role"} · {archivedWhy(a)}</span>
+                          <span className="font-semibold">{a.name || (a.kind === "circle" ? t({ message: "A circle with no name", context: "structure review, a circle the source sent without a name" }) : t({ message: "A role with no name", context: "structure review, a role the source sent without a name" }))}</span>
+                          <span className="text-muted-foreground"> · {a.kind === "circle" ? t({ message: "Circle", context: "structure review, an archived item is a circle" }) : t({ message: "Role", context: "structure review, an archived item is a role" })} · {archivedWhy(a)}</span>
                         </li>
                       ))}
                     </ul>
@@ -823,11 +835,11 @@ function StructureReview() {
                       onClick={() => void post(false)}
                       className="rounded-full border border-notice bg-notice text-background px-4 py-2.5 min-h-[44px] font-semibold text-sm disabled:opacity-45 disabled:cursor-not-allowed"
                     >
-                      {busy === "accept" ? "Accepting" : "Accept into a draft"}
+                      {busy === "accept" ? t({ message: "Accepting", context: "structure review, the accept button while it works" }) : t({ message: "Accept into a draft", context: "structure review, the accept button" })}
                     </button>
                     {!canAccept && !done && (
                       <span className="text-[13px] text-muted-foreground">
-                        {counts.unsettled ? "Settle each role that already exists first." : decided.problems[0] ?? ""}
+                        {counts.unsettled ? t({ message: "Settle each role that already exists first.", context: "structure review, why the accept button is off: roles still wait for a choice" }) : decided.problems[0] ?? ""}
                       </span>
                     )}
                   </div>
@@ -839,8 +851,8 @@ function StructureReview() {
                   <h2 id="h-preview" className="font-display text-[22px]"><Trans context="StructureReview, h2">The draft, as it would read</Trans></h2>
                   <p className="text-sm text-muted-foreground">
                     {preview.blocked
-                      ? `${plural(preview.blocked, "line is", "lines are")} blocked. Each one says why.`
-                      : "Nothing is blocked. Nothing was written: this is a preview."}
+                      ? t({ message: plural(preview.blocked, { one: "# line is blocked. Each one says why.", other: "# lines are blocked. Each one says why." }), context: "structure review, the preview: some lines are blocked" })
+                      : t({ message: "Nothing is blocked. Nothing was written: this is a preview.", context: "structure review, the preview: nothing is blocked" })}
                   </p>
                   <ul className="text-sm grid gap-1">
                     {preview.lines.map((l, i) => (
@@ -857,8 +869,8 @@ function StructureReview() {
                 <section className={`${card} p-4 grid gap-2`} aria-labelledby="h-done" data-testid="accepted">
                   <h2 id="h-done" className="font-display text-[22px]"><Trans context="StructureReview, h2">Accepted into a draft</Trans></h2>
                   <p className="text-sm text-muted-foreground">
-                    <Trans context="StructureReview, p">It is not live yet. The draft publishes as one change, and it can be withdrawn from the review queue until then.
-                    {done.leftInQueue > 0 ? ` ${plural(done.leftInQueue, "proposal stays", "proposals stay")} in the queue.` : ""}</Trans>
+                    <Trans context="StructureReview, p">It is not live yet. The draft publishes as one change, and it can be withdrawn from the review queue until then.</Trans>
+                    {done.leftInQueue > 0 ? " " + t({ message: plural(done.leftInQueue, { one: "# proposal stays in the queue.", other: "# proposals stay in the queue." }), context: "structure review, after accepting: how many proposals stay in the queue" }) : ""}
                   </p>
                   {done.blockedLines.length > 0 && (
                     <ul className="text-sm grid gap-1">
@@ -887,8 +899,8 @@ function StructureReview() {
                 <b className="text-open"><Trans context="StructureReview, b">Accepted into a draft</Trans></b>
               ) : counts.unsettled ? (
                 <>
-                  <b className="text-destructive"><Trans context="StructureReview, b">{plural(counts.unsettled, "role needs", "roles need")} your call</Trans></b>
-                  <span className="text-muted-foreground"> <Trans context="StructureReview, span">· {plural(counts.kept, "change", "changes")} kept</Trans></span>
+                  <b className="text-destructive">{t({ message: plural(counts.unsettled, { one: "# role needs your call", other: "# roles need your call" }), context: "structure review, the bottom bar: roles that wait for a choice" })}</b>
+                  <span className="text-muted-foreground"> · {t({ message: plural(counts.kept, { one: "# change kept", other: "# changes kept" }), context: "structure review, the bottom bar: how many changes are kept" })}</span>
                 </>
               ) : decided.problems.length ? (
                 <b className="text-destructive">{decided.problems[0]}</b>
@@ -896,8 +908,8 @@ function StructureReview() {
                 <>
                   <b className="text-open"><Trans context="StructureReview, b">Ready</Trans></b>
                   <span className="text-muted-foreground">
-                    <Trans context="StructureReview, span">{" "}· {plural(counts.kept, "change", "changes")} in one draft
-                    {retire && counts.retiringCircles ? ` · retires ${plural(counts.retiringCircles, "old circle", "old circles")}` : ""}</Trans>
+                    {" "}· {t({ message: plural(counts.kept, { one: "# change in one draft", other: "# changes in one draft" }), context: "structure review, the bottom bar: how many changes the draft holds" })}
+                    {retire && counts.retiringCircles ? " · " + t({ message: plural(counts.retiringCircles, { one: "retires # old circle", other: "retires # old circles" }), context: "structure review, the bottom bar: how many old circles the draft retires" }) : ""}
                   </span>
                 </>
               )}
@@ -910,7 +922,7 @@ function StructureReview() {
                 onClick={() => void post(true)}
                 className="rounded-full border border-border bg-muted px-3.5 sm:px-[18px] py-2.5 min-h-[44px] font-semibold text-sm disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                {busy === "preview" ? "Previewing" : "Preview as a draft"}
+                {busy === "preview" ? t({ message: "Previewing", context: "structure review, the preview button while it works" }) : t({ message: "Preview as a draft", context: "structure review, the preview button" })}
               </button>
               <button
                 type="button"
@@ -918,7 +930,7 @@ function StructureReview() {
                 onClick={() => void post(false)}
                 className="rounded-full border border-notice bg-notice text-background px-3.5 sm:px-[18px] py-2.5 min-h-[44px] font-semibold text-sm disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                {busy === "accept" ? "Accepting" : "Accept into a draft"}
+                {busy === "accept" ? t({ message: "Accepting", context: "structure review, the accept button while it works" }) : t({ message: "Accept into a draft", context: "structure review, the accept button" })}
               </button>
             </div>
           </div>
