@@ -48,7 +48,10 @@ export function refuse(res: Response, status: number, code: string, english: str
   return res.status(status).json({ ...refusalWords(code, english, values), ...extra });
 }
 
-/** Answer with an outcome a library returned: its `error`, and its `code` and `values` when it has them. */
-export function refuseWith(res: Response, status: number, outcome: { error: string; code?: string; values?: RefusalValues }, extra?: Record<string, unknown>): Response {
+/**
+ * Answer with an outcome a library returned: its `error`, and its `code` and `values` when it has them. An outcome whose `error` may be
+ * missing is accepted as it is: `json({ error: r.error })` said nothing for it too (the codemod hands every such line on, one for one).
+ */
+export function refuseWith(res: Response, status: number, outcome: { error?: string; code?: string; values?: RefusalValues }, extra?: Record<string, unknown>): Response {
   return res.status(status).json({ error: outcome.error, ...(outcome.code ? { code: outcome.code, ...(outcome.values ? { values: outcome.values } : {}) } : {}), ...extra });
 }
