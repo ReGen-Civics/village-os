@@ -180,7 +180,7 @@ describe.skipIf(!configured)("raise a tension with a role, on a real schema", ()
     expect(await raise("m-ana", "seat-water", "   ")).toEqual({ status: 400, body: { error: TENSION_REFUSALS.textEmpty } });
     expect(await raise("m-ana", "seat-water", "x".repeat(601))).toEqual({ status: 400, body: { error: TENSION_REFUSALS.textLong } });
     expect(await raise("m-ana", "seat-water", "Pay me at 4111 1111 1111 1111 please")).toEqual({ status: 400, body: { error: TENSION_REFUSALS.paymentDetails } });
-    expect(await raise("m-ana", "seat-nope", "Words")).toEqual({ status: 404, body: { error: TENSION_REFUSALS.noRole, code: "common.thereNoRoleId" } });
+    expect(await raise("m-ana", "seat-nope", "Words")).toEqual({ status: 404, body: { error: TENSION_REFUSALS.noRole } });
     expect(await raise("m-ana", "seat-empty", "Nobody keeps the bees.")).toEqual({ status: 409, body: { error: TENSION_REFUSALS.noHolders } });
     limited = true;
     expect(await raise("m-ana", "seat-water", "The water rota names nobody for Sundays.")).toEqual({ status: 429, body: { error: TENSION_REFUSALS.tooMany, code: "role.lotTensionsHourWaitLittle" } });

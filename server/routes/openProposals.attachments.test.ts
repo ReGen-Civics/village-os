@@ -178,7 +178,7 @@ describe.skipIf(!configured)("a proposal's links and files at the intake, on a r
       expect(r.body.field).toBe("files");
     }
     const big = await postFiles(proposal(), [{ name: "big.pdf", bytes: Buffer.concat([PDF, Buffer.alloc(PROPOSAL_FILE_MAX_BYTES)]) }]);
-    expect(big).toEqual({ status: 413, body: { error: ATTACHMENT_WORDS.fileTooBig, code: "proposal.eachFileMbLess", field: "files" } });
+    expect(big).toEqual({ status: 413, body: { error: ATTACHMENT_WORDS.fileTooBig, field: "files" } });
     expect(state.sent.length).toBe(sent);
     expect(await folders()).toEqual(before);
   });

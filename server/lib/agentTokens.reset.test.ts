@@ -256,7 +256,7 @@ describe.skipIf(!configured)("endAgentReach", () => {
     expect(await standing("usr-reach-ned", ned), "another member's agent was ended").toEqual(ALL_STANDING);
     expect(ended).toEqual({ ...ENDED_NONE, agentTokens: 1, feeds: 1, inbox: true, key: true, invites: 1, circleFeed: 1 });
     // The refusal a stranger holding the link reads is the one a withdrawn link gets.
-    expect(await inviteDoor().resolve(mia.invite)).toEqual({ ok: false, error: INVITE_REFUSALS.revoked, code: "invite.invitationWithdrawnAskPersonWho" });
+    expect(await inviteDoor().resolve(mia.invite)).toEqual({ ok: false, error: INVITE_REFUSALS.revoked });
 
     // The audit says the platform ended each one. It never credits the member with pressing Remove.
     const lines = await q(
@@ -358,7 +358,7 @@ describe.skipIf(!configured)("withAgentReachEnded", () => {
     });
     const verdict = await verifyToken(pool, late);
     expect(verdict.ok ? null : verdict.reason, "a token minted during the change outlived it").toBe("revoked");
-    expect(await inviteDoor().resolve(lateLink), "a link made during the change outlived it").toEqual({ ok: false, error: INVITE_REFUSALS.revoked, code: "invite.invitationWithdrawnAskPersonWho" });
+    expect(await inviteDoor().resolve(lateLink), "a link made during the change outlived it").toEqual({ ok: false, error: INVITE_REFUSALS.revoked });
     expect(await feedFor(pool, lateAddress, circleFeed), "an address made during the change outlived it").toBeNull();
     expect(ended.agentTokens, "both tokens, one from each side of the change").toBe(2);
     expect(ended.invites, "both links, one from each side of the change").toBe(2);

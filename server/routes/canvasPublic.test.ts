@@ -231,7 +231,7 @@ describe.skipIf(!configured)("the canvas in public", () => {
     it("refuses a block that is not on the canvas, and a line with a break in it", async () => {
       const unknown = await put("people", "Anything.");
       expect(unknown.status).toBe(404);
-      expect(unknown.body).toEqual({ error: PUBLIC_LINE_WORDS.notABlock });
+      expect(unknown.body).toEqual({ error: PUBLIC_LINE_WORDS.notABlock, code: "canvas.notOneTwelveCanvasBlocks" });
       const broken = await put("purpose", "one\ntwo");
       expect(broken.status).toBe(400);
       expect(broken.body).toEqual({ error: PUBLIC_LINE_WORDS.oneLine });

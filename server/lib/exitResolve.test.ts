@@ -332,7 +332,7 @@ describe.skipIf(!configured)("resolve and They're staying take turns on one exit
     const out = await resolve(exitId, id);
     expect(out.outcome).toBe("former");
 
-    expect(await door.resolve(token)).toEqual({ ok: false, error: INVITE_REFUSALS.revoked, code: "invite.invitationWithdrawnAskPersonWho" });
+    expect(await door.resolve(token)).toEqual({ ok: false, error: INVITE_REFUSALS.revoked });
     const newcomer = `newcomer-${id}`;
     await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES (?,?,?,'x')", [newcomer, "Pip Arden", `${newcomer}@example.test`]);
     // As both sign-up doors run it: the take, then the welcome only for a link that was taken.

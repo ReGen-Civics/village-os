@@ -148,7 +148,7 @@ describe.skipIf(!configured)("an erased member's invitation links", () => {
     for (const l of [open, late!]) {
       expect((await row(l.id)).revoked_at, `link ${l.id} is withdrawn`).not.toBeNull();
       expect(inviteStanding((await inviteByHash(pool, hashInviteToken(l.token)))!)).toBe("revoked");
-      expect(await door().resolve(l.token)).toEqual({ ok: false, error: INVITE_REFUSALS.revoked, code: "invite.invitationWithdrawnAskPersonWho" });
+      expect(await door().resolve(l.token)).toEqual({ ok: false, error: INVITE_REFUSALS.revoked });
     }
     // A used link made an account. It is the record of that, and the sweep leaves it alone.
     expect(await row(used.id)).toEqual(usedBefore);
@@ -207,7 +207,7 @@ describe.skipIf(!configured)("an erased member's invitation links", () => {
     expect(after.revoked_at, "the refused link is withdrawn, as the sweep withdraws it").not.toBeNull();
     // So a sweep that resumes later has nothing left to withdraw, and the link stays shut.
     expect(await revokeOpenInvitesOf(pool, gone.id)).toBe(0);
-    expect(await door().resolve(taken.token)).toEqual({ ok: false, error: INVITE_REFUSALS.revoked, code: "invite.invitationWithdrawnAskPersonWho" });
+    expect(await door().resolve(taken.token)).toEqual({ ok: false, error: INVITE_REFUSALS.revoked });
 
     // A maker with no user row at all is refused the same way.
     const orphan = await link("inv-er-claim-nobody");

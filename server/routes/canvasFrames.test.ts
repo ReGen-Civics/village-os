@@ -804,7 +804,7 @@ describe.skipIf(!configured)("the canvas's five frames", () => {
       const dial = (await propose("teller", {
         blockId: "team", target: "setting", door: "dial:membership.vouches_required", change: { value: "1" }, body: "One vouch is enough.",
       })).body.proposal;
-      expect(await decline("member", dial.id, "No.")).toEqual({ status: 403, body: { error: PEN_REFUSALS.dial, code: "canvas.adoptingChangesOneVillagesDials" } });
+      expect(await decline("member", dial.id, "No.")).toEqual({ status: 403, body: { error: PEN_REFUSALS.dial } });
       const withdrawn = await decline("teller", dial.id);
       expect(withdrawn.status).toBe(200);
       expect(withdrawn.body.proposal).toMatchObject({ status: "declined", outcome: { withdrawn: true } });

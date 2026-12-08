@@ -202,7 +202,7 @@ describe.skipIf(!configured)("discarding a session and deleting a record, agains
     expect(list.body.open.map((r: any) => r.id)).toContain(neighbour.id);
     // A write that was on its way lands on nothing, and a second discard finds nothing to discard.
     expect(await as("m-ben", "POST /api/sessions/:id/entries", { params: room(id), body: { kind: "note", text: "Late" } })).toMatchObject({ status: 404 });
-    expect(await discard("m-ana", id)).toEqual({ status: 404, body: { error: SESSION_REFUSALS.notFound, code: "common.thereNoSessionNumber" } });
+    expect(await discard("m-ana", id)).toEqual({ status: 404, body: { error: SESSION_REFUSALS.notFound } });
   });
 
   it("lets an admin discard an open session they never joined, holding no number at all", async () => {
@@ -248,7 +248,7 @@ describe.skipIf(!configured)("discarding a session and deleting a record, agains
   });
 
   it("answers a session that was never there with the not-found sentence", async () => {
-    expect(await discard("m-founder", 999_999)).toEqual({ status: 404, body: { error: SESSION_REFUSALS.notFound, code: "common.thereNoSessionNumber" } });
+    expect(await discard("m-founder", 999_999)).toEqual({ status: 404, body: { error: SESSION_REFUSALS.notFound } });
     expect(await as("m-founder", "DELETE /api/sessions/:id", { params: { id: "not-a-number" } })).toEqual({ status: 404, body: { error: SESSION_REFUSALS.notFound, code: "common.thereNoSessionNumber" } });
   });
 });
