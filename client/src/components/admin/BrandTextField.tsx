@@ -47,7 +47,7 @@ export default function BrandTextField({
         className="w-full px-3 py-2 text-sm border border-border rounded-lg disabled:bg-muted"
       />
       <p className="text-[11px] text-muted-foreground mt-0.5">
-        {cleared ? "Nothing shows on the site here." : `Platform default: ${defaultVal}`}
+        {cleared ? t({ message: "Nothing shows on the site here.", context: "BrandTextField, line under a cleared box" }) : t({ message: `Platform default: ${defaultVal}`, context: "BrandTextField, line under a box naming the platform's own value" })}
       </p>
       {clearable && (
         <label className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
@@ -56,7 +56,7 @@ export default function BrandTextField({
             checked={cleared}
             onChange={(e) => onProject(withCleared(project, fieldKey as ClearableBrandField, e.target.checked))}
           />
-          Show nothing here
+          {t({ message: "Show nothing here", context: "BrandTextField, checkbox label that clears the field" })}
         </label>
       )}
     </div>

@@ -30,6 +30,7 @@ export function qrPath(text: string): { size: number; d: string } | null {
       }
       const start = x;
       while (x < code.size && code.get(x, y)) x++;
+      // i18n-ok: SVG path data, not words
       parts.push(`M${start + quiet} ${y + quiet}h${x - start}v1h${start - x}z`);
     }
   }

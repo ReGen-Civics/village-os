@@ -16,6 +16,7 @@ export function item(over: Partial<RecapItem> = {}): RecapItem {
     id: "mi-0000000000000001",
     origin: "task",
     dedupeKey: "task:1",
+    // i18n-ok: test fixture data, only imported by tests, never shown to a member
     text: "Mapped the seed bank shelves",
     originNote: null,
     doneOn: "2026-10-20",
@@ -23,6 +24,7 @@ export function item(over: Partial<RecapItem> = {}): RecapItem {
     evidenceAsset: null,
     proofInSummary: false,
     roleId: "role-seeds",
+    // i18n-ok: test fixture data, only imported by tests, never shown to a member
     accountabilityWords: "Keep the seed bank in order",
     seasonGoalId: "g-1",
     ownGoalWords: null,
@@ -44,6 +46,7 @@ export function item(over: Partial<RecapItem> = {}): RecapItem {
 }
 
 export const ROLES: RoleHeld[] = [
+  // i18n-ok: test fixture data, only imported by tests, never shown to a member
   { roleId: "role-seeds", name: "Seed keeper", circleId: null, accountabilities: ["Keep the seed bank in order"], deliverables: [], applicationId: "app-1", daysHeld: 30 },
 ];
 
@@ -51,15 +54,19 @@ export function invoice(over: Partial<InvoiceView> = {}): InvoiceView {
   return {
     id: null,
     status: "draft",
+    // i18n-ok: test fixture data, only imported by tests, never shown to a member
     statusLine: "Draft",
     memberNumber: null,
     billRef: null,
+    // i18n-ok: test fixture data, only imported by tests, never shown to a member
     billTo: { payerKey: "payer-one", legalName: "Example Payer Ltd", address: "1 Example Road", taxId: null, invoiceTo: "invoices@example.org", invoiceCc: ["copy@example.org"] },
     from: null,
     period: "10 October to 8 November 2026",
     lines: [{
+      // i18n-ok: test fixture data, only imported by tests, never shown to a member
       key: "app-1", applicationId: "app-1", firstSeatId: "seat-1", kind: "pay", roleIds: ["role-seeds"], roleNames: ["Seed keeper"], basis: "per_moon", listedAs: null,
       currency: "USD", termsMinor: 123456, per: "moon", range: null, proposedMinor: null, finalMinor: null, daysInMoon: 30, daysHeld: 30, amountMinor: 123456,
+      // i18n-ok: test fixture data, only imported by tests, never shown to a member
       basisLine: "US$1,234.56 per moon", approvedItemIds: [], cashOwedId: null, held: false, // village-ok: test fixture data, never shown to a member
     }],
     currency: "USD",
@@ -80,6 +87,7 @@ export function myMoon(over: Partial<MyMoonData> = {}): MyMoonData {
   const items = [item()];
   return {
     moon: { cycleId: "lunar-2026-10", firstDay: "2026-10-10", lastDay: "2026-11-08", periodWords: "10 October to 8 November 2026", endOfMoonFriday: "2026-11-05", sendBy: "2026-11-09", halfwayDay: "2026-10-25" },
+    // i18n-ok: test fixture data, only imported by tests, never shown to a member
     moons: [{ cycleId: "lunar-2026-10", periodWords: "10 October to 8 November 2026", status: "draft", statusWords: "Draft" }],
     recap: null,
     guideUrl: null,
@@ -87,17 +95,22 @@ export function myMoon(over: Partial<MyMoonData> = {}): MyMoonData {
     items,
     roles: ROLES,
     coverage: {
+      // i18n-ok: test fixture data, only imported by tests, never shown to a member
       roles: [{ roleId: "role-seeds", name: "Seed keeper", lines: [{ words: "Keep the seed bank in order", kind: "accountability", itemIds: [items[0].id] }], untagged: [], itemCount: 1 }],
       outsideMyRoles: [],
+      // i18n-ok: test fixture data, only imported by tests, never shown to a member
       seasonGoals: [{ id: "g-1", words: "Grow our own food", count: 1 }],
       ownGoals: [],
       rolesWithNoItems: [],
     },
+    // i18n-ok: test fixture data, only imported by tests, never shown to a member
     seasonGoals: [{ id: "g-1", words: "Grow our own food" }],
     ownGoals: [],
     moonLoad: 3,
     taskScore: { numHalves: 2, den: 1, pct: 100, done: 1, partly: 0, carry: 0, leftOut: { letGo: 0, redirect: 0, lastWeekNotDone: 0, olderThanMoon: 0 } },
+    // i18n-ok: test fixture data, only imported by tests, never shown to a member
     taskReading: { band: "very_full", label: "Very full", says: "You finished nearly everything you set.", lines: [], capped: false },
+    // i18n-ok: test fixture data, only imported by tests, never shown to a member
     seatReading: { band: "well_held", label: "Role well held", says: "Nearly every accountability had work under it.", lines: [], capped: false },
     seatCoverage: { on: 1, total: 1, pct: 100 },
     lastMoonGoals: [],
@@ -109,10 +122,12 @@ export function myMoon(over: Partial<MyMoonData> = {}): MyMoonData {
     noTermsLine: null,
     invoice: invoice(),
     payRoute: null,
+    // i18n-ok: test fixture data, only imported by tests, never shown to a member
     routeChoices: [{ route: "pending", words: "Not chosen yet" }, { route: "abroad", words: "I live outside the host country" }],
     pilotAck: null,
     setupGaps: [],
     attestationWords: attestationWords(EMPTY_SETTINGS),
+    // i18n-ok: test fixture data, only imported by tests, never shown to a member
     cashPayHolders: ["Finance holder"],
     ...over,
   };

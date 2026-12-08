@@ -57,10 +57,11 @@ import { AccomplishedSection } from "./AccomplishedSection";
 import { fetchApplicationCard, fetchCard } from "./playerCardApi";
 import "./playerCard.css";
 import { CardWordsContext, ProposalWordsContext, cardWordsFor } from "./cardWords";
+import { t } from "@lingui/core/macro";
 
 export const CARD_LOAD_WORDS = {
-  failed: "This card did not load.",
-  retry: "Retry",
+  get failed() { return t({ message: "This card did not load.", context: "player card, the card could not be read" }); },
+  get retry() { return t({ message: "Retry", context: "player card, button to read the card again" }); },
 } as const;
 
 /**

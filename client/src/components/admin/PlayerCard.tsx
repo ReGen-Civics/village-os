@@ -6,6 +6,9 @@ import { formatTokenAmount } from "@/lib/tokenAmount";
 import { StageFloorPicker } from "./StageFloorPicker";
 import { useGameConfig } from "@/lib/gameApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
+import type { MessageDescriptor } from "@lingui/core";
 
 /**
  * The Players roster, one card per person, plus the key that sits above it
@@ -71,21 +74,21 @@ export type Player = {
 };
 
 /** Keyed by the union, so a fourth access level cannot render an empty pill. */
-const ACCESS: Record<Access, { label: string; pill: string; does: string }> = {
+const ACCESS: Record<Access, { label: MessageDescriptor; pill: string; does: MessageDescriptor }> = {
   member: {
-    label: "Member",
+    label: msg({ message: "Member", context: "player card, access level" }),
     pill: "bg-muted text-muted-foreground border-border",
-    does: "Plays the village. No admin panel.",
+    does: msg({ message: "Plays the village. No admin panel.", context: "player card, what the member access level does" }),
   },
   admin: {
-    label: "Admin",
+    label: msg({ message: "Admin", context: "player card, access level" }),
     pill: "bg-muted text-foreground border-border",
-    does: "Opens this admin panel: settings, content, players and stage grants.",
+    does: msg({ message: "Opens this admin panel: settings, content, players and stage grants.", context: "player card, what the admin access level does" }),
   },
   founder: {
-    label: "Founder",
+    label: msg({ message: "Founder", context: "player card, access level" }),
     pill: "bg-notice/10 text-notice border-notice/40",
-    does: "Everything an admin does, and decides who is an admin or founder.",
+    does: msg({ message: "Everything an admin does, and decides who is an admin or founder.", context: "player card, what the founder access level does" }),
   },
 };
 
@@ -103,7 +106,7 @@ const accessOf = (role: string): Access => (role in ACCESS ? (role as Access) : 
 export function ladderLabel(stages: LadderStage[], title?: string): string {
   if (title?.trim()) return title.trim();
   const peak = stages.find((s) => s.id === "co-creator");
-  return peak ? `${peak.name} path` : "Village path";
+  return peak ? i18n._(msg({ message: `${peak.name} path`, context: "player card, the ladder's name when the village gave it none" })) : i18n._(msg({ message: "Village path", context: "player card, the ladder's name when the village gave it none" }));
 }
 
 const isGranted = (s: LadderStage) => s.rule?.type === "granted";
@@ -115,10 +118,10 @@ const shortDate = (iso: string) =>
 export function howReached(stages: LadderStage[], p: Pick<Player, "stageGranted" | "stageComputed">): string {
   const at = stages.findIndex((s) => s.id === p.stageComputed);
   const floor = p.stageGranted ? stages.findIndex((s) => s.id === p.stageGranted) : -1;
-  if (floor < 0) return "Reached by their own acts.";
+  if (floor < 0) return i18n._(msg({ message: "Reached by their own acts.", context: "player card, how a stage was reached" }));
   const floorName = stages[floor]!.name;
-  if (at > floor) return `Their own acts lifted them past the ${floorName} grant.`;
-  return `Granted: ${floorName} and every stage below it.`;
+  if (at > floor) return i18n._(msg({ message: `Their own acts lifted them past the ${floorName} grant.`, context: "player card, how a stage was reached" }));
+  return i18n._(msg({ message: `Granted: ${floorName} and every stage below it.`, context: "player card, how a stage was reached" }));
 }
 
 /** The whole ladder as a row of dots: filled up to where they stand, the granted floor ringed. */
@@ -137,7 +140,11 @@ function LadderDots({ stages, at, floor }: { stages: LadderStage[]; at: number; 
 }
 
 const RUNG_ICON = { lit: CheckCircle2, fell: MinusCircle, ahead: Circle } as const;
-const RUNG_WORDS = { lit: "holds now", fell: "reached, and it has since ended", ahead: "not yet" } as const;
+const RUNG_WORDS = {
+  lit: msg({ message: "holds now", context: "player card, a path step: held" }),
+  fell: msg({ message: "reached, and it has since ended", context: "player card, a path step: reached and ended" }),
+  ahead: msg({ message: "not yet", context: "player card, a path step: still ahead" }),
+} as const;
 
 /**
  * Where they stand on each path they chose, one row per path. Rungs are named
@@ -163,7 +170,7 @@ function PathRows({ chosen, paths, ladders }: { chosen: string[]; paths: PathOpt
             ) : (
               <>
                 <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${now ? "bg-notice/10 text-notice" : "bg-muted text-muted-foreground"}`}>
-                  {now ?? "Not started"}
+                  {now ?? t({ message: "Not started", context: "player card, a path with no step reached" })}
                 </span>
                 <ol className="flex flex-wrap items-center gap-1.5" aria-label={t({ message: `${label} steps`, context: "PlayerCard, aria-label" })}>
                   {ladder.rungs.map((r) => {
@@ -177,7 +184,7 @@ function PathRows({ chosen, paths, ladders }: { chosen: string[]; paths: PathOpt
                       >
                         <Icon className="h-3 w-3" aria-hidden="true" />
                         {r.name}
-                        <span className="sr-only">, {RUNG_WORDS[state]}</span>
+                        <span className="sr-only">, {i18n._(RUNG_WORDS[state])}</span>
                       </li>
                     );
                   })}
@@ -251,20 +258,20 @@ export function PlayersFilters({
         <input type="search" value={value.text} onChange={set("text")} placeholder={t({ message: "Name, handle or email", context: "PlayerCard, placeholder" })} className={`${field} w-full pl-8`} />
       </label>
       <select aria-label={t({ message: "Filter by access", context: "PlayerCard, aria-label" })} value={value.access} onChange={set("access")} className={field}>
-        <option value="">Any access</option>
-        {ACCESS_ORDER.map((a) => <option key={a} value={a}>{ACCESS[a].label}</option>)}
+        <option value="">{t({ message: "Any access", context: "players list filter, no access chosen" })}</option>
+        {ACCESS_ORDER.map((a) => <option key={a} value={a}>{i18n._(ACCESS[a].label)}</option>)}
       </select>
       <select aria-label={t({ message: "Filter by stage", context: "PlayerCard, aria-label" })} value={value.stage} onChange={set("stage")} className={field}>
-        <option value="">Any stage</option>
+        <option value="">{t({ message: "Any stage", context: "players list filter, no stage chosen" })}</option>
         {stages.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
       </select>
       <select aria-label={t({ message: "Filter by path", context: "PlayerCard, aria-label" })} value={value.path} onChange={set("path")} className={field}>
-        <option value="">Any path</option>
+        <option value="">{t({ message: "Any path", context: "players list filter, no path chosen" })}</option>
         {paths.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
-        <option value="none">No path chosen</option>
+        <option value="none">{t({ message: "No path chosen", context: "players list filter, players with no path" })}</option>
       </select>
       <span className="text-xs text-muted-foreground" aria-live="polite">
-        {shown === total ? `${total} players` : `${shown} of ${total} players`}
+        {shown === total ? t({ message: `${total} players`, context: "players list filter, how many are shown" }) : t({ message: `${shown} of ${total} players`, context: "players list filter, how many are shown" })}
       </span>
       {shown !== total && (
         <button type="button" onClick={() => onChange(NO_FILTER)} className="inline-flex min-h-11 items-center px-2 text-xs underline">
@@ -309,9 +316,9 @@ export function PlayersKey({
             {ACCESS_ORDER.map((a) => (
               <li key={a} className="flex flex-wrap items-start gap-x-3 gap-y-1 text-sm">
                 <span className={`mt-0.5 shrink-0 max-w-full rounded-full border px-2 py-0.5 text-xs font-medium ${ACCESS[a].pill}`}>
-                  {ACCESS[a].label} · {count(a)}
+                  {i18n._(ACCESS[a].label)} · {count(a)}
                 </span>
-                <span className="text-muted-foreground">{ACCESS[a].does}</span>
+                <span className="text-muted-foreground">{i18n._(ACCESS[a].does)}</span>
               </li>
             ))}
           </ul>
@@ -341,8 +348,8 @@ export function PlayersKey({
             ))}
           </ol>
           <p className="mt-3 text-xs text-muted-foreground">
-            {ceremony.length > 0 && <>Outlined stages are ceremonies an admin grants. </>}
-            A grant is a floor: they stand at least there, with every stage below it, and their own acts can still lift them higher.
+            {ceremony.length > 0 && <><Trans context="player card, note under the ladder">Outlined stages are ceremonies an admin grants.</Trans>{" "}</>}
+            <Trans context="player card, note under the ladder">A grant is a floor: they stand at least there, with every stage below it, and their own acts can still lift them higher.</Trans>
           </p>
         </section>
       </div>
@@ -401,7 +408,7 @@ export function PlayerCard({
         <label className="flex h-11 w-11 shrink-0 items-center justify-center">
           <input
             type="checkbox"
-            aria-label={`Select ${p.name}`}
+            aria-label={t({ message: `Select ${p.name}`, context: "player card, checkbox to pick this player" })}
             checked={picked}
             onChange={(e) => onPick(e.target.checked)}
             className="h-6 w-6"
@@ -430,11 +437,11 @@ export function PlayerCard({
               <select
                 value={access}
                 onChange={(e) => onAccess(e.target.value as Access)}
-                aria-label={`Access for ${p.name}`}
+                aria-label={t({ message: `Access for ${p.name}`, context: "player card, access level picker" })}
                 className="min-h-11 w-full max-w-[12rem] rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium text-foreground"
               >
-                <option value="member">Member</option>
-                <option value="admin">Admin</option>
+                <option value="member">{i18n._(ACCESS.member.label)}</option>
+                <option value="admin">{i18n._(ACCESS.admin.label)}</option>
                 {/* Only while the role still exists, or on the row of
                     somebody who already holds it. After launch the server
                     refuses a new one, and an option that can only ever
@@ -442,15 +449,15 @@ export function PlayerCard({
                     from a founder's OWN row would be worse again: the select
                     would have no option matching the value and would show
                     that person as a member. */}
-                {((canGiveFounder ?? !gameStarted) || access === "founder") && <option value="founder">Founder</option>}
+                {((canGiveFounder ?? !gameStarted) || access === "founder") && <option value="founder">{i18n._(ACCESS.founder.label)}</option>}
               </select>
             ) : (
               <span className={`inline-block rounded-full border px-2.5 py-0.5 text-sm font-medium ${ACCESS[access].pill}`}>
-                {ACCESS[access].label}
+                {i18n._(ACCESS[access].label)}
               </span>
             )}
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">{ACCESS[access].does}</p>
+          <p className="mt-2 text-xs text-muted-foreground">{i18n._(ACCESS[access].does)}</p>
           {p.adminVia && p.adminVia.length > 0 && access === "member" && (
             <p className="mt-1 text-xs text-muted-foreground">
               <Trans context="PlayerCard, p">Opens the admin panel through {p.adminVia.join(" and ")}, while they hold it.
@@ -500,7 +507,7 @@ export function PlayerCard({
         <button
           type="button"
           onClick={onSignOut}
-          title="Ends every session and agent token. Their password keeps working."
+          title={t({ message: "Ends every session and agent token. Their password keeps working.", context: "player card, sign out everywhere button tooltip" })}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           <Trans context="PlayerCard, button"><LogOut className="h-3.5 w-3.5" aria-hidden="true" />

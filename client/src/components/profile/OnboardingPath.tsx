@@ -42,33 +42,33 @@ export function humanDate(iso: string): string {
 export const ONBOARDING_WORDS = {
   heading: (role: string) => role,
   line: (day: number, due: string) =>
-    `Day ${day}. The steps are due by ${due}.`,
-  days: (a: number, b: number) => (a === b ? `Day ${a}` : `Days ${a} to ${b}`),
-  holderOf: (role: string) => `A new holder in ${role}`,
-  buddy: (name: string) => `Your buddy is ${name}.`,
-  noBuddy: "No buddy is named yet. Ask the one who adopted you.",
-  open: (n: number) => (n === 1 ? "1 step open" : `${n} steps open`),
-  allDone: "Every step is done.",
-  tick: "Mark done",
-  doneWhen: "Done when:",
-  version: (v: string) => `Version: ${v}`,
-  readVersion: (v: string) => `You read version ${v}.`,
+    `Day ${day}. The steps are due by ${due}.`, // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  days: (a: number, b: number) => (a === b ? `Day ${a}` : `Days ${a} to ${b}`), // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  holderOf: (role: string) => `A new holder in ${role}`, // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  buddy: (name: string) => `Your buddy is ${name}.`, // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  noBuddy: "No buddy is named yet. Ask the one who adopted you.", // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  open: (n: number) => (n === 1 ? "1 step open" : `${n} steps open`), // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  allDone: "Every step is done.", // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  tick: "Mark done", // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  doneWhen: "Done when:", // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  version: (v: string) => `Version: ${v}`, // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  readVersion: (v: string) => `You read version ${v}.`, // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
   due: (d: number) => `by day ${d}`,
-  withOwner: (name: string) => `With ${name}.`,
-  later: "After the first fourteen days",
+  withOwner: (name: string) => `With ${name}.`, // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  later: "After the first fourteen days", // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
   checkins: "Check-ins",
-  checkinOpen: (d: number) => `File your day ${d} check-in`,
-  filed: (d: number) => `Day ${d} filed`,
-  clarity: "How clear is your role? (1 to 5)",
-  overall: "How is it going overall? (1 to 5)",
-  connection: "Who have you worked with? Who do you still want to meet?",
-  culture: "What has surprised you about how we work together?",
-  basics: "Do you have the access and tools you need? What is missing?",
-  load: "How stretched or steady do we feel against the commitment we agreed?",
-  oneThing: "One thing that would help most next moon",
-  file: "File check-in",
-  failed: "The onboarding path did not load.",
-  retry: "Retry",
+  checkinOpen: (d: number) => `File your day ${d} check-in`, // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  filed: (d: number) => `Day ${d} filed`, // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  clarity: "How clear is your role? (1 to 5)", // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  overall: "How is it going overall? (1 to 5)", // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  connection: "Who have you worked with? Who do you still want to meet?", // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  culture: "What has surprised you about how we work together?", // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  basics: "Do you have the access and tools you need? What is missing?", // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  load: "How stretched or steady do we feel against the commitment we agreed?", // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  oneThing: "One thing that would help most next moon", // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  file: "File check-in", // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  failed: "The onboarding path did not load.", // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
+  retry: "Retry", // i18n-ok: English source table, drawn through the mirror in onboardingPathWords.ts
 } as const;
 
 interface Served {
