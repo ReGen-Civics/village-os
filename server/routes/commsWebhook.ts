@@ -48,6 +48,7 @@ import type { AppDeps } from "../lib/appDeps";
 import { processStoredReport, readDeliveryReport, verifySvix } from "../lib/comms/webhook";
 import { secretValue } from "../lib/secrets";
 import { storeProviderEvent } from "../repos/commsMessages";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "getPool" | "clientIp">;
 
@@ -73,15 +74,15 @@ export function register(app: Express, deps: Deps): void {
         if (hits.size > 5000) hits.clear(); // bounded, never a leak
         hits.set(who, { n: 1, resetAt: now + 60_000 });
       } else if (++slot.n > REPORTS_PER_MINUTE) {
-        return res.status(429).json({ error: "Too many delivery reports at once. Retry shortly." });
+        return refuse(res, 429, "comms.tooManyDeliveryReportsOnce", "Too many delivery reports at once. Retry shortly.");
       }
 
       const secret = secretValue("resend_webhook_secret");
       if (!secret) {
-        return res.status(503).json({ error: "This village has not connected delivery reports yet." });
+        return refuse(res, 503, "comms.villageNotConnectedDeliveryReports", "This village has not connected delivery reports yet.");
       }
       const body = Buffer.isBuffer(req.body) ? req.body : null;
-      if (!body) return res.status(401).json({ error: "bad signature" });
+      if (!body) return refuse(res, 401, "common.badSignature", "bad signature");
       const verdict = verifySvix({
         secret,
         id: req.header("svix-id"),
@@ -93,17 +94,17 @@ export function register(app: Express, deps: Deps): void {
         // Reported to the log only: these arrive from anybody with the address,
         // and the per-IP ceiling above is their answer.
         console.warn(`[comms] a delivery report was refused (${verdict.reason})`);
-        return res.status(401).json({ error: "bad signature" });
+        return refuse(res, 401, "common.badSignature", "bad signature");
       }
 
       let payload: unknown;
       try {
         payload = JSON.parse(body.toString("utf8"));
       } catch {
-        return res.status(400).json({ error: "That report is not JSON." });
+        return refuse(res, 400, "comms.reportNotJson", "That report is not JSON.");
       }
       const report = readDeliveryReport(payload);
-      if (!report) return res.status(400).json({ error: "That is not a delivery report." });
+      if (!report) return refuse(res, 400, "comms.notDeliveryReport", "That is not a delivery report.");
 
       let stored: boolean;
       try {
@@ -116,7 +117,7 @@ export function register(app: Express, deps: Deps): void {
         }));
       } catch (err) {
         console.error("[comms] a delivery report could not be stored, so the provider will retry it", err);
-        return res.status(500).json({ error: "The report could not be stored. Retry it." });
+        return refuse(res, 500, "comms.reportCouldNotStoredRetry", "The report could not be stored. Retry it.");
       }
       try {
         // Applied from the STORED row, whether this delivery stored it or an
@@ -124,7 +125,7 @@ export function register(app: Express, deps: Deps): void {
         await processStoredReport(getPool(), verdict.id);
       } catch (err) {
         console.error("[comms] a stored delivery report could not be applied, so the provider will retry it", err);
-        return res.status(500).json({ error: "The report was kept and could not be applied yet. Retry it." });
+        return refuse(res, 500, "comms.reportKeptCouldNotApplied", "The report was kept and could not be applied yet. Retry it.");
       }
       res.json({ ok: true, stored });
     },

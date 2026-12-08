@@ -43,6 +43,7 @@ import { setVillageVars, saveVillagePaths, storedVillagePaths, villagePathWords 
 import { storableVillagePaths, villagePathsProblems } from "../../shared/villagePaths";
 import { contentVersion } from "../../shared/pageContent/resolve";
 import { registerAdminEditControl } from "../lib/adminSuggestions";
+import { refusalWords } from "../lib/refuse";
 
 export { loadVillagePaths, servedPathWords, stageName } from "../lib/villagePaths";
 
@@ -99,7 +100,7 @@ export async function applyVillagePathsEdit(
   const problems = villagePathsProblems(body);
   if (problems.length) return { ok: false, status: 400, body: { error: problems[0], problems } };
   if (was && was !== contentVersion(storedVillagePaths())) {
-    return { ok: false, status: 409, body: { error: "These words changed since this page was opened. Reload it to see them, then make your change again." } };
+    return { ok: false, status: 409, body: { ...refusalWords("common.theseWordsChangedSincePage", "These words changed since this page was opened. Reload it to see them, then make your change again.") } };
   }
   await saveVillagePaths(storableVillagePaths(body));
   return { ok: true };

@@ -31,6 +31,7 @@ import type { Capability } from "../../shared/capabilities";
 import { listCalendarItems } from "./calendar";
 import { canvasAnswersForMembers, canvasLibrary, matrixRowsForMembers } from "./companionCanvas";
 import { civilDateKey } from "../../shared/lunar";
+import { refusalWords } from "./refuse";
 
 export type ReaderAudience = "public" | "member" | "admin";
 
@@ -178,7 +179,7 @@ export async function callReader(
   ctx: ReaderCtx,
 ): Promise<{ ok: true; key: string; data: unknown } | { ok: false; error: string }> {
   const reader = READERS.find((r) => r.key === key);
-  if (!reader) return { ok: false, error: `no reader named ${key}` };
+  if (!reader) return { ok: false, ...refusalWords("common.noReaderNamed", "no reader named {key}", { key }) };
   const refusal = readerRefusal(reader, ctx.viewer);
   if (refusal) return { ok: false, error: refusal };
   const data = await reader.read(ctx);

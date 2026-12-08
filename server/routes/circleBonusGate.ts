@@ -63,6 +63,7 @@ import { burnFor, type CircleEnvelope, type SeasonSpan } from "../lib/circleBurn
 import { circleStatusReader } from "../lib/circleTreasury";
 import { amountWords, listBudgets } from "../lib/resources";
 import { tokenDef } from "../lib/ledger";
+import { refuse } from "../lib/refuse";
 
 const TOKEN_UNIT = /^token:([a-z0-9][a-z0-9-]{0,30})$/;
 
@@ -97,12 +98,12 @@ export function register(app: Express, deps: Deps): void {
 
   app.get("/api/resources/completion", async (req, res) => {
     const user = await authedUser(req);
-    if (!user) return res.status(401).json({ error: "Sign in to read how a circle's period stands" });
+    if (!user) return refuse(res, 401, "circle.signReadHowCircleS", "Sign in to read how a circle's period stands");
 
     const circleId = String(req.query.circleId ?? "").trim();
-    if (!circleId) return res.status(400).json({ error: "circleId names the circle this answers about" });
+    if (!circleId) return refuse(res, 400, "circle.circleidNamesCircleAnswersAbout", "circleId names the circle this answers about");
     const periodId = String(req.query.periodId ?? "").trim();
-    if (!periodId) return res.status(400).json({ error: "periodId names the period this answers about" });
+    if (!periodId) return refuse(res, 400, "circle.periodidNamesPeriodAnswersAbout", "periodId names the period this answers about");
 
     /*
      * THE INSTANT IS A PARAMETER AND THE DEFAULT IS ONLY A DEFAULT, the same
@@ -110,7 +111,7 @@ export function register(app: Express, deps: Deps): void {
      * end, because that is where the spend has to be read.
      */
     const at = parseInstant(req.query.at);
-    if (!at) return res.status(400).json({ error: "at must be an ISO instant" });
+    if (!at) return refuse(res, 400, "circle.mustIsoInstant", "at must be an ISO instant");
 
     /*
      * THE ELECTORATE IS NAMED BY THE CALLER AND VALIDATED HERE. Only one value
@@ -121,7 +122,7 @@ export function register(app: Express, deps: Deps): void {
      */
     const wanted = String(req.query.electorate ?? "village");
     if (wanted !== "village" && wanted !== "circle") {
-      return res.status(400).json({ error: "electorate is village or circle", ruling: ELECTORATE_UNDECIDED });
+      return refuse(res, 400, "circle.electorateVillageCircle", "electorate is village or circle", undefined, { ruling: ELECTORATE_UNDECIDED });
     }
     const electorate = wanted as CompletionElectorate;
     const rollProblem = circleRollProblem(electorate);

@@ -72,10 +72,11 @@ import { registerJob } from "../lib/scheduler";
 import { numberVar } from "../lib/variables";
 import { villageTimezone } from "../lib/villageReaders";
 import { gatheringChoices, gatheringSizes, letterById, lettersWindow, pathSizes } from "../repos/commsLetters";
+import { refusalWords, refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "guardCapability" | "mayStillSee" | "getPool" | "commsPostOffice" | "members">;
 
-const REFUSAL = { status: 403, body: { error: "Sending the village's letters is an appointment" } };
+const REFUSAL = { status: 403, body: { ...refusalWords("common.sendingVillageSLettersAppointment", "Sending the village's letters is an appointment") } };
 /** The words of the applicant audiences' refusals. */
 export const APPLICANT_LETTER_WORDS = {
   intake: "A letter to people who proposed for a role needs the applicant desk as well as the village's letters.",
@@ -120,7 +121,7 @@ export function register(app: Express, deps: Deps): void {
 
   async function mayLook(req: Request, res: Response): Promise<boolean> {
     if (!(await authedUser(req))) {
-      res.status(401).json({ error: "Sign in to see the village's letters" });
+      refuse(res, 401, "comms.signSeeVillageSLetters", "Sign in to see the village's letters");
       return false;
     }
     if (!(await mayStillSee(req, "comms.manage"))) {
@@ -177,7 +178,7 @@ export function register(app: Express, deps: Deps): void {
   function idFrom(req: Request, res: Response): string | null {
     const id = String(req.params.id ?? "");
     if (!ID.test(id)) {
-      res.status(404).json({ error: "There is no such letter." });
+      refuse(res, 404, "comms.thereNoSuchLetter", "There is no such letter.");
       return null;
     }
     return id;
@@ -286,7 +287,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await mayLook(req, res))) return;
     const key = String(req.params.journeyKey ?? "");
     const status = JOURNEY_KEY.test(key) ? await journeyStatus({ getPool }, key) : null;
-    if (!status) return res.status(404).json({ error: `There is no journey called "${key.slice(0, 100)}".` });
+    if (!status) return refuse(res, 404, "comms.thereNoJourneyCalled", "There is no journey called \"{slice}\".", { slice: key.slice(0, 100) });
     res.json(await journeyOutcomes({ getPool, villageZone: () => villageTimezone() }, status.definition));
   });
 }

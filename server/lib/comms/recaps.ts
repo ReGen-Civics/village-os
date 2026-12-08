@@ -77,6 +77,7 @@ import { signLink, type LinkPayload } from "./links";
 import { post } from "./postOffice";
 import { loadEmailVillage, renderTemplate } from "./render";
 import { readCommsSettings } from "./settings";
+import { refusalWords } from "../refuse";
 
 export interface RecapDeps extends GuestDeps {
   /** A member's name and address by user id; null for nobody, an example account or somebody who has left. */
@@ -240,11 +241,11 @@ export async function saveRecap(
   const bodyMd = text(input.bodyMd).trim();
   const missedNoteMd = text(input.missedNoteMd).trim();
   const rawUrl = text(input.recordingUrl).trim();
-  if (bodyMd.length > RECAP_BODY_MAX) return { ok: false, status: 400, error: `Keep the recap under ${RECAP_BODY_MAX} characters.` };
-  if (missedNoteMd.length > RECAP_NOTE_MAX) return { ok: false, status: 400, error: `Keep the note under ${RECAP_NOTE_MAX} characters.` };
+  if (bodyMd.length > RECAP_BODY_MAX) return { ok: false, status: 400, ...refusalWords("comms.keepRecapUnderCharacters", "Keep the recap under {RECAP_BODY_MAX} characters.", { RECAP_BODY_MAX }) };
+  if (missedNoteMd.length > RECAP_NOTE_MAX) return { ok: false, status: 400, ...refusalWords("comms.keepNoteUnderCharacters", "Keep the note under {RECAP_NOTE_MAX} characters.", { RECAP_NOTE_MAX }) };
   const recordingUrl = rawUrl ? safeUrl(rawUrl) : null;
   if (rawUrl && (!recordingUrl || recordingUrl.length > RECORDING_URL_MAX || /^mailto:/i.test(recordingUrl))) {
-    return { ok: false, status: 400, error: "Paste the recording's full web address, starting with https://." };
+    return { ok: false, status: 400, ...refusalWords("comms.pasteRecordingSFullWeb", "Paste the recording's full web address, starting with https://.") };
   }
   const saved = await saveRecapDraft(pool, {
     eventId,
@@ -422,18 +423,18 @@ export function recapAnswerAction(deps: RecapDeps): ActionHandler {
     async act(payload, body): Promise<ActResult> {
       const t = linkTarget(payload);
       const q = questionOf(payload);
-      if (!t || !q) return { ok: false, status: 400, error: "This link doesn't work. Open the newest email from the village." };
+      if (!t || !q) return { ok: false, status: 400, ...refusalWords("comms.linkDoesnTWorkOpen", "This link doesn't work. Open the newest email from the village.") };
       const pool = deps.getPool();
       const evening = await readEvening(pool, t.eventId, t.occurrenceKey, zoneOf(deps));
-      if (!evening) return { ok: false, status: 404, error: "This gathering isn't on the calendar." };
+      if (!evening) return { ok: false, status: 404, ...refusalWords("comms.gatheringIsnTCalendar", "This gathering isn't on the calendar.") };
       let answer: string;
       if (q === "q1") {
-        if (body.choice !== "yes" && body.choice !== "no") return { ok: false, status: 400, error: "Press Yes or No." };
+        if (body.choice !== "yes" && body.choice !== "no") return { ok: false, status: 400, ...refusalWords("comms.pressYesNo", "Press Yes or No.") };
         answer = body.choice;
       } else {
         answer = text(body.text).trim();
-        if (!answer) return { ok: false, status: 400, error: "Write your answer, then press Send." };
-        if (answer.length > RECAP_ANSWER_MAX) return { ok: false, status: 400, error: `Keep it under ${RECAP_ANSWER_MAX} characters.` };
+        if (!answer) return { ok: false, status: 400, ...refusalWords("comms.writeAnswerThenPressSend", "Write your answer, then press Send.") };
+        if (answer.length > RECAP_ANSWER_MAX) return { ok: false, status: 400, ...refusalWords("common.keepUnderCharacters", "Keep it under {RECAP_ANSWER_MAX} characters.", { RECAP_ANSWER_MAX }) };
       }
       if (!(await linkPersonStands(deps, t.personKey))) return PERSON_GONE;
       await upsertFeedback(pool, { eventId: evening.row.id, occurrenceKey: evening.occurrenceKey, personKey: t.personKey, questionKey: q, answer });
@@ -481,10 +482,10 @@ export function rsvpNextAction(deps: RecapDeps): ActionHandler {
     describe,
     async act(payload, body): Promise<ActResult> {
       const t = linkTarget(payload);
-      if (!t) return { ok: false, status: 400, error: "This link doesn't work. Open the newest email from the village." };
+      if (!t) return { ok: false, status: 400, ...refusalWords("comms.linkDoesnTWorkOpen", "This link doesn't work. Open the newest email from the village.") };
       const pool = deps.getPool();
       const evening = await readEvening(pool, t.eventId, t.occurrenceKey, zoneOf(deps));
-      if (!evening) return { ok: false, status: 404, error: "This gathering isn't on the calendar." };
+      if (!evening) return { ok: false, status: 404, ...refusalWords("comms.gatheringIsnTCalendar", "This gathering isn't on the calendar.") };
       const eventId = evening.row.id;
       const occ = evening.occurrenceKey;
 
@@ -495,7 +496,7 @@ export function rsvpNextAction(deps: RecapDeps): ActionHandler {
           outcome: { ok: true, title: gave === "nothing" ? "Nothing to give back" : "Place given back", paragraphs: [], description: await describe(payload) },
         };
       }
-      if (body.choice !== "going") return { ok: false, status: 400, error: "Press Save me a seat." };
+      if (body.choice !== "going") return { ok: false, status: 400, ...refusalWords("comms.pressSaveMeSeat", "Press Save me a seat.") };
 
       if (isGuestKey(t.personKey)) {
         // A guest confirms directly: the link reached their own inbox. Their
@@ -509,9 +510,9 @@ export function rsvpNextAction(deps: RecapDeps): ActionHandler {
         const member = await deps.member(t.personKey);
         if (!member) return PERSON_GONE;
         const rsvpOpen = deps.rsvpEnabled ? deps.rsvpEnabled() : boolVar("events.rsvp_enabled");
-        if (!rsvpOpen) return { ok: false, status: 409, error: "Answers are closed for now. Check back soon." };
+        if (!rsvpOpen) return { ok: false, status: 409, ...refusalWords("comms.answersClosedNowCheckBack", "Answers are closed for now. Check back soon.") };
         if (!(await deps.memberMayRsvp(t.personKey))) {
-          return { ok: false, status: 403, error: "Your account can't answer gatherings yet. Sign in to see what opens it." };
+          return { ok: false, status: 403, ...refusalWords("comms.accountTAnswerGatheringsYet", "Your account can't answer gatherings yet. Sign in to see what opens it.") };
         }
       }
       const seat = await takeSeatOrQueue(pool, eventId, t.personKey, occ);
