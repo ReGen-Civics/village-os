@@ -17,35 +17,35 @@ i18n.load("en", {});
 i18n.activate("en");
 
 describe("the sheet's tabs", () => {
-  it("are Road, Roles, Powers, Inventory and Party, as a tablist with counts where there are some", () => {
+  it("are Today, Road, Roles, Powers, Inventory and Party, as a tablist with counts where there are some", () => {
     render(
       <I18nProvider i18n={i18n}>
-        <ProfileTabs tab="road" onTab={() => {}} counts={{ roles: 3, powers: 28, party: 0 }} />
+        <ProfileTabs tab="today" onTab={() => {}} counts={{ roles: 3, powers: 28, party: 0 }} />
       </I18nProvider>,
     );
     expect(screen.getByRole("tablist")).toBeTruthy();
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((b) => b.textContent?.trim())).toEqual(["Road", "Roles3", "Powers28", "Inventory", "Party"]);
-    expect(PROFILE_TABS.length).toBeLessThanOrEqual(6);
+    expect(tabs.map((b) => b.textContent?.trim())).toEqual(["Today", "Road", "Roles3", "Powers28", "Inventory", "Party"]);
+    expect(PROFILE_TABS.length).toBeLessThanOrEqual(7);
     expect(tabs[0].getAttribute("aria-selected")).toBe("true");
-    expect(tabs[0].getAttribute("aria-controls")).toBe(panelId("road"));
+    expect(tabs[0].getAttribute("aria-controls")).toBe(panelId("today"));
     // Only the selected tab is in the page's tab order; the arrows move between the rest.
-    expect(tabs.map((b) => b.tabIndex)).toEqual([0, -1, -1, -1, -1]);
+    expect(tabs.map((b) => b.tabIndex)).toEqual([0, -1, -1, -1, -1, -1]);
   });
 
   it("move and select with the arrow keys, Home and End, wrapping at the ends", () => {
     const chosen: string[] = [];
     render(
       <I18nProvider i18n={i18n}>
-        <ProfileTabs tab="road" onTab={(t) => chosen.push(t)} />
+        <ProfileTabs tab="today" onTab={(t) => chosen.push(t)} />
       </I18nProvider>,
     );
-    const road = screen.getByRole("tab", { name: "Road" });
+    const road = screen.getByRole("tab", { name: "Today" });
     fireEvent.keyDown(road, { key: "ArrowRight" });
     fireEvent.keyDown(road, { key: "ArrowLeft" });
     fireEvent.keyDown(road, { key: "End" });
     fireEvent.keyDown(road, { key: "Home" });
-    expect(chosen).toEqual(["roles", "party", "party", "road"]);
+    expect(chosen).toEqual(["road", "party", "party", "today"]);
   });
 
   it("hands the browser its own scroll restore back as the profile goes, whatever it found", () => {
@@ -340,12 +340,14 @@ describe("the sheet's tabs", () => {
     }
   });
 
-  it("draw the plate and the quest log above the tabs, and the door to proposing on Roles", () => {
+  it("stand at the top of the page, with the plate and the quest log on Today", () => {
     const page = readFileSync(resolve(__dirname, "../../pages/Profile.tsx"), "utf8");
     const tabsAt = page.indexOf("<ProfileTabs");
-    expect(page.indexOf("<ProfileHero")).toBeGreaterThan(-1);
-    expect(page.indexOf("<ProfileHero")).toBeLessThan(tabsAt);
-    expect(page.indexOf("<FollowUps")).toBeLessThan(tabsAt);
+    const todayAt = page.indexOf('panelId("today")');
+    expect(tabsAt).toBeGreaterThan(-1);
+    expect(tabsAt).toBeLessThan(todayAt);
+    expect(page.indexOf("<SheetSearch")).toBeGreaterThan(todayAt);
+    expect(page.indexOf("<ProfileHero")).toBeGreaterThan(todayAt);
     const roles = page.slice(page.indexOf('"roles",'), page.indexOf('"powers",', page.indexOf('"roles",')));
     expect(roles).toContain("<ProposeBanner");
     expect(roles).toContain("<RolesBand");
