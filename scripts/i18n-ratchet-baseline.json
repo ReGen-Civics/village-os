@@ -64,7 +64,5 @@
   "client/src/components/review/erasureRetry.ts": 1,
   "client/src/components/setupGame/SpringPackets.tsx": 2,
   "client/src/pages/Admin.tsx": 134,
-  "client/src/pages/GameMechanics.tsx": 14,
-  "client/src/pages/ProjectHistory.tsx": 92,
-  "client/src/pages/StructureReview.tsx": 9
+  "client/src/pages/GameMechanics.tsx": 14
 }
