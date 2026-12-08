@@ -12,7 +12,7 @@
  */
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AIM_DEFS, ROOM_COPY, SESSION_COPY, type SessionItem } from "@shared/sessions";
 import { LIBRARY_COPY, LIBRARY_STATUS_LINE, broughtFor, type LibraryCard, type LibraryPayload } from "@shared/sessionLibrary";
 import { makeView } from "./__tests__/roomFixture";
@@ -27,7 +27,7 @@ vi.mock("wouter", async (importOriginal) => {
 });
 
 import AgendaList from "./AgendaList";
-import RoomBrought from "./RoomBrought";
+import RoomBrought, { LIBRARY_REREAD_MS } from "./RoomBrought";
 import StartChecklist from "./StartChecklist";
 import WaitingForCircle from "./WaitingForCircle";
 
@@ -142,7 +142,7 @@ describe("the room's card in the agenda stage", () => {
     const adds = within(section).getAllByRole("button", { name: LIBRARY_COPY.addToAgenda });
     expect(adds).toHaveLength(2);
     expect(adds[0]!.className).toContain("min-h-11");
-    fireEvent.click(adds[0]!);
+    fireEvent.click(within(within(section).getByText("Shed roof").closest("li")!).getByRole("button", { name: LIBRARY_COPY.addToAgenda }));
     await waitFor(() => expect(log).toEqual([{ door: "bringFromLibrary", args: [[11]] }]));
   });
 
@@ -155,6 +155,39 @@ describe("the room's card in the agenda stage", () => {
     expect(within(section).getByText("Tool shed lock")).toBeInTheDocument();
     expect(within(section).queryByRole("button", { name: LIBRARY_COPY.addToAgenda })).toBeNull();
     expect(within(section).getByText(ROOM_COPY.joinFirst)).toBeInTheDocument();
+  });
+
+  // The lead, 7 Dec 2026: "It didn't show during the session when building the agenda, it should come up there."
+  // Items a member's own assistant brought during the call moved no room version, so a screen already on the stage
+  // never read them.
+  it("shows an item brought while the screen is already on the agenda stage, without anything moving in the room", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      offered = [];
+      const view = makeView();
+      const { container } = render(<RoomBrought view={view} actions={doors()} />);
+      await waitFor(() => expect(container).toBeEmptyDOMElement());
+      offered = [card({ id: 21, title: "Ratify the new hire policies", circleId: "water" })];
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(LIBRARY_REREAD_MS);
+      });
+      const section = await screen.findByRole("region", { name: broughtFor("Water") });
+      expect(within(section).getByText("Ratify the new hire policies")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("lists the newest first", async () => {
+    offered = [
+      card({ id: 31, title: "Oldest", broughtAt: "2026-12-01T09:00:00.000Z" }),
+      card({ id: 33, title: "Newest", broughtAt: "2026-12-07T15:00:00.000Z" }),
+      card({ id: 32, title: "Middle", broughtAt: "2026-12-05T09:00:00.000Z" }),
+    ];
+    render(<RoomBrought view={makeView()} actions={doors()} />);
+    const section = await screen.findByRole("region", { name: broughtFor("Water") });
+    const rows = within(section).getAllByRole("listitem").map((li) => li.getAttribute("data-library-id"));
+    expect(rows).toEqual(["33", "32", "31"]);
   });
 
   it("names whoever brought an item on the agenda, even when they are not in the room", () => {

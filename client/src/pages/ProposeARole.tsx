@@ -85,6 +85,7 @@ import { Practicalities, SeasonServes, browserTimeZone, goalsToFirstMoon, type P
 import { MoonText } from "@/components/MoonWord";
 import { APPLY_MINUTES, LAST_STONE, STONES, enterWalksOn, onStone, orderByStone, ownsKeys, stoneOfField, swipeStep } from "@/components/fireflyPath/stones";
 import { Notice, SentThreshold, prefersStill, type SentNote } from "@/components/fireflyPath/Thresholds";
+import { confirmedFrom } from "@/components/fireflyPath/sentNote";
 import StoneBar from "@/components/fireflyPath/StoneBar";
 import { recordingsReview, reviewExtras } from "@/components/fireflyPath/reviewExtras";
 import { applyWordT, notSentWords } from "@/components/fireflyPath/applyWordsT";
@@ -533,6 +534,7 @@ export default function ProposeARole() {
         // Coming soon (Rye, 16 Nov 2026): the confirmation repeats that interviews may take a while to start.
         comingSoon: role?.comingSoon === true,
         futureVenture: role?.futureVenture === true,
+        ...confirmedFrom(data),
         ...(kept ? { kept, statusPath: typeof data?.statusPath === "string" && data.statusPath.startsWith("/application-status/") ? data.statusPath : null } : {}),
       });
       window.scrollTo?.({ top: 0 });

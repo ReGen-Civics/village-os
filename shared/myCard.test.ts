@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { chartAt, skyAt, zonedToUtc } from "./geneKeysSky";
 import { SPHERES, sphereOf } from "./geneKeys";
-import { drawCard, focusFor, giftOf, noonUtc, parseCardDate, parseTodayFacts, plainCardReading, seedOf, skyFitsDate, timeLine, todayLine, twoSentences, NO_FACTS } from "./myCard";
+import { cardLine, drawCard, focusFor, giftOf, noonUtc, parseCardDate, parseTodayFacts, plainCardReading, seedOf, skyFitsDate, timeLine, todayLine, twoSentences, NO_FACTS } from "./myCard";
 
 const WREN = chartAt(zonedToUtc(1990, 6, 15, 14, 30, "America/New_York"));
 const SKY = skyAt(new Date("2024-08-05T12:00:00Z"));
@@ -80,12 +80,21 @@ describe("what is going on today", () => {
     const card = drawCard(WREN, SKY, seedOf("7", "2024-08-05"));
     const r = plainCardReading(card, SKY, "One. Two. Three.", { ...NO_FACTS, tasks: 1 }, "Projector", "Splenic");
     expect(r.source).toBe("plain");
-    expect(r.sky).toContain(`gate ${card.gate}, your ${card.name}`);
+    expect(r.sky).toContain(`your ${card.name}`);
     expect(r.design).toBe("One. Two.");
     expect(r.waits).toMatch(/^One task from your sessions\./);
     for (const row of [r.sky, r.design, r.waits]) expect(row.split(/(?<=[.!?])\s+(?=[A-Z])/).length).toBeLessThanOrEqual(2);
     expect(r.focus).toBe(focusFor(card));
     expect(r.focus).toContain(card.name);
+  });
+
+  it("reads the sky and the card in words, with no gate, line or channel number, whatever the touch (the lead, 7 Dec 2026)", () => {
+    const base = drawCard(WREN, SKY, seedOf("7", "2024-08-05"));
+    for (const touch of ["sun", "earth", "moon", "channel", null] as const) {
+      const words = cardLine({ ...base, touch, skyGate: 34, channel: "20-34" }, SKY);
+      expect(words, String(touch)).not.toMatch(/\d/);
+      expect(words).toContain(`your ${base.name}`);
+    }
   });
 
   it("writes the focus from how the sky touches the card and the gift of its line", () => {

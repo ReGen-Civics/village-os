@@ -86,7 +86,13 @@ Built from facts by `readRoom` and `plainReading`, in Amora's own words. No Gene
 reproduced: gates and lines are numbers, the centres carry the names every Human Design source uses, and every
 sentence about them is Amora's. The strategy and authority lines are the ones the lines card already shows.
 
-- **The sky**: today's Sun, Earth and Moon gates; the Sun's and Moon's signs, the Moon's phase and element, what
+**Meaning first, no numbers** (the lead, 7 Dec 2026: "We just need the meaning"). The card's heading and the
+reading's first paragraph say what the day is about and what it asks of the group (`dayMeaning`, from the
+centres today's Sun and Earth stand in, with `CENTER_ASKS`). No gate, line or channel number appears in the
+reading or in anyone's own line; a channel is said as what it links (`channelWords`). The numbers sit in a
+closed "Details" fold at the foot of the card. A woven reading with any digit in it is served plain instead.
+
+- **The sky** (in the Details fold): today's Sun, Earth and Moon gates; the Sun's and Moon's signs, the Moon's phase and element, what
   is retrograde, and whether the Moon is void of course (no further major aspect to the Sun or a planet before
   it leaves its sign), with the time it moves on.
 - **The room**: everyone read, by name; how many of each type; the centres nobody here defines even with today's
