@@ -260,4 +260,28 @@ describe("the approval inbox", () => {
     fireEvent.click(screen.getByTestId("filter-all"));
     expect(screen.getByText("Local Liaison, eight lines")).toBeTruthy();
   });
+  it("keeps every act of the old card on the desk: page words that moved say Fix first, open to what changes, and file again through their own door", async () => {
+    const plain = { changes: [{ kind: "field", where: "Home", field: "Heading", from: "Welcome home", to: "Welcome back" }], more: 0 };
+    const today = { changes: [{ kind: "field", where: "Home", field: "Heading", from: "Welcome, friends", to: "Welcome back" }], more: 0 };
+    const P = { ...A, id: "prop_p", kind: "page_copy", title: "Change the words on home", plain, moved: true, today, expiresAt: "2026-12-30T10:00:00.000Z" };
+    const calls = stub({ waiting: [A, P] });
+    render(<ApprovalInbox headers={() => ({})} />);
+    await screen.findByText("Change the words on home");
+    // Folded, its line says when it lapses and that it needs a fix first.
+    expect(screen.getByTestId("inbox-prop_p").textContent).toContain("Lapses");
+    expect(screen.getByTestId("fix-prop_p")).toBeTruthy();
+    openAll();
+    expect(screen.getByTestId("plain-prop_p").textContent).toContain("Heading changes from Welcome home to Welcome back");
+    expect(screen.getByTestId("moved-prop_p")).toBeTruthy();
+    expect(within(screen.getByTestId("inbox-prop_p")).queryByText("Approve")).toBeNull();
+    fireEvent.click(screen.getByTestId("refile-prop_p"));
+    await waitFor(() => expect(calls.some((c) => c.url === "/api/approval-inbox/prop_p/refile" && c.method === "POST")).toBe(true));
+  });
+
+  it("tries a failed read again from the desk", async () => {
+    const calls = stub({ status: 500 });
+    render(<ApprovalInbox headers={() => ({})} />);
+    fireEvent.click(await screen.findByText("Try again"));
+    await waitFor(() => expect(calls.filter((c) => c.url === "/api/approval-inbox").length).toBe(2));
+  });
 });
