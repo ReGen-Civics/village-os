@@ -65,9 +65,9 @@ export default function SeasonTimezoneField({
           id="season-timezone-answer"
           className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2"
         >
-          Needs your answer before launch. This is where the platform starts until somebody here says,
+          <Trans context="season timezone, note before launch">Needs your answer before launch. This is where the platform starts until somebody here says,
           and it decides when a day, a season and the claims window turn. Type yours, or press This is
-          right to keep it.{" "}
+          right to keep it.</Trans>{" "}
           <button type="button" onClick={onConfirm} disabled={saving} className="underline font-medium">
             <Trans context="SeasonTimezoneField, button">This is right
           </Trans></button>

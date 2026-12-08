@@ -8,15 +8,18 @@
 import type { ReactNode } from "react";
 import { Check, Lock, Sparkles } from "lucide-react";
 import type { SeraTool } from "@shared/seraBridgeBoard";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
+import { useLocaleRerender } from "@/components/admin/useLocaleRerender";
 
 export type QuestState = "done" | "active" | "building" | "waiting";
 
-const STATE_WORDS: Record<QuestState, string> = {
-  done: "Complete",
-  active: "In progress",
-  building: "Building",
-  waiting: "Not started",
+const STATE_WORDS: Record<QuestState, MessageDescriptor> = {
+  done: msg({ message: "Complete", context: "sera bridge board, state of a card" }),
+  active: msg({ message: "In progress", context: "sera bridge board, state of a card" }),
+  building: msg({ message: "Building", context: "sera bridge board, state of a card" }),
+  waiting: msg({ message: "Not started", context: "sera bridge board, state of a card" }),
 };
 
 const STATE_CLS: Record<QuestState, string> = {
@@ -59,13 +62,13 @@ export function QuestCard({
   return (
     <li
       className={`relative rounded-xl border p-4 space-y-2 bg-white ${state === "done" ? "border-emerald-200" : "border-gray-100"}`}
-      aria-label={`${title}: ${STATE_WORDS[state]}`}
+      aria-label={`${title}: ${i18n._(STATE_WORDS[state])}`}
     >
       <div className="flex items-start justify-between gap-2">
         <h4 className="font-semibold text-gray-900 text-sm">{title}</h4>
         <span className={`shrink-0 inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border ${STATE_CLS[state]}`}>
           {state === "done" && <Sparkles aria-hidden className="w-3 h-3 motion-safe:animate-pulse" />}
-          {STATE_WORDS[state]}
+          {i18n._(STATE_WORDS[state])}
         </span>
       </div>
       <div className="text-xs text-gray-600 space-y-1">{children}</div>
@@ -106,24 +109,24 @@ export function ToolBadges({ tools }: { tools: readonly SeraTool[] }) {
   const { t } = useLingui();
   return (
     <ul className="flex flex-wrap gap-2" aria-label={t({ message: "Sera tools", context: "SaberraBridgeQuests, aria-label" })}>
-      {tools.map((t) => (
+      {tools.map((tool) => (
         <li
-          key={t.name}
-          title={t.what}
+          key={tool.name}
+          title={tool.what}
           className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border ${
-            t.unlocked ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-gray-50 text-gray-600 border-gray-200"
+            tool.unlocked ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-gray-50 text-gray-600 border-gray-200"
           }`}
         >
-          {t.unlocked ? <Check aria-hidden className="w-3 h-3" /> : <Lock aria-hidden className="w-3 h-3" />}
-          {t.label ? (
+          {tool.unlocked ? <Check aria-hidden className="w-3 h-3" /> : <Lock aria-hidden className="w-3 h-3" />}
+          {tool.label ? (
             <>
-              <span>{t.label}</span>
-              <span className="font-mono opacity-70">{t.name}</span>
+              <span>{tool.label}</span>
+              <span className="font-mono opacity-70">{tool.name}</span>
             </>
           ) : (
-            <span className="font-mono">{t.name}</span>
+            <span className="font-mono">{tool.name}</span>
           )}
-          <span className="sr-only">{t.unlocked ? "unlocked" : "locked"}: {t.what}</span>
+          <span className="sr-only">{tool.unlocked ? t({ message: "unlocked", context: "sera bridge board, spoken state of a tool" }) : t({ message: "locked", context: "sera bridge board, spoken state of a tool" })}: {tool.what}</span>
         </li>
       ))}
     </ul>
@@ -149,6 +152,7 @@ export function QuestLevel({
   headingId?: string;
   children: ReactNode;
 }) {
+  useLocaleRerender();
   const id = `saberra-level-${level}`;
   const Title = headingId ? "p" : "h3";
   return (
@@ -168,7 +172,7 @@ export function QuestLevel({
         {state && (
           <span className={`shrink-0 inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border ${STATE_CLS[state]}`}>
             {state === "done" && <Sparkles aria-hidden className="w-3 h-3 motion-safe:animate-pulse" />}
-            {STATE_WORDS[state]}
+            {i18n._(STATE_WORDS[state])}
           </span>
         )}
       </div>

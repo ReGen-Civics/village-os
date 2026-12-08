@@ -15,27 +15,31 @@
 import { useEffect, useState } from "react";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 import type { TokenJob, TokenJobSource } from "@shared/tokenJobs";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
+import { useLocaleRerender } from "@/components/admin/useLocaleRerender";
 
 /** Where a founder goes to change a job, in words and as a link. */
 export function doorFor(source: TokenJobSource): { text: string; href?: string } {
   switch (source.kind) {
     case "dial":
-      return { text: "Set in Game Mechanics", href: `/admin?tab=variables&variable=${encodeURIComponent(source.key)}` };
+      return { text: i18n._(msg({ message: "Set in Game Mechanics", context: "token jobs panel, where a job is set" })), href: `/admin?tab=variables&variable=${encodeURIComponent(source.key)}` };
     case "mint_rules":
-      return { text: "Set in the mint rules", href: "/admin/mint" };
+      return { text: i18n._(msg({ message: "Set in the mint rules", context: "token jobs panel, where a job is set" })), href: "/admin/mint" };
     case "exchange":
-      return { text: "Set in the exchange settings", href: "/admin?tab=exchange-admin" };
+      return { text: i18n._(msg({ message: "Set in the exchange settings", context: "token jobs panel, where a job is set" })), href: "/admin?tab=exchange-admin" };
     case "module":
-      return { text: "Set by its module", href: `/modules/${encodeURIComponent(source.module)}` };
+      return { text: i18n._(msg({ message: "Set by its module", context: "token jobs panel, where a job is set" })), href: `/modules/${encodeURIComponent(source.module)}` };
     case "code":
-      return { text: "Fixed in the platform" };
+      return { text: i18n._(msg({ message: "Fixed in the platform", context: "token jobs panel, where a job is set" })) };
     case "nothing":
-      return { text: "No token does this here" };
+      return { text: i18n._(msg({ message: "No token does this here", context: "token jobs panel, where a job is set" })) };
   }
 }
 
 export default function TokenJobsPanel({ password }: { password: string }) {
+  useLocaleRerender();
   const [jobs, setJobs] = useState<TokenJob[] | null>(null);
   const [error, setError] = useState("");
 
@@ -44,10 +48,10 @@ export default function TokenJobsPanel({ password }: { password: string }) {
     fetch(`${API_BASE}/admin/token-jobs`, { headers: authHeaders(password) })
       .then(async (r) => {
         const d = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(refusal(d, "The list could not be read."));
+        if (!r.ok) throw new Error(refusal(d, i18n._(msg({ message: "The list could not be read.", context: "token jobs panel, list refusal" }))));
         if (alive) setJobs(Array.isArray(d?.jobs) ? d.jobs : []);
       })
-      .catch((e) => alive && setError(e instanceof Error ? e.message : "The list could not be read."));
+      .catch((e) => alive && setError(e instanceof Error ? e.message : i18n._(msg({ message: "The list could not be read.", context: "token jobs panel, list refusal" }))));
     return () => {
       alive = false;
     };
