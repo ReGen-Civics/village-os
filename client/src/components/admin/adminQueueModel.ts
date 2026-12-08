@@ -6,6 +6,7 @@
  * as it is.
  */
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
+import { t } from "@lingui/core/macro";
 import { storedText } from "@/lib/safeStorage";
 
 /** Same key the header uses for the handled-today count. */
@@ -25,11 +26,11 @@ export function handledOnThisDevice(now = new Date()): number {
 }
 
 export function plainLoadProblem(status: number, body: unknown): string {
-  if (status === 401 || status === 403) return "You need to sign in again before this list will open.";
+  if (status === 401 || status === 403) return t({ message: "You need to sign in again before this list will open.", context: "admin submissions list, the list refused because the sign-in ran out" });
   const said = refusal(body, "").trim();
   if (said && /\s/.test(said) && said.length < 180) return said;
-  if (status === 0) return "The list did not load. Check your connection and try again.";
-  return "The list did not load. Try again in a moment.";
+  if (status === 0) return t({ message: "The list did not load. Check your connection and try again.", context: "admin submissions list, the call did not get through" });
+  return t({ message: "The list did not load. Try again in a moment.", context: "admin submissions list, the server could not answer" });
 }
 
 export async function loadSubmissionRows(password: string, filter: string): Promise<{ rows: any[]; problem: string | null }> {

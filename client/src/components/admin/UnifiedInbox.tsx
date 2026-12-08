@@ -12,6 +12,8 @@ import { requestRow } from "./waitingWork";
 import RoleApplicationsList from "./RoleApplicationsList";
 import { fetchWaitingRoleApplications, type RoleApplicationRow } from "./roleApplicationsWaiting";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 export type InboxKind = "all" | "requests" | "feedback" | "sera";
 
@@ -26,14 +28,14 @@ export interface InboxItem {
   href?: string;
 }
 
-const NEXT: Record<InboxItem["kind"], string> = {
-  requests: "Open it and answer.",
-  feedback: "Read it and say what you will do.",
-  sera: "Open the Sera board and decide.",
+const NEXT: Record<InboxItem["kind"], MessageDescriptor> = {
+  requests: msg({ message: "Open it and answer.", context: "admin inbox: what to do with a request" }),
+  feedback: msg({ message: "Read it and say what you will do.", context: "admin inbox: what to do with a note of feedback" }),
+  sera: msg({ message: "Open the Sera board and decide.", context: "admin inbox: what to do with a Sera task" }),
 };
 
 export function inboxItem(kind: InboxItem["kind"], id: string, title: string, tab: string, detail = ""): InboxItem {
-  return { id: `${kind}:${id}`, kind, title: title.trim() || "Untitled", detail, next: NEXT[kind], tab };
+  return { id: `${kind}:${id}`, kind, title: title.trim() || i18n._(msg({ message: "Untitled", context: "admin inbox: a row with no title" })), detail, next: i18n._(NEXT[kind]), tab };
 }
 
 const VIEW_KEY = "admin.inboxView";
@@ -85,9 +87,9 @@ export default function UnifiedInbox({ password, onOpen }: { password: string; o
       });
       // A feedback row carries `title` (server/routes/feedback.ts); reading `body` showed "A note" for every one.
       const notes = (Array.isArray(feedback?.items) ? feedback.items : []).slice(0, 30).map((f: { id?: string; title?: string; body?: string; message?: string }) =>
-        inboxItem("feedback", String(f.id ?? ""), String(f.title || f.body || f.message || "A note"), "feedback"));
-      const tasks = (Array.isArray(bridge?.review) ? bridge.review : []).slice(0, 30).map((t: { feedbackId?: string; title?: string }) =>
-        inboxItem("sera", String(t.feedbackId ?? ""), String(t.title || "A Sera task"), "modules"));
+        inboxItem("feedback", String(f.id ?? ""), String(f.title || f.body || f.message || t({ message: "A note", context: "admin inbox: a feedback row with no words" })), "feedback"));
+      const tasks = (Array.isArray(bridge?.review) ? bridge.review : []).slice(0, 30).map((task: { feedbackId?: string; title?: string }) =>
+        inboxItem("sera", String(task.feedbackId ?? ""), String(task.title || t({ message: "A Sera task", context: "admin inbox: a Sera task row with no title" })), "modules"));
       // Only work waiting on a check shows; a quest still in somebody's hands asks nothing of an admin.
       const work = (Array.isArray(claims) ? claims : [])
         .filter((c: { status?: string }) => c.status === "submitted")
@@ -99,7 +101,7 @@ export default function UnifiedInbox({ password, onOpen }: { password: string; o
           href: "/review",
         }));
       setItems([...work, ...requests, ...notes, ...tasks]);
-    }).catch(() => { if (!gone) setProblem("The inbox did not load. Try again in a moment."); });
+    }).catch(() => { if (!gone) setProblem(t({ message: "The inbox did not load. Try again in a moment.", context: "admin inbox: the lists did not load" })); });
     return () => { gone = true; };
   }, [password]);
 
@@ -115,7 +117,7 @@ export default function UnifiedInbox({ password, onOpen }: { password: string; o
       <div className="flex flex-wrap gap-2">
         {(["all", "requests", "feedback", "sera"] as InboxKind[]).map((value) => (
           <button key={value} type="button" aria-pressed={kind === value} onClick={() => choose(value)} className="inline-flex min-h-[44px] items-center rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900">
-            {value === "all" ? "All" : value === "requests" ? "Requests" : value === "feedback" ? "Feedback" : "Sera tasks"}
+            {value === "all" ? t({ message: "All", context: "admin inbox, filter chip: every kind" }) : value === "requests" ? t({ message: "Requests", context: "admin inbox, filter chip: requests only" }) : value === "feedback" ? t({ message: "Feedback", context: "admin inbox, filter chip: feedback only" }) : t({ message: "Sera tasks", context: "admin inbox, filter chip: Sera tasks only" })}
           </button>
         ))}
       </div>

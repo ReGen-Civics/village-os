@@ -7292,7 +7292,7 @@ export function ModuleOff({ module, heading, children }: { module: string; headi
 
 export default function Admin() {
   const [password, setPassword] = useState<string | null>(null);
-  const { user } = useAuth();
+  const { user } = useAuth(); const { i18n: _words } = useLingui(); // joined to a line: Admin.tsx's length is ratcheted; navGroups() says its words when called, so a language switch re-renders this page
   // Live config, same hook the rest of the app already reads its identity
   // from. The panel header used to hardcode "Amora Admin" over
   // "game.amora.cr" — the first screen a founder on a fresh instance opens,

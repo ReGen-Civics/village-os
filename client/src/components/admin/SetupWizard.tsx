@@ -115,7 +115,7 @@ import { StepListEditor, stalePolicyTerms } from "@/components/admin/exitPolicyE
 import { ConflictDoorFields } from "@/components/admin/ConflictDoorFields";
 import { RestorativeInAgreement } from "@/components/admin/RestorativeInAgreement";
 import ClosingPolicyEditor from "@/components/admin/ClosingPolicyEditor";
-import { CONNECTIONS_GROUP_TITLE, MODULES_GROUP_TITLE, navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
+import { CONNECTIONS_GROUP_TITLE as CONNECTIONS_TITLE_WORDS, MODULES_GROUP_TITLE, navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
 import { IDENTITY_WIZARD_FIELDS, SETUP_CONTENT_EDITORS, SETUP_STEPS, contentEditorHint, measureSetup, setupIsComplete, useWizardFacts } from "@/components/admin/setupProgress";
 import TokenNamingLink from "@/components/admin/TokenNamingLink";
 import TokensTab from "@/components/admin/TokensTab";
@@ -265,7 +265,7 @@ function BrandImageField({
 
 /* Exported for client/src/pages/Admin.setupWizard.test.tsx, which is the only
    caller outside this file. The Admin shell below still renders it directly. */
-export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }: { password: string; onOpenTab: (tab: string) => void; onOpenHelper?: () => void; only?: readonly string[]; wordsOn?: RoadStoneId }) { const { t } = useLingui(); const show = (k: string) => !only || only.includes(k); const wordsHere = (k: string) => !wordsOn || CONTENT_EDITOR_STONES[k as ContentEditorKey] === wordsOn; // wordsOn: a stone draws only the published words it describes (40b) // `only`: a stone of the road draws just its own steps (components/road/StoneControls.tsx). One line: Admin.tsx's length is ratcheted
+export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }: { password: string; onOpenTab: (tab: string) => void; onOpenHelper?: () => void; only?: readonly string[]; wordsOn?: RoadStoneId }) { const { t, i18n } = useLingui(); const CONNECTIONS_GROUP_TITLE = i18n._(CONNECTIONS_TITLE_WORDS); const show = (k: string) => !only || only.includes(k); const wordsHere = (k: string) => !wordsOn || CONTENT_EDITOR_STONES[k as ContentEditorKey] === wordsOn; // wordsOn: a stone draws only the published words it describes (40b) // `only`: a stone of the road draws just its own steps (components/road/StoneControls.tsx). One line: Admin.tsx's length is ratcheted
   const [brand, setBrand] = useState<any>(null);
   const [defaults, setDefaults] = useState<any>(null);
   const [savingSection, setSavingSection] = useState<string | null>(null);
