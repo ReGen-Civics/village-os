@@ -82,7 +82,7 @@ const STOPS: Stop[] = [
   {
     id: "today",
     tab: "log",
-    find: sectionOf("today-h"),
+    find: sectionOf("follow-ups"),
     act: msg({ message: "Mark today's mood", context: "companion welcome, tour stop, button on the today stop" }),
     say: () => i18n._(msg({ message: "Today is your morning page. What's due, who's waiting on you, and one next step, always.", context: "companion welcome, tour stop, the morning page" })),
   },
