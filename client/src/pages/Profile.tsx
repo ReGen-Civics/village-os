@@ -50,7 +50,7 @@ import VoiceArea from "@/components/voice/VoiceArea";
 import { useModule, useModuleOn } from "@/modules/ModuleProvider";
 import { authToken, fetchGameMe, gameFetch, useGameConfig, type GameMe, type ProgressionCapability } from "@/lib/gameApi";
 import { m, AnimatePresence } from "framer-motion";
-import { Heart, Edit2, CheckCircle2, Settings, UserPlus, ChevronDown } from "lucide-react";
+import { Heart, Edit2, CheckCircle2, ChevronDown } from "lucide-react";
 import { useTokenName } from "@/hooks/useTokenNames";
 import { usePathLadders } from "@/hooks/usePathLadders";
 import { FIRST_DAYS } from "@shared/roleStartWords";
@@ -77,7 +77,7 @@ import TreasuryPanel from "@/components/profileDash/TreasuryPanel";
 import { AlsoWaiting } from "@/components/profileDash/TodayStrip";
 import LevelUpMoment from "@/components/profileDash/LevelUpMoment";
 import ProfileTabs, { panelId, tabButtonId, type ProfileTab, type SheetTab } from "@/components/profileDash/ProfileTabs";
-import SheetSearch from "@/components/profileSheet/SheetSearch";
+import { SheetFoot, SheetTopRow } from "@/components/profileSheet/SheetDoors";
 import SheetHorizon, { HorizonSky } from "@/components/profileSheet/SheetHorizon";
 import { PlateKeys, PlateStats } from "@/components/profileSheet/PlateParts";
 import AgentsPanel, { NEST_HREF } from "@/components/profileSheet/AgentsPanel";
@@ -680,29 +680,7 @@ export default function Profile() {
           </div>
 
           <div role="tabpanel" id={panelId("today")} aria-labelledby={tabButtonId("today")} hidden={tab !== "today"} className={tab === "today" ? "block" : "hidden"}>
-          {/* THE TOP ROW: the search over the sheet and settings, and the two doors (Settings, Invite). */}
-          <div className="flex items-start gap-3 pt-4 sm:gap-4 sm:pt-8">
-            <div className="min-w-0 flex-1">
-              <SheetSearch />
-            </div>
-            <Link
-              href="/profile/settings"
-              className={`${BTN_LINE} max-sm:min-h-12 max-sm:w-12 max-sm:px-0`}
-              aria-label={t({ message: "Settings", context: "Profile: the top row's door to the settings page" })}
-              data-settings-door=""
-            >
-              <Settings className="h-[18px] w-[18px]" aria-hidden="true" />
-              <span className="max-sm:sr-only">{t({ message: "Settings", context: "Profile: the top row's door to the settings page" })}</span>
-            </Link>
-            <a
-              href="#invite"
-              className={`${BTN_LINE} max-sm:min-h-12 max-sm:w-12 max-sm:px-0`}
-              aria-label={t({ message: "Invite a friend", context: "Profile: the top row's door to inviting" })}
-            >
-              <UserPlus className="h-[18px] w-[18px]" aria-hidden="true" />
-              <span className="max-sm:sr-only">{t({ message: "Invite", context: "Profile: the top row's door to inviting, short" })}</span>
-            </a>
-          </div>
+          <SheetTopRow />
 
           {/* THE HORIZON: the moon and the season, standing on the sky, to the right of the plate on a wide screen. */}
           <div className="mt-5 flex sm:mt-6 lg:justify-end">
@@ -990,29 +968,7 @@ export default function Profile() {
             {panel("agents", <AgentsPanel />)}
           </div>
 
-          {/* PROFILE SETTINGS, its own page (Direction D, 25 Nov 2026). One line here; the top row and the header's
-              account menu have the other doors. */}
-          <div className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-dash-edge pt-6 text-sm text-muted-foreground">
-            <p className="m-0">
-              {t({ message: "Your account, notifications, language and inner life live in settings.", context: "Profile: the line at the foot of the sheet" })}
-            </p>
-            <nav aria-label={t({ message: "Quick links", context: "Profile: the foot of the sheet's links to other pages" })} className="flex flex-wrap items-center gap-x-5">
-              {[
-                { href: "/quests", label: t({ message: "Quests", context: "profile, quick links" }) },
-                { href: "/circles", label: t({ message: "Circles", context: "profile, quick links" }) },
-                { href: "/housing", label: t({ message: "Housing", context: "profile, quick links" }) },
-              ]
-                .filter((l) => storyShown(l.href))
-                .map((l) => (
-                  <Link key={l.href} href={l.href} className={`${LINK} inline-flex min-h-11 items-center`}>
-                    {l.label}
-                  </Link>
-                ))}
-              <Link href="/profile/settings" className={`${LINK} inline-flex min-h-11 items-center`}>
-                {t({ message: "Open settings", context: "Profile: the foot of the sheet's door to the settings page" })}
-              </Link>
-            </nav>
-          </div>
+          <SheetFoot />
         </div>
         <MoonDock />
       </div>
