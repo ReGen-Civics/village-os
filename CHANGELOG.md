@@ -42,6 +42,24 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.63 (2026-12-08)
+
+### What changed for your village
+
+- **Your village guide comes first in the companions' menu.** The guide's row now heads the list, above the member's other companions.
+- **Edit words in the companions' menu is for admins.** The row shows only for an admin who may edit words. Anyone else who may edit words still finds it in the account menu and the More sheet.
+- **The two download icons line up.** Beside Edit words and Fixes & features in the companions' menu, the guide download icons now stand in one column.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.62 is safe.
+
+---
+
 ## 1.4.62 (2026-12-08)
 
 ### What changed for your village

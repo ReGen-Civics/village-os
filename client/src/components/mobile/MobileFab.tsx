@@ -192,12 +192,9 @@ export function personalCompanion(army: readonly CompanionView[] | null): Compan
 export function cornerRows(o: { signedIn: boolean; admin: boolean; army: readonly CompanionView[] | null; guide: string; t: T; canEditWords?: boolean }): CornerRow[] {
   const rows: CornerRow[] = [];
   const personal = personalCompanion(o.army);
-  for (const c of o.army ?? []) {
-    if (c === personal) continue;
-    rows.push({ key: `companion-${c.id}`, label: c.name, sub: waitingWords(draftsWaiting([c]), o.t), companion: c, face: { look: c.look, url: c.lookUrl } });
-  }
   // The guide's row opens its panel for everybody since "Share feedback" moved in (the fold of /feedback,
   // 26 Nov 2026): the guide's help, the feedback door, and Admin's helper for an admin sit there together.
+  // It comes first in the list, above the other companions (Rye, 8 Dec 2026: "Have scarlet come first in the list").
   rows.push({
     key: "guide",
     label: o.guide,
@@ -205,12 +202,16 @@ export function cornerRows(o: { signedIn: boolean; admin: boolean; army: readonl
     guidePanel: true,
     face: guideFace(o.army),
   });
+  for (const c of o.army ?? []) {
+    if (c === personal) continue;
+    rows.push({ key: `companion-${c.id}`, label: c.name, sub: waitingWords(draftsWaiting([c]), o.t), companion: c, face: { look: c.look, url: c.lookUrl } });
+  }
   // Fixes & features is woven into the companions' button (Rye, 7 Dec 2026: "weave in the fixes and features button
   // into the Scarlet button so that when we click on that we see the various character and the fixes and features
   // button"). It is the row nearest the button, for everybody, a visitor too; the phone's own round button is gone.
-  // Edit words stands just above it (Rye, 7-8 Dec 2026), for a person who may edit words and nobody else, so Fixes & features
-  // stays the row nearest the button.
-  if (o.canEditWords) {
+  // Edit words stands just above it (Rye, 7-8 Dec 2026), so Fixes & features stays the row nearest the button. In this list
+  // it is for an admin who may edit words and nobody else (Rye, 8 Dec 2026: "have 'edit words' only show for admins").
+  if (o.canEditWords && o.admin) {
     rows.push({
       key: "editWords",
       label: o.t(msg({ message: "Edit words", context: "the corner: the row that switches Edit words on or off" })),
@@ -228,6 +229,21 @@ export function cornerRows(o: { signedIn: boolean; admin: boolean; army: readonl
   });
   if (!o.signedIn) rows.push({ key: "signin", label: o.t(msg({ message: "Sign in", context: "the corner: a visitor's row" })), href: "/login" });
   return rows;
+}
+
+/**
+ * The rows cut into runs: each run of rows with a how-to guide becomes one grid, so their download links line up in one
+ * column, and every other row stands alone as before. Pure.
+ */
+export function segments(rows: readonly CornerRow[]): { grid: boolean; from: number; rows: CornerRow[] }[] {
+  const out: { grid: boolean; from: number; rows: CornerRow[] }[] = [];
+  rows.forEach((row, i) => {
+    const grid = !!row.download;
+    const last = out[out.length - 1];
+    if (last && last.grid && grid) last.rows.push(row);
+    else out.push({ grid, from: i, rows: [row] });
+  });
+  return out;
 }
 
 /** The face the guide wears: the member's personal companion's, or the village's macaw. Pure. */
@@ -468,7 +484,8 @@ export default function MobileFab() {
           }`}
           style={{ transition: `visibility 0s linear ${open ? "0s" : "400ms"}` }}
         >
-          {rows.map((a, i) => {
+          {(() => {
+          const drawRow = (a: CornerRow, i: number, gridRow?: number) => {
             // Nearest the trigger reveals first, so the stack springs upward.
             const delay = open ? `${(rows.length - 1 - i) * 38}ms` : `${i * 18}ms`;
             const shown = open ? "opacity-100 translate-x-0 scale-100" : "opacity-0 -translate-x-5 md:translate-x-5 scale-90";
@@ -529,32 +546,47 @@ export default function MobileFab() {
               );
             }
             if (a.download) {
-              // A row with a how-to guide: its main button and the download link are two siblings in one frame, never one
-              // inside the other. The frame carries the springy entrance; on a phone the link stands right of the label, from
-              // `md` up (rows right-aligned) left of the face.
-              return (
-                <div key={a.key} className={`flex flex-row md:flex-row-reverse items-center gap-1 transition-[transform,opacity] duration-300 ${shown}`} style={style}>
-                  <button
-                    type="button"
-                    onClick={closeThenRun}
-                    className={base}
-                    role={a.editWords ? "switch" : "menuitem"}
-                    aria-checked={a.editWords ? editing : undefined}
-                    data-edit-words-row={a.editWords ? "" : undefined}
-                    tabIndex={open ? 0 : -1}
-                  >
-                    {inner}
-                  </button>
+              // A row with a how-to guide: its main button and the download link are two siblings, never one inside the
+              // other, and two cells of the guides' grid (below), so every download link stands in one column whatever
+              // each label's width. On a phone the link stands right of the row; from `md` up (rows right-aligned) left.
+              const cell = { ...style, gridRow };
+              return [
+                <button
+                  key={a.key}
+                  type="button"
+                  onClick={closeThenRun}
+                  className={`${cls} col-start-1 justify-self-start md:col-start-2 md:justify-self-end`}
+                  style={cell}
+                  role={a.editWords ? "switch" : "menuitem"}
+                  aria-checked={a.editWords ? editing : undefined}
+                  data-edit-words-row={a.editWords ? "" : undefined}
+                  tabIndex={open ? 0 : -1}
+                >
+                  {inner}
+                </button>,
+                <span key={`${a.key}-guide`} className={`col-start-2 md:col-start-1 flex transition-[transform,opacity] duration-300 ${shown}`} style={cell}>
                   <GuideDownloadLink guide={a.download} tone="chip" role="menuitem" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)} />
-                </div>
-              );
+                </span>,
+              ];
             }
             return (
               <button key={a.key} type="button" onClick={closeThenRun} className={cls} style={style} role="menuitem" tabIndex={open ? 0 : -1}>
                 {inner}
               </button>
             );
-          })}
+          };
+          return segments(rows).map((seg) =>
+            seg.grid ? (
+              // The rows with a how-to guide share one two-column grid, so their download links line up (Rye, 8 Dec
+              // 2026: "line them up"). A link draws nothing while its guide is not uploaded, and its column then is empty.
+              <div key={`guides-${seg.from}`} className="grid grid-cols-[auto_auto] items-center gap-x-1 gap-y-2.5" data-guide-rows="">
+                {seg.rows.map((a, j) => drawRow(a, seg.from + j, j + 1))}
+              </div>
+            ) : (
+              seg.rows.map((a, j) => drawRow(a, seg.from + j))
+            ),
+          );
+          })()}
         </div>
 
         {/* Trigger: the companions standing, or the guide's spiral for anybody without one yet. The ring
