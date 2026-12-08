@@ -1,0 +1,24 @@
+# needs-native-review: the Upload a picture button beside a picture box in Admin, Pages, 8 Dec 2026
+msgctxt "admin pages editor, picture box: the button that uploads a picture"
+msgid "Upload a picture"
+msgstr "Subir una imagen"
+
+# needs-native-review: the Upload a picture button beside a picture box in Admin, Pages, 8 Dec 2026
+msgctxt "admin pages editor, picture box: while a picture uploads"
+msgid "Uploading..."
+msgstr "Subiendo..."
+
+# needs-native-review: the Upload a picture button beside a picture box in Admin, Pages, 8 Dec 2026
+msgctxt "admin pages editor, picture box: after an upload"
+msgid "Uploaded. Press Save to use it."
+msgstr "Subida. Pulse Guardar para usarla."
+
+# needs-native-review: the Upload a picture button beside a picture box in Admin, Pages, 8 Dec 2026
+msgctxt "admin pages editor, picture box: an upload failed"
+msgid "The picture did not upload."
+msgstr "La imagen no se subió."
+
+# needs-native-review: the Upload a picture button beside a picture box in Admin, Pages, 8 Dec 2026
+msgctxt "admin pages editor, picture box: the file was not a picture"
+msgid "That file is not a picture. Pick a JPG, PNG or WebP."
+msgstr "Ese archivo no es una imagen. Elija un JPG, PNG o WebP."
