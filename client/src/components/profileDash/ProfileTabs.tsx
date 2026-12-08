@@ -11,7 +11,8 @@
  *   party       who you invited and who you are with
  *
  * "log" is not a tab: it names the quest log above them (the asks, your tasks, the board), so an anchor there opens
- * the log in full instead of switching a tab.
+ * the log in full instead of switching a tab. "words" is the Road's fold of the member's own words (what they wrote
+ * when they joined, their journal, their Gene Keys card): an anchor there opens the Road and the fold.
  *
  * It is a real tablist (WAI-ARIA: arrow keys, Home and End move between tabs and select them), sticky under the site
  * header on a phone, where the page is long.
@@ -24,7 +25,7 @@ import type { MessageDescriptor } from "@lingui/core";
 export const PROFILE_TABS = ["road", "roles", "powers", "inventory", "party"] as const;
 export type SheetTab = (typeof PROFILE_TABS)[number];
 /** A place on the sheet: one of the tabs, or the quest log above them. */
-export type ProfileTab = SheetTab | "log";
+export type ProfileTab = SheetTab | "log" | "words";
 
 const LABEL: Record<SheetTab, MessageDescriptor> = {
   road: msg({ message: "Road", context: "ProfileTabs: the sheet's tab, your path and its next step" }),
@@ -57,6 +58,10 @@ export const TAB_OF_ANCHOR: Record<string, ProfileTab> = {
   "my-needs": "party",
   invite: "party",
   "sheet-paths": "road",
+  "your-words": "words",
+  "joining-words": "words",
+  journal: "words",
+  "gene-keys": "words",
   roles: "roles",
   // The role cards (MyRoleCards): the section, and each role by `#role-<id>` (tabOfAnchor below).
   "sheet-roles": "roles",
