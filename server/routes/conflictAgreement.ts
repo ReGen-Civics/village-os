@@ -309,6 +309,7 @@ export function register(app: Express, deps: Deps): void {
           entityType: "app_config",
           entityRef: "conflict-agreement",
           audience: "public",
+          originModuleId: "conflict-evolution",
         });
       }
     }
