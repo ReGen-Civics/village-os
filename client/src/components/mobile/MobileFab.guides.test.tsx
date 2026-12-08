@@ -12,7 +12,7 @@ import { memoryLocation } from "wouter/memory-location";
 import { i18n, type MessageDescriptor } from "@lingui/core";
 
 const session = vi.hoisted(() => ({
-  user: null as null | { id: string; name: string },
+  user: null as null | { id: string; name: string; role?: string },
   may: false,
   on: false,
   images: {} as Record<string, string>,
@@ -68,7 +68,9 @@ describe("cornerRows with Edit words", () => {
     const base = { signedIn: true, admin: false, army: [], guide: "Ceiba", t };
     expect(cornerRows(base).map((r) => r.key)).toEqual(["guide", "fixes"]);
     expect(cornerRows({ ...base, canEditWords: false }).map((r) => r.key)).toEqual(["guide", "fixes"]);
-    const rows = cornerRows({ ...base, canEditWords: true });
+    // Only an admin sees it in this list (Rye, 8 Dec 2026), even when the server says they may edit words.
+    expect(cornerRows({ ...base, canEditWords: true }).map((r) => r.key)).toEqual(["guide", "fixes"]);
+    const rows = cornerRows({ ...base, admin: true, canEditWords: true });
     expect(rows.map((r) => r.key)).toEqual(["guide", "editWords", "fixes"]);
     expect(rows[1]).toMatchObject({ label: "Edit words", sub: "Tap any words to change them", editWords: true, download: "editWords" });
     expect(rows[2]).toMatchObject({ download: "fixes" });
@@ -81,8 +83,15 @@ describe("Scarlet's menu, drawn", () => {
     expect(screen.queryByRole("switch", { name: /Edit words/ })).toBeNull();
   });
 
+  it("shows no Edit words row for a member who may edit words but is not an admin", async () => {
+    session.may = true;
+    await open();
+    expect(screen.queryByRole("switch", { name: /Edit words/ })).toBeNull();
+  });
+
   it("shows the Edit words switch for a person who may, which turns Edit words on and shuts the menu", async () => {
     session.may = true;
+    session.user = { id: "u1", name: "Ana", role: "admin" };
     await open();
     const row = screen.getByRole("switch", { name: /Edit words/ });
     expect(row).toHaveAttribute("aria-checked", "false");
@@ -96,6 +105,7 @@ describe("Scarlet's menu, drawn", () => {
 
   it("reads On and turns it off again when the switch is already on", async () => {
     session.may = true;
+    session.user = { id: "u1", name: "Ana", role: "admin" };
     session.on = true;
     await open();
     const row = screen.getByRole("switch", { name: /Edit words/ });
@@ -107,18 +117,21 @@ describe("Scarlet's menu, drawn", () => {
 
   it("is not left to the tap layer: the row is marked as Edit words' own switch", async () => {
     session.may = true;
+    session.user = { id: "u1", name: "Ana", role: "admin" };
     await open();
     expect(screen.getByRole("switch", { name: /Edit words/ })).toHaveAttribute("data-edit-words-row");
   });
 
   it("draws no download link until the village has uploaded the PDF", async () => {
     session.may = true;
+    session.user = { id: "u1", name: "Ana", role: "admin" };
     await open();
     expect(screen.queryByLabelText(/Download the/)).toBeNull();
   });
 
   it("draws each row's download link beside its button, outside it, once the PDF is set", async () => {
     session.may = true;
+    session.user = { id: "u1", name: "Ana", role: "admin" };
     session.images = { fixesGuidePdf: FIXES, editWordsGuidePdf: WORDS };
     await open();
     const fixesLink = screen.getByLabelText("Download the Fixes & features guide (PDF)");
@@ -129,11 +142,19 @@ describe("Scarlet's menu, drawn", () => {
     expect(editLink).toHaveAttribute("download");
     const fixesButton = screen.getByRole("menuitem", { name: /^Fixes & features/ });
     const editButton = screen.getByRole("switch", { name: /Edit words/ });
+    const grid = fixesButton.closest("[data-guide-rows]");
+    expect(grid).not.toBeNull();
     for (const [link, button] of [[fixesLink, fixesButton], [editLink, editButton]] as const) {
       expect(button.contains(link)).toBe(false);
       expect(link.closest("button")).toBeNull();
-      expect(link.parentElement).toBe(button.parentElement);
+      // Beside its button: both cells of the one guides' grid, on the same grid row.
+      expect(button.parentElement).toBe(grid);
+      expect(link.parentElement!.parentElement).toBe(grid);
+      expect((link.parentElement as HTMLElement).style.gridRow).toBe(button.style.gridRow);
     }
+    // Lined up (Rye, 8 Dec 2026: "line them up"): both links stand in the same grid column.
+    expect(fixesLink.parentElement!.className).toBe(editLink.parentElement!.className);
+    expect(fixesButton.style.gridRow).not.toBe(editButton.style.gridRow);
   });
 
   it("shows only the Fixes & features link to a person who may not edit words, and pressing it opens nothing else", async () => {
