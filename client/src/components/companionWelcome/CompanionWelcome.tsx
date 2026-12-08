@@ -74,21 +74,21 @@ const sectionOf = (id: string) => () => {
 const STOPS: Stop[] = [
   {
     id: "card",
-    tab: "today",
+    tab: "log",
     find: sectionOf("hero-name"),
     act: msg({ message: "Tap your ring", context: "companion welcome, tour stop, button on the profile card stop" }),
     say: ({ first }) => i18n._(msg({ message: `This is you, ${first}. Your portrait, your stage and your XP ring. Watch it fill as you play.`, context: "companion welcome, tour stop, the profile card" })),
   },
   {
     id: "today",
-    tab: "today",
+    tab: "log",
     find: sectionOf("today-h"),
     act: msg({ message: "Mark today's mood", context: "companion welcome, tour stop, button on the today stop" }),
     say: () => i18n._(msg({ message: "Today is your morning page. What's due, who's waiting on you, and one next step, always.", context: "companion welcome, tour stop, the morning page" })),
   },
   {
     id: "companions",
-    tab: "quests",
+    tab: "log",
     find: sectionOf("companions"),
     act: msg({ message: "Wave to us", context: "companion welcome, tour stop, button on the companions stop" }),
     say: ({ name, mates }) => {
@@ -98,7 +98,7 @@ const STOPS: Stop[] = [
   },
   {
     id: "tasks",
-    tab: "quests",
+    tab: "log",
     find: sectionOf("my-tasks"),
     act: msg({ message: "Cheer a task on", context: "companion welcome, tour stop, button on the tasks stop" }),
     say: () => i18n._(msg({ message: "Your tasks. Everything you do for the village lands here, even the surprise ones.", context: "companion welcome, tour stop, the tasks" })),
@@ -112,14 +112,14 @@ const STOPS: Stop[] = [
   },
   {
     id: "progress",
-    tab: "roles",
+    tab: "powers",
     find: sectionOf("powers-h"),
     act: msg({ message: "Unlock a glow", context: "companion welcome, tour stop, button on the progression stop" }),
     say: () => i18n._(msg({ message: "Progression shows the powers you've unlocked. New ones glow when you earn them.", context: "companion welcome, tour stop, the progression" })),
   },
   {
     id: "treasury",
-    tab: "treasury",
+    tab: "inventory",
     find: sectionOf("treasury"),
     act: msg({ message: "Open the purse", context: "companion welcome, tour stop, button on the treasury stop" }),
     say: () => i18n._(msg({ message: "The Treasury: cash owed to you and every token you hold. Every number has a story you can open.", context: "companion welcome, tour stop, the treasury" })),
