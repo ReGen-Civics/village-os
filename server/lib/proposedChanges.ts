@@ -70,6 +70,7 @@ import { liveSeatWords, readSeatTermsBody, SEAT_TERMS_WORDS, seatTermsProblem, t
 import { readTermsOffer } from "../../shared/seatTermsOffer";
 import { TERM_KEYS, TERM_LABELS } from "../../shared/termsWords";
 import { withdrawDraft } from "./orgDrafts";
+import { refusalWords } from "./refuse";
 
 /** The route that makes a new role, checked at filing by `createRoleProblem`. */
 const NEW_ROLE_ROUTE = "/api/admin/org/roles";
@@ -310,12 +311,12 @@ export async function checkProposal(deps: KindDeps, p: ProposalInput): Promise<C
  */
 async function agendaMeeting(pool: Pool, circleId: string, rhythmKey: string | null): Promise<{ ok: true; label: string } | { ok: false; error: string; field: string }> {
   const circle = (await villageCircles(pool)).find((c) => c.id === circleId && c.live);
-  if (!circle) return { ok: false, error: "That circle is not one of the village's live circles.", field: "target.circleId" };
+  if (!circle) return { ok: false, ...refusalWords("proposed.circleNotOneVillageS", "That circle is not one of the village's live circles."), field: "target.circleId" };
   const whose = `the ${circleWords(circle.name)}'s`;
   // No meeting named: the circle's open agenda items, which need no rhythm at all (the lead, 17 Nov 2026).
   if (!rhythmKey) return { ok: true, label: `${whose} open agenda` };
   const rhythm = (await circleRhythmRows(pool, circleId)).find((r) => String(r.rhythm_key) === rhythmKey);
-  if (!rhythm) return { ok: false, error: "That circle keeps no meeting rhythm with that key. Read its rhythms with GET /api/sessions.", field: "target.rhythmKey" };
+  if (!rhythm) return { ok: false, ...refusalWords("proposed.circleKeepsNoMeetingRhythm", "That circle keeps no meeting rhythm with that key. Read its rhythms with GET /api/sessions."), field: "target.rhythmKey" };
   return { ok: true, label: `${whose} ${String(rhythm.name ?? "") || "meeting"}` };
 }
 
@@ -568,7 +569,7 @@ export async function applyProposal(deps: KindDeps, run: Run, kind: ProposalKind
     case "faq_edit": {
       const pathway = String(target.pathway ?? "");
       const list = deps.faqs()[pathway] ?? [];
-      if (!list.some((f) => f.id === String(target.id ?? ""))) return { ok: false, error: "That FAQ is not there any more." };
+      if (!list.some((f) => f.id === String(target.id ?? ""))) return { ok: false, ...refusalWords("proposed.faqNotThereAnyMore", "That FAQ is not there any more.") };
       const next = list.map((f) => (f.id === String(target.id) ? { id: f.id, question: String(body.question ?? f.question), answer: String(body.answer ?? f.answer) } : f));
       return through("PUT", route.path, next);
     }
@@ -591,7 +592,7 @@ export async function applyProposal(deps: KindDeps, run: Run, kind: ProposalKind
       for (const k of ["currentId", "needsNextSeason", "suggestion"]) delete doc[k];
       const seasons = Array.isArray(doc.seasons) ? (doc.seasons as Array<Record<string, unknown>>) : [];
       const at = seasons.findIndex((s) => s.id === String(target.seasonId ?? ""));
-      if (at < 0) return { ok: false, error: "This season's goals live on the season list. Save the season's dates in Admin, Season first." };
+      if (at < 0) return { ok: false, ...refusalWords("proposed.seasonSGoalsLiveSeason", "This season's goals live on the season list. Save the season's dates in Admin, Season first.") };
       const held = Array.isArray(seasons[at].goals) ? (seasons[at].goals as Array<Record<string, unknown>>) : [];
       // A goal that names a held goal's id, or else matches one word for word, keeps that id, so whatever links to it stays linked (`keptGoalIds`).
       const proposed = body.goals as Array<Record<string, unknown>>;
@@ -637,7 +638,7 @@ async function applySeatTerms(deps: KindDeps, run: Run, target: Record<string, u
   const read = readSeatTermsBody(body);
   if (!read.ok) return { ok: false, error: read.error, field: read.field };
   const { role } = await roleOf(deps.pool, String(target.roleId ?? ""));
-  if (!role) return { ok: false, error: "That role is not here any more." };
+  if (!role) return { ok: false, ...refusalWords("proposed.roleNotHereAnyMore", "That role is not here any more.") };
   const held = readTermsOffer(role.termsOffer);
   if (!held.ok) return { ok: false, error: held.problem };
   const termsOffer = termsWithWords(held.settings, read.words);

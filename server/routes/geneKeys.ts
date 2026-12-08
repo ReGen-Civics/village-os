@@ -28,6 +28,7 @@ import {
 } from "../lib/geneKeys";
 import { requireModule } from "../lib/modules";
 import { withoutKeptCards } from "../lib/myCard";
+import { refuse } from "../lib/refuse";
 
 /** Re-exported so server/index.ts reaches them on its one exempt import line for this module. */
 export { exportMemberGeneKeys, geneKeysForAssistant, geneKeysMissing } from "../lib/geneKeys";
@@ -78,13 +79,13 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return res.status(401).json({ error: "auth_required" });
     const uid = String(me.id);
     if (await overLimit(`gene-keys-save:${uid}`, SAVES_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That is a lot of saves for one hour. Try again a little later." });
+      return refuse(res, 429, "common.lotSavesOneHourTry", "That is a lot of saves for one hour. Try again a little later.");
     }
     const save = parseSave(req.body);
     if (!save.ok) return res.status(400).json({ error: save.problem });
     const before = await ownChartOf(getPool(), uid);
     const geneKeys = await saveGeneKeys(getPool(), uid, save);
-    if (!geneKeys) return res.status(500).json({ error: "Your lines did not save. Try again." });
+    if (!geneKeys) return refuse(res, 500, "gene.linesDidNotSaveTry", "Your lines did not save. Try again.");
     // A card drawn from other lines is no longer this member's card: a changed chart clears the kept ones.
     if (JSON.stringify(before) !== JSON.stringify(save.chart)) await forgetCards(uid);
     res.json({ geneKeys, badgeEarned: (await earn(uid, geneKeys.visibility)) ? "Lines found" : null });
@@ -98,7 +99,7 @@ export function register(app: Express, deps: Deps): void {
     const { ok: _ok, ...settings } = patch;
     const uid = String(me.id);
     const geneKeys = await changeGeneKeysSettings(getPool(), uid, settings);
-    if (!geneKeys) return res.status(404).json({ error: "You have no Gene Keys saved yet." });
+    if (!geneKeys) return refuse(res, 404, "gene.noGeneKeysSavedYet", "You have no Gene Keys saved yet.");
     res.json({ geneKeys, badgeEarned: patch.visibility === "show" && (await earn(uid, "show")) ? "Lines found" : null });
   });
 
@@ -113,14 +114,14 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/gene-keys/people", async (req, res) => {
     if (!(await authedUser(req))) return res.status(401).json({ error: "auth_required" });
     const ids = String(req.query?.ids ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-    if (ids.length > PEOPLE_READ_MAX) return res.status(400).json({ error: `Ask for at most ${PEOPLE_READ_MAX} people at once.` });
+    if (ids.length > PEOPLE_READ_MAX) return refuse(res, 400, "gene.askMostPeopleOnce", "Ask for at most {PEOPLE_READ_MAX} people at once.", { PEOPLE_READ_MAX });
     res.json({ people: await geneKeysOfPeople(getPool(), ids) });
   });
 
   app.get("/api/gene-keys/people/:handle", async (req, res) => {
     if (!(await authedUser(req))) return res.status(401).json({ error: "auth_required" });
     const handle = String(req.params.handle ?? "").trim();
-    if (!handle) return res.status(400).json({ error: "Name a member." });
+    if (!handle) return refuse(res, 400, "gene.nameMember", "Name a member.");
     res.json({ geneKeys: await geneKeysOfHandle(getPool(), handle) });
   });
 
@@ -140,7 +141,7 @@ export function register(app: Express, deps: Deps): void {
       try {
         places = await fs.promises.readFile(PLACES_FILE, "utf8");
       } catch {
-        return res.status(503).json({ error: "The town list is missing from this build." });
+        return refuse(res, 503, "common.townListMissingBuild", "The town list is missing from this build.");
       }
     }
     res.setHeader("Cache-Control", `private, max-age=${PLACES_MAX_AGE_SECONDS}`);

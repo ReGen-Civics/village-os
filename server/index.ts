@@ -6639,7 +6639,7 @@ async function startServer() {
       if (webhookHits.size > 5000) webhookHits.clear(); // bounded, never a leak
       webhookHits.set(who, { n: 1, resetAt: now + 60_000 });
     } else if (++slot.n > WEBHOOK_MAX_PER_MIN) {
-      return res.status(429).json({ error: "too many webhook deliveries; retry shortly" });
+      return refuse(res, 429, "webhook.tooManyWebhookDeliveriesRetry", "too many webhook deliveries; retry shortly");
     }
     const out = await handleStripeEvent(
       getPool(),
@@ -6686,11 +6686,11 @@ async function startServer() {
       if (webhookHits.size > 5000) webhookHits.clear();
       webhookHits.set(who, { n: 1, resetAt: now + 60_000 });
     } else if (++slot.n > WEBHOOK_MAX_PER_MIN) {
-      return res.status(429).json({ error: "too many webhook deliveries; retry shortly" });
+      return refuse(res, 429, "webhook.tooManyWebhookDeliveriesRetry", "too many webhook deliveries; retry shortly");
     }
 
     const secret = usableVoiceSecret(); // typed into Admin first, the host variable second (R171); "" when the check refuses it
-    if (!secret) return res.status(503).json({ error: "this village has no claim receiver configured" });
+    if (!secret) return refuse(res, 503, "webhook.villageNoClaimReceiverConfigured", "this village has no claim receiver configured");
 
     const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.from("");
     const sent = String(req.headers["x-hypha-signature"] ?? "").replace(/^sha256=/, "").trim();
@@ -6712,19 +6712,19 @@ async function startServer() {
      * The hex test makes anything that is not a sha256 digest fail on shape, and
      * `secretEquals` compares BUFFER lengths, which is the length that matters.
      */
-    if (!/^[0-9a-f]{64}$/.test(sent)) return res.status(401).json({ error: "bad signature" });
-    if (!secretEquals(sent, expected)) return res.status(401).json({ error: "bad signature" });
+    if (!/^[0-9a-f]{64}$/.test(sent)) return refuse(res, 401, "common.badSignature", "bad signature");
+    if (!secretEquals(sent, expected)) return refuse(res, 401, "common.badSignature", "bad signature");
 
     let payload: any;
     try {
       payload = JSON.parse(raw.toString("utf8"));
     } catch {
-      return res.status(400).json({ error: "that body is not JSON" });
+      return refuse(res, 400, "webhook.bodyNotJson", "that body is not JSON");
     }
 
     const claimId = String(payload?.claimId ?? payload?.claim_id ?? "").trim();
     const verdict = HYPHA_VERDICTS[String(payload?.status ?? payload?.state ?? "").toLowerCase()];
-    if (!claimId) return res.status(400).json({ error: "no claim named" });
+    if (!claimId) return refuse(res, 400, "webhook.noClaimNamed", "no claim named");
     if (!verdict) {
       /*
        * A SIGNED delivery this village cannot read. Whoever sent it holds the
@@ -6740,7 +6740,7 @@ async function startServer() {
         where: "hypha voice claim webhook",
         detail: { claimId },
       });
-      return res.status(400).json({ error: "that is not a verdict this village understands" });
+      return refuse(res, 400, "webhook.notVerdictVillageUnderstands", "that is not a verdict this village understands");
     }
 
     const out = await settleVoiceClaim(
@@ -7227,7 +7227,7 @@ async function startServer() {
         baseUrl: req.body?.baseUrl,
         model: req.body?.model,
       }, process.env, Number(user.tokenVersion ?? 0));
-      if (!out.ok) return res.status(out.status ?? 400).json({ error: out.error }); // 401 when the session ended since its check
+      if (!out.ok) return refuseWith(res, out.status ?? 400, out); // 401 when the session ended since its check
       void recordEvent(getPool(), {
         kind: "agent_key", text: `set their own assistant key (${out.view.provider})`,
         actorUserId: user.id, actorKind: "agent", entityType: "member_key", entityRef: user.id, audience: "admin",
@@ -8062,7 +8062,7 @@ async function startServer() {
     const content = contentRepo.get();
     const section = content[req.params.section];
     if (section === undefined) {
-      return res.status(404).json({ error: "Section not found" });
+      return refuse(res, 404, "content.sectionNotFound", "Section not found");
     }
     if (await isAdmin(req)) return res.json(section);
     // The team cards carry surnames, portraits and bios: only for a reader who may see people (server/lib/teamCards.ts).
@@ -8122,7 +8122,7 @@ async function startServer() {
     const content = contentRepo.get();
     // A save names the words it was opened on; when they moved since, it never writes over them.
     const was = req.get("x-content-was");
-    if (was && was !== contentVersion(content[req.params.section])) return res.status(409).json({ error: "These words changed since this page was opened. Reload it to see them, then make your change again." });
+    if (was && was !== contentVersion(content[req.params.section])) return refuse(res, 409, "common.theseWordsChangedSincePage", "These words changed since this page was opened. Reload it to see them, then make your change again.");
     content[req.params.section] = req.body;
     await contentRepo.put(content);
     res.json({ success: true });
@@ -10297,7 +10297,7 @@ async function startServer() {
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to raise your hand" });
     // 0049: the map shows org seats, so this is the id a raised hand carries.
     const role = (await listOrgRoles(getPool())).find((r) => r.id === req.params.id);
-    if (!role) return res.status(404).json({ error: "Role not found" });
+    if (!role) return refuse(res, 404, "common.roleNotFound", "Role not found");
     // Applying for an example seat writes a real submission into the
     // stewards' inbox for a role that will be deleted on retirement, leaving
     // the member's application pointing at nothing.
@@ -10349,15 +10349,15 @@ async function startServer() {
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to reach people" });
     const ctx = await capabilityCtx(user);
     if (!hasCapability("map.contact", ctx)) {
-      return res.status(403).json({ error: "Reaching people through the relay opens at the member stage" });
+      return refuse(res, 403, "map.reachingPeopleThroughRelayOpens", "Reaching people through the relay opens at the member stage");
     }
     const dailyCap = numberVar("map.contact_daily_cap");
-    if (dailyCap <= 0) return res.status(403).json({ error: "The contact relay is switched off" });
+    if (dailyCap <= 0) return refuse(res, 403, "map.contactRelaySwitchedOff", "The contact relay is switched off");
     const { toUserId, roleId, circleId, questId, queryId, message } = req.body ?? {};
     if (!toUserId || !String(message ?? "").trim()) {
-      return res.status(400).json({ error: "A recipient and a message are required" });
+      return refuse(res, 400, "map.recipientMessageRequired", "A recipient and a message are required");
     }
-    if (toUserId === user.id) return res.status(400).json({ error: "That's you" });
+    if (toUserId === user.id) return refuse(res, 400, "map.s", "That's you");
     const recipient = await members.byId(String(toUserId));
     if (!recipient || departedRecipient(recipient)) return res.status(404).json({ error: recipient ? DEPARTED_RECIPIENT : "Member not found" }); // nothing reaches a tombstone, round 4 finding 7: server/lib/departed.ts
     // Example identities carry empty prefs, so contactable is not false, and
@@ -10368,14 +10368,14 @@ async function startServer() {
     // carried exactly this guard since the first review.
     if (isExampleUser(recipient)) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     if (recipient.contactable === false) {
-      return res.status(403).json({ error: "This member has chosen not to be contacted through the map" });
+      return refuse(res, 403, "map.memberChosenNotContactedThrough", "This member has chosen not to be contacted through the map");
     }
     const counts = await contactCountsToday(getPool(), user.id, recipient.id);
     if (counts.sent >= dailyCap) {
-      return res.status(429).json({ error: `You've reached today's limit of ${dailyCap} introductions` });
+      return refuse(res, 429, "map.veReachedTodaySLimit", "You've reached today's limit of {dailyCap} introductions", { dailyCap });
     }
     if (counts.received >= numberVar("map.contact_recipient_daily_cap")) {
-      return res.status(429).json({ error: "Their day is full. Try one of the circle's open quests instead" });
+      return refuse(res, 429, "map.theirDayFullTryOne", "Their day is full. Try one of the circle's open quests instead");
     }
 
     // The seat someone is being contacted AS. Org plane, matching the map.
@@ -14046,7 +14046,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         if (webhookHits.size > 5000) webhookHits.clear(); // bounded, never a leak
         webhookHits.set(who, { n: 1, resetAt: now + 60_000 });
       } else if (++slot.n > WEBHOOK_MAX_PER_MIN) {
-        return res.status(429).json({ error: "too many webhook deliveries; retry shortly" });
+        return refuse(res, 429, "webhook.tooManyWebhookDeliveriesRetry", "too many webhook deliveries; retry shortly");
       }
     }
     if (LIFECYCLE_RANK[effectiveLifecycle("automation")] < LIFECYCLE_RANK.preview) {
@@ -14069,7 +14069,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       });
     }
     const { id, title, url, durationS, transcript } = req.body ?? {};
-    if (!id || !String(title ?? "").trim()) return res.status(400).json({ error: "id and title required" });
+    if (!id || !String(title ?? "").trim()) return refuse(res, 400, "webhook.idTitleRequired", "id and title required");
     const r = await ingestRecording(getPool(), {
       source: "riverside", externalId: String(id), title: String(title), url: url ?? null,
       durationS: durationS == null ? null : Number(durationS),
@@ -14597,13 +14597,13 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const rules = await listRules(getPool());
     const rule = rules.find((r) => r.id === ruleId);
     if (!rule || !visibleRules([rule], viewer).length) {
-      return res.status(404).json({ error: "No such spending rule" });
+      return refuse(res, 404, "resource.noSuchSpendingRule", "No such spending rule");
     }
     if (!ruleAppliesTo(rule, viewer)) {
-      return res.status(403).json({ error: "This rule does not name a role you hold" });
+      return refuse(res, 403, "resource.ruleDoesNotNameRole", "This rule does not name a role you hold");
     }
     if (rule.approval === "none") {
-      return res.status(400).json({ error: "No approval is needed under this rule. Spend it well" });
+      return refuse(res, 400, "resource.noApprovalNeededUnderRule", "No approval is needed under this rule. Spend it well");
     }
     if (!viewer.canRequest) {
       const forumOn = LIFECYCLE_RANK[effectiveLifecycle("forum")] >= LIFECYCLE_RANK.members;
@@ -14614,12 +14614,12 @@ Send an empty drafts array when you are still listening. A role payload is {name
       });
     }
     if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
-      return res.status(400).json({ error: "Say how much, in minor units of the rule's own currency" });
+      return refuse(res, 400, "resource.sayHowMuchMinorUnits", "Say how much, in minor units of the rule's own currency");
     }
     if (amountMinor > rule.amountMinor) {
-      return res.status(400).json({ error: "That is above this rule's ceiling. Ask for the ceiling or split the purchase into decisions" });
+      return refuse(res, 400, "resource.aboveRuleSCeilingAsk", "That is above this rule's ceiling. Ask for the ceiling or split the purchase into decisions");
     }
-    if (!purpose) return res.status(400).json({ error: "Say what the money is for" });
+    if (!purpose) return refuse(res, 400, "resource.sayWhatMoney", "Say what the money is for");
     const requestKey = requestKeyFor(rule.id, amountMinor);
     const [open] = await getPool().query<any[]>(
       "SELECT id FROM forum_threads WHERE author_id = ? AND kind = 'decision' AND hidden_at IS NULL " +
@@ -14628,10 +14628,10 @@ Send an empty drafts array when you are still listening. A role payload is {name
       [user.id, requestKey],
     );
     if (open.length) {
-      return res.status(409).json({
-        error: "You already have this ask open",
-        threadId: String(open[0].id),
-      });
+      return refuse(res,
+        409,
+        "resource.alreadyAskOpen",
+        "You already have this ask open", undefined, { threadId: String(open[0].id) });
     }
     const prefill = buildApprovalRequest(
       rule,
@@ -14739,10 +14739,10 @@ Send an empty drafts array when you are still listening. A role payload is {name
       }
     }
     if (req.body.scope === "circle" && !(circlesRepo.all() as any[]).some((c: any) => c.id === String(req.body.scopeId))) {
-      return res.status(400).json({ error: "No such circle" });
+      return refuse(res, 400, "resource.noSuchCircle", "No such circle");
     }
     if (req.body.scope === "role" && !orgRoles.some((r) => r.id === String(req.body.scopeId))) {
-      return res.status(400).json({ error: "No such role" });
+      return refuse(res, 400, "resource.noSuchRole", "No such role");
     }
     const id = await upsertRule(getPool(), req.body, adminActor(req)?.id ?? user?.id ?? null);
     // The first real declaration retires the module's standing examples.
@@ -14754,7 +14754,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const { declareCtx, orgRoles, user } = await resourcesViewerFor(req);
     const rules = await listRules(getPool());
     const rule = rules.find((r) => r.id === req.params.id);
-    if (!rule) return res.status(404).json({ error: "No such spending rule" });
+    if (!rule) return refuse(res, 404, "resource.noSuchSpendingRule", "No such spending rule");
     // 0103: ACT.
     const { ctx: actCtx, verdict } = await resourcesDeclareAct(req, declareCtx);
     if (!mayDeclareResources(ruleDeclareTarget(rule, orgRoles), actCtx)) {
@@ -14783,7 +14783,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const { ctx: actCtx, verdict } = await resourcesDeclareAct(req, declareCtx);
     if (!mayDeclareResources("village", actCtx)) return refuseDeclare(res, verdict);
     const gone = await deleteSource(getPool(), String(req.params.id), adminActor(req)?.id ?? user?.id ?? null);
-    if (!gone) return res.status(404).json({ error: "No such funding source" });
+    if (!gone) return refuse(res, 404, "resource.noSuchFundingSource", "No such funding source");
     res.json({ success: true });
   });
 
@@ -14797,7 +14797,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       return refuseDeclare(res, verdict);
     }
     if (!(circlesRepo.all() as any[]).some((c: any) => c.id === String(req.body.circleId))) {
-      return res.status(400).json({ error: "No such circle" });
+      return refuse(res, 400, "resource.noSuchCircle", "No such circle");
     }
     const id = await upsertBudget(getPool(), req.body, adminActor(req)?.id ?? user?.id ?? null);
     onRealItemPublished(getPool(), "resources", adminActor(req)?.id ?? user?.id ?? null);
@@ -14808,7 +14808,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const { declareCtx, user } = await resourcesViewerFor(req);
     const budgets = await listBudgets(getPool());
     const budget = budgets.find((b) => b.id === req.params.id);
-    if (!budget) return res.status(404).json({ error: "No such budget" });
+    if (!budget) return refuse(res, 404, "common.noSuchBudget", "No such budget");
     // 0103: ACT. A DELETE carries no body, so the hatch is the header.
     const { ctx: actCtx, verdict } = await resourcesDeclareAct(req, declareCtx);
     if (!mayDeclareResources(budget.circleId, actCtx)) return refuseDeclare(res, verdict);
@@ -15057,7 +15057,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const r = await verifyWalletSignature(getPool(), {
       userId: user.id, address: String(address ?? ""), signature: String(signature ?? ""), host,
     });
-    if (!r.ok) return res.status(400).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 400, r);
     try {
       await members.update(user.id, (u: any) => {
         u.walletAddress = r.address;
@@ -17064,7 +17064,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   app.put("/api/admin/integrations/:key", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const key = String(req.params.key) as SecretKey;
-    if (!SECRET_KEYS.includes(key)) return res.status(404).json({ error: `unknown integration key "${key}"` });
+    if (!SECRET_KEYS.includes(key)) return refuse(res, 404, "integration.unknownIntegrationKey", "unknown integration key \"{key}\"", { key });
     const actor = (await authedUser(req))?.id ?? adminActor(req)?.id ?? null;
     if (!actor) return res.status(401).json({ error: "auth_required", message: "Setting a key needs a named admin" });
     const value = String(req.body?.value ?? "");
@@ -17330,7 +17330,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     fontUpload.single("file")(req, res, async (err: any) => {
       if (err) return res.status(400).json({ error: err.message || "Upload failed" });
-      if (!req.file) return res.status(400).json({ error: "Missing file" });
+      if (!req.file) return refuse(res, 400, "common.missingFile", "Missing file");
 
       // The acknowledgment gates the write, not just the UI.
       if (String(req.body?.licenceAck) !== "true") {
@@ -17343,14 +17343,14 @@ Send an empty drafts array when you are still listening. A role payload is {name
 
       const family = sanitizeFontName(req.body?.family);
       if (!family) {
-        return res.status(400).json({ error: "Font name must be letters, digits, spaces or hyphens (e.g. \"Village Hand\")." });
+        return refuse(res, 400, "brand.fontNameMustLettersDigits", "Font name must be letters, digits, spaces or hyphens (e.g. \"Village Hand\").");
       }
 
       // Trust the bytes, not the filename: this file is served publicly from
       // our origin, so a renamed HTML file wearing .woff2 must die here.
       const magic = FONT_MAGIC.find((m) => m.check(req.file!.buffer));
       if (!magic) {
-        return res.status(400).json({ error: "Not a recognisable font file. Upload a .woff2 (best), .woff, .ttf or .otf." });
+        return refuse(res, 400, "brand.notRecognisableFontFileUpload", "Not a recognisable font file. Upload a .woff2 (best), .woff, .ttf or .otf.");
       }
 
       const filename = `brand-font-${Date.now()}-${Math.random().toString(36).slice(2, 7)}${magic.ext}`;
@@ -17361,7 +17361,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         // single shape for every writer into the volume.
         writeToVolume(UPLOADS_DIR, filename, req.file.buffer);
       } catch {
-        return res.status(500).json({ error: "Could not save the font" });
+        return refuse(res, 500, "brand.couldNotSaveFont", "Could not save the font");
       }
 
       // Activate in one step: uploading a font and then finding nothing
@@ -18563,7 +18563,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const rows = Array.isArray(req.body?.rows) ? req.body.rows : [];
     if (!rows.length || (await overLimit(`walk-log:${clientIp(req)}`, WALK_LOG_PER_IP_HOURLY, 60 * 60 * 1000))) return res.json({ recorded: 0 });
     const session = typeof req.body?.sessionKey === "string" ? req.body.sessionKey : "";
-    if (!session) return res.status(400).json({ error: "sessionKey required" });
+    if (!session) return refuse(res, 400, "map.sessionkeyRequired", "sessionKey required");
     const lang = typeof req.body?.lang === "string" ? req.body.lang : null;
     const wrote = await recordWalkRows(
       getPool(),
@@ -18608,7 +18608,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const mapKey = sanitiseMapKey(req.body?.id);
     const on = req.body?.on === true;
     if (!isPromiseKind(kind) || !mapKey) {
-      return res.status(400).json({ error: "kind and id are required" });
+      return refuse(res, 400, "map.kindIdRequired", "kind and id are required");
     }
     const pool = getPool();
     // The state to fall back to when a promise does not stand: whatever the
@@ -20792,7 +20792,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         if (webhookHits.size > 5000) webhookHits.clear();
         webhookHits.set(who, { n: 1, resetAt: now + 60_000 });
       } else if (++slot.n > WEBHOOK_MAX_PER_MIN) {
-        return res.status(429).json({ error: "too many deliveries; retry shortly" });
+        return refuse(res, 429, "webhook.tooManyDeliveriesRetryShortly", "too many deliveries; retry shortly");
       }
     }
     const expected = secretValue("governance_hub_secret");
@@ -20855,11 +20855,11 @@ Send an empty drafts array when you are still listening. A role payload is {name
      */
     const outcome = String(req.body?.outcome ?? "");
     if (outcome !== "passed" && outcome !== "failed") {
-      return res.status(400).json({ error: "outcome passed|failed is required" });
+      return refuse(res, 400, "webhook.outcomePassedFailedRequired", "outcome passed|failed is required");
     }
     const inbound = readInboundOutcome(req.body, outcome === "passed" ? "confirmed" : "rejected");
     if (!inbound.marker && !inbound.agreementId) {
-      return res.status(400).json({ error: "a marker carrying [gm:…] or an agreementId is required" });
+      return refuse(res, 400, "webhook.markerCarryingGmAgreementidRequired", "a marker carrying [gm:…] or an agreementId is required");
     }
     const match = await matchOutcome(inbound, {
       byAgreementId: (id) => hyphaRepo.proposalByAgreementId(getPool(), id),

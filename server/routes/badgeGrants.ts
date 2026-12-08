@@ -49,6 +49,7 @@ import { liveConsequence } from "../lib/capabilityConsequence";
 import { EXAMPLE_REFUSAL_BODY, isExampleUser } from "../lib/examples";
 import type { WeightModeSnapshot } from "../lib/governanceWeights";
 import { deadlineInVillage } from "../lib/villageReaders";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "capabilityCtx" | "getPool" | "notify" | "notifyAdmins" | "members" | "firstName"> & {
   /** Whether the badges module is on. A vote about a badge the village cannot see is refused. */
@@ -80,7 +81,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     if (!deps.badgesOn()) {
-      return res.status(409).json({ error: "Badges are switched off in this village, so there is no badge to vote on." });
+      return refuse(res, 409, "badge.badgesSwitchedOffVillageThere", "Badges are switched off in this village, so there is no badge to vote on.");
     }
     const ctx = await capabilityCtx(user);
     if (await deps.refuseUnlessMemberMayOpen(req, res, ctx, "Giving or taking back a badge")) return;
@@ -92,28 +93,28 @@ export function register(app: Express, deps: Deps): void {
     // The wizard offers a term in seasons. Nothing turns seasons into a date
     // for a badge yet, so a term is refused, never quietly dropped.
     if (req.body?.seasons !== undefined && req.body?.seasons !== null && Number(req.body.seasons) > 0) {
-      return res.status(400).json({
-        error: "A term in seasons cannot be set on a badge by a vote yet. Leave it blank: the village can take the badge back by another vote.",
-      });
+      return refuse(res,
+        400,
+        "badge.termSeasonsCannotSetBadge", "A term in seasons cannot be set on a badge by a vote yet. Leave it blank: the village can take the badge back by another vote.");
     }
 
     const pool = getPool();
     const badge = await badgeById(pool, badgeId);
-    if (!badge) return res.status(404).json({ error: "There is no badge by that name." });
+    if (!badge) return refuse(res, 404, "badge.thereNoBadgeName", "There is no badge by that name.");
     const problem = badgeVoteProblem(badge);
     if (problem) return res.status(409).json({ error: problem });
     const target = await members.byId(userId);
-    if (!target) return res.status(404).json({ error: "There is no member by that name." });
+    if (!target) return refuse(res, 404, "common.thereNoMemberName", "There is no member by that name.");
     if (isExampleUser(target)) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     const wears = await wearsBadge(pool, target.id, badge.id);
-    if (!revoke && wears) return res.status(409).json({ error: `${firstName(target.name)} already wears ${badge.name}.` });
-    if (revoke && !wears) return res.status(409).json({ error: `${firstName(target.name)} does not wear ${badge.name}, so there is nothing to take back.` });
+    if (!revoke && wears) return refuse(res, 409, "badge.alreadyWears", "{firstName} already wears {name}.", { firstName: firstName(target.name), name: badge.name });
+    if (revoke && !wears) return refuse(res, 409, "badge.doesNotWearThereNothing", "{firstName} does not wear {name}, so there is nothing to take back.", { firstName: firstName(target.name), name: badge.name });
     if (reason.length < 40) {
-      return res.status(400).json({ error: "Say why, for this badge and this person. The whole roll reads it before voting." });
+      return refuse(res, 400, "badge.sayWhyBadgePersonWhole", "Say why, for this badge and this person. The whole roll reads it before voting.");
     }
     const subjectRef = badgeGrantRef({ badgeId: badge.id, userId: target.id, revoke });
     if (subjectRef.length > 64) {
-      return res.status(409).json({ error: "That badge's id is too long for the record to hold beside the member. Give the badge a shorter name first." });
+      return refuse(res, 409, "badge.badgeSIdTooLong", "That badge's id is too long for the record to hold beside the member. Give the badge a shorter name first.");
     }
 
     const setup = await deps.roleBallotSetup();

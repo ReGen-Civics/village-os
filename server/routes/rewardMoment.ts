@@ -15,6 +15,7 @@
 import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { markRewardMomentSeen, pendingRewardMoment } from "../lib/rewardMoment";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "overLimit">;
 
@@ -31,7 +32,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     if (await overLimit(`reward-seen:${user.id}`, 60, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "Too many requests at once. Try again in a while." });
+      return refuse(res, 429, "reward.tooManyRequestsOnceTry", "Too many requests at once. Try again in a while.");
     }
     const recorded = await markRewardMomentSeen(getPool(), user.id, req.body?.keys);
     res.json({ success: true, recorded });

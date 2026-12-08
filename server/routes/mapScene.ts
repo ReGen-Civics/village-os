@@ -56,6 +56,7 @@ import {
   saveDraft,
 } from "../lib/mapScene";
 import { walkReport } from "../lib/walkLog";
+import { refusalWords, refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -160,7 +161,7 @@ export function register(app: Express, deps: Deps): void {
   function readScene(body: any): { scene: string } | { error: string } {
     const raw = body?.scene;
     if (typeof raw !== "string") {
-      return { error: "Send the scene as JSON text, so it can be stored exactly as the map wrote it." };
+      return refusalWords("map.sendSceneJsonTextStored", "Send the scene as JSON text, so it can be stored exactly as the map wrote it.");
     }
     const sizeProblem = sceneSizeProblem(Buffer.byteLength(raw, "utf8"));
     if (sizeProblem) return { error: sizeProblem };
@@ -168,7 +169,7 @@ export function register(app: Express, deps: Deps): void {
     try {
       parsed = JSON.parse(raw);
     } catch {
-      return { error: "That scene is not valid JSON." };
+      return refusalWords("map.sceneNotValidJson", "That scene is not valid JSON.");
     }
     const problem = sceneProblem(parsed);
     if (problem) return { error: problem };
@@ -210,10 +211,10 @@ export function register(app: Express, deps: Deps): void {
   app.put("/api/map/draft", async (req, res) => {
     const { user, canEdit } = await mapHand(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to keep a draft of the map." });
-    if (!canEdit) return res.status(403).json({ error: "Shaping the map is a cartographer's work." });
+    if (!canEdit) return refuse(res, 403, "map.shapingMapCartographerSWork", "Shaping the map is a cartographer's work.");
 
     const read = readScene(req.body);
-    if ("error" in read) return res.status(400).json({ error: read.error });
+    if ("error" in read) return refuseWith(res, 400, read);
 
     const baseVersion = Number.isInteger(req.body?.baseVersion)
       ? Math.max(0, Number(req.body.baseVersion))
@@ -227,7 +228,7 @@ export function register(app: Express, deps: Deps): void {
   app.delete("/api/map/draft", async (req, res) => {
     const { user, canEdit } = await mapHand(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to throw a draft away." });
-    if (!canEdit) return res.status(403).json({ error: "Shaping the map is a cartographer's work." });
+    if (!canEdit) return refuse(res, 403, "map.shapingMapCartographerSWork", "Shaping the map is a cartographer's work.");
     res.json({ ok: true, discarded: await discardDraft(getPool(), user.id) });
   });
 
@@ -255,12 +256,12 @@ export function register(app: Express, deps: Deps): void {
     // nothing but the hatch.
     const mayPublish = await guardCapability(req, res, "map.publish", {
       status: 403,
-      body: { error: "Publishing the map is a cartographer's work. Your draft is safe and still yours." },
+      body: { ...refusalWords("map.publishingMapCartographerSWork", "Publishing the map is a cartographer's work. Your draft is safe and still yours.") },
     });
     if (!mayPublish) return;
 
     const read = readScene(req.body);
-    if ("error" in read) return res.status(400).json({ error: read.error });
+    if ("error" in read) return refuseWith(res, 400, read);
 
     const baseVersion = Number.isInteger(req.body?.baseVersion)
       ? Math.max(0, Number(req.body.baseVersion))
@@ -316,7 +317,7 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/map/revisions", async (req, res) => {
     const { user, canEdit } = await mapHand(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to see the map's history." });
-    if (!canEdit) return res.status(403).json({ error: "Forbidden" });
+    if (!canEdit) return refuse(res, 403, "map.forbidden", "Forbidden");
 
     const rows = await listRevisions(getPool(), 50);
     const names = new Map<string, string>();
@@ -354,12 +355,12 @@ export function register(app: Express, deps: Deps): void {
     // same key through the same door.
     const mayRestore = await guardCapability(req, res, "map.publish", {
       status: 403,
-      body: { error: "Putting an earlier map back is a cartographer's work." },
+      body: { ...refusalWords("map.puttingEarlierMapBackCartographer", "Putting an earlier map back is a cartographer's work.") },
     });
     if (!mayRestore) return;
     const version = Number(req.params.version);
     if (!Number.isInteger(version) || version < 1) {
-      return res.status(400).json({ error: "That is not a version number." });
+      return refuse(res, 400, "map.notVersionNumber", "That is not a version number.");
     }
     // The version this undoes, when the map says. Refused as stale once
     // something else is live (`restoreRevision` says why). Absent keeps the
@@ -371,7 +372,7 @@ export function register(app: Express, deps: Deps): void {
     const liveBefore = await publishedScene(getPool());
     const result = await restoreRevision(getPool(), version, user.id, from);
     if (!result.ok && result.reason === "missing") {
-      return res.status(404).json({ error: `There is no version ${version} to put back.` });
+      return refuse(res, 404, "map.thereNoVersionPutBack", "There is no version {version} to put back.", { version });
     }
     if (!result.ok) {
       // Who moved it and when, the same card a refused publish carries.

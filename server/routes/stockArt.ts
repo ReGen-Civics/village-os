@@ -30,6 +30,7 @@ import { STOCK_SLOTS, isStockSlot } from "../lib/characters";
 import { ACCEPTED_PORTRAIT_TYPES, MAX_PORTRAIT_BYTES, encodeStockArt, isPortraitMimeType } from "../lib/characterPortraits";
 import { writeToVolume } from "../lib/uploads";
 import { STOCK_ART_SUBDIR } from "./stockAvatars";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "isAdmin" | "guardCapability" | "uploadsDir">;
 
@@ -52,7 +53,7 @@ export function register(app: Express, deps: Deps): void {
   app.put("/api/admin/characters/stock-art/:slot", async (req, res) => {
     const slot = String(req.params.slot ?? "");
     if (!isStockSlot(slot)) {
-      return res.status(404).json({ error: "There is no such face in the stock cast. Name one of the thirty, such as building-f-deep." });
+      return refuse(res, 404, "stock.thereNoSuchFaceStock", "There is no such face in the stock cast. Name one of the thirty, such as building-f-deep.");
     }
     if (!(await guardCapability(req, res, "story.tell"))) return;
     const parse = multer({
@@ -73,7 +74,7 @@ export function register(app: Express, deps: Deps): void {
         });
       }
       const file = (req as any).file;
-      if (!file?.buffer?.length) return res.status(400).json({ error: "Choose a picture first." });
+      if (!file?.buffer?.length) return refuse(res, 400, "common.choosePictureFirst", "Choose a picture first.");
       try {
         const encoded = await encodeStockArt(file.buffer);
         writeToVolume(dir, `${slot}.webp`, encoded.bytes);
@@ -88,7 +89,7 @@ export function register(app: Express, deps: Deps): void {
   app.delete("/api/admin/characters/stock-art/:slot", async (req, res) => {
     const slot = String(req.params.slot ?? "");
     if (!isStockSlot(slot)) {
-      return res.status(404).json({ error: "There is no such face in the stock cast." });
+      return refuse(res, 404, "stock.thereNoSuchFaceStockCast", "There is no such face in the stock cast.");
     }
     if (!(await guardCapability(req, res, "story.tell"))) return;
     const file = path.join(dir, `${slot}.webp`);
