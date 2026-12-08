@@ -51,9 +51,13 @@ interface Card {
   today?: PlainChanges | null;
   /** A proposal closed by filing it again: the one that took its place. */
   refiledAs?: string;
+  /** A connector's role change that publishing would refuse as it is: why, in publishing's own words. */
+  blocked?: string | null;
 }
 
 const DRAFT_PREFIX = "draft:";
+/** How long a refusal stays on screen. */
+const REFUSAL_MS = 12_000;
 
 /** What the read found, for the page around the inbox. `waiting` is 0 unless the read answered. */
 export interface InboxRead {
@@ -145,7 +149,8 @@ export default function ApprovalInbox({
     try {
       const r = await fetch(`/api/approval-inbox/${encodeURIComponent(id)}/${action}`, { method: "POST", headers: headers(), body: "{}" });
       const d = (await r.json().catch(() => ({}))) as { message?: string };
-      if (!r.ok) toast.error(d.message ?? t`That could not be done`);
+      // A refusal stays on screen until read: a toast that left in four seconds read as "nothing happened" (7 Dec 2026).
+      if (!r.ok) toast.error(d.message ?? t`That could not be done`, { duration: REFUSAL_MS });
       else toast.success(action === "approve" ? t({ message: `Approved`, context: "approval inbox" }) : action === "decline" ? t({ message: `Declined`, context: "approval inbox" }) : t({ message: `Put back`, context: "approval inbox" }));
     } finally {
       setBusy(null);
@@ -181,7 +186,11 @@ export default function ApprovalInbox({
       const d = (await r.json().catch(() => ({}))) as { results?: Array<{ id: string; ok: boolean; message?: string }> };
       const failed = (d.results ?? []).filter((x) => !x.ok);
       if (!r.ok) toast.error(t`That could not be done`);
-      else if (failed.length) toast.error(failed[0].message || t`Some could not be approved`);
+      else if (failed.length > 1) {
+        const n = failed.length;
+        const first = failed[0].message || "";
+        toast.error(t({ message: `${n} could not be approved. The first: ${first}`, context: "approval inbox: several refused at once" }), { duration: REFUSAL_MS });
+      } else if (failed.length) toast.error(failed[0].message || t`Some could not be approved`, { duration: REFUSAL_MS });
       else toast.success(t({ message: `Approved`, context: "approval inbox" }));
     } finally {
       setBusy(null);
@@ -248,7 +257,7 @@ export default function ApprovalInbox({
             <li key={c.id} className={`${TILE} sm:p-5 ${soon ? "border-notice/60" : ""}`} data-testid={`inbox-${c.id}`}>
               <label className="flex min-h-11 items-start gap-3">
                 {/* A draft with no change has nothing to approve, so nothing to tick either. */}
-                {waiting.length > 1 && !(isDraft && changes === 0) && !c.moved && (
+                {waiting.length > 1 && !(isDraft && changes === 0) && !c.moved && !c.blocked && (
                   <input type="checkbox" className={`${TICK} mt-1`} checked={!!picked[c.id]} onChange={(e) => setPicked((p) => ({ ...p, [c.id]: e.target.checked }))} aria-label={c.title} />
                 )}
                 <span className="font-display text-lg font-bold text-card-foreground">{c.title}</span>
@@ -308,6 +317,11 @@ export default function ApprovalInbox({
                   </div>
                 </dl>
               )}
+              {c.blocked ? (
+                <div className={`${INSET} mt-3 border-notice/60`} data-testid={`blocked-${c.id}`}>
+                  <p className="text-sm text-foreground">{c.blocked}</p>
+                </div>
+              ) : null}
               {isDraft ? (
                 <p className={`${HINT} mt-2 flex flex-wrap items-center gap-x-3 gap-y-1`}>
                   <span data-testid={`draft-changes-${c.id}`}>
@@ -327,7 +341,7 @@ export default function ApprovalInbox({
                       <Trans context="approval inbox: page words moved since filing">File again on today's words</Trans>
                     </button>
                   ) : null
-                ) : isDraft && changes === 0 ? null : (
+                ) : (isDraft && changes === 0) || c.blocked ? null : (
                   <button type="button" className={waiting.length === 1 ? BTN_PRIMARY : BTN_NOTICE} disabled={busy !== null} onClick={() => void post(c.id, "approve")}>
                     <Trans context="approval inbox">Approve</Trans>
                   </button>

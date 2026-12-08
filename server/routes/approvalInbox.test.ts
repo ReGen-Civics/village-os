@@ -17,6 +17,7 @@ import { NEVER_PROPOSE } from "../../shared/approvalInbox";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
 import { createOrgRole } from "../lib/orgChart";
 import { addProposal, proposalById } from "../repos/agentProposals";
+import { addChange, createDraft, listDrafts } from "../lib/orgDrafts";
 import { usersRepo } from "../repos/users";
 import { register as registerAgentProposals } from "./agentProposals";
 import { register } from "./approvalInbox";
@@ -300,6 +301,7 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
   });
 
   it("a role change is an agent draft in the same inbox, published through the draft's own route", async () => {
+    state.holders = [ADMIN.id];
     const filed = await call("POST", "/api/agent-proposals/role-change", { roleId: role, fields: { aim: "Tend the beds and the seed store." }, why: "The aim leaves the seed store out" }, ANA.id);
     expect(filed.status).toBe(200);
     const inbox = await call("GET", "/api/approval-inbox", undefined, ADMIN.id);
@@ -316,6 +318,7 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
   it("approving an agent's draft is a person's press: through the connector, or as an agent account, it runs no route", async () => {
     const filed = await call("POST", "/api/agent-proposals/role-change", { roleId: role, fields: { aim: "Tend the beds and the seed store." }, why: "The aim leaves the seed store out" }, ANA.id);
     const id = `draft:${filed.body.draftId}`;
+    state.holders = [ADMIN.id];
     const viaConnector = await call("POST", `/api/approval-inbox/${id}/approve`, {}, ADMIN.id, { "x-village-connector": "1" });
     expect(viaConnector.status).toBe(403);
     expect(viaConnector.body.error).toBe("person_only");
@@ -332,6 +335,50 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
     // Control: the person's own press runs the draft's route.
     expect((await call("POST", `/api/approval-inbox/${id}/approve`, {}, ADMIN.id)).status).toBe(200);
     expect(hits.map((h) => h.path)).toEqual([`/api/org/drafts/${filed.body.draftId}/publish-by-power`]);
+  });
+
+  // ── 7 Dec 2026: three filed role changes the lead could not approve ──────────
+
+  it("never files a role change that publishing would refuse, says why, and leaves no draft", async () => {
+    const filed = await call("POST", "/api/agent-proposals/role-change", { roleId: role, fields: { accountabilities: ["Tend the beds."] }, why: "The card names one thing only" }, ANA.id);
+    expect(filed.status).toBe(400);
+    expect(filed.body.error).toBe("cannot_publish");
+    expect(filed.body.message).toMatch(/A role answers for 3 to 6 things/);
+    expect(filed.body.message).toMatch(/Nothing was filed/);
+    expect((await listDrafts(pool, { status: "open" })).map((d) => d.title)).toEqual([]);
+    // Control: the same ask with three lines files.
+    const ok = await call("POST", "/api/agent-proposals/role-change", { roleId: role, fields: { accountabilities: ["Tend the beds.", "Keep the seed store.", "Teach the new hands."] }, why: "The card names one thing only" }, ANA.id);
+    expect(ok.status).toBe(200);
+  });
+
+  it("a role change's card reads the live words and the proposed ones, field by field, with the day it was filed", async () => {
+    await call("POST", "/api/agent-proposals/role-change", { roleId: role, fields: { aim: "Tend the beds and the seed store." }, why: "The aim leaves the seed store out" }, ANA.id);
+    const item = (await call("GET", "/api/approval-inbox", undefined, ADMIN.id)).body.waiting.find((w: any) => w.kind === "role_change");
+    expect(item.words.before).not.toBe("The role as it is");
+    expect(item.words.before).toContain("Tend the beds.");
+    expect(item.words.after).toContain("Tend the beds and the seed store.");
+    expect(item.words.after).toContain("The aim leaves the seed store out");
+    expect(item.blocked).toBeNull();
+    expect(typeof item.at).toBe("string");
+  });
+
+  it("a role change publishing would refuse says why on its card, before anybody presses Approve", async () => {
+    // Filed before the filing check: one accountability, which the role card's rule refuses.
+    const made = await createDraft(pool, { title: "Proposed change to Gardener", rationale: "Older filing", createdBy: ANA.id, sourceKind: "agent", openCap: null });
+    if (!made.ok) throw new Error(made.error);
+    await addChange(pool, made.id, { op: "update_seat", orgRoleId: role, payload: { accountabilities: ["Tend the beds."] } });
+    const item = (await call("GET", "/api/approval-inbox", undefined, ADMIN.id)).body.waiting.find((w: any) => w.id === `draft:${made.id}`);
+    expect(item.blocked).toMatch(/^This cannot be published as it is: A role answers for 3 to 6 things/);
+    expect(item.blocked).toMatch(/Open the draft/);
+  });
+
+  it("an admin who holds no power to decide approves through the admin panel's door before a launch vote, as the draft page does", async () => {
+    const filed = await call("POST", "/api/agent-proposals/role-change", { roleId: role, fields: { aim: "Tend the beds and the seed store." }, why: "The aim leaves the seed store out" }, ANA.id);
+    state.holders = [];
+    const r = await call("POST", `/api/approval-inbox/draft:${filed.body.draftId}/approve`, {}, ADMIN.id);
+    expect(r.status).toBe(200);
+    expect(hits[0]).toMatchObject({ method: "POST", path: `/api/admin/org/drafts/${filed.body.draftId}/publish`, auth: `Bearer ${ADMIN.id}` });
+    expect(hits[0].body.expectedChanges).toEqual([filed.body.changeId]);
   });
 
   // ── 6B item 9: plain words, and filing again on today's words ────────────────
