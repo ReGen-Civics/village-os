@@ -134,7 +134,7 @@ type Deps = CardDeps &
   };
 
 import { providePathFacts } from "../lib/pathFacts";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 const BASE = "/api/governance/role-proposals";
 const WINDOW_MS = 10 * 60 * 1000;
@@ -446,7 +446,7 @@ export function register(app: Express, deps: Deps): void {
     let body = from === "card" ? await prefilled(pool, userId, k, target) : emptyBody();
     if (from === "empty" && req.body && typeof req.body === "object" && Object.keys(req.body).length) {
       const parsed = parseBodyUpdate(req.body, body, bodyContext(k, target));
-      if (!parsed.ok) return res.status(400).json({ error: parsed.error, field: parsed.field });
+      if (!parsed.ok) return refuseWith(res, 400, parsed, { field: parsed.field });
       body = parsed.value;
     }
     const id = `rp-${crypto.randomBytes(8).toString("hex")}`;
@@ -595,7 +595,7 @@ export function register(app: Express, deps: Deps): void {
     const authorId = String(viewer.id);
     if (await limited(res, `role-proposal-comment:${authorId}`, COMMENTS_PER_WINDOW)) return;
     const parsed = parseComment((req.body ?? {}).text);
-    if (!parsed.ok) return res.status(400).json({ error: parsed.error, field: parsed.field });
+    if (!parsed.ok) return refuseWith(res, 400, parsed, { field: parsed.field });
     // Time first, so comments read in the order they were written even within one millisecond's tie on `created_at`.
     const at = now();
     const id = `rpc-${at.getTime().toString(16).padStart(12, "0")}${crypto.randomBytes(2).toString("hex")}`;
@@ -636,7 +636,7 @@ export function register(app: Express, deps: Deps): void {
     const k = await known(pool);
     const target = await targetFor(p);
     const parsed = parseBodyUpdate(req.body, p.body, bodyContext(k, target));
-    if (!parsed.ok) return res.status(400).json({ error: parsed.error, field: parsed.field });
+    if (!parsed.ok) return refuseWith(res, 400, parsed, { field: parsed.field });
     const written = await store.writeDraft(pool, p.id, parsed.value, target?.id ?? null, now());
     if (!written) return res.status(409).json({ error: "submitted", message: PROPOSAL_WORDS.notDraft });
     const fresh = await store.readProposal(pool, p.id);
@@ -905,7 +905,7 @@ export function register(app: Express, deps: Deps): void {
       namesOf(p.body, k),
       req.body,
     );
-    if (!out.ok) return res.status(out.status).json({ error: out.error, ...(out.field ? { field: out.field } : {}) });
+    if (!out.ok) return refuseWith(res, out.status, out, { ...(out.field ? { field: out.field } : {}) });
     const asks = (await store.asksFor(pool, [p.id])).get(p.id) ?? [];
     const askRoles = await askRolesFor(pool, asks);
     res.json({ answer: out.answer, carried: out.carried, carriedWords: out.carriedWords, consent: readableConsent(consentView(asks, now(), tz(), userId, askRoles), asks, userId, askRoles, p.userId === userId) });

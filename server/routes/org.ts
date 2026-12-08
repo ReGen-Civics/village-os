@@ -982,7 +982,7 @@ export function register(app: Express, deps: Deps): void {
     // Every refusal the INSERT could give, as a sentence first (`createRoleProblem`), and any the
     // database still gives, as a sentence after (`roleInsertRefusal`). Never "Internal server error".
     const problem = await createRoleProblem(getPool(), req.body ?? {});
-    if (problem) return res.status(problem.status).json({ error: problem.error, ...(problem.field ? { fields: [problem.field] } : {}) });
+    if (problem) return refuseWith(res, problem.status, problem, { ...(problem.field ? { fields: [problem.field] } : {}) });
     let id: string;
     try {
       id = await createOrgRole(getPool(), req.body ?? {});
@@ -990,7 +990,7 @@ export function register(app: Express, deps: Deps): void {
       const refused = roleInsertRefusal(e, newRoleIdOf(req.body ?? {}));
       if (!refused) throw e;
       console.error("[org] a new role was refused by the database", (e as { code?: string })?.code);
-      return res.status(refused.status).json({ error: refused.error, ...(refused.field ? { fields: [refused.field] } : {}) });
+      return refuseWith(res, refused.status, refused, { ...(refused.field ? { fields: [refused.field] } : {}) });
     }
     // THE ROLE IS MADE FROM HERE ON. Whatever follows is about the role, never whether it exists, so nothing below
     // answers a failure: a 500 now would tell the review page a role that stands was never made, and a second
@@ -1088,7 +1088,7 @@ export function register(app: Express, deps: Deps): void {
     if (req.body?.archetypes !== undefined) {
       const cast = (await listArchetypeRows(getPool(), villageId())).map((a) => a.key);
       const tags = characterTagsFrom(req.body.archetypes, cast);
-      if (!tags.ok) return res.status(400).json({ error: tags.error, field: "archetypes" });
+      if (!tags.ok) return refuseWith(res, 400, tags, { field: "archetypes" });
       req.body.archetypes = tags.tags;
     }
     // Described BEFORE the write, while the old values still exist. The

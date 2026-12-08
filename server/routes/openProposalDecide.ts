@@ -141,7 +141,7 @@ import { trustedAccountFor } from "../lib/applicantAccount";
 import { allHandsInvite } from "../../shared/startDay";
 import { emailKeyOf } from "../../shared/comms/address";
 import { holderFirstName } from "../../shared/roleHolderLabel";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 export type DecideRouteDeps = Pick<
   AppDeps,
@@ -846,7 +846,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const standing: AskStanding = p.status === "confirmed" ? "open" : p.status === "withdrawn" ? "withdrawn" : "decided";
     const sessionsOn = (deps.sessionsOn ?? (() => effectiveLifecycle("sessions") !== "off"))();
     const out = await answerAsk({ pool, notify: deps.notify, timeZone: tz(), sessionsOn, now: now() }, p.id, standing, userId, namesOf(await rolesOf(pool, p)), req.body);
-    if (!out.ok) return res.status(out.status).json({ error: out.error, ...(out.field ? { field: out.field } : {}) });
+    if (!out.ok) return refuseWith(res, out.status, out, { ...(out.field ? { field: out.field } : {}) });
     const asks = (await asksFor(pool, [p.id])).get(p.id) ?? [];
     const askRoles = await askRolesFor(pool, asks);
     const answered = consentView(asks, now(), tz(), userId, askRoles);
