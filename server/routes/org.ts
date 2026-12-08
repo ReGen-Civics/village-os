@@ -113,7 +113,7 @@ import { CCOS_WORDS_REFUSAL, carriesCcosWords, carriesHandoverWords, HANDOVER_WO
 import { planListOnly } from "../../shared/roleListing";
 import { carriesRoleParams, parseRoleParams } from "../../shared/roleParams";
 import { applyListOnly, readListingRecords, undoListOnly } from "../repos/roleListingRecords";
-import { refuse, refuseWith } from "../lib/refuse";
+import { refusalWords, refuse, refuseWith } from "../lib/refuse";
 
 /** A role's checked value edit. `undefined` leaves a field alone. */
 type RoleValueEdit = { valueMinor?: number | null; valueCurrency?: string | null; valueTokens?: TokenAmount[] | null; cashMinor?: number | null; cashCurrency?: string | null };
@@ -151,6 +151,44 @@ export const NEW_ROLE_PATTERN_NOT_SAVED = "The role was created, but adding it t
  * check reads too, so a proposal that would be refused here is refused when it is filed.
  */
 export { CCOS_WORD_KEYS, CCOS_WORDS_REFUSAL, carriesCcosWords, carriesHandoverWords, HANDOVER_WORD_KEYS, HANDOVER_WORDS_REFUSAL } from "../../shared/roleConsentWords";
+
+/** The most changes a new draft may be born with in one call. */
+const DRAFT_CHANGES_MAX = 100;
+
+/*
+ * `create_circle` and `rest_circle` joined this list for the import that
+ * starts a village from its ReGen Civics profile (shared/regenImport.ts):
+ * a village built from a file starts with ITS circles, so the draft makes
+ * them and rests the councils a new village is born with, and the founder
+ * reads, publishes or reverts all of it at once. orgDrafts.ts already
+ * previewed and applied both for the structure review, so nothing new can
+ * publish here: a circle that cannot be made, or a circle somebody's seat
+ * still sits in, blocks its line and the whole publish with it.
+ */
+const DRAFT_CHANGE_OPS = ["create_seat", "update_seat", "rest_seat", "seat_holder", "end_holding", "move_circle", "create_circle", "rest_circle", "update_circle", "set_circle_standing"] as const;
+const CIRCLE_OPS: ReadonlySet<string> = new Set(["move_circle", "create_circle", "rest_circle", "update_circle", "set_circle_standing"]);
+
+type DraftChangeInput = { op: (typeof DRAFT_CHANGE_OPS)[number]; orgRoleId: string; payload: any };
+
+/** One change as a draft takes it, checked the way `/drafts/:id/changes` has always checked it. Nothing is written. */
+function readDraftChange(body: any): { ok: true; change: DraftChangeInput } | { ok: false; refusal: { error: string; code?: string; values?: unknown } } {
+  const op = String(body?.op ?? "");
+  if (!(DRAFT_CHANGE_OPS as readonly string[]).includes(op)) return { ok: false, refusal: refusalWords("org.opMustOne", "op must be one of: {ops}", { ops: DRAFT_CHANGE_OPS.join(", ") }) };
+  // A circle change names its CIRCLE in the seat column, as circle:<id>, so an
+  // older release reading the row finds no seat to apply it to (0208).
+  if (CIRCLE_OPS.has(op)) {
+    const target = String(body?.orgRoleId ?? "");
+    const parent = body?.payload?.parentCircleId;
+    if (!target.startsWith("circle:") || target.length <= "circle:".length) {
+      return { ok: false, refusal: { error: `A circle ${op === "move_circle" ? "move" : op === "create_circle" ? "to make" : op === "update_circle" ? "given new words" : "to rest"} names its circle as circle:<id>` } };
+    }
+    if (target.length > "circle:".length + 64) return { ok: false, refusal: refusalWords("org.circleSIdMostCharacters", "A circle's id is at most 64 characters") };
+    if (parent !== null && parent !== undefined && typeof parent !== "string") {
+      return { ok: false, refusal: refusalWords("org.parentcircleidMustCircleIdNull", "parentCircleId must be a circle id or null") };
+    }
+  }
+  return { ok: true, change: { op: op as DraftChangeInput["op"], orgRoleId: String(body?.orgRoleId ?? ""), payload: body?.payload ?? {} } };
+}
 
 export function register(app: Express, deps: Deps): void {
   const {
@@ -281,59 +319,74 @@ export function register(app: Express, deps: Deps): void {
     res.json(await listDrafts(getPool()));
   });
 
+  /*
+   * A DRAFT AND ITS CHANGES IN ONE CALL (the coordinator, 8 Dec 2026). This route used to read only the title, so a
+   * `changes` array sent with it was dropped without a word and the connector's agent made an empty draft. It now
+   * takes `changes`, each the body `/drafts/:id/changes` takes. Every change is checked before anything is written,
+   * then the draft and every change are written in ONE transaction: one bad change refuses the request whole, with
+   * its index, and leaves no draft behind. A call with no `changes` is the route it always was.
+   */
   app.post("/api/admin/org/drafts", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
+    const raw = req.body?.changes;
+    if (raw !== undefined && !Array.isArray(raw)) return refuse(res, 400, "org.draftChangesMustList", "changes must be a list of changes, each {op, orgRoleId, payload}");
+    const list: unknown[] = Array.isArray(raw) ? raw : [];
+    if (list.length > DRAFT_CHANGES_MAX) return refuse(res, 400, "org.draftChangesTooMany", "Send at most {max} changes with a new draft", { max: DRAFT_CHANGES_MAX });
+    const checked: DraftChangeInput[] = [];
+    for (let i = 0; i < list.length; i++) {
+      const c = readDraftChange(list[i]);
+      if (!c.ok) return res.status(400).json({ ...c.refusal, index: i, made: false });
+      checked.push(c.change);
+    }
     // `createDraft` answers a result rather than an id since 0143, because it
     // can now refuse: a machine-sourced draft meets a volume cap. A HUMAN
     // TYPING IN THE ADMIN PANEL IS NEVER CAPPED, which is what `openCap: null`
     // says here, so this route behaves exactly as it did.
-    const made = await createDraft(getPool(), {
+    const draft = {
       title: String(req.body?.title ?? ""),
       rationale: req.body?.rationale ?? null,
       threadId: req.body?.threadId ?? null,
       createdBy: (await authedUser(req))?.id ?? null,
       sourceKind: "human",
       openCap: null,
-    });
-    if (!made.ok) return res.status(409).json({ error: made.error });
-    res.json({ success: true, id: made.id });
+    };
+    if (!checked.length) {
+      const made = await createDraft(getPool(), draft);
+      if (!made.ok) return res.status(409).json({ error: made.error });
+      return res.json({ success: true, id: made.id });
+    }
+    const conn = await getPool().getConnection();
+    try {
+      await conn.beginTransaction();
+      const made = await createDraft(conn, draft);
+      if (!made.ok) {
+        await conn.rollback();
+        return res.status(409).json({ error: made.error, made: false });
+      }
+      const ids: string[] = [];
+      for (let i = 0; i < checked.length; i++) {
+        const r = await addChange(conn, made.id, checked[i]);
+        if (!r.ok) {
+          await conn.rollback();
+          return res.status(400).json({ error: r.error, index: i, made: false });
+        }
+        ids.push(r.id);
+      }
+      await conn.commit();
+      res.json({ success: true, id: made.id, changes: ids });
+    } catch (e) {
+      await conn.rollback().catch(() => {});
+      throw e;
+    } finally {
+      conn.release();
+    }
   });
 
   app.post("/api/admin/org/drafts/:id/changes", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
-    /*
-     * `create_circle` and `rest_circle` joined this list for the import that
-     * starts a village from its ReGen Civics profile (shared/regenImport.ts):
-     * a village built from a file starts with ITS circles, so the draft makes
-     * them and rests the councils a new village is born with, and the founder
-     * reads, publishes or reverts all of it at once. orgDrafts.ts already
-     * previewed and applied both for the structure review, so nothing new can
-     * publish here: a circle that cannot be made, or a circle somebody's seat
-     * still sits in, blocks its line and the whole publish with it.
-     */
-    const ops = ["create_seat", "update_seat", "rest_seat", "seat_holder", "end_holding", "move_circle", "create_circle", "rest_circle", "update_circle", "set_circle_standing"];
-    const op = String(req.body?.op ?? "");
-    if (!ops.includes(op)) return refuse(res, 400, "org.opMustOne", "op must be one of: {ops}", { ops: ops.join(", ") });
-    // A circle change names its CIRCLE in the seat column, as circle:<id>, so an
-    // older release reading the row finds no seat to apply it to (0208).
-    if (op === "move_circle" || op === "create_circle" || op === "rest_circle" || op === "update_circle" || op === "set_circle_standing") {
-      const target = String(req.body?.orgRoleId ?? "");
-      const parent = req.body?.payload?.parentCircleId;
-      if (!target.startsWith("circle:") || target.length <= "circle:".length) {
-        return res.status(400).json({ error: `A circle ${op === "move_circle" ? "move" : op === "create_circle" ? "to make" : op === "update_circle" ? "given new words" : "to rest"} names its circle as circle:<id>` });
-      }
-      if (target.length > "circle:".length + 64) {
-        return refuse(res, 400, "org.circleSIdMostCharacters", "A circle's id is at most 64 characters");
-      }
-      if (parent !== null && parent !== undefined && typeof parent !== "string") {
-        return refuse(res, 400, "org.parentcircleidMustCircleIdNull", "parentCircleId must be a circle id or null");
-      }
-    }
-    const r = await addChange(getPool(), req.params.id, {
-      op: op as any,
-      orgRoleId: String(req.body?.orgRoleId ?? ""),
-      payload: req.body?.payload ?? {},
-    });
+    const c = readDraftChange(req.body);
+    if (!c.ok) return res.status(400).json(c.refusal);
+    const r = await addChange(getPool(), req.params.id, c.change);
     if (!r.ok) return res.status(400).json({ error: r.error });
     res.json({ success: true, id: r.id });
   });
