@@ -148,7 +148,7 @@ export default function OAuthAuthorize() {
             ))}
           </fieldset>
           <p className={HINT}>
-            <Trans context="OAuthAuthorize, p">It never sends money or recaps, approves or pays anything, and it never sees an amount or a pay route. You can end it any time under Your agent, in your profile settings.
+            <Trans context="OAuthAuthorize, p">It never sends money or recaps, approves or pays anything, and it never sees an amount or a pay route. You can end it any time in the Macaw Nest.
           </Trans></p>
           <div className="flex flex-wrap gap-3">
             <button type="button" disabled={busy || picked.length === 0} onClick={() => void decide("allow")} className={BTN_PRIMARY}><Trans context="OAuthAuthorize, button">Allow</Trans></button>

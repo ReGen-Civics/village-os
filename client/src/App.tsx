@@ -214,6 +214,7 @@ const Team = brochurePage(() => import("./pages/Team"));
 const Admin = lazyPage(() => import("./pages/Admin"));
 const Profile = lazyPage(() => import("./pages/Profile"));
 const ProfileSettings = lazyPage(() => import("./pages/ProfileSettings"));
+const Nest = lazyPage(() => import("./pages/Nest"));
 const Characters = lazyPage(() => import("./pages/Characters"));
 const GeneKeys = lazyPage(() => import("./pages/GeneKeys"));
 const TodayCardPage = lazyPage(() => import("./pages/TodayCard"));
@@ -513,6 +514,7 @@ function Router() {
       <Route path="/profile/today-card" component={TodayCardPage} />
       {/* Profile settings (Direction D). Before /profile/:handle, which would otherwise take "settings" as a handle. */}
       <Route path="/profile/settings" component={ProfileSettings} />
+      <Route path="/nest" component={Nest} />
       <Route path="/welcome" component={RitesWelcome} />
       <Route path="/aboard" component={RitesComeAboard} />
       <Route path="/aboard/welcome" component={RitesArrived} />

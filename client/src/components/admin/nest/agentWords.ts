@@ -208,8 +208,9 @@ export function useAgentWords() {
     neverUsed: t({ message: "never", context: "Agents section, a connector never used" }),
     connectorEnded: t({ message: "Ended", context: "Agents section, a connector no longer live" }),
     connectorLive: t({ message: "Live", context: "Agents section, a live connector" }),
-    yourWhere: t({ message: "End or make one in Your agent, on your profile settings.", context: "Agents section, where your connectors are managed" }),
-    yourAgentLink: t({ message: "Open Your agent", context: "Agents section, a link to your profile's agent settings" }),
+    yourWhere: t({ message: "End or make one in the Macaw Nest, open to every member.", context: "Agents section, where your connectors are managed" }),
+    yourAgentLink: t({ message: "Open the Macaw Nest", context: "Agents section, a link to the members' Macaw Nest page" }),
+    makeYourToken: t({ message: "Make your token", context: "Agents section, the button up top to the members' Macaw Nest, where a token is made" }),
     mayTitle: t({ message: "What agents may do", context: "Agents section, a view's heading" }),
     mayLede: say(
       t({ message: "What the connector lets an agent do today, read from the platform's own lists. An agent never does more than the person it acts for: every call runs as them.", context: "Agents section, what agents may do, the lede" }),
