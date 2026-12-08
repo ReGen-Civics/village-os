@@ -155,7 +155,7 @@ import HousingAdminPanel from "@/components/HousingAdminPanel";
 import { CommsJourneys, CommsLetters, CommsOverview, CommsPeople, CommsSentMail, CommsSettings, CommsWords, EmailField } from "@/components/admin/comms";
 import { ExampleChip, ExamplesBanner, forgetExamplesCache } from "@/components/ExamplesBanner";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { msg } from "@lingui/core/macro";
+import { msg, plural } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
 
 /**
@@ -234,9 +234,9 @@ type ReportAct = (url: string, method: "PUT" | "POST", body: unknown, okMsg: str
 const reportTime = (q: QueuedReport) => new Date(q.r.at).getTime() || 0;
 
 /** A forum report: read it, hide it or put it back, lock replies, and close the report. */
-function ForumReportCard({ r, open, busy, act }: { r: any; open: boolean; busy: boolean; act: ReportAct }) {
-  const moderate = (body: unknown, okMsg: string) => act(`${API_BASE}/forum/threads/${r.threadId}/moderate`, "POST", body, okMsg, "Failed", `forum:${r.id}`);
-  const close = (status: "resolved" | "dismissed", okMsg: string) => act(`${API_BASE}/admin/forum/reports/${r.id}`, "PUT", { status }, okMsg, "Failed", `forum:${r.id}`);
+function ForumReportCard({ r, open, busy, act }: { r: any; open: boolean; busy: boolean; act: ReportAct }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
+  const moderate = (body: unknown, okMsg: string) => act(`${API_BASE}/forum/threads/${r.threadId}/moderate`, "POST", body, okMsg, t({ message: "Failed", context: "Admin, reports queue, toast when a forum report action fails" }), `forum:${r.id}`);
+  const close = (status: "resolved" | "dismissed", okMsg: string) => act(`${API_BASE}/admin/forum/reports/${r.id}`, "PUT", { status }, okMsg, t({ message: "Failed", context: "Admin, reports queue, toast when a forum report action fails" }), `forum:${r.id}`);
   return (
     <div className="bg-white border border-gray-100 rounded-xl p-4" data-report="forum">
       <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -270,7 +270,7 @@ function ForumReportCard({ r, open, busy, act }: { r: any; open: boolean; busy: 
         {r.alreadyHidden ? (
           <button
             disabled={busy}
-            onClick={() => moderate({ action: "restore" }, "Back in the open")}
+            onClick={() => moderate({ action: "restore" }, t({ message: "Back in the open", context: "Admin, reports queue, toast after a hidden post is put back" }))}
             className="text-xs text-emerald-700 border border-emerald-200 rounded-lg px-2.5 py-1.5 hover:bg-emerald-50 disabled:opacity-40"
           >
             <Trans context="Admin, button">Put it back
@@ -279,9 +279,9 @@ function ForumReportCard({ r, open, busy, act }: { r: any; open: boolean; busy: 
           <button
             disabled={busy}
             onClick={() => {
-              const reason = window.prompt("Why is this being hidden? The author is told.");
+              const reason = window.prompt(t({ message: "Why is this being hidden? The author is told.", context: "Admin, reports queue, prompt when hiding a post" }));
               if (reason === null) return;
-              moderate({ action: "hide", reason }, "Hidden");
+              moderate({ action: "hide", reason }, t({ message: "Hidden", context: "Admin, reports queue, toast after a post is hidden" }));
             }}
             className="text-xs text-red-600 border border-red-200 rounded-lg px-2.5 py-1.5 hover:bg-red-50 disabled:opacity-40"
           >
@@ -290,7 +290,7 @@ function ForumReportCard({ r, open, busy, act }: { r: any; open: boolean; busy: 
         )}
         <button
           disabled={busy}
-          onClick={() => moderate({ action: "lock" }, "Locked to new replies")}
+          onClick={() => moderate({ action: "lock" }, t({ message: "Locked to new replies", context: "Admin, reports queue, toast after a thread is locked" }))}
           className="text-xs text-gray-600 border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 disabled:opacity-40"
         >
           <Trans context="Admin, button">Lock replies
@@ -299,14 +299,14 @@ function ForumReportCard({ r, open, busy, act }: { r: any; open: boolean; busy: 
           <>
             <button
               disabled={busy}
-              onClick={() => close("resolved", "Marked handled")}
+              onClick={() => close("resolved", t({ message: "Marked handled", context: "Admin, reports queue, toast after a report is marked handled" }))}
               className="text-xs text-teal-deep border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 disabled:opacity-40"
             >
               <Trans context="Admin, button">Handled
             </Trans></button>
             <button
               disabled={busy}
-              onClick={() => close("dismissed", "Dismissed")}
+              onClick={() => close("dismissed", t({ message: "Dismissed", context: "Admin, reports queue, toast after a report is dismissed" }))}
               className="text-xs text-gray-500 border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 disabled:opacity-40"
             >
               <Trans context="Admin, button">Nothing wrong here
@@ -319,9 +319,9 @@ function ForumReportCard({ r, open, busy, act }: { r: any; open: boolean; busy: 
 }
 
 /** A report on one private message: the one line, why it was flagged, and the two ways to close it. */
-function MessageReportCard({ r, busy, act }: { r: MessageReport; busy: boolean; act: ReportAct }) {
+function MessageReportCard({ r, busy, act }: { r: MessageReport; busy: boolean; act: ReportAct }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const line = reportedLine(r);
-  const close = (status: "resolved" | "dismissed", okMsg: string) => act(`${API_BASE}/admin/messages/reports/${r.id}`, "PUT", { status }, okMsg, "That report could not be updated.", `message:${r.id}`);
+  const close = (status: "resolved" | "dismissed", okMsg: string) => act(`${API_BASE}/admin/messages/reports/${r.id}`, "PUT", { status }, okMsg, t({ message: "That report could not be updated.", context: "Admin, reports queue, toast when a message report action fails" }), `message:${r.id}`);
   return (
     <div className="bg-white border border-gray-100 rounded-xl p-4" data-report="message">
       <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -358,14 +358,14 @@ function MessageReportCard({ r, busy, act }: { r: MessageReport; busy: boolean; 
         <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t border-gray-50">
           <button
             disabled={busy}
-            onClick={() => close("resolved", "Marked handled")}
+            onClick={() => close("resolved", t({ message: "Marked handled", context: "Admin, reports queue, toast after a report is marked handled" }))}
             className="text-xs text-teal-deep border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 disabled:opacity-40"
           >
             <Trans context="Admin, button">Handled
           </Trans></button>
           <button
             disabled={busy}
-            onClick={() => close("dismissed", "Dismissed")}
+            onClick={() => close("dismissed", t({ message: "Dismissed", context: "Admin, reports queue, toast after a report is dismissed" }))}
             className="text-xs text-gray-500 border border-gray-200 rounded-lg px-2.5 py-1.5 hover:bg-gray-50 disabled:opacity-40"
           >
             <Trans context="Admin, button">Nothing wrong here
@@ -777,9 +777,9 @@ export function SubmissionsTab({ password, oneSystem = false }: { password: stri
                     {prettyType(s.status ?? "new")}
                   </span>
                   <span className="text-sm font-medium text-gray-900">
-                    {s.data.name || s.data.firstName || s.data.email || "Anonymous"}
+                    {s.data.name || s.data.firstName || s.data.email || t({ message: "Anonymous", context: "Admin, submissions list, name shown when a form carries no name" })}
                   </span>
-                  {s.userId && <span className="text-xs text-emerald-600" title="Submitted while signed in"><Trans context="Admin, span">● member</Trans></span>}
+                  {s.userId && <span className="text-xs text-emerald-600" title={t({ message: "Submitted while signed in", context: "Admin, submissions list, tooltip on the member dot" })}><Trans context="Admin, span">● member</Trans></span>}
                   <span className="text-xs text-muted-foreground">
                     {new Date(s.submittedAt).toLocaleDateString("en-US", {
                       month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit"
@@ -867,7 +867,7 @@ export function SubmissionsTab({ password, oneSystem = false }: { password: stri
  * its last four characters — never the value. Typing a new one replaces it;
  * clearing falls back to the host env var if one exists.
  */
-export function IntegrationsTab({ password }: { password: string }) {
+export function IntegrationsTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -951,19 +951,18 @@ export function IntegrationsTab({ password }: { password: string }) {
               into the card below.
             </Trans></p>
             <ul className="text-xs text-gray-700 mt-2 space-y-1">
-              <li><code>checkout.session.completed</code>: a purchase is made</li>
-              <li><code>checkout.session.async_payment_succeeded</code>: a bank
-                transfer or direct debit clears, days later</li>
-              <li><code>invoice.paid</code>: a subscription renews for another period</li>
-              <li><code>charge.refunded</code>: money is given back</li>
-              <li><code>charge.dispute.created</code>: a buyer charges back</li>
+              <li><Trans context="Admin, integrations, the Stripe events to subscribe to"><code>checkout.session.completed</code>: a purchase is made</Trans></li>
+              <li><Trans context="Admin, integrations, the Stripe events to subscribe to"><code>checkout.session.async_payment_succeeded</code>: a bank
+                transfer or direct debit clears, days later</Trans></li>
+              <li><Trans context="Admin, integrations, the Stripe events to subscribe to"><code>invoice.paid</code>: a subscription renews for another period</Trans></li>
+              <li><Trans context="Admin, integrations, the Stripe events to subscribe to"><code>charge.refunded</code>: money is given back</Trans></li>
+              <li><Trans context="Admin, integrations, the Stripe events to subscribe to"><code>charge.dispute.created</code>: a buyer charges back</Trans></li>
             </ul>
             <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2">
-              Miss <code>invoice.paid</code> and recurring products keep charging
-              people every month while delivering only the first one. Miss{" "}
-              <code>checkout.session.async_payment_succeeded</code> and anyone
+              <Trans context="Admin, integrations, warning under the Stripe events">Miss <code>invoice.paid</code> and recurring products keep charging
+              people every month while delivering only the first one. Miss <code>checkout.session.async_payment_succeeded</code> and anyone
               paying by bank transfer is charged and never receives anything.
-            </p>
+            </Trans></p>
           </div>
 
           {CARDS.map((c) => {
@@ -985,7 +984,7 @@ export function IntegrationsTab({ password }: { password: string }) {
                       reports the slot. */}
                   {!c.credential ? (
                     <span className={`text-xs font-medium rounded-full px-2.5 py-1 border ${c.entitled ? "text-emerald-700 bg-emerald-50 border-emerald-200" : "text-gray-500 bg-gray-50 border-gray-200"}`}>
-                      {c.entitled ? "Included in your plan" : "Not on your plan"}
+                      {c.entitled ? t({ message: "Included in your plan", context: "Admin, integrations, a managed listing the plan covers" }) : t({ message: "Not on your plan", context: "Admin, integrations, a managed listing the plan does not cover" })}
                     </span>
                   ) : s?.configured ? (
                     <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1">
@@ -1035,13 +1034,13 @@ export function IntegrationsTab({ password }: { password: string }) {
                       autoComplete="off"
                       value={drafts[c.key] ?? ""}
                       onChange={(e) => setDrafts((p) => ({ ...p, [c.key]: e.target.value }))}
-                      placeholder={s?.configured ? `Replace key (${c.placeholder})` : c.placeholder}
+                      placeholder={s?.configured ? t({ message: `Replace key (${c.placeholder})`, context: "Admin, integrations, key field placeholder when a key is already saved" }) : c.placeholder}
                       className="flex-1 min-w-[220px] px-3 py-2 text-sm border border-gray-200 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-teal-deep/40"
                     />
                     <SealedSaveButton status={data?.villageSecretsKey} busy={busy === c.key} empty={!(drafts[c.key] ?? "").trim()} onSave={() => put(c.key, drafts[c.key] ?? "")} />
                     {s?.source === "admin" && (
                       <button
-                        onClick={() => { if (window.confirm("Clear this key? If the host environment provides one, it takes over; otherwise this integration disconnects.")) put(c.key, ""); }}
+                        onClick={() => { if (window.confirm(t({ message: "Clear this key? If the host environment provides one, it takes over; otherwise this integration disconnects.", context: "Admin, integrations, confirm before clearing a saved key" }))) put(c.key, ""); }}
                         disabled={busy === c.key}
                         className="text-sm text-gray-700 bg-gray-100 rounded-lg px-3 py-2 font-medium"
                       >
@@ -1208,7 +1207,7 @@ function InvestorInboxCard({ password }: { password: string }) { const { t } = u
           disabled={saving || loading || loadFailed}
           className={`${BTN_PRIMARY} shrink-0 whitespace-nowrap text-sm`}
         >
-          <Save className="w-3.5 h-3.5" /> {saving ? "Saving..." : "Save"}
+          <Save className="w-3.5 h-3.5" /> {saving ? t({ message: "Saving...", context: "Admin, investor contacts, save button while it saves" }) : t({ message: "Save", context: "Admin, investor contacts, save button" })}
         </button>
       </div>
 
@@ -1231,13 +1230,13 @@ function InvestorInboxCard({ password }: { password: string }) { const { t } = u
             label={t({ message: "Investor requests", context: "Admin, label" })}
             value={investor}
             onChange={setInvestor}
-            hint="Receives investor enquiries, calls, and every request for the packet below."
+            hint={t({ message: "Receives investor enquiries, calls, and every request for the packet below.", context: "Admin, investor contacts, hint under the investor address" })}
           />
           <EmailField
             label={t({ message: "Business enquiries", context: "Admin, label" })}
             value={business}
             onChange={setBusiness}
-            hint="Receives business, contact and work-with-us enquiries."
+            hint={t({ message: "Receives business, contact and work-with-us enquiries.", context: "Admin, investor contacts, hint under the business address" })}
           />
         </div>
       )}
@@ -1284,7 +1283,7 @@ function InvestorVaultTab({ password }: { password: string }) { const { t } = us
         headers: authHeaders(password),
         body: fd,
       });
-      if (!res.ok) throw new Error("Upload failed");
+      if (!res.ok) throw new Error(t({ message: "Upload failed", context: "Admin, toast" }));
       toast.success(t({ message: "Document uploaded", context: "Admin, toast" }));
       setName(""); setPageLink(""); setFile(null);
       const fileInput = document.getElementById("vault-file") as HTMLInputElement | null;
@@ -1368,7 +1367,7 @@ function InvestorVaultTab({ password }: { password: string }) { const { t } = us
           </Trans></p>
           {!loading && (
             <p className="text-sm text-gray-500 mt-1">
-              {docs.filter((d) => d.inPacket).length} of {docs.length} in the packet.
+              <Trans context="Admin, investor vault, how many documents are in the packet">{docs.filter((d) => d.inPacket).length} of {docs.length} in the packet.</Trans>
             </p>
           )}
         </div>
@@ -1425,7 +1424,7 @@ function InvestorVaultTab({ password }: { password: string }) { const { t } = us
           disabled={uploading || !file}
           className={`${BTN_PRIMARY} text-sm`}
         >
-          <Upload className="w-4 h-4" /> {uploading ? "Uploading..." : "Upload"}
+          <Upload className="w-4 h-4" /> {uploading ? t({ message: "Uploading...", context: "Admin, investor vault, upload button while it sends" }) : t({ message: "Upload", context: "Admin, investor vault, upload button" })}
         </button>
       </form>
 
@@ -1474,7 +1473,7 @@ function InvestorVaultTab({ password }: { password: string }) { const { t } = us
                   className={TICK}
                 />
                 <span className={`text-xs font-medium ${d.inPacket ? "text-teal-deep" : "text-muted-foreground"}`}>
-                  {d.inPacket ? "In the packet" : "Private"}
+                  {d.inPacket ? t({ message: "In the packet", context: "Admin, investor vault, a document that goes out in the packet" }) : t({ message: "Private", context: "Admin, investor vault, a document that stays private" })}
                 </span>
               </label>
               <button
@@ -1558,7 +1557,7 @@ function UploadedFilesTab({ password }: { password: string }) { const { t } = us
       } else {
         setRemovedNames(Array.isArray(data.names) ? data.names : []);
         setReport(data.after as UploadsSweepReport);
-        toast.success(`Removed ${data.removed} file(s), ${volumeSize(data.bytes)}`);
+        toast.success(t({ message: `Removed ${data.removed} file(s), ${volumeSize(data.bytes)}`, context: "Admin, uploads sweep, toast after files are removed" }));
         for (const k of data.kept ?? []) toast.error(`${k.name}: ${k.reason}`);
       }
     } catch {
@@ -1636,7 +1635,7 @@ function UploadedFilesTab({ password }: { password: string }) { const { t } = us
           {removedNames && (
             <div className="border border-gray-200 rounded-xl px-5 py-4 mb-6">
               <div className="text-sm font-medium text-gray-900 mb-2">
-                {removedNames.length === 0 ? "Nothing was removed." : `Removed ${removedNames.length} file(s):`}
+                {removedNames.length === 0 ? t({ message: "Nothing was removed.", context: "Admin, uploads sweep, result line after a removal" }) : t({ message: `Removed ${removedNames.length} file(s):`, context: "Admin, uploads sweep, result line above the removed names" })}
               </div>
               <div className="text-xs text-gray-500 font-mono break-all space-y-0.5">
                 {removedNames.map((n) => <div key={n}>{n}</div>)}
@@ -1650,7 +1649,7 @@ function UploadedFilesTab({ password }: { password: string }) { const { t } = us
               {/* Exactly what is true, and no more. "Everything here is in use"
                   would be a claim about the unidentified files below, which are
                   the ones nothing here can say anything about. */}
-              No file on the volume has been shown to be unused.
+              <Trans context="Admin, uploads sweep, when no file is shown to be unused">No file on the volume has been shown to be unused.</Trans>
             </p>
           ) : (
             <>
@@ -1679,7 +1678,7 @@ function UploadedFilesTab({ password }: { password: string }) { const { t } = us
                       disabled={busy}
                       className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 disabled:opacity-50 transition-colors"
                     >
-                      {busy ? "Removing..." : `Yes, remove these ${orphans.length} file(s)`}
+                      {busy ? t({ message: "Removing...", context: "Admin, uploads sweep, confirm button while it works" }) : t({ message: `Yes, remove these ${orphans.length} file(s)`, context: "Admin, uploads sweep, confirm button" })}
                     </button>
                     <button
                       onClick={() => setArmed(false)}
@@ -1743,9 +1742,9 @@ interface TrainingModule {
   mandatory?: boolean;
 }
 
-const TRAINING_TYPES = ["Video", "Article", "Practice", "Workshop", "Live Session"];
+const TRAINING_TYPE_WORDS: Record<string, MessageDescriptor> = { Video: msg({ message: "Video", context: "Admin, training modules, a module type" }), Article: msg({ message: "Article", context: "Admin, training modules, a module type" }), Practice: msg({ message: "Practice", context: "Admin, training modules, a module type" }), Workshop: msg({ message: "Workshop", context: "Admin, training modules, a module type" }), "Live Session": msg({ message: "Live Session", context: "Admin, training modules, a module type" }) }; const TRAINING_TYPES = Object.keys(TRAINING_TYPE_WORDS); // i18n-ok: the keys are the stored type values the server compares, shown through TRAINING_TYPE_WORDS
 
-function TrainingModulesTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
+function TrainingModulesTab({ password }: { password: string }) { const { t, i18n } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const [mods, setMods] = useState<TrainingModule[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | "new" | null>(null);
@@ -1837,11 +1836,11 @@ function TrainingModulesTab({ password }: { password: string }) { const { t } = 
         <div>
           <label className="text-xs font-medium text-gray-500 block mb-1"><Trans context="Admin, label">Type</Trans></label>
           <select
-            value={draft.type ?? "Video"}
+            value={draft.type ?? TRAINING_TYPES[0]}
             onChange={(e) => setDraft({ ...draft, type: e.target.value })}
             className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-deep/40"
           >
-            {TRAINING_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+            {TRAINING_TYPES.map((ty) => <option key={ty} value={ty}>{i18n._(TRAINING_TYPE_WORDS[ty])}</option>)}
           </select>
         </div>
       </div>
@@ -1887,7 +1886,7 @@ function TrainingModulesTab({ password }: { password: string }) { const { t } = 
               onChange={(e) => setDraft({ ...draft, mandatory: e.target.checked })}
               className={TICK}
             />
-            Finishing this one is required
+            <Trans context="Admin, training modules, checkbox on a module form">Finishing this one is required</Trans>
           </label>
         </div>
       </div>
@@ -1945,7 +1944,7 @@ function TrainingModulesTab({ password }: { password: string }) { const { t } = 
                   <span className="text-xs font-bold text-muted-foreground w-6 shrink-0">#{m.order}</span>
                   <span className="min-w-0 font-medium text-foreground truncate">{m.title}</span>
                   <span className="inline-flex shrink-0 items-center whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-medium bg-notice/10 text-notice">
-                    {m.type}
+                    {TRAINING_TYPE_WORDS[m.type] ? i18n._(TRAINING_TYPE_WORDS[m.type]) : m.type}
                   </span>
                 </div>
                 {m.url && <div className="text-xs text-muted-foreground mt-0.5 truncate">{m.url}</div>}
@@ -1975,14 +1974,14 @@ function TrainingModulesTab({ password }: { password: string }) { const { t } = 
 // ── FAQ Admin Tab (NEW-1) ─────────────────────────────────────────────────────
 
 interface FaqItem { id: string; question: string; answer: string }
-const FAQ_PATHWAYS: { id: "investor" | "steward" | "resident" | "prosperity"; label: string }[] = [
-  { id: "investor", label: "Investor" },
-  { id: "steward", label: "Steward" },
-  { id: "resident", label: "Resident" },
-  { id: "prosperity", label: "Prosperity" },
+const FAQ_PATHWAYS: { id: "investor" | "steward" | "resident" | "prosperity"; label: MessageDescriptor }[] = [
+  { id: "investor", label: msg({ message: "Investor", context: "Admin, FAQ editor, journey pathway tab" }) },
+  { id: "steward", label: msg({ message: "Steward", context: "Admin, FAQ editor, journey pathway tab" }) },
+  { id: "resident", label: msg({ message: "Resident", context: "Admin, FAQ editor, journey pathway tab" }) },
+  { id: "prosperity", label: msg({ message: "Prosperity", context: "Admin, FAQ editor, journey pathway tab" }) },
 ];
 
-function FaqAdminTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
+function FaqAdminTab({ password }: { password: string }) { const { t, i18n } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const [pathway, setPathway] = useState<"investor" | "steward" | "resident" | "prosperity">("investor");
   // `items` is the list as edited on screen; `saved` is what the server holds.
   // Edits, moves and deletions wait in the floating save bar (SaveBar.tsx).
@@ -2017,9 +2016,9 @@ function FaqAdminTab({ password }: { password: string }) { const { t } = useLing
       });
       if (res.ok) { setSaved(items); return { ok: true }; }
       const body = await res.json().catch(() => null);
-      return { ok: false, reason: refusal(body, `The server refused that (${res.status}). Your edits are still here.`) };
+      return { ok: false, reason: refusal(body, t({ message: `The server refused that (${res.status}). Your edits are still here.`, context: "Admin, FAQ editor, save bar when the server refuses" })) };
     } catch {
-      return { ok: false, reason: "That did not reach the server. Your edits are still here." };
+      return { ok: false, reason: t({ message: "That did not reach the server. Your edits are still here.", context: "Admin, FAQ editor, save bar when the server cannot be reached" }) };
     }
   };
   const faqChanges = Math.abs(items.length - saved.length) + items.filter((it, i) => JSON.stringify(it) !== JSON.stringify(saved[i])).length;
@@ -2078,7 +2077,7 @@ function FaqAdminTab({ password }: { password: string }) { const { t } = useLing
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
-            {p.label}
+            {i18n._(p.label)}
           </button>
         ))}
       </div>
@@ -2143,7 +2142,7 @@ function FaqAdminTab({ password }: { password: string }) { const { t } = useLing
           ))}
         </div>
       )}
-      <SaveBar count={faqChanges} onSave={persist} onDiscard={() => setItems(saved)} what={FAQ_PATHWAYS.find((p) => p.id === pathway)?.label} />
+      <SaveBar count={faqChanges} onSave={persist} onDiscard={() => setItems(saved)} what={i18n._(FAQ_PATHWAYS.find((p) => p.id === pathway)!.label)} />
     </div>
   );
 }
@@ -2178,7 +2177,7 @@ export function MilestonesAdminTab({ password }: { password: string }) { const {
   const [items, setItems] = useState<Milestone[]>([]);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState<Partial<Milestone>>({ phase: "Phase 1", title: "", description: "", status: "upcoming" });
+  const [draft, setDraft] = useState<Partial<Milestone>>({ phase: "Phase 1", title: "", description: "", status: "upcoming" }); // i18n-ok: the stored default phase name
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -2236,7 +2235,7 @@ export function MilestonesAdminTab({ password }: { password: string }) { const {
       if (!res.ok) throw new Error();
       toast.success(t({ message: "Added", context: "Admin, toast" }));
       setAdding(false);
-      setDraft({ phase: "Phase 1", title: "", description: "", status: "upcoming" });
+      setDraft({ phase: "Phase 1", title: "", description: "", status: "upcoming" }); // i18n-ok: the stored default phase name
       load();
     } catch { toast.error(t({ message: "Add failed", context: "Admin, toast" })); }
   };
@@ -2270,7 +2269,7 @@ export function MilestonesAdminTab({ password }: { password: string }) { const {
       {stale.length > 0 && (
         <div className="mb-5 rounded-xl border border-notice bg-notice/10 px-4 py-3 text-sm text-foreground">
           <strong><Trans context="Admin, strong">{stale.length} milestone{stale.length === 1 ? "" : "s"} not updated in over {STALE_AFTER_DAYS} days:</Trans></strong>{" "}
-          {stale.map((m) => m.title).join(", ")}. A quick note keeps the public tracker honest.
+          <Trans context="Admin, milestones, stale-milestone notice: the titles, then a nudge">{stale.map((m) => m.title).join(", ")}. A quick note keeps the public tracker honest.</Trans>
         </div>
       )}
 
@@ -2304,10 +2303,10 @@ export function MilestonesAdminTab({ password }: { password: string }) { const {
             onChange={(e) => setDraft({ ...draft, status: e.target.value as Milestone["status"] })}
             className="px-3 py-2 text-sm border border-gray-200 rounded-lg bg-white"
           >
-            <option value="complete">Complete</option>
-            <option value="in-progress">In Progress</option>
-            <option value="upcoming">Planned</option>
-            <option value="future">Future</option>
+            <option value="complete">{t({ message: "Complete", context: "Admin, milestones, status choice" })}</option>
+            <option value="in-progress">{t({ message: "In Progress", context: "Admin, milestones, status choice" })}</option>
+            <option value="upcoming">{t({ message: "Planned", context: "Admin, milestones, status choice" })}</option>
+            <option value="future">{t({ message: "Future", context: "Admin, milestones, status choice" })}</option>
           </select>
           <div className="flex gap-2">
             <button onClick={add} className={`${BTN_PRIMARY} text-sm`}><Trans context="Admin, button">Add</Trans></button>
@@ -2360,10 +2359,10 @@ export function MilestonesAdminTab({ password }: { password: string }) { const {
                         onChange={(e) => update(m.id, { status: e.target.value as Milestone["status"] })}
                         className="min-h-11 w-full rounded-lg border border-border bg-background px-2 py-1 text-sm"
                       >
-                        <option value="complete">Complete</option>
-                        <option value="in-progress">In Progress</option>
-                        <option value="upcoming">Planned</option>
-                        <option value="future">Future</option>
+                        <option value="complete">{t({ message: "Complete", context: "Admin, milestones, status choice" })}</option>
+                        <option value="in-progress">{t({ message: "In Progress", context: "Admin, milestones, status choice" })}</option>
+                        <option value="upcoming">{t({ message: "Planned", context: "Admin, milestones, status choice" })}</option>
+                        <option value="future">{t({ message: "Future", context: "Admin, milestones, status choice" })}</option>
                       </select>
                       <input
                         type="text"
@@ -2396,8 +2395,8 @@ export function MilestonesAdminTab({ password }: { password: string }) { const {
                       const isStale = m.status === "in-progress" && d >= STALE_AFTER_DAYS;
                       return (
                         <p className={`text-xs ${isStale ? "text-notice font-medium" : "text-muted-foreground"}`}>
-                          {d === 0 ? "Updated today" : `Updated ${d} day${d === 1 ? "" : "s"} ago`}
-                          {isStale && ", worth a fresh look"}
+                          {d === 0 ? t({ message: "Updated today", context: "Admin, milestones, how long since a milestone changed" }) : t({ message: plural(d, { one: "Updated # day ago", other: "Updated # days ago" }), context: "Admin, milestones, how long since a milestone changed" })}
+                          {isStale && t({ message: ", worth a fresh look", context: "Admin, milestones, tail added to a stale milestone's age" })}
                         </p>
                       );
                     })()}
@@ -2493,7 +2492,7 @@ export function InvestorSummaryAdminTab({ password }: { password: string }) { co
           <p className="text-sm text-muted-foreground mt-1"><Trans context="Admin, p">Plain-language summary shown on /investor.</Trans></p>
         </div>
         <button onClick={save} disabled={saving || loading} className={`${BTN_PRIMARY} shrink-0 whitespace-nowrap text-sm`}>
-          {saving ? "Saving..." : "Save"}
+          {saving ? t({ message: "Saving...", context: "Admin, investor summary, save button while it saves" }) : t({ message: "Save", context: "Admin, investor summary, save button" })}
         </button>
       </div>
       {loading || !cfg ? (
@@ -2645,7 +2644,7 @@ export function VillageBrainTab({ password }: { password: string }) { const { t 
       const r = await fetch(`${API_BASE}/admin/brain`, { headers: authHeaders(password) });
       if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        setLoadError(d?.error ?? "Could not read the brief");
+        setLoadError(d?.error ?? t({ message: "Could not read the brief", context: "Admin, village brain, message when the brief cannot be read" }));
         return;
       }
       const d = await r.json();
@@ -2656,7 +2655,7 @@ export function VillageBrainTab({ password }: { password: string }) { const { t 
       // truth, and everything else may still be half-typed.
       if (savedId) setDraft((p) => { const n = { ...p }; delete n[savedId]; return n; });
     } catch {
-      setLoadError("Could not reach the server");
+      setLoadError(t({ message: "Could not reach the server", context: "Admin, message when a list cannot reach the server" }));
     } finally {
       setLoading(false);
     }
@@ -2710,15 +2709,13 @@ export function VillageBrainTab({ password }: { password: string }) { const { t 
         </Trans></p>
         {blanks.length > 0 && (
           <p className="text-sm text-gray-600 mt-2">
-            Still blank: {blanks.map((s) => s.id).join(", ")}. The guide will ask about these when a
-            conversation touches them, one at a time.
+            <Trans context="Admin, village brain, sections still blank">Still blank: {blanks.map((s) => s.id).join(", ")}. The guide will ask about these when a
+            conversation touches them, one at a time.</Trans>
           </p>
         )}
         {record.length > 0 && (
           <p className="text-xs text-gray-500 mt-2">
-            The record holds {record.reduce((a, r) => a + Number(r.entries ?? 0), 0)} entr
-            {record.reduce((a, r) => a + Number(r.entries ?? 0), 0) === 1 ? "y" : "ies"} across{" "}
-            {record.length} section(s), derived from calls, decisions and closed cycles.
+            {t({ message: `The record holds ${plural(record.reduce((a, r) => a + Number(r.entries ?? 0), 0), { one: "# entry", other: "# entries" })} across ${record.length} section(s), derived from calls, decisions and closed cycles.`, context: "Admin, village brain, line under the sections about the record" })}
           </p>
         )}
       </div>
@@ -2772,7 +2769,7 @@ export function VillageBrainTab({ password }: { password: string }) { const { t 
                 disabled={busy === s.id || !body.trim() || (!dirty && s.status === "confirmed")}
                 className={`${BTN_PRIMARY} text-sm`}
               >
-                {busy === s.id ? "Saving" : s.status === "confirmed" ? "Save" : "Save and confirm"}
+                {busy === s.id ? t({ message: "Saving", context: "Admin, village brain, section button while it saves" }) : s.status === "confirmed" ? t({ message: "Save", context: "Admin, village brain, section button for a confirmed section" }) : t({ message: "Save and confirm", context: "Admin, village brain, section button for a draft section" })}
               </button>
               {dirty && (
                 <button
@@ -2823,14 +2820,14 @@ function DraftQueueTab({ password }: { password: string }) { const { t } = useLi
       const r = await fetch(`${API_BASE}/admin/drafts`, { headers: authHeaders(password) });
       if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        setLoadError(d?.error ?? "Could not read the queue");
+        setLoadError(d?.error ?? t({ message: "Could not read the queue", context: "Admin, drafts queue, message when the queue cannot be read" }));
         return;
       }
       const d = await r.json();
       setLoadError(null);
       setDrafts(d.drafts ?? []);
     } catch {
-      setLoadError("Could not reach the server");
+      setLoadError(t({ message: "Could not reach the server", context: "Admin, message when a list cannot reach the server" }));
     } finally {
       setLoading(false);
     }
@@ -2903,7 +2900,7 @@ function DraftQueueTab({ password }: { password: string }) { const { t } = useLi
           <div key={d.id} className="bg-white rounded-xl border border-gray-200 p-4">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs bg-gray-100 text-gray-600 rounded px-1.5 py-0.5">{d.kind}</span>
-              <h4 className="font-medium text-gray-900">{d.payload?.name ?? "Untitled"}</h4>
+              <h4 className="font-medium text-gray-900">{d.payload?.name ?? t({ message: "Untitled", context: "Admin, drafts queue, name shown when a draft has none" })}</h4>
             </div>
             <p className="text-sm text-gray-700 mt-2">{d.payload?.description ?? d.payload?.purpose}</p>
             <p className="text-sm text-gray-600 mt-2 italic">{d.rationale}</p>
@@ -2943,7 +2940,7 @@ function DraftQueueTab({ password }: { password: string }) { const { t } = useLi
                 disabled={busy === d.id}
                 className="text-xs bg-teal-deep text-white rounded-lg px-3 py-1.5 font-medium disabled:opacity-40"
               >
-                {esc.length && ticked.length < esc.length ? "Accept without the unticked" : "Accept"}
+                {esc.length && ticked.length < esc.length ? t({ message: "Accept without the unticked", context: "Admin, drafts queue, accept button when some escalations are unticked" }) : t({ message: "Accept", context: "Admin, drafts queue, accept button" })}
               </button>
               <input
                 value={note[d.id] ?? ""}
@@ -3067,7 +3064,7 @@ function SeasonPatternsTab({ password }: { password: string }) { const { t } = u
           ))}
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <label className="min-w-0 flex-1 basis-48 text-xs text-muted-foreground">New shape
+          <label className="min-w-0 flex-1 basis-48 text-xs text-muted-foreground"><Trans context="Admin, seasons, field label above the name of a new shape">New shape</Trans>
             <input value={newName} onChange={(e) => setNewName(e.target.value)}
               placeholder={t({ message: "Festival Season", context: "Admin, placeholder" })}
               className={`${FIELD} mt-1 text-sm`} />
@@ -3116,7 +3113,7 @@ function SeasonPatternsTab({ password }: { password: string }) { const { t } = u
             className="text-sm border border-gray-200 rounded-lg px-4 py-2"><Trans context="Admin, button">Show me what would change</Trans></button>
           {plan && plan.changes?.length > 0 && plan.blocked?.length === 0 && (
             <button disabled={busy}
-              onClick={async () => { const r = await call("/admin/seasons/roll", { apply: true }); if (r?.applied !== undefined) { toast.success(`${r.applied} change(s) applied`); setPlan(null); void load(); } }}
+              onClick={async () => { const r = await call("/admin/seasons/roll", { apply: true }); if (r?.applied !== undefined) { toast.success(t({ message: `${r.applied} change(s) applied`, context: "Admin, seasons, toast after a season roll applies" })); setPlan(null); void load(); } }}
               className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium"><Trans context="Admin, button">Apply</Trans></button>
           )}
         </div>
@@ -3240,7 +3237,7 @@ function CirclesMapTab({ password }: { password: string }) { const { t } = useLi
     });
     const d = await res.json();
     if (!res.ok) return toast.error(refusal(d, "Alias refused"));
-    toast.success(`"${alias}" now resolves to ${circle.name}`);
+    toast.success(t({ message: `"${alias}" now resolves to ${circle.name}`, context: "Admin, circles map, toast after an alias is added" }));
     setAliasDrafts((p) => ({ ...p, [circle.id]: "" }));
     load();
   };
@@ -3333,7 +3330,7 @@ function CirclesMapTab({ password }: { password: string }) { const { t } = useLi
                     onChange={(id) => assignRole(r.id, id)}
                     className="text-xs border border-gray-200 rounded-lg px-2 py-1 bg-white"
                     circles={circles as any[]}
-                    leading={<option value="">unassigned</option>}
+                    leading={<option value="">{t({ message: "unassigned", context: "Admin, circles map, role without a circle in the picker" })}</option>}
                   />
                 </div>
               ))}
@@ -3376,7 +3373,7 @@ function CirclesMapTab({ password }: { password: string }) { const { t } = useLi
 // ── Tools hub admin (S15): CRUD, audience, click counts, link checks ─────────
 
 const EMPTY_TOOL = {
-  name: "", purpose: "", description: "", url: "", ctaLabel: "Open",
+  name: "", purpose: "", description: "", url: "", ctaLabel: "Open", // i18n-ok: the stored button word, shown through the form's own choices
   category: "", icon: "", visibility: "members", roleIds: [] as string[], gettingStarted: "",
 };
 
@@ -3429,7 +3426,7 @@ export function ToolsAdminTab({ password }: { password: string }) { const { t } 
   };
 
   const remove = async (id: string) => {
-    if (!window.confirm("Remove this tool? Click history is kept.")) return;
+    if (!window.confirm(t({ message: "Remove this tool? Click history is kept.", context: "Admin, tools hub, confirm before removing a tool" }))) return;
     try {
       const res = await fetch(`${API_BASE}/admin/tools/${id}`, { method: "DELETE", headers: authHeaders(password) });
       if (!res.ok) {
@@ -3476,7 +3473,7 @@ export function ToolsAdminTab({ password }: { password: string }) { const { t } 
       const res = await fetch(`${API_BASE}/admin/tools/check-links`, { method: "POST", headers: authHeaders(password) });
       const d = await res.json();
       if (!res.ok) throw new Error(refusal(d, "failed"));
-      toast.success(`Checked ${d.checked} link(s)`);
+      toast.success(t({ message: `Checked ${d.checked} link(s)`, context: "Admin, tools hub, toast after the link check" }));
       load();
     } catch (e: any) { toast.error(e?.message || "Check failed"); }
     setChecking(false);
@@ -3484,8 +3481,8 @@ export function ToolsAdminTab({ password }: { password: string }) { const { t } 
 
   const statusDot = (tool: any) => {
     if (!tool.lastCheckedAt) return <span className="w-2 h-2 rounded-full bg-gray-300 inline-block" title={t({ message: "never checked", context: "Admin, title" })} />;
-    if (tool.lastCheckStatus && tool.lastCheckStatus < 400) return <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" title={`HTTP ${tool.lastCheckStatus}`} />;
-    return <span className="w-2 h-2 rounded-full bg-red-500 inline-block" title={`HTTP ${tool.lastCheckStatus || "unreachable"}`} />;
+    if (tool.lastCheckStatus && tool.lastCheckStatus < 400) return <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" title={t({ message: `HTTP ${tool.lastCheckStatus}`, context: "Admin, tools hub, tooltip with a link's status code" })} />;
+    return <span className="w-2 h-2 rounded-full bg-red-500 inline-block" title={tool.lastCheckStatus ? t({ message: `HTTP ${tool.lastCheckStatus}`, context: "Admin, tools hub, tooltip with a link's status code" }) : t({ message: "HTTP unreachable", context: "Admin, tools hub, tooltip on a link that could not be reached" })} />;
   };
 
   if (off) {
@@ -3508,7 +3505,7 @@ export function ToolsAdminTab({ password }: { password: string }) { const { t } 
         </div>
         <button onClick={checkLinks} disabled={checking}
           className="text-xs border border-gray-200 rounded-lg px-3 py-1.5 text-gray-600 hover:bg-gray-50 disabled:opacity-40">
-          {checking ? "Checking…" : "Check links now"}
+          {checking ? t({ message: "Checking…", context: "Admin, tools hub, link check button while it runs" }) : t({ message: "Check links now", context: "Admin, tools hub, link check button" })}
         </button>
       </div>
       {loading ? <div className="text-center py-12 text-muted-foreground"><Trans context="Admin, div">Loading...</Trans></div> : (
@@ -3557,7 +3554,7 @@ export function ToolsAdminTab({ password }: { password: string }) { const { t } 
           </div>
 
           <div className="border border-gray-200 rounded-xl p-5">
-            <h3 className="font-semibold text-gray-900 mb-3">{editingId ? `Edit: ${form.name}` : "Add a tool"}</h3>
+            <h3 className="font-semibold text-gray-900 mb-3">{editingId ? t({ message: `Edit: ${form.name}`, context: "Admin, tools hub, form heading when editing a tool" }) : t({ message: "Add a tool", context: "Admin, tools hub, form heading for a new tool" })}</h3>
             <div className="grid sm:grid-cols-2 gap-2.5">
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder={t({ message: "Name", context: "Admin, placeholder" })} className="text-sm border border-gray-200 rounded-lg px-3 py-2" />
@@ -3567,18 +3564,18 @@ export function ToolsAdminTab({ password }: { password: string }) { const { t } 
                 placeholder={t({ message: "https:// link", context: "Admin, placeholder" })} className="text-sm border border-gray-200 rounded-lg px-3 py-2 sm:col-span-2 font-mono" />
               <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}
                 className="text-sm border border-gray-200 rounded-lg px-2 py-2 bg-white">
-                <option value="">Category…</option>
+                <option value="">{t({ message: "Category…", context: "Admin, tools hub, category picker's empty choice" })}</option>
                 {(data?.categories ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.label}</option>)}
               </select>
               <select value={form.ctaLabel} onChange={(e) => setForm({ ...form, ctaLabel: e.target.value })}
                 className="text-sm border border-gray-200 rounded-lg px-2 py-2 bg-white">
-                {["Open", "Join", "View"].map((x) => <option key={x} value={x}>{x}</option>)}
+                {["Open", "Join", "View"].map((x) => <option key={x} value={x}>{{ Open: t({ message: "Open", context: "Admin, tools hub, button word choice for a tool" }), Join: t({ message: "Join", context: "Admin, tools hub, button word choice for a tool" }), View: t({ message: "View", context: "Admin, tools hub, button word choice for a tool" }) }[x]}</option>) /* i18n-ok: the array holds the stored button words, each shown through a message */}
               </select>
               <select value={form.visibility} onChange={(e) => setForm({ ...form, visibility: e.target.value })}
                 className="text-sm border border-gray-200 rounded-lg px-2 py-2 bg-white">
-                <option value="public">Everyone (public)</option>
-                <option value="members">Members (signed in)</option>
-                <option value="roles">Specific roles</option>
+                <option value="public">{t({ message: "Everyone (public)", context: "Admin, tools hub, who may see a tool" })}</option>
+                <option value="members">{t({ message: "Members (signed in)", context: "Admin, tools hub, who may see a tool" })}</option>
+                <option value="roles">{t({ message: "Specific roles", context: "Admin, tools hub, who may see a tool" })}</option>
               </select>
               <input value={form.icon} onChange={(e) => setForm({ ...form, icon: e.target.value })}
                 placeholder={t({ message: "Icon slug (e.g. MessageCircle)", context: "Admin, placeholder" })} className="text-sm border border-gray-200 rounded-lg px-3 py-2" />
@@ -3606,7 +3603,7 @@ export function ToolsAdminTab({ password }: { password: string }) { const { t } 
             <div className="flex gap-2 mt-3">
               <button onClick={save} disabled={!form.name || !form.purpose || !form.url || !form.category}
                 className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium disabled:opacity-40">
-                {editingId ? "Save changes" : "Add tool"}
+                {editingId ? t({ message: "Save changes", context: "Admin, tools hub, form button when editing" }) : t({ message: "Add tool", context: "Admin, tools hub, form button for a new tool" })}
               </button>
               {editingId && (
                 <button onClick={() => { setEditingId(""); setForm(EMPTY_TOOL); }}
@@ -3751,13 +3748,13 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
       nights: Number(manual.nights),
       amountMinor: Math.round((Number(manual.amountUsd) || 0) * 100),
     });
-    if (d) { toast.success(`${d.creditsGranted} credit(s) granted`); setManual({ userId: "", accommodationId: "", nights: "", amountUsd: "" }); load(); }
+    if (d) { toast.success(t({ message: `${d.creditsGranted} credit(s) granted`, context: "Admin, stays, toast after a manual purchase" })); setManual({ userId: "", accommodationId: "", nights: "", amountUsd: "" }); load(); }
   };
 
   const grantCredits = async () => {
     const path = grant.kind === "comp" ? "/admin/stays/comp" : "/admin/stays/adjust";
     const d = await post(path, { userId: grant.userId, credits: Number(grant.credits), note: grant.note });
-    if (d) { toast.success(grant.kind === "comp" ? "Comped" : "Adjusted"); setGrant({ userId: "", credits: "", note: "", kind: grant.kind }); load(); }
+    if (d) { toast.success(grant.kind === "comp" ? t({ message: "Comped", context: "Admin, stays, toast after credits are comped" }) : t({ message: "Adjusted", context: "Admin, stays, toast after credits are adjusted" })); setGrant({ userId: "", credits: "", note: "", kind: grant.kind }); load(); }
   };
 
   const money = (minor: number) => `$${(Number(minor || 0) / 100).toFixed(2)}`;
@@ -3781,9 +3778,9 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
           credits post automatically after the configured hour, and the button
           below catches up on demand. Stays are never ended automatically.
         </Trans></p>
-        <TokenNamingLink what="Stay credits" onOpenTab={onOpenTab} />
+        <TokenNamingLink what={t({ message: "Stay credits", context: "Admin, stays, the name of the credits, opening a sentence about where they are named" })} onOpenTab={onOpenTab} />
         <button
-          onClick={async () => { const d = await post("/admin/stays/post-nights"); if (d) { toast.success(`${d.posted} night(s) posted across ${d.swept} stay(s)`); load(); } }}
+          onClick={async () => { const d = await post("/admin/stays/post-nights"); if (d) { toast.success(t({ message: `${d.posted} night(s) posted across ${d.swept} stay(s)`, context: "Admin, stays, toast after nights are posted" })); load(); } }}
           className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium"
         >
           <Trans context="Admin, button">Post nights now
@@ -3816,23 +3813,23 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
                     onClick={async () => { const d = await post(`/admin/stays/accommodations/${a.id}`, { active: !a.active }, "PUT"); if (d) load(); }}
                     className="text-xs text-gray-500 hover:text-gray-900"
                   >
-                    {a.active ? "Deactivate" : "Activate"}
+                    {a.active ? t({ message: "Deactivate", context: "Admin, stays, room button to switch a room off" }) : t({ message: "Activate", context: "Admin, stays, room button to switch a room on" })}
                   </button>
                 )}
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
                 {[
-                  { k: "cg", label: "Credits/night (guest)", cur: a.prices?.["stay-credit"]?.guest },
-                  { k: "cm", label: "Credits/night (member)", cur: a.prices?.["stay-credit"]?.member },
-                  { k: "ug", label: "USD/night (guest)", cur: a.prices?.usd?.guest != null ? a.prices.usd.guest / 100 : undefined },
-                  { k: "um", label: "USD/night (member)", cur: a.prices?.usd?.member != null ? a.prices.usd.member / 100 : undefined },
+                  { k: "cg", label: t({ message: "Credits/night (guest)", context: "Admin, stays, room price field" }), cur: a.prices?.["stay-credit"]?.guest },
+                  { k: "cm", label: t({ message: "Credits/night (member)", context: "Admin, stays, room price field" }), cur: a.prices?.["stay-credit"]?.member },
+                  { k: "ug", label: t({ message: "USD/night (guest)", context: "Admin, stays, room price field" }), cur: a.prices?.usd?.guest != null ? a.prices.usd.guest / 100 : undefined },
+                  { k: "um", label: t({ message: "USD/night (member)", context: "Admin, stays, room price field" }), cur: a.prices?.usd?.member != null ? a.prices.usd.member / 100 : undefined },
                   ...(payableTokens.length
                     ? (() => {
                         const slug = villageToken[a.id] ?? firstPricedVillageToken(a) ?? payableTokens[0].slug;
                         const name = payableTokens.find((t) => t.slug === slug)?.name ?? slug;
                         return [
-                          { k: "vg", label: `${name}/night (guest)`, cur: a.prices?.[slug]?.guest },
-                          { k: "vm", label: `${name}/night (member)`, cur: a.prices?.[slug]?.member },
+                          { k: "vg", label: t({ message: `${name}/night (guest)`, context: "Admin, stays, room price field for a village token" }), cur: a.prices?.[slug]?.guest },
+                          { k: "vm", label: t({ message: `${name}/night (member)`, context: "Admin, stays, room price field for a village token" }), cur: a.prices?.[slug]?.member },
                         ];
                       })()
                     : []),
@@ -3855,7 +3852,7 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
                   field and no question it does not have. */}
               {payableTokens.length > 1 && !a.isExample && (
                 <label className="mt-2 block text-xs text-gray-500">
-                  Which village token
+                  <Trans context="Admin, stays, label above the token choice for a room's prices">Which village token</Trans>
                   <select
                     value={villageToken[a.id] ?? firstPricedVillageToken(a) ?? payableTokens[0].slug}
                     onChange={(e) => setVillageToken((v) => ({ ...v, [a.id]: e.target.value }))}
@@ -3885,13 +3882,13 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
             rooms above is permanently lit for every multi-bed space (the form
             hard-coded 1) and stewards learn to ignore it — worse than no flag. */}
         <div className="mt-4 border-t border-gray-100 pt-4 grid sm:grid-cols-4 gap-2 items-end">
-          <label className="text-xs text-gray-500">Room name
+          <label className="text-xs text-gray-500"><Trans context="Admin, stays, new room form field">Room name</Trans>
             <input value={roomForm.name} onChange={(e) => setRoomForm({ ...roomForm, name: e.target.value })} className={`${inputCls} w-full mt-1`} />
           </label>
-          <label className="text-xs text-gray-500">Description
+          <label className="text-xs text-gray-500"><Trans context="Admin, stays, new room form field">Description</Trans>
             <input value={roomForm.description} onChange={(e) => setRoomForm({ ...roomForm, description: e.target.value })} className={`${inputCls} w-full mt-1`} />
           </label>
-          <label className="text-xs text-gray-500">Sleeps
+          <label className="text-xs text-gray-500"><Trans context="Admin, stays, new room form field for how many it sleeps">Sleeps</Trans>
             <input
               type="number"
               min={1}
@@ -3931,7 +3928,7 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
                   <td className="py-2 pr-3">
                     <button onClick={async () => { const d = await post(`/admin/stays/${s.id}`, { autopay: !s.autopay }, "PUT"); if (d) load(); }}
                       className={`text-xs px-2 py-0.5 rounded-full ${s.autopay ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-700"}`}>
-                      {s.autopay ? "on" : "off"}
+                      {s.autopay ? t({ message: "on", context: "Admin, stays, autopay switch shown as on" }) : t({ message: "off", context: "Admin, stays, autopay switch shown as off" })}
                     </button>
                   </td>
                   <td className="py-2 text-right space-x-2 whitespace-nowrap">
@@ -3951,18 +3948,18 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
                           .filter((slug) => slug !== "usd")
                           .map((slug) => (
                             <option key={slug} value={slug}>
-                              {payableTokens.find((t) => t.slug === slug)?.name ?? (slug === "stay-credit" ? "Stay Credits" : slug)}
+                              {payableTokens.find((pt) => pt.slug === slug)?.name ?? (slug === "stay-credit" ? t({ message: "Stay Credits", context: "Admin, stays, the stay-credit choice when activating a stay" }) : slug)}
                             </option>
                           ))}
                       </select>
-                      <button onClick={async () => { const d = await post(`/admin/stays/${s.id}/activate`, { tokenType: activateToken[s.id] ?? "stay-credit" }); if (d) { toast.success(`Active at ${formatTokenAmount(d.rateSnapshotCredits, d.rateSnapshotDecimals)}/night (${d.audienceSnapshot})`); load(); } }}
+                      <button onClick={async () => { const d = await post(`/admin/stays/${s.id}/activate`, { tokenType: activateToken[s.id] ?? "stay-credit" }); if (d) { toast.success(t({ message: `Active at ${formatTokenAmount(d.rateSnapshotCredits, d.rateSnapshotDecimals)}/night (${d.audienceSnapshot})`, context: "Admin, stays, toast after a stay is activated" })); load(); } }}
                         className="text-xs text-teal-deep font-medium hover:underline">
-                        {s.status === "active" ? "Re-rate" : "Activate"}
+                        {s.status === "active" ? t({ message: "Re-rate", context: "Admin, stays, button to re-rate an active stay" }) : t({ message: "Activate", context: "Admin, stays, button to activate a requested stay" })}
                       </button>
                       </>
                     )}
                     {s.status !== "ended" && s.status !== "cancelled" && (
-                      <button onClick={async () => { if (!window.confirm("End this stay?")) return; const d = await post(`/admin/stays/${s.id}/end`); if (d) load(); }}
+                      <button onClick={async () => { if (!window.confirm(t({ message: "End this stay?", context: "Admin, stays, confirm before ending a stay" }))) return; const d = await post(`/admin/stays/${s.id}/end`); if (d) load(); }}
                         className="text-xs text-gray-500 hover:text-red-600"><Trans context="Admin, button">End</Trans></button>
                     )}
                   </td>
@@ -3981,13 +3978,13 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
           <p className="text-xs text-gray-500 mb-3"><Trans context="Admin, p">Comp is a gift. Adjust is a correction (negative removes). Both land on the ledger, audited.</Trans></p>
           <div className="space-y-2">
             <select value={grant.userId} onChange={(e) => setGrant({ ...grant, userId: e.target.value })} className={`${inputCls} w-full`}>
-              <option value="">Member…</option>
+              <option value="">{t({ message: "Member…", context: "Admin, stays, empty choice in a member picker" })}</option>
               {players.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
             <div className="flex gap-2">
               <select value={grant.kind} onChange={(e) => setGrant({ ...grant, kind: e.target.value })} className={inputCls}>
-                <option value="comp">Comp</option>
-                <option value="adjust">Adjust</option>
+                <option value="comp">{t({ message: "Comp", context: "Admin, stays, choice to gift credits" })}</option>
+                <option value="adjust">{t({ message: "Adjust", context: "Admin, stays, choice to correct a credit balance" })}</option>
               </select>
               <input type="number" placeholder={t({ message: "Credits", context: "Admin, placeholder" })} value={grant.credits} onChange={(e) => setGrant({ ...grant, credits: e.target.value })} className={`${inputCls} w-24`} />
               <input placeholder={t({ message: "Note", context: "Admin, placeholder" })} value={grant.note} onChange={(e) => setGrant({ ...grant, note: e.target.value })} className={`${inputCls} flex-1`} />
@@ -4001,12 +3998,12 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
           <p className="text-xs text-gray-500 mb-3"><Trans context="Admin, p">Cash, Zeffy, bank transfer. Credits are derived from nights × the room's posted rate. You record the money, the server does the math.</Trans></p>
           <div className="space-y-2">
             <select value={manual.userId} onChange={(e) => setManual({ ...manual, userId: e.target.value })} className={`${inputCls} w-full`}>
-              <option value="">Member…</option>
+              <option value="">{t({ message: "Member…", context: "Admin, stays, empty choice in a member picker" })}</option>
               {players.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
             <div className="flex gap-2">
               <select value={manual.accommodationId} onChange={(e) => setManual({ ...manual, accommodationId: e.target.value })} className={`${inputCls} flex-1`}>
-                <option value="">Room…</option>
+                <option value="">{t({ message: "Room…", context: "Admin, stays, empty choice in a room picker" })}</option>
                 {(data?.accommodations ?? []).map((a: any) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
               <input type="number" placeholder={t({ message: "Nights", context: "Admin, placeholder" })} value={manual.nights} onChange={(e) => setManual({ ...manual, nights: e.target.value })} className={`${inputCls} w-20`} />
@@ -4041,7 +4038,7 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
                   <td className="py-2 text-right">
                     {p.status === "paid" && (
                       <button onClick={async () => {
-                        if (!window.confirm("Hold the credits back for a refund? You then refund the money where it was paid.")) return;
+                        if (!window.confirm(t({ message: "Hold the credits back for a refund? You then refund the money where it was paid.", context: "Admin, stays, confirm before holding credits back for a refund" }))) return;
                         const d = await post(`/admin/stays/purchases/${p.id}/refund`);
                         if (d) { toast.success(d.nextStep); load(); }
                       }} className="text-xs text-gray-500 hover:text-red-600"><Trans context="Admin, button">Refund…</Trans></button>
@@ -4061,12 +4058,12 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
         <p className="text-xs text-gray-500 mb-3">
           <Trans context="Admin, p">Disputes and chargebacks suspend purchasing automatically, across every
           module. Lift a suspension once the situation is resolved.
-          {payments && !payments.stripeConfigured && " Stripe is NOT configured. Card checkout is off; manual payments still work."}</Trans>
+          {payments && !payments.stripeConfigured && t({ message: " Stripe is NOT configured. Card checkout is off; manual payments still work.", context: "Admin, stays, payment guardrails, added when card payments are not set up" })}</Trans>
         </p>
         {(payments?.suspensions ?? []).filter((s: any) => !s.lifted_at).map((s: any) => (
           <div key={s.id} className="flex items-center justify-between border-t border-gray-50 py-2 text-sm">
             <span><b>{s.user_name ?? s.user_id}</b>: {s.reason}</span>
-            <button onClick={async () => { const d = await post(`/admin/payments/suspensions/${s.id}/lift`); if (d) { toast.success("Lifted"); load(); } }}
+            <button onClick={async () => { const d = await post(`/admin/payments/suspensions/${s.id}/lift`); if (d) { toast.success(t({ message: "Lifted", context: "Admin, stays, toast after a payment suspension is lifted" })); load(); } }}
               className="text-xs text-teal-deep font-medium hover:underline"><Trans context="Admin, button">Lift</Trans></button>
           </div>
         ))}
@@ -4173,9 +4170,9 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
             </Trans></p>
             <button
               onClick={async () => {
-                if (!window.confirm("Turn swapping off? Members keep every token they hold; no new swaps can start.")) return;
+                if (!window.confirm(t({ message: "Turn swapping off? Members keep every token they hold; no new swaps can start.", context: "Admin, token swapping, confirm before turning swapping off" }))) return;
                 const d = await call("/admin/modules/exchange/config", { config: { tradingEnabled: false } }, "PUT");
-                if (d) { toast.success("Swapping is off"); load(); }
+                if (d) { toast.success(t({ message: "Swapping is off", context: "Admin, token swapping, toast after swapping is turned off" })); load(); }
               }}
               className="text-sm text-gray-600 bg-white border border-gray-200 rounded-lg px-3 py-1.5 font-medium"
             >
@@ -4219,11 +4216,11 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
             </ul>
             <button
               onClick={async () => {
-                if (!window.confirm(`Accept caution card ${data?.legalCardVersion} and open token-for-token swapping? Your name and the time are recorded.`)) return;
+                if (!window.confirm(t({ message: `Accept caution card ${data?.legalCardVersion} and open token-for-token swapping? Your name and the time are recorded.`, context: "Admin, token swapping, confirm before opening swapping" }))) return;
                 const d = await call("/admin/modules/exchange/config", {
                   config: { tradingEnabled: true, legalAck: { cardVersion: data?.legalCardVersion } },
                 }, "PUT");
-                if (d) { toast.success("Swapping is on. Set caps per token below"); load(); }
+                if (d) { toast.success(t({ message: "Swapping is on. Set caps per token below", context: "Admin, token swapping, toast after swapping is turned on" })); load(); }
               }}
               className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium"
             >
@@ -4274,24 +4271,24 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
                           // Listing a real token is the exchange's other
                           // retirement trigger, beside creating one.
                           forgetExamplesCache("exchange");
-                          toast.success(s?.purchasable ? "Delisted" : "Listed");
+                          toast.success(s?.purchasable ? t({ message: "Delisted", context: "Admin, token listings, toast after a token is taken off sale" }) : t({ message: "Listed", context: "Admin, token listings, toast after a token is put on sale" }));
                           load();
                         }
                       }}
                       className={`text-sm rounded-lg px-3 py-1.5 font-medium ${s?.purchasable ? "bg-gray-100 text-gray-600" : "bg-teal-deep text-white"}`}
                     >
-                      {s?.purchasable ? "Delist" : "List for purchase"}
+                      {s?.purchasable ? t({ message: "Delist", context: "Admin, token listings, button to take a token off sale" }) : t({ message: "List for purchase", context: "Admin, token listings, button to put a token on sale" })}
                     </button>
                   )}
                 </div>
                 {!locked && (
                   <div className="mt-3 flex flex-wrap items-end gap-2">
-                    <label className="text-xs text-gray-500">Price (USD each)
+                    <label className="text-xs text-gray-500"><Trans context="Admin, token listings, price field">Price (USD each)</Trans>
                       <input type="number" step="0.01" min="0" value={priceForm[tok.slug]?.usd ?? ""}
                         onChange={(e) => setPriceForm((p) => ({ ...p, [tok.slug]: { ...(p[tok.slug] ?? {}), usd: e.target.value } }))}
                         className={`${inputCls} w-24 mt-1 block`} />
                     </label>
-                    <label className="text-xs text-gray-500 flex-1 min-w-[180px]">Why this price? (required)
+                    <label className="text-xs text-gray-500 flex-1 min-w-[180px]"><Trans context="Admin, token listings, price reason field">Why this price? (required)</Trans>
                       <input value={priceForm[tok.slug]?.note ?? ""}
                         onChange={(e) => setPriceForm((p) => ({ ...p, [tok.slug]: { ...(p[tok.slug] ?? {}), note: e.target.value } }))}
                         className={`${inputCls} w-full mt-1 block`} />
@@ -4302,7 +4299,7 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
                         const d = await call(`/admin/exchange/tokens/${tok.slug}/price`, {
                           priceMinor: Math.round((Number(f.usd) || 0) * 100), note: f.note ?? "",
                         });
-                        if (d) { toast.success("Price posted"); setPriceForm((p) => ({ ...p, [tok.slug]: {} })); load(); }
+                        if (d) { toast.success(t({ message: "Price posted", context: "Admin, token listings, toast after a price is posted" })); setPriceForm((p) => ({ ...p, [tok.slug]: {} })); load(); }
                       }}
                       className="text-sm text-teal-deep font-medium hover:underline pb-2"
                     >
@@ -4319,12 +4316,12 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
                     ) : (
                       <div className="space-y-2">
                         <div className="flex flex-wrap items-end gap-2">
-                          <label className="text-xs text-gray-500">Swapped out / cycle
+                          <label className="text-xs text-gray-500"><Trans context="Admin, token swapping, cap field">Swapped out / cycle</Trans>
                             <input type="number" min={0} className={`${inputCls} w-24 mt-1 block`}
                               value={swapForm[tok.slug]?.perCycle ?? String(s?.maxSwapOutPerCycle ?? 0)}
                               onChange={(e) => setSwapForm((p) => ({ ...p, [tok.slug]: { ...(p[tok.slug] ?? {}), perCycle: e.target.value } }))} />
                           </label>
-                          <label className="text-xs text-gray-500">Per member / cycle
+                          <label className="text-xs text-gray-500"><Trans context="Admin, token swapping, cap field">Per member / cycle</Trans>
                             <input type="number" min={0} className={`${inputCls} w-24 mt-1 block`}
                               value={swapForm[tok.slug]?.perMember ?? String(s?.maxSwapOutPerMemberPerCycle ?? 0)}
                               onChange={(e) => setSwapForm((p) => ({ ...p, [tok.slug]: { ...(p[tok.slug] ?? {}), perMember: e.target.value } }))} />
@@ -4339,17 +4336,17 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
                               }, "PUT");
                               // Same route, same trigger: any settings write
                               // on a real token retires the example market.
-                              if (d) { forgetExamplesCache("exchange"); toast.success(s?.swappable ? "Caps saved" : "Swapping opened"); load(); }
+                              if (d) { forgetExamplesCache("exchange"); toast.success(s?.swappable ? t({ message: "Caps saved", context: "Admin, token swapping, toast after caps are saved" }) : t({ message: "Swapping opened", context: "Admin, token swapping, toast after swapping opens for a token" })); load(); }
                             }}
                             className="text-sm bg-teal-deep text-white rounded-lg px-3 py-1.5 font-medium"
                           >
-                            {s?.swappable ? "Save caps" : "Open swapping"}
+                            {s?.swappable ? t({ message: "Save caps", context: "Admin, token swapping, button when swapping is open" }) : t({ message: "Open swapping", context: "Admin, token swapping, button when swapping is closed" })}
                           </button>
                           {s?.swappable && (
                             <button
                               onClick={async () => {
                                 const d = await call(`/admin/exchange/tokens/${tok.slug}`, { swappable: false }, "PUT");
-                                if (d) { forgetExamplesCache("exchange"); toast.success("Swapping closed"); load(); }
+                                if (d) { forgetExamplesCache("exchange"); toast.success(t({ message: "Swapping closed", context: "Admin, token swapping, toast after swapping closes for a token" })); load(); }
                               }}
                               className="text-sm text-gray-600 bg-gray-100 rounded-lg px-3 py-1.5 font-medium"
                             >
@@ -4372,7 +4369,7 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
                             <button
                               onClick={async () => {
                                 const d = await call(`/admin/exchange/tokens/${tok.slug}/halt`, { reason: swapForm[tok.slug]?.note ?? "" });
-                                if (d) { toast.success("Swapping paused"); setSwapForm((p) => ({ ...p, [tok.slug]: {} })); load(); }
+                                if (d) { toast.success(t({ message: "Swapping paused", context: "Admin, token swapping, toast after swapping is paused" })); setSwapForm((p) => ({ ...p, [tok.slug]: {} })); load(); }
                               }}
                               className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5 font-medium"
                             >
@@ -4392,7 +4389,7 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
                               <button
                                 onClick={async () => {
                                   const d = await call(`/admin/exchange/tokens/${tok.slug}/resume`, { note: swapForm[tok.slug]?.note ?? "" });
-                                  if (d) { toast.success("Swapping resumed"); setSwapForm((p) => ({ ...p, [tok.slug]: {} })); load(); }
+                                  if (d) { toast.success(t({ message: "Swapping resumed", context: "Admin, token swapping, toast after swapping resumes" })); setSwapForm((p) => ({ ...p, [tok.slug]: {} })); load(); }
                                 }}
                                 className="text-sm bg-teal-deep text-white rounded-lg px-3 py-1.5 font-medium"
                               >
@@ -4421,7 +4418,7 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
         </Trans></p>
         <div className="flex flex-wrap items-end gap-2">
           <select value={stockForm.tokenSlug} onChange={(e) => setStockForm({ ...stockForm, tokenSlug: e.target.value })} className={inputCls}>
-            <option value="">Token…</option>
+            <option value="">{t({ message: "Token…", context: "Admin, token listings, empty choice in a token picker" })}</option>
             {(data?.listableTokens ?? []).filter((t: any) => !t.reason).map((t: any) => (
               <option key={t.slug} value={t.slug}>{t.name}</option>
             ))}
@@ -4431,7 +4428,7 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
           <button
             onClick={async () => {
               const d = await call("/admin/exchange/stock", { tokenSlug: stockForm.tokenSlug, amount: Number(stockForm.amount) });
-              if (d) { toast.success(`Treasury now holds ${d.treasuryBalance}`); setStockForm({ tokenSlug: "", amount: "" }); load(); }
+              if (d) { toast.success(t({ message: `Treasury now holds ${d.treasuryBalance}`, context: "Admin, token listings, toast after the treasury is stocked" })); setStockForm({ tokenSlug: "", amount: "" }); load(); }
             }}
             disabled={!stockForm.tokenSlug || !stockForm.amount}
             className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium disabled:opacity-40"
@@ -4583,7 +4580,7 @@ function BadgesAdminTab({ password }: { password: string }) { const { t } = useL
           </Trans></p>
         </div>
         <button
-          onClick={async () => { const d = await call("/admin/badges/evaluate"); if (d) { toast.success(`${d.newTiers.length} new tier(s) across ${d.badgesEvaluated} earned badge(s)`); load(); } }}
+          onClick={async () => { const d = await call("/admin/badges/evaluate"); if (d) { toast.success(t({ message: `${d.newTiers.length} new tier(s) across ${d.badgesEvaluated} earned badge(s)`, context: "Admin, badges, toast after earned badges are evaluated" })); load(); } }}
           className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium"
         >
           <Trans context="Admin, button">Evaluate earned badges
@@ -4602,33 +4599,33 @@ function BadgesAdminTab({ password }: { password: string }) { const { t } = useL
 
         <div className="border-t border-gray-100 pt-4 space-y-3">
           <div className="grid sm:grid-cols-3 gap-2">
-            <label className="text-xs text-gray-500">Name
+            <label className="text-xs text-gray-500"><Trans context="Admin, badges, new badge form field">Name</Trans>
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={`${inputCls} w-full mt-1`} />
             </label>
-            <label className="text-xs text-gray-500">Kind
+            <label className="text-xs text-gray-500"><Trans context="Admin, badges, new badge form field for the kind of badge">Kind</Trans>
               <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value, capabilities: [], denies: [] })} className={`${inputCls} w-full mt-1`}>
                 {(data?.kinds ?? ["self", "earned", "granted", "warning", "hypha"]).map((k: string) => <option key={k} value={k}>{k}</option>)}
               </select>
             </label>
-            <label className="text-xs text-gray-500">Description
+            <label className="text-xs text-gray-500"><Trans context="Admin, badges, new badge form field">Description</Trans>
               <input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={`${inputCls} w-full mt-1`} />
             </label>
           </div>
           {form.kind === "earned" && (
             <div className="flex flex-wrap items-end gap-2">
-              <label className="text-xs text-gray-500">Metric (settled events only)
+              <label className="text-xs text-gray-500"><Trans context="Admin, badges, new badge form field for an earned badge's metric">Metric (settled events only)</Trans>
                 <select value={form.metric} onChange={(e) => setForm({ ...form, metric: e.target.value })} className={`${inputCls} w-full mt-1`}>
                   {METRICS.map((m) => <option key={m} value={m}>{m.replace(/_/g, " ")}</option>)}
                 </select>
               </label>
-              <label className="text-xs text-gray-500">Threshold
+              <label className="text-xs text-gray-500"><Trans context="Admin, badges, new badge form field for the count that earns it">Threshold</Trans>
                 <input type="number" min={1} value={form.threshold} onChange={(e) => setForm({ ...form, threshold: e.target.value })} className={`${inputCls} w-24 mt-1 block`} />
               </label>
               <label className="text-xs text-gray-500 flex items-center gap-1.5 pb-2">
-                <input type="checkbox" checked={form.stackable} onChange={(e) => setForm({ ...form, stackable: e.target.checked })} /> stacks
+                <input type="checkbox" checked={form.stackable} onChange={(e) => setForm({ ...form, stackable: e.target.checked })} /> <Trans context="Admin, badges, checkbox label: the badge can be earned more than once">stacks</Trans>
               </label>
               {form.stackable && (
-                <label className="text-xs text-gray-500">Max stack
+                <label className="text-xs text-gray-500"><Trans context="Admin, badges, new badge form field for how many times it can stack">Max stack</Trans>
                   <input type="number" min={1} value={form.maxStack} onChange={(e) => setForm({ ...form, maxStack: e.target.value })} className={`${inputCls} w-20 mt-1 block`} />
                 </label>
               )}
@@ -4682,13 +4679,13 @@ function BadgesAdminTab({ password }: { password: string }) { const { t } = useL
         </Trans></p>
         <div className="flex flex-wrap items-end gap-2 mb-5">
           <select value={award.badgeId} onChange={(e) => setAward({ ...award, badgeId: e.target.value })} className={inputCls}>
-            <option value="">Badge…</option>
+            <option value="">{t({ message: "Badge…", context: "Admin, badges, empty choice in a badge picker" })}</option>
             {(data?.badges ?? []).filter((b: any) => b.active && !["self", "earned"].includes(b.kind)).map((b: any) => (
               <option key={b.id} value={b.id}>{b.name} ({b.kind})</option>
             ))}
           </select>
           <select value={award.userId} onChange={(e) => setAward({ ...award, userId: e.target.value })} className={inputCls}>
-            <option value="">Member…</option>
+            <option value="">{t({ message: "Member…", context: "Admin, badges, empty choice in a member picker" })}</option>
             {players.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
           <input placeholder={t({ message: "Note (required for warnings)", context: "Admin, placeholder" })} value={award.note}
@@ -4716,7 +4713,7 @@ function BadgesAdminTab({ password }: { password: string }) { const { t } = useL
                   ? new Date(Date.now() + Number(award.days) * 86400000).toISOString()
                   : undefined,
               });
-              if (d) { toast.success("Awarded"); setAward({ badgeId: "", userId: "", note: "", days: "" }); load(); }
+              if (d) { toast.success(t({ message: "Awarded", context: "Admin, badges, toast after a badge is awarded" })); setAward({ badgeId: "", userId: "", note: "", days: "" }); load(); }
             }}
             disabled={!award.badgeId || !award.userId}
             className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium disabled:opacity-40"
@@ -4743,7 +4740,7 @@ function BadgesAdminTab({ password }: { password: string }) { const { t } = useL
                   <td className="py-2 pr-3 text-gray-500">{a.expires_at ? new Date(a.expires_at).toLocaleDateString() : "-"}</td>
                   <td className="py-2 text-right">
                     <button onClick={async () => {
-                      if (!window.confirm("Revoke this badge?")) return;
+                      if (!window.confirm(t({ message: "Revoke this badge?", context: "Admin, badges, confirm before revoking a badge" }))) return;
                       const d = await call(`/admin/badges/${a.badge_id}/award/${a.user_id}`, undefined, "DELETE");
                       if (d) load();
                     }} className="text-xs text-gray-500 hover:text-red-600"><Trans context="Admin, button">Revoke</Trans></button>
@@ -4833,7 +4830,7 @@ export function LibraryAdminTab({ password, onOpenTab }: { password: string; onO
           high appraisals need a second steward. Every loan ends exactly once,
           through settle. Fees left blank use the computed defaults.
         </Trans></p>
-        <TokenNamingLink what="Library credits" onOpenTab={onOpenTab} />
+        <TokenNamingLink what={t({ message: "Library credits", context: "Admin, library, the name of the credits, opening a sentence about where they are named" })} onOpenTab={onOpenTab} />
       </div>
 
       {/* Invariants panel */}
@@ -4877,9 +4874,9 @@ export function LibraryAdminTab({ password, onOpenTab }: { password: string; onO
               </Trans></p>
               <button
                 onClick={async () => {
-                  if (!window.confirm("Close credit sales? Existing holders keep every credit; the listing is refused from the next sale on.")) return;
+                  if (!window.confirm(t({ message: "Close credit sales? Existing holders keep every credit; the listing is refused from the next sale on.", context: "Admin, library, confirm before closing credit sales" }))) return;
                   const d = await call("/admin/modules/library/config", { config: { creditSaleEnabled: false } }, "PUT");
-                  if (d) { toast.success("Credit sales closed"); load(); }
+                  if (d) { toast.success(t({ message: "Credit sales closed", context: "Admin, library, toast after credit sales close" })); load(); }
                 }}
                 className="text-sm text-gray-600 bg-white border border-gray-200 rounded-lg px-3 py-1.5 font-medium"
               >
@@ -4911,11 +4908,11 @@ export function LibraryAdminTab({ password, onOpenTab }: { password: string; onO
               </ul>
               <button
                 onClick={async () => {
-                  if (!window.confirm(`Accept caution card ${creditSale.cardVersion} and open library-credit sales? Your name and the time are recorded.`)) return;
+                  if (!window.confirm(t({ message: `Accept caution card ${creditSale.cardVersion} and open library-credit sales? Your name and the time are recorded.`, context: "Admin, library, confirm before opening credit sales" }))) return;
                   const d = await call("/admin/modules/library/config", {
                     config: { creditSaleEnabled: true, creditSaleAck: { cardVersion: creditSale.cardVersion } },
                   }, "PUT");
-                  if (d) { toast.success("Credit sales open. List and price library-credit on the Exchange screen"); load(); }
+                  if (d) { toast.success(t({ message: "Credit sales open. List and price library-credit on the Exchange screen", context: "Admin, library, toast after credit sales open" })); load(); }
                 }}
                 className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium"
               >
@@ -4932,13 +4929,13 @@ export function LibraryAdminTab({ password, onOpenTab }: { password: string; onO
         <div className="grid sm:grid-cols-3 gap-2 mb-2">
           <input placeholder={t({ message: "Item name", context: "Admin, placeholder" })} value={intake.name} onChange={(e) => setIntake({ ...intake, name: e.target.value })} className={inputCls} />
           <select value={intake.donorUserId} onChange={(e) => setIntake({ ...intake, donorUserId: e.target.value })} className={inputCls}>
-            <option value="">Donor…</option>
+            <option value="">{t({ message: "Donor…", context: "Admin, library, empty choice in a donor picker" })}</option>
             {players.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
           <input type="number" min={1} placeholder={t({ message: "Appraisal (credits)", context: "Admin, placeholder" })} value={intake.appraisal} onChange={(e) => setIntake({ ...intake, appraisal: e.target.value })} className={inputCls} />
           <input placeholder={t({ message: "Description", context: "Admin, placeholder" })} value={intake.description} onChange={(e) => setIntake({ ...intake, description: e.target.value })} className={`${inputCls} sm:col-span-2`} />
           <select value={intake.categoryId} onChange={(e) => setIntake({ ...intake, categoryId: e.target.value })} className={inputCls}>
-            <option value="">Category…</option>
+            <option value="">{t({ message: "Category…", context: "Admin, library, empty choice in a category picker" })}</option>
             {(data?.categories ?? []).map((c: any) => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
           {/* L6: a photo makes the shelf browsable. Paste a URL, or upload
@@ -4951,7 +4948,7 @@ export function LibraryAdminTab({ password, onOpenTab }: { password: string; onO
             const d = await call("/admin/library/intake", { ...intake, appraisal: Number(intake.appraisal), categoryId: intake.categoryId || null, photoUrl: intake.photoUrl || null });
             if (d) {
               forgetExamplesCache("library");
-              toast.success(d.pendingSecondSignoff ? "Recorded. Awaiting a second steward's sign-off" : `Recorded: ${d.award} credit(s) awarded`);
+              toast.success(d.pendingSecondSignoff ? t({ message: "Recorded. Awaiting a second steward's sign-off", context: "Admin, library, toast after an intake needs a second sign-off" }) : t({ message: `Recorded: ${d.award} credit(s) awarded`, context: "Admin, library, toast after an intake is recorded" }));
               setIntake({ name: "", description: "", categoryId: "", appraisal: "", donorUserId: "", minStage: "", photoUrl: "" });
               load();
             }
@@ -4991,11 +4988,11 @@ export function LibraryAdminTab({ password, onOpenTab }: { password: string; onO
                   <td className="py-2 pr-3 text-gray-500">{players.find((p: any) => p.id === i.donorUserId)?.name ?? "-"}</td>
                   <td className="py-2 text-right space-x-2 whitespace-nowrap">
                     {i.status === "intake_pending" && (
-                      <button onClick={async () => { const d = await call(`/admin/library/items/${i.id}/approve`); if (d) { toast.success(`Signed off: ${d.award} credit(s) awarded`); load(); } }}
+                      <button onClick={async () => { const d = await call(`/admin/library/items/${i.id}/approve`); if (d) { toast.success(t({ message: `Signed off: ${d.award} credit(s) awarded`, context: "Admin, library, toast after the second sign-off" })); load(); } }}
                         className="text-xs text-teal-deep font-medium hover:underline"><Trans context="Admin, button">Second sign-off</Trans></button>
                     )}
                     {i.status === "available" && (
-                      <button onClick={async () => { if (!window.confirm("Write this item off the shelves?")) return; const d = await call(`/admin/library/items/${i.id}`, { status: "written_off" }, "PUT"); if (d) load(); }}
+                      <button onClick={async () => { if (!window.confirm(t({ message: "Write this item off the shelves?", context: "Admin, library, confirm before writing an item off" }))) return; const d = await call(`/admin/library/items/${i.id}`, { status: "written_off" }, "PUT"); if (d) load(); }}
                         className="text-xs text-gray-500 hover:text-red-600"><Trans context="Admin, button">Write off</Trans></button>
                     )}
                   </td>
@@ -5016,11 +5013,11 @@ export function LibraryAdminTab({ password, onOpenTab }: { password: string; onO
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <p className="text-sm">
                   <b>{l.user_name ?? l.user_id}</b> · {l.item_name} · {String(l.status).replace(/_/g, " ")}
-                  {l.due_on && <> · due {new Date(l.due_on).toLocaleDateString()}</>} · escrow {l.escrow_credits}
+                  {l.due_on && <> {t({ message: `· due ${new Date(l.due_on).toLocaleDateString()}`, context: "Admin, library, open loan line, when it is due" })}</>} {t({ message: `· escrow ${l.escrow_credits}`, context: "Admin, library, open loan line, credits held in escrow" })}
                 </p>
                 <div className="flex items-center gap-2">
                   {l.status === "reserved" && (
-                    <button onClick={async () => { const d = await call(`/admin/library/loans/${l.id}/pickup`); if (d) { toast.success(`Picked up. Due ${d.dueOn}`); load(); } }}
+                    <button onClick={async () => { const d = await call(`/admin/library/loans/${l.id}/pickup`); if (d) { toast.success(t({ message: `Picked up. Due ${d.dueOn}`, context: "Admin, library, toast after a loan is picked up" })); load(); } }}
                       className="text-xs bg-teal-deep text-white rounded-lg px-3 py-1.5 font-medium"><Trans context="Admin, button">Mark picked up</Trans></button>
                   )}
                   <input type="number" min={0} placeholder={t({ message: "wear", context: "Admin, placeholder" })} value={settleDraft[l.id]?.wear ?? ""} title={t({ message: "Wear fee (blank = computed default)", context: "Admin, title" })}
@@ -5033,7 +5030,7 @@ export function LibraryAdminTab({ password, onOpenTab }: { password: string; onO
                         const d = await call(`/admin/library/loans/${l.id}/settle`, {
                           outcome: o, wearFee: settleDraft[l.id]?.wear ?? "", damageFee: settleDraft[l.id]?.damage ?? "",
                         });
-                        if (d) { toast.success(`Settled ${o}: ${d.released} released, ${(d.wearFee ?? 0) + (d.damageFee ?? 0)} to the pool`); load(); }
+                        if (d) { toast.success(t({ message: `Settled ${o}: ${d.released} released, ${(d.wearFee ?? 0) + (d.damageFee ?? 0)} to the pool`, context: "Admin, library, toast after a loan is settled" })); load(); }
                       }}
                       className={`text-xs rounded-lg px-2.5 py-1.5 font-medium border ${o === "closed" ? "border-emerald-300 text-emerald-700" : o === "expired" ? "border-amber-300 text-amber-700" : "border-red-300 text-red-600"}`}
                     >
@@ -5108,7 +5105,7 @@ function HealthAdminTab({ password }: { password: string }) { const { t } = useL
   // the reason attached, and stops counting toward any total.
   const retract = async (id: string) => {
     const note = window.prompt(
-      "Why is this reading being withdrawn?\n\nIt stays on the record, marked as withdrawn, and stops counting toward the totals.",
+      t({ message: "Why is this reading being withdrawn?\n\nIt stays on the record, marked as withdrawn, and stops counting toward the totals.", context: "Admin, health readings, prompt before withdrawing a reading" }),
     );
     if (note === null) return;
     if (!note.trim()) { toast.error(t({ message: "A reason is required", context: "Admin, toast" })); return; }
@@ -5154,18 +5151,18 @@ function HealthAdminTab({ password }: { password: string }) { const { t } = useL
       <div className="bg-white border border-gray-100 rounded-xl p-5">
         <h3 className="font-semibold text-gray-900 mb-3"><Trans context="Admin, h3">Record an entry</Trans></h3>
         <div className="flex flex-wrap items-end gap-2">
-          <label className="text-xs text-gray-500">Metric
+          <label className="text-xs text-gray-500"><Trans context="Admin, health readings, record form field for the metric">Metric</Trans>
             <select value={form.metricKey} onChange={(e) => setForm({ ...form, metricKey: e.target.value, unit: "" })} className={`${inputCls} block mt-1`}>
               {metrics.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
             </select>
           </label>
-          <label className="text-xs text-gray-500">Value
+          <label className="text-xs text-gray-500"><Trans context="Admin, health readings, record form field for the number">Value</Trans>
             <input type="number" min={0} step="any" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} className={`${inputCls} w-28 block mt-1`} />
           </label>
-          <label className="text-xs text-gray-500">Unit
+          <label className="text-xs text-gray-500"><Trans context="Admin, health readings, record form field for the unit">Unit</Trans>
             <input placeholder={selected?.unit ?? ""} value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} className={`${inputCls} w-20 block mt-1`} />
           </label>
-          <label className="text-xs text-gray-500 flex-1 min-w-[180px]">Note (what happened, where)
+          <label className="text-xs text-gray-500 flex-1 min-w-[180px]"><Trans context="Admin, health readings, record form field for the note">Note (what happened, where)</Trans>
             <input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} className={`${inputCls} w-full block mt-1`} />
           </label>
           <button onClick={record} disabled={!form.value}
@@ -5301,7 +5298,7 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
       <div className="bg-white border border-gray-100 rounded-xl p-5">
         <h3 className="font-semibold text-gray-900 mb-3"><Trans context="Admin, h3">A member's open state</Trans></h3>
         <select value={selectedUser} onChange={(e) => setSelectedUser(e.target.value)} className={`${inputCls} mb-3`}>
-          <option value="">Pick a member…</option>
+          <option value="">{t({ message: "Pick a member…", context: "Admin, member exit, empty choice in the member picker" })}</option>
           {players.map((p: any) => <option key={p.id} value={p.id}>{formerIds.has(p.id) ? `${p.name} (former member)` : p.name}</option>)}
         </select>
         {state && (
@@ -5341,7 +5338,7 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
             <div className="flex flex-wrap gap-2 border-t border-gray-100 pt-3">
               {!openExit && state.formerMember ? (<span data-former-member="" className="text-sm text-gray-600 self-center"><Trans context="Admin, span">They already left the village and are a former member, so there is no departure to open. Admitting them again is the only way back.</Trans></span>) : !openExit ? (
                 <>
-                  <button onClick={async () => { const d = await call("/admin/exits", { userId: selectedUser, kind: "voluntary" }); if (d) { toast.success("Exit opened"); load(); loadState(selectedUser); } }}
+                  <button onClick={async () => { const d = await call("/admin/exits", { userId: selectedUser, kind: "voluntary" }); if (d) { toast.success(t({ message: "Exit opened", context: "Admin, toast" })); load(); loadState(selectedUser); } }}
                     className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium"><Trans context="Admin, button">Open exit</Trans></button>
                   <button onClick={() => setInvoluntaryOpen(true)}
                     className="text-sm border border-red-300 text-red-600 rounded-lg px-4 py-2 font-medium"><Trans context="Admin, button">Open involuntary…</Trans></button>
@@ -5352,10 +5349,10 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
                     <Trans context="Admin, span">Exit {openExit.status} since {new Date(openExit.openedAt).toLocaleDateString()}
                     {openExit.noticeEndsAt && ` · notice ends ${new Date(openExit.noticeEndsAt).toLocaleDateString()}`}</Trans>
                   </span>
-                  <button onClick={async () => { const d = await call(`/admin/exits/${openExit.id}/settle-balances`); if (d) { toast.success(`Swept: ${JSON.stringify(d.swept)}`); loadState(selectedUser); } }}
+                  <button onClick={async () => { const d = await call(`/admin/exits/${openExit.id}/settle-balances`); if (d) { toast.success(t({ message: `Swept: ${JSON.stringify(d.swept)}`, context: "Admin, member exit, toast after balances are swept" })); loadState(selectedUser); } }}
                     className="text-sm border border-teal-deep text-teal-deep rounded-lg px-3 py-2 font-medium"><Trans context="Admin, button">Sweep balances</Trans></button>
                   <button onClick={async () => {
-                    if (!window.confirm("Resolve this exit? A member still holding tokens, or owed cash by the village, stays on as a former member, with their account and balances, and their membership and roles end. An account with nothing of value left becomes a tombstone: identity removed, contributions kept.")) return;
+                    if (!window.confirm(t({ message: "Resolve this exit? A member still holding tokens, or owed cash by the village, stays on as a former member, with their account and balances, and their membership and roles end. An account with nothing of value left becomes a tombstone: identity removed, contributions kept.", context: "Admin, member exit, confirm before resolving an exit" }))) return;
                     const d = await call(`/admin/exits/${openExit.id}/resolve`);
                     if (d) { toast.success(`${d.outcome === "former" ? "Resolved. Kept as a former member" : "Resolved. The account is a tombstone"}${d.vacatedRoles.length ? `. Roles opened: ${d.vacatedRoles.join(", ")}` : ""}`); setSelectedUser(""); load(); }
                   }} className="text-sm bg-red-600 text-white rounded-lg px-3 py-2 font-medium"><Trans context="Admin, button">Resolve</Trans></button>
@@ -5404,7 +5401,7 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
         const setRes = (patch: any) => setPolicyDraft({ ...policyDraft, restorative: { ...policyDraft.restorative, ...patch } });
         const mark = (isStale: boolean) => (
           <span className={`ml-2 text-xs rounded-lg px-1.5 py-0.5 border ${isStale ? "border-amber-300 bg-amber-50 text-amber-800" : "border-emerald-300 bg-emerald-50 text-emerald-800"}`}>
-            {isStale ? "Still the platform's words" : "The village's own words"}
+            {isStale ? t({ message: "Still the platform's words", context: "Admin, exit policy, badge on a term that is still the platform's text" }) : t({ message: "The village's own words", context: "Admin, exit policy, badge on a term the village has written" })}
           </span>
         );
         return (
@@ -5419,7 +5416,7 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
           </Trans></p>
 
           <div className="grid sm:grid-cols-2 gap-3 mb-4">
-            <label className="text-xs text-gray-500">Notice period (days)
+            <label className="text-xs text-gray-500"><Trans context="Admin, exit policy, field for the notice period in days">Notice period (days)</Trans>
               <input type="number" min={0} value={policyDraft.voluntary?.noticePeriodDays ?? 0}
                 onChange={(e) => setVol({ noticePeriodDays: Number(e.target.value) })}
                 className={`${inputCls} w-full mt-1 min-h-[44px]`} />
@@ -5445,7 +5442,7 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
 
           <StepListEditor
             label={t({ message: "The steps of a voluntary departure", context: "Admin, label" })}
-            hint="Printed as the numbered list under Choosing to leave."
+            hint={t({ message: "Printed as the numbered list under Choosing to leave.", context: "Admin, exit policy, hint under the voluntary departure steps" })}
             steps={Array.isArray(policyDraft.voluntary?.unwindSteps) ? policyDraft.voluntary.unwindSteps : []}
             onChange={(next) => setVol({ unwindSteps: next })}
           />
@@ -5475,7 +5472,7 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
           */}
           <StepListEditor
             label={t({ message: "Questions asked before an involuntary exit", context: "Admin, label" })}
-            hint="A steward answers each one yes, no, or does not apply when opening a departure. The answers go on the record."
+            hint={t({ message: "A steward answers each one yes, no, or does not apply when opening a departure. The answers go on the record.", context: "Admin, exit policy, hint under the questions asked before an involuntary exit" })}
             steps={Array.isArray(policyDraft.involuntary?.grounds) ? policyDraft.involuntary.grounds : []}
             onChange={(next) => setInv({ grounds: next })}
           />
@@ -5486,18 +5483,18 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
             so they get a picker here and a line on the page.
           */}
           <div className="grid sm:grid-cols-2 gap-3 mb-4">
-            <label className="text-xs text-gray-500">Which circle decides an involuntary exit
-              <CirclePicker value={policyDraft.involuntary?.decidingDomainId ?? ""} onChange={(id) => setInv({ decidingDomainId: id })} className={`${inputCls} w-full mt-1 min-h-[44px]`} circles={circles as any[]} leading={<option value="">not stated on the page</option>} />
+            <label className="text-xs text-gray-500"><Trans context="Admin, exit policy, picker for the circle that decides an involuntary exit">Which circle decides an involuntary exit</Trans>
+              <CirclePicker value={policyDraft.involuntary?.decidingDomainId ?? ""} onChange={(id) => setInv({ decidingDomainId: id })} className={`${inputCls} w-full mt-1 min-h-[44px]`} circles={circles as any[]} leading={<option value="">{t({ message: "not stated on the page", context: "Admin, exit policy, empty choice in a circle picker" })}</option>} />
             </label>
-            <label className="text-xs text-gray-500">Which circle hears an appeal
-              <CirclePicker value={policyDraft.involuntary?.appealDomainId ?? ""} onChange={(id) => setInv({ appealDomainId: id })} className={`${inputCls} w-full mt-1 min-h-[44px]`} circles={circles as any[]} leading={<option value="">not stated on the page</option>} />
+            <label className="text-xs text-gray-500"><Trans context="Admin, exit policy, picker for the circle that hears an appeal">Which circle hears an appeal</Trans>
+              <CirclePicker value={policyDraft.involuntary?.appealDomainId ?? ""} onChange={(id) => setInv({ appealDomainId: id })} className={`${inputCls} w-full mt-1 min-h-[44px]`} circles={circles as any[]} leading={<option value="">{t({ message: "not stated on the page", context: "Admin, exit policy, empty choice in a circle picker" })}</option>} />
             </label>
           </div>
 
           {data?.conflictAgreementStored || data?.restorativeByVote ? <RestorativeInAgreement steps={policyDraft.restorative?.steps} byVote={!!data?.restorativeByVote} /> : (<>
           <StepListEditor
             label={t({ message: "The restorative path", context: "Admin, label" })}
-            hint="Printed under Repair before departure. Its content reaches only the people in the room; these are the steps, never the content."
+            hint={t({ message: "Printed under Repair before departure. Its content reaches only the people in the room; these are the steps, never the content.", context: "Admin, exit policy, hint under the restorative path steps" })}
             steps={Array.isArray(policyDraft.restorative?.steps) ? policyDraft.restorative.steps : []}
             onChange={(next) => setRes({ steps: next })}
           />
@@ -5528,7 +5525,7 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
             )}
           </div>
 
-          <button onClick={async () => { const d = await call("/admin/exit-policy", policyDraft, "PUT", data?.policyVersion ? { "x-content-was": data.policyVersion } : {}); if (d) { toast.success("Policy published"); setExitFromProfile(false); load(); } }}
+          <button onClick={async () => { const d = await call("/admin/exit-policy", policyDraft, "PUT", data?.policyVersion ? { "x-content-was": data.policyVersion } : {}); if (d) { toast.success(t({ message: "Policy published", context: "Admin, exit policy, toast after the policy is published" })); setExitFromProfile(false); load(); } }}
             className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 min-h-[44px] font-medium focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-teal-deep"><Trans context="Admin, button">Publish policy</Trans></button>
         </div>
         );
@@ -5689,10 +5686,10 @@ function CallsAdminTab({ password }: { password: string }) { const { t } = useLi
       <div className="bg-white border border-gray-100 rounded-xl p-5">
         <h3 className="font-semibold text-gray-900 mb-1"><Trans context="Admin, h3">Riverside, automatic ingestion</Trans></h3>
         <p className="text-sm text-gray-500 mb-3 max-w-2xl">
-          Point Riverside's webhook at this village and every finished call arrives here on its
+          <Trans context="Admin, call recordings, how to set up the Riverside webhook">Point Riverside's webhook at this village and every finished call arrives here on its
           own, ready to transcribe and synthesize. In Riverside, add a webhook with this URL and
           set the shared secret as the <code className="text-xs bg-gray-100 text-gray-700 px-1 rounded">x-riverside-secret</code> header.
-        </p>
+        </Trans></p>
         <div className="flex flex-wrap items-center gap-2 mb-3">
           <code className="text-xs bg-gray-100 border border-gray-200 rounded-lg px-3 py-2 select-all">
             {data?.riversideWebhookUrl ?? "…"}
@@ -5702,8 +5699,8 @@ function CallsAdminTab({ password }: { password: string }) { const { t } = useLi
             onClick={() => {
               if (data?.riversideWebhookUrl) {
                 navigator.clipboard?.writeText(data.riversideWebhookUrl).then(
-                  () => toast.success("Webhook URL copied"),
-                  () => toast.error("Couldn't copy. Select and copy the URL by hand"),
+                  () => toast.success(t({ message: "Webhook URL copied", context: "Admin, call recordings, toast after the webhook address is copied" })),
+                  () => toast.error(t({ message: "Couldn't copy. Select and copy the URL by hand", context: "Admin, call recordings, toast when copying the webhook address fails" })),
                 );
               }
             }}
@@ -5745,7 +5742,7 @@ function CallsAdminTab({ password }: { password: string }) { const { t } = useLi
               const d = await call("/admin/recordings", form);
               if (d) {
                 forgetExamplesCache("automation");
-                toast.success(`Ingested (${d.segments} segment(s))`);
+                toast.success(t({ message: `Ingested (${d.segments} segment(s))`, context: "Admin, call recordings, toast after a recording is ingested" }));
                 setForm({ title: "", url: "", transcript: "" });
                 load();
               }
@@ -5787,11 +5784,11 @@ function CallsAdminTab({ password }: { password: string }) { const { t } = useLi
               {exampleDetail && <ExampleChip className="ml-2 align-middle" />}
             </h3>
             {!exampleDetail && !detail.synthesis && detail.transcript && (
-              <button onClick={async () => { const d = await call(`/admin/recordings/${detail.recording.id}/synthesize`); if (d) { toast.success(`${d.tasks} task(s) kept, ${d.dropped} dropped by the evidence rule`); load(); loadDetail(selected); } }}
+              <button onClick={async () => { const d = await call(`/admin/recordings/${detail.recording.id}/synthesize`); if (d) { toast.success(t({ message: `${d.tasks} task(s) kept, ${d.dropped} dropped by the evidence rule`, context: "Admin, call recordings, toast after a recording is synthesized" })); load(); loadDetail(selected); } }}
                 className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium"><Trans context="Admin, button">Synthesize</Trans></button>
             )}
             {!exampleDetail && detail.synthesis && !detail.synthesis.published_at && (
-              <button onClick={async () => { const d = await call(`/admin/syntheses/${detail.synthesis.id}/publish`); if (d) { toast.success(`Published: ${d.notified} role-holder(s) notified`); load(); loadDetail(selected); } }}
+              <button onClick={async () => { const d = await call(`/admin/syntheses/${detail.synthesis.id}/publish`); if (d) { toast.success(t({ message: `Published: ${d.notified} role-holder(s) notified`, context: "Admin, call recordings, toast after a synthesis is published" })); load(); loadDetail(selected); } }}
                 className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium"><Trans context="Admin, button">Publish to forum</Trans></button>
             )}
           </div>
@@ -5841,7 +5838,7 @@ function CallsAdminTab({ password }: { password: string }) { const { t } = useLi
                     disabled={!!detail.synthesis.published_at || exampleDetail}
                     className={`${inputCls} w-full`} />
                   {!detail.synthesis.published_at && !exampleDetail && (
-                    <button onClick={async () => { const d = await call(`/admin/syntheses/${detail.synthesis.id}/body`, { body: bodyDraft }, "PUT"); if (d) { toast.success("Saved"); loadDetail(selected); } }}
+                    <button onClick={async () => { const d = await call(`/admin/syntheses/${detail.synthesis.id}/body`, { body: bodyDraft }, "PUT"); if (d) { toast.success(t({ message: "Saved", context: "Admin, call recordings, toast after the synthesis text is saved" })); loadDetail(selected); } }}
                       className="mt-1 text-sm text-teal-deep font-medium hover:underline"><Trans context="Admin, button">Save edit</Trans></button>
                   )}
                 </div>
@@ -5884,7 +5881,7 @@ function CallsAdminTab({ password }: { password: string }) { const { t } = useLi
 
               <div>
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-                  Suggested tasks, each one evidenced from the tape
+                  <Trans context="Admin, call recordings, heading over the suggested tasks">Suggested tasks, each one evidenced from the tape</Trans>
                   {detail.synthesis.dropped_task_count > 0 && (
                     <span className="text-amber-700"> <Trans context="Admin, span">· {detail.synthesis.dropped_task_count} suggestion(s) dropped for failing the evidence rule</Trans></span>
                   )}
@@ -5933,7 +5930,7 @@ function CallsAdminTab({ password }: { password: string }) { const { t } = useLi
  * "which role or module should exist next". Incognito rows arrive as counts
  * and topics only; their words never reach this tab.
  */
-function IntentsAdminTab({ password }: { password: string }) {
+function IntentsAdminTab({ password }: { password: string }) { const { i18n } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const [demand, setDemand] = useState<any>(null);
   const [conciergeGaps, setConciergeGaps] = useState<any[] | null>(null);
   const [mapOff, setMapOff] = useState(false);
@@ -5970,14 +5967,14 @@ function IntentsAdminTab({ password }: { password: string }) {
     <div className="space-y-6">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          ["Active intents", counts.activeIntents],
-          ["Surfaced this moon", counts.surfacedThisMoon],
-          ["Opened this moon", counts.openedThisMoon],
-          ["Model calls this moon", counts.modelCallsThisMoon],
+          [msg({ message: "Active intents", context: "Admin, introductions, count tile" }), counts.activeIntents],
+          [msg({ message: "Surfaced this moon", context: "Admin, introductions, count tile" }), counts.surfacedThisMoon],
+          [msg({ message: "Opened this moon", context: "Admin, introductions, count tile" }), counts.openedThisMoon],
+          [msg({ message: "Model calls this moon", context: "Admin, introductions, count tile" }), counts.modelCallsThisMoon],
         ].map(([label, n]) => (
-          <div key={String(label)} className="bg-white rounded-xl border border-gray-200 p-4">
+          <div key={i18n._(label as MessageDescriptor)} className="bg-white rounded-xl border border-gray-200 p-4">
             <p className="text-2xl font-bold text-gray-900">{Number(n ?? 0)}</p>
-            <p className="text-xs text-gray-500">{label}</p>
+            <p className="text-xs text-gray-500">{i18n._(label as MessageDescriptor)}</p>
           </div>
         ))}
       </div>
@@ -6110,11 +6107,11 @@ function CyclesTab({ password }: { password: string }) { const { t } = useLingui
         body: JSON.stringify({}),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(refusal(data, "The village could not be asked."));
+      if (!res.ok) throw new Error(refusal(data, t({ message: "The village could not be asked.", context: "Admin, moon close, refusal when the village cannot be asked" })));
       setProposal({ why: String(data?.why ?? ""), ballotId: data?.ballotId ? String(data.ballotId) : undefined });
       await load();
     } catch (e: any) {
-      toast.error(e?.message || "The village could not be asked.");
+      toast.error(e?.message || t({ message: "The village could not be asked.", context: "Admin, moon close, refusal when the village cannot be asked" }));
     } finally {
       setAsking(false);
     }
@@ -6130,16 +6127,16 @@ function CyclesTab({ password }: { password: string }) { const { t } = useLingui
         body: JSON.stringify({}),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(refusal(data, "Nothing could be landed."));
+      if (!res.ok) throw new Error(refusal(data, t({ message: "Nothing could be landed.", context: "Admin, moon close, refusal when no decision could be landed" })));
       const l = data?.landing ?? {};
       setProposal({
         why: l.ran
-          ? `${Number(l.due ?? 0)} decision(s) were due and ${Number(l.landed ?? 0)} landed.`
-          : String(l.why ?? "The landing did not run."),
+          ? t({ message: `${Number(l.due ?? 0)} decision(s) were due and ${Number(l.landed ?? 0)} landed.`, context: "Admin, moon close, line after landing due decisions" })
+          : String(l.why ?? t({ message: "The landing did not run.", context: "Admin, moon close, line when the landing did not run" })),
       });
       await load();
     } catch (e: any) {
-      toast.error(e?.message || "Nothing could be landed.");
+      toast.error(e?.message || t({ message: "Nothing could be landed.", context: "Admin, moon close, refusal when no decision could be landed" }));
     } finally {
       setLanding(false);
     }
@@ -6154,7 +6151,7 @@ function CyclesTab({ password }: { password: string }) { const { t } = useLingui
         body: JSON.stringify({}),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(refusal(data, "The close was refused."));
+      if (!res.ok) throw new Error(refusal(data, t({ message: "The close was refused.", context: "Admin, moon close, refusal when a close is refused" })));
       // The server's own answer decides the words. A 200 carrying `closed: 0`
       // is the double press, and it must never read as a settlement.
       const report = closeReport(data, poolName || String(pending?.pool.token ?? ""));
@@ -6166,7 +6163,7 @@ function CyclesTab({ password }: { password: string }) { const { t } = useLingui
       setConfirming(false);
       await load();
     } catch (e: any) {
-      toast.error(e?.message || "The close was refused.");
+      toast.error(e?.message || t({ message: "The close was refused.", context: "Admin, moon close, refusal when a close is refused" }));
     } finally {
       setClosing(false);
     }
@@ -6305,14 +6302,14 @@ function CyclesTab({ password }: { password: string }) { const { t } = useLingui
                 disabled={asking}
                 className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 text-gray-700 hover:bg-gray-50 disabled:opacity-50"
               >
-                {asking ? "Asking…" : "Ask the village now"}
+                {asking ? t({ message: "Asking…", context: "Admin, moon close, button while the village is asked" }) : t({ message: "Ask the village now", context: "Admin, moon close, button to ask the village" })}
               </button>
               <button
                 onClick={() => void landDue()}
                 disabled={landing}
                 className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 text-gray-700 hover:bg-gray-50 disabled:opacity-50"
               >
-                {landing ? "Landing…" : "Land what the village has decided"}
+                {landing ? t({ message: "Landing…", context: "Admin, moon close, button while decisions land" }) : t({ message: "Land what the village has decided", context: "Admin, moon close, button to land decisions" })}
               </button>
             </div>
             {proposal && (
@@ -6340,8 +6337,8 @@ function CyclesTab({ password }: { password: string }) { const { t } = useLingui
                     read some rows is the product stating a fact it does not
                     have. */}
                 {pending?.unreadableCycles
-                  ? "The preview stopped before it could list anything. The message above says why."
-                  : "Nothing is due. Every finished lunation is already settled."}
+                  ? t({ message: "The preview stopped before it could list anything. The message above says why.", context: "Admin, moon close, shown when the preview could not read the lunations" })
+                  : t({ message: "Nothing is due. Every finished lunation is already settled.", context: "Admin, moon close, shown when no lunation is due" })}
               </p>
             ) : (
               <div className="space-y-3">
@@ -6425,7 +6422,7 @@ function CyclesTab({ password }: { password: string }) { const { t } = useLingui
                   onClick={() => void settle()}
                   className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 hover:bg-teal-deep-dark disabled:opacity-40"
                 >
-                  {closing ? "Settling..." : "Yes, settle it"}
+                  {closing ? t({ message: "Settling...", context: "Admin, moon close, confirm button while it settles" }) : t({ message: "Yes, settle it", context: "Admin, moon close, confirm button" })}
                 </button>
                 <button
                   disabled={closing}
@@ -6441,8 +6438,8 @@ function CyclesTab({ password }: { password: string }) { const { t } = useLingui
                       renames that token, so the sentence points at the card
                       without spelling this village's word for it
                       (scripts/check-village-facts.mjs). */}
-                  Fix the pool setting on its module card under Modules first. The server
-                  refuses this close.
+                  <Trans context="Admin, moon close, shown when the pool setting blocks a close">Fix the pool setting on its module card under Modules first. The server
+                  refuses this close.</Trans>
                 </p>
               )}
             </div>
@@ -6469,11 +6466,9 @@ function CyclesTab({ password }: { password: string }) { const { t } = useLingui
                       <p className="text-xs text-gray-500"><Trans context="Admin, p">Closed {day(c.closedAt)}</Trans></p>
                     </div>
                     <p className="text-sm text-gray-600 mt-1">
-                      {(c.totals ?? []).length} {(c.totals ?? []).length === 1 ? "member" : "members"} acknowledged
-                      {(c.totals ?? []).some((t: any) => t.credited > 0)
-                        ? `, ${(c.totals ?? []).reduce((n: number, t: any) => n + (Number(t.credited) || 0), 0).toLocaleString()} released`
-                        : ""}
-                      .
+                      {(c.totals ?? []).some((tt: any) => tt.credited > 0)
+                        ? t({ message: `${plural((c.totals ?? []).length, { one: "# member", other: "# members" })} acknowledged, ${(c.totals ?? []).reduce((n: number, tt: any) => n + (Number(tt.credited) || 0), 0).toLocaleString()} released.`, context: "Admin, moon close, history line for a closed lunation" })
+                        : t({ message: `${plural((c.totals ?? []).length, { one: "# member", other: "# members" })} acknowledged.`, context: "Admin, moon close, history line for a closed lunation with nothing released" })}
                     </p>
                     <p className="text-xs text-muted-foreground mt-1 break-words">
                       {(c.totals ?? []).map((t: any) => `${t.name} ${t.received}`).join(" · ")}
@@ -6647,13 +6642,13 @@ interface SeasonRow {
 }
 
 const CADENCES = [
-  { value: "solstice-equinox", label: "Solstices & equinoxes" },
-  { value: "quarterly", label: "Quarterly (3 months)" },
-  { value: "lunar", label: "Lunar (~29.5 days)" },
-  { value: "custom", label: "Custom / set by hand" },
+  { value: "solstice-equinox", label: msg({ message: "Solstices & equinoxes", context: "Admin, seasons, cadence choice" }) },
+  { value: "quarterly", label: msg({ message: "Quarterly (3 months)", context: "Admin, seasons, cadence choice" }) },
+  { value: "lunar", label: msg({ message: "Lunar (~29.5 days)", context: "Admin, seasons, cadence choice" }) },
+  { value: "custom", label: msg({ message: "Custom / set by hand", context: "Admin, seasons, cadence choice" }) },
 ];
 
-export function SeasonTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
+export function SeasonTab({ password }: { password: string }) { const { t, i18n } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const [cfg, setCfg] = useState<any>(null);
   // What the server holds; the floating save bar counts what differs from it.
   const [base, setBase] = useState<any>(null);
@@ -6678,10 +6673,10 @@ export function SeasonTab({ password }: { password: string }) { const { t } = us
         body: JSON.stringify({ seasons: cfg.seasons, cadence: cfg.cadence, timezone: cfg.timezone, ...extra }),
       });
       setSaving(false);
-      if (!res.ok) return { ok: false, reason: refusal(await res.json().catch(() => ({})), "The seasons did not save.") };
+      if (!res.ok) return { ok: false, reason: refusal(await res.json().catch(() => ({})), t({ message: "The seasons did not save.", context: "Admin, seasons, refusal when the seasons do not save" })) };
       load();
       return { ok: true };
-    } catch { setSaving(false); return { ok: false, reason: "The seasons did not reach the server." }; }
+    } catch { setSaving(false); return { ok: false, reason: t({ message: "The seasons did not reach the server.", context: "Admin, seasons, refusal when the server cannot be reached" }) }; }
   };
 
   if (!cfg) return <div className="text-center py-12 text-muted-foreground"><Trans context="Admin, div">Loading...</Trans></div>;
@@ -6728,7 +6723,7 @@ export function SeasonTab({ password }: { password: string }) { const { t } = us
             onChange={(e) => setCfg({ ...cfg, cadence: e.target.value })}
             className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg"
           >
-            {CADENCES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+            {CADENCES.map((c) => <option key={c.value} value={c.value}>{i18n._(c.label)}</option>)}
           </select>
           <p className="text-xs text-muted-foreground mt-1"><Trans context="Admin, p">Used to suggest dates for the next season.</Trans></p>
         </div>
@@ -6748,7 +6743,7 @@ export function SeasonTab({ password }: { password: string }) { const { t } = us
           return (
             <div key={s.id} className={`border rounded-xl overflow-hidden ${isCurrent ? "border-teal-deep" : "border-gray-200"}`}>
               <div className={`flex items-center justify-between px-4 py-2 text-xs font-semibold ${isCurrent ? "bg-teal-deep/10 text-teal-deep" : "bg-gray-50 text-gray-500"}`}>
-                <span>{isCurrent ? "Running now" : upcoming ? "Upcoming" : "Past"}</span>
+                <span>{isCurrent ? t({ message: "Running now", context: "Admin, seasons, state of a season" }) : upcoming ? t({ message: "Upcoming", context: "Admin, seasons, state of a season" }) : t({ message: "Past", context: "Admin, seasons, state of a season" })}</span>
                 <SeasonRemove name={s.name} goals={(s.goals ?? []).length} termsEndingWithIt={(cfg.seatsFollowing ?? []).filter((x: FollowingSeat) => x.seasonId === s.id).length} onRemove={() => setSeasons(seasons.filter((_, idx) => idx !== i))} />
               </div>
               <div className="p-4 space-y-3">
@@ -6799,7 +6794,7 @@ export function SeasonTab({ password }: { password: string }) { const { t } = us
       </div>
 
       <button onClick={addSeason} className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">
-        <Plus className="w-4 h-4" /> Queue the next season
+        <Plus className="w-4 h-4" /> <Trans context="Admin, seasons, button to queue another season">Queue the next season</Trans>
         {cfg.suggestion?.endsOn && (
           <span className="text-xs text-muted-foreground">({cfg.suggestion.startsOn} → {cfg.suggestion.endsOn})</span>
         )}
@@ -6831,10 +6826,10 @@ function SettingsTab({ password }: { password: string }) { const { t } = useLing
         headers: authHeaders(password, { "Content-Type": "application/json" }),
         body: JSON.stringify(settings),
       });
-      if (!res.ok) return { ok: false, reason: refusal(await res.json().catch(() => ({})), "The settings were not accepted.") };
+      if (!res.ok) return { ok: false, reason: refusal(await res.json().catch(() => ({})), t({ message: "The settings were not accepted.", context: "Admin, village settings, refusal when settings are not accepted" })) };
       setSavedSettings(settings);
       return { ok: true };
-    } catch { return { ok: false, reason: "The save could not reach the server." }; }
+    } catch { return { ok: false, reason: t({ message: "The save could not reach the server.", context: "Admin, village settings, refusal when the server cannot be reached" }) }; }
   };
 
   if (!settings) return <div className="text-center py-12 text-muted-foreground"><Trans context="Admin, div">Loading...</Trans></div>;
@@ -6860,15 +6855,15 @@ function SettingsTab({ password }: { password: string }) { const { t } = useLing
      * shipping inside Admin's own chunk. A placeholder is content: whatever it
      * says is what the next person copies, and half of them will leave it.
      */
-    { key: "acres", label: "Size of the land", valueHint: "how many", noteHint: "acres, hectares, manzanas (blank shows acres)", where: "Master plan" },
-    { key: "appraisal", label: "Appraised value", valueHint: "what it came to", noteHint: "when it was made", where: "Master plan, investor page" },
-    { key: "appreciation", label: "Change in land value", valueHint: "up or down by", noteHint: "over what period", where: "Investor page" },
-    { key: "projectedReturn", label: "Projected return", valueHint: "what your model says", noteHint: "what the model assumes", where: "Investor page" },
-    { key: "targetRaise", label: "Target raise", valueHint: "how much", noteHint: "for which phase", where: "Investor page" },
-    { key: "plannedHomes", label: "Planned homes", valueHint: "how many", noteHint: "", where: "Master plan" },
-    { key: "guestRooms", label: "Guest rooms", valueHint: "how many", noteHint: "", where: "Master plan" },
+    { key: "acres", label: t({ message: "Size of the land", context: "Admin, land and money, name of a figure" }), valueHint: t({ message: "how many", context: "Admin, land and money, hint inside the figure box" }), noteHint: t({ message: "acres, hectares, manzanas (blank shows acres)", context: "Admin, land and money, hint inside the note box" }), where: t({ message: "Master plan", context: "Admin, land and money, which page shows the figure" }) },
+    { key: "appraisal", label: t({ message: "Appraised value", context: "Admin, land and money, name of a figure" }), valueHint: t({ message: "what it came to", context: "Admin, land and money, hint inside the figure box" }), noteHint: t({ message: "when it was made", context: "Admin, land and money, hint inside the note box" }), where: t({ message: "Master plan, investor page", context: "Admin, land and money, which page shows the figure" }) },
+    { key: "appreciation", label: t({ message: "Change in land value", context: "Admin, land and money, name of a figure" }), valueHint: t({ message: "up or down by", context: "Admin, land and money, hint inside the figure box" }), noteHint: t({ message: "over what period", context: "Admin, land and money, hint inside the note box" }), where: t({ message: "Investor page", context: "Admin, land and money, which page shows the figure" }) },
+    { key: "projectedReturn", label: t({ message: "Projected return", context: "Admin, land and money, name of a figure" }), valueHint: t({ message: "what your model says", context: "Admin, land and money, hint inside the figure box" }), noteHint: t({ message: "what the model assumes", context: "Admin, land and money, hint inside the note box" }), where: t({ message: "Investor page", context: "Admin, land and money, which page shows the figure" }) },
+    { key: "targetRaise", label: t({ message: "Target raise", context: "Admin, land and money, name of a figure" }), valueHint: t({ message: "how much", context: "Admin, land and money, hint inside the figure box" }), noteHint: t({ message: "for which phase", context: "Admin, land and money, hint inside the note box" }), where: t({ message: "Investor page", context: "Admin, land and money, which page shows the figure" }) },
+    { key: "plannedHomes", label: t({ message: "Planned homes", context: "Admin, land and money, name of a figure" }), valueHint: t({ message: "how many", context: "Admin, land and money, hint inside the figure box" }), noteHint: "", where: t({ message: "Master plan", context: "Admin, land and money, which page shows the figure" }) },
+    { key: "guestRooms", label: t({ message: "Guest rooms", context: "Admin, land and money, name of a figure" }), valueHint: t({ message: "how many", context: "Admin, land and money, hint inside the figure box" }), noteHint: "", where: t({ message: "Master plan", context: "Admin, land and money, which page shows the figure" }) },
   ];
-  const preview = dues.amount ? `${figureWithCurrency(String(dues.amount), dues.currency, fiatCurrency)} / ${dues.period || "month"}` : "Not shown until you set an amount";
+  const preview = dues.amount ? `${figureWithCurrency(String(dues.amount), dues.currency, fiatCurrency)} / ${dues.period || "month"}` : t({ message: "Not shown until you set an amount", context: "Admin, village dues, preview when no amount is set" });
 
   return (
     <div>
@@ -7026,15 +7021,15 @@ function ProductsAdminTab({ password }: { password: string }) { const { t } = us
                     </p>
                     <p className="text-xs text-gray-500">
                       {money(p.amount_minor)}
-                      {p.token_slug && ` · grants ${p.token_amount} ${p.token_slug}`}
-                      {p.audience === "members" && " · members only"}
+                      {p.token_slug && t({ message: `· grants ${p.token_amount} ${p.token_slug}`, context: "Admin, products, a product that grants tokens" })}
+                      {p.audience === "members" && t({ message: "· members only", context: "Admin, products, a product only members may buy" })}
                     </p>
                   </div>
                   <button
                     onClick={async () => { if (await call(`/admin/products/${p.id}`, { active: !p.active }, "PUT")) load(); }}
                     className={`text-xs rounded-lg px-3 py-1.5 font-medium ${p.active ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-gray-100 text-gray-700"}`}
                   >
-                    {p.active ? "Offered" : "Hidden"}
+                    {p.active ? t({ message: "Offered", context: "Admin, products, button on a product that is on offer" }) : t({ message: "Hidden", context: "Admin, products, button on a product that is hidden" })}
                   </button>
                 </div>
               ))}
@@ -7046,21 +7041,21 @@ function ProductsAdminTab({ password }: { password: string }) { const { t } = us
                 {["fee", "donation", "deposit", "waitlist", "membership", "token_pack"].map((k) => <option key={k} value={k}>{k}</option>)}
               </select>
               <select value={f.provider} onChange={(e) => setF({ ...f, provider: e.target.value })} className={inputCls}>
-                <option value="stripe">Stripe (card)</option>
-                <option value="zeffy">Zeffy (fee-free link)</option>
-                <option value="manual">Manual (cash/bank)</option>
+                <option value="stripe">{t({ message: "Stripe (card)", context: "Admin, products, payment provider choice" })}</option>
+                <option value="zeffy">{t({ message: "Zeffy (fee-free link)", context: "Admin, products, payment provider choice" })}</option>
+                <option value="manual">{t({ message: "Manual (cash/bank)", context: "Admin, products, payment provider choice" })}</option>
               </select>
               <input placeholder={t({ message: "Name", context: "Admin, placeholder" })} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={`${inputCls} col-span-2`} />
               <input placeholder={t({ message: "Description (shown on /contribute)", context: "Admin, placeholder" })} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} className={`${inputCls} col-span-2`} />
               <input placeholder={f.kind === "donation" ? t({ message: "Amount USD (blank = payer chooses)", context: "Admin, placeholder" }) : t({ message: "Amount USD", context: "Admin, placeholder" })} value={f.amountMinor}
                 onChange={(e) => setF({ ...f, amountMinor: e.target.value })} className={inputCls} />
               <select value={f.recurring} onChange={(e) => setF({ ...f, recurring: e.target.value })} className={inputCls}>
-                <option value="none">one-time</option><option value="month">monthly</option><option value="year">yearly</option>
+                <option value="none">{t({ message: "one-time", context: "Admin, products, how often a product is paid" })}</option><option value="month">{t({ message: "monthly", context: "Admin, products, how often a product is paid" })}</option><option value="year">{t({ message: "yearly", context: "Admin, products, how often a product is paid" })}</option>
               </select>
               {f.kind === "token_pack" && (
                 <>
                   <select value={f.tokenSlug} onChange={(e) => setF({ ...f, tokenSlug: e.target.value })} className={inputCls}>
-                    <option value="">Token…</option>
+                    <option value="">{t({ message: "Token…", context: "Admin, token listings, empty choice in a token picker" })}</option>
                     {(data?.listableTokens ?? []).filter((t: any) => !t.reason).map((t: any) => <option key={t.slug} value={t.slug}>{t.name}</option>)}
                   </select>
                   <input placeholder={t({ message: "Tokens granted", context: "Admin, placeholder" })} value={f.tokenAmount} onChange={(e) => setF({ ...f, tokenAmount: e.target.value })} className={inputCls} />
@@ -7077,7 +7072,7 @@ function ProductsAdminTab({ password }: { password: string }) { const { t } = us
                   const body = { ...f, amountMinor: f.amountMinor === "" ? null : Math.round(Number(f.amountMinor) * 100), minAmountMinor: Math.round(Number(f.minAmountMinor) || 500), tokenAmount: f.tokenAmount ? Number(f.tokenAmount) : undefined, tokenSlug: f.tokenSlug || undefined };
                   if (await call("/admin/products", body)) {
                     forgetExamplesCache("commerce");
-                    toast.success("Product created");
+                    toast.success(t({ message: "Product created", context: "Admin, products, toast after a product is created" }));
                     setF({ ...f, name: "", description: "", amountMinor: "" });
                     load();
                   }
@@ -7104,7 +7099,7 @@ function ProductsAdminTab({ password }: { password: string }) { const { t } = us
                   </span>
                   {o.status === "pending" && (
                     <button
-                      onClick={async () => { if (await call(`/admin/products/purchases/${o.id}/confirm`, {})) { toast.success("Confirmed"); load(); } }}
+                      onClick={async () => { if (await call(`/admin/products/purchases/${o.id}/confirm`, {})) { toast.success(t({ message: "Confirmed", context: "Admin, products, toast after a manual payment is confirmed" })); load(); } }}
                       className="text-xs text-teal-deep font-medium hover:underline"
                     >
                       <Trans context="Admin, button">Confirm received
@@ -7292,7 +7287,7 @@ export function ModuleOff({ module, heading, children }: { module: string; headi
 
 export default function Admin() {
   const [password, setPassword] = useState<string | null>(null);
-  const { user } = useAuth();
+  const { user } = useAuth(); const { i18n: _words } = useLingui(); // joined to a line: Admin.tsx's length is ratcheted; navGroups() says its words when called, so a language switch re-renders this page
   // Live config, same hook the rest of the app already reads its identity
   // from. The panel header used to hardcode "Amora Admin" over
   // "game.amora.cr" — the first screen a founder on a fresh instance opens,

@@ -26,7 +26,7 @@ export interface LawWords {
 
 /** For a law with module-dependent words: the start that tells the off sentence apart. */
 export const LAW_OFF_STARTS: Readonly<Record<string, string>> = {
-  "Money flows in, never out": "No token",
+  "Money flows in, never out": "No token", // i18n-ok: key, the start of the English sentence the server sends, compared against it (never shown)
 };
 
 export const CONSTITUTION_WORDS: Readonly<Record<string, LawWords>> = {

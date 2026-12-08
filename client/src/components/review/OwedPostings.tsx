@@ -20,6 +20,8 @@ import { toast } from "sonner";
 import { formatTokenAmount } from "@/lib/tokenAmount";
 import { useTokenNameMap } from "@/hooks/useTokenNameFor";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { mayAsk } from "@/lib/myCapabilities";
 
 /** One row of `GET /api/admin/quest-claims/owed`. */
@@ -42,17 +44,17 @@ export interface OwedPostingView {
 function reasonWords(reason: string | null): string {
   switch (reason) {
     case "not_launched":
-      return "the village has not started its Game, so nothing may issue yet";
+      return i18n._(msg({ message: "the village has not started its Game, so nothing may issue yet", context: "review, owed postings: reason a payment is held, the village has not launched" }));
     case "issuance_cap":
-      return "the village's issuance cap stops it for now";
+      return i18n._(msg({ message: "the village's issuance cap stops it for now", context: "review, owed postings: reason a payment is held, the issuance cap" }));
     case "key_clash":
-      return "its ledger key collides with a different posting";
+      return i18n._(msg({ message: "its ledger key collides with a different posting", context: "review, owed postings: reason a payment is held, a ledger key clash" }));
     case "rule":
-      return "the ledger refused it";
+      return i18n._(msg({ message: "the ledger refused it", context: "review, owed postings: reason a payment is held, the ledger refused" }));
     case "equity_meaning":
-      return "the village has not written what Earned Equity means yet, so its share waits until it does";
+      return i18n._(msg({ message: "the village has not written what Earned Equity means yet, so its share waits until it does", context: "review, owed postings: reason a payment is held, the equity meaning is not written" }));
     default:
-      return "it has not been paid yet";
+      return i18n._(msg({ message: "it has not been paid yet", context: "review, owed postings: reason a payment is held, no reason recorded" }));
   }
 }
 
@@ -61,17 +63,25 @@ function amountWords(row: OwedPostingView, names: Record<string, string>): strin
   const amount = formatTokenAmount(row.units, row.decimals);
   const named = String(names[row.tokenSlug] ?? "").trim();
   if (named) return `${amount} ${named}`;
-  if (row.tokenSlug === "stay-credit") return `${amount} ${amount === "1" ? "stay credit" : "stay credits"}`;
+  if (row.tokenSlug === "stay-credit") {
+    const unit = amount === "1" ? i18n._(msg({ message: "stay credit", context: "review, owed postings: the stay credit token while the village words load, one" })) : i18n._(msg({ message: "stay credits", context: "review, owed postings: the stay credit token while the village words load, several" }));
+    return `${amount} ${unit}`;
+  }
   return `${amount} ${row.tokenSlug.replace(/-/g, " ")}`;
 }
 
 function rowWords(row: OwedPostingView, names: Record<string, string>): string {
+  const amount = amountWords(row, names);
+  const reason = reasonWords(row.refusalReason);
+  const lastError = row.lastError ?? "";
   if (row.state === "refused") {
-    return `${amountWords(row, names)}: refused for good, because ${reasonWords(row.refusalReason)}${row.lastError ? ` (${row.lastError})` : ""}.`;
+    return lastError
+      ? i18n._(msg({ message: `${amount}: refused for good, because ${reason} (${lastError}).`, context: "review, owed postings: one refused row, with the error" }))
+      : i18n._(msg({ message: `${amount}: refused for good, because ${reason}.`, context: "review, owed postings: one refused row" }));
   }
   return row.refusalReason
-    ? `${amountWords(row, names)}: still owed, because ${reasonWords(row.refusalReason)}.`
-    : `${amountWords(row, names)}: still owed.`;
+    ? i18n._(msg({ message: `${amount}: still owed, because ${reason}.`, context: "review, owed postings: one owed row with its reason" }))
+    : i18n._(msg({ message: `${amount}: still owed.`, context: "review, owed postings: one owed row" }));
 }
 
 const STATES: ReadonlyArray<OwedPostingView["state"]> = ["owed", "posted", "refused"];
@@ -95,6 +105,7 @@ function isOwedPostingView(v: unknown): v is OwedPostingView {
  * answered. `rows` stays null until it answers.
  */
 export function useOwedPostings(headers: () => Record<string, string>) {
+  const { t } = useLingui();
   const [rows, setRows] = useState<OwedPostingView[] | null>(null);
   const [refused, setRefused] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -117,13 +128,13 @@ export function useOwedPostings(headers: () => Record<string, string>) {
       const d = await r.json().catch(() => null);
       if (!r.ok || !Array.isArray(d)) {
         setRefused(false);
-        setError((d as { error?: string } | null)?.error ?? "Could not read what consents still owe");
+        setError((d as { error?: string } | null)?.error ?? t({ message: "Could not read what consents still owe", context: "review, owed postings: failure reading the list" }));
         return;
       }
       // An answer this section cannot render is a failure, never an empty list and never a crash.
       if (!d.every(isOwedPostingView)) {
         setRefused(false);
-        setError("The answer about what consents still owe could not be read");
+        setError(t({ message: "The answer about what consents still owe could not be read", context: "review, owed postings: the answer had a shape this page cannot read" }));
         return;
       }
       setRefused(false);
@@ -131,9 +142,9 @@ export function useOwedPostings(headers: () => Record<string, string>) {
       setRows(d);
     } catch {
       setRefused(false);
-      setError("Could not reach the server");
+      setError(t({ message: "Could not reach the server", context: "review, owed postings: failure reading the list, no connection" }));
     }
-  }, [headers]);
+  }, [headers, t]);
   return { rows, refused, error, load };
 }
 
@@ -184,7 +195,7 @@ export default function OwedPostings({ headers }: { headers: () => Record<string
       }).catch(() => null);
       const d = res ? await res.json().catch(() => ({})) : {};
       if (!res || !res.ok) {
-        toast.error((d as { error?: string })?.error ?? "That did not go through");
+        toast.error((d as { error?: string })?.error ?? t({ message: "That did not go through", context: "OwedPostings, toast" }));
         if (res) await load();
         return;
       }
@@ -213,7 +224,7 @@ export default function OwedPostings({ headers }: { headers: () => Record<string
 
       {groups.map((g) => (
         <div key={g.claimId} className={card}>
-          <h3 className="font-semibold text-foreground">{g.questTitle ?? "A quest no longer on the board"}</h3>
+          <h3 className="font-semibold text-foreground">{g.questTitle ?? t({ message: "A quest no longer on the board", context: "review, owed postings: heading for a payment whose quest is gone" })}</h3>
           {g.holder && <p className="text-sm text-foreground mt-1">{g.holder}</p>}
           <ul className="text-sm text-muted-foreground mt-2 space-y-1">
             {g.items.map((row) => (

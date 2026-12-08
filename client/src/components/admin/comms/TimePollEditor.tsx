@@ -19,8 +19,18 @@ import { toast } from "sonner";
 import type { PollView } from "@shared/comms/timePoll";
 import { authHeaders, refusal } from "../adminApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
 
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const WEEKDAYS = [
+  msg({ message: "Sunday", context: "time poll, weekday name in the day choice" }),
+  msg({ message: "Monday", context: "time poll, weekday name in the day choice" }),
+  msg({ message: "Tuesday", context: "time poll, weekday name in the day choice" }),
+  msg({ message: "Wednesday", context: "time poll, weekday name in the day choice" }),
+  msg({ message: "Thursday", context: "time poll, weekday name in the day choice" }),
+  msg({ message: "Friday", context: "time poll, weekday name in the day choice" }),
+  msg({ message: "Saturday", context: "time poll, weekday name in the day choice" }),
+];
 
 interface OptionDraft {
   startsAt: string;
@@ -115,7 +125,7 @@ export default function TimePollEditor({
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) toast.error(refusal(d, "That did not work"));
+      if (!res.ok) toast.error(refusal(d, t({ message: "That did not work", context: "time poll, toast when a host action is refused with no reason given" })));
       else {
         toast.success(done);
         await load();
@@ -142,13 +152,13 @@ export default function TimePollEditor({
         freezeHours: Number(freeze),
         showNames,
       },
-      "Vote started",
+      t({ message: "Vote started", context: "time poll, toast after starting the vote" }),
     );
     if (made && (inviteAnswered || inviteMembers)) await sendInvites();
   };
 
   const sendInvites = () =>
-    act("POST", "/invite", { answered: inviteAnswered, members: inviteMembers ? "all" : [] }, "Invitations sent");
+    act("POST", "/invite", { answered: inviteAnswered, members: inviteMembers ? "all" : [] }, t({ message: "Invitations sent", context: "time poll, toast after sending the invitations" }));
 
   const saveSettings = () =>
     act(
@@ -160,7 +170,7 @@ export default function TimePollEditor({
         freezeHours: Number(freeze),
         showNames,
       },
-      "Saved",
+      t({ message: "Saved", context: "time poll, toast after saving the vote's settings" }),
     );
 
   const input = "text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white text-gray-900";
@@ -172,28 +182,28 @@ export default function TimePollEditor({
       {weekly ? (
         <>
           <label className="text-[11px] font-medium text-gray-500">
-            Day
+            <Trans context="time poll, label of the weekday choice">Day</Trans>
             <select value={d.weekday} onChange={(e) => set({ ...d, weekday: e.target.value })} className={`${input} block mt-0.5`}>
               {WEEKDAYS.map((w, i) => (
-                <option key={w} value={i}>
-                  {w}
+                <option key={i} value={i}>
+                  {i18n._(w)}
                 </option>
               ))}
             </select>
           </label>
           <label className="text-[11px] font-medium text-gray-500">
-            Starts (village time)
+            <Trans context="time poll, label of the weekly start time">Starts (village time)</Trans>
             <input type="time" value={d.time} onChange={(e) => set({ ...d, time: e.target.value })} className={`${input} block mt-0.5`} />
           </label>
         </>
       ) : (
         <label className="text-[11px] font-medium text-gray-500">
-          Starts
+          <Trans context="time poll, label of the start of a one-off time">Starts</Trans>
           <input type="datetime-local" value={d.startsAt} onChange={(e) => set({ ...d, startsAt: e.target.value })} className={`${input} block mt-0.5`} />
         </label>
       )}
       <label className="text-[11px] font-medium text-gray-500">
-        Minutes
+        <Trans context="time poll, label of the length of a time in minutes">Minutes</Trans>
         <input type="number" min={15} max={1440} value={d.duration} onChange={(e) => set({ ...d, duration: e.target.value })} className={`${input} block mt-0.5 w-20`} />
       </label>
     </div>
@@ -203,21 +213,21 @@ export default function TimePollEditor({
     <div className="flex items-end gap-3 flex-wrap mt-3">
       {(!poll ? !weekly : poll.mode === "once") && (
         <label className="text-[11px] font-medium text-gray-500">
-          Voting closes (blank: {freeze} hours before the earliest time)
+          <Trans context="time poll, label of when voting closes">Voting closes (blank: {freeze} hours before the earliest time)</Trans>
           <input type="datetime-local" value={closesAt} onChange={(e) => setClosesAt(e.target.value)} className={`${input} block mt-0.5`} />
         </label>
       )}
       <label className="text-[11px] font-medium text-gray-500">
-        Settle (minutes a time must lead)
+        <Trans context="time poll, label of how long a time must lead before it settles">Settle (minutes a time must lead)</Trans>
         <input type="number" min={0} max={1440} value={settle} onChange={(e) => setSettle(e.target.value)} className={`${input} block mt-0.5 w-24`} />
       </label>
       <label className="text-[11px] font-medium text-gray-500">
-        Freeze (hours)
+        <Trans context="time poll, label of the hours before a time freezes">Freeze (hours)</Trans>
         <input type="number" min={0} max={336} value={freeze} onChange={(e) => setFreeze(e.target.value)} className={`${input} block mt-0.5 w-20`} />
       </label>
       <label className="flex items-center gap-1.5 text-xs text-gray-700 pb-1.5">
         <input type="checkbox" checked={showNames} onChange={(e) => setShowNames(e.target.checked)} />
-        Members see who picked each time
+        <Trans context="time poll, checkbox: members see who picked each time">Members see who picked each time</Trans>
       </label>
     </div>
   );
@@ -228,11 +238,10 @@ export default function TimePollEditor({
     return (
       <div className="mt-3 border-t border-gray-100 pt-3">
         <p className="text-xs text-gray-500 mb-2">
-          <Trans context="TimePollEditor, p">{weekly
-            ? "Let people vote on the series' weekday and time. The series follows the leading time, and an evening inside the freeze never moves."
-            : "Let people vote on this gathering's time. The gathering follows the leading time until the vote closes."}{" "}
-          The first time listed leads until somebody votes.
-        </Trans></p>
+          {weekly
+            ? t({ message: "Let people vote on the series' weekday and time. The series follows the leading time, and an evening inside the freeze never moves.", context: "time poll, intro of a new vote on a weekly series" })
+            : t({ message: "Let people vote on this gathering's time. The gathering follows the leading time until the vote closes.", context: "time poll, intro of a new vote on one gathering" })}{" "}
+          <Trans context="time poll, intro of a new vote: the first time listed leads">The first time listed leads until somebody votes.</Trans></p>
         <div className="space-y-2">
           {drafts.map((d, i) =>
             optionRow(d, (next) => setDrafts((all) => all.map((x, j) => (j === i ? next : x))), `draft-${i}`),
@@ -254,11 +263,11 @@ export default function TimePollEditor({
         <div className="flex items-center gap-3 flex-wrap mt-3">
           <label className="flex items-center gap-1.5 text-xs text-gray-700">
             <input type="checkbox" checked={inviteAnswered} onChange={(e) => setInviteAnswered(e.target.checked)} />
-            Email everyone who said yes or maybe
+            <Trans context="time poll, checkbox when starting a vote: email everyone who said yes or maybe">Email everyone who said yes or maybe</Trans>
           </label>
           <label className="flex items-center gap-1.5 text-xs text-gray-700">
             <input type="checkbox" checked={inviteMembers} onChange={(e) => setInviteMembers(e.target.checked)} />
-            Notify every member
+            <Trans context="time poll, checkbox when starting a vote: notify every member">Notify every member</Trans>
           </label>
           <button type="button" className={primary} disabled={busy} onClick={() => void create()}>
             <Trans context="TimePollEditor, button">Start the vote
@@ -269,13 +278,16 @@ export default function TimePollEditor({
   }
 
   const open = poll.state === "open";
+  const voters = poll.voters;
+  const appliedLabel = poll.appliedLabel;
+  const closesLocal = poll.closesAt ? new Date(poll.closesAt).toLocaleString() : "";
   return (
     <div className="mt-3 border-t border-gray-100 pt-3">
       <p className="text-xs text-gray-700 mb-2">
-        <span className="font-medium text-gray-900">{open ? "Vote open" : "Vote locked"}</span>
-        {` · ${poll.voters} voted`}
-        {poll.appliedLabel ? ` · On the calendar: ${poll.appliedLabel}` : ""}
-        {open && poll.closesAt ? ` · Closes ${new Date(poll.closesAt).toLocaleString()}` : ""}
+        <span className="font-medium text-gray-900">{open ? t({ message: "Vote open", context: "time poll, state of the vote: open" }) : t({ message: "Vote locked", context: "time poll, state of the vote: locked" })}</span>
+        {` · ${t({ message: `${voters} voted`, context: "time poll, how many people voted" })}`}
+        {appliedLabel ? ` · ${t({ message: `On the calendar: ${appliedLabel}`, context: "time poll, the time now on the calendar" })}` : ""}
+        {open && poll.closesAt ? ` · ${t({ message: `Closes ${closesLocal}`, context: "time poll, when voting closes" })}` : ""}
       </p>
       <ul className="space-y-1.5 mb-3">
         {poll.options.map((o) => (
@@ -284,16 +296,16 @@ export default function TimePollEditor({
               <span className={o.applied ? "font-semibold text-gray-900" : "text-gray-900"}>{o.label}</span>
               <span className="text-gray-500">
                 {` · ${o.count}`}
-                {o.leading ? " · leading" : ""}
-                {o.pinned ? " · pinned" : ""}
+                {o.leading ? ` · ${t({ message: "leading", context: "time poll, an option that leads the vote" })}` : ""}
+                {o.pinned ? ` · ${t({ message: "pinned", context: "time poll, an option the host pinned" })}` : ""}
               </span>
               {o.names && o.names.length > 0 && <span className="block text-gray-500">{o.names.join(", ")}</span>}
             </span>
             <span className="flex items-center gap-1.5 shrink-0">
-              <button type="button" className={button} disabled={busy} onClick={() => void act("POST", "/pin", { optionId: o.pinned ? null : o.id }, o.pinned ? "Pin cleared" : "Pinned")}>
-                {o.pinned ? "Unpin" : "Pin"}
+              <button type="button" className={button} disabled={busy} onClick={() => void act("POST", "/pin", { optionId: o.pinned ? null : o.id }, o.pinned ? t({ message: "Pin cleared", context: "time poll, toast after unpinning a time" }) : t({ message: "Pinned", context: "time poll, toast after pinning a time" }))}>
+                {o.pinned ? t({ message: "Unpin", context: "time poll, button that unpins a time" }) : t({ message: "Pin", context: "time poll, button that pins a time" })}
               </button>
-              <button type="button" className={button} disabled={busy || poll.options.length <= 2} onClick={() => void act("DELETE", `/options/${encodeURIComponent(o.id)}`, undefined, "Time removed")}>
+              <button type="button" className={button} disabled={busy || poll.options.length <= 2} onClick={() => void act("DELETE", `/options/${encodeURIComponent(o.id)}`, undefined, t({ message: "Time removed", context: "time poll, toast after removing a time" }))}>
                 <Trans context="TimePollEditor, button">Remove
               </Trans></button>
             </span>
@@ -308,7 +320,7 @@ export default function TimePollEditor({
             className={button}
             disabled={busy}
             onClick={async () => {
-              if (await act("POST", "/options", { options: [optionBody(poll.mode === "weekly", extra)] }, "Time added")) setExtra({ ...EMPTY_OPTION });
+              if (await act("POST", "/options", { options: [optionBody(poll.mode === "weekly", extra)] }, t({ message: "Time added", context: "time poll, toast after adding a time" }))) setExtra({ ...EMPTY_OPTION });
             }}
           >
             <Trans context="TimePollEditor, button">Add this time
@@ -321,11 +333,11 @@ export default function TimePollEditor({
           <Trans context="TimePollEditor, button">Save settings
         </Trans></button>
         {open ? (
-          <button type="button" className={primary} disabled={busy} onClick={() => void act("POST", "/lock", {}, "Time set")}>
+          <button type="button" className={primary} disabled={busy} onClick={() => void act("POST", "/lock", {}, t({ message: "Time set", context: "time poll, toast after locking the time" }))}>
             <Trans context="TimePollEditor, button">Lock now
           </Trans></button>
         ) : (
-          <button type="button" className={button} disabled={busy} onClick={() => void act("POST", "/reopen", { closesAt: closesAt ? new Date(closesAt).toISOString() : null }, "Vote reopened")}>
+          <button type="button" className={button} disabled={busy} onClick={() => void act("POST", "/reopen", { closesAt: closesAt ? new Date(closesAt).toISOString() : null }, t({ message: "Vote reopened", context: "time poll, toast after reopening the vote" }))}>
             <Trans context="TimePollEditor, button">Reopen
           </Trans></button>
         )}
@@ -333,11 +345,11 @@ export default function TimePollEditor({
           <>
             <label className="flex items-center gap-1.5 text-xs text-gray-700">
               <input type="checkbox" checked={inviteAnswered} onChange={(e) => setInviteAnswered(e.target.checked)} />
-              People who said yes or maybe
+              <Trans context="time poll, checkbox when inviting: people who said yes or maybe">People who said yes or maybe</Trans>
             </label>
             <label className="flex items-center gap-1.5 text-xs text-gray-700">
               <input type="checkbox" checked={inviteMembers} onChange={(e) => setInviteMembers(e.target.checked)} />
-              Every member
+              <Trans context="time poll, checkbox when inviting: every member">Every member</Trans>
             </label>
             <button type="button" className={button} disabled={busy || (!inviteAnswered && !inviteMembers)} onClick={() => void sendInvites()}>
               <Trans context="TimePollEditor, button">Invite to vote
@@ -351,9 +363,9 @@ export default function TimePollEditor({
           onClick={() => {
             const words =
               poll.mode === "weekly"
-                ? "End the vote? Planned evenings keep the voted time. Later evenings follow the series' own day and time, and the votes are deleted."
-                : "End the vote? The gathering keeps the time it has now, and the votes are deleted.";
-            if (window.confirm(words)) void act("DELETE", "", undefined, "Vote ended");
+                ? t({ message: "End the vote? Planned evenings keep the voted time. Later evenings follow the series' own day and time, and the votes are deleted.", context: "time poll, asked before ending a weekly vote" })
+                : t({ message: "End the vote? The gathering keeps the time it has now, and the votes are deleted.", context: "time poll, asked before ending a one-off vote" });
+            if (window.confirm(words)) void act("DELETE", "", undefined, t({ message: "Vote ended", context: "time poll, toast after ending the vote" }));
           }}
         >
           <Trans context="TimePollEditor, button">End the vote

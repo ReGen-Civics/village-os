@@ -1,0 +1,1462 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/arrange.ts
+msgctxt "arrange mode, refusal when a dragged circle is gone"
+msgid "That circle is no longer on the map."
+msgstr "Ese círculo ya no está en el mapa."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/arrange.ts
+msgctxt "arrange mode, refusal when the dragged circle is a standing example"
+msgid "A standing example is not moved. Publish your own circles and it is removed."
+msgstr "Un ejemplo permanente no se mueve. Publique sus propios círculos y se retira."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, error when the village named no draft"
+msgid "The village did not say which draft it made, so nothing was published."
+msgstr "La aldea no indicó qué borrador creó, así que no se publicó nada."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, error when the village's answer carried no words"
+msgid "The village answered {0}, and nothing was changed."
+msgstr "La aldea respondió {0}, y no se cambió nada."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, governance layer choice"
+msgid "Advisory: counsels"
+msgstr "Consultivo: aconseja"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, governance layer choice"
+msgid "Council"
+msgstr "Consejo"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, governance layer choice"
+msgid "Lead: holds the middle"
+msgstr "Líder: sostiene el centro"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, governance layer choice"
+msgid "Link: links the others"
+msgstr "Enlace: une a los demás"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, governance layer choice"
+msgid "Operating: does the work"
+msgstr "Operativo: hace el trabajo"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, publish button"
+msgid "{count, plural, one {Publish # move} other {Publish # moves}}"
+msgstr "{count, plural, one {Publicar # movimiento} other {Publicar # movimientos}}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, publish button while it works"
+msgid "Publishing"
+msgstr "Publicando"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, refusal after one move came off the list"
+msgid "{reasons} That move is off the list, the map shows the village as it stands, and nothing was published."
+msgstr "{reasons} Ese movimiento sale de la lista, el mapa muestra la aldea tal como está, y no se publicó nada."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, refusal after several moves came off the list"
+msgid "{reasons} Those moves are off the list, the map shows the village as it stands, and nothing was published."
+msgstr "{reasons} Esos movimientos salen de la lista, el mapa muestra la aldea tal como está, y no se publicó nada."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, refusal after the draft was made but not published"
+msgid "{why} Nothing was published, and the unpublished draft shows under Vision."
+msgstr "{why} No se publicó nada, y el borrador sin publicar aparece en Visión."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, refusal when the map would not load"
+msgid "The map could not be read just now, so nothing was published."
+msgstr "No se pudo leer el mapa en este momento, así que no se publicó nada."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, status after clearing a circle's layer"
+msgid "{0} has no layer now."
+msgstr "{0} ya no tiene capa."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, status after giving a circle the middle"
+msgid "{picked} now holds the middle."
+msgstr "{picked} ahora ocupa el centro."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, status after moving a circle earlier"
+msgid "{picked} moves earlier in the ring."
+msgstr "{picked} se mueve antes en el anillo."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, status after moving a circle later"
+msgid "{picked} moves later in the ring."
+msgstr "{picked} se mueve después en el anillo."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, status after setting a circle's layer"
+msgid "{0} becomes {layer}."
+msgstr "{0} pasa a ser {layer}."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, title of the draft the moves are published as"
+msgid "Arranging {0} circles"
+msgstr "Ordenando {0} círculos"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, toast after publishing one move"
+msgid "Published. The map shows the move."
+msgstr "Publicado. El mapa muestra el movimiento."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, toast after publishing several moves"
+msgid "Published. The map shows all {0} moves."
+msgstr "Publicado. El mapa muestra los {0} movimientos."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, toast after publishing while the map catches up"
+msgid "Published. The map is still catching up, so reload the page in a moment to see the new shape."
+msgstr "Publicado. El mapa todavía se está poniendo al día, así que vuelva a cargar la página en un momento para ver la nueva forma."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, toast after undo"
+msgid "Undone. The circles are back where they were."
+msgstr "Deshecho. Los círculos volvieron adonde estaban."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, toast after undo while the map catches up"
+msgid "Undone. The map is still catching up, so reload the page in a moment to see the circles back where they were."
+msgstr "Deshecho. El mapa todavía se está poniendo al día, así que vuelva a cargar la página en un momento para ver los círculos de vuelta donde estaban."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "arrange bar, toast button that reverts the publish"
+msgid "Undo"
+msgstr "Deshacer"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "ArrangeBar, layer option when none is set"
+msgid "None set"
+msgstr "Ninguna definida"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "ArrangeBar, picker label"
+msgid "Circle"
+msgstr "Círculo"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "ArrangeBar, picker label"
+msgid "Governance layer"
+msgstr "Capa de gobierno"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "ArrangeBar, picker label"
+msgid "Sits inside"
+msgstr "Queda dentro de"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "ArrangeBar, picker option"
+msgid "Choose a circle"
+msgstr "Elija un círculo"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "ArrangeBar, picker option, top of the village"
+msgid "The village, at the top"
+msgstr "La aldea, en lo más alto"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "ArrangeBar, ring placement button"
+msgid "Earlier in the ring"
+msgstr "Antes en el anillo"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "ArrangeBar, ring placement button"
+msgid "Give it the middle"
+msgstr "Darle el centro"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ArrangeBar.tsx
+msgctxt "ArrangeBar, ring placement button"
+msgid "Later in the ring"
+msgstr "Después en el anillo"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/chartActs.tsx
+msgctxt "role card acts, refusal when the village gave no reason"
+msgid "That did not go through"
+msgstr "Eso no se pudo completar"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CircleCard.tsx
+msgctxt "circle card, counts line"
+msgid "{0, plural, one {# role} other {# roles}}, {held} of {places} held"
+msgstr "{0, plural, one {# rol} other {# roles}}, {held} de {places} ocupados"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CircleCard.tsx
+msgctxt "circle card, counts line when circles sit inside"
+msgid "{0, plural, one {# role} other {# roles}}, {held} of {places} held, {1, plural, one {# circle inside} other {# circles inside}}"
+msgstr "{0, plural, one {# rol} other {# roles}}, {held} de {places} ocupados, {1, plural, one {# círculo dentro} other {# círculos dentro}}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CircleCard.tsx
+msgctxt "circle card, openings and how to apply"
+msgid "{open, plural, one {# opening} other {# openings}}. Tap a dashed one to apply for it."
+msgstr "{open, plural, one {# puesto abierto} other {# puestos abiertos}}. Toque uno de contorno punteado para postularse."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CircleCard.tsx
+msgctxt "circle card, who speaks for it, one person"
+msgid "{0} speaks for this circle where it links out."
+msgstr "{0} habla por este círculo donde se enlaza hacia afuera."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CircleCard.tsx
+msgctxt "circle card, who speaks for it, several people"
+msgid "{0} speak for this circle where it links out."
+msgstr "{0} hablan por este círculo donde se enlaza hacia afuera."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CircleLabel.tsx
+msgctxt "circle label on the map, roles and openings"
+msgid "{0, plural, one {# role} other {# roles}}, {openN} open"
+msgstr "{0, plural, one {# rol} other {# roles}}, {openN} abiertos"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CircleLabel.tsx
+msgctxt "circle label on the map, roles only"
+msgid "{0, plural, one {# role} other {# roles}}"
+msgstr "{0, plural, one {# rol} other {# roles}}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CirclePeek.tsx
+msgctxt "circle peek, a circle with nothing inside and no roles"
+msgid "No roles yet"
+msgstr "Aún no hay roles"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CirclePeek.tsx
+msgctxt "circle peek, circles inside then places held"
+msgid "{inside, plural, one {# circle inside} other {# circles inside}} · {seatLine}"
+msgstr "{inside, plural, one {# círculo dentro} other {# círculos dentro}} · {seatLine}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CirclePeek.tsx
+msgctxt "circle peek, no roles, after the circle count"
+msgid "no roles yet"
+msgstr "aún no hay roles"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CirclePeek.tsx
+msgctxt "circle peek, places held, after the circle count"
+msgid "{held} of {places} held"
+msgstr "{held} de {places} ocupados"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CirclePeek.tsx
+msgctxt "circle peek, places held, alone on the line"
+msgid "{held} of {places} held"
+msgstr "{held} de {places} ocupados"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CircleWall.tsx
+msgctxt "circle wall, card button read aloud"
+msgid "{0}. {line}. Open this circle."
+msgstr "{0}. {line}. Abrir este círculo."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CircleWall.tsx
+msgctxt "circle wall, card button read aloud, forming circle"
+msgid "{0}, forming. {line}. Open this circle."
+msgstr "{0}, en formación. {line}. Abrir este círculo."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CircleWall.tsx
+msgctxt "circle wall, card line for a circle with no roles"
+msgid "No roles yet"
+msgstr "Aún no hay roles"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CircleWall.tsx
+msgctxt "circle wall, card line when every place is held"
+msgid "All {0} held"
+msgstr "Todos los {0} ocupados"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CircleWall.tsx
+msgctxt "circle wall, card line with places held and open"
+msgid "{0} of {1} held, {2} open"
+msgstr "{0} de {1} ocupados, {2} abiertos"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CircleWall.tsx
+msgctxt "circle wall, meter of places held, read aloud"
+msgid "{0} of {1} held"
+msgstr "{0} de {1} ocupados"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CircleWall.tsx
+msgctxt "circle wall, order button"
+msgid "At work today"
+msgstr "En funcionamiento hoy"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CircleWall.tsx
+msgctxt "circle wall, order button"
+msgid "Everything"
+msgstr "Todo"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CircleWall.tsx
+msgctxt "circle wall, order button"
+msgid "Openings first"
+msgstr "Primero los puestos abiertos"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CurrencyPicker.tsx
+msgctxt "currency picker, first option when the village names no currency"
+msgid "This village's own"
+msgstr "La propia de esta aldea"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/CurrencyPicker.tsx
+msgctxt "currency picker, first option, the village's own currency by code"
+msgid "{projectCurrency} (this village's)"
+msgstr "{projectCurrency} (de esta aldea)"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/FilterChips.tsx
+msgctxt "filter chip, shows the roles held by one person"
+msgid "Held by one person ×"
+msgstr "Ocupados por una persona ×"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/FilterChips.tsx
+msgctxt "filter chip, shows who the roles are held by"
+msgid "Held by {personName} ×"
+msgstr "Ocupados por {personName} ×"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/FilterChips.tsx
+msgctxt "FilterChips, circle select option"
+msgid "Any circle"
+msgstr "Cualquier círculo"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/FormingBand.tsx
+msgctxt "map, caption of the band of forming circles"
+msgid "{count} forming"
+msgstr "{count} en formación"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/FormingBand.tsx
+msgctxt "map, caption of the band of forming circles, with the circles' shared word"
+msgid "{count} {noun} forming"
+msgstr "{count} {noun} en formación"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/FormingBand.tsx
+msgctxt "map, forming circle read aloud"
+msgid "{full}, forming, no roles yet. Press Enter to open it"
+msgstr "{full}, en formación, aún sin roles. Presione Intro para abrirlo"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/HandsForPower.tsx
+msgctxt "hands raised for a power, after the vote opened"
+msgid "The village has been asked. Voting is open."
+msgstr "Se le ha preguntado a la aldea. La votación está abierta."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/HandsForPower.tsx
+msgctxt "hands raised for a power, button read aloud"
+msgid "Put {0} to the village for {1}"
+msgstr "Proponer a {0} a la aldea para {1}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/HandsForPower.tsx
+msgctxt "hands raised for a power, button read aloud when the hand has no name"
+msgid "Put this hand to the village for {0}"
+msgstr "Proponer a esta persona a la aldea para {0}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/HandsForPower.tsx
+msgctxt "hands raised for a power, error when the vote did not open"
+msgid "Could not open the vote"
+msgstr "No se pudo abrir la votación"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/HandsForPower.tsx
+msgctxt "hands raised for a power, why a member can only read"
+msgid "Somebody is opening this one."
+msgstr "Alguien está abriendo esta."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/HandsForPower.tsx
+msgctxt "hands raised for a power, why a member can only read"
+msgid "Whoever holds this power is the one who can put this hand to the village."
+msgstr "Quien tiene este poder es quien puede proponer a esta persona a la aldea."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/HandsForPower.tsx
+msgctxt "HandsForPower, select label"
+msgid "Which role the village would seat them in"
+msgstr "En qué rol la aldea le daría un puesto"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/HandsForPower.tsx
+msgctxt "HandsForPower, select option"
+msgid "Choose a role"
+msgstr "Elija un rol"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/HandsForPower.tsx
+msgctxt "HandsForPower, textarea label"
+msgid "Why this person for this role. The whole village reads it before voting."
+msgstr "Por qué esta persona para este rol. Toda la aldea lo lee antes de votar."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/Legend.tsx
+msgctxt "Legend, shape line when the village has declared none"
+msgid "This village has not declared its shape yet."
+msgstr "Esta aldea todavía no ha declarado su forma."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/LensRow.tsx
+msgctxt "map lens row, the whole-village domain button"
+msgid "Overall"
+msgstr "En general"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/MapKey.tsx
+msgctxt "MapKey, legend entry for a forming circle"
+msgid "forming"
+msgstr "en formación"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/MapKey.tsx
+msgctxt "MapKey, legend entry for a held place"
+msgid "held"
+msgstr "ocupados"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/MapKey.tsx
+msgctxt "MapKey, legend entry for an open place"
+msgid "open"
+msgstr "abiertos"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/MapKey.tsx
+msgctxt "MapKey, legend entry for the band of forming circles"
+msgid "the forming band: named, no roles yet"
+msgstr "la franja en formación: con nombre, aún sin roles"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/MapToolStrip.tsx
+msgctxt "map tool strip, button for the map as it stands"
+msgid "Now"
+msgstr "Ahora"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/MapToolStrip.tsx
+msgctxt "map tool strip, button for the map as the village hopes to see it"
+msgid "Vision"
+msgstr "Visión"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/OrgChart.tsx
+msgctxt "circles map, arrange button with moves not yet published"
+msgid "Arrange circles ({0} not published)"
+msgstr "Ordenar círculos ({0} sin publicar)"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/OrgChart.tsx
+msgctxt "circles map, breadcrumb at the top of the village"
+msgid "Village"
+msgstr "Aldea"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/OrgChart.tsx
+msgctxt "circles map, button back to the map view"
+msgid "Map"
+msgstr "Mapa"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/OrgChart.tsx
+msgctxt "circles map, button that starts arranging"
+msgid "Arrange circles"
+msgstr "Ordenar círculos"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/OrgChart.tsx
+msgctxt "circles map, button to the list view"
+msgid "List"
+msgstr "Lista"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/PowerMap.tsx
+msgctxt "map live region, a circle entered"
+msgid "Now inside {inside}, {0, plural, one {# role} other {# roles}}"
+msgstr "Ahora dentro de {inside}, {0, plural, one {# rol} other {# roles}}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/PowerMap.tsx
+msgctxt "map live region, a circle entered, with openings"
+msgid "Now inside {inside}, {0, plural, one {# role} other {# roles}}, {open} open"
+msgstr "Ahora dentro de {inside}, {0, plural, one {# rol} other {# roles}}, {open} abiertos"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/PowerMap.tsx
+msgctxt "map live region, when no circle is entered"
+msgid "The whole village"
+msgstr "Toda la aldea"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/PowerMap.tsx
+msgctxt "map, a village-wide role read aloud"
+msgid "{0}, a village-wide role, {words}. Press Enter to open it"
+msgstr "{0}, un rol de toda la aldea, {words}. Presione Intro para abrirlo"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, a queued change to a spending cap"
+msgid "Queued: this circle moves to a spending cap on {0}. It finishes this period on the model it started with."
+msgstr "En cola: este círculo pasa a un tope de gasto el {0}. Termina este período con el modelo con el que empezó."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, a queued change to a treasury"
+msgid "Queued: this circle moves to a treasury on {0}. It finishes this period on the model it started with."
+msgstr "En cola: este círculo pasa a una tesorería el {0}. Termina este período con el modelo con el que empezó."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, a treasury balance that could not be read"
+msgid "an amount this page could not read"
+msgstr "un monto que esta página no pudo leer"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, an amount shown raw when the token's scale is unknown"
+msgid "{amountMinor} {slug} in its smallest unit, because this page could not read its scale"
+msgstr "{amountMinor} {slug} en su fracción más pequeña, porque esta página no pudo leer su escala"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, answer when the server already had this submission"
+msgid "This exact request was already recorded, so nothing new moved."
+msgstr "Esta misma solicitud ya estaba registrada, así que no se movió nada nuevo."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, button that schedules a change to a spending cap"
+msgid "Move to a spending cap next period"
+msgstr "Pasar a un tope de gasto el próximo período"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, button that schedules a change to a treasury"
+msgid "Move to a treasury next period"
+msgstr "Pasar a una tesorería el próximo período"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, circle budget line, cycle cap"
+msgid ", and up to {0} in any one cycle"
+msgstr ", y hasta {0} en cualquier ciclo"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, circle budget line, no cycle cap"
+msgid ", with no cap on any one cycle"
+msgstr ", sin tope para un ciclo cualquiera"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, circle budget line, no season named"
+msgid "a season"
+msgstr "una temporada"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, circle budget line, the season it covers"
+msgid "in season {0}"
+msgstr "en la temporada {0}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, error when the surface did not answer"
+msgid "The resources surface did not answer. Check the admin password."
+msgstr "La sección de recursos no respondió. Revise la contraseña de administración."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, funding source note label"
+msgid "Note"
+msgstr "Nota"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, funding source note label when the kind is other"
+msgid "Note (required: what is this source)"
+msgstr "Nota (obligatoria: qué fuente es esta)"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, measured inflow in money"
+msgid "{0}: {1} across {2, plural, one {# payment} other {# payments}}"
+msgstr "{0}: {1} en {2, plural, one {# pago} other {# pagos}}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, measured inflow in tokens"
+msgid "{0}: {1} across {2, plural, one {# move} other {# moves}}"
+msgstr "{0}: {1} en {2, plural, one {# movimiento} other {# movimientos}}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, note after a circle budget is saved"
+msgid "The budget is written."
+msgstr "El presupuesto quedó escrito."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, note after a funding source is saved"
+msgid "The source is written."
+msgstr "La fuente quedó escrita."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, note after a mode change is scheduled"
+msgid "The change is queued."
+msgstr "El cambio quedó en cola."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, note after a spending rule is saved"
+msgid "The rule is written."
+msgstr "La regla quedó escrita."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, note after a treasury is funded"
+msgid "The treasury is funded. Those tokens are minted, so they spent the village's issuance room for this cycle."
+msgstr "La tesorería quedó fondeada. Esos tokens se acuñaron, así que gastaron el margen de emisión de la aldea para este ciclo."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, note after a treasury is handed back"
+msgid "Handed back."
+msgstr "Devuelto."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, note after a treasury spend"
+msgid "Paid. A treasury spend moves tokens the circle already holds, so the village's issuance cap did not move."
+msgstr "Pagado. Un gasto de tesorería mueve tokens que el círculo ya tiene, así que el tope de emisión de la aldea no se movió."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, note after the vocabulary labels are saved"
+msgid "The labels are yours now."
+msgstr "Las etiquetas ahora son suyas."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, refusal when a unit's decimal places are unknown"
+msgid "This page could not read how many decimal places {unit} carries, so it sent nothing. Reload the page. If this stays, that token is missing from the registry."
+msgstr "Esta página no pudo leer cuántos decimales lleva {unit}, así que no envió nada. Vuelva a cargar la página. Si esto continúa, ese token falta en el registro."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, refusal when an amount has too many decimals"
+msgid "{unit} goes to {digits} decimal places, so {text} cannot be sent exactly. Nothing was sent."
+msgstr "{unit} llega a {digits} decimales, así que {text} no se puede enviar con exactitud. No se envió nada."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, refusal when the server gave no reason"
+msgid "That did not go through"
+msgstr "Eso no se pudo completar"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, shown while the declarations load"
+msgid "Reading the declarations…"
+msgstr "Leyendo las declaraciones…"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, spending rule button"
+msgid "Declare the rule"
+msgstr "Declarar la regla"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, spending rule button when editing"
+msgid "Save the rule"
+msgstr "Guardar la regla"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, spending rule form label"
+msgid "Which circle"
+msgstr "Qué círculo"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, spending rule form label"
+msgid "Which role"
+msgstr "Qué rol"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, spending rule note label"
+msgid "Note"
+msgstr "Nota"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, spending rule note label when the pot is other"
+msgid "Note (required: which pot is this)"
+msgstr "Nota (obligatoria: de cuál fondo se trata)"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "resources admin, treasury amount box"
+msgid "Amount in {0}"
+msgstr "Monto en {0}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, circle budget form label"
+msgid "Circle"
+msgstr "Círculo"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, circle budget form label"
+msgid "How this circle runs"
+msgstr "Cómo funciona este círculo"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, circle budget form label"
+msgid "Most it may issue in a season (major units)"
+msgstr "Lo máximo que puede emitir en una temporada (en moneda completa)"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, circle budget form label"
+msgid "Most it may issue in one cycle (blank for no cycle cap, 0 for none at all)"
+msgstr "Lo máximo que puede emitir en un ciclo (en blanco si no hay tope por ciclo, 0 si no puede emitir nada)"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, circle budget form label"
+msgid "Season id (blank for a standing envelope)"
+msgstr "Id de la temporada (en blanco para un sobre permanente)"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, circle budget form label"
+msgid "Unit"
+msgstr "Moneda"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, circle budget line for a spending cap"
+msgid "may issue up to"
+msgstr "puede emitir hasta"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, circle budget line for a treasury"
+msgid "<0>{0}</0> holds a treasury of {1}. It keeps whatever it does not spend."
+msgstr "<0>{0}</0> tiene una tesorería de {1}. Se queda con lo que no gasta."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, circle budget mode option"
+msgid "A spending cap: it may issue up to the amounts above and holds nothing"
+msgstr "Un tope de gasto: puede emitir hasta los montos de arriba y no guarda nada"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, circle budget mode option"
+msgid "A treasury: mint it tokens up front and it keeps what it does not spend"
+msgstr "Una tesorería: se le acuñan tokens por adelantado y se queda con lo que no gasta"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, funding source form label"
+msgid "Kind"
+msgstr "Tipo"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, funding source form label"
+msgid "Name"
+msgstr "Nombre"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, funding source form label"
+msgid "Or an amount a year (major units, optional)"
+msgstr "O un monto por año (en moneda completa, opcional)"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, funding source form label"
+msgid "Share of the whole (%, optional)"
+msgstr "Parte del total (%, opcional)"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, funding source form label"
+msgid "Unit for that amount"
+msgstr "Moneda de ese monto"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, select option asking for a choice"
+msgid "Pick one"
+msgstr "Elija uno"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, spending rule form label"
+msgid "Approval"
+msgstr "Aprobación"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, spending rule form label"
+msgid "Paid from"
+msgstr "Se paga de"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, spending rule form label"
+msgid "Scope"
+msgstr "Alcance"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, spending rule form label"
+msgid "Unit (CHF, CRC, or token:slug)"
+msgstr "Moneda (CHF, CRC o token:slug)"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, spending rule form label"
+msgid "Up to (major units)"
+msgstr "Hasta (en moneda completa)"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, spending rule form label"
+msgid "Who says yes, in your words"
+msgstr "Quién dice que sí, con sus palabras"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, spending rule form label"
+msgid "Who sees it"
+msgstr "Quién lo ve"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, spending rule scope option"
+msgid "A circle"
+msgstr "Un círculo"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, spending rule scope option"
+msgid "A role"
+msgstr "Un rol"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, spending rule visibility option"
+msgid "Holders of this scope only"
+msgstr "Solo quienes tienen este alcance"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesAdminPanel.tsx
+msgctxt "ResourcesAdminPanel, spending rule visibility option"
+msgid "The whole village"
+msgstr "Toda la aldea"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesLens.tsx
+msgctxt "resources lens, measured inflow in money"
+msgid "{0}: {1} in {2, plural, one {# payment} other {# payments}}"
+msgstr "{0}: {1} en {2, plural, one {# pago} other {# pagos}}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesLens.tsx
+msgctxt "resources lens, measured inflow in tokens"
+msgid "{0}: {1} {2} in {3, plural, one {# move} other {# moves}}"
+msgstr "{0}: {1} {2} en {3, plural, one {# movimiento} other {# movimientos}}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesLens.tsx
+msgctxt "ResourcesLens, key entry for the dotted declared line"
+msgid "declared"
+msgstr "declarado"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesLens.tsx
+msgctxt "ResourcesLens, key entry for the solid measured line"
+msgid "measured"
+msgstr "medido"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesPanel.tsx
+msgctxt "resources panel, in words, a circle's budget for a season"
+msgid "Holds {0} for season {1}."
+msgstr "Tiene {0} para la temporada {1}."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesPanel.tsx
+msgctxt "resources panel, in words, a circle's standing budget"
+msgid "Holds {0} as a standing envelope."
+msgstr "Tiene {0} como sobre permanente."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesPanel.tsx
+msgctxt "resources panel, in words, a spending rule needing approval"
+msgid "Up to {0} with {1}"
+msgstr "Hasta {0} con {1}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesPanel.tsx
+msgctxt "resources panel, in words, a spending rule needing no approval"
+msgid "Up to {0} alone"
+msgstr "Hasta {0} por su cuenta"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesPanel.tsx
+msgctxt "resources panel, refusal when the ask is already open"
+msgid "You already have this ask open. The link below goes to it."
+msgstr "Ya tiene esta solicitud abierta. El enlace de abajo lleva a ella."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesPanel.tsx
+msgctxt "resources panel, refusal when the forum would not post the proposal"
+msgid "The forum did not take the proposal"
+msgstr "El foro no recibió la propuesta"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesPanel.tsx
+msgctxt "resources panel, refusal when the server gave no reason"
+msgid "That did not go through"
+msgstr "Eso no se pudo completar"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesPanel.tsx
+msgctxt "resources panel, request button"
+msgid "Request approval"
+msgstr "Solicitar aprobación"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesPanel.tsx
+msgctxt "resources panel, request button while it works"
+msgid "Opening the decision…"
+msgstr "Abriendo la decisión…"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesPanel.tsx
+msgctxt "resources panel, request form label"
+msgid "How much"
+msgstr "Cuánto"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesPanel.tsx
+msgctxt "resources panel, request form label with the unit"
+msgid "How much ({0})"
+msgstr "Cuánto ({0})"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesPanel.tsx
+msgctxt "resources panel, request form, a rule and the most it allows"
+msgid "{0}: up to {1}"
+msgstr "{0}: hasta {1}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesPanel.tsx
+msgctxt "resources panel, said when the module is off"
+msgid "This village is not keeping circle budgets. Nothing here says what a circle may issue, so an ask is measured against nothing."
+msgstr "Esta aldea no lleva presupuestos de círculos. Nada aquí dice cuánto puede emitir un círculo, así que una solicitud se mide contra nada."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesPanel.tsx
+msgctxt "ResourcesPanel, request form label"
+msgid "Under which rule"
+msgstr "Bajo cuál regla"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ResourcesPanel.tsx
+msgctxt "ResourcesPanel, request form label"
+msgid "What for"
+msgstr "Para qué"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/RolePowerGroupsEditor.tsx
+msgctxt "role power groups, a group that carries no powers"
+msgid "No powers yet"
+msgstr "Aún no hay poderes"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/RolePowerGroupsEditor.tsx
+msgctxt "role power groups, refusal when the save did not go through"
+msgid "That did not save. The reason is in the note above."
+msgstr "No se guardó. El motivo está en la nota de arriba."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/RolePowerGroupsEditor.tsx
+msgctxt "role power groups, toggle button when closed"
+msgid "Powers this role carries"
+msgstr "Poderes que lleva este rol"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/RolePowerGroupsEditor.tsx
+msgctxt "role power groups, toggle button when open"
+msgid "Hide the powers this role carries"
+msgstr "Ocultar los poderes que lleva este rol"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SearchBar.tsx
+msgctxt "map search, button that asks the assistant"
+msgid "Ask"
+msgstr "Preguntar"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SearchBar.tsx
+msgctxt "map search, error when the question could not be asked"
+msgid "Could not ask"
+msgstr "No se pudo preguntar"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SearchBar.tsx
+msgctxt "SearchBar, answer lead-in before a suggested match"
+msgid "That sounds like"
+msgstr "Eso suena como"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatAction.tsx
+msgctxt "role card, error when a message to a holder failed"
+msgid "Could not send"
+msgstr "No se pudo enviar"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatAction.tsx
+msgctxt "role card, error when raising a hand failed"
+msgid "Could not send your application"
+msgstr "No se pudo enviar su solicitud"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatAction.tsx
+msgctxt "role card, status after a message to a holder was sent"
+msgid "Sent. They'll get an email they can reply to directly."
+msgstr "Enviado. Recibirán un correo al que pueden responder directamente."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatHistory.tsx
+msgctxt "role history, a past holder who asked to be erased"
+msgid "Name removed at their request"
+msgstr "Nombre retirado a petición de la persona"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatRing.tsx
+msgctxt "map, a role in a circle, read aloud"
+msgid "{0}, a role in {circleName}, {words}. Press Enter to open it"
+msgstr "{0}, un rol en {circleName}, {words}. Presione Intro para abrirlo"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatRing.tsx
+msgctxt "map, a role that speaks for its circle, read aloud"
+msgid "{0}, a role in {circleName}, {words}, and it speaks for this circle where it links out. Press Enter to open it"
+msgstr "{0}, un rol en {circleName}, {words}, y habla por este círculo donde se enlaza hacia afuera. Presione Intro para abrirlo"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatRoster.tsx
+msgctxt "role sheet, button to see every role one person holds"
+msgid "Show every role {0} holds"
+msgstr "Mostrar todos los roles que tiene {0}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatSomebody.tsx
+msgctxt "seat somebody, label of the member choice"
+msgid "{0} someone"
+msgstr "{0} a alguien"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatSomebody.tsx
+msgctxt "seat somebody, refusal when the role could not be filled"
+msgid "That {0} was not filled"
+msgstr "Ese {0} no se llenó"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatSomebody.tsx
+msgctxt "seat somebody, status after a person was seated"
+msgid "Seated"
+msgstr "Asignado"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatSomebody.tsx
+msgctxt "seat somebody, status after an agent was seated"
+msgid "Agent seated"
+msgstr "Agente asignado"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatSomebody.tsx
+msgctxt "SeatSomebody, label of the agent name box"
+msgid "What the agent is called"
+msgstr "Cómo se llama el agente"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatSomebody.tsx
+msgctxt "SeatSomebody, select option asking for a member"
+msgid "Choose a member..."
+msgstr "Elija un miembro..."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatSomebody.tsx
+msgctxt "SeatSomebody, select option for seating an agent"
+msgid "An agent, not a person"
+msgstr "Un agente, no una persona"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatTermField.tsx
+msgctxt "role term field, hint under the end date"
+msgid "Pick a date to end it sooner or later."
+msgstr "Elija una fecha para terminarlo antes o después."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatTermField.tsx
+msgctxt "role term field, hint under the end date when it follows the season cap"
+msgid "Pick a date to end it sooner."
+msgstr "Elija una fecha para terminarlo antes."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatTermField.tsx
+msgctxt "role term field, label of the date box"
+msgid "End date (optional)"
+msgstr "Fecha de fin (opcional)"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/seatTermPreview.ts
+msgctxt "role term preview, the term ends on a date"
+msgid "Ends on {0}."
+msgstr "Termina el {0}."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/seatTermPreview.ts
+msgctxt "role term preview, the term ends with the season"
+msgid "Ends with the season on {0}."
+msgstr "Termina con la temporada el {0}."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatTermsDrawer.tsx
+msgctxt "role terms drawer, a group of terms changed from its preset"
+msgid "customised"
+msgstr "personalizado"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatTermsDrawer.tsx
+msgctxt "role terms drawer, before the name of the preset a group started from"
+msgid "Started from"
+msgstr "Empezó desde"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatTermsDrawer.tsx
+msgctxt "role terms drawer, said under a held role that offers no terms"
+msgid "Changing the terms of a role somebody holds comes later."
+msgstr "Cambiar los términos de un rol que alguien ocupa llegará más adelante."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatTermsDrawer.tsx
+msgctxt "role terms drawer, said when the terms could not be read"
+msgid "Some of these terms need fixing before they show here."
+msgstr "Algunos de estos términos necesitan arreglo antes de mostrarse aquí."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatTermsDrawer.tsx
+msgctxt "role terms drawer, the button that opens the terms"
+msgid "Settings"
+msgstr "Ajustes"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatTermsDrawer.tsx
+msgctxt "role terms drawer, the open rows"
+msgid "We'll fill these together: {0}."
+msgstr "Llenaremos esto juntos: {0}."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatTermsDrawer.tsx
+msgctxt "role terms drawer, the open rows, said with the role that fills them"
+msgid "We'll fill this together with {who}: {0}."
+msgstr "Llenaremos esto junto con {who}: {0}."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatTermsDrawer.tsx
+msgctxt "role terms drawer, the terms were adopted by a vote"
+msgid "Adopted by vote, {when}"
+msgstr "Adoptado por votación, {when}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatTermsDrawer.tsx
+msgctxt "role terms drawer, under the button that opens the terms"
+msgid "Terms for whoever holds this role"
+msgstr "Términos para quien ocupe este rol"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatTermsDrawer.tsx
+msgctxt "role terms drawer, who adopted the terms for the village"
+msgid "Adopted by {0}, {when}"
+msgstr "Adoptado por {0}, {when}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatVendorFacts.tsx
+msgctxt "role vendor facts, when the service's record was last read"
+msgid "Read {days} days ago."
+msgstr "Leído hace {days} días."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatVendorFacts.tsx
+msgctxt "role vendor facts, when the service's record was last read"
+msgid "Read today."
+msgstr "Leído hoy."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SeatVendorFacts.tsx
+msgctxt "role vendor facts, when the service's record was last read"
+msgid "Read yesterday."
+msgstr "Leído ayer."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SetupWalk.tsx
+msgctxt "setup walk, a member with no name in the tray"
+msgid "Member"
+msgstr "Miembro"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SetupWalk.tsx
+msgctxt "setup walk, error when declaring how a circle decides failed"
+msgid "Could not declare it"
+msgstr "No se pudo declarar"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SetupWalk.tsx
+msgctxt "setup walk, error when declaring the village shape failed"
+msgid "Could not declare it"
+msgstr "No se pudo declarar"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SetupWalk.tsx
+msgctxt "setup walk, error when opening the call for a role failed"
+msgid "Could not open the call"
+msgstr "No se pudo abrir la convocatoria"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/SetupWalk.tsx
+msgctxt "setup walk, error when seating failed"
+msgid "Could not seat them"
+msgstr "No se pudo asignar a esa persona"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ShapePicker.tsx
+msgctxt "shape picker, button that declares the shape"
+msgid "Declare this shape"
+msgstr "Declarar esta forma"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ShapePicker.tsx
+msgctxt "shape picker, error when declaring the shape failed"
+msgid "Could not save"
+msgstr "No se pudo guardar"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/ShapePicker.tsx
+msgctxt "shape picker, status after the shape was declared"
+msgid "Declared. The map now draws it."
+msgstr "Declarado. El mapa ya lo dibuja."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/TermMarkers.tsx
+msgctxt "map, hover words of a role whose term is ending"
+msgid "term ends in {days, plural, one {# day} other {# days}}"
+msgstr "el plazo termina en {days, plural, one {# día} other {# días}}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/TermMarkers.tsx
+msgctxt "map, season ring, when the season rolls"
+msgid "rolls in {days, plural, one {# day} other {# days}}"
+msgstr "la temporada cambia en {days, plural, one {# día} other {# días}}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/useArrange.ts
+msgctxt "arrange mode, hint when M is pressed with no circle focused"
+msgid "Move to a circle first, then press M to pick it up."
+msgstr "Vaya primero a un círculo y luego presione M para levantarlo."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/useArrange.ts
+msgctxt "arrange mode, status after a carried circle is put down"
+msgid "Put down where it was."
+msgstr "Se dejó donde estaba."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/useArrange.ts
+msgctxt "arrange mode, status after a circle took a new place in the ring"
+msgid "{name} has a new place in the ring."
+msgstr "{name} tiene un nuevo lugar en el anillo."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/useArrange.ts
+msgctxt "arrange mode, status after a circle took the middle"
+msgid "{name} now holds the middle."
+msgstr "{name} ahora ocupa el centro."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/useArrange.ts
+msgctxt "arrange mode, status after a circle was dropped at the top"
+msgid "{moved} now sits at the top of the village."
+msgstr "{moved} ahora queda en lo más alto de la aldea."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/useArrange.ts
+msgctxt "arrange mode, status after a circle was dropped inside another"
+msgid "{moved} now sits inside {0}."
+msgstr "{moved} ahora queda dentro de {0}."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/useArrange.ts
+msgctxt "arrange mode, status after the village changed under one move"
+msgid "{gone} The village changed, so that move is off the list."
+msgstr "{gone} La aldea cambió, así que ese movimiento sale de la lista."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/useArrange.ts
+msgctxt "arrange mode, status after the village changed under several moves"
+msgid "{gone} The village changed, so those moves are off the list."
+msgstr "{gone} La aldea cambió, así que esos movimientos salen de la lista."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/useArrange.ts
+msgctxt "arrange mode, status over a circle it could sit inside"
+msgid "{carried} would sit inside {parentName}."
+msgstr "{carried} quedaría dentro de {parentName}."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/useArrange.ts
+msgctxt "arrange mode, status over a ring drop target"
+msgid "Let go to put {0} here in the ring."
+msgstr "Suelte para poner a {0} aquí en el anillo."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/useArrange.ts
+msgctxt "arrange mode, status over the circle it already sits inside"
+msgid "{carried} already sits inside {parentName}."
+msgstr "{carried} ya está dentro de {parentName}."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/useArrange.ts
+msgctxt "arrange mode, status over the middle drop target"
+msgid "Let go to give {0} the middle."
+msgstr "Suelte para darle el centro a {0}."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/useArrange.ts
+msgctxt "arrange mode, status over the top of the village"
+msgid "{carried} would sit at the top of the village."
+msgstr "{carried} quedaría en lo más alto de la aldea."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/useArrange.ts
+msgctxt "arrange mode, status over the top when it already sits there"
+msgid "{carried} already sits at the top of the village."
+msgstr "{carried} ya está en lo más alto de la aldea."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/useArrange.ts
+msgctxt "arrange mode, status while a circle is carried"
+msgid "Carrying {0}. Drop it on the circle it belongs inside, or press M on that circle. Shift and M puts it at the top of the village. Escape puts it down."
+msgstr "Llevando {0}. Suéltelo sobre el círculo en el que va, o presione M en ese círculo. Mayús y M lo ponen en lo más alto de la aldea. Escape lo deja en su sitio."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/villageCounts.ts
+msgctxt "map headline, a village with no circles"
+msgid "No circles yet."
+msgstr "Aún no hay círculos."
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/villageCounts.ts
+msgctxt "map headline, circles at work"
+msgid "{0, plural, one {# circle at work} other {# circles at work}}"
+msgstr "{0, plural, one {# círculo en funcionamiento} other {# círculos en funcionamiento}}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/villageCounts.ts
+msgctxt "map headline, circles forming"
+msgid "{0} forming"
+msgstr "{0} en formación"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/villageCounts.ts
+msgctxt "map headline, every role is held"
+msgid "every role held"
+msgstr "todos los roles ocupados"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/villageCounts.ts
+msgctxt "map headline, openings"
+msgid "{0, plural, one {# opening} other {# openings}}"
+msgstr "{0, plural, one {# puesto abierto} other {# puestos abiertos}}"
+
+# needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
+#: client/src/components/power/VisionLayer.tsx
+msgctxt "map vision layer, hover words of a role the vision would create"
+msgid "{0}: a role this vision would create"
+msgstr "{0}: un rol que esta visión crearía"

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
 import { circleCounts, countable, headlineFor, isCalling, seatWord, villageCounts } from "./villageCounts";
 import type { PowerCircle, PowerSeat } from "./types";
 
@@ -20,6 +21,10 @@ const LIVE = {
     role("solo", "a3", 2, 0),
   ],
 };
+
+// The code under test draws its words through i18n._, which needs an active locale (English is the source).
+i18n.load("en", {});
+i18n.activate("en");
 
 describe("villageCounts", () => {
   it("counts the live village the way the page should say it", () => {

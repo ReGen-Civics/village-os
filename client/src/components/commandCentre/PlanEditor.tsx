@@ -199,6 +199,7 @@ export function RemovedItems({
   kinds: Array<"week" | "task" | "decision">;
   fill: (text: string) => string;
 }) {
+  const { t } = useLingui();
   const items = hiddenItems(plan).filter(i => kinds.includes(i.kind));
   if (items.length === 0) return null;
   const restore = (kind: "week" | "task" | "decision", id: string) =>
@@ -210,9 +211,9 @@ export function RemovedItems({
           : setDecisionHidden(plan, id, false)
     );
   const KIND_WORD: Record<"week" | "task" | "decision", string> = {
-    week: "Week",
-    task: "Task",
-    decision: "Decision",
+    week: t({ message: "Week", context: "plan editor, removed items, the kind of item" }),
+    task: t({ message: "Task", context: "plan editor, removed items, the kind of item" }),
+    decision: t({ message: "Decision", context: "plan editor, removed items, the kind of item" }),
   };
   return (
     <details className="bg-stone-100 rounded-xl border border-stone-200 px-4 py-3 mt-6">
@@ -233,7 +234,7 @@ export function RemovedItems({
               {KIND_WORD[item.kind]}
             </span>
             <span className="flex-1 min-w-0 text-sm text-stone-600 break-words">
-              {fill(item.text) || "Untitled"}
+              {fill(item.text) || t({ message: "Untitled", context: "plan editor, removed items, an item with no text" })}
             </span>
             <button
               type="button"
@@ -300,11 +301,11 @@ export function PlanWeeksEditor({
           <section
             key={week.id}
             className="bg-white rounded-xl border border-stone-200 shadow-sm p-4"
-            aria-label={`Week ${wi + 1}`}
+            aria-label={t({ message: `Week ${wi + 1}`, context: "plan editor, a week section, with its number" })}
           >
             <div className="flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-2">
               <LimitedField
-                label={`Week ${wi + 1} label`}
+                label={t({ message: `Week ${wi + 1} label`, context: "plan editor, a week's label box, with the week number" })}
                 value={week.label}
                 max={PLAN_LIMITS.weekLabel}
                 placeholder={t({ message: "Week label, for example Week 7 | May 5-11", context: "PlanEditor, placeholder" })}
@@ -339,7 +340,7 @@ export function PlanWeeksEditor({
               </RowButtons>
             </div>
             <LimitedField
-              label={`Week ${wi + 1} goal`}
+              label={t({ message: `Week ${wi + 1} goal`, context: "plan editor, a week's goal box, with the week number" })}
               value={week.goal}
               max={PLAN_LIMITS.weekGoal}
               multiline
@@ -357,7 +358,7 @@ export function PlanWeeksEditor({
                     className="flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-2 pb-2 sm:pb-0 border-b border-stone-100 sm:border-0 last:border-0"
                   >
                     <LimitedField
-                      label={`Week ${wi + 1}, task ${ti + 1}`}
+                      label={t({ message: `Week ${wi + 1}, task ${ti + 1}`, context: "plan editor, a task box, with the week number and the task number" })}
                       value={task.text}
                       max={PLAN_LIMITS.taskText}
                       multiline
@@ -524,11 +525,11 @@ export function DecisionsEditor({
         <section
           key={dec.id}
           className="bg-white border border-stone-200 rounded-xl shadow-sm p-4 space-y-3"
-          aria-label={`Decision ${di + 1}`}
+          aria-label={t({ message: `Decision ${di + 1}`, context: "plan editor, a decision section, with its number" })}
         >
           <div className="flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-2">
             <LimitedField
-              label={`Decision ${di + 1} title`}
+              label={t({ message: `Decision ${di + 1} title`, context: "plan editor, a decision's title box, with its number" })}
               value={dec.title}
               max={PLAN_LIMITS.decisionTitle}
               placeholder={t({ message: "What needs deciding", context: "PlanEditor, placeholder" })}
@@ -563,7 +564,7 @@ export function DecisionsEditor({
             </RowButtons>
           </div>
           <LimitedField
-            label={`Decision ${di + 1} description`}
+            label={t({ message: `Decision ${di + 1} description`, context: "plan editor, a decision's description box, with its number" })}
             value={dec.description}
             max={PLAN_LIMITS.decisionDescription}
             multiline
@@ -575,7 +576,7 @@ export function DecisionsEditor({
           />
           <OptionsField
             options={dec.options}
-            label={`Add an option to decision ${di + 1}`}
+            label={t({ message: `Add an option to decision ${di + 1}`, context: "plan editor, a decision's add-option box, with its number" })}
             onChange={options =>
               onChange(updateDecision(plan, dec.id, { options }))
             }
@@ -595,11 +596,11 @@ export function DecisionsEditor({
               }
               className={`${INPUT} mt-1`}
             >
-              <option value="">None</option>
-              {tasks.map(t => {
-                const text = fill(t.text) || "Untitled task";
+              <option value="">{t({ message: "None", context: "plan editor, a decision's linked task, no task chosen" })}</option>
+              {tasks.map(task => {
+                const text = fill(task.text) || t({ message: "Untitled task", context: "plan editor, a decision's linked task with no text" });
                 return (
-                  <option key={t.id} value={t.id}>
+                  <option key={task.id} value={task.id}>
                     {text.length > 70 ? `${text.slice(0, 70)}...` : text}
                   </option>
                 );
@@ -691,7 +692,7 @@ export function PlanEditBar({
         className={BTN_PRIMARY}
       >
         <Save className="w-3.5 h-3.5" />
-        {saving ? "Saving..." : "Save plan"}
+        {saving ? <Trans context="PlanEditor, button, while it saves">Saving...</Trans> : <Trans context="PlanEditor, button, saves the plan">Save plan</Trans>}
       </button>
       <button
         type="button"

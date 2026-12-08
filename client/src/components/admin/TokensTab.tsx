@@ -119,13 +119,14 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
         body: JSON.stringify(form),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(refusal(data, "failed"));
-      toast.success(`Token "${data.token?.name}" created`);
+      if (!res.ok) throw new Error(refusal(data, t({ message: "failed", context: "tokens tab, create refused" })));
+      const tokenName = data.token?.name;
+      toast.success(t({ message: `Token "${tokenName}" created`, context: "tokens tab, toast after creating a token" }));
       setForm({ slug: "", name: "", kind: "credit", transferable: false });
       // The village minting its own token is what retires the example market.
       forgetExamplesCache("exchange");
       load();
-    } catch (e: any) { toast.error(e?.message || "Create failed"); }
+    } catch (e: any) { toast.error(e?.message || t({ message: "Create failed", context: "tokens tab, create failed" })); }
   };
 
   /** The rename, saved from the page's one save bar (components/SaveBar.tsx). */
@@ -163,40 +164,42 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
    * The control is rendered only where the server would say yes, and the
    * refusal is surfaced verbatim when a stale panel tries anyway.
    */
-  const setSending = async (t: any, transferable: boolean) => {
+  const setSending = async (tok: any, transferable: boolean) => {
+    const tokName = tok.name;
     try {
-      const res = await fetch(`${API_BASE}/admin/tokens/${t.slug}`, {
+      const res = await fetch(`${API_BASE}/admin/tokens/${tok.slug}`, {
         method: "PUT",
         headers: authHeaders(password, { "Content-Type": "application/json" }),
         body: JSON.stringify({ transferable }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(refusal(data, "failed"));
+      if (!res.ok) throw new Error(refusal(data, t({ message: "failed", context: "tokens tab, create refused" })));
       toast.success(
         transferable
-          ? `Members can send ${t.name} to each other`
-          : `${t.name} stays put. Balances are untouched`,
+          ? t({ message: `Members can send ${tokName} to each other`, context: "tokens tab, toast after opening sending" })
+          : t({ message: `${tokName} stays put. Balances are untouched`, context: "tokens tab, toast after closing sending" }),
       );
       load();
-    } catch (e: any) { toast.error(e?.message || "Could not change sending"); }
+    } catch (e: any) { toast.error(e?.message || t({ message: "Could not change sending", context: "tokens tab, sending switch failed" })); }
   };
 
-  const setActive = async (t: any, active: boolean) => {
+  const setActive = async (tok: any, active: boolean) => {
+    const tokName = tok.name;
     try {
-      const res = await fetch(`${API_BASE}/admin/tokens/${t.slug}`, {
+      const res = await fetch(`${API_BASE}/admin/tokens/${tok.slug}`, {
         method: "PUT",
         headers: authHeaders(password, { "Content-Type": "application/json" }),
         body: JSON.stringify({ active }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(refusal(data, "failed"));
+      if (!res.ok) throw new Error(refusal(data, t({ message: "failed", context: "tokens tab, create refused" })));
       toast.success(
         active
-          ? `${t.name} is visible to members again`
-          : `${t.name} is hidden from members. Balances are untouched`,
+          ? t({ message: `${tokName} is visible to members again`, context: "tokens tab, toast after showing a token" })
+          : t({ message: `${tokName} is hidden from members. Balances are untouched`, context: "tokens tab, toast after hiding a token" }),
       );
       load();
-    } catch (e: any) { toast.error(e?.message || "Could not change visibility"); }
+    } catch (e: any) { toast.error(e?.message || t({ message: "Could not change visibility", context: "tokens tab, visibility switch failed" })); }
   };
 
   /* Every token this village runs, module tokens included while their module
@@ -214,13 +217,23 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
   // 2026-10-23), and the route refuses it.
   const platformTokens = shown.filter((t) => t.governance === "platform" && !t.isExample && t.slug !== "gratitude");
 
+  const handedName = handed?.name ?? "";
+  const mintedHere = t({ message: "Minted here", context: "tokens tab, where a token is minted" });
+  const baseMirror = t({ message: "Base mirror, read only", context: "tokens tab, where a token is minted" });
+  const wordYes = t({ message: "yes", context: "tokens tab, peer transfers, allowed" });
+  const wordNo = t({ message: "no", context: "tokens tab, peer transfers, not allowed" });
+  const wordNever = t({ message: "never", context: "tokens tab, peer transfers, never for this kind" });
+  const wordShown = t({ message: "Shown", context: "tokens tab, shown to members, on" });
+  const wordHidden = t({ message: "Hidden", context: "tokens tab, shown to members, off" });
+  const wordExample = t({ message: "example", context: "tokens tab, shown to members, an example token" });
+  const wordReadOnly = t({ message: "read-only", context: "tokens tab, shown to members, a token this screen cannot change" });
   return (
     <div>
       {handed && (
         <p className="mb-4 text-sm text-foreground bg-notice/10 border border-notice/40 rounded-lg px-3 py-2">
           {handed.found
-            ? `The rename box on your recognition token now holds "${handed.name}", from your ReGen Civics profile. Nothing is saved until you save it from the bar at the bottom.`
-            : `Your ReGen Civics profile names your recognition token "${handed.name}". No recognition token here can take a new name yet, so nothing was put in a box.`}
+            ? t({ message: `The rename box on your recognition token now holds "${handedName}", from your ReGen Civics profile. Nothing is saved until you save it from the bar at the bottom.`, context: "tokens tab, note after a profile hands over a name" })
+            : t({ message: `Your ReGen Civics profile names your recognition token "${handedName}". No recognition token here can take a new name yet, so nothing was put in a box.`, context: "tokens tab, note when a profile name has no box to land in" })}
         </p>
       )}
       <div className="mb-6">
@@ -334,7 +347,7 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
                           ? "bg-notice/10 text-notice"
                           : "bg-muted text-muted-foreground border border-border"
                       }`}>
-                        {t.governance === "platform" ? "Minted here" : "Base mirror, read only"}
+                        {t.governance === "platform" ? mintedHere : baseMirror}
                       </span>
                     </td>
                     <td className="block px-4 py-1.5 sm:table-cell sm:py-2.5">
@@ -355,11 +368,11 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
                               : "bg-muted text-muted-foreground border-border"
                           }`}
                         >
-                          {t.transferable ? "yes" : "no"}
+                          {t.transferable ? wordYes : wordNo}
                         </button>
                       ) : (
                         <span className="text-xs text-muted-foreground">
-                          {t.kind === "recognition" ? "never" : "no"}
+                          {t.kind === "recognition" ? wordNever : wordNo}
                         </span>
                       )}
                     </td>
@@ -376,13 +389,13 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
                               : "bg-muted text-muted-foreground border-border"
                           }`}
                         >
-                          {t.active !== false ? "Shown" : "Hidden"}
+                          {t.active !== false ? wordShown : wordHidden}
                         </button>
                       ) : (
                         // The same two refusals the rename control respects, and
                         // said out loud rather than shown as a dead switch.
                         <span className="text-xs text-muted-foreground">
-                          {t.isExample ? "example" : "read-only"}
+                          {t.isExample ? wordExample : wordReadOnly}
                         </span>
                       )}
                     </td>
@@ -415,13 +428,13 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
                 placeholder={t({ message: "Display name", context: "TokensTab, placeholder" })} className={`${FIELD} text-sm sm:w-48`} />
               <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}
                 className={`${FIELD} text-sm sm:w-auto`}>
-                <option value="credit">credit</option>
-                <option value="recognition">recognition</option>
+                <option value="credit"><Trans context="tokens tab, kind of token in the create form">credit</Trans></option>
+                <option value="recognition"><Trans context="tokens tab, kind of token in the create form">recognition</Trans></option>
               </select>
               <label className="min-h-11 text-sm text-muted-foreground flex items-center gap-2">
                 <input type="checkbox" className={TICK} checked={form.transferable}
                   onChange={(e) => setForm({ ...form, transferable: e.target.checked })} />
-                members may send it
+                <Trans context="tokens tab, create form, peer transfers">members may send it</Trans>
               </label>
               <button onClick={create} disabled={!form.slug || !form.name}
                 className={BTN_PRIMARY}>

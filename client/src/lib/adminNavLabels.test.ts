@@ -62,6 +62,6 @@ describe("admin nav labels", () => {
     // exists; if both vanish, the copy points at nothing and this test would
     // otherwise stay green.
     const nav = fs.readFileSync(path.join(SRC, "components", "admin", "adminNavGroups.ts"), "utf8");
-    expect(nav).toContain('label: "Module Library"');
+    expect(nav).toContain('label: t({ message: "Module Library"');
   });
 });

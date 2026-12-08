@@ -584,7 +584,7 @@ export default function OrgChart({ source = "/api/map", frame = "page", authHead
 
               <div className="flex items-center justify-between gap-2 flex-wrap mt-4 mb-2">
                 <Breadcrumb
-                  villageName="Village"
+                  villageName={t({ message: "Village", context: "circles map, breadcrumb at the top of the village" })}
                   circles={(shown ?? data).circles}
                   focusId={focusId}
                   filters={filters}
@@ -639,7 +639,7 @@ export default function OrgChart({ source = "/api/map", frame = "page", authHead
                         arranging ? "bg-teal-deep text-white border-teal-deep" : "bg-card text-muted-foreground border-border"
                       }`}
                     >
-                      {arranging || !arrange.moves.length ? "Arrange circles" : `Arrange circles (${arrange.moves.length} not published)`}
+                      {arranging || !arrange.moves.length ? t({ message: "Arrange circles", context: "circles map, button that starts arranging" }) : t({ message: `Arrange circles (${arrange.moves.length} not published)`, context: "circles map, arrange button with moves not yet published" })}
                     </button>
                   )}
                   {resourcesModule && (
@@ -674,7 +674,7 @@ export default function OrgChart({ source = "/api/map", frame = "page", authHead
                     }`}
                   >
                     {listMode ? <MapIcon className="w-3.5 h-3.5" aria-hidden="true" /> : <List className="w-3.5 h-3.5" aria-hidden="true" />}
-                    {listMode ? "Map" : "List"}
+                    {listMode ? t({ message: "Map", context: "circles map, button back to the map view" }) : t({ message: "List", context: "circles map, button to the list view" })}
                   </button>
                   <button
                     type="button"

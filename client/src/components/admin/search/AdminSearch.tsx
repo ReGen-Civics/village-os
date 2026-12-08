@@ -196,6 +196,7 @@ export default function AdminSearch({
   };
 
   const optionId = (i: number) => `${listId}-opt-${i}`;
+  // i18n-ok: keyboard shortcut, printed as the key is
   const shortcut = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform ?? "") ? "⌘K" : "Ctrl K";
 
   return (

@@ -232,14 +232,14 @@ function BallotReturnChip({ proposal }: { proposal: Proposal }) {
 }
 
 /** What the vote left behind, and the way to the vote itself. */
-function BallotReturnNote({ proposal }: { proposal: Proposal }) {
+function BallotReturnNote({ proposal }: { proposal: Proposal }) { const { t } = useLingui(); // one line: GameMechanics.tsx's length is ratcheted
   const catalyst = useCatalyst();
   if (!proposal.ballotId) return null;
   const back = proposal.lastBallotStatus ? ballotReturn(catalyst.aName)[proposal.lastBallotStatus] : null;
   const live = proposal.lastBallotStatus === "open";
   const to = (
     <Link href={`/governance/decisions/${proposal.ballotId}`} className={`${LINK} inline-flex min-h-11 items-center text-sm`}>
-      {live ? "See the vote" : "See that vote"}
+      {live ? t({ message: "See the vote", context: "GameMechanics, link to a proposal's open vote" }) : t({ message: "See that vote", context: "GameMechanics, link to a proposal's closed vote" })}
     </Link>
   );
   // No box around a bare link: an empty band reads as something that failed to load.
@@ -258,18 +258,18 @@ function BallotReturnNote({ proposal }: { proposal: Proposal }) {
  * order matches the server's: the brake first. R56: every line is a fact the
  * member cannot otherwise see, and none of it asks anybody to hurry.
  */
-function WaitingNote({ proposal, gov }: { proposal: Proposal; gov: MechanicsGovernance | null }) {
+function WaitingNote({ proposal, gov }: { proposal: Proposal; gov: MechanicsGovernance | null }) { const { t } = useLingui(); // one line: GameMechanics.tsx's length is ratcheted
   if (proposal.status !== "passed_onsite" && proposal.status !== "passed_verified") return null;
   const carried =
     proposal.status === "passed_onsite"
-      ? "The village carried this at its own vote."
-      : "This carried on Hypha and the verified result has come home.";
+      ? t({ message: "The village carried this at its own vote.", context: "GameMechanics, note on a proposal that passed and is waiting" })
+      : t({ message: "This carried on Hypha and the verified result has come home.", context: "GameMechanics, note on a proposal that passed on Hypha and is waiting" });
   const why =
     gov && !gov.autoApply
-      ? "Applying it is a steward's own act while the founders' auto-apply brake is off."
+      ? t({ message: "Applying it is a steward's own act while the founders' auto-apply brake is off.", context: "GameMechanics, why a passed proposal is waiting: the brake is off" })
       : proposal.changes.some((c) => c.applyTiming === "cycle-close")
-        ? "One of these dials only moves at a cycle close, so the whole set applies together at the next one."
-        : "Nothing has reached the amendment ledger under it yet, and a steward can see why from the apply.";
+        ? t({ message: "One of these dials only moves at a cycle close, so the whole set applies together at the next one.", context: "GameMechanics, why a passed proposal is waiting: a cycle-timed dial" })
+        : t({ message: "Nothing has reached the amendment ledger under it yet, and a steward can see why from the apply.", context: "GameMechanics, why a passed proposal is waiting: nothing on the ledger yet" });
   return (
     <div className="mb-3 rounded-lg border border-notice/60 bg-notice/10 px-3 py-2">
       <p className="text-sm leading-relaxed text-foreground">
@@ -296,12 +296,12 @@ export function dialMatches(
 }
 
 function displayValue(v: MechanicsVariable, raw: string): string {
-  if (v.type === "boolean") return raw === "true" || raw === "1" ? "On" : "Off";
+  if (v.type === "boolean") return raw === "true" || raw === "1" ? appI18n._(msg({ message: "On", context: "GameMechanics, a switch dial's value when it is on" })) : appI18n._(msg({ message: "Off", context: "GameMechanics, a switch dial's value when it is off" }));
   if (v.type === "choice") {
     const c = v.choices?.find((c) => c.value === raw);
     return c?.label ?? raw;
   }
-  if (raw === "" || raw == null) return "not set";
+  if (raw === "" || raw == null) return appI18n._(msg({ message: "not set", context: "GameMechanics, a dial value that has not been set" }));
   return v.unit ? `${raw} ${v.unit}` : raw;
 }
 
@@ -342,21 +342,21 @@ function DialEditor({
   v: MechanicsVariable;
   staged: string | undefined;
   onStage: (key: string, value: string | undefined) => void;
-}) {
+}) { const { t } = useLingui(); // one line: GameMechanics.tsx's length is ratcheted
   const current = staged ?? v.value;
   const cls = `${FIELD} min-h-11 max-w-[240px] text-sm`;
   const change = (value: string) => onStage(v.key, value === v.value ? undefined : value);
   if (v.type === "boolean") {
     return (
-      <select aria-label={`Proposed value for ${v.label}`} value={current === "true" || current === "1" ? "true" : "false"} onChange={(e) => change(e.target.value)} className={cls}>
-        <option value="true">On</option>
-        <option value="false">Off</option>
+      <select aria-label={t({ message: `Proposed value for ${v.label}`, context: "GameMechanics, label on the field where a member stages a dial's new value" })} value={current === "true" || current === "1" ? "true" : "false"} onChange={(e) => change(e.target.value)} className={cls}>
+        <option value="true">{t({ message: "On", context: "GameMechanics, choice for a switch dial" })}</option>
+        <option value="false">{t({ message: "Off", context: "GameMechanics, choice for a switch dial" })}</option>
       </select>
     );
   }
   if (v.type === "choice") {
     return (
-      <select aria-label={`Proposed value for ${v.label}`} value={current} onChange={(e) => change(e.target.value)} className={cls}>
+      <select aria-label={t({ message: `Proposed value for ${v.label}`, context: "GameMechanics, label on the field where a member stages a dial's new value" })} value={current} onChange={(e) => change(e.target.value)} className={cls}>
         {(v.choices ?? []).map((c) => (
           <option key={c.value} value={c.value}>
             {c.label}
@@ -367,15 +367,15 @@ function DialEditor({
   }
   if (v.type === "longtext") {
     // A paragraph, staged like every other dial, wide enough to read whole.
-    return <GrowingTextField aria-label={`Proposed value for ${v.label}`} value={current} rows={6} onChange={(e) => change(e.target.value)} className={`${FIELD} text-sm`} />;
+    return <GrowingTextField aria-label={t({ message: `Proposed value for ${v.label}`, context: "GameMechanics, label on the field where a member stages a dial's new value" })} value={current} rows={6} onChange={(e) => change(e.target.value)} className={`${FIELD} text-sm`} />;
   }
   if (v.type === "text") {
-    return <MicInput aria-label={`Proposed value for ${v.label}`} value={current} onChange={(e) => change(e.target.value)} className={cls} />;
+    return <MicInput aria-label={t({ message: `Proposed value for ${v.label}`, context: "GameMechanics, label on the field where a member stages a dial's new value" })} value={current} onChange={(e) => change(e.target.value)} className={cls} />;
   }
   return (
     <input
       type="number"
-      aria-label={`Proposed value for ${v.label}`}
+      aria-label={t({ message: `Proposed value for ${v.label}`, context: "GameMechanics, label on the field where a member stages a dial's new value" })}
       min={v.min ?? undefined}
       max={v.max ?? undefined}
       step={v.type === "integer" ? 1 : "any"}
@@ -640,9 +640,9 @@ export default function GameMechanics() {
       const d = await res.json();
       if (!res.ok) {
         setProblems(Array.isArray(d.problems) ? d.problems : []);
-        setFeedback({ ok: false, text: d.message ?? d.error ?? "Something went wrong" });
+        setFeedback({ ok: false, text: d.message ?? d.error ?? t({ message: "Something went wrong", context: "GameMechanics, shown when a proposal could not be saved" }) });
       } else {
-        setFeedback({ ok: true, text: d.message ?? "Proposed." });
+        setFeedback({ ok: true, text: d.message ?? t({ message: "Proposed.", context: "GameMechanics, shown after a proposal is saved" }) });
         setStaged({});
         setTitle("");
         setRationale("");
@@ -651,7 +651,7 @@ export default function GameMechanics() {
         loadProposals();
       }
     } catch {
-      setFeedback({ ok: false, text: "Something went wrong. Try again." });
+      setFeedback({ ok: false, text: t({ message: "Something went wrong. Try again.", context: "GameMechanics, shown when saving a proposal failed to reach the server" }) });
     }
     setSubmitting(false);
   };
@@ -665,14 +665,14 @@ export default function GameMechanics() {
       });
       const d = await res.json().catch(() => null);
       if (!res.ok) {
-        setFeedback({ ok: false, text: d?.message ?? d?.error ?? "That did not work" });
+        setFeedback({ ok: false, text: d?.message ?? d?.error ?? t({ message: "That did not work", context: "GameMechanics, shown when a proposal action is refused" }) });
         return null;
       }
       loadProposals();
       loadStanding();
       return d;
     } catch {
-      setFeedback({ ok: false, text: "That did not work. Try again." });
+      setFeedback({ ok: false, text: t({ message: "That did not work. Try again.", context: "GameMechanics, shown when a proposal action failed to reach the server" }) });
       return null;
     }
   };
@@ -682,9 +682,9 @@ export default function GameMechanics() {
       const res = await fetch(`/api/game/mechanics/proposals/${id}/document`);
       const d = await res.json();
       await navigator.clipboard.writeText(d.markdown);
-      setFeedback({ ok: true, text: "Proposal document copied. Paste it into the Hypha proposal, and keep the [gm:…] marker in the title." });
+      setFeedback({ ok: true, text: t({ message: "Proposal document copied. Paste it into the Hypha proposal, and keep the [gm:…] marker in the title.", context: "GameMechanics, shown after the proposal document is copied" }) });
     } catch {
-      setFeedback({ ok: false, text: "Couldn't copy. Open the document and copy it by hand." });
+      setFeedback({ ok: false, text: t({ message: "Couldn't copy. Open the document and copy it by hand.", context: "GameMechanics, shown when copying the proposal document fails" }) });
     }
   };
 
@@ -699,16 +699,16 @@ export default function GameMechanics() {
         window.open(d.url, "_blank", "noopener,noreferrer");
         setFeedback({
           ok: true,
-          text: `Hypha opened and the document is on your clipboard. Keep ${d.title.slice(0, 24)}… in the title, and when the proposal exists, paste its URL back here with "Link the on-chain proposal". The chain reports outcomes by number, and that link is how the result finds its way home.`,
+          text: t({ message: `Hypha opened and the document is on your clipboard. Keep ${d.title.slice(0, 24)}… in the title, and when the proposal exists, paste its URL back here with "Link the on-chain proposal". The chain reports outcomes by number, and that link is how the result finds its way home.`, context: "GameMechanics, shown after Hypha opens with the document on the clipboard" }),
         });
       } else {
         setFeedback({
           ok: true,
-          text: "Document copied. This village has no Hypha configured yet. A founder sets it under Admin → Game Mechanics → Hypha.",
+          text: t({ message: "Document copied. This village has no Hypha configured yet. A founder sets it under Admin → Game Mechanics → Hypha.", context: "GameMechanics, shown after copying when the village has no Hypha set up" }),
         });
       }
     } catch {
-      setFeedback({ ok: false, text: "Couldn't prepare the handoff. Try again." });
+      setFeedback({ ok: false, text: t({ message: "Couldn't prepare the handoff. Try again.", context: "GameMechanics, shown when the Hypha handoff cannot be prepared" }) });
     }
   };
 
@@ -720,7 +720,7 @@ export default function GameMechanics() {
   const openBallot = async (p: Proposal) => {
     if (
       !window.confirm(
-        `Open the village vote on "${p.title}"? Everyone on the roll is asked, and the voting weights freeze as they stand today.`,
+        t({ message: `Open the village vote on "${p.title}"? Everyone on the roll is asked, and the voting weights freeze as they stand today.`, context: "GameMechanics, confirm before opening a village vote on a proposal" }),
       )
     )
       return;
@@ -744,8 +744,8 @@ export default function GameMechanics() {
       setFeedback({
         ok: true,
         text: answers
-          ? "The village vote is open, everyone on the roll has been asked, and the objection you named now points at it."
-          : "The village vote is open, and everyone on the roll has been asked.",
+          ? t({ message: "The village vote is open, everyone on the roll has been asked, and the objection you named now points at it.", context: "GameMechanics, shown after a vote opens on a proposal that answers an objection" })
+          : t({ message: "The village vote is open, and everyone on the roll has been asked.", context: "GameMechanics, shown after a vote opens on a proposal" }),
       });
     }
   };
@@ -758,7 +758,7 @@ export default function GameMechanics() {
    * stored string, the literal truth of what was recorded.
    */
   const amendmentValue = (key: string, raw: string | null): string => {
-    if (raw == null) return "default";
+    if (raw == null) return t({ message: "default", context: "GameMechanics, an amendment's before value when the dial had no stored value" });
     const def = allDials.find((v) => v.key === key);
     return def ? displayValue(def, raw) : raw;
   };
@@ -902,8 +902,8 @@ export default function GameMechanics() {
               )}
               <p aria-live="polite" className={HINT}>
                 {dialSearch
-                  ? `${matchedDials.length} of ${allDials.length} dials match.`
-                  : `${allDials.length} dials in ${allCategoryCount} categories.`}
+                  ? t({ message: `${matchedDials.length} of ${allDials.length} dials match.`, context: "GameMechanics, count under the dial search box" })
+                  : t({ message: `${allDials.length} dials in ${allCategoryCount} categories.`, context: "GameMechanics, count under the dial search box with no search" })}
               </p>
             </div>
             {dialSearch && categories.length === 0 && (
@@ -967,7 +967,7 @@ export default function GameMechanics() {
                                     <button
                                       type="button"
                                       onClick={() => stage(v.key, undefined)}
-                                      aria-label={`Unstage change to ${v.label}`}
+                                      aria-label={t({ message: `Unstage change to ${v.label}`, context: "GameMechanics, button that takes a staged change back" })}
                                       className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                     >
                                       <X className="size-4" />
@@ -1127,7 +1127,7 @@ export default function GameMechanics() {
                             }
                             className={`${FIELD} min-h-11 max-w-full text-sm`}
                           >
-                            <option value="">Nothing to name</option>
+                            <option value="">{t({ message: "Nothing to name", context: "GameMechanics, empty choice in the list of objections a proposal may answer" })}</option>
                             {answerable.map((o) => (
                               <option key={o.id} value={o.id}>
                                 {objectionSummary(o)}
@@ -1166,8 +1166,8 @@ export default function GameMechanics() {
                           onClick={() => {
                             const url = window.prompt(
                               p.hyphaProposalId
-                                ? `Linked to on-chain proposal #${p.hyphaProposalId}. Paste a corrected Hypha proposal URL to re-link:`
-                                : "Paste the Hypha proposal's URL (from your browser after creating it) so the on-chain vote can find this proposal:",
+                                ? t({ message: `Linked to on-chain proposal #${p.hyphaProposalId}. Paste a corrected Hypha proposal URL to re-link:`, context: "GameMechanics, prompt to re-link a proposal to Hypha" })
+                                : t({ message: "Paste the Hypha proposal's URL (from your browser after creating it) so the on-chain vote can find this proposal:", context: "GameMechanics, prompt to link a proposal to Hypha" }),
                               p.hyphaProposalUrl ?? "",
                             );
                             if (url) act(`/api/game/mechanics/proposals/${p.id}/link-hypha`, { url });
@@ -1176,8 +1176,8 @@ export default function GameMechanics() {
                           title={t({ message: "The chain reports outcomes by proposal number, not by title. This link is how the verified result finds its way home", context: "GameMechanics, title" })}
                         >
                           {p.hyphaProposalId
-                            ? `On-chain #${p.hyphaProposalId} linked${p.hubLinkSynced ? " ✓" : " (hub sync pending, click to retry)"}`
-                            : "Link the on-chain proposal"}
+                            ? (p.hubLinkSynced ? t({ message: `On-chain #${p.hyphaProposalId} linked ✓`, context: "GameMechanics, button on a proposal linked to the chain and synced" }) : t({ message: `On-chain #${p.hyphaProposalId} linked (hub sync pending, click to retry)`, context: "GameMechanics, button on a proposal linked to the chain, sync pending" }))
+                            : t({ message: "Link the on-chain proposal", context: "GameMechanics, button to link a proposal to the chain" })}
                         </button>
                       )}
                       {user && p.status === "to_hypha" && (
@@ -1185,7 +1185,7 @@ export default function GameMechanics() {
                           type="button"
                           onClick={() => {
                             const ref = window.prompt(
-                              "It passed? Paste the Hypha proposal link (or id) so a steward can verify and apply:",
+                              t({ message: "It passed? Paste the Hypha proposal link (or id) so a steward can verify and apply:", context: "GameMechanics, prompt after a proposal passed on Hypha" }),
                             );
                             if (ref) act(`/api/game/mechanics/proposals/${p.id}/passed`, { ref });
                           }}
@@ -1204,22 +1204,22 @@ export default function GameMechanics() {
                             if (
                               window.confirm(
                                 onsiteVote
-                                  ? `Apply "${p.title}" now? The village carried this at its own vote and it is waiting on a hand. Every change lands on the public ledger under this proposal's reference.`
-                                  : `Apply "${p.title}" now? Verify it actually passed on Hypha first${p.hyphaRef ? ` (${p.hyphaRef})` : ""}. Every change lands on the public ledger under this proposal's reference.`,
+                                  ? t({ message: `Apply "${p.title}" now? The village carried this at its own vote and it is waiting on a hand. Every change lands on the public ledger under this proposal's reference.`, context: "GameMechanics, confirm before applying a proposal the village carried" })
+                                  : (p.hyphaRef ? t({ message: `Apply "${p.title}" now? Verify it actually passed on Hypha first (${p.hyphaRef}). Every change lands on the public ledger under this proposal's reference.`, context: "GameMechanics, confirm before applying a proposal that passed on Hypha, with its reference" }) : t({ message: `Apply "${p.title}" now? Verify it actually passed on Hypha first. Every change lands on the public ledger under this proposal's reference.`, context: "GameMechanics, confirm before applying a proposal that passed on Hypha" })),
                               )
                             )
                               act(`/api/admin/mechanics/proposals/${p.id}/apply`);
                           }}
                           className={BTN_NOTICE}
                         >
-                          {p.status === "passed_onsite" ? "Apply this" : "Verify & apply"}
+                          {p.status === "passed_onsite" ? t({ message: "Apply this", context: "GameMechanics, button on a proposal the village carried" }) : t({ message: "Verify & apply", context: "GameMechanics, button on a proposal that passed on Hypha" })}
                         </button>
                       )}
                       {isAdminViewer && founderAdoptable(p, (key) => allDials.find((v) => v.key === key)?.ring) && (
                         <button
                           type="button"
                           onClick={() => {
-                            if (window.confirm(`Adopt "${p.title}"? These dials are founder-held, so before the Game starts a founder adopts them. Every change lands on the public ledger under this proposal's reference.`))
+                            if (window.confirm(t({ message: `Adopt "${p.title}"? These dials are founder-held, so before the Game starts a founder adopts them. Every change lands on the public ledger under this proposal's reference.`, context: "GameMechanics, confirm before a founder adopts a proposal" })))
                               act(`/api/admin/mechanics/proposals/${p.id}/apply`);
                           }}
                           className={BTN_NOTICE}
@@ -1232,7 +1232,7 @@ export default function GameMechanics() {
                           type="button"
                           onClick={() => act(`/api/game/mechanics/proposals/${p.id}/withdraw`)}
                           className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm text-muted-foreground hover:text-destructive hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          title={`Proposer or ${catalyst.name} only`}
+                          title={t({ message: `Proposer or ${catalyst.name} only`, context: "GameMechanics, tooltip on the withdraw button" })}
                         >
                           <Trans context="GameMechanics, button">Withdraw
                         </Trans></button>
@@ -1254,7 +1254,7 @@ export default function GameMechanics() {
                       <span className={`${chipCls(statusChip(p.status).cls)} mr-2`}>
                         {statusChip(p.status, i18n).label}
                       </span>
-                      {p.title} · by {p.proposer}
+                      <Trans context="GameMechanics, a settled proposal's title and who proposed it">{p.title} · by {p.proposer}</Trans>
                       {p.ballotId && (
                         <>
                           {" · "}
@@ -1367,12 +1367,12 @@ export default function GameMechanics() {
                     onClick={submitProposal}
                     className={BTN_PRIMARY}
                   >
-                    {submitting ? "Proposing…" : standing?.qualified ? "Open the proposal" : "Save as draft"}
+                    {submitting ? t({ message: "Proposing…", context: "GameMechanics, composer button while it sends" }) : standing?.qualified ? t({ message: "Open the proposal", context: "GameMechanics, composer button for a qualified member" }) : t({ message: "Save as draft", context: "GameMechanics, composer button for a member who is not yet qualified" })}
                   </button>
                   <span className={HINT}>
                     {standing?.qualified
-                      ? "Opens for village support immediately."
-                      : "A qualified member's sponsorship opens it."}
+                      ? t({ message: "Opens for village support immediately.", context: "GameMechanics, hint beside the composer button for a qualified member" })
+                      : t({ message: "A qualified member's sponsorship opens it.", context: "GameMechanics, hint beside the composer button for a member who is not yet qualified" })}
                   </span>
                 </div>
               </div>

@@ -1,0 +1,2110 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, a list of first names: the last name after the others"
+msgid "{head} and {last}"
+msgstr "{head} y {last}"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, a move was refused and the server gave no reason"
+msgid "{person} was not moved."
+msgstr "No se movió a {person}."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, a person with no suggested role, for someone who may move people"
+msgid "No role on the new chart has a name like it. Pick one."
+msgstr "Ningún rol del organigrama nuevo tiene un nombre parecido. Elija uno."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, a person with no suggested role, read-only"
+msgid "No role on the new chart has a name like it."
+msgstr "Ningún rol del organigrama nuevo tiene un nombre parecido."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, a role with no name, inside a sentence"
+msgid "the new role"
+msgstr "el rol nuevo"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, aria-label of the new-role picker for one person"
+msgid "New role for {person}"
+msgstr "Rol nuevo para {person}"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, button that moves one person"
+msgid "Move {person}"
+msgstr "Mover a {person}"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, button that moves the suggested people"
+msgid "Yes, move {suggestedCount, plural, one {# person} other {# people}}"
+msgstr "Sí, mover {suggestedCount, plural, one {# persona} other {# personas}}"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, button that previews retiring the old chart"
+msgid "Retire the empty old chart"
+msgstr "Retirar el organigrama viejo ya vacío"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, button that publishes the retire draft"
+msgid "Yes, publish it now"
+msgstr "Sí, publicarlo ahora"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, button that saves the retire list to a draft"
+msgid "Put it in a draft"
+msgstr "Ponerlo en un borrador"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, button that withdraws the retire draft"
+msgid "Withdraw the draft"
+msgstr "Retirar el borrador"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, button while one person is being moved"
+msgid "Moving"
+msgstr "Moviendo"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, button while the retire draft is withdrawn"
+msgid "Withdrawing"
+msgstr "Retirando"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, button while the retire draft publishes"
+msgid "Publishing"
+msgstr "Publicando"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, button while the retire list is saved to a draft"
+msgid "Saving"
+msgstr "Guardando"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, button while the retire preview loads"
+msgid "Reading"
+msgstr "Leyendo"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, button while the suggested people are being moved"
+msgid "Moving"
+msgstr "Moviendo"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, confirm question before moving the suggested people"
+msgid "Move {suggestedCount, plural, one {# person} other {# people}} to their suggested role?"
+msgstr "¿Mover {suggestedCount, plural, one {# persona} other {# personas}} al rol sugerido?"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, failure moving one person"
+msgid "The server could not be reached. Nobody was moved."
+msgstr "No se pudo conectar con el servidor. No se movió a nadie."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, failure moving the suggested people"
+msgid "The server could not be reached."
+msgstr "No se pudo conectar con el servidor."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, failure publishing the retire draft"
+msgid "The draft did not publish. Nothing changed."
+msgstr "El borrador no se publicó. No cambió nada."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, failure publishing the retire draft: no connection"
+msgid "The server could not be reached. Nothing was published."
+msgstr "No se pudo conectar con el servidor. No se publicó nada."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, failure putting the retire list in a draft"
+msgid "The retire draft was not made."
+msgstr "No se hizo el borrador de retiro."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, failure putting the retire list in a draft: no connection"
+msgid "The server could not be reached. No draft was made."
+msgstr "No se pudo conectar con el servidor. No se hizo ningún borrador."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, failure reading the retire preview"
+msgid "The preview did not load."
+msgstr "La vista previa no cargó."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, failure reading the retire preview: no connection"
+msgid "The server could not be reached."
+msgstr "No se pudo conectar con el servidor."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, failure withdrawing the retire draft"
+msgid "The draft was not withdrawn."
+msgstr "El borrador no se retiró."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, failure withdrawing the retire draft: no connection"
+msgid "The server could not be reached. The draft is still open."
+msgstr "No se pudo conectar con el servidor. El borrador sigue abierto."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, first option of the new-role picker"
+msgid "Choose a role"
+msgstr "Elija un rol"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, group heading in the new-role picker for roles outside any circle"
+msgid "Not in a circle"
+msgstr "Sin círculo"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, how many people kept their role when it moved"
+msgid "{keptCount, plural, one {# person kept their role} other {# people kept their role}} when it moved into the new chart, so they need nothing."
+msgstr "{keptCount, plural, one {# persona conservó su rol} other {# personas conservaron su rol}} cuando este pasó al organigrama nuevo, así que no necesitan nada."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, how many people still hold an old role"
+msgid "{holders, plural, one {# person} other {# people}}"
+msgstr "{holders, plural, one {# persona} other {# personas}}"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, last option of the new-role picker: leave the person where they are"
+msgid "Keep this role for now"
+msgstr "Dejar este rol por ahora"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, notice after one person was moved"
+msgid "{person} now sits in {seat}. Their old role is ended, and its history is kept."
+msgstr "{person} ahora ocupa {seat}. Su rol anterior terminó y su historial se conserva."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, notice after the retire draft was made"
+msgid "The retire draft is ready. Nothing is retired until it is published."
+msgstr "El borrador de retiro está listo. No se retira nada hasta que se publique."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, notice after the retire draft was published"
+msgid "Published. The empty old chart is retired, and its history is kept."
+msgstr "Publicado. El organigrama viejo ya vacío quedó retirado y su historial se conserva."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, notice after the retire draft was withdrawn"
+msgid "Withdrawn. Nothing on the old chart was retired."
+msgstr "Retirado. No se retiró nada del organigrama viejo."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, notice after the suggested people were moved: how many moved"
+msgid "{moved, plural, one {# person moved} other {# people moved}} to their new role."
+msgstr "{moved, plural, one {# persona pasó} other {# personas pasaron}} a su rol nuevo."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, notice after the suggested people were moved: how many were refused"
+msgid "{refusedCount, plural, one {# move} other {# moves}} did not go through."
+msgstr "{refusedCount, plural, one {# cambio no se completó} other {# cambios no se completaron}}."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, retire draft summary with nothing blocked"
+msgid "Nothing is retired yet. {draftChanges, plural, one {# change} other {# changes}}, none blocked."
+msgstr "Todavía no se retira nada. {draftChanges, plural, one {# cambio} other {# cambios}}, ninguno bloqueado."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, retire draft summary with some changes blocked"
+msgid "Nothing is retired yet. {draftChanges, plural, one {# change} other {# changes}}, {blockedCount} blocked."
+msgstr "Todavía no se retira nada. {draftChanges, plural, one {# cambio} other {# cambios}}, {blockedCount} bloqueados."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, state line once the old chart is retired"
+msgid "Everyone is on the new chart, and the old chart is retired."
+msgstr "Todas las personas están en el organigrama nuevo y el viejo quedó retirado."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, state line when nothing is left to retire"
+msgid "Everyone is on the new chart, and nothing on the old chart is left to retire."
+msgstr "Todas las personas están en el organigrama nuevo y no queda nada por retirar del viejo."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, state line when the old chart can be retired"
+msgid "Everyone is on the new chart. The empty old chart is ready to retire."
+msgstr "Todas las personas están en el organigrama nuevo. El viejo, ya vacío, está listo para retirarse."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, state line while people are still on the old chart"
+msgid "{n, plural, one {# person still sits} other {# people still sit}} on the old chart."
+msgstr "{n, plural, one {# persona sigue} other {# personas siguen}} en el organigrama viejo."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, state line while the retire draft waits"
+msgid "Everyone is on the new chart. The retire draft is waiting to publish."
+msgstr "Todas las personas están en el organigrama nuevo. El borrador de retiro espera su publicación."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, the suggested role for a person, read-only"
+msgid "Suggested: {suggestedSeat}"
+msgstr "Sugerido: {suggestedSeat}"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, what publishing the retire draft does"
+msgid "This rests {draftChanges, plural, one {# role or circle} other {# roles and circles}} at once, as one change. Nobody is unseated."
+msgstr "Esto deja en reposo {draftChanges, plural, one {# rol o círculo} other {# roles y círculos}} a la vez, como un solo cambio. Nadie pierde su lugar."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, what retiring the old chart covers: roles and circles"
+msgid "{retireSeats, plural, one {# old role has nobody in it} other {# old roles have nobody in them}}, and {retireCircles, plural, one {# old circle is} other {# old circles are}} left empty. Retiring rests them, keeps their history, and never unseats anybody."
+msgstr "{retireSeats, plural, one {# rol viejo no tiene a nadie} other {# roles viejos no tienen a nadie}}, y {retireCircles, plural, one {# círculo viejo quedó vacío} other {# círculos viejos quedaron vacíos}}. Retirar los deja en reposo, conserva su historial y nunca le quita el lugar a nadie."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, what retiring the old chart covers: roles only"
+msgid "{retireSeats, plural, one {# old role has nobody in it} other {# old roles have nobody in them}}. Retiring rests them, keeps their history, and never unseats anybody."
+msgstr "{retireSeats, plural, one {# rol viejo no tiene a nadie} other {# roles viejos no tienen a nadie}}. Retirar los deja en reposo, conserva su historial y nunca le quita el lugar a nadie."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, who may move people: nobody is named"
+msgid "Moving people is for whoever holds the power to seat people. Ask an admin of this village who that is."
+msgstr "Mover personas le corresponde a quien tenga el poder de asignar personas a roles. Pregunte a una persona administradora de esta aldea quién es."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, who may move people: the people who hold the power"
+msgid "Moving people is for {holders}, who {holderCount, plural, one {holds} other {hold}} the power to seat people."
+msgstr "Mover personas le corresponde a {holders}, {holderCount, plural, one {quien tiene} other {quienes tienen}} el poder de asignar personas a roles."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, why a role is suggested: the names are close"
+msgid "Similar name"
+msgstr "Nombre parecido"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "carry step, why a role is suggested: the names match"
+msgid "Same name"
+msgstr "Mismo nombre"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/CarryAcross.tsx
+msgctxt "CarryAcross, span"
+msgid "Suggested · {whyWords}"
+msgstr "Sugerido · {whyWords}"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/ConsentQueue.tsx
+msgctxt "consent queue, claimed and underway: how the claimant says it is going"
+msgid "flagged a wobble"
+msgstr "señaló un tropiezo"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/ConsentQueue.tsx
+msgctxt "consent queue, claimed and underway: how the claimant says it is going"
+msgid "is stuck"
+msgstr "tiene un atasco"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/ConsentQueue.tsx
+msgctxt "consent queue, claimed and underway: how the claimant says it is going"
+msgid "says it is on track"
+msgstr "dice que va bien"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/ConsentQueue.tsx
+msgctxt "consent queue, failure reading the claims"
+msgid "Could not read the claims"
+msgstr "No se pudieron leer los reclamos"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/ConsentQueue.tsx
+msgctxt "consent queue, failure reading the claims: no connection"
+msgid "Could not reach the server"
+msgstr "No se pudo conectar con el servidor"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/ConsentQueue.tsx
+msgctxt "ConsentQueue, claimed and still underway: who is on which quest"
+msgid "{userName} on {questTitle}"
+msgstr "{userName} en {questTitle}"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/erasureRetry.ts
+msgctxt "review, ask again: members who stayed"
+msgid "{stayed} of these members stayed, so their deletions were ended."
+msgstr "{stayed} de estas personas se quedaron, así que sus eliminaciones se cancelaron."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/erasureRetry.ts
+msgctxt "review, ask again: nothing to do"
+msgid "Nothing was outstanding."
+msgstr "No había nada pendiente."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/erasureRetry.ts
+msgctxt "review, ask again: outside stores asked, none confirmed"
+msgid "Asked about {asked}. None of them confirmed yet."
+msgstr "Se consultó por {asked}. Todavía no lo confirmó ninguno."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/erasureRetry.ts
+msgctxt "review, ask again: outside stores that finished"
+msgid "{finished} of {asked} finished. The rest have still not confirmed."
+msgstr "{finished} de {asked} terminaron. El resto todavía no ha confirmado."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/erasureRetry.ts
+msgctxt "review, ask again: sweeps completed"
+msgid "{swept} of {resumed} unfinished sweeps completed here."
+msgstr "{swept} de {resumed} limpiezas sin terminar se completaron aquí."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/erasureRetry.ts
+msgctxt "review, ask again: sweeps still stuck"
+msgid "{stuck} unfinished sweeps are still stuck. The queue says which step."
+msgstr "{stuck} limpiezas sin terminar siguen atascadas. La cola dice en qué paso."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedCancels.tsx
+msgctxt "OwedCancels, button that finishes the owed cancels"
+msgid "Finish them"
+msgstr "Terminarlos"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedCancels.tsx
+msgctxt "OwedCancels, button that records the cancels were done by hand"
+msgid "I cancelled these by hand"
+msgstr "Los cancelé a mano"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedCancels.tsx
+msgctxt "OwedCancels, button while the by-hand answer is sent"
+msgid "Recording"
+msgstr "Registrando"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedCancels.tsx
+msgctxt "OwedCancels, button while the cancels are being finished"
+msgid "Finishing"
+msgstr "Terminando"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedCancels.tsx
+msgctxt "OwedCancels, h2 for one payment"
+msgid "A departed member's recurring payment still needs cancelling in Stripe"
+msgstr "El pago recurrente de una persona que se fue todavía debe cancelarse en Stripe"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedCancels.tsx
+msgctxt "OwedCancels, h2 for several payments"
+msgid "{count} departed members' recurring payments still need cancelling in Stripe"
+msgstr "Los pagos recurrentes de {count} personas que se fueron todavía deben cancelarse en Stripe"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedCancels.tsx
+msgctxt "OwedCancels, toast"
+msgid "That did not go through"
+msgstr "Eso no se completó"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedCancels.tsx
+msgctxt "OwedCancels, toast after one was recorded"
+msgid "Recorded as cancelled by hand."
+msgstr "Registrado como cancelado a mano."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedCancels.tsx
+msgctxt "OwedCancels, toast after several were recorded"
+msgid "{cleared} recorded as cancelled by hand."
+msgstr "{cleared} registrados como cancelados a mano."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedCancels.tsx
+msgctxt "review, ask again: owed cancels settled"
+msgid "{cleared} of {owed} owed recurring payments are now cancelled in Stripe."
+msgstr "{cleared} de {owed} pagos recurrentes pendientes ya están cancelados en Stripe."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedCancels.tsx
+msgctxt "review, ask again: Stripe is not connected"
+msgid "Stripe is not connected, so the owed cancels still need a person in the Stripe dashboard."
+msgstr "Stripe no está conectado, así que las cancelaciones pendientes todavía necesitan a una persona en el panel de Stripe."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedPostings.tsx
+msgctxt "OwedPostings, toast"
+msgid "That did not go through"
+msgstr "Eso no se completó"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedPostings.tsx
+msgctxt "review, owed postings: failure reading the list"
+msgid "Could not read what consents still owe"
+msgstr "No se pudo leer lo que los consentimientos aún deben"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedPostings.tsx
+msgctxt "review, owed postings: failure reading the list, no connection"
+msgid "Could not reach the server"
+msgstr "No se pudo conectar con el servidor"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedPostings.tsx
+msgctxt "review, owed postings: heading for a payment whose quest is gone"
+msgid "A quest no longer on the board"
+msgstr "Una misión que ya no está en el tablero"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedPostings.tsx
+msgctxt "review, owed postings: one owed row"
+msgid "{amount}: still owed."
+msgstr "{amount}: todavía se debe."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedPostings.tsx
+msgctxt "review, owed postings: one owed row with its reason"
+msgid "{amount}: still owed, because {reason}."
+msgstr "{amount}: todavía se debe, porque {reason}."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedPostings.tsx
+msgctxt "review, owed postings: one refused row"
+msgid "{amount}: refused for good, because {reason}."
+msgstr "{amount}: rechazado de forma definitiva, porque {reason}."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedPostings.tsx
+msgctxt "review, owed postings: one refused row, with the error"
+msgid "{amount}: refused for good, because {reason} ({lastError})."
+msgstr "{amount}: rechazado de forma definitiva, porque {reason} ({lastError})."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedPostings.tsx
+msgctxt "review, owed postings: reason a payment is held, a ledger key clash"
+msgid "its ledger key collides with a different posting"
+msgstr "su clave del libro choca con otro asiento"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedPostings.tsx
+msgctxt "review, owed postings: reason a payment is held, no reason recorded"
+msgid "it has not been paid yet"
+msgstr "todavía no se ha pagado"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedPostings.tsx
+msgctxt "review, owed postings: reason a payment is held, the equity meaning is not written"
+msgid "the village has not written what Earned Equity means yet, so its share waits until it does"
+msgstr "la aldea todavía no ha escrito qué significa la Participación Ganada, así que su parte espera hasta que lo escriba"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedPostings.tsx
+msgctxt "review, owed postings: reason a payment is held, the issuance cap"
+msgid "the village's issuance cap stops it for now"
+msgstr "el tope de emisión de la aldea lo detiene por ahora"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedPostings.tsx
+msgctxt "review, owed postings: reason a payment is held, the ledger refused"
+msgid "the ledger refused it"
+msgstr "el libro lo rechazó"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedPostings.tsx
+msgctxt "review, owed postings: reason a payment is held, the village has not launched"
+msgid "the village has not started its Game, so nothing may issue yet"
+msgstr "la aldea todavía no ha comenzado su Juego, así que aún no se puede emitir nada"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedPostings.tsx
+msgctxt "review, owed postings: the answer had a shape this page cannot read"
+msgid "The answer about what consents still owe could not be read"
+msgstr "No se pudo leer la respuesta sobre lo que los consentimientos aún deben"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedPostings.tsx
+msgctxt "review, owed postings: the stay credit token while the village words load, one"
+msgid "stay credit"
+msgstr "crédito de estadía"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/OwedPostings.tsx
+msgctxt "review, owed postings: the stay credit token while the village words load, several"
+msgid "stay credits"
+msgstr "créditos de estadía"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/QuestProposalCard.tsx
+msgctxt "QuestProposalCard, label above the reason box"
+msgid "Why, if you reject it (optional). A proposer who was signed in reads this in their notice."
+msgstr "Por qué, si la rechaza (opcional). Quien propuso y había iniciado sesión lo lee en su aviso."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/QuestProposalCard.tsx
+msgctxt "review, quest proposal card: heading when the proposal has no title"
+msgid "A proposed quest"
+msgstr "Una misión propuesta"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/QuestProposalCard.tsx
+msgctxt "review, quest proposal card: where the proposal came from"
+msgid "Proposed through the Propose a Quest form"
+msgstr "Propuesta mediante el formulario Proponer una misión"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/QuestProposalCard.tsx
+msgctxt "review, quest proposal card: which module proposed it"
+msgid "Proposed by {proposedBy}"
+msgstr "Propuesta por {proposedBy}"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/ReviewPanel.tsx
+msgctxt "review, application scorecard: stepping out did not save"
+msgid "That did not save."
+msgstr "Eso no se guardó."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/ReviewPanel.tsx
+msgctxt "review, application scorecard: the score did not save"
+msgid "That did not save."
+msgstr "Eso no se guardó."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/SeraDifferences.tsx
+msgctxt "review, Sera differences: failure reading the count"
+msgid "Could not read the differences"
+msgstr "No se pudieron leer las diferencias"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/SeraDifferences.tsx
+msgctxt "review, Sera differences: failure reading the list"
+msgid "Could not read the differences"
+msgstr "No se pudieron leer las diferencias"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/SeraDifferences.tsx
+msgctxt "review, Sera differences: failure reading, no connection"
+msgid "Could not reach the server"
+msgstr "No se pudo conectar con el servidor"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/SeraDifferences.tsx
+msgctxt "review, Sera differences: the agent's name when it cannot be read"
+msgid "The outside service"
+msgstr "El servicio externo"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/SeraDifferences.tsx
+msgctxt "review, Sera differences: the list had an unreadable shape"
+msgid "The list came back in a shape this page cannot read"
+msgstr "La lista llegó en un formato que esta página no puede leer"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "draft summary, how many changes a draft makes when it has no other parts"
+msgid "{changes, plural, one {# change} other {# changes}}"
+msgstr "{changes, plural, one {# cambio} other {# cambios}}"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "draft summary, how many circles a draft makes"
+msgid "{circles, plural, one {# new circle} other {# new circles}}"
+msgstr "{circles, plural, one {# círculo nuevo} other {# círculos nuevos}}"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "draft summary, how many retirements a draft makes"
+msgid "{retiring, plural, one {# retirement} other {# retirements}}"
+msgstr "{retiring, plural, one {# retiro} other {# retiros}}"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "draft summary, how many roles a draft makes"
+msgid "{seats, plural, one {# new role} other {# new roles}}"
+msgstr "{seats, plural, one {# rol nuevo} other {# roles nuevos}}"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "draft summary, how many roles a draft moves"
+msgid "{moves, plural, one {# moved role} other {# moved roles}}"
+msgstr "{moves, plural, one {# rol movido} other {# roles movidos}}"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "draft summary, the last part of what a draft makes after the others"
+msgid "{head} and {last}"
+msgstr "{head} y {last}"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, a live role that moves here, nobody holds it"
+msgid "Our existing role moves here from {fromCircle}. Nobody holds it yet."
+msgstr "Nuestro rol actual se mueve aquí desde {fromCircle}. Todavía no lo ocupa nadie."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, a live role that moves here, with people who keep it"
+msgid "Our existing role moves here from {fromCircle}. {holders, plural, one {# person keeps it} other {# people keep it}}."
+msgstr "Nuestro rol actual se mueve aquí desde {fromCircle}. {holders, plural, one {# persona lo conserva} other {# personas lo conservan}}."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, a new circle's parent"
+msgid "Inside {parentName}"
+msgstr "Dentro de {parentName}"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, a role in the draft that has no name"
+msgid "A role with no name"
+msgstr "Un rol sin nombre"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, an archived circle that has no name"
+msgid "A circle with no name"
+msgstr "Un círculo sin nombre"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, an archived circle that matches a live circle"
+msgid "This village still has a circle called {liveMatch}, and it stays as it is."
+msgstr "Esta aldea todavía tiene un círculo llamado {liveMatch}, y se queda como está."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, an archived role that has no name"
+msgid "A role with no name"
+msgstr "Un rol sin nombre"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, an archived role that matches a live role"
+msgid "This village still has a role called {liveMatch}, and it stays as it is."
+msgstr "Esta aldea todavía tiene un rol llamado {liveMatch}, y se queda como está."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, archived item kind: a circle"
+msgid "Circle"
+msgstr "Círculo"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, archived item kind: a role"
+msgid "Role"
+msgstr "Rol"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, button back to the map from the list"
+msgid "Show the map"
+msgstr "Mostrar el mapa"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, button that publishes the draft"
+msgid "Yes, publish it now"
+msgstr "Sí, publicarlo ahora"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, button that shows the map as a list"
+msgid "Show the map as a list"
+msgstr "Mostrar el mapa como lista"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, button that withdraws the draft"
+msgid "Withdraw the draft"
+msgstr "Retirar el borrador"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, button while the draft is withdrawn"
+msgid "Withdrawing"
+msgstr "Retirando"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, button while the draft publishes"
+msgid "Publishing"
+msgstr "Publicando"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, count tile: circles the draft creates"
+msgid "New circles"
+msgstr "Círculos nuevos"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, count tile: live roles the draft moves"
+msgid "Moved roles"
+msgstr "Roles movidos"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, count tile: roles the draft creates"
+msgid "New roles"
+msgstr "Roles nuevos"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, count tile: roles the draft retires"
+msgid "Retiring"
+msgstr "En retiro"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, failure publishing the draft"
+msgid "The draft did not publish. Nothing changed."
+msgstr "El borrador no se publicó. No cambió nada."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, failure publishing the draft: no connection"
+msgid "The server could not be reached. Nothing was published."
+msgstr "No se pudo conectar con el servidor. No se publicó nada."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, failure withdrawing the draft"
+msgid "The draft was not withdrawn."
+msgstr "El borrador no se retiró."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, failure withdrawing the draft: no connection"
+msgid "The server could not be reached. The draft is still open."
+msgstr "No se pudo conectar con el servidor. El borrador sigue abierto."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, heading for roles outside any circle"
+msgid "Not placed in a circle"
+msgstr "Sin círculo asignado"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, map caption for the After view"
+msgid "The chart once this draft publishes."
+msgstr "El organigrama una vez que se publique este borrador."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, map caption for the Before view"
+msgid "The chart today."
+msgstr "El organigrama de hoy."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, map caption for the What changes view"
+msgid "Green is new, gold is a live role that moves, dashed is where it leaves or what retires."
+msgstr "El verde es lo nuevo, el dorado es un rol vigente que se mueve y las líneas punteadas marcan de dónde sale o qué se retira."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, map view button: the chart after the draft publishes"
+msgid "After"
+msgstr "Después"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, map view button: the chart today"
+msgid "Before"
+msgstr "Antes"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, map view button: what the draft changes"
+msgid "What changes"
+msgstr "Lo que cambia"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, notice after publishing"
+msgid "Published. The new structure is the live chart now."
+msgstr "Publicado. La estructura nueva es ahora el organigrama activo."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, notice after publishing: the map is catching up"
+msgid "Published. The map is still catching up, so reload in a moment to see the new shape."
+msgstr "Publicado. El mapa todavía se está poniendo al día, así que recargue en un momento para ver la forma nueva."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, notice after withdrawing: how many proposals are back in the queue"
+msgid "Withdrawn. {n, plural, one {Its proposal is} other {# proposals are}} back in the queue, ready to review again."
+msgstr "Retirado. {n, plural, one {Su propuesta está de vuelta} other {# propuestas están de vuelta}} en la cola, lista para revisarse otra vez."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, page heading once published"
+msgid "Your draft is live"
+msgstr "Su borrador está activo"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, page heading while open"
+msgid "Your draft"
+msgstr "Su borrador"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, state line once published"
+msgid "Published. The live chart now holds {what}."
+msgstr "Publicado. El organigrama activo ahora incluye {what}."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, state line with nothing blocked"
+msgid "Nothing is live yet. {changes, plural, one {# change} other {# changes}}, none blocked."
+msgstr "Todavía no hay nada activo. {changes, plural, one {# cambio} other {# cambios}}, ninguno bloqueado."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, state line with some changes blocked"
+msgid "Nothing is live yet. {changes, plural, one {# change} other {# changes}}, {blocked} blocked. Each one says why below."
+msgstr "Todavía no hay nada activo. {changes, plural, one {# cambio} other {# cambios}}, {blocked} bloqueados. Cada uno dice abajo por qué."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, summary of the archived items still in the queue"
+msgid "Archived in {source}, still in the queue · {archivedCount, plural, one {# item} other {# items}}. None of it is in the draft."
+msgstr "Archivado en {source}, todavía en la cola · {archivedCount, plural, one {# elemento} other {# elementos}}. Nada de eso está en el borrador."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, tag on a circle that is already live"
+msgid "A circle this village already has"
+msgstr "Un círculo que esta aldea ya tiene"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, tag on a circle the draft creates"
+msgid "New circle"
+msgstr "Círculo nuevo"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureDraft.tsx
+msgctxt "structure draft, the village named inside a sentence when a circle has no parent"
+msgid "the village"
+msgstr "la aldea"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureMap.tsx
+msgctxt "structure map, status of a circle or role the draft creates"
+msgid "New"
+msgstr "Nuevo"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureMap.tsx
+msgctxt "structure map, status of a circle or role the draft leaves alone"
+msgid "Stays as it is"
+msgstr "Se queda como está"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureMap.tsx
+msgctxt "structure map, status of a circle or role the draft retires"
+msgid "Retiring"
+msgstr "En retiro"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureMap.tsx
+msgctxt "structure map, status of a live role that moves out"
+msgid "Moves out"
+msgstr "Sale"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureMap.tsx
+msgctxt "structure map, status of a new role that takes over a live one"
+msgid "Takes over a live role"
+msgstr "Toma el lugar de un rol vigente"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureSteps.tsx
+msgctxt "structure steps, a step that has not started"
+msgid "Next"
+msgstr "Siguiente"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureSteps.tsx
+msgctxt "structure steps, a step that is finished"
+msgid "Done"
+msgstr "Hecho"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureSteps.tsx
+msgctxt "structure steps, status of step three once the change is live"
+msgid "Live now"
+msgstr "Activo ahora"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureSteps.tsx
+msgctxt "structure steps, step four text"
+msgid "Each person on the old chart gets a role on the new one, one at a time. The old chart retires once nobody is left in it."
+msgstr "Cada persona del organigrama viejo recibe un rol en el nuevo, una por una. El organigrama viejo se retira cuando ya no queda nadie en él."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureSteps.tsx
+msgctxt "structure steps, step four title"
+msgid "Carry people across"
+msgstr "Pasar a las personas al organigrama nuevo"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureSteps.tsx
+msgctxt "structure steps, step one text"
+msgid "One draft holds every change you keep. {source} can suggest, and only people decide."
+msgstr "Un solo borrador guarda cada cambio que usted conserva. {source} puede sugerir, y solo las personas deciden."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureSteps.tsx
+msgctxt "structure steps, step one title"
+msgid "Accept into a draft"
+msgstr "Aceptar en un borrador"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureSteps.tsx
+msgctxt "structure steps, step three text"
+msgid "Circles and roles publish together. People keep their roles, and a role somebody holds is never retired."
+msgstr "Los círculos y los roles se publican juntos. Las personas conservan sus roles, y un rol que alguien ocupa nunca se retira."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureSteps.tsx
+msgctxt "structure steps, step three title"
+msgid "Live"
+msgstr "Activo"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureSteps.tsx
+msgctxt "structure steps, step two text"
+msgid "Nothing is live until the draft is published. Until then you can withdraw it, and its proposals go back to the review queue."
+msgstr "Nada está activo hasta que se publique el borrador. Mientras tanto puede retirarlo, y sus propuestas vuelven a la cola de revisión."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureSteps.tsx
+msgctxt "structure steps, step two title"
+msgid "Waiting to publish"
+msgstr "Esperando publicación"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/review/StructureSteps.tsx
+msgctxt "structure steps, the step the change is on"
+msgid "Now"
+msgstr "Ahora"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/FieldNotes.tsx
+msgctxt "field notes, link to where a planting is done"
+msgid "Open"
+msgstr "Abrir"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/FieldNotes.tsx
+msgctxt "field notes, tag after a planting that holds others up"
+msgid "(keystone)"
+msgstr "(piedra clave)"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/FieldNotes.tsx
+msgctxt "field notes, where to plant it: the hosting service"
+msgid "On the hosting service"
+msgstr "En el servicio de alojamiento"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/FieldNotes.tsx
+msgctxt "field notes, where to plant it: the Spring plot"
+msgid "In the Spring plot"
+msgstr "En la parcela de primavera"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, a layer of the forest: the canopy"
+msgid "Canopy"
+msgstr "Dosel"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, a layer of the forest: the soil under everything"
+msgid "Soil"
+msgstr "Suelo"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, a layer of the forest: the threads between plantings"
+msgid "Mycelium"
+msgstr "Micelio"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, a layer of the forest: the vines"
+msgid "Vines"
+msgstr "Enredaderas"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, a layer of the forest: the water"
+msgid "Water"
+msgstr "Agua"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, link to the Integrations tab beside a seed"
+msgid "Open Integrations"
+msgstr "Abrir Integraciones"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, the status of a seed: a live check passed"
+msgid "Alive"
+msgstr "Viva"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, the status of a seed: nothing is set yet"
+msgid "Not planted"
+msgstr "Sin sembrar"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, the status of a seed: only a live check could tell"
+msgid "Not knowable here"
+msgstr "No se puede saber desde aquí"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, the status of a seed: the value is set but no live check has proven it"
+msgid "Planted, not proven"
+msgstr "Sembrada, sin comprobar"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, what a seed says about itself: a live check passed"
+msgid "Checked live."
+msgstr "Comprobada en vivo."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, what a seed says about itself: a test letter was delivered"
+msgid "A test letter sent with it was reported delivered."
+msgstr "Se informó que una carta de prueba enviada con ella fue entregada."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, what a seed says about itself: delivery reports are not connected"
+msgid "Not connected yet."
+msgstr "Todavía no está conectado."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, what a seed says about itself: delivery reports arrive"
+msgid "Reports are arriving."
+msgstr "Los informes están llegando."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, what a seed says about itself: no domain yet"
+msgid "No domain yet."
+msgstr "Todavía no hay dominio."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, what a seed says about itself: no live check is wired"
+msgid "Only a live check can tell, and none is wired here yet."
+msgstr "Solo una comprobación en vivo puede decirlo, y aquí todavía no hay ninguna conectada."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, what a seed says about itself: no sender yet"
+msgid "No sender yet."
+msgstr "Todavía no hay remitente."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, what a seed says about itself: partly planted"
+msgid "Partly planted."
+msgstr "Sembrada en parte."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, what a seed says about itself: set it on the hosting service"
+msgid "Set it on the hosting service."
+msgstr "Configúrela en el servicio de alojamiento."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, what a seed says about itself: set on the hosting service"
+msgid "Set on the hosting service."
+msgstr "Configurada en el servicio de alojamiento."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, what a seed says about itself: the account key is planted"
+msgid "A key from this account is planted."
+msgstr "Hay sembrada una clave de esta cuenta."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, what a seed says about itself: the domain and its status"
+msgid "{domain}: {domainStatus}."
+msgstr "{domain}: {domainStatus}."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, what a seed says about itself: the domain is verified"
+msgid "{domain} verified."
+msgstr "{domain} verificado."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, what a seed says about itself: the sender line, and a letter arrived"
+msgid "{senderLine}, and a letter from it arrived."
+msgstr "{senderLine}, y llegó una carta enviada desde ahí."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/journeyModel.ts
+msgctxt "journey, what a seed says about itself: the setup key is not built yet"
+msgid "The setup key that composts itself is not built yet. Today one key does both jobs."
+msgstr "La clave de instalación que se composta sola todavía no está construida. Hoy una sola clave hace los dos trabajos."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/JourneyView.tsx
+msgctxt "journey, link to where a seed is planted"
+msgid "Plant it here"
+msgstr "Sembrarla aquí"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/JourneyView.tsx
+msgctxt "journey, next planting: it is done on the hosting service"
+msgid "Ask whoever runs your hosting."
+msgstr "Pregunte a quien administra su alojamiento."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/springModel.ts
+msgctxt "Spring plot journal, delivery reports were connected"
+msgid "Delivery reports connected."
+msgstr "Informes de entrega conectados."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/springModel.ts
+msgctxt "Spring plot journal, delivery reports were connected, with who connected them"
+msgid "Delivery reports connected by {connectedBy}."
+msgstr "Informes de entrega conectados por {connectedBy}."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/springModel.ts
+msgctxt "Spring plot journal, the domain check status when the provider named none"
+msgid "waiting"
+msgstr "en espera"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/springModel.ts
+msgctxt "Spring plot journal, the domain was checked and is not verified yet"
+msgid "{domain} checked with Resend: {status}."
+msgstr "{domain} revisado con Resend: {status}."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/springModel.ts
+msgctxt "Spring plot journal, the domain was verified by the provider"
+msgid "{domain} verified by Resend."
+msgstr "{domain} verificado por Resend."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/springModel.ts
+msgctxt "Spring plot journal, the domain was verified, with who confirmed it"
+msgid "{domain} verified, confirmed by {confirmedBy}."
+msgstr "{domain} verificado, confirmado por {confirmedBy}."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/springModel.ts
+msgctxt "Spring plot journal, the sending key was planted"
+msgid "Sending key planted in the root cellar, ending {ending}."
+msgstr "Clave de envío sembrada en la bodega, termina en {ending}."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/springModel.ts
+msgctxt "Spring plot journal, the sending key was planted, with who planted it"
+msgid "Sending key planted in the root cellar by {setBy}, ending {ending}."
+msgstr "Clave de envío sembrada en la bodega por {setBy}, termina en {ending}."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/springModel.ts
+msgctxt "Spring plot journal, the test letter has not been delivered, with its status"
+msgid "Test letter to {toEmail}: {status}."
+msgstr "Carta de prueba a {toEmail}: {status}."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/springModel.ts
+msgctxt "Spring plot journal, the test letter was delivered"
+msgid "Test letter to {toEmail} reported delivered. The bees came."
+msgstr "Carta de prueba a {toEmail} reportada como entregada. Llegaron las abejas."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/springModel.ts
+msgctxt "Spring plot, banner word for the account beat"
+msgid "Account"
+msgstr "Cuenta"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/springModel.ts
+msgctxt "Spring plot, banner word for the delivery reports beat"
+msgid "Reports"
+msgstr "Informes"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/springModel.ts
+msgctxt "Spring plot, banner word for the DNS stones beat"
+msgid "Stones"
+msgstr "Piedras"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/springModel.ts
+msgctxt "Spring plot, banner word for the key beat"
+msgid "Key"
+msgstr "Clave"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/springModel.ts
+msgctxt "Spring plot, banner word for the open-the-post-office beat"
+msgid "Transplant"
+msgstr "Trasplante"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/springModel.ts
+msgctxt "Spring plot, banner word for the sender signature beat"
+msgid "Signature"
+msgstr "Firma"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/springModel.ts
+msgctxt "Spring plot, banner word for the test letter beat"
+msgid "Nursery"
+msgstr "Vivero"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/springModel.ts
+msgctxt "Spring plot, banner word for the trade-the-key beat"
+msgid "Trade"
+msgstr "Cambio"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, a step that costs nothing"
+msgid "Free."
+msgstr "Gratis."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, button that adds the domain"
+msgid "Lay the stones"
+msgstr "Colocar las piedras"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, button that checks the domain"
+msgid "Check the sky"
+msgstr "Revisar el cielo"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, button that connects delivery reports"
+msgid "Connect delivery reports"
+msgstr "Conectar los informes de entrega"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, button that saves the pasted key"
+msgid "Plant it"
+msgstr "Sembrarla"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, button that saves the sender and postal address"
+msgid "Sign the letters"
+msgstr "Firmar las cartas"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, button that sends a further test letter"
+msgid "Send another test letter"
+msgstr "Enviar otra carta de prueba"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, button that sends the first test letter"
+msgid "Send me a test letter"
+msgstr "Enviarme una carta de prueba"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, button that switches Comms on"
+msgid "Yes, open the post office"
+msgstr "Sí, abrir la oficina de correo"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, button while delivery reports connect"
+msgid "Connecting"
+msgstr "Conectando"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, button while Resend is asked"
+msgid "Asking Resend"
+msgstr "Preguntando a Resend"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, button while the domain is checked"
+msgid "Looking at the sky"
+msgstr "Mirando el cielo"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, button while the key is saved"
+msgid "Planting"
+msgstr "Sembrando"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, button while the page waits for the delivery report"
+msgid "Waiting for the report"
+msgstr "Esperando el informe"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, button while the sender is saved"
+msgid "Signing"
+msgstr "Firmando"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, chip on a planting that is finished"
+msgid "Done"
+msgstr "Hecho"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, confirming the domain by hand did not save"
+msgid "That did not save."
+msgstr "Eso no se guardó."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, copy button after the value was copied"
+msgid "Copied"
+msgstr "Copiado"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, copy button beside a DNS record"
+msgid "Copy"
+msgstr "Copiar"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, delivery reports did not connect"
+msgid "Delivery reports did not connect."
+msgstr "Los informes de entrega no se conectaron."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, kind of planting that holds others up"
+msgid "Keystone"
+msgstr "Piedra clave"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, stand-in for the address delivery reports arrive at"
+msgid "this village's own address"
+msgstr "la dirección propia de esta aldea"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, stand-in for the domain after the at sign"
+msgid "your domain"
+msgstr "su dominio"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, switching Comms on did not work"
+msgid "Comms did not switch on."
+msgstr "Comunicaciones no se activó."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the account step: kind of planting"
+msgid "Hand-carried"
+msgstr "Se lleva a mano"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the account step: note"
+msgid "Only a founder can do this"
+msgstr "Solo una persona fundadora puede hacerlo"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the account step: who"
+msgid "You, on resend.com."
+msgstr "Usted, en resend.com."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the button's label while the read-slowly timer runs"
+msgid "Take a moment to read the packet"
+msgstr "Tómese un momento para leer el paquete"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the delivery reports step: kind of planting"
+msgid "One press"
+msgstr "Un solo clic"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the delivery reports step: note"
+msgid "Your agent connects it with the key"
+msgstr "Su agente lo conecta con la clave"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the DNS stones step: kind of planting"
+msgid "Copy and paste"
+msgstr "Copiar y pegar"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the DNS stones step: note"
+msgid "Tells the internet your letters are real"
+msgstr "Le dice a internet que sus cartas son de verdad"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the DNS stones step: who"
+msgid "You, where your web address lives, with a copy button per record."
+msgstr "Usted, donde vive su dirección web, con un botón de copiar por cada registro."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the domain check failed"
+msgid "Resend could not check just now."
+msgstr "Resend no pudo revisar en este momento."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the domain was refused"
+msgid "Resend did not take that domain."
+msgstr "Resend no aceptó ese dominio."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the key did not save"
+msgid "Resend's key did not save. Try again."
+msgstr "La clave de Resend no se guardó. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the key rights check failed"
+msgid "Resend could not be asked about the key. Try again in a minute."
+msgstr "No se pudo consultar a Resend sobre la clave. Intente de nuevo en un minuto."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the key step: cost"
+msgid "Free within Resend's free tier."
+msgstr "Gratis dentro del plan gratuito de Resend."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the key step: how to undo it"
+msgid "Delete the key at resend.com/api-keys, and clear it under Integrations. Email stops at once."
+msgstr "Borre la clave en resend.com/api-keys y quítela en Integraciones. El correo se detiene de inmediato."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the key step: kind of planting"
+msgid "Hand-carried"
+msgstr "Se lleva a mano"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the key step: note"
+msgid "The paste goes straight to the root cellar"
+msgstr "Lo que pega va directo a la bodega"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the key step: title"
+msgid "Plant the sending key"
+msgstr "Sembrar la clave de envío"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the key step: what it grants"
+msgid "Lets the village send email through Resend. With full access, this screen can also add your domain and connect delivery reports for you."
+msgstr "Permite que la aldea envíe correo por medio de Resend. Con acceso completo, esta pantalla también puede agregar su dominio y conectar los informes de entrega por usted."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the key step: who holds it"
+msgid "The root cellar holds it. Nobody sees it again, only its last four characters."
+msgstr "La bodega la guarda. Nadie la vuelve a ver, solo sus últimos cuatro caracteres."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the key was saved but the check failed"
+msgid "The key is planted. Press Check the key to look again."
+msgstr "La clave quedó sembrada. Presione Revisar la clave para mirar otra vez."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the open-the-post-office step: cost"
+msgid "Your Resend plan. The free tier covers a small village to start."
+msgstr "Su plan de Resend. El plan gratuito alcanza para empezar con una aldea pequeña."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the open-the-post-office step: how to undo it"
+msgid "Switch Comms back to preview in the Module Library. Pause all in Comms Settings stops every letter at once."
+msgstr "Vuelva a poner Comunicaciones en vista previa en la Biblioteca de módulos. Pausar todo en la configuración de Comunicaciones detiene todas las cartas de inmediato."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the open-the-post-office step: note"
+msgid "Read slowly"
+msgstr "Léalo con calma"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the open-the-post-office step: title"
+msgid "Open the post office"
+msgstr "Abrir la oficina de correo"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the open-the-post-office step: what it grants"
+msgid "Comms switches on for members. Welcomes, receipts and every journey you have switched on start sending."
+msgstr "Comunicaciones se activa para las personas miembro. Las bienvenidas, los recibos y cada recorrido que haya activado empiezan a enviarse."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the open-the-post-office step: who may do it, after launch"
+msgid "Your village has launched. If you do not hold the power to switch modules, the Module Library will offer you a proposal instead."
+msgstr "Su aldea ya se lanzó. Si usted no tiene el poder de activar módulos, la Biblioteca de módulos le ofrecerá una propuesta."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the open-the-post-office step: who may do it, before launch"
+msgid "Before launch, any founder can do this alone. After launch, switching a module on takes the power to switch modules, or a vote."
+msgstr "Antes del lanzamiento, cualquier persona fundadora puede hacerlo sola. Después del lanzamiento, activar un módulo requiere el poder de activar módulos, o una votación."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the pasted key has the wrong shape"
+msgid "Resend keys start with re_. Check you copied the whole key."
+msgstr "Las claves de Resend empiezan con re_. Revise que haya copiado la clave completa."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the pasted signing secret did not save"
+msgid "That secret did not save."
+msgstr "Ese secreto no se guardó."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the postal address did not save"
+msgid "The postal address did not save."
+msgstr "La dirección postal no se guardó."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the sender did not save"
+msgid "The sender did not save."
+msgstr "El remitente no se guardó."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the sender line when none is set"
+msgid "Not set"
+msgstr "Sin definir"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the signature step: kind of planting"
+msgid "Your words"
+msgstr "Sus palabras"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the signature step: note"
+msgid "The name and address on every letter"
+msgstr "El nombre y la dirección en cada carta"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the test letter did not go out"
+msgid "The test letter did not go out."
+msgstr "La carta de prueba no salió."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the test letter step: how to undo it"
+msgid "Nothing to undo."
+msgstr "No hay nada que deshacer."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the test letter step: kind of planting"
+msgid "Live check"
+msgstr "Comprobación en vivo"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the test letter step: note"
+msgid "Bees visit when Resend reports it delivered"
+msgstr "Las abejas visitan cuando Resend informa que se entregó"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the test letter step: title"
+msgid "Nursery: one test letter"
+msgstr "Vivero: una carta de prueba"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the test letter step: what it grants"
+msgid "One test letter to you. Nobody else gets mail."
+msgstr "Una carta de prueba para usted. Nadie más recibe correo."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the test letter step: who"
+msgid "You press send. Resend's delivery report says if it landed."
+msgstr "Usted presiona enviar. El informe de entrega de Resend dice si llegó."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the trade-the-key step: how to undo it"
+msgid "Paste the full-access key back. Then delete whichever key you no longer use at resend.com/api-keys."
+msgstr "Vuelva a pegar la clave de acceso completo. Luego borre en resend.com/api-keys la clave que ya no use."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the trade-the-key step: title"
+msgid "Trade the master key for a sending key"
+msgstr "Cambiar la clave maestra por una clave de envío"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, the trade-the-key step: what it grants"
+msgid "The village keeps sending in its own name. The new key can only send, and only from your domain, so a key that leaks cannot touch your Resend account."
+msgstr "La aldea sigue enviando en su propio nombre. La clave nueva solo puede enviar, y solo desde su dominio, así que una clave que se filtre no puede tocar su cuenta de Resend."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, trade step: button that asks what the key may do"
+msgid "Check the key"
+msgstr "Revisar la clave"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, trade step: button that saves the new key"
+msgid "Plant the sending key"
+msgstr "Sembrar la clave de envío"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, trade step: the key lives on the hosting service"
+msgid "The key in use is set on the hosting service, so put the new one in RESEND_API_KEY there and come back."
+msgstr "La clave en uso está configurada en el servicio de alojamiento, así que ponga ahí la nueva en RESEND_API_KEY y vuelva."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, trade step: where to paste the new key"
+msgid "Paste it here, never into a chat with any AI."
+msgstr "Péguela aquí, nunca en un chat con una IA."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, who may act after launch"
+msgid "A founder, with a second founder's yes after launch."
+msgstr "Una persona fundadora, con el sí de una segunda persona fundadora después del lanzamiento."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, who may act before launch"
+msgid "Any founder, before launch."
+msgstr "Cualquier persona fundadora, antes del lanzamiento."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "Spring plot packet, who may act on a step any founder can do"
+msgid "Any founder."
+msgstr "Cualquier persona fundadora."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "SpringPackets, a DNS record: its number, record and type and name"
+msgid "{n}. {record} · type <0>{recordType}</0>, name <1>{recordName}</1>"
+msgstr "{n}. {record} · tipo <0>{recordType}</0>, nombre <1>{recordName}</1>"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "SpringPackets, a DNS record: its priority"
+msgid ", priority <0>{priority}</0>"
+msgstr ", prioridad <0>{priority}</0>"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "SpringPackets, dd"
+msgid "The latest test letter was reported delivered."
+msgstr "Se informó que la última carta de prueba fue entregada."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "SpringPackets, dd, with the address"
+msgid "The latest test letter was reported delivered to {toEmail}."
+msgstr "Se informó que la última carta de prueba fue entregada a {toEmail}."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "SpringPackets, div, the latest test letter is not delivered"
+msgid "Latest test letter to {toEmail}: {status}."
+msgstr "Última carta de prueba a {toEmail}: {status}."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "SpringPackets, div, the latest test letter is not delivered and the page is watching"
+msgid "Latest test letter to {toEmail}: {status}. Watching for Resend's delivery report."
+msgstr "Última carta de prueba a {toEmail}: {status}. Esperando el informe de entrega de Resend."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "SpringPackets, div, the latest test letter was delivered"
+msgid "Latest test letter to {toEmail}: reported delivered."
+msgstr "Última carta de prueba a {toEmail}: reportada como entregada."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPackets.tsx
+msgctxt "SpringPackets, p"
+msgid "Reports arrive at {reportsAddress}."
+msgstr "Los informes llegan a {reportsAddress}."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, badge for delivery reports"
+msgid "Reports flowing"
+msgstr "Informes fluyendo"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, badge for the delivered test letter"
+msgid "Bees came"
+msgstr "Llegaron las abejas"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, badge for the DNS stones"
+msgid "Stones laid"
+msgstr "Piedras colocadas"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, badge for the sender signature"
+msgid "Letters signed"
+msgstr "Cartas firmadas"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, badge once the whole spring runs"
+msgid "Spring runs"
+msgstr "El manantial corre"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, pill: the village has launched"
+msgid "after launch"
+msgstr "después del lanzamiento"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, pill: the village has not launched"
+msgid "before launch"
+msgstr "antes del lanzamiento"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, root cellar: a value is planted"
+msgid "Planted"
+msgstr "Sembrada"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, root cellar: nothing is planted"
+msgid "Not planted yet"
+msgstr "Todavía sin sembrar"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, root cellar: the key is set on the hosting service"
+msgid "Planted on the hosting service"
+msgstr "Sembrada en el servicio de alojamiento"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, stand-in for the domain before one is chosen"
+msgid "your web address"
+msgstr "su dirección web"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's line at the delivery reports step"
+msgid "Now let Resend tell the village what became of each letter. One press does it."
+msgstr "Ahora dejemos que Resend le cuente a la aldea qué pasó con cada carta. Un solo clic lo hace."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's line at the signature step"
+msgid "Your letters need a signature: the name and address they come from, and the postal address their footer carries."
+msgstr "Sus cartas necesitan una firma: el nombre y la dirección de la que vienen, y la dirección postal que lleva su pie de página."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's line when a finished step is revisited"
+msgid "That planting is done. Here is what it grants and how to undo it."
+msgstr "Esa siembra ya está hecha. Aquí está lo que otorga y cómo deshacerla."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines at the account step"
+msgid "First the village needs its own post office. Resend carries your village's email."
+msgstr "Primero la aldea necesita su propia oficina de correo. Resend lleva el correo de su aldea."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines at the account step"
+msgid "I can't open accounts for you, so this one's yours. It takes about two minutes."
+msgstr "No puedo abrir cuentas por usted, así que esta le toca a usted. Toma unos dos minutos."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines at the DNS stones step"
+msgid "A storm came through. DNS changes can take a few hours."
+msgstr "Pasó una tormenta. Los cambios de DNS pueden tardar unas horas."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines at the DNS stones step"
+msgid "Come back later, or check the sky now. Everything you planted stays planted."
+msgstr "Vuelva más tarde, o revise el cielo ahora. Todo lo que sembró sigue sembrado."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines at the DNS stones step"
+msgid "Lay each stone where your web address lives, then check the sky."
+msgstr "Coloque cada piedra donde vive su dirección web y luego revise el cielo."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines at the DNS stones step"
+msgid "Next, a few small stones so the internet trusts mail from your village."
+msgstr "Ahora, unas piedras pequeñas para que internet confíe en el correo de su aldea."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines at the DNS stones step"
+msgid "Which web address do your letters come from?"
+msgstr "¿De qué dirección web salen sus cartas?"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines at the key step"
+msgid "Now one key. Paste it at the cellar door below, never into a chat."
+msgstr "Ahora una clave. Péguela en la puerta de la bodega de abajo, nunca en un chat."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines at the key step"
+msgid "The root cellar has no lock yet, so nothing can be planted in it."
+msgstr "La bodega todavía no tiene candado, así que no se puede sembrar nada en ella."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines at the key step"
+msgid "Whoever runs your hosting sets its lock. Then we carry on from here."
+msgstr "Quien administra su alojamiento le pone el candado. Después seguimos desde aquí."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines at the key step"
+msgid "With full access, this screen adds your domain and connects delivery reports for you."
+msgstr "Con acceso completo, esta pantalla agrega su dominio y conecta los informes de entrega por usted."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines at the open-the-post-office step"
+msgid "Before launch, any founder can do this alone."
+msgstr "Antes del lanzamiento, cualquier persona fundadora puede hacerlo sola."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines at the open-the-post-office step"
+msgid "The post office is ready. Opening it is a keystone, so read the packet slowly."
+msgstr "La oficina de correo está lista. Abrirla es una piedra clave, así que lea el paquete con calma."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines at the test letter step"
+msgid "The test letter is out. I'm watching for Resend's delivery report."
+msgstr "La carta de prueba ya salió. Estoy pendiente del informe de entrega de Resend."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines at the test letter step"
+msgid "Time for the nursery. Send one test letter to yourself."
+msgstr "Es hora del vivero. Envíese una carta de prueba."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines at the test letter step"
+msgid "When it says delivered, the bees come."
+msgstr "Cuando diga entregada, llegan las abejas."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines at the test letter step"
+msgid "When Resend reports it delivered, the bees visit, and we know the spring really works."
+msgstr "Cuando Resend informe que se entregó, las abejas visitan, y sabemos que el manantial de verdad funciona."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines at the trade-the-key step"
+msgid "Check it first. If it can only send already, you are done."
+msgstr "Revísela primero. Si ya solo puede enviar, ha terminado."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines at the trade-the-key step"
+msgid "One last planting. The key you planted for the setup can do far more than send."
+msgstr "Una última siembra. La clave que sembró para la instalación puede hacer mucho más que enviar."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines at the trade-the-key step"
+msgid "Resend says the key in the cellar can run your whole account. The village only needs to send."
+msgstr "Resend dice que la clave de la bodega puede manejar toda su cuenta. La aldea solo necesita enviar."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines at the trade-the-key step"
+msgid "Trade it for a key that can only send, and only from your domain."
+msgstr "Cámbiela por una clave que solo pueda enviar, y solo desde su dominio."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines once the spring runs"
+msgid "If a check ever fails, it shows up here as something to tend."
+msgstr "Si alguna comprobación falla, aparece aquí como algo que atender."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "Spring plot, the guide's lines once the spring runs"
+msgid "Water runs. The spring is established, and the bees keep visiting."
+msgstr "El agua corre. El manantial quedó establecido y las abejas siguen visitando."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "SpringPlot, small"
+msgid "DNS: {seen} of {total} records seen. Press Check the sky to look again."
+msgstr "DNS: se han visto {seen} de {total} registros. Presione Revisar el cielo para mirar otra vez."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "SpringPlot, small, before the records are counted"
+msgid "DNS: {seen} of the records seen. Press Check the sky to look again."
+msgstr "DNS: se han visto {seen} de los registros. Presione Revisar el cielo para mirar otra vez."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/SpringPlot.tsx
+msgctxt "SpringPlot, span"
+msgid "{webAddress} · water layer"
+msgstr "{webAddress} · capa de agua"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/WaitingKeys.tsx
+msgctxt "setup game, waiting keys: a co-sign or decline did not go through"
+msgid "That did not go through. Try again."
+msgstr "Eso no se completó. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/WaitingKeys.tsx
+msgctxt "setup game, waiting keys: a key in its cooling-off"
+msgid "Lands on {lands} unless somebody declines it. Nobody else can co-sign."
+msgstr "Entra en vigor el {lands} a menos que alguien la rechace. Nadie más puede cofirmar."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/WaitingKeys.tsx
+msgctxt "setup game, waiting keys: a key waiting for a second admin"
+msgid "Waits for another admin's co-sign until {expires}."
+msgstr "Espera la cofirma de otra persona administradora hasta el {expires}."
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/WaitingKeys.tsx
+msgctxt "setup game, waiting keys: button for the person who asked to take their request back"
+msgid "Withdraw"
+msgstr "Retirar"
+
+# needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
+#: client/src/components/setupGame/WaitingKeys.tsx
+msgctxt "setup game, waiting keys: button to decline another person's request"
+msgid "Decline"
+msgstr "Rechazar"

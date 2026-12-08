@@ -1,5 +1,8 @@
 
-import { Trans } from "@lingui/react/macro";/**
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+import { useLocaleRerender } from "@/lib/useLocaleRerender";/**
  * THE END DATE A RAISED HAND ASKED FOR, IN THE SUBMISSIONS INBOX.
  *
  * `POST /api/map/roles/:id/raise-hand` stores `termEndsOn`, `followsSeason`
@@ -20,15 +23,16 @@ export const RAISED_HAND_TERM_KEYS: readonly string[] = ["termEndsOn", "followsS
 export function raisedHandTermSentence(data: Record<string, unknown>): string {
   const endsOn = typeof data.termEndsOn === "string" ? data.termEndsOn.trim() : "";
   if (!endsOn) {
-    return "This hand was raised before a hand could name an end date. Seat them with no end date and the role ends with the season.";
+    return i18n._(msg({ message: "This hand was raised before a hand could name an end date. Seat them with no end date and the role ends with the season.", context: "submissions inbox, raised hand with no end date" }));
   }
   if (data.followsSeason === true) {
-    return `Asks to sit until the season ends, which was ${endsOn} when the hand was raised. Seat them with no end date to honour it.`;
+    return i18n._(msg({ message: `Asks to sit until the season ends, which was ${endsOn} when the hand was raised. Seat them with no end date to honour it.`, context: "submissions inbox, raised hand that follows the season" }));
   }
-  return `Asks to sit until ${endsOn}. Give the role that end date when you seat them.`;
+  return i18n._(msg({ message: `Asks to sit until ${endsOn}. Give the role that end date when you seat them.`, context: "submissions inbox, raised hand with its own end date" }));
 }
 
 export function RaisedHandTerm({ data }: { data: Record<string, unknown> }) {
+  useLocaleRerender();
   const caution = typeof data.caution === "string" && data.caution.trim() ? data.caution : null;
   return (
     <div className="mb-4 rounded-lg border border-gray-200 bg-white px-3 py-2" data-raised-hand-term>

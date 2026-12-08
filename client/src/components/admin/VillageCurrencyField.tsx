@@ -122,13 +122,13 @@ export default function VillageCurrencyField({
         }}
         className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg bg-white"
       >
-        <option value="">{platformDefault ? `Not chosen yet (platform default ${platformDefault})` : "Not chosen yet"}</option>
+        <option value="">{platformDefault ? t({ message: `Not chosen yet (platform default ${platformDefault})`, context: "VillageCurrencyField, the empty choice when the platform has a default currency" }) : t({ message: "Not chosen yet", context: "VillageCurrencyField, the empty choice when there is no default currency" })}</option>
         {choices.map((c) => (
           <option key={c.code} value={c.code}>
             {c.label}
           </option>
         ))}
-        <option value={ANOTHER}>Another code</option>
+        <option value={ANOTHER}>{t({ message: "Another code", context: "VillageCurrencyField, option: a currency code the list does not carry" })}</option>
       </select>
       {another && (
         <input
@@ -153,8 +153,8 @@ export default function VillageCurrencyField({
       ) : code && fxCovered.length > 0 && !covered ? (
         <p id="project-fiat-currency-note" className="text-[11px] text-amber-700 mt-0.5">
           {/* No control records a rate by hand yet, so this names none. */}
-          There is no daily rate for {code}, so anyone viewing in another currency sees your
-          amounts unconverted. Prices themselves are unaffected.
+          <Trans context="VillageCurrencyField, p: the chosen currency has no daily rate">There is no daily rate for {code}, so anyone viewing in another currency sees your
+          amounts unconverted. Prices themselves are unaffected.</Trans>
         </p>
       ) : (
         <p id="project-fiat-currency-note" className="text-[11px] text-muted-foreground mt-0.5">
