@@ -372,4 +372,15 @@ describe("the sheet's tabs", () => {
     expect(roles).toContain("<ProposeBanner");
     expect(roles).toContain("<RolesBand");
   });
+
+  it("put an applicant's card before the plate on a phone, read once, and leave the wide layout alone", () => {
+    const page = readFileSync(resolve(__dirname, "../../pages/Profile.tsx"), "utf8");
+    // One ApplicantCards on the page: the card reads /api/me/application-next once.
+    expect(page.match(/<ApplicantCards \/>/g)).toHaveLength(1);
+    const log = page.slice(page.indexOf('data-quest-log=""') - 200, page.indexOf('data-quest-log=""'));
+    // Below lg the quest log column dissolves into the page's one column; from lg up it is the same column as before.
+    expect(log).toContain('className="contents min-w-0 lg:flex lg:flex-col lg:gap-8 lg:pt-16"');
+    const cards = page.slice(page.indexOf("<ApplicantCards />") - 120, page.indexOf("<ApplicantCards />"));
+    expect(cards).toContain("max-lg:order-first");
+  });
 });
