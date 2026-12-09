@@ -105,6 +105,10 @@ describe("changing a sent application on its own form", () => {
     expect(document.querySelector("[data-editing-note]")).not.toBeNull();
     await waitFor(() => expect((screen.getByLabelText(OPEN_WORDS.whyLabel) as HTMLTextAreaElement).value).toBe("TEST why me"));
     expect(stoneNow()).toBe("review");
+    // The promises for an unconfirmed first send do not apply to a confirmed application being changed.
+    expect(document.body.textContent).not.toContain("Nothing reaches us until you confirm your email");
+    expect(document.body.textContent).not.toContain("we delete what you sent");
+    expect(document.querySelector("[data-review-promises]")).not.toBeNull();
     const email = screen.getByLabelText(OPEN_WORDS.emailLabel) as HTMLInputElement;
     expect(email.value).toBe("test+ana@example.invalid");
     expect(email.readOnly).toBe(true);

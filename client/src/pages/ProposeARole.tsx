@@ -734,7 +734,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
         <span className="sr-only"> · </span>
         <MoonText text={labels[i]} />
       </h2>
-      <p className="max-w-2xl text-base leading-relaxed text-muted-foreground"><MoonText text={intro[i]} /></p>
+      {!(editing && i === LAST_STONE) && <p className="max-w-2xl text-base leading-relaxed text-muted-foreground"><MoonText text={intro[i]} /></p>}
     </div>
   );
   const pct = role.terms?.commitmentPct;
@@ -972,7 +972,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
                 <SeasonServes goals={form.goals} serves={{}} onServes={() => {}} showGoals={false} agreed={agreed} onAgreed={setAgreed} membership={editing ? null : <MembershipAtApplication signedIn={!!me} choice={membership} onChoice={setMembership} refreshKey={letterRead} />} />
                 <Beside id="propose-problem-agreed" message={problemOn("agreed") ?? problemOn("membership")} />
               </div>
-              <ReviewPromises talks={role.conversations?.length ?? 0} letters={editing ? undefined : { words: form.lettersTick, checked: lettersYes, onChange: setLettersYes }} />
+              <ReviewPromises talks={role.conversations?.length ?? 0} sent={!!editing} letters={editing ? undefined : { words: form.lettersTick, checked: lettersYes, onChange: setLettersYes }} />
             </section>
 
             {/* The honeypot. Named `hp` so no autofill heuristic fills it; see ReserveHome.tsx. */}
