@@ -16,6 +16,7 @@ import { chooseApplicantLanguage } from "@shared/applicantLanguage";
 import { sayOnProfile, statusView, type StatusServedForView } from "@shared/applicantWords";
 import { editPath } from "@/components/fireflyPath/editDoors";
 import BookedIt from "@/components/openProposal/BookedIt";
+import OfferTrail from "@/components/openProposal/OfferTrail";
 
 type Next = { ref: string; status: StatusServedForView & { locale?: string } };
 
@@ -107,6 +108,8 @@ export default function ApplicationNextCard() {
           <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
         </a>
       )}
+      {/* Every offer and counter-offer, and what waits on whom (the lead, 8 Dec 2026, 59a). An open proposal's only. */}
+      {next.ref.startsWith("op-") && <OfferTrail applicationRef={next.ref} signedIn answerHref={page} />}
       <a href={page} className={`mt-4 ${DOOR}`} data-application-next-open="">
         {t({ message: "Open your proposal", context: "profile: the applicant's next-step card, link to the status page" })}
         <ArrowRight className="size-4 shrink-0" aria-hidden="true" />

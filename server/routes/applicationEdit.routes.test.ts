@@ -13,6 +13,7 @@
  *   - the team reads what changed since they last read it, once
  *   - erasing the application erases the record of edits
  *   - the applicant reads back their own answers to change them, by the same proofs, never what the village keeps
+ *   - the applicant follows their offers and counter-offers (59a), by the same proofs, with no decider's name
  */
 import fs from "node:fs";
 import http from "node:http";
@@ -365,6 +366,58 @@ describe.skipIf(!configured)("the applicant edits their whole application, on a 
     expect((await call("GET", link)).body.termsFixed).toBe(true);
     await q("INSERT INTO application_steps (application_ref, kind, detail_json) VALUES (?, 'to_circle', '{}')", [id]);
     expect((await call("GET", link)).body.open).toBe(false);
+  });
+
+  it("the applicant follows every offer and counter-offer: who, when, what waits on whom; by the same proofs, never a name", async () => {
+    const id = await confirmed("own-offers@example.test");
+    const token = encodeURIComponent(signLink("application_status", { ref: id }, 1));
+    const link = `/api/application-status/${id}/offers?token=${token}`;
+    // Before any counter-offer: their own proposal, waiting on nobody's reply.
+    const first = await call("GET", link);
+    expect(first.status, first.text).toBe(200);
+    expect(first.headers.get("cache-control")).toBe("no-store");
+    expect(first.body.trail).toMatchObject({ countered: false, agreed: false, open: true, onYou: [], onUs: [] });
+    expect(first.body.trail.items.map((i: any) => [i.who, i.kind])).toEqual([["you", "proposed"]]);
+    expect(first.body.trail.items[0].lines).toContainEqual({ label: "Price for Lead Steward", to: "The suggested price" });
+    // We offer twice, after it was sent: two settings, then the role's price. The trail names no person.
+    const at1 = new Date(Date.now() + 1000).toISOString();
+    const at2 = new Date(Date.now() + 2000).toISOString();
+    const co = {
+      revisions: [{ at: at1, byId: FOUNDER.id, by: FOUNDER.name, changes: [{ key: "rhythm", from: "weekly", to: "monthly" }, { key: "ending", from: null, to: "TEST a gentle ending" }] }],
+      replies: {},
+      roles: { revisions: [{ n: 1, at: at2, byId: FOUNDER.id, by: FOUNDER.name, changes: [{ roleId: gate, key: "price", from: null, to: "5000" }] }], replies: {} },
+    };
+    await q("UPDATE open_role_proposals SET body_json = JSON_SET(body_json, '$.counterOffer', JSON_EXTRACT(?, '$')) WHERE id = ?", [JSON.stringify(co), id]);
+    const offered = await call("GET", link);
+    expect(offered.body.trail.items.map((i: any) => [i.who, i.kind, i.at])).toEqual([
+      ["us", "offered", at2],
+      ["us", "offered", at1],
+      ["you", "proposed", expect.any(String)],
+    ]);
+    expect(offered.body.trail.items[0].lines).toEqual([{ label: "Price for Lead Steward", from: null, to: "5000" }]);
+    expect(offered.body.trail.items[1].lines).toEqual([{ label: "Rhythm", from: "weekly", to: "monthly" }, { label: "Ending", from: null, to: "TEST a gentle ending" }]);
+    expect(offered.body.trail).toMatchObject({ countered: true, agreed: false, onUs: [] });
+    expect(offered.body.trail.onYou).toEqual(expect.arrayContaining(["Rhythm", "Ending", "Price for Lead Steward"]));
+    expect(offered.text).not.toContain(FOUNDER.name);
+    expect(offered.text).not.toContain(FOUNDER.id);
+    // They answer: one accepted, one to talk about. Their reply is on the trail, and the talk waits on us.
+    await new Promise((r) => setTimeout(r, 2100));
+    const replied = await call("POST", `/api/application-status/${id}/terms?token=${token}`, { replies: { rhythm: { choice: "talk", note: "TEST fortnightly?" }, ending: { choice: "accept", note: "" } } });
+    expect(replied.status, replied.text).toBe(200);
+    const after = await call("GET", link);
+    expect(after.body.trail.items[0]).toMatchObject({ who: "you", kind: "answered", lines: [{ label: "Rhythm", choice: "talk", note: "TEST fortnightly?" }, { label: "Ending", choice: "accept", note: "" }] });
+    expect(after.body.trail.onUs).toEqual(["Rhythm"]);
+    expect(after.body.trail.onYou).toEqual(["Price for Lead Steward"]);
+    // Who may read: the link, a verified visit at the same address, the applicant's own account; nobody else.
+    expect((await call("GET", `/api/application-status/${id}/offers?token=nope`)).status).toBe(404);
+    expect((await call("GET", `/api/application-status/${id}/offers`)).status).toBe(404);
+    expect((await call("GET", `/api/application-status/${id}/offers`, undefined, null, emailKeyOf("someone@example.test"))).status).toBe(404);
+    expect((await call("GET", `/api/application-status/${id}/offers`, undefined, null, emailKeyOf("own-offers@example.test"))).status).toBe(200);
+    expect((await call("GET", `/api/governance/applications/${id}/offers`, undefined, OUTSIDER.id)).status).toBe(404);
+    expect((await call("GET", `/api/governance/applications/${id}/offers`, undefined, FOUNDER.id)).status).toBe(404);
+    expect((await call("GET", `/api/governance/applications/${id}/offers`)).status).toBe(401);
+    await usersRepo(pool).add({ id: "u-ae-own-offers", name: "Rowan Field", email: "own-offers@example.test", passwordHash: "x", emailVerifiedAt: "2026-01-01T00:00:00.000Z", paths: [] } as any);
+    expect((await call("GET", `/api/governance/applications/${id}/offers`, undefined, "u-ae-own-offers")).status).toBe(200);
   });
 
   it("a long application's edit comes as the multipart post's one field, as the form sends one past the JSON limit", async () => {
