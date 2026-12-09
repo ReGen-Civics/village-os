@@ -21,7 +21,7 @@ import { runSeraTool, SERA_TOOLS, type SeraActor } from "./seraAgent";
 const ROOT = path.resolve(__dirname, "..", "..");
 
 /** What a model-facing source must never name. */
-const FORBIDDEN = [...SELECTION_IS_HUMAN, "applicationReview", "applicantOnboarding", "scorecards", "walkthrough", "/applications/", "interviewer_roles", "selection_criteria", "application_guide_notes", "conversationGuide", "applicationGuide", "guide-notes", "application_conversation_notes", "conversationNotes", "applicationConversationNotes", "conversation-notes", "conversationNoteFiles"];
+const FORBIDDEN = [...SELECTION_IS_HUMAN, "applicationReview", "applicantOnboarding", "scorecards", "walkthrough", "/applications/", "interviewer_roles", "selection_criteria", "application_guide_notes", "conversationGuide", "applicationGuide", "guide-notes", "application_conversation_notes", "conversationNotes", "applicationConversationNotes", "conversation-notes", "conversationNoteFiles", "application_reads", "applicationReads", "proposalEdits", "proposalEditsOf", "changedSinceRead"];
 
 export function namesForbidden(source: string): string[] {
   return FORBIDDEN.filter((f) => source.includes(f));
@@ -61,6 +61,10 @@ describe("the scan sees what it is told to look for", () => {
     expect(namesForbidden('import { NOTES_WORDS } from "../../shared/conversationNotes"')).toContain("conversationNotes");
     expect(namesForbidden('import * as n from "../repos/applicationConversationNotes"')).toContain("applicationConversationNotes");
     expect(namesForbidden("GET /api/governance/applications/:ref/conversation-notes/:id/file")).toContain("conversation-notes");
+    // The applicant's edits and the team's reads of them (0469, the lead, 8 Dec 2026): the table, its repo, the rules.
+    expect(namesForbidden("SELECT read_at FROM application_reads")).toContain("application_reads");
+    expect(namesForbidden('import { lastReadOf } from "../repos/applicationReads"')).toContain("applicationReads");
+    expect(namesForbidden('import { readEdits } from "../../shared/proposalEdits"')).toContain("proposalEdits");
   });
 });
 
@@ -88,6 +92,9 @@ describe("the review's own files call no model", () => {
     // The conversation guide's notes (0417): written and read by people, never by a model.
     "server/repos/applicationGuide.ts",
     "shared/conversationGuide.ts",
+    // The applicant's edits and the team's reads of them (0469): kept and read by people, never by a model.
+    "shared/proposalEdits.ts",
+    "server/repos/applicationReads.ts",
   ];
   const MODEL_IMPORT = /anthropic|openai|saberra|seraAgent|companions|roleGuide|llm|generateText|messages\.create/i;
   for (const file of OWN) {
@@ -126,6 +133,9 @@ describe("the agent tool tables are refused the reads", () => {
       "/api/governance/applications/op-0123456789abcdef0123/shortlist",
       "/api/governance/applications/op-0123456789abcdef0123/references/1/notes",
       "/api/application-status/op-0123456789abcdef0123/references",
+      // The applicant's own edit, and the member's door for it (the lead, 8 Dec 2026).
+      "/api/application-status/op-0123456789abcdef0123/edit",
+      "/api/governance/applications/op-0123456789abcdef0123/edit",
       // A member's own application for a first long-term role (the lead, 19 Nov 2026): its walkthrough, the member's
       // count of their references and the door they give them through.
       "/api/governance/applications/sa-0123456789abcdef/walkthrough",

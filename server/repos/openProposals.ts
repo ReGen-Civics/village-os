@@ -435,6 +435,8 @@ export const ANONYMISE_REMOVES = [
   "$.roles[1].paySplit",
   "$.roles[2].payAsk",
   "$.roles[2].paySplit",
+  // The record of the applicant's edits (shared/proposalEdits.ts) keeps what their answers said before, so it goes too.
+  "$.edits",
 ] as const;
 
 /** What anonymising leaves: the application's substance, with nothing that names or reaches the person. */
@@ -720,6 +722,37 @@ export async function setCounterOffer(db: Db, id: string, counterOffer: unknown)
     "UPDATE open_role_proposals SET body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.counterOffer', JSON_EXTRACT(?, '$')) WHERE id = ? AND status = 'confirmed'",
     [JSON.stringify(counterOffer), id],
   );
+  return Number(result.affectedRows ?? 0) === 1;
+}
+
+/** The record of the applicant's edits (shared/proposalEdits.ts), as stored. Never read by an AI. */
+export async function proposalEditsOf(db: Db, id: string): Promise<unknown> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT JSON_EXTRACT(body_json, '$.edits') AS v FROM open_role_proposals WHERE id = ?", [id]);
+  return rows.length ? json(rows[0].v) : null;
+}
+
+/**
+ * THE APPLICANT EDITS THEIR APPLICATION (shared/proposalEdits.ts): each changed answer set or removed in place, so
+ * everything the village keeps on the application (its term, the letter, the counter-offer, the decision's words)
+ * stays exactly as it was. The record of edits is written with them, and the why and aim versions when those changed.
+ * Guarded on `confirmed`, so a decided application never changes under its decision. The caller holds the row lock
+ * and has checked the stage and the freeze.
+ */
+export async function editOpenProposal(
+  db: Db,
+  id: string,
+  p: { set: Record<string, unknown>; remove: readonly string[]; edits: unknown[]; versions: unknown[] | null; name?: string },
+): Promise<boolean> {
+  const SAFE = /^[A-Za-z]+$/;
+  const setKeys = Object.keys(p.set).filter((k) => SAFE.test(k));
+  const removeKeys = p.remove.filter((k) => SAFE.test(k) && !setKeys.includes(k));
+  let expr = "COALESCE(body_json, JSON_OBJECT())";
+  if (removeKeys.length) expr = `JSON_REMOVE(${expr}, ${removeKeys.map((k) => `'$.${k}'`).join(", ")})`;
+  const pairs = [...setKeys.map((k) => `'$.${k}', JSON_EXTRACT(?, '$')`), "'$.edits', JSON_EXTRACT(?, '$')", ...(p.versions ? ["'$.proposalVersions', JSON_EXTRACT(?, '$')"] : [])];
+  const values = [...setKeys.map((k) => JSON.stringify(p.set[k])), JSON.stringify(p.edits), ...(p.versions ? [JSON.stringify(p.versions)] : [])];
+  // JSON_EXTRACT(?, '$') makes each a JSON value on MySQL and MariaDB alike (MariaDB has no CAST AS JSON).
+  const named = typeof p.name === "string" && p.name.trim() ? ", name = ?" : "";
+  const [result] = await db.query<ResultSetHeader>(`UPDATE open_role_proposals SET body_json = JSON_SET(${expr}, ${pairs.join(", ")})${named} WHERE id = ? AND status = 'confirmed'`, [...values, ...(named ? [p.name as string] : []), id]);
   return Number(result.affectedRows ?? 0) === 1;
 }
 

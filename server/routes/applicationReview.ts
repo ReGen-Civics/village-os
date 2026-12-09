@@ -67,9 +67,11 @@ import { wordsIn } from "../../shared/applicantWords";
 import { languageOf } from "../lib/applicantLanguage";
 import { applicantOffer, replyOffer } from "../lib/counterOffer";
 import { registerApplicantOnboarding } from "./applicantOnboarding";
-import { applicantStagesOf, bookedByApplicant, refineProposal, sendToCircle, withdrawApplication } from "../lib/applicantOnboarding";
+import { applicantStagesOf, bookedByApplicant, editProposal, refineProposal, sendToCircle, withdrawApplication, type EditPlan, type EditRefused } from "../lib/applicantOnboarding";
+import type { StoredOpenProposal } from "../repos/openProposals";
 import { emailKeyOf } from "../../shared/comms/address";
 import { REFINE_ERRORS } from "../../shared/proposalRefine";
+import { EDIT_REFUSALS } from "../../shared/proposalEdits";
 import path from "node:path";
 import { letterAnswered } from "../lib/letterWatch";
 import { APPLICANT_LETTER_WORDS, readApplicantLetter } from "../../shared/applicantLetter";
@@ -84,7 +86,18 @@ export const REVIEW_CLOCK_JOB = "application-review-clock";
 
 const NOT_HERE = { error: "not_found", message: REVIEW_WORDS.notFound };
 
-export function registerApplicationReview(app: Express, deps: DecideRouteDeps & { overLimit(bucket: string, max: number, windowMs: number): Promise<boolean>; clientIp?(req: any): string }): void {
+/**
+ * The form's own checks for an edit (server/routes/openProposals.ts `prepareEdit`), and the removal of files and
+ * recordings an edit wrote or took off. Absent: the edit doors answer as if they were not here.
+ */
+export interface EditDoorDeps {
+  prepareEdit?: (req: any, raw: Record<string, unknown>, stored: StoredOpenProposal) => Promise<{ ok: true; plan: EditPlan } | EditRefused>;
+  discardEditParts?: (ref: string, parts: ReadonlyArray<{ id: string; kind: string }>) => Promise<void>;
+  /** The address this device proved at the entrance, as its key (EntranceHandle.verifiedAddress): a visitor edits their own. */
+  verifiedAddress?: (req: any) => Promise<string | null>;
+}
+
+export function registerApplicationReview(app: Express, deps: DecideRouteDeps & EditDoorDeps & { overLimit(bucket: string, max: number, windowMs: number): Promise<boolean>; clientIp?(req: any): string }): void {
   // Applicants' data and decisions: no agent account, and no write through the connector (server/lib/applicantDoorGuard.ts).
   app.use([...APPLICANT_DOOR_PREFIXES.applicationReview], applicantDoorGuard(deps));
   const { authedUser, guardCapability, getPool, overLimit } = deps;
@@ -143,6 +156,44 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     if (!ref || !token || !(await statusByToken(work, ref, token))) return res.status(404).json(NOT_HERE);
     const out = await refineProposal(work, ref, req.body);
     out.ok ? res.json({ success: true, versions: out.versions }) : res.status(out.status).json({ error: out.error, message: REFINE_ERRORS[out.error] });
+  });
+
+  // ── The applicant edits their whole application (the lead, 8 Dec 2026) ───────────
+  /* "Can we change it that they can edit EVERYTHING and this is accessible in their profile - and that any edits are
+     noted." (shared/proposalEdits.ts). By the emailed link or a verified visit here; signed in as a member below, under
+     the guarded prefix. The body is the form's own answers; a key it does not carry keeps what is kept. */
+  const editAnswer = async (req: any, res: any, ref: string) => {
+    if (!deps.prepareEdit || !deps.discardEditParts) return res.status(404).json(NOT_HERE);
+    const raw = req.body && typeof req.body === "object" ? (req.body as Record<string, unknown>) : {};
+    const out = await editProposal(work, ref, (stored) => deps.prepareEdit!(req, raw, stored), (parts) => deps.discardEditParts!(ref, parts));
+    if (out.ok) return res.json({ success: true, changed: out.changed, edits: out.edits });
+    if (out.answer) return out.answer(res);
+    res.status(out.status).json({ error: out.error, ...(out.field ? { field: out.field } : {}), ...(out.message ? { message: out.message } : {}) });
+  };
+
+  app.post("/api/application-status/:ref/edit", async (req, res) => {
+    const ref = refOf(req);
+    const token = typeof req.query.token === "string" ? req.query.token.slice(0, TOKEN_MAX) : "";
+    if (await overLimit(`application-edit:${deps.clientIp ? deps.clientIp(req) : "x"}`, 30, 10 * MINUTE)) return res.status(429).json({ error: "too_many", message: EDIT_REFUSALS.too_many });
+    if (!ref || kindOfRef(ref) !== "open") return res.status(404).json(NOT_HERE);
+    // The link proves who edits, as it does for the status page; else this device's verified visit at the same address.
+    if (token) {
+      if (!(await statusByToken(work, ref, token))) return res.status(404).json(NOT_HERE);
+    } else {
+      const proved = deps.verifiedAddress ? await deps.verifiedAddress(req).catch(() => null) : null;
+      const own = proved ? await store.readOpenProposal(getPool(), ref) : null;
+      if (!proved || !own?.email || emailKeyOf(own.email) !== proved) return res.status(404).json(NOT_HERE);
+    }
+    await editAnswer(req, res, ref);
+  });
+
+  app.post("/api/governance/applications/:ref/edit", async (req, res) => {
+    const viewer = await authedUser(req);
+    if (!viewer) return res.status(401).json({ error: "auth_required" });
+    if (await overLimit(`application-edit:${String(viewer.id)}`, 30, 10 * MINUTE)) return res.status(429).json({ error: "too_many", message: EDIT_REFUSALS.too_many });
+    const ref = refOf(req);
+    if (!ref || kindOfRef(ref) !== "open" || !(await isApplicant(work, ref, String(viewer.id)))) return res.status(404).json(NOT_HERE);
+    await editAnswer(req, res, ref);
   });
 
   // ── The applicant withdraws (the lead, 27 Nov 2026) ────────────────────────

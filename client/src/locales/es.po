@@ -44403,6 +44403,12 @@ msgctxt "HousingAdminPanel, error when a reservation's status did not save"
 msgid "That status did not save."
 msgstr "Ese estado no se guardó."
 
+# needs-native-review: usage credits, a token that expires (credits lane), 8 Dec 2026
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable ledger.usage_expiry_on, description"
+msgid "When on, at the start of each month in the village's timezone, whatever a member still holds of a token marked \"Expires each month\" in Admin, Tokens moves out of their account and is gone. Only what they held when the month ended is taken. A venture's balance never expires, and a member with a departure open is left for the departure to settle. Off, those credits do not expire. Tokens not marked to expire are never touched."
+msgstr "Cuando está activo, al inicio de cada mes en la zona horaria de la aldea, lo que un miembro todavía tenga de un token marcado \"Vence cada mes\" en Admin, Tokens sale de su cuenta y desaparece. Solo se toma lo que tenía cuando terminó el mes. El saldo de un emprendimiento nunca vence, y a un miembro con una salida abierta se le deja para que la salida lo resuelva. Apagado, esos créditos no vencen. Los tokens no marcados para vencer nunca se tocan."
+
 # needs-native-review: role card rows and the module builder's steps, 26 Nov 2026
 #: client/src/components/modules/builderWords.ts
 msgctxt "module builder journey"
@@ -45963,6 +45969,12 @@ msgstr "Agregar caserío"
 #: client/src/components/canvas/ConflictAgreementPublic.tsx
 msgid "It goes to {powerHolder} instead."
 msgstr "Le llega a {powerHolder}."
+
+# needs-native-review: usage credits, a token that expires (credits lane), 8 Dec 2026
+#: client/src/components/admin/TokensTab.tsx
+msgctxt "tokens tab, expiry switch failed"
+msgid "Could not change whether it expires"
+msgstr "No se pudo cambiar si vence"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 24 Nov 2026
@@ -72188,6 +72200,12 @@ msgctxt "character count under a box"
 msgid "You have reached the {maxText} character limit."
 msgstr "Llegaste al límite de {maxText} caracteres."
 
+# needs-native-review: usage credits, a token that expires (credits lane), 8 Dec 2026
+#: client/src/lib/serverWords/families/token.ts
+msgctxt "server message: token edit"
+msgid "That is not a way a token can expire here"
+msgstr "Esa no es una forma en que un token pueda vencer aquí"
+
 # needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
 #: client/src/components/companion/CompanionPanel.tsx
 msgctxt "guide panel, shown when the ask failed for another reason"
@@ -97012,6 +97030,12 @@ msgctxt "mail settings, reply-to inboxes: the name of the resident path when the
 msgid "Resident"
 msgstr "Residente"
 
+# needs-native-review: usage credits, a token that expires (credits lane), 8 Dec 2026
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable ledger.usage_expiry_on, label"
+msgid "Credits marked to expire do expire at month end"
+msgstr "Los créditos marcados para vencer vencen a fin de mes"
+
 # needs-native-review: new words, 20 Nov 2026
 #: client/src/components/governance/TermsEight.tsx
 msgctxt "terms settings no role has written, in one line"
@@ -106482,6 +106506,12 @@ msgstr "Abriendo la ficha del rol…"
 msgctxt "Mail settings, checklist item 13 button"
 msgid "Send it from the top"
 msgstr "Enviarla desde arriba"
+
+# needs-native-review: usage credits, a token that expires (credits lane), 8 Dec 2026
+#: client/src/components/admin/TokensTab.tsx
+msgctxt "TokensTab, expiry switch on"
+msgid "Expires each month"
+msgstr "Vence cada mes"
 
 #: client/src/components/admin/spring/springWords.ts
 msgctxt "the Spring, Now: a fact's name"
@@ -124156,6 +124186,12 @@ msgctxt "onboarding path: checkinOpen"
 msgid "File your day {d} check-in"
 msgstr "Registre su seguimiento del día {d}"
 
+# needs-native-review: usage credits, a token that expires (credits lane), 8 Dec 2026
+#: client/src/components/admin/TokensTab.tsx
+msgctxt "TokensTab, expiry switch off"
+msgid "Never expires"
+msgstr "Nunca vence"
+
 # needs-native-review: the Gate's board, 29 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
 msgctxt "admin gate board, a role not named"
@@ -128401,6 +128437,12 @@ msgstr "Reabierta. La preselección espera de nuevo su respuesta."
 msgctxt "server message: map scene"
 msgid "Putting an earlier map back is a cartographer's work."
 msgstr "Volver a poner un mapa anterior es trabajo de cartografía."
+
+# needs-native-review: usage credits, a token that expires (credits lane), 8 Dec 2026
+#: client/src/components/admin/TokensTab.tsx
+msgctxt "tokens tab, toast after clearing a token's expiry"
+msgid "{tokName} no longer expires"
+msgstr "{tokName} ya no vence"
 
 # needs-native-review: the road to launch, 28 Nov 2026
 #: client/src/components/road/roadWords.ts
@@ -162654,6 +162696,12 @@ msgstr "Solo las personas que deciden esta propuesta ven esto. Abra los enlaces 
 msgctxt "road to launch, the guide's slot"
 msgid "Your guide"
 msgstr "Su guía"
+
+# needs-native-review: usage credits, a token that expires (credits lane), 8 Dec 2026
+#: client/src/components/admin/TokensTab.tsx
+msgctxt "tokens tab, toast after setting a token to expire"
+msgid "{tokName} now expires at the end of each month for the person given it. A venture's balance never expires"
+msgstr "{tokName} ahora vence al final de cada mes para la persona que lo recibió. El saldo de un emprendimiento nunca vence"
 
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts

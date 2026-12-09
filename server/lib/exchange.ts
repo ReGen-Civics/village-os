@@ -240,6 +240,9 @@ export function tradingProblem(slug: string): string | null {
   if (def.kind !== "credit") {
     return `${def.name} is a ${def.kind} token. Only credits are bought and swapped here`;
   }
+  if (def.expiryPolicy) {
+    return `${def.name} expires for the person it was given to. It is given and spent at the village's ventures, and never bought or swapped`;
+  }
   const weighs = weightTokenListingProblem(slug);
   if (weighs) return weighs;
   if (moduleSoldTokens().has(slug)) {
@@ -327,6 +330,7 @@ export function purchaseProblem(slug: string): string | null {
     if (def.kind === "recognition") return `${slug} is recognition, never for sale`;
     if (def.governance === "hypha") return `${slug} is governed on Hypha`;
     if (def.kind !== "credit") return `${def.name} is a ${def.kind} token, and only credits are sold here`;
+    if (def.expiryPolicy) return `${def.name} expires and is never sold`;
     const weighs = weightTokenListingProblem(slug);
     if (weighs) return weighs;
     if (moduleSoldTokens().has(slug)) return `${slug} already has a selling module`;
