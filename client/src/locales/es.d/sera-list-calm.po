@@ -1,0 +1,14 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the button that holds the circle filter and the keyboard on Sera's list, 2026-12-08
+msgctxt "sera changes"
+msgid "More"
+msgstr "Más"
+
+# needs-native-review: one press that ticks every small change shown and opens the sheet, 2026-12-08
+msgctxt "sera answers"
+msgid "Take all {nTakeAll}"
+msgstr "Tomar todos ({nTakeAll})"
