@@ -9,11 +9,6 @@ msgid "Everyone proposing for {roleName}, in the order they arrived"
 msgstr "Quienes proponen para {roleName}, en el orden en que llegaron"
 
 # needs-native-review: the neutral AI note on a Gate card, 2026-12-09
-msgctxt "admin gate card, AI note could not be read"
-msgid "The note could not be read. Close and open it to try again."
-msgstr "No se pudo leer la nota. Ciérrela y ábrala para intentarlo de nuevo."
-
-# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
 msgctxt "admin gate card, AI note: a role card requirement"
 msgid "Experience"
 msgstr "Experiencia"
@@ -74,16 +69,6 @@ msgid "Proposing"
 msgstr "Propone"
 
 # needs-native-review: the neutral AI note on a Gate card, 2026-12-09
-msgctxt "admin gate card, opens the neutral AI note"
-msgid "The factual note on {first}'s proposal"
-msgstr "La nota de hechos sobre la propuesta de {first}"
-
-# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
-msgctxt "admin gate card, opens the neutral AI note, short"
-msgid "Factual note"
-msgstr "Nota de hechos"
-
-# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
 msgctxt "admin gate card, AI note: mentioned without saying it clearly"
 msgid "unclear"
 msgstr "poco claro"
@@ -122,3 +107,28 @@ msgstr "Leyendo la nota…"
 msgctxt "admin gate card, AI note table: no note written yet for this applicant"
 msgid "not written yet"
 msgstr "aún sin escribir"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note could not be read, inside the comments"
+msgid "The note could not be read. Close the comments and open them to try again."
+msgstr "No se pudo leer la nota. Cierre los comentarios y ábralos para intentarlo de nuevo."
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note heading inside the comments"
+msgid "Factual note"
+msgstr "Nota de hechos"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note heading inside the comments, naming the role it reads against"
+msgid "Factual note on {roleName}"
+msgstr "Nota de hechos sobre {roleName}"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note: the box's name for a screen reader"
+msgid "Factual note, written by AI"
+msgstr "Nota de hechos, escrita por IA"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note: the mark that says a machine wrote it"
+msgid "Written by AI"
+msgstr "Escrita por IA"

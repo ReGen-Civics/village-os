@@ -1611,19 +1611,34 @@ describe("THE NEUTRAL AI NOTE ON A CARD (the lead, 8 Dec 2026)", () => {
     expect(container.querySelector("[data-gate-note]")).toBeNull();
   });
 
-  it("on, the box reads the note for the card's role: the disclaimer once, the facts, the table in the order served, and its version", async () => {
+  it("on, Comment opens the note and the reviewers' notes in one place, with the comment box below them (the lead, 9 Dec 2026)", async () => {
     answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
     answers["/api/admin/open-proposals"] = () => json({ ...DESK, aiNote: true });
-    answers["/api/admin/open-proposals/op-p3/ai-note?role=r-ops"] = () => json(NOTE);
+    let asked = 0;
+    answers["/api/admin/open-proposals/op-p3/ai-note?role=r-ops"] = () => (asked++, json(NOTE));
+    answers["/api/admin/gate-cards/op-p3/comments"] = () => json({ comments: [{ id: 7, by: "Mara", body: "Strong on the land.", at: "2026-11-20T10:00:00.000Z", mine: false, stage: "review" }] });
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");
-    const box = container.querySelector('[data-gate-card="op-p3"] [data-gate-note="op-p3"]') as HTMLDetailsElement;
-    expect(box).not.toBeNull();
-    // A member's application has no note box.
-    expect(container.querySelector('[data-gate-card="sa-m1"] [data-gate-note]')).toBeNull();
-    box.open = true;
-    fireEvent(box, new Event("toggle"));
-    await waitFor(() => expect(box.querySelector("[data-gate-note-disclaimer]")?.textContent).toBe(NOTE.disclaimer));
+    // No separate note button on the card's row any more, and nothing is read until the comments open.
+    expect(container.querySelector("[data-gate-note-open]")).toBeNull();
+    expect(container.querySelector("[data-gate-note]")).toBeNull();
+    expect(asked).toBe(0);
+    const thread = container.querySelector('[data-gate-card="op-p3"] [data-gate-comments="op-p3"]') as HTMLDetailsElement;
+    thread.open = true;
+    fireEvent(thread, new Event("toggle"));
+    const box = await waitFor(() => {
+      const b = thread.querySelector('[data-gate-note="op-p3"]') as HTMLElement | null;
+      expect(b?.querySelector("[data-gate-note-disclaimer]")?.textContent).toBe(NOTE.disclaimer);
+      return b!;
+    });
+    // One place: the note first, marked as written by AI, then the reviewers' notes, then the open comment box.
+    expect(box.querySelector("[data-gate-note-ai]")?.textContent).toBe("Written by AI");
+    expect(box.textContent).toContain("Factual note on Operations Steward");
+    await waitFor(() => expect(thread.querySelector('[data-gate-comment="7"]')).not.toBeNull());
+    const order = Array.from(thread.querySelectorAll("[data-gate-note], [data-gate-comment], [data-gate-comment-box]")).map((el) =>
+      el.hasAttribute("data-gate-note") ? "note" : el.hasAttribute("data-gate-comment") ? "comment" : "box",
+    );
+    expect(order).toEqual(["note", "comment", "box"]);
     expect(box.querySelectorAll("[data-gate-note-disclaimer]")).toHaveLength(1);
     expect(box.querySelector('[data-gate-note-fact="experience"]')?.textContent).toContain('"six years"');
     expect(Array.from(box.querySelectorAll("[data-gate-note-row]")).map((r) => r.getAttribute("data-gate-note-row"))).toEqual(["op-p5", "op-p3"]);
@@ -1631,5 +1646,26 @@ describe("THE NEUTRAL AI NOTE ON A CARD (the lead, 8 Dec 2026)", () => {
     expect(box.querySelector("[data-gate-note-source]")?.textContent).toContain("v-00112233aabbccdd");
     // Nothing in it votes, scores or ranks: every word but the disclaimer's own "does not judge or rank".
     expect((box.textContent ?? "").replace(NOTE.disclaimer, "")).not.toMatch(/\b(vote|score|rank(ed)?|recommend|shortlist)\b/i);
+    // A member's application has no note in its comments.
+    const member = container.querySelector('[data-gate-card="sa-m1"] [data-gate-comments]') as HTMLDetailsElement | null;
+    if (member) {
+      member.open = true;
+      fireEvent(member, new Event("toggle"));
+    }
+    expect(container.querySelector('[data-gate-card="sa-m1"] [data-gate-note]')).toBeNull();
+  });
+
+  it("where the route says no (the setting turned off since the board loaded), the comments stand alone", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    answers["/api/admin/open-proposals"] = () => json({ ...DESK, aiNote: true });
+    answers["/api/admin/gate-cards/op-p3/comments"] = () => json({ comments: [] });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const thread = container.querySelector('[data-gate-card="op-p3"] [data-gate-comments="op-p3"]') as HTMLDetailsElement;
+    thread.open = true;
+    fireEvent(thread, new Event("toggle"));
+    await waitFor(() => expect(thread.querySelector("[data-gate-comment-box]")).not.toBeNull());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(thread.querySelector("[data-gate-note]")).toBeNull();
   });
 });
