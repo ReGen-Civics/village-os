@@ -89,6 +89,9 @@ describe("the sheet's tabs", () => {
     expect(TAB_OF_ANCHOR["sheet-paths"]).toBe("road");
     expect(TAB_OF_ANCHOR["invite"]).toBe("party");
     expect(TAB_OF_ANCHOR["powers"]).toBe("powers");
+    // The Road's fold of the member's own words opens for a link into it (/profile#gene-keys from the Gene Keys page).
+    expect(TAB_OF_ANCHOR["gene-keys"]).toBe("words");
+    expect(TAB_OF_ANCHOR["journal"]).toBe("words");
   });
 
   it("open Roles for the role cards, the section and each role, and the Road for a path's card", () => {

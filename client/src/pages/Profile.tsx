@@ -23,7 +23,6 @@ import RoleStartSteps from "@/components/profile/RoleStartSteps";
 import type { MembershipSigning } from "@shared/membershipSigning";
 import PathFacts from "@/components/profile/PathFacts";
 import InventoryCard from "@/components/profile/InventoryCard";
-import QuietSection from "@/components/profile/QuietSection";
 import { SHEET_SECTIONS, sectionLine } from "@/components/profile/sheetSections";
 import SeasonPlanSection from "@/components/profile/SeasonPlanSection";
 import JoiningWordsSection from "@/components/profile/JoiningWordsSection";
@@ -87,6 +86,7 @@ import { useDashData } from "@/components/profileDash/useDashData";
 import PartiesCard from "@/components/profileDash/PartiesCard";
 import { BTN_LINE, LINK } from "@/components/profileDash/dashUi";
 import { getFormattingLocale } from "@/i18n/i18n";
+import { EYEBROW } from "@/components/journey/look";
 
 /**
  * THE CHARACTER SHEET.
@@ -167,12 +167,17 @@ export default function Profile() {
   const [tab, setTab] = useState<SheetTab>("today");
   /** The quest log in full (the board, the asks, the quests), under the one list of follow-ups. */
   const [logOpen, setLogOpen] = useState(false);
+  /** The Road's fold of the member's own words; a link into it opens it (TAB_OF_ANCHOR "words"). */
+  const [wordsOpen, setWordsOpen] = useState(false);
   /** A place on the sheet: a tab opens, and "log" opens the quest log in full. Stable, for the tabs' hash listener. */
   const onPlace = useCallback((place: ProfileTab) => {
     // The quest log lives on Today: open the page, then the log in full.
     if (place === "log") {
       setTab("today");
       setLogOpen(true);
+    } else if (place === "words") {
+      setTab("road");
+      setWordsOpen(true);
     } else setTab(place);
   }, []);
   /** Where the tab strip sits before it sticks: a tab chosen further down the page opens at the panel's start. */
@@ -794,7 +799,7 @@ export default function Profile() {
             {panel(
               "road",
               <>
-                {/* YOUR PATH, the one featured card (the Root): the next step, what comes after, and the walk so far. */}
+                {/* THE ROAD (B+): your one next step first, then how far you have come and the paths you may walk. */}
                 {path ? (
                   <YourPathCard path={path}>
                     <RoleStartSteps embedded skipHref={path.step.href} onShown={setStartStepsShown} />
@@ -810,25 +815,24 @@ export default function Profile() {
                 <div className="empty:hidden">
                   <Suspense fallback={null}><OnboardingPath onDay={setPathDay} /></Suspense>
                 </div>
-                {stages && prog && !firstDays ? (
-                  <StagePanel catalogue={prog.capabilityCatalogue ?? []} stages={stages} nextAction={path ? null : (me?.nextAction ?? null)} />
-                ) : null}
-                {/* The anchor the surfaced banner points at. */}
-                <div id="sheet-paths" className="scroll-mt-40">
-                  <PathsPanel
-                    tiles={pathTiles}
-                    claimedIds={user.paths}
-                    offerKnown={offerKnown}
-                    saving={savingPath}
-                    error={pathError}
-                    onToggle={togglePath}
-                    ladders={ladders}
-                  />
+                <div className="grid items-start gap-6 sm:gap-8 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" data-road="">
+                  {config && prog ? (
+                    <MaturityLadder title={config.ladder?.title} stages={config.stages} stageIndex={prog.stageIndex} />
+                  ) : null}
+                  {/* The anchor the surfaced banner points at. Each path you do not walk yet is offered here, once. */}
+                  <div id="sheet-paths" className="min-w-0 scroll-mt-40">
+                    <PathsPanel
+                      tiles={pathTiles}
+                      claimedIds={user.paths}
+                      offerKnown={offerKnown}
+                      saving={savingPath}
+                      error={pathError}
+                      onToggle={togglePath}
+                      ladders={ladders}
+                    />
+                  </div>
                 </div>
-                {config && prog ? (
-                  <MaturityLadder title={config.ladder?.title} stages={config.stages} stageIndex={prog.stageIndex} />
-                ) : null}
-                {/* THE PATH BAND: a walked path's particulars, an unwalked one's quiet line. */}
+                {/* A WALKED PATH'S PARTICULARS: what you hold on it. A path not walked yet is offered once, above. */}
                 {SHEET_SECTIONS.filter((sec) => sec.band === "path" && sec.path && user.paths.includes(sec.path)).map((sec) => (
                   <PathFacts
                     key={sec.id}
@@ -838,24 +842,26 @@ export default function Profile() {
                     unavailable={laddersFailed}
                   />
                 ))}
-                {SHEET_SECTIONS.filter((sec) => sec.band === "path" && sec.path && !user.paths.includes(sec.path)).map((sec) => {
-                  const label = offeredPaths.find((p) => p.id === sec.path)?.label ?? sec.path ?? "";
-                  return (
-                    <QuietSection
-                      key={sec.id}
-                      title={label}
-                      quiet={sectionLine(sec.quiet, { path: label })}
-                      action={t({ message: `Walk the ${label} path`, context: "profile, a section waiting on a path, button that walks the path" })}
-                      busy={savingPath === sec.path}
-                      onAction={() => sec.path && void togglePath(sec.path)}
-                    />
-                  );
-                })}
-                <JoiningWordsSection />
-                <HowWeWorkReadCard />{/* What you have read: How we work together, with the way back in (27 Nov 2026). */}
-                <ProfileJournalCard />
-                <ProfileGeneKeysCard owner={user?.id ? String(user.id) : null} />
-                {contributionsCard}
+                {/* YOUR OWN WORDS: what you wrote when you joined, what you have read, your journal, your lines and
+                    your contributions. One fold, so the road stays a road; a link into any of them opens it. */}
+                <details id="your-words" className="group scroll-mt-28 rounded-2xl border border-border bg-card shadow-sm" open={wordsOpen} onToggle={(e) => setWordsOpen((e.currentTarget as HTMLDetailsElement).open)}>
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 sm:px-7 [&::-webkit-details-marker]:hidden">
+                    <span>
+                      <span className={`${EYEBROW} block text-dash-gold-lit`}>{t({ message: "Your own words", context: "Profile road: the fold of what the member wrote and read" })}</span>
+                      <span className="block text-sm text-muted-foreground">
+                        {t({ message: "What you wrote when you joined, what you have read, your journal and your contributions", context: "Profile road: what the fold holds" })}
+                      </span>
+                    </span>
+                    <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+                  </summary>
+                  <div className="flex flex-col gap-6 border-t border-border p-4 sm:gap-8 sm:p-6">
+                    <JoiningWordsSection />
+                    <HowWeWorkReadCard />{/* What you have read: How we work together, with the way back in (27 Nov 2026). */}
+                    <ProfileJournalCard />
+                    <ProfileGeneKeysCard owner={user?.id ? String(user.id) : null} />
+                    {contributionsCard}
+                  </div>
+                </details>
               </>,
             )}
 
@@ -882,7 +888,11 @@ export default function Profile() {
 
             {panel(
               "powers",
-              <div id="powers" className="scroll-mt-28">
+              <div id="powers" className="flex scroll-mt-28 flex-col gap-6 sm:gap-8">
+                {/* WHAT YOU CAN DO HERE: the doors that opened lately, above the whole map of powers. */}
+                {stages && prog && !firstDays ? (
+                  <StagePanel catalogue={prog.capabilityCatalogue ?? []} stages={stages} nextAction={path ? null : (me?.nextAction ?? null)} />
+                ) : null}
                 {config && prog ? (
                   <PowersMap
                     catalogue={prog.capabilityCatalogue ?? []}
