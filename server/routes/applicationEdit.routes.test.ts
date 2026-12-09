@@ -314,6 +314,8 @@ describe.skipIf(!configured)("the applicant edits their whole application, on a 
     expect(now.body.roles.map((r: any) => [r.roleId, r.note])).toEqual([[roleA, "I run the week."]]);
     const entry = now.body.edits.at(-1);
     expect(entry.before.appliedFor).toEqual(["Lead Steward"]);
+    // The review's own copy follows: the status page names the role applied for now.
+    expect((await status(id)).roles).toEqual(["Operations Role"]);
     // An unknown role is refused as on a first send, and nothing is written.
     const unknown = await edit(id, { roles: [{ roleId: "no-such-role", note: "x" }] });
     expect(unknown.status).toBe(400);
