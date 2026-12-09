@@ -666,6 +666,7 @@ export function register(app: Express, deps: Deps): void {
     await notify({
       userId: guest.id, type: "stays", title: `${grantedHuman} stay credit(s) added to your balance`,
       link: "/stay", dedupeKey: `ord:${id}:notify`,
+      words: { key: "stays.creditAdded", params: { credits: grantedHuman } },
     });
     // `creditsGranted` is the RECEIPT number, so it leaves in whole credits;
     // the column behind it stays minor. `balance` keeps the house shape.

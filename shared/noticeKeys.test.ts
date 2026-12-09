@@ -18,7 +18,7 @@ describe("noticeWordsJson", () => {
     expect(noticeWordsJson("season_plan_reminder", null, TITLE, [])).toBeNull();
     expect(noticeWordsJson("season_plan_reminder", { key: "nope" as any, params: {} }, TITLE, [])).toBeNull();
     expect(noticeWordsJson("ballot_opened", ref, TITLE, [])).toBeNull();
-    expect(noticeWordsJson("season_plan_reminder", { key: "season_plan.reminder", params: { daysLeft: "3" } }, TITLE, [])).toBeNull();
+    expect(noticeWordsJson("season_plan_reminder", { key: "season_plan.reminder", params: { daysLeft: "3" } as any }, TITLE, [])).toBeNull();
     expect(noticeWordsJson("season_plan_open", { key: "season_plan.open", params: { season: "Harvest", closesOn: "1 Dec" } }, "t", [])).toBeNull();
   });
 

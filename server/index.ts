@@ -4391,7 +4391,7 @@ function notifyReportReviewed(reporterId: string, reportId: string, where: "foru
     title: "Your report has been reviewed",
     body: "A steward read what you flagged and closed the report. What follows stays between them and the person involved.",
     link: where === "forum" ? "/forum" : where === "place" ? "/places" : "/messages",
-    dedupeKey: `${where}-report:${reportId}:reviewed`,
+    dedupeKey: `${where}-report:${reportId}:reviewed`, words: { key: "moderation.reportBeenReviewed", params: {} },
   });
 }
 
@@ -4439,7 +4439,7 @@ function stayPostingHooks() {
         title: "Your stay balance is past the grace window",
         body: "Nightly credits have stopped posting. Please settle up with the stewards.",
         link: "/stay",
-        dedupeKey: `stay:${stay.id}:stopped:${today}`,
+        dedupeKey: `stay:${stay.id}:stopped:${today}`, words: { key: "stays.balancePastGrace", params: {} },
       });
       await notifyAdmins("stays", `A stay is past its grace window (balance ${fromLedgerUnits(stay.rateSnapshotToken ?? STAY_CREDIT, balance)})`, `stay:${stay.id}:stopped:${today}`);
     },
@@ -5509,7 +5509,7 @@ async function startServer() {
       await notify({
         userId: o.userId, type: "library",
         title: `"${o.itemName}" was due ${o.daysOver} day(s) ago, bring it home`,
-        link: "/library", dedupeKey: `loan:${o.loanId}:overdue:${today}`,
+        link: "/library", dedupeKey: `loan:${o.loanId}:overdue:${today}`, words: { key: "library.overdue", params: { itemName: o.itemName, daysOver: o.daysOver } },
       });
     }
 
@@ -5537,7 +5537,7 @@ async function startServer() {
       await notify({
         userId: w.userId, type: "badge",
         title: `Your warning “${w.badgeName}” has expired, restrictions lifted`,
-        link: "/badges", dedupeKey: `warn-expired:${w.awardId}:${w.expiredAt}`,
+        link: "/badges", dedupeKey: `warn-expired:${w.awardId}:${w.expiredAt}`, words: { key: "badge.warningExpired", params: { badgeName: w.badgeName } },
       });
       void recordEvent(getPool(), {
         kind: "audit", text: `badge:warning-expired:${w.badgeName}${w.reissueCount > 0 ? `:after-x${w.reissueCount + 1}` : ""}`,
@@ -6402,7 +6402,7 @@ async function startServer() {
       await notify({
         userId: String(p.user_id), type: "stays",
         title: `${fromLedgerUnits(STAY_CREDIT, Number(p.credits_granted))} stay credit(s) arrived, see you soon`,
-        link: "/stay", dedupeKey: `ord:${orderId}:notify`,
+        link: "/stay", dedupeKey: `ord:${orderId}:notify`, words: { key: "stays.creditArrived", params: { amount: fromLedgerUnits(STAY_CREDIT, Number(p.credits_granted)) } },
       });
     },
     reversal: async (orderId, event) => {
@@ -15425,7 +15425,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       await notify({
         userId: donor.id, type: "library",
         title: `${r.award} library credit(s) for your donation, thank you`,
-        link: "/library", dedupeKey: `intake:${r.itemId}:notify`,
+        link: "/library", dedupeKey: `intake:${r.itemId}:notify`, words: { key: "library.creditDonation", params: { award: r.award } },
       });
     }
     onRealItemPublished(getPool(), "library", adminActor(req)?.id ?? null);
@@ -15516,7 +15516,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       await notify({
         userId: item.donorUserId, type: "library",
         title: `${r.award} library credit(s) for your donation, thank you`,
-        link: "/library", dedupeKey: `intake:${item.id}:notify`,
+        link: "/library", dedupeKey: `intake:${item.id}:notify`, words: { key: "library.creditDonation", params: { award: r.award } },
       });
     }
     res.json(r);

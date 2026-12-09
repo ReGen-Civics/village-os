@@ -588,6 +588,7 @@ export function register(app: Express, deps: Deps): void {
           link: "/profile",
           actorUserId: actorId,
           dedupeKey: `badge-def:${req.params.id}:${holderId}:${fingerprint}`,
+          words: { key: "badge.definitionChanged", params: { name: merged.name } },
         });
       }
     }

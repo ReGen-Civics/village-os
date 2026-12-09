@@ -366,6 +366,7 @@ export function register(app: Express, deps: Deps): void {
       body: why || null,
       link: "/rites#requests",
       dedupeKey: `rite-door-request:${entry.id}`,
+      words: { key: "rite.doorRequest", params: { name } },
     });
     const cfg = ritesConfig();
     res.json({ success: true, message: fill(cfg.door.sent, { inviter: first(owner.name) }) });

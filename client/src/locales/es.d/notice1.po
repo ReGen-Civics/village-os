@@ -1,0 +1,196 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/badge.ts
+msgctxt "notice badge, title"
+msgid "What \"{name}\" carries has changed"
+msgstr "Lo que lleva “{name}” ha cambiado"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/badge.ts
+msgctxt "notice badge, title"
+msgid "Your warning “{badgeName}” has expired, restrictions lifted"
+msgstr "Su advertencia “{badgeName}” venció y se levantaron las restricciones"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/comms.ts
+msgctxt "notice comms, title"
+msgid "{firstName} has been on the {pathName} path for three weeks. Write to them."
+msgstr "{firstName} lleva tres semanas en el camino {pathName}. Escríbale."
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/comms.ts
+msgctxt "notice comms, title"
+msgid "{title} has ended. Write the recap while it is fresh."
+msgstr "{title} terminó. Escriba el resumen mientras está fresco."
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/hidden.ts
+msgctxt "notice hidden, body"
+msgid "Enough of your places are vouched for. Every place the members have logged is yours to explore."
+msgstr "Ya hay suficientes lugares suyos con aval. Todos los lugares que han registrado los miembros son suyos para explorar."
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/hidden.ts
+msgctxt "notice hidden, title"
+msgid "Your map is open"
+msgstr "Su mapa está abierto"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, body"
+msgid "No hurry. It returns to the pool on its own if you let it be."
+msgstr "Sin prisa. Si usted la deja pasar, regresa sola al grupo."
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, body"
+msgid "Renew it on the Introductions page, or let it go quietly."
+msgstr "Renuévela en la página de Presentaciones, o déjela ir con calma."
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, body"
+msgid "Someone here may be a good match. Read why, then say yes or not now."
+msgstr "Alguien aquí puede ser una buena coincidencia. Lea por qué y luego diga que sí o que ahora no."
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, body"
+msgid "The thread is open. Say hello in your own words."
+msgstr "El hilo está abierto. Salude con sus propias palabras."
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, title"
+msgid "An introduction is still waiting"
+msgstr "Una presentación sigue esperando"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, title"
+msgid "An introduction is waiting for you"
+msgstr "Tiene una presentación esperando"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, title"
+msgid "You both said yes"
+msgstr "Ambos dijeron que sí"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, title"
+msgid "Your intent is about to rest"
+msgstr "Su intención está por descansar"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/library.ts
+msgctxt "notice library, title"
+msgid "\"{itemName}\" was due {daysOver} day(s) ago, bring it home"
+msgstr "\"{itemName}\" debía regresar hace {daysOver} día(s), llévelo de vuelta"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/library.ts
+msgctxt "notice library, title"
+msgid "{award} library credit(s) for your donation, thank you"
+msgstr "{award} crédito(s) de biblioteca por su donación, gracias"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/moderation.ts
+msgctxt "notice moderation, body"
+msgid "A steward read what you flagged and closed the report. What follows stays between them and the person involved."
+msgstr "Un custodio leyó lo que usted marcó y cerró el reporte. Lo que sigue queda entre esa persona y la persona involucrada."
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/moderation.ts
+msgctxt "notice moderation, title"
+msgid "A photograph on the map was flagged for review"
+msgstr "Se marcó para revisión una fotografía en el mapa"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/moderation.ts
+msgctxt "notice moderation, title"
+msgid "Someone asked for a photograph of themselves to come down"
+msgstr "Alguien pidió que se retire una fotografía suya"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/moderation.ts
+msgctxt "notice moderation, title"
+msgid "Your report has been reviewed"
+msgstr "Su reporte fue revisado"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/quest.ts
+msgctxt "notice quest, body"
+msgid "The claim was declined or cleared. The quest is open again."
+msgstr "El reclamo fue rechazado o retirado. La misión está abierta otra vez."
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/quest.ts
+msgctxt "notice quest, body"
+msgid "Your next step, who to talk to and your crew link are on the quest."
+msgstr "Su próximo paso, con quién hablar y el enlace de su cuadrilla están en la misión."
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/quest.ts
+msgctxt "notice quest, title"
+msgid "A steward said no to your quest idea"
+msgstr "Un custodio dijo que no a su idea de misión"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/quest.ts
+msgctxt "notice quest, title"
+msgid "You took on {title}"
+msgstr "Usted tomó {title}"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/quest.ts
+msgctxt "notice quest, title"
+msgid "Your claim on \"{questTitle}\" was released"
+msgstr "Se liberó su reclamo sobre \"{questTitle}\""
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/quest.ts
+msgctxt "notice quest, title"
+msgid "Your quest idea is on the board"
+msgstr "Su idea de misión está en el tablero"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/rite.ts
+msgctxt "notice rite, title"
+msgid "{name} asked to join with your code"
+msgstr "{name} pidió unirse con su código"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/stays.ts
+msgctxt "notice stays, body"
+msgid "Nightly credits have stopped posting. Please settle up with the stewards."
+msgstr "Los créditos nocturnos dejaron de acreditarse. Por favor, salde su cuenta con los custodios."
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/stays.ts
+msgctxt "notice stays, title"
+msgid "{amount} stay credit(s) arrived, see you soon"
+msgstr "Llegaron {amount} crédito(s) de estadía, hasta pronto"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/stays.ts
+msgctxt "notice stays, title"
+msgid "{credits} stay credit(s) added to your balance"
+msgstr "Se agregaron {credits} crédito(s) de estadía a su saldo"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/stays.ts
+msgctxt "notice stays, title"
+msgid "+{credits} stay credit(s) for \"{questTitle}\""
+msgstr "+{credits} crédito(s) de estadía por \"{questTitle}\""
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/stays.ts
+msgctxt "notice stays, title"
+msgid "Your stay balance is past the grace window"
+msgstr "Su saldo de estadía superó el plazo de gracia"

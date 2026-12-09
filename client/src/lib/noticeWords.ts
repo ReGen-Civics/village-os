@@ -16,8 +16,9 @@ import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core
 import { msg } from "@lingui/core/macro";
 import { NOTICE_KEYS, type NoticeKey, type NoticeParams, type NoticeValueKind, type StoredNoticeWords } from "@shared/noticeKeys";
 import { civilDayWords } from "@shared/seasonPlans";
+import { AREA_NOTICE_WORDS } from "./noticeAreas";
 
-interface NoticeKeyWords {
+export interface NoticeKeyWords {
   title: MessageDescriptor;
   body?: MessageDescriptor;
   /** The words a value stands in for when the producer had none (a season with no name). */
@@ -30,7 +31,8 @@ const SEASON_ASK = msg({
   context: "notice season ending, the ask",
 });
 
-export const NOTICE_KEY_WORDS: Readonly<Record<NoticeKey, NoticeKeyWords>> = {
+/** The four keys written by hand; every other key's words are in client/src/lib/noticeAreas/, one file per area. */
+const HAND_NOTICE_WORDS = {
   "season_plan.open": {
     title: msg({ message: "Plan your season: {season}", context: "notice season plan open, title" }),
     body: msg({ message: "Choose your roles and what you will do. Open until {closesOn}.", context: "notice season plan open, body" }),
@@ -60,7 +62,9 @@ export const NOTICE_KEY_WORDS: Readonly<Record<NoticeKey, NoticeKeyWords>> = {
     }),
     fallback: { season: msg({ message: "This season", context: "notice season ending, a season with no name" }) },
   },
-};
+} as const satisfies Readonly<Record<string, NoticeKeyWords>>;
+
+export const NOTICE_KEY_WORDS: Readonly<Record<NoticeKey, NoticeKeyWords>> = { ...HAND_NOTICE_WORDS, ...AREA_NOTICE_WORDS };
 
 /** The values as the reader reads them: a day in their language, an empty name as the words that stand for it. */
 function valuesFor(key: NoticeKey, params: NoticeParams, i18n: I18n): Record<string, string | number> {

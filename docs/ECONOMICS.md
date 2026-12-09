@@ -1550,6 +1550,8 @@ A refusal from the spend side, the exit path or a circle's treasury now carries 
 
 The refusals that other libraries hand on to the spend, exit and circle-treasury routes (a library's outcome whose `code` reaches the page through `refuseWith`) are covered the same way: a `code` and `values` are added, and the status, the English and every other field stay as they were (8 Dec 2026).
 
+The notices that tell a member about stay credits, a quest's stay credits or a library deposit now carry `words` beside their English (`words: { key, params }`, `shared/noticeKeys.ts`), so the bell can draw them in the reader's language (9 Dec 2026). The English `title`, the `dedupeKey` and the amount in the notice are the same text as before, and no posting, amount or gate moved; the producers in `server/index.ts`, `server/routes/stays.ts` and `server/routes/questClaims.ts` only gained a property.
+
 ## 9. What has actually been proven
 
 An audit drove real value through a scratch database and through the built

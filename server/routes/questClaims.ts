@@ -185,6 +185,7 @@ export function register(app: Express, deps: Deps): void {
           title: `+${credits} stay credit(s) for "${claim.questTitle}"`,
           link: "/stay",
           dedupeKey: `queststay:${claim.id}:notify`,
+          words: { key: "stays.questCredit", params: { credits, questTitle: claim.questTitle } },
         });
       } else if (o.outcome === "still_owed" || o.outcome === "refused") {
         console.error(`[economy] claim ${claim.id}: ${o.row.tokenSlug} ${o.outcome} (${o.reason}): ${o.message}`);
@@ -522,6 +523,7 @@ export function register(app: Express, deps: Deps): void {
         // password/admin callers, so a steward's decision was anonymous.
         actorUserId: actor.userId,
         dedupeKey: `quest:${declined.id}:declined`,
+        words: { key: "quest.claimReleased", params: { questTitle: declined.questTitle } },
       });
       // The /api/admin audit middleware attributes isAdmin actors only, so
       // a steward's decision would otherwise leave no trail at all.
