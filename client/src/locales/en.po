@@ -614,6 +614,11 @@ msgctxt "ArchetypesPanel, hint under the sigil box of a new class"
 msgid "The name of a glyph in the shared library."
 msgstr "The name of a glyph in the shared library."
 
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse dial card, now and an empty default, brief"
+msgid "Now {value}. Default blank."
+msgstr "Now {value}. Default blank."
+
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, the first shelf"
 msgid "A person's alone"
@@ -15418,6 +15423,11 @@ msgctxt "admin typography: what the headings font is for"
 msgid "The village's voice at full volume."
 msgstr "The village's voice at full volume."
 
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse dial card, at an empty default, brief"
+msgid "Now blank. Default."
+msgstr "Now blank. Default."
+
 #: client/src/components/admin/fire/FixCard.tsx
 msgctxt "the Fire, fixes board: Seen answered without saying it landed"
 msgid "Nothing changed. Reload the board."
@@ -22999,6 +23009,11 @@ msgctxt "admin gate board, loading"
 msgid "Loading…"
 msgstr "Loading…"
 
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse dial card, at an empty default"
+msgid "Now blank, the platform default."
+msgstr "Now blank, the platform default."
+
 #: client/src/components/admin/greenhouse/moduleNames.ts
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module hidden-map, description"
@@ -30453,6 +30468,11 @@ msgctxt "sera answers"
 msgid "1 marked Check first is left out. Take it on its own."
 msgstr "1 marked Check first is left out. Take it on its own."
 
+#: client/src/components/RoleIdsList.tsx
+msgctxt "role ids shown as names, the anchor word"
+msgid "Every role seated in the anchor circle"
+msgstr "Every role seated in the anchor circle"
+
 #: client/src/lib/serverWords/families/org.ts
 msgctxt "server message: org drafts"
 msgid "The village is voting on this draft, so it cannot be changed until the vote closes. Withdraw the draft to stop the vote."
@@ -31019,6 +31039,11 @@ msgstr "Keep match reasoning for"
 msgctxt "fix desk, what goes with this: the place, view and tab on Admin"
 msgid "The Admin view: {viewWords}"
 msgstr "The Admin view: {viewWords}"
+
+#: client/src/components/review/SeraDifferences.tsx
+msgctxt "sera answers"
+msgid "Take all {nTakeAll}"
+msgstr "Take all {nTakeAll}"
 
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable org.pay_shape_note, description"
@@ -34856,9 +34881,9 @@ msgid "Send a PDF or a picture of the page."
 msgstr "Send a PDF or a picture of the page."
 
 #: client/src/components/review/SeraDifferences.tsx
-msgctxt "sera changes"
-msgid "Filter"
-msgstr "Filter"
+#~ msgctxt "sera changes"
+#~ msgid "Filter"
+#~ msgstr "Filter"
 
 #: client/src/components/yourList/SeraActionsPanel.tsx
 msgctxt "Sera's actions panel (steward): what Sera's agent did"
@@ -59648,6 +59673,11 @@ msgctxt "Review, label"
 msgid "What it proposes. Change anything before you accept it."
 msgstr "What it proposes. Change anything before you accept it."
 
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse dial card, a setting that holds role ids"
+msgid "The roles this names, from the org chart:"
+msgstr "The roles this names, from the org chart:"
+
 #: client/src/pages/rites/Arrived.tsx
 msgctxt "rites"
 msgid "The village pairs you soon. You'll see them here."
@@ -76148,6 +76178,11 @@ msgstr "We couldn't load the founding team just now."
 msgctxt "ModuleConfigPanels, button"
 msgid "Unlink"
 msgstr "Unlink"
+
+#: client/src/components/review/SeraDifferences.tsx
+msgctxt "sera changes"
+msgid "More"
+msgstr "More"
 
 #: client/src/components/sessions/BroughtForm.tsx
 msgid "Its next meeting, whichever comes first"
@@ -94124,6 +94159,11 @@ msgctxt "season plan form, season goals: serves heading"
 msgid "The season goals you serve"
 msgstr "The season goals you serve"
 
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse dial card, a setting that holds role ids, brief"
+msgid "Roles named:"
+msgstr "Roles named:"
+
 #: client/src/components/admin/gate/Board.tsx
 #: client/src/components/admin/gate/InboundBoard.tsx
 msgctxt "admin gate board, the kanban view: every card in its step's column"
@@ -99365,6 +99405,11 @@ msgctxt "the agenda library"
 msgid "Open the room with 1 item"
 msgstr "Open the room with 1 item"
 
+#: client/src/components/RoleIdsList.tsx
+msgctxt "role ids shown as names, an empty value"
+msgid "No role named"
+msgstr "No role named"
+
 #: client/src/pages/EmailPages.tsx
 msgctxt "email preferences: why this address receives nothing"
 msgid "Email to this address stopped after one of our emails was marked as spam. Ask a person at the village if you want it back."
@@ -100211,6 +100256,11 @@ msgstr "This confirmation lasts {CONFIRM_MINUTES} minutes. Change anything and p
 msgctxt "consent between meetings: the form, the role you propose from"
 msgid "The role you propose from"
 msgstr "The role you propose from"
+
+#: client/src/components/RoleIdsList.tsx
+msgctxt "role ids shown as names, the word all"
+msgid "Every role"
+msgstr "Every role"
 
 #: client/src/components/admin/SigningKeyCard.tsx
 msgctxt "signing key"
@@ -104201,6 +104251,11 @@ msgstr "Active intents"
 #~ msgid "Apply for a role"
 #~ msgstr "Apply for a role"
 
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse dial card, an empty value"
+msgid "blank"
+msgstr "blank"
+
 #: client/src/components/admin/launchBanner.ts
 msgctxt "admin launch strip, phone"
 msgid "Launch · {blocking} open"
@@ -107490,6 +107545,11 @@ msgstr "Accepted. That address already has an account here, so no invitation was
 msgctxt "voice clip beside an answer"
 msgid "You've recorded {max} clips, the most one proposal holds. Remove one to record another."
 msgstr "You've recorded {max} clips, the most one proposal holds. Remove one to record another."
+
+#: client/src/components/RoleIdsList.tsx
+msgctxt "role ids shown as names, an id no role on the chart has"
+msgid "Unknown role"
+msgstr "Unknown role"
 
 #: client/src/components/commons/CommonsPanel.tsx
 msgctxt "the commons: the village's own count of goals reached"
@@ -111880,6 +111940,11 @@ msgctxt "moon recap: LET_GO_NEEDS_REASON"
 msgid "Say why it was let go, in a few words."
 msgstr "Say why it was let go, in a few words."
 
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse dial card, now and an empty default"
+msgid "Now {value}. The platform starts with this blank."
+msgstr "Now {value}. The platform starts with this blank."
+
 #. placeholder {0}: where[from]
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, Now: a read that failed"
@@ -113644,6 +113709,11 @@ msgstr "There is no secret to copy. Claude signs you in here with your own accou
 msgctxt "governance canvas, See frame: who made an open suggestion, the reader"
 msgid "You"
 msgstr "You"
+
+#: client/src/components/RoleIdsList.tsx
+msgctxt "role ids shown as names, why an id is flagged"
+msgid "No role on the org chart has this id."
+msgstr "No role on the org chart has this id."
 
 #: client/src/components/canvas/CanvasWorkbookSheet.tsx
 msgctxt "workbook block page, lines for the group's answer"
@@ -124402,6 +124472,11 @@ msgstr "That name did not match. Nothing was changed."
 msgctxt "module saberra, setup"
 msgid "You hold your own connection: a subdomain at the service and your own token."
 msgstr "You hold your own connection: a subdomain at the service and your own token."
+
+#: client/src/components/RoleIdsList.tsx
+msgctxt "role ids shown as names, the disclosure that shows the raw ids"
+msgid "ids"
+msgstr "ids"
 
 #: client/src/components/feedback/GuideFeedback.tsx
 msgctxt "voice field purpose: feedback detail, three kinds"

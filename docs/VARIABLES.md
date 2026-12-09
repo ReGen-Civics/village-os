@@ -552,6 +552,7 @@ The role whose holders are told the moment somebody joins. Greeting belongs to a
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -1548,6 +1549,7 @@ The roles whose holders are asked to consent or object when a member submits a r
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a structural vote, at a higher bar |
@@ -1577,6 +1579,7 @@ The roles whose holders are sent a submitted role proposal to read and advise on
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a structural vote, at a higher bar |
@@ -4492,6 +4495,7 @@ The role whose holders are reminded to send each applicant a first reply within 
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -4506,6 +4510,7 @@ The role whose holders decide each applicant together with the people holding th
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -4520,6 +4525,7 @@ When a shortlisted applicant sends their references, each one is given to this r
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -4534,6 +4540,7 @@ The role whose holders read everything gathered for an applicant (the reference 
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -4737,6 +4744,7 @@ The role whose holders receive each proposal sent through Become a partner, by e
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -4924,6 +4932,7 @@ The role whose holders hold the first conversation with somebody who applies for
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -4994,6 +5003,7 @@ The roles the founding team section features, in the order they show: paste each
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -5125,6 +5135,7 @@ Which roles give their holders a companion that speaks for the role. Write all f
 | Type | text, free text, one line |
 | Default | `all` |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
