@@ -43,6 +43,23 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.83 (2026-12-09)
+
+### What changed for your village
+
+- **A role that is not open yet never says it is open.** A role kept in the founding lineup while it was still marked coming soon showed "Open role" on its card while its buttons offered the waitlist. The card's ribbon, its pill and its apply-by date now follow the same rule its buttons do: an upcoming role says "Upcoming role", and only an open one says open.
+- **Pay still to be set now reads "Open for negotiation".** It read "Pay to be determined". The cash and token split around it is unchanged, so a role paid 60% in cash and 40% in tokens still says so.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration, and nothing is written. Going back one release is safe.
+
+---
+
 ## 1.4.82 (2026-12-09)
 
 ### What changed for your village
