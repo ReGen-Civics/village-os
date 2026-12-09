@@ -42,6 +42,23 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.81 (2026-12-09)
+
+### What changed for your village
+
+- **A factual note on an applicant, inside Comments, switched off.** When the village turns on `gate.ai_note`, pressing Comment on a Gate card opens one thread: a factual note per role, headed "Factual note on <role>" and marked "Written by AI", then the reviewers' notes, then the comment box, open. The note never votes, scores, ranks or recommends; an answer that judges is refused whole. It reads only the applicant's name, why, aim and the role's note, never a photo, link, voice note, place answers or anyone's vote. Reviewers only: never an agent, the connector or the applicant. It is erased with the application. The setting ships OFF; nothing is written or sent until a village turns it on.
+- **Two photo uploads at the same moment leave one photo.** Replacing an applicant's photo now happens in one step, so each upload removes exactly the photo it replaced.
+
+### What you must do
+
+Nothing. Leave `gate.ai_note` off until your village has decided how applicants are told about it.
+
+### Does it touch your data
+
+No migration. With the setting off, nothing new is stored.
+
+---
+
 ## 1.4.80 (2026-12-09)
 
 ### What changed for your village
