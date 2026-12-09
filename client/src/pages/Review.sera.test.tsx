@@ -115,11 +115,34 @@ function serve(r: { queue: Answer; claims?: Answer; count?: Answer; list?: Answe
   );
 }
 
+/**
+ * Every desk group starts folded (the lead, 8 Dec 2026). These cases are about what each section does once open, so the
+ * page is drawn and then every group is opened, the way a person would before working.
+ */
+function openTheDesk(r: ReturnType<typeof render>) {
+  // The page draws its groups after its first read, so each one is opened as it appears, once: a test that folds one
+  // keeps it folded.
+  const opened = new Set<string>();
+  const open = () => {
+    for (const b of Array.from(r.container.querySelectorAll('[data-testid^="desk-toggle-"]'))) {
+      const id = b.getAttribute("data-testid")!;
+      if (opened.has(id)) continue;
+      opened.add(id);
+      if (b.getAttribute("aria-expanded") === "false") fireEvent.click(b);
+    }
+  };
+  open();
+  new MutationObserver(open).observe(r.container, { childList: true, subtree: true });
+  return r;
+}
+
 const renderReview = () =>
-  render(
-    <Router>
-      <Review />
-    </Router>,
+  openTheDesk(
+    render(
+      <Router>
+        <Review />
+      </Router>,
+    ),
   );
 
 beforeEach(() => {
@@ -253,6 +276,13 @@ describe("the page around the list", () => {
     renderReview();
     expect(await screen.findByRole("heading", { level: 2, name: "Sera suggests 2 changes for you to decide" })).toBeTruthy();
     expect(screen.queryByText("Nothing waiting")).toBeNull();
+  });
+
+  it("says the list's headline once: the group's bar shows it, the list keeps it for a screen reader only", async () => {
+    serve({ queue: [200, EMPTY] });
+    renderReview();
+    const h = await screen.findByRole("heading", { level: 2, name: "Sera suggests 2 changes for you to decide" });
+    expect(h.className).toBe("sr-only");
   });
 
   it("opens with the summary line, a jump link to each section that waits", async () => {
