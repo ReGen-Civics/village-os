@@ -176,6 +176,10 @@
    the card's blank space opens it too, so the card shows a hand over its blank space. */
 .gate-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; min-width: 0; }
 .gate-card-head > .gate-card-name { flex: 1 1 auto; min-width: 0; align-self: center; }
+/* In a narrow kanban column the initials, the name and the door do not fit on one line: the head wraps, the name keeps
+   whole words (never one letter a line), and the door drops below it. */
+.gate-card-head { flex-wrap: wrap; }
+.gate-card-head > .gate-card-name { flex-basis: 6rem; overflow-wrap: normal; word-break: normal; }
 .gate-card-head > .gate-face-mark { align-self: center; }
 .gate-door { flex: none; justify-content: center; min-width: 6rem; padding: 0 1.25rem; border-color: var(--garden-gold, var(--color-notice)); background-color: var(--garden-gold, var(--color-notice)); color: var(--garden-ground, var(--color-background)); font-weight: 600; font-size: 1rem; }
 .gate-door:hover { background-color: var(--garden-gold-lit, var(--garden-gold, var(--color-notice))); }

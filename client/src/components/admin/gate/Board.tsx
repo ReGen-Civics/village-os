@@ -35,7 +35,7 @@ import { gardenRead, readyData } from "@/components/admin/gardenMount/gardenRead
 import { KitTells } from "@/components/kit/KitAct";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 import { gameFetch, useGameConfig } from "@/lib/gameApi";
-import { boardOf, circleIdsOf, mayDropOn, nextStage, noCeilingOf, roleSectionsOf, tabOf, type DeskTab } from "./boardModel";
+import { bestRoleOf, boardOf, circleIdsOf, mayDropOn, nextStage, noCeilingOf, roleIdIn, roleSectionsOf, tabOf, voteRolesOf, type DeskTab } from "./boardModel";
 import ProgressPanel from "./ProgressPanel";
 import LinksPanel from "./LinksPanel";
 import { CardVoice, TranscribeWaiting } from "./CardVoice";
@@ -442,12 +442,14 @@ export default function Board({
   const waitingVoice = read.tools.transcribeOn ? waitingRecordings(read.tools.voices) : 0;
   const votesOf = (ref: string) => ({ served: votes?.cards[ref], totals: !!votes?.totals, onVoted: () => void load(), calendarFlagged: !!votes?.calendarFlags?.[ref]?.length });
   // Every card once, outside and members' alike, ranked by people's votes; within a rank, the order they arrived (shared/gateCards.ts).
-  const ranked: Array<Chip | MemberChip> = rankedByVotes<Chip | MemberChip>([...board.columns.flatMap((c) => c.cards), ...board.members], votes, byArrival);
-  // The Roles tab's sections (layout C), each in the same vote order; a proposal for two roles stands in both.
-  const sections = roleSectionsOf(ranked, board.roles);
+  // A VOTE IS FOR ONE ROLE APPLICATION (the lead, 8 Dec 2026): where a card stands once, it ranks by its best role.
+  const best = (c: Chip | MemberChip) => bestRoleOf(c, votes);
+  const ranked: Array<Chip | MemberChip> = rankedByVotes<Chip | MemberChip>([...board.columns.flatMap((c) => c.cards), ...board.members], votes, byArrival, best);
+  // The Roles tab's sections (layout C), each in that role's own vote order; a proposal for two roles stands in both.
+  const sections = roleSectionsOf(ranked, board.roles).map((sec) => ({ ...sec, cards: rankedByVotes(sec.cards, votes, byArrival, (c) => roleIdIn(c, sec.role)) }));
   // Kanban (layout B): each column, and the members' row, in people's vote order too, ties in arrival order.
-  const columns = board.columns.map((col) => ({ ...col, cards: rankedByVotes(col.cards, votes, byArrival) }));
-  const memberCards = rankedByVotes(board.members, votes, byArrival);
+  const columns = board.columns.map((col) => ({ ...col, cards: rankedByVotes(col.cards, votes, byArrival, best) }));
+  const memberCards = rankedByVotes(board.members, votes, byArrival, best);
   // `inRole`: the role section the card stands in, whose heading already names it, so the card leaves it out.
   const cardOf = (c: Chip | MemberChip, inRole?: string | null) =>
     c.kind === "outside" ? (
@@ -700,7 +702,7 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, fa
       {/* THE COMPACT CARD (the lead, 30 Nov 2026): every action in one row, which wraps to two on a phone; an opened box
           takes the full width below it (gate.css). */}
       <div className="gate-card-row" role="group" aria-label={t({ message: `What you can do with ${first}'s card`, context: "admin gate board, a card's row of actions" })}>
-        <CardVotes cardRef={chip.ref} first={first} tag={stageWords[chip.stage]} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} />
+        <CardVotes cardRef={chip.ref} first={first} tag={stageWords[chip.stage]} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} roles={voteRolesOf(chip, inRole)} />
         <WriteLetter cardRef={chip.ref} first={first} />
         <CardTimeline cardRef={chip.ref} first={first} waitingOn={who} yours={chip.yours} door={door} decide={decideDoor(door)} />
         {voice}
@@ -739,7 +741,7 @@ function MemberCard({ chip, door, votes, inRole = null }: { chip: MemberChip; do
       <CardHead name={chip.name} door={door} first={first} />
       <RolesLine roles={chip.roles} inRole={inRole} />
       <div className="gate-card-row" role="group" aria-label={t({ message: `What you can do with ${first}'s card`, context: "admin gate board, a card's row of actions" })}>
-        <CardVotes cardRef={chip.ref} first={first} tag={chip.statusWords} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} />
+        <CardVotes cardRef={chip.ref} first={first} tag={chip.statusWords} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} roles={voteRolesOf(chip, inRole)} />
         <CardTimeline cardRef={chip.ref} first={first} waitingOn={chip.whoShort} yours={chip.yours} door={door} decide={decideDoor(door)} />
       </div>
     </li>
