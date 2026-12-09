@@ -61,7 +61,7 @@ describe("the scan sees what it is told to look for", () => {
     expect(namesForbidden('import { NOTES_WORDS } from "../../shared/conversationNotes"')).toContain("conversationNotes");
     expect(namesForbidden('import * as n from "../repos/applicationConversationNotes"')).toContain("applicationConversationNotes");
     expect(namesForbidden("GET /api/governance/applications/:ref/conversation-notes/:id/file")).toContain("conversation-notes");
-    // The applicant's edits and the team's reads of them (0463, the lead, 8 Dec 2026): the table, its repo, the rules.
+    // The applicant's edits and the team's reads of them (0469, the lead, 8 Dec 2026): the table, its repo, the rules.
     expect(namesForbidden("SELECT read_at FROM application_reads")).toContain("application_reads");
     expect(namesForbidden('import { lastReadOf } from "../repos/applicationReads"')).toContain("applicationReads");
     expect(namesForbidden('import { readEdits } from "../../shared/proposalEdits"')).toContain("proposalEdits");
@@ -92,7 +92,7 @@ describe("the review's own files call no model", () => {
     // The conversation guide's notes (0417): written and read by people, never by a model.
     "server/repos/applicationGuide.ts",
     "shared/conversationGuide.ts",
-    // The applicant's edits and the team's reads of them (0463): kept and read by people, never by a model.
+    // The applicant's edits and the team's reads of them (0469): kept and read by people, never by a model.
     "shared/proposalEdits.ts",
     "server/repos/applicationReads.ts",
   ];
