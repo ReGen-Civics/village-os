@@ -40,7 +40,7 @@ All paths are from the repository root. Line numbers are from release 1.4.48; re
 
 ### 2.1 The switch
 
-A person who holds `story.tell` (the client asks the server, never guesses) sees **Edit words** in their account menu on a computer and in the More sheet on a phone. It is remembered per device. Nobody else sees it, and the code for everything below loads only when it is on.
+An ADMIN who holds `story.tell` (the client asks the server, never guesses) sees **Edit words**: in their account menu on a computer, in the More sheet on a phone, in the companions' list, as a button in Admin's header beside the language picker, and as a result in Admin's search. The keyboard shortcut Ctrl Shift E (Cmd Shift E on a Mac) turns it on and off from any page. It is remembered for the visit only (this tab's session), so every new visit starts off and an admin turns it on first (Rye, 9 Dec 2026). Nobody else sees it, a holder who is not an admin included, and the code for everything below loads only when it is on.
 
 With it on, a slim bar sits at the top of the page: **"Edit words is on. Tap any words to change them."**, a count **"3 waiting"** that opens the list (2.4), **Pause** (taps behave normally until resumed) and **Done** (turns it off).
 
