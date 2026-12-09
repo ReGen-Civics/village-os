@@ -5402,6 +5402,12 @@ msgctxt "hand over powers, the box to tick for powers that only mature villages 
 msgid "This village is mature enough to hold {0}."
 msgstr "Esta aldea está lo bastante madura para tener {0}."
 
+# needs-native-review: raise a tension on the role pages, roles Spanish walk, 9 Dec 2026
+#: client/src/components/roleTension/raiseTensionWords.ts
+msgctxt "raise a tension with a role: close it"
+msgid "Not now"
+msgstr "Ahora no"
+
 # needs-native-review: the agenda library on /sessions, 26 Nov 2026
 #: client/src/components/sessions/libraryCopy.ts
 msgctxt "the agenda library"
@@ -10877,12 +10883,12 @@ msgctxt "sounds panel, the moment a sound belongs to"
 msgid "A control took an input"
 msgstr "Un control recibió una entrada"
 
-# needs-native-review: visitor profile, 2026-11-25
+# needs-native-review: "usted" where the joining journey said "tú", roles Spanish walk, 9 Dec 2026
 #: client/src/pages/Login.tsx
 #: client/src/pages/VisitorProfile.tsx
 msgctxt "sign in: link to a visitor's code sign-in"
 msgid "Sign in with a code"
-msgstr "Inicia sesión con un código"
+msgstr "Inicie sesión con un código"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -15591,10 +15597,11 @@ msgctxt "sheet search: words for the roles"
 msgid "roles, my roles, role card, commitment, how much you give"
 msgstr "roles, mis roles, tarjeta de rol, compromiso, cuánto da"
 
+# needs-native-review: "usted" where the joining journey said "tú", roles Spanish walk, 9 Dec 2026
 #: client/src/components/fireflyPath/applyWordsT.ts
 msgctxt "founding application refusal"
 msgid "The words about the background check changed while you read them. Read them again and tick."
-msgstr "El texto sobre la verificación de antecedentes cambió mientras lo leías. Léelo de nuevo y marca la casilla."
+msgstr "El texto sobre la verificación de antecedentes cambió mientras lo leía. Léalo de nuevo y marque la casilla."
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
@@ -16612,11 +16619,11 @@ msgctxt "role sign community-quests-finished, counted from"
 msgid "Counted from quest claims the village consented to as done."
 msgstr "Contado a partir de las misiones reclamadas que la aldea aceptó como terminadas."
 
-# needs-native-review: visitor profile, 2026-11-25
+# needs-native-review: "usted" where the joining journey said "tú", roles Spanish walk, 9 Dec 2026
 #: client/src/pages/VisitorProfile.tsx
 msgctxt "visitor profile: details section"
 msgid "What you shared with us"
-msgstr "Lo que compartiste con nosotros"
+msgstr "Lo que compartió con nosotros"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/TransferCeremony.tsx
@@ -31710,11 +31717,11 @@ msgstr "Efectivo para pago de roles y de misiones"
 #~ msgid "To learn more about us, visit"
 #~ msgstr "Para saber más sobre nosotros, visita"
 
-# needs-native-review: new words, 20 Nov 2026
+# needs-native-review: "usted" where the joining journey said "tú", roles Spanish walk, 9 Dec 2026
 #: client/src/components/fireflyPath/reviewExtras.ts
 msgctxt "founding application review"
 msgid "1 recording, not sent. Tick the box under it to send it."
-msgstr "1 grabación, sin enviar. Marca la casilla debajo para enviarla."
+msgstr "1 grabación, sin enviar. Marque la casilla debajo para enviarla."
 
 #: client/src/components/openProposal/CommitmentReview.tsx
 msgctxt "open proposal: commitment"
@@ -41690,6 +41697,12 @@ msgctxt "server message: open proposal decide"
 msgid "This proposal has been decided, so there is nothing left to decide."
 msgstr "Esta propuesta ya se decidió, así que no queda nada por decidir."
 
+# needs-native-review: raise a tension on the role pages, roles Spanish walk, 9 Dec 2026
+#: client/src/components/roleTension/raiseTensionWords.ts
+msgctxt "raise a tension with a role: the box's hint"
+msgid "Say what you noticed and what you need. Up to 600 characters."
+msgstr "Diga qué notó y qué necesita. Hasta 600 caracteres."
+
 # needs-native-review: the proposal wizard, 26 Nov 2026
 #: client/src/components/governance/wizardWords.ts
 msgctxt "proposal wizard"
@@ -46329,13 +46342,13 @@ msgstr "AAAA-MM (si está completo)"
 #~ msgid "Stage updated"
 #~ msgstr "Etapa actualizada"
 
-# needs-native-review: visitor profile, 2026-11-25
+# needs-native-review: "usted" where the joining journey said "tú", roles Spanish walk, 9 Dec 2026
 #. placeholder {0}: f.type
 #. placeholder {1}: when(f.at)
 #: client/src/pages/VisitorProfile.tsx
 msgctxt "visitor profile: a form they sent"
 msgid "Sent {0}, {1}"
-msgstr "Enviaste {0}, {1}"
+msgstr "Envió {0}, {1}"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Protocols.tsx
@@ -47315,10 +47328,11 @@ msgctxt "server message: steward title"
 msgid "The veto comes only with the Steward role, which the village fills by a vote."
 msgstr "El veto viene solo con el rol de Custodio, que la aldea llena por votación."
 
+# needs-native-review: "usted" where the joining journey said "tú", roles Spanish walk, 9 Dec 2026
 #: client/src/components/fireflyPath/applyWordsT.ts
 msgctxt "founding application refusal"
 msgid "You added the same reference twice."
-msgstr "Agregaste la misma referencia dos veces."
+msgstr "Agregó la misma referencia dos veces."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/SubmissionDesk.tsx
@@ -52285,11 +52299,11 @@ msgstr "Empleado local"
 #~ msgid "You work as a contractor. Your proposal says what you'll deliver each month and how much of yourself it takes, and that becomes your agreement. Each month you recap what you delivered, and pay follows what you deliver."
 #~ msgstr ""
 
-# needs-native-review: visitor profile, 2026-11-25
+# needs-native-review: "usted" where the joining journey said "tú", roles Spanish walk, 9 Dec 2026
 #: client/src/pages/VisitorProfile.tsx
 msgctxt "visitor profile: activity section"
 msgid "What you did here"
-msgstr "Lo que hiciste aquí"
+msgstr "Lo que hizo aquí"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/profile/InventoryCard.tsx
@@ -63710,6 +63724,12 @@ msgctxt "content editor, role status option"
 msgid "Filled"
 msgstr "Ocupado"
 
+# needs-native-review: raise a tension on the role pages, roles Spanish walk, 9 Dec 2026
+#: client/src/components/roleTension/raiseTensionWords.ts
+msgctxt "raise a tension with a role: the button"
+msgid "Raise a tension"
+msgstr "Plantear una tensión"
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/ComingSoon.tsx
 msgctxt "future venture pitch, part 4"
@@ -68259,10 +68279,11 @@ msgstr "Esperándole a usted"
 #~ msgid "Propose again"
 #~ msgstr "Proponer otra vez"
 
+# needs-native-review: the founding team tally, its placeholder renamed in 1.4.83 (was "{0} abiertos ahora"), 2026-12-09
 #: client/src/components/roleCard/FoundingLineup.tsx
 msgctxt "founding team tally: open roles"
 msgid "{openNow} open now"
-msgstr ""
+msgstr "{openNow} abiertos ahora"
 
 # needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
 #: client/src/components/yourList/BridgePanel.tsx
@@ -72484,6 +72505,12 @@ msgctxt "ProfileImportDoor, h3"
 msgid "Start from your ReGen Civics profile"
 msgstr "Empezar desde su perfil de ReGen Civics"
 
+# needs-native-review: raise a tension on the role pages, roles Spanish walk, 9 Dec 2026
+#: client/src/components/roleTension/raiseTensionWords.ts
+msgctxt "raise a tension with a role: nothing written"
+msgid "Write the tension first."
+msgstr "Primero escriba la tensión."
+
 # needs-native-review: the speed cards, the move strip, QA round 1, 27 Nov 2026
 #: client/src/components/mobile/SpeedCards.tsx
 msgctxt "the phone's More sheet: the move strip with no card picked, read aloud"
@@ -72833,6 +72860,12 @@ msgstr "Nunca por etapa (solo por rol o insignia)"
 msgctxt "rights and agreements page: a link named a chapter this village switched off"
 msgid "The part you asked for is not published here. Here is what is."
 msgstr "La parte que buscaba no está publicada aquí. Esto es lo que hay."
+
+# needs-native-review: raise a tension on the role pages, roles Spanish walk, 9 Dec 2026
+#: client/src/components/roleTension/raiseTensionWords.ts
+msgctxt "raise a tension with a role: characters left"
+msgid "{n, plural, one {# character left} other {# characters left}}"
+msgstr "{n, plural, one {Queda # carácter} other {Quedan # caracteres}}"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
@@ -79781,6 +79814,12 @@ msgstr "Esto tiene que ser texto."
 msgctxt "draft page: state"
 msgid "Under a village vote"
 msgstr "En votación de la aldea"
+
+# needs-native-review: raise a tension on the role pages, roles Spanish walk, 9 Dec 2026
+#: client/src/components/roleTension/raiseTensionWords.ts
+msgctxt "raise a tension with a role: it did not send"
+msgid "That did not send. Try again."
+msgstr "No se envió. Inténtelo de nuevo."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/pages/VisitProgramEditor.tsx
@@ -96535,11 +96574,11 @@ msgctxt "calendar page: what the moons add, the tip on the word"
 msgid "The wheel and the grid show the moons beside the civil calendar, and the village's cycles close when the moon does."
 msgstr "La rueda y la cuadrícula muestran las lunas junto al calendario civil, y los ciclos de la aldea se cierran cuando se cierra la luna."
 
-# needs-native-review: visitor profile, 2026-11-25
+# needs-native-review: "usted" where the joining journey said "tú", roles Spanish walk, 9 Dec 2026
 #: client/src/pages/VisitorProfile.tsx
 msgctxt "visitor profile: keep in touch answer"
 msgid "You said no."
-msgstr "Dijiste que no."
+msgstr "Dijo que no."
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/roleEdit/BringInCard.tsx
@@ -102358,10 +102397,11 @@ msgctxt "LibraryImportPanel, span"
 msgid "The library's answer (JSON, optional: leave empty to read from the library)"
 msgstr "La respuesta de la biblioteca (JSON, opcional: déjelo vacío para leer de la biblioteca)"
 
+# needs-native-review: "usted" where the joining journey said "tú", roles Spanish walk, 9 Dec 2026
 #: client/src/components/fireflyPath/applyWordsT.ts
 msgctxt "founding application refusal"
 msgid "Tick the box to say you agree to the background check, or give at least two references."
-msgstr "Marca la casilla para aceptar la verificación de antecedentes, o da al menos dos referencias."
+msgstr "Marque la casilla para aceptar la verificación de antecedentes, o dé al menos dos referencias."
 
 # needs-native-review: the Store's Investors room, 2026-11-30
 #: client/src/components/admin/store/InvestorsRoom.tsx
@@ -103840,6 +103880,12 @@ msgstr "{name} está respondiendo, en Claude con la propia clave de Anthropic de
 msgctxt "bottom tab bar"
 msgid "Bottom navigation"
 msgstr "Navegación inferior"
+
+# needs-native-review: raise a tension on the role pages, roles Spanish walk, 9 Dec 2026
+#: client/src/components/roleTension/raiseTensionWords.ts
+msgctxt "raise a tension with a role: the box's label"
+msgid "What could this role do differently?"
+msgstr "¿Qué podría hacer este rol de otra manera?"
 
 # needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
 #: client/src/components/admin/VillageCurrencyField.tsx
@@ -106698,6 +106744,12 @@ msgctxt "go live package file, label before what a prerequisite costs"
 msgid "What it costs:"
 msgstr "Lo que cuesta:"
 
+# needs-native-review: raise a tension on the role pages, roles Spanish walk, 9 Dec 2026
+#: client/src/components/roleTension/raiseTensionWords.ts
+msgctxt "raise a tension with a role: send it"
+msgid "Send to the role"
+msgstr "Enviar al rol"
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: account email addresses, 24 Nov 2026
 #: client/src/components/AccountEmailsPanel.tsx
@@ -109185,10 +109237,11 @@ msgctxt "proposed changes"
 msgid "{name}, an agent"
 msgstr "{name}, un agente"
 
+# needs-native-review: the founding team tally, its placeholder renamed in 1.4.83 (was "{0} ocupados"), 2026-12-09
 #: client/src/components/roleCard/FoundingLineup.tsx
 msgctxt "founding team tally: filled roles"
 msgid "{filledCount} filled"
-msgstr ""
+msgstr "{filledCount} ocupados"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: m.dataClass
@@ -118742,6 +118795,12 @@ msgctxt "submission desk, look again button, spoken name"
 msgid "Look again for new submissions"
 msgstr "Buscar de nuevo si hay formularios nuevos"
 
+# needs-native-review: raise a tension on the role pages, roles Spanish walk, 9 Dec 2026
+#: client/src/components/roleTension/raiseTensionWords.ts
+msgctxt "raise a tension with a role: it was sent"
+msgid "Sent. The role's holders will see it in their tasks."
+msgstr "Enviada. Quienes ocupan el rol la verán en sus tareas."
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/pages/Quests.tsx
 msgctxt "open work: the board is ordered for the reader"
@@ -125201,11 +125260,11 @@ msgctxt "server message: redemption"
 msgid "a redemption cannot go back to waiting"
 msgstr "un canje no puede volver a espera"
 
-# needs-native-review: new words, 20 Nov 2026
+# needs-native-review: "usted" where the joining journey said "tú", roles Spanish walk, 9 Dec 2026
 #: client/src/components/fireflyPath/ReviewPromises.tsx
 msgctxt "founding application review, in short"
 msgid "If you don't confirm within {OPEN_CONFIRM_HOURS} hours, we delete what you sent."
-msgstr "Si no confirmas en {OPEN_CONFIRM_HOURS} horas, borramos lo que enviaste."
+msgstr "Si no confirma dentro de {OPEN_CONFIRM_HOURS} horas, borramos lo que envió."
 
 # needs-native-review: Find anything for an admin, 27 Nov 2026
 #: client/src/components/search/FindAnythingDialog.tsx
@@ -131788,6 +131847,12 @@ msgstr "Lo que la aldea quiere que el registro diga sobre esto."
 #~ msgctxt "admin gate, the desk is not this reader's to read"
 #~ msgid "The whole list of people applying from outside is for admins and for people who hold the power to work the village's queues (intake.moderate). You see what waits on you, and the members' applications."
 #~ msgstr "La lista completa de quienes se postulan desde fuera es para administradores y para quienes tienen el poder de atender las colas de la comunidad (intake.moderate). Usted ve lo que espera su respuesta y las postulaciones de miembros."
+
+# needs-native-review: raise a tension on the role pages, roles Spanish walk, 9 Dec 2026
+#: client/src/components/roleTension/raiseTensionWords.ts
+msgctxt "raise a tension with a role: who can read it"
+msgid "Only the role's holders and you can read this until it's answered."
+msgstr "Hasta que se responda, solo usted y quienes ocupan el rol pueden leer esto."
 
 # needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
 #: client/src/components/admin/gate/InboundBoard.tsx
@@ -150154,11 +150219,11 @@ msgstr "¿Cada cuánto?"
 msgid "See them at the bottom of this page."
 msgstr "Puede verlos al final de esta página."
 
-# needs-native-review: visitor profile, 2026-11-25
+# needs-native-review: "usted" where the joining journey said "tú", roles Spanish walk, 9 Dec 2026
 #: client/src/pages/VisitorProfile.tsx
 msgctxt "visitor profile: keep in touch answer"
 msgid "You said yes."
-msgstr "Dijiste que sí."
+msgstr "Dijo que sí."
 
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/roleProposal/proposalWordsMirror.ts
@@ -154613,11 +154678,11 @@ msgctxt "admin gate inbound, the confirm's title"
 msgid "Move {first}'s form to {step}?"
 msgstr "¿Mover el formulario de {first} a {step}?"
 
-# needs-native-review: new words, 20 Nov 2026
+# needs-native-review: "usted" where the joining journey said "tú", roles Spanish walk, 9 Dec 2026
 #: client/src/components/fireflyPath/reviewExtras.ts
 msgctxt "founding application review"
 msgid "{n} recordings, not sent. Tick the box under them to send them."
-msgstr "{n} grabaciones, sin enviar. Marca la casilla debajo para enviarlas."
+msgstr "{n} grabaciones, sin enviar. Marque la casilla debajo para enviarlas."
 
 #: client/src/pages/ProposeARole.tsx
 #~ msgctxt "open proposal stones"
@@ -177657,10 +177722,11 @@ msgctxt "OwedCancels, toast after one was recorded"
 msgid "Recorded as cancelled by hand."
 msgstr "Registrado como cancelado a mano."
 
+# needs-native-review: "usted" where the joining journey said "tú", roles Spanish walk, 9 Dec 2026
 #: client/src/components/fireflyPath/applyWordsT.ts
 msgctxt "founding application refusal"
 msgid "Give at least two references. We prefer three."
-msgstr "Da al menos dos referencias. Preferimos tres."
+msgstr "Dé al menos dos referencias. Preferimos tres."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/hiddenMap/WorldMap.tsx

@@ -4549,6 +4549,11 @@ msgctxt "hand over powers, the box to tick for powers that only mature villages 
 msgid "This village is mature enough to hold {0}."
 msgstr "This village is mature enough to hold {0}."
 
+#: client/src/components/roleTension/raiseTensionWords.ts
+msgctxt "raise a tension with a role: close it"
+msgid "Not now"
+msgstr "Not now"
+
 #: client/src/components/sessions/libraryCopy.ts
 msgctxt "the agenda library"
 msgid "Agenda items"
@@ -35194,6 +35199,11 @@ msgctxt "server message: open proposal decide"
 msgid "This proposal has been decided, so there is nothing left to decide."
 msgstr "This proposal has been decided, so there is nothing left to decide."
 
+#: client/src/components/roleTension/raiseTensionWords.ts
+msgctxt "raise a tension with a role: the box's hint"
+msgid "Say what you noticed and what you need. Up to 600 characters."
+msgstr "Say what you noticed and what you need. Up to 600 characters."
+
 #: client/src/components/governance/wizardWords.ts
 msgctxt "proposal wizard"
 msgid "Review on"
@@ -53769,6 +53779,11 @@ msgctxt "content editor, role status option"
 msgid "Filled"
 msgstr "Filled"
 
+#: client/src/components/roleTension/raiseTensionWords.ts
+msgctxt "raise a tension with a role: the button"
+msgid "Raise a tension"
+msgstr "Raise a tension"
+
 #: client/src/components/ComingSoon.tsx
 msgctxt "future venture pitch, part 4"
 msgid "How it would operate, and what you bring: skills, team, capital"
@@ -61164,6 +61179,11 @@ msgctxt "ProfileImportDoor, h3"
 msgid "Start from your ReGen Civics profile"
 msgstr "Start from your ReGen Civics profile"
 
+#: client/src/components/roleTension/raiseTensionWords.ts
+msgctxt "raise a tension with a role: nothing written"
+msgid "Write the tension first."
+msgstr "Write the tension first."
+
 #: client/src/components/mobile/SpeedCards.tsx
 msgctxt "the phone's More sheet: the move strip with no card picked, read aloud"
 msgid "Move right"
@@ -61459,6 +61479,11 @@ msgstr "Never by stage (role or badge only)"
 msgctxt "rights and agreements page: a link named a chapter this village switched off"
 msgid "The part you asked for is not published here. Here is what is."
 msgstr "The part you asked for is not published here. Here is what is."
+
+#: client/src/components/roleTension/raiseTensionWords.ts
+msgctxt "raise a tension with a role: characters left"
+msgid "{n, plural, one {# character left} other {# characters left}}"
+msgstr "{n, plural, one {# character left} other {# characters left}}"
 
 #: client/src/components/admin/stage/stageWords.ts
 msgctxt "stage, the front door row"
@@ -67332,6 +67357,11 @@ msgstr "This needs to be words."
 msgctxt "draft page: state"
 msgid "Under a village vote"
 msgstr "Under a village vote"
+
+#: client/src/components/roleTension/raiseTensionWords.ts
+msgctxt "raise a tension with a role: it did not send"
+msgid "That did not send. Try again."
+msgstr "That did not send. Try again."
 
 #: client/src/components/admin/pages/VisitProgramEditor.tsx
 msgctxt "VisitProgramEditor, p"
@@ -87639,6 +87669,11 @@ msgctxt "bottom tab bar"
 msgid "Bottom navigation"
 msgstr "Bottom navigation"
 
+#: client/src/components/roleTension/raiseTensionWords.ts
+msgctxt "raise a tension with a role: the box's label"
+msgid "What could this role do differently?"
+msgstr "What could this role do differently?"
+
 #: client/src/components/admin/VillageCurrencyField.tsx
 msgctxt "VillageCurrencyField, p"
 msgid "This sets what every price on the site is quoted in, and what a member sees before choosing their own display currency."
@@ -90044,6 +90079,11 @@ msgstr "Expected return"
 msgctxt "go live package file, label before what a prerequisite costs"
 msgid "What it costs:"
 msgstr "What it costs:"
+
+#: client/src/components/roleTension/raiseTensionWords.ts
+msgctxt "raise a tension with a role: send it"
+msgid "Send to the role"
+msgstr "Send to the role"
 
 #: client/src/components/AccountEmailsPanel.tsx
 msgctxt "account emails: delivery saved"
@@ -100184,6 +100224,11 @@ msgstr "Time"
 msgctxt "submission desk, look again button, spoken name"
 msgid "Look again for new submissions"
 msgstr "Look again for new submissions"
+
+#: client/src/components/roleTension/raiseTensionWords.ts
+msgctxt "raise a tension with a role: it was sent"
+msgid "Sent. The role's holders will see it in their tasks."
+msgstr "Sent. The role's holders will see it in their tasks."
 
 #: client/src/pages/Quests.tsx
 msgctxt "open work: the board is ordered for the reader"
@@ -111183,6 +111228,11 @@ msgstr "What the village wants the record to say about this."
 #~ msgctxt "admin gate, the desk is not this reader's to read"
 #~ msgid "The whole list of people applying from outside is for admins and for people who hold the power to work the village's queues (intake.moderate). You see what waits on you, and the members' applications."
 #~ msgstr "The whole list of people applying from outside is for admins and for people who hold the power to work the village's queues (intake.moderate). You see what waits on you, and the members' applications."
+
+#: client/src/components/roleTension/raiseTensionWords.ts
+msgctxt "raise a tension with a role: who can read it"
+msgid "Only the role's holders and you can read this until it's answered."
+msgstr "Only the role's holders and you can read this until it's answered."
 
 #: client/src/components/admin/gate/InboundBoard.tsx
 msgctxt "admin gate inbound, the confirm: the member who sent it is told"
