@@ -93,5 +93,6 @@ export const AGENT_CONFIRM_WORDS = {
   personOnly: "A person presses Yes or No in the app, never an agent.",
   gone: "That yes is no longer waiting: it was pressed, or it lapsed after an hour.",
   batchAlone: "A power-group change or an email send goes alone, through admin_request, so the person reads it on its own card. Nothing was asked.",
+  batchNoPress: "This write needs no press of its own, so it goes through admin_request. A batch carries only writes that wait for the person's yes, so each one's record names the card. Nothing was asked.",
   batchSize: `Send between ${BATCH_MIN} and ${BATCH_MAX} writes. One write goes through admin_request.`,
 } as const;

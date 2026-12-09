@@ -25,6 +25,7 @@ const out = (r: any) => r.result.structuredContent;
 type Route = (method: string, path: string, body?: any) => RouteAnswer | undefined;
 
 function holder(route: Route, opts: { full?: boolean; pressed?: "yes" | "no" | "waiting"; recipients?: NonNullable<ToolContext["fullAccess"]>["recipients"] } = {}) {
+  const sw = { full: opts.full !== false };
   const yes = fakePersonYes(opts.pressed ?? "waiting");
   const calls: Array<{ method: string; path: string; body?: any }> = [];
   const audits: Array<Record<string, unknown>> = [];
@@ -50,14 +51,16 @@ function holder(route: Route, opts: { full?: boolean; pressed?: "yes" | "no" | "
     personYes: yes.personYes,
     leadApproved: { on: async () => false, seat: async () => null, recorded: async () => undefined, settled: async () => undefined },
     fullAccess: {
-      on: async () => opts.full !== false,
+      on: async () => sw.full,
+      // A power group the door can read, so a group write reaches the batch's own refusal.
+      powerFacts: async (groupId) => ({ group: { found: groupId === "g-garden", id: "g-garden", name: "Garden Keepers", capabilities: ["event.manage"], grantsAdmin: false, isExample: false } }),
       recorded: async (a) => {
         audits.push(a);
       },
       ...(opts.recipients ? { recipients: opts.recipients } : {}),
     },
   };
-  return { ctx, calls, audits, actions, yes };
+  return { ctx, calls, audits, actions, yes, sw };
 }
 
 const approval = { approvedBy: "The lead", approvalNote: "Yes, publish these five role cards tonight." };
@@ -164,5 +167,38 @@ describe("one yes for a batch of admin writes (8 Dec 2026)", () => {
     expect(out(await ask("admin_batch", batch(Array.from({ length: BATCH_MAX + 1 }, (_, i) => faq(i))), ["admin"], h.ctx)).detail.code).toBe("batch_unreadable");
     expect(out(await ask("admin_batch", batch([faq(1), { summary: "Read the questions.", method: "GET", path: "/api/admin/faqs/path-1" }]), ["admin"], h.ctx)).detail.code).toBe("batch_unreadable");
     expect(h.yes.rows).toEqual([]);
+  });
+  it("a power-group write goes alone, and nobody is asked (review, 9 Dec 2026)", async () => {
+    const h = holder(ok);
+    const give = { summary: "Give Garden Keepers the power to tell the village's story.", method: "PUT", path: "/api/admin/roles/g-garden/capabilities", body: { capabilities: ["event.manage", "story.tell"], ...approval } };
+    const r = out(await ask("admin_batch", batch([faq(1), give]), ["admin"], h.ctx));
+    expect(r.detail).toMatchObject({ code: "batch_refused", index: 1 });
+    expect(r.error).toContain("goes alone");
+    expect(h.yes.rows).toEqual([]);
+    expect(h.calls).toEqual([]);
+  });
+
+  it("full access turned off between the Yes and the second call writes nothing (review, 9 Dec 2026)", async () => {
+    const h = holder(ok, { pressed: "yes" });
+    const args = batch([faq(1), faq(2)]);
+    const first = out(await ask("admin_batch", args, ["admin"], h.ctx));
+    expect(first.confirmRequired).toBe(true);
+    h.sw.full = false;
+    const second = out(await ask("admin_batch", { ...args, confirmToken: first.confirmToken }, ["admin"], h.ctx));
+    expect(second.detail).toMatchObject({ code: "batch_refused", index: 0 });
+    expect(h.calls).toEqual([]);
+    expect(h.audits).toEqual([]);
+    // The card was not spent: nothing was made on it.
+    expect(h.yes.rows[0]!.status).toBe("confirmed");
+  });
+
+  it("a write that needs no press of its own goes through admin_request, so every batched record names the card (review, 9 Dec 2026)", async () => {
+    const h = holder((method, path) => (path.startsWith("/api/admin/member-tasks/access/") ? { status: 200, body: { ok: true } } : undefined), { full: false });
+    const access = (u: string) => ({ summary: `Open the task board to member ${u}.`, method: "PUT", path: `/api/admin/member-tasks/access/${u}`, body: { on: true } });
+    const r = out(await ask("admin_batch", batch([access("u-2"), access("u-3")]), ["admin"], h.ctx));
+    expect(r.detail).toMatchObject({ code: "batch_refused", index: 0 });
+    expect(r.error).toContain("needs no press of its own");
+    expect(h.yes.rows).toEqual([]);
+    expect(h.calls).toEqual([]);
   });
 });

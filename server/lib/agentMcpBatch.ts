@@ -7,6 +7,7 @@
  * the seat checks and the records all stay one implementation.
  *
  *   FIRST CALL   every write is planned through admin_request's own first call, with a stand-in that asks nobody.
+ *                Only writes that wait for a press of their own may be gathered, so each record names the card.
  *                One refusal refuses the batch whole and nothing is asked. A power-group write or an email send is
  *                refused here: it goes alone, so the person reads it on its own card. Otherwise ONE card is asked
  *                for, listing every write in full (summary, the platform's line, the exact body, the approval the
@@ -81,6 +82,9 @@ async function planAll(adminRequest: ToolDef, writes: Planned["write"][], ctx: T
     const r = (out.result ?? {}) as Record<string, unknown>;
     if (r.confirmRequired !== true || !r.echo || typeof r.echo !== "object") return { ok: false, index: i, error: "This write would not wait for a yes, so it cannot be gathered. Send it through admin_request." };
     if (r.power || r.recipients) return { ok: false, index: i, error: AGENT_CONFIRM_WORDS.batchAlone };
+    // A write that needs no press of its own carries no record of the press (the review of 9 Dec 2026): batching it
+    // would leave its audit line without the card. It goes through admin_request, where its token alone is its yes.
+    if (!press) return { ok: false, index: i, error: AGENT_CONFIRM_WORDS.batchNoPress };
     const approval = readLeadApproval(w.body);
     planned.push({
       write: w,
@@ -109,7 +113,7 @@ export function adminBatchTool(adminRequest: () => ToolDef): ToolDef {
     kind: "write",
     title: "Make several admin writes with one yes",
     description:
-      `Gathers ${BATCH_MIN} to ${BATCH_MAX} admin writes under ONE yes the person presses in the app, at ${AGENT_CONFIRM_HREF}. Each write is exactly what admin_request would send: {summary, method, path, body}, with approvedBy and approvalNote in the body where admin_request asks for them, and the same rules, refusals and records. Send summary for the whole batch: one plain sentence naming what it does. The first call checks every write and refuses the batch whole when any one would be refused, so nothing is asked; otherwise it asks for one yes, shows the person every write in full, and answers a confirmToken. When the person has pressed Yes, call again with the same arguments and the token: every write is checked again, then made in order, and the first refusal stops the rest, with the answer naming which writes were made. A power-group change or an email send goes alone, through admin_request. For roles and circles, prefer one org draft with all its changes (POST /api/admin/org/drafts with changes), which publishes whole.`,
+      `Gathers ${BATCH_MIN} to ${BATCH_MAX} admin writes under ONE yes the person presses in the app, at ${AGENT_CONFIRM_HREF}. Each write is exactly what admin_request would send: {summary, method, path, body}, with approvedBy and approvalNote in the body where admin_request asks for them, and the same rules, refusals and records. Send summary for the whole batch: one plain sentence naming what it does. The first call checks every write and refuses the batch whole when any one would be refused, so nothing is asked; otherwise it asks for one yes, shows the person every write in full, and answers a confirmToken. When the person has pressed Yes, call again with the same arguments and the token: every write is checked again, then made in order, and the first refusal stops the rest, with the answer naming which writes were made. Only writes that wait for the person's press (full access, or an approved write) may be gathered; any other goes through admin_request. A power-group change or an email send goes alone, through admin_request. For roles and circles, prefer one org draft with all its changes (POST /api/admin/org/drafts with changes), which publishes whole.`,
     inputSchema: {
       type: "object",
       properties: {
