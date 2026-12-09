@@ -443,6 +443,22 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
     }
   });
 
+  // The lead, 8 Dec 2026 ("Go with all suggestions", QA finding 58): the waiting role-change cards follow the record
+  // (finding 40), so a draft waiting to be approved shows only to admins and the holders of the power to decide structure.
+  it("shows a waiting role change only to admins and the holders of the power to decide structure", async () => {
+    const filed = await call("POST", "/api/agent-proposals/role-change", { roleId: role, fields: { aim: "Tend the beds and the orchard." }, why: "The orchard needs a keeper" }, ANA.id);
+    expect(filed.status).toBe(200);
+    const settingId = (await call("POST", "/api/agent-proposals/setting", { target: "variable", key: "org.start_after_open", value: "28" }, ANA.id)).body.id as string;
+    const waiting = async (who: string) => (await call("GET", "/api/approval-inbox", undefined, who)).body.waiting as any[];
+    state.byPower = { "story.tell": [CAL.id], "org.decide": [BEN.id] };
+    const cal = await waiting(CAL.id);
+    expect(cal.filter((c) => c.kind === "role_change")).toEqual([]);
+    expect(JSON.stringify(cal)).not.toContain("orchard");
+    // The rest of what waits is unchanged for them.
+    expect(cal.some((c) => c.id === settingId)).toBe(true);
+    for (const who of [BEN.id, ADMIN.id]) expect((await waiting(who)).some((c) => c.id === `draft:${filed.body.draftId}`)).toBe(true);
+  });
+
   // ── 6B item 9: plain words, and filing again on today's words ────────────────
 
   it("a page-words card says what changes field by field, and never carries the stored block as its words", async () => {

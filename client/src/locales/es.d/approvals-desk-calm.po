@@ -1,0 +1,9 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the folded intro on Waiting on you, 2026-12-08
+msgctxt "Review, the folded intro"
+msgid "How this works"
+msgstr "Cómo funciona esto"

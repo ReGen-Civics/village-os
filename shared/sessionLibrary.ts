@@ -67,7 +67,7 @@ import {
   isItemAim,
   type ItemAim,
 } from "./sessions";
-import { mayDismissRoomItem, maySettleRoomItem, roomRights } from "./capabilities";
+import { mayResolveOrDismissRoomItem, roomRights } from "./capabilities";
 import { circleWords } from "./sessionTasks";
 import { readRhythmKey } from "./sessionRhythm";
 
@@ -462,9 +462,11 @@ export function mayTakeInto(item: LibrarySubject, viewer: LibraryViewer, roomCir
 }
 
 /**
- * May this person resolve or dismiss a waiting item from this open room (0460): the room's facilitator or secretary,
- * whoever brought it, and admins, and only an item the room may take (it waits, they may see it, it fits the room's
- * circle). Everybody else in the room adds it to the agenda as before.
+ * May this person resolve or dismiss a waiting item from this open room (0460): only an item the room may take (it
+ * waits, they may see it, it fits the room's circle), and then the gate's rule (`mayResolveOrDismissRoomItem`): for an
+ * item for a circle, the room's facilitator or secretary, whoever brought it, and admins; for an item for no circle,
+ * whoever brought it, or a host of a session with it on its agenda (QA findings 39 and 52). An item that waits is on no
+ * agenda, so from a room that means whoever brought it. Everybody else in the room adds it to the agenda as before.
  */
 export function maySettleIn(
   item: LibrarySubject,
@@ -472,22 +474,16 @@ export function maySettleIn(
   room: { circleId: string | null; facilitatorNo: number; secretaryNo: number | null },
 ): boolean {
   if (!mayTakeInto(item, viewer, room.circleId)) return false;
-  // Who settles is the gate's rule (shared/capabilities.ts, `maySettleRoomItem`); whether the item fits the room is ours.
-  return maySettleRoomItem(roomRights(room, viewer), brought(item, viewer));
+  return mayResolveOrDismissRoomItem(roomRights(room, viewer), { broughtIt: brought(item, viewer), hasCircle: item.circleId != null, onThisAgenda: item.status === "on_agenda" });
 }
 
-/**
- * May this person dismiss a waiting item from this open room (QA finding 39): `maySettleIn`, and the gate's dismiss rule
- * (`mayDismissRoomItem`). An item that waits is on no session's agenda, so an item for no circle is dismissed here only
- * by whoever brought it.
- */
+/** May this person dismiss it: the same rule as resolving it since QA finding 52, kept as its own name for the room's list. */
 export function mayDismissIn(
   item: LibrarySubject,
   viewer: LibraryViewer,
   room: { circleId: string | null; facilitatorNo: number; secretaryNo: number | null },
 ): boolean {
-  if (!maySettleIn(item, viewer, room)) return false;
-  return mayDismissRoomItem(roomRights(room, viewer), { broughtIt: brought(item, viewer), hasCircle: item.circleId != null, onThisAgenda: item.status === "on_agenda" });
+  return maySettleIn(item, viewer, room);
 }
 
 /**

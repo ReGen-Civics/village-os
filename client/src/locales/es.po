@@ -1134,9 +1134,9 @@ msgstr "Leyendo su cuaderno."
 
 # needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/CardTimeline.tsx
-msgctxt "admin gate story, links to the open proposal the member arrived by"
-msgid "{name} came in through an open proposal, where this story began."
-msgstr "{name} llegó por una propuesta abierta, donde empezó esta historia."
+#~ msgctxt "admin gate story, links to the open proposal the member arrived by"
+#~ msgid "{name} came in through an open proposal, where this story began."
+#~ msgstr "{name} llegó por una propuesta abierta, donde empezó esta historia."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/valuation/RolePayWithEngine.tsx
@@ -9348,9 +9348,9 @@ msgstr "Ver los círculos"
 
 # needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
 #: client/src/components/admin/gate/InboundBoard.tsx
-msgctxt "admin gate inbound, said to a reader who may not move these forms"
-msgid "You can vote, comment and read each story here. Moving a form takes the power over the forms people send, which an admin can give."
-msgstr "Aquí puedes votar, comentar y leer cada historia. Mover un formulario requiere el poder sobre los formularios que la gente envía, que una persona administradora puede dar."
+#~ msgctxt "admin gate inbound, said to a reader who may not move these forms"
+#~ msgid "You can vote, comment and read each story here. Moving a form takes the power over the forms people send, which an admin can give."
+#~ msgstr "Aquí puedes votar, comentar y leer cada historia. Mover un formulario requiere el poder sobre los formularios que la gente envía, que una persona administradora puede dar."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/setupGame/SpringPlot.tsx
@@ -12850,9 +12850,9 @@ msgstr "Aquí ninguna IA elige, ordena ni puntúa a nadie: usted decide quién e
 
 # needs-native-review: the booking calendar on the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
-msgctxt "admin gate board, a card whose booking from the calendar was flagged"
-msgid "A booking from the calendar needs a look. The story says why."
-msgstr "Una reserva del calendario necesita una mirada. La historia dice por qué."
+#~ msgctxt "admin gate board, a card whose booking from the calendar was flagged"
+#~ msgid "A booking from the calendar needs a look. The story says why."
+#~ msgstr "Una reserva del calendario necesita una mirada. La historia dice por qué."
 
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
@@ -33730,6 +33730,12 @@ msgctxt "PlayerCard, placeholder"
 msgid "Name, handle or email"
 msgstr "Nombre, usuario o correo"
 
+# needs-native-review: "Story" is "Timeline" on the Gate's card, 2026-12-08
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, links to the open proposal the member arrived by"
+msgid "{name} came in through an open proposal, where this timeline began."
+msgstr "{name} llegó por una propuesta abierta, donde empezó esta cronología."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: vars.length
 #. placeholder {1}: dialSearch ? "matching " : ""
@@ -46967,6 +46973,12 @@ msgstr "La ventana en que se abre una propuesta que retira un rol, con las misma
 msgctxt "my token pay"
 msgid "Approved, issues to your account at launch"
 msgstr "Aprobado, se emite a su cuenta en el lanzamiento"
+
+# needs-native-review: "Story" is "Timeline" on the Gate's card, 2026-12-08
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, did not load"
+msgid "The timeline did not load."
+msgstr "La cronología no cargó."
 
 # needs-native-review: the agenda library asks and settles, 7 Dec 2026
 #: client/src/components/sessions/libraryCopy.ts
@@ -82787,9 +82799,9 @@ msgstr "aún no hay roles"
 
 # needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/CardTimeline.tsx
-msgctxt "admin gate card, open the applicant's whole story"
-msgid "Story"
-msgstr "Historia"
+#~ msgctxt "admin gate card, open the applicant's whole story"
+#~ msgid "Story"
+#~ msgstr "Historia"
 
 # needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/CardTimeline.tsx
@@ -83323,9 +83335,9 @@ msgstr "Cualquiera puede construir un módulo para esta plataforma. Cada módulo
 
 # needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/CardTimeline.tsx
-msgctxt "admin gate story, did not load"
-msgid "The story did not load."
-msgstr "La historia no cargó."
+#~ msgctxt "admin gate story, did not load"
+#~ msgid "The story did not load."
+#~ msgstr "La historia no cargó."
 
 # needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
 #: client/src/lib/serverWords/families/agent.ts
@@ -85937,6 +85949,12 @@ msgstr "Tres propuestas seguidas cerraron antes de que las personas afectadas la
 #~ msgctxt "portal entrance: the privacy line, the code by email, shown only while the village sends codes"
 #~ msgid "We email you a code to confirm your address - which you need to do if you want to go further in the process and stay in touch."
 #~ msgstr "Te enviamos un código por correo para confirmar tu dirección - lo necesitas si quieres avanzar en el proceso y seguir en contacto."
+
+# needs-native-review: "Story" is "Timeline" on the Gate's card, 2026-12-08
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, a person's own letter, what became of it"
+msgid "Sent to {first}. It is in their timeline."
+msgstr "Enviada a {first}. Está en su cronología."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 23 Nov 2026
@@ -91529,6 +91547,12 @@ msgstr "Notas retenidas hasta el acuerdo: {notesHeld}."
 msgctxt "sign-in dialog, description under the title"
 msgid "Please login with Manus to continue"
 msgstr "Inicie sesión con Manus para continuar"
+
+# needs-native-review: "Story" is "Timeline" on the Gate's card, 2026-12-08
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, a person's own letter, what became of it"
+msgid "It did not go. The timeline says why; try again later."
+msgstr "No salió. La cronología dice por qué; inténtalo de nuevo más tarde."
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -99341,6 +99365,12 @@ msgstr "Cada miembro puede encontrar sus líneas de Gene Keys y su tipo de Dise�
 msgctxt "companions, a draft's editable field: a message body"
 msgid "Message"
 msgstr "Mensaje"
+
+# needs-native-review: "Story" is "Timeline" on the Gate's card, 2026-12-08
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, said to a reader who may not move these forms"
+msgid "You can vote, comment and read each timeline here. Moving a form takes the power over the forms people send, which an admin can give."
+msgstr "Aquí puedes votar, comentar y leer cada cronología. Mover un formulario requiere el poder sobre los formularios que envía la gente, que un administrador puede dar."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/HousingTiersPanel.tsx
@@ -111209,6 +111239,12 @@ msgctxt "PurposeStatementPanel, p"
 msgid "This village looks after all of its powers now, so the statement is the village's to change. Anybody who can open a proposal can take a change of purpose to the whole roll."
 msgstr "Esta aldea ya cuida de todos sus poderes, así que la declaración es de la aldea para cambiarla. Cualquiera que pueda abrir una propuesta puede llevar un cambio de propósito a toda la membresía."
 
+# needs-native-review: "Story" is "Timeline" on the Gate's card, 2026-12-08
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate card, open the applicant's whole timeline"
+msgid "Timeline"
+msgstr "Cronología"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/EventsAdminPanel.tsx
 msgctxt "EventsAdminPanel, p"
@@ -120549,6 +120585,12 @@ msgctxt "resources panel, in words, a circle's standing budget"
 msgid "Holds {0} as a standing envelope."
 msgstr "Tiene {0} como sobre permanente."
 
+# needs-native-review: "Story" is "Timeline" on the Gate's card, 2026-12-08
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, not for this reader"
+msgid "This timeline is for the people who see the cards."
+msgstr "Esta cronología es para quienes ven las tarjetas."
+
 # needs-native-review: a confirm link opened a second time says the application may already be in, 2026-11-30
 #: client/src/components/fireflyPath/Thresholds.tsx
 #~ msgctxt "founding application confirm"
@@ -124560,9 +124602,9 @@ msgstr " · {0} pueden venir{1}{2}"
 
 # needs-native-review: a person's own letter from the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/WriteLetter.tsx
-msgctxt "admin gate card, a person's own letter, what became of it"
-msgid "Waiting to go to {first}. It is in their story."
-msgstr "Esperando para salir hacia {first}. Está en su historia."
+#~ msgctxt "admin gate card, a person's own letter, what became of it"
+#~ msgid "Waiting to go to {first}. It is in their story."
+#~ msgstr "Esperando para salir hacia {first}. Está en su historia."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/yourList/RoleHandoffs.tsx
@@ -126281,6 +126323,12 @@ msgctxt "close dialog, label of the outcome note for a binding vote"
 msgid "What did the village decide?"
 msgstr "¿Qué decidió la aldea?"
 
+# needs-native-review: "Story" is "Timeline" on the Gate's card, 2026-12-08
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, a card whose booking from the calendar was flagged"
+msgid "A booking from the calendar needs a look. The timeline says why."
+msgstr "Una reserva del calendario necesita una mirada. La cronología dice por qué."
+
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
 msgctxt "greenhouse shelf row"
 msgid "Running"
@@ -126569,9 +126617,9 @@ msgstr "en {h} h {m} min"
 
 # needs-native-review: a person's own letter from the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/WriteLetter.tsx
-msgctxt "admin gate card, a person's own letter, what became of it"
-msgid "It did not go. The story says why; try again later."
-msgstr "No salió. La historia dice por qué; inténtalo de nuevo más tarde."
+#~ msgctxt "admin gate card, a person's own letter, what became of it"
+#~ msgid "It did not go. The story says why; try again later."
+#~ msgstr "No salió. La historia dice por qué; inténtalo de nuevo más tarde."
 
 # needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
 #: client/src/components/admin/comms/TimePollEditor.tsx
@@ -146916,9 +146964,9 @@ msgstr "Agua"
 
 # needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/CardTimeline.tsx
-msgctxt "admin gate story, not for this reader"
-msgid "This story is for the people who see the cards."
-msgstr "Esta historia es para quienes ven las tarjetas."
+#~ msgctxt "admin gate story, not for this reader"
+#~ msgid "This story is for the people who see the cards."
+#~ msgstr "Esta historia es para quienes ven las tarjetas."
 
 # needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
 #: client/src/components/review/erasureRetry.ts
@@ -147710,6 +147758,12 @@ msgstr "Automatización de llamadas"
 msgctxt "the Store, pay: a stone"
 msgid "1. The work"
 msgstr ""
+
+# needs-native-review: "Story" is "Timeline" on the Gate's card, 2026-12-08
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, a person's own letter, what became of it"
+msgid "Waiting to go to {first}. It is in their timeline."
+msgstr "Esperando para salir hacia {first}. Está en su cronología."
 
 # needs-native-review: player card, 26 Nov 2026
 #: client/src/components/playerCard/playerCardMessages.ts
@@ -177578,9 +177632,9 @@ msgstr "Su primer {0}"
 
 # needs-native-review: a person's own letter from the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/WriteLetter.tsx
-msgctxt "admin gate card, a person's own letter, what became of it"
-msgid "Sent to {first}. It is in their story."
-msgstr "Enviada a {first}. Está en su historia."
+#~ msgctxt "admin gate card, a person's own letter, what became of it"
+#~ msgid "Sent to {first}. It is in their story."
+#~ msgstr "Enviada a {first}. Está en su historia."
 
 # needs-native-review: the applicants spreadsheet on the Gate (the lead, 2 Dec 2026)
 #: client/src/components/admin/gate/ApplicantsDownload.tsx
