@@ -70,11 +70,12 @@ import { DOOR, type DoorReason } from "@shared/openProposalDecide";
 import { type ConsentAnswer } from "@shared/roleProposalConsent";
 import { consentWords } from "@/components/roleProposal/consentWords";
 import { civilDayWords } from "@shared/seasonPlans";
-import { BTN_PRIMARY, BTN_SECONDARY, EYEBROW, H2, HINT, LABEL, NOTE, QUIET, WORLD } from "@/components/journey/look";
+import { BTN_PRIMARY, BTN_SECONDARY, CHIP_SOFT, EYEBROW, H2, HINT, LABEL, NOTE, QUIET, WORLD } from "@/components/journey/look";
 
 import { decideWords, useDecideWords } from "@/components/openProposal/decideWords";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import TeamNotes, { type TeamNotesClasses } from "@/components/openProposal/TeamNotes";
+import FactualNote, { type FactualNoteClasses } from "@/components/openProposal/FactualNote";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
 
 /** The team's notes in the member look (4b): the same box as the Gate's card, in this page's own classes. */
@@ -90,6 +91,23 @@ const NOTES: TeamNotesClasses = {
   button: BTN_SECONDARY,
   alert: NOTE,
   live: HINT,
+};
+
+/** The factual note inside the team's notes (the lead, 9 Dec 2026), in the member look: one per role proposed for. */
+const FACTUAL: FactualNoteClasses = {
+  box: "grid gap-2 rounded-lg border border-dashed border-border p-3",
+  head: `flex flex-wrap items-center gap-2 ${LABEL}`,
+  ai: CHIP_SOFT,
+  line: HINT,
+  section: `mt-2 ${LABEL}`,
+  facts: "grid gap-1.5 text-sm",
+  fact: "font-semibold",
+  status: CHIP_SOFT,
+  words: "block break-words text-muted-foreground",
+  list: "grid list-disc gap-1.5 pl-5 text-sm",
+  tableWrap: "max-w-full overflow-x-auto rounded-xl border border-border",
+  table: "w-full min-w-[36rem] border-collapse text-left text-sm [&_td]:border-b [&_td]:border-border [&_td]:px-2 [&_td]:py-1.5 [&_th]:border-b [&_th]:border-border [&_th]:px-2 [&_th]:py-1.5",
+  alert: NOTE,
 };
 
 /** One proposal as the page reads it (`GET /api/governance/open-proposals/:id`). */
@@ -572,6 +590,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                   cardRef={p.id}
                   first={(p.proposer ?? "").trim().split(/\s+/)[0] || t({ message: "The applicant", context: "open proposal: the team's notes, the applicant unnamed" })}
                   quietWhenRefused
+                  lead={p.id.startsWith("op-") ? p.roles.map((r) => <FactualNote key={r.id} cardRef={p.id} roleId={r.id} cls={FACTUAL} />) : null}
                   title={<h2 className={H2}>{t({ message: "The team's notes", context: "open proposal: the Gate card's comments on this page" })}</h2>}
                 />
               </div>
