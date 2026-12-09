@@ -26,7 +26,6 @@ import { PAGE_SECTION_PREFIX, pageSpecForSection } from "../../shared/pageConten
 import { resolvePageRaw } from "../../shared/pageContent/resolve";
 import type { RoleCardSections } from "../../shared/roleCardSections";
 import { sourceHash, translationsFor, type ContentTranslationRow } from "../repos/contentTranslations";
-import { payNoteOf } from "./contentTranslationSource";
 
 export const LOCALE_HEADER = "x-village-locale";
 
@@ -93,11 +92,6 @@ const fresh = (row: ContentTranslationRow, english: string | null) => english !=
 export interface RoleCardTranslation {
   /** The role's fields in the reader's language, keyed as the API names them. Lists are whole, English where a line has none. */
   seat: Record<string, string | string[]>;
-  /**
-   * The card's parameters in the reader's language, keyed as `seat.card` names them ("selectionCriteria"), and the
-   * pay group's note as "payNote" (it belongs at `card.publicPay.note`). Lists are whole, as in `seat`.
-   */
-  card: Record<string, string | string[]>;
   /** The founding sections' words in the reader's language. */
   sections: Partial<Pick<RoleCardSections, "aiSupport" | "payNote" | "paySplitNote" | "where" | "idealBackground" | "qualities" | "onboarding" | "payShape" | "deliverables">>;
   /** The addresses shown from a machine draft ("role_card:aim"), for the page to mark. */
@@ -123,7 +117,7 @@ export async function roleCardTranslation(
     translationsFor(pool, "role_card", [role.id], locale),
     sections ? translationsFor(pool, "role_card_sections", [role.id], locale) : Promise.resolve([]),
   ]);
-  const out: RoleCardTranslation = { seat: {}, card: {}, sections: {}, machine: [], locale };
+  const out: RoleCardTranslation = { seat: {}, sections: {}, machine: [], locale };
   const take = (row: ContentTranslationRow) => {
     if (machineWritten(row)) out.machine.push(`${row.kind}:${row.field}`);
   };
@@ -132,10 +126,10 @@ export async function roleCardTranslation(
   for (const row of cardRows) {
     if (!shown(row) || !translationTarget(row.kind, row.refKey, row.field).ok) continue;
     const at = roleFieldAt(row.field);
-    if (!at) continue;
-    // The pay note is the terms' own, read as the card projection reads it; every other word is the role's.
-    const english = row.field === ROLE_CARD_PAY_NOTE ? payNoteOf(role.termsOffer) : role[at.key];
-    if (!placeRoleWords(at.inCard ? out.card : out.seat, at, english, row)) continue;
+    // The card's parameters and pay note sit inside `seat.card`, which `/api/org` serves in the reader's language
+    // itself (server/lib/roleWords.ts), accepted words only, since a card cannot mark a machine's draft there.
+    if (!at || at.inCard) continue;
+    if (!placeRoleWords(out.seat, at, role[at.key], row)) continue;
     take(row);
   }
 
@@ -171,7 +165,7 @@ export async function roleCardTranslation(
     }
   }
 
-  return Object.keys(out.seat).length || Object.keys(out.card).length || Object.keys(out.sections).length ? out : null;
+  return Object.keys(out.seat).length || Object.keys(out.sections).length ? out : null;
 }
 
 export interface PageTranslation {

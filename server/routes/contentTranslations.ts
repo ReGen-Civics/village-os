@@ -36,6 +36,7 @@ import { normalizeSeasonConfig } from "../lib/seasonCalendar";
 import { GAME_CONFIG } from "../../shared/gameConfig";
 import { roleCardWordsDoc } from "../../shared/roleCardShared";
 import { stringVar } from "../lib/variables";
+import { roleCardWordsVillageDoc } from "../lib/roleWords";
 import type { Express, Request, Response } from "express";
 import type { Pool } from "mysql2/promise";
 import { CONTENT_KINDS, contentTranslationProblem, translatableLocales, type ContentKind } from "../../shared/contentTranslation";
@@ -141,7 +142,7 @@ export function register(app: Pick<Express, "get" | "put" | "post" | "delete">, 
     if (ref === "paths") return { paths: villagePaths() };
     if (ref === "season") return { seasons: normalizeSeasonConfig((await readConfigDocument(deps.getPool(), "season")) ?? GAME_CONFIG.season).seasons };
     if (ref === "archetypes") return { archetypes: await listArchetypes(deps.getPool(), villageId()) };
-    if (ref === "role-cards") return roleCardWordsDoc((k) => stringVar(k));
+    if (ref === "role-cards") return roleCardWordsVillageDoc(roleCardWordsDoc((k) => stringVar(k)));
     if (ref === "circles") return { circles: await circleWordRows(deps.getPool()) }; // admin routes only: see below
     return deps.villageDoc?.(ref) ?? null;
   };

@@ -1,7 +1,7 @@
 /**
- * The roles a reader is shown, in their language (server/lib/roleWords.ts), and the card's own words a translation
- * now reaches (server/lib/contentTranslationRead.ts `roleCardTranslation`): Nikita's review of the Spanish roles
- * pages, 9 Dec 2026, where the list and the card's parameters read English under a Spanish card.
+ * The roles a reader is shown, in their language (server/lib/roleWords.ts), and the founding words a full card's
+ * translation now reaches (server/lib/contentTranslationRead.ts `roleCardTranslation`): Nikita's review of the
+ * Spanish roles pages, 9 Dec 2026, where the list and the card's parameters read English under a Spanish card.
  */
 import type { Pool } from "mysql2/promise";
 import { describe, expect, it } from "vitest";
@@ -121,8 +121,8 @@ describe("the roles list in the reader's language", () => {
 
   it("lays the shared Nationality and first-review lines only over a card that carries their English", async () => {
     const pool = poolWith([
-      { kind: "village_doc", ref: "role-cards", field: "nationality", text: "Primero costarricenses", english: "Costa Ricans first" },
-      { kind: "village_doc", ref: "role-cards", field: "firstReview", text: "Después de la primera luna", english: "After the first moon" },
+      { kind: "village_doc", ref: "role-cards", field: "shared.nationality", text: "Primero costarricenses", english: "Costa Ricans first" },
+      { kind: "village_doc", ref: "role-cards", field: "shared.firstReview", text: "Después de la primera luna", english: "After the first moon" },
     ]);
     const other = { ...BOOKKEEPER, id: "other", card: { ...BOOKKEEPER.card, nationality: "Anyone", firstReview: null } };
     const [book, kept] = await seatsInLanguage(pool, [BOOKKEEPER, other], "es", SETTINGS);
@@ -143,9 +143,9 @@ describe("the roles list in the reader's language", () => {
 describe("the words every card shares, in the reader's language", () => {
   it("lays each accepted, current line over its place", async () => {
     const pool = poolWith([
-      { kind: "village_doc", ref: "role-cards", field: "lines.0", text: "Nos reunimos cada semana.", english: "We meet each week." },
-      { kind: "village_doc", ref: "role-cards", field: "rhythm.0", text: "Una llamada los lunes", english: "A call on Tuesdays" },
-      { kind: "village_doc", ref: "role-cards", field: "onboarding.0", text: "Leer el manual", english: "Read the handbook", status: "ai_draft" },
+      { kind: "village_doc", ref: "role-cards", field: "shared.lines.0", text: "Nos reunimos cada semana.", english: "We meet each week." },
+      { kind: "village_doc", ref: "role-cards", field: "shared.rhythm.0", text: "Una llamada los lunes", english: "A call on Tuesdays" },
+      { kind: "village_doc", ref: "role-cards", field: "shared.onboarding.0", text: "Leer el manual", english: "Read the handbook", status: "ai_draft" },
     ]);
     const out = await roleCardWordsInLanguage(pool, WORDS, "es");
     expect(out.lines).toEqual(["Nos reunimos cada semana."]);
@@ -167,12 +167,11 @@ describe("the words every card shares, in the reader's language", () => {
   });
 });
 
-describe("the full card's translation reaches its parameters, pay note and founding sections", () => {
+describe("the full card's translation reaches its founding sections, and leaves the card's parameters to the list", () => {
   const role = {
     id: "bookkeeper",
     name: "Local Bookkeeper",
     selectionCriteria: ["Knows Costa Rican tax"],
-    villageGoals: ["Clean books by March"],
     termsOffer: { pay: { kind: "tbd", note: "Open for negotiation." } },
   };
   const sections = {
@@ -182,8 +181,8 @@ describe("the full card's translation reaches its parameters, pay note and found
     deliverables: [{ title: "Monthly close", workstream: "Books", feeds: "The treasury", due: "2027-01-31" }],
   } as unknown as RoleCardSections;
   const pool = poolWith([
+    { ref: "bookkeeper", field: "name", text: "Contador local", english: "Local Bookkeeper", status: "ai_draft" },
     { ref: "bookkeeper", field: "selection_criteria.0", text: "Conoce los impuestos de Costa Rica", english: "Knows Costa Rican tax" },
-    { ref: "bookkeeper", field: "village_goals.0", text: "Cuentas claras para marzo", english: "Clean books by March", status: "ai_draft" },
     { ref: "bookkeeper", field: "pay_note", text: "Abierto a negociación.", english: "Open for negotiation." },
     { kind: "role_card_sections", ref: "bookkeeper", field: "where", text: "En la tierra junto al río", english: "On the land by the river" },
     { kind: "role_card_sections", ref: "bookkeeper", field: "onboarding.0", text: "Conocer al administrador", english: "Meet the steward" },
@@ -191,18 +190,22 @@ describe("the full card's translation reaches its parameters, pay note and found
     { kind: "role_card_sections", ref: "bookkeeper", field: "deliverables.0.feeds", text: "La tesorería", english: "The treasury was" },
   ]);
 
-  it("lays them, a machine's draft named, and leaves the deliverable's date and stale words", async () => {
+  it("lays the sections, a machine's draft named, and leaves the deliverable's date and stale words", async () => {
     const t = (await roleCardTranslation(pool, role, sections, "es"))!;
-    expect(t.card).toEqual({ selectionCriteria: ["Conoce los impuestos de Costa Rica"], villageGoals: ["Cuentas claras para marzo"], payNote: "Abierto a negociación." });
-    expect(t.machine).toEqual(["role_card:village_goals.0"]);
+    expect(t.seat).toEqual({ name: "Contador local" });
+    expect(t.machine).toEqual(["role_card:name"]);
     expect(t.sections.where).toBe("En la tierra junto al río");
     expect(t.sections.onboarding).toEqual(["Conocer al administrador"]);
     expect(t.sections.deliverables).toEqual([{ title: "Cierre mensual", workstream: "Books", feeds: "The treasury", due: "2027-01-31" }]);
+    // The card's parameters and pay note are laid by /api/org over the seat (seatsInLanguage), accepted words only.
+    expect(JSON.stringify(t)).not.toContain("impuestos");
+    expect(JSON.stringify(t)).not.toContain("negociación");
   });
 
   it("serves only what a person accepted to a surface that cannot mark a draft", async () => {
     const t = (await roleCardTranslation(pool, role, sections, "es", { approvedOnly: true }))!;
-    expect(t.card.villageGoals).toBeUndefined();
+    expect(t.seat.name).toBeUndefined();
     expect(t.machine).toEqual([]);
+    expect(t.sections.where).toBe("En la tierra junto al río");
   });
 });

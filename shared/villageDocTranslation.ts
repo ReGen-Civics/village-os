@@ -30,12 +30,14 @@
  * shared/roleListing.ts), so its translation is never served on its own (PRIVATE_VILLAGE_DOCS): the routes that
  * already filter circles by viewer lay the accepted translation over what they serve (server/lib/circleWords.ts).
  *
- *                 ref_key = "role-cards"    field = "nationality" | "firstReview" | "lines.<n>" | "rhythm.<n>" | "onboarding.<n>"
+ *                 ref_key = "role-cards"    field = "shared.nationality" | "shared.firstReview"
+ *                                           | "shared.lines.<n>" | "shared.rhythm.<n>" | "shared.onboarding.<n>"
  *
  * "role-cards" is the words every role card shares (shared/roleCardShared.ts `roleCardWordsDoc`): the Nationality
  * row, when the first review happens, and the shared lines, rhythm and onboarding steps, each a village setting. A
- * Spanish reader read them in English on every card until 9 Dec 2026. Public, like the cards that draw them; the
- * routes that serve a card lay the accepted translation over it (server/lib/roleWords.ts).
+ * Spanish reader read them in English on every card until 9 Dec 2026. It is served as a list of one row, "shared"
+ * (server/lib/roleWords.ts `roleCardWordsVillageDoc`), so the row machinery below addresses it with no code of its
+ * own: this file is on the front door's first view. Public, like the cards that draw them.
  *
  * Links, ids, ordering and prices that are amounts never take one: only the words a reader reads.
  */
@@ -49,9 +51,6 @@ export type VillageDocRef = (typeof VILLAGE_DOC_REFS)[number];
 export const isVillageDocRef = (v: unknown): v is VillageDocRef => (VILLAGE_DOC_REFS as readonly string[]).includes(String(v));
 
 const BRAND_FIELDS = ["heroHeadline", "heroBody", "footerBlurb", "tagline"] as const;
-/** The words every role card shares: two lines of their own, and three lists of lines addressed by place. */
-const ROLE_CARD_WORD_FIELDS = ["nationality", "firstReview"] as const;
-const ROLE_CARD_WORD_LISTS = ["lines", "rhythm", "onboarding"] as const;
 const VISIT_LOGISTICS = ["contact_note", "accommodation", "getting_there", "what_to_bring"] as const;
 const VISIT_TYPE_FIELDS = ["title", "format", "duration", "cost", "cta_label", "description"] as const;
 
@@ -72,6 +71,7 @@ const ROW_LISTS: Readonly<Record<string, RowList>> = {
   season: { list: "seasons", id: "id", fields: ["name", "theme", "focus"], lines: { goals: (g) => obj(g).text }, also: ["current", "upcoming"] },
   archetypes: { list: "archetypes", id: "key", fields: ["name", "subtitle", "blurb"], lines: { examples: null } },
   circles: { list: "circles", id: "id", fields: ["name", "purpose"], lines: {} },
+  "role-cards": { list: "cards", id: "id", fields: ["nationality", "firstReview"], lines: { lines: null, rhythm: null, onboarding: null } },
 };
 const PLACE = /^(0|[1-9][0-9]{0,2})$/;
 const rowsOf = (d: Record<string, unknown>, spec: RowList): Record<string, unknown>[] => (Array.isArray(d[spec.list]) ? (d[spec.list] as unknown[]) : []).map(obj);
@@ -113,10 +113,6 @@ const words = (v: unknown): string | null => (typeof v === "string" && v.trim() 
 export function villageDocFieldOk(ref: string, field: string): boolean {
   const parts = field.split(".");
   if (ref === "brand") return parts.length === 2 && parts[0] === "project" && (BRAND_FIELDS as readonly string[]).includes(parts[1]);
-  if (ref === "role-cards") {
-    if (parts.length === 1) return (ROLE_CARD_WORD_FIELDS as readonly string[]).includes(field);
-    return parts.length === 2 && (ROLE_CARD_WORD_LISTS as readonly string[]).includes(parts[0]) && PLACE.test(parts[1]);
-  }
   if (ROW_LISTS[ref]) return rowFieldOk(ROW_LISTS[ref], parts);
   if (ref === "visit-config") {
     if (field === "hero_subtitle") return true;
@@ -132,7 +128,6 @@ export function villageDocEnglishAt(ref: string, doc: unknown, field: string): s
   const d = obj(doc);
   const parts = field.split(".");
   if (ref === "brand") return words(obj(d.project)[parts[1]]);
-  if (ref === "role-cards") return parts.length === 1 ? words(d[field]) : words((Array.isArray(d[parts[0]]) ? (d[parts[0]] as unknown[]) : [])[Number(parts[1])]);
   if (ROW_LISTS[ref]) return rowEnglish(ROW_LISTS[ref], d, parts);
   if (field === "hero_subtitle") return words(d.hero_subtitle);
   if (parts[0] === "logistics") return words(obj(d.logistics)[parts[1]]);
@@ -145,10 +140,6 @@ export function villageDocEnglishAt(ref: string, doc: unknown, field: string): s
 export function villageDocFields(ref: string, doc: unknown): Array<{ field: string; english: string }> {
   const candidates: string[] = [];
   if (ref === "brand") for (const f of BRAND_FIELDS) candidates.push(`project.${f}`);
-  if (ref === "role-cards") {
-    candidates.push(...ROLE_CARD_WORD_FIELDS);
-    for (const l of ROLE_CARD_WORD_LISTS) (Array.isArray(obj(doc)[l]) ? (obj(doc)[l] as unknown[]) : []).slice(0, 1000).forEach((_, i) => candidates.push(`${l}.${i}`));
-  }
   const spec = ROW_LISTS[ref];
   if (spec) {
     for (const row of rowsOf(obj(doc), spec)) {
@@ -180,10 +171,6 @@ export function overlayVillageDoc<T>(ref: string, doc: T, fields: Readonly<Recor
   for (const [field, text] of entries) {
     const parts = field.split(".");
     if (ref === "brand") (out.project = { ...obj(out.project), [parts[1]]: text });
-    else if (ref === "role-cards") {
-      if (parts.length === 1) out[field] = text;
-      else if (Array.isArray(out[parts[0]]) && Number(parts[1]) < (out[parts[0]] as unknown[]).length) (out[parts[0]] as unknown[])[Number(parts[1])] = text;
-    }
     else if (ROW_LISTS[ref]) {
       const spec = ROW_LISTS[ref];
       if (Array.isArray(out[spec.list])) out[spec.list] = (out[spec.list] as unknown[]).map((r) => rowWithWords(spec, r, parts, text));
