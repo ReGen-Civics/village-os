@@ -69,6 +69,7 @@ import { openFromBlank } from "./cardDoor";
 import { TAB_NAMES, TAB_NAMES_CHOSEN } from "./tabNames";
 import { readLetterAnswer, readMailReadiness, type MailReadiness } from "@shared/letterAnswer";
 import { actForPrimary, letterLine, mayPress, toldFor, type ActFacts, type ActPower, type GateAct } from "./gateActs";
+import { ALL_ROLE_CARDS, RoleCardGrid, RoleOpened, roleCardOf, withRoleCard } from "./RoleCards";
 
 /** `votes` is people's votes on the cards (server/routes/gateCards.ts), or null when that read failed: the board still works, unranked. */
 type Read = { phase: "loading" } | { phase: "failed" } | { phase: "refused" } | { phase: "ready"; model: ComingIn; membersOk: boolean; votes: GateCardsRead | null; desk: ReadonlyMap<string, DeskFacts>; inbound: InboundRead | null; noCeiling: ReadonlyMap<string, string>; circleIds: ReadonlyMap<string, string>; tools: DeskTools };
@@ -179,6 +180,19 @@ export default function Board({
   const [live, setLive] = useState("");
   const [over, setOver] = useState<TrackStage | null>(null);
   const [view, setView] = useState<View>("ranked");
+  /** The open role card on the Roles tab (RoleCards.tsx): undefined shows every role card, a name (or null, no role) shows one. Kept in the address. */
+  const [roleCard, setRoleCard] = useState<string | null | undefined>(() => (typeof window === "undefined" ? undefined : roleCardOf(window.location.search)));
+  useEffect(() => {
+    const back = () => setRoleCard(roleCardOf(window.location.search));
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
+  const roleCardHref = (r: string | null | undefined) => `${typeof window === "undefined" ? "" : window.location.pathname}${withRoleCard(typeof window === "undefined" ? "" : window.location.search, r)}`;
+  const openRoleCard = (r: string | null | undefined) => {
+    setRoleCard(r);
+    window.history.pushState(window.history.state, "", roleCardHref(r));
+    window.scrollTo?.({ top: 0 });
+  };
   /** The open tab (the lead, 30 Nov 2026). Each tab opens on Ranked with every filter off. */
   // A link to the forms desk for a kind the board holds (`?tab=submissions&type=contact`, gate/place.ts `serves`) opens
   // the board on that kind's tab.
@@ -562,9 +576,16 @@ export default function Board({
         <ol className="gate-ranked" data-gate-ranked="" aria-label={t({ message: "Every card, ordered by people's votes", context: "admin gate board, the ranked list's name" })}>
           {ranked.map((c) => cardOf(c))}
         </ol>
-      ) : view === "ranked" ? (
-        // The Roles tab's Ranked (the lead, 30 Nov 2026): a section per role, each in people's vote order.
+      ) : view === "ranked" && roleCard === undefined ? (
+        // The Roles tab's Ranked as ROLE CARDS (the lead, 8 Dec 2026): every role with proposals at once, each with how
+        // many are proposing and how many wait on the reader; opening one shows its applicant cards (RoleCards.tsx).
+        <RoleCardGrid roles={sections} hrefOf={roleCardHref} onOpen={openRoleCard} />
+      ) : view === "ranked" && roleCard === ALL_ROLE_CARDS ? (
+        // Every role's proposals at once, role by role (the tab before the role cards, the lead, 30 Nov 2026).
         <div className="gate-role-sections" data-gate-ranked="" data-gate-role-sections="" role="group" aria-label={t({ message: "Every card, ordered by people's votes", context: "admin gate board, the ranked list's name" })}>
+          <a className="gate-retry gate-role-back" href={roleCardHref(undefined)} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); openRoleCard(undefined); }} data-gate-role-back="">
+            <Trans context="admin gate board, from one role's proposals back to every role card">All roles</Trans>
+          </a>
           {sections.map((sec) => {
             const id = `gate-role-${sec.role ?? "none"}`.replace(/[^a-zA-Z0-9-]/g, "-");
             const n = sec.count;
@@ -584,6 +605,19 @@ export default function Board({
             );
           })}
         </div>
+      ) : view === "ranked" ? (
+        // One role card opened: its applicant cards, in people's vote order for that role (the lead, 30 Nov 2026).
+        (() => {
+          const sec = sections.find((x) => x.role === roleCard) ?? null;
+          return (
+            <div className="gate-role-sections" data-gate-ranked="" data-gate-role-sections="" role="group" aria-label={t({ message: "Every card, ordered by people's votes", context: "admin gate board, the ranked list's name" })}>
+              <RoleOpened role={roleCard ?? null} facts={sec} backHref={roleCardHref(undefined)} onBack={() => openRoleCard(undefined)}>
+                {roleCard && read.noCeiling.has(roleCard) ? <NoCeilingNote roleId={read.noCeiling.get(roleCard) as string} onSaved={() => void load()} /> : null}
+                {sec ? <ol className="gate-ranked gate-ranked-two">{sec.cards.map((c) => cardOf(c, sec.role))}</ol> : null}
+              </RoleOpened>
+            </div>
+          );
+        })()
       ) : (
         <>
         {/* ONE COLUMN AT A TIME ON A PHONE (the lead, 30 Nov 2026): the steps as chips, each with its number; the chosen
