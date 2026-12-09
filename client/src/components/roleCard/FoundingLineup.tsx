@@ -32,7 +32,7 @@ import { LayoutList} from "lucide-react";
 import { GrowthRings } from "@/components/sacred/living";
 import { useLingui } from "@lingui/react/macro";
 import type { RoleFill } from "@shared/commitmentRange";
-import { applyByParts, frontKind, frontPay, pillKind, volunteerLine } from "./frontWords";
+import { applyByParts, comingSoonSeat, frontKind, frontPay, pillKind, volunteerLine } from "./frontWords";
 import { cardPay, NO_VILLAGE_PAY, type VillagePay } from "@shared/roleCardSections";
 import { useShareNames } from "@/components/ContributionWord";
 import { roleCardView } from "@shared/roleCardView";
@@ -251,7 +251,7 @@ export default function FoundingLineup({ roles, filled, fill = {}, view, onView,
                     <span className={`relative rounded-full bg-gradient-to-br from-notice/40 via-notice to-notice/40 p-[3px] shadow-[0_0_28px] shadow-notice/40 motion-safe:transition-transform motion-safe:group-hover:-translate-y-1 ${here ? "outline-2 outline-offset-4 outline-notice" : ""}`}>
                       <ArtImage portrait src={artOf(r.seat)} className="relative size-24 rounded-full" imgClassName="object-top" />
                       <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap">
-                        <OpenPill kind={pillKind(frontKind(r.seat, r.sections))} />
+                        <OpenPill kind={pillKind(frontKind(r.seat, r.sections), comingSoonSeat(r.seat))} />
                       </span>
                     </span>
                     <span className="mt-2 font-semibold leading-snug text-card-foreground">{String(r.seat.name ?? "")}</span>

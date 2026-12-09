@@ -32,6 +32,7 @@ import { NO_SHARED, onboardingFor, type RoleCardShared } from "@shared/roleCardS
 import { TipText } from "./CardTips";
 import RoleOneMinute, { type OneMinuteProps } from "./RoleOneMinute";
 import { cardViewWords } from "@/components/power/cardViewWords";
+import { comingSoonSeat } from "./frontWords";
 
 // The timeline loads when a card has dated deliverables, off the first view of /roles (route-first-view.json).
 const DeliverablesGantt = lazy(() => import("./DeliverablesGantt"));
@@ -176,7 +177,8 @@ export default function FoundingRoleCard(p: FoundingRoleCardProps) {
   const roots = Array.isArray(seat.archetypes) ? seat.archetypes.map(String) : [];
   // The role's painted animal or plant (Rye, 20 Nov 2026), else its character art.
   const art = useRoleArt()(seat.id) ?? roleArtFor({ archetypes: roots, raw: seat });
-  const open = seat.state !== "filled";
+  // "Open role" only where the card's act is to apply: a coming-soon role's act is its waitlist (Nikita's QA, 9 Dec 2026).
+  const open = seat.state !== "filled" && !comingSoonSeat(seat);
 
   // The four quick facts, from the same view model every card host reads.
   // Read from the params, which carry the card's own words for where (sections.where) when it has them.

@@ -24,7 +24,7 @@ import type { ShareNames } from "@shared/contributionToken";
 import type { PayShare } from "@shared/roleCardSections";
 import ArtImage from "@/components/roleDraft/ArtImage";
 import { Domains, FillMeter, OpenPill, ToBeAdded } from "./lineupParts";
-import { pillKind, type ApplyByParts, type FrontKind, type FrontPay } from "./frontWords";
+import { comingSoonSeat, pillKind, type ApplyByParts, type FrontKind, type FrontPay } from "./frontWords";
 import { ApplyByRibbon, ApplyByStamp } from "./ApplyByStamp";
 import PaySplitMini from "./PaySplitMini";
 import NoCeilingNote from "@/components/roleEdit/NoCeilingNote";
@@ -90,6 +90,10 @@ export function FactsGrouped({ circle, commitment, where }: { circle: string | n
 
 export default function FoundingRow(p: FoundingRowProps) {
   const { t } = useLingui();
+  // A coming-soon role featured here says it is upcoming and gives no last day to apply: its card's act is the
+  // waitlist, so the row may not call it open (Nikita's QA, 9 Dec 2026).
+  const soon = comingSoonSeat(p.seat);
+  const applyBy = soon ? null : p.applyBy;
   const frame = `rounded-2xl border-2 bg-card shadow-sm ${p.here && p.cardSlot ? "border-notice" : "border-notice/50"}`;
   return (
     <li className={`overflow-hidden ${frame}`} data-role-frame={p.id}>
@@ -97,14 +101,14 @@ export default function FoundingRow(p: FoundingRowProps) {
         {/* Below 1024px the last day to apply rides with the painting: a ribbon across its top edge, above it, so the
             whole subject stays in frame. */}
         <div className="flex flex-col border-b border-notice/30 sm:min-h-full sm:border-b-0 sm:border-r">
-          {p.applyBy && <ApplyByRibbon parts={p.applyBy} className="lg:hidden" />}
+          {applyBy && <ApplyByRibbon parts={applyBy} className="lg:hidden" />}
           <div className="relative aspect-[4/3] sm:aspect-auto sm:flex-1">
             <ArtImage portrait src={p.art} className="absolute inset-0" imgClassName="object-[50%_35%]" />
           </div>
         </div>
         <div className="grid min-w-0 gap-4 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
           <div className="min-w-0">
-            <OpenPill kind={pillKind(p.kind)} />
+            <OpenPill kind={pillKind(p.kind, soon)} />
             {/* THE PAY AT THE TOP (the lead, 1 Dec 2026, layout A): in the village's gold, under the pill, above the name. */}
             {p.kind === "paid" && p.pay ? (
               <p className="mt-1.5 font-display text-xl text-dash-gold" data-front-pay="">
@@ -140,7 +144,7 @@ export default function FoundingRow(p: FoundingRowProps) {
             <ArrowRight className="size-4" aria-hidden="true" />
           </button>
           {/* From 1024px the card's right column is empty under the button: the last day to apply, as plain text, stands there. */}
-          {p.applyBy && <ApplyByStamp parts={p.applyBy} className="hidden lg:block" />}
+          {applyBy && <ApplyByStamp parts={applyBy} className="hidden lg:block" />}
           </div>
         </div>
       </div>
