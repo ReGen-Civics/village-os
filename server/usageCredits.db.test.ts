@@ -52,10 +52,10 @@ describe.skipIf(!configured)("usage credits, on a real schema", () => {
       await post(memberAccount("ana"), CAFE, 30, "org_send"),
     ]) expect(r.ok).toBe(true);
     // Everything so far happened in November.
-    await q("UPDATE token_ledger SET `at` = '2026-11-15 12:00:00' WHERE token_type = ?", [USAGE]);
+    await q("UPDATE token_ledger SET `at` = '2026-11-15 12:00:00' WHERE token_type = ?", [USAGE]); // module-review-ok: fixture backdating in the S5 scratch schema this suite provisioned, never a production table
     // Given on 2 December: belongs to December and is not taken with November.
     expect((await post(USAGE_MINT, memberAccount("ana"), 20, "usage_issue")).ok).toBe(true);
-    await q("UPDATE token_ledger SET `at` = '2026-12-02 12:00:00' WHERE token_type = ? AND idempotency_key = ?", [USAGE, `usage-test:${n}`]);
+    await q("UPDATE token_ledger SET `at` = '2026-12-02 12:00:00' WHERE token_type = ? AND idempotency_key = ?", [USAGE, `usage-test:${n}`]); // module-review-ok: fixture backdating in the S5 scratch schema this suite provisioned, never a production table
 
     const out = await expireUsageCredits(pool, new Date("2026-12-03T12:00:00Z"), "UTC");
     expect(out.monthKey).toBe("2026-11");
