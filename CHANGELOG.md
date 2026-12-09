@@ -43,6 +43,23 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.84 (2026-12-09)
+
+### What changed for your village
+
+- **The roles pages read in Spanish.** The roles list, each role's card and the founding team now lay the village's approved Spanish over the English: names, aims, commitments, the card's parameters, its pay note, the conversations, the circle that consents, and the shared lines every card carries. A role keeps its English address, so a shared link opens the same card in either language. New card words can be translated too: selection criteria, village goals, languages, where, onboarding steps and deliverables. Only approved, current translations are shown.
+- **The proposal form's references line says what it means.** "References (optional)" sat over "Give at least two references". It now reads "If you give references, give at least two."
+
+### What you must do
+
+Nothing. A village that wants its new card words in Spanish approves their translations in the admin's translations list.
+
+### Does it touch your data
+
+No migration. Going back one release is safe: the translations stay stored and are simply not laid over the pages.
+
+---
+
 ## 1.4.83 (2026-12-09)
 
 ### What changed for your village

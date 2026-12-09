@@ -1,5 +1,6 @@
 import { anonymizeMember, backfillFinishedErasures, erasureBackfillJob } from "./lib/erasure";
 import { circlesForReader } from "./lib/circleWords";
+import { seatsForReader } from "./lib/roleWords";
 import { readsAsPlainMember } from "./lib/readAsMember";
 import { isAgentStopped, stoppedAccountIds } from "./repos/agentAccounts";
 import { AGENT_STOP_WORDS } from "../shared/agentStop";
@@ -24909,7 +24910,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
       ...(tier.structure ? { village: villageWay(villagePowerDeclared()) } : {}),
       circles,
       // ONE seat object, shared with `/api/map` (server/lib/seatProjection.ts).
-      roles: projectSeats(roles, assignments, tier, { route: "org", listing: orgListing, cardGate: boolVar("org.apply_needs_complete_card"), cardWords: cardWordsFrom(roles, circlesRepo.all() as Array<{ id: string; name: string }>, { firstConversationRole: stringVar("org.first_conversation_role"), paidConsentCircle: stringVar("org.paid_consent_circle"), defaultTrack: stringVar("org.default_track") }), now: new Date(), nameOf, firstName, heldTerms: tier.terms ? await heldTermsFor(getPool(), assignments, { timezone: seatCalendar().timezone || "UTC", nameOf }) : undefined, payRules: tier.terms ? await rulesFor(getPool(), "role.cycle") : undefined, payBadges: tier.terms ? await payBadgeBoosts(getPool(), await dormantBadgeIds()).catch(() => []) : undefined, ...(await orgRoleExtras(getPool(), roles, assignments, tier, { now: new Date(), timeZone: seatCalendar().timezone || "UTC", seasonId: seatCalendar().currentSeasonId })) }), // heldTerms: red team U2, server/lib/heldTerms.ts; health and handles: server/lib/orgRoleHealth.ts
+      // In the reader's language where a person translated it, after the projection chose what to send (server/lib/roleWords.ts).
+      roles: await seatsForReader(getPool(), req, res, projectSeats(roles, assignments, tier, { route: "org", listing: orgListing, cardGate: boolVar("org.apply_needs_complete_card"), cardWords: cardWordsFrom(roles, circlesRepo.all() as Array<{ id: string; name: string }>, { firstConversationRole: stringVar("org.first_conversation_role"), paidConsentCircle: stringVar("org.paid_consent_circle"), defaultTrack: stringVar("org.default_track") }), now: new Date(), nameOf, firstName, heldTerms: tier.terms ? await heldTermsFor(getPool(), assignments, { timezone: seatCalendar().timezone || "UTC", nameOf }) : undefined, payRules: tier.terms ? await rulesFor(getPool(), "role.cycle") : undefined, payBadges: tier.terms ? await payBadgeBoosts(getPool(), await dormantBadgeIds()).catch(() => []) : undefined, ...(await orgRoleExtras(getPool(), roles, assignments, tier, { now: new Date(), timeZone: seatCalendar().timezone || "UTC", seasonId: seatCalendar().currentSeasonId })) })), // heldTerms: red team U2, server/lib/heldTerms.ts; health and handles: server/lib/orgRoleHealth.ts
     });
   });
 

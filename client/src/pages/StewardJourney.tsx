@@ -17,6 +17,7 @@ import { STEWARD_JOURNEY, STEWARD_STAGE_CIRCLE, STEWARD_STAGE_YOURS } from "@sha
 import { FOUNDING_ROLES_WORD, withFoundingRoles } from "@shared/foundingTeam";
 import { APPROVALS_HREF } from "@shared/approvalInbox";
 import { readFoundingTeam, type FoundingTeamAnswer } from "@/components/roleCard/roleCardApi";
+import { useLocale } from "@/i18n/LocaleProvider";
 import { useIsAdmin } from "@/contexts/AuthContext";
 import { Link } from "wouter";
 import { Trans } from "@lingui/react/macro";
@@ -414,13 +415,15 @@ function TrackTile({ section, targets }: { section: ResolvedSection; targets: Ta
  */
 function useFoundingTeamRead(): FoundingTeamAnswer | null {
   const [answer, setAnswer] = useState<FoundingTeamAnswer | null>(null);
+  // The roles' names in the reader's language (client/src/lib/readerLanguage.ts).
+  const { locale } = useLocale();
   useEffect(() => {
     let live = true;
-    void readFoundingTeam().then((a) => live && setAnswer(a));
+    void readFoundingTeam(locale).then((a) => live && setAnswer(a));
     return () => {
       live = false;
     };
-  }, []);
+  }, [locale]);
   return answer;
 }
 

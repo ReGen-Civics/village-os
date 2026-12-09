@@ -1,0 +1,9 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: es\n"
+
+# needs-native-review: the references hint under "References (optional)", 2026-12-09
+msgctxt "about you"
+msgid "If you give references, give at least two. We prefer three, and you can add up to six. Each needs a name, how you know them, and an email or phone number."
+msgstr "Si da referencias, dé al menos dos. Preferimos tres, y puede agregar hasta seis. Cada una necesita un nombre, de dónde la conoce y un correo o número de teléfono."

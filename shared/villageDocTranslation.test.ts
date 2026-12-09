@@ -104,6 +104,28 @@ describe("the season calendar and the five classes take a translation (the lead'
   });
 });
 
+describe("the words every role card shares take a translation (9 Dec 2026)", () => {
+  // Served as a list of one row, "shared" (server/lib/roleWords.ts roleCardWordsVillageDoc).
+  const DOC = { cards: [{ id: "shared", nationality: "Costa Ricans first", firstReview: "", lines: ["We meet each week.", "We share meals."], rhythm: [], onboarding: ["Read the handbook"] }] };
+  it("addresses the two lines and each shared line by place, and is public", async () => {
+    const { PRIVATE_VILLAGE_DOCS } = await import("./villageDocTranslation");
+    expect(villageDocFieldOk("role-cards", "shared.nationality")).toBe(true);
+    expect(villageDocFieldOk("role-cards", "shared.lines.1")).toBe(true);
+    expect(villageDocFieldOk("role-cards", "shared.onboarding.0")).toBe(true);
+    expect(villageDocFieldOk("role-cards", "shared.tips.0")).toBe(false);
+    expect(villageDocFieldOk("role-cards", "shared.lines")).toBe(false);
+    expect(translationTarget("village_doc", "role-cards", "shared.rhythm.0").ok).toBe(true);
+    expect(PRIVATE_VILLAGE_DOCS).not.toContain("role-cards");
+  });
+  it("lists the words a reader sees and lays a translation over them, the original kept", () => {
+    expect(villageDocFields("role-cards", DOC).map((f) => f.field)).toEqual(["shared.nationality", "shared.lines.0", "shared.lines.1", "shared.onboarding.0"]);
+    expect(villageDocEnglishAt("role-cards", DOC, "shared.lines.1")).toBe("We share meals.");
+    const out = overlayVillageDoc("role-cards", DOC, { "shared.nationality": "Primero costarricenses", "shared.lines.1": "Compartimos comidas.", "shared.lines.5": "x" });
+    expect(out.cards[0]).toMatchObject({ nationality: "Primero costarricenses", lines: ["We meet each week.", "Compartimos comidas."] });
+    expect(DOC.cards[0].lines[1]).toBe("We share meals.");
+  });
+});
+
 describe("the circles take a translation, but are never served whole", () => {
   it("addresses a circle's name and purpose, and is private", async () => {
     const { PRIVATE_VILLAGE_DOCS } = await import("./villageDocTranslation");
