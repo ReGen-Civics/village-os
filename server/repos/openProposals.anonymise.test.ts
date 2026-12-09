@@ -15,8 +15,14 @@ import type { OpenProposalBody } from "../../shared/openProposals";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
 import { ANONYMISE_KEEPS, ANONYMISE_REMOVES, anonymiseDecidedBefore, anonymiseOpenProposal, expireUndecidedBefore, insertOpenProposal } from "./openProposals";
 
+/**
+ * Fields the server writes into the stored body itself and the form never sends: the record of the applicant's
+ * edits (shared/proposalEdits.ts), which keeps what their answers said before.
+ */
+type StoredOnly = { edits: unknown };
+
 /** One of every field, by name. The values only need to be there. */
-const FULL: { [K in keyof Required<OpenProposalBody>]: unknown } = {
+const FULL: { [K in keyof Required<OpenProposalBody> | keyof StoredOnly]: unknown } = {
   kind: "conversation",
   roles: [
     { roleId: "r-1", note: "I keep wells.", commitmentPct: 60, payAsk: { kind: "amount", monthly: 4321 } },
@@ -47,9 +53,10 @@ const FULL: { [K in keyof Required<OpenProposalBody>]: unknown } = {
   payAsk: { amount: 900, period: "month" },
   paySplit: { commitmentPct: 60, offered: { total: 7217, shares: [{ label: "Cash", pct: 60, amount: 4330 }] }, proposed: { total: 7217, shares: [{ label: "Cash", pct: 100, amount: 7217 }] } },
   lettersYes: { words: "Yes, write to me.", locale: "en", at: "2099-01-01T00:00:00.000Z" },
+  edits: [{ at: "2099-01-03T00:00:00.000Z", by: "applicant", changes: [{ key: "why", before: "An earlier answer of mine." }] }],
 };
 
-const PERSONAL_WORDS = ["Europe/Lisbon", "09:00", "2099-01-02", "example.test", "cv.pdf", "Ref Person", "Up the road", "A private note", "Generator 2/4", "Ring the bell", "What I said aloud", "900", "4321", "7777", "4666", "ph-0123456789abcdef", "2099-01-05"];
+const PERSONAL_WORDS = ["Europe/Lisbon", "09:00", "2099-01-02", "example.test", "cv.pdf", "Ref Person", "Up the road", "A private note", "Generator 2/4", "Ring the bell", "What I said aloud", "900", "4321", "7777", "4666", "ph-0123456789abcdef", "2099-01-05", "An earlier answer"];
 
 describe("anonymising an open proposal", () => {
   it("names every field of the body as removed or kept, and none as both", () => {

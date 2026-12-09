@@ -309,6 +309,18 @@ export async function removeVoiceNotes(root: string, proposalId: string): Promis
   }
 }
 
+/**
+ * Remove named files or recordings from a proposal's folder, leaving the rest: what an applicant's edit took off their
+ * application (shared/proposalEdits.ts). Only names this folder could hold are touched. One already gone is fine.
+ */
+export async function removeKeptParts(root: string, proposalId: string, parts: ReadonlyArray<{ id: string; kind: string }>): Promise<void> {
+  if (!PROPOSAL_DIR.test(proposalId)) return;
+  for (const part of parts) {
+    if (!/^(pf|pv)-[0-9a-f]{16}$/.test(part.id) || !/^[a-z0-9]{2,5}$/.test(part.kind)) continue;
+    await fs.promises.rm(path.join(root, proposalId, `${part.id}.${part.kind}`), { force: true });
+  }
+}
+
 /** Every clip beside an answer checked, before any is written: its bytes, its size. The first problem is answered. */
 export async function checkVoiceClips(clips: readonly UploadedFile[]): Promise<{ ok: true; kinds: VoiceNoteKind[] } | { ok: false; error: string }> {
   const kinds: VoiceNoteKind[] = [];
