@@ -24,7 +24,7 @@ import type { ShareNames } from "@shared/contributionToken";
 import type { PayShare } from "@shared/roleCardSections";
 import ArtImage from "@/components/roleDraft/ArtImage";
 import { Domains, FillMeter, OpenPill, ToBeAdded } from "./lineupParts";
-import { comingSoonSeat, pillKind, type ApplyByParts, type FrontKind, type FrontPay } from "./frontWords";
+import { comingSoonSeat, filledSeat, pillKind, type ApplyByParts, type FrontKind, type FrontPay } from "./frontWords";
 import { ApplyByRibbon, ApplyByStamp } from "./ApplyByStamp";
 import PaySplitMini from "./PaySplitMini";
 import NoCeilingNote from "@/components/roleEdit/NoCeilingNote";
@@ -92,8 +92,10 @@ export default function FoundingRow(p: FoundingRowProps) {
   const { t } = useLingui();
   // A coming-soon role featured here says it is upcoming and gives no last day to apply: its card's act is the
   // waitlist, so the row may not call it open (Nikita's QA, 9 Dec 2026).
+  // A role its holders cover says so, and gives no last day either (the roles e2e pass, 9 Dec 2026).
   const soon = comingSoonSeat(p.seat);
-  const applyBy = soon ? null : p.applyBy;
+  const filled = filledSeat(p.seat, p.fill);
+  const applyBy = soon || filled ? null : p.applyBy;
   const frame = `rounded-2xl border-2 bg-card shadow-sm ${p.here && p.cardSlot ? "border-notice" : "border-notice/50"}`;
   return (
     <li className={`overflow-hidden ${frame}`} data-role-frame={p.id}>
@@ -108,7 +110,7 @@ export default function FoundingRow(p: FoundingRowProps) {
         </div>
         <div className="grid min-w-0 gap-4 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
           <div className="min-w-0">
-            <OpenPill kind={pillKind(p.kind, soon)} />
+            <OpenPill kind={pillKind(p.kind, soon, filled)} />
             {/* THE PAY AT THE TOP (the lead, 1 Dec 2026, layout A): in the village's gold, under the pill, above the name. */}
             {p.kind === "paid" && p.pay ? (
               <p className="mt-1.5 font-display text-xl text-dash-gold" data-front-pay="">
