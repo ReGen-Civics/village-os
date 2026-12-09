@@ -105,6 +105,11 @@ export function ConsentSummary({
           <p className="text-foreground">{decided ?? stateLine(consent.state, consent.closesOn, CW, consent.needs)}</p>
         </div>
       </div>
+      {!decided && consent.stuck && (
+        <p role="status" className="rounded-lg border border-notice/60 px-3 py-2 text-sm text-foreground" data-consent-stuck="">
+          {CW.stuck(consent.stuck.needs, consent.stuck.canAnswer)}
+        </p>
+      )}
       <ConsentTally consent={consent} />
       {consent.objections.length > 0 && (
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground" data-objections="">

@@ -43,6 +43,9 @@ export const CONSENT_MIRROR: WordMirror<typeof CONSENT_WORDS> = {
     return msg({ message: `The circle is asked to consent or object by ${by}.`, context: "circle consent: open" });
   },
   openNeeds: (n) => msg({ message: `The circle is asked to consent or object. It is consented once ${n} say yes and nobody objects.`, context: "circle consent: openNeeds" }),
+  stuck: (needs, canAnswer) =>
+    msg({ message: `The village's fewest yeses is ${needs}, and only ${canAnswer} of the people asked can still answer, so this round cannot pass. It waits until more people hold the roles asked or the fewest yeses is lowered. Nothing decides it on its own.`, context: "circle consent: stuck" }),
+  stuckTitle: msg({ message: "A role proposal's round cannot pass as it stands", context: "circle consent: stuckTitle" }),
   objected: msg({ message: "A member of the circle objected, so the proposal goes to the circle's next meeting. It can still be adopted by a holder of the power to place people in roles.", context: "circle consent: objected" }),
   consented: msg({ message: "Consented by the circle", context: "circle consent: consented" }),
   lapsed: msg({ message: "The circle's 2 business days passed with no consent. It can still be adopted by a holder of the power to place people in roles.", context: "circle consent: lapsed" }),

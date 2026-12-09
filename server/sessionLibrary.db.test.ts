@@ -623,24 +623,27 @@ describe.skipIf(!configured)("the agenda library against a real schema", () => {
   // The lead, 8 Dec 2026 ("Go with your suggestions", QA finding 39), with the coordinator's reading: an item for no circle
   // shows in every room, so a room's host could dismiss it for the whole village. Now only whoever added it dismisses
   // it, or a host of a session that has it on its agenda; resolving it is unchanged.
-  it("lets only whoever added an item for no circle dismiss it, while a room's host may still resolve one", async () => {
+  it("lets only whoever added an item for no circle resolve or dismiss it from a room (QA findings 39 and 52)", async () => {
     const potluck = await brought("m-eve", { title: "Village potluck date", circleId: null });
     const signs = await brought("m-eve", { title: "New signs for the paths", circleId: null });
     const forBen = ((await roomList("m-ben", kitchenRoom)).body.items as LibraryCard[]).filter((c) => c.id === potluck || c.id === signs);
     expect(forBen.map((c) => [c.title, c.canSettle, c.canDismiss])).toEqual(
       expect.arrayContaining([
-        ["Village potluck date", true, false],
-        ["New signs for the paths", true, false],
+        ["Village potluck date", false, false],
+        ["New signs for the paths", false, false],
       ]),
     );
+    // The room's host may neither dismiss nor resolve somebody else's item for no circle (the lead, 8 Dec 2026).
     expect(await settle("m-ben", kitchenRoom, signs, { as: "dismissed" })).toMatchObject({ status: 403, body: { error: LIBRARY_REFUSALS.settleNotYours } });
-    expect((await q("SELECT `status` FROM `live_session_library` WHERE `id` = ?", [signs]))[0]).toEqual({ status: "waiting" });
-    expect(await settle("m-ben", kitchenRoom, potluck, { as: "resolved", answer: "The first Saturday" })).toMatchObject({ status: 200, body: { as: "resolved" } });
-    // Whoever added it still may, and an item for a circle is the room's hosts' to dismiss as before.
-    expect((((await roomList("m-eve", kitchenRoom)).body.items as LibraryCard[]).find((c) => c.id === signs))?.canDismiss).toBe(true);
+    expect(await settle("m-ben", kitchenRoom, potluck, { as: "resolved", answer: "The first Saturday" })).toMatchObject({ status: 403, body: { error: LIBRARY_REFUSALS.settleNotYours } });
+    expect(await q("SELECT `status` FROM `live_session_library` WHERE `id` IN (?, ?) ORDER BY `id`", [potluck, signs])).toEqual([{ status: "waiting" }, { status: "waiting" }]);
+    // Whoever added it still may do both, and an item for a circle is the room's hosts' to settle as before.
+    const forEve = (await roomList("m-eve", kitchenRoom)).body.items as LibraryCard[];
+    expect(forEve.find((c) => c.id === signs)).toMatchObject({ canSettle: true, canDismiss: true });
+    expect(await settle("m-eve", kitchenRoom, potluck, { as: "resolved", answer: "The first Saturday" })).toMatchObject({ status: 200, body: { as: "resolved" } });
     expect(await settle("m-eve", kitchenRoom, signs, { as: "dismissed" })).toMatchObject({ status: 200, body: { as: "dismissed" } });
     const shelf = await brought("m-eve", { title: "A shelf for the spices", circleIds: ["c-garden", "c-kitchen"] });
-    expect((((await roomList("m-ben", kitchenRoom)).body.items as LibraryCard[]).find((c) => c.id === shelf))?.canDismiss).toBe(true);
+    expect(((await roomList("m-ben", kitchenRoom)).body.items as LibraryCard[]).find((c) => c.id === shelf)).toMatchObject({ canSettle: true, canDismiss: true });
   });
 
   it("keeps a settled item when whoever settled it leaves the village, as somebody who has left", async () => {

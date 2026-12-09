@@ -156,7 +156,9 @@ export function personPerHour(spec: ModeSpec): number | null {
 
 /** Conversation limits, shared so no mode can quietly widen them. */
 export const MAX_TURNS = 40;
-export const MAX_MESSAGE_CHARS = 4000;
+// The one number, shared with the box a person types in (shared/assistantLimits.ts), so the two never disagree.
+export { MAX_MESSAGE_CHARS } from "../../shared/assistantLimits";
+import { MAX_MESSAGE_CHARS } from "../../shared/assistantLimits";
 
 /**
  * The burst guard's ceiling per hour, for a caller that names no other. Keyed

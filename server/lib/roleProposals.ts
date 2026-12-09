@@ -137,18 +137,6 @@ export async function consentRolesFrom(db: Pool | PoolConnection, ids: readonly 
 }
 
 /**
- * The most people a role proposal's round can ask now, read the way `circleAsksFor` asks: the distinct live holders
- * of the consenting roles (`byRole`), or, when the dial names none, of every role seated in a circle. The candidate
- * is not taken off, since it is the most any round can ask. The dial write reads it so a minimum of yeses above it
- * is refused (shared/proposalAskedRoles.ts `minYesesAboveAsked`).
- */
-export async function peopleAskable(db: Pool | PoolConnection, consentDial: string): Promise<{ count: number; byRole: boolean }> {
-  const roles = await consentRolesFrom(db, roleIdsOf(consentDial));
-  if (roles.length) return { count: new Set((await store.holdersOfRoles(db, roles)).map((h) => h.userId)).size, byRole: true };
-  return { count: (await store.holdersInAnyCircle(db)).length, byRole: false };
-}
-
-/**
  * The advisers a proposal is sent to: every live holder of the advising roles, never the candidate and never
  * anybody asked to consent (shared/proposalAskedRoles.ts). They are not asks, so they never count.
  */
@@ -218,6 +206,11 @@ export interface ConsentView {
   record: string | null;
   /** The reader's own ask, when they were asked. */
   you: { asked: boolean; answer: string | null; mayAnswer: boolean };
+  /**
+   * An open round that cannot reach the village's minimum of yeses (`stuckRound`): the minimum, and how many of the
+   * people asked can still say yes. Null when it can still pass, or when there is no minimum. Never decided on its own.
+   */
+  stuck: { needs: number; canAnswer: number; words: string } | null;
 }
 
 /** The titles of the roles each asked holder holds in the circle they were asked for. */
@@ -245,6 +238,32 @@ function titlesOf(asks: readonly store.StoredAsk[], rolesOf: AskRoles): string[]
   return out;
 }
 
+/**
+ * WHO CAN STILL SAY YES ON AN OPEN ROUND, and whether that is fewer than the minimum (the lead, 8 Dec 2026, finding 57:
+ * "count only distinct live holders, never the proposer"). PURE.
+ *
+ * A round asks each person once and never its proposer (`circleAsksFor`), so the asks are already the distinct people
+ * and the proposer is not among them. Of those, a yes already given stands, and an unanswered ask counts while its
+ * holder still holds a role in the circle they were asked for (`live`; an ask for a role in no circle, circle "",
+ * always counts, since nothing says where to look). An objection already decides the round's state, so only an OPEN
+ * round under a minimum can be stuck. A stuck round is never decided here or anywhere on its own: it is shown on the
+ * proposal and told to the circle (`runStuckRounds`), and it moves when more people hold the roles or the minimum
+ * is lowered.
+ */
+export function stuckRound(
+  asks: readonly store.StoredAsk[],
+  state: ConsentState,
+  minYes: number,
+  live: (userId: string, circleId: string) => boolean,
+): { needs: number; canAnswer: number } | null {
+  if (!(minYes > 0) || state !== "open") return null;
+  const canAnswer = asks.filter((a) => a.answer === "consent" || (!a.answer && (a.circleId === "" || live(a.userId, a.circleId)))).length;
+  return canAnswer < minYes ? { needs: minYes, canAnswer } : null;
+}
+
+/** Live, for `stuckRound`, read off the asked holders' roles in their circle (`askRolesFor`). */
+export const liveByRoles = (rolesOf: AskRoles) => (userId: string, circleId: string): boolean => rolesOf(userId, circleId).length > 0;
+
 /** Where a proposal's consent stands, for one reader. PURE over the asks and the role titles it is handed. */
 export function consentView(asks: readonly store.StoredAsk[], now: Date, timeZone: string, viewerId: string | null, rolesOf: AskRoles = NO_ROLES, minYes = 0): ConsentView {
   const state = consentState(asks, now, minYes);
@@ -253,6 +272,8 @@ export function consentView(asks: readonly store.StoredAsk[], now: Date, timeZon
   // The last day inside the window: the instant before it closes.
   const closesOn = closes ? civilDateKey(new Date(closes.getTime() - 1), timeZone || "UTC") : null;
   const mine = viewerId ? asks.find((a) => a.userId === viewerId) ?? null : null;
+  // Only where the asked holders' roles were read: without them nobody can say who still holds one.
+  const stuck = rolesOf === NO_ROLES ? null : stuckRound(asks, state, minYes, liveByRoles(rolesOf));
   return {
     state,
     needs: minYes > 0 ? minYes : null,
@@ -271,6 +292,7 @@ export function consentView(asks: readonly store.StoredAsk[], now: Date, timeZon
     },
     record: state === "consented" ? CONSENT_WORDS.record : null,
     you: { asked: !!mine, answer: mine?.answer ?? null, mayAnswer: !!mine && !mine.answer && state === "open" },
+    stuck: stuck ? { ...stuck, words: CONSENT_WORDS.stuck(stuck.needs, stuck.canAnswer) } : null,
   };
 }
 
@@ -656,4 +678,55 @@ export async function runProposalNudges(deps: NudgeDeps): Promise<{ sent: number
     }
   }
   return { sent };
+}
+
+// ── A round that cannot pass (the lead, 8 Dec 2026, finding 57) ──────────────
+
+export const STUCK_JOB = "role-proposal-stuck-rounds";
+/** Four times a day, like the nudges: a holder who leaves is a seating change, never an emergency. */
+export const STUCK_EVERY_MS = 6 * 60 * 60 * 1000;
+export const STUCK_NOTICE = "role_proposal_round_stuck";
+
+/**
+ * THE SWEEP THAT TELLS A CIRCLE ITS ROUND CANNOT PASS. A holder leaving their role cannot be refused, so an open
+ * round under a minimum of yeses can lose the people it needed. It is never decided on its own: the proposal's own
+ * consent view says so (`stuckRound` in `consentView`), and this tells the people still asked, and the member who
+ * proposed it, once per round and minimum (dedupe `rp:<proposal>:stuck:<minimum>:<user>`, so a lowered or raised
+ * minimum that still cannot be reached tells them again, and a round that recovers and sticks again at the same
+ * minimum does not). Writes notices only.
+ */
+export async function runStuckRounds(deps: { pool: Pool; minYes: number; notify(input: NotifyInput): Promise<{ fresh?: boolean } | unknown> }): Promise<{ stuck: number; told: number }> {
+  if (!(deps.minYes > 0)) return { stuck: 0, told: 0 };
+  const open = await store.openRounds(deps.pool);
+  if (!open.length) return { stuck: 0, told: 0 };
+  const asksBy = await store.asksFor(deps.pool, open.map((p) => p.id));
+  let stuck = 0;
+  let told = 0;
+  for (const p of open) {
+    const asks = asksBy.get(p.id) ?? [];
+    const rolesOf = await askRolesFor(deps.pool, asks);
+    const live = liveByRoles(rolesOf);
+    const round = stuckRound(asks, consentState(asks, new Date(), deps.minYes), deps.minYes, live);
+    if (!round || !p.applicationId) continue;
+    stuck += 1;
+    // The circle: the people asked who still hold a role where they were asked, and the member who proposed it.
+    const circle = asks.filter((a) => a.circleId === "" || live(a.userId, a.circleId)).map((a) => a.userId);
+    for (const userId of Array.from(new Set([...circle, p.userId]))) {
+      try {
+        const r = (await deps.notify({
+          userId,
+          type: "role_proposal_round_stuck",
+          title: CONSENT_WORDS.stuckTitle,
+          body: CONSENT_WORDS.stuck(round.needs, round.canAnswer),
+          link: applicationHref(p.applicationId),
+          actorUserId: null,
+          dedupeKey: `rp:${p.id}:stuck:${round.needs}:${userId}`,
+        })) as { fresh?: boolean } | undefined;
+        if (r?.fresh !== false) told += 1;
+      } catch (e) {
+        console.error(`[role-proposals] telling ${userId} about a stuck round failed (the rest continue)`, e);
+      }
+    }
+  }
+  return { stuck, told };
 }

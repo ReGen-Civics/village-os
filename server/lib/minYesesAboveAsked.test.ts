@@ -19,14 +19,15 @@ const configured = testDbConfigured();
 if (!configured) console.warn("[minYesesAboveAsked] TEST_DATABASE_URL not set - DB cases SKIPPED. A skip is not a pass.");
 
 describe("minYesesAboveAsked, pure", () => {
-  it("allows 0, a number at or under the people asked, and anything while nobody is asked", () => {
+  it("allows 0, a number every round can reach (one fewer than hold the roles, the proposer never asked), and anything while nobody is asked", () => {
     expect(minYesesAboveAsked("0", 3, true)).toBeNull();
-    expect(minYesesAboveAsked("3", 3, true)).toBeNull();
+    expect(minYesesAboveAsked("2", 3, true)).toBeNull();
+    expect(minYesesAboveAsked("1", 1, true)).toBeNull();
     expect(minYesesAboveAsked("9", 0, true)).toBeNull();
     expect(minYesesAboveAsked("abc", 3, true)).toBeNull();
   });
   it("refuses a number above them, saying the count, singular and plural, by role and by circle", () => {
-    expect(minYesesAboveAsked("4", 3, true)).toEqual({ kind: "roles", values: { asked: 3, value: 4 } });
+    expect(minYesesAboveAsked("3", 3, true)).toEqual({ kind: "roles", values: { asked: 3, value: 3, sure: 2 } });
     expect(minYesesAboveAsked("2", 1, true)?.kind).toBe("rolesOne");
     expect(minYesesAboveAsked("5", 2, false)?.kind).toBe("circle");
     expect(minYesesAboveAsked("5", 1, false)?.kind).toBe("circleOne");
@@ -81,30 +82,30 @@ describe.skipIf(!configured)("the dial write refuses a minimum above the people 
     await db?.drop();
   });
 
-  it("refuses 4 when three people hold the roles asked, says why with the count, and stores nothing", async () => {
-    const a = await writeDial(deps(pool), {} as any, ROLE_PROPOSAL_MIN_CONSENTS_KEY, "4");
+  it("refuses 3 when three people hold the roles asked, since a holder's own round asks the other two, and stores nothing", async () => {
+    const a = await writeDial(deps(pool), {} as any, ROLE_PROPOSAL_MIN_CONSENTS_KEY, "3");
     expect(a.status).toBe(400);
     expect(a.body).toMatchObject({
-      error: "Only 3 people hold the roles asked, so a round can never reach 4 yeses. Choose 3 or fewer, or ask more roles.",
+      error: "3 people hold the roles asked, and nobody is asked about their own proposal, so a round one of them proposes can never reach 3 yeses. Choose 2 or fewer, or ask more roles.",
       code: "dial.minYesesAboveAskedRoles",
-      values: { asked: 3, value: 4 },
-      asked: 3,
+      values: { asked: 3, value: 3, sure: 2 },
     });
     const [rows] = await pool.query<any[]>("SELECT value FROM game_variables WHERE config_key = ?", [ROLE_PROPOSAL_MIN_CONSENTS_KEY]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
     expect(String(rows[0]?.value ?? "0")).toBe("0");
   });
 
-  it("accepts 3, and 0 (today's rule)", async () => {
-    expect((await writeDial(deps(pool), {} as any, ROLE_PROPOSAL_MIN_CONSENTS_KEY, "3")).status).toBe(200);
+  it("accepts 2, and 0 (today's rule)", async () => {
+    expect((await writeDial(deps(pool), {} as any, ROLE_PROPOSAL_MIN_CONSENTS_KEY, "2")).status).toBe(200);
     expect((await writeDial(deps(pool), {} as any, ROLE_PROPOSAL_MIN_CONSENTS_KEY, "0")).status).toBe(200);
   });
 
   it("with the consenting roles blank, counts everyone holding a role in a circle", async () => {
     expect((await setVariable(pool, ROLE_PROPOSAL_CONSENT_ROLES_KEY, "")).ok).toBe(true);
-    expect((await writeDial(deps(pool), {} as any, ROLE_PROPOSAL_MIN_CONSENTS_KEY, "4")).status).toBe(200);
-    const a = await writeDial(deps(pool), {} as any, ROLE_PROPOSAL_MIN_CONSENTS_KEY, "5");
+    expect((await writeDial(deps(pool), {} as any, ROLE_PROPOSAL_MIN_CONSENTS_KEY, "3")).status).toBe(200);
+    expect((await setVariable(pool, ROLE_PROPOSAL_MIN_CONSENTS_KEY, "0")).ok).toBe(true);
+    const a = await writeDial(deps(pool), {} as any, ROLE_PROPOSAL_MIN_CONSENTS_KEY, "4");
     expect(a.status).toBe(400);
-    expect(a.body.error).toBe("Only 4 people hold roles in the village's circles, so a round can never reach 5 yeses. Choose 4 or fewer, or give roles to more people.");
+    expect(a.body.error).toBe("4 people hold roles in the village's circles, and nobody is asked about their own proposal, so a round one of them proposes can never reach 4 yeses. Choose 3 or fewer, or give roles to more people.");
   });
 
   it("allows any number while the roles asked have nobody in them", async () => {
