@@ -14,6 +14,7 @@ vi.mock("@/lib/imagePrep", () => ({
 vi.mock("@/lib/gameApi", () => ({ gameFetch: vi.fn(async () => new Response(JSON.stringify({ letter: { state: "sent" } }), { status: 200 })) }));
 
 import FacesAsk, { facesUrl } from "./FacesAsk";
+import { BTN_SECONDARY } from "@/components/journey/look";
 import WriteLetter from "@/components/admin/gate/WriteLetter";
 import { gameFetch } from "@/lib/gameApi";
 
@@ -69,6 +70,15 @@ describe("the applicant's page asks for links, then a headshot", () => {
     fireEvent.click(container.querySelector('[data-faces-decline="socials"]')!);
     await waitFor(() => expect(container.querySelector('[data-faces-decline="photo"]')).not.toBeNull());
     expect(posts[0].body).toEqual({ decline: true });
+  });
+
+  it("inside another card it is a tile with no second main act (the profile's application card, docs/DESIGN_RULE.md)", async () => {
+    const { container } = render(<FacesAsk applicationRef={REF} token="" inCard />);
+    await waitFor(() => expect(container.querySelector('[data-faces-ask="socials"]')).not.toBeNull());
+    const box = container.querySelector("[data-faces-ask]") as HTMLElement;
+    expect(box.className).toContain("rounded-xl");
+    expect(box.className).not.toContain("shadow");
+    expect((container.querySelector("[data-faces-save]") as HTMLElement).className).toBe(BTN_SECONDARY);
   });
 
   it("shows nothing at all when there is nothing to ask", async () => {

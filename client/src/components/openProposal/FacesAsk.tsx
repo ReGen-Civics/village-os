@@ -18,7 +18,7 @@ import { BTN_PRIMARY, BTN_SECONDARY, CARD, FIELD, H2, HINT, LABEL } from "@/comp
 export const facesUrl = (ref: string, token: string, act: "faces" | "socials" | "photo"): string =>
   token ? `/api/application-status/${encodeURIComponent(ref)}/${act}?token=${encodeURIComponent(token)}` : `/api/governance/applications/${encodeURIComponent(ref)}/${act}`;
 
-export default function FacesAsk({ applicationRef, token }: { applicationRef: string; token: string }) {
+export default function FacesAsk({ applicationRef, token, inCard = false }: { applicationRef: string; token: string; /** Inside another card (the profile's application card): a tile, never a second card, and no second main act (docs/DESIGN_RULE.md). */ inCard?: boolean }) {
   const { t } = useLingui();
   const ids = useId();
   const [ask, setAsk] = useState<Ask | "loading">("loading");
@@ -75,10 +75,12 @@ export default function FacesAsk({ applicationRef, token }: { applicationRef: st
       </p>
     ) : null;
   }
+  const frame = inCard ? "rounded-xl border border-border p-3" : CARD;
+  const main = inCard ? BTN_SECONDARY : BTN_PRIMARY;
   const filled = socialsToSend(socials);
   const bad = filled.some((s) => !safeHttpsUrl(s));
   return (
-    <section className={`${CARD} grid gap-3`} aria-labelledby={`${ids}-h`} data-faces-ask={ask}>
+    <section className={`${frame} grid gap-3`} aria-labelledby={`${ids}-h`} data-faces-ask={ask}>
       {ask === "socials" ? (
         <>
           <h2 id={`${ids}-h`} className={H2}>{t({ message: "Your social media, if you like", context: "applicant status page, asking for social links" })}</h2>
@@ -101,7 +103,7 @@ export default function FacesAsk({ applicationRef, token }: { applicationRef: st
           ) : null}
           {bad ? <p className="text-sm text-destructive" role="alert">{t({ message: "Each link has to be a full web address starting with https://.", context: "applicant status page, social links" })}</p> : null}
           <div className="flex flex-wrap gap-3">
-            <button type="button" className={BTN_PRIMARY} disabled={busy || !filled.length || bad} onClick={() => void answer("socials", { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ socials: filled }) })} data-faces-save="">
+            <button type="button" className={main} disabled={busy || !filled.length || bad} onClick={() => void answer("socials", { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ socials: filled }) })} data-faces-save="">
               {t({ message: "Add my links", context: "applicant status page, social links" })}
             </button>
             <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void decline("socials")} data-faces-decline="socials">
@@ -116,7 +118,7 @@ export default function FacesAsk({ applicationRef, token }: { applicationRef: st
             {t({ message: "A clear photo of your face helps the people reviewing remember you after a call. Only they see it, and no AI looks at it. It is up to you, and saying no never counts against you.", context: "applicant status page, asking for a headshot" })}
           </p>
           <div className="flex flex-wrap gap-3">
-            <label className={`${BTN_PRIMARY} cursor-pointer`} htmlFor={`${ids}-photo`}>
+            <label className={`${main} cursor-pointer`} htmlFor={`${ids}-photo`}>
               <Camera className="h-4 w-4" aria-hidden="true" />
               {busy ? t({ message: "Sending…", context: "applicant status page, sending a headshot" }) : t({ message: "Choose a photo", context: "applicant status page, asking for a headshot" })}
             </label>

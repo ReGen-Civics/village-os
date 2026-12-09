@@ -101,17 +101,18 @@ export default function ApplicationNextCard() {
           ))}
         </ul>
       )}
+      {/* Asking for social links, then a headshot (the lead, 8 Dec 2026): a tile like the stage's own rows, above the doors. */}
+      {next.ref.startsWith("op-") ? (
+        <div className="mt-4">
+          <Suspense fallback={null}>
+            <FacesAsk applicationRef={next.ref} token="" inCard />
+          </Suspense>
+        </div>
+      ) : null}
       <a href={page} className={`mt-4 ${DOOR}`} data-application-next-open="">
         {t({ message: "Open your proposal", context: "profile: the applicant's next-step card, link to the status page" })}
         <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
       </a>
-      {next.ref.startsWith("op-") ? (
-        <div className="mt-4">
-          <Suspense fallback={null}>
-            <FacesAsk applicationRef={next.ref} token="" />
-          </Suspense>
-        </div>
-      ) : null}
     </section>
   );
 }
