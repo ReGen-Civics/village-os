@@ -579,6 +579,9 @@ describe("Send", () => {
     act(() => mic.onText?.("b".repeat(30)));
     expect(screen.getByText(/Trim 16 to send/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    // The browser is never told to cut: a paste past the limit stays whole in the box, to be trimmed by the person.
+    expect(box()).not.toHaveAttribute("maxlength");
+    expect((box() as HTMLTextAreaElement).value).toHaveLength(116); // 85, a space, then the 30 heard
   });
 });
 

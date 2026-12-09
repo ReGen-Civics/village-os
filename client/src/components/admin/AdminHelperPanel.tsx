@@ -23,6 +23,7 @@
  * Paints with the sheet tokens only (bg-card, text-foreground, border-border,
  * bg-muted, bg-primary), so it follows the Admin palette and its night look.
  */
+import { MAX_MESSAGE_CHARS } from "@shared/assistantLimits";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Loader2, X } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -266,6 +267,8 @@ export default function AdminHelperPanel({
             inputRef={input}
             within={panel}
             value={draft}
+            // The server keeps this many characters of a message (shared/assistantLimits.ts): count and hold Send, never cut.
+            maxLength={MAX_MESSAGE_CHARS}
             onChange={setDraft}
             onSend={() => void send()}
             busy={busy}

@@ -159,6 +159,13 @@ export const CONSENT_WORDS = {
   open: (closesOnDay: string) => `The circle is asked to consent or object by ${civilDayWords(closesOnDay)}.`,
   /** The open sentence under a village's minimum of yeses: no day, since no window closes it. */
   openNeeds: (n: number) => `The circle is asked to consent or object. It is consented once ${n} say yes and nobody objects.`,
+  /**
+   * An open round under a minimum of yeses that fewer people can still answer than the minimum asks for (the lead,
+   * 8 Dec 2026, finding 57): it is never decided on its own, and this says so on the proposal and in the circle's notice.
+   */
+  stuck: (needs: number, canAnswer: number) =>
+    `The village's fewest yeses is ${needs}, and only ${canAnswer} of the people asked can still answer, so this round cannot pass. It waits until more people hold the roles asked or the fewest yeses is lowered. Nothing decides it on its own.`,
+  stuckTitle: "A role proposal's round cannot pass as it stands",
   objected: "A member of the circle objected, so the proposal goes to the circle's next meeting. It can still be adopted by a holder of the power to place people in roles.",
   consented: "Consented by the circle",
   lapsed: "The circle's 2 business days passed with no consent. It can still be adopted by a holder of the power to place people in roles.",

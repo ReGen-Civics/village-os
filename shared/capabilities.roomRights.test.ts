@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { maySettleRoomItem, roomRights } from "./capabilities";
+import { mayResolveOrDismissRoomItem, maySettleRoomItem, roomRights } from "./capabilities";
 
 const room = { facilitatorNo: 7, secretaryNo: 8 };
 
@@ -35,5 +35,21 @@ describe("room rights, in the one gate", () => {
       expect(src, file).not.toMatch(/(facilitatorNo|secretaryNo)\s*===\s*(no|who\.no|viewer\.no|actor\.no)\b/);
       expect(src, file).not.toMatch(/(no|who\.no|viewer\.no|actor\.no)\s*===\s*\w+\.(facilitatorNo|secretaryNo)\b/);
     }
+  });
+
+  // The lead, 8 Dec 2026 (QA finding 39): an item for no circle is dismissed only by whoever added it, or a host of a
+  // session that has it on its agenda. An item for a circle is dismissed as it is settled.
+  it("lets only whoever added an item for no circle dismiss it, or a host of a session with it on its agenda", () => {
+    const host = roomRights(room, { no: 7, admin: false });
+    const admin = roomRights(room, { no: 9, admin: true });
+    const adder = roomRights(room, { no: 9, admin: false });
+    expect(mayResolveOrDismissRoomItem(host, { broughtIt: false, hasCircle: true, onThisAgenda: false })).toBe(true);
+    expect(mayResolveOrDismissRoomItem(admin, { broughtIt: false, hasCircle: true, onThisAgenda: false })).toBe(true);
+    expect(mayResolveOrDismissRoomItem(host, { broughtIt: false, hasCircle: false, onThisAgenda: false })).toBe(false);
+    expect(mayResolveOrDismissRoomItem(admin, { broughtIt: false, hasCircle: false, onThisAgenda: false })).toBe(false);
+    expect(mayResolveOrDismissRoomItem(adder, { broughtIt: true, hasCircle: false, onThisAgenda: false })).toBe(true);
+    expect(mayResolveOrDismissRoomItem(host, { broughtIt: false, hasCircle: false, onThisAgenda: true })).toBe(true);
+    expect(mayResolveOrDismissRoomItem(roomRights(room, { no: 8, admin: false }), { broughtIt: false, hasCircle: false, onThisAgenda: true })).toBe(true);
+    expect(mayResolveOrDismissRoomItem(admin, { broughtIt: false, hasCircle: false, onThisAgenda: true })).toBe(false);
   });
 });

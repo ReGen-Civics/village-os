@@ -47,6 +47,7 @@ import ClampedNote from "./ClampedNote";
 import { useHash } from "./useHash";
 import { BTN_DANGER, BTN_QUIET, BTN_SECONDARY, CHIP, HINT, LABEL_CAPS, PANEL } from "./roomUi";
 import { AIM_DEFS, LIBRARY_COPY } from "./libraryCopy";
+import { formatDate } from "@/i18n/format";
 
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
@@ -54,7 +55,7 @@ const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:rin
 function shortDay(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { day: "numeric", month: "long" });
+  return Number.isNaN(d.getTime()) ? "" : formatDate(d, { day: "numeric", month: "long" });
 }
 
 /** The server's own sentence when it sent one, or the fallback. */
@@ -95,7 +96,7 @@ function valuesOf(card: LibraryCard): BroughtValues {
 /** A YYYY-MM-DD day as "14 December", read as that calendar day wherever the reader is. */
 function dayWords(day: string): string {
   const d = new Date(`${day}T12:00:00Z`);
-  return Number.isNaN(d.getTime()) ? day : d.toLocaleDateString(undefined, { day: "numeric", month: "long", timeZone: "UTC" });
+  return Number.isNaN(d.getTime()) ? day : formatDate(d, { day: "numeric", month: "long", timeZone: "UTC" });
 }
 
 function StatusLine({ card }: { card: LibraryCard }) {

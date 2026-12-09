@@ -48,7 +48,8 @@ import { limitProblems } from "@/components/fireflyPath/limitProblems";
 import { EMPTY_VOICE, useAskBeforeLeaving, VoiceClipsProvider, VoiceInvite, applicationClipLimits, type VoiceState } from "@/components/voice/VoiceInvite";
 import type { PieceSuggestion } from "@/components/roleCard/ShapeTheRole";
 import { MembershipAtApplication, type MembershipChoice } from "@/components/openProposal/MembershipAtApplication";
-import { AttachmentFields, linksToSend } from "@/components/openProposal/ProposalAttachments";
+import { linksToSend } from "@shared/proposalAttachments";
+import { AttachmentFields, useApplicantFaces } from "@/components/openProposal/applicantFacesForm";
 import type { ProposalLink } from "@shared/proposalAttachments";
 import { AskSera, DraftMark } from "@/components/proposalDrafts/AskSera";
 import { goalsFromDraft, isTextDraft, placeDraftGoals, unconfirmedDrafts, type DraftMarks, type DraftableGoal } from "@shared/seraDrafts";
@@ -67,6 +68,7 @@ import { ArrowLeft } from "lucide-react";
 import { doorBackOf } from "@shared/seatApplyLinks";
 import { EYEBROW, FIELD as LOOK_FIELD, HINT, LABEL, TILE, WORLD } from "@/components/journey/look";
 import Layout from "@/components/Layout";
+import type { FormRole, FormState } from "@/components/fireflyPath/proposeFormTypes";
 import { Beside, goToProblem, roleFromLink, showRoleInAddress, targetFor, type FormProblem } from "@/components/fireflyPath/applyPage";
 import type { ExtraRole } from "@/components/fireflyPath/MoreRoles";
 import { LazyStateNote } from "@/components/ComingSoonLazy";
@@ -102,19 +104,14 @@ import { remembersByDefault } from "@/components/fireflyPath/applyRemember";
 import { needsSafetyNet, type SendFailure } from "@/components/fireflyPath/applySendFailure";
 import MicInput from "@/components/form/MicInput";
 import { EditGate, type Edit } from "@/components/fireflyPath/useEditSent";
-import type { FormRole, FormState, SentNote } from "@/components/fireflyPath/applyFormTypes";
+import type { SentNote } from "@/components/fireflyPath/Thresholds";
 const SentThreshold = lazy(() => import("@/components/fireflyPath/Thresholds").then((m) => ({ default: m.SentThreshold }))); // After sending, off the first view; App.tsx loads the confirm link's page from there too.
 export { firstUnanswered } from "@/components/fireflyPath/applyPage";
-// Roles added to one application (the lead, 17 Nov 2026): loaded with The terms, off the first view.
-const MoreRoles = lazy(() => import("@/components/fireflyPath/MoreRoles"));
-// Shaping the role card, on Your value: loaded with the step, off the first view (scripts/route-first-view.json).
-const ShapeTheRole = lazy(() => import("@/components/roleCard/ShapeTheRole"));
-// The way out when a send fails (apply safety net, 19 Nov 2026): loaded only after a failure, off the first view.
-const SafetyNet = lazy(() => import("@/components/fireflyPath/SafetyNet"));
-// "Start a conversation", the two-minute way in (the lead, 20 Nov 2026): loaded only when asked for.
-const StartConversation = lazy(() => import("@/components/fireflyPath/StartConversation"));
-// Save and finish later (the lead, 24 Nov 2026): loaded after the first view, with its resumed line.
-const SaveLater = lazy(() => import("@/components/fireflyPath/SaveLater"));
+const MoreRoles = lazy(() => import("@/components/fireflyPath/MoreRoles")); // Roles added to one application (the lead, 17 Nov 2026): loaded with The terms, off the first view.
+const ShapeTheRole = lazy(() => import("@/components/roleCard/ShapeTheRole")); // Shaping the role card, on Your value: loaded with the step, off the first view (scripts/route-first-view.json).
+const SafetyNet = lazy(() => import("@/components/fireflyPath/SafetyNet")); // The way out when a send fails (apply safety net, 19 Nov 2026): loaded only after a failure, off the first view.
+const StartConversation = lazy(() => import("@/components/fireflyPath/StartConversation")); // "Start a conversation", the two-minute way in (the lead, 20 Nov 2026): loaded only when asked for.
+const SaveLater = lazy(() => import("@/components/fireflyPath/SaveLater")); // Save and finish later (the lead, 24 Nov 2026): loaded after the first view, with its resumed line.
 const ResumedNote = lazy(() => import("@/components/fireflyPath/SaveLater").then((m) => ({ default: m.ResumedNote })));
 
 // The sheet's field and main button (docs/DESIGN_RULE.md, components/journey/look.ts).
@@ -174,6 +171,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
   /** Links to their work and files, for the deciders only (Rye, 10 Nov 2026). Files are never saved in the draft. */
   const [links, setLinks] = useState<ProposalLink[]>([]);
   const [files, setFiles] = useState<File[]>([]);
+  const faces = useApplicantFaces(); // their photo and social links, both optional (the lead, 8 Dec 2026)
   const [voice, setVoice] = useState<VoiceState>(EMPTY_VOICE); // Their voice note, sent only with their tick (components/voice/VoiceInvite.tsx).
   /** About you: facts, references and the consent (components/openProposal/AboutYou.tsx). */
   const [about, setAbout] = useState<AboutYouValue>(EMPTY_ABOUT_YOU);
@@ -487,6 +485,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
         locale: i18n.locale,
         ...(membership.kind === "aligned" ? { membership: { letterVersion: membership.letterVersion } } : {}), ...(lettersYes ? { lettersYes: true } : {}),
         ...(linksToSend(links).length ? { links: linksToSend(links) } : {}),
+        ...faces.body,
         ...aboutYouBody(about, anyAlwaysChecked), ...(pieceSuggestions.length ? { pieceSuggestions } : {}), ...splitBody(termsStep), ...(termsStep.payAsk && (termsStep.payAsk.kind === "negotiate" || termsStep.payAsk.monthly > 0) ? { payAsk: termsStep.payAsk } : {}),
       };
       const refused = editing ? await edit.save(proposal, files, voice, stop.signal) : undefined; // changing a sent one (fireflyPath/useEditSent.ts)
@@ -494,7 +493,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
       if (editing) return;
       // Each file, take and clip goes first in a request of its own, inside the host's five minutes, and then the
       // application naming them; every request has its own window for its size (components/openProposal/sendParts.ts).
-      const res = await sendApplication(proposal, files, voice, { link: link || undefined, signal: stop.signal });
+      const res = await sendApplication(proposal, files, voice, { link: link || undefined, signal: stop.signal, photo: faces.photo });
       const data = await res.json().catch(() => ({}));
       // The letter changed while they read it: show it again, untick, and say so.
       if (!res.ok && data?.field === "membership") setLetterRead((n) => n + 1);
@@ -882,6 +881,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
                   together={{ voiceBytes: attachedBytes([], voice), room: attachmentRoom(form.clips.max) }}
                   invalid={error && (error.field === "links" || error.field === "files") ? { field: error.field, message: error.message } : null}
                 />
+                {!editing && faces.fields(error)}
               </div>
               <div hidden={pane !== 2} data-about-pane="2" className="grid gap-6">
                 <ReferencesBlock value={about} onChange={setAbout} idPrefix="propose-about" alwaysChecked={anyAlwaysChecked} invalid={problems.some((p) => p.field === "checkConsent" || p.field === "references")} />

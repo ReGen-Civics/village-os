@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
- * Follow-ups, one list (Direction D): the three reads drawn as one grouped list, a filter by source, a tick
- * that closes a row in one call, a failed read said aloud, and nothing at all when nothing waits.
+ * The quest log (B+, 8 Dec 2026; it was Follow-ups, one list): the three reads drawn as three parts, the first ask
+ * of you drawn large with Done and Not mine, a tick that closes a row in one call, a failed read said aloud, plain
+ * words and two doors when nothing waits, and this week in a drawer on the card's edge.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -49,21 +50,18 @@ afterEach(() => cleanup());
 const groupKeys = (g: string) => Array.from(document.querySelectorAll(`[data-follow-group="${g}"] [data-follow-row]`)).map((li) => li.textContent ?? "");
 
 describe("FollowUps", () => {
-  it("draws every source as one list in three groups, and counts only what is yours to do", async () => {
+  it("draws what is asked of you, your tasks and what you wait on as three parts, and counts only what is yours", async () => {
     render(<FollowUps sessionsOn />);
-    expect(await screen.findByRole("heading", { name: "2 things are yours to do" })).toBeTruthy();
-    expect(groupKeys("today").join()).toContain("Send the minutes");
-    expect(groupKeys("later").join()).toContain("Read the draft");
-    expect(groupKeys("later").join()).toContain("From Juno");
-    expect(groupKeys("others").join()).toContain("Waiting on Kai");
-    expect(groupKeys("others").join()).toContain("With Treasurer");
-  });
-
-  it("narrows to one source with the filter", async () => {
-    render(<FollowUps sessionsOn />);
-    fireEvent.click(await screen.findByRole("button", { name: "Asked of you" }));
-    expect(document.querySelectorAll("[data-follow-row]").length).toBe(1);
-    expect(screen.getByRole("button", { name: "Asked of you" }).getAttribute("aria-pressed")).toBe("true");
+    expect(await screen.findByRole("heading", { name: "2 things wait on you" })).toBeTruthy();
+    expect(groupKeys("asked").join()).toContain("Read the draft");
+    expect(groupKeys("asked").join()).toContain("From Juno");
+    expect(groupKeys("tasks").join()).toContain("Send the minutes");
+    expect(groupKeys("waiting").join()).toContain("Waiting on Kai");
+    expect(groupKeys("waiting").join()).toContain("With Treasurer");
+    // The first ask of you is drawn large, with its three doors.
+    const featured = document.querySelector("[data-follow-featured]") as HTMLElement;
+    expect(featured.textContent).toContain("Read the draft");
+    expect(screen.getByRole("link", { name: /Open it/ }).getAttribute("href")).toBe("/docs/x");
   });
 
   it("ticks a task done in one call and tells the profile", async () => {
@@ -74,15 +72,19 @@ describe("FollowUps", () => {
     expect(screen.getByRole("button", { name: "Mark done: Send the minutes" }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("ticks an ask of you through the ask's own done", async () => {
+  it("closes the featured ask through the ask's own done, or hands it back with Not mine", async () => {
     render(<FollowUps sessionsOn />);
-    fireEvent.click(await screen.findByRole("button", { name: "Mark done: Read the draft" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Done" }));
     await waitFor(() => expect(gameFetch).toHaveBeenCalledWith("/api/asks/a1/done", expect.objectContaining({ method: "POST" })));
+    cleanup();
+    render(<FollowUps sessionsOn />);
+    fireEvent.click(await screen.findByRole("button", { name: "Not mine" }));
+    await waitFor(() => expect(gameFetch).toHaveBeenCalledWith("/api/asks/a1/not-mine", expect.objectContaining({ method: "POST" })));
   });
 
   it("does not ask the board when Live Sessions is off", async () => {
     render(<FollowUps sessionsOn={false} />);
-    await screen.findByRole("heading", { name: "One thing is yours to do" });
+    await screen.findByRole("heading", { name: "One thing waits on you" });
     expect(gameFetch.mock.calls.some(([u]) => String(u).startsWith("/api/sessions/tasks"))).toBe(false);
   });
 
@@ -90,18 +92,37 @@ describe("FollowUps", () => {
     routes["/api/asks"] = () => reply(500, {});
     render(<FollowUps sessionsOn />);
     expect((await screen.findByRole("alert")).textContent).toContain("Some of your follow-ups did not load");
-    expect(groupKeys("today").join()).toContain("Send the minutes");
+    expect(groupKeys("tasks").join()).toContain("Send the minutes");
     routes["/api/asks"] = () => reply(200, ASKS);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
-    expect(groupKeys("later").join()).toContain("Read the draft");
+    expect(groupKeys("asked").join()).toContain("Read the draft");
   });
 
-  it("is absent when nothing waits and nothing failed, and when a read is closed", async () => {
+  it("says plainly when nothing waits, with the doors to add a task and to ask someone", async () => {
     routes = { "/api/asks": () => reply(200, { waitingOnYou: [], yourAsks: [] }) };
-    const { container } = render(<FollowUps sessionsOn />);
-    await waitFor(() => expect(gameFetch).toHaveBeenCalledTimes(3));
-    await new Promise((r) => setTimeout(r, 0));
-    expect(container.innerHTML).toBe("");
+    render(<FollowUps sessionsOn />);
+    expect(await screen.findByRole("heading", { name: "Nothing waits on you" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Add a task" }).getAttribute("href")).toBe("#my-tasks");
+    expect(screen.getByRole("link", { name: "Ask someone" }).getAttribute("href")).toBe("#waiting");
+  });
+
+  it("opens this week from the card's edge, and from a link to #my-week", async () => {
+    const week = { count: 2, next: "Thu 10: Anchor circle", body: <p>The week itself</p> };
+    render(<FollowUps sessionsOn week={week} />);
+    await screen.findByRole("heading", { name: "2 things wait on you" });
+    const drawer = document.querySelector("[data-week-drawer]") as HTMLElement;
+    expect(drawer.hidden).toBe(true);
+    // The phone's bar names the next thing this week.
+    expect(screen.getByRole("button", { name: /Thu 10: Anchor circle/ })).toBeTruthy();
+    fireEvent.click(document.querySelector("[data-week-tab]") as HTMLElement);
+    expect(drawer.hidden).toBe(false);
+    expect(drawer.textContent).toContain("The week itself");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(drawer.hidden).toBe(true);
+    window.location.hash = "#my-week";
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    await waitFor(() => expect(drawer.hidden).toBe(false));
+    window.location.hash = "";
   });
 });

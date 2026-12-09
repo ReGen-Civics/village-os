@@ -16,6 +16,8 @@ vi.mock("./variables", () => ({
     state.writes.push(key);
     return { ok: true, value, previous: value };
   },
+  // A dial the role proposal check reads beside the one written (./minYesCheck.ts): blank, so no minimum is set here.
+  stringVar: () => "",
 }));
 
 import { VARIABLES_BY_KEY } from "../../shared/gameVariables";

@@ -46,7 +46,8 @@
  *
  * ── REDACTION ─────────────────────────────────────────────────────────────
  * Every tool result passes through `redactToolResult`, which drops any key
- * matching the moon pack's forbidden list (`PACK_FORBIDDEN_KEY`) or naming a
+ * with a word matching the moon pack's forbidden list (`PACK_FORBIDDEN_KEY`,
+ * read word by word: `NOT_MONEY_WORDS`) or naming a
  * pay route, a legal name or an address, at any depth. It runs for every
  * holder, a `cash.pay` holder included.
  */
@@ -84,9 +85,34 @@ export const RPC = {
 /** Keys a connector result never carries, beside the moon pack's own list. */
 export const CONNECTOR_REDACTED_KEY = /route|legal_?name|address|private_?detail/i;
 
+/**
+ * WORDS THAT ONLY LOOK LIKE MONEY (the coordinator, 8 Dec 2026). The money rule used to test the whole key as one
+ * string, so "pay" hid `payload` (an org draft's change, hidden from the person asked to say Yes to it), "fee" hid
+ * `feedback` and "tax" hid `syntax`. The rule now reads a key word by word (camelCase, snake_case and kebab-case
+ * split apart) and drops the key when any word holds a money stem, unless that whole word is on this list. A new
+ * word nobody listed still hides, so the rule fails closed: `paywall` or `payamount` stays out.
+ */
+export const NOT_MONEY_WORDS: ReadonlySet<string> = new Set([
+  "payload", "payloads", "feedback", "feedbacks", "syntax", "coffee",
+  "generate", "generated", "generates", "operate", "operated", "operates", "operator", "operators",
+  "separate", "separated", "separately", "moderate", "moderated", "moderator", "moderators", "accurate",
+  "curate", "curated", "curator", "curators", "celebrate", "celebrated", "decorate", "decorated", "integrate", "integrated",
+]);
+
+/** A key's words, lower-cased: `payloadAmount` is payload and amount, `pay_route` is pay and route. */
+export function keyWords(key: string): string[] {
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+}
+
 /** True when a key is one no connector result may carry. */
 export function isRedactedKey(key: string): boolean {
-  return PACK_FORBIDDEN_KEY.test(key) || CONNECTOR_REDACTED_KEY.test(key);
+  if (CONNECTOR_REDACTED_KEY.test(key)) return true;
+  return keyWords(key).some((w) => !NOT_MONEY_WORDS.has(w) && PACK_FORBIDDEN_KEY.test(w));
 }
 
 /** The value with every redacted key removed, at any depth. Arrays keep their order. */

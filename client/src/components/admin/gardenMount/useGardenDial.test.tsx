@@ -9,7 +9,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { ADMIN_GARDEN_DEFAULT, VARIABLES } from "@shared/gameVariables";
-import { GARDEN_DIAL, GARDEN_DIAL_KEPT, chooseOldAdmin, gardenDialFrom, inGardenNow, oldAdminChosen, oldAdminKey, useGardenDial, useInGarden } from "./useGardenDial";
+import { GARDEN_DIAL, GARDEN_DIAL_KEPT, chooseOldAdmin, gardenDialFrom, inGardenNow, namesGardenPlace, oldAdminChosen, oldAdminKey, useGardenDial, useInGarden, withoutGardenPlace } from "./useGardenDial";
 
 const answer = (value: unknown, extra: Record<string, unknown> = {}) => ({
   categories: [
@@ -146,6 +146,53 @@ describe("is this person in the garden right now", () => {
 
   it("a reader the variables route refuses is never in the garden", async () => {
     serve({ status: 403, body: { error: "admin only" } });
+    render(<Person token="t" who="u1" />);
+    await waitFor(() => expect(localStorage.getItem(GARDEN_DIAL_KEPT)).toBe("0"));
+    expect(screen.getByTestId("in-u1").textContent).toBe("old");
+  });
+});
+
+describe("a shared link to a garden place opens the garden (the lead, 8 Dec 2026)", () => {
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("reads a place in the address, and takes it out again for the old dashboard", () => {
+    expect(namesGardenPlace("?place=gate&view=board")).toBe(true);
+    expect(namesGardenPlace("?tab=submissions")).toBe(false);
+    expect(namesGardenPlace("")).toBe(false);
+    expect(withoutGardenPlace("?place=gate&view=board&type=contact")).toBe("?type=contact");
+    expect(withoutGardenPlace("?place=gate&view=board")).toBe("");
+  });
+
+  it("brings a person who chose the old admin back to the garden when they follow a link to the applicant board", async () => {
+    chooseOldAdmin("u1", true);
+    window.history.replaceState(null, "", "/admin?place=gate&view=board");
+    serve({ status: 200, body: answer("true") });
+    render(<Person token="t" who="u1" />);
+    await waitFor(() => expect(screen.getByTestId("in-u1").textContent).toBe("garden"));
+    expect(oldAdminChosen("u1")).toBe(false);
+  });
+
+  it("keeps the old dashboard for a person who chose it and opens Admin with no place, and lets them leave the garden again", async () => {
+    chooseOldAdmin("u1", true);
+    window.history.replaceState(null, "", "/admin?tab=submissions");
+    serve({ status: 200, body: answer("true") });
+    const first = render(<Person token="t" who="u1" />);
+    await waitFor(() => expect(localStorage.getItem(GARDEN_DIAL_KEPT)).toBe("1"));
+    expect(screen.getByTestId("in-u1").textContent).toBe("old");
+    first.unmount();
+    // Back in the garden through a link, then out again: the place leaves the address, so a reload keeps the old dashboard.
+    window.history.replaceState(null, "", "/admin?place=gate&view=board&type=contact");
+    render(<Person token="t" who="u1" />);
+    await waitFor(() => expect(screen.getByTestId("in-u1").textContent).toBe("garden"));
+    screen.getByRole("button", { name: "old u1" }).click();
+    await waitFor(() => expect(screen.getByTestId("in-u1").textContent).toBe("old"));
+    expect(window.location.search).toBe("?type=contact");
+    expect(oldAdminChosen("u1")).toBe(true);
+  });
+
+  it("never brings anyone into the garden while the village's switch is off", async () => {
+    window.history.replaceState(null, "", "/admin?place=gate&view=board");
+    serve({ status: 200, body: answer("false") });
     render(<Person token="t" who="u1" />);
     await waitFor(() => expect(localStorage.getItem(GARDEN_DIAL_KEPT)).toBe("0"));
     expect(screen.getByTestId("in-u1").textContent).toBe("old");

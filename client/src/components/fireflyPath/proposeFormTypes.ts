@@ -1,10 +1,10 @@
 /**
- * What the application form's page loads (pages/ProposeARole.tsx): the roles it offers and the state of the load.
- * Kept beside the page's other parts so the page stays one reading long.
+ * WHAT THE APPLICATION FORM READS (pages/ProposeARole.tsx): a role as the form's own read serves it, and the form's
+ * load state. Their own file so the form's page stays one reading long.
  */
-import type { TermsWords } from "@shared/termsWords";
 import type { OpenProposalTerm } from "@shared/openProposalTerm";
 import type { FoundingSetup } from "@shared/foundingApplication";
+import type { TermsWords } from "@shared/termsWords";
 import type { VoiceClipLimits } from "@/components/voice/VoiceInvite";
 
 export interface FormRole {
@@ -29,6 +29,3 @@ export type FormState =
   | { kind: "closed"; message: string }
   | { kind: "open"; village: string; season: { id: string; name: string | null; startsOn: string } | null; term: OpenProposalTerm | null; goals: Array<{ id: string; text: string }>; roles: FormRole[]; setup: FoundingSetup; clips: VoiceClipLimits; lettersTick: string | null }
   | { kind: "failed" };
-
-/** What the after-send screen is told, typed here so the form names it without a static import of ./Thresholds. */
-export type { SentNote } from "./Thresholds";

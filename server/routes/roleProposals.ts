@@ -117,6 +117,9 @@ import {
   nudgesFor,
   ROLE_WORD_FIELDS,
   runProposalNudges,
+  runStuckRounds,
+  STUCK_EVERY_MS,
+  STUCK_JOB,
   type AskRoles,
 } from "../lib/roleProposals";
 import { registerJob } from "../lib/scheduler";
@@ -978,5 +981,12 @@ export function register(app: Express, deps: Deps): void {
       notify,
     });
     if (r.sent) return `${r.sent} nudge(s) to propose roles`;
+  });
+
+  // A round that can no longer reach the village's minimum of yeses, because a holder left: told to the circle, never
+  // decided (the lead, 8 Dec 2026, finding 57). The proposal's own consent view says the same live.
+  registerJob(STUCK_JOB, STUCK_EVERY_MS, async () => {
+    const r = await runStuckRounds({ pool: getPool(), minYes: numberVar(ROLE_PROPOSAL_MIN_CONSENTS_KEY), notify });
+    if (r.told) return `${r.stuck} role proposal round(s) cannot pass; ${r.told} told`;
   });
 }

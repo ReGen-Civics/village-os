@@ -45,6 +45,7 @@ export const EDIT_KEYS = [
   "selfKnowledge",
   "pieceSuggestions",
   "links",
+  "socials",
   "files",
   "voice",
   "payAsk",
@@ -69,6 +70,7 @@ export const EDIT_KEY_WORDS: Record<EditKey, string> = {
   selfKnowledge: "Human Design or Gene Keys",
   pieceSuggestions: "Suggestions on the role card",
   links: "Links to their work",
+  socials: "Their social links",
   files: "Files",
   voice: "Voice note",
   payAsk: "Pay ask",
@@ -105,6 +107,9 @@ export function recordedAnswer(key: EditKey, value: unknown): unknown {
   if (value === undefined || value === null) return undefined;
   if (key === "files") return Array.isArray(value) ? value.map((f: any) => ({ name: String(f?.name ?? "") })) : undefined;
   if (key === "voice") return { voiceNote: true };
+  // Their social links are for people's eyes alone (shared/applicantPhoto.ts), and the record of edits travels with the
+  // application, so it says that they changed and never keeps the old ones.
+  if (key === "socials") return { socialLinks: true };
   return value;
 }
 

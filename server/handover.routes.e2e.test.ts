@@ -598,6 +598,34 @@ describe.skipIf(!DB_CONFIGURED)("Q5: every member may READ the admin routes the 
     await call("POST", `/api/admin/org/drafts/${id}/revert`, {});
   });
 
+  it("a new draft takes its changes in the same call, and one bad change refuses it whole with no draft left (8 Dec 2026)", async () => {
+    const bad = await call("POST", "/api/admin/org/drafts", {
+      title: "Born with a bad change",
+      changes: [
+        { op: "create_seat", orgRoleId: "draft-one-yes-a", payload: { name: "Water Steward" } },
+        { op: "paint_the_barn", orgRoleId: "draft-one-yes-b", payload: {} },
+      ],
+    });
+    expect(bad.status, bad.text).toBe(400);
+    expect(bad.json.index).toBe(1);
+    expect(bad.json.made).toBe(false);
+    const drafts = (await call("GET", "/api/admin/org/drafts")).json ?? [];
+    expect(drafts.some((d: any) => d.title === "Born with a bad change")).toBe(false);
+    // Control: the same draft with two good changes is made with both, where the old route kept none.
+    const good = await call("POST", "/api/admin/org/drafts", {
+      title: "Born with two seats",
+      changes: [
+        { op: "create_seat", orgRoleId: "draft-one-yes-a", payload: { name: "Water Steward" } },
+        { op: "create_seat", orgRoleId: "draft-one-yes-b", payload: { name: "Seed Keeper" } },
+      ],
+    });
+    expect(good.status, good.text).toBe(200);
+    expect(good.json.changes).toHaveLength(2);
+    const made = ((await call("GET", "/api/admin/org/drafts")).json ?? []).find((d: any) => String(d.id) === String(good.json.id));
+    expect((made?.changes ?? []).map((c: any) => c.op)).toEqual(["create_seat", "create_seat"]);
+    await call("POST", `/api/admin/org/drafts/${good.json.id}/revert`, {});
+  });
+
   it("control: an admin read the list does not name stays the admin's", async () => {
     expect((await call("GET", "/api/admin/modules", undefined, ottoToken)).status).toBe(401);
     expect((await call("GET", "/api/admin/players", undefined, ottoToken)).status).toBe(401);

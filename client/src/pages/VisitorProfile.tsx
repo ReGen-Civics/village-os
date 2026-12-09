@@ -8,7 +8,7 @@
  * a download of all of it, and delete. And the one way further: request an invitation to full
  * membership, which a steward answers in Admin, Portal visitors.
  */
-import { useCallback, useEffect, useId, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useState } from "react";
 import { DoorOpen, Download, Trash2 } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import Layout from "@/components/Layout";
@@ -21,6 +21,8 @@ import { editPath } from "@/components/fireflyPath/editDoors";
 import OfferTrail from "@/components/openProposal/OfferTrail";
 import MicInput from "@/components/form/MicInput";
 import VisitorAboutYou from "@/components/visitor/VisitorAboutYou";
+// Asking for social links, then a headshot, on an application sent before the form asked (the lead, 8 Dec 2026).
+const FacesAsk = lazy(() => import("@/components/openProposal/FacesAsk"));
 
 const when = (iso: string | null): string => {
   if (!iso) return "";
@@ -229,6 +231,11 @@ export default function VisitorProfile() {
                     <p className={HINT}>
                       {statusWords[a.status]} · {t({ message: `Sent ${when(a.sentAt)}`, context: "visitor profile: when an application was sent" })}
                     </p>
+                    {a.status === "confirmed" && a.id.startsWith("op-") && (
+                      <Suspense fallback={null}>
+                        <FacesAsk applicationRef={a.id} token="" />
+                      </Suspense>
+                    )}
                     {a.status === "confirmed" && (
                       <p className={HINT} data-visitor-status-hint="">
                         {t({ message: "Each step, and what to do at it, is on the status page linked in the email we sent you.", context: "visitor profile: where the detailed status of an application is" })}

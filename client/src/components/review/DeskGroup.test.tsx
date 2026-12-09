@@ -11,10 +11,11 @@ import DeskGroup from "./DeskGroup";
 afterEach(cleanup);
 
 describe("a group of the approvals desk", () => {
-  it("names the group and its count, and folds the section under it without unmounting it", () => {
+  it("names the group and its count, opens on a press, and folds the section under it without unmounting it", () => {
     render(<DeskGroup id="g" title="Approvals" count={3}><p>The cards</p></DeskGroup>);
     expect(screen.getByTestId("desk-toggle-g").textContent).toContain("Approvals");
     expect(screen.getByTestId("desk-count-g").textContent).toBe("3");
+    fireEvent.click(screen.getByTestId("desk-toggle-g"));
     expect(screen.getByTestId("desk-toggle-g").getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(screen.getByTestId("desk-toggle-g"));
     expect(screen.getByTestId("desk-toggle-g").getAttribute("aria-expanded")).toBe("false");
@@ -22,15 +23,32 @@ describe("a group of the approvals desk", () => {
     expect(screen.getByText("The cards").closest("[hidden]")).not.toBeNull();
   });
 
-  it("starts folded when nothing waits, opens when its count arrives, and keeps a person's choice after that", () => {
+  it("starts folded whatever waits in it (the lead, 8 Dec 2026), and says when nothing does", () => {
     const { rerender } = render(<DeskGroup id="g" title="Witness" count={0}><p>Rows</p></DeskGroup>);
     expect(screen.getByTestId("desk-toggle-g").getAttribute("aria-expanded")).toBe("false");
     expect(screen.getByTestId("desk-none-g").textContent).toBe("Nothing here now");
-    rerender(<DeskGroup id="g" title="Witness" count={2}><p>Rows</p></DeskGroup>);
-    expect(screen.getByTestId("desk-toggle-g").getAttribute("aria-expanded")).toBe("true");
-    fireEvent.click(screen.getByTestId("desk-toggle-g"));
-    rerender(<DeskGroup id="g" title="Witness" count={5}><p>Rows</p></DeskGroup>);
+    rerender(<DeskGroup id="g" title="Witness" count={47}><p>Rows</p></DeskGroup>);
     expect(screen.getByTestId("desk-toggle-g").getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByText("Rows").closest("[hidden]")).not.toBeNull();
+  });
+
+  it("opens when a link names it, already open in the same paint, and again each time the link is followed after a fold", () => {
+    const { rerender } = render(<DeskGroup id="g" title="Approvals" count={3} opensOn={1}><p id="approvals">Cards</p></DeskGroup>);
+    expect(screen.getByTestId("desk-toggle-g").getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("Cards").closest("[hidden]")).toBeNull();
+    fireEvent.click(screen.getByTestId("desk-toggle-g"));
+    rerender(<DeskGroup id="g" title="Approvals" count={3} opensOn={1}><p id="approvals">Cards</p></DeskGroup>);
+    // The same link, not followed again: a person's fold is kept.
+    expect(screen.getByTestId("desk-toggle-g").getAttribute("aria-expanded")).toBe("false");
+    rerender(<DeskGroup id="g" title="Approvals" count={3} opensOn={2}><p id="approvals">Cards</p></DeskGroup>);
+    expect(screen.getByTestId("desk-toggle-g").getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("keeps the reading measure, unless the section is wide", () => {
+    const { rerender } = render(<DeskGroup id="g" title="Approvals" count={1}><p>Cards</p></DeskGroup>);
+    expect(document.getElementById("desk-g")?.className).toContain("max-w-4xl");
+    rerender(<DeskGroup id="g" title="Approvals" count={1} wide><p>Cards</p></DeskGroup>);
+    expect(document.getElementById("desk-g")?.className).not.toContain("max-w-4xl");
   });
 
   it("takes its bar away when the section under it draws nothing, and brings it back when it does", async () => {

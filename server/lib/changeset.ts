@@ -82,6 +82,7 @@
  * around. None of those is a query, and none of them belongs anywhere a
  * reviewer would have to go looking for it.
  */
+import { askedGroupRefusal } from "./minYesCheck";
 import type { Pool } from "mysql2/promise";
 import { storedVariableValue } from "../repos/gameVariableRows";
 import { allocatedWeight } from "../repos/governanceWeightRows";
@@ -440,6 +441,14 @@ export async function validateElements(
   if (blocked) {
     const at = elements.find((e) => blocked.key in finalDialValues([e])) ?? elements[0];
     return refuse(at.index, at.item.kind, `${blocked.sentence} (${blocked.key})`);
+  }
+
+  // A role proposal's minimum of yeses and the roles that consent, judged at the set's final values against the live
+  // holders, the same check the dial write runs (./minYesCheck.ts; the lead, 8 Dec 2026, finding 57).
+  const unreachable = await askedGroupRefusal(deps.pool, finalDialValues(elements));
+  if (unreachable) {
+    const at = elements.find((e) => unreachable.key in finalDialValues([e])) ?? elements[0];
+    return refuse(at.index, at.item.kind, unreachable.words.error);
   }
 
   elements.sort((a, b) => rankOf(a.item.kind) - rankOf(b.item.kind) || a.index - b.index);

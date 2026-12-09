@@ -146,7 +146,7 @@ describe("CompanionWelcome", () => {
     window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
     render(<CompanionWelcome firstName="Rowan" companions={army} payload={payload} startBeat={5} onTab={(t) => tabs.push(t)} onClose={() => {}} />);
     await waitFor(() => expect(screen.getByText(/Here's where Pip, Ledger live/)).toBeTruthy(), { timeout: 3000 });
-    expect(tabs).toContain("quests");
+    expect(tabs).toContain("log");
     expect(screen.getByRole("img", { name: "Section 1 of 1" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.getByText(/you're paid for what you truly got done/)).toBeTruthy();

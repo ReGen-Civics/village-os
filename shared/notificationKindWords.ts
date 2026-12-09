@@ -150,6 +150,10 @@ export const NOTIFICATION_KIND_WORDS: Record<string, NotificationKindWords> = {
     blurb: "A member's role proposal is sent to your role to advise on. Your advice is read by the circle and the member, and does not count toward consent.",
     many: "{n} role proposals sent to you to advise on.",
   },
+  role_proposal_round_stuck: {
+    blurb: "A role proposal's round cannot reach the village's fewest yeses with the people who can still answer. It waits until more people hold the roles asked or the fewest yeses is lowered.",
+    many: "{n} role proposal rounds that cannot pass as they stand.",
+  },
   consent_ask: {
     blurb: "A proposal asks your circle to consent between meetings. Consent, advise, object or ask for a call before the window closes.",
     many: "{n} proposals ask your circle to consent.",

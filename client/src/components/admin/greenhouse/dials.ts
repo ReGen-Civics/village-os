@@ -30,6 +30,8 @@ export interface DialRow {
   max?: number;
   unit?: string;
   choices?: { value: string; label: string; hint?: string }[];
+  /** "roleIds": the value names roles from the org chart by id, shown by name (shared/roleIdsValue.ts). */
+  valueKind?: "roleIds";
   ring?: string;
   applyTiming?: string;
   movedToSecret?: string;

@@ -23,6 +23,10 @@ import type { ConsentAnswer } from "../../shared/roleProposalConsent";
 
 type Db = Pool | PoolConnection;
 
+// The live holders a round asks, in a repository of their own so the minimum-of-yeses check can read them without
+// this file's proposal model (server/repos/askedHolders.ts; shared/seatSettings.boundary.test.ts). Re-exported here.
+export { holdersInAnyCircle, holdersOfRoles, rolesInCircle } from "./askedHolders";
+
 export interface StoredProposal {
   id: string;
   userId: string;
@@ -127,6 +131,14 @@ export async function proposalsForApplications(db: Db, applicationIds: readonly 
   return out;
 }
 
+/** Every submitted proposal whose application still waits on the circle or a holder of the power: the open rounds. */
+export async function openRounds(db: Db): Promise<StoredProposal[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT ${COLUMNS} FROM role_proposals WHERE status = 'submitted' AND application_id IN (SELECT id FROM seat_applications WHERE status = 'awaiting-holder') ORDER BY submitted_at, id`,
+  );
+  return rows.map(rowToProposal);
+}
+
 /** Rewrite a draft's body and target. False when it is no longer a draft. */
 export async function writeDraft(db: Db, id: string, body: ProposalBody, targetSeasonId: string | null, now: Date): Promise<boolean> {
   const [r]: any = await db.query(
@@ -214,11 +226,6 @@ export async function commentsOn(db: Db, proposalId: string, authorId?: string):
   return rows.map(toComment);
 }
 
-/** The live roles seated in one circle, by id: what the word "anchor" names in the consenting roles' dial. */
-export async function rolesInCircle(db: Db, circleId: string): Promise<string[]> {
-  const [rows] = await db.query<RowDataPacket[]>("SELECT id FROM org_roles WHERE circle_id = ? AND active = 1 AND is_example = 0 ORDER BY id", [circleId]);
-  return rows.map((r: any) => String(r.id));
-}
 
 /**
  * An adviser's comment on a SUBMITTED proposal (shared/proposalAskedRoles.ts) lives beside the draft feedback in the
@@ -364,20 +371,7 @@ export async function holdersInCircles(db: Db, circleIds: readonly string[]): Pr
   return rows.map((r: any) => ({ userId: String(r.user_id), circleId: String(r.circle_id), roleId: String(r.org_role_id), roleName: String(r.name ?? "") }));
 }
 
-/**
- * Every live member holding one of these roles, with the circle the role sits in (null for a role in no circle):
- * the same live holders `holdersInCircles` reads, by role instead of by circle (shared/proposalAskedRoles.ts).
- */
-export async function holdersOfRoles(db: Db, roleIds: readonly string[]): Promise<Array<{ userId: string; roleId: string; roleName: string; circleId: string | null }>> {
-  if (!roleIds.length) return [];
-  const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT a.user_id, a.org_role_id, r.name, r.circle_id FROM org_role_assignments a JOIN org_roles r ON r.id = a.org_role_id LEFT JOIN users u ON u.id = a.user_id " +
-      "WHERE a.ended_at IS NULL AND a.holder_kind = 'member' AND a.is_example = 0 AND a.user_id IS NOT NULL AND (u.is_agent IS NULL OR u.is_agent <> 1) AND r.is_example = 0 AND r.active = 1 AND r.id IN (?) " +
-      "ORDER BY a.started_at, a.id",
-    [[...roleIds]],
-  );
-  return rows.map((r: any) => ({ userId: String(r.user_id), roleId: String(r.org_role_id), roleName: String(r.name ?? ""), circleId: r.circle_id == null ? null : String(r.circle_id) }));
-}
+
 
 // ── Erasure ─────────────────────────────────────────────────────────────────
 

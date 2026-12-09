@@ -27,6 +27,7 @@
 import { gardenGate } from "@/lib/gardenGate";
 import { AboutYouView, type ServedAboutYou } from "@/components/openProposal/AboutYou";
 import { AttachedView, type ServedAttachments } from "@/components/openProposal/AttachedView";
+import { FacesView, type ServedFaces } from "@/components/openProposal/ApplicantFaces";
 import { VoiceHeard, type ServedVoice } from "@/components/voice/VoiceHeard";
 import { useLingui, Trans } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
@@ -128,6 +129,8 @@ export interface ServedOpenProposal {
   invitation: { state: "open" | "used" | "closed"; sentAt?: string | null; emailed?: boolean | null; askedAt?: string | null } | null;
   /** Links and files, sent to the people who decide it and nobody else (Rye, 10 Nov 2026). */
   attached?: ServedAttachments | null;
+  /** Their photo and social links (the lead, 8 Dec 2026), for the people deciding only. */
+  faces?: ServedFaces | null;
   /** Their voice note, kept with their tick, for the people who decide it (shared/voiceNotes.ts). */
   voice?: ServedVoice | null;
   /** About you: references, facts and the check, for the deciders only. */
@@ -526,6 +529,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
             </section>
 
             <VoiceHeard voice={p.voice} />
+            <FacesView faces={p.faces} name={p.proposer ?? ""} />
             <AttachedView attached={p.attached} />
             <AboutYouView about={p.aboutYou} />
 
