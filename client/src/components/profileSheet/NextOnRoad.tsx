@@ -4,6 +4,10 @@
  * The house rule is one next step, always visible: this is that step, said once, in the path's own words
  * (shared/yourPath.ts `sayPath`), with the path's own button and a door to the Road for the rest of it.
  *
+ * ON A PHONE IT STANDS ABOVE THE PLATE (the lead, 9 Dec 2026, Q73: the step first on a phone). The page draws it twice:
+ * `place="phone"` above the plate, below the two-column width, and `place="wide"` beside it in the quest log from `lg`
+ * up. Only one shows at a time, and each carries its own heading id.
+ *
  * It draws only when the step is the reader's own to take. An applicant's step is their application's, which the card
  * above it (ApplicationNextCard) already says with its own buttons, so a step into /application-status draws nothing.
  */
@@ -15,14 +19,15 @@ import type { PathView } from "@/lib/usePath";
 import { EYEBROW } from "@/components/journey/look";
 import { LINK } from "@/components/profileDash/dashUi";
 
-export default function NextOnRoad({ path, onRoad }: { path: PathView | null; onRoad: () => void }) {
+export default function NextOnRoad({ path, onRoad, place = "wide" }: { path: PathView | null; onRoad: () => void; place?: "phone" | "wide" }) {
   const { t, i18n } = useLingui();
   if (!path || path.whose !== "yours" || !path.step.href || path.step.href.startsWith("/application-status")) return null;
   const said = sayPath(path, i18n.locale);
+  const heading = place === "phone" ? "next-on-road-phone-h" : "next-on-road-h";
   return (
-    <section aria-labelledby="next-on-road-h" className="rounded-2xl border border-dash-edge bg-card p-5 shadow-sm sm:p-6" data-next-on-road={path.state}>
+    <section aria-labelledby={heading} className={`${place === "phone" ? "mt-6 lg:hidden" : "hidden lg:block"} rounded-2xl border border-dash-edge bg-card p-5 shadow-sm sm:p-6`} data-next-on-road={path.state} data-place={place}>
       <p className={EYEBROW}>{t({ message: "Your next step", context: "profile Today: the path's one next step, above the quest log" })}</p>
-      <h2 id="next-on-road-h" className="mt-1 font-display text-xl text-foreground sm:text-2xl">
+      <h2 id={heading} className="mt-1 font-display text-xl text-foreground sm:text-2xl">
         {said.step}
       </h2>
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
