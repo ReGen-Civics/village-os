@@ -1,9 +1,0 @@
-msgid ""
-msgstr ""
-"Language: es\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-
-# needs-native-review: a vote is for one role application, 2026-12-08
-msgctxt "admin gate card, the vote buttons' group for one role of several"
-msgid "Your vote on {first} for {roleName}"
-msgstr "Tu voto sobre {first} para {roleName}"
