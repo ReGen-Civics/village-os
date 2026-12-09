@@ -1,6 +1,6 @@
 {
   "name": "village-os",
-  "version": "1.4.73",
+  "version": "1.4.79",
   "type": "module",
   "license": "AGPL-3.0-or-later",
   "scripts": {
@@ -60,7 +60,7 @@
     "lean-qr": "2.7.4",
     "lucide-react": "^1.87.0",
     "multer": "^2.5.0",
-    "mysql2": "^3.24.6",
+    "mysql2": "^3.25.0",
     "next-themes": "^0.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -69,7 +69,7 @@
     "tailwind-merge": "^3.7.3",
     "tailwindcss-animate": "^1.0.7",
     "unpdf": "2.2.3",
-    "viem": "^2.58.8",
+    "viem": "^2.58.10",
     "wouter": "^3.3.5",
     "zod": "^4.6.7"
   },

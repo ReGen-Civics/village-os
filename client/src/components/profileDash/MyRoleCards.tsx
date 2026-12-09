@@ -166,6 +166,25 @@ function readMine(fresh = false): ReturnType<typeof fetchMine> {
 }
 
 /**
+ * THE SEATS HELD, for the plate's figure (B+): the same read the cards and the jump line share, so the count can
+ * never disagree with the cards. Null until it lands and null when it failed: the plate then draws no figure.
+ */
+export function useHeldSeats(signedIn = true): HeldSeat[] | null {
+  const [seats, setSeats] = useState<HeldSeat[] | null>(null);
+  useEffect(() => {
+    if (!signedIn) return;
+    let alive = true;
+    void readMine().then((a) => {
+      if (alive && a.ok && Array.isArray(a.data?.heldSeats)) setSeats(a.data.heldSeats);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [signedIn]);
+  return seats;
+}
+
+/**
  * THE ROLES, ONE LINE, ON A PHONE (QA round 2): My moon draws first there (batch 157), so the cards start a
  * long scroll down. One quiet line above the moon names each role and jumps to its card. Absent with no role,
  * and on a desktop, where the cards come first.
