@@ -330,6 +330,48 @@ describe.skipIf(!configured)("the applicant edits their whole application, on a 
     expect(control.status, JSON.stringify(control.body)).toBe(200);
   });
 
+  it("THE REVIEW FOLLOWS A CHANGE OF ROLES (the lead, 9 Dec 2026, Q79 to Q82): unbooked conversations move to the new path, booked ones stay, the circle's asks follow, and the holders hear it in the app only", async () => {
+    // The operations role's own path: one conversation, with the data role.
+    await q("UPDATE org_roles SET conversations = ? WHERE id = ?", [JSON.stringify([{ roleId: roleB, minutes: 20, final: false }]), roleA]);
+    try {
+      const ivs = (ref: string) => q("SELECT position, interviewer_role_id AS role, state, booked_at AS booked FROM application_interviews WHERE application_ref = ? AND is_final = 0 ORDER BY position", [ref]);
+      // Not yet booked: the operations conversation is skipped and the data role's opens, its holder told.
+      const id = await confirmed("edit-route@example.test");
+      expect((await ivs(id)).map((r: any) => [r.role, r.state])).toEqual([[roleA, "open"]]);
+      const mails = state.sent.length;
+      const notices = state.notices.length;
+      expect((await edit(id, { roles: [{ roleId: roleA, note: "I run the week." }] })).status).toBe(200);
+      expect((await ivs(id)).map((r: any) => [r.position, r.role, r.state])).toEqual([[1, roleA, "skipped"], [2, roleB, "open"]]);
+      const heard = state.notices.slice(notices);
+      expect(heard.some((n) => n.userId === IB.id && n.type === "application_interview_turn" && n.dedupeKey === `app:${id}:iv:2:${IB.id}`)).toBe(true);
+      expect(heard.some((n) => n.userId === IA.id && n.type === "application_roles_changed" && /now applies for Operations Role/.test(n.title))).toBe(true);
+      // In the app only: no letter to the applicant, none to a holder.
+      expect(state.sent.length).toBe(mails);
+      const step = (await q("SELECT detail_json AS d FROM application_steps WHERE application_ref = ? AND kind = 'roles_changed'", [id]))[0];
+      expect(JSON.parse(step.d)).toMatchObject({ from: [gate], to: [roleA] });
+
+      // Booked: the conversation stays on the record as it is, and the new path's waits behind it.
+      const booked = await confirmed("edit-route-booked@example.test");
+      await q("UPDATE application_interviews SET booked_at = NOW(3) WHERE application_ref = ? AND position = 1", [booked]);
+      expect((await edit(booked, { roles: [{ roleId: roleA, note: "I run the week." }] })).status).toBe(200);
+      expect((await ivs(booked)).map((r: any) => [r.position, r.role, r.state])).toEqual([[1, roleA, "open"], [2, roleB, "waiting"]]);
+
+      // Asked at confirm (a role with no conversations first): the data role's circle is asked; moving to the
+      // operations role closes its open asks, tells those holders, and asks the core circle.
+      const asked = await confirmed("edit-route-asked@example.test", roleB);
+      const asksOf = async (ref: string) => (await q("SELECT user_id AS u, circle_id AS c FROM role_proposal_asks WHERE proposal_id = ? ORDER BY user_id", [ref])).map((r: any) => [r.u, r.c]);
+      expect((await asksOf(asked)).map(([, c]: any) => c)).toEqual(expect.arrayContaining(["c-ae-people"]));
+      const before = state.notices.length;
+      expect((await edit(asked, { roles: [{ roleId: roleA, note: "I run the week." }] })).status).toBe(200);
+      expect(await asksOf(asked)).toEqual([[IA.id, "c-ae"]]);
+      const told = state.notices.slice(before);
+      expect(told.some((n) => n.userId === IA.id && n.type === "open_role_proposal_consent_ask")).toBe(true);
+      expect(told.some((n) => n.userId === IB.id && n.type === "application_roles_changed" && /no longer applies for Data Role/.test(n.title))).toBe(true);
+    } finally {
+      await q("UPDATE org_roles SET conversations = NULL WHERE id = ?", [roleA]);
+    }
+  });
+
   it("an edit meets the same checks as a new application, and the freeze at the anchor circle (ruling 7)", async () => {
     const id = await confirmed("edit-checks@example.test");
     const empty = await edit(id, { why: "" });

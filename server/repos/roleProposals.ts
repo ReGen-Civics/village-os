@@ -17,7 +17,7 @@
  * Instants are written from Node's clock and read back with UNIX_TIMESTAMP, so
  * the database's own zone never moves one. Raw SQL only, never `dbCollection`.
  */
-import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
+import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { bodyOf, type ProposalBody, type ProposalStatus, type ShareAudience } from "../../shared/roleProposals";
 import type { ConsentAnswer } from "../../shared/roleProposalConsent";
 
@@ -273,6 +273,13 @@ export async function insertAsks(db: Db, rows: ReadonlyArray<{ proposalId: strin
     `INSERT INTO role_proposal_asks (proposal_id, user_id, circle_id, asked_at, closes_at) VALUES ${rows.map(() => "(?,?,?,?,?)").join(",")}`,
     rows.flatMap((r) => [r.proposalId, r.userId, r.circleId, r.askedAt, r.closesAt]),
   );
+}
+
+/** Take these holders' asks off one proposal (lane C3: their circle is no longer one the proposal names). */
+export async function removeAsks(db: Db, proposalId: string, userIds: readonly string[]): Promise<number> {
+  if (!userIds.length) return 0;
+  const [r] = await db.query<ResultSetHeader>("DELETE FROM role_proposal_asks WHERE proposal_id = ? AND user_id IN (?)", [proposalId, [...userIds]]);
+  return Number(r.affectedRows ?? 0);
 }
 
 /** Every ask on these proposals, by proposal id, in one read. */
