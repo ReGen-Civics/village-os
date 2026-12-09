@@ -13,6 +13,9 @@ import { FIELD } from "@/components/journey/look";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import MicInput from "@/components/form/MicInput";
 import { legacyChoice } from "@shared/choiceValue";
+import { readRoleIds, roleIdsShort } from "@shared/roleIdsValue";
+import RoleIdsList from "@/components/RoleIdsList";
+import { useRoleNames } from "@/lib/roleNames";
 import type { CardPath, DialRow } from "./dials";
 import type { GreenhouseWords } from "./greenhouseWords";
 
@@ -42,7 +45,16 @@ export default function DialCard({ dial: d, draft, onDraft, open, onToggle, path
   // A choice saved before the dial became one ("1", "0") shows as the choice it names.
   const value = d.type === "choice" ? legacyChoice(d.choices, draft ?? d.value) : (draft ?? d.value);
   const changed = draft !== undefined && draft !== d.value;
-  const shown = d.type === "boolean" ? (String(value) === "true" ? w.on : w.off) : d.type === "choice" ? (d.choices?.find((c) => c.value === value)?.label ?? value) : value;
+  // A dial that holds role ids reads with the roles' names from the chart, never the ids (the lead, 8 Dec 2026).
+  const roleNames = useRoleNames(d.valueKind === "roleIds");
+  const roles = d.valueKind === "roleIds" && roleNames ? readRoleIds(value, (id) => roleNames.get(id)) : null;
+  // The saved value, said the same way: a role-id dial names its roles, any other dial its value.
+  const savedShown = d.valueKind === "roleIds" && roleNames && String(d.value).trim() ? roleIdsShort(readRoleIds(d.value, (id) => roleNames.get(id))) : String(d.value);
+  const shown =
+    d.type === "boolean" ? (String(value) === "true" ? w.on : w.off)
+    : d.type === "choice" ? (d.choices?.find((c) => c.value === value)?.label ?? value)
+    : roles ? (String(value).trim() ? roleIdsShort(roles) : "")
+    : value;
   const ceiling = stalemateWarningFor(d.key, value);
   const controlId = `${dialAnchor(d.key)}-control`;
   const pathLine = <p className={`text-sm leading-relaxed ${path === "binds" ? "border-l-2 border-notice pl-3 text-foreground" : "text-muted-foreground"}`}>{path === "yours" ? w.yours(d.criticality) : w.path[path]}</p>;
@@ -62,7 +74,7 @@ export default function DialCard({ dial: d, draft, onDraft, open, onToggle, path
           <p className="font-mono text-xs text-muted-foreground">{d.key}</p>
           {d.description && <p className="text-sm leading-relaxed text-muted-foreground">{d.description}</p>}
           {owners && <p className="text-xs text-muted-foreground">{w.ownedBy(owners)}</p>}
-          <p className="text-sm text-foreground">{d.isDefault ? w.atDefault(String(d.default)) : w.nowDefault(String(d.value), String(d.default))}</p>
+          <p className="text-sm text-foreground">{d.isDefault ? w.atDefault(String(d.default)) : w.nowDefault(savedShown, String(d.default))}</p>
           <p className="text-sm text-muted-foreground">{d.applyTiming === "cycle-close" ? w.atClose : w.atOnce}</p>
           {pathLine}
           <label htmlFor={controlId} className="sr-only">{d.label || d.key}</label>
@@ -98,6 +110,14 @@ export default function DialCard({ dial: d, draft, onDraft, open, onToggle, path
               </button>
             )}
           </div>
+          {roles && String(value).trim() !== "" && (
+            <div className="rounded-lg border border-border px-3 py-2 text-sm text-foreground" data-greenhouse-dial-roles={d.key}>
+              {w.rolesNamed}
+              <div className="mt-1">
+                <RoleIdsList view={roles} />
+              </div>
+            </div>
+          )}
           {refused && (
             <p role="alert" data-greenhouse-dial-refused={d.key} className="rounded-lg border border-destructive/60 px-3 py-2 text-sm text-foreground">
               {refused}

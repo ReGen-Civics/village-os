@@ -118,9 +118,9 @@ msgstr "Un sello cayó sobre el registro de un miembro"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Profile.tsx
-msgctxt "Profile, a"
-msgid "<0/>Invite a friend"
-msgstr "<0/>Invite a una amistad"
+#~ msgctxt "Profile, a"
+#~ msgid "<0/>Invite a friend"
+#~ msgstr "<0/>Invite a una amistad"
 
 # needs-native-review: the Store's Investors room, 2026-11-30
 #: client/src/components/admin/store/InvestorsRoom.tsx
@@ -733,6 +733,12 @@ msgstr "Descartado"
 msgctxt "ArchetypesPanel, hint under the sigil box of a new class"
 msgid "The name of a glyph in the shared library."
 msgstr "El nombre de un glifo de la biblioteca compartida."
+
+# needs-native-review: the brief form, 2026-12-08
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse dial card, now and an empty default, brief"
+msgid "Now {value}. Default blank."
+msgstr "Ahora {value}. Por defecto, en blanco."
 
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, the first shelf"
@@ -2083,9 +2089,9 @@ msgstr "Módulo desconocido \"{id}\""
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: profile overhaul, follow-ups as one list, 25 Nov 2026
 #: client/src/components/followUps/FollowUps.tsx
-msgctxt "follow-ups: a source"
-msgid "Your tasks"
-msgstr "Sus tareas"
+#~ msgctxt "follow-ups: a source"
+#~ msgid "Your tasks"
+#~ msgstr "Sus tareas"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/governance/VoteResult.tsx
@@ -2503,6 +2509,12 @@ msgctxt "power groups, the make form's heading"
 msgid "Make a power group"
 msgstr "Crear un grupo de poder"
 
+# needs-native-review: the Upload a picture button beside a picture box in Admin, Pages, 8 Dec 2026
+#: client/src/components/admin/pages/PictureUpload.tsx
+msgctxt "admin pages editor, picture box: after an upload"
+msgid "Uploaded. Press Save to use it."
+msgstr "Subida. Pulse Guardar para usarla."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/priorities/TeamWeek.tsx
 msgid "Change yours on your profile"
@@ -2887,6 +2899,13 @@ msgctxt "NotificationBell, button"
 msgid "Mark all read"
 msgstr "Marcar todo como leído"
 
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+#. placeholder {0}: on(season.review.dueOn)
+#: client/src/components/profile/MoonCyclePanel.tsx
+msgctxt "moon popover: the season review window, opens on the left, due in the words"
+msgid "Your season review, due {0}"
+msgstr "Su revisión de temporada, vence el {0}"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/IdentityPackPanel.tsx
 msgid "e.g. warm, textured, hand-painted illustration, never photorealistic"
@@ -3025,6 +3044,12 @@ msgstr "Pregunta {n} de {of} · alguien está esperando esto"
 msgctxt "server message: several places"
 msgid "No such role."
 msgstr "No existe ese rol."
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/PlateParts.tsx
+msgctxt "profile plate: the figure for work roles held"
+msgid "roles held"
+msgstr "roles que sostiene"
 
 # needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
 #: client/src/lib/serverWords/families/moon.ts
@@ -3516,9 +3541,9 @@ msgstr "Elija su camino <0/>"
 
 # needs-native-review: the member portal's tabs, round 2, 27 Nov 2026
 #: client/src/components/profileDash/ProfileTabs.tsx
-msgctxt "ProfileTabs: the member's own tab"
-msgid "Today"
-msgstr "Hoy"
+#~ msgctxt "ProfileTabs: the member's own tab"
+#~ msgid "Today"
+#~ msgstr "Hoy"
 
 # needs-native-review: the Power groups page, 1 Dec 2026
 #: client/src/components/admin/powerGroups/powerGroupsWords.ts
@@ -4047,6 +4072,12 @@ msgstr "Alguien solicita un rol"
 msgctxt "circle editor, parent circle field label"
 msgid "Sits inside"
 msgstr "Está dentro de"
+
+# needs-native-review: the profile journey pass (next step on Today), 8 Dec 2026
+#: client/src/components/profileSheet/NextOnRoad.tsx
+msgctxt "profile Today: the door from the next step to the Road tab"
+msgid "See your road"
+msgstr "Ver su camino"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -5261,9 +5292,9 @@ msgstr ""
 
 # needs-native-review: profile overhaul, follow-ups as one list, 25 Nov 2026
 #: client/src/components/followUps/FollowUps.tsx
-msgctxt "follow-ups: when a role expects to pick it up"
-msgid "Around the week of {when}"
-msgstr "Hacia la semana del {when}"
+#~ msgctxt "follow-ups: when a role expects to pick it up"
+#~ msgid "Around the week of {when}"
+#~ msgstr "Hacia la semana del {when}"
 
 # needs-native-review: first pass, shell, 24 Nov 2026
 #: client/src/components/Layout.tsx
@@ -7550,6 +7581,12 @@ msgstr "Nuestras preguntas para conversar"
 #~ msgid "The admin panel has carried this one since this vote closed, by a decision of the whole village{0}.{1}"
 #~ msgstr "El panel de administración tiene esto a su cargo desde que cerró esta votación, por decisión de toda la aldea{0}.{1}"
 
+# needs-native-review: the profile as B+, the quest log and this week, 8 Dec 2026
+#: client/src/components/followUps/FollowUps.tsx
+msgctxt "quest log: eyebrow"
+msgid "Quest log"
+msgstr "Diario de misiones"
+
 # needs-native-review: hard-coded English made translatable (p2b-s1), 7 Dec 2026
 #: client/src/lib/serverWords/families/token.ts
 msgctxt "server message: token"
@@ -7650,6 +7687,12 @@ msgstr "El rol"
 msgctxt "on-chain card, the equity and voice rows when the chain read failed"
 msgid "not readable right now. Nothing is shown instead of a wrong number"
 msgstr "no se puede leer en este momento. En lugar de un número equivocado, no se muestra nada"
+
+# needs-native-review: the Upload a picture button beside a picture box in Admin, Pages, 8 Dec 2026
+#: client/src/components/admin/pages/PictureUpload.tsx
+msgctxt "admin pages editor, picture box: an upload failed"
+msgid "The picture did not upload."
+msgstr "La imagen no se subió."
 
 # needs-native-review: Pull a card, today's card, 27 Nov 2026
 #: client/src/pages/TodayCard.tsx
@@ -8167,7 +8210,7 @@ msgid "Worth sending until"
 msgstr "Vale la pena enviarlo hasta"
 
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
-#: client/src/pages/Profile.tsx
+#: client/src/components/profileSheet/SheetDoors.tsx
 msgctxt "profile, quick links"
 msgid "Housing"
 msgstr "Vivienda"
@@ -9812,9 +9855,9 @@ msgstr "No se pudo cargar la configuración del mapa"
 
 # needs-native-review: profile overhaul, follow-ups as one list, 25 Nov 2026
 #: client/src/components/followUps/FollowUps.tsx
-msgctxt "follow-ups: a group"
-msgid "Coming up"
-msgstr "Lo que viene"
+#~ msgctxt "follow-ups: a group"
+#~ msgid "Coming up"
+#~ msgstr "Lo que viene"
 
 # needs-native-review: player card, 26 Nov 2026
 #: client/src/components/playerCard/cardHeadings.ts
@@ -10211,6 +10254,12 @@ msgstr "Quién es usted, y por qué este rol, ahora. Bastan unas líneas sincera
 msgctxt "garden place, what it holds"
 msgid "The Village board"
 msgstr "El tablero de la aldea"
+
+# needs-native-review: the profile as B+, the quest log and this week, 8 Dec 2026
+#: client/src/components/followUps/FollowUps.tsx
+msgctxt "quest log: hand the featured ask back"
+msgid "Not mine"
+msgstr "No es mío"
 
 #: client/src/components/roleCard/RoleOneMinute.tsx
 msgctxt "role in one minute: the next three dated outcomes"
@@ -12532,7 +12581,7 @@ msgid "Send for consent"
 msgstr "Enviar para consentimiento"
 
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
-#: client/src/pages/Profile.tsx
+#: client/src/components/profileSheet/SheetDoors.tsx
 msgctxt "profile, quick links"
 msgid "Circles"
 msgstr "Círculos"
@@ -12866,6 +12915,12 @@ msgstr "Aquí ninguna IA elige, ordena ni puntúa a nadie: usted decide quién e
 #~ msgid "A booking from the calendar needs a look. The story says why."
 #~ msgstr "Una reserva del calendario necesita una mirada. La historia dice por qué."
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/pages/Profile.tsx
+msgctxt "profile plate, when the member has no bio"
+msgid "No bio yet."
+msgstr "Aún no hay biografía."
+
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: thankSent"
@@ -12892,9 +12947,9 @@ msgstr "Guarde este enlace: no pudimos enviárselo por correo. Y no lo comparta:
 
 # needs-native-review: profile overhaul, follow-ups as one list, 25 Nov 2026
 #: client/src/components/followUps/FollowUps.tsx
-msgctxt "follow-ups: a source"
-msgid "Asked of a role"
-msgstr "Pedido a un rol"
+#~ msgctxt "follow-ups: a source"
+#~ msgid "Asked of a role"
+#~ msgstr "Pedido a un rol"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: s.last4
@@ -14795,6 +14850,12 @@ msgctxt "EmailPages, title"
 msgid "Stop {what}?"
 msgstr "¿Detener {what}?"
 
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+#: client/src/components/profile/MoonCyclePanel.tsx
+msgctxt "moon popover: a part"
+msgid "Season"
+msgstr "Temporada"
+
 # needs-native-review: the deciders' one list, a section, 25 Nov 2026
 #: client/src/components/reviewInbox/sourceWords.ts
 msgctxt "review inbox: section"
@@ -15190,9 +15251,9 @@ msgstr "Ese rol es un ejemplo permanente. Abra una cuenta para el rol de un empr
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Profile.tsx
-msgctxt "Profile, h2"
-msgid "About you"
-msgstr "Sobre usted"
+#~ msgctxt "Profile, h2"
+#~ msgid "About you"
+#~ msgstr "Sobre usted"
 
 # needs-native-review: "Let them in" on the Gate's investor card, 2026-12-02
 #: client/src/components/admin/gate/InboundBoard.tsx
@@ -15451,6 +15512,12 @@ msgstr "{why} No cambió nada en su organigrama. El borrador a medias sigue abie
 msgctxt "admin gate story"
 msgid "Every conversation is written up."
 msgstr "Todas las conversaciones están escritas."
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: words for the roles"
+msgid "roles, my roles, role card, commitment, how much you give"
+msgstr "roles, mis roles, tarjeta de rol, compromiso, cuánto da"
 
 #: client/src/components/fireflyPath/applyWordsT.ts
 msgctxt "founding application refusal"
@@ -16629,6 +16696,12 @@ msgctxt "VillageEmail, h2"
 msgid "Other emails"
 msgstr "Otros correos"
 
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+#: client/src/components/profile/MoonCyclePanel.tsx
+msgctxt "moon popover: the halfway day"
+msgid "Full moon, halfway check-in"
+msgstr "Luna llena, revisión de medio camino"
+
 # needs-native-review: the bell, 26 Nov 2026
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: why a notice of this kind matters, kind exchange"
@@ -17623,6 +17696,12 @@ msgctxt "EventsAdminPanel, button"
 msgid "Remove"
 msgstr "Quitar"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/SheetHorizon.tsx
+msgctxt "sheet horizon: under the moon's name, on its last day"
+msgid "The next moon begins tomorrow"
+msgstr "La próxima luna empieza mañana"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Introductions.tsx
 msgctxt "Introductions, button"
@@ -17652,6 +17731,12 @@ msgstr "Una aldea que pierde a todos sus administradores no tiene cómo volver a
 msgctxt "Admin, th"
 msgid "Badge"
 msgstr "Insignia"
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+#: client/src/components/profile/MoonDock.tsx
+msgctxt "moon popover: the door to the calendar"
+msgid "Village calendar"
+msgstr "Calendario de la aldea"
 
 #: client/src/components/companionWelcome/CompanionWelcome.tsx
 msgctxt "companion welcome"
@@ -18094,7 +18179,7 @@ msgid "Where requests go, and who sees the flows"
 msgstr "Adónde van las solicitudes y quién ve los flujos"
 
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
-#: client/src/pages/ProfileSettings.tsx
+#: client/src/components/profileSheet/settingsGroupWords.ts
 msgctxt "settings: a group"
 msgid "Account"
 msgstr "Cuenta"
@@ -18198,6 +18283,12 @@ msgctxt "admin typography: what the headings font is for"
 msgid "The village's voice at full volume."
 msgstr "La voz de la aldea a todo volumen."
 
+# needs-native-review: the brief form, 2026-12-08
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse dial card, at an empty default, brief"
+msgid "Now blank. Default."
+msgstr "Ahora en blanco. Por defecto."
+
 # needs-native-review: the fix desk's watch, when a fix makes errors rise, 4 Dec 2026
 #: client/src/components/admin/fire/FixCard.tsx
 msgctxt "the Fire, fixes board: Seen answered without saying it landed"
@@ -18249,6 +18340,12 @@ msgstr "Nuestra revisión"
 msgctxt "server message: steward slate"
 msgid "This vote has closed, so the answers it carries are the record of what was decided and cannot change now."
 msgstr "Esta votación ya cerró, así que las respuestas que lleva son el registro de lo que se decidió y ya no pueden cambiar."
+
+# needs-native-review: the Upload a picture button beside a picture box in Admin, Pages, 8 Dec 2026
+#: client/src/components/admin/pages/PictureUpload.tsx
+msgctxt "admin pages editor, picture box: the button that uploads a picture"
+msgid "Upload a picture"
+msgstr "Subir una imagen"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/modules/SuggestDial.tsx
@@ -18574,6 +18671,12 @@ msgstr "Mapa oculto"
 msgctxt "module hidden-map, for whom"
 msgid "Villages whose members tend places spread far apart and want a record of them that stays inside the membership."
 msgstr "Aldeas cuyos miembros cuidan lugares muy separados y quieren un registro de ellos que se quede dentro de la membresía."
+
+# needs-native-review: the profile as B+, the quest log and this week, 8 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "quest log: the part for consents, work to check and messages"
+msgid "Also waiting on you"
+msgstr "También le espera"
 
 #. placeholder {0}: (army ?? []).map((c) => c.name).join(", ")
 #: client/src/components/mobile/MobileFab.tsx
@@ -20823,6 +20926,12 @@ msgctxt "your agent, the inbox signing secret, shown once"
 msgid "Your inbox secret. Shown once; the village does not keep it. Verify <0>{0}</0> with it."
 msgstr "El secreto de su bandeja. Se muestra una sola vez; la aldea no lo guarda. Verifique <0>{0}</0> con él."
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileDash/ProfileTabs.tsx
+msgctxt "ProfileTabs: the sheet's tab, what the village entrusted to you"
+msgid "Powers"
+msgstr "Poderes"
+
 # needs-native-review: the bell, 26 Nov 2026
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: several notices of one kind batched into a line, kind season_place_opened"
@@ -21605,6 +21714,12 @@ msgstr "Dar forma al mapa es trabajo de cartografía."
 msgctxt "why a budget line does not count"
 msgid "it came from a source and nobody has adopted it yet"
 msgstr "vino de una fuente y nadie lo ha adoptado todavía"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/PlateParts.tsx
+msgctxt "profile plate: the groups this member is in"
+msgid "Keys you carry"
+msgstr "Llaves que lleva"
 
 # needs-native-review: new words, 24 Nov 2026
 #: client/src/components/VentureAccountsCard.tsx
@@ -23076,6 +23191,12 @@ msgctxt "sent mail, one email's facts: when the provider took it"
 msgid "Handed to the provider"
 msgstr "Entregado al proveedor"
 
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+#: client/src/components/profileSheet/AgentsPanel.tsx
+msgctxt "Profile agents tab: no acts yet"
+msgid "Nothing yet. What your agents do as you shows here."
+msgstr "Aún nada. Lo que sus agentes hacen en su nombre aparece aquí."
+
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/openProposal/decideWords.ts
 msgctxt "open proposal decide: failed"
@@ -23181,9 +23302,9 @@ msgstr "¿Lo entendí bien?"
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: profile overhaul, follow-ups as one list, 25 Nov 2026
 #: client/src/components/followUps/FollowUps.tsx
-msgctxt "follow-ups: a source"
-msgid "Your roles' tasks"
-msgstr "Las tareas de sus roles"
+#~ msgctxt "follow-ups: a source"
+#~ msgid "Your roles' tasks"
+#~ msgstr "Las tareas de sus roles"
 
 # needs-native-review: proposal, never application (the lead, 30 Nov 2026)
 #: client/src/components/fireflyPath/ApplySteps.tsx
@@ -23361,9 +23482,9 @@ msgstr "Imágenes que quien construye tomó de una aldea de prueba: la misma pá
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
 #: client/src/pages/Profile.tsx
-msgctxt "Profile: the last band's eyebrow"
-msgid "Your sheet"
-msgstr "Su hoja"
+#~ msgctxt "Profile: the last band's eyebrow"
+#~ msgid "Your sheet"
+#~ msgstr "Su hoja"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -25105,9 +25226,9 @@ msgstr "Las palabras tachadas solo están aquí. Las palabras subrayadas solo es
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Profile.tsx
-msgctxt "Profile, h2"
-msgid "Quick links"
-msgstr "Enlaces rápidos"
+#~ msgctxt "Profile, h2"
+#~ msgid "Quick links"
+#~ msgstr "Enlaces rápidos"
 
 # needs-native-review: the proposal wizard, 26 Nov 2026
 #: client/src/components/governance/wizardWords.ts
@@ -26854,9 +26975,9 @@ msgstr "Si usted puede hacer algo lo decide exactamente una regla, en un solo lu
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Profile.tsx
-msgctxt "Profile, aria-label"
-msgid "Edit your bio"
-msgstr "Editar su biografía"
+#~ msgctxt "Profile, aria-label"
+#~ msgid "Edit your bio"
+#~ msgstr "Editar su biografía"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/ExportByVote.tsx
@@ -27122,6 +27243,12 @@ msgstr "La búsqueda falló"
 msgctxt "admin gate board, loading"
 msgid "Loading…"
 msgstr "Cargando…"
+
+# needs-native-review: a setting sitting at an empty platform default, 2026-12-08
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse dial card, at an empty default"
+msgid "Now blank, the platform default."
+msgstr "Ahora en blanco, como viene en la plataforma."
 
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/admin/greenhouse/moduleNames.ts
@@ -27801,7 +27928,7 @@ msgid "You are a member now. Check your email for the link to set your password,
 msgstr "Ya es miembro. Revise su correo para encontrar el enlace y crear su contraseña; después inicie sesión como miembro."
 
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
-#: client/src/pages/ProfileSettings.tsx
+#: client/src/components/profileSheet/settingsGroupWords.ts
 msgctxt "settings: words a search for the notifications group matches"
 msgid "email, digest, reminders, delete, leave, data"
 msgstr "correo, resumen, recordatorios, borrar, irme, datos, email"
@@ -28056,6 +28183,12 @@ msgctxt "role card panels: keepsNothing"
 msgid "{village} reads your document and does not keep it."
 msgstr "{village} lee su documento y no lo guarda."
 
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: a place on the profile"
+msgid "Your agents"
+msgstr "Sus agentes"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/VoteWidget.tsx
 msgctxt "VoteWidget, p"
@@ -28265,6 +28398,12 @@ msgstr "Pestañas del teléfono"
 msgctxt "server message: voting"
 msgid "You are not on this ballot's roll. It froze when this vote opened and you were not on it then. A vote opened from now on takes the roll as it stands at that moment"
 msgstr "Usted no está en la lista de esta votación. Se fijó cuando se abrió la votación y usted no estaba en ella en ese momento. Una votación que se abra de ahora en adelante toma la lista tal como esté en ese momento"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/SheetDoors.tsx
+msgctxt "Profile: the foot of the sheet's door to the settings page"
+msgid "Open settings"
+msgstr "Abrir ajustes"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/fireflyPath/SafetyNet.tsx
@@ -29695,6 +29834,12 @@ msgstr "Lo reportaron {list}"
 #~ msgid "Becoming a founding seeder"
 #~ msgstr "Ser sembrador fundador"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: a place on the profile"
+msgid "Your quests"
+msgstr "Sus misiones"
+
 # needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
 #: client/src/components/admin/comms/CommsSetupEditors.tsx
 msgctxt "mail settings, sending domain: button to add the first domain"
@@ -29812,7 +29957,7 @@ msgid "A link is onto a quest, a role, a sink, a stay, an event or a place."
 msgstr "Un vínculo es hacia una misión, un rol, un sumidero, una estadía, un evento o un lugar."
 
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
-#: client/src/pages/Profile.tsx
+#: client/src/components/profileSheet/SheetDoors.tsx
 msgctxt "profile, quick links"
 msgid "Quests"
 msgstr "Misiones"
@@ -30057,9 +30202,9 @@ msgstr "Los miembros leen la misma lista, en sus propias palabras, en <0>Lo que 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
 #: client/src/pages/Profile.tsx
-msgctxt "Profile, aria-label"
-msgid "Your character"
-msgstr "Su personaje"
+#~ msgctxt "Profile, aria-label"
+#~ msgid "Your character"
+#~ msgstr "Su personaje"
 
 # needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
@@ -30570,9 +30715,9 @@ msgstr "No hay ningún recorrido llamado \"{slice}\"."
 
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
 #: client/src/pages/Profile.tsx
-msgctxt "Profile: the hero's door to the settings page"
-msgid "Settings"
-msgstr "Ajustes"
+#~ msgctxt "Profile: the hero's door to the settings page"
+#~ msgid "Settings"
+#~ msgstr "Ajustes"
 
 #: client/src/components/admin/spring/springWords.ts
 msgctxt "the Spring, Now: a well line"
@@ -31725,6 +31870,12 @@ msgctxt "the Store, Capital plans: under who may see it"
 msgid "Investors never see a capital plan here."
 msgstr "Los inversionistas nunca ven aquí un plan de capital."
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileDash/ProfileTabs.tsx
+msgctxt "ProfileTabs: the sheet's tab, the work roles you hold"
+msgid "Roles"
+msgstr "Roles"
+
 # needs-native-review: hard-coded English made translatable (p2b-s1), 7 Dec 2026
 #: client/src/lib/serverWords/families/sera.ts
 msgctxt "server message: sera agent"
@@ -32339,7 +32490,7 @@ msgid "\"{originalName}\" is not a PDF or a picture, so it was not kept. Upload 
 msgstr "\"{originalName}\" no es un PDF ni una imagen, así que no se conservó. Suba uno de estos: {MASTERPLAN_TYPES}."
 
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
-#: client/src/pages/ProfileSettings.tsx
+#: client/src/components/profileSheet/settingsGroupWords.ts
 msgctxt "settings: words a search for the privacy group matches"
 msgid "who sees what, visitors, first name, roles, badges, standing, borrowed, booked, calendar, home"
 msgstr "quién ve qué, visitantes, nombre, roles, insignias, reconocimiento, prestado, reservado, calendario, hogar, privacy"
@@ -32702,6 +32853,12 @@ msgstr "Esta página no cargó"
 msgctxt "garden band, one place waits, brief"
 msgid "1 place needs you."
 msgstr "1 lugar le necesita."
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+#: client/src/components/profileSheet/AgentsPanel.tsx
+msgctxt "Profile agents tab: Show all, while it loads"
+msgid "Loading the rest…"
+msgstr "Cargando el resto…"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/CommsLetters.tsx
@@ -34228,9 +34385,9 @@ msgstr "Las palabras en vivo se detuvieron para que su grabación llegue con cla
 
 # needs-native-review: profile overhaul, follow-ups as one list, 25 Nov 2026
 #: client/src/components/followUps/FollowUps.tsx
-msgctxt "follow-ups: a date"
-msgid "By {when}"
-msgstr "Para el {when}"
+#~ msgctxt "follow-ups: a date"
+#~ msgid "By {when}"
+#~ msgstr "Para el {when}"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
@@ -34716,6 +34873,12 @@ msgstr "De la adopción al inicio"
 #~ msgid "too few"
 #~ msgstr "muy pocos"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/SheetDoors.tsx
+msgctxt "Profile: the top row's door to inviting, short"
+msgid "Invite"
+msgstr "Invitar"
+
 # needs-native-review: the proposal's earlier versions, 27 Nov 2026
 #: client/src/components/openProposal/ProposalVersions.tsx
 msgctxt "proposal versions: the kicker"
@@ -35093,6 +35256,12 @@ msgstr "Cerrada"
 msgctxt "moon recap: QUEUE_STAGE_WORDS: invoice"
 msgid "The invoice"
 msgstr "La factura"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/SheetSearch.tsx
+msgctxt "sheet search: a result on the profile itself"
+msgid "Your sheet"
+msgstr "Su hoja"
 
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/EventsAdminPanel.tsx
@@ -35926,6 +36095,12 @@ msgctxt "sera answers"
 msgid "1 marked Check first is left out. Take it on its own."
 msgstr "1 marcado Revisar primero queda fuera. Tómelo por separado."
 
+# needs-native-review: the word anchor in the consenting roles' setting, 2026-12-08
+#: client/src/components/RoleIdsList.tsx
+msgctxt "role ids shown as names, the anchor word"
+msgid "Every role seated in the anchor circle"
+msgstr "Todos los roles ocupados en el círculo ancla"
+
 # needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
 #: client/src/lib/serverWords/families/org.ts
 msgctxt "server message: org drafts"
@@ -36198,6 +36373,12 @@ msgstr "Escrito"
 msgctxt "Command Centre, decision log: heading for answers kept from a renamed decision"
 msgid "Carried over"
 msgstr "Traspasadas"
+
+# needs-native-review: the profile as B+, the quest log and this week, 8 Dec 2026
+#: client/src/components/followUps/FollowUps.tsx
+msgctxt "quest log: the door to asking"
+msgid "Ask someone"
+msgstr "Pedirle algo a alguien"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
@@ -36593,6 +36774,12 @@ msgctxt "fix desk, what goes with this: the place, view and tab on Admin"
 msgid "The Admin view: {viewWords}"
 msgstr "La vista de Admin: {viewWords}"
 
+# needs-native-review: one press that ticks every small change shown and opens the sheet, 2026-12-08
+#: client/src/components/review/SeraDifferences.tsx
+msgctxt "sera answers"
+msgid "Take all {nTakeAll}"
+msgstr "Tomar todos ({nTakeAll})"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable org.pay_shape_note, description"
@@ -36851,9 +37038,9 @@ msgstr "Nombre"
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: profile overhaul, follow-ups as one list, 25 Nov 2026
 #: client/src/components/followUps/FollowUps.tsx
-msgctxt "follow-ups: a source"
-msgid "Asked of you"
-msgstr "Le pidieron"
+#~ msgctxt "follow-ups: a source"
+#~ msgid "Asked of you"
+#~ msgstr "Le pidieron"
 
 # needs-native-review: quest card 2, the bell, 2026-11-27
 #: client/src/lib/noticeKindWordsI18n.ts
@@ -38105,9 +38292,9 @@ msgstr "Elegiste el mismo rol dos veces."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/profileDash/ProfileTabs.tsx
-msgctxt "ProfileTabs, aria-label"
-msgid "Profile sections"
-msgstr "Secciones del perfil"
+#~ msgctxt "ProfileTabs, aria-label"
+#~ msgid "Profile sections"
+#~ msgstr "Secciones del perfil"
 
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
 #. placeholder {0}: r.author.name
@@ -38532,9 +38719,9 @@ msgstr "Quédese con nosotros"
 
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
 #: client/src/pages/Profile.tsx
-msgctxt "Profile: the door to the settings page"
-msgid "Profile settings"
-msgstr "Ajustes del perfil"
+#~ msgctxt "Profile: the door to the settings page"
+#~ msgid "Profile settings"
+#~ msgstr "Ajustes del perfil"
 
 # needs-native-review: hard-coded English made translatable (a03), 7 Dec 2026
 #: client/src/components/admin/RoleCcosEditor.tsx
@@ -40480,6 +40667,13 @@ msgctxt "JourneyView, span"
 msgid "hosting"
 msgstr "anfitrión"
 
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+#. placeholder {0}: season.upcoming.name
+#: client/src/components/profile/MoonCyclePanel.tsx
+msgctxt "moon popover: the next season's first day"
+msgid "{0} begins"
+msgstr "Empieza {0}"
+
 # needs-native-review: new words, 15 Nov 2026
 #: client/src/components/roleCard/rewardWords.ts
 #~ msgctxt "role card rewards: the cap on a proposal, a role that can be shared"
@@ -40490,6 +40684,12 @@ msgstr "anfitrión"
 msgctxt "coming soon: the decisions page"
 msgid "When somebody takes a proposal to a vote, it appears here with a clock on it, and every vote the village settles stays on the record below."
 msgstr "Cuando alguien lleva una propuesta a votación, aparece aquí con su reloj, y cada votación que la aldea resuelve queda en el registro de abajo."
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+#: client/src/components/profile/MoonCyclePanel.tsx
+msgctxt "moon popover: today's row"
+msgid "Today"
+msgstr "Hoy"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/exitPolicyEditing.tsx
@@ -41109,9 +41309,9 @@ msgstr "Envíe un PDF o una foto de la página."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/review/SeraDifferences.tsx
-msgctxt "sera changes"
-msgid "Filter"
-msgstr "Filtrar"
+#~ msgctxt "sera changes"
+#~ msgid "Filter"
+#~ msgstr "Filtrar"
 
 # needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
 #: client/src/components/yourList/SeraActionsPanel.tsx
@@ -41612,9 +41812,9 @@ msgstr "Cuántas veces una cuenta puede pedirle a un modelo un borrador a partir
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: profile overhaul, follow-ups as one list, 25 Nov 2026
 #: client/src/components/followUps/FollowUps.tsx
-msgctxt "follow-ups: a source"
-msgid "Your asks"
-msgstr "Sus pedidos"
+#~ msgctxt "follow-ups: a source"
+#~ msgid "Your asks"
+#~ msgstr "Sus pedidos"
 
 # needs-native-review: the applicant's walk and the onboarding path, 26 Nov 2026
 #: client/src/components/openProposal/onboardingWords.ts
@@ -42289,9 +42489,9 @@ msgstr "Enviarme correo sobre la actividad de la aldea"
 
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
 #: client/src/pages/Profile.tsx
-msgctxt "profile, header, link to the paths section when no path is chosen"
-msgid "Choose a path"
-msgstr "Elegir un camino"
+#~ msgctxt "profile, header, link to the paths section when no path is chosen"
+#~ msgid "Choose a path"
+#~ msgstr "Elegir un camino"
 
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
@@ -44064,7 +44264,7 @@ msgid "A positive value is required"
 msgstr "Se necesita un valor positivo"
 
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
-#: client/src/pages/ProfileSettings.tsx
+#: client/src/components/profileSheet/settingsGroupWords.ts
 msgctxt "settings: a group"
 msgid "Inner life"
 msgstr "Vida interior"
@@ -45797,9 +45997,9 @@ msgstr "Palabras de la plataforma."
 
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
 #: client/src/pages/Profile.tsx
-msgctxt "profile, a section waiting on a path, button that walks the path"
-msgid "Walk the {label} path"
-msgstr "Recorrer el camino {label}"
+#~ msgctxt "profile, a section waiting on a path, button that walks the path"
+#~ msgid "Walk the {label} path"
+#~ msgstr "Recorrer el camino {label}"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Review.tsx
@@ -46285,6 +46485,12 @@ msgstr "Sus datos de nacimiento nunca salen de este dispositivo."
 msgctxt "follow-ups: a blocking ask"
 msgid "Someone is stuck until it is done"
 msgstr "Alguien está detenido hasta que se haga"
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+#: client/src/components/profileSheet/SheetHorizon.tsx
+msgctxt "sheet horizon: the moon, a button that opens the moon popover"
+msgid "Open this moon's dates and calendar"
+msgstr "Abrir las fechas y el calendario de esta luna"
 
 #: client/src/components/calendar/MoonSpiral.tsx
 msgctxt "calendar spiral: a turning"
@@ -47915,9 +48121,9 @@ msgstr "Pasar a una tesorería el próximo período"
 
 # needs-native-review: profile overhaul, follow-ups as one list, 25 Nov 2026
 #: client/src/components/followUps/FollowUps.tsx
-msgctxt "follow-ups: a group"
-msgid "Today"
-msgstr "Hoy"
+#~ msgctxt "follow-ups: a group"
+#~ msgid "Today"
+#~ msgstr "Hoy"
 
 #: client/src/components/openProposal/RoleCardBridge.tsx
 msgctxt "open proposal side by side"
@@ -48045,6 +48251,12 @@ msgstr "Miembros: los agentes de otros miembros pueden leerla a través del dire
 msgctxt "journal entry card, confirm forgetting an entry"
 msgid "Yes, forget it"
 msgstr "Sí, olvidarla"
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+#: client/src/components/profile/MoonDock.tsx
+msgctxt "moon popover: the door to My moon"
+msgid "Open My moon"
+msgstr "Abrir Mi luna"
 
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/admin/BrandPreviewPanel.tsx
@@ -48376,6 +48588,12 @@ msgstr "Envía un correo a la persona solicitante: el rol que da la bienvenida a
 msgctxt "open proposal: one role's price ask"
 msgid "Their compensation ask: {0}."
 msgstr "Su solicitud de compensación: {0}."
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+#: client/src/components/profileSheet/AgentsPanel.tsx
+msgctxt "Profile agents tab: how to start with no agent"
+msgid "Connect Claude, or make a token for another tool, in the Macaw Nest. Anything your agent would write waits there for your yes."
+msgstr "Conecte Claude, o cree un token para otra herramienta, en el Nido de la Guacamaya. Todo lo que su agente escribiría espera ahí su sí."
 
 #: client/src/components/admin/store/PayView.tsx
 msgctxt "the Store, pay: the slip"
@@ -49069,6 +49287,12 @@ msgstr "Está apagado hasta que usted lo encienda. Solo se muestra su nombre de 
 msgctxt "role card panels: linkHint"
 msgid "Shared as \"anyone with the link\"."
 msgstr "Compartido como \"cualquier persona con el enlace\"."
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: words for the ledger"
+msgid "ledger, history, flows, progression, firsts"
+msgstr "libro, historial, flujos, progresión, primeras veces"
 
 # needs-native-review: the team page's kickers and one-line privacy notes, QA round 4
 #: client/src/components/openProposal/onboardingWords.ts
@@ -49802,6 +50026,12 @@ msgctxt "journal history, the export failed"
 msgid "The export could not be made just now."
 msgstr "No se pudo hacer la exportación en este momento."
 
+# needs-native-review: the profile as B+, the quest log and this week, 8 Dec 2026
+#: client/src/components/followUps/FollowUps.tsx
+msgctxt "quest log: nothing asked of you"
+msgid "Nobody has asked anything of you."
+msgstr "Nadie le ha pedido nada."
+
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: sitMinutes"
@@ -49819,6 +50049,12 @@ msgstr "Guardado."
 msgctxt "PortraitStudio, the note beside Show it on my profile: where a shown portrait also appears"
 msgid "While you hold a role on the founding team, a shown portrait also appears beside your name on the Roles page, which visitors can see."
 msgstr "Mientras usted ocupe un rol en el equipo fundador, un retrato visible también aparece junto a su nombre en la página de Roles, que los visitantes pueden ver."
+
+# needs-native-review: the profile as B+, the quest log and this week, 8 Dec 2026
+#: client/src/components/followUps/FollowUps.tsx
+msgctxt "quest log: a part"
+msgid "Your tasks"
+msgstr "Sus tareas"
 
 # needs-native-review: hard-coded English made translatable (a02), 7 Dec 2026
 #: client/src/components/admin/OrgChartTab.tsx
@@ -52421,6 +52657,12 @@ msgctxt "HousingAdminPanel, p"
 msgid "No hamlets yet. Add one with its structure key from the map."
 msgstr "Todavía no hay caseríos. Agregue uno con su clave de estructura del mapa."
 
+# needs-native-review: the profile as B+, the quest log and this week, 8 Dec 2026
+#: client/src/components/followUps/FollowUps.tsx
+msgctxt "quest log: no tasks"
+msgid "Nothing on your list today, this week or later."
+msgstr "Nada en su lista hoy, esta semana ni después."
+
 # needs-native-review: hard-coded English made translatable (a06), 7 Dec 2026
 #: client/src/components/admin/comms/lettersApi.ts
 msgctxt "letters screen, error when a letter's preview could not be made"
@@ -53939,9 +54181,9 @@ msgstr "Cartas para las personas que aceptaron recibirlas, con un registro de ca
 
 # needs-native-review: the member portal's tabs, round 2, 27 Nov 2026
 #: client/src/components/profileDash/ProfileTabs.tsx
-msgctxt "ProfileTabs: the member's own tab, about them"
-msgid "Sheet"
-msgstr "Ficha"
+#~ msgctxt "ProfileTabs: the member's own tab, about them"
+#~ msgid "Sheet"
+#~ msgstr "Ficha"
 
 # needs-native-review: the site menu, 26 Nov 2026
 #: client/src/config/navWords.ts
@@ -54858,6 +55100,11 @@ msgctxt "agent paths"
 msgid "{0} paths in {1} groups"
 msgstr "{0} rutas en {1} grupos"
 
+#: client/src/components/followUps/FollowUps.tsx
+msgctxt "follow-ups: when a role expects to pick it up"
+msgid "Around the week of {by}"
+msgstr ""
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/review/SeraDifferences.tsx
 msgctxt "sera changes"
@@ -55018,6 +55265,12 @@ msgstr "Corrija primero las palabras del rol marcadas arriba."
 msgctxt "GeneKeys, button"
 msgid "Next"
 msgstr "Siguiente"
+
+# needs-native-review: the Upload a picture button beside a picture box in Admin, Pages, 8 Dec 2026
+#: client/src/components/admin/pages/PictureUpload.tsx
+msgctxt "admin pages editor, picture box: the file was not a picture"
+msgid "That file is not a picture. Pick a JPG, PNG or WebP."
+msgstr "Ese archivo no es una imagen. Elija un JPG, PNG o WebP."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: plural(c.heldCount, "more waits", "more wait")
@@ -55756,9 +56009,9 @@ msgstr "Una edición sugerida a algo que sostienes"
 
 # needs-native-review: the member portal's tabs, round 2, 27 Nov 2026
 #: client/src/components/profileDash/ProfileTabs.tsx
-msgctxt "ProfileTabs: the member's own tab, their quests, tasks and asks"
-msgid "My work"
-msgstr "Mi trabajo"
+#~ msgctxt "ProfileTabs: the member's own tab, their quests, tasks and asks"
+#~ msgid "My work"
+#~ msgstr "Mi trabajo"
 
 # needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
 #: client/src/lib/serverWords/families/village.ts
@@ -57667,6 +57920,12 @@ msgctxt "PracticePicker, legend"
 msgid "How deep today?"
 msgstr "¿Qué tan profundo hoy?"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/SheetSearch.tsx
+msgctxt "sheet search: the box's name, read aloud"
+msgid "Find anything on your sheet or in settings"
+msgstr "Encuentre lo que sea en su hoja o en los ajustes"
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/roleEdit/RoleEditor.tsx
 msgctxt "role editor"
@@ -58175,9 +58434,9 @@ msgstr "No hay pago en tokens este mes."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Profile.tsx
-msgctxt "Profile, a"
-msgid "Invite a friend"
-msgstr "Invitar a una amistad"
+#~ msgctxt "Profile, a"
+#~ msgid "Invite a friend"
+#~ msgstr "Invitar a una amistad"
 
 # needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
 #. placeholder {0}: p.title
@@ -59317,6 +59576,12 @@ msgstr "También puede intentar de nuevo."
 msgctxt "structure draft, button back to the map from the list"
 msgid "Show the map"
 msgstr "Mostrar el mapa"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+#: client/src/components/profileSheet/AgentsPanel.tsx
+msgctxt "Profile agents tab: heading with no agent"
+msgid "No agent set up yet"
+msgstr "Aún no hay un agente preparado"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/profileDash/YourCompanions.tsx
@@ -61025,6 +61290,11 @@ msgstr "<0>Guárdela primero en un gestor de contraseñas.</0> Perderla o cambia
 msgctxt "season places, join the season screens: a circle picked into the season that is on the waitlist"
 msgid "{circle} is on the season's waitlist. It counts among the circles taking part when a place opens."
 msgstr "{circle} está en la lista de espera de la temporada. Cuenta entre los círculos que participan cuando se abra un lugar."
+
+#: client/src/components/followUps/FollowUps.tsx
+msgctxt "follow-ups: a date"
+msgid "By {by}"
+msgstr ""
 
 # needs-native-review: player card role proposal, 26 Nov 2026
 #: client/src/components/playerCard/playerCardProposalMessages.ts
@@ -63702,6 +63972,12 @@ msgctxt "the Store, Now: a figure"
 msgid "Cash owed to members"
 msgstr ""
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: words for sending tokens"
+msgid "send, transfer, pay someone"
+msgstr "enviar, transferir, pagar a alguien"
+
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #. placeholder {0}: i + 1
 #: client/src/components/admin/MapChipsPanel.tsx
@@ -64413,6 +64689,12 @@ msgstr "Lo máximo que puede ser un pago: {0} {1}"
 msgctxt "proposal wizard"
 msgid "What the village has been doing that makes this the right moment."
 msgstr "Lo que la aldea ha venido haciendo que hace de este el momento indicado."
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: words for inviting"
+msgid "invite, invitation, friend, link"
+msgstr "invitar, invitación, amistad, enlace"
 
 # needs-native-review: the launch vote rule, 27 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
@@ -65174,9 +65456,9 @@ msgstr "Hoy"
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: profile overhaul, follow-ups as one list, 25 Nov 2026
 #: client/src/components/followUps/FollowUps.tsx
-msgctxt "follow-ups: heading with nothing of yours"
-msgid "Nothing is yours to do right now"
-msgstr "Ahora no tiene nada por hacer"
+#~ msgctxt "follow-ups: heading with nothing of yours"
+#~ msgid "Nothing is yours to do right now"
+#~ msgstr "Ahora no tiene nada por hacer"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/SetPassword.tsx
@@ -65431,6 +65713,12 @@ msgstr "No se pudieron leer los números en este momento."
 msgctxt "admin compare row"
 msgid "Commitment"
 msgstr "Compromiso"
+
+# needs-native-review: the profile as B+, the quest log and this week, 8 Dec 2026
+#: client/src/components/followUps/FollowUps.tsx
+msgctxt "quest log: nothing asked of others"
+msgid "You have not asked anyone for anything yet."
+msgstr "Aún no le ha pedido nada a nadie."
 
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, a live connector"
@@ -65912,6 +66200,12 @@ msgctxt "EventsAdminPanel, toast when the calendar fetch was refused"
 msgid "That did not work"
 msgstr "Eso no funcionó"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/pages/Profile.tsx
+msgctxt "profile plate, button that edits the bio"
+msgid "Edit your line"
+msgstr "Editar su línea"
+
 #: client/src/components/roleCard/FoundingRoleCard.tsx
 msgctxt "founding card fact"
 msgid "Track"
@@ -65941,6 +66235,12 @@ msgstr "Fondo más profundo"
 msgctxt "draft page: a role being retired"
 msgid "{0, plural, =0 {Nobody holds this role now.} one {One person holds this role now. Retiring it ends their holding.} other {# people hold this role now. Retiring it ends their holdings.}}"
 msgstr "{0, plural, =0 {Nadie tiene este rol ahora.} one {Una persona tiene este rol ahora. Retirarlo pone fin a su función.} other {# personas tienen este rol ahora. Retirarlo pone fin a sus funciones.}}"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: words for the powers"
+msgid "powers, permissions, groups, keys, what you can do"
+msgstr "poderes, permisos, grupos, llaves, lo que puede hacer"
 
 # needs-native-review: governance rename, the menu's own words, 2026-11-26
 #: client/src/config/navWords.ts
@@ -67169,6 +67469,12 @@ msgctxt "funding rounds"
 msgid "Share or read ideas"
 msgstr "Compartir o leer ideas"
 
+# needs-native-review: the two due-date dials, 8 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable moon.invoice_due_days_after_review, description"
+msgid "How many days after the new moon review a member's invoice for that moon is due. 0 means the same day: the invoice goes in with the review, on the same day each moon (the lead's rule, 8 Dec 2026). The moon popover and My moon show the date. Works with: the review's send-by day, which the village's moon rhythm sets."
+msgstr "Cuántos días después de la revisión de luna nueva vence la factura de un miembro por esa luna. 0 significa el mismo día: la factura va con la revisión, el mismo día de cada luna (la regla de la persona líder, 8 dic 2026). La ventana de la luna y Mi luna muestran la fecha. Funciona con: el día de envío de la revisión, que fija el ritmo de lunas de la aldea."
+
 # needs-native-review: hard-coded English made translatable (a02), 7 Dec 2026
 #: client/src/components/admin/PathsStagesEditor.tsx
 msgctxt "paths editor, where a path's name shows"
@@ -67416,6 +67722,12 @@ msgstr "Lo que los miembros firman y leen como propio de la aldea. Cada uno se a
 msgctxt "admin gate story"
 msgid "{name} refined their proposal."
 msgstr "{name} afinó su propuesta."
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+#: client/src/components/profileSheet/AgentsPanel.tsx
+msgctxt "Profile agents tab: Claude is connected"
+msgid "Connected"
+msgstr "Conectado"
 
 # needs-native-review: the constitution's laws, 26 Nov 2026
 #: client/src/pages/gameMechanicsConstitutionWords.ts
@@ -69200,6 +69512,12 @@ msgctxt "Admin, h2"
 msgid "Uploaded Files"
 msgstr "Archivos subidos"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: a hint under the box, typed when pressed"
+msgid "Gene Keys"
+msgstr "Gene Keys"
+
 # needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, milestones, how long since a milestone changed"
@@ -69865,7 +70183,7 @@ msgid "The moon is {0}."
 msgstr "Fase de la luna: {0}."
 
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
-#: client/src/pages/ProfileSettings.tsx
+#: client/src/components/profileSheet/settingsGroupWords.ts
 msgctxt "settings: a group"
 msgid "Privacy"
 msgstr "Privacidad"
@@ -70387,6 +70705,12 @@ msgctxt "Review, label"
 msgid "What it proposes. Change anything before you accept it."
 msgstr "Lo que propone. Cambie lo que quiera antes de aceptarlo."
 
+# needs-native-review: settings page, above the roles a setting names, 2026-12-08
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse dial card, a setting that holds role ids"
+msgid "The roles this names, from the org chart:"
+msgstr "Los roles que indica, según el organigrama:"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/rites/Arrived.tsx
 msgctxt "rites"
@@ -70529,6 +70853,12 @@ msgctxt "treasury: hero, a holder of a treasury power"
 msgid "Your treasury desks"
 msgstr "Sus escritorios de tesorería"
 
+# needs-native-review: the profile as B+ (tabs at the top), 8 Dec 2026
+#: client/src/components/profileDash/ProfileTabs.tsx
+msgctxt "ProfileTabs: the sheet's first tab, your card and what waits on you"
+msgid "Today"
+msgstr "Hoy"
+
 # needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
 #: client/src/lib/serverWords/families/voice.ts
 msgctxt "server message: voice compare"
@@ -70656,6 +70986,12 @@ msgstr "Cómo se fijan las recompensas"
 #: client/src/components/canvas/DecisionMatrixRows.tsx
 msgid "Remove the row \"{subject}\" from the Decision Matrix? Everyone in the village stops seeing it."
 msgstr "¿Quitar la fila \"{subject}\" de la Matriz de decisiones? Nadie en la aldea la verá más."
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/SheetSearch.tsx
+msgctxt "sheet search: before the hints under the box"
+msgid "Try:"
+msgstr "Pruebe:"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/setupGame/WaitingKeys.tsx
@@ -71020,6 +71356,12 @@ msgstr ""
 msgctxt "reviewer's terms panel, one role's price"
 msgid "Their price: {0}"
 msgstr "Su precio: {0}"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+#: client/src/components/profileSheet/AgentsPanel.tsx
+msgctxt "Profile agents tab: eyebrow"
+msgid "Your agents"
+msgstr "Sus agentes"
 
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
@@ -72154,6 +72496,12 @@ msgctxt "arrange mode, status over a circle it could sit inside"
 msgid "{carried} would sit inside {parentName}."
 msgstr "{carried} quedaría dentro de {parentName}."
 
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+#: client/src/components/profileSheet/AgentsPanel.tsx
+msgctxt "Profile agents tab: heading"
+msgid "What your agents do as you"
+msgstr "Lo que sus agentes hacen en su nombre"
+
 # needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
 #: client/src/components/profileDash/YourCompanions.tsx
 msgid "{n, plural, one {# budget spend} other {# budget spends}}"
@@ -72601,6 +72949,12 @@ msgctxt "game variable exit.vote_over, description"
 msgid "Measured in the token the village already prices things in, the one chosen under 'Which token the pool pays'. 0 means never, which is today: no departure asks anybody. Above 0, a settlement worth more than this would go to the village before it moved. The ballot subject that would carry such a vote belongs to governance and is not built, so this reads 0 in every village until it is, and the test run says as much in plain words."
 msgstr "Se mide en la ficha en la que la aldea ya pone precio a las cosas, la elegida en 'Qué ficha paga el fondo'. 0 significa nunca, que es lo de hoy: ninguna salida le pregunta a nadie. Por encima de 0, una liquidación que valga más que esto iría a la aldea antes de moverse. El tema de votación que llevaría ese voto le corresponde a la gobernanza y no está construido, así que esto marca 0 en cada aldea hasta que lo esté, y la prueba lo dice en palabras sencillas."
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: a place on the profile"
+msgid "Send tokens"
+msgstr "Enviar fichas"
+
 # needs-native-review: Find anything, 27 Nov 2026
 #: client/src/components/search/FindAnythingDialog.tsx
 msgctxt "find anything: the guide's answer, a group heading"
@@ -72717,6 +73071,12 @@ msgctxt "module resources, benefit 4"
 msgid "Declared beside measured: the ledger's own counts and totals, never a member's balance"
 msgstr "Lo declarado junto a lo medido: los conteos y totales del propio libro mayor, nunca el saldo de un miembro"
 
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+#: client/src/components/profileSheet/AgentsPanel.tsx
+msgctxt "Profile agents tab: Claude is not connected"
+msgid "Not yet"
+msgstr "Aún no"
+
 # needs-native-review: new words, 24 Nov 2026
 #: client/src/components/VentureAccountsCard.tsx
 msgctxt "treasury queue"
@@ -72800,6 +73160,12 @@ msgstr "Todavía no hay nada que mostrar en este periodo"
 msgctxt "onboarding path: overall"
 msgid "How is it going overall? (1 to 5)"
 msgstr "¿Cómo va en general? (1 a 5)"
+
+# needs-native-review: the Upload a picture button beside a picture box in Admin, Pages, 8 Dec 2026
+#: client/src/components/admin/pages/PictureUpload.tsx
+msgctxt "admin pages editor, picture box: while a picture uploads"
+msgid "Uploading..."
+msgstr "Subiendo..."
 
 #: client/src/components/admin/spring/springWords.ts
 msgctxt "the Spring, Now: a well line"
@@ -74152,6 +74518,12 @@ msgstr "Ver: lo que la aldea muestra sobre {name}"
 msgid "You hold {0}. A cap counts {1} of it on a ballot, and the rest stays yours."
 msgstr "Usted tiene {0}. Un tope cuenta {1} de eso en una votación, y el resto sigue siendo suyo."
 
+# needs-native-review: the profile as B+, the tab panels, 8 Dec 2026
+#: client/src/pages/Profile.tsx
+msgctxt "Profile road: the fold of what the member wrote and read"
+msgid "Your own words"
+msgstr "Sus propias palabras"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/ProtocolsEditor.tsx
 msgctxt "admin protocols editor"
@@ -74646,6 +75018,12 @@ msgctxt "server message: housing"
 msgid "Describing the homes is an appointment"
 msgstr "Describir los hogares es un nombramiento"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: a place on the profile"
+msgid "My moon"
+msgstr "Mi luna"
+
 #: client/src/components/openProposal/RoleCardBridge.tsx
 #~ msgid "Your goals for your first month in {roleName}"
 #~ msgstr ""
@@ -75017,6 +75395,12 @@ msgstr "Los hogares por los que preguntó están en la tarjeta de su camino de r
 #: client/src/components/admin/MenuPanel.tsx
 msgid "Show {0} in the menu"
 msgstr "Mostrar {0} en el menú"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+#: client/src/components/profileSheet/AgentsPanel.tsx
+msgctxt "Profile agents tab: load the whole list of acts"
+msgid "Show all"
+msgstr "Mostrar todo"
 
 # needs-native-review: new words, 24 Nov 2026
 #: client/src/components/roleEdit/SectionsFields.tsx
@@ -76427,6 +76811,11 @@ msgstr "Primero encienda el mapa"
 #~ msgid "The agreements are not given"
 #~ msgstr ""
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#~ msgctxt "Profile: the quest log's eyebrow"
+#~ msgid "Quest log"
+#~ msgstr "Diario de misiones"
+
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/modules/gateCopy.ts
 msgctxt "sign-in gate, what is behind a module"
@@ -77024,7 +77413,7 @@ msgid "Maybe"
 msgstr "Tal vez"
 
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
-#: client/src/pages/ProfileSettings.tsx
+#: client/src/components/profileSheet/settingsGroupWords.ts
 msgctxt "settings: words a search for the agents group matches"
 msgid "guide, agent, token, key, inbox, assistant"
 msgstr "guía, agente, token, clave, buzón, asistente"
@@ -77738,6 +78127,12 @@ msgstr "El rol"
 msgctxt "change request checklist"
 msgid "Objections answered"
 msgstr "Objeciones respondidas"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: words for the about line"
+msgid "bio, about me, a line about you, write"
+msgstr "bio, biografía, sobre mí, una línea sobre usted, escribir"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/LookPanel.tsx
@@ -79453,6 +79848,12 @@ msgctxt "module automation, benefit 1"
 msgid "Recordings in, transcripts kept"
 msgstr "Entran las grabaciones, se guardan las transcripciones"
 
+# needs-native-review: the profile as B+, the quest log and this week, 8 Dec 2026
+#: client/src/components/followUps/FollowUps.tsx
+msgctxt "quest log: a part"
+msgid "Asked of you"
+msgstr "Lo que le piden"
+
 # needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
 #: client/src/components/admin/gate/InboundBoard.tsx
 msgctxt "admin gate inbound, a form's step"
@@ -79735,9 +80136,9 @@ msgstr "{from} está nombrado dos veces."
 
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
 #: client/src/pages/Profile.tsx
-msgctxt "profile, header, link to the paths section when a path is chosen"
-msgid "Walk another path"
-msgstr "Recorrer otro camino"
+#~ msgctxt "profile, header, link to the paths section when a path is chosen"
+#~ msgid "Walk another path"
+#~ msgstr "Recorrer otro camino"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/YourAgentPanel.tsx
@@ -79815,6 +80216,12 @@ msgstr "Antes o después"
 msgctxt "Decisions, Link"
 msgid "Read how the village governs"
 msgstr "Leer cómo se gobierna la aldea"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: a place on the profile"
+msgid "Your roles"
+msgstr "Sus roles"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/SeatSettingsFields.tsx
@@ -80533,6 +80940,12 @@ msgstr "La línea pública de {name}"
 msgctxt "garden lens"
 msgid "The Grounds"
 msgstr "El Terreno"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: a place on the profile"
+msgid "Cash owed"
+msgstr "Efectivo adeudado"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/priorities/RaisedAsksCard.tsx
@@ -81808,6 +82221,12 @@ msgstr "Para consentimiento"
 msgctxt "YourListCard, p"
 msgid "Asked by {0}"
 msgstr "Pedido por {0}"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: a place on the profile"
+msgid "Your tasks"
+msgstr "Sus tareas"
 
 # needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
 #: client/src/components/power/ResourcesPanel.tsx
@@ -83162,6 +83581,12 @@ msgstr "Gracias. Quedó agregado para cualquier círculo."
 msgctxt "game variable look.default_mode, choice dark, hint"
 msgid "The night page."
 msgstr "La página de noche."
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/PlateParts.tsx
+msgctxt "profile plate: under the groups, telling groups from roles"
+msgid "Groups open powers. Your roles are the work you hold."
+msgstr "Los grupos abren poderes. Sus roles son el trabajo que sostiene."
 
 # needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
 #: client/src/lib/serverWords/families/map.ts
@@ -86130,6 +86555,12 @@ msgctxt "Admin, button"
 msgid "Try again"
 msgstr "Intentar de nuevo"
 
+# needs-native-review: the profile as B+, the quest log and this week, 8 Dec 2026
+#: client/src/components/followUps/FollowUps.tsx
+msgctxt "quest log: heading"
+msgid "{mine} things wait on you"
+msgstr "{mine} cosas le esperan"
+
 # needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
 #: client/src/lib/serverWords/families/counter.ts
 msgctxt "server message: counter offer"
@@ -87026,6 +87457,12 @@ msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
 msgid "read my roles"
 msgstr "leer mis roles"
 
+# needs-native-review: the profile as B+, the quest log and this week, 8 Dec 2026
+#: client/src/components/followUps/FollowUps.tsx
+msgctxt "quest log: close the week drawer"
+msgid "Close this week"
+msgstr "Cerrar esta semana"
+
 # needs-native-review: how roles are going, its own page, 27 Nov 2026
 #: client/src/pages/RoleProgress.tsx
 msgctxt "role measures, how to read"
@@ -87609,6 +88046,12 @@ msgctxt "ConsentQueue, h3"
 msgid "Claimed and still underway ({0})"
 msgstr "Tomadas y todavía en curso ({0})"
 
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+#: client/src/components/profileSheet/AgentsPanel.tsx
+msgctxt "Profile agents tab: the figure for the Claude connector"
+msgid "Claude"
+msgstr "Claude"
+
 # needs-native-review: the task board, 26 Nov 2026
 #: client/src/components/tasks/taskWords.ts
 msgctxt "task board: mail.confirmButton"
@@ -87649,6 +88092,12 @@ msgstr "después"
 msgctxt "circle card, tension flow"
 msgid "A tension goes to the role it is about. The role's holders answer it, or bring it to the circle's next meeting."
 msgstr "Una tensión va al rol del que trata. Quienes sostienen el rol la responden, o la llevan a la próxima reunión del círculo."
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+#: client/src/components/profileSheet/AgentsPanel.tsx
+msgctxt "Profile agents tab: the summary failed"
+msgid "Your agents' summary did not load. The Macaw Nest has everything."
+msgstr "El resumen de sus agentes no cargó. El Nido de la Guacamaya lo tiene todo."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -89459,6 +89908,12 @@ msgctxt "server message: sera inbox change"
 msgid "A second holder confirms the change. It cannot be the person who proposed it."
 msgstr "Una segunda persona titular confirma el cambio. No puede ser quien lo propuso."
 
+# needs-native-review: the profile as B+ (tabs at the top), 8 Dec 2026
+#: client/src/components/profileSheet/SheetDoors.tsx
+msgctxt "Profile: the foot of the sheet's links to other pages"
+msgid "Quick links"
+msgstr "Enlaces rápidos"
+
 # needs-native-review: hard-coded English made translatable (a03), 7 Dec 2026
 #: client/src/components/admin/SetupWizard.tsx
 msgctxt "setup wizard, go live step subtitle"
@@ -89510,9 +89965,9 @@ msgstr "Usted salió de la aldea, así que ya no puede llevar aquí la voz de na
 
 # needs-native-review: profile overhaul, follow-ups as one list, 25 Nov 2026
 #: client/src/components/followUps/FollowUps.tsx
-msgctxt "follow-ups: the filter, read aloud"
-msgid "Show follow-ups from"
-msgstr "Mostrar seguimientos de"
+#~ msgctxt "follow-ups: the filter, read aloud"
+#~ msgid "Show follow-ups from"
+#~ msgstr "Mostrar seguimientos de"
 
 # needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
 #: client/src/components/power/roleSheetMirror.ts
@@ -89799,6 +90254,12 @@ msgstr "No pudimos cargar el equipo fundador en este momento."
 msgctxt "ModuleConfigPanels, button"
 msgid "Unlink"
 msgstr "Desvincular"
+
+# needs-native-review: the button that holds the circle filter and the keyboard on Sera's list, 2026-12-08
+#: client/src/components/review/SeraDifferences.tsx
+msgctxt "sera changes"
+msgid "More"
+msgstr "Más"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/sessions/BroughtForm.tsx
@@ -90545,6 +91006,12 @@ msgstr "B-27 o B-27.2, o un identificador largo anterior"
 msgctxt "venture redemption, what actually went out"
 msgid "paid {0}"
 msgstr "pagado {0}"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+#: client/src/components/profileSheet/AgentsPanel.tsx
+msgctxt "Profile agents tab: the whole list of acts"
+msgid "Everything your agents did, newest first"
+msgstr "Todo lo que hicieron sus agentes, lo más reciente primero"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
@@ -92553,6 +93020,12 @@ msgctxt "prosperity packet form: a field to fix"
 msgid "Say what you would like to build."
 msgstr "Cuéntenos qué le gustaría construir."
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: words for My moon"
+msgid "moon, review, recap, invoice, end of moon"
+msgstr "luna, revisión, resumen, factura, fin de luna"
+
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/admin/MapChipsPanel.tsx
 msgctxt "map chips, line under a chip visitors cannot see, with the reason"
@@ -92647,9 +93120,9 @@ msgstr "Hoy nadie ocupa el rol de cuidado, así que una solicitud privada no le 
 
 # needs-native-review: profile overhaul, follow-ups as one list, 25 Nov 2026
 #: client/src/components/followUps/FollowUps.tsx
-msgctxt "follow-ups: the filter"
-msgid "All"
-msgstr "Todo"
+#~ msgctxt "follow-ups: the filter"
+#~ msgid "All"
+#~ msgstr "Todo"
 
 # needs-native-review: new words, 23 Nov 2026
 #: client/src/components/ContributorRoutes.tsx
@@ -93531,6 +94004,12 @@ msgstr "La primera vez que votó"
 msgctxt "Wallet, button"
 msgid "Retry"
 msgstr "Reintentar"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: a hint under the box, typed when pressed"
+msgid "invite"
+msgstr "invitar"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 12 Nov 2026
@@ -95846,6 +96325,12 @@ msgctxt "TreasuryPanel, Link"
 msgid "Send"
 msgstr "Enviar"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: a place on the profile"
+msgid "Your next step"
+msgstr "Su siguiente paso"
+
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/profile/StandingRow.tsx
 msgctxt "profile standing row, what the token figure counts"
@@ -96416,6 +96901,12 @@ msgctxt "the Macaw Nest: eyebrow over what your agents did"
 msgid "Only you see this"
 msgstr "Solo usted ve esto"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/PlateParts.tsx
+msgctxt "profile plate: the figure for paths walked"
+msgid "paths walked"
+msgstr "caminos recorridos"
+
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/admin/LandTab.tsx
 msgctxt "LandTab, note under the picture when it sets its own frame"
@@ -96688,11 +97179,23 @@ msgctxt "the Store, pay: a stone"
 msgid "5. Paid"
 msgstr ""
 
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+#: client/src/components/profileSheet/AgentsPanel.tsx
+msgctxt "Profile agents tab: how many agent drafts wait for a yes"
+msgid "waiting for your yes"
+msgstr "esperan su sí"
+
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
 #: client/src/pages/JourneyToLaunch.tsx
 msgctxt "journey to launch, checklist section title for a group this page has not been taught"
 msgid "Other"
 msgstr "Otros"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: a place on the profile"
+msgid "What you need"
+msgstr "Lo que necesita"
 
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
@@ -97724,6 +98227,12 @@ msgctxt "founding application intro"
 msgid "The value you would bring in your first months, item by item."
 msgstr "El valor que aportaría en sus primeros meses, punto por punto."
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/SheetSearch.tsx
+msgctxt "sheet search: the last row when the sheet has no match"
+msgid "Nothing on your sheet. Search the whole village"
+msgstr "Nada en su hoja. Buscar en toda la aldea"
+
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: MY_MOON_WORDS: roomViewOff"
@@ -97848,6 +98357,12 @@ msgstr "Precios publicados"
 msgctxt "submission handling, apply button"
 msgid "Hand it on"
 msgstr "Pasarla a otra persona"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/SheetSearch.tsx
+msgctxt "sheet search: the box's placeholder"
+msgid "Find anything on your sheet or in settings"
+msgstr "Encuentre lo que sea en su hoja o en los ajustes"
 
 # needs-native-review: new words, 23 Nov 2026
 #: client/src/components/pay/PaySteps.tsx
@@ -98579,6 +99094,12 @@ msgstr "Tipo: {kind}"
 msgctxt "role editor: who can hold a role"
 msgid "A person"
 msgstr "Una persona"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/SheetSearch.tsx
+msgctxt "sheet search: the results, read aloud"
+msgid "What your search found"
+msgstr "Lo que encontró su búsqueda"
 
 # needs-native-review: the task board, 26 Nov 2026
 #: client/src/components/tasks/taskWords.ts
@@ -99822,6 +100343,12 @@ msgstr "Organización"
 msgctxt "player card, ends on"
 msgid "Ends {day}"
 msgstr "Termina el {day}"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/SheetDoors.tsx
+msgctxt "Profile: the line at the foot of the sheet"
+msgid "Your account, notifications, language and inner life live in settings."
+msgstr "Su cuenta, avisos, idioma y vida interior están en los ajustes."
 
 # needs-native-review: visitor Gene Keys, 2026-12-07
 #: client/src/components/visitor/VisitorAboutYou.tsx
@@ -102336,9 +102863,9 @@ msgstr "Abrir el registro"
 
 # needs-native-review: the member portal's tabs, round 2, 27 Nov 2026
 #: client/src/components/profileDash/ProfileTabs.tsx
-msgctxt "ProfileTabs: the member's own tab"
-msgid "My roles"
-msgstr "Mis roles"
+#~ msgctxt "ProfileTabs: the member's own tab"
+#~ msgid "My roles"
+#~ msgstr "Mis roles"
 
 # needs-native-review: player card signs, 26 Nov 2026
 #: client/src/components/playerCard/roleSignMessages.ts
@@ -104014,6 +104541,12 @@ msgctxt "server message: canvas frames"
 msgid "The founders adopt this before the Game starts. You can suggest it, and they decide."
 msgstr "Las personas fundadoras adoptan esto antes de que empiece el Juego. Usted puede sugerirlo y ellas deciden."
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileDash/ProfileTabs.tsx
+msgctxt "ProfileTabs: the sheet's tab, who you invited and who you are with"
+msgid "Party"
+msgstr "Compañía"
+
 # needs-native-review: hard-coded English made translatable (a03), 7 Dec 2026
 #: client/src/components/admin/RelationsEditor.tsx
 msgctxt "org chart links, empty list"
@@ -105054,6 +105587,12 @@ msgstr "Mantener la mía privada"
 msgctxt "greenhouse room"
 msgid "Where the land is"
 msgstr ""
+
+# needs-native-review: the profile as B+, the quest log and this week, 8 Dec 2026
+#: client/src/components/followUps/FollowUps.tsx
+msgctxt "quest log: heading"
+msgid "One thing waits on you"
+msgstr "Una cosa le espera"
 
 # needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
 #: client/src/lib/serverWords/families/governance.ts
@@ -106549,6 +107088,12 @@ msgctxt "season places, join the season screens: loading"
 msgid "Reading the season"
 msgstr "Leyendo la temporada"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/pages/Profile.tsx
+msgctxt "Profile: the quest log's button, when the whole log is open"
+msgid "Show less"
+msgstr "Mostrar menos"
+
 #: client/src/components/fireflyPath/applyWordsT.ts
 #~ msgctxt "voice invite"
 #~ msgid "Keep my voice recordings with my application. The people who decide it and the village's admins will listen to them."
@@ -107151,6 +107696,12 @@ msgctxt "open proposal decide: loading"
 msgid "Reading the proposal"
 msgstr "Leyendo la propuesta"
 
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+#: client/src/components/profile/MoonCyclePanel.tsx
+msgctxt "moon popover: the door into an earlier moon in My moon"
+msgid "Open it"
+msgstr "Abrir"
+
 # needs-native-review: hard-coded English made translatable (p2b-s3), 7 Dec 2026
 #: client/src/lib/serverWords/families/proposed.ts
 msgctxt "server message: proposed changes"
@@ -107650,6 +108201,12 @@ msgctxt "moon recap: ITEM_STATE_WORDS: kept"
 msgid "Kept"
 msgstr "Conservado"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: words for the treasury"
+msgid "tokens, credits, balance, give, thanks"
+msgstr "fichas, créditos, saldo, dar, gracias"
+
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module journal, benefit 1"
@@ -108095,6 +108652,12 @@ msgstr "Una nota para quien se propuso (la verá)"
 msgctxt "outside service review, headline, nothing waits"
 msgid "Nothing from {agent} waits for you"
 msgstr "Nada de {agent} le espera"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: a place on the profile"
+msgid "About you"
+msgstr "Sobre usted"
 
 # needs-native-review: hard-coded English made translatable (m09), 7 Dec 2026
 #: client/src/lib/canvasFramesCopy.ts
@@ -109340,6 +109903,12 @@ msgctxt "approval inbox: page words moved since filing"
 msgid "Filing again makes a new proposal that waits here. Nothing changes on the page until somebody approves it."
 msgstr "Presentarlo de nuevo crea una propuesta nueva que espera aquí. Nada cambia en la página hasta que alguien la apruebe."
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: a hint under the box, typed when pressed"
+msgid "my roles"
+msgstr "mis roles"
+
 #: client/src/components/companionWelcome/CompanionWelcome.tsx
 msgctxt "companion welcome"
 msgid "Should I speak aloud?"
@@ -110503,6 +111072,12 @@ msgctxt "Admin Today, needs you now"
 msgid "Open the whole review list"
 msgstr "Abrir toda la lista de revisión"
 
+# needs-native-review: the profile as B+, the quest log and this week, 8 Dec 2026
+#: client/src/components/followUps/FollowUps.tsx
+msgctxt "quest log: the week bar with nothing this week"
+msgid "Nothing on the calendar"
+msgstr "Nada en el calendario"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, h3"
@@ -110888,6 +111463,12 @@ msgctxt "review inbox: header"
 msgid "{unknown, plural, one {# queue did not load, so its number is unknown.} other {# queues did not load, so their numbers are unknown.}}"
 msgstr "{unknown, plural, one {# cola no cargó, así que su número se desconoce.} other {# colas no cargaron, así que sus números se desconocen.}}"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: words for the quests"
+msgid "quests, claimed, doing, done"
+msgstr "misiones, tomadas, en curso, hechas"
+
 # needs-native-review: new words, 20 Nov 2026
 #: client/src/components/admin/OpenProposalsPanel.tsx
 #~ msgctxt "admin open proposals"
@@ -110914,9 +111495,9 @@ msgstr "Copiado."
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: profile overhaul, follow-ups as one list, 25 Nov 2026
 #: client/src/components/followUps/FollowUps.tsx
-msgctxt "follow-ups: heading"
-msgid "One thing is yours to do"
-msgstr "Tiene una cosa por hacer"
+#~ msgctxt "follow-ups: heading"
+#~ msgid "One thing is yours to do"
+#~ msgstr "Tiene una cosa por hacer"
 
 # needs-native-review: the guide's dock in Admin and on the road to launch, 28 Nov 2026
 #: client/src/components/admin/dock/dockWords.tsx
@@ -110978,6 +111559,12 @@ msgstr "O un monto por año (en moneda completa, opcional)"
 msgctxt "season plan form, season goals: serves heading"
 msgid "The season goals you serve"
 msgstr "Las metas de temporada a las que usted sirve"
+
+# needs-native-review: settings page, the brief form, 2026-12-08
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse dial card, a setting that holds role ids, brief"
+msgid "Roles named:"
+msgstr "Roles indicados:"
 
 # needs-native-review: votes and comments on the Gate's cards (6C2), 30 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
@@ -111182,6 +111769,12 @@ msgstr "Cargando las condiciones ofrecidas…"
 msgctxt "server message: invites"
 msgid "Inviting somebody opens at Contributor: once you are a member and the village has paid you for something you brought it. An invitation is your vouch for the person you send it to."
 msgstr "Invitar a alguien se abre en Contribuyente: cuando usted es miembro y la aldea le ha pagado por algo que le aportó. Una invitación es su aval para la persona a quien se la envía."
+
+# needs-native-review: the profile as B+, the quest log and this week, 8 Dec 2026
+#: client/src/components/followUps/FollowUps.tsx
+msgctxt "quest log: a part"
+msgid "You wait on"
+msgstr "Lo que usted espera"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/pages/Places.tsx
@@ -114707,7 +115300,7 @@ msgid "Sit again"
 msgstr "Otra pausa"
 
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
-#: client/src/pages/ProfileSettings.tsx
+#: client/src/components/profileSheet/settingsGroupWords.ts
 msgctxt "settings: words a search for the account group matches"
 msgid "email, address, time zone, booking link, agreements, sign out"
 msgstr "correo, dirección, zona horaria, enlace de reservas, acuerdos, cerrar sesión, email, address, sign out"
@@ -114865,6 +115458,12 @@ msgstr "Caminos que recorre"
 msgctxt "road to launch, where an item comes from"
 msgid "Module need"
 msgstr "Necesidad de un módulo"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: words for the agents"
+msgid "agents, Claude, connector, token, Macaw Nest, waiting for your yes"
+msgstr "agentes, Claude, conector, token, Nido de la Guacamaya, esperan su sí"
 
 # needs-native-review: hard-coded English made translatable (m02), 7 Dec 2026
 #: client/src/components/YourAgentPanel.tsx
@@ -116381,6 +116980,12 @@ msgctxt "module history, a module was turned off"
 msgid "Turned off"
 msgstr "Se apagó"
 
+# needs-native-review: the profile as B+, the quest log and this week, 8 Dec 2026
+#: client/src/components/followUps/FollowUps.tsx
+msgctxt "quest log: the featured ask's door"
+msgid "Open it"
+msgstr "Abrir"
+
 # needs-native-review: the circle card, 26 Nov 2026
 #: client/src/components/circleCard/circleWords.ts
 msgctxt "circle card, propose note"
@@ -117199,6 +117804,12 @@ msgctxt "the agenda library"
 msgid "Open the room with 1 item"
 msgstr "Abrir la sala con 1 punto"
 
+# needs-native-review: a role-id setting with nothing in it, 2026-12-08
+#: client/src/components/RoleIdsList.tsx
+msgctxt "role ids shown as names, an empty value"
+msgid "No role named"
+msgstr "Ningún rol indicado"
+
 # needs-native-review: visitor pages, 26 Nov 2026
 #: client/src/pages/EmailPages.tsx
 msgctxt "email preferences: why this address receives nothing"
@@ -117541,6 +118152,12 @@ msgstr "{by} envió la primera respuesta."
 msgctxt "sera outbox, kind of item"
 msgid "Team signal"
 msgstr "Señal del equipo"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: words for the next step"
+msgid "road, path, next step, growth, stage"
+msgstr "camino, siguiente paso, crecimiento, etapa"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/CommsSettings.tsx
@@ -118202,6 +118819,12 @@ msgctxt "consent between meetings: the form, the role you propose from"
 msgid "The role you propose from"
 msgstr "El rol desde el que propone"
 
+# needs-native-review: the word all in the companions' setting, 2026-12-08
+#: client/src/components/RoleIdsList.tsx
+msgctxt "role ids shown as names, the word all"
+msgid "Every role"
+msgstr "Todos los roles"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/SigningKeyCard.tsx
 msgctxt "signing key"
@@ -118518,6 +119141,12 @@ msgctxt "GameMechanics, h2"
 msgid "The Dials"
 msgstr "Los controles"
 
+# needs-native-review: the profile as B+, the quest log and this week, 8 Dec 2026
+#: client/src/components/followUps/FollowUps.tsx
+msgctxt "quest log: heading with nothing of yours"
+msgid "Nothing waits on you"
+msgstr "Nada le espera"
+
 # needs-native-review: pay suggestions ticked by hand are set one role at a time, 28 Nov 2026
 #: client/src/components/review/SeraPayWalk.tsx
 msgctxt "sera pay"
@@ -118775,6 +119404,12 @@ msgstr "Crear un enlace nuevo"
 msgctxt "village file import, a load step the server refused"
 msgid "Refused"
 msgstr "Rechazado"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: words for the paths"
+msgid "paths, investor, steward, resident, creator, walk"
+msgstr "caminos, inversión, custodia, residente, creación, recorrer"
 
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/modules/moduleWords.ts
@@ -119124,6 +119759,12 @@ msgctxt "plan basket, modules that touch money"
 msgid "{fundsNames} touch money, so you read the funds conditions before they turn on."
 msgstr "{fundsNames} manejan dinero, por eso usted lee las condiciones de fondos antes de que se enciendan."
 
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+#: client/src/components/profile/MoonCyclePanel.tsx
+msgctxt "moon popover: the invoice's due day"
+msgid "Your invoice is due"
+msgstr "Vence su factura"
+
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: QUEUE_WORDS: heading"
@@ -119329,6 +119970,12 @@ msgstr "Coincidencias"
 msgctxt "Agents section, who set full access"
 msgid "Set by {by} on {on}."
 msgstr ""
+
+# needs-native-review: the two due-date dials, 8 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable moon.invoice_due_days_after_review, label"
+msgid "When a member's moon invoice is due"
+msgstr "Cuándo vence la factura de luna de un miembro"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/fundingRounds/RoundParts.tsx
@@ -120311,6 +120958,12 @@ msgctxt "guide dock, who answers"
 msgid "{name} is answering, through your village's org memory connection."
 msgstr "{name} está respondiendo, a través de la conexión de memoria organizativa de su aldea."
 
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+#: client/src/components/profileSheet/AgentsPanel.tsx
+msgctxt "Profile agents tab: a later page failed"
+msgid "The rest did not load. Try Show all again."
+msgstr "El resto no cargó. Pruebe Mostrar todo de nuevo."
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/SeatClaimCard.tsx
 msgctxt "SeatClaimCard, button"
@@ -120650,6 +121303,12 @@ msgstr "Esta cronología es para quienes ven las tarjetas."
 #~ msgctxt "founding application confirm"
 #~ msgid "That link has run out or was already used. If you opened it before, your application is already with us, and the email we sent then has the link to its page. If not, send your application again and open the new link within {OPEN_CONFIRM_HOURS} hours."
 #~ msgstr "Ese enlace venció o ya se usó. Si ya lo abrió antes, su solicitud ya está con nosotros, y el correo que le enviamos entonces tiene el enlace a su página. Si no, envíe su solicitud de nuevo y abra el enlace nuevo dentro de {OPEN_CONFIRM_HOURS} horas."
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+#: client/src/components/profile/MoonCyclePanel.tsx
+msgctxt "moon popover: the review's send-by day"
+msgid "Your review of this moon is due"
+msgstr "Vence su revisión de esta luna"
 
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
@@ -121617,6 +122276,12 @@ msgstr "Ir a la votación"
 msgctxt "AI transcript, who wrote it"
 msgid "Groq's Whisper"
 msgstr "Whisper de Groq"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/SheetHorizon.tsx
+msgctxt "sheet horizon, read aloud"
+msgid "The moon and the season"
+msgstr "La luna y la temporada"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/hiddenMap/CaptureForm.tsx
@@ -122880,6 +123545,12 @@ msgstr "Intenciones activas"
 #~ msgid "Apply for a role"
 #~ msgstr "Postularse a un rol"
 
+# needs-native-review: an empty value or default on a setting's card, 2026-12-08
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse dial card, an empty value"
+msgid "blank"
+msgstr "en blanco"
+
 # needs-native-review: launch facts, the admin launch strip, 27 Nov 2026
 #: client/src/components/admin/launchBanner.ts
 msgctxt "admin launch strip, phone"
@@ -123546,9 +124217,9 @@ msgstr "Referencia {n}: correo o teléfono"
 
 # needs-native-review: profile overhaul, follow-ups as one list, 25 Nov 2026
 #: client/src/components/followUps/FollowUps.tsx
-msgctxt "follow-ups: eyebrow"
-msgid "Follow-ups"
-msgstr "Seguimientos"
+#~ msgctxt "follow-ups: eyebrow"
+#~ msgid "Follow-ups"
+#~ msgstr "Seguimientos"
 
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
@@ -125249,9 +125920,9 @@ msgstr ""
 
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
 #: client/src/pages/Profile.tsx
-msgctxt "profile, header, link to the about section when a bio exists"
-msgid "Edit about me and links"
-msgstr "Editar mi presentación y enlaces"
+#~ msgctxt "profile, header, link to the about section when a bio exists"
+#~ msgid "Edit about me and links"
+#~ msgstr "Editar mi presentación y enlaces"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/fundingRounds/RoundParts.tsx
@@ -126159,6 +126830,12 @@ msgctxt "companion lens sheet"
 msgid "Personality type"
 msgstr "Tipo de personalidad"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/SheetSearch.tsx
+msgctxt "sheet search: a result that opens the settings page"
+msgid "Settings"
+msgstr "Ajustes"
+
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the desk, when"
@@ -126166,7 +126843,7 @@ msgid "When it goes"
 msgstr "Cuándo sale"
 
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
-#: client/src/pages/ProfileSettings.tsx
+#: client/src/components/profileSheet/settingsGroupWords.ts
 msgctxt "settings: words a search for the inner life group matches"
 msgid "Gene Keys, Human Design, lines, character, class"
 msgstr "Gene Keys, Diseño Humano, líneas, personaje, clase"
@@ -126373,9 +127050,9 @@ msgstr "Hospedaje, comida u otro apoyo ahora, con cualquier parte en efectivo de
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
 #: client/src/pages/Profile.tsx
-msgctxt "Profile: the last band's heading"
-msgid "About you, your paths and what you hold"
-msgstr "Sobre usted, sus caminos y lo que tiene"
+#~ msgctxt "Profile: the last band's heading"
+#~ msgid "About you, your paths and what you hold"
+#~ msgstr "Sobre usted, sus caminos y lo que tiene"
 
 # needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
 #: client/src/components/governance/CloseBeat.tsx
@@ -126778,6 +127455,12 @@ msgctxt "voice clip beside an answer"
 msgid "You've recorded {max} clips, the most one proposal holds. Remove one to record another."
 msgstr "Grabaste {max} respuestas, el máximo que admite una propuesta. Quita una para grabar otra."
 
+# needs-native-review: an id that matches no role on the org chart, 2026-12-08
+#: client/src/components/RoleIdsList.tsx
+msgctxt "role ids shown as names, an id no role on the chart has"
+msgid "Unknown role"
+msgstr "Rol desconocido"
+
 #: client/src/components/commons/CommonsPanel.tsx
 msgctxt "the commons: the village's own count of goals reached"
 msgid "We have reached {reached} of {total} goals so far."
@@ -127043,6 +127726,12 @@ msgstr "Ocultarlas lleva a los visitantes a la página de bienvenida. Cada otra 
 msgctxt "guide dock, a suggested question about organizing"
 msgid "What does our brief say about this?"
 msgstr "¿Qué dice nuestro resumen sobre esto?"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: words for the asks"
+msgid "asks, waiting, someone asked, requests"
+msgstr "pedidos, esperando, alguien pidió, solicitudes"
 
 # needs-native-review: the org chart draft page, 26 Nov 2026
 #: client/src/pages/OrgDraft.tsx
@@ -128552,6 +129241,12 @@ msgstr "Desde el {fromDay}, {days} días al {givenPct} %"
 msgctxt "sera changes"
 msgid "Circle"
 msgstr "Círculo"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+#: client/src/components/profileSheet/AgentsPanel.tsx
+msgctxt "Profile agents tab: how many agent tokens are live"
+msgid "tokens live"
+msgstr "tokens activos"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/InvestorSummary.tsx
@@ -131712,6 +132407,12 @@ msgstr "Cada página del menú se abrió al menos una vez."
 msgid "This upload did not reach the server. Nothing changed."
 msgstr "Esta carga no llegó al servidor. No cambió nada."
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: a place on the profile"
+msgid "Paths you may walk"
+msgstr "Caminos que puede recorrer"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/SeatSettingsFields.tsx
 msgctxt "SeatSettingsFields, label"
@@ -131965,6 +132666,12 @@ msgstr "Recibido"
 msgctxt "moon recap: LET_GO_NEEDS_REASON"
 msgid "Say why it was let go, in a few words."
 msgstr "Diga por qué se soltó, en pocas palabras."
+
+# needs-native-review: a setting's value beside an empty platform default, 2026-12-08
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse dial card, now and an empty default"
+msgid "Now {value}. The platform starts with this blank."
+msgstr "Ahora {value}. La plataforma lo deja en blanco."
 
 #. placeholder {0}: where[from]
 #: client/src/components/admin/store/storeWords.ts
@@ -133790,9 +134497,9 @@ msgstr "Contactos fuera de la aldea"
 
 # needs-native-review: the member portal's tabs, round 2, 27 Nov 2026
 #: client/src/components/profileDash/ProfileTabs.tsx
-msgctxt "ProfileTabs: the member's own tab, what they hold"
-msgid "My treasury"
-msgstr "Mi tesorería"
+#~ msgctxt "ProfileTabs: the member's own tab, what they hold"
+#~ msgid "My treasury"
+#~ msgstr "Mi tesorería"
 
 # needs-native-review: the live sessions pages and the meeting rhythm, 26 Nov 2026
 #: client/src/components/sessions/rhythmWords.ts
@@ -134020,6 +134727,12 @@ msgctxt "player card, no open tensions"
 msgid "No open tensions"
 msgstr "No hay tensiones abiertas"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: words for the task board"
+msgid "tasks, board, to do, quest log, follow-ups"
+msgstr "tareas, tablero, pendientes, diario de misiones, seguimientos"
+
 # needs-native-review: connecting Claude from Your agent, 8 Dec 2026
 #: client/src/components/agent/ConnectorSetupPanel.tsx
 msgctxt "connector setup panel, on the member's own panel: nothing to copy but the address"
@@ -134031,6 +134744,12 @@ msgstr "No hay ningún secreto que copiar. Claude inicia su sesión aquí con su
 msgctxt "governance canvas, See frame: who made an open suggestion, the reader"
 msgid "You"
 msgstr "Usted"
+
+# needs-native-review: why an unknown id is flagged, 2026-12-08
+#: client/src/components/RoleIdsList.tsx
+msgctxt "role ids shown as names, why an id is flagged"
+msgid "No role on the org chart has this id."
+msgstr "Ningún rol del organigrama tiene este identificador."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/canvas/CanvasWorkbookSheet.tsx
@@ -134137,6 +134856,12 @@ msgstr "Se abrió un lugar en un encuentro, y la fila llegó a un círculo en el
 msgctxt "season plan card: holds"
 msgid "Holds"
 msgstr "Tiene"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/SheetSearch.tsx
+msgctxt "sheet search: the last row, which opens the site's search"
+msgid "Search the whole village"
+msgstr "Buscar en toda la aldea"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/places/PlaceGallery.tsx
@@ -137184,9 +137909,9 @@ msgstr "cómo se llaman juntos sus tokens"
 
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
 #: client/src/pages/Profile.tsx
-msgctxt "profile, header, when the member has no about line"
-msgid "No about line yet."
-msgstr "Aún no hay una línea sobre usted."
+#~ msgctxt "profile, header, when the member has no about line"
+#~ msgid "No about line yet."
+#~ msgstr "Aún no hay una línea sobre usted."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/HyphaModulePanel.tsx
@@ -137788,6 +138513,11 @@ msgstr "Iniciar sesión"
 msgctxt "coming-soon waitlist: after signing up"
 msgid "Thank you. Your details are saved. We will write when the role opens."
 msgstr "Gracias. Sus datos están guardados. Le escribiremos cuando se abra el rol."
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#~ msgctxt "Profile: the quest log's heading"
+#~ msgid "What waits on you"
+#~ msgstr "Lo que le espera"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Wallet.tsx
@@ -140005,9 +140735,9 @@ msgstr "Se necesita un nombre"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Profile.tsx
-msgctxt "Profile, aria-label"
-msgid "Stop editing your bio"
-msgstr "Dejar de editar su biografía"
+#~ msgctxt "Profile, aria-label"
+#~ msgid "Stop editing your bio"
+#~ msgstr "Dejar de editar su biografía"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Characters.tsx
@@ -140327,9 +141057,9 @@ msgstr "El rol"
 
 # needs-native-review: profile overhaul, follow-ups as one list, 25 Nov 2026
 #: client/src/components/followUps/FollowUps.tsx
-msgctxt "follow-ups: a group"
-msgid "Waiting on others"
-msgstr "Esperando a otros"
+#~ msgctxt "follow-ups: a group"
+#~ msgid "Waiting on others"
+#~ msgstr "Esperando a otros"
 
 # needs-native-review: the forms desk's acts on the Gate's card, 2026-12-02
 #: client/src/components/admin/gate/FormActs.tsx
@@ -140727,7 +141457,7 @@ msgstr "Revise {sentTo}. Le enviamos un enlace para confirmar que es usted. Su p
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
-#: client/src/pages/ProfileSettings.tsx
+#: client/src/components/profileSheet/settingsGroupWords.ts
 msgctxt "settings: a group"
 msgid "Notifications and your data"
 msgstr "Notificaciones y sus datos"
@@ -141403,6 +142133,12 @@ msgctxt "server message: org accounts"
 msgid "Choose the gathering this venture runs."
 msgstr "Escoja el encuentro que organiza este emprendimiento."
 
+# needs-native-review: the profile as B+, the quest log and this week, 8 Dec 2026
+#: client/src/components/followUps/FollowUps.tsx
+msgctxt "quest log: mark the featured ask done"
+msgid "Done"
+msgstr "Hecho"
+
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: facilitationSend"
@@ -141992,6 +142728,12 @@ msgctxt "live session room: parkedNext"
 msgid "Parked for next time"
 msgstr "En espera para la próxima vez"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: a place on the profile"
+msgid "Treasury"
+msgstr "Tesorería"
+
 # needs-native-review: the Fire as one list (6B step 5), 2026-11-30
 #: client/src/components/admin/fire/TodayView.tsx
 #~ msgctxt "the Fire, a room"
@@ -142275,6 +143017,12 @@ msgstr "Ya en las casillas de Identidad"
 msgctxt "the Store, the Payouts waiting vital: no cash owed"
 msgid "Nothing owed"
 msgstr "Nada adeudado"
+
+# needs-native-review: the profile as B+, the tab panels, 8 Dec 2026
+#: client/src/pages/Profile.tsx
+msgctxt "Profile road: what the fold holds"
+msgid "What you wrote when you joined, what you have read, your journal and your contributions"
+msgstr "Lo que escribió al unirse, lo que ha leído, su diario y sus contribuciones"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: item.lastError
@@ -143559,6 +144307,12 @@ msgctxt "live sessions: weekdayLabel"
 msgid "On which day?"
 msgstr "¿Qué día?"
 
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+#: client/src/components/profile/MoonCyclePanel.tsx
+msgctxt "moon popover: the dates read failed"
+msgid "Your moon's dates did not load. My moon has them."
+msgstr "Las fechas de su luna no cargaron. Mi luna las tiene."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: volumeSize(report.tally.orphan.bytes)
 #: client/src/pages/Admin.tsx
@@ -143691,9 +144445,15 @@ msgstr "{by} pidió referencias."
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: profile overhaul, follow-ups as one list, 25 Nov 2026
 #: client/src/components/followUps/FollowUps.tsx
-msgctxt "follow-ups: heading"
-msgid "{mine} things are yours to do"
-msgstr "Tiene {mine} cosas por hacer"
+#~ msgctxt "follow-ups: heading"
+#~ msgid "{mine} things are yours to do"
+#~ msgstr "Tiene {mine} cosas por hacer"
+
+# needs-native-review: the profile as B+, the quest log and this week, 8 Dec 2026
+#: client/src/components/followUps/FollowUps.tsx
+msgctxt "quest log: the door to the task board"
+msgid "Add a task"
+msgstr "Añadir una tarea"
 
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/modules/moduleWords.ts
@@ -144577,6 +145337,12 @@ msgstr "Esta dirección se borró de la aldea, así que no se le envía ningún 
 msgctxt "open proposal decide: notAHolder"
 msgid "Accepting or declining a proposal is for a live holder of the power to place people in roles."
 msgstr "Aceptar o declinar una propuesta le corresponde a quien tiene hoy el poder de asignar personas a roles."
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+#: client/src/components/profile/MoonCyclePanel.tsx
+msgctxt "moon popover: the next moon's review send-by day"
+msgid "The next moon's review is due"
+msgstr "Vence la revisión de la próxima luna"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/QuestDetail.tsx
@@ -146555,6 +147321,12 @@ msgctxt "review inbox: section"
 msgid "Cash owed"
 msgstr "Efectivo adeudado"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: words for the wallet"
+msgid "wallet, purse, hold"
+msgstr "billetera, bolsa, tener"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/StructureReview.tsx
 msgctxt "StructureReview, p"
@@ -146775,6 +147547,12 @@ msgctxt "module saberra, setup"
 msgid "You hold your own connection: a subdomain at the service and your own token."
 msgstr "Usted maneja su propia conexión: un subdominio en el servicio y su propio token."
 
+# needs-native-review: the small disclosure that shows the raw ids, 2026-12-08
+#: client/src/components/RoleIdsList.tsx
+msgctxt "role ids shown as names, the disclosure that shows the raw ids"
+msgid "ids"
+msgstr "identificadores"
+
 # needs-native-review: the guide's panel, Share feedback, 2026-11-26
 #: client/src/components/feedback/GuideFeedback.tsx
 msgctxt "voice field purpose: feedback detail, three kinds"
@@ -146861,6 +147639,12 @@ msgstr "Otras personas ya votaron en el lanzamiento, así que ya no se puede can
 msgctxt "game variable progression.unlock.map.contact, description"
 msgid "Which rung of the ladder grants \"map.contact\" by progression alone. Roles and badges can still grant it at any stage; \"never by stage\" makes it role/badge-only. This is the constitution's parameter table, so move rungs deliberately."
 msgstr "Qué peldaño de la escalera otorga \"map.contact\" solo por progresión. Los roles y las insignias igual pueden otorgarlo en cualquier etapa; \"nunca por etapa\" hace que solo se otorgue por rol o insignia. Esta es la tabla de parámetros de la constitución, así que mueva los peldaños con intención."
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/pages/Profile.tsx
+msgctxt "Profile: the quest log's button that opens the whole log"
+msgid "Every follow-up"
+msgstr "Todos los seguimientos"
 
 # needs-native-review: hard-coded English made translatable (m02), 7 Dec 2026
 #: client/src/components/SwapCard.tsx
@@ -148432,9 +149216,9 @@ msgstr "Entradas compartidas con la memoria organizacional bajo seudónimos, sal
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Profile.tsx
-msgctxt "Profile, span"
-msgid "Paths"
-msgstr "Caminos"
+#~ msgctxt "Profile, span"
+#~ msgid "Paths"
+#~ msgstr "Caminos"
 
 # needs-native-review: the light mode paper dial, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
@@ -149016,7 +149800,7 @@ msgid "second"
 msgstr "segunda"
 
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
-#: client/src/pages/ProfileSettings.tsx
+#: client/src/components/profileSheet/settingsGroupWords.ts
 msgctxt "settings: words a search for the look group matches"
 msgid "language, Spanish, English, light, dark, mode"
 msgstr "idioma, español, inglés, claro, oscuro, modo, language"
@@ -149363,6 +150147,12 @@ msgctxt "crowdpool campaign, how many needs are fully delivered"
 msgid "{0, plural, one {# need already fully delivered} other {# needs already fully delivered}}"
 msgstr "{0, plural, one {# necesidad ya entregada por completo} other {# necesidades ya entregadas por completo}}"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/PlateParts.tsx
+msgctxt "profile plate: a figure with nothing in it yet"
+msgid "None yet"
+msgstr "Aún ninguno"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/GeneKeys.tsx
 msgctxt "GeneKeys, p"
@@ -149518,6 +150308,12 @@ msgstr "a cargo de {0}"
 msgctxt "admin helper, a proposed change was refused with no reason given"
 msgid "That change was not saved."
 msgstr "Ese cambio no se guardó."
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: a place on the profile"
+msgid "Asked of you"
+msgstr "Lo que le piden"
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/openProposal/AboutYou.tsx
@@ -151087,6 +151883,12 @@ msgctxt "treasury sync, a refusal: synced too lately"
 msgid "You synced a moment ago. Try again in a minute."
 msgstr "Usted sincronizó hace un momento. Inténtelo de nuevo en un minuto."
 
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+#: client/src/components/profile/MoonCyclePanel.tsx
+msgctxt "moon popover: a part"
+msgid "Reviews"
+msgstr "Revisiones"
+
 #: client/src/components/admin/spring/springWords.ts
 msgctxt "the Spring, Now: a fact's name"
 msgid "Agents"
@@ -151625,6 +152427,12 @@ msgctxt "PlanEditor, label"
 msgid "Move this week up"
 msgstr "Subir esta semana"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/pages/Profile.tsx
+msgctxt "profile plate, button that starts the bio"
+msgid "Write a line about you"
+msgstr "Escriba una línea sobre usted"
+
 #: client/src/components/admin/greenhouse/ProposeSlip.tsx
 msgctxt "greenhouse propose, the vote that decides"
 msgid "a routine vote"
@@ -151820,6 +152628,12 @@ msgctxt "admin member emails"
 msgid "The addresses could not be read. Try again."
 msgstr "No se pudieron leer las direcciones. Intenta de nuevo."
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/SheetHorizon.tsx
+msgctxt "sheet horizon: under the moon's name"
+msgid "The next moon begins in {next} days"
+msgstr "La próxima luna empieza en {next} días"
+
 # needs-native-review: hard-coded English made translatable (m10), 7 Dec 2026
 #: client/src/pages/Circles.tsx
 msgctxt "circles page, a role holder with no name"
@@ -151836,6 +152650,12 @@ msgstr "La aldea no los ha entregado."
 #: client/src/components/canvas/CanvasMoon.tsx
 msgid "Offer a canvas moon gathering"
 msgstr "Ofrecer una reunión de luna en el lienzo"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileDash/ProfileTabs.tsx
+msgctxt "ProfileTabs, the tablist's name"
+msgid "Your sheet"
+msgstr "Su hoja"
 
 # needs-native-review: hard-coded English made translatable (m09), 7 Dec 2026
 #: client/src/lib/canvasWorkbook.ts
@@ -151974,6 +152794,12 @@ msgctxt "LibraryImportPanel, p"
 msgid "A dry run first. Nothing is written until you read it and press Import for real."
 msgstr "Primero una prueba sin cambios. No se escribe nada hasta que usted la lea y presione Importar de verdad."
 
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+#: client/src/components/profile/MoonCyclePanel.tsx
+msgctxt "moon popover: a part"
+msgid "This moon"
+msgstr "Esta luna"
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #. placeholder {0}: view.recap?.sentAt ? ` ${new Date(view.recap.sentAt * 1000).toLocaleDateString()}` : ""
 #: client/src/components/comms/HostRecapPanel.tsx
@@ -152107,6 +152933,12 @@ msgstr "quitado:"
 msgctxt "library shelf, what the guide is told, brief"
 msgid "What the guide reads."
 msgstr "Lo que lee la guía."
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: words for cash owed"
+msgid "cash, money, owed, paid, pay"
+msgstr "efectivo, dinero, adeudado, pagado, pago"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/HiddenMap.tsx
@@ -153228,6 +154060,12 @@ msgctxt "governance canvas, frame button: what the settings and records show"
 msgid "See"
 msgstr "Ver"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/SheetHorizon.tsx
+msgctxt "sheet horizon: where the season stands"
+msgid "Day {day} of {of}"
+msgstr "Día {day} de {of}"
+
 # needs-native-review: Admin button names, 2026-11-25
 #: client/src/components/admin/ContentEditorTab.tsx
 msgctxt "ContentEditorTab, aria-label"
@@ -153762,7 +154600,7 @@ msgid "Search Admin"
 msgstr "Buscar en Admin"
 
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
-#: client/src/pages/ProfileSettings.tsx
+#: client/src/components/profileSheet/settingsGroupWords.ts
 msgctxt "settings: a group"
 msgid "Connected tools and agents"
 msgstr "Herramientas y agentes conectados"
@@ -155747,6 +156585,12 @@ msgctxt "role terms editor, checkbox, notice period"
 msgid "Pay runs through the notice"
 msgstr "El pago continúa durante el aviso"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: a hint under the box, typed when pressed"
+msgid "notifications"
+msgstr "avisos"
+
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, the list was edited"
 msgid "A person has changed this list from the shipped one. It is changed in Players, Agent accounts."
@@ -157386,6 +158230,12 @@ msgctxt "Mail settings, danger zone keep button"
 msgid "Keep them connected"
 msgstr "Mantenerlos conectados"
 
+# needs-native-review: the two due-date dials, 8 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable season.review_window_days, label"
+msgid "How long a member has for their season review"
+msgstr "Cuánto tiempo tiene un miembro para su revisión de temporada"
+
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, Now: a purse"
 msgid "Left this moon"
@@ -157475,6 +158325,12 @@ msgstr "Encendido, la Gratitud no se puede enviar en silencio. El mensaje es lo 
 msgctxt "moon recap: MY_MOON_WORDS: saveGoals"
 msgid "Save the goals"
 msgstr "Guardar las metas"
+
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+#: client/src/components/profile/MoonCyclePanel.tsx
+msgctxt "moon popover: the next moon's first day"
+msgid "New moon: the next moon begins"
+msgstr "Luna nueva: empieza la próxima luna"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: pctText(ballot.unity)
@@ -157707,6 +158563,12 @@ msgstr "Un rango"
 msgctxt "garden stepping stone, said after a walked stone's name"
 msgid "Walked"
 msgstr "Recorrida"
+
+# needs-native-review: the two due-date dials, 8 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable season.review_window_days, description"
+msgid "A member's season review is due in the last this-many days of the season: it opens this many days before the season's last day and is due on that day. 7 is the last week, so a season ending 20 March asks for it from 13 to 20 March (the lead's rule, 8 Dec 2026). The moon popover shows the window."
+msgstr "La revisión de temporada de un miembro vence en los últimos tantos días de la temporada: se abre esa cantidad de días antes del último día de la temporada y vence ese día. 7 es la última semana, así que una temporada que termina el 20 de marzo la pide del 13 al 20 de marzo (la regla de la persona líder, 8 dic 2026). La ventana de la luna muestra el plazo."
 
 # needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
 #: client/src/pages/Admin.tsx
@@ -160016,6 +160878,12 @@ msgctxt "PagesEditor, button"
 msgid "<0/> Add a {0} ({1} of {2})"
 msgstr "<0/> Agregar un {0} ({1} de {2})"
 
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+#: client/src/components/profile/MoonCyclePanel.tsx
+msgctxt "moon popover: the prepare-by day"
+msgid "Prepare your review"
+msgstr "Prepare su revisión"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable calendar.cross_quarters, label"
@@ -160447,6 +161315,12 @@ msgstr "Registrado el {when} por {who}. {reference}"
 msgctxt "TimePollEditor, button"
 msgid "Save settings"
 msgstr "Guardar ajustes"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: a place on the profile"
+msgid "Invite someone"
+msgstr "Invitar a alguien"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/governance/GoalsList.tsx
@@ -160893,9 +161767,9 @@ msgstr "Noche"
 
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
 #: client/src/pages/Profile.tsx
-msgctxt "profile, header, link to the about section when no bio exists"
-msgid "Write one"
-msgstr "Escribir una"
+#~ msgctxt "profile, header, link to the about section when no bio exists"
+#~ msgid "Write one"
+#~ msgstr "Escribir una"
 
 # needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
 #: client/src/lib/serverWords/families/user.ts
@@ -161235,6 +162109,12 @@ msgstr "Publique trabajo como misiones que cualquiera puede tomar"
 msgctxt "sera answers"
 msgid "{name} purpose"
 msgstr "Propósito de {name}"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: words for needs"
+msgid "needs, help, support"
+msgstr "necesidades, ayuda, apoyo"
 
 #: client/src/pages/ProposeARole.tsx
 #~ msgctxt "open proposal stone"
@@ -162980,6 +163860,12 @@ msgctxt "WorkWithUs, span"
 msgid "Work With Us"
 msgstr "Trabaje con nosotros"
 
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+#: client/src/components/profile/MoonCyclePanel.tsx
+msgctxt "moon popover: the moon's last day"
+msgid "Last day of this moon"
+msgstr "Último día de esta luna"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/DecisionOutcome.tsx
 msgctxt "DecisionOutcome, dt"
@@ -164524,6 +165410,12 @@ msgstr "Registrado. Espera arriba como cualquier otro cambio, y nada se mueve ha
 msgctxt "today's card: in the village today"
 msgid "Gathering today"
 msgstr "Encuentro hoy"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/PlateParts.tsx
+msgctxt "profile plate: a key this member carries, admin access"
+msgid "Admin"
+msgstr "Administración"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: OPEN_WORDS.linkMade
@@ -167330,6 +168222,12 @@ msgctxt "draft page: a change's kind"
 msgid "New"
 msgstr "Nuevo"
 
+# needs-native-review: the profile as B+, the quest log and this week, 8 Dec 2026
+#: client/src/components/followUps/FollowUps.tsx
+msgctxt "quest log: the week drawer"
+msgid "This week"
+msgstr "Esta semana"
+
 # needs-native-review: approval cards in plain words, 2026-12-01
 #: client/src/components/approvals/ApprovalChanges.tsx
 msgctxt "approval card"
@@ -169021,9 +169919,9 @@ msgstr "Siempre con verificación de antecedentes, digan lo que digan las refere
 
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
 #: client/src/pages/Profile.tsx
-msgctxt "profile, about section, when the member has no bio"
-msgid "No bio yet. Add one to help other villagers know you."
-msgstr "Aún no hay biografía. Agregue una para que otras personas de la aldea lo conozcan."
+#~ msgctxt "profile, about section, when the member has no bio"
+#~ msgid "No bio yet. Add one to help other villagers know you."
+#~ msgstr "Aún no hay biografía. Agregue una para que otras personas de la aldea lo conozcan."
 
 # needs-native-review: a note's writer and the step it was written at, 30 Nov 2026
 #. placeholder {0}: c.by
@@ -169827,6 +170725,12 @@ msgstr "Propuestas lado a lado"
 msgctxt "the Sun Watchtower, outstanding: how many tokens have lines not yet issued"
 msgid "{kinds, plural, one {Lines in # token} other {Lines in # tokens}}"
 msgstr "{kinds, plural, one {Líneas en # token} other {Líneas en # tokens}}"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileDash/ProfileTabs.tsx
+msgctxt "ProfileTabs: the sheet's tab, what you hold: tokens, cash owed, what you borrowed"
+msgid "Inventory"
+msgstr "Inventario"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/LookPanel.tsx
@@ -171465,6 +172369,12 @@ msgctxt "Admin, uploads sweep, confirm button"
 msgid "Yes, remove these {0} file(s)"
 msgstr "Sí, quitar estos {0} archivo(s)"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: a place on the profile"
+msgid "Where it came from"
+msgstr "De dónde vino"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/YourAgentPanel.tsx
 msgctxt "YourAgentPanel, title"
@@ -172159,6 +173069,12 @@ msgctxt "quest card, what opens a gated quest, a role the village chooses"
 msgid "Held for a village role"
 msgstr "Reservado para un rol de la aldea"
 
+# needs-native-review: the moon popover and its dates, 8 Dec 2026
+#: client/src/components/profile/MoonCyclePanel.tsx
+msgctxt "moon popover: the door into this moon in My moon"
+msgid "Open it"
+msgstr "Abrir"
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: deciding on /admin/review, 25 Nov 2026
 #: client/src/pages/AdminReview.tsx
@@ -172455,6 +173371,12 @@ msgctxt "Season tab: a role term the save would lengthen"
 msgid "{0}: the term runs on to {1}, later than {2}."
 msgstr "{0}: el periodo sigue hasta el {1}, después del {2}."
 
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+#: client/src/components/profileDash/ProfileTabs.tsx
+msgctxt "ProfileTabs: the sheet's tab, your agents and the door to the Macaw Nest"
+msgid "Agents"
+msgstr "Agentes"
+
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/openProposal/decideWords.ts
 msgctxt "open proposal decide: not sent"
@@ -172569,6 +173491,12 @@ msgstr "Hecho"
 #: client/src/components/fundingRounds/RoundParts.tsx
 msgid "{markers} of {electorate} members chose, and this round needed {quorum}% of the village. Nothing was funded, and the pot keeps its money for the next round."
 msgstr "{markers} de {electorate} miembros eligieron, y esta ronda necesitaba el {quorum}% de la aldea. No se financió nada, y el fondo guarda su dinero para la próxima ronda."
+
+# needs-native-review: the profile journey pass (next step on Today), 8 Dec 2026
+#: client/src/components/profileSheet/NextOnRoad.tsx
+msgctxt "profile Today: the path's one next step, above the quest log"
+msgid "Your next step"
+msgstr "Su siguiente paso"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -174171,6 +175099,12 @@ msgctxt "admin compare"
 msgid "Counter-offer sent"
 msgstr "Contraoferta enviada"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: a place on the profile"
+msgid "Your powers"
+msgstr "Sus poderes"
+
 # needs-native-review: the investor interest form, 27 Nov 2026
 #: client/src/components/investor/InvestorInterest.tsx
 msgctxt "investor interest: the optional questions, heading"
@@ -175540,6 +176474,12 @@ msgstr "Cada correo que escribe la aldea queda registrado aquí antes de salir: 
 msgid "One proposal carries all your picks, with the terms each role offers."
 msgstr "Una sola propuesta lleva todas sus elecciones, con las condiciones que ofrece cada rol."
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/SheetDoors.tsx
+msgctxt "Profile: the top row's door to the settings page"
+msgid "Settings"
+msgstr "Ajustes"
+
 # needs-native-review: the proposal wizard, 26 Nov 2026
 #: client/src/components/governance/wizardWords.ts
 msgctxt "proposal wizard"
@@ -176694,7 +177634,7 @@ msgstr "Su biografía"
 #~ msgstr "Elija un número de metros entre {MIN_SPAN_M} y {MAX_SPAN_M}. La mayoría de las aldeas está cerca de {DEFAULT_SPAN_M}."
 
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
-#: client/src/pages/ProfileSettings.tsx
+#: client/src/components/profileSheet/settingsGroupWords.ts
 msgctxt "settings: a group"
 msgid "Language and look"
 msgstr "Idioma y aspecto"
@@ -178082,6 +179022,12 @@ msgctxt "treasury panel, recognition left to send this cycle"
 msgid "{0} of {1} left to send"
 msgstr "{0} de {1} por enviar"
 
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+#: client/src/components/profileSheet/AgentsPanel.tsx
+msgctxt "Profile agents tab: the door to /nest"
+msgid "Open the Macaw Nest"
+msgstr "Abrir el Nido de la Guacamaya"
+
 #. placeholder {0}: span(f.seconds)
 #: client/src/components/admin/spring/springWords.ts
 msgctxt "the Spring, Now: the failures report is current"
@@ -178231,6 +179177,12 @@ msgstr "Paquete de semillas del gremio de correo · {0}"
 msgctxt "server message: recording"
 msgid "A title is required"
 msgstr "Se necesita un título"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/sheetIndex.ts
+msgctxt "sheet search: a place on the profile"
+msgid "Wallet"
+msgstr "Billetera"
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/profile/VouchPanel.tsx
@@ -178815,6 +179767,12 @@ msgstr "Solicitud de contacto"
 msgctxt "profile sheet, thanks card, none received"
 msgid "No thanks yet this season."
 msgstr "Todavía no hay agradecimientos esta temporada."
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/SheetDoors.tsx
+msgctxt "Profile: the top row's door to inviting"
+msgid "Invite a friend"
+msgstr "Invitar a una amistad"
 
 # needs-native-review: hard-coded English made translatable (a03), 7 Dec 2026
 #: client/src/components/admin/SaberraSyncSchedule.tsx
@@ -179456,6 +180414,12 @@ msgctxt "voice clip beside an answer"
 msgid "Your voice for this answer"
 msgstr "Su voz para esta respuesta"
 
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileDash/ProfileTabs.tsx
+msgctxt "ProfileTabs: the sheet's tab, your path and its next step"
+msgid "Road"
+msgstr "Camino"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Profile.tsx
 msgctxt "Profile, label"
@@ -179832,6 +180796,12 @@ msgctxt "calendar: go to today"
 msgid "Today"
 msgstr "Hoy"
 
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+#: client/src/components/profileSheet/AgentsPanel.tsx
+msgctxt "Profile agents tab: the acts failed"
+msgid "This list did not load. The Macaw Nest has the whole history."
+msgstr "Esta lista no cargó. El Nido de la Guacamaya tiene todo el historial."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/setupGame/JourneyView.tsx
 msgctxt "JourneyView, p"
@@ -180178,6 +181148,12 @@ msgstr "Por luna"
 msgctxt "the agenda library: the button"
 msgid "Add an agenda item"
 msgstr "Agregar un punto de agenda"
+
+# needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
+#: client/src/components/profileSheet/PlateParts.tsx
+msgctxt "profile plate: the figure for how much the member gives"
+msgid "you give, only you see this"
+msgstr "lo que da, solo usted lo ve"
 
 # needs-native-review: advice on a role proposal, 7 Dec 2026
 #: client/src/components/roleProposal/ProposalAdvice.tsx

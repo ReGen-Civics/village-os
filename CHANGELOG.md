@@ -42,6 +42,43 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.77 (2026-12-09)
+
+### What changed for your village
+
+- **The profile reads better on a phone.** The next step on your road now stands above the plate on a narrow screen (beside it on a wide one, as before), and the corner moon steps aside while you scroll down the page and comes back when you scroll up, reach the top, or move to it with the keyboard.
+- **The proposed-changes page no longer leaves a timer running** after you leave it.
+- **Two privacy tests no longer fail by chance.** They checked for a short number that a timestamp or a random id could also contain; they now check the stored fields for the full value.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration.
+
+---
+
+## 1.4.76 (2026-12-09)
+
+### What changed for your village
+
+- **The role proposal form opens faster.** The screens shown after sending and after confirming an email now load only when they are needed, so every visitor downloads less before they start.
+- **A calmer list of Sera's offers.** Easy ones come first, one line each, with one "Take all".
+- **Role settings name their roles.** A setting that holds role ids shows the role names, from the org chart, on its card and on the settings page.
+- **An empty value reads "blank".** A setting whose value or default is empty says "blank", where it used to end a sentence with nothing ("The platform starts at .").
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration.
+
+---
+
 ## 1.4.75 (2026-12-09)
 
 ### What changed for your village
