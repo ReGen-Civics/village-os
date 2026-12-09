@@ -166,10 +166,23 @@ export function volunteerLine(i18n: I18n, kind: FrontKind | null): string | null
 }
 
 /** The status pill's kind: "Open paid role" for a paid track, "Open role" for every other (the lead, 23 Nov 2026). */
-export type PillKind = "open" | "openPaid" | "upcoming" | "upcomingPaid";
-/** `soon`: the role is coming soon, so its pill never says open (Nikita's QA, 9 Dec 2026: "Open role" beside "Join the waitlist"). */
-export const pillKind = (kind: FrontKind | null, soon = false): PillKind =>
-  soon ? (kind === "paid" ? "upcomingPaid" : "upcoming") : kind === "paid" ? "openPaid" : "open";
+export type PillKind = "open" | "openPaid" | "upcoming" | "upcomingPaid" | "filled";
+/**
+ * `soon`: the role is coming soon, so its pill never says open (Nikita's QA, 9 Dec 2026: "Open role" beside "Join the
+ * waitlist"). `filled`: its holders cover it and it asks for nobody more (`filledSeat`), so the pill says so.
+ */
+export const pillKind = (kind: FrontKind | null, soon = false, filled = false): PillKind =>
+  filled ? "filled" : soon ? (kind === "paid" ? "upcomingPaid" : "upcoming") : kind === "paid" ? "openPaid" : "open";
+
+/**
+ * A featured role its holders cover now, asking for nobody more (the roles e2e pass, 9 Dec 2026: a held founding role
+ * read "Open paid role" with "Make a proposal by 17 December" above its own "Covered"). Its row stops saying open, gives
+ * no last day to apply, and counts as filled. The fill decides where the village sent one, because a shared role stays
+ * open below its target (Rye, 14 Nov 2026, ruling 4); the seat's state decides where it did not. A role still
+ * recruiting ("More players welcome") stays open whatever it holds.
+ */
+export const filledSeat = (seat: { state?: unknown; recruiting?: unknown } | null | undefined, fill?: { covered?: boolean } | null): boolean =>
+  seat?.recruiting !== true && (fill ? fill.covered === true : seat?.state === "filled");
 
 /**
  * A role that is coming soon, read the way the full card's act reads it (FullRoleCard.tsx `soon`): its act is the
