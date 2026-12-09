@@ -132,3 +132,13 @@ msgstr "Nota de hechos, escrita por IA"
 msgctxt "admin gate card, AI note: the mark that says a machine wrote it"
 msgid "Written by AI"
 msgstr "Escrita por IA"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "game variable gate.ai_note, label"
+msgid "A factual AI note on each application, for the people reviewing"
+msgstr "Una nota factual de IA en cada solicitud, para quienes la revisan"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "game variable gate.ai_note, description"
+msgid "On, the people reviewing an application see a short factual note beside it: what the applicant wrote against the role card's requirements, each marked stated, not stated or unclear, what is missing, questions to ask in the conversation, and the same facts for everyone proposing for that role, in the order they arrived. It never votes, scores, ranks or recommends, and it reads only the application's own words, never a photo, a link, a voice or anybody's vote. Applicants never see it. Off, no note is written and none is shown."
+msgstr "Encendida, quienes revisan una solicitud ven una breve nota factual a su lado: lo que la persona escribió frente a los requisitos de la tarjeta del rol, cada uno marcado como indicado, no indicado o poco claro, lo que falta, preguntas para la conversación, y los mismos datos de todas las personas que proponen para ese rol, en el orden en que llegaron. Nunca vota, puntúa, clasifica ni recomienda, y lee solo las propias palabras de la solicitud, nunca una foto, un enlace, una voz ni el voto de nadie. Quienes solicitan nunca la ven. Apagada, no se escribe ninguna nota y no se muestra ninguna."

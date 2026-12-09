@@ -93,6 +93,7 @@ import { effectiveLifecycle } from "../lib/modules";
 import { listOrgRoles } from "../lib/orgChart";
 import { noteApplicantOf, noteVersion, writeApplicantNote, NOT_READ, type NoteRoleCard } from "../lib/applicantNote";
 import { DEFAULT_ASSISTANT_MODEL, resolveKey } from "../lib/assistant";
+import { guardedFetchJson } from "../lib/toolcheck";
 import { anthropicProvider } from "../lib/assistantProviders";
 import { NOTE_WORDS, inArrivalOrder, type KeptNote } from "../../shared/applicantNote";
 import { sectionsForMany } from "../lib/roleCardSections";
@@ -1292,9 +1293,14 @@ confirmedAt: p.confirmedAt,
     const key = resolveKey(process.env);
     if (!key) return null;
     const req = anthropicProvider.request({ key: key.key, model: DEFAULT_ASSISTANT_MODEL, maxTokens: 1200, system, messages: [{ role: "user", content: message }] });
-    const res = await fetch(req.url, { method: "POST", headers: req.headers, body: JSON.stringify(req.body) });
-    if (!res.ok) return null;
-    return anthropicProvider.parse(await res.json()).text;
+    // Through the pinned, range-checked dialer like every outbound call, so it carries a correlation id and lands in the
+    // call record. It throws on a refusal or any answer outside 2xx, which is no note.
+    try {
+      const data = await guardedFetchJson(req.url, 60_000, { method: "POST", body: req.body, headers: req.headers as Record<string, string> });
+      return anthropicProvider.parse(data).text;
+    } catch {
+      return null;
+    }
   });
   app.get("/api/admin/open-proposals/:id/ai-note", async (req, res) => {
     res.setHeader("Cache-Control", "private, no-store");
