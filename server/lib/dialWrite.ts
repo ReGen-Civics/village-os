@@ -42,6 +42,7 @@ import { closedAtLaunchRefusal, closesAtLaunch, voteRuleDialClosed } from "./lau
 import { setVariable } from "./variables";
 import { SOURCE_CAP_KEYS, WEIGHT_CAP_ON_KEY, WEIGHT_CAP_PCT_KEY } from "./governanceWeights";
 import { refusalWords } from "./refuse";
+import { askedGroupRefusal } from "./minYesCheck";
 
 /** The dials a started Game answers for itself: the mode and token by a governance_mode ballot, the caps by a proposal. */
 export const WEIGHT_KEYS_AFTER_START = new Set<string>(["governance.weight_mode", "governance.weight_token", WEIGHT_CAP_ON_KEY, WEIGHT_CAP_PCT_KEY, ...SOURCE_CAP_KEYS]);
@@ -128,7 +129,7 @@ export function dialWritePath(f: DialPathFacts, key: string): DialPathAnswer {
       after: null,
     };
   }
-  if (key === QUORUM_FALLBACK_KEY) return { path: "village", before: { status: 409, body: { error: QUORUM_FALLBACK_ADMIN_ROUTE, proposeInstead: true } }, after: null };
+  if (key === QUORUM_FALLBACK_KEY) return { path: "village", before: { status: 409, body: { ...refusalWords("dial.quorumFallbackItsOwnDoor", QUORUM_FALLBACK_ADMIN_ROUTE), proposeInstead: true } }, after: null };
   if (closesAtLaunch(key) && voteRuleDialClosed(key, f.started, f.verdict.reachedPast)) {
     return { path: "village", before: null, after: { status: 409, body: { error: closedAtLaunchRefusal(key), code: "vote_rule_dial_closed_at_launch", proposeInstead: true } } };
   }
@@ -231,7 +232,7 @@ export async function writeDial(
   if (raw === undefined || raw === null) return { status: 400, body: { ...refusalWords("dial.valueRequired", "A value is required") } };
   // The launch vote needs three yeses (Rye, 2026-11-28). A smaller number was stored and never applied, so it is refused.
   if (key === "governance.launch_min_electorate" && Number(String(raw).trim()) < 3) {
-    return { status: 400, body: { error: LAUNCH_NUMBER_BELOW_THREE } };
+    return { status: 400, body: { ...refusalWords("dial.launchVoteNeedsLeastThree", LAUNCH_NUMBER_BELOW_THREE) } };
   }
   // D2a (server/lib/launchDoors.ts): after launch the dials that decide how votes pass, and the
   // issuance cap, move only by the village's vote. The founder seated as a steward who broke the glass keeps the door.
@@ -297,6 +298,11 @@ export async function writeDial(
     // is a refusal the member meets and the admin never sees.
     if (slug.length > 120) return { status: 400, body: { ...refusalWords("dial.hyphaSpaceSlugCannotLonger", "A Hypha space slug cannot be longer than 120 characters.") } };
   }
+
+  // A minimum of yeses no round can reach, or consenting roles that would leave the stored one unreachable, leaves
+  // every round open for good (the lead, 8 Dec 2026, #2389 and finding 57). The change set runs the same check.
+  const unreachable = await askedGroupRefusal(getPool(), { [key]: String(raw) });
+  if (unreachable) return { status: 400, body: { ...unreachable.words } };
 
   const result = await setVariable(getPool(), key, String(raw));
   if (!result.ok) return { status: 400, body: { error: result.error } };

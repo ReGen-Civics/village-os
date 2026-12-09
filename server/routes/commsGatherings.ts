@@ -56,8 +56,8 @@ export type GatheringRoutesDeps = Pick<
 const JOIN_PER_IP = 120;
 const JOIN_WINDOW_MS = 10 * 60 * 1000;
 
-const NOT_HERE = { error: "That gathering isn't on the calendar." };
-const HOSTS_ONLY = { error: "Only a gathering's organisers change its emails." };
+const NOT_HERE = { ...refusalWords("comms.gatheringIsntCalendar", "That gathering isn't on the calendar.") };
+const HOSTS_ONLY = { ...refusalWords("comms.onlyGatheringsOrganisersChangeIts", "Only a gathering's organisers change its emails.") };
 
 /** An http or https link, or null. The room is a host's link; nothing else is followed. */
 function roomUrl(raw: string | null): string | null {

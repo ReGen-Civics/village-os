@@ -236,7 +236,7 @@ export async function payCircleBonus(pool: Pool, input: PayBonusInput): Promise<
    * key one token's payment under another token's name and let both be paid.
    */
   // Gratitude is only sent member to member (Rye, 2026-10-23), so no bonus mints it.
-  if (input.tokenSlug === "gratitude") return { ok: false, error: GRATITUDE_ONLY_SENT };
+  if (input.tokenSlug === "gratitude") return { ok: false, ...refusalWords("circle.gratitudeOnlyEverSentOne", GRATITUDE_ONLY_SENT) };
   if (treasuryTokenFor(input.award.unit) !== input.tokenSlug) {
     return {
       ok: false,

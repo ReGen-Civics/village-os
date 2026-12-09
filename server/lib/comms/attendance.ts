@@ -28,7 +28,7 @@ import { refusalWords } from "../refuse";
 
 export type AttendanceOutcome = { ok: true; view: AttendanceView } | { ok: false; status: number; error: string };
 
-const NOT_FOUND = { ok: false as const, status: 404, error: "This gathering isn't on the calendar." };
+const NOT_FOUND = { ok: false as const, status: 404, ...refusalWords("comms.gatheringIsnTCalendar", "This gathering isn't on the calendar.") };
 
 /** The host's list for one evening: everybody who answered or was marked, with their mark. */
 export async function attendanceView(deps: GuestDeps, eventId: string, occurrenceKey: string): Promise<AttendanceOutcome> {

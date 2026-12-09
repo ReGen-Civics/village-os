@@ -24,6 +24,28 @@
   --kit-warn: var(--garden-warn, var(--color-foreground));
   --kit-ring: var(--color-ring, var(--kit-gold));
 }
+/* The admin's own pages (`admin-root`) stand inside the garden's page but paint in the sheet's own names (--card,
+   --border, --background ...), which `.sheet-night` points at the mode: light in Golden Hour, night in Canopy at Night.
+   The --color-* names are fixed at the root and stay light in both, so the pane's set reads the sheet's names, never
+   the garden's. A custom property is resolved where it is declared, so the names above, set on the garden's kit-page,
+   reach a field inside the admin pane already fixed to the garden's night: on a light panel the box drew as a solid
+   night slab (Admin > Pages, "One sentence about the village", 8 Dec 2026). Declared on the pane itself and on every
+   kit piece inside it, so both a bare field and a piece standing in the pane take the pane's world. */
+.admin-root, .admin-root :where([class*="kit-"]) {
+  --kit-ink: var(--foreground);
+  --kit-soft: var(--muted-foreground);
+  --kit-ground: var(--background);
+  --kit-surface: var(--card);
+  --kit-raised: var(--muted);
+  --kit-line: var(--border);
+  --kit-gold: var(--sheet-notice, var(--color-notice));
+  --kit-gold-lit: var(--sheet-notice, var(--color-notice));
+  --kit-gold-deep: var(--sheet-notice, var(--color-notice));
+  --kit-warm: var(--muted);
+  --kit-wood: var(--muted);
+  --kit-warn: var(--foreground);
+  --kit-ring: var(--ring, var(--kit-gold));
+}
 
 /* ---------- The page skeleton ---------- */
 .kit-page {

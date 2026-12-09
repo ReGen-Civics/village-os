@@ -205,7 +205,7 @@ describe.skipIf(!configured)("priorities everyone can see, on a real schema", ()
 
   it("3. the board is kept behind the gate, voted in a meeting, and keeps the order the facilitator set", async () => {
     const refused = await as("m-cai", "POST /api/session-templates/board", { body: { text: "A rain tank" } });
-    expect(refused).toEqual({ status: 403, body: { error: PRIORITY_REFUSALS.mayNotKeep } });
+    expect(refused).toEqual({ status: 403, body: { error: PRIORITY_REFUSALS.mayNotKeep, code: "session.keepingBoardPeopleWhoMay" } });
     expect((await as("m-ana", "POST /api/session-templates/board", { body: { text: "A rain tank", ownerRoleId: "role-nope" } })).body.error).toBe(PRIORITY_REFUSALS.roleUnknown);
 
     ok(await as("m-ana", "POST /api/session-templates/board", { body: { text: "A rain tank", servesGoalId: goals[0].id, ownerRoleId: "role-water" } }));

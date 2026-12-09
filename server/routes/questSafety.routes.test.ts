@@ -153,7 +153,7 @@ describe.skipIf(!configured)("safety on physical quests (MySQL)", () => {
     expect((await call("POST", "/api/me/age-band", { band: "16to17" })).status).toBe(200);
     const r = await call("POST", "/api/game/quests/s-roof/claim");
     expect(r.status).toBe(403);
-    expect(r.body).toEqual({ error: "Everyone on this quest is at least 18. The board has other quests open to you.", minAge: 18 });
+    expect(r.body).toEqual({ error: "Everyone on this quest is at least 18. The board has other quests open to you.", minAge: 18, code: "quest.everyoneQuestLeastBoardOther", values: { minAge: 18 } });
 
     const change = await call("POST", "/api/me/age-band", { band: "18plus" });
     expect(change.status, "a member says their band once").toBe(409);

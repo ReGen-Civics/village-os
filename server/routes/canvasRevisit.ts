@@ -56,7 +56,7 @@ import { readConfigDocument, writeConfigDocument } from "../repos/appConfigDocs"
 import { readCanvasSeason } from "../repos/canvasSeason";
 import { GAME_CONFIG } from "../../shared/gameConfig";
 import { CANVAS_MEMBERS_ONLY, mayReadCanvas } from "./canvas";
-import { refuse } from "../lib/refuse";
+import { refusalWords, refuse } from "../lib/refuse";
 
 /** The `app_config` key that remembers which gathering was offered, so the offer is made once. */
 export const CANVAS_MOON_KEY = "canvas-moon";
@@ -149,7 +149,7 @@ export function register(app: Express, deps: CanvasRevisitRouteDeps): void {
   app.get("/api/canvas/moon", async (req, res) => {
     const user = await deps.authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
-    if (!(await mayReadCanvas(deps, req, user))) return res.status(403).json({ error: CANVAS_MEMBERS_ONLY });
+    if (!(await mayReadCanvas(deps, req, user))) return refuse(res, 403, "common.canvasItsSeasonVillagesMembers", CANVAS_MEMBERS_ONLY);
     const next = nextNewMoonAfter(new Date());
     if (!next) return res.json({ next: null, gathering: null, mayOffer: false, calendarOn: false });
     const [question, gathering, ctx] = await Promise.all([
@@ -172,8 +172,8 @@ export function register(app: Express, deps: CanvasRevisitRouteDeps): void {
   app.post("/api/canvas/moon/gathering", async (req, res) => {
     const user = await deps.authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
-    if (!(await deps.guardCapability(req, res, "event.manage", { status: 403, body: { error: MOON_OFFER_REFUSAL } }))) return;
-    if (effectiveLifecycle("events") === "off") return res.status(409).json({ error: MOON_CALENDAR_OFF });
+    if (!(await deps.guardCapability(req, res, "event.manage", { status: 403, body: { ...refusalWords("canvas.offeringGatheringWhoeverManagesVillages", MOON_OFFER_REFUSAL) } }))) return;
+    if (effectiveLifecycle("events") === "off") return refuse(res, 409, "canvas.calendarSwitchedOffVillageThere", MOON_CALENDAR_OFF);
     const already = await offered(deps);
     if (already) {
       return refuse(res, 409, "canvas.canvasMoonAlreadyCalendarS", "The canvas moon is already on the calendar's list.", undefined, { gathering: already });

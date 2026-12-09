@@ -823,7 +823,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       const path = fill(MOON_ROUTES.importPack, { cycle });
       // The preview is read fresh on both calls, so a token binds exactly what would be written now.
       const preview = await ctx.dispatch("POST", path, { pack: args.pack });
-      if (preview.status === 404) return { ok: false, error: NOT_OPEN };
+      if (preview.status === 404) return { ok: false, ...refusalWords("agent.myMoonNotOpenHere", NOT_OPEN) };
       if (preview.status >= 300) return refusal("The pack was refused", preview);
       const p = (preview.body && typeof preview.body === "object" ? preview.body : {}) as Record<string, unknown>;
       const echo = { cycle, previewHash: p.previewHash ?? null, preview: p.preview ?? null };
@@ -892,7 +892,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     async run(args, ctx) {
       const cycle = typeof args.cycleId === "string" ? args.cycleId.slice(0, 32) : "";
       const a = await ctx.dispatch("GET", `${MOON_ROUTES.queue}${cycle ? `?cycle=${encodeURIComponent(cycle)}` : ""}`);
-      if (a.status === 404) return { ok: false, error: NOT_OPEN };
+      if (a.status === 404) return { ok: false, ...refusalWords("agent.myMoonNotOpenHere", NOT_OPEN) };
       return a.status === 200 ? { ok: true, result: a.body } : refusal("The queue could not be read", a);
     },
   },
@@ -907,7 +907,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     async run(args, ctx) {
       const cycle = typeof args.cycleId === "string" ? args.cycleId.slice(0, 32) : "";
       const a = await ctx.dispatch("GET", `/api/moon-review/signals${cycle ? `?cycle=${encodeURIComponent(cycle)}` : ""}`);
-      if (a.status === 404) return { ok: false, error: NOT_OPEN };
+      if (a.status === 404) return { ok: false, ...refusalWords("agent.myMoonNotOpenHere", NOT_OPEN) };
       return a.status === 200 ? { ok: true, result: a.body } : refusal("The signals could not be read", a);
     },
   },
@@ -1090,7 +1090,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       const pressKind: ConfirmKind | null = full ? "full_access" : lead && LEAD_APPROVED_NEEDS_PRESS ? "lead_approved" : null;
       if (pressKind && !ctx.personYes) {
         await record("refused");
-        return { ok: false, error: AGENT_CONFIRM_WORDS.notWired, detail: { code: "person_yes_not_wired" } };
+        return { ok: false, ...refusalWords("agent.serverCannotAskPersonsYes", AGENT_CONFIRM_WORDS.notWired), detail: { code: "person_yes_not_wired" } };
       }
       if (args.confirmToken === undefined) {
         let asked: { id: string; status: ConfirmState; expiresAt: string } | null = null;
@@ -1141,7 +1141,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       // The yes is spent once, by this write: a second spend of the same yes finds it gone.
       if (yes && !(await ctx.personYes!.spend(yes.id))) {
         await record("refused");
-        return { ok: false, error: AGENT_CONFIRM_WORDS.gone, detail: { code: "person_yes_spent" } };
+        return { ok: false, ...refusalWords("agent.yesNoLongerWaitingPressed", AGENT_CONFIRM_WORDS.gone), detail: { code: "person_yes_spent" } };
       }
       const confirmed: ConfirmedInApp | undefined = yes?.decidedBy ? { userId: yes.decidedBy, at: yes.decidedAt ?? new Date().toISOString(), id: yes.id } : undefined;
       // RECORDED BEFORE IT IS WRITTEN (audit, 15 Nov 2026): keyed on the spent confirm token, so one write is one key

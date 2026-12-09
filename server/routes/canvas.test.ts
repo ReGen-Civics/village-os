@@ -164,7 +164,7 @@ describe.skipIf(!configured)("the canvas routes", () => {
       expect((await call("POST", "/api/canvas/readings", "pen", reading({ blockId: "purpose", level: 3 }))).status).toBe(201);
       const r = await call("GET", "/api/canvas", "stranger");
       expect(r.status).toBe(403);
-      expect(r.body).toEqual({ error: CANVAS_MEMBERS_ONLY });
+      expect(r.body).toEqual({ error: CANVAS_MEMBERS_ONLY, code: "common.canvasItsSeasonVillagesMembers" });
       expect(JSON.stringify(r.body)).not.toContain("Wren");
       // The same reading, to an admitted member and to an admin who was never admitted: both read the recorder.
       for (const as of ["member", "admin"] as const) {
@@ -180,7 +180,7 @@ describe.skipIf(!configured)("the canvas routes", () => {
       expect(granted.body.blocks.map((b: any) => b.id)).toEqual([...CANVAS_BLOCK_IDS]);
       const below = await call("GET", "/api/canvas", "belowDoor");
       expect(below.status).toBe(403);
-      expect(below.body).toEqual({ error: CANVAS_MEMBERS_ONLY });
+      expect(below.body).toEqual({ error: CANVAS_MEMBERS_ONLY, code: "common.canvasItsSeasonVillagesMembers" });
     });
 
     it("tells the pen and a pre-handover admin they may record, and a plain member they may not", async () => {
@@ -222,7 +222,7 @@ describe.skipIf(!configured)("the canvas routes", () => {
     it("refuses a member who does not hold the pen, in words, and writes nothing", async () => {
       const post = await call("POST", "/api/canvas/readings", "member", reading());
       expect(post.status).toBe(403);
-      expect(post.body).toEqual({ error: CANVAS_PEN_REFUSAL });
+      expect(post.body).toEqual({ error: CANVAS_PEN_REFUSAL, code: "canvas.recordingCanvasReadingWhoeverHolds" });
       expect(await allCanvasReadings(pool)).toEqual([]);
     });
 

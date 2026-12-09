@@ -14,4 +14,10 @@ export const compiledBy = i18n;
 export const words: Readonly<Record<string, MessageDescriptor>> = {
   "pay.lotLinksOneHourTry": msg({ message: "That is a lot of links in one hour. Try again in a little while.", context: "server message: pay" }),
   "pay.lotSearchingTryAgainLittle": msg({ message: "That is a lot of searching. Try again in a little while, or ask for their link.", context: "server message: pay" }),
+  "pay.noVentureHereTakesPayments": msg({ message: "No venture here takes payments by that link. Check it with the person who sent it.", context: "server message: pay" }),
+  "pay.nobodyHereHandleCheckLink": msg({ message: "Nobody here has that handle. Check the link with the person who sent it.", context: "server message: pay" }),
+  "pay.ownRequestLinkSharePerson": msg({ message: "That is your own request link. Share it with the person paying you.", context: "server message: pay" }),
+  "pay.searchingPeopleMembersAskPerson": msg({ message: "Searching for people is for members. Ask the person for their request link or QR code.", context: "server message: pay" }),
+  "pay.ventureRunShareItsLink": msg({ message: "That is a venture you run. Share its link with the person paying it.", context: "server message: pay" }),
+  "pay.venturesCannotTakePaymentsHere": msg({ message: "Ventures cannot take payments here yet.", context: "server message: pay" }),
 };

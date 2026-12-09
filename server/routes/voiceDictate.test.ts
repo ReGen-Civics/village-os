@@ -116,15 +116,15 @@ describe("the dictation door, over real HTTP", () => {
 
   it("refuses a stranger and an agent's account before anything is read or sent", async () => {
     expect(await on(null)).toBe(false);
-    expect(await send(null)).toEqual({ status: 401, body: { error: TRANSCRIBE_WORDS.signIn } });
+    expect(await send(null)).toEqual({ status: 401, body: { error: TRANSCRIBE_WORDS.signIn, code: "open.signWordsWrittenDown" } });
     state.agents.add("7");
     expect(await on("7")).toBe(false);
-    expect(await send("7")).toEqual({ status: 401, body: { error: TRANSCRIBE_WORDS.signIn } });
+    expect(await send("7")).toEqual({ status: 401, body: { error: TRANSCRIBE_WORDS.signIn, code: "open.signWordsWrittenDown" } });
     expect(state.calls).toEqual([]);
   });
 
   it("refuses the connector: a request marked as an agent's hand is refused though it carries a person's token", async () => {
-    expect(await send("41", VOICE_DICTATE_PATH, "", { "x-village-connector": "1" })).toEqual({ status: 401, body: { error: TRANSCRIBE_WORDS.signIn } });
+    expect(await send("41", VOICE_DICTATE_PATH, "", { "x-village-connector": "1" })).toEqual({ status: 401, body: { error: TRANSCRIBE_WORDS.signIn, code: "open.signWordsWrittenDown" } });
     const on = await fetch(`${base}${VOICE_DICTATE_PATH}`, { headers: { Authorization: "Bearer member-41", "x-village-connector": "1" } }).then((r) => r.json() as Promise<any>); // module-review-ok: a test calling its own local server
     expect(on.on).toBe(false);
     expect(state.calls).toEqual([]);
@@ -134,10 +134,10 @@ describe("the dictation door, over real HTTP", () => {
     state.caps = { perHour: 2, perPersonDay: 40, perDay: 200 };
     expect((await send("41")).status).toBe(200);
     expect((await send("41")).status).toBe(200);
-    expect(await send("41")).toEqual({ status: 429, body: { error: TRANSCRIBE_WORDS.tooManyPerson } });
+    expect(await send("41")).toEqual({ status: 429, body: { error: TRANSCRIBE_WORDS.tooManyPerson, code: "open.youveHadLotRecordingsWritten" } });
     state.caps = { perHour: 20, perPersonDay: 40, perDay: 0 };
     expect(await on("42")).toBe(false);
-    expect(await send("42")).toEqual({ status: 404, body: { error: TRANSCRIBE_WORDS.off, on: false } });
+    expect(await send("42")).toEqual({ status: 404, body: { error: TRANSCRIBE_WORDS.off, code: "open.writingRecordingsDownIsntSwitched", on: false } });
     expect(state.calls).toHaveLength(2);
   });
 
@@ -149,13 +149,13 @@ describe("the dictation door, over real HTTP", () => {
   });
 
   it("fails closed: with no way to tell a person from an agent, nobody is let in", async () => {
-    expect(await send("41", VOICE_DICTATE_PATH, "/blind")).toEqual({ status: 401, body: { error: TRANSCRIBE_WORDS.signIn } });
+    expect(await send("41", VOICE_DICTATE_PATH, "/blind")).toEqual({ status: 401, body: { error: TRANSCRIBE_WORDS.signIn, code: "open.signWordsWrittenDown" } });
     expect(state.calls).toEqual([]);
   });
 
   it("caps each person at their own hour, counted apart from an applicant's clips", async () => {
     for (let i = 0; i < VOICE_DICTATE_PER_HOUR; i += 1) expect((await send("41")).status).toBe(200);
-    expect(await send("41")).toEqual({ status: 429, body: { error: TRANSCRIBE_WORDS.tooManyPerson } });
+    expect(await send("41")).toEqual({ status: 429, body: { error: TRANSCRIBE_WORDS.tooManyPerson, code: "open.youveHadLotRecordingsWritten" } });
     // Another person still has theirs.
     expect((await send("42")).status).toBe(200);
     expect([...state.hits.keys()].every((k) => k.startsWith("voice-dictate:"))).toBe(true);
@@ -252,7 +252,7 @@ describe("one take in pieces counts as one take (shared caps, the lead, 30 Nov 2
     expect(state.calls).toBe(10);
     // A second take is counted, and the third is over the hour.
     expect((await piece("41", { piece: "0" })).status).toBe(200);
-    expect(await piece("41", { piece: "0" })).toEqual({ status: 429, body: { error: TRANSCRIBE_WORDS.tooManyPerson } });
+    expect(await piece("41", { piece: "0" })).toEqual({ status: 429, body: { error: TRANSCRIBE_WORDS.tooManyPerson, code: "open.youveHadLotRecordingsWritten" } });
   });
 
   it("CONTROL: pieces sent with no take id are each counted, and the hour refuses the third", async () => {

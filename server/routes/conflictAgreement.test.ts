@@ -238,7 +238,7 @@ describe.skipIf(!configured)("the conflict agreement's doors", () => {
     it("the full view asks a visitor to sign in and tells an account the village has not admitted what it can read", async () => {
       expect((await call("GET", "/api/conflict-agreement", null)).status).toBe(401);
       const r = await call("GET", "/api/conflict-agreement", "stranger");
-      expect(r).toEqual({ status: 403, body: { error: AGREEMENT_MEMBERS_ONLY } });
+      expect(r).toEqual({ status: 403, body: { error: AGREEMENT_MEMBERS_ONLY, code: "conflict.fullAgreementItsContactsVillages" } });
     });
 
     it("a member reads the agreement their old exit policy describes, with who holds each role today", async () => {
@@ -419,7 +419,7 @@ describe.skipIf(!configured)("the conflict agreement's doors", () => {
       expect((await readConfigDocument<any>(pool, CONFLICT_AGREEMENT_KEY))?.adoptedBy).toBe("ca-admin");
 
       const vote = await call("POST", "/api/governance/conflict-agreement-changes", "proposer", { agreement: agreement({ replyHours: 12 }) });
-      expect(vote).toEqual({ status: 409, body: { error: AGREEMENT_FOUNDERS_NOW } });
+      expect(vote).toEqual({ status: 409, body: { error: AGREEMENT_FOUNDERS_NOW, code: "conflict.beforeGameStartsFoundersWrite" } });
     });
 
     it("after the Birthing: the admin is sent to the vote, a member without proposal.open is refused, and a holder opens it", async () => {
@@ -428,7 +428,7 @@ describe.skipIf(!configured)("the conflict agreement's doors", () => {
 
       expect(await call("PUT", "/api/admin/conflict-agreement", "admin", { agreement: agreement({ replyHours: 12 }), adopt: true })).toEqual({
         status: 409,
-        body: { error: AGREEMENT_BALLOT_NOW, frame: null },
+        body: { error: AGREEMENT_BALLOT_NOW, code: "conflict.gameStartedChangeConflictAgreement", frame: null },
       });
       expect((await call("POST", "/api/governance/conflict-agreement-changes", "member", { agreement: agreement({ replyHours: 12 }) })).status).toBe(403);
       expect((await call("POST", "/api/governance/conflict-agreement-changes", "proposer", { agreement: agreement() })).body.error).toBe(

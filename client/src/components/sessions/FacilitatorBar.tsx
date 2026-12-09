@@ -41,10 +41,10 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
-import { SESSION_STAGES, STAGE_DEFS, type SessionStage, type SessionView } from "@shared/sessions";
+import { SESSION_STAGES, type SessionStage, type SessionView } from "@shared/sessions";
 import { BTN_FORWARD, BTN_QUIET, BTN_SECONDARY, INPUT, LABEL } from "./roomUi";
 import type { RoomActions } from "./useSessionRoom";
-import { ON_BEHALF_COPY } from "@shared/sessionOnBehalf";
+import { useOnBehalfWords, useStageDefs } from "./roomStageWords";
 import { useRoomWords } from "@/components/sessions/roomWords";
 
 export default function FacilitatorBar({
@@ -65,6 +65,8 @@ export default function FacilitatorBar({
   discard?: ReactNode;
 }) {
   const RC = useRoomWords();
+  const STAGE_DEFS = useStageDefs();
+  const ON_BEHALF_COPY = useOnBehalfWords();
   const [panel, setPanel] = useState<"cues" | "hosts" | null>(null);
   const [busy, setBusy] = useState(false);
   const [handTo, setHandTo] = useState("");

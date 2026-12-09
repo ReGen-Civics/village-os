@@ -131,7 +131,7 @@ describe.skipIf(!configured)("the closing words' pen (D6)", () => {
 
   it("before the Birthing: an admin adopts, and nobody opens a vote", async () => {
     const vote = await call("POST", "/api/governance/closing-policy-changes", "proposer", { policyId: "own-words", statement: OWN_WORDS });
-    expect(vote).toEqual({ status: 409, body: { error: CLOSING_FOUNDERS_NOW } });
+    expect(vote).toEqual({ status: 409, body: { error: CLOSING_FOUNDERS_NOW, code: "closing.beforeGameStartsExitPolicys" } });
     const adopt = await call("PUT", "/api/admin/exit-policy/closing", "admin", { policyId: "own-words", statement: OWN_WORDS, adopt: true });
     expect(adopt.status, JSON.stringify(adopt.body)).toBe(200);
     expect(exitPolicyRepo.get().closing.statement).toBe(OWN_WORDS);

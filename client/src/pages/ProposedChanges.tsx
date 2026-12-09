@@ -56,6 +56,9 @@ const headers = (): Record<string, string> => {
   const t = authToken();
   return t ? { Authorization: `Bearer ${t}`, "Content-Type": "application/json" } : { "Content-Type": "application/json" };
 };
+/** Save one proposal's edits as its draft. */
+const putDraft = (id: string, body: Record<string, unknown>) =>
+  fetch(`/api/admin/proposals/${encodeURIComponent(id)}/draft`, { method: "PUT", headers: headers(), body: JSON.stringify({ body }) });
 
 type StatusFilter = "all" | "waiting" | "decided";
 type Result = { id: string; ok: boolean; error?: string; field?: string | null; note?: string; stale?: Array<{ id: string; summary: string }> };
@@ -93,6 +96,10 @@ export function ProposalsDesk({ embedded = false, onDecided }: { embedded?: bool
   // Opened from /admin/review with ?find=B-71, it starts searched for that code.
   const [find, setFind] = useState(() => (typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("find") ?? "").slice(0, 80));
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  /** The edits a timer is still holding, by proposal, so leaving the page can send them at once. */
+  const unsent = useRef<Record<string, Record<string, unknown>>>({});
+  /** False once the page has gone: a save that answers after that draws nothing. */
+  const shown = useRef(true);
 
   const load = useCallback(async (): Promise<ReviewPayload | null> => {
     try {
@@ -132,15 +139,32 @@ export function ProposalsDesk({ embedded = false, onDecided }: { embedded?: bool
   /** Save one proposal's edits as a draft, a moment after the last keystroke. */
   const saveDraft = useCallback((id: string, body: Record<string, unknown>) => {
     clearTimeout(timers.current[id]);
+    unsent.current[id] = body;
     setSaved((s) => ({ ...s, [id]: "saving" }));
     timers.current[id] = setTimeout(async () => {
+      delete unsent.current[id];
+      let state: "saved" | "failed";
       try {
-        const r = await fetch(`/api/admin/proposals/${encodeURIComponent(id)}/draft`, { method: "PUT", headers: headers(), body: JSON.stringify({ body }) });
-        setSaved((s) => ({ ...s, [id]: r.ok ? "saved" : "failed" }));
+        state = (await putDraft(id, body)).ok ? "saved" : "failed";
       } catch {
-        setSaved((s) => ({ ...s, [id]: "failed" }));
+        state = "failed";
       }
+      if (shown.current) setSaved((s) => ({ ...s, [id]: state }));
     }, 700);
+  }, []);
+
+  /** Leaving the page sends any edit still waiting on its timer now, so the last words typed are kept, and nothing is
+      drawn after the page has gone (a late save once drew into a torn-down page and failed a CI run). */
+  useEffect(() => {
+    shown.current = true;
+    return () => {
+      shown.current = false;
+      for (const [id, body] of Object.entries(unsent.current)) {
+        clearTimeout(timers.current[id]);
+        void putDraft(id, body).catch(() => {});
+      }
+      unsent.current = {};
+    };
   }, []);
 
   const edit = (id: string, path: string, next: unknown) => {

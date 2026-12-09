@@ -48,7 +48,7 @@ import { liveSeatedRoleIds, liveSeatedUserIds, pricedGatheringRows } from "../re
 import { recordEvent } from "../lib/events";
 import { tokenDef } from "../lib/ledger";
 import { fromLedgerUnits } from "../lib/economy";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 /**
  * `operator.config`, "Keep the village's settings that have no power of their
@@ -91,7 +91,7 @@ export function register(app: Express, deps: OrgAccountDeps): OrgSendHandler {
       label: req.body?.label == null ? null : String(req.body.label),
       openedBy: actor,
     });
-    if (!r.ok) return res.status(r.status).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, r.status, r);
     if (!r.existed) {
       void recordEvent(getPool(), {
         kind: "audit",
@@ -134,7 +134,7 @@ export function register(app: Express, deps: OrgAccountDeps): OrgSendHandler {
     if (!isOrgServiceKind(kind)) return refuse(res, 400, "org.ventureRunGatheringOneKind", "A venture can run a gathering. That is the one kind of service there is.");
     const actor = adminActor(req)?.id ?? (await authedUser(req))?.id ?? null;
     const r = await linkOrgService(getPool(), { orgRoleId: req.params.orgRoleId, kind, id: String(req.body?.id ?? ""), setBy: actor });
-    if (!r.ok) return res.status(r.status).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, r.status, r);
     res.json({ success: true, services: await orgServices(getPool(), req.params.orgRoleId) });
   });
 
@@ -187,7 +187,7 @@ export function register(app: Express, deps: OrgAccountDeps): OrgSendHandler {
       note: note == null ? null : String(note),
       nonce: String(req.body?.clientNonce ?? ""),
     });
-    if (!r.ok) return res.status(r.status).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, r.status, r);
     if (!r.duplicate) {
       const slug = String(tokenType);
       const words = `${fromLedgerUnits(slug, r.sent)} ${tokenDef(slug)?.name ?? slug}`;

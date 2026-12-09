@@ -69,4 +69,26 @@ describe.skipIf(!testDbConfigured())("GET /api/game/pulse: each line follows its
     lifecycles.rites = "off";
     expect(await pulseAs("admin")).not.toContain("TEST a rite line");
   });
+
+  describe("governance lines are governance content (the lead, 8 Dec 2026)", () => {
+    beforeEach(async () => {
+      await recordEvent(pool, { kind: "governance", text: "TEST an admin acted on a power this village holds" }, { throwOnFailure: true });
+    });
+
+    it("a visitor reads them only while governance is public", async () => {
+      for (const lc of ["members", "preview", "off"] as const) {
+        lifecycles.governance = lc;
+        expect(await pulseAs("visitor"), `governance at ${lc}`).not.toContain("TEST an admin acted on a power this village holds");
+        expect(await pulseAs("visitor"), "other lines stay").toContain("TEST a line with no module");
+      }
+      lifecycles.governance = "public";
+      expect(await pulseAs("visitor")).toContain("TEST an admin acted on a power this village holds");
+    });
+
+    it("a member and an admin read them whatever governance's lifecycle, because many are written with it off", async () => {
+      lifecycles.governance = "off";
+      expect(await pulseAs("member")).toContain("TEST an admin acted on a power this village holds");
+      expect(await pulseAs("admin")).toContain("TEST an admin acted on a power this village holds");
+    });
+  });
 });

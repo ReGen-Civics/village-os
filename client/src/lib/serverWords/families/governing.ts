@@ -12,6 +12,7 @@ import { msg } from "@lingui/core/macro";
 export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
+  "governing.changingWhatVillageVillagesOwn": msg({ message: "Changing what this village is for is the village's own act. Opening one takes somebody who holds proposal.open as a member of this village, and your only path to it today is your administrator account.", context: "server message: governing purpose" }),
   "governing.voteCouldNotRecordedBeen": msg({ message: "The vote could not be recorded and has been called off. Nothing was changed. Try again, and tell an administrator if it happens twice.", context: "server message: governing purpose" }),
   "governing.whatStatementAlreadySays": msg({ message: "That is what the statement already says.", context: "server message: governing purpose" }),
 };

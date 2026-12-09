@@ -183,7 +183,7 @@ export function registerProposalCompare(app: Express, deps: CompareRouteDeps): v
     if (!parsed.ok) return res.status(400).json({ error: parsed.error });
     const { roleId, rows } = parsed.value;
     const found = await Promise.all(rows.map((r) => proposalOf(r.key)));
-    if (found.some((f) => !f)) return res.status(400).json({ error: SAVE_SPLIT_WORDS.key });
+    if (found.some((f) => !f)) return refuse(res, 400, "proposal.personSplitNotOneProposals", SAVE_SPLIT_WORDS.key);
     const at = now().toISOString();
     const by = String(me.id);
     for (let i = 0; i < rows.length; i++) {

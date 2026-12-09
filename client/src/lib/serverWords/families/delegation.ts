@@ -12,6 +12,7 @@ import { msg } from "@lingui/core/macro";
 export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
+  "delegation.agentAccountDoesNotVote": msg({ message: "An agent account does not vote, so it neither hands its voice to anybody nor holds anybody's", context: "server message: delegation" }),
   "delegation.delegationNamesMemberHandingVoice": msg({ message: "A delegation names the member you are handing your voice to", context: "server message: delegation" }),
   "delegation.leftVillageCannotCarryAnybody": msg({ message: "You have left the village, so you cannot carry anybody's voice here now", context: "server message: delegation" }),
   "delegation.leftVillageThereNoVoice": msg({ message: "You have left the village, so there is no voice here to hand on now", context: "server message: delegation" }),

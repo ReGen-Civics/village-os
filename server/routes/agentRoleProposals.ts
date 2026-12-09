@@ -40,6 +40,7 @@ import { confirmAndAsk, tellTheCircle } from "../lib/openProposalDecide";
 import { listOrgRoles } from "../lib/orgChart";
 import { agentsWithReach, isAgentAccount } from "../repos/agentAccounts";
 import * as store from "../repos/openProposals";
+import { refusalWords, refuse } from "../lib/refuse";
 
 const BASE = "/api/governance/agent-proposals";
 const MEMBERS_ONLY = { error: "members_only", message: W.membersOnly };
@@ -107,10 +108,10 @@ export function registerAgentProposals(app: Express, deps: Deps, h: AgentProposa
     const user = await keeper(req, res);
     if (!user) return;
     const keeperId = String(user.id);
-    if (await overLimit(`agent-proposal:${keeperId}`, 5, 60 * 60_000)) return res.status(429).json({ error: W.tooMany });
+    if (await overLimit(`agent-proposal:${keeperId}`, 5, 60 * 60_000)) return refuse(res, 429, "agent.lotProposalsNowTryAgain", W.tooMany);
     const pool = getPool();
     const t = await h.target();
-    if (!t) return res.status(409).json({ error: W.noSeason });
+    if (!t) return refuse(res, 409, "agent.thereNoSeasonVillagesCalendar", W.noSeason);
     const parsed = parseAgentProposal(req.body, {
       roles: await rolesForAgents(pool),
       maxRoles: OPEN_PROPOSAL_MAX_ROLES,
@@ -122,11 +123,11 @@ export function registerAgentProposals(app: Express, deps: Deps, h: AgentProposa
     const v = parsed.value;
     // The agent is an agent account here, read now; its name is the account's.
     const [agent] = await agentsWithReach(pool, v.agentUserId);
-    if (!agent) return res.status(400).json({ error: W.notAnAgent, field: "agent" });
+    if (!agent) return refuse(res, 400, "agent.accountNotAgents", W.notAnAgent, undefined, { field: "agent" });
     // Keeping is read from the record, never only said (audit B8c): another member's agent is refused. The read and
     // the proposal it lets in hold one lock per agent, so two members claiming an unkept agent at once never both pass.
     const claimed = await whileAgentClaimHeld(pool, agent.id, async () => {
-      if (!mayKeep(await recordedKeepers(pool, agent), keeperId)) return { refused: { status: 403, body: { error: W.keptByAnother, field: "agent" } } };
+      if (!mayKeep(await recordedKeepers(pool, agent), keeperId)) return { refused: { status: 403, body: { ...refusalWords("agent.anotherMemberKeepsAgentOnly", W.keptByAnother), field: "agent" } } };
       // One proposal per agent and role at a time, and none for a role it already holds (audit B8b).
       const again = await rolesAlreadyAsked(pool, agent, v.roles.map((r) => r.roleId));
       if (again.length) {
@@ -158,11 +159,11 @@ export function registerAgentProposals(app: Express, deps: Deps, h: AgentProposa
       const confirmed = await confirmAndAsk(h.decide, confirmHash, new Date(at.getTime() - 60_000), at);
       if (!confirmed) {
         await store.deleteOpenProposal(pool, id);
-        return { refused: { status: 409, body: { error: W.needAgent } } };
+        return { refused: { status: 409, body: { ...refusalWords("agent.pickAgentProposing", W.needAgent) } } };
       }
       return { id, confirmed };
     });
-    if (claimed === AGENT_CLAIM_BUSY) return res.status(503).json({ error: W.tooMany });
+    if (claimed === AGENT_CLAIM_BUSY) return refuse(res, 503, "agent.lotProposalsNowTryAgain", W.tooMany);
     if (claimed.refused) return res.status(claimed.refused.status).json(claimed.refused.body);
     const { id, confirmed } = claimed;
     await tellTheCircle(h.decide, confirmed);

@@ -124,7 +124,7 @@ function refusingRoutes() {
          * watching it pass. A refusal is a refusal whatever its status line.
          */
         const refusesStranger =
-          /status\(401\)|\brefuse\(\s*res\s*,\s*401\b/.test(body) || /reason:\s*["']anonymous["']/.test(body);
+          /status\(401\)|\brefuse\(\s*res(?:\.set\((?:[^()]|\([^()]*\))*\))*\s*,\s*401\b/.test(body) || /reason:\s*["']anonymous["']/.test(body);
         if (/\b(authedUser|isAdmin|mayManage\w*)\b/.test(body) && refusesStranger) {
           const method = node.expression.name.text.toUpperCase();
           routes.set(`${method} ${route}`, {

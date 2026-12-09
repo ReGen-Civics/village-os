@@ -23,6 +23,7 @@ import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { recentEvents } from "../lib/events";
 import { modulesHiddenFrom, type ModuleReader } from "../lib/readerReach";
+import { openToVisitors } from "../lib/visitorDoors";
 import { numberVar } from "../lib/variables";
 
 type Deps = Pick<AppDeps, "getPool" | "authedUser" | "isAdmin">;
@@ -36,7 +37,11 @@ export function register(app: Express, deps: Deps): void {
     // village.pulse_max_entries was an admin knob nothing read — the 30 here
     // was hard-coded, so the setting did exactly nothing however it was set.
     const reader: ModuleReader = !(await authedUser(req)) ? "visitor" : (await isAdmin(req)) ? "admin" : "member";
-    const events = await recentEvents(getPool(), "public", Math.max(10, numberVar("village.pulse_max_entries")), modulesHiddenFrom(reader));
+    // Governance lines are governance content (the lead, 8 Dec 2026): a visitor reads them only while governance is
+    // public. Members and admins read them whatever its lifecycle, because many are written with governance off (a
+    // power acted on, a module switched), and the ruling is about what a visitor reaches.
+    const hiddenKinds = reader === "visitor" && !openToVisitors("governance") ? ["governance"] : [];
+    const events = await recentEvents(getPool(), "public", Math.max(10, numberVar("village.pulse_max_entries")), modulesHiddenFrom(reader), hiddenKinds);
     res.json(events.map((e) => ({ id: e.id, type: e.kind, text: e.text, at: e.at })));
   });
 }

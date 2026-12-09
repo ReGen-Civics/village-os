@@ -57,6 +57,7 @@ import {
 } from "../lib/sessionRhythm";
 import { CIRCLES_API, RHYTHM_LIMITS, RHYTHM_REFUSALS } from "../../shared/sessionRhythm";
 import { CALENDAR_LIMITS, OWN_CALENDAR_REFUSALS } from "../../shared/sessionCalendar";
+import { refuse } from "../lib/refuse";
 
 /**
  * What this module touches, and why. `circlesRepo` says which circles are
@@ -105,7 +106,7 @@ export function register(app: Express, deps: Deps): void {
     }
     const userId = String(user.id);
     if (limited && (await overLimit(`sessions-rhythm:${userId}`, RHYTHM_LIMITS.writesPerHour, HOUR_MS))) {
-      res.status(429).json({ error: RHYTHM_REFUSALS.slowDown });
+      refuse(res, 429, "common.lotOnceGiveMomentTry", RHYTHM_REFUSALS.slowDown);
       return null;
     }
     return { userId, admin: await isAdmin(req) };
@@ -135,7 +136,7 @@ export function register(app: Express, deps: Deps): void {
     const who = await signedIn(req, res, false);
     if (!who) return null;
     if (await overLimit(`sessions-own-calendar:${who.userId}`, CALENDAR_LIMITS.ownCalendarWritesPerDay, 24 * HOUR_MS)) {
-      res.status(429).json({ error: OWN_CALENDAR_REFUSALS.slowDown });
+      refuse(res, 429, "session.lotOnceTryAgainTomorrow", OWN_CALENDAR_REFUSALS.slowDown);
       return null;
     }
     return who;
@@ -163,7 +164,7 @@ export function register(app: Express, deps: Deps): void {
     const who = await signedIn(req, res, false);
     if (!who) return;
     const summary = await circleSummary(getPool(), circleIdOf(req), who, rhythm);
-    if (!summary) return res.status(404).json({ error: RHYTHM_REFUSALS.circleUnknown });
+    if (!summary) return refuse(res, 404, "session.circleNotOneVillagesCircles", RHYTHM_REFUSALS.circleUnknown);
     res.setHeader("Cache-Control", "private, no-cache");
     res.json(summary);
   });

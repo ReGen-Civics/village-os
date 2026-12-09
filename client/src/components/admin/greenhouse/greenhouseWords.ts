@@ -16,6 +16,8 @@ export function useGreenhouseWords() {
   const { t } = useLingui();
   const { quiet } = useGuideSpeaking();
   const say = (full: string, brief: string) => (quiet ? brief : full);
+  /** An empty value or default, said as a word, never as nothing (the lead, 8 Dec 2026). */
+  const blank = t({ message: "blank", context: "greenhouse dial card, an empty value" });
 
   return {
     quiet,
@@ -157,8 +159,18 @@ export function useGreenhouseWords() {
       byKind: say(t({ message: "By kind", context: "greenhouse dials, the kind chips" }), t({ message: "Kind", context: "greenhouse dials, the kind chips, brief" })),
       byModule: say(t({ message: "By module", context: "greenhouse dials, the module chips" }), t({ message: "Module", context: "greenhouse dials, the module chips, brief" })),
       every: t({ message: "Every kind", context: "greenhouse dials, clear the kind" }),
-      nowDefault: (value: string, dflt: string) => say(t({ message: `Now ${value}. The platform starts at ${dflt}.`, context: "greenhouse dial card, now and default" }), t({ message: `Now ${value}. Default ${dflt}.`, context: "greenhouse dial card, now and default, brief" })),
-      atDefault: (dflt: string) => say(t({ message: `Now the platform default, ${dflt}.`, context: "greenhouse dial card, at the default" }), t({ message: `Now ${dflt}. Default.`, context: "greenhouse dial card, at the default, brief" })),
+      // An empty value or default is said as "blank", never as nothing (the lead, 8 Dec 2026: "The platform starts at .").
+      nowDefault: (raw: string, dflt: string) => {
+        const value = raw.trim() === "" ? blank : raw;
+        return dflt.trim() === ""
+          ? say(t({ message: `Now ${value}. The platform starts with this blank.`, context: "greenhouse dial card, now and an empty default" }), t({ message: `Now ${value}. Default blank.`, context: "greenhouse dial card, now and an empty default, brief" }))
+          : say(t({ message: `Now ${value}. The platform starts at ${dflt}.`, context: "greenhouse dial card, now and default" }), t({ message: `Now ${value}. Default ${dflt}.`, context: "greenhouse dial card, now and default, brief" }));
+      },
+      atDefault: (dflt: string) =>
+        dflt.trim() === ""
+          ? say(t({ message: "Now blank, the platform default.", context: "greenhouse dial card, at an empty default" }), t({ message: "Now blank. Default.", context: "greenhouse dial card, at an empty default, brief" }))
+          : say(t({ message: `Now the platform default, ${dflt}.`, context: "greenhouse dial card, at the default" }), t({ message: `Now ${dflt}. Default.`, context: "greenhouse dial card, at the default, brief" })),
+      rolesNamed: say(t({ message: "The roles this names, from the org chart:", context: "greenhouse dial card, a setting that holds role ids" }), t({ message: "Roles named:", context: "greenhouse dial card, a setting that holds role ids, brief" })),
       atOnce: say(t({ message: "Takes effect at once.", context: "greenhouse dial card, when it lands" }), t({ message: "Now.", context: "greenhouse dial card, when it lands, brief" })),
       atClose: say(t({ message: "Takes effect at the next cycle close.", context: "greenhouse dial card, when it lands" }), t({ message: "Next cycle close.", context: "greenhouse dial card, when it lands, brief" })),
       path: {
@@ -192,7 +204,10 @@ export function useGreenhouseWords() {
           t({ message: "Yours to set.", context: "greenhouse dial card, who may change it, brief" }),
         ),
       proposeDoor: say(t({ message: "Propose a change to the village", context: "greenhouse dial card, the way forward" }), t({ message: "Propose", context: "greenhouse dial card, the way forward, brief" })),
-      backToDefault: (dflt: string) => say(t({ message: `Back to the platform default (${dflt})`, context: "greenhouse dial card" }), t({ message: "Default", context: "greenhouse dial card, brief" })),
+      backToDefault: (raw: string) => {
+        const dflt = raw.trim() === "" ? blank : raw;
+        return say(t({ message: `Back to the platform default (${dflt})`, context: "greenhouse dial card" }), t({ message: "Default", context: "greenhouse dial card, brief" }));
+      },
       on: t({ message: "On", context: "greenhouse dial card, a switch" }),
       off: t({ message: "Off", context: "greenhouse dial card, a switch" }),
       ownedBy: (names: string) => t({ message: `On the ${names} leaf too.`, context: "greenhouse dial card, the modules that own it" }),

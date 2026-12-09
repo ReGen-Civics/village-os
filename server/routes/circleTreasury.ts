@@ -667,7 +667,7 @@ export function register(app: Express, deps: Deps): void {
        * whose key came from a fallback would pay twice on a retry, so the
        * refusal is here instead of a default.
        */
-      return res.status(409).json({ error: NO_COMMITMENT_STORE });
+      return refuse(res, 409, "circle.villageNowhereWriteDownWhat", NO_COMMITMENT_STORE);
     }
 
     // A bonus mints into the circle's account, so it is weighed like a funding.

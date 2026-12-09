@@ -141,6 +141,7 @@ import { trustedAccountFor } from "../lib/applicantAccount";
 import { allHandsInvite } from "../../shared/startDay";
 import { emailKeyOf } from "../../shared/comms/address";
 import { holderFirstName } from "../../shared/roleHolderLabel";
+import { refuse, refuseWith } from "../lib/refuse";
 
 export type DecideRouteDeps = Pick<
   AppDeps,
@@ -225,7 +226,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
   /** Over the member's count of decisions, answered, or false. */
   async function limited(res: any, bucket: string): Promise<boolean> {
     if (!(await overLimit(bucket, ACTS_PER_WINDOW, WINDOW_MS))) return false;
-    res.status(429).json({ error: DECIDE_WORDS.tooMany });
+    refuse(res, 429, "common.lotDecisionsFewMinutesWait", DECIDE_WORDS.tooMany);
     return true;
   }
 
@@ -813,7 +814,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     if (await limited(res, `open-proposal-terms:${actorId}`)) return;
     const p = await found(req, res);
     if (!p) return;
-    if (p.status !== "confirmed") return res.status(409).json({ error: DECIDE_WORDS.decided, status: p.status });
+    if (p.status !== "confirmed") return refuse(res, 409, "open.proposalBeenDecidedThereNothing", DECIDE_WORDS.decided, undefined, { status: p.status });
     const may = await deciding(p, actorId);
     if (!may.ok) return res.status(may.status).json(may.body);
     // Ruling 23: the terms are the anchor circle's answer, so they wait for the send too.
@@ -845,7 +846,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const standing: AskStanding = p.status === "confirmed" ? "open" : p.status === "withdrawn" ? "withdrawn" : "decided";
     const sessionsOn = (deps.sessionsOn ?? (() => effectiveLifecycle("sessions") !== "off"))();
     const out = await answerAsk({ pool, notify: deps.notify, timeZone: tz(), sessionsOn, now: now() }, p.id, standing, userId, namesOf(await rolesOf(pool, p)), req.body);
-    if (!out.ok) return res.status(out.status).json({ error: out.error, ...(out.field ? { field: out.field } : {}) });
+    if (!out.ok) return refuseWith(res, out.status, out, { ...(out.field ? { field: out.field } : {}) });
     const asks = (await asksFor(pool, [p.id])).get(p.id) ?? [];
     const askRoles = await askRolesFor(pool, asks);
     const answered = consentView(asks, now(), tz(), userId, askRoles);
@@ -885,7 +886,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     if (await limited(res, `open-proposal-decide:${actorId}`)) return;
     let p = await found(req, res);
     if (!p) return;
-    if (p.status !== "confirmed") return res.status(409).json({ error: DECIDE_WORDS.decided, status: p.status });
+    if (p.status !== "confirmed") return refuse(res, 409, "open.proposalBeenDecidedThereNothing", DECIDE_WORDS.decided, undefined, { status: p.status });
     const may = await deciding(p, actorId);
     if (!may.ok) return res.status(may.status).json(may.body);
     // The buddy, when the adopter chose one (the lead, 27 Nov 2026): a member holding a role now.
@@ -973,7 +974,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
       return res.status(409).json({ error: "seats_full", message: DECIDE_WORDS.seatsFull(full), seatsFull: full.map((f) => ({ name: f.name, seats: f.seats, taken: f.taken })), canAdoptForWhenASeatOpens: true });
     }
     if (moonNow) {
-      if (!(await store.rewriteTerm(pool, p.id, moonNow))) return res.status(409).json({ error: DECIDE_WORDS.raced });
+      if (!(await store.rewriteTerm(pool, p.id, moonNow))) return refuse(res, 409, "open.somebodyElseDecidedProposalMoment", DECIDE_WORDS.raced);
       p = { ...p, body: { ...p.body, term: moonNow } };
       theMoonNow = true;
     }
@@ -998,7 +999,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     if (p.body.agent) {
       const agent = p.body.agent;
       if (!(await isAgentAccount(pool, agent.agentUserId))) return res.status(409).json({ error: "not_an_agent", message: AGENT_PROPOSAL_WORDS.noLongerAnAgent });
-      if (!(await store.decideOpenProposal(pool, p.id, "adopted", decision, at, note))) return res.status(409).json({ error: DECIDE_WORDS.raced });
+      if (!(await store.decideOpenProposal(pool, p.id, "adopted", decision, at, note))) return refuse(res, 409, "open.somebodyElseDecidedProposalMoment", DECIDE_WORDS.raced);
       let seated: Awaited<ReturnType<typeof seatAdoptedAgent>>;
       try {
         seated = await seatAdoptedAgent(pool, { proposal: p, adopterId: actorId, calendar: deps.seatCalendar(), now: at });
@@ -1029,7 +1030,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     if (may.own) {
       // Somebody who left the village: welcoming them back is its own act. Nothing is granted, seated or sent.
       if (await isFormerMemberAccount(work, may.own)) return res.status(409).json({ error: "former_member", message: DECIDE_WORDS.formerMember });
-      if (!(await store.decideOpenProposal(pool, p.id, "adopted", decision, at, note))) return res.status(409).json({ error: DECIDE_WORDS.raced });
+      if (!(await store.decideOpenProposal(pool, p.id, "adopted", decision, at, note))) return refuse(res, 409, "open.somebodyElseDecidedProposalMoment", DECIDE_WORDS.raced);
       await stampDecided(work, p.id, "adopted", { by: actorId, skipped });
       let placed: Awaited<ReturnType<typeof placeOnRoles>>;
       try {
@@ -1086,7 +1087,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         }
       });
     } catch (e: any) {
-      if (e?.code === RACED) return res.status(409).json({ error: DECIDE_WORDS.raced });
+      if (e?.code === RACED) return refuse(res, 409, "open.somebodyElseDecidedProposalMoment", DECIDE_WORDS.raced);
       throw e;
     }
     if (!held.ok) return res.status(401).json({ error: "auth_required" });
@@ -1128,7 +1129,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     if (await limited(res, `open-proposal-decide:${actorId}`)) return;
     const p = await found(req, res);
     if (!p) return;
-    if (p.status !== "confirmed") return res.status(409).json({ error: DECIDE_WORDS.decided, status: p.status });
+    if (p.status !== "confirmed") return refuse(res, 409, "open.proposalBeenDecidedThereNothing", DECIDE_WORDS.decided, undefined, { status: p.status });
     const may = await deciding(p, actorId);
     if (!may.ok) return res.status(may.status).json(may.body);
     // While our review waits, its answer is the not-invited letter, never the older no.
@@ -1138,7 +1139,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const decided = declinedWords(shortDay(at, tz()));
     const note = cleanNote(req.body?.note);
     // decided_at is set here, so the tidy job takes the name and address off after 90 days.
-    if (!(await store.decideOpenProposal(pool, p.id, "declined", { words: decided, authority: null }, at, note))) return res.status(409).json({ error: DECIDE_WORDS.raced });
+    if (!(await store.decideOpenProposal(pool, p.id, "declined", { words: decided, authority: null }, at, note))) return refuse(res, 409, "open.somebodyElseDecidedProposalMoment", DECIDE_WORDS.raced);
     await stampDecided(work, p.id, "declined", { by: actorId });
     if (p.body.agent) {
       // An agent's proposal has no address: its keeper hears it in the bell.
@@ -1208,7 +1209,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const p = await found(req, res);
     if (!p) return null;
     if (p.status !== "confirmed") {
-      res.status(409).json({ error: DECIDE_WORDS.decided, status: p.status });
+      refuse(res, 409, "open.proposalBeenDecidedThereNothing", DECIDE_WORDS.decided, undefined, { status: p.status });
       return null;
     }
     const may = await deciding(p, actorId);
@@ -1262,7 +1263,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const note = cleanNote(req.body?.note);
     const decided = notInvitedWords(shortDay(at, tz()));
     // decided_at is set here, so the tidy job takes the name and address off after 90 days, as for any no.
-    if (!(await store.decideOpenProposal(pool, p.id, "declined", { words: decided, authority: null }, at, note))) return res.status(409).json({ error: DECIDE_WORDS.raced });
+    if (!(await store.decideOpenProposal(pool, p.id, "declined", { words: decided, authority: null }, at, note))) return refuse(res, 409, "open.somebodyElseDecidedProposalMoment", DECIDE_WORDS.raced);
     await stampDecided(work, p.id, "declined", { by: actorId });
     const firstName = greetingName(p.name);
     const why = await sent(
@@ -1298,14 +1299,14 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     }
     const pool = getPool();
     const inv = p.status === "adopted" ? await inviteById(pool, openInviteId(p.id)) : null;
-    if (!inv || inv.usedByUserId) return res.status(409).json({ error: DECIDE_WORDS.noInvitation });
+    if (!inv || inv.usedByUserId) return refuse(res, 409, "open.thereNoInvitationReplaceThey", DECIDE_WORDS.noInvitation);
     // Still open: withdrawn first. A link used a moment ago is read back as used.
-    if (!inv.revokedAt && !inv.expired && !(await revokeInvite(pool, inv.id, inv.inviterUserId))) return res.status(409).json({ error: DECIDE_WORDS.noInvitation });
+    if (!inv.revokedAt && !inv.expired && !(await revokeInvite(pool, inv.id, inv.inviterUserId))) return refuse(res, 409, "open.thereNoInvitationReplaceThey", DECIDE_WORDS.noInvitation);
     const token = mintInviteToken();
     const input = { id: inv.id, tokenHash: hashInviteToken(token), inviterUserId: actorId, days: INVITE_DAYS };
     const held = await whileSessionHolds(pool, actorId, Number(viewer.tokenVersion ?? 0), (conn) => reissueInviteOn(conn, input));
     if (!held.ok) return res.status(401).json({ error: "auth_required" });
-    if (!held.value) return res.status(409).json({ error: DECIDE_WORDS.noInvitation });
+    if (!held.value) return refuse(res, 409, "open.thereNoInvitationReplaceThey", DECIDE_WORDS.noInvitation);
     // Each new invitation is kept in the applicant's story (the invitation row keeps only the latest maker), with its
     // maker as the step's actor, which clearing the review takes off. Never fails the reissue.
     try {

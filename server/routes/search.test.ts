@@ -176,7 +176,7 @@ describe("POST /api/search/guide", () => {
     for (const who of [null, member]) {
       const out = await setup(who).ask("garden");
       expect(out.status).toBe(429);
-      expect(out.body).toEqual({ error: "The guide has rested for today. The search still works on its own.", limit: "day" });
+      expect(out.body).toEqual({ error: "The guide has rested for today. The search still works on its own.", code: "search.guideRestedTodaySearchStill", limit: "day" });
     }
     expect(sent).toEqual([]);
   });
@@ -185,7 +185,7 @@ describe("POST /api/search/guide", () => {
     daySpent = true;
     const out = await setup(null).ask("garden");
     expect(out.status).toBe(429);
-    expect(out.body).toEqual({ error: "The guide has rested for today. The search still works on its own.", limit: "day" });
+    expect(out.body).toEqual({ error: "The guide has rested for today. The search still works on its own.", code: "search.guideRestedTodaySearchStill", limit: "day" });
     const member429 = await setup(member).ask("garden");
     expect(member429.body.limit).toBe("day");
   });

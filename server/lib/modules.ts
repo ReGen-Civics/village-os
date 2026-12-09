@@ -856,7 +856,7 @@ export async function setModuleLifecycle(
         return {
           ok: false,
           status: 409,
-          error: `"${def.name}" goes no wider than ${bound}.`,
+          ...refusalWords("module.goesNoWiderThan", "\"{name}\" goes no wider than {bound}.", { name: def.name, bound }),
           limitedBy: [],
           maxLifecycle: bound,
         };
@@ -892,7 +892,7 @@ export async function setModuleLifecycle(
         return {
           ok: false,
           status: 409,
-          error: `"${def.name}" has open state: ${open.description}. Settle it first, then disable.`,
+          ...refusalWords("module.openStateSettleFirstThen", "\"{name}\" has open state: {description}. Settle it first, then disable.", { name: def.name, description: open.description }),
           count: open.count,
           description: open.description,
         };
@@ -1027,6 +1027,10 @@ export async function setModuleConfig(
  * The preview-leak guard (critique override #6): module code emits public
  * activity through THIS, and nothing lands on the Pulse while the module is
  * below 'members'. A structural no-op beats a review-enforced rule.
+ *
+ * The line names its module, so the Pulse shows it only to readers who reach the module (the lead,
+ * 7 Dec 2026: members means members only). Without the stamp, a visitor read a members-only module's
+ * activity.
  */
 export async function moduleActivity(
   moduleId: string,
@@ -1036,7 +1040,7 @@ export async function moduleActivity(
 ): Promise<void> {
   if (!pool) return;
   if (LIFECYCLE_RANK[effectiveLifecycle(moduleId)] < LIFECYCLE_RANK.members) return;
-  await recordEvent(pool, { kind, text, ...extra });
+  await recordEvent(pool, { kind, text, ...extra, originModuleId: moduleId });
 }
 
 // ── Settlement seam ──────────────────────────────────────────────────────────

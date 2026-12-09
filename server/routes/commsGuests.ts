@@ -57,7 +57,7 @@ import { recordEvent } from "../lib/events";
 import { isExampleUser } from "../lib/examples";
 import { effectiveLifecycle } from "../lib/modules";
 import { isTombstone } from "../lib/oauthAccounts";
-import { refusalWords, refuse } from "../lib/refuse";
+import { refusalWords, refuse, refuseWith } from "../lib/refuse";
 
 export type CommsGuestsDeps = Pick<
   AppDeps,
@@ -135,7 +135,7 @@ export function register(app: Express, deps: CommsGuestsDeps): void {
       timezone: req.body?.timezone,
       locale: req.body?.locale,
     });
-    if (!outcome.ok) return res.status(outcome.status).json({ error: outcome.error, reason: outcome.reason ?? null });
+    if (!outcome.ok) return refuseWith(res, outcome.status, outcome, { reason: outcome.reason ?? null });
     if (!outcome.sent) {
       return refuse(res, 503, "comms.ourEmailDidnTGo", "Our email didn't go out. Try again in a few minutes.");
     }
@@ -148,7 +148,7 @@ export function register(app: Express, deps: CommsGuestsDeps): void {
     // LOOK.
     if (!(await mayStillSee(req, "event.manage"))) return res.json({ manage: false });
     const out = await attendanceView(guests, req.params.id, occurrenceOf(req));
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     res.json(out.view);
   });
 
@@ -162,7 +162,7 @@ export function register(app: Express, deps: CommsGuestsDeps): void {
       { everyone: req.body?.everyone, marks: req.body?.marks },
       String(actor?.id ?? "admin"),
     );
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     res.json(out.view);
   });
 
@@ -172,7 +172,7 @@ export function register(app: Express, deps: CommsGuestsDeps): void {
     // LOOK.
     if (!(await mayStillSee(req, "event.manage"))) return res.json({ manage: false });
     const out = await recapView(guests, req.params.id, occurrenceOf(req));
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     res.json(out.view);
   });
 
@@ -186,7 +186,7 @@ export function register(app: Express, deps: CommsGuestsDeps): void {
       { bodyMd: req.body?.bodyMd, missedNoteMd: req.body?.missedNoteMd, recordingUrl: req.body?.recordingUrl },
       String(actor?.id ?? "admin"),
     );
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     const view = await recapView(guests, req.params.id, occurrenceOf(req));
     res.json(view.ok ? view.view : { ok: true });
   });
@@ -194,7 +194,7 @@ export function register(app: Express, deps: CommsGuestsDeps): void {
   app.post("/api/events/:id/recap/draft", async (req, res) => {
     if (!(await guardCapability(req, res, "event.manage"))) return;
     const out = await draftForMe(guests, req.params.id, occurrenceOf(req), req.body?.notes);
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     // With the assistant configured, the host's notes may come back polished (5.14).
     // Twenty an hour per host; past that, or on any failure, the plain draft.
     const host = await authedUser(req);
@@ -210,7 +210,7 @@ export function register(app: Express, deps: CommsGuestsDeps): void {
   app.post("/api/events/:id/recap/send", async (req, res) => {
     if (!(await guardCapability(req, res, "event.manage"))) return;
     const out = await sendRecap(guests, req.params.id, occurrenceOf(req));
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     const actor = await authedUser(req);
     await recordEvent(deps.getPool(), {
       kind: "event_recap_sent",

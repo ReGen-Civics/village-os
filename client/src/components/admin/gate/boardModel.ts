@@ -19,6 +19,7 @@
  */
 import { TRACK, type TrackStage } from "@shared/applicantOnboarding";
 import { byArrival, type Chip, type ComingIn, type MemberChip } from "./comingInModel";
+import { votesForRole, type GateCardsRead } from "@shared/gateCards";
 
 /** The one view that may show a count of applicants (Rye, 29 Nov 2026). Named so a guard can find it. */
 export const APPLICANT_COUNT_HOME = "gate.board" as const;
@@ -149,4 +150,47 @@ export function circleIdsOf(rows: readonly unknown[]): ReadonlyMap<string, strin
     }
   }
   return out;
+}
+
+/** A role a vote is for: its id ('' for a card that names none) and its name. */
+export type VoteRole = { id: string; name: string };
+
+/**
+ * WHICH ROLE APPLICATIONS A CARD'S VOTES ARE FOR (the lead, 8 Dec 2026: a vote counts per role application). In a role's
+ * section, that role alone; anywhere else, each role the card names, one vote row each; a card naming none, the card
+ * itself (undefined: CardVotes' default). PURE.
+ */
+export function voteRolesOf(c: { roles: readonly string[]; roleIds: readonly string[] }, inRole: string | null): VoteRole[] | undefined {
+  const all = c.roleIds.map((id, i) => ({ id, name: c.roles[i] ?? id })).filter((r) => r.id);
+  if (!all.length) return undefined;
+  if (inRole) {
+    const here = all.find((r) => r.name === inRole);
+    if (here) return [here];
+  }
+  return all;
+}
+
+/**
+ * The role a card is ranked by where it stands once (one list, a kanban column): its best role application, the one with
+ * the highest rank; null for a card naming no role, which ranks by the card itself. PURE.
+ */
+export function bestRoleOf(c: { ref: string; roleIds: readonly string[] }, read: Pick<GateCardsRead, "cards"> | null): string | null {
+  let best: string | null = null;
+  let top = -Infinity;
+  for (const id of c.roleIds) {
+    if (!id) continue;
+    const r = votesForRole(read?.cards[c.ref], id)?.rank ?? 0;
+    if (r > top) {
+      top = r;
+      best = id;
+    }
+  }
+  return best;
+}
+
+/** The role id a card stands for in a role's section (named by the role's name), or null. PURE. */
+export function roleIdIn(c: { roles: readonly string[]; roleIds: readonly string[] }, roleName: string | null): string | null {
+  if (!roleName) return null;
+  const i = c.roles.indexOf(roleName);
+  return i >= 0 ? (c.roleIds[i] ?? null) : null;
 }

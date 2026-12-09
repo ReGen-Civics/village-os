@@ -156,7 +156,7 @@ describe.skipIf(!configured)("the Fire's board: the desk's routes, on a real sch
       await accept(id, "m-admin");
       const again = await accept(id, "m-admin");
       expect(again.status).toBe(409);
-      expect(await again.json()).toEqual({ reason: "not_waiting", error: "This report is no longer waiting. Somebody has already moved it." });
+      expect(await again.json()).toEqual({ reason: "not_waiting", error: "This report is no longer waiting. Somebody has already moved it.", code: "feedback.reportNoLongerWaitingSomebody" });
 
       const none = await accept("fb-nope", "m-admin");
       expect(none.status).toBe(404);
@@ -184,7 +184,7 @@ describe.skipIf(!configured)("the Fire's board: the desk's routes, on a real sch
       await q("UPDATE `feedback_items` SET `judge_lane` = 'red' WHERE `id` = ?", [id]);
       const admin = await accept(id, "m-admin");
       expect(admin.status).toBe(403);
-      expect(await admin.json()).toEqual({ reason: "red_needs_founder", error: "A red report is accepted only by a founder." });
+      expect(await admin.json()).toEqual({ reason: "red_needs_founder", error: "A red report is accepted only by a founder.", code: "feedback.redReportAcceptedOnlyFounderSpbp" });
       expect((await row(id)).status).toBe("new");
       // Control: the very same admin press on the same report lands the moment it is not red, so the 403 above is the red rule.
       await q("UPDATE `feedback_items` SET `judge_lane` = 'yellow' WHERE `id` = ?", [id]);

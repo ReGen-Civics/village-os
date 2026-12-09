@@ -55,6 +55,7 @@ import {
   type ReaderCtx,
   type ReaderViewer,
 } from "../lib/villageReaders";
+import { refuseWith } from "../lib/refuse";
 
 export interface OrganizeDeps extends Pick<AppDeps, "isAdmin" | "authedUser" | "capabilityCtx" | "getPool" | "clientIp"> {
   villageName(): string;
@@ -68,7 +69,7 @@ export function register(app: Express, deps: OrganizeDeps): void {
   app.post("/api/admin/assistant/organize", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const clean = sanitizeMessages(req.body?.messages);
-    if (!clean.ok) return res.status(400).json({ error: clean.error });
+    if (!clean.ok) return refuseWith(res, 400, clean);
     const messages = clean.messages;
     /*
      * Organize is the first mode wired to the readers, on purpose. It is the
@@ -205,7 +206,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
     // LANE Q: the write sits ABOVE the guard, so a refusal that already bought
     // tokens is still written down. LANE K1: `prefetch` and not `road.kind`.
     await deps.noteAssistantUsage("organize", DEFAULT_ASSISTANT_MODEL, call, actor, prefetch.length > 0 ? "prefetch" : "loop");
-    if (!call.ok) return res.status(call.status).json({ error: call.error });
+    if (!call.ok) return refuseWith(res, call.status, call);
     const parsed = parseJsonReply<any>(call.text, {
       reply: call.text || "What are you trying to organize: decisions, conflict, membership, or the legal shell?",
     });

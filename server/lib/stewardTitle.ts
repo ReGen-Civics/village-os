@@ -35,6 +35,7 @@ import { HANDOVER_SET, type Capability } from "../../shared/capabilities";
 import { isAgentAccount } from "../repos/agentAccounts";
 import { insertTitleWithGrants, liveTitleOf, liveTitles, type TitleRow } from "../repos/powerSources";
 import { NEVER_BY_GRANT } from "./powerSources";
+import { refusalWords } from "./refuse";
 
 export const STEWARD_TITLE = "steward";
 
@@ -64,14 +65,14 @@ export function stewardScope(
 ): { ok: true; capabilities: Capability[] } | { ok: false; error: string } {
   const allowed = stewardScopeAllowed(villageHeld);
   if (requested === undefined || requested === null) return { ok: true, capabilities: allowed };
-  if (!Array.isArray(requested)) return { ok: false, error: STEWARD_TITLE_WORDS.notAList };
+  if (!Array.isArray(requested)) return { ok: false, ...refusalWords("steward.sendPowersListKeysLeave", STEWARD_TITLE_WORDS.notAList) };
   const keys = Array.from(new Set(requested.map(String)));
   for (const k of keys) {
-    if (NEVER_BY_GRANT.includes(k)) return { ok: false, error: STEWARD_TITLE_WORDS.veto };
+    if (NEVER_BY_GRANT.includes(k)) return { ok: false, ...refusalWords("steward.vetoComesOnlyStewardRole", STEWARD_TITLE_WORDS.veto) };
     if (!HANDOVER_SET.includes(k as Capability)) return { ok: false, error: STEWARD_TITLE_WORDS.notHandOn(k) };
     if (villageHeld.includes(k)) return { ok: false, error: STEWARD_TITLE_WORDS.villageHolds(k) };
   }
-  if (keys.length === 0) return { ok: false, error: STEWARD_TITLE_WORDS.nonePicked };
+  if (keys.length === 0) return { ok: false, ...refusalWords("steward.chooseLeastOnePowerLeave", STEWARD_TITLE_WORDS.nonePicked) };
   // In the platform's own order, so two stewards made with the same powers read the same.
   return { ok: true, capabilities: allowed.filter((c) => keys.includes(c)) };
 }

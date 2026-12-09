@@ -67,6 +67,7 @@ import {
   isItemAim,
   type ItemAim,
 } from "./sessions";
+import { mayResolveOrDismissRoomItem, roomRights } from "./capabilities";
 import { circleWords } from "./sessionTasks";
 import { readRhythmKey } from "./sessionRhythm";
 
@@ -162,7 +163,8 @@ export function maySendTension(
   const no = viewer.no != null && viewer.no > 0 ? viewer.no : null;
   if (no == null) return false;
   if (!session.open) return viewer.wasThere;
-  return entry.authorNo === no || session.facilitatorNo === no || session.secretaryNo === no;
+  const rights = roomRights(session, viewer);
+  return entry.authorNo === no || rights.facilitates || rights.secretary;
 }
 
 /** One open room's own list, and the door that brings items onto its agenda. */
@@ -317,6 +319,8 @@ export interface LibraryCard {
   resolution?: string | null;
   /** Resolve or dismiss it here: only on an open room's own list (GET /api/sessions/:id/library). */
   canSettle?: boolean;
+  /** Dismiss it here: as `canSettle`, except an item for no circle, which only whoever brought it dismisses (QA finding 39). */
+  canDismiss?: boolean;
 }
 
 export interface LibraryPayload {
@@ -458,9 +462,11 @@ export function mayTakeInto(item: LibrarySubject, viewer: LibraryViewer, roomCir
 }
 
 /**
- * May this person resolve or dismiss a waiting item from this open room (0460): the room's facilitator or secretary,
- * whoever brought it, and admins, and only an item the room may take (it waits, they may see it, it fits the room's
- * circle). Everybody else in the room adds it to the agenda as before.
+ * May this person resolve or dismiss a waiting item from this open room (0460): only an item the room may take (it
+ * waits, they may see it, it fits the room's circle), and then the gate's rule (`mayResolveOrDismissRoomItem`): for an
+ * item for a circle, the room's facilitator or secretary, whoever brought it, and admins; for an item for no circle,
+ * whoever brought it, or a host of a session with it on its agenda (QA findings 39 and 52). An item that waits is on no
+ * agenda, so from a room that means whoever brought it. Everybody else in the room adds it to the agenda as before.
  */
 export function maySettleIn(
   item: LibrarySubject,
@@ -468,8 +474,16 @@ export function maySettleIn(
   room: { circleId: string | null; facilitatorNo: number; secretaryNo: number | null },
 ): boolean {
   if (!mayTakeInto(item, viewer, room.circleId)) return false;
-  const no = viewer.no != null && viewer.no > 0 ? viewer.no : null;
-  return viewer.admin || brought(item, viewer) || (no != null && (room.facilitatorNo === no || room.secretaryNo === no));
+  return mayResolveOrDismissRoomItem(roomRights(room, viewer), { broughtIt: brought(item, viewer), hasCircle: item.circleId != null, onThisAgenda: item.status === "on_agenda" });
+}
+
+/** May this person dismiss it: the same rule as resolving it since QA finding 52, kept as its own name for the room's list. */
+export function mayDismissIn(
+  item: LibrarySubject,
+  viewer: LibraryViewer,
+  room: { circleId: string | null; facilitatorNo: number; secretaryNo: number | null },
+): boolean {
+  return maySettleIn(item, viewer, room);
 }
 
 /**

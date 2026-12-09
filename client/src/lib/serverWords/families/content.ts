@@ -12,6 +12,7 @@ import { msg } from "@lingui/core/macro";
 export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
+  "content.canvassPublicLinesReadGet": msg({ message: "The canvas's public lines are read at GET /api/canvas/public and written one block at a time at PUT /api/canvas/public/:block, which checks each line for members' names.", context: "server message: content" }),
   "content.kindMustOne": msg({ message: "kind must be one of: {CONTENT_KINDS}", context: "server message: content translations" }),
   "content.localeMustOne": msg({ message: "locale must be one of: {translatableLocales}", context: "server message: content translations" }),
   "content.nameField": msg({ message: "Name the field.", context: "server message: content translations" }),

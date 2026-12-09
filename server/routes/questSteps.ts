@@ -213,9 +213,9 @@ export function register(app: Express, deps: QuestStepDeps): void {
     parse(req as any, res as any, async (err: any) => {
       if (err) {
         const tooBig = String(err?.code ?? "") === "LIMIT_FILE_SIZE";
-        return res.status(400).json({
-          error: tooBig ? `That file is over ${Math.round(MAX_STEP_FILE_BYTES / (1024 * 1024))} MB. Send a smaller one.` : "That file did not arrive.",
-        });
+        return tooBig
+          ? refuse(res, 400, "quest.fileOverMbSendSmaller", "That file is over {value} MB. Send a smaller one.", { value: Math.round(MAX_STEP_FILE_BYTES / (1024 * 1024)) })
+          : refuse(res, 400, "common.fileDidNotArrive", "That file did not arrive.");
       }
       const file = (req as any).file;
       if (!file?.buffer?.length) return refuse(res, 400, "quest.chooseFileFirst", "Choose a file first.");

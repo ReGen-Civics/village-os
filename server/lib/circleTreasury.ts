@@ -364,7 +364,7 @@ export async function fundTreasury(
     return { ok: false, ...refusalWords("circle.issuedHyphaCannotMintedHere", "{tokenSlug} is issued on Hypha and cannot be minted here", { tokenSlug: input.tokenSlug }) };
   }
   // A budget stored in Gratitude before the unit check refused it is refused here.
-  if (input.tokenSlug === "gratitude") return { ok: false, error: GRATITUDE_ONLY_SENT };
+  if (input.tokenSlug === "gratitude") return { ok: false, ...refusalWords("circle.gratitudeOnlyEverSentOne", GRATITUDE_ONLY_SENT) };
   const units = Math.trunc(Number(input.amountMinor) || 0);
   if (units <= 0) return { ok: false, ...refusalWords("circle.fundingPositiveNumberMinorUnits", "A funding is a positive number of minor units") };
 
@@ -444,7 +444,7 @@ export async function spendTreasury(
   const units = Math.trunc(Number(input.amountMinor) || 0);
   if (units <= 0) return { ok: false, ...refusalWords("circle.spendPositiveNumberMinorUnits", "A spend is a positive number of minor units") };
   // Gratitude reaches a member only by a member's send (Rye, 2026-10-23).
-  if (input.tokenSlug === "gratitude") return { ok: false, error: GRATITUDE_ONLY_SENT };
+  if (input.tokenSlug === "gratitude") return { ok: false, ...refusalWords("circle.gratitudeOnlyEverSentOne", GRATITUDE_ONLY_SENT) };
   if (!String(input.toUserId ?? "").trim()) return { ok: false, ...refusalWords("circle.spendNamesWhoPaid", "A spend names who is paid") };
 
   const payee = String(input.toUserId);

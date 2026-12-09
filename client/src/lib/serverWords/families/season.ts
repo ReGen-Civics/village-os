@@ -19,4 +19,5 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "season.nothingSave": msg({ message: "Nothing to save.", context: "server message: season plans" }),
   "season.onlyHandBackRoleHold": msg({ message: "You can only hand back a role you hold.", context: "server message: season plans" }),
   "season.seasonIdTooLong": msg({ message: "That season id is too long.", context: "server message: season summary" }),
+  "season.somebodyDecidedProposalMomentAgo": msg({ message: "Somebody decided this proposal a moment ago.", context: "server message: season places" }),
 };

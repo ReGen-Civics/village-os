@@ -54,7 +54,7 @@ import { readPowerDoorFacts, rememberPowerDoor } from "../lib/agentPowerDoor";
 import { loopbackPathRefused } from "../lib/loopbackPath";
 import { askConfirmation, liveConfirmation, spendConfirmation } from "../repos/agentWriteConfirmations";
 import { AGENT_CONFIRM_HREF, YES_GOOD_FOR_MS } from "../../shared/agentWriteConfirm";
-import { refusalWords } from "../lib/refuse";
+import { refusalWords, refuse } from "../lib/refuse";
 
 export const MCP_PATH = "/api/agent/v1/mcp";
 
@@ -149,10 +149,10 @@ export function register(app: Express, deps: Deps): void {
   const spendBook = createConfirmSpendBook();
 
   app.get("/api/agent/v1/mcp", (_req, res) => {
-    res.set("Allow", "POST").status(405).json({ error: "This connector opens no stream. Send each message with POST." });
+    refuse(res.set("Allow", "POST"), 405, "agent.connectorOpensNoStreamSend", "This connector opens no stream. Send each message with POST.");
   });
   app.delete("/api/agent/v1/mcp", (_req, res) => { // limit-ok: answers 405 and touches nothing
-    res.set("Allow", "POST").status(405).json({ error: "This connector keeps no session to end." });
+    refuse(res.set("Allow", "POST"), 405, "agent.connectorKeepsNoSessionEnd", "This connector keeps no session to end.");
   });
 
   app.post("/api/agent/v1/mcp", async (req, res, next) => {
@@ -193,7 +193,7 @@ export function register(app: Express, deps: Deps): void {
         // so a token outlives neither an agent flag taken off nor an admin flag put on.
         sera: {
           run: async (tool, args) => {
-            if (!(await seraStillAllowed())) return { ok: false, error: SERA_CLOSED };
+            if (!(await seraStillAllowed())) return { ok: false, ...refusalWords("agent.accountNoLongerHoldsSeras", SERA_CLOSED) };
             return runSeraTool(getPool(), { userId, tokenId: row.id, tokenPrefix: row.prefix }, tool, args, {
               listDefault: listDefault(),
               today: today(),
@@ -201,7 +201,7 @@ export function register(app: Express, deps: Deps): void {
             });
           },
           undo: async (actionId) => {
-            if (!(await seraStillAllowed())) return { ok: false, error: SERA_CLOSED };
+            if (!(await seraStillAllowed())) return { ok: false, ...refusalWords("agent.accountNoLongerHoldsSeras", SERA_CLOSED) };
             const out = await undoSeraAction(getPool(), actionId, userId, userId);
             return out.ok ? out : { ok: false, error: out.error };
           },

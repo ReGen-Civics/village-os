@@ -146,7 +146,7 @@ describe.skipIf(!configured)("the agreements route", () => {
     expect((await call("POST", "/api/governance/agreements", null, good())).status).toBe(401);
     const r = await call("POST", "/api/governance/agreements", "member", good());
     expect(r.status).toBe(403);
-    expect(r.body).toEqual({ error: AGREEMENT_OPEN_REFUSAL });
+    expect(r.body).toEqual({ error: AGREEMENT_OPEN_REFUSAL, code: "governance.puttingAgreementWholeVillageTakes" });
   });
 
   it("refuses words the wizard would refuse, before any vote opens", async () => {
@@ -280,7 +280,7 @@ describe.skipIf(!configured)("the agreements route", () => {
 
     const second = await call("POST", "/api/governance/agreements", "opener", good({ title: "Compost is turned on Fridays" }));
     expect(second.status).toBe(409);
-    expect(second.body).toEqual({ error: AGREEMENT_ONE_OPEN_REFUSAL });
+    expect(second.body).toEqual({ error: AGREEMENT_ONE_OPEN_REFUSAL, code: "governance.alreadyAgreementBeforeVillageLet" });
     expect(AGREEMENT_ONE_OPEN_REFUSAL).toMatch(/let that vote close, or withdraw it/i);
     expect(await count()).toBe(ballots);
     expect((await listAgreements(pool)).length).toBe(agreements);
@@ -312,7 +312,7 @@ describe.skipIf(!configured)("the agreements route", () => {
     }
     const s = await call("GET", "/api/governance/agreements", "stranger");
     expect(s.status).toBe(403);
-    expect(s.body).toEqual({ error: CANVAS_MEMBERS_ONLY });
+    expect(s.body).toEqual({ error: CANVAS_MEMBERS_ONLY, code: "common.canvasItsSeasonVillagesMembers" });
     expect((await call("GET", "/api/governance/agreements", null)).status).toBe(401);
   });
 });

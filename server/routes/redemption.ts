@@ -458,11 +458,11 @@ export function register(app: Express, deps: Deps): void {
       // Worded from the token's own scale: "whole" is wrong on a token that
       // carries two decimal places, and it was the only sentence a member got.
       const places = decimalsFor(slug);
-      return res.status(400).json({
-        error: places > 0
-          ? `Ask for ${tokenDef(slug)?.name ?? slug} in positive amounts with at most ${places} decimal places.`
-          : `Ask for ${tokenDef(slug)?.name ?? slug} in whole positive amounts.`,
-      });
+      return places > 0
+        ? refuse(res, 400, "redemption.askPositiveAmountsMostDecimal", "Ask for {name} in positive amounts with at most {places} decimal places.", { name: tokenDef(slug)?.name ?? slug, places })
+        : refuse(res,
+        400,
+        "redemption.askWholePositiveAmounts", "Ask for {name} in whole positive amounts.", { name: tokenDef(slug)?.name ?? slug });
     }
     const pool = getPool();
     const exit = await openExitFor(pool, user.id);

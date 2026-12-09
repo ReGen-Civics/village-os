@@ -43,7 +43,7 @@ import { capabilityDecision } from "../../shared/capabilities";
 import { isAdminOnlySection } from "../../shared/canvasFrames";
 import { whoAdoptsCanvasAnswer } from "../../shared/powerHands";
 import { BRIEF_BY_ID, BRIEF_SECTIONS } from "../../shared/villageBrief";
-import { refuse } from "../lib/refuse";
+import { refusalWords, refuse } from "../lib/refuse";
 
 /** Said to anybody the four private sections refuse. It names the vote that moves them. */
 export const BRIEF_PRIVATE_REFUSAL =
@@ -77,10 +77,10 @@ export function register(app: Express, deps: Deps): void {
   const mayWrite = async (req: express.Request, res: express.Response, user: any, section: string): Promise<boolean> => {
     if (isAdminOnlySection(section)) {
       if (await mayPrivate(req, user)) return true;
-      res.status(403).json({ error: BRIEF_PRIVATE_REFUSAL });
+      refuse(res, 403, "village.briefsPrivateSectionsPeopleLegal", BRIEF_PRIVATE_REFUSAL);
       return false;
     }
-    return deps.guardCapability(req, res, "story.tell", { status: 403, body: { error: BRAIN_PEN_REFUSAL } });
+    return deps.guardCapability(req, res, "story.tell", { status: 403, body: { ...refusalWords("village.writingVillageBriefWhoeverHolds", BRAIN_PEN_REFUSAL) } });
   };
 
   /** The whole brief plus the record's shape, for the editor. */

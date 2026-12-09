@@ -67,6 +67,7 @@ import { storedCommitmentMin, storedCommitmentTarget } from "../../shared/commit
 import { readSections, SECTION_WORDS, withoutGoneRelated, type RoleCardSections } from "../../shared/roleCardSections";
 import { saveSections, sectionsFor } from "./roleCardSections";
 import { splitDriftRefusal } from "./roleSplitDrift";
+import { refusalWords } from "./refuse";
 
 export const EDIT_WORDS = {
   noRole: "There is no role by that id.",
@@ -491,7 +492,7 @@ export type RevertOutcome = { ok: true } | { ok: false; status: number; error: s
 /** Put back the newest live change to a role. An older one waits for the newer to be put back first. */
 export async function revertEdit(deps: SaveDeps, roleId: string, draftId: string, userId: string): Promise<RevertOutcome> {
   const { pool } = deps;
-  if (!(await draftTouchedRole(pool, draftId, roleId))) return { ok: false, status: 404, error: EDIT_WORDS.revertNotOurs };
+  if (!(await draftTouchedRole(pool, draftId, roleId))) return { ok: false, status: 404, ...refusalWords("role.changeDidNotTouchRole", EDIT_WORDS.revertNotOurs) };
   const newest = await newestPublishedDraftFor(pool, roleId);
   if (newest !== draftId) {
     const rows = await roleDraftRows(pool, roleId);

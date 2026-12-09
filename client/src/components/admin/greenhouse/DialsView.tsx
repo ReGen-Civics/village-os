@@ -46,6 +46,8 @@ export function useDials(password: string) {
   const [answer, setAnswer] = useState<VariablesAnswer | null>(null);
   const [failed, setFailed] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  /** The server's refusal of a dial's last save, by key: said on its card until the value is typed again. */
+  const [refused, setRefused] = useState<Record<string, string>>({});
   const load = useCallback(() => {
     fetch(`${API_BASE}/admin/variables`, { headers: authHeaders(password) })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
@@ -58,16 +60,27 @@ export function useDials(password: string) {
   useEffect(() => load(), [load]);
   const dials = useMemo(() => flattenDials(answer), [answer]);
   const moduleNames = useMemo(() => new Map((answer?.moduleSettings ?? []).map((m) => [m.id, m.name])), [answer]);
-  const draft = useCallback((key: string, value: string) => setDrafts((d) => ({ ...d, [key]: value })), []);
+  const draft = useCallback((key: string, value: string) => {
+    setDrafts((d) => ({ ...d, [key]: value }));
+    setRefused((r) => {
+      if (!(key in r)) return r;
+      const { [key]: _gone, ...rest } = r;
+      return rest;
+    });
+  }, []);
   const save = async (): Promise<SaveResult> => {
-    const { result, failedKeys } = await saveDials(password, dials, drafts);
+    const { result, failedKeys, refusals } = await saveDials(password, dials, drafts);
     setDrafts((d) => Object.fromEntries(Object.entries(d).filter(([k]) => failedKeys.has(k))));
+    setRefused(refusals);
     load();
     return result;
   };
   // The bar a proposal must clear before it opens for the vote, as the village set it (read, never typed).
   const supportNeeded = dials.find((d) => d.key === "governance.proposal_support_threshold")?.value ?? null;
-  return { answer, dials, moduleNames, failed, load, drafts, draft, discard: () => setDrafts({}), save, changed: changedDials(dials, drafts), token: password, supportNeeded };
+  return { answer, dials, moduleNames, failed, load, drafts, draft, discard: () => {
+      setDrafts({});
+      setRefused({});
+    }, save, refused, changed: changedDials(dials, drafts), token: password, supportNeeded };
 }
 
 export type DialsState = ReturnType<typeof useDials>;
@@ -88,6 +101,7 @@ export function DialCards({ list, state, words, launched, openKey, setOpenKey, s
           owners={showOwners && d.modules?.length ? d.modules.map((id) => state.moduleNames.get(id) ?? id).join(", ") : undefined}
           words={words}
           propose={{ token: state.token, supportNeeded: state.supportNeeded }}
+          refused={state.refused[d.key]}
         />
       ))}
     </div>

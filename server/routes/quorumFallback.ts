@@ -47,6 +47,7 @@ import {
   rerunFeedLine,
   switchFeedLine,
 } from "../../shared/quorumFallback";
+import { refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "isAdmin" | "getPool" | "notify">;
 
@@ -148,7 +149,7 @@ export function register(app: Express, deps: Deps): void {
       return res.json({ success: true, value: "on", changed: false, message: "The quorum fallback is already on." });
     }
     const result = await setVariable(pool, QUORUM_FALLBACK_KEY, "on");
-    if (!result.ok) return res.status(400).json({ error: result.error });
+    if (!result.ok) return refuseWith(res, 400, result);
     const by = admin ? "admin" : "steward";
     await recordMechanicsChangeRow(
       pool,

@@ -45,7 +45,7 @@ import {
 import { holdingsForRoles } from "../repos/permissionHoldings";
 import { capabilityDecision } from "../../shared/capabilities";
 import { EXPORT_NOTICE_TYPE, giveBackExportSlot, serveVillageDump, sizeWords, takeExportSlot, type ServedDump } from "./villageExport";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "capabilityCtx" | "getPool" | "overLimit" | "notify" | "members"> & {
   ballotSetup(): Promise<BallotSetup>;
@@ -131,7 +131,7 @@ export function register(app: Express, deps: Deps): void {
     const takenAt = new Date();
     try {
       const claimed = await claimVotedExport(pool, ballotId, String(user.id));
-      if (!claimed.ok) return res.status(claimed.status).json({ error: claimed.error });
+      if (!claimed.ok) return refuseWith(res, claimed.status, claimed);
       served = await serveVillageDump(res, pool, takenAt);
     } finally {
       giveBackExportSlot();

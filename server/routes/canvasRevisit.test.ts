@@ -186,7 +186,7 @@ describe.skipIf(!configured)("the key moments' wiring and the canvas moon", () =
     expect((await call("GET", "/api/canvas/moon", null)).status).toBe(401);
     const s = await call("GET", "/api/canvas/moon", "stranger");
     expect(s.status).toBe(403);
-    expect(s.body).toEqual({ error: CANVAS_MEMBERS_ONLY });
+    expect(s.body).toEqual({ error: CANVAS_MEMBERS_ONLY, code: "common.canvasItsSeasonVillagesMembers" });
 
     const r = await call("GET", "/api/canvas/moon", "member");
     expect(r.status).toBe(200);
@@ -201,10 +201,10 @@ describe.skipIf(!configured)("the key moments' wiring and the canvas moon", () =
   it("refuses the offer while the calendar is off, and to anybody who does not manage events", async () => {
     const off = await call("POST", "/api/canvas/moon/gathering", "keeper");
     expect(off.status).toBe(409);
-    expect(off.body).toEqual({ error: MOON_CALENDAR_OFF });
+    expect(off.body).toEqual({ error: MOON_CALENDAR_OFF, code: "canvas.calendarSwitchedOffVillageThere" });
     const no = await call("POST", "/api/canvas/moon/gathering", "member");
     expect(no.status).toBe(403);
-    expect(no.body).toEqual({ error: MOON_OFFER_REFUSAL });
+    expect(no.body).toEqual({ error: MOON_OFFER_REFUSAL, code: "canvas.offeringGatheringWhoeverManagesVillages" });
   });
 
   it("offers the canvas moon once, as a draft recurring on every new moon", async () => {

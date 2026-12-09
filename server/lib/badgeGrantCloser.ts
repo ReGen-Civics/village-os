@@ -178,7 +178,7 @@ export function badgeGrantCloser(deps: BadgeGrantCloserDeps): SubjectCloser {
     void recordEvent(pool, {
       kind: "governance",
       text: `${fact}, by a vote of the whole village.`,
-      actorUserId: actorId, entityType: "ballot", entityRef: b.id,
+      actorUserId: actorId, entityType: "ballot", entityRef: b.id, originModuleId: "badges",
     });
     return out;
   };

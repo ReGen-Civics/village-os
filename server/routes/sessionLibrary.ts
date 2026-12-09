@@ -51,6 +51,7 @@ import {
 } from "../lib/sessionLibrary";
 import { SESSION_REFUSALS as R } from "../../shared/sessions";
 import { LIBRARY_API, LIBRARY_LIMITS, LIBRARY_REFUSALS, LIBRARY_TENSION_API } from "../../shared/sessionLibrary";
+import { refuse } from "../lib/refuse";
 
 /**
  * What this module touches, and why. `members` names the people on a card,
@@ -105,7 +106,7 @@ export function register(app: Express, deps: Deps): void {
     }
     const userId = String(user.id);
     if (bucket && (await overLimit(`${bucket.key}:${userId}`, bucket.max, HOUR_MS))) {
-      res.status(429).json({ error: LIBRARY_REFUSALS.slowDown });
+      refuse(res, 429, "common.lotOnceGiveMomentTry", LIBRARY_REFUSALS.slowDown);
       return null;
     }
     return { userId, admin: await isAdmin(req) };
@@ -125,7 +126,7 @@ export function register(app: Express, deps: Deps): void {
     const who = await signedIn(req, res, changes);
     if (!who) return;
     const id = parseId(req.params?.itemId);
-    if (id == null) return res.status(404).json({ error: LIBRARY_REFUSALS.notFound });
+    if (id == null) return refuse(res, 404, "session.itemIsntHere", LIBRARY_REFUSALS.notFound);
     answer(res, await changeItem(getPool(), who, id, req.body, liveCircleIds(), lib), (v) => ({ item: v.item }));
   });
 
@@ -133,7 +134,7 @@ export function register(app: Express, deps: Deps): void {
     const who = await signedIn(req, res, changes);
     if (!who) return;
     const id = parseId(req.params?.itemId);
-    if (id == null) return res.status(404).json({ error: LIBRARY_REFUSALS.notFound });
+    if (id == null) return refuse(res, 404, "session.itemIsntHere", LIBRARY_REFUSALS.notFound);
     answer(res, await withdrawItem(getPool(), who, id, lib), () => ({ ok: true }));
   });
 
@@ -141,7 +142,7 @@ export function register(app: Express, deps: Deps): void {
     const who = await signedIn(req, res, changes);
     if (!who) return;
     const id = parseId(req.params?.itemId);
-    if (id == null) return res.status(404).json({ error: LIBRARY_REFUSALS.notFound });
+    if (id == null) return refuse(res, 404, "session.itemIsntHere", LIBRARY_REFUSALS.notFound);
     answer(res, await bringItemAgain(getPool(), who, id, lib), (v) => ({ item: v.item }));
   });
 
@@ -160,7 +161,7 @@ export function register(app: Express, deps: Deps): void {
     const who = await signedIn(req, res);
     if (!who) return;
     const id = parseId(req.params?.id);
-    if (id == null) return res.status(404).json({ error: R.notFound });
+    if (id == null) return refuse(res, 404, "common.thereNoSessionNumber", R.notFound);
     res.setHeader("Cache-Control", "private, no-cache");
     res.json({ items: await roomLibrary(getPool(), id, who, lib) });
   });
@@ -174,10 +175,10 @@ export function register(app: Express, deps: Deps): void {
     const who = await signedIn(req, res, changes);
     if (!who) return;
     const id = parseId(req.params?.id);
-    if (id == null) return res.status(404).json({ error: R.notFound });
+    if (id == null) return refuse(res, 404, "common.thereNoSessionNumber", R.notFound);
     const pool = getPool();
     const no = await memberNo(pool, who.userId);
-    if (no == null) return res.status(403).json({ error: R.joinFirst });
+    if (no == null) return refuse(res, 403, "common.joinRoomFirst", R.joinFirst);
     const out = await bringFromLibrary(pool, id, { no, admin: who.admin, userId: who.userId }, req.body, lib);
     if (!out.ok) return res.status(out.status).json({ error: out.error });
     await noticesAfterTakes(pool, { notify }, { sessionTitle: out.value.title, takerNo: no, taken: out.value.taken });

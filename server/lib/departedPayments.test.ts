@@ -166,7 +166,7 @@ describe.skipIf(!configured)("nothing pays, or is owed to, a member who has left
 
     // A new intake naming them is refused, and nothing is recorded.
     const fresh = await recordIntake(pool, { name: "Saw", appraisal: 100, donorUserId: gone, recordedBy: "steward-one" });
-    expect(fresh).toEqual({ ok: false, error: DEPARTED_RECIPIENT });
+    expect(fresh).toEqual({ ok: false, error: DEPARTED_RECIPIENT, code: "common.memberLeftVillageNothingSent" });
     expect(await itemsBy(gone)).toEqual(["available"]);
     expect(await legsTo(gone), "no library credit reached the tombstone").toBe(0);
 

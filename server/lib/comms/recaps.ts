@@ -87,7 +87,7 @@ export interface RecapDeps extends GuestDeps {
 }
 
 type Fail = { ok: false; status: number; error: string };
-const NOT_FOUND: Fail = { ok: false, status: 404, error: "This gathering isn't on the calendar." };
+const NOT_FOUND: Fail = { ok: false, status: 404, ...refusalWords("comms.gatheringIsnTCalendar", "This gathering isn't on the calendar.") };
 
 const nowOf = (d: GuestDeps): number => (d.now ? d.now() : Date.now());
 const site = (d: GuestDeps): string => String(d.origin() ?? "").trim().replace(/\/+$/, "");
@@ -255,7 +255,7 @@ export async function saveRecap(
     recordingUrl,
     authorUserId,
   });
-  return saved ? { ok: true } : { ok: false, status: 409, error: "Already sent." };
+  return saved ? { ok: true } : { ok: false, status: 409, ...refusalWords("comms.alreadySent", "Already sent.") };
 }
 
 /** "Draft it for me": a first draft from the facts and the host's notes. Saves nothing. */

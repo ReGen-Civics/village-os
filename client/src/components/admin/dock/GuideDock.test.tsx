@@ -45,6 +45,7 @@ import { GARDEN_GUIDE_URL } from "@shared/gardenArt";
 import { GUIDE_SPEAKING as SERVER_SPEAKING } from "@shared/guideSpeaking";
 import { forgetPageCopy } from "../garden/gardenMemory";
 import { GUIDE_SPEAKING as GARDEN_SPEAKING } from "../garden/speaking";
+import { MAX_MESSAGE_CHARS } from "@shared/assistantLimits";
 import GuideDock, { ROOMY_WINDOW, SHORT_TALK, type DockState, type GuideDockProps } from "./GuideDock";
 import { adminTabOf, splitReply } from "./replyLinks";
 import type { NavGroup } from "../adminNavGroups";
@@ -201,6 +202,21 @@ describe("docked and expanded", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close the guide" }));
     expect(screen.queryByTestId("guide-dock")).toBeNull();
     expect(document.activeElement).toBe(opener);
+  });
+});
+
+describe("a long question (the lead, 8 Dec 2026: pasted words must never be lost)", () => {
+  it("keeps every word of a question past the server's limit, says the count before Send, and holds Send until it fits", () => {
+    dock();
+    const long = "a".repeat(MAX_MESSAGE_CHARS + 25);
+    fireEvent.change(box(), { target: { value: long } });
+    // Nothing is cut: the box holds all of it, and the browser is not told to cut a paste either.
+    expect(box().value).toHaveLength(MAX_MESSAGE_CHARS + 25);
+    expect(box().hasAttribute("maxlength")).toBe(false);
+    expect(screen.getByText(/Trim 25 to send/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    fireEvent.change(box(), { target: { value: long.slice(0, MAX_MESSAGE_CHARS) } });
+    expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
   });
 });
 

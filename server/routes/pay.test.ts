@@ -154,9 +154,9 @@ describe.skipIf(!configured)("/api/pay reads", () => {
     expect(r.body.payee).toEqual({ kind: "member", id: "u-ana", handle: "ana", name: "Ana Mora" });
     // Somebody not yet a member shared their own link, so it opens.
     expect((await get("/api/pay/resolve?to=anouk")).body.payee?.id).toBe("u-new");
-    expect(await get("/api/pay/resolve?to=@ora")).toEqual({ status: 409, body: { error: OWN_LINK } });
-    expect(await get(`/api/pay/resolve?to=${encodeURIComponent("org:garden")}`)).toEqual({ status: 404, body: { error: ORG_NOT_YET } });
-    expect(await get("/api/pay/resolve?to=@nobody-here")).toEqual({ status: 404, body: { error: NOBODY_THERE } });
+    expect(await get("/api/pay/resolve?to=@ora")).toEqual({ status: 409, body: { error: OWN_LINK, code: "pay.ownRequestLinkSharePerson" } });
+    expect(await get(`/api/pay/resolve?to=${encodeURIComponent("org:garden")}`)).toEqual({ status: 404, body: { error: ORG_NOT_YET, code: "pay.venturesCannotTakePaymentsHere" } });
+    expect(await get("/api/pay/resolve?to=@nobody-here")).toEqual({ status: 404, body: { error: NOBODY_THERE, code: "pay.nobodyHereHandleCheckLink" } });
     expect((await get("/api/pay/resolve?to=@anaex")).status).toBe(404);
     expect((await get("/api/pay/resolve?to=")).status).toBe(400);
   });
@@ -198,14 +198,14 @@ describe.skipIf(!configured)("/api/pay reads", () => {
     // Off: no venture anywhere, and its link says ventures cannot take payments yet.
     await setVariable(pool, ORG_ACCOUNTS_OPEN_KEY, "false");
     expect(ids((await get("/api/pay/people?q=gar")).body)).toEqual([]);
-    expect(await get(`/api/pay/resolve?to=${encodeURIComponent("org:garden-coop")}`)).toEqual({ status: 404, body: { error: ORG_NOT_YET } });
+    expect(await get(`/api/pay/resolve?to=${encodeURIComponent("org:garden-coop")}`)).toEqual({ status: 404, body: { error: ORG_NOT_YET, code: "pay.venturesCannotTakePaymentsHere" } });
 
     // On: found by a word of its name, opened by its link, and the asker's other answers unchanged.
     await setVariable(pool, ORG_ACCOUNTS_OPEN_KEY, "true");
     expect((await get("/api/pay/people?q=coop")).body.people).toEqual([venture]);
     expect((await get("/api/pay/people?q=oop")).body.people).toEqual([]);
     expect((await get(`/api/pay/resolve?to=${encodeURIComponent("org:Garden-Coop")}`)).body).toEqual({ payee: venture });
-    expect(await get(`/api/pay/resolve?to=${encodeURIComponent("org:no-such")}`)).toEqual({ status: 404, body: { error: NO_VENTURE_THERE } });
+    expect(await get(`/api/pay/resolve?to=${encodeURIComponent("org:no-such")}`)).toEqual({ status: 404, body: { error: NO_VENTURE_THERE, code: "pay.noVentureHereTakesPayments" } });
 
     // Somebody not yet a member finds ventures and no members.
     state.viewer = "u-new";
@@ -217,7 +217,7 @@ describe.skipIf(!configured)("/api/pay reads", () => {
     // The member who runs it is never offered it.
     state.viewer = "u-dan";
     expect(ids((await get("/api/pay/people?q=garden")).body)).toEqual([]);
-    expect(await get(`/api/pay/resolve?to=${encodeURIComponent("org:garden-coop")}`)).toEqual({ status: 409, body: { error: OWN_VENTURE } });
+    expect(await get(`/api/pay/resolve?to=${encodeURIComponent("org:garden-coop")}`)).toEqual({ status: 409, body: { error: OWN_VENTURE, code: "pay.ventureRunShareItsLink" } });
 
     // A payment to it puts it at the front of the payer's recent row; switched off, it leaves the row.
     state.viewer = "u-ora";
