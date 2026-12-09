@@ -1,0 +1,18 @@
+# needs-native-review: changing the roles on a sent application, 9 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "The roles applied for"
+msgstr "Los roles a los que se postuló"
+
+# needs-native-review: changing the roles on a sent application, 9 Dec 2026
+#: client/src/components/fireflyPath/MoreRoles.tsx
+#. placeholder {0}: first.name
+msgctxt "founding application, changing a sent application's main role"
+msgid "Apply for another role in place of {0}"
+msgstr "Postularse a otro rol en lugar de {0}"
+
+# needs-native-review: changing the roles on a sent application, 9 Dec 2026
+#: client/src/components/fireflyPath/MoreRoles.tsx
+msgctxt "founding application, changing a sent application's main role"
+msgid "Your answers for that role's own outcomes and commitment start again. The people who review it change with the role."
+msgstr "Sus respuestas sobre los resultados y el compromiso propios de ese rol empiezan de nuevo. Las personas que la revisan cambian con el rol."
