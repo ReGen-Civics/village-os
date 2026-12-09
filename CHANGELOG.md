@@ -49,6 +49,8 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 - **An agent can write the words of any role card the lead approves.** The connector refused the role editor's save for a role whose id held a word like "steward" or "governance", reading the role's name as a power. It now reads the id as a name on that one route; the role's pay, holders and listing still stay a person's, and every write still waits for the holder's Yes.
 
+- **Edit words is now for admins only and starts off on every visit.** Turn it on from Admin's header, Admin's search, the account menu, or Ctrl Shift E (Cmd Shift E on a Mac).
+
 ### What you must do
 
 Nothing.
