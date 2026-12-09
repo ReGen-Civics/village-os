@@ -706,7 +706,7 @@ const en: ApplicantMessages = {
         referencesInFollow: (role) => `Your references are in. ${role ?? "The team"} is about to reach out to them.`,
         referencesInMove: (role) => `Your references are in. ${role ?? "The team"} moves you to your final conversation next.`,
         final: (role) => (role ? `Book your final conversation with ${role}. It's a chance to connect with the source of this village. Bring your proposal as best you can, and keep refining it as you go.` : "Your final conversation opens here soon. It's a chance to connect with the source of this village. Keep refining your proposal as you go."),
-        toCircle: (anchor) => `Your final conversation is written up. Refine your proposal, then send it to ${theCircle(anchor)}. It's fixed once you send it.`,
+        toCircle: (anchor) => `Your final conversation is written up. Change your application if you need to, then send it to ${theCircle(anchor)}. It's fixed once you send it.`,
         // The lead's words, 30 Nov 2026; the days from `org.agreement_step_days`.
         agreementWaiting: (anchor, days) => `Your proposal is with ${theCircle(anchor)}. Each person in it says whether they consent within two business days; the whole step usually takes up to ${days === 1 ? "1 day" : `${days} days`}.`,
         agreement: (anchor) => `${cap(theCircle(anchor))} sent a counter-offer. Answer each change below, and we'll go back and forth until we agree.`,
@@ -725,7 +725,8 @@ const en: ApplicantMessages = {
         book: "To book",
         notYet: "Opens when it's ready",
         edit: "Edit your references",
-        refine: "Refine your proposal",
+        // The one door to change the application (the lead, 9 Dec 2026, Q78: "Refine your proposal" goes).
+        refine: "Change your application",
         done: "Done",
         sendLabel: (anchor) => `Send it to ${theCircle(anchor)}`,
         sendRow: (anchor) => `Your proposal goes to ${theCircle(anchor)}`,
@@ -739,7 +740,7 @@ const en: ApplicantMessages = {
       },
       refine: {
         eyebrow: "Your proposal",
-        heading: "Refine your proposal",
+        heading: "As you sent it",
         line: "Make it as solid as you can. You can keep updating it, after your final conversation too, until it goes to the circle for review. We keep each earlier version.",
         why: "Why you, and why now",
         aim: "Your aim in this role, in a line",
@@ -1116,7 +1117,7 @@ const es: ApplicantMessages = {
         referencesInFollow: (role) => `Sus referencias ya llegaron. ${role ?? "El equipo"} está por contactarlas.`,
         referencesInMove: (role) => `Sus referencias ya llegaron. ${role ?? "El equipo"} le pasa ahora a su conversación final.`,
         final: (role) => (role ? `Reserve su conversación final con ${role}. Es una oportunidad para conectar con la fuente de esta aldea. Traiga su propuesta lo mejor que pueda, y siga mejorándola.` : "Su conversación final se abre aquí pronto. Es una oportunidad para conectar con la fuente de esta aldea. Siga mejorando su propuesta."),
-        toCircle: (anchor) => `Su conversación final está escrita. Mejore su propuesta y luego envíela a ${anchor ?? "el círculo"}. Queda fija una vez que la envíe.`, // needs-native-review: ruling 7, 27 Nov 2026
+        toCircle: (anchor) => `Su conversación final está escrita. Cambie su solicitud si lo necesita y luego envíela a ${anchor ?? "el círculo"}. Queda fija una vez que la envíe.`, // needs-native-review: Q78, 9 Dec 2026
         agreementWaiting: (anchor, days) => `Su propuesta está con ${anchor ? (/^(el|la)\s/i.test(anchor) ? anchor : `el ${anchor}`) : "el círculo"}. Cada persona en él dice si da su consentimiento en un plazo de dos días hábiles; todo el paso suele tomar hasta ${days === 1 ? "1 día" : `${days} días`}.`, // needs-native-review: the lead's words, 30 Nov 2026
         agreement: (anchor) => `${anchor ?? "El círculo"} le envió una contraoferta. Responda cada cambio abajo, y seguimos hasta llegar a un acuerdo.`,
         start: "¡Le damos la bienvenida! Usted empieza con los términos acordados. Sus tareas aparecen en su perfil.",
@@ -1134,7 +1135,7 @@ const es: ApplicantMessages = {
         book: "Por reservar",
         notYet: "Se abre cuando esté lista",
         edit: "Editar sus referencias",
-        refine: "Mejorar su propuesta",
+        refine: "Cambiar su solicitud",
         done: "Hecho",
         sendLabel: (anchor) => `Enviarla a ${anchor ?? "el círculo"}`, // needs-native-review: ruling 7, 27 Nov 2026
         sendRow: (anchor) => `Su propuesta va ${anchor ? `al ${anchor}` : "al círculo"}`, // needs-native-review: ruling 7, 27 Nov 2026
@@ -1148,7 +1149,7 @@ const es: ApplicantMessages = {
       },
       refine: {
         eyebrow: "Su propuesta",
-        heading: "Mejore su propuesta",
+        heading: "Tal como la envió", // needs-native-review: Q78, 9 Dec 2026
         line: "Déjela lo más firme que pueda. Puede seguir actualizándola, también después de su conversación final, hasta que pase al círculo para su revisión. Guardamos cada versión anterior.",
         why: "Por qué usted, y por qué ahora",
         aim: "Su objetivo en este rol, en una línea",

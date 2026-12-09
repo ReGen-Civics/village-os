@@ -141,9 +141,10 @@ describe("the open proposal page", () => {
     expect(link.getAttribute("href")).toBe("https://gates.example.org/rowan");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer nofollow");
     expect(link.getAttribute("target")).toBe("_blank");
-    const file = screen.getByRole("link", { name: "Gates portfolio.pdf" });
-    expect(file.getAttribute("href")).toBe(`/api/governance/open-proposals/${ID}/files/pf-0123456789abcdef`);
-    expect(file.hasAttribute("download")).toBe(true);
+    // The file opens through a fetch that carries the sign-in (components/openProposal/PrivateFile.tsx): a plain link to
+    // the private door would go without it and be answered 401 (the Gate lane, 8 Dec 2026; AttachedView.test.tsx).
+    expect(screen.getByRole("button", { name: "Gates portfolio.pdf" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Gates portfolio.pdf" })).toBeNull();
     // The page never fetches a link or a file by itself: the decider opens them.
     // Each entry is "METHOD url": the URL is parsed and its host and path compared, never searched as text.
     const fetched = asked.map((a) => new URL(a.slice(a.indexOf(" ") + 1), "http://local"));

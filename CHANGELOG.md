@@ -43,6 +43,23 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.82 (2026-12-09)
+
+### What changed for your village
+
+- **An applicant changes a sent application on its own form.** "Change your application" on their status page, their visitor profile and their next-step card opens the same form with their answers in it; saving changes the application in place, and every change is on its record for reviewers. The older "Refine your proposal" step is gone, and the visitor withdraw-and-resend door with it. While editing, the review step no longer asks them to confirm an email or promises deletion after 48 hours, since neither applies to an edit. The photo and links stay as they are while editing (changing them on the edit form follows).
+- **Private files on the deciders' pages open signed in.** An attachment link used to arrive signed out and fail; it now fetches the file with the reader's own sign-in and hands it over as a download.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Two new read doors give an applicant their own answers, by the same proofs an edit takes.
+
+---
+
 ## 1.4.81 (2026-12-09)
 
 ### What changed for your village
