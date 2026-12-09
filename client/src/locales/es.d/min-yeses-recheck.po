@@ -1,0 +1,49 @@
+# needs-native-review: a role proposal round that cannot reach its fewest yeses (finding 57), 8 Dec 2026
+msgctxt "server message: dial write"
+msgid "{asked} people hold the roles asked, and nobody is asked about their own proposal, so a round one of them proposes can never reach {value} yeses. Choose {sure} or fewer, or ask more roles."
+msgstr "{asked} personas ocupan los roles consultados, y a nadie se le consulta sobre su propia propuesta, así que una ronda que proponga una de ellas nunca puede llegar a {value} síes. Elija {sure} o menos, o consulte más roles."
+
+# needs-native-review: a role proposal round that cannot reach its fewest yeses (finding 57), 8 Dec 2026
+msgctxt "server message: dial write"
+msgid "{asked} people hold roles in the village's circles, and nobody is asked about their own proposal, so a round one of them proposes can never reach {value} yeses. Choose {sure} or fewer, or give roles to more people."
+msgstr "{asked} personas ocupan roles en los círculos de la aldea, y a nadie se le consulta sobre su propia propuesta, así que una ronda que proponga una de ellas nunca puede llegar a {value} síes. Elija {sure} o menos, o asigne roles a más personas."
+
+# needs-native-review: a role proposal round that cannot reach its fewest yeses (finding 57), 8 Dec 2026
+msgctxt "server message: dial write"
+msgid "With no roles named, {asked} people hold roles in the village's circles, and nobody is asked about their own proposal, so a round one of them proposes could never reach the {value} yeses the village sets. Lower the fewest yeses to {sure} first, or name the roles that consent."
+msgstr "Sin roles nombrados, {asked} personas ocupan roles en los círculos de la aldea, y a nadie se le consulta sobre su propia propuesta, así que una ronda que proponga una de ellas nunca podría llegar a los {value} síes que fija la aldea. Baje primero el mínimo de síes a {sure}, o nombre los roles que consienten."
+
+# needs-native-review: a role proposal round that cannot reach its fewest yeses (finding 57), 8 Dec 2026
+msgctxt "server message: dial write"
+msgid "With no roles named, only 1 person holds a role in the village's circles, so a round could never reach the {value} yeses the village sets. Lower the fewest yeses to 1 first, or name the roles that consent."
+msgstr "Sin roles nombrados, solo 1 persona ocupa un rol en los círculos de la aldea, así que una ronda nunca podría llegar a los {value} síes que fija la aldea. Baje primero el mínimo de síes a 1, o nombre los roles que consienten."
+
+# needs-native-review: a role proposal round that cannot reach its fewest yeses (finding 57), 8 Dec 2026
+msgctxt "server message: dial write"
+msgid "These roles are held by {asked} people, and nobody is asked about their own proposal, so a round one of them proposes could never reach the {value} yeses the village sets. Lower the fewest yeses to {sure} first, or name more roles."
+msgstr "Estos roles los ocupan {asked} personas, y a nadie se le consulta sobre su propia propuesta, así que una ronda que proponga una de ellas nunca podría llegar a los {value} síes que fija la aldea. Baje primero el mínimo de síes a {sure}, o nombre más roles."
+
+# needs-native-review: a role proposal round that cannot reach its fewest yeses (finding 57), 8 Dec 2026
+msgctxt "server message: dial write"
+msgid "These roles are held by only 1 person, so a round could never reach the {value} yeses the village sets. Lower the fewest yeses to 1 first, or name more roles."
+msgstr "Estos roles los ocupa solo 1 persona, así que una ronda nunca podría llegar a los {value} síes que fija la aldea. Baje primero el mínimo de síes a 1, o nombre más roles."
+
+# needs-native-review: a role proposal round that cannot reach its fewest yeses (finding 57), 8 Dec 2026
+msgctxt "circle consent: stuck"
+msgid "The village's fewest yeses is {needs}, and only {canAnswer} of the people asked can still answer, so this round cannot pass. It waits until more people hold the roles asked or the fewest yeses is lowered. Nothing decides it on its own."
+msgstr "El mínimo de síes de la aldea es {needs}, y solo {canAnswer} de las personas consultadas pueden responder todavía, así que esta ronda no puede aprobarse. Espera hasta que más personas ocupen los roles consultados o se baje el mínimo de síes. Nada la decide por sí sola."
+
+# needs-native-review: a role proposal round that cannot reach its fewest yeses (finding 57), 8 Dec 2026
+msgctxt "circle consent: stuckTitle"
+msgid "A role proposal's round cannot pass as it stands"
+msgstr "La ronda de una propuesta de rol no puede aprobarse tal como está"
+
+# needs-native-review: a role proposal round that cannot reach its fewest yeses (finding 57), 8 Dec 2026
+msgctxt "the bell: why a notice of this kind matters, kind role_proposal_round_stuck"
+msgid "A role proposal's round cannot reach the village's fewest yeses with the people who can still answer. It waits until more people hold the roles asked or the fewest yeses is lowered."
+msgstr "La ronda de una propuesta de rol no puede llegar al mínimo de síes de la aldea con las personas que todavía pueden responder. Espera hasta que más personas ocupen los roles consultados o se baje el mínimo de síes."
+
+# needs-native-review: a role proposal round that cannot reach its fewest yeses (finding 57), 8 Dec 2026
+msgctxt "the bell: several notices of one kind batched into a line, kind role_proposal_round_stuck"
+msgid "{n} role proposal rounds that cannot pass as they stand."
+msgstr "{n} rondas de propuestas de rol que no pueden aprobarse tal como están."
