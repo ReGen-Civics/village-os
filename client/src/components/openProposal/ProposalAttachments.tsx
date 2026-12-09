@@ -15,7 +15,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { LimitSigns } from "@/components/form/LimitSigns";
-import { FileText, Link2, Paperclip, Plus, X } from "lucide-react";
+import { Paperclip, Plus, X } from "lucide-react";
 import {
   PROPOSAL_FILES_MAX,
   PROPOSAL_FILE_ACCEPT,
@@ -25,7 +25,6 @@ import {
   PROPOSAL_LINK_URL_MAX,
   fileSizeWords,
   safeHttpsUrl,
-  type ProposalFileKind,
   type ProposalLink,
 } from "@shared/proposalAttachments";
 import MicInput from "@/components/form/MicInput";
@@ -196,52 +195,5 @@ export function AttachmentFields({
         {t`Only the people who decide your proposal can see your links and files. No AI reads them. We delete them when we delete your proposal, or when we remove your name and email.`}
       </p>
     </div>
-  );
-}
-
-/** What the server sends a decider: the links, and each file by name with where to download it. */
-export interface ServedAttachments {
-  links: ProposalLink[];
-  files: Array<{ id: string; kind: ProposalFileKind; name: string; size: number; href: string }>;
-}
-
-export function AttachedView({ attached }: { attached: ServedAttachments | null | undefined }) {
-  const { t } = useLingui();
-  if (!attached || (!attached.links.length && !attached.files.length)) return null;
-  return (
-    <section aria-labelledby="op-attached" className="grid gap-3" data-attached="">
-      <h2 id="op-attached" className="text-lg font-bold text-foreground">
-        {t({ message: "Links and files", context: "open proposal attachments heading" })}
-      </h2>
-      <p className="text-sm text-muted-foreground">{t`Only the people who decide this proposal see these. Open links with care: they lead off this site.`}</p>
-      {attached.links.length > 0 && (
-        <ul className="grid gap-2">
-          {attached.links.map((l) => (
-            <li key={l.url} className="flex min-w-0 items-start gap-2 text-sm">
-              <Link2 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span className="min-w-0">
-                <a href={l.url} target="_blank" rel="noopener noreferrer nofollow" referrerPolicy="no-referrer" className="font-semibold text-foreground underline">
-                  {l.label}
-                </a>
-                <span className="block break-all text-muted-foreground">{l.url}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {attached.files.length > 0 && (
-        <ul className="grid gap-2">
-          {attached.files.map((f) => (
-            <li key={f.id} className="flex min-w-0 items-center gap-2 text-sm">
-              <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <a href={f.href} download={f.name} className="truncate font-semibold text-foreground underline">
-                {f.name}
-              </a>
-              <span className="shrink-0 text-muted-foreground">{fileSizeWords(f.size)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }

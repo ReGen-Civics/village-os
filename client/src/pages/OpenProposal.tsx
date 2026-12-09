@@ -26,7 +26,7 @@
  */
 import { gardenGate } from "@/lib/gardenGate";
 import { AboutYouView, type ServedAboutYou } from "@/components/openProposal/AboutYou";
-import { AttachedView, type ServedAttachments } from "@/components/openProposal/ProposalAttachments";
+import { AttachedView, type ServedAttachments } from "@/components/openProposal/AttachedView";
 import { VoiceHeard, type ServedVoice } from "@/components/voice/VoiceHeard";
 import { useLingui, Trans } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";

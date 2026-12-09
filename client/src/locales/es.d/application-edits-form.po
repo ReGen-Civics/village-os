@@ -210,3 +210,9 @@ msgstr "Cambiar su solicitud"
 msgctxt "profile: the applicant's next-step card, change the application in place"
 msgid "Change your application"
 msgstr "Cambiar su solicitud"
+
+# needs-native-review: a private file opened with the reader's sign-in, 9 Dec 2026
+#: client/src/components/openProposal/PrivateFile.tsx
+msgctxt "a private file failed to open"
+msgid "That file did not open."
+msgstr "Ese archivo no se abrió."
