@@ -151,8 +151,8 @@ export function registerApplicantFaces(app: Express, deps: ApplicantFacesDeps): 
 
   app.get("/api/application-status/:ref/faces", faces(true));
   app.get("/api/governance/applications/:ref/faces", faces(false));
-  app.post("/api/application-status/:ref/socials", socials(true));
-  app.post("/api/governance/applications/:ref/socials", socials(false));
-  app.post("/api/application-status/:ref/photo", photo(true));
-  app.post("/api/governance/applications/:ref/photo", photo(false));
+  app.post("/api/application-status/:ref/socials", socials(true)); // limit-ok: own() runs first in each handler: 30 in a ten-minute window per address (token) or per member (signed in) through overLimit, 404 to a wrong token, 401 signed out, 404 to anybody not the applicant, before any read or write
+  app.post("/api/governance/applications/:ref/socials", socials(false)); // limit-ok: own() runs first in each handler: 30 in a ten-minute window per address (token) or per member (signed in) through overLimit, 404 to a wrong token, 401 signed out, 404 to anybody not the applicant, before any read or write
+  app.post("/api/application-status/:ref/photo", photo(true)); // limit-ok: own() runs first in each handler: 30 in a ten-minute window per address (token) or per member (signed in) through overLimit, 404 to a wrong token, 401 signed out, 404 to anybody not the applicant, before any read or write
+  app.post("/api/governance/applications/:ref/photo", photo(false)); // limit-ok: own() runs first in each handler: 30 in a ten-minute window per address (token) or per member (signed in) through overLimit, 404 to a wrong token, 401 signed out, 404 to anybody not the applicant, before any read or write
 }
