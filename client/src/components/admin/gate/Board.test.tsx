@@ -1643,6 +1643,25 @@ describe("THE ROLES TAB AS ROLE CARDS (the lead, 8 Dec 2026: role cards first, t
     await waitFor(() => expect(none.container.querySelector("[data-gate-role-none]")).not.toBeNull());
   });
 
+  it("every applicant card inside an opened role carries a big picture: their photo where the desk serves one, else the role's (the lead, 9 Dec 2026)", async () => {
+    answers["/api/admin/open-proposals"] = () => json({ proposals: DESK.proposals.map((p) => (p.id === "op-p1" ? { ...p, photo: "/api/admin/open-proposals/op-p1/photo" } : p)) });
+    answers["/api/admin/open-proposals/op-p1/photo"] = () => ({ ok: true, blob: async () => new Blob([new Uint8Array([1])], { type: "image/webp" }) }) as unknown as Response;
+    (URL as any).createObjectURL = () => "blob:ana";
+    (URL as any).revokeObjectURL = () => undefined;
+    const { container } = render(<Board token="t" />);
+    await waitFor(() => expect(card(container, "Community Steward")).not.toBeNull());
+    // None on the grid of role cards.
+    expect(container.querySelector("[data-gate-portrait]")).toBeNull();
+    fireEvent.click(card(container, "Community Steward")!.querySelector("[data-gate-role-open]")!);
+    await waitFor(() => expect(opened(container)).toEqual(["Ana Early", "Ben Middle", "Cal Member"]));
+    const pictures = Array.from(container.querySelectorAll("[data-gate-role-opened] [data-gate-card]")).map((c) => c.firstElementChild?.getAttribute("data-gate-portrait"));
+    // Ana gave a photo; Ben and the member's application show the role's own picture (the seed while the painting is unread).
+    await waitFor(() => expect(container.querySelector('[data-gate-card="op-p1"] [data-gate-portrait="photo"] img')?.getAttribute("src")).toBe("blob:ana"));
+    expect(pictures.length).toBe(3);
+    expect(pictures.every((x) => x === "photo" || x === "role" || x === "seed")).toBe(true);
+    expect(container.querySelector('[data-gate-card="op-p2"] [data-gate-portrait="photo"]')).toBeNull();
+  });
+
   it("the filters narrow both levels: the cards' counts and what an opened card holds", async () => {
     const { container } = render(<Board token="t" />);
     await waitFor(() => expect(card(container, "Operations Steward")).not.toBeNull());
