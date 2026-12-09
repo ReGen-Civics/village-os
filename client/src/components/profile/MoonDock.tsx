@@ -96,12 +96,52 @@ export function moonWindowIn(locale: string, startsAt: string, endsAt: string, t
   }
 }
 
-interface EventsAnswer {
+export interface EventsAnswer {
   events?: CalendarItem[];
   lunar?: LunarSummary | null;
   timezone?: string;
   hemisphere?: "north" | "south";
   moonOneCycle?: number | null;
+}
+
+/**
+ * ONE READ OF THE VILLAGE'S MOON FOR THE PAGE. The dock and the sheet's horizon (profileSheet/SheetHorizon.tsx) both
+ * draw this moon and mount together, so they share the read in flight and can never name two different moons. Null
+ * until it lands, and null for good when the events module is off or the read is refused: both draw nothing then.
+ */
+let moonRead: Promise<EventsAnswer | null> | null = null;
+function readMoon(): Promise<EventsAnswer | null> {
+  if (!moonRead) {
+    moonRead = gameFetch("/api/events")
+      .then((res) => (res.ok ? (res.json() as Promise<EventsAnswer>) : null))
+      .catch(() => null);
+    // Shared while it is in flight only: everything that mounts with the page shares it, and a later mount asks afresh.
+    const mine = moonRead;
+    void mine.then(() => {
+      if (moonRead === mine) moonRead = null;
+    });
+  }
+  return moonRead;
+}
+
+export function useVillageMoon(): EventsAnswer | null {
+  const [answer, setAnswer] = useState<EventsAnswer | null>(null);
+  // The dock sits on the profile and the gratitude wall, which render whatever
+  // a village has switched on. Events is an optional module, and asking it when
+  // it is off got a 404 on every profile load of a fresh fork. See useModuleOn
+  // for why this waits while the catalog loads and still asks if it failed.
+  const eventsOn = useModuleOn("events");
+  useEffect(() => {
+    if (!eventsOn) return;
+    let alive = true;
+    void readMoon().then((a) => {
+      if (alive && a) setAnswer(a);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [eventsOn]);
+  return answer;
 }
 
 /** Events inside this lunation, soonest first. */
@@ -119,35 +159,11 @@ function thisMoon(events: CalendarItem[], lunar: LunarSummary): CalendarItem[] {
 
 export default function MoonDock() {
   const { t } = useLingui();
-  const [answer, setAnswer] = useState<EventsAnswer | null>(null);
+  const answer = useVillageMoon();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement | null>(null);
   const panel = useRef<HTMLDivElement | null>(null);
   const reduced = useReducedMotion();
-
-  // The dock sits on the profile and the gratitude wall, which render whatever
-  // a village has switched on. Events is an optional module, and asking it when
-  // it is off got a 404 on every profile load of a fresh fork. See useModuleOn
-  // for why this waits while the catalog loads and still asks if it failed.
-  const eventsOn = useModuleOn("events");
-
-  useEffect(() => {
-    if (!eventsOn) return;
-    let alive = true;
-    (async () => {
-      try {
-        const res = await gameFetch("/api/events");
-        if (!res.ok) return; // module off, or not open to this member: show nothing
-        const body = (await res.json()) as EventsAnswer;
-        if (alive) setAnswer(body);
-      } catch {
-        /* the corner stays empty */
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [eventsOn]);
 
   const close = useCallback(() => {
     setOpen(false);

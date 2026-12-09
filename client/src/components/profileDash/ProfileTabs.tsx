@@ -1,73 +1,83 @@
 /**
- * THE PHONE'S FIVE TABS: Today, My work, My roles, My treasury, Sheet (approved
- * design, 2026-10-30; renamed in the menu's round 2, 27 Nov 2026, so the member's
- * own tabs never read as the village's Quests, Roles and Treasury pages, which the
- * site menu and the bottom bar carry under those names). The ids stay, so every
- * /profile#anchor still opens its tab.
+ * THE SHEET'S TABS: Today, Road, Roles, Powers, Inventory and Party (B+, the lead's pick, 8 Dec 2026). The strip sits
+ * at the top of the page, sticky under the site header, and ONE page shows at a time, at every width (the lead, 8 Dec
+ * 2026: keep the tabs at the top, and "desktop could also have those pages"). Today is the first page. They used to be the phone's five (Today, My work, My roles, My treasury, Sheet) and a desktop drew every
+ * section at once, which made the page about 13,000px tall at 1440.
  *
- * On a phone the sheet is five short pages instead of one long one. Every
- * section stays in the document, in the desktop order, and a section that
- * belongs to another tab is hidden below the `sm` breakpoint only
- * (`phoneTab`), so a desktop reader sees the whole sheet and nothing moves.
+ *   today       the search, the horizon, your card and the quest log (the lead, 8 Dec 2026: the tabs at the top)
+ *   road        your path, its next step, the paths you may walk, and your own words
+ *   roles       the work roles you hold, My moon and next season
+ *   powers      what the village has entrusted to you
+ *   inventory   tokens, cash owed, the ledger and what you have borrowed
+ *   party       who you invited and who you are with
  *
- * THE STRIP SITS AT THE TOP, NOT THE BOTTOM. The design drew it along the
- * bottom edge, and on this app the bottom edge already belongs to the site's
- * own tab bar and its floating button (Layout: MobileTabBar, MobileFab), which
- * every page carries. A second bar there would cover the first. It is sticky
- * under the site header instead, which keeps the same five doors one tap away
- * from anywhere on the page.
+ * "log" is not a tab: it names the quest log above them (the asks, your tasks, the board), so an anchor there opens
+ * the log in full instead of switching a tab.
+ *
+ * It is a real tablist (WAI-ARIA: arrow keys, Home and End move between tabs and select them), sticky under the site
+ * header on a phone, where the page is long.
  */
-import { useEffect, useId } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
 
-export const PROFILE_TABS = ["today", "quests", "roles", "treasury", "sheet"] as const;
-export type ProfileTab = (typeof PROFILE_TABS)[number];
+export const PROFILE_TABS = ["today", "road", "roles", "powers", "inventory", "party"] as const;
+export type SheetTab = (typeof PROFILE_TABS)[number];
+/** A place on the sheet: one of the tabs, or the quest log above them. */
+export type ProfileTab = SheetTab | "log";
 
-const LABEL: Record<ProfileTab, MessageDescriptor> = {
-  today: msg({ message: "Today", context: "ProfileTabs: the member's own tab" }),
-  quests: msg({ message: "My work", context: "ProfileTabs: the member's own tab, their quests, tasks and asks" }),
-  roles: msg({ message: "My roles", context: "ProfileTabs: the member's own tab" }),
-  treasury: msg({ message: "My treasury", context: "ProfileTabs: the member's own tab, what they hold" }),
-  sheet: msg({ message: "Sheet", context: "ProfileTabs: the member's own tab, about them" }),
+const LABEL: Record<SheetTab, MessageDescriptor> = {
+  today: msg({ message: "Today", context: "ProfileTabs: the sheet's first tab, your card and what waits on you" }),
+  road: msg({ message: "Road", context: "ProfileTabs: the sheet's tab, your path and its next step" }),
+  roles: msg({ message: "Roles", context: "ProfileTabs: the sheet's tab, the work roles you hold" }),
+  powers: msg({ message: "Powers", context: "ProfileTabs: the sheet's tab, what the village entrusted to you" }),
+  inventory: msg({ message: "Inventory", context: "ProfileTabs: the sheet's tab, what you hold: tokens, cash owed, what you borrowed" }),
+  party: msg({ message: "Party", context: "ProfileTabs: the sheet's tab, who you invited and who you are with" }),
 };
 
-/** The class a section takes so it shows on its own phone tab and always on a desktop. */
-export const phoneTab = (active: ProfileTab, mine: ProfileTab | readonly ProfileTab[]): string =>
-  (Array.isArray(mine) ? mine.includes(active) : mine === active) ? "" : "max-sm:hidden";
+/** The id of a tab's panel, for `aria-controls` and the panel's own id. */
+export const panelId = (tab: SheetTab) => `sheet-panel-${tab}`;
+/** The id of a tab's button, for the panel's `aria-labelledby`. */
+export const tabButtonId = (tab: SheetTab) => `sheet-tab-${tab}`;
 
-/** Which tab an anchor in the address lives on, so /profile#cash-owed opens Treasury on a phone. */
+/** Which place on the sheet an anchor in the address lives on, so /profile#cash-owed opens Inventory. */
 export const TAB_OF_ANCHOR: Record<string, ProfileTab> = {
-  "my-tasks": "quests",
-  "your-quests": "quests",
-  companions: "quests",
-  treasury: "treasury",
-  "cash-owed": "treasury",
-  wallet: "treasury",
-  ledger: "treasury",
-  redeem: "treasury",
-  ventures: "treasury",
-  "venture-redemptions": "treasury",
-  "send-tokens": "treasury",
-  "my-needs": "sheet",
-  "sheet-paths": "sheet",
-  about: "sheet",
-  invite: "sheet",
-  "map-light": "sheet",
+  about: "today",
+  "my-tasks": "log",
+  "your-quests": "log",
+  waiting: "log",
+  "my-week": "log",
+  companions: "log",
+  treasury: "inventory",
+  "cash-owed": "inventory",
+  wallet: "inventory",
+  ledger: "inventory",
+  redeem: "inventory",
+  ventures: "inventory",
+  "venture-redemptions": "inventory",
+  "send-tokens": "inventory",
+  "my-needs": "party",
+  invite: "party",
+  "sheet-paths": "road",
   roles: "roles",
   // The role cards (MyRoleCards): the section, and each role by `#role-<id>` (tabOfAnchor below).
   "sheet-roles": "roles",
-  // The path's own doors (shared/yourPath.ts): each opens the tab its section lives on.
-  "your-path": "today",
-  "before-you-start": "today",
-  onboarding: "today",
   "my-moon": "roles",
+  powers: "powers",
+  // A tab's own name, which the strip writes into the address so a reload, a Back or a shared link opens it again.
+  road: "road",
+  inventory: "inventory",
+  party: "party",
+  // The path's own doors (shared/yourPath.ts): each opens the tab its section lives on.
+  "your-path": "road",
+  "before-you-start": "road",
+  onboarding: "road",
 };
 
-/** The tab an anchor opens: the table above, a path's card on the Sheet, a role's card on My roles. */
+/** The place an anchor opens: the table above, a path's card on the Road, a role's card on Roles. */
 export function tabOfAnchor(hash: string): ProfileTab | undefined {
-  return TAB_OF_ANCHOR[hash] ?? (hash.startsWith("path-") ? "sheet" : hash.startsWith("role-") ? "roles" : undefined);
+  return TAB_OF_ANCHOR[hash] ?? (hash.startsWith("path-") ? "road" : hash.startsWith("role-") ? "roles" : undefined);
 }
 
 /**
@@ -223,9 +233,52 @@ export function cameBack(): boolean {
   }
 }
 
-export default function ProfileTabs({ tab, onTab }: { tab: ProfileTab; onTab: (t: ProfileTab) => void }) {
+export default function ProfileTabs({ tab, onTab, counts }: { tab: SheetTab; onTab: (t: ProfileTab) => void; counts?: Partial<Record<SheetTab, number | null>> }) {
   const { t, i18n } = useLingui();
-  const id = useId();
+  const listRef = useRef<HTMLDivElement | null>(null);
+  /** More tabs wait past the strip's right edge (a phone): the edge fades, so the reader knows to swipe. */
+  const [more, setMore] = useState(false);
+  const measure = useCallback(() => {
+    const l = listRef.current;
+    if (l) setMore(l.scrollLeft + l.clientWidth < l.scrollWidth - 4);
+  }, []);
+  // The chosen tab is always in sight: /profile#agents on a phone used to select a tab off the strip's edge. Again when
+  // a count lands or the face loads, since either widens the tabs before it.
+  const countsKey = JSON.stringify(counts ?? {});
+  useEffect(() => {
+    const bring = () => {
+      const l = listRef.current;
+      const b = l?.querySelector<HTMLElement>(`#${tabButtonId(tab)}`);
+      if (l && b) {
+        // Where the tab sits along the strip's own scroll, measured on screen (offsetLeft counts from another box).
+        const left = b.getBoundingClientRect().left - l.getBoundingClientRect().left + l.scrollLeft;
+        const right = left + b.getBoundingClientRect().width;
+        if (left < l.scrollLeft) l.scrollLeft = Math.max(0, left - 16);
+        else if (right > l.scrollLeft + l.clientWidth) l.scrollLeft = right - l.clientWidth + 16;
+      }
+      measure();
+    };
+    bring();
+    let alive = true;
+    void document.fonts?.ready.then(() => alive && bring());
+    return () => {
+      alive = false;
+    };
+  }, [tab, countsKey, measure]);
+  useEffect(() => {
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [measure]);
+  /** Choose a tab, and say it in the address (replaced, never pushed: a tab is a view of this page, not a page). */
+  const choose = (k: SheetTab) => {
+    onTab(k);
+    try {
+      const url = k === "today" ? window.location.pathname + window.location.search : `${window.location.pathname}${window.location.search}#${k}`;
+      history.replaceState(history.state, "", url);
+    } catch {
+      /* the address keeps its old hash; the tab still opens */
+    }
+  };
   // A hash that names a section on another tab opens that tab first.
   useEffect(() => {
     let settling: (() => void) | null = null;
@@ -237,7 +290,7 @@ export default function ProfileTabs({ tab, onTab }: { tab: ProfileTab; onTab: (t
       const first = arrival;
       arrival = false;
       const hash = window.location.hash.replace(/^#/, "");
-      // A path's own card (/profile#path-<id>, the bar's path slot) lives on the Sheet.
+      // A path's own card (/profile#path-<id>, the bar's path slot) lives on the Road.
       const t = tabOfAnchor(hash);
       if (!t) return;
       onTab(t);
@@ -291,27 +344,58 @@ export default function ProfileTabs({ tab, onTab }: { tab: ProfileTab; onTab: (t
     };
   }, [onTab]);
 
+  /** Arrow keys, Home and End move along the tabs and select as they go (the automatic-activation pattern). */
+  const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const at = PROFILE_TABS.indexOf(tab);
+    const to =
+      e.key === "ArrowRight" ? (at + 1) % PROFILE_TABS.length
+      : e.key === "ArrowLeft" ? (at - 1 + PROFILE_TABS.length) % PROFILE_TABS.length
+      : e.key === "Home" ? 0
+      : e.key === "End" ? PROFILE_TABS.length - 1
+      : -1;
+    if (to < 0) return;
+    e.preventDefault();
+    const next = PROFILE_TABS[to];
+    choose(next);
+    listRef.current?.querySelector<HTMLButtonElement>(`#${tabButtonId(next)}`)?.focus();
+  };
+
   return (
-    <nav
-      aria-label={t({ message: "Profile sections", context: "ProfileTabs, aria-label" })}
-      className="sticky top-24 z-30 -mx-4 mb-4 grid grid-cols-5 border-b border-dash-edge bg-card/95 backdrop-blur sm:hidden"
-    >
-      {PROFILE_TABS.map((t) => (
-        <button
-          key={t}
-          id={`${id}-${t}`}
-          type="button"
-          aria-pressed={tab === t}
-          onClick={() => {
-            onTab(t);
-            window.scrollTo({ top: 0 });
-          }}
-          className={`flex min-h-14 flex-col items-center justify-center gap-1 text-xs ${tab === t ? "font-semibold text-dash-gold-lit" : "font-medium text-muted-foreground"}`}
-        >
-          <span aria-hidden="true" className={`h-1 w-7 rounded-sm ${tab === t ? "bg-dash-gold" : "bg-transparent"}`} />
-          <span>{i18n._(LABEL[t])}</span>
-        </button>
-      ))}
-    </nav>
+    <div className="border-b border-dash-edge" data-sheet-tabs="">
+      <div
+        ref={listRef}
+        role="tablist"
+        aria-label={t({ message: "Your sheet", context: "ProfileTabs, the tablist's name" })}
+        onScroll={measure}
+        data-more={more ? "" : undefined}
+        className={`flex gap-1 overflow-x-auto py-2 sm:gap-2 sm:py-3 [scrollbar-width:none] ${more ? "[mask-image:linear-gradient(to_right,black_80%,transparent)]" : ""}`}
+      >
+        {PROFILE_TABS.map((k) => {
+          const on = tab === k;
+          const count = counts?.[k];
+          return (
+            <button
+              key={k}
+              id={tabButtonId(k)}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              aria-controls={panelId(k)}
+              tabIndex={on ? 0 : -1}
+              onKeyDown={onKey}
+              onClick={() => choose(k)}
+              className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                on ? "bg-dash-gold text-dash-gold-ink" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`}
+            >
+              {i18n._(LABEL[k])}
+              {typeof count === "number" && count > 0 ? (
+                <span className={`rounded-full border px-1.5 text-xs leading-5 ${on ? "border-dash-gold-ink/40" : "border-border"}`}>{count}</span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

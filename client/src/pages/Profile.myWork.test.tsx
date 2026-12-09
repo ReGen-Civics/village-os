@@ -34,7 +34,7 @@ vi.mock("@/modules/ModuleProvider", () => ({
   useModuleOn: () => false,
   moduleIsOn: () => false,
 }));
-vi.mock("@/components/profileDash/MyRoleCards", () => ({ default: () => null, RoleJumpLine: () => null }));
+vi.mock("@/components/profileDash/MyRoleCards", () => ({ default: () => null, RoleJumpLine: () => null, useHeldSeats: () => null }));
 vi.mock("@/components/ProfileJourney", () => ({ default: () => null }));
 vi.mock("@/components/NeedCard", () => ({ default: () => null }));
 vi.mock("@/components/ProfileHero", () => ({ default: () => null }));
@@ -53,7 +53,7 @@ vi.mock("@/components/profile/StandingRow", () => ({ default: () => null }));
 vi.mock("@/components/profile/InvitePanel", () => ({ default: () => null }));
 vi.mock("@/components/profile/PathFacts", () => ({ default: () => null }));
 vi.mock("@/components/profile/TheVessel", () => ({ default: () => null }));
-vi.mock("@/components/profile/MoonDock", () => ({ default: () => null }));
+vi.mock("@/components/profile/MoonDock", () => ({ default: () => null, useVillageMoon: () => null }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 import Profile from "./Profile";
@@ -108,7 +108,12 @@ afterEach(() => {
   session.progressionDown = false;
 });
 
-const view = () => render(<Router><Profile /></Router>);
+/** The profile, with its quest log open in full: the member's own quests and the board's door live there (B+). */
+const view = () => {
+  const out = render(<Router><Profile /></Router>);
+  fireEvent.click(screen.getByRole("button", { name: /Every follow-up/ }));
+  return out;
+};
 
 describe("My work", () => {
   it("draws no village board summary, one door to Quests, and the member's own quests in full", async () => {

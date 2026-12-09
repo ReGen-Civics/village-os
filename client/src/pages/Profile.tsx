@@ -27,7 +27,7 @@ import QuietSection from "@/components/profile/QuietSection";
 import { SHEET_SECTIONS, sectionLine } from "@/components/profile/sheetSections";
 import SeasonPlanSection from "@/components/profile/SeasonPlanSection";
 import JoiningWordsSection from "@/components/profile/JoiningWordsSection";
-import MyRoleCards, { RoleJumpLine } from "@/components/profileDash/MyRoleCards";
+import MyRoleCards, { RoleJumpLine, useHeldSeats } from "@/components/profileDash/MyRoleCards";
 import { useClaimedAdvance } from "@/components/profileDash/useClaimedAdvance";
 import MyMoonMount, { holdsReviewPower } from "@/components/myMoon/MyMoonMount";
 import RolesBand from "@/components/profileDash/RolesBand";
@@ -51,7 +51,7 @@ import VoiceArea from "@/components/voice/VoiceArea";
 import { useModule, useModuleOn } from "@/modules/ModuleProvider";
 import { authToken, fetchGameMe, gameFetch, useGameConfig, type GameMe, type ProgressionCapability } from "@/lib/gameApi";
 import { m, AnimatePresence } from "framer-motion";
-import { Heart, Edit2, ArrowRight, CheckCircle2, Settings, UserPlus } from "lucide-react";
+import { Heart, Edit2, CheckCircle2, ChevronDown } from "lucide-react";
 import { useTokenName } from "@/hooks/useTokenNames";
 import { usePathLadders } from "@/hooks/usePathLadders";
 import { FIRST_DAYS } from "@shared/roleStartWords";
@@ -60,7 +60,7 @@ import YourPathCard from "@/components/path/YourPathCard";
 import WeekStrip from "@/components/today/WeekStrip";
 import { SeedOfLife } from "@/components/journey/nature";
 import { rememberPath, type PathView } from "@/lib/usePath";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 const OnboardingPath = lazy(() => import("@/components/profile/OnboardingPath"));
 // MEET YOUR COMPANION (approved design, 14 Nov 2026): the guided welcome and its resume card, never on the first page.
 const CompanionWelcomeMount = lazy(() => import("@/components/companionWelcome/CompanionWelcomeMount"));
@@ -68,7 +68,6 @@ import { Link, useLocation } from "wouter";
 import ToVisitOrSignIn from "@/components/profile/ToVisitOrSignIn";
 import { onProfileRefresh } from "@/lib/profileRefresh";
 import { useStoryPageShown } from "@/lib/brochure";
-import { roleWithHolders } from "@shared/roleHolderLabel";
 import type { StageAdvance } from "@/components/StageAdvanced";
 import StagePanel from "@/components/profileDash/StagePanel";
 import TodayStrip from "@/components/profileDash/TodayStrip";
@@ -78,11 +77,16 @@ import FollowUps from "@/components/followUps/FollowUps";
 import MyWeekCard from "@/components/priorities/MyWeekCard";
 import TreasuryPanel from "@/components/profileDash/TreasuryPanel";
 import LevelUpMoment from "@/components/profileDash/LevelUpMoment";
-import ProfileTabs, { phoneTab, type ProfileTab } from "@/components/profileDash/ProfileTabs";
+import ProfileTabs, { panelId, tabButtonId, type ProfileTab, type SheetTab } from "@/components/profileDash/ProfileTabs";
+import { SheetFoot, SheetTopRow } from "@/components/profileSheet/SheetDoors";
+import NextOnRoad from "@/components/profileSheet/NextOnRoad";
+import SheetHorizon, { HorizonSky } from "@/components/profileSheet/SheetHorizon";
+import { PlateKeys, PlateStats } from "@/components/profileSheet/PlateParts";
+import { useMyCommitment } from "@/lib/useMyCommitment";
 import { useDashData } from "@/components/profileDash/useDashData";
 import PartiesCard from "@/components/profileDash/PartiesCard";
-import { BTN_GOLD, BTN_LINE, H2, KICKER, LINK } from "@/components/profileDash/dashUi";
-import { DOOR } from "@/components/journey/look";
+import { BTN_LINE, LINK } from "@/components/profileDash/dashUi";
+import { EYEBROW } from "@/components/journey/look";
 
 /**
  * THE CHARACTER SHEET.
@@ -137,6 +141,7 @@ import { DOOR } from "@/components/journey/look";
 /** The anchors whose panels moved to Profile settings, and the group each now lives in. */
 const MOVED_TO_SETTINGS: Record<string, string> = {
   "your-agent": "agents",
+  "map-light": "notifications",
   "email-addresses": "account",
   "visitor-name": "privacy",
 };
@@ -158,8 +163,28 @@ export default function Profile() {
   const [savingPath, setSavingPath] = useState<string | null>(null);
   const [pathError, setPathError] = useState("");
   const config = useGameConfig();
-  /** The phone's tab (profileDash/ProfileTabs.tsx). A desktop shows every section whatever this holds. */
-  const [tab, setTab] = useState<ProfileTab>("today");
+  /** The sheet's open tab (profileDash/ProfileTabs.tsx): one panel at a time, at every width. */
+  const [tab, setTab] = useState<SheetTab>("today");
+  /** The quest log in full (the board, the asks, the quests), under the one list of follow-ups. */
+  const [logOpen, setLogOpen] = useState(false);
+  /** A place on the sheet: a tab opens, and "log" opens the quest log in full. Stable, for the tabs' hash listener. */
+  const onPlace = useCallback((place: ProfileTab) => {
+    // The quest log lives on Today: open the page, then the log in full.
+    if (place === "log") {
+      setTab("today");
+      setLogOpen(true);
+    } else setTab(place);
+  }, []);
+  /** Where the tab strip sits before it sticks: a tab chosen further down the page opens at the panel's start. */
+  const tabsTopRef = useRef<HTMLDivElement>(null);
+  const onTab = useCallback((place: ProfileTab) => {
+    onPlace(place);
+    const top = tabsTopRef.current?.getBoundingClientRect().top;
+    // 96 is the strip's sticky offset (top-24) under the site header.
+    if (top !== undefined && top < 96) window.scrollTo({ top: window.scrollY + top - 96 });
+  }, [onPlace]);
+  const heldSeats = useHeldSeats(!!user);
+  const commitment = useMyCommitment(!!user);
   /** A crossing the profile claimed off /api/game/me (useClaimedAdvance), played as the full-screen moment. */
   const [advance, setAdvance] = useState<StageAdvance | null>(null);
   /** Every read the dashboard takes, once for the page. */
@@ -435,19 +460,157 @@ export default function Profile() {
   ];
 
   const stages = config?.stages ?? null;
-  const rolesLine = (prog?.roles ?? []).map((r) => roleWithHolders(r.name, [user.name])).join(", ");
-  const seasonWords = dash.season
-    ? [dash.season.name, dash.season.day !== null && dash.season.of !== null ? `day ${Math.min(dash.season.day, dash.season.of)} of ${dash.season.of}` : ""].filter(Boolean).join(" · ")
-    : null;
+  /** The season's name on the plate's eyebrow; the day of the season stands on the horizon. */
+  const seasonWords = dash.season?.name ?? null;
   const claimedQuests = (me?.quests ?? []).filter((q) => q.status === "claimed" || q.status === "submitted");
-  const tabOf = (mine: ProfileTab | readonly ProfileTab[]) => phoneTab(tab, mine);
-  /** A follow-up row that lives further down: show its tab (a phone hides the others), then bring it into view.
-      A task's own hash is the board's to answer (it opens the card itself). */
+  /* Your contributions: the last five, newest first. */
+  const contributionsCard = (
+    <m.section
+      aria-labelledby="contrib-h"
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8"
+    >
+      <h2 id="contrib-h" className="mb-6 font-display text-2xl font-bold text-card-foreground">
+        <Trans context="Profile, h2">Your contributions
+      </Trans></h2>
+      {recentContributions.length === 0 ? (
+        /* R47: say what is missing, then point at the one door. */
+        storyShown("/work-with-us") ? (
+          <p className="text-muted-foreground">
+            <Trans context="Profile, p">No contributions yet. Propose one through{" "}
+            <Link href="/work-with-us" className="font-medium text-foreground underline underline-offset-2">
+              Work With Us
+            </Link>
+            .
+          </Trans></p>
+        ) : (
+          <p className="text-muted-foreground"><Trans context="Profile, p">No contributions yet.</Trans></p>
+        )
+      ) : (
+        <ul className="space-y-4">
+          <AnimatePresence>
+            {recentContributions.map((contrib, idx) => (
+              <m.li
+                key={contrib.id}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: idx * 0.1 }}
+                className="flex flex-wrap items-start gap-4 rounded-lg border border-border bg-muted p-4"
+              >
+                <CheckCircle2 className="mt-1 h-5 w-5 shrink-0 text-foreground" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold break-words text-foreground">{contrib.description}</p>
+                  <p className="text-sm text-muted-foreground">{contrib.type}</p>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className="text-lg font-semibold text-foreground">
+                    {contrib.paid?.length
+                      ? contrib.paid.map((p) => `+${p.amount} ${p.name}`).join(", ")
+                      : contrib.recognitionEarned > 0
+                        ? `+${contrib.recognitionEarned}`
+                        : null}
+                  </p>
+                  <p className="text-xs text-muted-foreground">{new Date(contrib.date).toLocaleDateString()}</p>
+                </div>
+              </m.li>
+            ))}
+          </AnimatePresence>
+        </ul>
+      )}
+    </m.section>
+  );
+
+  /** A follow-up row that lives further down: open the place it lives (Roles for a role, else the quest log in full),
+      then bring it into view. A task's own hash is the board's to answer (it opens the card itself). */
   const openFromFollowUps = (href: string) => {
-    setTab(href === "#roles" ? "roles" : "quests");
+    if (href === "#roles") setTab("roles");
+    else setLogOpen(true);
     if (href.startsWith("#task-")) return;
     window.requestAnimationFrame(() => document.getElementById(href.slice(1))?.scrollIntoView({ block: "start" }));
   };
+
+  /** The groups this member is in: "Keys you carry" on the plate. Groups open powers; roles are the work held. */
+  const groups = prog?.roles ?? [];
+  const heldPowers = (prog?.capabilityCatalogue ?? []).filter((c) => c.held).length;
+  const firstName = (user.name ?? "").trim().split(/\s+/)[0] || "friend";
+
+  /** One tab's panel. Hidden panels stay mounted, so their reads land once and an anchor inside one can be found. */
+  const panel = (k: SheetTab, children: ReactNode) => (
+    <div
+      role="tabpanel"
+      id={panelId(k)}
+      aria-labelledby={tabButtonId(k)}
+      hidden={tab !== k}
+      className={`${tab === k ? "flex" : "hidden"} flex-col gap-6 pt-6 sm:gap-8 sm:pt-8`}
+    >
+      {children}
+    </div>
+  );
+
+  const keys = <PlateKeys groups={groups} admin={!!user.adminAccess} />;
+  const stats = <PlateStats roles={heldSeats ? heldSeats.length : null} paths={user.paths.length} give={commitment.pct} />;
+
+  /* ABOUT YOU IS A DAY-ONE ACT. The bio Save is the whole point: the editor used to discard every word on close, silently. */
+  const about = (
+    <div id="about" className="scroll-mt-28 text-center" data-plate-about="">
+      {editingBio ? (
+        <div className="text-left">
+          <label htmlFor="profile-bio" className="mb-2 block text-sm font-semibold text-foreground">
+            <Trans context="Profile, label">Your bio
+          </Trans></label>
+          <VoiceArea
+            value={bioText}
+            onValue={setBioText}
+            talk={{
+              label: t({ message: "Your bio", context: "voice field label: profile bio" }),
+              purpose: t({ message: "A few sentences about who you are and what you bring to the village.", context: "voice field purpose: profile bio" }),
+            }}
+          >
+          <textarea
+            id="profile-bio"
+            value={bioText}
+            onChange={(e) => setBioText(e.target.value)}
+            placeholder={t({ message: "Tell us about yourself...", context: "Profile, placeholder" })}
+            className="w-full rounded-lg border border-border bg-background p-4 text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            rows={4}
+          />
+          </VoiceArea>
+          {bioError && (
+            <p role="alert" className="mt-2 text-sm text-destructive">
+              {bioError}
+            </p>
+          )}
+          <p aria-live="polite" role="status" className="sr-only">
+            {savingBio ? t({ message: "Saving your bio.", context: "profile, announced to screen readers while the bio saves" }) : ""}
+          </p>
+        </div>
+      ) : (
+        <p className="m-0 text-[15px] leading-relaxed text-muted-foreground">
+          {user.bio ? <span className="text-foreground/90">{`"${user.bio}" `}</span> : `${t({ message: "No bio yet.", context: "profile plate, when the member has no bio" })} `}
+          <button
+            type="button"
+            onClick={() => {
+              setBioText(user.bio || "");
+              setEditingBio(true);
+            }}
+            className={`${LINK} inline-flex min-h-11 items-center`}
+          >
+            {user.bio
+              ? t({ message: "Edit your line", context: "profile plate, button that edits the bio" })
+              : t({ message: "Write a line about you", context: "profile plate, button that starts the bio" })}
+            <Edit2 className="ml-1.5 h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </p>
+      )}
+      {/* Outside the editor, so "Saved" can still show once it closes. */}
+      <SaveBar
+        count={editingBio && bioText !== (user.bio || "") ? 1 : 0}
+        onSave={saveBio}
+        onDiscard={() => { setBioText(user.bio || ""); setEditingBio(false); setBioError(""); }}
+      />
+    </div>
+  );
 
   return (
     <Layout>
@@ -459,529 +622,323 @@ export default function Profile() {
         light or dark one. The dashboard's own `dash-*` tokens live beside them
         in client/src/index.css.
 
-        NightMotes is `absolute inset-0` and needs this element to be what it
-        measures. MoonDock is `fixed` and placed last for source order: a
-        keyboard reaches the member's own page before it reaches an ornament.
+        The horizon's sky is the first layer, behind everything at the top of
+        the page; NightMotes is the air over the whole viewport. MoonDock is
+        `fixed` and placed last for source order: a keyboard reaches the
+        member's own page before it reaches an ornament.
       */}
-      <div className="relative sheet-night min-h-screen bg-background pb-32 pt-4 sm:py-10 md:pb-28 [&_[id]]:scroll-mt-28 max-sm:[&_[id]]:scroll-mt-40">
+      <div className="relative sheet-night min-h-screen bg-background pb-32 md:pb-28 [&_[id]]:scroll-mt-28 max-sm:[&_[id]]:scroll-mt-40" data-profile-sheet="">
+        <HorizonSky />
         <NightMotes />
-        <div className="relative mx-auto max-w-[1300px] px-4 sm:px-10">
-          <ProfileTabs tab={tab} onTab={setTab} />
-          <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-6 sm:gap-8">
-            {/* YOUR PATH, the one featured card (the Root): the next step, what comes after, and the walk so
-                far. The steps before a role starts and the texts waiting on the reader are drawn inside it, so
-                the page has one "next" and no second card. On a server older than the path, the two cards stand alone. */}
-            <div className={`empty:hidden ${tabOf(["today"])}`}><ApplicantCards /></div>{path ? (
-              <div className={tabOf(["today", "roles"])}>
-                <YourPathCard path={path}>
-                  <RoleStartSteps embedded skipHref={path.step.href} onShown={setStartStepsShown} />
-                  {!startStepsShown && <YourMoveCard embedded />}
-                </YourPathCard>
-              </div>
-            ) : (
-              <>
-                <RoleStartSteps onShown={setStartStepsShown} />
-                <div className={`empty:hidden ${tabOf(["today", "roles"])}`}>{!startStepsShown && <YourMoveCard />}</div>
-              </>
-            )}
-            {/* "Our first 14 days" sits directly under the path card, on Today and Roles (audit M8). */}
-            <div className={`empty:hidden ${tabOf(["today", "roles"])}`}>
-              <Suspense fallback={null}><OnboardingPath onDay={setPathDay} /></Suspense>
-            </div>
-            {weekShown ? (
-              <div className={tabOf("today")}>
-                <WeekStrip meetings={dash.meetings} taskDue={dash.tasks?.nextDue ?? null} eventsOn={eventsOn} />
-              </div>
-            ) : null}
-            {/* The door to proposing. The next-season banner is one of the path's own rules now, so it is
-                drawn only where there is no path to say it. On a phone it sits with the member's own work and
-                roles (round 2, 27 Nov 2026): Today keeps only what is next. */}
-            <div className={`flex flex-col gap-4 empty:hidden ${tabOf(["quests", "roles"])}`}>
-              {!path && !firstDays && <ProposeBanner />}
-              {!firstDays && <ProposeRolesEntry />}
-            </div>
-            {/* WHO YOU ARE PLAYING, FIRST. No rung on the face (the prune): the hero
-                carries the person, their badges and their moons on the land. It stays on Today (the menu's QA,
-                27 Nov 2026: the lead did not ask for it to move). */}
-            <div className={tabOf("today")}>
-              <ProfileHero
-                name={user.name}
-                handle={user.handle}
-                season={seasonWords}
-                rolesLine={rolesLine || null}
-                badges={dash.badgeList}
-                maxFeatured={dash.maxFeatured}
-                actions={
-                  <div className="hidden items-center gap-3 sm:flex">
-                    <a href="#invite" className={BTN_GOLD}>
-                      <Trans context="Profile, a"><UserPlus className="h-[18px] w-[18px]" aria-hidden="true" />
-                      Invite a friend
-                    </Trans></a>
-                    <Link href="/profile/settings" className={BTN_LINE}>
-                      <Settings className="h-[18px] w-[18px]" aria-hidden="true" />
-                      {t({ message: "Settings", context: "Profile: the hero's door to the settings page" })}
-                    </Link>
-                  </div>
-                }
-                about={
-                  <div className="hidden flex-col gap-2.5 sm:flex">
-                    <p className="m-0 max-w-[620px] text-[15px] text-foreground/85">
-                      {user.bio ? `"${user.bio}" ` : `${t({ message: "No about line yet.", context: "profile, header, when the member has no about line" })} `}
-                      <a href="#about" className={`${LINK} text-sm`}>
-                        {user.bio ? t({ message: "Edit about me and links", context: "profile, header, link to the about section when a bio exists" }) : t({ message: "Write one", context: "profile, header, link to the about section when no bio exists" })}
-                      </a>
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs uppercase tracking-[0.15em] text-muted-foreground"><Trans context="Profile, span">Paths</Trans></span>
-                      {user.paths.map((id, i) => (
-                        <span
-                          key={id}
-                          className={`rounded-full border px-3 py-1 text-[13px] ${i === 0 ? "border-dash-gold bg-dash-gold text-dash-gold-ink" : "border-border text-foreground"}`}
-                        >
-                          {offeredPaths.find((p) => p.id === id)?.label ?? id}
-                        </span>
-                      ))}
-                      <a href="#sheet-paths" className={`${LINK} text-[13px]`}>
-                        {user.paths.length ? t({ message: "Walk another path", context: "profile, header, link to the paths section when a path is chosen" }) : t({ message: "Choose a path", context: "profile, header, link to the paths section when no path is chosen" })}
-                      </a>
-                    </div>
-                  </div>
-                }
-                footer={
-                  /* The walk so far, as the seed: the bar toward the next rung and its "Next:" are gone
-                     (the Root). A person's steps are their own walk, never a fill toward a rank. */
-                  <div className="mt-1 flex w-full max-w-[640px] flex-col items-center gap-3 sm:mt-3.5 sm:flex-row sm:items-center">
-                    {path ? (
-                      <Link href="/path" className="group inline-flex min-h-11 items-center gap-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring" data-hero-seed="">
-                        <SeedOfLife size="sm" total={PATH_MILESTONES.length} walked={path.walked.length} label={t({ message: `Your path: ${path.walked.length} of ${PATH_MILESTONES.length} steps walked`, context: "your path, the seed drawing" })} />
-                        <span className="underline-offset-4 group-hover:underline">{t({ message: `Your walk so far`, context: "your path, the profile hero" })}</span>
-                      </Link>
-                    ) : null}
-                    <a href="#invite" className={`${BTN_GOLD} w-full sm:hidden`}>
-                      <Trans context="Profile, a">Invite a friend
-                    </Trans></a>
-                  </div>
-                }
-              />
-            </div>
+        {/* Every place a link can land clears the header and the tab strip, which stick together (about 165px). */}
+        <div className="relative mx-auto max-w-[1300px] px-4 sm:px-10 [&_[id]]:scroll-mt-44">
+          {/* THE TABS, AT THE TOP, AT EVERY WIDTH (the lead, 8 Dec 2026: "do we lose the top tabs"; tabs at the top,
+              and "desktop could also have those pages"). Today is the first page: the search, the horizon, the plate
+              and the quest log. The others are one panel each. */}
+          <div ref={tabsTopRef} aria-hidden="true" />
+          <div className="sticky top-24 z-30 -mx-4 bg-background/95 px-4 backdrop-blur sm:-mx-10 sm:px-10">
+            <ProfileTabs
+              tab={tab}
+              onTab={onTab}
+              counts={{ roles: heldSeats?.length ?? null, powers: prog ? heldPowers : null }}
+            />
+          </div>
 
-            {/* TODAY'S CARD, near the top: drawn only for a member who has found their lines (Direction D). */}
-            {geneKeysOn ? (
-              <div className={`empty:hidden ${tabOf("today")}`}>
-                <Suspense fallback={null}>
-                  <TodayCard />
-                </Suspense>
-              </div>
-            ) : null}
+          <div role="tabpanel" id={panelId("today")} aria-labelledby={tabButtonId("today")} hidden={tab !== "today"} className={tab === "today" ? "block" : "hidden"}>
+          <SheetTopRow />
 
-            {/* The stat row (Paths walked, Quests done, Badges, Tokens, Powers open) is retired: the prune
-                keeps no totals beside a person's name. What they hold is drawn where it lives. */}
-            {stages && prog && !firstDays ? (
-              <div className={tabOf("today")}>
-                <StagePanel catalogue={prog.capabilityCatalogue ?? []} stages={stages} nextAction={path ? null : (me?.nextAction ?? null)} />
-              </div>
-            ) : null}
+          {/* THE HORIZON: the moon and the season, standing on the sky, to the right of the plate on a wide screen. */}
+          <div className="mt-5 flex sm:mt-6 lg:justify-end">
+            <div className="w-full lg:w-[440px]">
+              <SheetHorizon season={dash.season} />
+            </div>
+          </div>
 
-            <div className={tabOf("today")}>
+          <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mt-6 grid items-start gap-6 sm:gap-8 lg:-mt-10 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
+            {/* THE PLATE: who you are playing, first. No rung on the face (the prune). */}
+            <ProfileHero
+              name={user.name}
+              handle={user.handle}
+              season={seasonWords}
+              badges={dash.badgeList}
+              maxFeatured={dash.maxFeatured}
+              keys={keys}
+              stats={stats}
+              seed={path ? { total: PATH_MILESTONES.length, walked: path.walked.length, label: t({ message: `Your path: ${path.walked.length} of ${PATH_MILESTONES.length} steps walked`, context: "your path, the seed drawing" }) } : null}
+              about={about}
+              footer={
+                /* The walk so far, as the seed: a person's steps are their own walk, never a fill toward a rank. */
+                path ? (
+                  <Link href="/path" className="group inline-flex min-h-11 items-center gap-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring" data-hero-seed="">
+                    <SeedOfLife size="sm" total={PATH_MILESTONES.length} walked={path.walked.length} label={t({ message: `Your path: ${path.walked.length} of ${PATH_MILESTONES.length} steps walked`, context: "your path, the seed drawing" })} />
+                    <span className="underline-offset-4 group-hover:underline">{t({ message: `Your walk so far`, context: "your path, the profile hero" })}</span>
+                  </Link>
+                ) : null
+              }
+            />
+
+            {/* THE QUEST LOG: what waits on you, in one list, and the whole log one press away. */}
+            <section aria-labelledby="quest-log-h" className="flex min-w-0 flex-col gap-6 sm:gap-8 lg:pt-10" data-quest-log="">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className={`${EYEBROW} m-0 text-dash-gold-lit`}>{t({ message: "Quest log", context: "Profile: the quest log's eyebrow" })}</p>
+                  <h2 id="quest-log-h" className="m-0 font-display text-[28px] leading-tight text-foreground sm:text-[32px]">
+                    {t({ message: "What waits on you", context: "Profile: the quest log's heading" })}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  aria-expanded={logOpen}
+                  aria-controls="quest-log-full"
+                  onClick={() => setLogOpen((v) => !v)}
+                  className={`${LINK} inline-flex min-h-11 items-center gap-1.5`}
+                >
+                  {logOpen
+                    ? t({ message: "Show less", context: "Profile: the quest log's button, when the whole log is open" })
+                    : t({ message: "Every follow-up", context: "Profile: the quest log's button that opens the whole log" })}
+                  <ChevronDown className={`h-4 w-4 transition-transform ${logOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+                </button>
+              </div>
+              <div className="empty:hidden"><ApplicantCards /></div>
+              <NextOnRoad path={path} onRoad={() => onTab("road")} />
+              <p aria-live="polite" className="sr-only">
+                {surfacedSection && surfacedLabel ? t({ message: `${surfacedLabel} is newly open to you.`, context: "profile, announced to screen readers when a section has opened" }) : ""}
+              </p>
+              {surfacedSection && surfacedLabel ? (
+                <SurfacedBanner
+                  title={surfacedLabel}
+                  because={sectionLine(surfacedSection.because)}
+                  onGo={() => {
+                    surfaced.acknowledge(surfacedSection.id);
+                    setTab("road");
+                    window.requestAnimationFrame(() =>
+                      (document.getElementById(`sheet-${surfacedSection.id}`) ??
+                        document.getElementById("sheet-paths"))?.scrollIntoView({ behavior: "smooth", block: "start" }),
+                    );
+                  }}
+                />
+              ) : null}
+              {/* FOLLOW-UPS, ONE LIST (Direction D): your tasks, your roles' tasks, what members asked of you, and
+                  what you wait on from others. Each row opens where it lives in full, in the log below or on Roles. */}
+              <div className="scroll-mt-28 empty:hidden">
+                <FollowUps sessionsOn={sessionsOn} onGo={openFromFollowUps} />
+              </div>
+              {/* THIS WEEK AND YOUR ASKS (shared/priorities.ts): your top priority, and where what you asked of a role sits. */}
+              {sessionsOn && (
+                <div id="my-week" className="scroll-mt-28 empty:hidden">
+                  <MyWeekCard />
+                </div>
+              )}
+              {weekShown ? <WeekStrip meetings={dash.meetings} taskDue={dash.tasks?.nextDue ?? null} eventsOn={eventsOn} /> : null}
+              {/* TODAY'S CARD: drawn only for a member who has found their lines (Direction D). */}
+              {geneKeysOn ? (
+                <div className="empty:hidden">
+                  <Suspense fallback={null}>
+                    <TodayCard />
+                  </Suspense>
+                </div>
+              ) : null}
               <TodayStrip data={dash} stepsWaiting={startStepsShown} pathSpeaks={!!path} />
-            </div>
-
-            <div className={tabOf("today")}>
               <Suspense fallback={null}>
-                <CompanionWelcomeMount firstName={(user.name ?? "").trim().split(/\s+/)[0] || "friend"} onTab={setTab} />
+                <CompanionWelcomeMount firstName={firstName} onTab={onPlace} />
               </Suspense>
-            </div>
 
-            {/* WHO HELPS YOU (the guide) moved to Profile settings, Connected tools and agents (Direction D, 25 Nov 2026). */}
-
-            {/* HOW MUCH YOU GIVE (0383) moved onto the Your roles card (RolesCommitment), off the front of the page (Rye, 14 Nov 2026). */}
-
-            {/* FOLLOW-UPS, ONE LIST (Direction D): your tasks, your roles' tasks, what members asked of you, and
-                what you wait on from others, grouped Today, Coming up and Waiting on others. Each row opens where
-                it lives in full: the task board and the asks panel below, the role on the roles band. */}
-            <div className={`scroll-mt-28 empty:hidden ${tabOf("today")}`}>
-              <FollowUps sessionsOn={sessionsOn} onGo={openFromFollowUps} />
-            </div>
-
-            {/* THIS WEEK AND YOUR ASKS (shared/priorities.ts): your top priority, and where what you asked of a role sits. */}
-            {sessionsOn && (
-              <div id="my-week" className={`scroll-mt-28 empty:hidden ${tabOf("today")}`}>
-                <MyWeekCard />
-              </div>
-            )}
-            {/* WHAT YOU ASKED OF A ROLE is a row of Follow-ups now, under Waiting on others. */}
-
-            {/* YOUR COMPANIONS stand in the corner now, on every page: the corner button (MobileFab, phone doors v4). */}
-
-            <div className={tabOf("treasury")}>
-              <TreasuryPanel
-                data={dash}
-                claimedQuests={claimedQuests}
-                particulars={particulars ?? null}
-                redeemOn={!!redemptionModule}
-                seasonName={dash.season?.name ?? null}
-              />
-            </div>
-
-            {/* THE TWO COLUMNS: what is on your plate, and your character. */}
-            <div className="flex flex-wrap items-start gap-6 sm:gap-8">
-              <div className="flex min-w-0 flex-[999_1_660px] flex-col gap-6 sm:gap-8">
-                <p aria-live="polite" className="sr-only">
-                  {surfacedSection && surfacedLabel ? t({ message: `${surfacedLabel} is newly open to you.`, context: "profile, announced to screen readers when a section has opened" }) : ""}
-                </p>
-                {surfacedSection && surfacedLabel ? (
-                  <div className={tabOf("today")}>
-                    <SurfacedBanner
-                      title={surfacedLabel}
-                      because={sectionLine(surfacedSection.because)}
-                      onGo={() => {
-                        surfaced.acknowledge(surfacedSection.id);
-                        setTab("sheet");
-                        (document.getElementById(`sheet-${surfacedSection.id}`) ??
-                          document.getElementById("sheet-paths"))?.scrollIntoView({ behavior: "smooth", block: "start" });
-                      }}
-                    />
-                  </div>
-                ) : null}
-
-                {/* START HERE: the one next step from joining to proposing, owner only.
-                    It heads the quest log: the stage panel above carries the
-                    server's next step, and the design has nothing between it and Today.
-                    `undefined` signing means the progression read has not landed. */}
-                {/* With a path the card at the top of the page is the one "start here"; this one stands only where there is none. */}
-                <div className={`empty:hidden ${tabOf("quests")}`}>
+              {/* THE WHOLE LOG: the board, the asks in full, your quests and the village's board. */}
+              <div id="quest-log-full" hidden={!logOpen} className={`${logOpen ? "flex" : "hidden"} flex-col gap-6 sm:gap-8`}>
+                {/* With a path the card on the Road is the one "start here"; this one stands only where there is none. */}
+                <div className="empty:hidden">
                   {!path && <StartHereCard ownerId={user.id} me={me} signing={prog ? (prog.signing ?? null) : undefined} config={config} catalogue={prog?.capabilityCatalogue} />}
                 </div>
-                {/* The quest log: every task taken on in a live session, what
-                    this member's roles hold, and what waits on a power they
-                    hold. Emails and notices land on #my-tasks. */}
-                {/* On Today, Follow-ups carries what waits on you; the quest log keeps its short count. */}
-                <div className={tabOf("quests")}>
-                  <TasksWaitingCard enabled={sessionsOn} />
-                </div>
-                {/* ASKED OF YOU in full: Done, Not mine, your own asks and "Ask someone" (shared/memberAsks.ts).
-                    Follow-ups links its ask rows here. */}
-                <div id="waiting" className={`scroll-mt-28 ${tabOf("quests")}`}>
+                <TasksWaitingCard enabled={sessionsOn} />
+                {/* ASKED OF YOU in full: Done, Not mine, your own asks and "Ask someone" (shared/memberAsks.ts). */}
+                <div id="waiting" className="scroll-mt-28">
                   <AsksPanel />
                 </div>
                 {(sessionsOn || governanceOn) && (
-                  <div id={TASK_BOARD_ANCHOR} className={`scroll-mt-28 ${tabOf("quests")}`}>
+                  <div id={TASK_BOARD_ANCHOR} className="scroll-mt-28">
                     <TaskBoard sessions={sessionsOn} />
                     <YourListMount />
                   </div>
                 )}
-                <div className={tabOf("quests")}>
-                  {me ? <YourQuests claims={me.quests ?? []} /> : meFailed && <QuestsReadFailed onRetry={reloadMe} />}{/* in full: doing, done, suited */}
+                <div>
+                  {me ? <YourQuests claims={me.quests ?? []} /> : meFailed && <QuestsReadFailed onRetry={reloadMe} />}
                   {/* The village's board is one door now (the portal's next moves, 27 Nov 2026), last for a role holder. */}
                   <QuestsDoor holdsRole={prog ? (prog.roles ?? []).length > 0 : progFailed ? false : undefined} />
                 </div>
+              </div>
+            </section>
+          </m.div>
+          </div>
+
+          {/* One panel at a time under the tabs. */}
+          <div>
+            {panel(
+              "road",
+              <>
+                {/* YOUR PATH, the one featured card (the Root): the next step, what comes after, and the walk so far. */}
+                {path ? (
+                  <YourPathCard path={path}>
+                    <RoleStartSteps embedded skipHref={path.step.href} onShown={setStartStepsShown} />
+                    {!startStepsShown && <YourMoveCard embedded />}
+                  </YourPathCard>
+                ) : (
+                  <>
+                    <RoleStartSteps onShown={setStartStepsShown} />
+                    <div className="empty:hidden">{!startStepsShown && <YourMoveCard />}</div>
+                  </>
+                )}
+                {/* "Our first 14 days" sits directly under the path card (audit M8). */}
+                <div className="empty:hidden">
+                  <Suspense fallback={null}><OnboardingPath onDay={setPathDay} /></Suspense>
+                </div>
+                {stages && prog && !firstDays ? (
+                  <StagePanel catalogue={prog.capabilityCatalogue ?? []} stages={stages} nextAction={path ? null : (me?.nextAction ?? null)} />
+                ) : null}
+                {/* The anchor the surfaced banner points at. */}
+                <div id="sheet-paths" className="scroll-mt-40">
+                  <PathsPanel
+                    tiles={pathTiles}
+                    claimedIds={user.paths}
+                    offerKnown={offerKnown}
+                    saving={savingPath}
+                    error={pathError}
+                    onToggle={togglePath}
+                    ladders={ladders}
+                  />
+                </div>
+                {config && prog ? (
+                  <MaturityLadder title={config.ladder?.title} stages={config.stages} stageIndex={prog.stageIndex} />
+                ) : null}
+                {/* THE PATH BAND: a walked path's particulars, an unwalked one's quiet line. */}
+                {SHEET_SECTIONS.filter((sec) => sec.band === "path" && sec.path && user.paths.includes(sec.path)).map((sec) => (
+                  <PathFacts
+                    key={sec.id}
+                    pathId={sec.path ?? ""}
+                    title={offeredPaths.find((p) => p.id === sec.path)?.label ?? sec.path ?? ""}
+                    particulars={particulars}
+                    unavailable={laddersFailed}
+                  />
+                ))}
+                {SHEET_SECTIONS.filter((sec) => sec.band === "path" && sec.path && !user.paths.includes(sec.path)).map((sec) => {
+                  const label = offeredPaths.find((p) => p.id === sec.path)?.label ?? sec.path ?? "";
+                  return (
+                    <QuietSection
+                      key={sec.id}
+                      title={label}
+                      quiet={sectionLine(sec.quiet, { path: label })}
+                      action={t({ message: `Walk the ${label} path`, context: "profile, a section waiting on a path, button that walks the path" })}
+                      busy={savingPath === sec.path}
+                      onAction={() => sec.path && void togglePath(sec.path)}
+                    />
+                  );
+                })}
+                <JoiningWordsSection />
+                <HowWeWorkReadCard />{/* What you have read: How we work together, with the way back in (27 Nov 2026). */}
+                <ProfileJournalCard />
+                <ProfileGeneKeysCard owner={user?.id ? String(user.id) : null} />
+                {contributionsCard}
+              </>,
+            )}
+
+            {panel(
+              "roles",
+              <>
+                {/* The door to proposing. The next-season banner is one of the path's own rules now, so it is
+                    drawn only where there is no path to say it. */}
+                <div className="flex flex-col gap-4 empty:hidden">
+                  {!path && !firstDays && <ProposeBanner />}
+                  {!firstDays && <ProposeRolesEntry />}
+                </div>
+                {/* One card per role (MyRoleCards: Your roles and the player card, merged), My moon, next season. */}
+                <RolesBand
+                  id="roles"
+                  className="scroll-mt-28"
+                  roles={<RoleJumpLine />}
+                  card={<MyRoleCards firstDays={firstDays} />}
+                  moon={<MyMoonMount reviewer={holdsReviewPower(prog?.capabilityCatalogue)} />}
+                  season={!firstDays ? <SeasonPlanSection /> : null}
+                />
+              </>,
+            )}
+
+            {panel(
+              "powers",
+              <div id="powers" className="scroll-mt-28">
+                {config && prog ? (
+                  <PowersMap
+                    catalogue={prog.capabilityCatalogue ?? []}
+                    stages={config.stages}
+                    stageIndex={prog.stageIndex}
+                    consentedQuests={prog.consentedQuests}
+                    training={prog.training ?? null}
+                  />
+                ) : null}
+              </div>,
+            )}
+
+            {panel(
+              "inventory",
+              <>
+                <TreasuryPanel
+                  data={dash}
+                  claimedQuests={claimedQuests}
+                  particulars={particulars ?? null}
+                  redeemOn={!!redemptionModule}
+                  seasonName={dash.season?.name ?? null}
+                />
+                {/*
+                  THE PURSES' OWN DOORS. Each card is the one it always was; the treasury above summarises them and
+                  links down. PayDoor opens /pay, deliberately ungated, like the redemption panel below it.
+                */}
+                <TheVessel
+                  gratitude={me?.gratitude ?? null}
+                  here={me?.stage ?? null}
+                  failed={meFailed}
+                  onGiven={reloadMe}
+                />
+                <WalletCard />
+                <div id="send-tokens" className="scroll-mt-28">
+                  <PayDoor />
+                </div>
+                <VentureAccountsCard /> {/* 0419: the ventures this member runs; nothing until the village opens venture accounts */}
+                {redemptionModule && (
+                  <div id="redeem" className="scroll-mt-28">
+                    <RedemptionPanel />
+                  </div>
+                )}
+                <CashOwedPanel /> {/* 0285: cash owed, and the books for whoever holds cash.pay */}
+                {/* BORROWED AND BOOKED: loans, stays and homes asked about, live only. */}
+                <InventoryCard lotsOnPath={user.paths.includes("resident")} />
+                {/* Standing, gratitude and this moon, from /api/me/profile. */}
+                <ProfileSheet />
+                <SeasonSummarySection /> {/* idea 4: your season summed up, shareable as a picture */}
+                {/* S47: on-chain holdings, renders nothing until the village turns the economics section on */}
+                <OnchainCard />
                 {/* Deeds: stage turns, firsts, recognition flows, the ledger. */}
-                <div id="ledger" className={`scroll-mt-28 ${tabOf("treasury")}`}>
+                <div id="ledger" className="scroll-mt-28">
                   <ProfileJourney />
                 </div>
-              </div>
+              </>,
+            )}
 
-              <aside aria-label={t({ message: "Your character", context: "Profile, aria-label" })} className="flex min-w-0 flex-[1_1_360px] flex-col gap-6 sm:gap-8">
-                <div className={`empty:hidden ${tabOf("quests")}`}>
+            {panel(
+              "party",
+              <>
+                <div className="empty:hidden">
                   <PartiesCard data={dash} />
                 </div>
-                <div id="my-needs" className={tabOf("sheet")}>
+                {/* INVITE SOMEBODY. The top row's "Invite" lands here. */}
+                <div id="invite" className="scroll-mt-28">
+                  <InvitePanel />
+                </div>
+                <div id="my-needs">
                   <NeedCard />
                 </div>
-                <div className={`scroll-mt-28 ${tabOf("sheet")}`}>
-                  <ProfileJournalCard />
-                </div>
-                <div className={`scroll-mt-28 ${tabOf("sheet")}`}>
-                  <ProfileGeneKeysCard owner={user?.id ? String(user.id) : null} />
-                </div>
-              </aside>
-            </div>
+              </>,
+            )}
+          </div>
 
-            {/* The work roles, the card and the season sit across the page.
-                In the narrow character column the headings wrapped a word at
-                a time and the applications card left a blank field beside it.
-                The proposal door itself stays at the top. */}
-            {/* One card per role (MyRoleCards: Your roles and the player card, merged) in the card slot, so a phone still draws My moon first (batch 157). */}
-            <RolesBand
-              id="roles"
-              className={`scroll-mt-28 ${tabOf("roles")}`}
-              roles={<RoleJumpLine />}
-              card={<MyRoleCards firstDays={firstDays} />}
-              moon={<MyMoonMount reviewer={holdsReviewPower(prog?.capabilityCatalogue)} />}
-              season={!firstDays ? <SeasonPlanSection /> : null}
-            />
-            {config && prog ? (
-              <div className={tabOf("roles")}>
-                <PowersMap
-                  catalogue={prog.capabilityCatalogue ?? []}
-                  stages={config.stages}
-                  stageIndex={prog.stageIndex}
-                  consentedQuests={prog.consentedQuests}
-                  training={prog.training ?? null}
-                />
-              </div>
-            ) : null}
-
-            {/* THE SHEET: about you, your paths and the settings, as the design's
-                last band. Each one is the section it always was. */}
-            <div className={`flex flex-col gap-6 sm:gap-8 ${tabOf("sheet")}`}>
-              <div>
-                <p className={KICKER}>{t({ message: "Your sheet", context: "Profile: the last band's eyebrow" })}</p>
-                <h2 className={H2}>{t({ message: "About you, your paths and what you hold", context: "Profile: the last band's heading" })}</h2>
-              </div>
-              {/* ABOUT YOU IS A DAY-ONE ACT. The bio Save is the whole point: the editor used to discard every word on close, silently. */}
-              <m.section
-                id="about"
-                aria-labelledby="bio-h"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="scroll-mt-28 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8"
-              >
-                <div className="mb-4 flex items-start justify-between gap-3">
-                  <h2 id="bio-h" className="font-display text-2xl font-bold text-card-foreground">
-                    <Trans context="Profile, h2">About you
-                  </Trans></h2>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBioText(user.bio || "");
-                      setEditingBio(!editingBio);
-                    }}
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-muted"
-                    aria-label={editingBio ? t({ message: "Stop editing your bio", context: "Profile, aria-label" }) : t({ message: "Edit your bio", context: "Profile, aria-label" })}
-                  >
-                    <Edit2 className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-                  </button>
-                </div>
-                {editingBio ? (
-                  <>
-                    <label htmlFor="profile-bio" className="sr-only">
-                      <Trans context="Profile, label">Your bio
-                    </Trans></label>
-                    <VoiceArea
-                      value={bioText}
-                      onValue={setBioText}
-                      talk={{
-                        label: t({ message: "Your bio", context: "voice field label: profile bio" }),
-                        purpose: t({ message: "A few sentences about who you are and what you bring to the village.", context: "voice field purpose: profile bio" }),
-                      }}
-                    >
-                    <textarea
-                      id="profile-bio"
-                      value={bioText}
-                      onChange={(e) => setBioText(e.target.value)}
-                      placeholder={t({ message: "Tell us about yourself...", context: "Profile, placeholder" })}
-                      className="w-full rounded-lg border border-border bg-background p-4 text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                      rows={4}
-                    />
-                    </VoiceArea>
-                    {bioError && (
-                      <p role="alert" className="mt-2 text-sm text-destructive">
-                        {bioError}
-                      </p>
-                    )}
-                    <p aria-live="polite" role="status" className="sr-only">
-                      {savingBio ? t({ message: "Saving your bio.", context: "profile, announced to screen readers while the bio saves" }) : ""}
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-lg leading-relaxed text-muted-foreground">
-                    {user.bio || t({ message: "No bio yet. Add one to help other villagers know you.", context: "profile, about section, when the member has no bio" })}
-                  </p>
-                )}
-                {/* Outside the editor, so "Saved" can still show once it closes. */}
-                <SaveBar
-                  count={editingBio && bioText !== (user.bio || "") ? 1 : 0}
-                  onSave={saveBio}
-                  onDiscard={() => { setBioText(user.bio || ""); setEditingBio(false); setBioError(""); }}
-                />
-              </m.section>
-              <JoiningWordsSection />
-              {/* The anchor the surfaced banner and "Walk another path" point at. */}
-              <div id="sheet-paths" className="scroll-mt-40">
-                <PathsPanel
-                  tiles={pathTiles}
-                  claimedIds={user.paths}
-                  offerKnown={offerKnown}
-                  saving={savingPath}
-                  error={pathError}
-                  onToggle={togglePath}
-                  ladders={ladders}
-                />
-              </div>
-
-              {config && prog ? (
-                <MaturityLadder title={config.ladder?.title} stages={config.stages} stageIndex={prog.stageIndex} />
-              ) : null}
-
-              {/* BORROWED AND BOOKED: loans, stays and homes asked about, live only.
-                  Homes are listed once: on the Resident path card when walked. */}
-              <InventoryCard lotsOnPath={user.paths.includes("resident")} />
-
-
-              {/* THE PATH BAND: a walked path's particulars, an unwalked one's quiet line. */}
-              {SHEET_SECTIONS.filter((sec) => sec.band === "path" && sec.path && user.paths.includes(sec.path)).map((sec) => (
-                <PathFacts
-                  key={sec.id}
-                  pathId={sec.path ?? ""}
-                  title={offeredPaths.find((p) => p.id === sec.path)?.label ?? sec.path ?? ""}
-                  particulars={particulars}
-                  unavailable={laddersFailed}
-                />
-              ))}
-              {SHEET_SECTIONS.filter((sec) => sec.band === "path" && sec.path && !user.paths.includes(sec.path)).map((sec) => {
-                const label = offeredPaths.find((p) => p.id === sec.path)?.label ?? sec.path ?? "";
-                return (
-                  <QuietSection
-                    key={sec.id}
-                    title={label}
-                    quiet={sectionLine(sec.quiet, { path: label })}
-                    action={t({ message: `Walk the ${label} path`, context: "profile, a section waiting on a path, button that walks the path" })}
-                    busy={savingPath === sec.path}
-                    onAction={() => sec.path && void togglePath(sec.path)}
-                  />
-                );
-              })}
-
-              {/* Contributions */}
-              <m.section
-                aria-labelledby="contrib-h"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8"
-              >
-                <h2 id="contrib-h" className="mb-6 font-display text-2xl font-bold text-card-foreground">
-                  <Trans context="Profile, h2">Your contributions
-                </Trans></h2>
-                {recentContributions.length === 0 ? (
-                  /* R47: say what is missing, then point at the one door. */
-                  storyShown("/work-with-us") ? (
-                    <p className="text-muted-foreground">
-                      <Trans context="Profile, p">No contributions yet. Propose one through{" "}
-                      <Link href="/work-with-us" className="font-medium text-foreground underline underline-offset-2">
-                        Work With Us
-                      </Link>
-                      .
-                    </Trans></p>
-                  ) : (
-                    <p className="text-muted-foreground"><Trans context="Profile, p">No contributions yet.</Trans></p>
-                  )
-                ) : (
-                  <ul className="space-y-4">
-                    <AnimatePresence>
-                      {recentContributions.map((contrib, idx) => (
-                        <m.li
-                          key={contrib.id}
-                          initial={{ opacity: 0, x: -20 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ delay: idx * 0.1 }}
-                          className="flex flex-wrap items-start gap-4 rounded-lg border border-border bg-muted p-4"
-                        >
-                          <CheckCircle2 className="mt-1 h-5 w-5 shrink-0 text-foreground" aria-hidden="true" />
-                          <div className="min-w-0 flex-1">
-                            <p className="font-semibold break-words text-foreground">{contrib.description}</p>
-                            <p className="text-sm text-muted-foreground">{contrib.type}</p>
-                          </div>
-                          <div className="shrink-0 text-right">
-                            <p className="text-lg font-semibold text-foreground">
-                              {contrib.paid?.length
-                                ? contrib.paid.map((p) => `+${p.amount} ${p.name}`).join(", ")
-                                : contrib.recognitionEarned > 0
-                                  ? `+${contrib.recognitionEarned}`
-                                  : null}
-                            </p>
-                            <p className="text-xs text-muted-foreground">{new Date(contrib.date).toLocaleDateString()}</p>
-                          </div>
-                        </m.li>
-                      ))}
-                    </AnimatePresence>
-                  </ul>
-                )}
-              </m.section>
-
-              <HowWeWorkReadCard />{/* What you have read: How we work together, with the way back in (27 Nov 2026). */}
-              {/* Standing, gratitude and this moon, from /api/me/profile. */}
-              <ProfileSheet />
-
-              {/* INVITE SOMEBODY. The hero's "Invite a friend" lands here. */}
-              <div id="invite" className="scroll-mt-28">
-                <InvitePanel />
-              </div>
-
-              {/* PROFILE SETTINGS, its own page (Direction D, 25 Nov 2026): email addresses, who sees what,
-                  notifications and your data, language and look, inner life, your guide and your agent, time
-                  zone, booking link, agreements and sign out. One door here; the header's account menu has another. */}
-              <Link href="/profile/settings" className={DOOR} data-settings-door="">
-                <span className="inline-flex items-center gap-3">
-                  <Settings className="h-5 w-5 text-notice" aria-hidden="true" />
-                  {t({ message: "Profile settings", context: "Profile: the door to the settings page" })}
-                </span>
-                <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-              </Link>
-            </div>
-
-            {/*
-              THE PURSES' OWN DOORS, on the Treasury tab. Each card is the one it
-              always was; the treasury above summarises them and links down.
-
-              The vessel is giving, beside the allowance it spends. WalletCard is
-              /profile#wallet from the account menu. PayDoor opens /pay, where
-              members send and receive credits; it is deliberately ungated, like
-              the redemption panel below it, which still renders with the
-              exchange off: `/wallet` sits behind the exchange module, so this
-              is redemption's only member-facing door.
-            */}
-            <div className={`flex flex-col gap-6 sm:gap-8 ${tabOf("treasury")}`}>
-              <TheVessel
-                gratitude={me?.gratitude ?? null}
-                here={me?.stage ?? null}
-                failed={meFailed}
-                onGiven={reloadMe}
-              />
-              <WalletCard />
-              <div id="send-tokens" className="scroll-mt-28">
-                <PayDoor />
-              </div>
-              <VentureAccountsCard /> {/* 0419: the ventures this member runs; nothing until the village opens venture accounts */}
-              {user && redemptionModule && (
-                <div id="redeem" className="scroll-mt-28">
-                  <RedemptionPanel />
-                </div>
-              )}
-              {user && <CashOwedPanel /> /* 0285: cash owed, and the books for whoever holds cash.pay */}
-              {user && <SeasonSummarySection /> /* idea 4: your season summed up, shareable as a picture */}
-              {/* S47: on-chain holdings, renders nothing until the village turns the economics section on */}
-              <OnchainCard />
-            </div>
-
-            {/* Quick links, inside the SPA router. */}
-            <m.nav
-              aria-labelledby="links-h"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className={`rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8 ${tabOf("sheet")}`}
-            >
-              <h2 id="links-h" className="mb-4 font-display text-lg font-bold text-card-foreground">
-                <Trans context="Profile, h2">Quick links
-              </Trans></h2>
-              <ul className="space-y-2">
-                {[
-                  { href: "/quests", label: t({ message: "Quests", context: "profile, quick links" }) },
-                  { href: "/circles", label: t({ message: "Circles", context: "profile, quick links" }) },
-                  { href: "/housing", label: t({ message: "Housing", context: "profile, quick links" }) },
-                ]
-                  .filter((l) => storyShown(l.href))
-                  .map((l) => (
-                    <li key={l.href}>
-                      <Link href={l.href} className="flex min-h-11 items-center justify-between rounded-lg p-3 hover:bg-muted">
-                        <span className="text-sm font-medium text-foreground">{l.label}</span>
-                        <ArrowRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                      </Link>
-                    </li>
-                  ))}
-              </ul>
-            </m.nav>
-          </m.div>
+          <SheetFoot />
         </div>
         <MoonDock />
       </div>
