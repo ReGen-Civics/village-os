@@ -757,9 +757,32 @@ export async function setOpenProposalSocials(db: Db, id: string, socials: readon
 }
 
 /** Keep the photo the applicant sent (its bytes are already in the proposal's folder). True when the proposal took it. */
-export async function setOpenProposalPhoto(db: Db, id: string, photo: { id: string; kind: string; size: number; sha256: string }): Promise<boolean> {
-  const [r] = await db.query<ResultSetHeader>(`UPDATE open_role_proposals SET body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.photo', JSON_EXTRACT(?, '$')) ${FACES_LIVE}`, [JSON.stringify(photo), id]);
-  return r.affectedRows > 0;
+export async function setOpenProposalPhoto(pool: Pool, id: string, photo: { id: string; kind: string; size: number; sha256: string }): Promise<{ before: { id: string; kind: string } | null } | null> {
+  // One transaction on the row (Technical Operations' privacy review of #2414): the photo it replaces is read under the
+  // row's lock, so two uploads at the same moment queue, and each learns exactly which photo it took the place of.
+  // The caller deletes that one, so no file is left behind that nothing records.
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [rows] = await conn.query<RowDataPacket[]>(`SELECT JSON_EXTRACT(body_json, '$.photo') AS photo FROM open_role_proposals ${FACES_LIVE} FOR UPDATE`, [id]);
+    if (!rows.length) {
+      await conn.rollback();
+      return null;
+    }
+    const raw = rows[0].photo;
+    const was = typeof raw === "string" ? (JSON.parse(raw) as unknown) : raw;
+    const before = was && typeof was === "object" && typeof (was as { id?: unknown }).id === "string" && typeof (was as { kind?: unknown }).kind === "string"
+      ? { id: (was as { id: string }).id, kind: (was as { kind: string }).kind }
+      : null;
+    await conn.query(`UPDATE open_role_proposals SET body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.photo', JSON_EXTRACT(?, '$')) ${FACES_LIVE}`, [JSON.stringify(photo), id]);
+    await conn.commit();
+    return { before };
+  } catch (e) {
+    await conn.rollback().catch(() => undefined);
+    throw e;
+  } finally {
+    conn.release();
+  }
 }
 
 /** Record that the applicant declined one ask, so the page stops asking. True when the proposal took it. */
