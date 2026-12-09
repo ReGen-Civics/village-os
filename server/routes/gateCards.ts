@@ -2,7 +2,7 @@
  * THE GATE'S CARDS: PEOPLE'S VOTES AND COMMENTS (Rye, 29 Nov 2026; the contract is shared/gateCards.ts).
  *
  *   GET    /api/admin/gate-cards                         every card's order (and totals, for the onboarding team)
- *   POST   /api/admin/gate-cards/:ref/vote                { vote: "up" | "down" | "none" }
+ *   POST   /api/admin/gate-cards/:ref/vote                { vote: "up" | "down" | "none", role: the role id, or "" for a card that names none }
  *   GET    /api/admin/gate-cards/:ref/comments            the card's comments
  *   POST   /api/admin/gate-cards/:ref/comments            { body }
  *   DELETE /api/admin/gate-cards/:ref/comments/:id        the writer removes their own
@@ -25,7 +25,7 @@ import type { Pool } from "mysql2/promise";
 import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard, notTheTeam } from "../lib/applicantDoorGuard";
 import { applicationDeciders, welcomesPeople } from "../lib/onboardingRole";
 import { kindOfRef } from "../../shared/applicationReview";
-import { cleanComment, parseVote, ranksOf, seesVoteTotals, voteChoice, voteValue, type CardVotes, type GateCardsRead, type GateComment } from "../../shared/gateCards";
+import { cleanComment, parseVote, parseVoteRole, ranksOf, roleVoteKey, roleVotesOf, seesVoteTotals, tallyOf, voteChoice, voteValue, wholeVotes, type CardVotes, type GateCardsRead, type GateComment, type RoleVotes } from "../../shared/gateCards";
 import * as repo from "../repos/gateCards";
 import { readOpenProposal } from "../repos/openProposals";
 import { readApplication } from "../repos/seatApplications";
@@ -60,6 +60,7 @@ const MINUTE = 60_000;
 export const GATE_CARD_WORDS = {
   own: "Your own application is decided by others: you do not vote or comment on it.",
   vote: "Say up, down or none.",
+  role: "Say which of the roles this application is for the vote is about.",
   comment: "Write a comment of up to 2000 characters.",
 } as const;
 
@@ -105,6 +106,14 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     return false;
   }
 
+  /** The roles an application is for: a proposal's roles, a member's seats; none for a form or a conversation. */
+  async function rolesOf(ref: string): Promise<string[]> {
+    const pool = deps.getPool();
+    if (kindOfRef(ref) === "open") return ((await readOpenProposal(pool, ref))?.body.roles ?? []).map((r) => r.roleId).filter(Boolean);
+    if (kindOfRef(ref) === "member") return ((await readApplication(pool, ref)) ?? (await readApplication(pool, ref.slice(3))))?.seatIds ?? [];
+    return [];
+  }
+
   /** The card a write is about, for a person who may write on it, or null after answering. */
   async function writable(req: Request, res: Response, bucket: string): Promise<{ ref: string; userId: string } | null> {
     const who = await reader(req, res);
@@ -132,15 +141,45 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     const pool = deps.getPool();
     const onTeam = who.welcomer || (await applicationDeciders(deps)).includes(who.id);
     const totals = seesVoteTotals(onTeam);
-    const [tallies, mine, comments, steps, flagged] = await Promise.all([repo.tallies(pool), repo.votesBy(pool, who.id), repo.commentCounts(pool), repo.lastStepTimes(pool), repo.calendarFlags(pool)]);
-    const ranks = ranksOf(new Map(Array.from(tallies, ([ref, t]) => [ref, t.up - t.down])));
+    const [kept, comments, steps, flagged] = await Promise.all([repo.keptVotes(pool), repo.commentCounts(pool), repo.lastStepTimes(pool), repo.calendarFlags(pool)]);
+    // A VOTE IS FOR ONE ROLE APPLICATION (0464): each role someone voted on by role has its own votes; every other role,
+    // and a card that names none, counts the votes from before (shared/gateCards.ts `roleVotesOf`).
+    const byRole = roleVotesOf(kept.before, kept.byRole);
+    // A card that names no role votes under '': those votes are the card's own, standing in front of the ones from before.
+    const whole = wholeVotes(kept.before);
+    for (const r of kept.byRole) if (r.roleId === "") whole.set(r.ref, byRole.get(roleVoteKey(r.ref, ""))!);
+    const net = (v: ReadonlyMap<string, number>) => { const t = tallyOf(v); return t.up - t.down; };
+    // One order across them all, so a role's own votes and the votes from before rank on one scale.
+    const ranks = ranksOf(new Map([...Array.from(whole, ([ref, v]) => [ref, net(v)] as [string, number]), ...Array.from(byRole, ([key, v]) => [key, net(v)] as [string, number])]));
+    const tallies = new Map(Array.from(whole, ([ref, v]) => [ref, tallyOf(v)]));
+    const rolesOfRef = new Map<string, string[]>();
+    for (const r of kept.byRole) {
+      if (r.roleId === "") continue;
+      const list = rolesOfRef.get(r.ref) ?? [];
+      if (!list.includes(r.roleId)) list.push(r.roleId);
+      rolesOfRef.set(r.ref, list);
+    }
+    const mine = new Map(Array.from(whole, ([ref, v]) => [ref, v.get(who.id)] as [string, number | undefined]).filter(([, v]) => v !== undefined));
     const cards: Record<string, CardVotes> = {};
     // An investor's card is for admins and founders only: nobody else is told it has votes or comments.
     const hidden = who.admin ? new Set<string>() : new Set((await listInbound(pool, INBOUND_TYPES.investors)).map((r) => formRefOf(r.id)));
-    for (const ref of Array.from(new Set([...Array.from(tallies.keys()), ...Array.from(mine.keys()), ...Array.from(comments.keys())]))) {
+    for (const ref of Array.from(new Set([...Array.from(tallies.keys()), ...Array.from(rolesOfRef.keys()), ...Array.from(comments.keys())]))) {
       if (hidden.has(ref)) continue;
       const t = tallies.get(ref);
-      cards[ref] = { rank: ranks.get(ref) ?? 0, mine: voteChoice(mine.get(ref)), comments: comments.get(ref) ?? 0, ...(totals && t ? { up: t.up, down: t.down } : {}) };
+      const roles: Record<string, RoleVotes> = {};
+      for (const roleId of rolesOfRef.get(ref) ?? []) {
+        const key = roleVoteKey(ref, roleId);
+        const v = byRole.get(key);
+        const rt = tallyOf(v);
+        roles[roleId] = { rank: ranks.get(key) ?? 0, mine: voteChoice(v?.get(who.id)), ...(totals ? { up: rt.up, down: rt.down } : {}) };
+      }
+      cards[ref] = {
+        rank: ranks.get(ref) ?? 0,
+        mine: voteChoice(mine.get(ref)),
+        comments: comments.get(ref) ?? 0,
+        ...(totals && t ? { up: t.up, down: t.down } : {}),
+        ...(Object.keys(roles).length ? { roles } : {}),
+      };
     }
     const lastStep: Record<string, string> = {};
     for (const [ref, at] of Array.from(steps)) lastStep[ref] = at.toISOString();
@@ -200,9 +239,13 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     if (!w) return;
     const vote = parseVote(req.body?.vote);
     if (!vote) return res.status(400).json({ error: "vote", message: GATE_CARD_WORDS.vote });
-    // ONE PERSON, ONE VOTE: the unique key on (application, person) replaces a second vote; "none" removes it.
-    await repo.setVote(deps.getPool(), { ref: w.ref, userId: w.userId, vote: voteValue(vote), at: now() });
-    res.json({ success: true, vote });
+    // A VOTE IS FOR ONE ROLE APPLICATION (the lead, 8 Dec 2026): the role named must be one this application is for, or
+    // '' for a card that names none. One person, one vote on each: the unique key on (application, role, person).
+    const roleId = parseVoteRole(req.body?.role);
+    const roles = await rolesOf(w.ref);
+    if (roleId === null || (roleId === "" ? roles.length > 0 : !roles.includes(roleId))) return res.status(400).json({ error: "role", message: GATE_CARD_WORDS.role });
+    await repo.setVote(deps.getPool(), { ref: w.ref, roleId, userId: w.userId, vote: voteValue(vote), at: now() });
+    res.json({ success: true, vote, role: roleId });
   });
 
   /*
