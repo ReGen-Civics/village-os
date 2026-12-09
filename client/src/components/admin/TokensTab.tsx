@@ -183,6 +183,30 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
     } catch (e: any) { toast.error(e?.message || t({ message: "Could not change sending", context: "tokens tab, sending switch failed" })); }
   };
 
+  /**
+   * 0465: whether a credit token expires at the end of each month for the person first given it (usage credits).
+   * The server fixes the answer from the token's first movement and refuses while sending is open; its sentence
+   * is shown as it comes.
+   */
+  const setExpiry = async (tok: any, expires: boolean) => {
+    const tokName = tok.name;
+    try {
+      const res = await fetch(`${API_BASE}/admin/tokens/${tok.slug}`, {
+        method: "PUT",
+        headers: authHeaders(password, { "Content-Type": "application/json" }),
+        body: JSON.stringify({ expiryPolicy: expires ? "month_end_first_holder" : null }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(refusal(data, t({ message: "failed", context: "tokens tab, create refused" })));
+      toast.success(
+        expires
+          ? t({ message: `${tokName} now expires at the end of each month for the person given it. A venture's balance never expires`, context: "tokens tab, toast after setting a token to expire" })
+          : t({ message: `${tokName} no longer expires`, context: "tokens tab, toast after clearing a token's expiry" }),
+      );
+      load();
+    } catch (e: any) { toast.error(e?.message || t({ message: "Could not change whether it expires", context: "tokens tab, expiry switch failed" })); }
+  };
+
   const setActive = async (tok: any, active: boolean) => {
     const tokName = tok.name;
     try {
@@ -339,7 +363,26 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
                         </>
                       )}
                     </td>
-                    <td className="block px-4 py-1.5 text-muted-foreground sm:table-cell sm:py-2.5"><span className={CELL_LABEL}><Trans context="TokensTab, th">Kind</Trans></span>{t.kind}</td>
+                    <td className="block px-4 py-1.5 text-muted-foreground sm:table-cell sm:py-2.5"><span className={CELL_LABEL}><Trans context="TokensTab, th">Kind</Trans></span>{t.kind}
+                      {/* 0465: usage credits. Shown on credit tokens this platform governs; the server judges the rest. */}
+                      {t.governance === "platform" && t.kind === "credit" && !t.isExample
+                        && t.slug !== "stay-credit" && t.slug !== "library-credit" && (
+                        <button
+                          type="button"
+                          onClick={() => setExpiry(t, !t.expiryPolicy)}
+                          aria-pressed={!!t.expiryPolicy}
+                          className={`ml-2 min-h-11 text-xs rounded-full px-3 py-1.5 border ${
+                            t.expiryPolicy
+                              ? "bg-notice/10 text-notice border-notice/40"
+                              : "bg-muted text-muted-foreground border-border"
+                          }`}
+                        >
+                          {t.expiryPolicy
+                            ? <Trans context="TokensTab, expiry switch on">Expires each month</Trans>
+                            : <Trans context="TokensTab, expiry switch off">Never expires</Trans>}
+                        </button>
+                      )}
+                    </td>
                     <td className="block px-4 py-1.5 sm:table-cell sm:py-2.5">
                       <span className={CELL_LABEL}><Trans context="TokensTab, th">Where it is minted</Trans></span>
                       <span className={`text-xs px-2 py-0.5 rounded-full ${

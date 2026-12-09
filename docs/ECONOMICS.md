@@ -1000,6 +1000,43 @@ as the difference. `issued` counts what came out of a faucet and nothing puts it
 back, so on its own it would climb every moon while every wallet in the village
 shrank, and a village watching that would stop trusting its own books.
 
+### Usage credits that expire at a month's end (0465, the lead, 8 Dec 2026)
+
+The lead decided on two kinds of credits: ordinary credits, which never expire and
+circulate person to person, and usage credits, a gift that keeps spending inside the
+village and expires at month end for the person first given it, and stops expiring once a
+provider receives it. A usage credit is an ordinary credit-kind token with
+`tokens.expiry_policy` set to `month_end_first_holder` (`shared/usageCredits.ts`). Every
+price, seat, stay and redemption test still reads it as a credit; three doors close.
+
+- **Never sent member to member.** `sendRefusal` refuses it, `mayToggleTransferable`
+  refuses to open sending on it, and boot check B1 refuses it ever being marked
+  transferable.
+- **Spent only at a venture.** `sendToOrg` asks `providerPayRefusal`, which is
+  `sendRefusal` except that a token that expires may be paid to a venture account.
+- **Never bought or swapped.** `tradingProblem` and the library card's purchase copy
+  refuse it. It is faucet-issued as well, so the swap door is shut twice.
+
+Because a member is only ever issued usage credits and only ever spends them at a venture,
+every usage credit in a member account is with its first holder, and expiring "for the
+first holder" needs no per-credit dates: it is expiring what member accounts hold.
+`expireUsageCredits` (`server/lib/usageCredits.ts`) is the waning above at 100 percent:
+one posting per member per month per token to `sys:usage-expired`, a sink that only ever
+receives (boot check B3), keyed `keys.usageExpiry`, taking only what the member held when
+the month ended in the village's season timezone, capped by what they hold now. Credits
+given after midnight belong to the new month. A venture's account is never read, so what a
+provider received never expires. A member with a departure open is skipped and the exit
+settles their balance under the exit policy like any credit; what a former member keeps
+expires at the next month end. The hourly `usage-credit-expiry` job runs only with
+`ledger.usage_expiry_on`, which ships off. Boot check B2 refuses any member-to-member row
+of a token that expires, however it was written.
+
+The faucet is `sys:usage-mint`, seeded by 0465 beside the sink. Issuing from it, the
+reserve that backs credits one for one, a provider converting usage credits to ordinary
+credits, and the cash-out fee are later steps of the same design. Conservation, the
+recompute and `postTransfer` as the only door are unchanged, and no source joins
+`ALLOW_NEGATIVE_SOURCES`.
+
 ---
 
 ## 7. Units and decimals, and the thing to know before changing them
