@@ -265,6 +265,21 @@ describe("acting on one change", () => {
     expect(calls.find((c) => c.method === "PUT")!.body.body.words.aim).toBe("Hold the village's money with care.");
   });
 
+  it("leaving the page before the draft's moment sends the last words at once, and nothing waits behind it", async () => {
+    const calls = stub();
+    const { unmount } = render(<ProposedChanges />);
+    const card = await screen.findByTestId("proposal-pc_role");
+    fireEvent.click(within(card).getByTestId("edit-pc_role"));
+    fireEvent.change(within(card).getByLabelText("Aim"), { target: { value: "Words typed just before leaving." } });
+    unmount();
+    const puts = () => calls.filter((c) => c.method === "PUT" && c.url.endsWith("/pc_role/draft"));
+    expect(puts()).toHaveLength(1);
+    expect(puts()[0].body.body.words.aim).toBe("Words typed just before leaving.");
+    // the timer was cleared: no second save arrives after the moment has passed
+    await new Promise((r) => setTimeout(r, 900));
+    expect(puts()).toHaveLength(1);
+  });
+
   it("Accept checks first: a problem shows on its card and nothing is accepted", async () => {
     const calls = stub({ changes: [PAGE], check: [{ id: "pc_page", ok: false, error: "A headline is needed.", field: "hero.headline" }] });
     render(<ProposedChanges />);
