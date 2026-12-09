@@ -139,8 +139,10 @@ export function RoleOpened({ role, facts, backHref, onBack, children }: { role: 
         <Trans context="admin gate board, from one role's proposals back to every role card">All roles</Trans>
       </a>
       <h4 id={id} className="gate-col-head">
-        <span>{name}</span>
-        {circle ? <span className="gate-small"> · {circle}</span> : null}{" "}
+        <span>
+          {name}
+          {circle ? <span className="gate-small"> · {circle}</span> : null}
+        </span>{" "}
         <span className="gate-small">
           <span data-gate-role-count={n}>{t({ message: `${n} proposing`, context: "admin gate board, how many are proposing for this role" })}</span>
           {mine ? <> · <span data-gate-role-yours={mine}>{t({ message: `${mine} wait on you`, context: "admin gate board, how many of this role's proposals wait on the reader" })}</span></> : null}
