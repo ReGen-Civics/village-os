@@ -61,6 +61,7 @@ export default function MoreRoles({
   max,
   problemOf,
   fixed = false,
+  onFirst,
 }: {
   offered: ReadonlyArray<MoreRolesRole>;
   first: MoreRolesRole;
@@ -70,10 +71,15 @@ export default function MoreRoles({
   max: number;
   problemOf: (index: number) => string | null;
   /**
-   * The roles are fixed, as on a sent application being changed (the lead, 8 Dec 2026; shared/proposalEdits.ts): each
-   * role's own terms still change here, and no role is added or removed.
+   * The roles are fixed, as on a sent application whose terms are in a counter-offer (shared/proposalEdits.ts): each
+   * role's own terms still change there, and no role is added or removed.
    */
   fixed?: boolean;
+  /**
+   * A sent application being changed (lane C3; the lead, 8 Dec 2026: roles may change after sending): another role in
+   * the first one's place. The page starts that role's own answers afresh; the review follows the new roles.
+   */
+  onFirst?: (roleId: string) => void;
 }) {
   const { t, i18n } = useLingui();
   const giftHeading = useGiftHeading();
@@ -112,6 +118,26 @@ export default function MoreRoles({
           {t({ message: `Up to ${max} roles in one proposal, in any circle, each with its own commitment, compensation and agreement. The amounts add up: two roles at 50% are compensated like one whole role.`, context: "founding application, roles added to one application" })}
         </p>
       </div>
+      {onFirst && !fixed && addable.length > 0 && (
+        <div className="grid gap-2" data-replace-first="">
+          <label htmlFor="more-roles-first" className={LABEL}>
+            {t({ message: `Apply for another role in place of ${first.name}`, context: "founding application, changing a sent application's main role" })}
+          </label>
+          <select id="more-roles-first" value="" onChange={(e) => e.target.value && onFirst(e.target.value)} className={`${FIELD} min-h-11 py-3 sm:max-w-md`} data-replace-first-pick="">
+            <option value="">{t({ message: "Choose a role", context: "founding application, roles added to one application" })}</option>
+            {circles.map((c) => (
+              <optgroup key={c} label={c}>
+                {addable.filter((r) => r.circle === c).map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {optionName(r)}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <p className={HINT}>{t({ message: "Your answers for that role's own outcomes and commitment start again. The people who review it change with the role.", context: "founding application, changing a sent application's main role" })}</p>
+        </div>
+      )}
       {extras.map((x, i) => {
         const role = byId.get(x.roleId);
         if (!role) return null;

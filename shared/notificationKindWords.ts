@@ -206,6 +206,10 @@ export const NOTIFICATION_KIND_WORDS: Record<string, NotificationKindWords> = {
     blurb: "Your application is for your first long-term role, so references are asked. Add them on your application's page.",
     many: "{n} of your applications ask for references.",
   },
+  application_roles_changed: {
+    blurb: "An applicant changed the roles their application is for. Its review now reaches your role, or no longer needs it.",
+    many: "{n} applications changed the roles they are for.",
+  },
   application_new_invitation_asked: {
     blurb: "An applicant's invitation to join the team expired, and they asked for a new one. You can make it on their proposal's page.",
     many: "{n} applicants asked for a new invitation.",

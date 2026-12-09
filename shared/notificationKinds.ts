@@ -406,6 +406,12 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
     celebrate: false,
     waits: true,
   },
+  // An applicant changed the roles on a sent application (lane C3). To the
+  // holders it now reaches and the ones it no longer needs. Bell only.
+  application_roles_changed: {
+    group: "decisions",
+    celebrate: false,
+  },
   // The applicant's invitation expired and they asked for a new one (their
   // status page's door). Nothing is reissued by itself: a holder makes it.
   application_new_invitation_asked: {

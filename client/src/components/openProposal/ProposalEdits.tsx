@@ -15,6 +15,7 @@ export function useEditKeyWords(): Record<EditKey, string> {
   return {
     name: t({ message: "Their name", context: "proposal edits: an answer's name" }),
     kind: t({ message: "The full proposal", context: "proposal edits: an answer's name" }),
+    appliedFor: t({ message: "The roles applied for", context: "proposal edits: an answer's name" }),
     roles: t({ message: "What they bring to each role", context: "proposal edits: an answer's name" }),
     why: t({ message: "Why them", context: "proposal edits: an answer's name" }),
     aim: t({ message: "Their aim in the role", context: "proposal edits: an answer's name" }),
@@ -60,6 +61,8 @@ function beforeWords(key: EditKey, value: unknown, voiceWords: string, longWords
   if (key === "voice") return voiceWords;
   if (key === "files" && Array.isArray(value)) return value.map((f: any) => String(f?.name ?? "")).filter(Boolean).join(", ");
   if (key === "links" && Array.isArray(value)) return value.map((l: any) => [l?.label, l?.url].filter(Boolean).join(": ")).join("\n");
+  // The roles before, kept by name (shared/proposalEdits.ts `editEntry`).
+  if (key === "appliedFor" && Array.isArray(value)) return value.map(String).filter(Boolean).join(", ");
   if (key === "roles" && Array.isArray(value)) return value.map((r: any) => String(r?.note ?? "")).filter(Boolean).join("\n\n");
   if (key === "about" && typeof value === "object") return Object.values(value as Record<string, unknown>).filter((v) => typeof v === "string" && v).join("\n");
   if (key === "knowUs" && Array.isArray(value)) return value.map(String).join(", ");

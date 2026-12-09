@@ -55,6 +55,7 @@ describe.skipIf(!configured)("the applicant edits their whole application, on a 
   let base = "";
   let gate = "";
   let roleA = "";
+  let roleB = "";
   let roleFinal = "";
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "applicationedit-"));
 
@@ -80,7 +81,7 @@ describe.skipIf(!configured)("the applicant edits their whole application, on a 
     await q("INSERT INTO circles (id, name, aliases, is_example) VALUES ('c-ae', 'Core Circle', '[]', 0), ('c-ae-people', 'People Circle', '[]', 0)");
     gate = await createOrgRole(pool, { id: "ae-role-lead", name: "Lead Steward", seats: 1, circleId: "c-ae", aim: "Hold the money." });
     roleA = await createOrgRole(pool, { id: "ae-role-ops", name: "Operations Role", seats: 1, circleId: "c-ae", aim: "Hold operations." });
-    const roleB = await createOrgRole(pool, { id: "ae-role-data", name: "Data Role", seats: 1, circleId: "c-ae-people", aim: "Hold data." });
+    roleB = await createOrgRole(pool, { id: "ae-role-data", name: "Data Role", seats: 1, circleId: "c-ae-people", aim: "Hold data." });
     roleFinal = await createOrgRole(pool, { id: "ae-role-final", name: "Final Call Role", seats: 1, circleId: "c-ae-people", aim: "Make the final call." });
     const until = new Date("2036-12-01T00:00:00Z");
     for (const [r, u] of [[roleA, IA], [roleB, IB], [roleFinal, FINAL]] as const) await seatHolder(pool, r, { userId: u.id, seasonId: "s-now", termEndsAt: until });
@@ -176,9 +177,9 @@ describe.skipIf(!configured)("the applicant edits their whole application, on a 
     return new URL(/(https:\/\/\S+)/.exec(line)![1]).searchParams.get("token") as string;
   };
 
-  const confirmed = async (email: string) => {
+  const confirmed = async (email: string, roleId = gate) => {
     const before = state.sent.length;
-    const r = await call("POST", "/api/open-proposals", { name: "Rowan Field", email, locale: "en", roles: [{ roleId: gate, note: "I keep books." }], why: "I want to hold the money well.", aim: "A clear budget." });
+    const r = await call("POST", "/api/open-proposals", { name: "Rowan Field", email, locale: "en", roles: [{ roleId, note: "I keep books." }], why: "I want to hold the money well.", aim: "A clear budget." });
     expect(r.status, r.text).toBe(200);
     const mail = state.sent[before];
     const id = mail.idempotencyKey.split(":")[1];
@@ -302,10 +303,8 @@ describe.skipIf(!configured)("the applicant edits their whole application, on a 
     expect(JSON.stringify(after.edits)).not.toContain("social.example.test");
   });
 
-  it("the locks: roles, the address, the kind, and terms once a counter-offer exists, each said in words", async () => {
+  it("the locks: the address, the kind, and terms (the roles among them) once a counter-offer exists, each said in words", async () => {
     const id = await confirmed("edit-locks@example.test");
-    const roles = await edit(id, { roles: [{ roleId: roleA, note: "Another role." }] });
-    expect([roles.status, roles.body.error, roles.body.message]).toEqual([409, "roles_fixed", EDIT_REFUSALS.roles_fixed]);
     const address = await edit(id, { email: "someone-else@example.test", why: "New why." });
     expect([address.status, address.body.error]).toEqual([409, "address_fixed"]);
     // CONTROL: the same address, said in capitals, is the same address.
@@ -316,10 +315,80 @@ describe.skipIf(!configured)("the applicant edits their whole application, on a 
     await q("UPDATE open_role_proposals SET body_json = JSON_SET(body_json, '$.counterOffer', JSON_EXTRACT(?, '$')) WHERE id = ?", [JSON.stringify({ revisions: [{ at: "2026-12-01T00:00:00Z", byId: FOUNDER.id, by: "Fern", changes: [{ key: "rhythm", from: "weekly", to: "monthly" }] }], replies: {} }), id]);
     const terms = await edit(id, { rampUp: true });
     expect([terms.status, terms.body.error, terms.body.message]).toEqual([409, "terms_in_offer", EDIT_REFUSALS.terms_in_offer]);
+    // The roles are terms in a counter-offer (lane C3): no role changes while one is open.
+    const roles = await edit(id, { roles: [{ roleId: roleA, note: "Another role." }] });
+    expect([roles.status, roles.body.error]).toEqual([409, "terms_in_offer"]);
     expect((await edit(id, { aim: "A budget anyone can read." })).status).toBe(200);
     // Nothing a refused edit carried was written.
     const now = await bodyOf(id);
     expect([now.body.rampUp, now.body.roles.map((r: any) => r.roleId)]).toEqual([undefined, [gate]]);
+  });
+
+  it("ROLES MAY CHANGE (lane C3): a role offered now is taken, the record names the roles before, and a role already waiting from this address is refused", async () => {
+    const id = await confirmed("edit-roles@example.test");
+    const swapped = await edit(id, { roles: [{ roleId: roleA, note: "I run the week." }] });
+    expect(swapped.status, JSON.stringify(swapped.body)).toBe(200);
+    expect(swapped.body.changed).toEqual(expect.arrayContaining(["appliedFor", "roles"]));
+    const now = await bodyOf(id);
+    expect(now.body.roles.map((r: any) => [r.roleId, r.note])).toEqual([[roleA, "I run the week."]]);
+    const entry = now.body.edits.at(-1);
+    expect(entry.before.appliedFor).toEqual(["Lead Steward"]);
+    // The review's own copy follows: the status page names the role applied for now.
+    expect((await status(id)).roles).toEqual(["Operations Role"]);
+    // An unknown role is refused as on a first send, and nothing is written.
+    const unknown = await edit(id, { roles: [{ roleId: "no-such-role", note: "x" }] });
+    expect(unknown.status).toBe(400);
+    expect((await bodyOf(id)).body.roles.map((r: any) => r.roleId)).toEqual([roleA]);
+    // Another application from the same address waits for the Lead Steward role: this one cannot take it too.
+    const other = await confirmed("edit-roles@example.test", gate);
+    expect(other).not.toBe(id);
+    const twice = await edit(id, { roles: [{ roleId: roleA, note: "I run the week.", commitmentPct: 50 }, { roleId: gate, note: "And the books.", commitmentPct: 50 }] });
+    expect([twice.status, twice.body.error, twice.body.message], JSON.stringify(twice.body)).toEqual([409, "role_waiting", EDIT_REFUSALS.role_waiting]);
+    // CONTROL: the other application, from the same address, may take a role nobody else from it waits for.
+    const control = await edit(other, { roles: [{ roleId: gate, note: "I keep books.", commitmentPct: 50 }, { roleId: roleB, note: "And data.", commitmentPct: 50 }] });
+    expect(control.status, JSON.stringify(control.body)).toBe(200);
+  });
+
+  it("THE REVIEW FOLLOWS A CHANGE OF ROLES (the lead, 9 Dec 2026, Q79 to Q82): unbooked conversations move to the new path, booked ones stay, the circle's asks follow, and the holders hear it in the app only", async () => {
+    // The operations role's own path: one conversation, with the data role.
+    await q("UPDATE org_roles SET conversations = ? WHERE id = ?", [JSON.stringify([{ roleId: roleB, minutes: 20, final: false }]), roleA]);
+    try {
+      const ivs = (ref: string) => q("SELECT position, interviewer_role_id AS role, state, booked_at AS booked FROM application_interviews WHERE application_ref = ? AND is_final = 0 ORDER BY position", [ref]);
+      // Not yet booked: the operations conversation is skipped and the data role's opens, its holder told.
+      const id = await confirmed("edit-route@example.test");
+      expect((await ivs(id)).map((r: any) => [r.role, r.state])).toEqual([[roleA, "open"]]);
+      const mails = state.sent.length;
+      const notices = state.notices.length;
+      expect((await edit(id, { roles: [{ roleId: roleA, note: "I run the week." }] })).status).toBe(200);
+      expect((await ivs(id)).map((r: any) => [r.position, r.role, r.state])).toEqual([[1, roleA, "skipped"], [2, roleB, "open"]]);
+      const heard = state.notices.slice(notices);
+      expect(heard.some((n) => n.userId === IB.id && n.type === "application_interview_turn" && n.dedupeKey === `app:${id}:iv:2:${IB.id}`)).toBe(true);
+      expect(heard.some((n) => n.userId === IA.id && n.type === "application_roles_changed" && /now applies for Operations Role/.test(n.title))).toBe(true);
+      // In the app only: no letter to the applicant, none to a holder.
+      expect(state.sent.length).toBe(mails);
+      const step = (await q("SELECT detail_json AS d FROM application_steps WHERE application_ref = ? AND kind = 'roles_changed'", [id]))[0];
+      expect(JSON.parse(step.d)).toMatchObject({ from: [gate], to: [roleA] });
+
+      // Booked: the conversation stays on the record as it is, and the new path's waits behind it.
+      const booked = await confirmed("edit-route-booked@example.test");
+      await q("UPDATE application_interviews SET booked_at = NOW(3) WHERE application_ref = ? AND position = 1", [booked]);
+      expect((await edit(booked, { roles: [{ roleId: roleA, note: "I run the week." }] })).status).toBe(200);
+      expect((await ivs(booked)).map((r: any) => [r.position, r.role, r.state])).toEqual([[1, roleA, "open"], [2, roleB, "waiting"]]);
+
+      // Asked at confirm (a role with no conversations first): the data role's circle is asked; moving to the
+      // operations role closes its open asks, tells those holders, and asks the core circle.
+      const asked = await confirmed("edit-route-asked@example.test", roleB);
+      const asksOf = async (ref: string) => (await q("SELECT user_id AS u, circle_id AS c FROM role_proposal_asks WHERE proposal_id = ? ORDER BY user_id", [ref])).map((r: any) => [r.u, r.c]);
+      expect((await asksOf(asked)).map(([, c]: any) => c)).toEqual(expect.arrayContaining(["c-ae-people"]));
+      const before = state.notices.length;
+      expect((await edit(asked, { roles: [{ roleId: roleA, note: "I run the week." }] })).status).toBe(200);
+      expect(await asksOf(asked)).toEqual([[IA.id, "c-ae"]]);
+      const told = state.notices.slice(before);
+      expect(told.some((n) => n.userId === IA.id && n.type === "open_role_proposal_consent_ask")).toBe(true);
+      expect(told.some((n) => n.userId === IB.id && n.type === "application_roles_changed" && /no longer applies for Data Role/.test(n.title))).toBe(true);
+    } finally {
+      await q("UPDATE org_roles SET conversations = NULL WHERE id = ?", [roleA]);
+    }
   });
 
   it("an edit meets the same checks as a new application, and the freeze at the anchor circle (ruling 7)", async () => {

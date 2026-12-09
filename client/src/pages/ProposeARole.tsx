@@ -936,9 +936,9 @@ function ProposeForm({ edit }: { edit: Edit }) {
                   idPrefix="propose-terms"
                 />
                 {/* More roles in this one application, each on its own terms, and the total across them (the lead, 17 Nov 2026). */}
-                {(!editing || extras.length > 0) && (
+                {(!edit.own?.termsFixed || extras.length > 0) && (
                   <Suspense fallback={null}>
-                    <MoreRoles offered={form.roles.map(asTerms)} first={asTerms(role)} firstTerms={termsStep} extras={extras} onChange={setExtras} max={OPEN_APPLY_ROLES} problemOf={(i) => problemOn(`roles.${i}`)} fixed={!!editing} />
+                    <MoreRoles offered={form.roles.map(asTerms)} first={asTerms(role)} firstTerms={termsStep} extras={extras} onChange={setExtras} max={OPEN_APPLY_ROLES} problemOf={(i) => problemOn(`roles.${i}`)} fixed={!!edit.own?.termsFixed} onFirst={editing ? (id) => { setRoleId(id); setItems([{ ...BLANK_GOAL }]); setMarks({}); setTermsStep(EMPTY_TERMS_STEP); setExtras((now) => now.filter((x) => x.roleId !== id)); } : undefined} />
                   </Suspense>
                 )}
               </section>

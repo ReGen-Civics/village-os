@@ -70,6 +70,7 @@ import type { Pool } from "mysql2/promise";
 
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { emailKeyOf } from "../../shared/comms/address";
+import { EDIT_REFUSALS } from "../../shared/proposalEdits";
 import { civilDateKey } from "../../shared/lunar";
 import {
   APPLICATION_CLOSE_DAYS_VARIABLE,
@@ -967,7 +968,9 @@ export function register(app: Express, deps: Deps): void {
    *  - a key the request does not carry keeps its kept answer, so a partial edit never empties the rest.
    *  - the roles it was sent for, the goals its card named and the ways to know us it ticked are still known, and its
    *    card's dates are read against the day it was sent, so an answer nobody touched is never refused for time passing.
-   *  - a role keeps the early mark it was sent with.
+   *  - a role keeps the early mark it was sent with. A role added now (lane C3) is checked as on a first send: offered
+   *    now, marked early if it is coming soon, and refused when another application from the same address waits for it.
+   *    A card the edit does not send loses the parts that named a role no longer applied for.
    *  - files are kept by id (`keepFiles`; absent, all are kept) and new ones come as parts sent ahead. The voice note is
    *    kept (`keepVoice`, or nothing about it sent), replaced by new recordings, or taken off.
    *  - the public form's door, its term and its caps are not asked again.
@@ -1039,8 +1042,20 @@ export function register(app: Express, deps: Deps): void {
       const old = keptRoles.get(r.roleId);
       const { early: _early, paySplit: judgedSplit, ...rest } = r;
       const split = several ? (sentRoles[i] && typeof sentRoles[i] === "object" && "paySplit" in sentRoles[i] ? judgedSplit : old?.paySplit) : undefined;
-      return { ...rest, ...(split ? { paySplit: split } : {}), ...(old?.early ? { early: true as const } : {}) };
+      const early = old ? old.early : _early;
+      return { ...rest, ...(split ? { paySplit: split } : {}), ...(early ? { early: true as const } : {}) };
     });
+    // ROLES ADDED (lane C3): never one another application from this address already waits for.
+    const added = next.roles.map((r) => r.roleId).filter((id) => !keptIds.has(id));
+    if (added.length) {
+      const other = await store.waitingFromAddress(getPool(), emailKeyOf(stored.email ?? ""), added);
+      if (other && other.id !== stored.id) return { ok: false, status: 409, error: "role_waiting", message: EDIT_REFUSALS.role_waiting };
+    }
+    // A kept card names only the roles applied for now: what it said for a role taken off goes with the role.
+    const nowIds = new Set(next.roles.map((r) => r.roleId));
+    if (!sent("card") && next.card && next.card.roles.some((r) => !nowIds.has(r.roleId))) {
+      next.card = { ...next.card, roles: next.card.roles.filter((r) => nowIds.has(r.roleId)), serves: next.card.serves.filter((x) => !x.roleId || nowIds.has(x.roleId)) };
+    }
     const split = sent("paySplit") ? terms.value.paySplit.paySplit : was.paySplit;
     if (split) next.paySplit = split as OpenProposalBody["paySplit"];
     else delete next.paySplit;
@@ -1094,7 +1109,11 @@ export function register(app: Express, deps: Deps): void {
     else delete next.voice;
     const dropped = [...(was.files ?? []).filter((f) => !keepIds.has(f.id)), ...(keepVoice ? [] : [...(was.voice?.notes ?? []), ...(was.voice?.clips ?? [])])];
     const sentEmail = typeof raw.email === "string" && raw.email.trim() ? raw.email : (stored.email ?? "");
-    return { ok: true, plan: { name: parsed.value.name, body: next, sentEmail, written, dropped } };
+    // The roles by name, for the record of edits: the ones offered now, and any kept role no longer offered.
+    const roleNames: Record<string, string> = {};
+    for (const r of roles) roleNames[r.id] = r.name;
+    if (was.roles.some((r) => !roleNames[r.roleId])) for (const r of await listOrgRoles(getPool())) roleNames[r.id] ??= r.name;
+    return { ok: true, plan: { name: parsed.value.name, body: next, sentEmail, written, dropped, roleNames } };
   }
 
   /**

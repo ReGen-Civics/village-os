@@ -203,6 +203,10 @@ export const KIND_WORDS_MSG: Readonly<Record<string, Pair>> = {
     blurb: msg({ message: "Your application is for your first long-term role, so references are asked. Add them on your application's page.", context: "the bell: why a notice of this kind matters, kind application_references_asked" }),
     many: msg({ message: "{n} of your applications ask for references.", context: "the bell: several notices of one kind batched into a line, kind application_references_asked" }),
   },
+  "application_roles_changed": {
+    blurb: msg({ message: "An applicant changed the roles their application is for. Its review now reaches your role, or no longer needs it.", context: "the bell: why a notice of this kind matters, kind application_roles_changed" }),
+    many: msg({ message: "{n} applications changed the roles they are for.", context: "the bell: several notices of one kind batched into a line, kind application_roles_changed" }),
+  },
   "application_new_invitation_asked": {
     blurb: msg({ message: "An applicant's invitation to join the team expired, and they asked for a new one. You can make it on their proposal's page.", context: "the bell: why a notice of this kind matters, kind application_new_invitation_asked" }),
     many: msg({ message: "{n} applicants asked for a new invitation.", context: "the bell: several notices of one kind batched into a line, kind application_new_invitation_asked" }),

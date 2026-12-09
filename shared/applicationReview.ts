@@ -68,7 +68,7 @@ export function kindOfRef(ref: unknown): ApplicationKind | null {
  * yes or no, in the detail), `refs_asked` (references were asked for) and
  * `refs_given` (the applicant gave them). Each fits the column's 16 characters.
  */
-export const STEP_KINDS = ["confirmed", "first_reply", "review", "invited", "not_invited", "interview", "scores_in", "consent", "decided", "first_cycle", "cleared", "shortlist", "refs_asked", "refs_given", "to_circle", "stage_mail", "start_now", "booked", "unbooked", "wrote", "reopened", "reissued", "ref_claimed", "to_village"] as const;
+export const STEP_KINDS = ["confirmed", "first_reply", "review", "invited", "not_invited", "interview", "scores_in", "consent", "decided", "first_cycle", "cleared", "shortlist", "refs_asked", "refs_given", "to_circle", "stage_mail", "start_now", "booked", "unbooked", "wrote", "reopened", "reissued", "ref_claimed", "to_village", "roles_changed"] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
 
 export const STEP_WORDS: Record<StepKind, string> = {
@@ -102,6 +102,9 @@ export const STEP_WORDS: Record<StepKind, string> = {
   reopened: "Shortlist reopened",
   // An invitation made again by a holder (subject "<n>"): the invitation row keeps only the latest maker.
   reissued: "Invitation made again",
+  // The applicant changed the roles they applied for (lane C3; subject the save's time). Detail: the roles before and
+  // after, and how many answers each removed circle had given (never who, never why: those went with the asks).
+  roles_changed: "Roles changed",
   // A member claimed a reference to follow up (subject: the reference's id; actor: who). Its name and contact never ride here.
   ref_claimed: "Reference claimed",
   // A member's application put to the village's vote (actor: who put it). The ballot itself decides; this says who asked.
@@ -542,6 +545,11 @@ export const REVIEW_WORDS = {
   splitAsked: "Recorded. You book each conversation at times you choose, in order.",
   splitTooLate: "The conversations have started, so they stay as booked.",
   arrived: (roleNames: readonly string[]) => `A proposal arrived for ${roleNames.join(", ")}`,
+  // Lane C3 (the lead, 9 Dec 2026, Q81): in the app only, no email.
+  rolesAdded: (applicant: string | null, roleNames: readonly string[]) => `${applicant ?? "An applicant"} now applies for ${roleNames.join(", ")}`,
+  rolesAddedBody: "They changed the roles on their application. Its conversations and the circle's asks now follow the roles it names.",
+  rolesRemoved: (applicant: string | null, roleNames: readonly string[]) => `${applicant ?? "An applicant"} no longer applies for ${roleNames.join(", ")}`,
+  rolesRemovedBody: "They changed the roles on their application. A conversation already booked or held stays on the record; an open ask for your circle is closed.",
   notYourTurn: "That conversation has not opened yet. It opens when the one before it is written up.",
   alreadyScored: "That scorecard is already in.",
   notAnInterviewer: "Only a holder of the role this conversation is with can write this scorecard.",
