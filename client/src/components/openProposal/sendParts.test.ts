@@ -58,7 +58,7 @@ describe("an application sent in parts", () => {
     const last = calls[4].init;
     expect(last.headers).toEqual({ "Content-Type": "application/json" });
     const body = JSON.parse(String(last.body));
-    expect(body.parts).toEqual({ files: [`up-${"1".padStart(32, "0")}`], voice: [`up-${"2".padStart(32, "0")}`, `up-${"3".padStart(32, "0")}`], clips: [`up-${"4".padStart(32, "0")}`] });
+    expect(body.parts).toEqual({ files: [`up-${"1".padStart(32, "0")}`], voice: [`up-${"2".padStart(32, "0")}`, `up-${"3".padStart(32, "0")}`], clips: [`up-${"4".padStart(32, "0")}`], photo: [] });
     expect(body.voice).toMatchObject({ consent: true, seconds: [30, 40], clips: [{ field: "aim", seconds: 5, words: "Dawn." }] });
     // Every request had its own signal, its own window.
     expect(calls.every((c) => c.init.signal instanceof AbortSignal)).toBe(true);
@@ -77,6 +77,21 @@ describe("an application sent in parts", () => {
     await sendApplication({ name: "Rowan" }, [], voice({ consent: false }), { fetchImpl });
     expect(calls.map((c) => c.url)).toEqual([APPLICATION_PATH]);
     expect(JSON.parse(String(calls[0].init.body))).toEqual({ name: "Rowan" });
+  });
+
+  it("the applicant's photo goes as a part of its own and is named in the application's photo list (the lead, 8 Dec 2026)", async () => {
+    const photo = new File([new Uint8Array(40)], "me.webp", { type: "image/webp" });
+    expect(partsToSend([pdf()], voice({ consent: false }), photo).map((p) => [p.kind, p.name])).toEqual([
+      ["files", "cv.pdf"],
+      ["photo", "me.webp"],
+    ]);
+    const { calls, fetchImpl } = fake((url, n) => (url === PARTS_PATH ? json({ id: `up-${String(n).padStart(32, "0")}`, size: 1 }) : json({ sent: true })));
+    await sendApplication({ name: "Rowan" }, [], EMPTY_VOICE, { fetchImpl, photo });
+    expect(calls.map((c) => c.url)).toEqual([PARTS_PATH, APPLICATION_PATH]);
+    expect((calls[0].init.body as FormData).get("kind")).toBe("photo");
+    expect(JSON.parse(String(calls[1].init.body)).parts).toEqual({ files: [], voice: [], clips: [], photo: [`up-${"1".padStart(32, "0")}`] });
+    // No photo: no photo part.
+    expect(partsToSend([], EMPTY_VOICE, null)).toEqual([]);
   });
 
   it("the page's own stop reaches the request in flight", async () => {

@@ -6734,6 +6734,12 @@ msgctxt "server message: agent tokens"
 msgid "Only an admin whose role carries the live view for QA can make a live.view.admin token"
 msgstr "Solo una persona administradora cuyo rol lleve la vista en vivo para control de calidad puede crear un token live.view.admin"
 
+# needs-native-review: a new org draft's changes sent in one call, 8 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org drafts"
+msgid "changes must be a list, each change with op, orgRoleId and payload"
+msgstr "changes debe ser una lista, cada cambio con op, orgRoleId y payload"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/ClosingPolicyEditor.tsx
 msgid "How what is left is shared"
@@ -9304,6 +9310,12 @@ msgstr "Leer la edición"
 msgctxt "Admin, button"
 msgid "Nothing wrong here"
 msgstr "Aquí no hay nada malo"
+
+# needs-native-review: an applicant's photo and social links, 2026-12-08
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal social links"
+msgid "Remove social link {n}"
+msgstr "Quitar el enlace social {n}"
 
 # needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
 #: client/src/pages/Admin.tsx
@@ -17911,6 +17923,12 @@ msgctxt "MemberAdminView, who holds a power, when a group looks after it"
 msgid "The village holds this, looked after by {0}."
 msgstr "La aldea tiene esto, cuidado por {0}."
 
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/openProposal/FacesAsk.tsx
+msgctxt "applicant status page, sending a headshot"
+msgid "Sending…"
+msgstr "Enviando…"
+
 # needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
 #: client/src/components/admin/fire/FixCard.tsx
 msgctxt "the Fire, fixes board context: the failed requests"
@@ -20430,6 +20448,12 @@ msgstr "Construye un módulo"
 msgctxt "content editor, legal and tax section, help line of the membership footerNote box"
 msgid "Left blank, this does not go quiet: members are told to ask the community how contributions are structured. Read that sentence and decide whether it is true of you."
 msgstr "Si se deja en blanco, esto no se queda callado: se les dice a los miembros que le pregunten a la comunidad cómo se estructuran las contribuciones. Lea esa oración y decida si es cierta en su caso."
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/openProposal/FacesAsk.tsx
+msgctxt "applicant status page, asking for a headshot"
+msgid "Choose a photo"
+msgstr "Elegir una foto"
 
 # needs-native-review: hard-coded English made translatable (a06), 7 Dec 2026
 #: client/src/components/admin/goLivePlan.ts
@@ -32406,6 +32430,12 @@ msgctxt "VisitProgramEditor, p"
 msgid "{loadError} Saving is off until it reads, so nothing you have written gets overwritten."
 msgstr "{loadError} Guardar está desactivado hasta que se lea, para que no se sobrescriba nada de lo que ha escrito."
 
+# needs-native-review: an applicant's photo and social links, 2026-12-08
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo"
+msgid "A clear photo of your face helps the people reviewing remember you after a call. Only they see it. No AI looks at it."
+msgstr "Una foto clara de su cara ayuda a quienes revisan a recordarle después de una llamada. Solo ellos la ven. Ninguna IA la mira."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: p.questTitle
 #: client/src/components/admin/ProtocolsEditor.tsx
@@ -32625,6 +32655,12 @@ msgstr "Nota"
 msgctxt "map style panel, flow lines choice hint"
 msgid "How water, energy and the rest are drawn moving between places."
 msgstr "Cómo se dibujan el agua, la energía y lo demás al moverse entre lugares."
+
+# needs-native-review: an applicant's photo and social links, 2026-12-08
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal social links"
+msgid "Your social media (optional)"
+msgstr "Sus redes sociales (opcional)"
 
 # needs-native-review: hard-coded English made translatable (a03), 7 Dec 2026
 #: client/src/components/admin/RoleHandoverEditor.tsx
@@ -35742,6 +35778,12 @@ msgstr "el equipo"
 msgctxt "proposal wizard"
 msgid "Which rules move, and what they become."
 msgstr "Qué reglas cambian, y en qué se convierten."
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/openProposal/FacesAsk.tsx
+msgctxt "applicant status page, social links"
+msgid "Add my links"
+msgstr "Agregar mis enlaces"
 
 # needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
 #: client/src/pages/nestActWords.ts
@@ -40336,6 +40378,12 @@ msgctxt "the Store, Now: postings owed"
 msgid "1 posting that did not go through."
 msgstr ""
 
+# needs-native-review: an applicant's photo and social links, 2026-12-08
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo: too big"
+msgid "Choose a photo of {mb} MB or less."
+msgstr "Elija una foto de {mb} MB o menos."
+
 # needs-native-review: the guide's dock in Admin and on the road to launch, 28 Nov 2026
 #: client/src/components/admin/dock/dockSuggestions.ts
 msgctxt "guide dock, a suggested question"
@@ -42726,6 +42774,12 @@ msgstr "La aldea dijo que sí y la decisión todavía no entra en vigor. La pág
 #: client/src/pages/rites/ComeAboard.tsx
 msgid "We couldn't make your account. Try again."
 msgstr "No pudimos crear su cuenta. Intente de nuevo."
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, start from the letter asking for social links"
+msgid "Ask for social links"
+msgstr "Pedir los enlaces sociales"
 
 # needs-native-review: hard-coded English made translatable (p2b0), 7 Dec 2026
 #: client/src/lib/serverWords/families/cash.ts
@@ -47266,6 +47320,12 @@ msgctxt "CashPayoutsTab, a"
 msgid "Write a message"
 msgstr "Escribir un mensaje"
 
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/openProposal/FacesAsk.tsx
+msgctxt "applicant status page, links and photo: an answer saved"
+msgid "Thank you, that is saved."
+msgstr "Gracias, quedó guardado."
+
 # needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
 #: client/src/lib/serverWords/families/appreciation.ts
 msgctxt "server message: sending appreciation"
@@ -50728,6 +50788,12 @@ msgstr "Quién se encarga hoy"
 msgctxt "how we work together: the mechanics"
 msgid "Game mechanics"
 msgstr "Mecánicas del juego"
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/openProposal/FacesAsk.tsx
+msgctxt "applicant status page, asking for a headshot"
+msgid "A clear photo of your face helps the people reviewing remember you after a call. Only they see it, and no AI looks at it. It is up to you, and saying no never counts against you."
+msgstr "Una foto clara de su cara ayuda a quienes revisan a recordarle después de una llamada. Solo ellos la ven, y ninguna IA la mira. Usted decide, y decir que no nunca cuenta en su contra."
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/governance/VoiceSpreadBand.tsx
@@ -55412,6 +55478,12 @@ msgctxt "moon recap: ADMIN_WORDS: settings.formKey"
 msgid "Key (up to 8 letters, digits or dashes)"
 msgstr "Clave (hasta 8 letras, dígitos o guiones)"
 
+# needs-native-review: an applicant's photo and social links, 2026-12-08
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal page: the applicant's photo and social links heading"
+msgid "Photo and social media"
+msgstr "Foto y redes sociales"
+
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/admin/FailuresTab.tsx
 msgctxt "failures report, a length of time in hours"
@@ -60035,6 +60107,12 @@ msgstr "Descargado"
 msgctxt "ForestScene, text"
 msgid "nursery"
 msgstr "vivero"
+
+# needs-native-review: an applicant's photo and social links, 2026-12-08
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo"
+msgid "Remove the photo"
+msgstr "Quitar la foto"
 
 # needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
 #: client/src/components/governance/HandOverPowers.tsx
@@ -68077,6 +68155,12 @@ msgctxt "review inbox: an org chart draft"
 msgid "The village is voting on this draft."
 msgstr "La aldea está votando este borrador."
 
+# needs-native-review: an applicant's photo and social links, 2026-12-08
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo: shrinking the photo"
+msgid "Getting it ready…"
+msgstr "Preparándola…"
+
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/admin/greenhouse/moduleNames.ts
 #: client/src/components/modules/moduleWords.ts
@@ -70796,6 +70880,12 @@ msgctxt "admin confidentiality section"
 msgid "Attaching..."
 msgstr "Adjuntando..."
 
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, starting letter asking for social links: subject"
+msgid "Would you like to add your social media?"
+msgstr "¿Le gustaría agregar sus redes sociales?"
+
 # needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
 #: client/src/lib/serverWords/families/feedback.ts
 msgctxt "server message: feedback"
@@ -71388,6 +71478,12 @@ msgstr "Sus agentes"
 msgctxt "moon recap: QUEUE_WORDS: invoicesView"
 msgid "Invoices"
 msgstr "Facturas"
+
+# needs-native-review: an applicant's photo and social links, 2026-12-08
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo: a file that is not a photo"
+msgid "Choose a photo saved as JPG, PNG or WebP."
+msgstr "Elija una foto guardada como JPG, PNG o WebP."
 
 # needs-native-review: hard-coded English made translatable (a04), 7 Dec 2026
 #: client/src/components/admin/adminNavGroups.ts
@@ -83838,6 +83934,12 @@ msgctxt "proposal wizard"
 msgid "Why"
 msgstr "Por qué"
 
+# needs-native-review: an applicant's photo and social links, 2026-12-08
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal social links"
+msgid "Each social link has to be a full web address starting with https://."
+msgstr "Cada enlace social tiene que ser una dirección web completa que empiece con https://."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/GameMechanics.tsx
 msgctxt "GameMechanics, button"
@@ -84527,6 +84629,12 @@ msgstr "De pago"
 msgctxt "PathsStagesEditor, p"
 msgid "Your words for the ways into your village and the stages of belonging. Boxes you leave alone keep the platform's words."
 msgstr "Sus palabras para las formas de entrar a su aldea y las etapas de pertenencia. Las casillas que no toque mantienen las palabras de la plataforma."
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, the starting letters for asking for social links or a headshot"
+msgid "Start from a letter"
+msgstr "Empezar desde una carta"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/commandCentre/PlanEditor.tsx
@@ -87252,6 +87360,12 @@ msgctxt "visitor profile: when a declined visitor may ask again"
 msgid "You can ask again from {0}."
 msgstr "Puede volver a pedirla a partir del {0}."
 
+# needs-native-review: an applicant's photo and social links, 2026-12-08
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal page: the applicant's photo"
+msgid "{name}'s photo"
+msgstr "Foto de {name}"
+
 # needs-native-review: hard-coded English made translatable (a06), 7 Dec 2026
 #: client/src/components/admin/goLivePlan.ts
 msgctxt "go live plan, step 1 (project), point 2"
@@ -88938,6 +89052,12 @@ msgctxt "treasury: signed out"
 msgid "Sign in to read the village's cash budget, and any treasury desk the village has given you."
 msgstr "Inicie sesión para leer el presupuesto en efectivo de la aldea y cualquier escritorio de tesorería que la aldea le haya dado."
 
+# needs-native-review: an applicant's photo and social links, 2026-12-08
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo preview"
+msgid "The photo you chose"
+msgstr "La foto que eligió"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: v.value === v.default ? `It starts as "${v.default}", which is where the platform starts and not something anybody here said.` : ""
 #: client/src/components/admin/ModuleSettingsSection.tsx
@@ -89977,6 +90097,16 @@ msgctxt "founding application value"
 msgid "The village has not set its goals for this season yet. You can still make a proposal: say in each item what it brings."
 msgstr "La aldea aún no ha fijado sus metas para esta temporada. Aún puede hacer una propuesta: diga en cada punto lo que aporta."
 
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, starting letter asking for social links: words"
+msgid "Hello {first},\n"
+"\n"
+"If you have social media you are happy for the people reviewing your proposal to see, you can add the links on your proposal's page. It is up to you, and saying no never counts against you."
+msgstr "Hola, {first}:\n"
+"\n"
+"Si tiene redes sociales que le parezca bien que vean las personas que revisan su propuesta, puede agregar los enlaces en la página de su propuesta. Usted decide, y decir que no nunca cuenta en su contra."
+
 # needs-native-review: player card, 26 Nov 2026
 #: client/src/components/playerCard/playerCardMessages.ts
 msgctxt "player card, tasks agreed"
@@ -90821,6 +90951,12 @@ msgctxt "open proposal decide: accountNotTold"
 msgid "They see it in their notifications when they sign in."
 msgstr "Lo verá en sus notificaciones cuando inicie sesión."
 
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/openProposal/FacesAsk.tsx
+msgctxt "applicant status page, one social link"
+msgid "Link {n}"
+msgstr "Enlace {n}"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/WordsEditor.tsx
 msgctxt "WordsEditor, button"
@@ -90856,6 +90992,12 @@ msgstr "Marcar todos los que se muestran"
 msgctxt "Admin, placeholder"
 msgid "Value (large text)"
 msgstr "Valor (texto largo)"
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/openProposal/FacesAsk.tsx
+msgctxt "applicant status page, asking for social links"
+msgid "If you have social media you are happy for the people reviewing to see, add the links here. It is up to you, and saying no never counts against you."
+msgstr "Si tiene redes sociales que le parezca bien que vean las personas que revisan, agregue los enlaces aquí. Usted decide, y decir que no nunca cuenta en su contra."
 
 # needs-native-review: hard-coded English made translatable (a02), 7 Dec 2026
 #: client/src/components/admin/OpenProposalsPanel.tsx
@@ -93126,6 +93268,12 @@ msgstr "litros"
 msgctxt "the Fire, a room"
 msgid "Decisions"
 msgstr "Decisiones"
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/openProposal/FacesAsk.tsx
+msgctxt "applicant status page, declining to add a headshot"
+msgid "I'd rather not"
+msgstr "Prefiero no hacerlo"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/VoiceTranscriptionPicker.tsx
@@ -98837,6 +98985,12 @@ msgctxt "site menu"
 msgid "Good Neighbor Criteria"
 msgstr "Criterios del buen vecino"
 
+# needs-native-review: an applicant's photo and social links, 2026-12-08
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal social links"
+msgid "Up to {APPLICANT_SOCIALS_MAX} links, each starting with https://. We never open them for you."
+msgstr "Hasta {APPLICANT_SOCIALS_MAX} enlaces, cada uno empezando con https://. Nunca los abrimos por usted."
+
 # needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
 #: client/src/components/admin/comms/CommsSentMail.tsx
 msgctxt "sent mail, which page of the list this is"
@@ -99150,6 +99304,12 @@ msgstr "preguntada de nuevo"
 msgctxt "ProfileGeneKeys, Link"
 msgid "Find my lines"
 msgstr "Encontrar mis líneas"
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/openProposal/FacesAsk.tsx
+msgctxt "applicant status page, declining to add social links"
+msgid "I'd rather not"
+msgstr "Prefiero no hacerlo"
 
 # needs-native-review: deciding on /admin/review, 25 Nov 2026
 #: client/src/components/reviewInbox/HeldList.tsx
@@ -110032,6 +110192,12 @@ msgctxt "NotifyPrefsPanel, p"
 msgid "Deleting your account leaves all of this behind, and none of it can be recovered. Nobody can sign in to this account again."
 msgstr "Al borrar su cuenta, todo esto queda atrás y nada se puede recuperar. Nadie podrá volver a iniciar sesión en esta cuenta."
 
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/openProposal/FacesAsk.tsx
+msgctxt "applicant status page, links and photo: a refusal with no words"
+msgid "That did not go through. Please try again."
+msgstr "Eso no se pudo enviar. Por favor, inténtelo de nuevo."
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 20 Nov 2026
 #: client/src/components/fireflyPath/KnowUsWays.tsx
@@ -110870,6 +111036,12 @@ msgstr "Derechos y acuerdos"
 msgctxt "investor journey, stage checkbox accessible name when not done"
 msgid "{0}: mark as done"
 msgstr "{0}: marcar como hecho"
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/openProposal/FacesAsk.tsx
+msgctxt "applicant status page, asking for social links"
+msgid "Your social media, if you like"
+msgstr "Sus redes sociales, si quiere"
 
 # needs-native-review: fix desk intake, 4 Dec 2026
 #: client/src/components/feedback/YourReports.tsx
@@ -112992,6 +113164,12 @@ msgstr "Flujos de reconocimiento"
 msgctxt "Admin, how-to guides: the name of the first guide"
 msgid "Fixes & features guide"
 msgstr "Guía de Arreglos y funciones"
+
+# needs-native-review: an applicant's photo and social links, 2026-12-08
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo"
+msgid "A photo of you (optional)"
+msgstr "Una foto suya (opcional)"
 
 #: client/src/components/admin/greenhouse/ChangesView.tsx
 msgctxt "greenhouse changes loading"
@@ -116726,6 +116904,12 @@ msgctxt "Wallet, a"
 msgid "Open the Hypha treasury <0/>"
 msgstr "Abrir la tesorería de Hypha <0/>"
 
+# needs-native-review: an applicant's photo and social links, 2026-12-08
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal social links"
+msgid "Social link {n}"
+msgstr "Enlace social {n}"
+
 # needs-native-review: new words, 24 Nov 2026 (public launch QA, the sign-in path)
 #: client/src/components/auth/ShowPasswordButton.tsx
 msgctxt "password field: the eye button"
@@ -117011,6 +117195,12 @@ msgstr "¿Adoptar \"{0}\"? Estos diales los guardan las personas fundadoras, as�
 msgctxt "season, your plan tab: filed now"
 msgid "Filed. The village can read your season."
 msgstr "Presentado. La aldea puede leer su temporada."
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, start from the letter asking for a headshot"
+msgid "Ask for a headshot"
+msgstr "Pedir una foto de cara"
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/admin/greenhouse/moduleHistory.tsx
@@ -122237,6 +122427,12 @@ msgstr "Escriba el reconocimiento del piloto y su versión. Una versión nueva p
 msgctxt "StageFloorPicker, legend"
 msgid "Stage floor"
 msgstr "Etapa mínima"
+
+# needs-native-review: a new org draft's changes sent in one call, 8 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org drafts"
+msgid "Send at most {max} changes with a new draft"
+msgstr "Envíe como máximo {max} cambios con un borrador nuevo"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/places/CuratorImage.tsx
@@ -130045,6 +130241,12 @@ msgctxt "server message: feedback"
 msgid "That screenshot carried hidden details we could not remove, such as where it was taken, so it was not kept. Try another picture."
 msgstr "Esa captura de pantalla traía detalles ocultos que no pudimos quitar, como el lugar donde se tomó, así que no se guardó. Pruebe con otra imagen."
 
+# needs-native-review: an applicant's photo and social links, 2026-12-08
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo and social links: the data promise"
+msgid "Only the people who decide your proposal see your photo and links. We delete them when we delete your proposal, or when we remove your name and email. Leaving them out never counts against you."
+msgstr "Solo las personas que deciden su propuesta ven su foto y sus enlaces. Los borramos cuando borramos su propuesta, o cuando quitamos su nombre y su correo. No darlos nunca cuenta en su contra."
+
 # needs-native-review: governance rename, the menu's own words, 2026-11-26
 #: client/src/config/navWords.ts
 msgctxt "site menu"
@@ -133645,6 +133847,13 @@ msgctxt "sent feedback, withdraw button while it works"
 msgid "Withdrawing..."
 msgstr "Retirando..."
 
+# needs-native-review: an applicant's photo and social links, 2026-12-08
+#: client/src/components/admin/gate/CardFace.tsx
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "applicant photo, none given"
+msgid "Photo: not given"
+msgstr "Foto: no la dio"
+
 # needs-native-review: new words, 15 Nov 2026
 #: client/src/components/openProposal/ContractPrice.tsx
 msgctxt "open proposal: where the contract's pay comes from"
@@ -136125,6 +136334,16 @@ msgctxt "the Tower, who gets path emails"
 msgid "People on the path who said yes to path emails."
 msgstr "Personas del camino que dijeron sí a los correos de caminos."
 
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, starting letter asking for a headshot: words"
+msgid "Hello {first},\n"
+"\n"
+"A clear photo of your face helps the people reviewing your proposal remember you after a call. You can add one on your proposal's page. Only they see it, and no AI looks at it. It is up to you, and saying no never counts against you."
+msgstr "Hola, {first}:\n"
+"\n"
+"Una foto clara de su cara ayuda a quienes revisan su propuesta a recordarle después de una llamada. Puede agregarla en la página de su propuesta. Solo ellos la ven, y ninguna IA la mira. Usted decide, y decir que no nunca cuenta en su contra."
+
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: membersOnlyLine"
@@ -137309,6 +137528,12 @@ msgstr "Hasta, para {0}"
 msgctxt "role proposal: fromHolder"
 msgid "From whoever holds it now"
 msgstr "De quien lo ocupa ahora"
+
+# needs-native-review: an applicant's photo and social links, 2026-12-08
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "applicant social links, none given"
+msgid "Social media: not given"
+msgstr "Redes sociales: no las dio"
 
 # needs-native-review: hard-coded English made translatable (a04), 7 Dec 2026
 #: client/src/components/admin/adminNavGroups.ts
@@ -141960,6 +142185,12 @@ msgstr "Su carta"
 msgctxt "org chart links, sentence preview when both ends match"
 msgid "A circle or a role cannot be linked to itself."
 msgstr "Un círculo o un rol no puede vincularse consigo mismo."
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/openProposal/FacesAsk.tsx
+msgctxt "applicant status page, social links"
+msgid "Each link has to be a full web address starting with https://."
+msgstr "Cada enlace tiene que ser una dirección web completa que empiece con https://."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/JourneyToLaunch.tsx
@@ -147378,6 +147609,12 @@ msgstr "Primero las personas"
 msgctxt "circle consent: reasonLabel"
 msgid "Why you object"
 msgstr "Por qué objeta"
+
+# needs-native-review: an applicant's photo and social links, 2026-12-08
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal social links"
+msgid "Add a social link"
+msgstr "Agregar un enlace social"
 
 # needs-native-review: hard-coded English made translatable (a08), 7 Dec 2026
 #: client/src/components/power/CircleWall.tsx
@@ -164043,6 +164280,12 @@ msgctxt "rites"
 msgid "I have an account"
 msgstr "Ya tengo una cuenta"
 
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/openProposal/FacesAsk.tsx
+msgctxt "applicant status page, links and photo: nothing more to ask"
+msgid "Thank you. That is all we wanted to ask."
+msgstr "Gracias. Eso es todo lo que queríamos preguntarle."
+
 # needs-native-review: new words, 15 Nov 2026
 #: client/src/components/myMoon/PayBoard.tsx
 msgctxt "pay board"
@@ -166119,6 +166362,12 @@ msgctxt "player card role proposal, blocked"
 msgid "This cannot be adopted as it stands:"
 msgstr "Esto no se puede adoptar tal como está:"
 
+# needs-native-review: an applicant's photo and social links, 2026-12-08
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal page: the applicant's photo and social links"
+msgid "Only the people who decide this proposal see these. Leaving them out never counts against anyone."
+msgstr "Solo las personas que deciden esta propuesta ven esto. No darlos nunca cuenta en contra de nadie."
+
 # needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
 #. placeholder {0}: data?.legalCardVersion
 #: client/src/pages/Admin.tsx
@@ -167992,6 +168241,12 @@ msgstr "¿Cómo llega, del 1 al 11?"
 #~ msgid "Propose is for a role we do not list. Tell us the role you see, and the village decides."
 #~ msgstr "Proponer es para un rol que no aparece en la lista. Cuéntanos el rol que ves, y la aldea decide."
 
+# needs-native-review: an applicant's photo and social links, 2026-12-08
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo"
+msgid "Choose a photo"
+msgstr "Elegir una foto"
+
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: parkedLabel"
@@ -168750,6 +169005,12 @@ msgstr "Volver a leer"
 msgctxt "role application page, confirmation after adopting"
 msgid "Adopted for the village."
 msgstr "Adoptada por la aldea."
+
+# needs-native-review: an applicant's photo and social links, 2026-12-08
+#: client/src/components/openProposal/ApplicantFaces.tsx
+msgctxt "open proposal photo"
+msgid "Choose another"
+msgstr "Elegir otra"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/governance/TermsEight.tsx
@@ -175826,6 +176087,12 @@ msgstr "Elija el archivo"
 #~ msgid "Start with the role that calls you. Pick up to three, and tell us what you bring to each if you like."
 #~ msgstr "Empieza por el rol que te llama. Elige hasta tres y, si quieres, cuéntanos lo que traes a cada uno."
 
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/openProposal/FacesAsk.tsx
+msgctxt "applicant status page, social links"
+msgid "Add another link"
+msgstr "Agregar otro enlace"
+
 # needs-native-review: hard-coded English made translatable (a04), 7 Dec 2026
 #: client/src/components/admin/adminNavGroups.ts
 msgctxt "admin menu, page row"
@@ -177979,6 +178246,12 @@ msgctxt "application backup file"
 msgid "Links to your work"
 msgstr "Enlaces a su trabajo"
 
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/openProposal/FacesAsk.tsx
+msgctxt "applicant status page, asking for a headshot"
+msgid "A photo of you, if you like"
+msgstr "Una foto suya, si quiere"
+
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/admin/greenhouse/moduleNames.ts
 #: client/src/components/modules/moduleWords.ts
@@ -179008,6 +179281,12 @@ msgstr "Palabras de la página"
 msgctxt "admin gate, the next act did not load"
 msgid "What comes next did not load. The page below still works."
 msgstr "Lo que sigue no cargó. La página de abajo sigue funcionando."
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, starting letter asking for a headshot: subject"
+msgid "Would you like to add a photo?"
+msgstr "¿Le gustaría agregar una foto?"
 
 #: client/src/components/sessions/GatheringSeed.tsx
 msgctxt "coming up, the answer to a meeting"

@@ -32,6 +32,7 @@ import { counterOfferOf, type CounterOffer } from "./counterOffer";
 import { aboutOf, backgroundCheckOf, parseAboutYou, referencesOf, type BackgroundCheck, type ProposalAbout, type ProposalReference } from "./proposalAbout";
 import { filesOf, linksOf, parseProposalLinks, type ProposalFile, type ProposalLink } from "./proposalAttachments";
 import { keptNoteOf, type KeptNote } from "./applicantNote";
+import { applicantPhotoOf, facesDeclinedOf, parseSocials, socialsOf, type ApplicantPhoto, type FacesDeclined } from "./applicantPhoto";
 import type { TermKey } from "./termsWords";
 import { agentPartOf, type AgentProposalPart } from "./agentHolders";
 import { applicantText } from "./applicantText";
@@ -190,6 +191,12 @@ export interface OpenProposalBody {
   files?: ProposalFile[];
   /** The neutral AI note for each role it names, for the people reviewing only, written from the version it names (shared/applicantNote.ts). */
   aiNotes?: Record<string, KeptNote>;
+  /** The photo the applicant chose to send (the lead, 8 Dec 2026), for the people reviewing only; the bytes are in the private folder (shared/applicantPhoto.ts). */
+  photo?: ApplicantPhoto;
+  /** Their social media links, https only, never fetched, for the people reviewing only (shared/applicantPhoto.ts). */
+  socials?: string[];
+  /** When the applicant declined to add links or a photo when asked later (shared/applicantPhoto.ts). Only stops the asking; never shown to review. */
+  facesDeclined?: FacesDeclined;
   /** About you (joining lane PR 2): references and the background check are third-party data, for the deciders only, never read by an AI (shared/proposalAbout.ts). */
   references?: ProposalReference[];
   backgroundCheck?: BackgroundCheck;
@@ -300,6 +307,9 @@ export function openBodyOf(raw: unknown): OpenProposalBody {
     ...(linksOf(o.links).length ? { links: linksOf(o.links) } : {}),
     ...(filesOf(o.files).length ? { files: filesOf(o.files) } : {}),
     ...(aiNotesOf(o.aiNotes) ? { aiNotes: aiNotesOf(o.aiNotes) as Record<string, KeptNote> } : {}),
+    ...(applicantPhotoOf(o.photo) ? { photo: applicantPhotoOf(o.photo) as ApplicantPhoto } : {}),
+    ...(socialsOf(o.socials).length ? { socials: socialsOf(o.socials) } : {}),
+    ...(Object.keys(facesDeclinedOf(o.facesDeclined)).length ? { facesDeclined: facesDeclinedOf(o.facesDeclined) } : {}),
     ...(referencesOf(o.references).length ? { references: referencesOf(o.references) } : {}),
     ...(backgroundCheckOf(o.backgroundCheck) ? { backgroundCheck: backgroundCheckOf(o.backgroundCheck) as BackgroundCheck } : {}),
     ...(Object.keys(aboutOf(o.about)).length ? { about: aboutOf(o.about) } : {}),
@@ -449,7 +459,10 @@ export function parseOpenProposal(
   // Links to their work (Rye, 10 Nov 2026): checked for shape, never fetched.
   const linked = parseProposalLinks(o.links);
   if (!linked.ok) return { ok: false, field: "links", error: linked.error };
-  const links = linked.links.length ? { links: linked.links } : {};
+  // Their social media (the lead, 8 Dec 2026): checked for shape, never fetched. The photo comes as a part, never here.
+  const social = parseSocials(o.socials);
+  if (!social.ok) return { ok: false, field: "socials", error: social.error };
+  const links = { ...(linked.links.length ? { links: linked.links } : {}), ...(social.socials.length ? { socials: social.socials } : {}) };
   // The application's own answers (the lead, 11 Nov 2026): the ticks, the ramp-up, and Human Design or Gene Keys.
   const listed = new Set((ctx.knowUs ?? []).map((l) => l.trim()));
   const knowUs = knowUsOf(o.knowUs).filter((l) => listed.has(l));
