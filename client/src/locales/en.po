@@ -15214,9 +15214,9 @@ msgstr "On, a signed-in member's bottom bar on a phone keeps its fixed places (H
 
 #. placeholder {0}: roles.length
 #: client/src/components/roleCard/FoundingLineup.tsx
-msgctxt "founding team tally: open roles"
-msgid "{0} open now"
-msgstr "{0} open now"
+#~ msgctxt "founding team tally: open roles"
+#~ msgid "{0} open now"
+#~ msgstr "{0} open now"
 
 #: client/src/components/LookPanel.tsx
 msgctxt "admin look, what a game token paints"
@@ -29836,6 +29836,11 @@ msgctxt "role terms: a settings check"
 msgid "Commitment is set under Clocks, as commitmentPct, in steps of 10."
 msgstr "Commitment is set under Clocks, as commitmentPct, in steps of 10."
 
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Open for negotiation records no amount yet. Pick fixed or a range once it is agreed."
+msgstr "Open for negotiation records no amount yet. Pick fixed or a range once it is agreed."
+
 #: client/src/components/governance/AboutYouField.tsx
 #: client/src/components/openProposal/PlaceQuestions.tsx
 #: client/src/pages/WorkWithUs.tsx
@@ -31117,6 +31122,11 @@ msgstr "Ask"
 msgctxt "role pay"
 msgid "It could be as little as {lastLow}."
 msgstr "It could be as little as {lastLow}."
+
+#: client/src/lib/payTbdWords.ts
+msgctxt "pay on offer: paid, the amount still to be set"
+msgid "Open for negotiation"
+msgstr "Open for negotiation"
 
 #: client/src/components/sessions/libraryCopy.ts
 msgctxt "the agenda library"
@@ -42193,6 +42203,11 @@ msgctxt "circle consent: withdrawn"
 msgid "This proposal was withdrawn, so answers are closed."
 msgstr "This proposal was withdrawn, so answers are closed."
 
+#: client/src/components/roleCard/lineupParts.tsx
+msgctxt "role card status pill: an upcoming role, not open yet"
+msgid "Upcoming role"
+msgstr "Upcoming role"
+
 #: client/src/components/roots/RootPicker.tsx
 msgctxt "root picker coverage caption"
 msgid "Every kind of work and the roots it grows from"
@@ -45766,9 +45781,9 @@ msgid "Confirmed"
 msgstr "Confirmed"
 
 #: client/src/components/governance/settingsChecks.ts
-msgctxt "role terms: a settings check"
-msgid "Pay to be determined records no amount yet. Pick fixed or a range once it is set."
-msgstr "Pay to be determined records no amount yet. Pick fixed or a range once it is set."
+#~ msgctxt "role terms: a settings check"
+#~ msgid "Pay to be determined records no amount yet. Pick fixed or a range once it is set."
+#~ msgstr "Pay to be determined records no amount yet. Pick fixed or a range once it is set."
 
 #. placeholder {0}: band.pct
 #: client/src/components/roleCard/commitmentWords.ts
@@ -57573,6 +57588,11 @@ msgstr "Waiting on you"
 #~ msgid "Propose again"
 #~ msgstr "Propose again"
 
+#: client/src/components/roleCard/FoundingLineup.tsx
+msgctxt "founding team tally: open roles"
+msgid "{openNow} open now"
+msgstr "{openNow} open now"
+
 #: client/src/components/yourList/BridgePanel.tsx
 msgctxt "feedback bridge panel (steward): a change was saved"
 msgid "Saved."
@@ -64745,9 +64765,9 @@ msgid "{n} of your quest ideas went on the board."
 msgstr "{n} of your quest ideas went on the board."
 
 #: client/src/lib/payTbdWords.ts
-msgctxt "pay on offer: paid, the amount still to be set"
-msgid "Pay to be determined"
-msgstr "Pay to be determined"
+#~ msgctxt "pay on offer: paid, the amount still to be set"
+#~ msgid "Pay to be determined"
+#~ msgstr "Pay to be determined"
 
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, a room whose module is off: the door to the module's switch"
@@ -71174,9 +71194,9 @@ msgstr "A place here costs credits, held from the moment you take it. Change you
 
 #. placeholder {0}: filled.length
 #: client/src/components/roleCard/FoundingLineup.tsx
-msgctxt "founding team tally: filled roles"
-msgid "{0} filled"
-msgstr "{0} filled"
+#~ msgctxt "founding team tally: filled roles"
+#~ msgid "{0} filled"
+#~ msgstr "{0} filled"
 
 #: client/src/components/admin/comms/PathJourneyOptions.tsx
 msgctxt "PathJourneyOptions, span"
@@ -81184,6 +81204,11 @@ msgstr "From this hour in the reader's own time zone, a path, welcome or joining
 msgctxt "words screen, error when the list of emails could not be read"
 msgid "The list of emails could not be read"
 msgstr "The list of emails could not be read"
+
+#: client/src/components/roleCard/lineupParts.tsx
+msgctxt "role card status pill: its holders cover the role and it asks for nobody more"
+msgid "Role filled"
+msgstr "Role filled"
 
 #: client/src/components/TreasurySync.tsx
 msgid "Your saved numbers did not load."
@@ -92090,6 +92115,11 @@ msgstr "You took that one back, and the tokens are in your wallet again."
 msgctxt "proposed changes"
 msgid "{name}, an agent"
 msgstr "{name}, an agent"
+
+#: client/src/components/roleCard/FoundingLineup.tsx
+msgctxt "founding team tally: filled roles"
+msgid "{filledCount} filled"
+msgstr "{filledCount} filled"
 
 #. placeholder {0}: m.dataClass
 #: client/src/components/admin/ModuleStewardPanel.tsx

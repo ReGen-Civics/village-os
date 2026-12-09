@@ -18035,9 +18035,9 @@ msgstr "Encendido, la barra inferior de un miembro con sesión iniciada en un te
 # needs-native-review: first pass, five-reviewer QA fixes, 25 Nov 2026
 #. placeholder {0}: roles.length
 #: client/src/components/roleCard/FoundingLineup.tsx
-msgctxt "founding team tally: open roles"
-msgid "{0} open now"
-msgstr "{0} abiertos ahora"
+#~ msgctxt "founding team tally: open roles"
+#~ msgid "{0} open now"
+#~ msgstr "{0} abiertos ahora"
 
 # needs-native-review: hard-coded English made translatable (m01), 7 Dec 2026
 #: client/src/components/LookPanel.tsx
@@ -35348,6 +35348,12 @@ msgctxt "role terms: a settings check"
 msgid "Commitment is set under Clocks, as commitmentPct, in steps of 10."
 msgstr "El compromiso se fija en Tiempo, como commitmentPct, en pasos de 10."
 
+# needs-native-review: role terms settings check, 2026-12-09
+#: client/src/components/governance/settingsChecks.ts
+msgctxt "role terms: a settings check"
+msgid "Open for negotiation records no amount yet. Pick fixed or a range once it is agreed."
+msgstr "Un pago abierto a negociación todavía no registra ningún monto. Elija fijo o un rango cuando se acuerde."
+
 # needs-native-review: the three questions on every proposal, 30 Nov 2026
 #: client/src/components/governance/AboutYouField.tsx
 #: client/src/components/openProposal/PlaceQuestions.tsx
@@ -36875,6 +36881,12 @@ msgstr "Preguntar"
 msgctxt "role pay"
 msgid "It could be as little as {lastLow}."
 msgstr "Podría ser tan poco como {lastLow}."
+
+# needs-native-review: pay on offer, open for negotiation (Rye, 9 Dec 2026), 2026-12-09
+#: client/src/lib/payTbdWords.ts
+msgctxt "pay on offer: paid, the amount still to be set"
+msgid "Open for negotiation"
+msgstr "Abierto a negociación"
 
 # needs-native-review: the agenda library on /sessions, 26 Nov 2026
 #: client/src/components/sessions/libraryCopy.ts
@@ -49983,6 +49995,12 @@ msgctxt "circle consent: withdrawn"
 msgid "This proposal was withdrawn, so answers are closed."
 msgstr "Esta propuesta fue retirada, así que las respuestas están cerradas."
 
+# needs-native-review: status pill on a coming-soon role, 2026-12-09
+#: client/src/components/roleCard/lineupParts.tsx
+msgctxt "role card status pill: an upcoming role, not open yet"
+msgid "Upcoming role"
+msgstr "Próximo rol"
+
 #: client/src/components/roots/RootPicker.tsx
 msgctxt "root picker coverage caption"
 msgid "Every kind of work and the roots it grows from"
@@ -54210,9 +54228,9 @@ msgstr "Confirmado"
 
 # needs-native-review: role settings checks, usted, 2026-11-29
 #: client/src/components/governance/settingsChecks.ts
-msgctxt "role terms: a settings check"
-msgid "Pay to be determined records no amount yet. Pick fixed or a range once it is set."
-msgstr "Un pago por definir todavía no registra ningún monto. Elija fijo o un rango cuando esté definido."
+#~ msgctxt "role terms: a settings check"
+#~ msgid "Pay to be determined records no amount yet. Pick fixed or a range once it is set."
+#~ msgstr "Un pago por definir todavía no registra ningún monto. Elija fijo o un rango cuando esté definido."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: band.pct
@@ -68216,6 +68234,11 @@ msgstr "Esperándole a usted"
 #~ msgid "Propose again"
 #~ msgstr "Proponer otra vez"
 
+#: client/src/components/roleCard/FoundingLineup.tsx
+msgctxt "founding team tally: open roles"
+msgid "{openNow} open now"
+msgstr ""
+
 # needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
 #: client/src/components/yourList/BridgePanel.tsx
 msgctxt "feedback bridge panel (steward): a change was saved"
@@ -76716,9 +76739,9 @@ msgstr "{n} de sus ideas de misión pasaron al tablero."
 
 # needs-native-review: new words, 20 Nov 2026
 #: client/src/lib/payTbdWords.ts
-msgctxt "pay on offer: paid, the amount still to be set"
-msgid "Pay to be determined"
-msgstr "Pago por definir"
+#~ msgctxt "pay on offer: paid, the amount still to be set"
+#~ msgid "Pay to be determined"
+#~ msgstr "Pago por definir"
 
 # needs-native-review: the door to a module's switch when its room is off, 7 Dec 2026
 #: client/src/pages/Admin.tsx
@@ -84354,9 +84377,9 @@ msgstr "Un lugar aquí cuesta créditos, retenidos desde el momento en que usted
 
 #. placeholder {0}: filled.length
 #: client/src/components/roleCard/FoundingLineup.tsx
-msgctxt "founding team tally: filled roles"
-msgid "{0} filled"
-msgstr "{0} ocupados"
+#~ msgctxt "founding team tally: filled roles"
+#~ msgid "{0} filled"
+#~ msgstr "{0} ocupados"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/PathJourneyOptions.tsx
@@ -96195,6 +96218,12 @@ msgstr "A partir de esta hora en la zona horaria de quien lee, un correo del rec
 msgctxt "words screen, error when the list of emails could not be read"
 msgid "The list of emails could not be read"
 msgstr "No se pudo leer la lista de correos"
+
+# needs-native-review: status pill on a founding role its holders cover, 2026-12-09
+#: client/src/components/roleCard/lineupParts.tsx
+msgctxt "role card status pill: its holders cover the role and it asks for nobody more"
+msgid "Role filled"
+msgstr "Rol ocupado"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/TreasurySync.tsx
@@ -109116,6 +109145,11 @@ msgstr "Usted retiró ese canje, y los tokens están de nuevo en su billetera."
 msgctxt "proposed changes"
 msgid "{name}, an agent"
 msgstr "{name}, un agente"
+
+#: client/src/components/roleCard/FoundingLineup.tsx
+msgctxt "founding team tally: filled roles"
+msgid "{filledCount} filled"
+msgstr ""
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: m.dataClass

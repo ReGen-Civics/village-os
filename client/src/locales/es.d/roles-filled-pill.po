@@ -1,9 +1,0 @@
-msgid ""
-msgstr ""
-"Content-Type: text/plain; charset=UTF-8\n"
-"Language: es\n"
-
-# needs-native-review: status pill on a founding role its holders cover, 2026-12-09
-msgctxt "role card status pill: its holders cover the role and it asks for nobody more"
-msgid "Role filled"
-msgstr "Rol ocupado"
