@@ -201,3 +201,19 @@ textarea.gate-input { min-height: 5rem; }
 .gate-links-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; overflow-wrap: anywhere; }
 .gate-voice-one { display: grid; gap: 0.25rem; }
 .gate-voice-words { white-space: pre-line; overflow-wrap: anywhere; }
+
+/* THEIR PHOTO AND SOCIAL LINKS (the lead, 8 Dec 2026, item 2.1). The photo they gave takes the initials' place, the
+   same size and circle; the links sit in a chip of their own, each by its site's name. */
+.gate-face-photo {
+  border-radius: 9999px;
+  object-fit: cover;
+  flex: 0 0 auto;
+}
+.gate-socials {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

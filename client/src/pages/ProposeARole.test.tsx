@@ -935,7 +935,7 @@ describe("what the form kept from the Firefly Path", () => {
     expect(posted[0].body.links).toEqual([{ label: "Gates I built", url: "https://gates.example.org/rowan" }]);
     // The file went first, in a request of its own (the host's five-minute body limit), and the proposal names it.
     expect(partsSent.map((p) => [p.kind, p.file.name])).toEqual([["files", "portfolio.pdf"]]);
-    expect(posted[0].body.parts).toEqual({ files: [`up-${"1".padStart(32, "0")}`], voice: [], clips: [] });
+    expect(posted[0].body.parts).toEqual({ files: [`up-${"1".padStart(32, "0")}`], voice: [], clips: [], photo: [] });
     expect(sentAs[0]).toEqual({ files: [], headers: { "Content-Type": "application/json" } });
   });
 
