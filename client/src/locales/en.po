@@ -2017,6 +2017,11 @@ msgctxt "role terms editor, note under the pay group"
 msgid "Recorded here and settled off the platform. Money never flows out of this village through this software."
 msgstr "Recorded here and settled off the platform. Money never flows out of this village through this software."
 
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search: the result that turns Edit words on"
+msgid "Edit words"
+msgstr "Edit words"
+
 #: client/src/components/openProposal/AboutYou.tsx
 msgctxt "about you"
 msgid "If you leave the references blank, we'll run a background check instead. We cover its cost. The provider depends on your country."
@@ -18894,6 +18899,11 @@ msgstr "New shape"
 msgctxt "Admin, p"
 msgid "The assistant is not configured (ANTHROPIC_API_KEY). Ingestion and transcripts work; synthesis will refuse honestly."
 msgstr "The assistant is not configured (ANTHROPIC_API_KEY). Ingestion and transcripts work; synthesis will refuse honestly."
+
+#: client/src/components/words/EditWordsHeaderButton.tsx
+msgctxt "edit words: the keyboard shortcut that turns it on and off"
+msgid "Shortcut: Ctrl Shift E"
+msgstr "Shortcut: Ctrl Shift E"
 
 #: client/src/components/ProfileHero.tsx
 msgctxt "ProfileHero, p"
@@ -48109,6 +48119,11 @@ msgctxt "server message: goal link remap"
 msgid "{to} is not a goal {name} holds, so links cannot move to it."
 msgstr "{to} is not a goal {name} holds, so links cannot move to it."
 
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search: another name people use for Edit words"
+msgid "typo"
+msgstr "typo"
+
 #: client/src/components/voice/StoredWords.tsx
 msgctxt "AI transcript refusal"
 msgid "The village has written down as many recordings as it may today. Try again tomorrow."
@@ -60942,6 +60957,11 @@ msgstr "Map"
 msgctxt "the Tower, the connection line, mail goes and steps are left, brief"
 msgid "Mail goes. Steps left: {left}."
 msgstr "Mail goes. Steps left: {left}."
+
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search: what the Edit words result does"
+msgid "Turn on Edit words, then tap any text on a page to change it."
+msgstr "Turn on Edit words, then tap any text on a page to change it."
 
 #: client/src/components/admin/VocabularyPanel.tsx
 msgid "Your words did not save."
@@ -76413,6 +76433,11 @@ msgctxt "the Store, thanks for fixes: an item's state"
 msgid "Sent: {0} {1}"
 msgstr "Sent: {0} {1}"
 
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search: another name people use for Edit words"
+msgid "change text"
+msgstr "change text"
+
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
 msgctxt "greenhouse leaf rung line"
 msgid "Off: its pages and its menu entry close to members. Nothing anyone made is deleted."
@@ -77115,6 +77140,11 @@ msgstr "{n} answers came back on things you put forward."
 msgctxt "server message: sera agent"
 msgid "Name the Sera owner: seraOwnerId."
 msgstr "Name the Sera owner: seraOwnerId."
+
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search: another name people use for Edit words"
+msgid "wording"
+msgstr "wording"
 
 #: client/src/components/review/SeraDifferences.tsx
 msgctxt "sera answers"
@@ -80815,6 +80845,11 @@ msgstr "Lead: holds the middle of what it sits inside"
 msgctxt "Agents section, the kind of an agent act: a person put it back"
 msgid "Undone"
 msgstr "Undone"
+
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search: another name people use for Edit words"
+msgid "translate"
+msgstr "translate"
 
 #: client/src/pages/Season.tsx
 msgctxt "season page"
@@ -86439,6 +86474,11 @@ msgstr "Until the village starts its Game, only a founder decides which groups c
 msgctxt "GatheringEmailSettings, p"
 msgid "The host is asked for the recap after it ends."
 msgstr "The host is asked for the recap after it ends."
+
+#: client/src/components/words/EditWordsHeaderButton.tsx
+msgctxt "edit words: the keyboard shortcut that turns it on and off, on a Mac"
+msgid "Shortcut: Cmd Shift E"
+msgstr "Shortcut: Cmd Shift E"
 
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the desk, who it reaches, one person"
@@ -139109,6 +139149,11 @@ msgstr "A key is lowercase letters only, 1 to {KEY_MAX} of them, with no spaces,
 #~ msgctxt "founding application intro"
 #~ msgid "What your first month with us would look like, and when you could begin."
 #~ msgstr "What your first month with us would look like, and when you could begin."
+
+#: client/src/components/words/EditWordsHeaderButton.tsx
+msgctxt "edit words: the switch in Admin's header"
+msgid "Edit words"
+msgstr "Edit words"
 
 #: client/src/lib/serverWords/families/journal.ts
 msgctxt "server message: journal"
