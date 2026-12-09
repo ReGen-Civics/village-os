@@ -57,7 +57,7 @@ describe("kit/textBox: a field looks like a field at rest", () => {
       expect(at, `kit.css declares ${selector}`).toBeGreaterThanOrEqual(0);
       return css.slice(at, css.indexOf("}", at));
     };
-    const names = (body: string) => [...body.matchAll(/(--kit-[a-z-]+):/g)].map((m) => m[1]);
+    const names = (body: string) => Array.from(body.matchAll(/(--kit-[a-z-]+):/g), (m) => m[1]);
     const kitNames = names(block(`:where([class*="kit-"])`));
     expect(kitNames).toContain("--kit-ground");
     const pane = block(`.admin-root, .admin-root :where([class*="kit-"])`);
