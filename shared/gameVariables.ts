@@ -608,6 +608,19 @@ export const VARIABLES: VariableDef[] = [
     unit: "per credit",
   },
   {
+    // 0467, credits lane: the cash-out fee. Ships at 0; the lead sets it (8 Dec 2026).
+    key: "ledger.org_redemption_fee_pct",
+    category: "Ledger",
+    label: "Fee taken from a venture's redemption payment",
+    description:
+      "A share of what a venture's redemption is worth, kept by the village and taken out of the payment it makes off the platform. The credits are still retired in full, and nothing about the fee is posted to the ledger. Each request keeps the fee it was asked under, even if this changes while it waits. The venture sees what its credits are worth, the fee and what it will be paid before it asks. 0 means no fee.",
+    type: "percentage",
+    default: "0",
+    min: 0,
+    max: 100,
+    ring: "founder",
+  },
+  {
     key: "ledger.org_redemption_currencies",
     category: "Ledger",
     label: "Currencies a venture may be paid in",

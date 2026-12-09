@@ -95,6 +95,10 @@ export const DIAL_WORDS_1: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "Most credits ventures may redeem per cycle", context: "game variable ledger.org_redemption_moon_cap, label" }),
     description: msg({ message: "Counted across every venture together, in whole credits, for each cycle: requests still waiting and confirmed ones count, refused and cancelled ones give their credits back and count for nothing. The count starts again at the new cycle. 0 means zero: no venture redeems anything. Start low while the village tries this out, and let whoever holds the village's legal and financial structure set the real number.", context: "game variable ledger.org_redemption_moon_cap, description" }),
   },
+  "ledger.org_redemption_fee_pct": {
+    label: msg({ message: "Fee taken from a venture's redemption payment", context: "game variable ledger.org_redemption_fee_pct, label" }),
+    description: msg({ message: "A share of what a venture's redemption is worth, kept by the village and taken out of the payment it makes off the platform. The credits are still retired in full, and nothing about the fee is posted to the ledger. Each request keeps the fee it was asked under, even if this changes while it waits. The venture sees what its credits are worth, the fee and what it will be paid before it asks. 0 means no fee.", context: "game variable ledger.org_redemption_fee_pct, description" }),
+  },
   "ledger.org_redemption_rate": {
     label: msg({ message: "What one credit is worth when a venture redeems", context: "game variable ledger.org_redemption_rate, label" }),
     description: msg({ message: "In the first currency of the list below. A venture paid in another listed currency is converted at that day's rate, and the rate used is written on the redemption. 0 means there is no rate, and no venture can redeem. Works with: 'Currencies a venture may be paid in'.", context: "game variable ledger.org_redemption_rate, description" }),

@@ -1,0 +1,29 @@
+# needs-native-review: a venture's cash-out fee (credits lane), 8 Dec 2026
+#: client/src/components/VentureAccountsCard.tsx
+msgctxt "venture redemption, with a cash-out fee"
+msgid "Worth {gross}. The village keeps a fee of {0} ({1}%), so the Treasury pays {2}."
+msgstr "Vale {gross}. La aldea se queda con una comisión de {0} ({1}%), así que Tesorería paga {2}."
+
+# needs-native-review: a venture's cash-out fee (credits lane), 8 Dec 2026
+#: client/src/components/VentureAccountsCard.tsx
+msgctxt "treasury queue, a cash-out fee"
+msgid "Worth {0}, less the fee of {1} the village keeps. Pay {2}."
+msgstr "Vale {0}, menos la comisión de {1} que se queda la aldea. Pague {2}."
+
+# needs-native-review: a venture's cash-out fee (credits lane), 8 Dec 2026
+#: client/src/components/VentureAccountsCard.tsx
+msgctxt "venture redemption, the fee kept from the payment"
+msgid "after a fee of {0}"
+msgstr "después de una comisión de {0}"
+
+# needs-native-review: a venture's cash-out fee (credits lane), 8 Dec 2026
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable ledger.org_redemption_fee_pct, label"
+msgid "Fee taken from a venture's redemption payment"
+msgstr "Comisión que se descuenta del pago del canje de un emprendimiento"
+
+# needs-native-review: a venture's cash-out fee (credits lane), 8 Dec 2026
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable ledger.org_redemption_fee_pct, description"
+msgid "A share of what a venture's redemption is worth, kept by the village and taken out of the payment it makes off the platform. The credits are still retired in full, and nothing about the fee is posted to the ledger. Each request keeps the fee it was asked under, even if this changes while it waits. The venture sees what its credits are worth, the fee and what it will be paid before it asks. 0 means no fee."
+msgstr "Una parte de lo que vale el canje de un emprendimiento, que la aldea se queda y descuenta del pago que hace fuera de la plataforma. Los créditos se retiran completos igual, y nada de la comisión se registra en el libro. Cada solicitud conserva la comisión con la que se pidió, aunque esto cambie mientras espera. El emprendimiento ve lo que valen sus créditos, la comisión y lo que se le pagará antes de pedirlo. 0 significa sin comisión."

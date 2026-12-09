@@ -2315,3 +2315,7 @@ Admin, Integrations has two new cards, `railway_project_token` (one Railway proj
 ## The builders' desk for Fixes & features (2026-12-04)
 
 - No env var. One optional desk key, typed by the founder under Admin, Integrations, **Fixes & features desk key** (sealed slot `fix_desk_token`, no host variable). It is a long phrase the founder makes up, 32 characters or more; a shorter one, or one starting `vat_`, is refused at save. A builder the founder trusts sends it to the `/api/fix-desk` routes, which stay closed while no key is set or the dial `feedback.fix_desk` is off. Three jobs, `fix-desk-claims` (hourly), `fix-desk-live` (due every 15 minutes, and once about 20 seconds after each boot) and `fix-desk-watch` (hourly, section 7c: a live fix whose page's browser errors rose is shown on the Fire's board as needing a person; no env var, nothing to provision). docs/FIX_DESK_SPEC.md section 8.
+
+## A venture's cash-out fee (migration 0467, 2026-12-08)
+
+- No env var. Migration 0467 adds `org_redemptions.fee_bps` at boot. One game variable, at 0 (Admin, Game Mechanics, Ledger): `ledger.org_redemption_fee_pct`, the share of a venture's redemption payment the village keeps. Each request snapshots it; the credits still retire in full and the fee is never posted to the ledger.

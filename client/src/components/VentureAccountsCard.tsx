@@ -27,6 +27,7 @@ import { authToken } from "@/lib/gameApi";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatTokenGrouped } from "@/lib/tokenAmount";
 import { formatMoney } from "@shared/money";
+import { feeBpsOf, orgRedemptionNet } from "@shared/orgRedemptions";
 import type { OrgAccountEntry, OrgAccountView } from "@shared/orgAccounts";
 import type { OrgRedemptionTerms, OrgRedemptionView } from "@shared/orgRedemptions";
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, FIELD, H2, HINT, LABEL, QUIET, TILE } from "@/components/journey/look";
@@ -177,7 +178,10 @@ function RedeemDoor({ account, venture, redeeming, onDone }: { account: OrgAccou
   const [notice, setNotice] = useState("");
   const rate = terms.rateMinor[currency];
   const n = Number(amount);
-  const gross = rate != null && n > 0 ? formatMoney(Math.round(n * rate), currency) : null;
+  const grossMinor = rate != null && n > 0 ? Math.round(n * rate) : null;
+  const gross = grossMinor != null ? formatMoney(grossMinor, currency) : null;
+  // 0467: the fee comes out of the payment, worked the same way the server will work it at the ask.
+  const fee = grossMinor != null && terms.feePct > 0 ? orgRedemptionNet(grossMinor, feeBpsOf(terms.feePct)) : null;
 
   const submit = async () => {
     setBusy(true);
@@ -185,7 +189,7 @@ function RedeemDoor({ account, venture, redeeming, onDone }: { account: OrgAccou
     const r = await postJson("/api/org-redemptions", { orgRoleId: account.orgRoleId, token, amount: n, currency, ...(terms.canSealDetails ? { payTo } : { payRef: payTo }) });
     setBusy(false);
     if (!r.ok) return setError(String(r.json?.error ?? t({ message: "That did not go through.", context: "venture redemption" })));
-    setNotice(t({ message: `Asked. The Treasury pays ${r.json?.redemption?.grossText ?? ""} to where you said, then confirms.`, context: "venture redemption" }));
+    setNotice(t({ message: `Asked. The Treasury pays ${r.json?.redemption?.netText ?? r.json?.redemption?.grossText ?? ""} to where you said, then confirms.`, context: "venture redemption" }));
     setOpen(false);
     setAmount("");
     setPayTo("");
@@ -257,7 +261,9 @@ function RedeemDoor({ account, venture, redeeming, onDone }: { account: OrgAccou
             <p className={HINT}>{t({ message: "Nobody holds the redemption key yet, so a request waits until the village gives it to someone.", context: "venture redemption" })}</p>
           )}
           <p className="text-sm text-foreground" aria-live="polite">
-            {gross
+            {gross && fee
+              ? t({ message: `Worth ${gross}. The village keeps a fee of ${formatMoney(fee.feeMinor, currency)} (${terms.feePct}%), so the Treasury pays ${formatMoney(fee.netMinor, currency)}.`, context: "venture redemption, with a cash-out fee" })
+              : gross
               ? t({ message: `The Treasury pays ${gross}.`, context: "venture redemption" })
               : rate == null
                 ? t({ message: `There is no daily rate for ${currency} today.`, context: "venture redemption" })
@@ -280,8 +286,9 @@ function RedeemDoor({ account, venture, redeeming, onDone }: { account: OrgAccou
           {venture.history.slice(0, 5).map((h) => (
             <li key={h.id} className={`${QUIET} flex flex-wrap items-center gap-x-3 gap-y-1 text-sm`}>
               <span className="font-semibold text-foreground">{h.credits} {h.tokenName}</span>
-              <span className="text-foreground">{h.grossText}</span>
-              {h.paidText && h.paidText !== h.grossText && <span className="text-foreground">{t({ message: `paid ${h.paidText}`, context: "venture redemption, what actually went out" })}</span>}
+              <span className="text-foreground">{h.netText ?? h.grossText}</span>
+              {h.feeMinor > 0 && <span className="text-muted-foreground">{t({ message: `after a fee of ${h.feeText}`, context: "venture redemption, the fee kept from the payment" })}</span>}
+              {h.paidText && h.paidText !== (h.netText ?? h.grossText) && <span className="text-foreground">{t({ message: `paid ${h.paidText}`, context: "venture redemption, what actually went out" })}</span>}
               <span className="text-muted-foreground">{words[h.state]}</span>
               {h.paymentRef && <span className="text-muted-foreground">{t({ message: `Ref ${h.paymentRef}`, context: "venture redemption payment reference" })}</span>}
               {h.state === "requested" && (
@@ -341,7 +348,12 @@ function TreasuryQueue({ queue, onDone }: { queue: Queue; onDone: () => void }) 
         {queue.waiting.map((w) => (
           <article key={w.id} className={TILE}>
             <h3 className="font-display text-lg font-bold text-card-foreground">{w.ventureLabel}</h3>
-            <p className="mt-1 text-2xl font-bold text-foreground">{w.grossText}</p>
+            <p className="mt-1 text-2xl font-bold text-foreground">{w.netText ?? w.grossText}</p>
+            {w.feeMinor > 0 && (
+              <p className="text-sm text-foreground">
+                {t({ message: `Worth ${w.grossText}, less the fee of ${w.feeText} the village keeps. Pay ${w.netText}.`, context: "treasury queue, a cash-out fee" })}
+              </p>
+            )}
             <p className="text-sm text-foreground">
               {t({ message: `${w.credits} ${w.tokenName} at ${w.rateText} each`, context: "treasury queue" })}
               {w.fxRate != null ? t({ message: `, converted at ${w.fxRate.toFixed(4)} ${w.currency} per ${w.pegCurrency} (${w.fxAsOf ?? ""})`, context: "treasury queue" }) : ""}
@@ -361,7 +373,7 @@ function TreasuryQueue({ queue, onDone }: { queue: Queue; onDone: () => void }) 
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <label className="flex flex-col gap-1">
                     <span className={LABEL}>{t({ message: "What actually went out, if different", context: "treasury queue" })}</span>
-                    <input className={FIELD} inputMode="decimal" value={paid[w.id] ?? ""} placeholder={w.grossText} onChange={(e) => setPaid((r) => ({ ...r, [w.id]: e.target.value }))} />
+                    <input className={FIELD} inputMode="decimal" value={paid[w.id] ?? ""} placeholder={w.netText ?? w.grossText} onChange={(e) => setPaid((r) => ({ ...r, [w.id]: e.target.value }))} />
                   </label>
                   <label className="flex flex-col gap-1">
                     <span className={LABEL}>{t({ message: "Paid in", context: "treasury queue currency" })}</span>
@@ -387,7 +399,7 @@ function TreasuryQueue({ queue, onDone }: { queue: Queue; onDone: () => void }) 
           {queue.decided.slice(0, 10).map((d) => (
             <li key={d.id} className={`${QUIET} flex flex-wrap items-center gap-x-3 gap-y-1 text-sm`}>
               <span className="font-semibold text-foreground">{d.ventureLabel}</span>
-              <span className="text-foreground">{t({ message: `asked ${d.grossText}`, context: "treasury queue, what the venture asked for" })}</span>
+              <span className="text-foreground">{t({ message: `asked ${d.netText ?? d.grossText}`, context: "treasury queue, what the venture asked for" })}</span>
               {d.paidText && (
                 <span className="text-foreground">
                   {t({ message: `paid ${d.paidText}`, context: "venture redemption, what actually went out" })}

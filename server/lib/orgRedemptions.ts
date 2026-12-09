@@ -59,6 +59,7 @@ import {
   ORG_REDEMPTION_BURN_SOURCE,
   ORG_REDEMPTION_CAP_KEY,
   ORG_REDEMPTION_CURRENCIES_KEY,
+  ORG_REDEMPTION_FEE_KEY,
   ORG_REDEMPTION_HOLD,
   ORG_REDEMPTION_HOLD_SOURCE,
   ORG_REDEMPTION_OPEN_KEY,
@@ -66,9 +67,11 @@ import {
   ORG_REDEMPTION_RELEASE_SOURCE,
   PAY_TO_MAX,
   PAYMENT_REF_MAX,
+  feeBpsOf,
   orgDecideRefusal,
   orgRedeemRefusal,
   orgRedemptionMoveRefusal,
+  orgRedemptionNet,
   lastFour,
   paidFigures,
   parseOrgRedemptionCurrencies,
@@ -115,6 +118,11 @@ export function orgRedemptionCapCredits(): number {
 
 export function orgRedemptionCurrencies(): string[] {
   return parseOrgRedemptionCurrencies(stringVar(ORG_REDEMPTION_CURRENCIES_KEY));
+}
+
+/** The cash-out fee as a percentage, read at the ask. Broken or negative is 0: no fee. */
+export function orgRedemptionFeePct(): number {
+  return feeBpsOf(numberVar(ORG_REDEMPTION_FEE_KEY)) / 100;
 }
 
 export function orgRedemptionPegRate(): number {
@@ -184,6 +192,7 @@ export async function orgRedemptionTerms(pool: Pool, cycleStart: Date, fx: Daily
     capCredits,
     usedCredits,
     leftCredits: Math.max(0, capCredits - usedCredits),
+    feePct: orgRedemptionFeePct(),
     rateMinor,
   };
 }
@@ -292,6 +301,8 @@ export async function requestOrgRedemption(pool: Pool, input: OrgRedeemInput): P
         fxAsOf: quote.fxAsOf,
         rateMinor: quote.rateMinor,
         grossMinor: quote.grossMinor,
+        // Snapshotted with the rate (0467): a dial moved while this waits never changes what it pays.
+        feeBps: feeBpsOf(numberVar(ORG_REDEMPTION_FEE_KEY)),
         // SEALED before it is written; only the last four characters stay readable.
         payToSealed: payTo && key ? JSON.stringify(sealWith(key, payTo)) : null,
         payToLast4: payTo ? lastFour(payTo) : null,
@@ -492,6 +503,7 @@ export async function orgRedemptionView(
     rateMinor: row.rateMinor,
     grossMinor: row.grossMinor,
     grossText: formatMoney(row.grossMinor, row.currency),
+    ...feeFigures(row),
     rateText: formatMoney(row.rateMinor, row.currency),
     payTo: reveal ? openPayTo(row) : null,
     payToLast4: row.payToLast4,
@@ -509,6 +521,18 @@ export async function orgRedemptionView(
     decidedByName: row.decidedBy ? await nameOf(row.decidedBy) : null,
     decidedAt: row.decidedAt,
     createdAt: row.createdAt,
+  };
+}
+
+/** The fee a row was asked under and what the village pays, for people to read (0467). With no fee, the gross. */
+function feeFigures(row: OrgRedemptionRow): { feeBps: number; feeMinor: number; feeText: string; netMinor: number; netText: string } {
+  const { feeMinor, netMinor } = orgRedemptionNet(row.grossMinor, row.feeBps);
+  return {
+    feeBps: Math.max(0, Math.trunc(row.feeBps ?? 0)),
+    feeMinor,
+    feeText: formatMoney(feeMinor, row.currency),
+    netMinor,
+    netText: formatMoney(netMinor, row.currency),
   };
 }
 
