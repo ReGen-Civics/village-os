@@ -42,6 +42,28 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.75 (2026-12-09)
+
+### What changed for your village
+
+- **The profile is a character sheet.** Search sits at the top ("/" or Ctrl K finds anything on your sheet or in settings). A quiet sky carries the moon and the season's day, and a framed plate holds who you are, the keys you carry, roles held, paths walked and your line. Beside it is the quest log, and below it tabs for Road, Roles, Powers, Inventory and Party, one panel at a time. Every old profile link still opens its place.
+- **The quest log and This week** gather a member's follow-ups in one list, with the whole log behind "Every follow-up".
+- **The Road, and powers in one place.** The Road tab is shorter, and every power a member holds is read in one place, told apart from roles.
+- **An Agents tab** on the profile for a member's own agents.
+- **The moon opens a panel**: this moon, the review's prepare-by and send-by days, the season and its review window, and the calendar. Two new dials hold the rules, both with platform defaults: the invoice is due with the new moon review (`moon.invoice_due_days_after_review` = 0), and the season's review window is its last week (`season.review_window_days` = 7). A link opens My moon on any earlier moon.
+- **Upload a picture in Admin, Pages.** Each picture box has an Upload button beside it, so an admin can set a page's image or a link preview without hosting the file somewhere else.
+- **The long text box in Admin, Pages** takes the pane's light ground, with one border and the counter on the same line.
+
+### What you must do
+
+Nothing. The two moon dials start at the defaults above; change them in Settings if your village keeps different days.
+
+### Does it touch your data
+
+No migration. The moon panel reads a member's own moon and season through a new signed-in read (`/api/me/cycle`); it shows nobody else's data.
+
+---
+
 ## 1.4.74 (2026-12-09)
 
 ### What changed for your village
