@@ -31,9 +31,9 @@ import { LanguagePicker } from "@/i18n/LanguagePicker";
 import { useGameConfig } from "@/lib/gameApi";
 import { MODE_CHANGED, applyMode, currentMode, type Mode } from "@/lib/colourMode";
 import MicInput from "@/components/form/MicInput";
+import { SETTINGS_GROUPS, SETTINGS_GROUP_WORDS, type SettingsGroup } from "@/components/profileSheet/settingsGroupWords";
 
-export const SETTINGS_GROUPS = ["account", "privacy", "notifications", "look", "inner", "agents"] as const;
-export type SettingsGroup = (typeof SETTINGS_GROUPS)[number];
+export { SETTINGS_GROUPS, type SettingsGroup };
 
 const isGroup = (v: string): v is SettingsGroup => (SETTINGS_GROUPS as readonly string[]).includes(v);
 
@@ -72,7 +72,7 @@ function ModeChoice() {
 }
 
 export default function ProfileSettings() {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const { user, loading, logout } = useAuth();
   const [, navigate] = useLocation();
   const config = useGameConfig();
@@ -90,9 +90,9 @@ export default function ProfileSettings() {
 
   const groups: Record<SettingsGroup, { label: string; Icon: typeof Seed; words: string; body: ReactNode }> = {
     account: {
-      label: t({ message: "Account", context: "settings: a group" }),
+      label: i18n._(SETTINGS_GROUP_WORDS.account.label),
       Icon: Seed,
-      words: t({ message: "email, address, time zone, booking link, agreements, sign out", context: "settings: words a search for the account group matches" }),
+      words: i18n._(SETTINGS_GROUP_WORDS.account.words),
       body: (
         <>
           <AccountEmailsPanel />
@@ -111,21 +111,21 @@ export default function ProfileSettings() {
       ),
     },
     privacy: {
-      label: t({ message: "Privacy", context: "settings: a group" }),
+      label: i18n._(SETTINGS_GROUP_WORDS.privacy.label),
       Icon: Held,
-      words: t({ message: "who sees what, visitors, first name, roles, badges, standing, borrowed, booked, calendar, home", context: "settings: words a search for the privacy group matches" }),
+      words: i18n._(SETTINGS_GROUP_WORDS.privacy.words),
       body: <PrivacyPanel />,
     },
     notifications: {
-      label: t({ message: "Notifications and your data", context: "settings: a group" }),
+      label: i18n._(SETTINGS_GROUP_WORDS.notifications.label),
       Icon: Firefly,
-      words: t({ message: "email, digest, reminders, delete, leave, data", context: "settings: words a search for the notifications group matches" }),
+      words: i18n._(SETTINGS_GROUP_WORDS.notifications.words),
       body: <NotifyPrefsPanel onDeleted={logout} />,
     },
     look: {
-      label: t({ message: "Language and look", context: "settings: a group" }),
+      label: i18n._(SETTINGS_GROUP_WORDS.look.label),
       Icon: SunLeaf,
-      words: t({ message: "language, Spanish, English, light, dark, mode", context: "settings: words a search for the look group matches" }),
+      words: i18n._(SETTINGS_GROUP_WORDS.look.words),
       body: (
         <section className={CARD}>
           <div className="grid gap-6">
@@ -143,9 +143,9 @@ export default function ProfileSettings() {
       ),
     },
     inner: {
-      label: t({ message: "Inner life", context: "settings: a group" }),
+      label: i18n._(SETTINGS_GROUP_WORDS.inner.label),
       Icon: Feather,
-      words: t({ message: "Gene Keys, Human Design, lines, character, class", context: "settings: words a search for the inner life group matches" }),
+      words: i18n._(SETTINGS_GROUP_WORDS.inner.words),
       body: (
         <section className={CARD}>
           <div className="grid gap-3">
@@ -163,9 +163,9 @@ export default function ProfileSettings() {
       ),
     },
     agents: {
-      label: t({ message: "Connected tools and agents", context: "settings: a group" }),
+      label: i18n._(SETTINGS_GROUP_WORDS.agents.label),
       Icon: Cell,
-      words: t({ message: "guide, agent, token, key, inbox, assistant", context: "settings: words a search for the agents group matches" }),
+      words: i18n._(SETTINGS_GROUP_WORDS.agents.words),
       body: (
         <>
           <GuideChoiceCard />

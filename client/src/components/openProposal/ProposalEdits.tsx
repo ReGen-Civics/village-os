@@ -26,6 +26,7 @@ export function useEditKeyWords(): Record<EditKey, string> {
     selfKnowledge: t({ message: "Human Design or Gene Keys", context: "proposal edits: an answer's name" }),
     pieceSuggestions: t({ message: "Suggestions on the role card", context: "proposal edits: an answer's name" }),
     links: t({ message: "Links to their work", context: "proposal edits: an answer's name" }),
+    socials: t({ message: "Their social links", context: "proposal edits: an answer's name" }),
     files: t({ message: "Files", context: "proposal edits: an answer's name" }),
     voice: t({ message: "Voice note", context: "proposal edits: an answer's name" }),
     payAsk: t({ message: "Pay ask", context: "proposal edits: an answer's name" }),

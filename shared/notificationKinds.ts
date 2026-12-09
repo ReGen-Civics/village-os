@@ -321,6 +321,13 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
     group: "decisions",
     celebrate: false,
   },
+  // An open role proposal round that can no longer reach the village's minimum of yeses (finding 57, the lead,
+  // 8 Dec 2026): told to the people still asked and the member who proposed it. Bell only, and news: nothing is
+  // owed by the reader alone, and the round is never decided on its own.
+  role_proposal_round_stuck: {
+    group: "decisions",
+    celebrate: false,
+  },
   // A circle asked to consent between meetings (shared/circleConsent.ts):
   // emailed at once, because silence counts only when the email was accepted.
   consent_ask: {

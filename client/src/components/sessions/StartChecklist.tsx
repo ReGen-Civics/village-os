@@ -20,11 +20,12 @@ import { LIBRARY_MINUTES, agendaAimFor, offeredFor, type LibraryCard } from "@sh
 import { CHIP, HINT, LABEL } from "./roomUi";
 import { useRoomWords } from "@/components/sessions/roomWords";
 import { AIM_DEFS, LIBRARY_COPY, broughtFor } from "./libraryCopy";
+import { formatDate } from "@/i18n/format";
 
 /** "14 October", in the reader's own locale. */
 function shortDay(iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { day: "numeric", month: "long" });
+  return Number.isNaN(d.getTime()) ? "" : formatDate(d, { day: "numeric", month: "long" });
 }
 
 /** The minutes the ticked items would plan, by their aims. */

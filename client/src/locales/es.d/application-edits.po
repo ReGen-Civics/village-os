@@ -154,3 +154,9 @@ msgstr "Cada vez que guardó un cambio, del más reciente al más antiguo, con l
 msgctxt "proposal edits: what one answer said before"
 msgid "{0}, before:"
 msgstr "{0}, antes:"
+
+# needs-native-review: an edit keeps the applicant's photo and notes their social links, 9 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: an answer's name"
+msgid "Their social links"
+msgstr "Sus redes sociales"

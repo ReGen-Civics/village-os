@@ -124,6 +124,11 @@ const HERE = "Keeps the village's water running: the pumps, the tanks and the li
 const SERA = "Keeps the village's water running: the pumps, the storage tanks, the filters and the lines from the spring, so every house has clean water every day, and logs every repair in the book by the pump house door so the next keeper knows.";
 
 /** The "Waiting for you" board: Water with a move, a conflict and a new role; Kitchen with a rest and pay. */
+/** The list opens on its small changes (the lead, 8 Dec 2026, option A); a test about the changes to decide opens them. */
+async function openToDecide() {
+  fireEvent.click(await screen.findByRole("button", { name: /^To decide \d+$/ }));
+}
+
 function mainBoard(): ListedDifference[] {
   return [
     listed({ kind: "roleMove", field: "circle", sera: "c-land", ours: "c-water", params: { from: "Water", to: ["Land & Ecology"] }, subject: { name: "Water Steward" } }, "Sera", ["Ana Moss"]),
@@ -212,6 +217,7 @@ describe("the Waiting for you board", () => {
   it("groups by circle with the count in each heading, and puts Check first rows on top", async () => {
     serve({ list: [200, listAnswer(mainBoard())] });
     show();
+    await openToDecide();
     const water = await screen.findByRole("heading", { level: 3, name: "Water: 3 changes" });
     // In chart order, which the server sends: Water before Kitchen, though K sorts first.
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Water: 3 changes", "Kitchen: 2 changes"]);
@@ -272,6 +278,11 @@ describe("the Waiting for you board", () => {
     // What is shown is said under the chips (Q4), and a change of filter is announced in the list's one live region (review 28).
     const shown = () => screen.getAllByText(/^Showing /).map((s) => s.textContent).join(" ");
     const announced = () => screen.getAllByRole("status").map((s) => s.textContent).join(" ");
+    // Easy ones first (option A): the list opens on the small changes, and both lanes have a chip, small first.
+    expect(shown()).toContain("Showing 2 changes: Small changes");
+    const lanes = screen.getAllByRole("button", { name: /^(Small changes|To decide) \d+$/ }).map((b) => b.textContent);
+    expect(lanes).toEqual(["Small changes 2", "To decide 5"]);
+    await openToDecide();
     expect(shown()).toContain("Showing 5 changes: To decide");
     fireEvent.click(screen.getByRole("button", { name: "Conflicts 1" }));
     expect(screen.getAllByRole("article")).toHaveLength(1);
@@ -282,8 +293,8 @@ describe("the Waiting for you board", () => {
     expect(screen.getAllByRole("article")[0].textContent).toContain("Well Monitor");
     fireEvent.click(screen.getByRole("button", { name: "To decide 5" }));
     expect(screen.getAllByRole("article")).toHaveLength(5);
-    // The lane and the circle live behind Filter.
-    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+    // The lane, the circle and the keyboard live behind More (option A).
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
     fireEvent.change(screen.getByLabelText("Which changes"), { target: { value: "all" } });
     expect(shown()).toContain("Showing all 7 waiting changes");
     fireEvent.change(screen.getByLabelText("Which changes"), { target: { value: "small" } });
@@ -310,6 +321,7 @@ describe("the Waiting for you board", () => {
   it("offers each row what it can do, the board's own buttons, and nothing that would do nothing (R30)", async () => {
     serve({ list: [200, listAnswer(mainBoard())] });
     show();
+    await openToDecide();
     await screen.findByRole("heading", { level: 2 });
     const row = (text: string) => screen.getAllByRole("article").find((a) => a.textContent?.includes(text)) as HTMLElement;
     const names = (el: HTMLElement) => within(el).queryAllByRole("button").map((b) => b.textContent);
@@ -341,6 +353,7 @@ describe("the Waiting for you board", () => {
       count: [200, { ...COUNT, lastReadAt: TODAY_1405(), lastReadWhole: true, paySetBy: { by: "holders", labels: ["Treasurer (Rick)"], more: 0, stewards: false, others: 0 } }],
     });
     show();
+    await openToDecide();
     expect(await screen.findByText("The Treasurer (Rick) sets pay.")).toBeTruthy();
     expect(screen.queryByText(/Nobody holds the power to set pay/)).toBeNull();
   });
@@ -433,6 +446,7 @@ describe("the conflict board", () => {
   it("stacks Here now over the service's version, with one merged diff and a four-line clamp", async () => {
     serve({ list: [200, listAnswer(mainBoard())] });
     show();
+    await openToDecide();
     await screen.findByRole("heading", { level: 2 });
     fireEvent.click(screen.getByRole("button", { name: "Compare them" }));
     const h2 = screen.getByRole("heading", { level: 2 });
@@ -514,6 +528,7 @@ describe("the read states", () => {
       list: [200, listAnswer(mainBoard(), { lastReadWhole: false, reads: { circles: "whole", roles: "failed" }, lastWholeAt: { circles: TODAY_1405(), roles: at(9) } })],
     });
     show();
+    await openToDecide();
     expect(await screen.findByText("Roles didn't come through at 14:05, so roles show the 09:00 check. Circles are current.")).toBeTruthy();
     expect(screen.queryByText(/didn't answer/)).toBeNull();
     expect(screen.getAllByRole("article").length).toBe(5);
@@ -630,6 +645,7 @@ describe("what is never on screen", () => {
     const maia = mainBoard().map((d) => listed({ ...d, subject: d.subject }, "Maia"));
     serve({ list: [200, listAnswer(maia, { agent: "Maia", lastReadWhole: false, reads: { circles: "failed", roles: "failed" } })] });
     show({ witness: 1 });
+    await openToDecide();
     expect((await screen.findByRole("heading", { level: 2 })).textContent).toBe("Maia suggests 5 changes for you to decide");
     // Every view the reader can reach, each read whole: the list, the compare, and the folded parts.
     const seen: string[] = [];
@@ -654,6 +670,7 @@ describe("the 1280 px board", () => {
     wideScreen(true);
     serve({ list: [200, listAnswer(mainBoard())] });
     show();
+    await openToDecide();
     await screen.findByRole("heading", { level: 2 });
     const pane = document.getElementById("sera-pane") as HTMLElement;
     expect(pane).toBeTruthy();
@@ -687,6 +704,7 @@ describe("ticking pay suggestions by hand", () => {
   it("a reader who may set pay gets a tick on a pay row, never set for them and never set by Tick all shown", async () => {
     board();
     show();
+    await openToDecide();
     const payTick = (await waitFor(() => within(row("Cook's pay")).getByRole("checkbox"))) as HTMLInputElement;
     expect(payTick.checked).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: /Tick all shown/ }));
@@ -701,6 +719,7 @@ describe("ticking pay suggestions by hand", () => {
   it("ticked by hand, a pay row is offered its own act and is never counted in the take", async () => {
     board();
     show();
+    await openToDecide();
     const payTick = (await waitFor(() => within(row("Cook's pay")).getByRole("checkbox"))) as HTMLInputElement;
     fireEvent.click(payTick);
     expect(screen.getByText("1 ticked")).toBeTruthy();
@@ -716,6 +735,7 @@ describe("ticking pay suggestions by hand", () => {
   it("the walk opens on the ticked role, listed by name, and leaving it unticks the pay row and sends no answer", async () => {
     const fetchMock = board();
     show();
+    await openToDecide();
     fireEvent.click(await waitFor(() => within(row("Cook's pay")).getByRole("checkbox")));
     fireEvent.click(screen.getByRole("button", { name: "Set pay for 1 role" }));
     const walk = await screen.findByTestId("pay-walk");
@@ -731,8 +751,65 @@ describe("ticking pay suggestions by hand", () => {
   it("a reader the pay route would refuse has no tick on a pay row", async () => {
     serve({ list: [200, listAnswer(mainBoard())], count: [200, { ...COUNT, lastReadAt: TODAY_1405(), lastReadWhole: true }], model: [200, { model: {}, payDoor: null }] });
     show();
+    await openToDecide();
     await screen.findByText(/Sera lists Cook's pay/);
     await new Promise((r) => setTimeout(r, 0));
     expect(within(row("Cook's pay")).queryByRole("checkbox")).toBeNull();
+  });
+});
+
+describe("the calmer list (the lead, 8 Dec 2026, option A)", () => {
+  const small = (name: string, circleId = "c-water", circleName = "Water") =>
+    listed({ kind: "textField", field: "aim", lane: "lowRisk", sera: `${name} keeps the beds`, ours: `${name} tends`, subject: { name, circleId, circleName } });
+
+  it("opens on the small changes, and Take all ticks them and names each in the sheet before anything is written", async () => {
+    const fetchMock = serve({ list: [200, listAnswer([small("Gardener"), small("Weeder"), small("Seed Keeper"), listed()])] });
+    show();
+    const takeAll = await screen.findByRole("button", { name: "Take all 3" });
+    expect(screen.getByRole("button", { name: "Small changes 3" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(takeAll);
+    // The sheet says what happens to each, and nothing is sent until its own Take is pressed.
+    expect(await screen.findByText("3 go into a draft. They go live when the draft is published.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Take 3" })).toBeTruthy();
+    expect(screen.getAllByRole("checkbox", { name: /^Tick: /, hidden: true }).filter((c) => (c as HTMLInputElement).checked)).toHaveLength(3);
+    expect(fetchMock.mock.calls.some((c) => String(c[0]).startsWith("/api/saberra/differences/answer"))).toBe(false);
+  });
+
+  it("offers Take all only on the small changes, never on To decide or with Check first or Conflicts pressed", async () => {
+    serve({ list: [200, listAnswer(mainBoard())] });
+    show();
+    expect(await screen.findByRole("button", { name: "Take all 2" })).toBeTruthy();
+    await openToDecide();
+    expect(screen.queryByRole("button", { name: /^Take all/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Conflicts 1" }));
+    expect(screen.queryByRole("button", { name: /^Take all/ })).toBeNull();
+  });
+
+  it("folds each row to its line when more than eight are shown, and the line opens the row's acts", async () => {
+    const water = ["A", "B", "C", "D", "E"].map((n) => small(`Water ${n}`));
+    const land = ["F", "G", "H", "I"].map((n) => small(`Land ${n}`, "c-land", "Land"));
+    serve({ list: [200, listAnswer([...water, ...land])] });
+    show();
+    const line = await screen.findByRole("button", { name: /new words for Water A/ });
+    expect(line.getAttribute("aria-expanded")).toBe("false");
+    const row = line.closest("article") as HTMLElement;
+    // Folded, the acts stay in the row for the keyboard, hidden from sight.
+    const take = row.querySelector<HTMLElement>('[data-act="take"]')!;
+    expect(take).toBeTruthy();
+    expect(take.closest("[hidden]")).toBeTruthy();
+    fireEvent.click(line);
+    expect(line.getAttribute("aria-expanded")).toBe("true");
+    expect(take.closest("[hidden]")).toBeNull();
+    // The other rows stay folded.
+    expect(screen.getByRole("button", { name: /new words for Water B/ }).getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("keeps a short list in full, every row open as before", async () => {
+    serve({ list: [200, listAnswer([small("Gardener"), small("Weeder")])] });
+    show();
+    await screen.findByText(/new words for Gardener/);
+    expect(screen.queryByRole("button", { name: /new words for Gardener/ })).toBeNull();
+    const take = document.querySelector<HTMLElement>('[data-act="take"]')!;
+    expect(take.closest("[hidden]")).toBeNull();
   });
 });

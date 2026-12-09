@@ -121,6 +121,7 @@ import type { EditPlan, EditRefused } from "../lib/applicantOnboarding";
 import { registerGateCards } from "./gateCards";
 import { placeAnswersOf } from "../../shared/proposalPlace";
 import { isApplicant } from "../lib/applicationReview";
+import { registerApplicantFaces } from "./applicantFaces";
 import { clearReviewOf, refsDueForClearing } from "../repos/applicationReview";
 import { deleteReferencesOf, memberReferencesDecidedBefore } from "../repos/applicantOnboarding";
 import { stagesOf } from "../lib/applicantOnboarding";
@@ -166,7 +167,8 @@ import { SELF_HOSTED_WORDS, TRANSCRIPTION_CHOICES, transcriptionChoiceOf } from 
 import { countInWindow, limitState } from "../repos/rateHits";
 import { isAgentAccount } from "../repos/agentAccounts";
 import { playableCopy, wantsMp4 } from "../lib/voicePlayback";
-import { checkProposalFiles, checkVoiceClips, checkVoiceNotes, readVoiceNote, removeKeptParts, removeProposalFiles, removeVoiceNotes, sweepProposalFiles, writeProposalFiles, writeVoiceClips, writeVoiceNotes, type UploadedFile } from "../lib/proposalFiles";
+import { checkApplicantPhoto, checkProposalFiles, checkVoiceClips, checkVoiceNotes, readApplicantPhoto, readVoiceNote, removeKeptParts, removeProposalFiles, removeVoiceNotes, sweepProposalFiles, writeApplicantPhoto, writeProposalFiles, writeVoiceClips, writeVoiceNotes, type UploadedFile } from "../lib/proposalFiles";
+import { APPLICANT_PHOTO_TYPES, PHOTO_WORDS, adminPhotoHref } from "../../shared/applicantPhoto";
 
 type Deps = Pick<
   AppDeps,
@@ -674,11 +676,11 @@ export function register(app: Express, deps: Deps): void {
     }).single("part")(req, res, async (err: any) => {
       const body = (req.body ?? {}) as Record<string, unknown>;
       const kind = body.kind;
-      const field = kind === "voice" || kind === "clips" ? "voice" : "files";
+      const field = kind === "voice" || kind === "clips" ? "voice" : kind === "photo" ? "photo" : "files";
       if (err) {
         const code = String(err?.code ?? "");
         const big = code === "LIMIT_FILE_SIZE";
-        const error = field === "voice" ? (big ? VOICE_WORDS.tooBig : VOICE_WORDS.wrongType) : big ? ATTACHMENT_WORDS.fileTooBig : ATTACHMENT_WORDS.fileUnreadable;
+        const error = field === "voice" ? (big ? VOICE_WORDS.tooBig : VOICE_WORDS.wrongType) : field === "photo" ? (big ? PHOTO_WORDS.photoTooBig : PHOTO_WORDS.photoUnreadable) : big ? ATTACHMENT_WORDS.fileTooBig : ATTACHMENT_WORDS.fileUnreadable;
         return void res.status(big ? 413 : 400).json({ error, field });
       }
       try {
@@ -686,8 +688,8 @@ export function register(app: Express, deps: Deps): void {
         const file = (req as Request & { file?: DiskFile }).file;
         if (!isPartKind(kind) || !file) return void (field === "voice" ? refuse(res, 400, "common.couldntReadOneRecordingsRecord", VOICE_WORDS.wrongType, undefined, { field }) : refuse(res, 400, "common.couldntReadOneThoseFiles", ATTACHMENT_WORDS.fileUnreadable, undefined, { field }));
         const one = [{ originalname: file.originalname, path: file.path, size: file.size }];
-        const checked = kind === "files" ? await checkProposalFiles(one) : kind === "voice" ? await checkVoiceNotes(one) : await checkVoiceClips(one);
-        if (!checked.ok) return void refuseWith(res, checked.error === ATTACHMENT_WORDS.fileTooBig || checked.error === VOICE_WORDS.tooBig ? 413 : 400, checked, { field });
+        const checked = kind === "files" ? await checkProposalFiles(one) : kind === "voice" ? await checkVoiceNotes(one) : kind === "photo" ? await checkApplicantPhoto(one) : await checkVoiceClips(one);
+        if (!checked.ok) return void refuseWith(res, checked.error === ATTACHMENT_WORDS.fileTooBig || checked.error === VOICE_WORDS.tooBig || checked.error === PHOTO_WORDS.photoTooBig ? 413 : 400, checked, { field });
         const id = await stagePart(incoming, file, kind);
         res.json({ id, size: file.size });
       } catch (e) {
@@ -746,12 +748,14 @@ export function register(app: Express, deps: Deps): void {
     if (body.hp) return res.json({ sent: true });
     // Parts sent ahead (POST /api/open-proposals/parts), named by id, join whatever came in this post.
     const partIds = partIdsOf(body.parts);
-    const named = partIds.files.length + partIds.voice.length + partIds.clips.length;
-    const staged = named ? await resolveParts(incoming, partIds) : { files: [], voice: [], clips: [] };
+    const named = partIds.files.length + partIds.voice.length + partIds.clips.length + partIds.photo.length;
+    const staged = named ? await resolveParts(incoming, partIds) : { files: [], voice: [], clips: [], photo: [] };
     if (!staged) return refuse(res, 400, "open.somethingAttachedDidNotReach", ATTACHMENT_WORDS.uploadGone, undefined, { field: partIds.files.length ? "files" : "voice" });
     const files = [...sentFiles, ...staged.files];
     const voiceNotes = [...sentVoice, ...staged.voice];
     const clips = [...sentClips, ...staged.clips];
+    // Their photo (the lead, 8 Dec 2026), only ever sent ahead as a part.
+    const photos = staged.photo;
     // Two buckets per connection. This one counts every try, refused or not, and is generous: it only stops a flood.
     // The strict five an hour is counted below, once the proposal has been judged and would be accepted, so a person
     // who meets three honest mistakes is never locked out for them (audit B1).
@@ -799,6 +803,9 @@ export function register(app: Express, deps: Deps): void {
     if (!heardOk.ok) return refuseWith(res, heardOk.error === VOICE_WORDS.tooBig ? 413 : 400, heardOk, { field: "voice" });
     const clipsOk = await checkVoiceClips(clips);
     if (!clipsOk.ok) return refuseWith(res, clipsOk.error === VOICE_WORDS.tooBig ? 413 : 400, clipsOk, { field: "voice" });
+    if (photos.length && !deps.proposalFileDir) return res.status(400).json({ error: PHOTO_WORDS.photoUnreadable, field: "photo" });
+    const photoOk = await checkApplicantPhoto(photos);
+    if (!photoOk.ok) return res.status(photoOk.error === PHOTO_WORDS.photoTooBig ? 413 : 400).json({ error: photoOk.error, field: "photo" });
     const { name, email } = parsed.value;
     // The term is the village's, set here and never taken from the form.
     // The goals' words are kept with the card as they read when it was sent, never taken from the form.
@@ -855,8 +862,9 @@ export function register(app: Express, deps: Deps): void {
       const kept = files.length && fileDir ? await writeProposalFiles(fileDir, id, files) : [];
       const heard = voice.value && voiceNotes.length && fileDir ? await writeVoiceNotes(fileDir, id, voiceNotes, voice.value.seconds) : [];
       const clipped = voice.value?.clips && clips.length && fileDir ? await writeVoiceClips(fileDir, id, clips, voice.value.clips) : [];
+      const pictured = photos.length && fileDir ? await writeApplicantPhoto(fileDir, id, photos) : null;
       const spoken = voice.value ? { voice: { consent: true as const, notes: heard, transcript: voice.value.transcript, ...(clipped.length ? { clips: clipped } : {}) } } : {};
-      await store.insertOpenProposal(pool, { id, name: name.slice(0, OPEN_NAME_MAX), email, emailKey, targetSeasonId: season.id, body: { ...proposal, ...(kept.length ? { files: kept } : {}), ...spoken }, confirmHash: hashOf(token), linkId: d.linkId, now: now() });
+      await store.insertOpenProposal(pool, { id, name: name.slice(0, OPEN_NAME_MAX), email, emailKey, targetSeasonId: season.id, body: { ...proposal, ...(kept.length ? { files: kept } : {}), ...(pictured ? { photo: pictured } : {}), ...spoken }, confirmHash: hashOf(token), linkId: d.linkId, now: now() });
       // Kept in the proposal's own folder now: the parts sent ahead have done their work.
       if (named) await removeParts(incoming, partIds).catch(() => undefined);
     } catch (e) {
@@ -1013,6 +1021,9 @@ export function register(app: Express, deps: Deps): void {
     keepIfNotSent(["pieceSuggestions"], ["pieceSuggestions"]);
     keepIfNotSent(["payAsk"], ["payAsk"]);
     keepIfNotSent(["rampUp"], ["rampUp"]);
+    // Their social links stay unless the edit sends new ones. Their photo and what they declined are not answers (the
+    // photo comes as a part, added later on their status page), and an edit writes only the answers that changed.
+    keepIfNotSent(["socials"], ["socials"]);
     // The goals' words as the village wrote them, as a sent card keeps them.
     if (sent("card") && next.card) next.card = { ...next.card, serves: next.card.serves.map((x) => ({ ...x, goal: goals.get(x.goalId) ?? "" })) };
     // The same consent is the same consent: its date stays the day it was given.
@@ -1273,6 +1284,9 @@ export function register(app: Express, deps: Deps): void {
     // The recordings reach the person's own agent through the connector as far as the person hears them (the lead, 30 Nov
     // 2026: "Recordings CAN go through the connector"); an agent ACCOUNT is refused before this by the applicant door.
     const hears = hearer.admin || welcomer || guide;
+    // Their photo and social links (the lead, 8 Dec 2026) are for people's eyes alone: never to an agent account and
+    // never through the connector, whoever's agent it is (shared/applicantPhoto.ts).
+    const seesFaces = hears && !hearer.agent && !cameThroughAnAgent(req);
     const [s, links, open, adopted, roles] = await Promise.all([settings(), store.listOpenLinks(pool), store.listOpenProposals(pool, ["confirmed"]), store.listRecentlyAdopted(pool), offered()]);
     // ADOPTED PEOPLE STAY IN START UNTIL THEIR FIRST WEEK IS DONE (the lead, 30 Nov 2026; `inFirstWeek`): counted from
     // the start day their letter gave, or the adoption when that cannot be read.
@@ -1312,6 +1326,8 @@ export function register(app: Express, deps: Deps): void {
         roles: p.body.roles.map((r) => ({ roleId: r.roleId, name: roleName.get(r.roleId) ?? null, circle: roleCircle.get(r.roleId) ?? null, circleId: roleCircleId.get(r.roleId) ?? null, note: r.note, ...(r.early ? { early: true } : {}), ...(ventures.has(r.roleId) ? { futureVenture: true } : {}) })),
         // For the board's filters, a reviewer's choice and never a default (shared/gateFilters.ts).
         language: languageOf(p),
+        // Whether they gave a photo or social links: a fact for the card's "not given", never a filter or an order.
+        ...(seesFaces ? { photo: p.body.photo ? adminPhotoHref(p.id) : null, socials: p.body.socials ?? [] } : {}),
         hasVoice: !!p.body.voice && ((p.body.voice.notes?.length ?? 0) > 0 || (p.body.voice.clips?.length ?? 0) > 0),
         referencesGiven: deskFacts.get(p.id)?.referencesGiven ?? false,
         booked: deskFacts.get(p.id)?.booked ?? false,
@@ -1421,6 +1437,35 @@ confirmedAt: p.confirmedAt,
   });
 
   /*
+   * THE APPLICANT'S PHOTO, for the Gate board (the lead, 8 Dec 2026; shared/applicantPhoto.ts). The same people as the
+   * Listen door below, but never an agent and never through the connector: a photo is for people's eyes alone. A
+   * confirmed application, or one in its first week after adoption, as the board lists. Inline, never cached or
+   * indexed, sandboxed, checked against its fingerprint.
+   */
+  app.get("/api/admin/open-proposals/:id/photo", async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    if (cameThroughAnAgent(req)) return res.status(404).json({ error: "not_found" });
+    const me = await authedUser(req);
+    const viewer = await voiceViewerOf(req, getPool(), me);
+    if (viewer.agent) return res.status(404).json({ error: "not_found" });
+    const sees = (await welcomesPeople(req)) || (await readsApplicants(req, deps));
+    if (!sees && !(await guardCapability(req, res, "intake.moderate"))) return;
+    if (!sees && !viewer.admin) return res.status(404).json({ error: "not_found" });
+    if (await overLimit(`open-proposal-photo:${String(me?.id ?? "")}`, 600, 60 * 60_000)) return res.status(429).json({ error: "too_many_asks" });
+    const id = String(req.params.id ?? "");
+    const p = /^op-[0-9a-f]{20}$/.test(id) ? await store.readOpenProposal(getPool(), id) : null;
+    const photo = p && (p.status === "confirmed" || p.status === "adopted") ? p.body.photo : undefined;
+    const bytes = photo && deps.proposalFileDir ? await readApplicantPhoto(deps.proposalFileDir, id, photo) : null;
+    if (!photo || !bytes) return res.status(404).json({ error: "not_found" });
+    res.setHeader("Content-Type", APPLICANT_PHOTO_TYPES[photo.kind]);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
+    res.setHeader("Content-Disposition", "inline");
+    res.send(bytes);
+  });
+
+  /*
    * ONE RECORDING OF AN APPLICANT'S VOICE, for Admin's applications panel (Rye,
    * 14 Nov 2026). The village's admins may hear it (holding intake.moderate, and
    * admin or founder, and a person: the consent tick names them; security sweep,
@@ -1513,6 +1558,8 @@ confirmedAt: p.confirmedAt,
   // Compare proposals side by side (the lead, 20 Nov 2026): the admin desk's readers, read only.
   registerProposalCompare(app, deps);
   // People's votes and comments on the Gate's cards (Rye, 29 Nov 2026): the desk's readers, and nobody on their own application.
+  // The applicant adds their social links, then a headshot, later, or declines (the lead, 8 Dec 2026; routes/applicantFaces.ts).
+  registerApplicantFaces(app, { decide, authedUser: deps.authedUser, overLimit: deps.overLimit, clientIp: deps.clientIp, proposalFileDir: deps.proposalFileDir, now });
   registerGateCards(app, { getPool, authedUser: deps.authedUser, guardCapability: deps.guardCapability, liveHoldersOf: deps.liveHoldersOf, overLimit: deps.overLimit, now, isApplicant: (ref, userId) => isApplicant(decide, ref, userId), nameOf: async (id) => ((await deps.members.byId(id)) as { name?: string } | null)?.name ?? null });
   // An agent proposed by its keeper (0374): the member door's agent side, the same proposal and the same decision.
   registerAgentProposals(app, deps, { target: async () => target((await settings()).term), offered, decide, now });

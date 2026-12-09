@@ -274,7 +274,8 @@ export default function ChatComposer({
           id={id}
           rows={minRows}
           value={value}
-          maxLength={maxLength}
+          // No native maxLength: the browser would cut a paste at the limit, and the words past it would be gone with
+          // nothing said. The count below says how much to trim, and Send waits until it fits (canSend).
           disabled={disabled}
           placeholder={placeholder}
           enterKeyHint={isPhoneKeyboard() || !enterSendsHere ? "enter" : "send"}

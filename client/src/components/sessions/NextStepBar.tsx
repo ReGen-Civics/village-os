@@ -31,11 +31,12 @@
  */
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
-import { SESSION_LIMITS, SESSION_STAGES, STAGE_DEFS, timebox, type SessionAction, type SessionStage, type SessionView } from "@shared/sessions";
+import { SESSION_LIMITS, SESSION_STAGES, timebox, type SessionAction, type SessionStage, type SessionView } from "@shared/sessions";
 import { BTN_PRIMARY, BTN_SECONDARY, agendaOrder, leads } from "./roomUi";
 import type { RoomActions } from "./useSessionRoom";
 import { roomWords, useRoomWords } from "@/components/sessions/roomWords";
 import { useSessionWords } from "@/components/sessions/sessionWords";
+import { stageDefs } from "./roomStageWords";
 
 /** What a button does: moves for the room, in order, or a place on the page to go to. */
 type Move = { acts: SessionAction[] } | { focus: string };
@@ -55,9 +56,9 @@ function onToNext(stage: SessionStage): NextStep | null {
   const next = SESSION_STAGES[SESSION_STAGES.indexOf(stage) + 1];
   if (!next) return null;
   return {
-    line: roomWords().upNext(STAGE_DEFS[next].title),
+    line: roomWords().upNext(stageDefs()[next].title),
     over: false,
-    primary: { label: `${roomWords().nextStage}: ${STAGE_DEFS[next].short}`, move: { acts: [{ type: "go", stage: next }] } },
+    primary: { label: `${roomWords().nextStage}: ${stageDefs()[next].short}`, move: { acts: [{ type: "go", stage: next }] } },
   };
 }
 
@@ -66,7 +67,7 @@ export function nextStep(view: Pick<SessionView, "state" | "items" | "status" | 
   if (!leads(view)) return null;
   const stage = view.state.stage;
   if (view.state.startedAt == null) {
-    return { line: roomWords().upNext(STAGE_DEFS[stage].title), over: false, primary: { label: roomWords().beginSession, move: { acts: [{ type: "start" }] } } };
+    return { line: roomWords().upNext(stageDefs()[stage].title), over: false, primary: { label: roomWords().beginSession, move: { acts: [{ type: "start" }] } } };
   }
   const order = agendaOrder(view.items);
   if (stage === "agenda") {
@@ -101,7 +102,7 @@ export function nextStep(view: Pick<SessionView, "state" | "items" | "status" | 
     return {
       line: roomWords().itemsDone,
       over: false,
-      primary: { label: `${roomWords().nextStage}: ${STAGE_DEFS.actions.short}`, move: { acts: [{ type: "go", stage: "actions" }] } },
+      primary: { label: `${roomWords().nextStage}: ${stageDefs().actions.short}`, move: { acts: [{ type: "go", stage: "actions" }] } },
     };
   }
   if (stage === "close") {

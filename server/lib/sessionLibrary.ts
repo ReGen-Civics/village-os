@@ -71,6 +71,7 @@ import {
   isLibraryStatus,
   maySendTension,
   mayTakeInto,
+  mayDismissIn,
   maySettleIn,
   readDay,
   resolvedEntry,
@@ -562,7 +563,8 @@ export async function roomLibrary(pool: Pool, sessionId: number, who: LibraryAsk
   const cards = await cardsFor(pool, live.filter((r) => mayTakeInto(r, viewer, roomCircleId)), viewer, deps);
   // Resolve or dismiss it here (0460): the room's hosts, whoever brought it, and admins.
   const settle = new Set(live.filter((r) => maySettleIn(r, viewer, hosts)).map((r) => r.id));
-  return cards.map((c) => ({ ...c, canSettle: settle.has(c.id) }));
+  const dismiss = new Set(live.filter((r) => mayDismissIn(r, viewer, hosts)).map((r) => r.id));
+  return cards.map((c) => ({ ...c, canSettle: settle.has(c.id), canDismiss: dismiss.has(c.id) }));
 }
 
 // ── Taking, inside the room's transaction ───────────────────────────────────
@@ -676,6 +678,7 @@ export async function settleInRoom(
   if (!canSeeBrought(rec, t.viewer)) return { ok: false, status: 404, error: LIBRARY_REFUSALS.notFound };
   if (rec.status !== "waiting") return { ok: false, status: 409, error: LIBRARY_REFUSALS.moved };
   if (!maySettleIn(rec, t.viewer, t.room)) return { ok: false, status: 403, error: LIBRARY_REFUSALS.settleNotYours };
+  if (t.as === "dismissed" && !mayDismissIn(rec, t.viewer, t.room)) return { ok: false, status: 403, error: LIBRARY_REFUSALS.settleNotYours };
   if (!(await store.settleItem(conn, { id: rec.id, as: t.as, answer: t.answer, byNo: t.actorNo, sessionId: t.sessionId, now: t.now }))) {
     return { ok: false, status: 409, error: LIBRARY_REFUSALS.moved };
   }

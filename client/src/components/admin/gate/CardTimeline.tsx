@@ -141,7 +141,7 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
           ? t({ message: `${name} took up the ${e.role} role.`, context: "admin gate story, a role began on its first day" })
           : t({ message: `${name} took up a role.`, context: "admin gate story, a role began on its first day, role not known" }),
       applied_as_member: () => t({ message: `${name}, now a member, proposed for roles.`, context: "admin gate story, links to the member's own application" }),
-      came_by_proposal: () => t({ message: `${name} came in through an open proposal, where this story began.`, context: "admin gate story, links to the open proposal the member arrived by" }),
+      came_by_proposal: () => t({ message: `${name} came in through an open proposal, where this timeline began.`, context: "admin gate story, links to the open proposal the member arrived by" }),
       invitation_used: () => t({ message: `${name} used the invitation and made an account.`, context: "admin gate story" }),
       letter: () => {
         const kind = LETTER[e.letter ?? "other"];
@@ -178,16 +178,16 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
       }}
     >
       <summary className="gate-open" data-gate-story-open="">
-        <Trans context="admin gate card, open the applicant's whole story">Story</Trans>
+        <Trans context="admin gate card, open the applicant's whole timeline">Timeline</Trans>
       </summary>
       {open ? (
         <div className="gate-comments-body">
           {read === null ? (
             <p className="gate-note" role="status"><Trans context="admin gate story, loading">Loading…</Trans></p>
           ) : read === "refused" ? (
-            <p className="gate-note"><Trans context="admin gate story, not for this reader">This story is for the people who see the cards.</Trans></p>
+            <p className="gate-note"><Trans context="admin gate story, not for this reader">This timeline is for the people who see the cards.</Trans></p>
           ) : read === "failed" ? (
-            <p className="gate-note" role="alert"><Trans context="admin gate story, did not load">The story did not load.</Trans></p>
+            <p className="gate-note" role="alert"><Trans context="admin gate story, did not load">The timeline did not load.</Trans></p>
           ) : (
             <>
               {waitingOn !== undefined ? (

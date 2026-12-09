@@ -15,7 +15,8 @@ import { sendTimeoutMs } from "@/components/fireflyPath/applySendFailure";
 import { applicationRequest, clipFileNames, voiceSent, type VoiceState } from "@/components/voice/VoiceInvite";
 import { voiceKindOfType } from "@shared/voiceNotes";
 
-export type PartKind = "files" | "voice" | "clips";
+/** `photo` is the applicant's one photo, already shrunk in the browser (shared/applicantPhoto.ts). */
+export type PartKind = "files" | "voice" | "clips" | "photo";
 
 export interface PartToSend {
   kind: PartKind;
@@ -28,6 +29,7 @@ export interface StagedParts {
   files: string[];
   voice: string[];
   clips: string[];
+  photo: string[];
 }
 
 export const PARTS_PATH = "/api/open-proposals/parts";
@@ -37,8 +39,9 @@ export const APPLICATION_PATH = "/api/open-proposals";
  * What goes ahead of the application: every file, and the recordings and clips only with the tick. Takes and clips
  * keep the order the application's own voice description names them in, which is how the server pairs them.
  */
-export function partsToSend(files: readonly File[], voice: VoiceState): PartToSend[] {
+export function partsToSend(files: readonly File[], voice: VoiceState, photo: File | null = null): PartToSend[] {
   const out: PartToSend[] = files.map((f) => ({ kind: "files", blob: f, name: f.name }));
+  if (photo) out.push({ kind: "photo", blob: photo, name: photo.name });
   if (!voiceSent(voice)) return out;
   voice.takes.forEach((t, i) => out.push({ kind: "voice", blob: t.blob, name: `voice-${i + 1}.${voiceKindOfType(t.blob.type)}` }));
   const names = clipFileNames(voice.clips);
@@ -77,6 +80,7 @@ export async function sendApplication(
     signal?: AbortSignal;
     fetchImpl?: Fetch;
     onPart?: (sent: number, of: number) => void;
+    photo?: File | null;
     /**
      * An EDIT of a sent application (the lead, 8 Dec 2026; shared/proposalEdits.ts): its own door, and what it keeps
      * (`keepFiles`, `keepVoice`) beside the answers. The answers then always go as JSON naming the parts sent ahead.
@@ -85,8 +89,8 @@ export async function sendApplication(
   } = {},
 ): Promise<Response> {
   const fetchImpl: Fetch = opts.fetchImpl ?? ((url, init) => fetch(url, init));
-  const parts = partsToSend(files, voice);
-  const staged: StagedParts = { files: [], voice: [], clips: [] };
+  const parts = partsToSend(files, voice, opts.photo ?? null);
+  const staged: StagedParts = { files: [], voice: [], clips: [], photo: [] };
   for (let i = 0; i < parts.length; i++) {
     const p = parts[i];
     opts.onPart?.(i, parts.length);

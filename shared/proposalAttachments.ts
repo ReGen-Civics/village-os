@@ -147,6 +147,10 @@ export function parseProposalLinks(raw: unknown): { ok: true; links: ProposalLin
   return { ok: true, links };
 }
 
+/** The links worth sending: blank rows dropped. */
+export const linksToSend = (links: readonly ProposalLink[]): ProposalLink[] =>
+  links.map((l) => ({ label: l.label.trim(), url: l.url.trim() })).filter((l) => l.label || l.url);
+
 /** Stored links, read back safely: anything that is not one is dropped. Never throws. */
 export function linksOf(raw: unknown): ProposalLink[] {
   if (!Array.isArray(raw)) return [];

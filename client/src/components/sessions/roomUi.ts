@@ -39,6 +39,7 @@ import {
 import { roleWithHolders } from "@shared/roleHolderLabel";
 import type { RoomActions } from "./useSessionRoom";
 import { roomWords } from "@/components/sessions/roomWords";
+import { formatDate } from "@/i18n/format";
 
 /* The focus ring is the theme's own `--ring`, which the night sets to the
    earned gold and the light page sets to the village's seed. The offset takes
@@ -390,7 +391,7 @@ export function dayLabel(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  return formatDate(d, { weekday: "long", day: "numeric", month: "long" });
 }
 
 /** What every stage is handed: the room, the room's clock, and the doors. */
