@@ -62,3 +62,15 @@ msgstr "Editado por última vez por {who} el {day}"
 msgctxt "role card: when it was last edited"
 msgid "Last edited on {day}"
 msgstr "Editado por última vez el {day}"
+
+# needs-native-review: the roles journey in Spanish (Nikita's review), 2026-12-09
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: title"
+msgid "Change your proposal: {name}"
+msgstr "Cambie su propuesta: {name}"
+
+# needs-native-review: the roles journey in Spanish (Nikita's review), 2026-12-09
+#: client/src/components/power/SeatHistory.tsx
+msgctxt "SeatHistory, p"
+msgid "Sign in to see who has held this role before."
+msgstr "Inicie sesión para ver quién ha ocupado este rol antes."

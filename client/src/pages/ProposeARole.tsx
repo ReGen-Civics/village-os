@@ -69,7 +69,7 @@ import { doorBackOf } from "@shared/seatApplyLinks";
 import { EYEBROW, FIELD as LOOK_FIELD, HINT, LABEL, TILE, WORLD } from "@/components/journey/look";
 import Layout from "@/components/Layout";
 import type { FormRole, FormState } from "@/components/fireflyPath/proposeFormTypes";
-import { Beside, goToProblem, roleFromLink, showRoleInAddress, targetFor, type FormProblem } from "@/components/fireflyPath/applyPage";
+import { Beside, goToProblem, readForm, roleFromLink, showRoleInAddress, targetFor, type FormProblem } from "@/components/fireflyPath/applyPage";
 import type { ExtraRole } from "@/components/fireflyPath/MoreRoles";
 import { LazyStateNote } from "@/components/ComingSoonLazy";
 import { useOptionalAuth } from "@/contexts/AuthContext";
@@ -209,10 +209,10 @@ function ProposeForm({ edit }: { edit: Edit }) {
 
   // Recordings live only on this page until Send (never in the draft), so leaving or reloading asks first.
   useAskBeforeLeaving(!sent && (voice.takes.length > 0 || voice.clips.length > 0));
+  const answers = useRef(0); // the roles come again in a new language; only the first answer picks the link's role and extras
   useEffect(() => {
-    // The role a card's Apply link (or the draft board) named: the first the village still offers.
-    const wanted = new URLSearchParams(window.location.search).getAll("role").map((r) => r.trim()).filter(Boolean);
-    fetch(`/api/open-proposals/form${link ? `?link=${encodeURIComponent(link)}` : ""}`)
+    const wanted = new URLSearchParams(window.location.search).getAll("role").map((r) => r.trim()).filter(Boolean); // the roles a card's Apply link (or the draft board) named; the first the village still offers wins
+    readForm(link, i18n.locale)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))) // closed is a 200 with open: false; a 500 is an outage (resilience P2-6)
       .then((d) => {
         const roles: FormRole[] = Array.isArray(d?.roles) ? d.roles : [];
@@ -221,7 +221,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
             ? { kind: "open", village: String(d.village ?? ""), season: d.season ?? null, term: termOf(d.term) ?? null, goals: Array.isArray(d.goals) ? d.goals : [], roles, setup: foundingSetupOf(d.founding), clips: applicationClipLimits(d.voice), lettersTick: typeof d.lettersTick === "string" ? d.lettersTick : null }
             : { kind: "closed", message: String(d?.message ?? OPEN_WORDS.closed) },
         );
-        if (d?.open) {
+        if (d?.open && answers.current++ === 0) {
           const picked = roleFromLink(wanted, roles, OPEN_APPLY_ROLES);
           setRoleId(picked.id);
           // A coming-soon role named after the first is added as an early application (the lead, 20 Nov 2026).
@@ -230,7 +230,7 @@ function ProposeForm({ edit }: { edit: Edit }) {
         }
       })
       .catch(() => setForm({ kind: "failed" }));
-  }, [link, formTries]);
+  }, [link, formTries, i18n.locale]);
 
   // A resume link names its own role: the form opens on it once both have arrived, early when it was applied for early.
   useEffect(() => {

@@ -20,8 +20,10 @@
 import type { Pool } from "mysql2/promise";
 import { translationTarget } from "../../shared/contentTranslation";
 import { roleCardWordsDoc, type RoleCardWordsDoc } from "../../shared/roleCardShared";
+import { RESERVED_ROLE_SLUGS, slugOfName } from "../../shared/roleSlug";
 import { overlayVillageDoc, villageDocEnglishAt } from "../../shared/villageDocTranslation";
 import { sourceHash, translationsFor } from "../repos/contentTranslations";
+import { circlesInLanguage } from "./circleWords";
 import { noSharedCache, placeRoleWords, readerLocale, roleFieldAt } from "./contentTranslationRead";
 import { stringVar } from "./variables";
 
@@ -114,6 +116,12 @@ export async function seatsInLanguage<S extends object>(pool: Pool, seats: S[], 
       if (at.key === "payNote") placeRoleWords(inCard, at, obj(card.publicPay)?.note, row);
       else if (at.key in card) placeRoleWords(inCard, at, card[at.key], row);
     }
+    // A role's address stays the one its English name gives (shared/roleSlug.ts), so `/roles/local-bookkeeper` still
+    // finds the role for a Spanish reader and a link copied in one language opens in the other.
+    if (typeof top.name === "string" && !(seat as Obj).slug) {
+      const english = slugOfName(String((seat as Obj).name ?? ""));
+      if (english && !RESERVED_ROLE_SLUGS.has(english)) top.slug = english;
+    }
     let nextCard: Obj | null = card;
     if (card) {
       const { payNote, ...lists } = inCard;
@@ -141,6 +149,24 @@ export async function seatsInLanguage<S extends object>(pool: Pool, seats: S[], 
       if (Object.keys(change).length) nextCard = { ...card, ...change };
     }
     return Object.keys(top).length || nextCard !== card ? ({ ...seat, ...top, ...(nextCard ? { card: nextCard } : {}) } as S) : seat;
+  });
+}
+
+/**
+ * The application form's roles (`offered` in server/routes/openProposals.ts) in `locale`: each role's accepted words,
+ * and its circle's name. Only what the form shows changes; ids, and so what an application names, stay as they are.
+ */
+export async function offeredInLanguage<R extends { id: string; circle?: string; circleId?: string }>(pool: Pool, roles: R[], locale: string | null): Promise<R[]> {
+  if (!locale || !roles.length) return roles;
+  const circleIds = Array.from(new Set(roles.map((r) => r.circleId).filter((c): c is string => typeof c === "string" && !!c)));
+  const [seats, circles] = await Promise.all([
+    seatsInLanguage(pool, roles, locale),
+    circlesInLanguage(pool, circleIds.map((id) => ({ id, name: roles.find((r) => r.circleId === id)?.circle ?? "" })), locale),
+  ]);
+  const circleName = new Map(circles.map((c) => [c.id, c.name]));
+  return seats.map((r) => {
+    const name = r.circleId ? circleName.get(r.circleId) : undefined;
+    return name && name !== r.circle ? { ...r, circle: name } : r;
   });
 }
 

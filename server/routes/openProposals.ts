@@ -92,6 +92,8 @@ import type { AppDeps } from "../lib/appDeps";
 import { post } from "../lib/comms/postOffice";
 import { effectiveLifecycle } from "../lib/modules";
 import { listOrgRoles } from "../lib/orgChart";
+import { noSharedCache, readerLocale } from "../lib/contentTranslationRead";
+import { offeredInLanguage } from "../lib/roleWords";
 import { noteApplicantOf, noteVersion, writeApplicantNote, NOT_READ, type NoteRoleCard } from "../lib/applicantNote";
 import { DEFAULT_ASSISTANT_MODEL, resolveKey } from "../lib/assistant";
 import { guardedFetchJson } from "../lib/toolcheck";
@@ -529,8 +531,12 @@ export function register(app: Express, deps: Deps): void {
     const readsTerms = !!deps.mayReadPay && (await deps.mayReadPay(req));
     return { villageShows: boolVar("org.show_pay_ranges"), readsTerms, edits: false };
   }
-  async function offeredTo(req: any) {
-    const [roles, reader] = await Promise.all([offered(), payReaderOf(req)]);
+  async function offeredTo(req: any, res: { set: (k: string, v: string) => unknown }) {
+    // In the reader's language (Nikita's review, 9 Dec 2026): role names, aims and circles, never the ids an application names.
+    const locale = readerLocale(req);
+    if (locale) noSharedCache(res);
+    const [english, reader] = await Promise.all([offered(), payReaderOf(req)]);
+    const roles = await offeredInLanguage(getPool(), english, locale);
     return roles.map((r) => {
       const out: Partial<typeof r> = { ...r };
       if (!readsCeiling(r, reader)) delete out.payCeiling;
@@ -562,7 +568,7 @@ export function register(app: Express, deps: Deps): void {
       // The clips beside answers this village takes (Rye, 14 Nov 2026).
       voice: clipLimits(),
       ...(t ? {} : { message: mode === "moon" ? OPEN_WORDS.noCurrentSeason : OPEN_WORDS.noSeason }),
-      roles: t ? await offeredTo(req) : [],
+      roles: t ? await offeredTo(req, res) : [],
       founding: { ...founding(), knowUsLinks: await knowUsLinks() },
       // The letters tick's words (shared/proposalLettersYes.ts): the village's own, or the platform's.
       lettersTick: lettersTickWords(stringVar(LETTERS_TICK_VARIABLE)),

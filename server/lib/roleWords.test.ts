@@ -9,7 +9,8 @@ import type { RoleCardSections } from "../../shared/roleCardSections";
 import { roleCardWordsDoc, sharedWithWords, type RoleCardWordsDoc } from "../../shared/roleCardShared";
 import { sourceHash } from "../repos/contentTranslations";
 import { roleCardTranslation } from "./contentTranslationRead";
-import { roleCardWordsInLanguage, roleNamesInLanguage, seatsInLanguage } from "./roleWords";
+import { offeredInLanguage, roleCardWordsInLanguage, roleNamesInLanguage, seatsInLanguage } from "./roleWords";
+import { roleForSlug, rolePath } from "../../shared/roleSlug";
 
 interface Stored { kind?: string; ref: string; field: string; text: string; english: string; status?: string }
 
@@ -88,6 +89,20 @@ describe("the roles list in the reader's language", () => {
     expect(await seatsInLanguage(pool, shown, "es")).toEqual(shown);
   });
 
+  it("keeps the address the English name gives, so a role's link opens in either language", async () => {
+    const pool = poolWith([{ ref: "bookkeeper", field: "name", text: "Contador Local", english: "Local Bookkeeper" }]);
+    const english = [BOOKKEEPER, STEWARD];
+    const spanish = await seatsInLanguage(pool, english, "es");
+    expect(spanish[0]).toMatchObject({ name: "Contador Local", slug: "local-bookkeeper" });
+    expect(rolePath(spanish[0], spanish)).toBe(rolePath(BOOKKEEPER, english));
+    expect(roleForSlug("local-bookkeeper", spanish)?.id).toBe("bookkeeper");
+    // A role whose name has no translation, or that carries its own slug, is left as it came.
+    expect(spanish[1]).toBe(STEWARD);
+    const own = { ...BOOKKEEPER, slug: "books" };
+    const [kept] = await seatsInLanguage(pool, [own], "es");
+    expect(kept).toMatchObject({ name: "Contador Local", slug: "books" });
+  });
+
   it("never adds a word the seat was not sent", async () => {
     const visitor = { id: "bookkeeper", name: "Local Bookkeeper", card: { languages: ["Spanish"] } };
     const pool = poolWith([
@@ -137,6 +152,25 @@ describe("the roles list in the reader's language", () => {
     expect(await seatsInLanguage(throws, shown, null, SETTINGS)).toBe(shown);
     expect(await seatsInLanguage(throws, [], "es", SETTINGS)).toEqual([]);
     expect(await roleNamesInLanguage(throws, [STEWARD], null)).toEqual(new Map());
+  });
+});
+
+describe("the application form's roles in the reader's language", () => {
+  it("names each role and its circle in Spanish and keeps the ids an application names", async () => {
+    const offered = [
+      { id: "bookkeeper", name: "Local Bookkeeper", circle: "Anchor Circle", circleId: "anchor-circle", aim: "Keep the books.", accountabilities: ["Reconcile the accounts"] },
+      { id: "steward", name: "Village Steward", circle: "Anchor Circle", circleId: "anchor-circle", aim: "Hold the whole.", accountabilities: [] },
+    ];
+    const pool = poolWith([
+      { ref: "bookkeeper", field: "name", text: "Contador Local", english: "Local Bookkeeper" },
+      { ref: "bookkeeper", field: "accountabilities.0", text: "Conciliar las cuentas", english: "Reconcile the accounts" },
+      { kind: "village_doc", ref: "circles", field: "anchor-circle.name", text: "Círculo Ancla", english: "Anchor Circle" },
+    ]);
+    const out = await offeredInLanguage(pool, offered, "es");
+    expect(out.map((r) => r.id)).toEqual(["bookkeeper", "steward"]);
+    expect(out[0]).toMatchObject({ name: "Contador Local", circle: "Círculo Ancla", aim: "Keep the books.", accountabilities: ["Conciliar las cuentas"] });
+    expect(out[1]).toMatchObject({ name: "Village Steward", circle: "Círculo Ancla" });
+    expect(await offeredInLanguage(pool, offered, null)).toBe(offered);
   });
 });
 
