@@ -166,8 +166,17 @@ export function volunteerLine(i18n: I18n, kind: FrontKind | null): string | null
 }
 
 /** The status pill's kind: "Open paid role" for a paid track, "Open role" for every other (the lead, 23 Nov 2026). */
-export type PillKind = "open" | "openPaid" | "upcomingPaid";
-export const pillKind = (kind: FrontKind | null): PillKind => (kind === "paid" ? "openPaid" : "open");
+export type PillKind = "open" | "openPaid" | "upcoming" | "upcomingPaid";
+/** `soon`: the role is coming soon, so its pill never says open (Nikita's QA, 9 Dec 2026: "Open role" beside "Join the waitlist"). */
+export const pillKind = (kind: FrontKind | null, soon = false): PillKind =>
+  soon ? (kind === "paid" ? "upcomingPaid" : "upcoming") : kind === "paid" ? "openPaid" : "open";
+
+/**
+ * A role that is coming soon, read the way the full card's act reads it (FullRoleCard.tsx `soon`): its act is the
+ * waitlist, so its pill and its apply-by date must not say it is open.
+ */
+export const comingSoonSeat = (seat: { comingSoon?: unknown; futureVenture?: unknown; state?: unknown } | null | undefined): boolean =>
+  seat?.comingSoon === true && seat?.futureVenture !== true && seat?.state !== "filled";
 
 /** Today as a civil day on this device, YYYY-MM-DD. */
 export function todayDay(now: Date = new Date()): string {

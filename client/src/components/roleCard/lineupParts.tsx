@@ -47,9 +47,10 @@ export function OpenPill({ kind = "open" }: { kind?: PillKind }) {
   const words: Record<PillKind, string> = {
     open: t({ message: "Open role", context: "founding team: nobody holds this role yet" }),
     openPaid: t({ message: "Open paid role", context: "role card status pill: an open role on a paid track" }),
+    upcoming: t({ message: "Upcoming role", context: "role card status pill: an upcoming role, not open yet" }),
     upcomingPaid: t({ message: "Upcoming paid role", context: "role card status pill: an upcoming role that will be paid" }),
   };
-  const live = kind !== "upcomingPaid";
+  const live = kind !== "upcomingPaid" && kind !== "upcoming";
   return (
     <span className="inline-flex max-w-full items-start gap-1.5 rounded-xl border border-notice bg-background/80 px-2.5 py-0.5 text-[0.65rem] font-bold uppercase leading-snug tracking-widest text-notice" data-status-pill={kind}>
       <span className={`mt-[0.45em] size-1.5 shrink-0 rounded-full bg-notice ${live ? "motion-safe:animate-pulse" : ""}`} aria-hidden="true" />

@@ -10,7 +10,7 @@ import { setupI18n } from "@lingui/core";
 import { cleanup, render } from "@testing-library/react";
 import { DEFAULT_SHARE_NAMES, type ShareNames } from "@shared/contributionToken";
 import { readApplyBy, readSections } from "@shared/roleCardSections";
-import { applyByParts, ceilingAmounts, frontKind, frontPay, payMixParts, payMixWords, pillKind, soonIsPaid, volunteerLine } from "./frontWords";
+import { applyByParts, ceilingAmounts, comingSoonSeat, frontKind, frontPay, payMixParts, payMixWords, pillKind, soonIsPaid, volunteerLine } from "./frontWords";
 import FoundingTeam, { type FoundingRole } from "./FoundingTeam";
 import ComingSoonRoles from "./ComingSoonRoles";
 
@@ -48,6 +48,18 @@ describe("the front's words", () => {
     expect(pillKind(null)).toBe("open");
     expect(volunteerLine(i18n, "volunteer")).toBe("Volunteer role");
     expect(volunteerLine(i18n, "paid")).toBeNull();
+  });
+
+  it("never calls a coming-soon role open: its pill says upcoming (Nikita's QA, 9 Dec 2026)", () => {
+    expect(pillKind("paid", true)).toBe("upcomingPaid");
+    expect(pillKind("volunteer", true)).toBe("upcoming");
+    expect(pillKind(null, true)).toBe("upcoming");
+    expect(comingSoonSeat({ comingSoon: true })).toBe(true);
+    // A venture brings its own proposal, and a filled role is not waiting: neither is coming soon.
+    expect(comingSoonSeat({ comingSoon: true, futureVenture: true })).toBe(false);
+    expect(comingSoonSeat({ comingSoon: true, state: "filled" })).toBe(false);
+    expect(comingSoonSeat({ comingSoon: false })).toBe(false);
+    expect(comingSoonSeat(null)).toBe(false);
   });
 
   it("keeps the credits share at 0% only when asked, for the mini split", () => {
