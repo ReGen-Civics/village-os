@@ -284,7 +284,7 @@ const Messages = lazyPage(() => import("./pages/Messages"));
 const Introductions = lazyPage(() => import("./pages/Introductions"));
 const RequestMembership = lazyPage(() => import("./pages/RequestMembership"));
 const ProposeARole = lazyPage(() => import("./pages/ProposeARole"));
-const ConfirmProposal = lazyPage(() => import("./pages/ProposeARole").then((m) => ({ default: m.ConfirmProposal })));
+const ConfirmProposal = lazyPage(() => import("./components/fireflyPath/Thresholds").then((m) => ({ default: m.ConfirmProposal })));
 const OpenProposal = lazyPage(() => import("./pages/OpenProposal"));
 const ApplicationReferences = lazyPage(() => import("./pages/ApplicationReferences"));
 const ApplicationStatus = lazyPage(() => import("./pages/ApplicationStatus"));

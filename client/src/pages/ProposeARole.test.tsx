@@ -27,7 +27,8 @@ vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: Reac
 const auth = vi.hoisted(() => ({ user: null as null | { name: string; email: string } }));
 vi.mock("@/contexts/AuthContext", () => ({ useOptionalAuth: () => ({ user: auth.user }) }));
 
-import ProposeARole, { ConfirmProposal, firstUnanswered } from "./ProposeARole";
+import ProposeARole, { firstUnanswered } from "./ProposeARole";
+import { ConfirmProposal } from "@/components/fireflyPath/Thresholds";
 
 const GOALS = [
   { id: "g-team", text: "Build the team that can build the village" },
