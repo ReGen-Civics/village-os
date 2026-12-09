@@ -70,12 +70,12 @@ import { onProfileRefresh } from "@/lib/profileRefresh";
 import { useStoryPageShown } from "@/lib/brochure";
 import type { StageAdvance } from "@/components/StageAdvanced";
 import StagePanel from "@/components/profileDash/StagePanel";
-import TodayStrip from "@/components/profileDash/TodayStrip";
 const TodayCard = lazy(() => import("@/components/todayCard/TodayCard"));
 import AsksPanel from "@/components/asks/AsksPanel";
 import FollowUps from "@/components/followUps/FollowUps";
 import MyWeekCard from "@/components/priorities/MyWeekCard";
 import TreasuryPanel from "@/components/profileDash/TreasuryPanel";
+import { AlsoWaiting } from "@/components/profileDash/TodayStrip";
 import LevelUpMoment from "@/components/profileDash/LevelUpMoment";
 import ProfileTabs, { panelId, tabButtonId, type ProfileTab, type SheetTab } from "@/components/profileDash/ProfileTabs";
 import { SheetFoot, SheetTopRow } from "@/components/profileSheet/SheetDoors";
@@ -86,7 +86,7 @@ import { useMyCommitment } from "@/lib/useMyCommitment";
 import { useDashData } from "@/components/profileDash/useDashData";
 import PartiesCard from "@/components/profileDash/PartiesCard";
 import { BTN_LINE, LINK } from "@/components/profileDash/dashUi";
-import { EYEBROW } from "@/components/journey/look";
+import { getFormattingLocale } from "@/i18n/i18n";
 
 /**
  * THE CHARACTER SHEET.
@@ -535,6 +535,36 @@ export default function Profile() {
   const heldPowers = (prog?.capabilityCatalogue ?? []).filter((c) => c.held).length;
   const firstName = (user.name ?? "").trim().split(/\s+/)[0] || "friend";
 
+  /** THIS WEEK, for the quest log's drawer: your circles' meetings in the next seven days, and your week's card. */
+  const weekFrom = Date.now() - 60 * 60 * 1000;
+  const weekTo = Date.now() + 7 * 24 * 60 * 60 * 1000;
+  const thisWeek = (dash.meetings ?? [])
+    .filter((x) => { const at = Date.parse(x.at); return at >= weekFrom && at < weekTo; })
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const dayWords = (iso: string) => {
+    try {
+      return new Intl.DateTimeFormat(getFormattingLocale(), { weekday: "short", day: "numeric" }).format(new Date(iso));
+    } catch {
+      return "";
+    }
+  };
+  const week = {
+    count: thisWeek.length,
+    next: thisWeek[0] ? `${dayWords(thisWeek[0].at)}: ${thisWeek[0].title ?? thisWeek[0].circle}` : null,
+    body: (
+      <>
+        {/* Someone newly seated reads their first fourteen days on the Road instead (weekShown). */}
+        {weekShown ? <WeekStrip meetings={dash.meetings} taskDue={dash.tasks?.nextDue ?? null} eventsOn={eventsOn} /> : null}
+        {/* THIS WEEK AND YOUR ASKS (shared/priorities.ts): your top priority, and where what you asked of a role sits. */}
+        {sessionsOn ? (
+          <div id="my-week" className="scroll-mt-28 empty:hidden">
+            <MyWeekCard />
+          </div>
+        ) : null}
+      </>
+    ),
+  };
+
   /** One tab's panel. Hidden panels stay mounted, so their reads land once and an anchor inside one can be found. */
   const panel = (k: SheetTab, children: ReactNode) => (
     <div
@@ -677,28 +707,8 @@ export default function Profile() {
               }
             />
 
-            {/* THE QUEST LOG: what waits on you, in one list, and the whole log one press away. */}
-            <section aria-labelledby="quest-log-h" className="flex min-w-0 flex-col gap-6 sm:gap-8 lg:pt-10" data-quest-log="">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <p className={`${EYEBROW} m-0 text-dash-gold-lit`}>{t({ message: "Quest log", context: "Profile: the quest log's eyebrow" })}</p>
-                  <h2 id="quest-log-h" className="m-0 font-display text-[28px] leading-tight text-foreground sm:text-[32px]">
-                    {t({ message: "What waits on you", context: "Profile: the quest log's heading" })}
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  aria-expanded={logOpen}
-                  aria-controls="quest-log-full"
-                  onClick={() => setLogOpen((v) => !v)}
-                  className={`${LINK} inline-flex min-h-11 items-center gap-1.5`}
-                >
-                  {logOpen
-                    ? t({ message: "Show less", context: "Profile: the quest log's button, when the whole log is open" })
-                    : t({ message: "Every follow-up", context: "Profile: the quest log's button that opens the whole log" })}
-                  <ChevronDown className={`h-4 w-4 transition-transform ${logOpen ? "rotate-180" : ""}`} aria-hidden="true" />
-                </button>
-              </div>
+            {/* THE QUEST LOG: what waits on you, drawn once, with this week on its edge and the whole log one press away. */}
+            <div className="flex min-w-0 flex-col gap-6 sm:gap-8 lg:pt-16" data-quest-log="">
               <div className="empty:hidden"><ApplicantCards /></div>
               <NextOnRoad path={path} onRoad={() => onTab("road")} />
               <p aria-live="polite" className="sr-only">
@@ -718,18 +728,28 @@ export default function Profile() {
                   }}
                 />
               ) : null}
-              {/* FOLLOW-UPS, ONE LIST (Direction D): your tasks, your roles' tasks, what members asked of you, and
-                  what you wait on from others. Each row opens where it lives in full, in the log below or on Roles. */}
-              <div className="scroll-mt-28 empty:hidden">
-                <FollowUps sessionsOn={sessionsOn} onGo={openFromFollowUps} />
+              <div className="scroll-mt-28">
+                <FollowUps
+                  sessionsOn={sessionsOn}
+                  onGo={openFromFollowUps}
+                  week={week}
+                  also={<AlsoWaiting data={dash} />}
+                  action={
+                    <button
+                      type="button"
+                      aria-expanded={logOpen}
+                      aria-controls="quest-log-full"
+                      onClick={() => setLogOpen((v) => !v)}
+                      className={`${LINK} inline-flex min-h-11 items-center gap-1.5`}
+                    >
+                      {logOpen
+                        ? t({ message: "Show less", context: "Profile: the quest log's button, when the whole log is open" })
+                        : t({ message: "Every follow-up", context: "Profile: the quest log's button that opens the whole log" })}
+                      <ChevronDown className={`h-4 w-4 transition-transform ${logOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+                    </button>
+                  }
+                />
               </div>
-              {/* THIS WEEK AND YOUR ASKS (shared/priorities.ts): your top priority, and where what you asked of a role sits. */}
-              {sessionsOn && (
-                <div id="my-week" className="scroll-mt-28 empty:hidden">
-                  <MyWeekCard />
-                </div>
-              )}
-              {weekShown ? <WeekStrip meetings={dash.meetings} taskDue={dash.tasks?.nextDue ?? null} eventsOn={eventsOn} /> : null}
               {/* TODAY'S CARD: drawn only for a member who has found their lines (Direction D). */}
               {geneKeysOn ? (
                 <div className="empty:hidden">
@@ -738,7 +758,6 @@ export default function Profile() {
                   </Suspense>
                 </div>
               ) : null}
-              <TodayStrip data={dash} stepsWaiting={startStepsShown} pathSpeaks={!!path} />
               <Suspense fallback={null}>
                 <CompanionWelcomeMount firstName={firstName} onTab={onPlace} />
               </Suspense>
@@ -766,7 +785,7 @@ export default function Profile() {
                   <QuestsDoor holdsRole={prog ? (prog.roles ?? []).length > 0 : progFailed ? false : undefined} />
                 </div>
               </div>
-            </section>
+            </div>
           </m.div>
           </div>
 
