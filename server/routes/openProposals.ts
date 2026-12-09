@@ -119,6 +119,7 @@ import { registerApplicationReview } from "./applicationReview";
 import { registerGateCards } from "./gateCards";
 import { placeAnswersOf } from "../../shared/proposalPlace";
 import { isApplicant } from "../lib/applicationReview";
+import { registerApplicantFaces } from "./applicantFaces";
 import { clearReviewOf, refsDueForClearing } from "../repos/applicationReview";
 import { deleteReferencesOf, memberReferencesDecidedBefore } from "../repos/applicantOnboarding";
 import { stagesOf } from "../lib/applicantOnboarding";
@@ -1402,6 +1403,8 @@ confirmedAt: p.confirmedAt,
   // Compare proposals side by side (the lead, 20 Nov 2026): the admin desk's readers, read only.
   registerProposalCompare(app, deps);
   // People's votes and comments on the Gate's cards (Rye, 29 Nov 2026): the desk's readers, and nobody on their own application.
+  // The applicant adds their social links, then a headshot, later, or declines (the lead, 8 Dec 2026; routes/applicantFaces.ts).
+  registerApplicantFaces(app, { decide, authedUser: deps.authedUser, overLimit: deps.overLimit, clientIp: deps.clientIp, proposalFileDir: deps.proposalFileDir, now });
   registerGateCards(app, { getPool, authedUser: deps.authedUser, guardCapability: deps.guardCapability, liveHoldersOf: deps.liveHoldersOf, overLimit: deps.overLimit, now, isApplicant: (ref, userId) => isApplicant(decide, ref, userId), nameOf: async (id) => ((await deps.members.byId(id)) as { name?: string } | null)?.name ?? null });
   // An agent proposed by its keeper (0374): the member door's agent side, the same proposal and the same decision.
   registerAgentProposals(app, deps, { target: async () => target((await settings()).term), offered, decide, now });

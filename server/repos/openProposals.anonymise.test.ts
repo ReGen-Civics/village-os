@@ -31,6 +31,7 @@ const FULL: { [K in keyof Required<OpenProposalBody>]: unknown } = {
   files: [{ id: "pf-0123456789abcdef", kind: "pdf", name: "cv.pdf", size: 10 }],
   photo: { id: "ph-0123456789abcdef", kind: "webp", size: 10, sha256: "a".repeat(64) },
   socials: ["https://social.example.test/ana"],
+  facesDeclined: { photo: "2099-01-05T00:00:00.000Z" },
   references: [{ name: "Ref Person", contact: "ref@example.test", how: "neighbour" }],
   backgroundCheck: { consent: true },
   about: { based: "Up the road", languages: "English", story: "My story." },
@@ -48,7 +49,7 @@ const FULL: { [K in keyof Required<OpenProposalBody>]: unknown } = {
   lettersYes: { words: "Yes, write to me.", locale: "en", at: "2099-01-01T00:00:00.000Z" },
 };
 
-const PERSONAL_WORDS = ["Europe/Lisbon", "09:00", "2099-01-02", "example.test", "cv.pdf", "Ref Person", "Up the road", "A private note", "Generator 2/4", "Ring the bell", "What I said aloud", "900", "4321", "7777", "4666", "ph-0123456789abcdef"];
+const PERSONAL_WORDS = ["Europe/Lisbon", "09:00", "2099-01-02", "example.test", "cv.pdf", "Ref Person", "Up the road", "A private note", "Generator 2/4", "Ring the bell", "What I said aloud", "900", "4321", "7777", "4666", "ph-0123456789abcdef", "2099-01-05"];
 
 describe("anonymising an open proposal", () => {
   it("names every field of the body as removed or kept, and none as both", () => {

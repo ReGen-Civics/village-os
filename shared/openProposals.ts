@@ -31,7 +31,7 @@ import { cardOf, parseCard, type OpenProposalCard } from "./openProposalCard";
 import { counterOfferOf, type CounterOffer } from "./counterOffer";
 import { aboutOf, backgroundCheckOf, parseAboutYou, referencesOf, type BackgroundCheck, type ProposalAbout, type ProposalReference } from "./proposalAbout";
 import { filesOf, linksOf, parseProposalLinks, type ProposalFile, type ProposalLink } from "./proposalAttachments";
-import { applicantPhotoOf, parseSocials, socialsOf, type ApplicantPhoto } from "./applicantPhoto";
+import { applicantPhotoOf, facesDeclinedOf, parseSocials, socialsOf, type ApplicantPhoto, type FacesDeclined } from "./applicantPhoto";
 import type { TermKey } from "./termsWords";
 import { agentPartOf, type AgentProposalPart } from "./agentHolders";
 import { applicantText } from "./applicantText";
@@ -192,6 +192,8 @@ export interface OpenProposalBody {
   photo?: ApplicantPhoto;
   /** Their social media links, https only, never fetched, for the people reviewing only (shared/applicantPhoto.ts). */
   socials?: string[];
+  /** When the applicant declined to add links or a photo when asked later (shared/applicantPhoto.ts). Only stops the asking; never shown to review. */
+  facesDeclined?: FacesDeclined;
   /** About you (joining lane PR 2): references and the background check are third-party data, for the deciders only, never read by an AI (shared/proposalAbout.ts). */
   references?: ProposalReference[];
   backgroundCheck?: BackgroundCheck;
@@ -292,6 +294,7 @@ export function openBodyOf(raw: unknown): OpenProposalBody {
     ...(filesOf(o.files).length ? { files: filesOf(o.files) } : {}),
     ...(applicantPhotoOf(o.photo) ? { photo: applicantPhotoOf(o.photo) as ApplicantPhoto } : {}),
     ...(socialsOf(o.socials).length ? { socials: socialsOf(o.socials) } : {}),
+    ...(Object.keys(facesDeclinedOf(o.facesDeclined)).length ? { facesDeclined: facesDeclinedOf(o.facesDeclined) } : {}),
     ...(referencesOf(o.references).length ? { references: referencesOf(o.references) } : {}),
     ...(backgroundCheckOf(o.backgroundCheck) ? { backgroundCheck: backgroundCheckOf(o.backgroundCheck) as BackgroundCheck } : {}),
     ...(Object.keys(aboutOf(o.about)).length ? { about: aboutOf(o.about) } : {}),

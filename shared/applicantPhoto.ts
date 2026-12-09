@@ -149,3 +149,36 @@ export const proposalPhotoHref = (proposalId: string): string => `/api/governanc
 
 /** Where the Gate board reads the photo. */
 export const adminPhotoHref = (proposalId: string): string => `/api/admin/open-proposals/${encodeURIComponent(proposalId)}/photo`;
+
+/**
+ * ASKING AN APPLICANT WHO SENT NEITHER (the lead, 8 Dec 2026: "ask for socials first and then ask for a headshot photo").
+ * Applications sent before the form asked are asked on their own status page: the social links first, and once those
+ * are in or declined, a headshot. Either may be declined, and a decline is kept only so the page stops asking; it never
+ * reaches review, where the card says "not given" whichever it was. Nothing is sent to anybody by this: a letter asking
+ * is written and sent by a person, from the Gate.
+ */
+export type FacesAsk = "socials" | "photo" | null;
+
+/** When each ask was declined, as ISO times. Removed with the rest when the proposal is anonymised. */
+export interface FacesDeclined {
+  socials?: string;
+  photo?: string;
+}
+
+/** What a stored decline reads as. Never throws. */
+export function facesDeclinedOf(raw: unknown): FacesDeclined {
+  const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const at = (v: unknown) => (typeof v === "string" && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : undefined);
+  const socials = at(o.socials);
+  const photo = at(o.photo);
+  return { ...(socials ? { socials } : {}), ...(photo ? { photo } : {}) };
+}
+
+/** The one thing to ask now, in order: the social links, then a headshot, then nothing. */
+export function facesAskOf(body: { socials?: readonly string[]; photo?: unknown; facesDeclined?: FacesDeclined }): FacesAsk {
+  const declined = body.facesDeclined ?? {};
+  if (!(body.socials?.length) && !declined.socials) return "socials";
+  if (!body.photo && !declined.photo) return "photo";
+  return null;
+}
+
