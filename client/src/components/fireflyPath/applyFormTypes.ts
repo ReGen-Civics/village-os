@@ -29,3 +29,6 @@ export type FormState =
   | { kind: "closed"; message: string }
   | { kind: "open"; village: string; season: { id: string; name: string | null; startsOn: string } | null; term: OpenProposalTerm | null; goals: Array<{ id: string; text: string }>; roles: FormRole[]; setup: FoundingSetup; clips: VoiceClipLimits; lettersTick: string | null }
   | { kind: "failed" };
+
+/** What the after-send screen is told, typed here so the form names it without a static import of ./Thresholds. */
+export type { SentNote } from "./Thresholds";
