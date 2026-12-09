@@ -9,9 +9,9 @@
 import { i18n as appI18n, type I18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 
-export const PAY_TBD = msg({ message: "Pay to be determined", context: "pay on offer: paid, the amount still to be set" });
+export const PAY_TBD = msg({ message: "Open for negotiation", context: "pay on offer: paid, the amount still to be set" });
 
-/** "Pay to be determined", in the reader's language. */
+/** "Open for negotiation" (Rye, 9 Dec 2026, was "Pay to be determined"), in the reader's language. */
 export const payTbdLine = (i18n: I18n = appI18n): string => i18n._(PAY_TBD);
 
 /** A pay headline from the terms' words, with the to-be-determined one said in the reader's language. */
