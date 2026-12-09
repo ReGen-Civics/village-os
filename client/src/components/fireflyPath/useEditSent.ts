@@ -26,7 +26,7 @@ export interface Edit {
   /** Drawn in place of the form: it cannot open, or has just been saved. */
   screen: React.ReactNode;
   /** Sends the changed answers. Null once saved; otherwise what to show at the field it names. */
-  save: (proposal: Record<string, unknown>, files: File[], voice: VoiceState, signal: AbortSignal) => Promise<EditMode.EditRefusal | null>;
+  save: (proposal: Record<string, unknown>, files: File[], voice: VoiceState, signal: AbortSignal, photo?: File | null) => Promise<EditMode.EditRefusal | null>;
 }
 
 export const NOT_EDITING: Edit = { editing: null, bits: null, own: null, resumed: null, loading: false, failed: false, screen: null, save: async () => null };

@@ -28,6 +28,7 @@ export function useEditKeyWords(): Record<EditKey, string> {
     pieceSuggestions: t({ message: "Suggestions on the role card", context: "proposal edits: an answer's name" }),
     links: t({ message: "Links to their work", context: "proposal edits: an answer's name" }),
     socials: t({ message: "Their social links", context: "proposal edits: an answer's name" }),
+    photo: t({ message: "Their photo", context: "proposal edits: an answer's name" }),
     files: t({ message: "Files", context: "proposal edits: an answer's name" }),
     voice: t({ message: "Voice note", context: "proposal edits: an answer's name" }),
     payAsk: t({ message: "Pay ask", context: "proposal edits: an answer's name" }),

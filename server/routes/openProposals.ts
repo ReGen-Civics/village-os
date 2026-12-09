@@ -1024,8 +1024,8 @@ export function register(app: Express, deps: Deps): void {
     keepIfNotSent(["pieceSuggestions"], ["pieceSuggestions"]);
     keepIfNotSent(["payAsk"], ["payAsk"]);
     keepIfNotSent(["rampUp"], ["rampUp"]);
-    // Their social links stay unless the edit sends new ones. Their photo and what they declined are not answers (the
-    // photo comes as a part, added later on their status page), and an edit writes only the answers that changed.
+    // Their social links stay unless the edit sends new ones. What they declined is not an answer, and an edit writes
+    // only the answers that changed; the photo is settled with the parts below.
     keepIfNotSent(["socials"], ["socials"]);
     // The goals' words as the village wrote them, as a sent card keeps them.
     if (sent("card") && next.card) next.card = { ...next.card, serves: next.card.serves.map((x) => ({ ...x, goal: goals.get(x.goalId) ?? "" })) };
@@ -1061,13 +1061,19 @@ export function register(app: Express, deps: Deps): void {
     else delete next.paySplit;
     // Files: the kept ones by id, the new ones from parts sent ahead, every new one checked before any is written.
     const partIds = partIdsOf(raw.parts);
-    const named = partIds.files.length + partIds.voice.length + partIds.clips.length;
-    const staged = named ? await resolveParts(incoming, partIds) : { files: [], voice: [], clips: [] };
-    if (!staged) return fail((res) => refuse(res, 400, "open.somethingAttachedDidNotReach", ATTACHMENT_WORDS.uploadGone, undefined, { field: partIds.files.length ? "files" : "voice" }));
+    const named = partIds.files.length + partIds.voice.length + partIds.clips.length + partIds.photo.length;
+    // Their photo and social links (the lead, 8 Dec 2026: "they can edit EVERYTHING") change only by the applicant
+    // themselves, never through an agent, as on their status page (routes/applicantFaces.ts).
+    if ((partIds.photo.length || raw.removePhoto === true || sent("socials")) && cameThroughAnAgent(req)) return { ok: false, status: 403, error: "faces_by_you", message: EDIT_REFUSALS.faces_by_you };
+    const staged = named ? await resolveParts(incoming, partIds) : { files: [], voice: [], clips: [], photo: [] };
+    if (!staged) return fail((res) => refuse(res, 400, "open.somethingAttachedDidNotReach", ATTACHMENT_WORDS.uploadGone, undefined, { field: partIds.files.length ? "files" : partIds.photo.length ? "photo" : "voice" }));
     const keepIds = new Set(Array.isArray(raw.keepFiles) ? raw.keepFiles.map((x) => String(x)) : (was.files ?? []).map((f) => f.id));
     const keptFiles = (was.files ?? []).filter((f) => keepIds.has(f.id));
     if (keptFiles.length + staged.files.length > PROPOSAL_FILES_MAX) return fail((res) => refuse(res, 400, "proposal.attachUpFiles", ATTACHMENT_WORDS.tooManyFiles, undefined, { field: "files" }));
     const dir = deps.proposalFileDir;
+    if (staged.photo.length && !dir) return fail((res) => res.status(400).json({ error: PHOTO_WORDS.photoUnreadable, field: "photo" }));
+    const photoOk = await checkApplicantPhoto(staged.photo);
+    if (!photoOk.ok) return fail((res) => res.status(photoOk.error === PHOTO_WORDS.photoTooBig ? 413 : 400).json({ error: photoOk.error, field: "photo" }));
     if ((staged.files.length || staged.voice.length || staged.clips.length) && !dir) return fail((res) => refuse(res, 400, "common.couldntReadOneThoseFiles", ATTACHMENT_WORDS.fileUnreadable, undefined, { field: "files" }));
     const checked = await checkProposalFiles(staged.files);
     if (!checked.ok) return fail((res) => refuseWith(res, checked.error === ATTACHMENT_WORDS.fileTooBig ? 413 : 400, checked, { field: "files" }));
@@ -1087,7 +1093,11 @@ export function register(app: Express, deps: Deps): void {
     const written: Array<{ id: string; kind: string }> = [];
     let newFiles: Awaited<ReturnType<typeof writeProposalFiles>> = [];
     let voiceNow = keepVoice ? was.voice : undefined;
+    let pictured: Awaited<ReturnType<typeof writeApplicantPhoto>> = null;
     try {
+      // A photo sent with the edit takes the place of the one before, kept in the same private folder.
+      pictured = staged.photo.length && dir ? await writeApplicantPhoto(dir, stored.id, staged.photo) : null;
+      if (pictured) written.push(pictured);
       newFiles = staged.files.length && dir ? await writeProposalFiles(dir, stored.id, staged.files) : [];
       written.push(...newFiles);
       if (!keepVoice && sentVoice) {
@@ -1107,7 +1117,12 @@ export function register(app: Express, deps: Deps): void {
     else delete next.files;
     if (voiceNow) next.voice = voiceNow;
     else delete next.voice;
-    const dropped = [...(was.files ?? []).filter((f) => !keepIds.has(f.id)), ...(keepVoice ? [] : [...(was.voice?.notes ?? []), ...(was.voice?.clips ?? [])])];
+    // The photo: the one sent now, none when they took it off, else the one they had.
+    const photoNow = pictured ?? (raw.removePhoto === true ? undefined : was.photo);
+    if (photoNow) next.photo = photoNow;
+    else delete next.photo;
+    const photoGone = was.photo && was.photo.id !== photoNow?.id ? [was.photo] : [];
+    const dropped = [...(was.files ?? []).filter((f) => !keepIds.has(f.id)), ...(keepVoice ? [] : [...(was.voice?.notes ?? []), ...(was.voice?.clips ?? [])]), ...photoGone];
     const sentEmail = typeof raw.email === "string" && raw.email.trim() ? raw.email : (stored.email ?? "");
     // The roles by name, for the record of edits: the ones offered now, and any kept role no longer offered.
     const roleNames: Record<string, string> = {};

@@ -316,7 +316,7 @@ export async function removeVoiceNotes(root: string, proposalId: string): Promis
 export async function removeKeptParts(root: string, proposalId: string, parts: ReadonlyArray<{ id: string; kind: string }>): Promise<void> {
   if (!PROPOSAL_DIR.test(proposalId)) return;
   for (const part of parts) {
-    if (!/^(pf|pv)-[0-9a-f]{16}$/.test(part.id) || !/^[a-z0-9]{2,5}$/.test(part.kind)) continue;
+    if (!/^(pf|pv|ph)-[0-9a-f]{16}$/.test(part.id) || !/^[a-z0-9]{2,5}$/.test(part.kind)) continue;
     await fs.promises.rm(path.join(root, proposalId, `${part.id}.${part.kind}`), { force: true });
   }
 }
