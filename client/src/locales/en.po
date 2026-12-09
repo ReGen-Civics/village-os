@@ -26,6 +26,11 @@ msgctxt "power card, where a raised hand stands"
 msgid "Your hand is up"
 msgstr "Your hand is up"
 
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note heading inside the comments"
+msgid "Factual note"
+msgstr "Factual note"
+
 #: client/src/components/admin/AgentFullAccessPanel.tsx
 msgid "Full access is on for that role's agent."
 msgstr "Full access is on for that role's agent."
@@ -10049,6 +10054,11 @@ msgstr "This looks like an error message (\"{said}\"), not content. Saving it wo
 msgctxt "module gratitude, promise"
 msgid "Appreciation that carries value, cycle by lunar cycle."
 msgstr "Appreciation that carries value, cycle by lunar cycle."
+
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable gate.ai_note, description"
+msgid "On, the people reviewing an application see a short factual note beside it: what the applicant wrote against the role card's requirements, each marked stated, not stated or unclear, what is missing, questions to ask in the conversation, and the same facts for everyone proposing for that role, in the order they arrived. It never votes, scores, ranks or recommends, and it reads only the application's own words, never a photo, a link, a voice or anybody's vote. Applicants never see it. Off, no note is written and none is shown."
+msgstr "On, the people reviewing an application see a short factual note beside it: what the applicant wrote against the role card's requirements, each marked stated, not stated or unclear, what is missing, questions to ask in the conversation, and the same facts for everyone proposing for that role, in the order they arrived. It never votes, scores, ranks or recommends, and it reads only the application's own words, never a photo, a link, a voice or anybody's vote. Applicants never see it. Off, no note is written and none is shown."
 
 #: client/src/components/canvas/ConflictAgreementPublic.tsx
 msgctxt "the care role that hears a conflict first"
@@ -25996,6 +26006,11 @@ msgctxt "circle card, back to circles"
 msgid "All circles"
 msgstr "All circles"
 
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note: a role card requirement"
+msgid "Experience"
+msgstr "Experience"
+
 #. placeholder {0}: dayText(one.asked.slice(0, 10), locale)
 #: client/src/components/admin/store/InvestorsRoom.tsx
 msgctxt "the Store, Investors: the day a key holder asked, when the keys could not be read"
@@ -30186,6 +30201,11 @@ msgctxt "governance canvas, a read failed and may work if asked again"
 msgid "{Noun} could not be read just now."
 msgstr "{Noun} could not be read just now."
 
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note section"
+msgid "To check in the conversation"
+msgstr "To check in the conversation"
+
 #: client/src/components/TreasurySync.tsx
 msgctxt "treasury sync, button while the cooldown runs (s for seconds)"
 msgid "Sync again in {cooldown}s"
@@ -33596,6 +33616,11 @@ msgctxt "server message: forum"
 msgid "This decision was already recorded"
 msgstr "This decision was already recorded"
 
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note: no questions listed"
+msgid "Nothing listed."
+msgstr "Nothing listed."
+
 #: client/src/lib/serverWords/families/exchange.ts
 msgctxt "server message: exchange"
 msgid "\"{slug}\" is not listed for purchase"
@@ -36111,6 +36136,11 @@ msgctxt "game variable uploads.orphan_grace_days, label"
 msgid "Leave an unreferenced upload alone for"
 msgstr "Leave an unreferenced upload alone for"
 
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note: the box's name for a screen reader"
+msgid "Factual note, written by AI"
+msgstr "Factual note, written by AI"
+
 #: client/src/lib/serverWords/families/quest.ts
 msgctxt "server message: quest steps"
 msgid "stepNeeds must be a list"
@@ -37116,6 +37146,11 @@ msgstr "Even a rough answer narrows it down. Somebody who was there may know."
 msgctxt "Letters, applicant audience"
 msgid "Choose none to take every stage. Withdrawn and erased proposals are never listed."
 msgstr "Choose none to take every stage. Withdrawn and erased proposals are never listed."
+
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note: its source line"
+msgid "Written from application version {version} on {writtenOn}. It reads only the proposal's own words; it is not given {notRead}."
+msgstr "Written from application version {version} on {writtenOn}. It reads only the proposal's own words; it is not given {notRead}."
 
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable payments.donation_max_usd, label"
@@ -42628,6 +42663,11 @@ msgctxt "landing, the steward card's label while the founding team is on"
 msgid "Paid role"
 msgstr "Paid role"
 
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note table: the applicant column"
+msgid "Proposing"
+msgstr "Proposing"
+
 #: client/src/components/admin/greenhouse/leafSwitch.ts
 #: client/src/components/modules/useModuleSwitch.ts
 msgctxt "ModuleStewardPanel: a module's switch moved"
@@ -46271,6 +46311,11 @@ msgctxt "guide dock, an act only a person presses: she pressed nothing and the p
 msgid "Nothing pressed. Yours to press."
 msgstr "Nothing pressed. Yours to press."
 
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note: the mark that says a machine wrote it"
+msgid "Written by AI"
+msgstr "Written by AI"
+
 #: client/src/components/circleCard/circleWords.ts
 msgctxt "circle card, not found"
 msgid "There is no circle here."
@@ -49232,6 +49277,11 @@ msgstr "A circle with no name"
 msgctxt "founding application refusal"
 msgid "Tick that we may keep your voice note, or remove the recordings."
 msgstr "Tick that we may keep your voice note, or remove the recordings."
+
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note: mentioned without saying it clearly"
+msgid "unclear"
+msgstr "unclear"
 
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the desk, comms rehearsing, brief"
@@ -61641,6 +61691,11 @@ msgctxt "role proposal: previewFailed"
 msgid "The preview did not load."
 msgstr "The preview did not load."
 
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note heading inside the comments, naming the role it reads against"
+msgid "Factual note on {roleName}"
+msgstr "Factual note on {roleName}"
+
 #: client/src/components/admin/CashPayoutsTab.tsx
 msgctxt "CashPayoutsTab, aria-label"
 msgid "Totals"
@@ -62390,6 +62445,11 @@ msgstr "Your walk so far"
 msgctxt "protocols page"
 msgid "Started by {starter}, {started}"
 msgstr "Started by {starter}, {started}"
+
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note: a role card requirement"
+msgid "Location, or living near"
+msgstr "Location, or living near"
 
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: several notices of one kind batched into a line, kind tools"
@@ -67382,6 +67442,11 @@ msgctxt "SeraActionsPanel, p"
 msgid "What Sera's agent did ({0})"
 msgstr "What Sera's agent did ({0})"
 
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable gate.ai_note, label"
+msgid "A factual AI note on each application, for the people reviewing"
+msgstr "A factual AI note on each application, for the people reviewing"
+
 #: client/src/lib/serverWords/families/org.ts
 msgctxt "server message: org drafts"
 msgid "Only a published draft can be reverted"
@@ -70209,6 +70274,11 @@ msgstr "Remove {0}"
 #~ msgctxt "Admin Today, needs you now"
 #~ msgid "{total} things are waiting on you."
 #~ msgstr "{total} things are waiting on you."
+
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note section"
+msgid "What is missing"
+msgstr "What is missing"
 
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module conflict-evolution, for whom"
@@ -76947,6 +77017,11 @@ msgctxt "messages, thread, prompt for a conversation name"
 msgid "Name this conversation"
 msgstr "Name this conversation"
 
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note: the side-by-side table's heading"
+msgid "Everyone proposing for {roleName}, in the order they arrived"
+msgstr "Everyone proposing for {roleName}, in the order they arrived"
+
 #: client/src/lib/serverWords/families/comms.ts
 msgctxt "server message: comms webhook"
 msgid "Too many delivery reports at once. Retry shortly."
@@ -83514,6 +83589,11 @@ msgctxt "server message: fix thanks"
 msgid "Choose small, medium or large."
 msgstr "Choose small, medium or large."
 
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note could not be read, inside the comments"
+msgid "The note could not be read. Close the comments and open them to try again."
+msgstr "The note could not be read. Close the comments and open them to try again."
+
 #: client/src/components/CycleClock.tsx
 #~ msgctxt "glossary: the moon's name a tip explains"
 #~ msgid "{month} Moon"
@@ -86728,6 +86808,11 @@ msgctxt "HyphaModulePanel, p"
 msgid "Loading the bridge…"
 msgstr "Loading the bridge…"
 
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note: nothing listed as missing"
+msgid "Nothing listed."
+msgstr "Nothing listed."
+
 #: client/src/pages/FundingRounds.tsx
 #~ msgid "Chosen by {names}."
 #~ msgstr "Chosen by {names}."
@@ -87412,6 +87497,11 @@ msgctxt "GameMechanics, button"
 msgid "Write the proposal"
 msgstr "Write the proposal"
 
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note: none kept for this application"
+msgid "No note is kept for this proposal now."
+msgstr "No note is kept for this proposal now."
+
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: several notices of one kind batched into a line, kind application_arrived"
 msgid "{n} applications arrived in your circles."
@@ -87475,6 +87565,11 @@ msgstr "Lift the stop"
 msgctxt "decider, a role's commitment limit"
 msgid "{0}: {1}% is given already, this adds {2}%, and the role's limit is {3}%."
 msgstr "{0}: {1}% is given already, this adds {2}%, and the role's limit is {3}%."
+
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note: the applicant's words do not mention it"
+msgid "not stated"
+msgstr "not stated"
 
 #: client/src/components/search/FindAnythingDialog.tsx
 msgctxt "find anything: where a person from the roster opens"
@@ -97761,6 +97856,11 @@ msgctxt "the Fire, the guide's ask: what she does and does not do"
 msgid "Say what you want to do here, and {guide} names the powers or roles that fit and how each one opens. She never grants anything: you ask on the powers page, and the people who hold a power answer."
 msgstr "Say what you want to do here, and {guide} names the powers or roles that fit and how each one opens. She never grants anything: you ask on the powers page, and the people who hold a power answer."
 
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note loading"
+msgid "Reading the note…"
+msgstr "Reading the note…"
+
 #: client/src/components/review/CarryAcross.tsx
 msgctxt "carry step, state line while people are still on the old chart"
 msgid "{n, plural, one {# person still sits} other {# people still sit}} on the old chart."
@@ -98540,6 +98640,11 @@ msgstr "That is not a role card. A role card starts with the line Role card v1."
 msgctxt "arrange mode, status after a circle was dropped at the top"
 msgid "{moved} now sits at the top of the village."
 msgstr "{moved} now sits at the top of the village."
+
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note section"
+msgid "Against the role card"
+msgstr "Against the role card"
 
 #: client/src/pages/rites/Ceremony.tsx
 msgctxt "rites"
@@ -112135,6 +112240,11 @@ msgctxt "CircleLines, p"
 msgid "<0>Invite by name.</0> Projectors land best when someone asks for their gift."
 msgstr "<0>Invite by name.</0> Projectors land best when someone asks for their gift."
 
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note: a role card requirement"
+msgid "Languages"
+msgstr "Languages"
+
 #: client/src/components/admin/RelationsEditor.tsx
 msgctxt "org chart links, loading"
 msgid "Reading the links..."
@@ -112749,6 +112859,11 @@ msgstr "Members see how many changes wait and who decides them. The changes them
 #~ msgctxt "admin gate board, refused"
 #~ msgid "The board of everyone applying is for the people who welcome newcomers, the admins and the founders. An agent account reads no application, whatever its title. Anything waiting on you is under Coming in."
 #~ msgstr "The board of everyone applying is for the people who welcome newcomers, the admins and the founders. An agent account reads no application, whatever its title. Anything waiting on you is under Coming in."
+
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note: a role card requirement"
+msgid "Start date"
+msgstr "Start date"
 
 #: client/src/components/YourAgentPanel.tsx
 msgctxt "your agent, what a token may do, one line per scope"
@@ -121745,6 +121860,11 @@ msgctxt "Agents section, reads open on"
 msgid "Reads open: that agent reads without the list, under the read floor."
 msgstr "Reads open: that agent reads without the list, under the read floor."
 
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note: a role card requirement"
+msgid "Availability"
+msgstr "Availability"
+
 #: client/src/components/companionWelcome/LensSheet.tsx
 msgctxt "companion lens sheet"
 msgid "That could not be saved just now."
@@ -125951,6 +126071,11 @@ msgstr "Could not read the bridge."
 msgctxt "byline badge chip, days left on a timed badge (d for days)"
 msgid ", {left}d"
 msgstr ", {left}d"
+
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note: the applicant's words state it"
+msgid "stated"
+msgstr "stated"
 
 #: client/src/pages/Places.tsx
 msgctxt "coming soon: the places and photographs pages"
@@ -141055,6 +141180,11 @@ msgctxt "the Spring, Now: one connection"
 msgid "{0}: not connected."
 msgstr "{0}: not connected."
 
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note table: no note written yet for this applicant"
+msgid "not written yet"
+msgstr "not written yet"
+
 #: client/src/pages/StructureReview.tsx
 msgctxt "StructureReview, aria-label"
 msgid "What this change does"
@@ -142687,6 +142817,11 @@ msgstr "This is the line every member sees in their bell and on the decision. It
 msgctxt "journal outbox, an entry could not be sent: the server's status"
 msgid "The journal answered {status}."
 msgstr "The journal answered {status}."
+
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note: a role card requirement"
+msgid "Qualifications"
+msgstr "Qualifications"
 
 #: client/src/lib/reportFeedback.ts
 msgctxt "report queue, who closed a report, when only the role is known"
@@ -146446,6 +146581,11 @@ msgstr "Agenda"
 msgctxt "Admin, token swapping, button when swapping is open"
 msgid "Save caps"
 msgstr "Save caps"
+
+#: client/src/components/openProposal/FactualNote.tsx
+msgctxt "admin gate card, AI note: its source line with no note"
+msgid "It reads only the proposal's own words; it is not given {notRead}."
+msgstr "It reads only the proposal's own words; it is not given {notRead}."
 
 #: client/src/components/admin/comms/CommsLetters.tsx
 msgctxt "CommsLetters, button"
