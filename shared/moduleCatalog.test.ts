@@ -298,6 +298,13 @@ describe("moduleCatalog", () => {
      *                           ships blank, which shows no row, and blank is
      *                           right under any sky: the words are the
      *                           village's own, typed once in Admin.
+     *
+     * Judged on 2026-12-08, by the credits lane (usage credits, 0465):
+     *
+     *   ledger.usage_expiry_on  matched on "timezone". An off switch, and off
+     *                           is right under any sky; the month ends in the
+     *                           village's own season timezone, which the
+     *                           village has already answered elsewhere.
      */
     expect(hits).toEqual([
       "calendar.cross_quarters",
@@ -316,6 +323,7 @@ describe("moduleCatalog", () => {
       "governance.window_role_seat",
       "ledger.org_redemption_currencies",
       "ledger.org_redemption_rate",
+      "ledger.usage_expiry_on",
       "library.dispute_deadline_days",
       "map.concierge_enabled",
       // org.all_hands_timezone: the all-hands meeting's zone (the lead, 27 Nov 2026). It ships as the founding

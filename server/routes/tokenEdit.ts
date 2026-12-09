@@ -1,6 +1,6 @@
 /**
  * Editing one token in the registry: its name, what it means, whether members
- * see it, and whether they may send it to each other.
+ * see it, whether they may send it to each other, and whether it expires (0465).
  *
  *   PUT /api/admin/tokens/:slug
  *
@@ -19,9 +19,10 @@ import type { AppDeps } from "../lib/appDeps";
 import { EXAMPLE_REFUSAL_BODY } from "../lib/examples";
 import { loadTokenRegistry, slugFreezeRefusal, tokenDef, tokenNameClash } from "../lib/ledger";
 import { effectiveLifecycle } from "../lib/modules";
-import { mayToggleTransferable } from "../lib/spending";
+import { expiryPolicyRefusal, mayToggleTransferable } from "../lib/spending";
+import { parseExpiryPolicy } from "../../shared/usageCredits";
 import { saveTokenDescription, tokenDescriptionProblem } from "../lib/tokenMeaning";
-import { writeTokenActive, writeTokenName, writeTokenTransferable } from "../repos/tokens";
+import { tokenHasLedgerRows, writeTokenActive, writeTokenExpiryPolicy, writeTokenName, writeTokenTransferable } from "../repos/tokens";
 import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "isAdmin" | "getPool">;
@@ -57,11 +58,29 @@ export function register(app: Express, deps: Deps): void {
     const wantsActive = Object.prototype.hasOwnProperty.call(body, "active");
     const wantsTransferable = Object.prototype.hasOwnProperty.call(body, "transferable");
     const wantsDescription = Object.prototype.hasOwnProperty.call(body, "description"); // 0283: what it means, server/lib/tokenMeaning.ts
-    if (!wantsName && !wantsActive && !wantsTransferable && !wantsDescription) {
+    const wantsExpiry = Object.prototype.hasOwnProperty.call(body, "expiryPolicy"); // 0465: usage credits, shared/usageCredits.ts
+    if (!wantsName && !wantsActive && !wantsTransferable && !wantsDescription && !wantsExpiry) {
       return refuse(res, 400, "token.sendNameDescriptionActiveFlag", "Send a name, a description, an active flag, a sending flag, or any of them");
     }
     const descriptionBad = wantsDescription ? tokenDescriptionProblem(body.description) : null; // judged before anything is written
     if (descriptionBad) return res.status(400).json({ error: descriptionBad });
+    // The expiry is judged before anything is written too, so a refused policy leaves a rename in the same body unsaved.
+    let expiryWanted: ReturnType<typeof parseExpiryPolicy> = null;
+    if (wantsExpiry) {
+      try {
+        expiryWanted = parseExpiryPolicy(body.expiryPolicy);
+      } catch {
+        return refuse(res, 400, "token.expiryPolicyUnknown", "That is not a way a token can expire here");
+      }
+      // A body that closes sending and sets the expiry together is judged with sending closed.
+      const after = wantsTransferable ? { ...def, transferable: body.transferable === true } : def;
+      const blocked = expiryPolicyRefusal(after, expiryWanted, await tokenHasLedgerRows(getPool(), slug));
+      if (blocked) return res.status(409).json({ error: blocked });
+      // Sending in the same body is judged against the policy being set, so the two cannot be opened together.
+      if (expiryWanted && wantsTransferable && body.transferable === true) {
+        return res.status(409).json({ error: mayToggleTransferable({ ...def, expiryPolicy: expiryWanted }) });
+      }
+    }
 
     if (wantsName) {
       const name = String(body.name ?? "").trim().slice(0, 120);
@@ -101,6 +120,7 @@ export function register(app: Express, deps: Deps): void {
       if (blocked) return res.status(409).json({ error: blocked });
       await writeTokenTransferable(getPool(), slug, body.transferable === true);
     }
+    if (wantsExpiry) await writeTokenExpiryPolicy(getPool(), slug, expiryWanted);
     await loadTokenRegistry(getPool());
     res.json({ success: true, token: tokenDef(slug) });
   });

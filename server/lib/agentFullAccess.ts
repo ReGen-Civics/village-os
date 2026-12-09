@@ -71,7 +71,7 @@ export interface FullAccessWriteRecord {
   /** For a power-group write (the lead, 1 Dec 2026): the group, power and person in plain words. */
   what?: string;
   /** Who pressed Yes in the app, and when (shared/agentWriteConfirm.ts). Absent: no person confirmed it in the app. */
-  confirmed?: { userId: string; at: string };
+  confirmed?: { userId: string; at: string; id?: string };
 }
 
 /**
@@ -86,7 +86,7 @@ export async function recordFullAccessWrite(pool: Pool, a: FullAccessWriteRecord
     kind: "audit",
     // The approval is what the agent typed, and the agent minted and spent the confirm token itself, so the line says
     // what the lead-approval record says: "the agent says X approved", never "Approved by X" as a fact (AGENT_SAYS).
-    text: `full access through the connector (${a.tokenPrefix}...), ${FULL_ACCESS_MARK}: ${a.confirmed ? AGENT_SAYS.confirmed(`${a.method} ${a.path.slice(0, 200)}. ${a.summary.slice(0, 300)}${to}`, a.approvedBy.slice(0, 120), a.approvalNote.slice(0, 600), a.confirmed.userId, a.confirmed.at) : AGENT_SAYS.audit(`${a.method} ${a.path.slice(0, 200)}. ${a.summary.slice(0, 300)}${to}`, a.approvedBy.slice(0, 120), a.approvalNote.slice(0, 600))}`,
+    text: `full access through the connector (${a.tokenPrefix}...), ${FULL_ACCESS_MARK}: ${a.confirmed ? AGENT_SAYS.confirmed(`${a.method} ${a.path.slice(0, 200)}. ${a.summary.slice(0, 300)}${to}`, a.approvedBy.slice(0, 120), a.approvalNote.slice(0, 600), a.confirmed.userId, a.confirmed.at) : AGENT_SAYS.audit(`${a.method} ${a.path.slice(0, 200)}. ${a.summary.slice(0, 300)}${to}`, a.approvedBy.slice(0, 120), a.approvalNote.slice(0, 600))}${a.confirmed?.id ? ` Yes card ${a.confirmed.id.slice(0, 40)}.` : ""}`,
     actorUserId: a.agentUserId,
     actorKind: "agent",
     entityType: "agent_full_access",

@@ -15,6 +15,23 @@ import { BTN_PRIMARY, BTN_SECONDARY, CARD, EYEBROW, H2, HINT, TILE } from "@/com
 import { authToken } from "@/lib/gameApi";
 import type { AgentConfirmation } from "@shared/agentWriteConfirm";
 
+/**
+ * Exactly what one write sends, folded away but never hidden (8 Dec 2026): a person once pressed Yes on an org draft
+ * whose changes the card did not show.
+ */
+function WriteExactly({ method, path, body }: { method: string | null; path: string | null; body: unknown }) {
+  const empty = body == null || (typeof body === "object" && Object.keys(body as object).length === 0);
+  return (
+    <details className={HINT} data-testid="agent-confirmation-exact">
+      <summary className="cursor-pointer">
+        <Trans context="your work: agent's yes, what is sent exactly">What is sent, exactly</Trans>
+      </summary>
+      {method && path ? <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{method} {path}</p> : null}
+      {empty ? null : <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-muted p-2 font-mono text-xs text-foreground">{JSON.stringify(body, null, 2)}</pre>}
+    </details>
+  );
+}
+
 export default function AgentConfirmations({ headers }: { headers: () => Record<string, string> }) {
   const { t } = useLingui();
   const [waiting, setWaiting] = useState<AgentConfirmation[]>([]);
@@ -111,6 +128,28 @@ export default function AgentConfirmations({ headers }: { headers: () => Record<
                   <li key={`${i.code ?? n}`}>{i.code ? `${i.code}: ` : ""}{i.summary}</li>
                 ))}
               </ul>
+            ) : null}
+            {c.detail?.writes && c.detail.writes.length > 1 ? (
+              <ol className="list-decimal space-y-3 pl-5" data-testid="agent-confirmation-writes">
+                {c.detail.writes.map((w, n) => (
+                  <li key={n} className="space-y-1">
+                    <p className="text-sm font-medium text-foreground">{w.summary}</p>
+                    {w.platformSays ? (
+                      <p className={HINT}>
+                        <Trans context="your work: agent's yes, the platform's line">The platform describes it as: {w.platformSays}</Trans>
+                      </p>
+                    ) : null}
+                    {w.agentSays ? (
+                      <p className={HINT}>
+                        <Trans context="your work: agent's yes, what the agent says was approved">Your agent says {w.agentSays.by} approved it: "{w.agentSays.note}"</Trans>
+                      </p>
+                    ) : null}
+                    <WriteExactly method={w.method} path={w.path} body={w.body} />
+                  </li>
+                ))}
+              </ol>
+            ) : c.detail?.writes?.length === 1 ? (
+              <WriteExactly method={null} path={null} body={c.detail.writes[0]!.body} />
             ) : null}
             {c.agentSays ? (
               <p className={HINT}>
