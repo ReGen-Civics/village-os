@@ -7,6 +7,7 @@ import {
   ROLE_PROPOSAL_ADVISE_ROLES_KEY,
   ROLE_PROPOSAL_CONSENT_ROLES_KEY,
   ROLE_PROPOSAL_MIN_CONSENTS_KEY,
+  ROLE_IDS_TEXT_MAX,
   roleIdsOf,
   type Holding,
 } from "./proposalAskedRoles";
@@ -39,6 +40,24 @@ describe("who a role proposal asks, by role", () => {
     expect(askedRolesProblem("Source Steward")).toBeNull(); // two tokens, each a valid id shape
     expect(askedRolesProblem("r-a, <script>")).toMatch(/is not a role id/);
     expect(askedRolesProblem(Array.from({ length: 21 }, (_, i) => `r-${i}`).join(","))).toMatch(/at most 20/);
+  });
+
+  it("takes a long list of role ids, past the 255 a short text setting holds, and still caps it", () => {
+    // The lead, 8 Dec 2026: seven uuid role ids (7 x 36 + 6 commas = 258 characters) were refused on Approve with
+    // "Too long (255 characters maximum)". A list of role ids is held to its own rule, never a one-line field's cap.
+    const seven = Array.from({ length: 7 }, (_, i) => `3ff0a88e-f36a-815e-aeb4-ddf51263562${i}`).join(",");
+    expect(seven.length).toBe(258);
+    const twenty = Array.from({ length: 20 }, (_, i) => `${"r".repeat(62)}${String(i).padStart(2, "0")}`).join(", ");
+    for (const key of [ROLE_PROPOSAL_CONSENT_ROLES_KEY, ROLE_PROPOSAL_ADVISE_ROLES_KEY]) {
+      const def = VARIABLES_BY_KEY[key]!;
+      expect(validateVariable(def, seven)).toBeNull();
+      // Twenty of the longest ids the rule allows, the most a dial may list, fit too.
+      expect(validateVariable(def, twenty)).toBeNull();
+      // Past the list's own cap it is still refused, in words.
+      expect(validateVariable(def, seven + " ".repeat(ROLE_IDS_TEXT_MAX))).toMatch(/characters maximum/);
+    }
+    // Every other short text setting keeps its 255.
+    expect(validateVariable({ ...VARIABLES_BY_KEY[ROLE_PROPOSAL_CONSENT_ROLES_KEY]!, key: "org.some_other_text" }, seven)).toMatch(/255 characters maximum/);
   });
 
   it("asks each consenting person once, however many listed roles they hold, with the first listed role's circle", () => {

@@ -32,7 +32,7 @@ import { legacyChoice } from "./choiceValue";
 import { autonym, LOCALES, offerLocaleKey } from "./i18nLocales";
 import { CHANGE_SET_CAP_DEFAULT, CHANGE_SET_CAP_KEY, CHANGE_SET_CAP_MAX, CHANGE_SET_CAP_MIN } from "./changeSetCap";
 import { CONFLICT_INTRO_DEFAULT, CONFLICT_INTRO_KEY } from "./conflictIntro";
-import { askedRolesProblem, ROLE_PROPOSAL_ADVISE_ROLES_KEY, ROLE_PROPOSAL_CONSENT_ROLES_KEY, ROLE_PROPOSAL_MIN_CONSENTS_KEY } from "./proposalAskedRoles";
+import { askedRolesProblem, ROLE_ID_LIST_KEYS, ROLE_PROPOSAL_ADVISE_ROLES_KEY, ROLE_PROPOSAL_CONSENT_ROLES_KEY, ROLE_PROPOSAL_MIN_CONSENTS_KEY } from "./proposalAskedRoles";
 import { CRASH_ALERT_RECIPIENTS_KEY, crashAlertRecipientsProblem } from "./crashAlerts";
 import { GATHERING_LIMIT_DEFAULT, GATHERING_LIMIT_KEY, REVIEW_DAYS_DEFAULT, REVIEW_DAYS_KEY } from "./changeRequestLimits";
 
@@ -5866,6 +5866,8 @@ export function validateVariable(def: VariableDef, raw: string): string | null {
     return null;
   }
   if (def.type === "text") {
+    // A list of role ids is held to its own rule and its own cap (shared/proposalAskedRoles.ts), never a line's 255.
+    if (ROLE_ID_LIST_KEYS.includes(def.key)) return askedRolesProblem(raw);
     if (raw.length > 255) return "Too long (255 characters maximum).";
     /*
      * A village's link dials (`org.*_link`) are read through `safeHref`
@@ -5905,11 +5907,6 @@ export function validateVariable(def: VariableDef, raw: string): string | null {
     // Who hears about a crash is a list of addresses or it is blank (shared/crashAlerts.ts).
     if (def.key === CRASH_ALERT_RECIPIENTS_KEY) {
       const problem = crashAlertRecipientsProblem(raw);
-      if (problem) return problem;
-    }
-    // The roles asked about a member's role proposal are role ids or nothing (shared/proposalAskedRoles.ts).
-    if (def.key === ROLE_PROPOSAL_CONSENT_ROLES_KEY || def.key === ROLE_PROPOSAL_ADVISE_ROLES_KEY) {
-      const problem = askedRolesProblem(raw);
       if (problem) return problem;
     }
     if (def.key === "calendar.seasons") {

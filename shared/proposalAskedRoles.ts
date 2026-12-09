@@ -63,6 +63,14 @@ export const ANCHOR_WORD = "anchor";
 
 /** How many roles one dial may list: a consenting circle, never a roster. */
 export const ASKED_ROLES_MAX = 20;
+/**
+ * The two dials that hold a list of role ids. They are `text` settings, but a list of role ids is not a line: seven
+ * uuid ids are 258 characters, past the 255 a short text setting holds, and the lead was refused on Approve with
+ * "Too long (255 characters maximum)" (8 Dec 2026). validateVariable holds these to this file's rule instead.
+ */
+export const ROLE_ID_LIST_KEYS: readonly string[] = [ROLE_PROPOSAL_CONSENT_ROLES_KEY, ROLE_PROPOSAL_ADVISE_ROLES_KEY];
+/** The most a list of role ids may run: twenty of the longest ids the rule allows (64 characters), with room for separators. */
+export const ROLE_IDS_TEXT_MAX = 1500;
 const ROLE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 /** The role ids a dial holds, in order, each once. Commas, spaces and new lines all separate. PURE. */
@@ -77,6 +85,7 @@ export function roleIdsOf(value: unknown): string[] {
 
 /** Why a dial's value cannot be stored, or null when it can. Blank passes. PURE. */
 export function askedRolesProblem(value: unknown): string | null {
+  if (String(value ?? "").length > ROLE_IDS_TEXT_MAX) return `Too long (${ROLE_IDS_TEXT_MAX} characters maximum).`;
   const ids = roleIdsOf(value);
   const bad = ids.find((id) => !ROLE_ID.test(id));
   if (bad) return `"${bad.slice(0, 40)}" is not a role id. Paste role ids from the org chart, separated by commas.`;
