@@ -182,6 +182,38 @@ export default function MoonDock() {
     button.current?.focus();
   }, []);
 
+  /*
+   * ON A PHONE IT STEPS ASIDE WHILE A MEMBER READS DOWN (the lead, 9 Dec 2026, Q74: the corner docks tuck on a
+   * phone). It stood over the page's left edge, and on the profile the horizon's moon at the top of Today opens the
+   * same panel. So below `md` it slides out of the way while the page scrolls down, and comes back on a scroll up,
+   * near the top, or when a keyboard reaches it. Never while its panel is open. From `md` up it never moves. The
+   * companions under it stay put (the lead, 7 Dec 2026: "it should stay put"), in the left column they share with
+   * the agent panels (MobileFab.corners.test.tsx), so reading down a phone leaves one dock over the edge, not two.
+   */
+  const [aside, setAside] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y < 64) {
+        setAside(false);
+        last = y;
+        return;
+      }
+      // Hysteresis, so a thumb resting on the glass does not flicker it.
+      if (Math.abs(y - last) < 12) return;
+      if (document.activeElement === button.current) {
+        last = y;
+        return;
+      }
+      setAside(y > last);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  const tucked = aside && !open;
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -309,7 +341,9 @@ export default function MoonDock() {
         // The breath, and the still version for anyone who asked for one.
         animate={reduced ? undefined : { scale: [1, 1.045, 1] }}
         transition={reduced ? undefined : { duration: 20, repeat: Infinity, ease: "easeInOut" }}
-        className="pointer-events-auto absolute bottom-[var(--moon-bottom)] left-4 inline-flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card shadow-lg hover:border-notice sm:h-16 sm:w-16 md:bottom-6 md:left-6"
+        onFocus={() => setAside(false)}
+        data-moon-aside={tucked ? "" : undefined}
+        className={`${tucked ? "max-md:pointer-events-none max-md:-translate-x-[150%] max-md:opacity-0" : "pointer-events-auto"} absolute bottom-[var(--moon-bottom)] left-4 transition-[translate,opacity] duration-300 motion-reduce:transition-none inline-flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card shadow-lg hover:border-notice sm:h-16 sm:w-16 md:pointer-events-auto md:bottom-6 md:left-6`}
       >
         <MoonGlyph phase={lunar.phase} size={38} hemisphere={answer?.hemisphere ?? "north"} />
       </m.button>

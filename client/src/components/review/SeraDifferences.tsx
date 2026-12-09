@@ -241,7 +241,10 @@ function SeraList({
   const step = inStep(list, w, draftOpen || (list.inDraft ?? []).length > 0);
   const trouble = readTrouble(list, now);
   const waiting = useMemo(() => [...w.toDecide, ...w.small], [w]);
-  const [view, setView] = useState<View>(w.toDecide.length > 0 ? "decide" : "small");
+  // Easy ones first (the lead, 8 Dec 2026, option A): the small changes open the list when there are any.
+  const [chosenView, setView] = useState<View>(w.small.length > 0 ? "small" : "decide");
+  // Once the last small change is answered, the list moves on to what is left to decide instead of showing nothing.
+  const view: View = chosenView === "small" && w.small.length === 0 && w.toDecide.length > 0 ? "decide" : chosenView;
   const [only, setOnly] = useState<Only>(null);
   const [circle, setCircle] = useState<string>("");
   const [filterOpen, setFilterOpen] = useState(false);
@@ -275,6 +278,7 @@ function SeraList({
     pay,
     acts,
     maySetPay,
+    folded: shownList.length > GROUP_OPEN_MAX,
     onCompare: (d) => {
       backTo.current = d.key;
       setComparing(d.key);
@@ -382,6 +386,24 @@ function SeraList({
   useEffect(() => {
     if (acts.strip) setAnnounce(acts.strip.words);
   }, [acts.strip]);
+  // ONE PRESS FOR THE EASY ONES (option A): it ticks every small change shown and opens the sheet that names what
+  // happens to each before anything is written. It never takes by itself, and leaves out what Tick all shown leaves out.
+  const nTakeAll = tickable.length;
+  const takeAll = view === "small" && only === null && nTakeAll > 1 && (
+    <button
+      type="button"
+      data-bulk="take-all"
+      aria-disabled={acts.busy || undefined}
+      onClick={(e) => {
+        if (acts.busy) return;
+        acts.tickAll(tickable.map((d) => d.key));
+        acts.openSheet("take", e.currentTarget);
+      }}
+      className={`${primary} px-4`}
+    >
+      <Trans context="sera answers">Take all {nTakeAll}</Trans>
+    </button>
+  );
   const status_ = waiting.length > 0 && (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <p className="text-sm text-muted-foreground">
@@ -394,6 +416,7 @@ function SeraList({
           <Trans context="sera answers">Tick all shown</Trans>
         </button>
       )}
+      {takeAll}
     </div>
   );
   // What waits in a draft (R13). The strip that says what the last act did is a direct child of the
@@ -465,13 +488,14 @@ function SeraList({
   const chipRow = waiting.length > 0 && (
     <div className="flex flex-col gap-3">
       <div role="group" aria-label={t({ message: "Show", context: "sera changes" })} className="flex flex-wrap gap-2">
-        {w.toDecide.length > 0 ? (
-          <button type="button" aria-pressed={view === "decide" && only === null} onClick={() => { setView("decide"); setOnly(null); }} className={pressed(view === "decide" && only === null)}>
-            <Trans context="sera changes">To decide {nDecide}</Trans>
-          </button>
-        ) : (
+        {nSmall > 0 && (
           <button type="button" aria-pressed={view === "small" && only === null} onClick={() => { setView("small"); setOnly(null); }} className={pressed(view === "small" && only === null)}>
             <Trans context="sera changes">Small changes {nSmall}</Trans>
+          </button>
+        )}
+        {nDecide > 0 && (
+          <button type="button" aria-pressed={view === "decide" && only === null} onClick={() => { setView("decide"); setOnly(null); }} className={pressed(view === "decide" && only === null)}>
+            <Trans context="sera changes">To decide {nDecide}</Trans>
           </button>
         )}
         {nChecks > 0 && (
@@ -484,10 +508,10 @@ function SeraList({
             <Trans context="sera changes">Conflicts {nConflicts}</Trans>
           </button>
         )}
+        {/* The circle filter and the keyboard sit under one More (option A), so the row holds the lanes alone. */}
         <button type="button" aria-expanded={filterOpen} aria-controls={`${ids}-filter`} onClick={() => setFilterOpen((o) => !o)} className={pressed(false)}>
-          <Trans context="sera changes">Filter</Trans>
+          <Trans context="sera changes">More</Trans>
         </button>
-        <KeysToggle on={keysOn} set={setKeysOn} />
       </div>
       <KeysLegend on={keysOn} />
       {filterOpen && (
@@ -513,6 +537,9 @@ function SeraList({
               ))}
             </select>
           </label>
+          <div className="flex items-end">
+            <KeysToggle on={keysOn} set={setKeysOn} />
+          </div>
         </div>
       )}
     </div>

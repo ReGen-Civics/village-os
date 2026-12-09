@@ -691,6 +691,7 @@ export default function Profile() {
             </div>
           </div>
 
+          <NextOnRoad path={path} onRoad={() => onTab("road")} place="phone" />
           <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mt-6 grid items-start gap-6 sm:gap-8 lg:-mt-10 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
             {/* THE PLATE: who you are playing, first. No rung on the face (the prune). */}
             <ProfileHero
