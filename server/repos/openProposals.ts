@@ -416,6 +416,7 @@ export const ANONYMISE_REMOVES = [
   "$.photo",
   "$.socials",
   "$.facesDeclined",
+  "$.aiNotes",
   "$.references",
   "$.backgroundCheck",
   "$.about",
@@ -790,6 +791,19 @@ export async function declineOpenProposalFace(db: Db, id: string, which: "social
   const [r] = await db.query<ResultSetHeader>(
     `UPDATE open_role_proposals SET body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.facesDeclined', JSON_MERGE_PATCH(COALESCE(JSON_EXTRACT(body_json, '$.facesDeclined'), JSON_OBJECT()), JSON_OBJECT(?, ?))) ${FACES_LIVE}`,
     [which, at.toISOString(), id],
+  );
+  return r.affectedRows > 0;
+}
+
+/**
+ * Keep the neutral AI note for one role of a live, unanonymised proposal (shared/applicantNote.ts). The note goes with
+ * the rest when the proposal is anonymised (`$.aiNotes` in ANONYMISE_REMOVES). True when the proposal took it.
+ */
+export async function setOpenProposalAiNote(db: Db, id: string, roleId: string, kept: { note: unknown; version: string; at: string }): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE open_role_proposals SET body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.aiNotes', JSON_MERGE_PATCH(COALESCE(JSON_EXTRACT(body_json, '$.aiNotes'), JSON_OBJECT()), JSON_OBJECT(?, JSON_EXTRACT(?, '$')))) " +
+      "WHERE id = ? AND status IN ('confirmed', 'adopted') AND anonymised_at IS NULL",
+    [roleId, JSON.stringify(kept), id],
   );
   return r.affectedRows > 0;
 }
