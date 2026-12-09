@@ -17,7 +17,8 @@ import { BadgeCheck, CalendarDays, Clock, Compass, DoorOpen, Globe2, Handshake, 
 import { Canopy, MushroomNetwork, SeedPin, SeedPod, SunLeaf } from "@/components/sacred/living";
 import { useLingui } from "@lingui/react/macro";
 import { useCardHeadings } from "@/components/playerCard/cardHeadings";
-import { SECTION_WORDS, type RoleCardSections } from "@shared/roleCardSections";
+import type { RoleCardSections } from "@shared/roleCardSections";
+import { useSectionReaderWords } from "./sectionWords";
 import { roleCardView } from "@shared/roleCardView";
 import { roleArtFor } from "@shared/roleDraft";
 import { useRoleArt } from "@/lib/natureArt";
@@ -168,6 +169,7 @@ function useTabs(): PieceTab[] {
 
 export default function FoundingRoleCard(p: FoundingRoleCardProps) {
   const W = useCardHeadings();
+  const SW = useSectionReaderWords(); // the section headings in the reader's language (./sectionWords.ts)
   const { t, i18n } = useLingui();
   const { seat, lifted } = p;
   const tabs = useTabs();
@@ -339,13 +341,13 @@ export default function FoundingRoleCard(p: FoundingRoleCardProps) {
         <div className="grid gap-5 @4xl:grid-cols-2">
           {bg.length > 0 && (
             <div data-testid="ideal-background">
-              <Sub as={SubH}>{SECTION_WORDS.idealBackground}</Sub>
+              <Sub as={SubH}>{SW.idealBackground}</Sub>
               <Tiles lines={bg} icon={BadgeCheck} />
             </div>
           )}
           {qualities.length > 0 && (
             <div data-testid="qualities">
-              <Sub as={SubH}>{SECTION_WORDS.qualities}</Sub>
+              <Sub as={SubH}>{SW.qualities}</Sub>
               <Tiles lines={qualities} icon={Sprout} />
             </div>
           )}
@@ -353,7 +355,7 @@ export default function FoundingRoleCard(p: FoundingRoleCardProps) {
       ),
     });
   }
-  if (p.pay) pieces.push({ key: "rewards", tab: t({ message: "Compensation", context: "founding card piece, short" }), icon: SeedPod, title: SECTION_WORDS.payShape, body: p.pay });
+  if (p.pay) pieces.push({ key: "rewards", tab: t({ message: "Compensation", context: "founding card piece, short" }), icon: SeedPod, title: SW.payShape, body: p.pay });
   // Never an empty panel (screenshot check of 1.3.38): a role with no steps or goals written says so in one line.
   const chosenShown = roleCardParamsShown(chosenSeat);
   pieces.push({
