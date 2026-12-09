@@ -5672,6 +5672,11 @@ msgctxt "server message: agent tokens"
 msgid "Only an admin whose role carries the live view for QA can make a live.view.admin token"
 msgstr "Only an admin whose role carries the live view for QA can make a live.view.admin token"
 
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org drafts"
+msgid "changes must be a list, each change with op, orgRoleId and payload"
+msgstr "changes must be a list, each change with op, orgRoleId and payload"
+
 #: client/src/components/admin/ClosingPolicyEditor.tsx
 msgid "How what is left is shared"
 msgstr "How what is left is shared"
@@ -103141,6 +103146,11 @@ msgstr "Write the pilot acknowledgement and its version. A new version asks ever
 msgctxt "StageFloorPicker, legend"
 msgid "Stage floor"
 msgstr "Stage floor"
+
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org drafts"
+msgid "Send at most {max} changes with a new draft"
+msgstr "Send at most {max} changes with a new draft"
 
 #: client/src/components/places/CuratorImage.tsx
 #~ msgctxt "CuratorImage, aria-label"
