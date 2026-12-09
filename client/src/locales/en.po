@@ -916,6 +916,11 @@ msgctxt "Spring plot packet, the test letter step: title"
 msgid "Nursery: one test letter"
 msgstr "Nursery: one test letter"
 
+#: client/src/components/admin/gate/CardVotes.tsx
+msgctxt "admin gate card, what was recorded after taking a vote back"
+msgid "Your vote is taken back."
+msgstr "Your vote is taken back."
+
 #: client/src/components/roleEdit/SeraPanel.tsx
 msgctxt "role editor sera"
 msgid "Sera's:"
@@ -7000,6 +7005,11 @@ msgstr "the token list"
 msgctxt "save bar, what is being saved: who writes back for each path"
 msgid "the path contacts"
 msgstr "the path contacts"
+
+#: client/src/lib/serverWords/families/dial.ts
+msgctxt "server message: dial write"
+msgid "{asked} people hold the roles asked, and nobody is asked about their own proposal, so a round one of them proposes can never reach {value} yeses. Choose {sure} or fewer, or ask more roles."
+msgstr "{asked} people hold the roles asked, and nobody is asked about their own proposal, so a round one of them proposes can never reach {value} yeses. Choose {sure} or fewer, or ask more roles."
 
 #: client/src/components/power/OrgChart.tsx
 msgctxt "the org chart, a village with no circles or roles yet"
@@ -22716,9 +22726,9 @@ msgid "Photo at the top of a run (optional)"
 msgstr "Photo at the top of a run (optional)"
 
 #: client/src/lib/serverWords/families/dial.ts
-msgctxt "server message: dial write"
-msgid "Only {asked} people hold roles in the village's circles, so a round can never reach {value} yeses. Choose {asked} or fewer, or give roles to more people."
-msgstr "Only {asked} people hold roles in the village's circles, so a round can never reach {value} yeses. Choose {asked} or fewer, or give roles to more people."
+#~ msgctxt "server message: dial write"
+#~ msgid "Only {asked} people hold roles in the village's circles, so a round can never reach {value} yeses. Choose {asked} or fewer, or give roles to more people."
+#~ msgstr "Only {asked} people hold roles in the village's circles, so a round can never reach {value} yeses. Choose {asked} or fewer, or give roles to more people."
 
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, placeholder"
@@ -45924,6 +45934,11 @@ msgctxt "CloseBeat, dt"
 msgid "Of a possible"
 msgstr "Of a possible"
 
+#: client/src/components/admin/gate/CardVotes.tsx
+msgctxt "admin gate card, the vote buttons' group for one role of several"
+msgid "Your vote on {first} for {roleName}"
+msgstr "Your vote on {first} for {roleName}"
+
 #: client/src/components/roleCard/FoundingTeam.tsx
 msgctxt "founding team, no role open"
 msgid "Choose a role to read it in full."
@@ -49823,6 +49838,11 @@ msgstr "Close search"
 msgctxt "content editor, legal and tax section, help line of the membership contributionParagraph box"
 msgid "The full paragraph in the body of the Love Letter."
 msgstr "The full paragraph in the body of the Love Letter."
+
+#: client/src/pages/Review.tsx
+msgctxt "Review, the folded intro"
+msgid "How this works"
+msgstr "How this works"
 
 #: client/src/components/Layout.tsx
 #~ msgctxt "Layout, Link"
@@ -59725,9 +59745,9 @@ msgid "Not the same: let it stand alone"
 msgstr "Not the same: let it stand alone"
 
 #: client/src/lib/serverWords/families/dial.ts
-msgctxt "server message: dial write"
-msgid "Only {asked} people hold the roles asked, so a round can never reach {value} yeses. Choose {asked} or fewer, or ask more roles."
-msgstr "Only {asked} people hold the roles asked, so a round can never reach {value} yeses. Choose {asked} or fewer, or ask more roles."
+#~ msgctxt "server message: dial write"
+#~ msgid "Only {asked} people hold the roles asked, so a round can never reach {value} yeses. Choose {asked} or fewer, or ask more roles."
+#~ msgstr "Only {asked} people hold the roles asked, so a round can never reach {value} yeses. Choose {asked} or fewer, or ask more roles."
 
 #. placeholder {0}: d.listed
 #. placeholder {1}: d.unlisted
@@ -61706,6 +61726,11 @@ msgctxt "stages editor, a stage's short line box"
 msgid "Short line"
 msgstr "Short line"
 
+#: client/src/lib/serverWords/families/dial.ts
+msgctxt "server message: dial write"
+msgid "These roles are held by {asked} people, and nobody is asked about their own proposal, so a round one of them proposes could never reach the {value} yeses the village sets. Lower the fewest yeses to {sure} first, or name more roles."
+msgstr "These roles are held by {asked} people, and nobody is asked about their own proposal, so a round one of them proposes could never reach the {value} yeses the village sets. Lower the fewest yeses to {sure} first, or name more roles."
+
 #: client/src/lib/serverWords/families/apply.ts
 msgctxt "server message: apply due"
 msgid "A veto carries a reason. Say what you saw, so the village can answer it."
@@ -62368,6 +62393,11 @@ msgstr "With your screenshot, and {markCount} marks on it."
 msgctxt "PullACard, p"
 msgid "Card {0} · pulled by {1}"
 msgstr "Card {0} · pulled by {1}"
+
+#: client/src/lib/noticeKindWordsI18n.ts
+msgctxt "the bell: why a notice of this kind matters, kind role_proposal_round_stuck"
+msgid "A role proposal's round cannot reach the village's fewest yeses with the people who can still answer. It waits until more people hold the roles asked or the fewest yeses is lowered."
+msgstr "A role proposal's round cannot reach the village's fewest yeses with the people who can still answer. It waits until more people hold the roles asked or the fewest yeses is lowered."
 
 #: client/src/components/openProposal/TermsWeOffer.tsx
 msgctxt "a proposal's saved split"
@@ -72307,6 +72337,11 @@ msgctxt "the Store, the rail: This moon, when the budget is read by members only
 msgid "Open to members of the village."
 msgstr "Open to members of the village."
 
+#: client/src/components/admin/gate/CardVotes.tsx
+msgctxt "admin gate card, said after Undo on a vote"
+msgid "Undone. Your vote is as it was."
+msgstr "Undone. Your vote is as it was."
+
 #: client/src/components/admin/hall/HallArrangement.tsx
 msgctxt "admin garden, the Hall's Next card: the kind and the day it arrived"
 msgid "{what} · waiting since {since}"
@@ -77722,6 +77757,11 @@ msgstr "{0} raised with {1}"
 msgctxt "PlanEditor, button"
 msgid "<0/>Edit the plan"
 msgstr "<0/>Edit the plan"
+
+#: client/src/lib/serverWords/families/dial.ts
+msgctxt "server message: dial write"
+msgid "{asked} people hold roles in the village's circles, and nobody is asked about their own proposal, so a round one of them proposes can never reach {value} yeses. Choose {sure} or fewer, or give roles to more people."
+msgstr "{asked} people hold roles in the village's circles, and nobody is asked about their own proposal, so a round one of them proposes can never reach {value} yeses. Choose {sure} or fewer, or give roles to more people."
 
 #: client/src/components/calendar/CommunityCalendarCard.tsx
 msgctxt "community calendar card, expand the card"
@@ -96075,6 +96115,11 @@ msgctxt "proposed changes"
 msgid "I checked its page, and this change is not there yet"
 msgstr "I checked its page, and this change is not there yet"
 
+#: client/src/components/admin/gate/CardVotes.tsx
+msgctxt "admin gate card, undo the vote just given"
+msgid "Undo"
+msgstr "Undo"
+
 #: client/src/components/admin/RoleCcosEditor.tsx
 msgctxt "role words editor, limit under a text box"
 msgid "Up to {maxChars} characters."
@@ -105534,6 +105579,11 @@ msgctxt "server message: agent tokens"
 msgid "Unknown scope: {slice}"
 msgstr "Unknown scope: {slice}"
 
+#: client/src/lib/serverWords/families/dial.ts
+msgctxt "server message: dial write"
+msgid "These roles are held by only 1 person, so a round could never reach the {value} yeses the village sets. Lower the fewest yeses to 1 first, or name more roles."
+msgstr "These roles are held by only 1 person, so a round could never reach the {value} yeses the village sets. Lower the fewest yeses to 1 first, or name more roles."
+
 #: client/src/components/admin/AdminHeader.tsx
 msgid "Handled today on this device: {handled}"
 msgstr "Handled today on this device: {handled}"
@@ -108604,6 +108654,11 @@ msgstr "Gene Keys"
 msgctxt "server message: power group create"
 msgid "Say in a sentence what this group is for. It becomes the group's own description."
 msgstr "Say in a sentence what this group is for. It becomes the group's own description."
+
+#: client/src/lib/serverWords/families/dial.ts
+msgctxt "server message: dial write"
+msgid "With no roles named, only 1 person holds a role in the village's circles, so a round could never reach the {value} yeses the village sets. Lower the fewest yeses to 1 first, or name the roles that consent."
+msgstr "With no roles named, only 1 person holds a role in the village's circles, so a round could never reach the {value} yeses the village sets. Lower the fewest yeses to 1 first, or name the roles that consent."
 
 #: client/src/components/openProposal/onboardingWords.ts
 msgctxt "applicant onboarding: primary.follow_up"
@@ -114436,6 +114491,11 @@ msgctxt "consent between meetings: status"
 msgid "Withdrawn"
 msgstr "Withdrawn"
 
+#: client/src/components/admin/gate/CardVotes.tsx
+msgctxt "admin gate card, what was recorded after a vote up"
+msgid "Your vote: Up."
+msgstr "Your vote: Up."
+
 #: client/src/components/admin/comms/ApplicantAudience.tsx
 msgctxt "Letters, applicant audience"
 msgid "No proposal matches that name."
@@ -117723,6 +117783,11 @@ msgstr "{0, plural, one {# need in scope} other {# needs in scope}}"
 msgctxt "server message: upload"
 msgid "Open the list first. Removal only ever happens against a list somebody has looked at."
 msgstr "Open the list first. Removal only ever happens against a list somebody has looked at."
+
+#: client/src/components/roleProposal/consentWords.ts
+msgctxt "circle consent: stuckTitle"
+msgid "A role proposal's round cannot pass as it stands"
+msgstr "A role proposal's round cannot pass as it stands"
 
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: ADMIN_WORDS: rhythm.cycleId"
@@ -129986,6 +130051,11 @@ msgctxt "role measures, empty"
 msgid "Nothing has been stamped yet."
 msgstr "Nothing has been stamped yet."
 
+#: client/src/components/admin/gate/CardVotes.tsx
+msgctxt "admin gate card, what was recorded after a vote down"
+msgid "Your vote: Down."
+msgstr "Your vote: Down."
+
 #: client/src/components/roleEdit/EditRoleButton.tsx
 msgctxt "role card, opens the role editor"
 msgid "Edit this role"
@@ -131694,6 +131764,11 @@ msgctxt "failures report, freshness line while the first run is under way"
 msgid "The report's first run is under way. Reload in a few minutes."
 msgstr "The report's first run is under way. Reload in a few minutes."
 
+#: client/src/lib/noticeKindWordsI18n.ts
+msgctxt "the bell: several notices of one kind batched into a line, kind role_proposal_round_stuck"
+msgid "{n} role proposal rounds that cannot pass as they stand."
+msgstr "{n} role proposal rounds that cannot pass as they stand."
+
 #: client/src/components/QuestCrews.tsx
 msgctxt "QuestCrews, button"
 msgid "<0/>Invite link"
@@ -133372,6 +133447,11 @@ msgstr "a member"
 msgctxt "stage, where a milestone stands"
 msgid "In progress"
 msgstr "In progress"
+
+#: client/src/lib/serverWords/families/dial.ts
+msgctxt "server message: dial write"
+msgid "With no roles named, {asked} people hold roles in the village's circles, and nobody is asked about their own proposal, so a round one of them proposes could never reach the {value} yeses the village sets. Lower the fewest yeses to {sure} first, or name the roles that consent."
+msgstr "With no roles named, {asked} people hold roles in the village's circles, and nobody is asked about their own proposal, so a round one of them proposes could never reach the {value} yeses the village sets. Lower the fewest yeses to {sure} first, or name the roles that consent."
 
 #: client/src/components/admin/goLivePlan.ts
 msgctxt "go live plan, step 10 (payments), why the step exists"
@@ -148202,6 +148282,11 @@ msgstr "Safety on site: age, badges and note"
 msgctxt "VotingWeightsPanel, p"
 msgid "A ballot copies who may vote and how much each of them weighs at the moment it opens, and keeps that copy for its whole life. Anything you change here applies to the next vote. A vote already running keeps the weights it started with."
 msgstr "A ballot copies who may vote and how much each of them weighs at the moment it opens, and keeps that copy for its whole life. Anything you change here applies to the next vote. A vote already running keeps the weights it started with."
+
+#: client/src/components/roleProposal/consentWords.ts
+msgctxt "circle consent: stuck"
+msgid "The village's fewest yeses is {needs}, and only {canAnswer} of the people asked can still answer, so this round cannot pass. It waits until more people hold the roles asked or the fewest yeses is lowered. Nothing decides it on its own."
+msgstr "The village's fewest yeses is {needs}, and only {canAnswer} of the people asked can still answer, so this round cannot pass. It waits until more people hold the roles asked or the fewest yeses is lowered. Nothing decides it on its own."
 
 #: client/src/components/admin/goLivePlan.ts
 msgctxt "go live plan, account or tool resend, the note under it"

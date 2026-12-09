@@ -56,7 +56,7 @@
    "file": "notices.json",
    "idForm": "notice:<type>",
    "source": "NOTIFICATION_KINDS in shared/notificationKinds.ts, with words from shared/notificationKindWords.ts",
-   "count": 142,
+   "count": 143,
    "withoutWords": 0
   },
   "vote": {
@@ -70,7 +70,7 @@
    "file": "jobs.json",
    "idForm": "job:<name>",
    "source": "every registerJob(...) in the server",
-   "count": 85,
+   "count": 86,
    "withoutWords": 0
   },
   "tool": {
