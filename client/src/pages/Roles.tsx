@@ -354,11 +354,11 @@ export default function Roles() {
   const [showUnlisted, setShowUnlisted] = useState(false);
   useEffect(() => {
     let live = true;
-    void readFoundingTeam().then((a) => live && setFounding(a));
+    void readFoundingTeam(locale).then((a) => live && setFounding(a));
     return () => {
       live = false;
     };
-  }, [foundingTries]);
+  }, [foundingTries, locale]);
   // Who may say what a seat is held for. The server refuses everybody else by
   // itself; this only decides whether the control is drawn.
   const { user } = useAuth();

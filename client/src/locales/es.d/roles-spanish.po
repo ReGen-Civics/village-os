@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# needs-native-review: the roles journey in Spanish (Nikita's review), 2026-12-09
+#: client/src/components/roleCard/FoundingLineup.tsx
+msgctxt "founding team tally: roles opening after the founding team"
+msgid "{laterCount} opening next"
+msgstr "{laterCount} se abren después"

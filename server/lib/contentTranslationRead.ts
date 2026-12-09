@@ -21,11 +21,12 @@
  */
 import { villageDocEnglishAt } from "../../shared/villageDocTranslation";
 import type { Pool } from "mysql2/promise";
-import { PROTECTED_PAGES, ROLE_CARD_LIST_FIELDS, translatableLocales, translationTarget } from "../../shared/contentTranslation";
+import { PROTECTED_PAGES, ROLE_CARD_API_KEY, ROLE_CARD_LIST_FIELDS, ROLE_CARD_PARAM_LIST_FIELDS, ROLE_CARD_PAY_NOTE, translatableLocales, translationTarget } from "../../shared/contentTranslation";
 import { PAGE_SECTION_PREFIX, pageSpecForSection } from "../../shared/pageContent";
 import { resolvePageRaw } from "../../shared/pageContent/resolve";
 import type { RoleCardSections } from "../../shared/roleCardSections";
 import { sourceHash, translationsFor, type ContentTranslationRow } from "../repos/contentTranslations";
+import { payNoteOf } from "./contentTranslationSource";
 
 export const LOCALE_HEADER = "x-village-locale";
 
@@ -49,31 +50,37 @@ export function readerLocale(req: { get?: (h: string) => string | undefined; hea
   return translatableLocales().includes(tag) ? tag : null;
 }
 
-/** The org_roles column a field address names, as the role reads it in the API. */
-const ROLE_FIELD: Readonly<Record<string, string>> = {
-  name: "name",
-  aim: "aim",
-  domain: "domain",
-  why_it_matters: "whyItMatters",
-  authority: "authority",
-  first_year_outcomes: "firstYearOutcomes",
-  first_90_day_outcomes: "first90DayOutcomes",
-  location_expectations: "locationExpectations",
-  compensation_reality: "compensationReality",
-  evidence_required: "evidenceRequired",
-  exists_while: "existsWhile",
-  signs_stretched: "signsStretched",
-  flows_back: "flowsBack",
-  step_back: "stepBack",
-  time_commitment: "timeCommitment",
-  accountabilities: "accountabilities",
-  authorities: "authorities",
-  responsibilities: "responsibilities",
-  bring_me: "bringMe",
-  not_mine: "notMine",
-};
+const LISTS: ReadonlySet<string> = new Set<string>([...ROLE_CARD_LIST_FIELDS, ...ROLE_CARD_PARAM_LIST_FIELDS]);
+const IN_CARD: ReadonlySet<string> = new Set<string>([...ROLE_CARD_PARAM_LIST_FIELDS, ROLE_CARD_PAY_NOTE]);
 
-const LISTS: ReadonlySet<string> = new Set(ROLE_CARD_LIST_FIELDS);
+/**
+ * Where a role_card row's words sit as the API serves a role: its own key ("aim", "accountabilities"), or a key
+ * inside the seat's `card` for a card parameter or the pay note. Null for an address no reader is served.
+ */
+export function roleFieldAt(field: string): { inCard: boolean; key: string; line: number | null } | null {
+  const [col, n, more] = field.split(".");
+  const key = ROLE_CARD_API_KEY[col];
+  if (!key || more !== undefined || LISTS.has(col) !== (n !== undefined)) return null;
+  return { inCard: IN_CARD.has(col), key, line: n === undefined ? null : Number(n) };
+}
+
+/**
+ * Lay one row's words into `into` at `at` when it translates exactly `english` (a line of it, for a list), and say
+ * whether it did. A list is laid whole, English where a line has none.
+ */
+export function placeRoleWords(into: Record<string, string | string[]>, at: { key: string; line: number | null }, english: unknown, row: ContentTranslationRow): boolean {
+  if (at.line === null) {
+    if (!fresh(row, text(english))) return false;
+    into[at.key] = row.text;
+    return true;
+  }
+  const lines = Array.isArray(english) ? english.map(String) : [];
+  if (!fresh(row, text(lines[at.line]))) return false;
+  const out = (into[at.key] as string[] | undefined) ?? [...lines];
+  out[at.line] = row.text;
+  into[at.key] = out;
+  return true;
+}
 
 const text = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v : null);
 
@@ -86,8 +93,13 @@ const fresh = (row: ContentTranslationRow, english: string | null) => english !=
 export interface RoleCardTranslation {
   /** The role's fields in the reader's language, keyed as the API names them. Lists are whole, English where a line has none. */
   seat: Record<string, string | string[]>;
+  /**
+   * The card's parameters in the reader's language, keyed as `seat.card` names them ("selectionCriteria"), and the
+   * pay group's note as "payNote" (it belongs at `card.publicPay.note`). Lists are whole, as in `seat`.
+   */
+  card: Record<string, string | string[]>;
   /** The founding sections' words in the reader's language. */
-  sections: Partial<Pick<RoleCardSections, "aiSupport" | "payNote" | "paySplitNote" | "idealBackground" | "qualities" | "payShape">>;
+  sections: Partial<Pick<RoleCardSections, "aiSupport" | "payNote" | "paySplitNote" | "where" | "idealBackground" | "qualities" | "onboarding" | "payShape" | "deliverables">>;
   /** The addresses shown from a machine draft ("role_card:aim"), for the page to mark. */
   machine: string[];
   locale: string;
@@ -104,43 +116,44 @@ export async function roleCardTranslation(
   role: Record<string, unknown> & { id: string },
   sections: RoleCardSections | null,
   locale: string,
+  /** `approvedOnly`: only what a person accepted, for a surface that cannot mark a machine's words (the roles list). */
+  opts: { approvedOnly?: boolean } = {},
 ): Promise<RoleCardTranslation | null> {
   const [cardRows, sectionRows] = await Promise.all([
     translationsFor(pool, "role_card", [role.id], locale),
     sections ? translationsFor(pool, "role_card_sections", [role.id], locale) : Promise.resolve([]),
   ]);
-  const out: RoleCardTranslation = { seat: {}, sections: {}, machine: [], locale };
+  const out: RoleCardTranslation = { seat: {}, card: {}, sections: {}, machine: [], locale };
   const take = (row: ContentTranslationRow) => {
     if (machineWritten(row)) out.machine.push(`${row.kind}:${row.field}`);
   };
+  const shown = (row: ContentTranslationRow) => !opts.approvedOnly || row.status === "approved";
 
   for (const row of cardRows) {
-    if (!translationTarget(row.kind, row.refKey, row.field).ok) continue;
-    const [col, n] = row.field.split(".");
-    const key = ROLE_FIELD[col];
-    if (!key) continue;
-    if (LISTS.has(col)) {
-      const english = Array.isArray(role[key]) ? (role[key] as unknown[]).map(String) : [];
-      const i = Number(n);
-      if (!fresh(row, text(english[i]))) continue;
-      const lines = (out.seat[key] as string[] | undefined) ?? [...english];
-      lines[i] = row.text;
-      out.seat[key] = lines;
-    } else {
-      if (n !== undefined || !fresh(row, text(role[key]))) continue;
-      out.seat[key] = row.text;
-    }
+    if (!shown(row) || !translationTarget(row.kind, row.refKey, row.field).ok) continue;
+    const at = roleFieldAt(row.field);
+    if (!at) continue;
+    // The pay note is the terms' own, read as the card projection reads it; every other word is the role's.
+    const english = row.field === ROLE_CARD_PAY_NOTE ? payNoteOf(role.termsOffer) : role[at.key];
+    if (!placeRoleWords(at.inCard ? out.card : out.seat, at, english, row)) continue;
     take(row);
   }
 
   if (sections) {
     for (const row of sectionRows) {
-      if (!translationTarget(row.kind, row.refKey, row.field).ok) continue;
+      if (!shown(row) || !translationTarget(row.kind, row.refKey, row.field).ok) continue;
       const [key, n, sub] = row.field.split(".");
-      if (key === "aiSupport" || key === "payNote" || key === "paySplitNote") {
+      if (key === "aiSupport" || key === "payNote" || key === "paySplitNote" || key === "where") {
         if (!fresh(row, text(sections[key]))) continue;
         out.sections[key] = row.text;
-      } else if (key === "idealBackground" || key === "qualities") {
+      } else if (key === "deliverables" && (sub === "title" || sub === "workstream" || sub === "feeds")) {
+        const english = sections.deliverables ?? [];
+        const row0 = english[Number(n)];
+        if (!row0 || !fresh(row, text(row0[sub]))) continue;
+        const rows = out.sections.deliverables ?? english.map((d) => ({ ...d }));
+        rows[Number(n)] = { ...rows[Number(n)], [sub]: row.text };
+        out.sections.deliverables = rows;
+      } else if (key === "idealBackground" || key === "qualities" || key === "onboarding") {
         const english = sections[key] ?? [];
         if (!fresh(row, text(english[Number(n)]))) continue;
         const lines = out.sections[key] ?? [...english];
@@ -158,7 +171,7 @@ export async function roleCardTranslation(
     }
   }
 
-  return Object.keys(out.seat).length || Object.keys(out.sections).length ? out : null;
+  return Object.keys(out.seat).length || Object.keys(out.card).length || Object.keys(out.sections).length ? out : null;
 }
 
 export interface PageTranslation {

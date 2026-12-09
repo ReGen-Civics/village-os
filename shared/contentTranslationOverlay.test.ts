@@ -37,6 +37,17 @@ describe("the role card overlay", () => {
     expect(overlaySections(null, t)).toBeNull();
   });
 
+  it("lays the card's parameters and pay note only where the seat's card carries them", () => {
+    const t = readRoleCardTranslation({ locale: "es", seat: {}, card: { selectionCriteria: ["Conoce los impuestos"], payNote: "Abierto a negociación.", languages: 3 }, sections: {}, machine: [] })!;
+    expect(t.card).toEqual({ selectionCriteria: ["Conoce los impuestos"], payNote: "Abierto a negociación." });
+    const seat = { id: "r", card: { selectionCriteria: ["Knows tax"], publicPay: { kind: "tbd", note: "Open for negotiation." } } };
+    expect(overlaySeat(seat, t)).toEqual({ id: "r", card: { selectionCriteria: ["Conoce los impuestos"], publicPay: { kind: "tbd", note: "Abierto a negociación." } } });
+    // A visitor's card that was sent no pay group and no criteria gains neither.
+    const bare = { id: "r", card: { languages: ["Spanish"] } };
+    expect(overlaySeat(bare, t)).toBe(bare);
+    expect(readRoleCardTranslation({ locale: "es", seat: {}, sections: {} })!.card).toBeUndefined();
+  });
+
   it("reads nothing from a malformed answer", () => {
     expect(readRoleCardTranslation(null)).toBeNull();
     expect(readRoleCardTranslation({ seat: {} })).toBeNull();

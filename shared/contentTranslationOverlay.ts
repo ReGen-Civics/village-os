@@ -10,6 +10,8 @@ import type { RoleCardSections } from "./roleCardSections";
 /** What the server sends for one role card (`translation` on GET /api/org/role-card/:id). */
 export interface RoleCardTranslationWire {
   seat: Record<string, string | string[]>;
+  /** The card's parameters (`seat.card.<key>`) and its pay note ("payNote", at `card.publicPay.note`). Absent from an older server. */
+  card?: Record<string, string | string[]>;
   sections: Partial<RoleCardSections>;
   machine: string[];
   locale: string;
@@ -31,9 +33,13 @@ export function readRoleCardTranslation(v: unknown): RoleCardTranslationWire | n
   if (!v || typeof v !== "object") return null;
   const t = v as Record<string, unknown>;
   if (typeof t.locale !== "string" || !t.seat || typeof t.seat !== "object" || !t.sections || typeof t.sections !== "object") return null;
-  const seat: Record<string, string | string[]> = {};
-  for (const [k, x] of Object.entries(t.seat as Record<string, unknown>)) if (typeof x === "string" || isStrings(x)) seat[k] = x;
-  return { seat, sections: t.sections as Partial<RoleCardSections>, machine: isStrings(t.machine) ? t.machine : [], locale: t.locale };
+  const words = (o: unknown): Record<string, string | string[]> => {
+    const out: Record<string, string | string[]> = {};
+    if (o && typeof o === "object") for (const [k, x] of Object.entries(o as Record<string, unknown>)) if (typeof x === "string" || isStrings(x)) out[k] = x;
+    return out;
+  };
+  const card = words(t.card);
+  return { seat: words(t.seat), ...(Object.keys(card).length ? { card } : {}), sections: t.sections as Partial<RoleCardSections>, machine: isStrings(t.machine) ? t.machine : [], locale: t.locale };
 }
 
 /** Read a page's translation off the wire; null when it is absent or malformed. */
@@ -46,9 +52,24 @@ export function readPageTranslation(v: unknown): PageTranslationWire | null {
   return { fields, machine: isStrings(t.machine) ? t.machine : [], locale: t.locale, ...(t.readingCopy === true ? { readingCopy: true } : {}) };
 }
 
-/** The role as the card draws it, in the reader's language where it is translated. */
+/**
+ * The role as the card draws it, in the reader's language where it is translated: its own fields, and the card's
+ * parameters and pay note where the seat's card already carries them (a word its tier was not sent stays out).
+ */
 export function overlaySeat<T extends Record<string, unknown>>(seat: T, t: RoleCardTranslationWire | null): T {
-  return t && Object.keys(t.seat).length ? { ...seat, ...t.seat } : seat;
+  if (!t) return seat;
+  const card = seat.card && typeof seat.card === "object" ? (seat.card as Record<string, unknown>) : null;
+  let nextCard: Record<string, unknown> | null = null;
+  if (card && t.card) {
+    for (const [k, v] of Object.entries(t.card)) {
+      if (k === "payNote") {
+        const pay = card.publicPay && typeof card.publicPay === "object" ? (card.publicPay as Record<string, unknown>) : null;
+        if (pay && typeof v === "string") nextCard = { ...(nextCard ?? card), publicPay: { ...pay, note: v } };
+      } else if (k in card) nextCard = { ...(nextCard ?? card), [k]: v };
+    }
+  }
+  if (!Object.keys(t.seat).length && !nextCard) return seat;
+  return { ...seat, ...t.seat, ...(nextCard ? { card: nextCard } : {}) };
 }
 
 /** The founding sections as the card draws them, in the reader's language where translated. */
