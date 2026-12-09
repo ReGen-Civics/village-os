@@ -63,11 +63,11 @@ describe("the applicant's six stages", () => {
   it("REFINE AT EVERY STAGE (the lead, 27 Nov 2026): Received and Our review offer the refine button too, the open conversation's first", () => {
     const refine = { open: true, frozen: false, why: "a", aim: "b", versions: 0 };
     const received = statusView("en", served({ sixStages: six("received", refine) }));
-    expect(received.tasks?.map((t) => [t.key, t.action])).toEqual([["proposal", "Refine your proposal"]]);
+    expect(received.tasks?.map((t) => [t.key, t.action])).toEqual([["proposal", "Change your application"]]);
     expect(received.refine).not.toBeNull();
     const bookNow = { role: "Operations Role", label: "Ops", url: "https://cal.example.test/ops", links: [{ who: null, url: "https://cal.example.test/ops" }] };
     const review = statusView("en", served({ sixStages: six("review", refine), bookNow }));
-    expect(review.tasks?.map((t) => [t.key, t.action])).toEqual([["conversation", "Book with Ops"], ["proposal", "Refine your proposal"]]);
+    expect(review.tasks?.map((t) => [t.key, t.action])).toEqual([["conversation", "Book with Ops"], ["proposal", "Change your application"]]);
     // Not yet invited: the refine button alone, no conversation row.
     expect(statusView("en", served({ sixStages: six("review", refine) })).tasks?.map((t) => t.key)).toEqual(["proposal"]);
   });
@@ -113,7 +113,7 @@ describe("the applicant's six stages", () => {
     // One button per action, each saying done or to do (the lead, 27 Nov 2026).
     expect(refs.tasks?.map((t) => [t.key, t.state, t.action, t.done])).toEqual([
       ["references", "To do", "Add your references", false],
-      ["proposal", "You can update it", "Refine your proposal", false],
+      ["proposal", "You can update it", "Change your application", false],
       ["conversation", "Opens when it's ready", null, false],
     ]);
     expect(refs.bookGold).toBe(false);

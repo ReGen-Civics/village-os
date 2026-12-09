@@ -23,7 +23,6 @@ import type { Pool } from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { portalGoogleVisitor, portalVisitorKnown, register, type EntranceHandle } from "./entrance";
-import { draftFromApplication } from "./visitorProfile";
 import nodeCrypto from "node:crypto";
 import { insertDraft } from "../repos/applicationDrafts";
 import { grantAccess, hasAccess } from "../repos/investorAccess";
@@ -205,7 +204,7 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
     expect((await send("/api/visitor/me", "PATCH", { whatsapp: "call me" }, cookie)).status).toBe(400);
   });
 
-  it("shows the applications sent from the address, withdraws one, and edits another by withdrawing it into a draft", async () => {
+  it("shows the applications sent from the address, withdraws one, and never withdraws another to edit it", async () => {
     const body = { roles: [{ roleId: "r-gate", note: "", commitmentPct: 60 }], why: "I keep gates.", aim: "Open at dawn.", about: { based: "Dominical", languages: "es, en", story: "A story." }, knowUs: ["visit"] };
     for (const id of ["opp-one", "opp-two"]) {
       await pool.query("INSERT INTO open_role_proposals (id, name, email, email_key, status, body_json, confirm_hash, created_at) VALUES (?, 'Rowan Oak', 'rowan@example.org', 'rowan@example.org', 'confirmed', ?, 'h', NOW())", [id, JSON.stringify(body)]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
@@ -227,16 +226,11 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
     expect(one.decided_at).not.toBeNull();
     expect((await send("/api/visitor/me/applications/opp-one/withdraw", "POST", {}, cookie)).status).toBe(409);
 
-    const edit = await send("/api/visitor/me/applications/opp-two/edit", "POST", {}, cookie);
-    expect(edit.status).toBe(200);
-    const { resume } = (await edit.json()) as { resume: string };
-    expect(resume).toMatch(/^\/propose-a-role#resume=[A-Za-z0-9_-]{43}$/);
+    // Editing never withdraws any more (the lead, 8 Dec 2026): it happens in place on the application's own form, so
+    // the door that withdrew it into a draft is gone, and the application waits exactly as it was.
+    expect((await send("/api/visitor/me/applications/opp-two/edit", "POST", {}, cookie)).status).toBe(404);
     const [two] = await read("SELECT status FROM open_role_proposals WHERE id = 'opp-two'");
-    expect(two.status).toBe("withdrawn");
-    const [draft] = await read("SELECT role_id, email, body FROM application_drafts ORDER BY created_at DESC LIMIT 1");
-    expect(draft.role_id).toBe("r-gate");
-    const kept = typeof draft.body === "string" ? JSON.parse(draft.body) : draft.body;
-    expect(kept).toMatchObject({ why: "I keep gates.", aim: "Open at dawn.", about: { based: "Dominical" }, email: "rowan@example.org" });
+    expect(two.status).toBe("confirmed");
 
     // Somebody else's application is never theirs to touch.
     await pool.query("INSERT INTO open_role_proposals (id, name, email, email_key, status, body_json, confirm_hash, created_at) VALUES ('opp-other', 'Other', 'other@example.org', 'other@example.org', 'confirmed', '{}', 'h', NOW())"); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
@@ -324,26 +318,5 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
     expect(await read("SELECT id FROM portal_entries WHERE email_key = 'gee@example.org'")).toHaveLength(1);
     const c = again.cookie.split(";")[0];
     expect((await me(c)).profile).toMatchObject({ email: "gee@example.org", viaGoogle: true });
-  });
-});
-
-describe("an application's answers as the form's draft", () => {
-  it("carries the applicant's own words, the roles and their terms, and nothing third-party", () => {
-    const d = draftFromApplication(
-      {
-        roles: [{ roleId: "r-a", commitmentPct: 40 }, { roleId: "r-b", commitmentPct: 20 }],
-        why: "Why.",
-        aim: "Aim.",
-        about: { based: "Here", languages: "es", story: "Story" },
-        links: [{ label: "Site", url: "https://example.org" }],
-        references: [{ name: "Somebody Else" }],
-        backgroundCheck: { needed: true },
-      },
-      { name: "Ana", email: "ana@example.org" },
-      new Date("2026-11-25T00:00:00Z"),
-    );
-    expect(d).toMatchObject({ why: "Why.", aim: "Aim.", name: "Ana", email: "ana@example.org", about: { based: "Here" }, terms: { commitmentPct: 40 }, extras: [{ roleId: "r-b", terms: { commitmentPct: 20 } }] });
-    expect(JSON.stringify(d)).not.toContain("Somebody Else");
-    expect(JSON.stringify(d)).not.toContain("backgroundCheck");
   });
 });

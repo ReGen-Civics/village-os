@@ -60,6 +60,7 @@ export default function MoreRoles({
   onChange,
   max,
   problemOf,
+  fixed = false,
 }: {
   offered: ReadonlyArray<MoreRolesRole>;
   first: MoreRolesRole;
@@ -68,15 +69,20 @@ export default function MoreRoles({
   onChange: (next: ExtraRole[]) => void;
   max: number;
   problemOf: (index: number) => string | null;
+  /**
+   * The roles are fixed, as on a sent application being changed (the lead, 8 Dec 2026; shared/proposalEdits.ts): each
+   * role's own terms still change here, and no role is added or removed.
+   */
+  fixed?: boolean;
 }) {
   const { t, i18n } = useLingui();
   const giftHeading = useGiftHeading();
   const byId = new Map(offered.map((r) => [r.id, r]));
   const chosen = new Set([first.id, ...extras.map((x) => x.roleId)]);
   // Open roles and held roles still recruiting; never a fully held role, a future venture, or a role not open yet.
-  const addable = offered.filter((r) => !chosen.has(r.id) && !r.held && !r.futureVenture && !r.comingSoon);
+  const addable = fixed ? [] : offered.filter((r) => !chosen.has(r.id) && !r.held && !r.futureVenture && !r.comingSoon);
   // Not open yet: shown under the picker, each with its waitlist and then "Apply early" (the lead, 20 Nov 2026).
-  const notYet = offered.filter((r) => !chosen.has(r.id) && r.comingSoon && !r.futureVenture);
+  const notYet = fixed ? [] : offered.filter((r) => !chosen.has(r.id) && r.comingSoon && !r.futureVenture);
   const optionName = (r: MoreRolesRole) =>
     r.stillRecruiting
       ? t({ message: `${r.name}: More players welcome`, context: "founding application, a held role that is still recruiting, to add" })
@@ -117,9 +123,11 @@ export default function MoreRoles({
                 <p className={EYEBROW}>{role.circle}</p>
                 <p className="break-words font-display text-xl text-foreground">{role.name}</p>
               </div>
-              <button type="button" onClick={() => remove(i)} className={`${BTN_SECONDARY} jw-btn min-h-11`} data-remove-role={x.roleId}>
-                {t({ message: `Remove ${role.name}`, context: "founding application, roles added to one application" })}
-              </button>
+              {!fixed && (
+                <button type="button" onClick={() => remove(i)} className={`${BTN_SECONDARY} jw-btn min-h-11`} data-remove-role={x.roleId}>
+                  {t({ message: `Remove ${role.name}`, context: "founding application, roles added to one application" })}
+                </button>
+              )}
             </div>
             {role.comingSoon && (
               <p className="border-l-4 border-notice pl-3 text-sm text-foreground" data-more-role-early="">

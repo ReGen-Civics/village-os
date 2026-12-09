@@ -21,6 +21,7 @@ import type { GuideView } from "@shared/conversationGuide";
 import BookedIt, { bookedLine } from "@/components/openProposal/BookedIt";
 import { GuideLine, useGuideQuestion } from "@/components/openProposal/ConversationGuide";
 import PrivacyNote from "@/components/openProposal/PrivacyNote";
+import PrivateFile from "@/components/openProposal/PrivateFile";
 import GrowingTextField from "@/components/form/GrowingTextField";
 
 type FileKind = Exclude<ConversationNoteKind, "text">;
@@ -231,7 +232,7 @@ function NoteRow({ n, kind, on, busy, onRemove }: { n: ServedNote; kind: string;
         {kind} · {n.author} · {on}
       </p>
       {n.body !== null ? <p className="mt-1 whitespace-pre-wrap break-words text-foreground">{n.body}</p> : null}
-      {n.fileHref ? <FileOpen href={n.fileHref} name={n.fileName ?? kind} /> : null}
+      {n.fileHref ? <p className="mt-1 min-w-0"><PrivateFile href={n.fileHref} name={n.fileName ?? kind} /></p> : null}
       {n.mine ? (
         asking ? (
           <div className="mt-2 flex flex-wrap items-center gap-2" role="group" data-note-confirm="">
@@ -250,33 +251,5 @@ function NoteRow({ n, kind, on, busy, onRemove }: { n: ServedNote; kind: string;
         )
       ) : null}
     </li>
-  );
-}
-
-/** A file is fetched with the reader's own sign-in, then handed over as a download. */
-function FileOpen({ href, name }: { href: string; name: string }) {
-  const { t } = useLingui();
-  const [failed, setFailed] = useState(false);
-  const open = async () => {
-    setFailed(false);
-    const token = authToken();
-    const res = await fetch(href, { headers: token ? { Authorization: `Bearer ${token}` } : {}, cache: "no-store" }).catch(() => null);
-    if (!res?.ok) return setFailed(true);
-    const url = URL.createObjectURL(await res.blob());
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30_000);
-  };
-  return (
-    <p className="mt-1 min-w-0">
-      <button type="button" className="inline-flex min-h-11 max-w-full items-center break-all text-left font-medium text-foreground underline underline-offset-4" onClick={() => void open()} data-conversation-file="">
-        {name}
-      </button>
-      {failed ? <span role="alert" className="ml-2 text-sm text-destructive">{t({ message: "That file did not open.", context: "conversation notes: a file failed to open" })}</span> : null}
-    </p>
   );
 }

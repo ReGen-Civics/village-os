@@ -47,6 +47,7 @@ import { stageAverages } from "../../shared/stageAverages";
 import { REFERENCE_QUESTIONS_VARIABLE } from "../../shared/referenceQuestions";
 import { finalFreezes, mayRefine, PROPOSAL_VERSIONS_MAX, readRefined, readVersions, REFINE_ERRORS, type ProposalVersion, type RefineView } from "../../shared/proposalRefine";
 import { changedKeys, changedSince, editEntry, editLock, EDIT_REFUSALS, keysAcross, readEdits, withEdit, type EditKey, type EditRefusal, type ProposalEdit } from "../../shared/proposalEdits";
+import { counterOfferOf } from "../../shared/counterOffer";
 import { lastReadOf, markRead } from "../repos/applicationReads";
 import { kindOfRef, parseCriteria, reviewStageOf } from "../../shared/applicationReview";
 import * as review from "../repos/applicationReview";
@@ -1336,6 +1337,57 @@ async function editsView(deps: ReviewDeps, ref: string, viewerId: string, reads:
   const lastRead = await lastReadOf(pool, ref, viewerId);
   await markRead(pool, ref, viewerId, deps.now());
   return { proposalEdits, changedSinceRead: keysAcross(changedSince(proposalEdits, lastRead)) };
+}
+
+/**
+ * WHAT THE APPLICANT'S OWN FORM OPENS ON WHEN THEY CHANGE THEIR APPLICATION (the lead, 8 Dec 2026: "they can edit
+ * EVERYTHING and this is accessible in their profile"). Their own answers as the form sent them, never what the village
+ * keeps on the application (the decider's note, the counter-offer, the membership record, the versions), and their own
+ * record of edits. Files and the voice note come as names and a count: the form keeps or takes them off by id.
+ * `open` is the same window the edit itself asks (`mayRefine`, ruling 7).
+ */
+export interface OwnAnswers {
+  open: boolean;
+  name: string;
+  email: string;
+  answers: Record<string, unknown>;
+  files: Array<{ id: string; name: string; size: number }>;
+  voice: { transcript: string; recordings: number } | null;
+  /** A counter-offer is on the table: the pay and terms change only through it. */
+  termsFixed: boolean;
+  edits: ProposalEdit[];
+}
+
+/** The answers the form sends, by key: everything else on the body is the village's. */
+const OWN_ANSWER_KEYS = ["kind", "why", "aim", "card", "knowUs", "about", "references", "selfKnowledge", "pieceSuggestions", "links", "payAsk", "paySplit", "rampUp"] as const;
+
+export async function ownAnswersOf(deps: ReviewDeps, ref: string): Promise<OwnAnswers | null> {
+  if (kindOfRef(ref) !== "open") return null;
+  const read = await trackFactsOf(deps, ref);
+  if (!read) return null;
+  const pool = deps.getPool();
+  const stored = await proposals.readOpenProposal(pool, ref);
+  if (!stored || stored.status !== "confirmed") return null;
+  const { now } = trackStates(read.facts);
+  const open = mayRefine({ stage: now, decided: read.facts.decided !== null, finalFrozen: finalFreezes({ sentToCircle: read.facts.sentToCircle ?? false }) });
+  const body = stored.body as unknown as Record<string, unknown>;
+  const answers: Record<string, unknown> = {};
+  for (const k of OWN_ANSWER_KEYS) if (body[k] !== undefined) answers[k] = body[k];
+  // The roles as the form names them: the early flag is the server's, kept so the form opens on the same footing.
+  answers.roles = stored.body.roles.map((r) => ({ roleId: r.roleId, ...(r.commitmentPct !== undefined ? { commitmentPct: r.commitmentPct } : {}), ...(r.payAsk ? { payAsk: r.payAsk } : {}), ...(r.paySplit ? { paySplit: r.paySplit } : {}), ...(r.early ? { early: true } : {}) }));
+  // The consent as the form's tick: given or not. Its day and wording version stay with the village.
+  answers.checkConsent = !!stored.body.backgroundCheck?.consent;
+  const voice = stored.body.voice;
+  return {
+    open,
+    name: stored.name ?? "",
+    email: stored.email ?? "",
+    answers,
+    files: (stored.body.files ?? []).map((f) => ({ id: f.id, name: f.name, size: f.size })),
+    voice: voice ? { transcript: voice.transcript ?? "", recordings: (voice.notes?.length ?? 0) + (voice.clips?.length ?? 0) } : null,
+    termsFixed: counterOfferOf(stored.body.counterOffer) !== null,
+    edits: readEdits(await proposals.proposalEditsOf(pool, ref)),
+  };
 }
 
 /** The earlier versions of a proposal, for the team's walkthrough. Never the applicant's read of anybody else's. */

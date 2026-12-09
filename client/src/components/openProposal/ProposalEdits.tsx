@@ -66,7 +66,8 @@ function beforeWords(key: EditKey, value: unknown, voiceWords: string, longWords
   return null;
 }
 
-export default function ProposalEdits({ edits }: { edits: readonly ProposalEdit[] }) {
+/** `own`: the applicant reading their own record, on their status page (C2), in their own words. */
+export default function ProposalEdits({ edits, own = false }: { edits: readonly ProposalEdit[]; own?: boolean }) {
   const { t } = useLingui();
   const when = useWhenWords(edits.map((e) => e.at));
   const words = useEditKeyWords();
@@ -77,10 +78,12 @@ export default function ProposalEdits({ edits }: { edits: readonly ProposalEdit[
     <section id="proposal-edits" className="mt-6 min-w-0 scroll-mt-24" aria-labelledby="proposal-edits-heading" data-walk-proposal-edits="">
       <p className={EYEBROW}>{t({ message: "The application", context: "proposal edits: the kicker" })}</p>
       <h3 id="proposal-edits-heading" className={`mt-1 ${H2}`}>
-        {t({ message: "What the applicant changed", context: "proposal edits: the heading" })}
+        {own ? t({ message: "Your changes", context: "proposal edits: the heading, the applicant's own" }) : t({ message: "What the applicant changed", context: "proposal edits: the heading" })}
       </h3>
       <p className={`mt-1 ${HINT}`}>
-        {t({ message: "Every save that changed something, newest first, with what each answer said before. Their answers now are on the application itself.", context: "proposal edits: what this is" })}
+        {own
+          ? t({ message: "Every save that changed something, newest first, with what each answer said before. The people reviewing your application see this too.", context: "proposal edits: what this is, the applicant's own" })
+          : t({ message: "Every save that changed something, newest first, with what each answer said before. Their answers now are on the application itself.", context: "proposal edits: what this is" })}
       </p>
       <ol className="mt-3 grid grid-cols-[minmax(0,1fr)] divide-y divide-border">
         {[...edits].reverse().map((e, i) => (
