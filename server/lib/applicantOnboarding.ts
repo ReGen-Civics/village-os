@@ -1241,6 +1241,8 @@ export interface EditPlan {
   written: Array<{ id: string; kind: string }>;
   /** Taken off by this edit: removed once it is saved. */
   dropped: Array<{ id: string; kind: string }>;
+  /** The roles by name, for the record's "roles applied for" (lane C3). */
+  roleNames?: Record<string, string>;
 }
 /** A refusal answered in the form's own words; `answer` writes it when the form's check wrote its own. */
 export type EditRefused = { ok: false; status: number; error: string; field?: string; message?: string; answer?: (res: any) => unknown };
@@ -1288,7 +1290,7 @@ export async function editProposal(
       if (sentToCircleOf(await review.stepsOf(conn, ref), await review.interviewsOf(conn, ref, true))) return editRefused(409, "closed");
       // Saved from another window since this edit was prepared: nothing is overwritten unseen.
       if (changedKeys({ ...stored.body, name: stored.name ?? "" } as any, { ...p.body, name: p.name ?? "" } as any).length) return editRefused(409, "changed");
-      const entry = editEntry({ ...p.body, name: p.name ?? "" } as any, { ...plan.body, name: plan.name } as any, at);
+      const entry = editEntry({ ...p.body, name: p.name ?? "" } as any, { ...plan.body, name: plan.name } as any, at, (id) => plan.roleNames?.[id]);
       if (!entry) return editRefused(400, "unchanged");
       const edits = withEdit(readEdits(await proposals.proposalEditsOf(conn, ref)), entry);
       const whyOrAim = entry.keys.includes("why") || entry.keys.includes("aim");
@@ -1296,7 +1298,8 @@ export async function editProposal(
       const set: Record<string, unknown> = {};
       const remove: string[] = [];
       for (const k of entry.keys) {
-        if (k === "name") continue;
+        // Not a field of the body: the roles themselves are written with "roles", which a role change always names too.
+        if (k === "name" || k === "appliedFor") continue;
         const v = (plan.body as unknown as Record<string, unknown>)[k];
         if (v === undefined || v === null) remove.push(k);
         else set[k] = v;
