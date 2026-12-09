@@ -34,7 +34,8 @@ import { listDrafts, type Draft } from "../lib/orgDrafts";
 import { draftView } from "../lib/orgDraftView";
 import { publishDoorFor } from "../lib/orgDraftDecide";
 import { recentlyDecidedDrafts, type DecidedDraftRow } from "../repos/orgDrafts";
-import { fileListing, fileMapPublish, filePageCopy, fileSetting, pageCopyShown, pageCopyView, refilePageCopy, runApproval, runRevert, type Filing, type FilingDeps, type RouteRunner } from "../lib/approvalInbox";
+import { roleNames } from "../repos/circleConsent";
+import { fileListing, fileMapPublish, filePageCopy, fileSetting, pageCopyShown, pageCopyView, refilePageCopy, roleIdsCard, roleIdsOnCards, roleIdsSetting, runApproval, runRevert, type Filing, type FilingDeps, type RouteRunner } from "../lib/approvalInbox";
 import { addProposal, decideProposal, expireOld, resolveProposal, listInboxDecided, listInboxWaiting, proposalById, type StoredProposal } from "../repos/agentProposals";
 import { APPROVAL_INBOX_READERS, EXPIRES_AFTER_MS, INBOX_WORDS, draftCardWords, expiresAt, isExpired, type InboxBody, type InboxCall } from "../../shared/approvalInbox";
 import { loopbackPathRefused } from "../lib/loopbackPath";
@@ -173,11 +174,14 @@ export function register(app: Express, deps: Deps): void {
     return { status: r.status, body: parsed };
   };
 
-  const card = async (p: StoredProposal, names: Map<string, string>) => {
+  const card = async (p: StoredProposal, names: Map<string, string>, roleNamesById: Map<string, string> = new Map()) => {
     const body = parseBody(p.body);
+    // A setting that holds role ids reads with the roles' names, whenever it was filed (the lead, 8 Dec 2026).
+    const roleIds = p.kind === "setting" ? roleIdsSetting(body) : null;
+    const named = roleIds ? roleIdsCard(roleIds, (id) => roleNamesById.get(id)) : null;
     // Page words filed before they named the page carry its content key: they read with the page's name (QA pass 1).
-    const title = p.kind === "page_copy" ? pageCopyShown(p.title) : p.title;
-    const words = body?.words ?? { what: title, before: "", after: p.body ?? "" };
+    const title = named ? named.title : p.kind === "page_copy" ? pageCopyShown(p.title) : p.title;
+    const words = named ? named.words : (body?.words ?? { what: title, before: "", after: p.body ?? "" });
     // Page words read as what changes, field by field (6B item 9): the stored block never reaches a person.
     const view = p.kind === "page_copy" && body ? pageCopyView(body, deps.filing()) : null;
     return {
@@ -193,6 +197,7 @@ export function register(app: Express, deps: Deps): void {
       // When it left the list, for a close that writes no decision (a seating done by hand, a lapse).
       resolvedAt: p.resolvedAt,
       state: p.status,
+      ...(named ? { roles: named.roles } : {}),
       ...(view ? { plain: view.changes, ...(p.status === "waiting" ? { moved: view.moved, today: view.today } : {}) } : {}),
       // A proposal closed by filing it again names the one that took its place.
       ...(typeof body?.facts?.refiledAs === "string" ? { refiledAs: body.facts.refiledAs } : {}),
@@ -226,7 +231,9 @@ export function register(app: Express, deps: Deps): void {
     for (const d of agentDrafts) if (d.createdBy) nameIds.add(String(d.createdBy));
     const names = new Map<string, string>();
     for (const id of Array.from(nameIds)) names.set(id, firstName((await members.byId(id))?.name));
-    const cards = await Promise.all(waiting.map((p) => card(p, names)));
+    // One read of the chart for every role a role-id setting names, waiting or decided.
+    const roleNamesById = await roleNames(pool, roleIdsOnCards([...waiting, ...decided].map((p) => parseBody(p.body))));
+    const cards = await Promise.all(waiting.map((p) => card(p, names, roleNamesById)));
     const draftCards = await Promise.all(agentDrafts.map(async (d) => {
       const read = await draftWords(pool, d);
       return {
@@ -254,7 +261,7 @@ export function register(app: Express, deps: Deps): void {
     // page or anywhere else, says Put back and offers no put-back of its own (Night QA 2, 8 Dec 2026).
     const decidedCards = await Promise.all(
       decided.map(async (p) => {
-        const c = await card(p, names);
+        const c = await card(p, names, roleNamesById);
         const d = draftNow.get(draftIdIn(parseBody(p.body)) ?? "");
         if (!d || d.status !== "reverted" || c.state !== "approved") return c;
         const at = d.revertedAt ?? c.resolvedAt;

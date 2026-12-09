@@ -187,6 +187,12 @@ export interface VariableDef {
    */
   criticality?: Criticality;
   /**
+   * WHAT THE VALUE NAMES, when it is more than its type says. "roleIds": one role id from the org chart, or several
+   * separated by commas, so every card and page shows the roles' names in place of the ids (shared/roleIdsValue.ts; the
+   * lead, 8 Dec 2026). Marked here, never guessed from the description.
+   */
+  valueKind?: "roleIds";
+  /**
    * THIS DIAL'S VALUE CAN CARRY A CREDENTIAL, so the anonymous mechanics feed
    * (`GET /api/game/mechanics`) lists the dial and withholds the value.
    *
@@ -449,6 +455,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "The role whose holders are told the moment somebody joins. Greeting belongs to a role, so the village re-seats it each season and the message follows with nobody editing a setting. Leave it empty and the founders hear it, which is also what happens when the role is named and nobody is sitting in it: a village that has not built its org chart yet, and one whose greeter stepped down last week, both still find out that a person arrived. Paste the role id from the org chart.",
     type: "text",
+    valueKind: "roleIds",
     default: "",
   },
   {
@@ -3079,6 +3086,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "The role whose holders are reminded to send each applicant a first reply within 3 business days, and are told when an application has not moved for ten days. Paste the role id from the org chart. Leave it empty and the admins are told instead. Reminders only: nothing here adopts or declines anybody.",
     type: "text",
+    valueKind: "roleIds",
     default: "",
   },
   {
@@ -3088,6 +3096,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "The role whose holders decide each applicant together with the people holding the role that sends first replies: they read the application in full, move it through its steps, and adopt or decline it, until the village is handed the power to place people in roles, when its vote decides. The desk's settings and links, letter drafts, role cards and the first reply stay with the role that sends first replies. Paste the role id from the org chart. Leave it empty and nobody decides through this setting.",
     type: "text",
+    valueKind: "roleIds",
     default: "",
   },
   {
@@ -3097,6 +3106,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "When a shortlisted applicant sends their references, each one is given to this role first: its holders read how to reach the reference and write their follow-up notes. The team can then give any reference to another role or member, whoever is most aligned with that person. Usually the role that holds human relations and operations. Paste the role id from the org chart. Leave it empty and each reference waits for the team to pick who follows up.",
     type: "text",
+    valueKind: "roleIds",
     default: "",
   },
   {
@@ -3106,6 +3116,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "The role whose holders read everything gathered for an applicant (the reference follow-ups and every conversation's scorecard), hold the final conversation and then make the call. The adoption or decline itself goes through the usual doors, so this role should also carry the power to place people in roles. Paste the role id from the org chart. Leave it empty and the holders of that power make the final call.",
     type: "text",
+    valueKind: "roleIds",
     default: "",
   },
   {
@@ -3246,6 +3257,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "The role whose holders receive each proposal sent through Become a partner, by email: someone who already runs a project or business and would like to work with the village. Usually the role that holds partnerships. Paste the role id from the org chart. Leave it empty and partner proposals go to the business inbox in the email settings.",
     type: "text",
+    valueKind: "roleIds",
     default: "",
   },
   {
@@ -3403,6 +3415,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "The role whose holders hold the first conversation with somebody who applies for a role. The card names it as the first step, and its booking link is where the first conversation is booked. Leave it empty and the card names no first step. Paste the role id from the org chart.",
     type: "text",
+    valueKind: "roleIds",
     default: "",
   },
   {
@@ -3445,6 +3458,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "The roles whose holders are asked to consent or object when a member submits a role proposal for next season. Paste role ids from the org chart, separated by commas, or write anchor for every role seated in the anchor circle. A person holding several of them is asked once, and the member who proposes is never asked about their own proposal. Leave it empty and the holders of the circles the proposed roles sit in are asked. A holder of the power to place people in roles still records the adoption.",
     type: "text",
+    valueKind: "roleIds",
     default: "",
   },
   {
@@ -3468,6 +3482,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "The roles whose holders are sent a submitted role proposal to read and advise on. Advice is a comment the circle and the member read; it never counts toward consent and never blocks. Paste role ids from the org chart, separated by commas. A holder of a consenting role consents instead. Leave it empty and nobody is sent a proposal to advise on.",
     type: "text",
+    valueKind: "roleIds",
     default: "",
   },
   {
@@ -3513,6 +3528,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "The roles the founding team section features, in the order they show: paste each role id from the org chart, separated by commas or new lines. A role that is unlisted, ended or held as an example is left out of the section. Empty, the section shows nothing.",
     type: "text",
+    valueKind: "roleIds",
     default: "",
   },
   {
@@ -3928,6 +3944,7 @@ export const VARIABLES: VariableDef[] = [
     description:
       "Which roles give their holders a companion that speaks for the role. Write all for every role, leave it empty for none, or paste role ids from the org chart separated by commas. The personal companion is always there for every member, whatever this says.",
     type: "text",
+    valueKind: "roleIds",
     default: "all",
   },
   {
