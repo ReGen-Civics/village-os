@@ -85,31 +85,31 @@ msgid "Keep my voice note"
 msgstr "Conservar mi nota de voz"
 
 # needs-native-review: changing a sent application on its own form, 8 Dec 2026
-#: client/src/components/fireflyPath/EditBits.tsx
+#: client/src/components/fireflyPath/EditSaved.tsx
 msgctxt "application edit: saved"
 msgid "Your changes are saved"
 msgstr "Sus cambios están guardados"
 
 # needs-native-review: changing a sent application on its own form, 8 Dec 2026
-#: client/src/components/fireflyPath/EditBits.tsx
+#: client/src/components/fireflyPath/EditSaved.tsx
 msgctxt "application edit: saved"
 msgid "What you changed"
 msgstr "Lo que cambió"
 
 # needs-native-review: changing a sent application on its own form, 8 Dec 2026
-#: client/src/components/fireflyPath/EditBits.tsx
+#: client/src/components/fireflyPath/EditSaved.tsx
 msgctxt "application edit: saved"
 msgid "The people reviewing your application see what changed. Your earlier answers are kept in its record."
 msgstr "Las personas que revisan su solicitud ven qué cambió. Sus respuestas anteriores quedan en su registro."
 
 # needs-native-review: changing a sent application on its own form, 8 Dec 2026
-#: client/src/components/fireflyPath/EditBits.tsx
+#: client/src/components/fireflyPath/EditSaved.tsx
 msgctxt "application edit: saved"
 msgid "Back to your application"
 msgstr "Volver a su solicitud"
 
 # needs-native-review: changing a sent application on its own form, 8 Dec 2026
-#: client/src/components/fireflyPath/EditBits.tsx
+#: client/src/components/fireflyPath/EditSaved.tsx
 msgctxt "application edit: saved"
 msgid "Change something else"
 msgstr "Cambiar algo más"
@@ -146,7 +146,7 @@ msgstr "Volver a su solicitud"
 
 # needs-native-review: changing a sent application on its own form, 8 Dec 2026
 #. placeholder {0}: role.name
-#: client/src/pages/ProposeARole.tsx
+#: client/src/components/fireflyPath/EditBits.tsx
 msgctxt "application edit: title"
 msgid "Change your proposal: {0}"
 msgstr "Cambiar su propuesta: {0}"
@@ -158,19 +158,19 @@ msgid "Back to your application"
 msgstr "Volver a su solicitud"
 
 # needs-native-review: changing a sent application on its own form, 8 Dec 2026
-#: client/src/pages/ProposeARole.tsx
+#: client/src/components/fireflyPath/EditBits.tsx
 msgctxt "application edit: the address"
 msgid "Your email address stays as it is. We'll only write to you about this proposal."
 msgstr "Su correo electrónico se mantiene como está. Solo le escribiremos sobre esta propuesta."
 
 # needs-native-review: changing a sent application on its own form, 8 Dec 2026
-#: client/src/components/fireflyPath/StoneBar.tsx
+#: client/src/components/fireflyPath/EditBits.tsx
 msgctxt "application edit: save"
 msgid "Save my changes"
 msgstr "Guardar mis cambios"
 
 # needs-native-review: changing a sent application on its own form, 8 Dec 2026
-#: client/src/components/fireflyPath/StoneBar.tsx
+#: client/src/components/fireflyPath/EditBits.tsx
 msgctxt "application edit: save"
 msgid "Saving..."
 msgstr "Guardando..."

@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { BTN_NOTICE, TILE } from "@/components/journey/look";
 import ProposalEdits from "@/components/openProposal/ProposalEdits";
-import { editDoors, editFetch, editPath, ownAnswersOf, type OwnAnswers } from "@/components/fireflyPath/applyEdit";
+import { editDoors, editFetch, editPath, ownAnswersOf, type OwnAnswers } from "@/components/fireflyPath/editDoors";
 
 export default function OwnChanges({ applicationRef, token, open }: { applicationRef: string; token: string; open: boolean }) {
   const { t } = useLingui();

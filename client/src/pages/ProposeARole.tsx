@@ -101,8 +101,7 @@ import { RememberOnDevice } from "@/components/fireflyPath/RememberOnDevice";
 import { remembersByDefault } from "@/components/fireflyPath/applyRemember";
 import { needsSafetyNet, type SendFailure } from "@/components/fireflyPath/applySendFailure";
 import MicInput from "@/components/form/MicInput";
-import { EditBackLink, EditCannotOpen, EditingNote, KeptFiles, KeptVoice } from "@/components/fireflyPath/EditBits";
-import { useEditSent } from "@/components/fireflyPath/useEditSent";
+import { EditGate, type Edit } from "@/components/fireflyPath/useEditSent";
 import type { FormRole, FormState } from "@/components/fireflyPath/applyFormTypes";
 export { ConfirmProposal } from "@/components/fireflyPath/Thresholds"; // The confirmation link lives with the other threshold; App.tsx and the tests still find it here.
 export { firstUnanswered } from "@/components/fireflyPath/applyPage";
@@ -135,6 +134,10 @@ function Shell({ children, wide = false }: { children: React.ReactNode; wide?: b
 }
 
 export default function ProposeARole() {
+  return <EditGate form={ProposeForm} lastStep={LAST_STONE} />;
+}
+
+function ProposeForm({ edit }: { edit: Edit }) {
   const params = useParams<{ token?: string }>();
   const link = params.token ? decodeURIComponent(params.token) : "";
   const [form, setForm] = useState<FormState>({ kind: "loading" });
@@ -201,8 +204,6 @@ export default function ProposeARole() {
   const keyboard = useKeyboardInset();
   useFocusedFieldInView(formRef);
   const me = useOptionalAuth()?.user ?? null;
-  /** Changing a sent application (the lead, 8 Dec 2026; fireflyPath/useEditSent.tsx): `?edit=<ref>` opens it on its own answers. */
-  const edit = useEditSent(!!me, LAST_STONE);
   const editing = edit.editing;
   /** The draft the form opens on: the sent application being changed, else the one a resume link opened. */
   const resumed = edit.resumed ?? later.opened;
@@ -488,7 +489,7 @@ export default function ProposeARole() {
         ...(linksToSend(links).length ? { links: linksToSend(links) } : {}),
         ...aboutYouBody(about, anyAlwaysChecked), ...(pieceSuggestions.length ? { pieceSuggestions } : {}), ...splitBody(termsStep), ...(termsStep.payAsk && (termsStep.payAsk.kind === "negotiate" || termsStep.payAsk.monthly > 0) ? { payAsk: termsStep.payAsk } : {}),
       };
-      const refused = editing ? await edit.save(proposal, files, voice, stop.signal) : undefined; // changing a sent one (fireflyPath/useEditSent.tsx)
+      const refused = editing ? await edit.save(proposal, files, voice, stop.signal) : undefined; // changing a sent one (fireflyPath/useEditSent.ts)
       if (refused) { const p = { field: refused.field, message: refused.message ?? notSentWords(), target: targetFor(refused.field) }; setProblems([p]); show(p); }
       if (editing) return;
       // Each file, take and clip goes first in a request of its own, inside the host's five minutes, and then the
@@ -587,10 +588,10 @@ export default function ProposeARole() {
       </Shell>
     );
   }
-  if (form.kind === "failed") {
+  if (form.kind === "failed" || edit.failed) {
     return (
       <Shell>
-        <LoadFailed onRetry={() => { setForm({ kind: "loading" }); setFormTries((n) => n + 1); }} />
+        <LoadFailed onRetry={() => { if (edit.failed) return window.location.reload(); setForm({ kind: "loading" }); setFormTries((n) => n + 1); }} />
       </Shell>
     );
   }
@@ -612,7 +613,7 @@ export default function ProposeARole() {
 
   // Only when a door sent the visitor here with `from`; a shared link stands on its own.
   const cameFrom = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("from") ? doorBackOf(window.location.search, "", window.location.origin) : null;
-  const backDoor = editing ? <EditBackLink href={edit.back} /> : cameFrom && (
+  const backDoor = edit.bits ? <edit.bits.EditBackLink /> : cameFrom && (
     <Link
       href={cameFrom.href}
       className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
@@ -641,7 +642,7 @@ export default function ProposeARole() {
   // Changing a sent application: its own role, or the plain reason it cannot open here (the role is no longer offered).
   if (editing && !role) {
     const gone = !!edit.resumed && !form.roles.some((r) => r.id === edit.resumed!.opened.roleId);
-    return <Shell>{gone ? <EditCannotOpen why="role" back={edit.back} /> : <BreathingLoader label={t({ message: "Opening the proposal", context: "founding application" })} showLabel />}</Shell>;
+    return <Shell>{gone && edit.bits ? <edit.bits.RoleGone /> : <BreathingLoader label={t({ message: "Opening the proposal", context: "founding application" })} showLabel />}</Shell>;
   }
   // NO ROLE NAMED: the open roles, one door each. One application is for one role.
   if (!role) {
@@ -742,8 +743,8 @@ export default function ProposeARole() {
       <header className="mb-8 max-w-3xl">
         {backDoor}
         <p className={EYEBROW}>{role.circle}</p>
-        <h1 className="mt-2 break-words font-display text-4xl leading-tight text-foreground sm:text-5xl">{editing ? t({ message: `Change your proposal: ${role.name}`, context: "application edit: title" }) : t({ message: `Make a proposal: ${role.name}`, context: "founding application title" })}</h1>
-        {edit.own && <EditingNote termsFixed={edit.own.termsFixed} conversation={edit.own.answers.kind === "conversation"} />}
+        <h1 className="mt-2 break-words font-display text-4xl leading-tight text-foreground sm:text-5xl">{edit.bits ? <edit.bits.EditTitle name={role.name} /> : t({ message: `Make a proposal: ${role.name}`, context: "founding application title" })}</h1>
+        {edit.bits && <edit.bits.EditingNote />}
         {/* The real count, from the steps themselves, and the time (idea 7); with the notes below, said once, on the first step. */}
         {stone === 0 && !editing && <p className="mt-4 text-base leading-relaxed text-muted-foreground" data-apply-lede="">{t({ message: `${stepCount} steps. About ${APPLY_MINUTES} minutes. You can answer by voice.`, context: "founding application lede" })} {me ? t({ message: "Your name and email come from your account.", context: "founding application lede" }) : t({ message: "No account needed.", context: "founding application lede" })}</p>}
         {/* The cycle's dates are not named here (QA2-05): a founding role's first cycle is one paid month from
@@ -816,7 +817,7 @@ export default function ProposeARole() {
               {heading(1)}
               <AboutPanes names={paneNames} now={pane} />
               <div hidden={pane !== 0} data-about-pane="0" className="grid gap-8">
-              {edit.own && <KeptVoice voice={edit.own.voice} keep={edit.keepVoice} onKeep={edit.setKeepVoice} recordingAgain={voice.takes.length + voice.clips.length > 0} />}
+              {edit.bits && <edit.bits.KeptVoice recordingAgain={voice.takes.length + voice.clips.length > 0} />}
               <VoiceInvite value={voice} onChange={setVoice} talks={role.conversations?.length ?? 0} drafting={{ roleId: role.id, link: link || undefined, empty: { why: !why.trim(), aim: !aim.trim(), story: !about.story.trim(), items: filledItems.length === 0 },
                 onUse: (d) => { if (d.why) setWhy(d.why); if (d.aim) setAim(d.aim); if (d.story) setAbout((a) => ({ ...a, story: d.story! })); if (d.items) setItems((now) => placeDraftGoals(now, d.items!.map((g) => ({ ...BLANK_GOAL, ...g })), GOAL_LIMITS.max)); } }} />
               <div className="grid gap-5 sm:grid-cols-2">
@@ -835,7 +836,7 @@ export default function ProposeARole() {
                   <Beside id="propose-problem-email" message={problemOn("email")} />
                 </div>
               </div>
-              <p className={`-mt-4 ${HINT}`}>{editing ? t({ message: "Your email address stays as it is. We'll only write to you about this proposal.", context: "application edit: the address" }) : t({ message: "We'll only write to you about this proposal.", context: "founding application" })}</p>
+              <p className={`-mt-4 ${HINT}`}>{edit.bits ? <edit.bits.AddressHint /> : t({ message: "We'll only write to you about this proposal.", context: "founding application" })}</p>
               <div className="grid gap-3">
                 <label htmlFor="propose-why" className={LABEL}>
                   {t`Why you, and why now`}
@@ -872,7 +873,7 @@ export default function ProposeARole() {
                   <p className={`mt-2 ${HINT}`}>{t({ message: "For your own profile once you join. The people who decide never see it.", context: "founding application about" })}</p>
                   <Beside id="propose-problem-selfKnowledge" message={problemOn("selfKnowledge")} />
                 </div>
-                {edit.own && <KeptFiles files={edit.own.files} keep={edit.keepFiles} onKeep={edit.setKeepFiles} />}
+                {edit.bits && <edit.bits.KeptFiles />}
                 <AttachmentFields
                   links={links}
                   onLinks={setLinks}
@@ -981,7 +982,7 @@ export default function ProposeARole() {
 
             {!editing && <Suspense fallback={null}><SaveLater state={later.state} email={email} onSave={() => void later.save({ roleId: role.id, step: stone, draft: { ...draftNow(), server: { references: about.references, consent: about.consent, agreed, early } }, email, name, locale: i18n.locale, files })} /></Suspense>}
             {stone < LAST_STONE && <ProblemsList atButton problems={problems} labels={labels} stone={stone} onShow={show} />}
-            <StoneBar close={stone < LAST_STONE && problems.length > 0} keyboard={keyboard} stone={stone} last={LAST_STONE} nextName={nextName} sending={sending} onBack={back} onNext={next} saving={!!editing} />
+            <StoneBar close={stone < LAST_STONE && problems.length > 0} keyboard={keyboard} stone={stone} last={LAST_STONE} nextName={nextName} sending={sending} onBack={back} onNext={next} saveWords={edit.bits ? [<edit.bits.SaveWord key="s" />, <edit.bits.SaveWord key="b" busy />] : undefined} />
           </form>
           </VoiceClipsProvider>
 

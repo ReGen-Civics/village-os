@@ -17,7 +17,7 @@ import { BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FEATURED, EYEBROW, FIELD, H1, H2
 import { INTERESTS, type Interest } from "@shared/entrance";
 import { DELETE_WORD, INVITE_NOTE_MAX, mayRequestInvite, type VisitorApplication, type VisitorProfile as Profile } from "@shared/visitorProfile";
 import GrowingTextField from "@/components/form/GrowingTextField";
-import { editPath } from "@/components/fireflyPath/applyEdit";
+import { editPath } from "@/components/fireflyPath/editDoors";
 import MicInput from "@/components/form/MicInput";
 import VisitorAboutYou from "@/components/visitor/VisitorAboutYou";
 

@@ -4,7 +4,8 @@
  * changes nothing. The doors follow the way the applicant came: the emailed link, or signed in, or their visit.
  */
 import { describe, expect, it } from "vitest";
-import { draftFromSent, editDoors, editPath, ownAnswersOf, type OwnAnswers } from "./applyEdit";
+import { draftFromSent } from "./applyEdit";
+import { editDoors, editPath, ownAnswersOf, type OwnAnswers } from "./editDoors";
 import { fromDraft } from "./applyDraft";
 
 const NOW = new Date("2026-12-08T12:00:00Z");

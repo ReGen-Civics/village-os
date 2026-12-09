@@ -14,7 +14,7 @@ import { authToken, gameFetch } from "@/lib/gameApi";
 import { BTN_NOTICE, BTN_PRIMARY, CARD_FEATURED, DOOR, EYEBROW } from "@/components/journey/look";
 import { chooseApplicantLanguage } from "@shared/applicantLanguage";
 import { sayOnProfile, statusView, type StatusServedForView } from "@shared/applicantWords";
-import { editPath } from "@/components/fireflyPath/applyEdit";
+import { editPath } from "@/components/fireflyPath/editDoors";
 import BookedIt from "@/components/openProposal/BookedIt";
 
 type Next = { ref: string; status: StatusServedForView & { locale?: string } };

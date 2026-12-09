@@ -2,20 +2,45 @@
  * THE FORM, CHANGING A SENT APPLICATION (the lead, 8 Dec 2026: "Can we change it that they can edit EVERYTHING and this
  * is accessible in their profile - and that any edits are noted"; fireflyPath/applyEdit.ts). The few pieces the form
  * shows only then: what it is doing, the files and voice note already sent (kept or taken off), and what a save did.
+ * Loaded only on `?edit=` (fireflyPath/editMode.tsx), so it takes nothing from the form page's own chunk.
  */
+import { useEffect, useRef } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { ArrowLeft } from "lucide-react";
-import { EYEBROW, HINT, LABEL, TILE } from "@/components/journey/look";
-import { Notice } from "@/components/fireflyPath/Thresholds";
-import { useEditKeyWords } from "@/components/openProposal/ProposalEdits";
-import type { EditKey } from "@shared/proposalEdits";
+import { HINT, LABEL, TILE } from "@/components/journey/look";
 
 const BTN = "jw-btn inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm text-foreground hover:border-notice focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-/** Where the applicant goes back to: the status page by its link, else their profile. */
-export function editBackHref(ref: string, token: string | null, signedIn: boolean): string {
-  if (token) return `/application-status/${encodeURIComponent(ref)}?token=${encodeURIComponent(token)}`;
-  return signedIn ? `/application-status/${encodeURIComponent(ref)}` : "/visitor";
+/** The form's end screens' look (fireflyPath/Thresholds.tsx, Notice), drawn here so this file stays off the page's chunk. */
+export function EndScreen({ title, children }: { title: string; children: React.ReactNode }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+  return (
+    <section aria-live="polite" className="rounded-2xl border border-border bg-card p-8 shadow-sm">
+      <h1 ref={heading} tabIndex={-1} className="font-display text-3xl font-bold text-card-foreground outline-none">
+        {title}
+      </h1>
+      <div className="mt-3 text-muted-foreground">{children}</div>
+    </section>
+  );
+}
+
+/** The form's title while a sent application is changed. */
+export function EditTitle({ name }: { name: string }) {
+  const { t } = useLingui();
+  return <>{t({ message: `Change your proposal: ${name}`, context: "application edit: title" })}</>;
+}
+
+/** Under the email field: the address stays. */
+export function AddressHint() {
+  const { t } = useLingui();
+  return <>{t({ message: "Your email address stays as it is. We'll only write to you about this proposal.", context: "application edit: the address" })}</>;
+}
+
+/** The last step's button: Save my changes, or Saving... while it goes. */
+export function SaveWord({ busy = false }: { busy?: boolean }) {
+  const { t } = useLingui();
+  return <>{busy ? t({ message: "Saving...", context: "application edit: save" }) : t({ message: "Save my changes", context: "application edit: save" })}</>;
 }
 
 /** The way back above the form's title while a sent application is changed. */
@@ -98,29 +123,6 @@ export function KeptVoice({ voice, keep, onKeep, recordingAgain }: { voice: { re
   );
 }
 
-/** After a save: what changed, in words, and the way back. */
-export function EditSaved({ changed, back, onMore }: { changed: readonly EditKey[]; back: string; onMore: () => void }) {
-  const { t } = useLingui();
-  const words = useEditKeyWords();
-  return (
-    <Notice title={t({ message: "Your changes are saved", context: "application edit: saved" })}>
-      <div className="grid gap-3" data-edit-saved={changed.join(" ")}>
-        <p className={EYEBROW}>{t({ message: "What you changed", context: "application edit: saved" })}</p>
-        <p className="break-words text-foreground">{changed.map((k) => words[k]).join(", ")}</p>
-        <p className={HINT}>{t({ message: "The people reviewing your application see what changed. Your earlier answers are kept in its record.", context: "application edit: saved" })}</p>
-        <div className="flex flex-wrap gap-3">
-          <a className={BTN} href={back} data-edit-back="">
-            {t({ message: "Back to your application", context: "application edit: saved" })}
-          </a>
-          <button type="button" className={BTN} onClick={onMore} data-edit-more="">
-            {t({ message: "Change something else", context: "application edit: saved" })}
-          </button>
-        </div>
-      </div>
-    </Notice>
-  );
-}
-
 /** The form cannot open this application for changes: closed, not found, or its role no longer offered. */
 export function EditCannotOpen({ why, back }: { why: "closed" | "missing" | "role"; back: string }) {
   const { t } = useLingui();
@@ -130,13 +132,13 @@ export function EditCannotOpen({ why, back }: { why: "closed" | "missing" | "rol
     role: t({ message: "The role you applied for is not open on this form right now, so your application cannot be changed here. It is still with us, and you can still withdraw it.", context: "application edit: cannot open" }),
   } as const;
   return (
-    <Notice title={t({ message: "Change your application", context: "application edit: cannot open" })}>
+    <EndScreen title={t({ message: "Change your application", context: "application edit: cannot open" })}>
       <div className="grid gap-3" data-edit-cannot-open={why}>
         <p>{words[why]}</p>
         <a className={`${BTN} justify-self-start`} href={back}>
           {t({ message: "Back to your application", context: "application edit: cannot open" })}
         </a>
       </div>
-    </Notice>
+    </EndScreen>
   );
 }
