@@ -165,6 +165,18 @@ describe.skipIf(!configured)("an applicant adds their links and photo later, on 
     expect(state.sent).toEqual([]);
   });
 
+  it("uploads sent at the same moment leave exactly one photo in the folder, the one review reads (Technical Operations' privacy review)", async () => {
+    const { id, token } = await older();
+    const at = `/api/application-status/${id}/photo?token=${token}`;
+    expect((await send(at, photoForm(webp()))).status).toBe(200);
+    // Six at once, each replacing whatever stood before it.
+    const results = await Promise.all(Array.from({ length: 6 }, (_, i) => send(at, photoForm(webp(2048 + i * 64)))));
+    expect(results.map((r) => r.status)).toEqual([200, 200, 200, 200, 200, 200]);
+    const kept = (await readOpenProposal(pool, id))!.body.photo!;
+    const photos = (await fs.promises.readdir(path.join(dir, id))).filter((f) => f.endsWith(".webp"));
+    expect(photos).toEqual([`${kept.id}.${kept.kind}`]);
+  });
+
   it("a decline moves the asking on and never shows in review: the desk reads not given, as for one never asked", async () => {
     const { id, token } = await older();
     const at = (p: string) => `/api/application-status/${id}/${p}?token=${token}`;
