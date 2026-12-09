@@ -7,7 +7,7 @@
  * It reads `/api/me/application-next`: your newest application still waiting, and only one this account is trusted to
  * be. None waiting, or not signed in: it draws nothing, and the profile reads as before.
  */
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { authToken, gameFetch } from "@/lib/gameApi";
@@ -15,6 +15,8 @@ import { BTN_NOTICE, BTN_PRIMARY, CARD_FEATURED, DOOR, EYEBROW } from "@/compone
 import { chooseApplicantLanguage } from "@shared/applicantLanguage";
 import { sayOnProfile, statusView, type StatusServedForView } from "@shared/applicantWords";
 import BookedIt from "@/components/openProposal/BookedIt";
+// Asking for social links, then a headshot, on an application sent before the form asked (the lead, 8 Dec 2026).
+const FacesAsk = lazy(() => import("@/components/openProposal/FacesAsk"));
 
 type Next = { ref: string; status: StatusServedForView & { locale?: string } };
 
@@ -103,6 +105,13 @@ export default function ApplicationNextCard() {
         {t({ message: "Open your proposal", context: "profile: the applicant's next-step card, link to the status page" })}
         <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
       </a>
+      {next.ref.startsWith("op-") ? (
+        <div className="mt-4">
+          <Suspense fallback={null}>
+            <FacesAsk applicationRef={next.ref} token="" />
+          </Suspense>
+        </div>
+      ) : null}
     </section>
   );
 }
