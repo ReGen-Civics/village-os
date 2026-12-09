@@ -60,7 +60,7 @@ function subscribe(l: () => void) {
  */
 function useSignIn(): ReturnType<typeof useAuth> | null {
   try {
-    return useAuth();
+    return useAuth(); // hook-order-ok: the only hook here, called on every render; useAuth reads the context before it can throw
   } catch {
     return null;
   }
