@@ -42,6 +42,22 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.79 (2026-12-09)
+
+### What changed for your village
+
+- **Nothing you will see.** The release check that walks an applicant's journey in Firefox no longer fails by chance when it opens an emailed link in a fresh tab. Measured locally under load: 36 of 200 opens lost before, 0 of 400 after. The app itself is unchanged.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration.
+
+---
+
 ## 1.4.78 (2026-12-09)
 
 ### What changed for your village
