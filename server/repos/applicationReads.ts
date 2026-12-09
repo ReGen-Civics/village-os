@@ -1,5 +1,5 @@
 /**
- * WHEN EACH READER LAST READ AN APPLICATION (migration 0463), so the team's walkthrough marks what the applicant changed
+ * WHEN EACH READER LAST READ AN APPLICATION (migration 0469), so the team's walkthrough marks what the applicant changed
  * since (shared/proposalEdits.ts `changedSince`). It holds a reference and a reader's id, never the applicant's words.
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
