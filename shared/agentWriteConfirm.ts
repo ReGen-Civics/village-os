@@ -48,6 +48,12 @@ export interface ConfirmWrite {
   platformSays: string | null;
   body: unknown;
   agentSays: { by: string; note: string } | null;
+  /**
+   * Whether the platform read what this write changes, as it is now (9 Dec 2026; server/lib/agentTargetRead.ts):
+   * "seen" binds the Yes to it, so an edit before the write asks again; "unreadable" means the read failed and that
+   * is bound too; "none" means this route's target is not read, and the Yes covers the request as written.
+   */
+  target?: "seen" | "unreadable" | "none";
 }
 export type ConfirmKind = (typeof CONFIRM_KINDS)[number];
 
@@ -87,7 +93,7 @@ export const AGENT_CONFIRM_WORDS = {
   pressed: "The person who holds this agent has pressed Yes for exactly this. Call again with the same arguments and this confirmToken to make it. Nothing was written yet.",
   stillWaiting: "The person who holds this agent has not pressed Yes in the app yet, so nothing was written. Ask them to, then call again with the same token.",
   declined: "The person who holds this agent pressed No in the app, so nothing was written.",
-  notAsked: "No yes was asked for this write, or it lapsed. Call again without confirmToken to ask for one. Nothing was written.",
+  notAsked: "No yes covers this write as it stands now: none was asked, it lapsed, or what it changes was edited since the person was asked. Call again without confirmToken to ask for one, so the person reads it as it is now. Nothing was written.",
   notWired: "This server cannot ask for a person's yes in the app, so nothing was written.",
   notYours: "Only the person who holds this agent presses Yes or No here.",
   personOnly: "A person presses Yes or No in the app, never an agent.",

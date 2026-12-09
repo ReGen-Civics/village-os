@@ -63,6 +63,7 @@ import { echoHash, type AgentScope } from "./agentTokens";
 import { AGENT_CONFIRM_HREF, AGENT_CONFIRM_WORDS, LEAD_APPROVED_NEEDS_PRESS, type AgentConfirmation, type ConfirmKind, type ConfirmState } from "../../shared/agentWriteConfirm";
 import { boundEcho, personYesFor } from "./agentPersonYes";
 import { adminBatchTool } from "./agentMcpBatch";
+import { targetEcho, type TargetSeen } from "./agentTargetRead";
 import { INBOX_TOOLS, TIER_B_TOOLS } from "./agentMcpTierB";
 import { PROPOSAL_TOOLS } from "./agentMcpProposals";
 import { CONSENT_TOOLS } from "./agentMcpConsent";
@@ -205,6 +206,11 @@ export interface ToolContext {
    * yes for a write (waiting, confirmed or declined, never lapsed), and spend it once. Absent: every write that needs
    * the press is refused, so nothing waits on a yes nobody can give.
    */
+  /**
+   * What a write's target is right now (server/lib/agentTargetRead.ts), read as the holder at both calls. Absent: no
+   * target is read, the card says so, and the Yes covers the request as written, as before 9 Dec 2026.
+   */
+  targetState?: (method: string, path: string) => Promise<TargetSeen>;
   personYes?: {
     ask: (a: { tool: string; kind: ConfirmKind; method: string | null; path: string | null; echoHash: string; summary: string; platformSays: string | null; detail: AgentConfirmation["detail"]; agentSays: AgentConfirmation["agentSays"] }) => Promise<{ id: string; status: ConfirmState; expiresAt: string }>;
     find: (tool: string, echoHash: string) => Promise<PersonYes | null>;
@@ -1075,6 +1081,15 @@ export const MCP_TOOLS: readonly ToolDef[] = [
         await record("refused");
         return { ok: false, ...refusalWords("agent.sayWhatDoesOnePlain", "Say what this does in one plain sentence, naming the people and roles, in summary or, if your connector has no summary argument yet, in body.summary. The person sees it before they approve."), detail: { code: "summary_required" } };
       }
+      // THE TARGET AS IT IS NOW (the coordinator, 9 Dec 2026; server/lib/agentTargetRead.ts): a write whose route the
+      // table names reads its target at both calls, and that state rides in the echo the Yes and the token cover, so
+      // a target edited between the Yes and the write is asked again, never written over.
+      const seen: TargetSeen = ctx.targetState ? await ctx.targetState(method, path).catch((): TargetSeen => ({ read: "unreadable" })) : { read: "none" };
+      const pinned = targetEcho(seen);
+      if (Object.keys(pinned).length) {
+        echo = { ...echo, ...pinned };
+        hash = echoHash(echo);
+      }
       // What the platform itself says the call does, where it has a line for it, so the person reads both.
       const platformSays = lead
         ? leadApprovalSubject(lead, path, body, seatRoleId).what
@@ -1101,7 +1116,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
             // The card shows exactly what is sent (8 Dec 2026): a person said Yes to an org draft whose changes it never showed.
             detail: {
               ...(recipients ? { recipients: { to: recipients.to, count: recipients.count } } : powerDetail ? { power: powerDetail } : {}),
-              writes: [{ method, path, summary, platformSays, body: withoutApproval(body) ?? null, agentSays: approval.ok ? { by: approval.approvedBy, note: approval.approvalNote } : null }],
+              writes: [{ method, path, summary, platformSays, body: withoutApproval(body) ?? null, agentSays: approval.ok ? { by: approval.approvedBy, note: approval.approvalNote } : null, target: seen.read }],
             },
             agentSays: approval.ok ? { by: approval.approvedBy, note: approval.approvalNote } : null,
           });
@@ -1119,6 +1134,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
             echo,
             confirmToken: token,
             expiresAt,
+            targetRead: seen.read,
             ...(asked ? { personYes: { id: asked.id, status: asked.status, where: AGENT_CONFIRM_HREF, expiresAt: asked.expiresAt } } : {}),
             message: `${summary}${platformSays ? ` The platform describes it as: ${platformSays}.` : ""} ${asked ? (asked.status === "confirmed" ? AGENT_CONFIRM_WORDS.pressed : AGENT_CONFIRM_WORDS.waiting(AGENT_CONFIRM_HREF)) : "Nothing was written. Call admin_request again with the same arguments and this confirmToken to make it."}`,
           },

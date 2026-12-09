@@ -19,9 +19,23 @@ import type { AgentConfirmation } from "@shared/agentWriteConfirm";
  * Exactly what one write sends, folded away but never hidden (8 Dec 2026): a person once pressed Yes on an org draft
  * whose changes the card did not show.
  */
-function WriteExactly({ method, path, body }: { method: string | null; path: string | null; body: unknown }) {
+function WriteExactly({ method, path, body, target }: { method: string | null; path: string | null; body: unknown; target?: "seen" | "unreadable" | "none" }) {
   const empty = body == null || (typeof body === "object" && Object.keys(body as object).length === 0);
   return (
+    <>
+    {target === "seen" ? (
+      <p className={HINT} data-testid="agent-confirmation-target">
+        <Trans context="your work: agent's yes, the target was read">Your Yes covers what this changes as it is now. If it is edited first, nothing is written and your agent asks again.</Trans>
+      </p>
+    ) : target === "unreadable" ? (
+      <p className={HINT} data-testid="agent-confirmation-target">
+        <Trans context="your work: agent's yes, the target could not be read">The platform could not read what this changes right now. Your Yes covers the request as written.</Trans>
+      </p>
+    ) : target === "none" ? (
+      <p className={HINT} data-testid="agent-confirmation-target">
+        <Trans context="your work: agent's yes, the target is not read">The platform does not read what this changes first. Your Yes covers the request as written.</Trans>
+      </p>
+    ) : null}
     <details className={HINT} data-testid="agent-confirmation-exact">
       <summary className="cursor-pointer">
         <Trans context="your work: agent's yes, what is sent exactly">What is sent, exactly</Trans>
@@ -29,6 +43,7 @@ function WriteExactly({ method, path, body }: { method: string | null; path: str
       {method && path ? <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{method} {path}</p> : null}
       {empty ? null : <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-muted p-2 font-mono text-xs text-foreground">{JSON.stringify(body, null, 2)}</pre>}
     </details>
+    </>
   );
 }
 
@@ -144,12 +159,12 @@ export default function AgentConfirmations({ headers }: { headers: () => Record<
                         <Trans context="your work: agent's yes, what the agent says was approved">Your agent says {w.agentSays.by} approved it: "{w.agentSays.note}"</Trans>
                       </p>
                     ) : null}
-                    <WriteExactly method={w.method} path={w.path} body={w.body} />
+                    <WriteExactly method={w.method} path={w.path} body={w.body} target={w.target} />
                   </li>
                 ))}
               </ol>
             ) : c.detail?.writes?.length === 1 ? (
-              <WriteExactly method={null} path={null} body={c.detail.writes[0]!.body} />
+              <WriteExactly method={null} path={null} body={c.detail.writes[0]!.body} target={c.detail.writes[0]!.target} />
             ) : null}
             {c.agentSays ? (
               <p className={HINT}>
