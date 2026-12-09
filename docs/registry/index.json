@@ -28,7 +28,7 @@
    "file": "routes.json",
    "idForm": "route:<METHOD> <path>",
    "source": "every registration in server/index.ts and server/routes/, read with the TypeScript parser",
-   "count": 1757,
+   "count": 1759,
    "withoutWords": 969
   },
   "setting": {
@@ -77,7 +77,7 @@
    "file": "tools.json",
    "idForm": "tool:<connector tool name>",
    "source": "MCP_TOOLS in server/lib/agentMcp.ts",
-   "count": 38,
+   "count": 39,
    "withoutWords": 0
   },
   "rule": {

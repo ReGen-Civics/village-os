@@ -11,7 +11,7 @@ This describes a FRESH village: what a village standing up a new instance holds 
 <!-- written by a person: generated -->
 This file is generated. `scripts/generate-governance-doc.mjs` reads the engine, the subject registry, the dials, the capability tables, the module definition, the clock and the route registrations, works out the facts, and writes the whole document. `scripts/check-governance-doc.mjs` regenerates it and fails the build when the committed text and the code have come apart.
 
-It describes the sources at fingerprint `c32e0bd0481f8f0a`, which regenerating reproduces.
+It describes the sources at fingerprint `337e197711a433c6`, which regenerating reproduces.
 
 <!-- written by a person: editing -->
 Editing this file by hand does not hold. Change the code, then run:
@@ -511,6 +511,7 @@ What a village publishes, read from the route registrations. The door on each ro
 | POST | `/api/governance/applications/:ref/booked` | signed in | none |
 | DELETE | `/api/governance/applications/:ref/conversation-notes/:id` | could not derive | none |
 | GET | `/api/governance/applications/:ref/conversation-notes/:id/file` | signed in | none |
+| POST | `/api/governance/applications/:ref/edit` | signed in | none |
 | POST | `/api/governance/applications/:ref/erase` | signed in | none |
 | GET | `/api/governance/applications/:ref/faces` | anyone, including a stranger | none |
 | POST | `/api/governance/applications/:ref/final-conversation` | anyone, including a stranger | none |
@@ -611,7 +612,7 @@ What a village publishes, read from the route registrations. The door on each ro
 | GET | `/api/governance/weights` | signed in | none |
 | GET | `/api/governance/wizard` | signed in | none |
 
-119 routes: 105 under the governance prefix and 14 under the mechanics prefix. 20 of them answer a stranger, 5 ask for a named power, and 4 could not be classified from the code by this reader.
+120 routes: 106 under the governance prefix and 14 under the mechanics prefix. 20 of them answer a stranger, 5 ask for a named power, and 4 could not be classified from the code by this reader.
 
 The routes that answer a stranger are the village's public record. At the module's `public` lifecycle a stranger reads the ballot list, one decision and the objection lineage as titles, counts, tallies, dials and status. Who voted, how, who has not voted yet, who objected and the document itself are for signed-in members, and ruling 22, still staged, is about what members read.
 
@@ -1185,7 +1186,7 @@ The same facts, for anything that would sooner parse than read. Regenerated with
 
 ```json
 {
-  "commit": "c32e0bd0481f8f0a",
+  "commit": "337e197711a433c6",
   "module": {
     "id": "governance",
     "shipsAs": "off",
@@ -2387,6 +2388,13 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "door": "signed in",
       "capability": null,
       "file": "server/routes/applicantOnboarding.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/governance/applications/:ref/edit",
+      "door": "signed in",
+      "capability": null,
+      "file": "server/routes/applicationReview.ts"
     },
     {
       "method": "POST",
@@ -3704,7 +3712,7 @@ The tables and columns the rules above rest on. The generator checks every one a
 | `delegations.accepted_at` | a delegation carries a choice only once the delegate accepts it |
 | `role_holder_terms` | a term survives an unrelated appointment |
 
-Checked against the 321 migration files in `drizzle/`.
+Checked against the 322 migration files in `drizzle/`.
 
 ## What this file is made from
 
