@@ -7,6 +7,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { TOKEN_KEY } from "@/lib/gameApi";
 import { AttachedView } from "./AttachedView";
 
 const HREF = "/api/governance/open-proposals/op-0123456789abcdef/files/pf-0123456789abcdef";
@@ -20,7 +21,7 @@ afterEach(() => {
 
 describe("a decider's links and files", () => {
   it("opens a file with the reader's sign-in, never by a plain link to the private door", async () => {
-    window.localStorage.setItem("village-auth-token", "TEST-reader-token");
+    window.localStorage.setItem(TOKEN_KEY, "TEST-reader-token");
     const fetched: Array<{ url: string; auth: string | null }> = [];
     vi.stubGlobal(
       "fetch",
