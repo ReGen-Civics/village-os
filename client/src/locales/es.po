@@ -2192,9 +2192,9 @@ msgstr "Elija un nivel de aporte"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/openProposal/AboutYou.tsx
-msgctxt "about you"
-msgid "Give at least two references. We prefer three, and you can add up to six. Each needs a name, how you know them, and an email or phone number."
-msgstr "Dé al menos dos referencias. Preferimos tres, y puede agregar hasta seis. Cada una necesita un nombre, de dónde la conoce y un correo o número de teléfono."
+#~ msgctxt "about you"
+#~ msgid "Give at least two references. We prefer three, and you can add up to six. Each needs a name, how you know them, and an email or phone number."
+#~ msgstr "Dé al menos dos referencias. Preferimos tres, y puede agregar hasta seis. Cada una necesita un nombre, de dónde la conoce y un correo o número de teléfono."
 
 # needs-native-review: the Power groups page, 1 Dec 2026
 #: client/src/components/admin/powerGroups/powerGroupsWords.ts
@@ -12502,6 +12502,12 @@ msgctxt "server message: voice claim"
 msgid "no such claim"
 msgstr "no existe ese reclamo"
 
+# needs-native-review: the roles journey in Spanish (Nikita's review), 2026-12-09
+#: client/src/components/roleCard/sectionWords.ts
+msgctxt "role card: when it was last edited"
+msgid "Last edited on {day}"
+msgstr "Editado por última vez el {day}"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/HyphaModulePanel.tsx
 msgctxt "HyphaModulePanel, p"
@@ -15792,6 +15798,12 @@ msgstr "Cargando el rol…"
 msgctxt "WeeklyBrief, p"
 msgid "Loading..."
 msgstr "Cargando..."
+
+# needs-native-review: the roles journey in Spanish (Nikita's review), 2026-12-09
+#: client/src/components/roleCard/sectionWords.ts
+msgctxt "role card: a section heading"
+msgid "Qualities we're looking for"
+msgstr "Cualidades que buscamos"
 
 # needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
 #: client/src/components/roleProposal/roleCardWordsMirror.ts
@@ -28407,6 +28419,12 @@ msgstr "Alimento"
 msgid "Share it without my name. It shows as \"a member\" everywhere, and its forum thread is posted for you. In a small village people may still guess who wrote it."
 msgstr "Compartirla sin mi nombre. Aparece como \"un miembro\" en todas partes, y su hilo en el foro se publica por usted. En una aldea pequeña, la gente igual podría adivinar quién la escribió."
 
+# needs-native-review: the roles journey in Spanish (Nikita's review), 2026-12-09
+#: client/src/components/roleCard/sectionWords.ts
+msgctxt "role card: a section heading"
+msgid "Ideal background"
+msgstr "Perfil ideal"
+
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, the record: an act"
 msgid "Departure opened"
@@ -40621,6 +40639,12 @@ msgstr "Voy a impulsar: {text}"
 msgctxt "module sessions, benefit 2"
 msgid "An agenda built together, every item with an aim and its own clock, consented to before the work starts"
 msgstr "Una agenda armada en conjunto, cada punto con un propósito y su propio reloj, con consentimiento antes de empezar el trabajo"
+
+# needs-native-review: the roles journey in Spanish (Nikita's review), 2026-12-09
+#: client/src/components/power/SeatHistory.tsx
+msgctxt "SeatHistory, p"
+msgid "Sign in to see who has held this role before."
+msgstr "Inicie sesión para ver quién ha ocupado este rol antes."
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
@@ -67375,10 +67399,11 @@ msgctxt "SittingFlow, button"
 msgid "Choose another practice"
 msgstr "Elegir otra práctica"
 
+# needs-native-review: the roles journey in Spanish (Nikita's review), 2026-12-09
 #: client/src/components/fireflyPath/EditBits.tsx
 msgctxt "application edit: title"
 msgid "Change your proposal: {name}"
-msgstr ""
+msgstr "Cambie su propuesta: {name}"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -76084,10 +76109,11 @@ msgctxt "work with us: what happens next, fourth step"
 msgid "Nothing is agreed until you and the village both say so."
 msgstr "Nada queda acordado hasta que usted y la aldea lo digan."
 
+# needs-native-review: the roles journey in Spanish (Nikita's review), 2026-12-09
 #: client/src/components/roleCard/FoundingLineup.tsx
 msgctxt "founding team tally: roles opening after the founding team"
 msgid "{laterCount} opening next"
-msgstr ""
+msgstr "{laterCount} se abren después"
 
 # needs-native-review: how roles are going, its own page, 27 Nov 2026
 #: client/src/components/roleMeasures/progressParts.tsx
@@ -79302,6 +79328,7 @@ msgstr "Qué pasa cuando se le pide a alguien que se vaya"
 
 # needs-native-review: new words, 23 Nov 2026
 #: client/src/components/fireflyPath/ApplySteps.tsx
+#: client/src/components/roleCard/sectionWords.ts
 msgctxt "founding application compensation"
 msgid "How compensation works"
 msgstr "Cómo funciona la compensación"
@@ -104333,6 +104360,12 @@ msgctxt "Command Centre, timeline checkbox tooltip: in progress"
 msgid "Click to mark Confirmed"
 msgstr "Clic para marcar como Confirmado"
 
+# needs-native-review: the references hint under "References (optional)", 2026-12-09
+#: client/src/components/openProposal/AboutYou.tsx
+msgctxt "about you"
+msgid "If you give references, give at least two. We prefer three, and you can add up to six. Each needs a name, how you know them, and an email or phone number."
+msgstr "Si da referencias, dé al menos dos. Preferimos tres, y puede agregar hasta seis. Cada una necesita un nombre, de dónde la conoce y un correo o número de teléfono."
+
 # needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
 #: client/src/components/season/YourPlan.tsx
 msgctxt "season, your plan tab: no roles"
@@ -108555,6 +108588,12 @@ msgstr "Solo el miembro que agregó un documento puede enviarlo a un modelo. El 
 #: client/src/pages/FundingRounds.tsx
 msgid "For the pot's holder"
 msgstr "Para quien guarda el fondo"
+
+# needs-native-review: the roles journey in Spanish (Nikita's review), 2026-12-09
+#: client/src/components/power/cardViewWords.ts
+msgctxt "role card rows: how it is filled, a conversation whose role has no name"
+msgid "An interviewer"
+msgstr "Una persona entrevistadora"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
@@ -120953,6 +120992,12 @@ msgstr "Quitar"
 msgctxt "received feedback, save the settings"
 msgid "Save"
 msgstr "Guardar"
+
+# needs-native-review: the roles journey in Spanish (Nikita's review), 2026-12-09
+#: client/src/components/power/cardViewWords.ts
+msgctxt "role card rows: how it is filled, one conversation in order"
+msgid "{minutes, plural, one {{place}. {who}, # minute} other {{place}. {who}, # minutes}}"
+msgstr "{minutes, plural, one {{place}. {who}, # minuto} other {{place}. {who}, # minutos}}"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 17 Nov 2026
@@ -156108,6 +156153,12 @@ msgctxt "turn-on proposal form, what a yes vote does"
 msgid "{0, plural, one {The village votes on it. If the vote carries, it comes on.} other {The village votes on it. If the vote carries, they come on.}}"
 msgstr "{0, plural, one {La aldea lo vota. Si la votación se aprueba, se activa.} other {La aldea lo vota. Si la votación se aprueba, se activan.}}"
 
+# needs-native-review: the roles journey in Spanish (Nikita's review), 2026-12-09
+#: client/src/components/power/cardViewWords.ts
+msgctxt "role card rows: how it is filled, the last conversation"
+msgid "{minutes, plural, one {{place}. {who}, # minute, the final conversation} other {{place}. {who}, # minutes, the final conversation}}"
+msgstr "{minutes, plural, one {{place}. {who}, # minuto, la conversación final} other {{place}. {who}, # minutos, la conversación final}}"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/CommsSetupWords.tsx
 msgctxt "CommsSetupWords, span"
@@ -159831,6 +159882,12 @@ msgstr "Una nota para usted (opcional)"
 msgctxt "game variable redemption.max_per_member_per_cycle, description"
 msgid "Counted across every request one member opens in a lunar cycle, the ones still waiting included, in the redemption's own currency. This is the money twin of 'Redemptions one member may open per cycle', which counts requests and not value: a village that cares how much it pays wants this one, and a village that cares how often it is asked wants that one. Leave it blank for no ceiling. 0 means zero: no member may redeem anything."
 msgstr "Se cuenta entre todas las solicitudes que un miembro abre en un ciclo lunar, incluidas las que siguen esperando, en la moneda propia del canje. Es el gemelo en dinero de 'Canjes que un miembro puede abrir por ciclo', que cuenta solicitudes y no valor: a una aldea que le importa cuánto paga le sirve este, y a una aldea que le importa con qué frecuencia le piden le sirve aquel. Déjelo en blanco para no tener techo. 0 significa cero: ningún miembro puede canjear nada."
+
+# needs-native-review: the roles journey in Spanish (Nikita's review), 2026-12-09
+#: client/src/components/roleCard/sectionWords.ts
+msgctxt "role card: the companion's link"
+msgid "Talk to this role's companion"
+msgstr "Hable con el compañero de este rol"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Protocols.tsx
@@ -164943,6 +165000,7 @@ msgstr "A cargo: {list}."
 #~ msgstr "Mi carta de hoy: {0}. {1}."
 
 #: client/src/components/roleCard/CardTips.tsx
+#: client/src/components/roleCard/sectionWords.ts
 msgctxt "role card tooltip: the word"
 msgid "Digital Companion"
 msgstr "Compañero Digital"
@@ -178116,6 +178174,12 @@ msgctxt "protocols page"
 msgid "Opening the protocols"
 msgstr "Abriendo los protocolos"
 
+# needs-native-review: the roles journey in Spanish (Nikita's review), 2026-12-09
+#: client/src/components/roleCard/sectionWords.ts
+msgctxt "role card: who last edited it, and when"
+msgid "Last edited by {who} on {day}"
+msgstr "Editado por última vez por {who} el {day}"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: a.activeStays ?? 0
 #. placeholder {1}: a.capacity
@@ -178908,6 +178972,12 @@ msgstr "<0/>Atrás"
 #~ msgctxt "GameMechanics, p"
 #~ msgid "Nothing is being proposed right now. Adjust a community dial above to start."
 #~ msgstr "No se está proponiendo nada en este momento. Ajuste un control de la comunidad arriba para empezar."
+
+# needs-native-review: the roles journey in Spanish (Nikita's review), 2026-12-09
+#: client/src/components/power/cardViewWords.ts
+msgctxt "role card rows: how it is filled, the total time in minutes"
+msgid "{minutes, plural, one {# minute} other {# minutes}}"
+msgstr "{minutes, plural, one {# minuto} other {# minutos}}"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/yourList/YourListCard.tsx

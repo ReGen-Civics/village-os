@@ -1845,9 +1845,9 @@ msgid "Select contribution level"
 msgstr "Select contribution level"
 
 #: client/src/components/openProposal/AboutYou.tsx
-msgctxt "about you"
-msgid "Give at least two references. We prefer three, and you can add up to six. Each needs a name, how you know them, and an email or phone number."
-msgstr "Give at least two references. We prefer three, and you can add up to six. Each needs a name, how you know them, and an email or phone number."
+#~ msgctxt "about you"
+#~ msgid "Give at least two references. We prefer three, and you can add up to six. Each needs a name, how you know them, and an email or phone number."
+#~ msgstr "Give at least two references. We prefer three, and you can add up to six. Each needs a name, how you know them, and an email or phone number."
 
 #: client/src/components/admin/powerGroups/powerGroupsWords.ts
 msgctxt "power groups, a power from a badge"
@@ -10533,6 +10533,11 @@ msgctxt "server message: voice claim"
 msgid "no such claim"
 msgstr "no such claim"
 
+#: client/src/components/roleCard/sectionWords.ts
+msgctxt "role card: when it was last edited"
+msgid "Last edited on {day}"
+msgstr "Last edited on {day}"
+
 #: client/src/components/admin/HyphaModulePanel.tsx
 msgctxt "HyphaModulePanel, p"
 msgid "The Hypha Bridge module is off, so nothing below is running and no contract can be confirmed yet. Your Hypha links and the proposal handoff work exactly as they always have. Set your account address above and find your contracts first; turn the module on when you are ready for this village to read its DAO's numbers from Base."
@@ -13315,6 +13320,11 @@ msgstr "Loading the role…"
 msgctxt "WeeklyBrief, p"
 msgid "Loading..."
 msgstr "Loading..."
+
+#: client/src/components/roleCard/sectionWords.ts
+msgctxt "role card: a section heading"
+msgid "Qualities we're looking for"
+msgstr "Qualities we're looking for"
 
 #: client/src/components/roleProposal/roleCardWordsMirror.ts
 msgctxt "role card panels: fileHint"
@@ -23982,6 +23992,11 @@ msgstr "Food"
 msgid "Share it without my name. It shows as \"a member\" everywhere, and its forum thread is posted for you. In a small village people may still guess who wrote it."
 msgstr "Share it without my name. It shows as \"a member\" everywhere, and its forum thread is posted for you. In a small village people may still guess who wrote it."
 
+#: client/src/components/roleCard/sectionWords.ts
+msgctxt "role card: a section heading"
+msgid "Ideal background"
+msgstr "Ideal background"
+
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, the record: an act"
 msgid "Departure opened"
@@ -34290,6 +34305,11 @@ msgstr "I'll move: {text}"
 msgctxt "module sessions, benefit 2"
 msgid "An agenda built together, every item with an aim and its own clock, consented to before the work starts"
 msgstr "An agenda built together, every item with an aim and its own clock, consented to before the work starts"
+
+#: client/src/components/power/SeatHistory.tsx
+msgctxt "SeatHistory, p"
+msgid "Sign in to see who has held this role before."
+msgstr "Sign in to see who has held this role before."
 
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable redemption.rate_source, choice exchange, label"
@@ -66930,6 +66950,7 @@ msgid "What happens when somebody is asked to leave"
 msgstr "What happens when somebody is asked to leave"
 
 #: client/src/components/fireflyPath/ApplySteps.tsx
+#: client/src/components/roleCard/sectionWords.ts
 msgctxt "founding application compensation"
 msgid "How compensation works"
 msgstr "How compensation works"
@@ -88057,6 +88078,11 @@ msgctxt "Command Centre, timeline checkbox tooltip: in progress"
 msgid "Click to mark Confirmed"
 msgstr "Click to mark Confirmed"
 
+#: client/src/components/openProposal/AboutYou.tsx
+msgctxt "about you"
+msgid "If you give references, give at least two. We prefer three, and you can add up to six. Each needs a name, how you know them, and an email or phone number."
+msgstr "If you give references, give at least two. We prefer three, and you can add up to six. Each needs a name, how you know them, and an email or phone number."
+
 #: client/src/components/season/YourPlan.tsx
 msgctxt "season, your plan tab: no roles"
 msgid "You hold no roles yet."
@@ -91615,6 +91641,11 @@ msgstr "Only the member who added a document can send it to a model. The words-o
 #: client/src/pages/FundingRounds.tsx
 msgid "For the pot's holder"
 msgstr "For the pot's holder"
+
+#: client/src/components/power/cardViewWords.ts
+msgctxt "role card rows: how it is filled, a conversation whose role has no name"
+msgid "An interviewer"
+msgstr "An interviewer"
 
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable abuse.investor_docs_per_ip_hourly, description"
@@ -102052,6 +102083,11 @@ msgstr "Remove"
 msgctxt "received feedback, save the settings"
 msgid "Save"
 msgstr "Save"
+
+#: client/src/components/power/cardViewWords.ts
+msgctxt "role card rows: how it is filled, one conversation in order"
+msgid "{minutes, plural, one {{place}. {who}, # minute} other {{place}. {who}, # minutes}}"
+msgstr "{minutes, plural, one {{place}. {who}, # minute} other {{place}. {who}, # minutes}}"
 
 #: client/src/components/fireflyPath/applyWordsT.ts
 msgctxt "voice invite"
@@ -131711,6 +131747,11 @@ msgctxt "turn-on proposal form, what a yes vote does"
 msgid "{0, plural, one {The village votes on it. If the vote carries, it comes on.} other {The village votes on it. If the vote carries, they come on.}}"
 msgstr "{0, plural, one {The village votes on it. If the vote carries, it comes on.} other {The village votes on it. If the vote carries, they come on.}}"
 
+#: client/src/components/power/cardViewWords.ts
+msgctxt "role card rows: how it is filled, the last conversation"
+msgid "{minutes, plural, one {{place}. {who}, # minute, the final conversation} other {{place}. {who}, # minutes, the final conversation}}"
+msgstr "{minutes, plural, one {{place}. {who}, # minute, the final conversation} other {{place}. {who}, # minutes, the final conversation}}"
+
 #: client/src/components/admin/comms/CommsSetupWords.tsx
 msgctxt "CommsSetupWords, span"
 msgid "Rehearsal inbox"
@@ -134856,6 +134897,11 @@ msgstr "A note for yourself (optional)"
 msgctxt "game variable redemption.max_per_member_per_cycle, description"
 msgid "Counted across every request one member opens in a lunar cycle, the ones still waiting included, in the redemption's own currency. This is the money twin of 'Redemptions one member may open per cycle', which counts requests and not value: a village that cares how much it pays wants this one, and a village that cares how often it is asked wants that one. Leave it blank for no ceiling. 0 means zero: no member may redeem anything."
 msgstr "Counted across every request one member opens in a lunar cycle, the ones still waiting included, in the redemption's own currency. This is the money twin of 'Redemptions one member may open per cycle', which counts requests and not value: a village that cares how much it pays wants this one, and a village that cares how often it is asked wants that one. Leave it blank for no ceiling. 0 means zero: no member may redeem anything."
+
+#: client/src/components/roleCard/sectionWords.ts
+msgctxt "role card: the companion's link"
+msgid "Talk to this role's companion"
+msgstr "Talk to this role's companion"
 
 #: client/src/pages/Protocols.tsx
 msgctxt "protocols page"
@@ -139167,6 +139213,7 @@ msgid "Holders: {list}."
 msgstr "Holders: {list}."
 
 #: client/src/components/roleCard/CardTips.tsx
+#: client/src/components/roleCard/sectionWords.ts
 msgctxt "role card tooltip: the word"
 msgid "Digital Companion"
 msgstr "Digital Companion"
@@ -150298,6 +150345,11 @@ msgctxt "protocols page"
 msgid "Opening the protocols"
 msgstr "Opening the protocols"
 
+#: client/src/components/roleCard/sectionWords.ts
+msgctxt "role card: who last edited it, and when"
+msgid "Last edited by {who} on {day}"
+msgstr "Last edited by {who} on {day}"
+
 #. placeholder {0}: a.activeStays ?? 0
 #. placeholder {1}: a.capacity
 #. placeholder {2}: a.overCapacity ? "over capacity" : "in residence"
@@ -150969,6 +151021,11 @@ msgstr "<0/>Back"
 #~ msgctxt "GameMechanics, p"
 #~ msgid "Nothing is being proposed right now. Adjust a community dial above to start."
 #~ msgstr "Nothing is being proposed right now. Adjust a community dial above to start."
+
+#: client/src/components/power/cardViewWords.ts
+msgctxt "role card rows: how it is filled, the total time in minutes"
+msgid "{minutes, plural, one {# minute} other {# minutes}}"
+msgstr "{minutes, plural, one {# minute} other {# minutes}}"
 
 #: client/src/components/yourList/YourListCard.tsx
 msgctxt "YourListCard, p"
