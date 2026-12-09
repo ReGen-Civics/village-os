@@ -86,7 +86,8 @@ import { termsRefusal } from "@/components/governance/parsedChecks";
 import { Practicalities, SeasonServes, browserTimeZone, goalsToFirstMoon, type Practical } from "@/components/openProposal/RoleCardBridge";
 import { MoonText } from "@/components/MoonWord";
 import { APPLY_MINUTES, LAST_STONE, STONES, enterWalksOn, onStone, orderByStone, ownsKeys, stoneOfField, swipeStep } from "@/components/fireflyPath/stones";
-import { Notice, SentThreshold, prefersStill, type SentNote } from "@/components/fireflyPath/Thresholds";
+import { Notice, prefersStill } from "@/components/fireflyPath/Notice";
+import type { SentNote } from "@/components/fireflyPath/Thresholds";
 import { confirmedFrom } from "@/components/fireflyPath/sentNote";
 import StoneBar from "@/components/fireflyPath/StoneBar";
 import { recordingsReview, reviewExtras } from "@/components/fireflyPath/reviewExtras";
@@ -103,7 +104,7 @@ import { RememberOnDevice } from "@/components/fireflyPath/RememberOnDevice";
 import { remembersByDefault } from "@/components/fireflyPath/applyRemember";
 import { needsSafetyNet, type SendFailure } from "@/components/fireflyPath/applySendFailure";
 import MicInput from "@/components/form/MicInput";
-export { ConfirmProposal } from "@/components/fireflyPath/Thresholds"; // The confirmation link lives with the other threshold; App.tsx and the tests still find it here.
+const SentThreshold = lazy(() => import("@/components/fireflyPath/Thresholds").then((m) => ({ default: m.SentThreshold }))); // After sending, off the first view; App.tsx loads the confirm link's page from there too.
 export { firstUnanswered } from "@/components/fireflyPath/applyPage";
 // Roles added to one application (the lead, 17 Nov 2026): loaded with The terms, off the first view.
 const MoreRoles = lazy(() => import("@/components/fireflyPath/MoreRoles"));
@@ -598,7 +599,7 @@ export default function ProposeARole() {
   if (sent) {
     // Another role: back to the open roles; the next one starts from what they wrote here (fireflyPath/applyCarry.ts).
     const another = form.roles.length > 1 ? () => { setSent(null); setRoleId(null); setStone(0); setReached(0); setRestored(false); showRoleInAddress(null); window.scrollTo?.({ top: 0 }); } : undefined;
-    return <SentThreshold sent={sent} roles={role ? [role, ...extraRoles.filter((r): r is FormRole => !!r)] : []} onFixAddress={() => { setSent(null); goTo(stoneOfField("email"), { target: "#propose-email" }); }} onAnother={another} />;
+    return <Suspense fallback={<Shell><BreathingLoader label={t({ message: "Opening the proposal", context: "founding application" })} showLabel /></Shell>}><SentThreshold sent={sent} roles={role ? [role, ...extraRoles.filter((r): r is FormRole => !!r)] : []} onFixAddress={() => { setSent(null); goTo(stoneOfField("email"), { target: "#propose-email" }); }} onAnother={another} /></Suspense>;
   }
 
   // Only when a door sent the visitor here with `from`; a shared link stands on its own.

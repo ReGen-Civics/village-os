@@ -27,6 +27,34 @@ const SECRET = "test-secret-for-the-visitor-gene-keys-routes-only"; // module-re
 /** A chart read in a browser: New York, 15 June 1990, 14:30 (server/routes/geneKeys.test.ts, Wren). */
 const CHART = chartAt(zonedToUtc(1990, 6, 15, 14, 30, "America/New_York"));
 
+/** The birth detail the save test sends. The coordinates are at full precision so no clock reading can hold them by
+    chance: a bare "40.7" once matched a created_at of "...40.728Z" and failed main's run (4df76d4, 9 Dec 2026). */
+const BIRTH = { birthDate: "1990-06-15", birthTime: "14:30", place: "New York", lat: 40.712776, lon: -74.005974 };
+/** The row's own clock columns. The server writes each as now; nothing a body carries reaches them. */
+const CLOCK_COLUMNS = ["created_at", "gk_saved_at", "updated_at"];
+
+/**
+ * Every place a row holds the birth detail, by column and by name. A clock column is checked as a time (one of the
+ * known columns, and within the last hour), never as text, because its digits and an HH:MM can match a birth detail
+ * by chance; every other column is checked as text for each value and for the word "birth".
+ */
+function birthLeaks(row: Record<string, unknown>, now = Date.now()): string[] {
+  const found: string[] = [];
+  for (const [column, value] of Object.entries(row)) {
+    if (/birth/i.test(column)) found.push(`${column} is a birth column`);
+    if (value == null) continue;
+    if (value instanceof Date) {
+      if (!CLOCK_COLUMNS.includes(column)) found.push(`${column} holds a date`);
+      else if (Math.abs(now - value.getTime()) > 3_600_000) found.push(`${column} holds a date that is not now`);
+      continue;
+    }
+    const text = typeof value === "string" ? value : JSON.stringify(value);
+    for (const [name, detail] of Object.entries(BIRTH)) if (text.includes(String(detail))) found.push(`${column} holds ${name}`);
+    if (/birth/i.test(text)) found.push(`${column} names birth`);
+  }
+  return found;
+}
+
 describe.skipIf(!configured)("a visitor's Human Design and Gene Keys, over HTTP", () => {
   let db: TestDb;
   let pool: Pool;
@@ -166,7 +194,7 @@ describe.skipIf(!configured)("a visitor's Human Design and Gene Keys, over HTTP"
     expect((await put({ chart: { personality: {}, design: {} }, source: "exact" }, cookie)).status).toBe(400);
     expect((await put({ chart: CHART, source: "typed" }, cookie)).status).toBe(400);
     const saved = await put(
-      { chart: CHART, source: "exact", signs: { sun: 2, moon: 7, rising: null }, birthDate: "1990-06-15", birthTime: "14:30", place: "New York", lat: 40.7, lon: -74, visibility: "show" },
+      { chart: CHART, source: "exact", signs: { sun: 2, moon: 7, rising: null }, ...BIRTH, visibility: "show" },
       cookie,
     );
     expect(saved.status).toBe(200);
@@ -174,8 +202,11 @@ describe.skipIf(!configured)("a visitor's Human Design and Gene Keys, over HTTP"
     expect(view).toMatchObject({ type: "Manifestor", profile: "2/5", source: "exact", signs: { sun: 2, moon: 7, rising: null }, stale: false });
     // What the row holds: the chart, rebuilt, and the member's own columns. No date, time, place or coordinate anywhere.
     const [row] = await read("SELECT * FROM portal_visitor_looks WHERE email_key = 'test.wren.lines@example.org'");
-    const stored = JSON.stringify(row);
-    for (const leak of ["1990-06-15", "14:30", "New York", "40.7", "-74", "birth"]) expect(stored).not.toContain(leak);
+    expect(birthLeaks(row)).toEqual([]);
+    // The control: the same check names each detail when a row does hold it, so a pass above is not an empty check.
+    const leaky = { ...row, bio: `My birth: ${BIRTH.birthTime} in ${BIRTH.place}`, characters: { at: [BIRTH.lat, BIRTH.lon] }, gk_birth: new Date("1990-06-15T00:00:00Z") };
+    expect(birthLeaks(leaky)).toEqual(expect.arrayContaining(["bio holds birthTime", "bio holds place", "bio names birth", "characters holds lat", "characters holds lon", "gk_birth is a birth column", "gk_birth holds a date"]));
+    expect(birthLeaks({ ...row, created_at: new Date("1990-06-15T14:30:00Z") })).toEqual(["created_at holds a date that is not now"]);
     expect(Object.keys(JSON.parse(row.gk_chart)).sort()).toEqual(["design", "personality"]);
     expect(row.gk_hd_type).toBe("Manifestor");
     const headline = ((await (await get("/api/visitor/me/look", cookie)).json()) as any).look.geneKeys;

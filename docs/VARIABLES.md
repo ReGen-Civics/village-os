@@ -22,21 +22,21 @@ There is no timestamp and no author line, on purpose. Both would change on every
 
 ## Who may change what
 
-Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 330 open and 88 founder:
+Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 332 open and 88 founder:
 
 - **open**, the whole village. Community-governable. These are the dials the village decides together, through the proposal loop. A founder can close one of these to their community; the platform ceiling says it may be open.
 - **founder**, the founder or an admin. Founder-held. Legal posture, infrastructure, privacy windows and abuse guards. They stay visible to everybody and they are never proposable. Nothing can open one of these to the village.
 
 The BOUNDS are constitutional in every case. Governance moves a value between the min and the max printed below; nothing here moves the min or the max. That is what keeps a vote from turning a dial into a different mechanism.
 
-Each dial also says WHEN a change lands. 391 of them as soon as it is saved, and 27 of them at the next cycle close.
+Each dial also says WHEN a change lands. 393 of them as soon as it is saved, and 27 of them at the next cycle close.
 
 - **instant**, as soon as it is saved. The new value is live immediately.
 - **cycle-close**, at the next cycle close. Changing one of these mid-cycle would move the basis a settlement is already being measured against, so the new value waits for the cycle to close. That gap is deliberate: it gives the village the window between a decision passing and the decision biting.
 
 ## At a glance
 
-418 dials in 41 categories. 203 carry a minimum and a maximum. By type: 164 integer, 21 decimal, 19 percentage, 64 boolean, 42 choice, 95 text, 13 longtext.
+420 dials in 41 categories. 205 carry a minimum and a maximum. By type: 166 integer, 21 decimal, 19 percentage, 64 boolean, 42 choice, 95 text, 13 longtext.
 
 | Category | Dials | the whole village | the founder or an admin |
 | --- | --- | --- | --- |
@@ -44,10 +44,10 @@ Each dial also says WHEN a change lands. 391 of them as soon as it is saved, and
 | Season places | 5 | 5 | 0 |
 | Governance | 63 | 53 | 10 |
 | Village | 14 | 13 | 1 |
-| Gratitude | 11 | 11 | 0 |
+| Gratitude | 12 | 12 | 0 |
 | Ledger | 30 | 18 | 12 |
 | The Mint | 7 | 6 | 1 |
-| Progression | 35 | 35 | 0 |
+| Progression | 36 | 36 | 0 |
 | Quests | 3 | 3 | 0 |
 | Tokens | 4 | 1 | 3 |
 | Hypha | 8 | 0 | 8 |
@@ -182,6 +182,7 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | The rhythm the village keeps time by | `cycle.mode` | Gratitude | choice | `lunar` | the whole village |
 | How the end of a moon comes to a decision | `cycle.settlement_mode` | Gratitude | choice | `proposal` | the whole village |
 | How long the village has to answer a settlement | `cycle.settlement_vote_days` | Gratitude | integer | `3` | the whole village |
+| When a member's moon invoice is due | `moon.invoice_due_days_after_review` | Gratitude | integer | `0` | the whole village |
 | Gratitude each heart sends | `feed.heart_amount` | Gratitude | integer | `1` | the whole village |
 | Hearts one member can tap for another per cycle | `feed.max_hearts_per_recipient_per_cycle` | Gratitude | integer | `5` | the whole village |
 | Issuance cap per lunar cycle | `ledger.admin_mint_cycle_cap` | Ledger | integer | `10000` | the whole village |
@@ -221,6 +222,7 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Your Hypha space | `economy.hypha_space` | The Mint | text | blank | the founder or an admin |
 | How much Voice wanes each cycle | `economy.voice_decay_pct` | The Mint | percentage | `1` | the whole village |
 | Which Voice wanes | `economy.voice_decay_basis` | The Mint | choice | `all` | the whole village |
+| How long a member has for their season review | `season.review_window_days` | Progression | integer | `7` | the whole village |
 | How often every role reopens | `org.reassignment_cadence` | Progression | choice | `season_turn` | the whole village |
 | Most changes one outside batch can propose | `org.proposal_change_limit` | Progression | integer | `500` | the whole village |
 | A role starts only after: confidentiality | `org.start_after_confidentiality` | Progression | boolean | `false` | the whole village |
@@ -550,6 +552,7 @@ The role whose holders are told the moment somebody joins. Greeting belongs to a
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -1546,6 +1549,7 @@ The roles whose holders are asked to consent or object when a member submits a r
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a structural vote, at a higher bar |
@@ -1575,6 +1579,7 @@ The roles whose holders are sent a submitted role proposal to read and advise on
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a structural vote, at a higher bar |
@@ -1818,7 +1823,7 @@ The footer shows a second source link, named for your village, when this is set.
 
 ## Gratitude
 
-11 dials. 11 for the whole village.
+12 dials. 12 for the whole village.
 
 ### Base sending allowance per cycle
 
@@ -1956,6 +1961,20 @@ How many days a settlement ballot stays open. It is held under a moon on purpose
 | Type | integer, a whole number |
 | Default | `3` |
 | Range | 1 to 21 |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### When a member's moon invoice is due
+
+How many days after the new moon review a member's invoice for that moon is due. 0 means the same day: the invoice goes in with the review, on the same day each moon (the lead's rule, 8 Dec 2026). The moon popover and My moon show the date. Works with: the review's send-by day, which the village's moon rhythm sets.
+
+| Fact | Value |
+| --- | --- |
+| Key | `moon.invoice_due_days_after_review` |
+| Type | integer, a whole number |
+| Default | `0` |
+| Range | 0 to 14 |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -2549,7 +2568,21 @@ What it may be set to:
 
 ## Progression
 
-35 dials. 35 for the whole village.
+36 dials. 36 for the whole village.
+
+### How long a member has for their season review
+
+A member's season review is due in the last this-many days of the season: it opens this many days before the season's last day and is due on that day. 7 is the last week, so a season ending 20 March asks for it from 13 to 20 March (the lead's rule, 8 Dec 2026). The moon popover shows the window.
+
+| Fact | Value |
+| --- | --- |
+| Key | `season.review_window_days` |
+| Type | integer, a whole number |
+| Default | `7` |
+| Range | 1 to 30 |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
 
 ### How often every role reopens
 
@@ -4462,6 +4495,7 @@ The role whose holders are reminded to send each applicant a first reply within 
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -4476,6 +4510,7 @@ The role whose holders decide each applicant together with the people holding th
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -4490,6 +4525,7 @@ When a shortlisted applicant sends their references, each one is given to this r
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -4504,6 +4540,7 @@ The role whose holders read everything gathered for an applicant (the reference 
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -4707,6 +4744,7 @@ The role whose holders receive each proposal sent through Become a partner, by e
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -4894,6 +4932,7 @@ The role whose holders hold the first conversation with somebody who applies for
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -4964,6 +5003,7 @@ The roles the founding team section features, in the order they show: paste each
 | Type | text, free text, one line |
 | Default | blank |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -5095,6 +5135,7 @@ Which roles give their holders a companion that speaks for the role. Write all f
 | Type | text, free text, one line |
 | Default | `all` |
 | Range | no bounds are set |
+| Holds | role ids from the org chart, shown by the roles' names |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |

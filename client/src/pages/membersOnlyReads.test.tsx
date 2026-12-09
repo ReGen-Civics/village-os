@@ -96,7 +96,7 @@ vi.mock("@/components/profile/InvitePanel", () => ({ default: () => null }));
 vi.mock("@/components/profile/PathFacts", () => ({ default: () => null }));
 vi.mock("@/components/profile/SurfacedBanner", () => ({ default: () => null }));
 vi.mock("@/components/profile/TheVessel", () => ({ default: () => null }));
-vi.mock("@/components/profile/MoonDock", () => ({ default: () => null }));
+vi.mock("@/components/profile/MoonDock", () => ({ default: () => null, useVillageMoon: () => null }));
 vi.mock("@/components/profile/NightMotes", () => ({ default: () => null }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 

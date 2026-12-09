@@ -303,3 +303,35 @@ describe("the approval inbox", () => {
     expect(screen.queryByText(/in this state/)).toBeNull();
   });
 });
+
+describe("a setting that holds role ids (the lead, 8 Dec 2026)", () => {
+  const ROLES = {
+    ...A,
+    id: "prop_r",
+    title: "Set The roles that consent to a member's role proposal to the Source Steward and 2 more",
+    words: { what: "The roles that consent to a member's role proposal", before: "No role named", after: "Source Steward, Gardener, unknown role" },
+    roles: {
+      before: { anchor: false, every: false, roles: [] },
+      after: { anchor: false, every: false, roles: [{ id: "3830a88e-1111", name: "Source Steward" }, { id: "4c2b-2222", name: "Gardener" }, { id: "nope-0000", name: null }] },
+    },
+  };
+
+  it("lists the roles by name, one per line, flags an unknown id, and keeps the ids behind a disclosure", async () => {
+    stub({ waiting: [ROLES] });
+    render(<ApprovalInbox headers={() => ({})} />);
+    expect(await screen.findByText(/to the Source Steward and 2 more$/)).toBeTruthy();
+    openAll();
+    const after = screen.getByTestId("roles-after-prop_r");
+    expect(within(after).getAllByRole("listitem").slice(0, 3).map((li) => li.textContent)).toEqual([
+      "Source Steward",
+      "Gardener",
+      "Unknown roleNo role on the org chart has this id.",
+    ]);
+    expect(after.querySelector('[data-unknown-role="nope-0000"]')).toBeTruthy();
+    const ids = after.querySelector("details") as HTMLDetailsElement;
+    expect(ids.open).toBe(false);
+    expect(within(ids).getByText("ids")).toBeTruthy();
+    expect(ids.textContent).toContain("3830a88e-1111");
+    expect(within(screen.getByTestId("roles-before-prop_r")).getByText("No role named")).toBeTruthy();
+  });
+});
