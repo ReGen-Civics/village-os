@@ -22,21 +22,21 @@ There is no timestamp and no author line, on purpose. Both would change on every
 
 ## Who may change what
 
-Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 332 open and 88 founder:
+Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 333 open and 88 founder:
 
 - **open**, the whole village. Community-governable. These are the dials the village decides together, through the proposal loop. A founder can close one of these to their community; the platform ceiling says it may be open.
 - **founder**, the founder or an admin. Founder-held. Legal posture, infrastructure, privacy windows and abuse guards. They stay visible to everybody and they are never proposable. Nothing can open one of these to the village.
 
 The BOUNDS are constitutional in every case. Governance moves a value between the min and the max printed below; nothing here moves the min or the max. That is what keeps a vote from turning a dial into a different mechanism.
 
-Each dial also says WHEN a change lands. 393 of them as soon as it is saved, and 27 of them at the next cycle close.
+Each dial also says WHEN a change lands. 394 of them as soon as it is saved, and 27 of them at the next cycle close.
 
 - **instant**, as soon as it is saved. The new value is live immediately.
 - **cycle-close**, at the next cycle close. Changing one of these mid-cycle would move the basis a settlement is already being measured against, so the new value waits for the cycle to close. That gap is deliberate: it gives the village the window between a decision passing and the decision biting.
 
 ## At a glance
 
-420 dials in 41 categories. 205 carry a minimum and a maximum. By type: 166 integer, 21 decimal, 19 percentage, 64 boolean, 42 choice, 95 text, 13 longtext.
+421 dials in 41 categories. 205 carry a minimum and a maximum. By type: 166 integer, 21 decimal, 19 percentage, 65 boolean, 42 choice, 95 text, 13 longtext.
 
 | Category | Dials | the whole village | the founder or an admin |
 | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ Each dial also says WHEN a change lands. 393 of them as soon as it is saved, and
 | Governance | 63 | 53 | 10 |
 | Village | 14 | 13 | 1 |
 | Gratitude | 12 | 12 | 0 |
-| Ledger | 30 | 18 | 12 |
+| Ledger | 31 | 19 | 12 |
 | The Mint | 7 | 6 | 1 |
 | Progression | 36 | 36 | 0 |
 | Quests | 3 | 3 | 0 |
@@ -188,6 +188,7 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Issuance cap per lunar cycle | `ledger.admin_mint_cycle_cap` | Ledger | integer | `10000` | the whole village |
 | Second steward needed above | `ledger.admin_mint_cosign_over` | Ledger | integer | `100` | the whole village |
 | Members can pay a venture's account | `ledger.org_accounts_open` | Ledger | boolean | `false` | the whole village |
+| Credits marked to expire do expire at month end | `ledger.usage_expiry_on` | Ledger | boolean | `false` | the whole village |
 | A venture keeps the seat fees for its own gatherings | `ledger.org_service_routing` | Ledger | boolean | `false` | the whole village |
 | Ventures can redeem their credits | `ledger.org_redemption_open` | Ledger | boolean | `false` | the founder or an admin |
 | Most credits ventures may redeem per cycle | `ledger.org_redemption_moon_cap` | Ledger | decimal | `100` | the founder or an admin |
@@ -2011,7 +2012,7 @@ How many separate taps of appreciation one member can leave for another in a cyc
 
 ## Ledger
 
-30 dials. 18 for the whole village, 12 for the founder or an admin.
+31 dials. 19 for the whole village, 12 for the founder or an admin.
 
 ### Issuance cap per lunar cycle
 
@@ -2050,6 +2051,20 @@ When on, a member can send credits to the account of a venture the village has o
 | Fact | Value |
 | --- | --- |
 | Key | `ledger.org_accounts_open` |
+| Type | boolean, on or off |
+| Default | `false` |
+| Range | on or off |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Credits marked to expire do expire at month end
+
+When on, at the start of each month in the village's timezone, whatever a member still holds of a token marked "Expires each month" in Admin, Tokens moves out of their account and is gone. Only what they held when the month ended is taken. A venture's balance never expires, and a member with a departure open is left for the departure to settle. Off, those credits do not expire. Tokens not marked to expire are never touched.
+
+| Fact | Value |
+| --- | --- |
+| Key | `ledger.usage_expiry_on` |
 | Type | boolean, on or off |
 | Default | `false` |
 | Range | on or off |
