@@ -6734,6 +6734,12 @@ msgctxt "server message: agent tokens"
 msgid "Only an admin whose role carries the live view for QA can make a live.view.admin token"
 msgstr "Solo una persona administradora cuyo rol lleve la vista en vivo para control de calidad puede crear un token live.view.admin"
 
+# needs-native-review: a new org draft's changes sent in one call, 8 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org drafts"
+msgid "changes must be a list, each change with op, orgRoleId and payload"
+msgstr "changes debe ser una lista, cada cambio con op, orgRoleId y payload"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/ClosingPolicyEditor.tsx
 msgid "How what is left is shared"
@@ -122237,6 +122243,12 @@ msgstr "Escriba el reconocimiento del piloto y su versión. Una versión nueva p
 msgctxt "StageFloorPicker, legend"
 msgid "Stage floor"
 msgstr "Etapa mínima"
+
+# needs-native-review: a new org draft's changes sent in one call, 8 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org drafts"
+msgid "Send at most {max} changes with a new draft"
+msgstr "Envíe como máximo {max} cambios con un borrador nuevo"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/places/CuratorImage.tsx
