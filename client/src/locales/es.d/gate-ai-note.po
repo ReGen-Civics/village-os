@@ -1,0 +1,124 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note: the side-by-side table's heading"
+msgid "Everyone proposing for {roleName}, in the order they arrived"
+msgstr "Quienes proponen para {roleName}, en el orden en que llegaron"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note could not be read"
+msgid "The note could not be read. Close and open it to try again."
+msgstr "No se pudo leer la nota. Ciérrela y ábrala para intentarlo de nuevo."
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note: a role card requirement"
+msgid "Experience"
+msgstr "Experiencia"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note: a role card requirement"
+msgid "Location, or living near"
+msgstr "Ubicación, o vivir cerca"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note: a role card requirement"
+msgid "Languages"
+msgstr "Idiomas"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note: a role card requirement"
+msgid "Qualifications"
+msgstr "Formación"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note: a role card requirement"
+msgid "Availability"
+msgstr "Disponibilidad"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note: a role card requirement"
+msgid "Start date"
+msgstr "Fecha de inicio"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note section"
+msgid "Against the role card"
+msgstr "Frente a la tarjeta del rol"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note section"
+msgid "What is missing"
+msgstr "Lo que falta"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note section"
+msgid "To check in the conversation"
+msgstr "Para revisar en la conversación"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note: nothing listed as missing"
+msgid "Nothing listed."
+msgstr "Nada indicado."
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note: no questions listed"
+msgid "Nothing listed."
+msgstr "Nada indicado."
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note table: the applicant column"
+msgid "Proposing"
+msgstr "Propone"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, opens the neutral AI note"
+msgid "The factual note on {first}'s proposal"
+msgstr "La nota de hechos sobre la propuesta de {first}"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, opens the neutral AI note, short"
+msgid "Factual note"
+msgstr "Nota de hechos"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note: mentioned without saying it clearly"
+msgid "unclear"
+msgstr "poco claro"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note: the applicant's words do not mention it"
+msgid "not stated"
+msgstr "no indicado"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note: the applicant's words state it"
+msgid "stated"
+msgstr "indicado"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note: its source line with no note"
+msgid "It reads only the proposal's own words; it is not given {notRead}."
+msgstr "Lee solo las palabras de la propuesta; no recibe {notRead}."
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note: its source line"
+msgid "Written from application version {version} on {writtenOn}. It reads only the proposal's own words; it is not given {notRead}."
+msgstr "Escrita a partir de la versión {version} de la solicitud el {writtenOn}. Lee solo las palabras de la propuesta; no recibe {notRead}."
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note: none kept for this application"
+msgid "No note is kept for this proposal now."
+msgstr "No hay ninguna nota guardada para esta propuesta ahora."
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note loading"
+msgid "Reading the note…"
+msgstr "Leyendo la nota…"
+
+# needs-native-review: the neutral AI note on a Gate card, 2026-12-09
+msgctxt "admin gate card, AI note table: no note written yet for this applicant"
+msgid "not written yet"
+msgstr "aún sin escribir"

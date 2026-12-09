@@ -1591,3 +1591,45 @@ describe("votes are hard to mis-tap (the lead, 8 Dec 2026, 2.3)", () => {
     expect(row.textContent).not.toMatch(/Mara|Ops|by /);
   });
 });
+
+describe("THE NEUTRAL AI NOTE ON A CARD (the lead, 8 Dec 2026)", () => {
+  const NOTE = {
+    disclaimer: "A factual summary to help reviewers. It does not judge or rank anyone; people decide.",
+    notRead: "where they live",
+    role: { id: "r-ops", name: "Operations Steward" },
+    note: { note: { facts: [{ fact: "experience", status: "stated", words: '"six years"' }], missing: ["No start date is given."], questions: ["When could you start?"] }, version: "v-00112233aabbccdd", at: "2026-12-08T12:00:00Z" },
+    table: [
+      { ref: "op-p5", name: "Dee", arrivedAt: "2026-11-10T12:00:00Z", facts: [{ fact: "experience", status: "not_stated", words: "" }] },
+      { ref: "op-p3", name: "Cy", arrivedAt: "2026-11-25T12:00:00Z", facts: null },
+    ],
+  };
+
+  it("draws no note box unless the desk says the note is on for this reader", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    expect(container.querySelector("[data-gate-note]")).toBeNull();
+  });
+
+  it("on, the box reads the note for the card's role: the disclaimer once, the facts, the table in the order served, and its version", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    answers["/api/admin/open-proposals"] = () => json({ ...DESK, aiNote: true });
+    answers["/api/admin/open-proposals/op-p3/ai-note?role=r-ops"] = () => json(NOTE);
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const box = container.querySelector('[data-gate-card="op-p3"] [data-gate-note="op-p3"]') as HTMLDetailsElement;
+    expect(box).not.toBeNull();
+    // A member's application has no note box.
+    expect(container.querySelector('[data-gate-card="sa-m1"] [data-gate-note]')).toBeNull();
+    box.open = true;
+    fireEvent(box, new Event("toggle"));
+    await waitFor(() => expect(box.querySelector("[data-gate-note-disclaimer]")?.textContent).toBe(NOTE.disclaimer));
+    expect(box.querySelectorAll("[data-gate-note-disclaimer]")).toHaveLength(1);
+    expect(box.querySelector('[data-gate-note-fact="experience"]')?.textContent).toContain('"six years"');
+    expect(Array.from(box.querySelectorAll("[data-gate-note-row]")).map((r) => r.getAttribute("data-gate-note-row"))).toEqual(["op-p5", "op-p3"]);
+    expect(box.querySelector('[data-gate-note-row="op-p3"]')?.textContent).toContain("not written yet");
+    expect(box.querySelector("[data-gate-note-source]")?.textContent).toContain("v-00112233aabbccdd");
+    // Nothing in it votes, scores or ranks: every word but the disclaimer's own "does not judge or rank".
+    expect((box.textContent ?? "").replace(NOTE.disclaimer, "")).not.toMatch(/\b(vote|score|rank(ed)?|recommend|shortlist)\b/i);
+  });
+});

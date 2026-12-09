@@ -3063,6 +3063,18 @@ export const VARIABLES: VariableDef[] = [
     default: "false",
   },
   {
+    // The lead, 8 Dec 2026: a neutral, factual note on each application for the people reviewing it, in place of any
+    // AI vote (shared/applicantNote.ts). It ships off; a person turns it on after the privacy review.
+    key: "gate.ai_note",
+    category: "The village's people",
+    label: "A factual AI note on each application, for the people reviewing",
+    criticality: "structural",
+    description:
+      "On, the people reviewing an application see a short factual note beside it: what the applicant wrote against the role card's requirements, each marked stated, not stated or unclear, what is missing, questions to ask in the conversation, and the same facts for everyone proposing for that role, in the order they arrived. It never votes, scores, ranks or recommends, and it reads only the application's own words, never a photo, a link, a voice or anybody's vote. Applicants never see it. Off, no note is written and none is shown.",
+    type: "boolean",
+    default: "false",
+  },
+  {
     // The lead, 1 Dec 2026: the role proposal form's one tick for the village's letters (shared/proposalLettersYes.ts).
     key: "proposals.letters_tick",
     category: "The village's people",

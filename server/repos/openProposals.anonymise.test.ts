@@ -29,6 +29,7 @@ const FULL: { [K in keyof Required<OpenProposalBody>]: unknown } = {
   membership: { letterVersion: "v1" },
   links: [{ url: "https://example.test/me", label: "Me" }],
   files: [{ id: "pf-0123456789abcdef", kind: "pdf", name: "cv.pdf", size: 10 }],
+  aiNotes: { "r-1": { note: { facts: [{ fact: "experience", status: "stated", words: "\"Kept wells eleven years\"" }], missing: [], questions: [] }, version: "v-0123", at: "2099-01-03T00:00:00.000Z" } },
   references: [{ name: "Ref Person", contact: "ref@example.test", how: "neighbour" }],
   backgroundCheck: { consent: true },
   about: { based: "Up the road", languages: "English", story: "My story." },
@@ -46,7 +47,7 @@ const FULL: { [K in keyof Required<OpenProposalBody>]: unknown } = {
   lettersYes: { words: "Yes, write to me.", locale: "en", at: "2099-01-01T00:00:00.000Z" },
 };
 
-const PERSONAL_WORDS = ["Europe/Lisbon", "09:00", "2099-01-02", "example.test", "cv.pdf", "Ref Person", "Up the road", "A private note", "Generator 2/4", "Ring the bell", "What I said aloud", "900", "4321", "7777", "4666"];
+const PERSONAL_WORDS = ["Kept wells eleven", "Europe/Lisbon", "09:00", "2099-01-02", "example.test", "cv.pdf", "Ref Person", "Up the road", "A private note", "Generator 2/4", "Ring the bell", "What I said aloud", "900", "4321", "7777", "4666"];
 
 describe("anonymising an open proposal", () => {
   it("names every field of the body as removed or kept, and none as both", () => {

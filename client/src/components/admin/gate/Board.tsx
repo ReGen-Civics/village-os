@@ -63,6 +63,7 @@ import CardVotes from "./CardVotes";
 import ComingInPage from "./ComingIn";
 import BoardFilters from "./BoardFilters";
 import CardFace, { type CardFaceFacts } from "./CardFace";
+import CardNote from "./CardNote";
 import CardTimeline from "./CardTimeline";
 import WriteLetter from "./WriteLetter";
 import { openFromBlank } from "./cardDoor";
@@ -232,7 +233,7 @@ export default function Board({
     };
     // The open paid roles with no pay ceiling, sent to an admin only (`noCeilingOf`); empty for anyone else.
     let noCeiling: ReadonlyMap<string, string> = new Map();
-    let tools: DeskTools = { links: null, voices: new Map(), transcribeOn: false };
+    let tools: DeskTools = { links: null, voices: new Map(), transcribeOn: false, aiNote: false };
     const [desk, mine, members, votes, inbound] = await Promise.all([
       gardenRead(`${API_BASE}/admin/open-proposals`, h, (b) => {
         noCeiling = noCeilingOf(b);
@@ -451,9 +452,16 @@ export default function Board({
   const columns = board.columns.map((col) => ({ ...col, cards: rankedByVotes(col.cards, votes, byArrival, best) }));
   const memberCards = rankedByVotes(board.members, votes, byArrival, best);
   // `inRole`: the role section the card stands in, whose heading already names it, so the card leaves it out.
+  // The neutral AI note (shared/applicantNote.ts), where the desk says it is on for this reader: an outside proposal's,
+  // for the role whose section it stands in, else its first role.
+  const noteOn = (c: Chip, inRole?: string | null) => {
+    if (!read.tools.aiNote || !c.ref.startsWith("op-") || !c.roleIds.length) return null;
+    const at = inRole ? c.roles.indexOf(inRole) : -1;
+    return <CardNote cardRef={c.ref} roleId={c.roleIds[at >= 0 ? at : 0]} first={c.firstName} />;
+  };
   const cardOf = (c: Chip | MemberChip, inRole?: string | null) =>
     c.kind === "outside" ? (
-      <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => undefined} onDragEnd={() => undefined} votes={votesOf(c.ref)} face={faceOf(c.ref)} voice={voiceOf(c)} still inRole={inRole} />
+      <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => undefined} onDragEnd={() => undefined} votes={votesOf(c.ref)} face={faceOf(c.ref)} voice={voiceOf(c)} note={noteOn(c, inRole)} still inRole={inRole} />
     ) : (
       <MemberCard key={c.ref} chip={c} door={door(c)} votes={votesOf(c.ref)} inRole={inRole} />
     );
@@ -606,7 +614,7 @@ export default function Board({
                 </h4>
                 <ul className="gate-cards">
                   {cards.map((c) => (
-                    <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => (dragged.current = c)} onDragEnd={() => { dragged.current = null; setOver(null); }} votes={votesOf(c.ref)} face={faceOf(c.ref)} voice={voiceOf(c)} />
+                    <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => (dragged.current = c)} onDragEnd={() => { dragged.current = null; setOver(null); }} votes={votesOf(c.ref)} face={faceOf(c.ref)} voice={voiceOf(c)} note={noteOn(c)} />
                   ))}
                 </ul>
               </li>
@@ -662,7 +670,7 @@ function RolesLine({ roles, inRole }: { roles: readonly string[]; inRole?: strin
   );
 }
 
-function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, face, still = false, voice = null, inRole = null }: { chip: Chip; stageWords: Record<TrackStage, string>; door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; onAsk: (c: Chip, to: TrackStage) => void; onDragStart: () => void; onDragEnd: () => void; votes: VotesProps; face: CardFaceFacts | null; still?: boolean; /** Their voice (CardVoice.tsx), when the desk serves this reader a recording. */ voice?: ReactNode; /** The role section it stands in, if any. */ inRole?: string | null }) {
+function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, face, still = false, voice = null, note = null, inRole = null }: { chip: Chip; stageWords: Record<TrackStage, string>; door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; onAsk: (c: Chip, to: TrackStage) => void; onDragStart: () => void; onDragEnd: () => void; votes: VotesProps; face: CardFaceFacts | null; still?: boolean; /** Their voice (CardVoice.tsx), when the desk serves this reader a recording. */ voice?: ReactNode; /** The neutral AI note (CardNote.tsx), where it is on for this reader. */ note?: ReactNode; /** The role section it stands in, if any. */ inRole?: string | null }) {
   const { t } = useLingui();
   const next = nextStage(chip.stage);
   const movable = next !== null && mayDropOn(chip, next);
@@ -706,6 +714,7 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, fa
         <WriteLetter cardRef={chip.ref} first={first} />
         <CardTimeline cardRef={chip.ref} first={first} waitingOn={who} yours={chip.yours} door={door} decide={decideDoor(door)} />
         {voice}
+        {note}
         {movable ? (
           <details className="gate-move" data-gate-move="">
             <summary className="gate-open" aria-label={t({ message: `Move ${first} to another step`, context: "admin gate board, the card's move menu" })}><Trans context="admin gate board, the card's move menu, short">Move to</Trans></summary>
