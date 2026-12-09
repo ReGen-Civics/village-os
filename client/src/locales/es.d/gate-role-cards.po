@@ -1,0 +1,34 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# needs-native-review: the Gate's role cards, 2026-12-09
+msgctxt "admin gate board, a role card: how many people are proposing, after the number"
+msgid "proposing"
+msgstr "proponiendo"
+
+# needs-native-review: the Gate's role cards, 2026-12-09
+msgctxt "admin gate board, from one role's proposals back to every role card"
+msgid "All roles"
+msgstr "Todos los roles"
+
+# needs-native-review: the Gate's role cards, 2026-12-09
+msgctxt "admin gate board, a role card's door"
+msgid "See the proposals"
+msgstr "Ver las propuestas"
+
+# needs-native-review: the Gate's role cards, 2026-12-09
+msgctxt "admin gate board, an opened role card with nothing under the filters"
+msgid "No proposals for this role match the filters now."
+msgstr "Ninguna propuesta para este rol coincide con los filtros ahora."
+
+# needs-native-review: the Gate's role cards, 2026-12-09
+msgctxt "admin gate board, under the role cards: every role's proposals on one page, role by role"
+msgid "See every proposal, role by role"
+msgstr "Ver todas las propuestas, rol por rol"
+
+# needs-native-review: the Gate's role cards, 2026-12-09
+msgctxt "admin gate board, the grid of role cards"
+msgid "Roles with proposals"
+msgstr "Roles con propuestas"

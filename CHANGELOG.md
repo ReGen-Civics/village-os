@@ -42,6 +42,23 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.78 (2026-12-09)
+
+### What changed for your village
+
+- **The Gate opens on role cards.** The board starts with a grid of cards, one per role, each showing its circle, how many people are proposing for it and how many wait on you. Open a card to see that role's applicants, with the votes for that role, and "All roles" to go back. A link can open a role directly, the filters narrow both levels, and an applicant for two roles sits in both cards. The earlier view of every section stays one link away.
+- **Every applicant card inside a role starts with a big picture:** the role card's own painting (the applicant's headshot will take its place once the application can carry one).
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration.
+
+---
+
 ## 1.4.77 (2026-12-09)
 
 ### What changed for your village

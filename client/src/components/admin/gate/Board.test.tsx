@@ -46,6 +46,9 @@ let postAnswer: unknown;
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 beforeEach(() => {
+  // Every role's proposals on one page, as the Roles tab drew them before the role cards (RoleCards.tsx): the suites
+  // below read the cards themselves. The role cards' own describe starts from the grid.
+  window.history.replaceState(null, "", "/?rolecard=*");
   posts = [];
   postAnswer = { success: true, letter: { state: "sent" } };
   answers = {
@@ -67,6 +70,7 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
+  window.history.replaceState(null, "", "/");
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -1589,5 +1593,82 @@ describe("votes are hard to mis-tap (the lead, 8 Dec 2026, 2.3)", () => {
     const row = container.querySelector('[data-gate-card="op-p3"] [data-gate-vote-role]') as HTMLElement;
     expect(row.textContent).toContain("2 up, 0 down");
     expect(row.textContent).not.toMatch(/Mara|Ops|by /);
+  });
+});
+
+describe("THE ROLES TAB AS ROLE CARDS (the lead, 8 Dec 2026: role cards first, the applicant cards inside)", () => {
+  beforeEach(() => {
+    window.history.replaceState(null, "", "/");
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+  });
+  const card = (container: HTMLElement, role: string) => container.querySelector(`[data-gate-role-card="${role}"]`) as HTMLElement | null;
+  const opened = (container: HTMLElement) => Array.from(container.querySelectorAll("[data-gate-role-opened] .gate-card-name")).map((n) => n.textContent);
+
+  it("opens on every role card at once, each with how many are proposing and how many wait on you, and no applicant card yet", async () => {
+    const { container } = render(<Board token="t" />);
+    await waitFor(() => expect(container.querySelector("[data-gate-role-grid]")).not.toBeNull());
+    expect(Array.from(container.querySelectorAll("[data-gate-role-card]")).map((c) => c.getAttribute("data-gate-role-card"))).toEqual(["Operations Steward", "Community Steward", ""]);
+    expect(card(container, "Operations Steward")!.querySelector("[data-gate-role-count]")?.getAttribute("data-gate-role-count")).toBe("3");
+    expect(card(container, "Operations Steward")!.querySelector("[data-gate-role-yours]")?.textContent).toBe("1 wait on you");
+    expect(card(container, "Community Steward")!.querySelector("[data-gate-role-count]")?.getAttribute("data-gate-role-count")).toBe("3");
+    expect(container.querySelector("[data-gate-card]")).toBeNull();
+  });
+
+  it("opening a role card shows its applicant cards inside, in the address; All roles goes back, and so does the browser's back", async () => {
+    const { container } = render(<Board token="t" />);
+    await waitFor(() => expect(card(container, "Community Steward")).not.toBeNull());
+    fireEvent.click(card(container, "Community Steward")!.querySelector("[data-gate-role-open]")!);
+    await waitFor(() => expect(opened(container)).toEqual(["Ana Early", "Ben Middle", "Cal Member"]));
+    expect(new URLSearchParams(window.location.search).get("rolecard")).toBe("Community Steward");
+    // Ana proposes for two roles and stands inside both, voting for this one (#2395).
+    expect(container.querySelector('[data-gate-role-opened] [data-gate-card="op-p1"]')).not.toBeNull();
+    fireEvent.click(container.querySelector("[data-gate-role-back]")!);
+    await waitFor(() => expect(container.querySelector("[data-gate-role-grid]")).not.toBeNull());
+    expect(window.location.search).toBe("");
+    // The browser's own back returns to the role it left.
+    window.history.pushState(null, "", "/?rolecard=Operations%20Steward");
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await waitFor(() => expect(opened(container)).toEqual(["Dee Agree", "Ana Early", "Cy Late"]));
+  });
+
+  it("a link naming a role opens straight onto it; one naming a role with nothing under the filters says so", async () => {
+    window.history.replaceState(null, "", "/?rolecard=Operations%20Steward");
+    const first = render(<Board token="t" />);
+    await waitFor(() => expect(opened(first.container)).toEqual(["Dee Agree", "Ana Early", "Cy Late"]));
+    cleanup();
+    window.history.replaceState(null, "", "/?rolecard=Water%20Keeper");
+    const none = render(<Board token="t" />);
+    await waitFor(() => expect(none.container.querySelector("[data-gate-role-none]")).not.toBeNull());
+  });
+
+  it("every applicant card inside an opened role carries a big picture: their photo where the desk serves one, else the role's (the lead, 9 Dec 2026)", async () => {
+    answers["/api/admin/open-proposals"] = () => json({ proposals: DESK.proposals.map((p) => (p.id === "op-p1" ? { ...p, photo: "/api/admin/open-proposals/op-p1/photo" } : p)) });
+    answers["/api/admin/open-proposals/op-p1/photo"] = () => ({ ok: true, blob: async () => new Blob([new Uint8Array([1])], { type: "image/webp" }) }) as unknown as Response;
+    (URL as any).createObjectURL = () => "blob:ana";
+    (URL as any).revokeObjectURL = () => undefined;
+    const { container } = render(<Board token="t" />);
+    await waitFor(() => expect(card(container, "Community Steward")).not.toBeNull());
+    // None on the grid of role cards.
+    expect(container.querySelector("[data-gate-portrait]")).toBeNull();
+    fireEvent.click(card(container, "Community Steward")!.querySelector("[data-gate-role-open]")!);
+    await waitFor(() => expect(opened(container)).toEqual(["Ana Early", "Ben Middle", "Cal Member"]));
+    const pictures = Array.from(container.querySelectorAll("[data-gate-role-opened] [data-gate-card]")).map((c) => c.firstElementChild?.getAttribute("data-gate-portrait"));
+    // Ana gave a photo; Ben and the member's application show the role's own picture (the seed while the painting is unread).
+    await waitFor(() => expect(container.querySelector('[data-gate-card="op-p1"] [data-gate-portrait="photo"] img')?.getAttribute("src")).toBe("blob:ana"));
+    expect(pictures.length).toBe(3);
+    expect(pictures.every((x) => x === "photo" || x === "role" || x === "seed")).toBe(true);
+    expect(container.querySelector('[data-gate-card="op-p2"] [data-gate-portrait="photo"]')).toBeNull();
+  });
+
+  it("the filters narrow both levels: the cards' counts and what an opened card holds", async () => {
+    const { container } = render(<Board token="t" />);
+    await waitFor(() => expect(card(container, "Operations Steward")).not.toBeNull());
+    fireEvent.change(container.querySelector("[data-gate-filter-step]")!, { target: { value: "agreement" } });
+    await waitFor(() => expect(card(container, "Operations Steward")!.querySelector("[data-gate-role-count]")?.getAttribute("data-gate-role-count")).toBe("1"));
+    expect(card(container, "Community Steward")).toBeNull();
+    fireEvent.click(card(container, "Operations Steward")!.querySelector("[data-gate-role-open]")!);
+    await waitFor(() => expect(opened(container)).toEqual(["Dee Agree"]));
   });
 });
