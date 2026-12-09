@@ -42,6 +42,23 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.74 (2026-12-09)
+
+### What changed for your village
+
+- **A companion that is slow to answer now says so.** A member's companion chat gives the engine one shared time limit, under the gateway's own, so a slow answer comes back as a sentence ("did not answer just now, send it again in a moment") where the panel used to show only "That did not send."
+- **Two library updates** for the database driver and the wallet library, minor versions only.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration.
+
+---
+
 ## 1.4.73 (2026-12-09)
 
 ### What changed for your village
