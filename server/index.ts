@@ -787,6 +787,7 @@ import {
   type NotifyDeps, type NoticeAbout,
 } from "./lib/notify";
 import { registerJob, registeredJobs, schedulerEnabled, startScheduler } from "./lib/scheduler";
+import { registerUsageCreditExpiry } from "./lib/usageCredits"; // 0465: usage credits expire at month end, behind ledger.usage_expiry_on
 import { cyclePoolProblem } from "./lib/cyclePool";
 import { onReplyCreated, onThreadCreated, processMentions, subscribe } from "./lib/forum";
 import { auditLastMessageAt } from "./lib/messaging";
@@ -5278,6 +5279,7 @@ async function startServer() {
     const r = await runNightlyPosting(getPool(), stayPostingHooks());
     return `${r.swept} stay(s) swept, ${r.posted} night(s) posted${r.stopped ? `, ${r.stopped} past grace` : ""}${abandonedNote}`;
   });
+  registerUsageCreditExpiry(registerJob, { getPool, timezone: () => getSeasonConfig().timezone || "UTC" }); // 0465: hourly and keyed; ledger.usage_expiry_on ships off
 
   /**
    * The commerce counterpart. product_purchases had no reaper at all: the

@@ -28,14 +28,14 @@
    "file": "routes.json",
    "idForm": "route:<METHOD> <path>",
    "source": "every registration in server/index.ts and server/routes/, read with the TypeScript parser",
-   "count": 1757,
-   "withoutWords": 969
+   "count": 1761,
+   "withoutWords": 968
   },
   "setting": {
    "file": "settings.json",
    "idForm": "setting:<plane>.<key>, plane one of dial, key, doc, module",
    "source": "dials (shared/gameVariables.ts), sealed keys (the setup seeds in shared/guilds.ts), app_config documents and module configuration (named by literal in the server)",
-   "count": 498,
+   "count": 500,
    "withoutWords": 0
   },
   "power": {
@@ -49,7 +49,7 @@
    "file": "acts.json",
    "idForm": "act:<admin act id>",
    "source": "ADMIN_ACTS in shared/adminActs.ts",
-   "count": 886,
+   "count": 888,
    "withoutWords": 0
   },
   "notice": {
@@ -70,14 +70,14 @@
    "file": "jobs.json",
    "idForm": "job:<name>",
    "source": "every registerJob(...) in the server",
-   "count": 86,
+   "count": 87,
    "withoutWords": 0
   },
   "tool": {
    "file": "tools.json",
    "idForm": "tool:<connector tool name>",
    "source": "MCP_TOOLS in server/lib/agentMcp.ts",
-   "count": 38,
+   "count": 39,
    "withoutWords": 0
   },
   "rule": {

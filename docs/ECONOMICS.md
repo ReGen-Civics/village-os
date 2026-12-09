@@ -108,7 +108,7 @@ subtlety in this system; see section 7.
 <!-- generated:triggers start -->
 A key names an OCCURRENCE, never a thing, and `token_ledger.idempotency_key` is UNIQUE, so the shape of the key is what decides whether a second attempt pays again.
 
-`keys` in `server/lib/economy.ts` builds 16 of them. The angle brackets are that builder's own parameter names.
+`keys` in `server/lib/economy.ts` builds 17 of them. The angle brackets are that builder's own parameter names.
 
 | Builder | What the builder returns |
 | --- | --- |
@@ -119,6 +119,7 @@ A key names an OCCURRENCE, never a thing, and `token_ledger.idempotency_key` is 
 | `keys.journeyStage` | `journey.stage_reached:<esc(v)>:<esc(journeyId)>:<esc(stage)>:<esc(userId)>` |
 | `keys.welcomeAboard` | `welcome_aboard.quest:<esc(v)>:<esc(questNo)>:<esc(userId)>` |
 | `keys.voiceDecay` | `voice.decay:<esc(v)>:<esc(cycleKey)>:<esc(userId)>:<esc(tokenSlug)>` |
+| `keys.usageExpiry` | `usage.expiry:<esc(v)>:<esc(monthKey)>:<esc(userId)>:<esc(tokenSlug)>` |
 | `keys.transfer` | `transfer:<esc(v)>:<esc(transferRowId)>` |
 | `keys.reversal` | `reversal:<esc(v)>:<eventKey>` |
 | `keys.voiceClaim` | `voice-claim:<esc(v)>:<esc(claimRowId)>` |
@@ -189,13 +190,14 @@ A key names an OCCURRENCE, never a thing, and `token_ledger.idempotency_key` is 
 | `seat:<eventId>:<occurrenceKey>:<userId>:<chargeSeq>:refund` | `server/lib/eventSeats.ts` |
 | `send:<id>:<nonce>` | `server/index.ts` |
 | `stay:<id>:night:<night>` | `server/lib/stays.ts` |
+| `usage.expiry:<esc(v)>:<esc(monthKey)>:<esc(userId)>:<esc(tokenSlug)>` | `server/lib/usageCredits.ts` |
 | `voice-claim-debit:<villageId()>:<claimId>` | `server/lib/voiceClaim.ts` |
 | `voice-claim-settled:<villageId()>:<claimId>` | `server/lib/voiceClaim.ts` |
 | `voice.decay:<esc(v)>:<esc(cycleKey)>:<esc(userId)>:<esc(tokenSlug)>` | `server/lib/economy.ts` |
 | `xstock-<Date.now()>-<Math.random().toString(36).slice(2, 8)>` | `server/index.ts` |
 | `xstock:<slug>:<body>` | `server/index.ts` |
 
-61 distinct shapes across 69 posting site(s), plus 9 site(s) that forward a key their caller decided (`mint()` and `mintStayCredits` hand on what they were given, and every caller of those is read above). A shape ending in a timestamp and a random suffix is a key the caller did not make idempotent: the admin mint and the exchange stocking route both fall back to one when no client nonce is sent, so a retried request there is a second posting rather than a no-op.
+62 distinct shapes across 70 posting site(s), plus 9 site(s) that forward a key their caller decided (`mint()` and `mintStayCredits` hand on what they were given, and every caller of those is read above). A shape ending in a timestamp and a random suffix is a key the caller did not make idempotent: the admin mint and the exchange stocking route both fall back to one when no client nonce is sent, so a retried request there is a second posting rather than a no-op.
 <!-- generated:triggers end -->
 
 ---
@@ -302,7 +304,7 @@ the modules that register their own token at boot:
 | `equity` | Village Equity | equity | Hypha, on Base | 0 | none, it is read from Base | no: it is governed on Base |
 | `voice` | Voice | voice | Hypha, on Base | 0 | none, it is read from Base | no: it is governed on Base |
 
-8 tokens in a fresh village: 6 minted here, 2 read from Base. The registry rows are seeded by 10 migration file(s) and by the modules that register their own token at boot.
+8 tokens in a fresh village: 6 minted here, 2 read from Base. The registry rows are seeded by 11 migration file(s) and by the modules that register their own token at boot.
 <!-- generated:tokens end -->
 
 `governance` splits the table in two and is the most important column in it.
@@ -407,11 +409,12 @@ A faucet's NEGATIVE balance is the issued supply of its token. These system acco
 | `sys:redeemed` | tokens a confirmed redemption retired, and it only ever receives |
 | `sys:redemption-hold` | tokens held against a redemption somebody has open |
 | `sys:treasury` | where a spent credit lands, unless the token names its own sink |
+| `sys:usage-expired` | usage credits expired |
 | `sys:voice-bridge` | voice debited by a claim, waiting on Hypha |
 | `sys:voice-decay` | all the voice that has waned in this village, and it only ever receives |
 | `sys:voice-settled` | voice whose claim Hypha confirmed |
 
-14 of them, read from every `INSERT` into `ledger_accounts` under `drizzle/` and never from a list kept here: this table named four for as long as the migrations seeded more, and a reader asking where value sits was told about less of it than exists.
+15 of them, read from every `INSERT` into `ledger_accounts` under `drizzle/` and never from a list kept here: this table named four for as long as the migrations seeded more, and a reader asking where value sits was told about less of it than exists.
 
 Sources that may drive a NON-faucet account below zero, and only with `allowNegative` set: `stay_night`, `payment_reversal`, `reversal`.
 <!-- generated:faucets end -->
@@ -1000,6 +1003,43 @@ as the difference. `issued` counts what came out of a faucet and nothing puts it
 back, so on its own it would climb every moon while every wallet in the village
 shrank, and a village watching that would stop trusting its own books.
 
+### Usage credits that expire at a month's end (0465, the lead, 8 Dec 2026)
+
+The lead decided on two kinds of credits: ordinary credits, which never expire and
+circulate person to person, and usage credits, a gift that keeps spending inside the
+village and expires at month end for the person first given it, and stops expiring once a
+provider receives it. A usage credit is an ordinary credit-kind token with
+`tokens.expiry_policy` set to `month_end_first_holder` (`shared/usageCredits.ts`). Every
+price, seat, stay and redemption test still reads it as a credit; three doors close.
+
+- **Never sent member to member.** `sendRefusal` refuses it, `mayToggleTransferable`
+  refuses to open sending on it, and boot check B1 refuses it ever being marked
+  transferable.
+- **Spent only at a venture.** `sendToOrg` asks `providerPayRefusal`, which is
+  `sendRefusal` except that a token that expires may be paid to a venture account.
+- **Never bought or swapped.** `tradingProblem` and the library card's purchase copy
+  refuse it. It is faucet-issued as well, so the swap door is shut twice.
+
+Because a member is only ever issued usage credits and only ever spends them at a venture,
+every usage credit in a member account is with its first holder, and expiring "for the
+first holder" needs no per-credit dates: it is expiring what member accounts hold.
+`expireUsageCredits` (`server/lib/usageCredits.ts`) is the waning above at 100 percent:
+one posting per member per month per token to `sys:usage-expired`, a sink that only ever
+receives (boot check B3), keyed `keys.usageExpiry`, taking only what the member held when
+the month ended in the village's season timezone, capped by what they hold now. Credits
+given after midnight belong to the new month. A venture's account is never read, so what a
+provider received never expires. A member with a departure open is skipped and the exit
+settles their balance under the exit policy like any credit; what a former member keeps
+expires at the next month end. The hourly `usage-credit-expiry` job runs only with
+`ledger.usage_expiry_on`, which ships off. Boot check B2 refuses any member-to-member row
+of a token that expires, however it was written.
+
+The faucet is `sys:usage-mint`, seeded by 0465 beside the sink. Issuing from it, the
+reserve that backs credits one for one, a provider converting usage credits to ordinary
+credits, and the cash-out fee are later steps of the same design. Conservation, the
+recompute and `postTransfer` as the only door are unchanged, and no source joins
+`ALLOW_NEGATIVE_SOURCES`.
+
 ---
 
 ## 7. Units and decimals, and the thing to know before changing them
@@ -1430,11 +1470,14 @@ not fix, and BOTH ARE CLOSED NOW. Re-measured 2026-09-04 at `1861f7d`.**
   books balanced, so nothing else in this file could ever have seen it.
 
 <!-- generated:conservation start -->
-`checkLedgerInvariants` (`server/lib/ledger.ts`) runs 7 reads at every boot and emits one sentence per offending row. These are the sentences, with the tables each read and whether the village refuses to serve on it:
+`checkLedgerInvariants` (`server/lib/ledger.ts`) runs 10 reads at every boot and emits one sentence per offending row. These are the sentences, with the tables each read and whether the village refuses to serve on it:
 
 | The sentence | Reading | Refuses boot |
 | --- | --- | --- |
 | `<kind> token "<slug>" is marked transferable: only credit tokens are ever sent between members` | `tokens` | **yes** |
+| `token "<slug>" expires and is marked transferable: usage credits are never sent member to member` | `tokens` | **yes** |
+| `expiring token "<token_type>" has <n> member-to-member row(s): a usage credit stays with its first holder` | `ledger_accounts`, `token_ledger`, `tokens` | **yes** |
+| `<USAGE_EXPIRED> has <n> row(s) that are not expiries: it only ever receives, and only from <USAGE_EXPIRY_SOURCE>` | `token_ledger` | **yes** |
 | `hypha token "<token_type>" has <n> ledger row(s): this platform must never move it` | `token_ledger`, `tokens` | **yes** |
 | `ledger rows exist for unregistered token "<token_type>"` | `token_ledger`, `tokens` | **yes** |
 | `conservation broken for "<token_type>": balances sum to <s>, not 0` | `token_balances` | **yes** |
@@ -1442,7 +1485,7 @@ not fix, and BOTH ARE CLOSED NOW. Re-measured 2026-09-04 at `1861f7d`.**
 | `non-faucet account <account_id> is negative: <balance> <token_type>, and only <lawfulFloor> of that is lawful (its allow-negative debits total <lawful>)` | `ledger_accounts`, `token_balances` | **yes** |
 | `<lostCount> gratitude note(s) charged <units> and delivered nothing (earliest <first_id>, latest <last_at>)` | `gratitude_log`, `token_ledger` | no, reported only |
 
-6 of these refuse boot and 1 does not. The difference is deliberate and is read out of the function's own `ok` expression rather than written here: a corruption means a village whose books do not add up must not serve, while a LOSS is real, worth a founder's attention, and no reason to take the village offline.
+9 of these refuse boot and 1 does not. The difference is deliberate and is read out of the function's own `ok` expression rather than written here: a corruption means a village whose books do not add up must not serve, while a LOSS is real, worth a founder's attention, and no reason to take the village offline.
 
 Conservation is checked against `token_balances`, which is a CACHE, and the cache is separately checked against a recomputation from `token_ledger`. Both are needed: the sum of a wrong cache can still be zero.
 <!-- generated:conservation end -->
@@ -3278,6 +3321,7 @@ refuses a member, or when, changed.
 - `<name> is recognition, and recognition is a record of what happened. It is given, never handed over`
 - `<name> is not a token members send to each other`
 - `<name> buys one thing from the village and cannot be passed on`
+- `<name> is spent at the village's ventures and stays with the person it was given to`
 - `<name> is set to stay put. An admin can open sending in the token registry`
 
 **Putting a price on a room or a seat** (`priceRefusal`, `server/lib/spending.ts`):
@@ -3295,6 +3339,7 @@ refuses a member, or when, changed.
 - `Recognition is never sent between members. It records what happened, and a record that can be handed over is not a record`
 - `Only credit tokens can be sent between members. <name> is a <kind> token`
 - `<name> belongs to a module that issues it against its own service, so it stays where it was issued`
+- `<name> expires for the person it was given to, so it is never sent between members`
 
 **Giving gratitude** (`checkGive`, `server/lib/economy.ts`):
 

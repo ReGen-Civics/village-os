@@ -80,6 +80,7 @@ const LINK = "https://village.example.test/register?invite=abcdefghijklmnopqrstu
 let answer: () => Response;
 let adopted: () => Response;
 let notes: () => Response;
+let aiNote: () => Response;
 const asked: string[] = [];
 
 beforeEach(() => {
@@ -87,6 +88,7 @@ beforeEach(() => {
   asked.length = 0;
   answer = () => json({ proposal: served() });
   notes = () => json({ error: "forbidden" }, 403);
+  aiNote = () => json({ error: "off" }, 404);
   adopted = () => json({ success: true, status: "adopted", account: false, invitation: { link: LINK, emailed: false }, message: DECIDE_WORDS.adoptedNotEmailed("not_set_up") });
   vi.stubGlobal(
     "fetch",
@@ -95,6 +97,7 @@ beforeEach(() => {
       if (url === `/api/governance/open-proposals/${ID}`) return answer();
       if (url === `/api/governance/open-proposals/${ID}/adopt`) return adopted();
       if (url === `/api/admin/gate-cards/${ID}/comments`) return notes();
+      if (url.startsWith(`/api/admin/open-proposals/${ID}/ai-note?`)) return aiNote();
       if (url === `/api/governance/open-proposals/${ID}/decline`) return json({ success: true, status: "declined", emailed: true, message: DECIDE_WORDS.declinedEmailed });
       if (url === `/api/governance/open-proposals/${ID}/consent`) {
         return json({ answer: "consent", carried: false, carriedWords: null, consent: consentOf("open", { consented: 1, you: { asked: true, answer: "consent", mayAnswer: false } }) });
@@ -375,6 +378,39 @@ describe("the open proposal page", () => {
     await screen.findAllByText(DECIDE_WORDS.wordsHeading);
     await waitFor(() => expect(asked).toContain(`GET /api/admin/gate-cards/${ID}/comments`));
     expect(again.container.querySelector("[data-op-team-notes]")?.textContent ?? "").toBe("");
+  });
+
+  it("the factual note stands first in the team's notes, marked as written by AI, with the comment box open below (the lead, 9 Dec 2026)", async () => {
+    notes = () => json({ comments: [{ id: 3, by: "Mara", body: "Ask about the harvest dates.", at: "2026-11-20T10:00:00.000Z", mine: false, stage: "review" }] });
+    aiNote = () =>
+      json({
+        disclaimer: "A factual summary to help reviewers. It does not judge or rank anyone; people decide.",
+        notRead: "where they live",
+        role: { id: "role-gate", name: "Gate Keeper" },
+        note: { note: { facts: [{ fact: "availability", status: "stated", words: '"every dawn"' }], missing: [], questions: [] }, version: "v-0011223344556677", at: "2026-12-08T12:00:00Z" },
+        table: [{ ref: ID, name: "Rowan", arrivedAt: "2026-11-01T00:00:00Z", facts: [{ fact: "availability", status: "stated", words: "" }] }],
+      });
+    const { container, unmount } = render(<OpenProposal />);
+    const notesBox = await waitFor(() => {
+      const box = container.querySelector("[data-op-team-notes]") as HTMLElement;
+      expect(box.querySelector('[data-gate-note-role="role-gate"] [data-gate-note-disclaimer]')).toBeTruthy();
+      return box;
+    });
+    expect(asked).toContain(`GET /api/admin/open-proposals/${ID}/ai-note?role=role-gate`);
+    expect(notesBox.querySelector("[data-gate-note-ai]")?.textContent).toBe("Written by AI");
+    await waitFor(() => expect(notesBox.textContent).toContain("Mara, at Our review"));
+    const order = Array.from(notesBox.querySelectorAll("[data-gate-note], [data-gate-comment], [data-gate-comment-box]")).map((el) =>
+      el.hasAttribute("data-gate-note") ? "note" : el.hasAttribute("data-gate-comment") ? "comment" : "box",
+    );
+    expect(order).toEqual(["note", "comment", "box"]);
+    unmount();
+    // CONTROL: the setting off (the route's 404), and the notes stand as they did, with no note and no error.
+    aiNote = () => json({ error: "off" }, 404);
+    const again = render(<OpenProposal />);
+    await waitFor(() => expect(again.container.querySelector("[data-op-team-notes]")?.textContent).toContain("Mara, at Our review"));
+    await waitFor(() => expect(asked.filter((a) => a.includes("/ai-note?")).length).toBe(2));
+    expect(again.container.querySelector("[data-gate-note]")).toBeNull();
+    expect(again.container.querySelector("[data-op-team-notes] [role=alert]")).toBeNull();
   });
 
   it("declining asks first, then sends the kind no", async () => {

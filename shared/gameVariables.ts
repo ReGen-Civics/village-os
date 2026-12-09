@@ -556,6 +556,17 @@ export const VARIABLES: VariableDef[] = [
     default: "false",
   },
   {
+    // 0465, credits lane: usage credits expire at a month's end for the person first given them
+    // (server/lib/usageCredits.ts). Ships off; whether expiry runs by itself is the lead's question 4.
+    key: "ledger.usage_expiry_on",
+    category: "Ledger",
+    label: "Credits marked to expire do expire at month end",
+    description:
+      "When on, at the start of each month in the village's timezone, whatever a member still holds of a token marked \"Expires each month\" in Admin, Tokens moves out of their account and is gone. Only what they held when the month ended is taken. A venture's balance never expires, and a member with a departure open is left for the departure to settle. Off, those credits do not expire. Tokens not marked to expire are never touched.",
+    type: "boolean",
+    default: "false",
+  },
+  {
     key: "ledger.org_service_routing",
     category: "Ledger",
     label: "A venture keeps the seat fees for its own gatherings",
@@ -3066,6 +3077,18 @@ export const VARIABLES: VariableDef[] = [
     label: "Ask the circle to consent after the conversations",
     description:
       "Off, the circle is asked to consent the moment an applicant confirms their address. On, the circle is only told an application arrived, and the consent round opens once every conversation a role names has been scored, so the circle weighs the whole picture. Roles that name no interviewers are asked at once either way. Nobody's score is shown to the circle's ask or to the applicant.",
+    type: "boolean",
+    default: "false",
+  },
+  {
+    // The lead, 8 Dec 2026: a neutral, factual note on each application for the people reviewing it, in place of any
+    // AI vote (shared/applicantNote.ts). It ships off; a person turns it on after the privacy review.
+    key: "gate.ai_note",
+    category: "The village's people",
+    label: "A factual AI note on each application, for the people reviewing",
+    criticality: "structural",
+    description:
+      "On, the people reviewing an application see a short factual note beside it: what the applicant wrote against the role card's requirements, each marked stated, not stated or unclear, what is missing, questions to ask in the conversation, and the same facts for everyone proposing for that role, in the order they arrived. It never votes, scores, ranks or recommends, and it reads only the application's own words, never a photo, a link, a voice or anybody's vote. Applicants never see it. Off, no note is written and none is shown.",
     type: "boolean",
     default: "false",
   },

@@ -379,11 +379,22 @@ constant comes back.
 ## Non-negotiable invariants
 
 **Economy** (`server/lib/exchange.ts`, `server/lib/ledger.ts`):
-- Fiat flows IN only; tokens are never sold for fiat. The exchange is BUY-ONLY.
+- The exchange is BUY-ONLY: it never sells a token back for money. Money leaves only through redemption: hold,
+  pay off the platform, confirm with the payment's reference, retire to `sys:redeemed`. Only credit-kind tokens,
+  only by a `redemption.confirm` key holder's press, under a per-cycle cap that fails closed. Credits cash out this
+  way, backed one for one by the village's reserve (the lead, 8 Dec 2026: "We can cash out and have them backed
+  500-1 token for colones (just like "disney bucks" this is just our own fun money backed by Colones)"; and "Yes
+  those are changed on purpose for credits"). This line said "Fiat flows IN only" until then, which redemption
+  had already made untrue.
 - Recognition-kind tokens are never purchasable or swappable. Hypha-governed tokens never
   trade — read-only display.
 - Faucet-issued tokens are never swappable. The test is destination-based: faucet →
   `sys:treasury` is stocking; faucet → anything else is issuance and taints the token.
+- Usage credits (a token with `expiry_policy` set, 0465) are never sent member to member, never bought and
+  never swapped. A member spends them only at a venture (`providerPayRefusal`). Only member accounts' balances
+  expire, into `sys:usage-expired`, one keyed posting per member per month, and only what was held when the
+  month ended (`expireUsageCredits`). A venture's balance never expires. Boot checks B1 to B3 in
+  `checkLedgerInvariants` hold it. The lead decided this on 8 Dec 2026.
 - Gratitude is only ever sent member to member (`GRATITUDE_ONLY_SENT`), with named exceptions: an in-game
   feature the founder has named may give it as the village. The first is the Game Builder's thanks for a
   confirmed fix (Rye, 4 Dec 2026; confirmed 5 Dec 2026: "yes and there may be more named in-game features that

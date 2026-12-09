@@ -38,7 +38,44 @@ made at the time.
 
 To word with Rye and the Legal session for the next release, left out of 1.3.0 on purpose: the invoice and pay half of the approvals module; what work states it pays, Earned Equity, cash owed, draft invoices and the cash-payouts page; and the flat role mint going blank (#776) with the seeded dues note being blanked. Everything else up to 1.3.0 is in its entry below.
 
+- **Credits that expire each month, switched off.** An admin can mark a new credit token "Expires each month" in Admin, Tokens, before it has ever moved. A member is given these usage credits and spends them at the village's ventures by the same pay page and code; they cannot pass them to another member, and they are never bought or swapped. With `ledger.usage_expiry_on` on (Admin, Game Mechanics, Ledger), what a member still holds when a month ends is gone at the start of the next. A venture's balance never expires. Ordinary credits are unchanged and never expire. The lead decided the two kinds of credits on 8 Dec 2026. Migration 0465 adds the column and two system accounts; going back leaves usage credits that simply do not expire.
 - **The guide can prepare a village-wide money setting, on unless you turn it off.** With the guide's dock on, the guide may now put a suggested value for a village-wide money setting on the save bar, and nothing changes until a person saves it. Pay, payments, anything about one person, and any setting that names where value goes stay a person's alone, and the guide never pays or moves value. Turn it off under Admin, Game Mechanics, Platform: "The guide prepares money settings" (Rye, 30 Nov 2026). It also brings the guide's advice cards and the line it shows before a press.
+
+---
+
+## 1.4.82 (2026-12-09)
+
+### What changed for your village
+
+- **An applicant changes a sent application on its own form.** "Change your application" on their status page, their visitor profile and their next-step card opens the same form with their answers in it; saving changes the application in place, and every change is on its record for reviewers. The older "Refine your proposal" step is gone, and the visitor withdraw-and-resend door with it. While editing, the review step no longer asks them to confirm an email or promises deletion after 48 hours, since neither applies to an edit. The photo and links stay as they are while editing (changing them on the edit form follows).
+- **Private files on the deciders' pages open signed in.** An attachment link used to arrive signed out and fail; it now fetches the file with the reader's own sign-in and hands it over as a download.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Two new read doors give an applicant their own answers, by the same proofs an edit takes.
+
+---
+
+## 1.4.81 (2026-12-09)
+
+### What changed for your village
+
+- **A factual note on an applicant, inside Comments, switched off.** When the village turns on `gate.ai_note`, pressing Comment on a Gate card opens one thread: a factual note per role, headed "Factual note on <role>" and marked "Written by AI", then the reviewers' notes, then the comment box, open. The note never votes, scores, ranks or recommends; an answer that judges is refused whole. It reads only the applicant's name, why, aim and the role's note, never a photo, link, voice note, place answers or anyone's vote. Reviewers only: never an agent, the connector or the applicant. It is erased with the application. The setting ships OFF; nothing is written or sent until a village turns it on.
+- **Two photo uploads at the same moment leave one photo.** Replacing an applicant's photo now happens in one step, so each upload removes exactly the photo it replaced.
+- **One Yes for a batch of admin writes.** An agent can put several admin changes in front of a person as one card; one press writes them all, and each write's audit line names the card, who pressed it and when. A write that needs no press of its own is refused in a batch. A draft's changes are shown to the person before they say yes (#2380, #2382; reviewed and merged by Technical Operations).
+- **An applicant can edit their application in place, and every edit is noted.** Reviewers see what changed and what it said before; social links and the photo are recorded only as changed, never kept (#2394; reviewed and merged by Technical Operations).
+
+### What you must do
+
+Nothing. Leave `gate.ai_note` off until your village has decided how applicants are told about it.
+
+### Does it touch your data
+
+Migration 0469 adds tables only (a record of every edit to an application, and each reader's last-read mark). With `gate.ai_note` off, nothing new is stored for the note. Going back to 1.4.80 is safe.
 
 ---
 

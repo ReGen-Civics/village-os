@@ -35,6 +35,7 @@ const FULL: { [K in keyof Required<OpenProposalBody> | keyof StoredOnly]: unknow
   membership: { letterVersion: "v1" },
   links: [{ url: "https://example.test/me", label: "Me" }],
   files: [{ id: "pf-0123456789abcdef", kind: "pdf", name: "cv.pdf", size: 10 }],
+  aiNotes: { "r-1": { note: { facts: [{ fact: "experience", status: "stated", words: "\"Kept wells eleven years\"" }], missing: [], questions: [] }, version: "v-0123", at: "2099-01-03T00:00:00.000Z" } },
   photo: { id: "ph-0123456789abcdef", kind: "webp", size: 10, sha256: "a".repeat(64) },
   socials: ["https://social.example.test/ana"],
   facesDeclined: { photo: "2099-01-05T00:00:00.000Z" },
@@ -56,7 +57,7 @@ const FULL: { [K in keyof Required<OpenProposalBody> | keyof StoredOnly]: unknow
   edits: [{ at: "2099-01-03T00:00:00.000Z", by: "applicant", changes: [{ key: "why", before: "An earlier answer of mine." }] }],
 };
 
-const PERSONAL_WORDS = ["Europe/Lisbon", "09:00", "2099-01-02", "example.test", "cv.pdf", "Ref Person", "Up the road", "A private note", "Generator 2/4", "Ring the bell", "What I said aloud", "900", "4321", "7777", "4666", "ph-0123456789abcdef", "2099-01-05", "An earlier answer"];
+const PERSONAL_WORDS = ["Europe/Lisbon", "09:00", "2099-01-02", "example.test", "cv.pdf", "Ref Person", "Up the road", "A private note", "Generator 2/4", "Ring the bell", "What I said aloud", "900", "4321", "7777", "4666", "ph-0123456789abcdef", "2099-01-05", "Kept wells eleven", "An earlier answer"];
 
 describe("anonymising an open proposal", () => {
   it("names every field of the body as removed or kept, and none as both", () => {

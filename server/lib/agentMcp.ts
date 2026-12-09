@@ -62,6 +62,7 @@ import { isDayKey } from "../../shared/memberTasks";
 import { echoHash, type AgentScope } from "./agentTokens";
 import { AGENT_CONFIRM_HREF, AGENT_CONFIRM_WORDS, LEAD_APPROVED_NEEDS_PRESS, type AgentConfirmation, type ConfirmKind, type ConfirmState } from "../../shared/agentWriteConfirm";
 import { boundEcho, personYesFor } from "./agentPersonYes";
+import { adminBatchTool } from "./agentMcpBatch";
 import { INBOX_TOOLS, TIER_B_TOOLS } from "./agentMcpTierB";
 import { PROPOSAL_TOOLS } from "./agentMcpProposals";
 import { CONSENT_TOOLS } from "./agentMcpConsent";
@@ -225,6 +226,8 @@ export interface PersonYes {
 export interface ConfirmedInApp {
   userId: string;
   at: string;
+  /** The card that was pressed: one write's own, or a batch's, shared by every write it covers. */
+  id?: string;
 }
 
 /** One lead-approved write as its record names it (server/lib/agentLeadApproval.ts). */
@@ -1095,7 +1098,11 @@ export const MCP_TOOLS: readonly ToolDef[] = [
           const approval = readLeadApproval(body);
           asked = await ctx.personYes!.ask({
             tool: "admin_request", kind: pressKind, method, path, echoHash: echoHash(echo), summary, platformSays,
-            detail: recipients ? { recipients: { to: recipients.to, count: recipients.count } } : powerDetail ? { power: powerDetail } : null,
+            // The card shows exactly what is sent (8 Dec 2026): a person said Yes to an org draft whose changes it never showed.
+            detail: {
+              ...(recipients ? { recipients: { to: recipients.to, count: recipients.count } } : powerDetail ? { power: powerDetail } : {}),
+              writes: [{ method, path, summary, platformSays, body: withoutApproval(body) ?? null, agentSays: approval.ok ? { by: approval.approvedBy, note: approval.approvalNote } : null }],
+            },
             agentSays: approval.ok ? { by: approval.approvedBy, note: approval.approvalNote } : null,
           });
         }
@@ -1136,7 +1143,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
         await record("refused");
         return { ok: false, ...refusalWords("agent.yesNoLongerWaitingPressed", AGENT_CONFIRM_WORDS.gone), detail: { code: "person_yes_spent" } };
       }
-      const confirmed: ConfirmedInApp | undefined = yes?.decidedBy ? { userId: yes.decidedBy, at: yes.decidedAt ?? new Date().toISOString() } : undefined;
+      const confirmed: ConfirmedInApp | undefined = yes?.decidedBy ? { userId: yes.decidedBy, at: yes.decidedAt ?? new Date().toISOString(), id: yes.id } : undefined;
       // RECORDED BEFORE IT IS WRITTEN (audit, 15 Nov 2026): keyed on the spent confirm token, so one write is one key
       // and a retried record is a no-op. A record that cannot be stored stops the write: nothing is dispatched.
       let approvalRecord: LeadApprovalRecordInput | null = null;
@@ -1202,6 +1209,8 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       return { ok: true, result: { written: true, echo, answer: a.body } };
     },
   },
+  // One yes for several admin writes (the lead, 8 Dec 2026; server/lib/agentMcpBatch.ts): admin_request, gathered.
+  adminBatchTool(() => MCP_TOOLS.find((t) => t.name === "admin_request")!),
   ...TIER_B_TOOLS,
   ...INBOX_TOOLS,
   ...PROPOSAL_TOOLS,
