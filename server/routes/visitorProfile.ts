@@ -57,6 +57,8 @@ import { recordVouch } from "../repos/vouches";
 import { welcomeMailWords } from "../../shared/welcomeMailWords";
 import { languageForAddress } from "../lib/mailLanguage";
 import { lookView, registerVisitorLook } from "./visitorLook";
+import { readerLocale } from "../lib/contentTranslationRead";
+import { roleNamesInLanguage } from "../lib/roleWords";
 import { lookAt } from "../repos/visitorLooks";
 import { carryLookToMember } from "../lib/carryVisitorLook";
 import { forgetVisitorAddress } from "../lib/forgetVisitorAddress";
@@ -158,13 +160,16 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
 
   // ── The profile ───────────────────────────────────────────────────────────
 
-  async function profileOf(v: { emailKey: string }): Promise<VisitorProfile | null> {
+  async function profileOf(v: { emailKey: string }, locale: string | null = null): Promise<VisitorProfile | null> {
     const db = pool();
     const entry = await latestVerifiedEntry(db, v.emailKey);
     if (!entry) return null;
     const { ids, firstSeen, viaGoogle } = await entriesAt(db, v.emailKey);
     const names = await ctx.roleNames().catch(() => new Map<string, string>());
     const apps = await applicationsAt(db, v.emailKey);
+    // Each role in the reader's language where the village accepted a translation of its name (the roles Spanish walk, 9 Dec 2026).
+    const asked = Array.from(new Set(apps.flatMap((a) => a.roleIds))).filter((id) => names.has(id)).map((id) => ({ id, name: names.get(id)! }));
+    const own = await roleNamesInLanguage(db, asked, locale).catch(() => new Map<string, string>());
     const journeys = await journeysFor(db, [v.emailKey]);
     const views = await viewsFor(db, ids, 200);
     const pages = Array.from(views.values())
@@ -188,7 +193,7 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
       viaGoogle,
       applications: apps.map((a) => ({
         id: a.id,
-        roles: a.roleIds.map((id) => names.get(id) ?? "A role"),
+        roles: a.roleIds.map((id) => own.get(id) ?? names.get(id) ?? "A role"),
         status: a.status,
         sentAt: a.createdAt.toISOString(),
         decidedAt: a.decidedAt ? a.decidedAt.toISOString() : null,
@@ -213,7 +218,7 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
     res.setHeader("Cache-Control", "no-store");
     const v = await visitorOf(req);
     if (!v) return res.status(401).json(NOT_A_VISITOR);
-    const p = await profileOf(v);
+    const p = await profileOf(v, readerLocale(req));
     if (!p) return res.status(401).json(NOT_A_VISITOR);
     res.json({ profile: p });
   });
@@ -248,13 +253,13 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
       // A no takes the address off the village's email list too.
       else await removeFromBrevo(ctx.brevo, await portalEmailsFor(pool(), v.emailKey)).catch(() => null);
     }
-    res.json({ profile: await profileOf(v) });
+    res.json({ profile: await profileOf(v, readerLocale(req)) });
   });
 
   app.get("/api/visitor/me/export", async (req, res) => {
     const v = await visitorOf(req);
     if (!v) return res.status(401).json(NOT_A_VISITOR);
-    const p = await profileOf(v);
+    const p = await profileOf(v, readerLocale(req));
     const day = new Date(ctx.now()).toISOString().slice(0, 10);
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("Content-Disposition", `attachment; filename="my-visit-${day}.json"`);
@@ -295,7 +300,7 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
     if (!ok) return res.status(409).json({ error: "not_open", message: "That application is no longer waiting on a decision, so it cannot be withdrawn here." });
     // The applicant's own act, said in their story as the status page's withdraw is (the lead, 30 Nov 2026).
     await stampDecided({ getPool: pool, now: () => new Date(ctx.now()) }, String(req.params.id), "withdrawn", { byApplicant: true });
-    res.json({ profile: await profileOf(v) });
+    res.json({ profile: await profileOf(v, readerLocale(req)) });
   });
 
   // Changing an application happens in place on its own form since 8 Dec 2026 (the lead: "they can edit EVERYTHING"):
@@ -307,14 +312,14 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
   app.post("/api/visitor/me/invitation", async (req, res) => {
     const v = await visitorOf(req);
     if (!v) return res.status(401).json(NOT_A_VISITOR);
-    const p = await profileOf(v);
+    const p = await profileOf(v, readerLocale(req));
     if (!p) return res.status(401).json(NOT_A_VISITOR);
     if (!mayRequestInvite(p.invite, ctx.now())) {
       return res.status(409).json({ error: "already", message: p.invite?.status === "declined" ? "You can ask again after the date on your profile." : "Your request is already with us." });
     }
     const note = typeof req.body?.note === "string" ? req.body.note.trim().slice(0, INVITE_NOTE_MAX) || null : null;
     await requestInvite(pool(), v.emailKey, note, new Date(ctx.now()));
-    res.json({ profile: await profileOf(v) });
+    res.json({ profile: await profileOf(v, readerLocale(req)) });
   });
 
   // ── The admin half ────────────────────────────────────────────────────────

@@ -25,6 +25,7 @@ import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/
 import { portalGoogleVisitor, portalVisitorKnown, register, type EntranceHandle } from "./entrance";
 import nodeCrypto from "node:crypto";
 import { insertDraft } from "../repos/applicationDrafts";
+import { sourceHash } from "../repos/contentTranslations";
 import { grantAccess, hasAccess } from "../repos/investorAccess";
 import { ensureContact } from "../lib/comms/contacts";
 
@@ -214,6 +215,12 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
       [["Gate Keeper"], "confirmed", true],
       [["Gate Keeper"], "confirmed", true],
     ]);
+
+    // In the reader's language each role reads as the village accepted its name, the way the role pages do (9 Dec 2026).
+    await pool.query("INSERT INTO content_translations (kind, ref_key, field, locale, text, source_hash, status) VALUES ('role_card', 'r-gate', 'name', 'es', 'Guardián de la Puerta', ?, 'approved')", [sourceHash("Gate Keeper")]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    const spanish = (await (await call("/api/visitor/me", { headers: { Cookie: cookie, "X-Village-Locale": "es" } })).json()) as { profile: any };
+    expect(spanish.profile.applications.map((a: any) => a.roles)).toEqual([["Guardián de la Puerta"], ["Guardián de la Puerta"]]);
+    expect((await me(cookie)).profile.applications[0].roles).toEqual(["Gate Keeper"]);
 
     // opp-one entered the review (its confirmed step), so its withdraw is said in its story as the applicant's own act.
     await pool.query("INSERT INTO application_steps (application_ref, kind, subject, stamped_at) VALUES ('opp-one', 'confirmed', '', NOW(3))"); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
