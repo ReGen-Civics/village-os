@@ -845,7 +845,7 @@ export function register(app: Express, deps: Deps): void {
     if (!heardOk.ok) return refuseWith(res, heardOk.error === VOICE_WORDS.tooBig ? 413 : 400, heardOk, { field: "voice" });
     const clipsOk = await checkVoiceClips(clips);
     if (!clipsOk.ok) return refuseWith(res, clipsOk.error === VOICE_WORDS.tooBig ? 413 : 400, clipsOk, { field: "voice" });
-    if (photos.length && !deps.proposalFileDir) return refuse(res, 400, "apply.notSent", PHOTO_WORDS.photoUnreadable, undefined, { field: "photo" });
+    if (photos.length && !deps.proposalFileDir) return res.status(400).json({ error: PHOTO_WORDS.photoUnreadable, field: "photo" });
     const photoOk = await checkApplicantPhoto(photos);
     if (!photoOk.ok) return res.status(photoOk.error === PHOTO_WORDS.photoTooBig ? 413 : 400).json({ error: photoOk.error, field: "photo" });
     const { name, email } = parsed.value;
