@@ -30,10 +30,19 @@
  * shared/roleListing.ts), so its translation is never served on its own (PRIVATE_VILLAGE_DOCS): the routes that
  * already filter circles by viewer lay the accepted translation over what they serve (server/lib/circleWords.ts).
  *
+ *                 ref_key = "role-cards"    field = "shared.nationality" | "shared.firstReview"
+ *                                           | "shared.lines.<n>" | "shared.rhythm.<n>" | "shared.onboarding.<n>"
+ *
+ * "role-cards" is the words every role card shares (shared/roleCardShared.ts `roleCardWordsDoc`): the Nationality
+ * row, when the first review happens, and the shared lines, rhythm and onboarding steps, each a village setting. A
+ * Spanish reader read them in English on every card until 9 Dec 2026. It is served as a list of one row, "shared"
+ * (server/lib/roleWords.ts `roleCardWordsVillageDoc`), so the row machinery below addresses it with no code of its
+ * own: this file is on the front door's first view. Public, like the cards that draw them.
+ *
  * Links, ids, ordering and prices that are amounts never take one: only the words a reader reads.
  */
 
-export const VILLAGE_DOC_REFS = ["brand", "visit-config", "paths", "season", "archetypes", "circles"] as const;
+export const VILLAGE_DOC_REFS = ["brand", "visit-config", "paths", "season", "archetypes", "circles", "role-cards"] as const;
 
 /** Documents whose translation is laid only by the routes that already decide who may read them, never served whole. */
 export const PRIVATE_VILLAGE_DOCS: readonly VillageDocRef[] = ["circles"];
@@ -62,6 +71,7 @@ const ROW_LISTS: Readonly<Record<string, RowList>> = {
   season: { list: "seasons", id: "id", fields: ["name", "theme", "focus"], lines: { goals: (g) => obj(g).text }, also: ["current", "upcoming"] },
   archetypes: { list: "archetypes", id: "key", fields: ["name", "subtitle", "blurb"], lines: { examples: null } },
   circles: { list: "circles", id: "id", fields: ["name", "purpose"], lines: {} },
+  "role-cards": { list: "cards", id: "id", fields: ["nationality", "firstReview"], lines: { lines: null, rhythm: null, onboarding: null } },
 };
 const PLACE = /^(0|[1-9][0-9]{0,2})$/;
 const rowsOf = (d: Record<string, unknown>, spec: RowList): Record<string, unknown>[] => (Array.isArray(d[spec.list]) ? (d[spec.list] as unknown[]) : []).map(obj);

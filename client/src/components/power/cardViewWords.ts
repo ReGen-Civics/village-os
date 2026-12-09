@@ -48,6 +48,15 @@ export const CARD_VIEW_MIRROR: WordMirror<typeof CARD_VIEW_WORDS> = {
   firstConversation: (words) => msg({ message: `First conversation: ${words}`, context: "role card rows: how it is filled" }),
   consentedBy: (circle) => msg({ message: `Paid roles are consented by ${circle}`, context: "role card rows: how it is filled" }),
   conversationsInAll: (total) => msg({ message: `${total} of conversations in all`, context: "role card rows: how it is filled, the total time" }),
+  conversationStep: (place, who, minutes) =>
+    msg({ message: plural(minutes, { one: `${place}. ${who}, # minute`, other: `${place}. ${who}, # minutes` }), context: "role card rows: how it is filled, one conversation in order" }),
+  finalConversationStep: (place, who, minutes) =>
+    msg({
+      message: plural(minutes, { one: `${place}. ${who}, # minute, the final conversation`, other: `${place}. ${who}, # minutes, the final conversation` }),
+      context: "role card rows: how it is filled, the last conversation",
+    }),
+  anInterviewer: msg({ message: "An interviewer", context: "role card rows: how it is filled, a conversation whose role has no name" }),
+  minutesInAll: (minutes) => msg({ message: plural(minutes, { one: "# minute", other: "# minutes" }), context: "role card rows: how it is filled, the total time in minutes" }),
   bookingAfterShortlist: msg({ message: "Once you are shortlisted, we send you a link to book each conversation.", context: "role card rows: how it is filled, when the booking link comes" }),
 };
 
