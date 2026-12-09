@@ -1189,6 +1189,30 @@ export const VARIABLES: VariableDef[] = [
     min: 1,
     max: 21,
   },
+  {
+    key: "moon.invoice_due_days_after_review",
+    category: "Gratitude",
+    criticality: "routine",
+    label: "When a member's moon invoice is due",
+    description:
+      "How many days after the new moon review a member's invoice for that moon is due. 0 means the same day: the invoice goes in with the review, on the same day each moon (the lead's rule, 8 Dec 2026). The moon popover and My moon show the date. Works with: the review's send-by day, which the village's moon rhythm sets.",
+    type: "integer",
+    default: "0",
+    min: 0,
+    max: 14,
+  },
+  {
+    key: "season.review_window_days",
+    category: "Progression",
+    criticality: "routine",
+    label: "How long a member has for their season review",
+    description:
+      "A member's season review is due in the last this-many days of the season: it opens this many days before the season's last day and is due on that day. 7 is the last week, so a season ending 20 March asks for it from 13 to 20 March (the lead's rule, 8 Dec 2026). The moon popover shows the window.",
+    type: "integer",
+    default: "7",
+    min: 1,
+    max: 30,
+  },
 
   // ── The org chart and its seasons ─────────────────────────────────────────
   {
