@@ -4346,6 +4346,11 @@ msgctxt "server message: canvas frames"
 msgid "Say in a sentence why this is declined. The note is public, like the suggestion."
 msgstr "Say in a sentence why this is declined. The note is public, like the suggestion."
 
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the voice note already sent"
+msgid "Your voice note stays with your application. Record again below to replace it."
+msgstr "Your voice note stays with your application. Record again below to replace it."
+
 #: client/src/pages/rites/RitesHub.tsx
 msgctxt "rites"
 msgid "Their invitation, to scan with their phone"
@@ -5834,6 +5839,11 @@ msgstr "Voice note"
 msgctxt "server message: comms"
 msgid "Name a job to run: {COMMS_JOBS}."
 msgstr "Name a job to run: {COMMS_JOBS}."
+
+#: client/src/components/openProposal/OwnChanges.tsx
+msgctxt "applicant's status page: change the application"
+msgid "Change your application"
+msgstr "Change your application"
 
 #: client/src/components/governance/VoteClock.tsx
 msgctxt "decision: when a vote closes"
@@ -8483,6 +8493,11 @@ msgstr "Loading..."
 msgctxt "Admin, p"
 msgid "No transcript yet. Paste one via the transcript endpoint or re-ingest with it."
 msgstr "No transcript yet. Paste one via the transcript endpoint or re-ingest with it."
+
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: files already sent"
+msgid "Files you sent"
+msgstr "Files you sent"
 
 #: client/src/components/sessions/roomWords.ts
 #~ msgctxt "live session room: nobodyHere"
@@ -12819,6 +12834,11 @@ msgctxt "the Tower, the desk's trail"
 msgid "Send"
 msgstr "Send"
 
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: files already sent"
+msgid "A file you take off is deleted once you save."
+msgstr "A file you take off is deleted once you save."
+
 #: client/src/components/admin/LandTab.tsx
 msgctxt "LandTab, confirm before removing the picture"
 msgid "Remove this picture? The map goes back to its own ground, and the file is deleted."
@@ -13201,7 +13221,7 @@ msgctxt "proposal edits: an answer's name"
 msgid "Their name"
 msgstr "Their name"
 
-#: client/src/components/openProposal/ProposalAttachments.tsx
+#: client/src/components/openProposal/AttachedView.tsx
 msgctxt "open proposal attachments heading"
 msgid "Links and files"
 msgstr "Links and files"
@@ -13569,6 +13589,11 @@ msgstr "locale must be one of: {translatableLocales}"
 msgctxt "redemption queue, what the member agreed to, with a fee"
 msgid "That came to <0>{0}</0>, less a fee of {1}, so they receive <1>{2}</1>. The village pays that off the platform."
 msgstr "That came to <0>{0}</0>, less a fee of {1}, so they receive <1>{2}</1>. The village pays that off the platform."
+
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the note at the top"
+msgid "You are changing the application you sent. Every change you save is noted, and the people reviewing it see what changed."
+msgstr "You are changing the application you sent. Every change you save is noted, and the people reviewing it see what changed."
 
 #: client/src/components/pay/PayDoor.tsx
 msgctxt "profile, door to the pay page"
@@ -19032,6 +19057,11 @@ msgctxt "StructureMap, p"
 msgid "In no circle"
 msgstr "In no circle"
 
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: cannot open"
+msgid "The role you applied for is not open on this form right now, so your application cannot be changed here. It is still with us, and you can still withdraw it."
+msgstr "The role you applied for is not open on this form right now, so your application cannot be changed here. It is still with us, and you can still withdraw it."
+
 #: client/src/components/admin/contentFields.ts
 msgctxt "content editor, legal and tax section, label of the membership contributionParagraph box"
 msgid "What a monthly contribution supports"
@@ -21276,6 +21306,11 @@ msgctxt "VotingWeightsPanel, label"
 msgid "Reading the allocation table"
 msgstr "Reading the allocation table"
 
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: a conversation becomes a full proposal"
+msgid "You started with a short conversation. Saving here makes it a full proposal, so every step needs its answers."
+msgstr "You started with a short conversation. Saving here makes it a full proposal, so every step needs its answers."
+
 #: client/src/lib/serverWords/families/appreciation.ts
 msgctxt "server message: sending appreciation"
 msgid "Send {token} in whole amounts, such as {examples}."
@@ -22624,6 +22659,12 @@ msgstr "The roles did not load."
 #: client/src/components/governance/ExportByVote.tsx
 msgid "Ask the village for one copy of its database"
 msgstr "Ask the village for one copy of its database"
+
+#. placeholder {0}: f.name
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: take a sent file off"
+msgid "Take off {0}"
+msgstr "Take off {0}"
 
 #: client/src/lib/unsavedChanges.ts
 msgid "You have changes that are not saved yet. Leave and lose them?"
@@ -30954,6 +30995,11 @@ msgctxt "hidden map, one place's details"
 msgid "Vouch"
 msgstr "Vouch"
 
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: cannot open"
+msgid "Change your application"
+msgstr "Change your application"
+
 #: client/src/pages/gameMechanicsDialWords4.ts
 msgctxt "game variable org.all_hands_time, label"
 msgid "The all-hands meeting's time"
@@ -34670,6 +34716,11 @@ msgctxt "structure draft, button that publishes the draft"
 msgid "Yes, publish it now"
 msgstr "Yes, publish it now"
 
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the voice note already sent"
+msgid "Your voice note"
+msgstr "Your voice note"
+
 #: client/src/components/review/SeraMember.tsx
 msgid "Nothing from {agent} waits for the chart"
 msgstr "Nothing from {agent} waits for the chart"
@@ -37342,6 +37393,11 @@ msgctxt "introductions, my intents, state of an intent: fulfilled"
 msgid "Fulfilled"
 msgstr "Fulfilled"
 
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the voice note already sent"
+msgid "Your voice note will be deleted when you save."
+msgstr "Your voice note will be deleted when you save."
+
 #: client/src/components/YourAgentPanel.tsx
 msgctxt "your agent, what a token may do, one line per scope"
 msgid "post what you seek or offer, after your yes"
@@ -38644,6 +38700,11 @@ msgstr "Fireflies gather at a circle's hearth when people meet there. A light sh
 msgctxt "role card rewards: the pay band under the listed price, each month"
 msgid "Band: {min} to {max} a month in total comp"
 msgstr "Band: {min} to {max} a month in total comp"
+
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: keep the voice note after all"
+msgid "Keep my voice note"
+msgstr "Keep my voice note"
 
 #: client/src/components/mobile/MoreSheet.tsx
 msgctxt "the phone's More sheet: a visitor's tile"
@@ -40940,6 +41001,11 @@ msgstr "Changed by a proposal on How we work together"
 msgctxt "SpringPackets, dd, with the address"
 msgid "The latest test letter was reported delivered to {toEmail}."
 msgstr "The latest test letter was reported delivered to {toEmail}."
+
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: back"
+msgid "Back to your application"
+msgstr "Back to your application"
 
 #: client/src/components/admin/AgentPathTree.tsx
 msgctxt "agent paths, who confirms"
@@ -43930,6 +43996,11 @@ msgctxt "sign-in dialog, login button"
 msgid "Login with Manus"
 msgstr "Login with Manus"
 
+#: client/src/components/fireflyPath/EditSaved.tsx
+msgctxt "application edit: saved"
+msgid "Your changes are saved"
+msgstr "Your changes are saved"
+
 #: client/src/components/roleCard/WaitlistForm.tsx
 msgctxt "coming-soon waitlist: failed"
 msgid "That did not save. Please try again."
@@ -44241,6 +44312,11 @@ msgstr "Where the words and the settings part"
 #: client/src/components/rights/LeavingWellChapter.tsx
 msgid "Could not open the process"
 msgstr "Could not open the process"
+
+#: client/src/components/fireflyPath/EditSaved.tsx
+msgctxt "application edit: saved"
+msgid "What you changed"
+msgstr "What you changed"
 
 #: client/src/components/admin/LandTab.tsx
 msgctxt "LandTab, p"
@@ -45010,6 +45086,11 @@ msgstr "Every action leaves with a person or a role on it, claimed here and now.
 msgctxt "game mechanics, category row, how many dials the village has tuned"
 msgid "{tuned} village-tuned"
 msgstr "{tuned} village-tuned"
+
+#: client/src/components/fireflyPath/EditSaved.tsx
+msgctxt "application edit: saved"
+msgid "Change something else"
+msgstr "Change something else"
 
 #: client/src/components/admin/HyphaModulePanel.tsx
 msgctxt "HyphaModulePanel, h4"
@@ -45945,6 +46026,11 @@ msgctxt "HomeBase, p"
 msgid "Updated {updated}"
 msgstr "Updated {updated}"
 
+#: client/src/components/openProposal/OwnChanges.tsx
+msgctxt "applicant's status page: change the application"
+msgid "Anything on your application can still change: your answers, files, links and voice note. Each change is noted for the people reviewing it."
+msgstr "Anything on your application can still change: your answers, files, links and voice note. Each change is noted for the people reviewing it."
+
 #: client/src/components/admin/comms/MailNow.tsx
 msgctxt "Mail settings, pause busy"
 msgid "Saving..."
@@ -45974,6 +46060,11 @@ msgstr "What it grants"
 msgctxt "PowersMap, h3"
 msgid "The climb"
 msgstr "The climb"
+
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: the heading, the applicant's own"
+msgid "Your changes"
+msgstr "Your changes"
 
 #: client/src/components/governance/PracticeVote.tsx
 msgctxt "practice vote, shown when the question is too short"
@@ -55518,6 +55609,11 @@ msgctxt "structure review, the name used for an outside service whose name is no
 msgid "The connected service"
 msgstr "The connected service"
 
+#: client/src/pages/VisitorProfile.tsx
+msgctxt "visitor profile: change an application in place"
+msgid "Change your application"
+msgstr "Change your application"
+
 #: client/src/pages/Modules.tsx
 #~ msgctxt "Modules, InfoTip"
 #~ msgid "wears its pills"
@@ -56753,6 +56849,11 @@ msgstr "{count} member(s) have this quest in flight. Consent or decline those cl
 msgctxt "SittingFlow, button"
 msgid "Choose another practice"
 msgstr "Choose another practice"
+
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: title"
+msgid "Change your proposal: {name}"
+msgstr "Change your proposal: {name}"
 
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the desk's trail"
@@ -58899,6 +59000,11 @@ msgctxt "open proposal decide: a full role"
 msgid "{name} has room for {seats} people, and all {seats} places are filled"
 msgstr "{name} has room for {seats} people, and all {seats} places are filled"
 
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: cannot open"
+msgid "Your application can no longer be changed here: it has been decided, or it has gone to the anchor circle for review."
+msgstr "Your application can no longer be changed here: it has been decided, or it has gone to the anchor circle for review."
+
 #: client/src/lib/serverWords/families/open.ts
 msgctxt "server message: open proposals"
 msgid "That is not a web address. Type the server's address, such as https://speech.example.org."
@@ -59134,6 +59240,11 @@ msgstr "Open the draft"
 msgctxt "StructureDraft, span"
 msgid "New role"
 msgstr "New role"
+
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the note at the top"
+msgid "You can change it until it goes to the anchor circle. The roles and your email address stay as they are."
+msgstr "You can change it until it goes to the anchor circle. The roles and your email address stay as they are."
 
 #: client/src/components/seasonPlans/SeasonGoalsFields.tsx
 msgctxt "season plan form, season goals: seasonal heading"
@@ -78352,9 +78463,9 @@ msgid "A circle you are part of meets soon. The notice says when, and what is on
 msgstr "A circle you are part of meets soon. The notice says when, and what is on the agenda."
 
 #: client/src/pages/VisitorProfile.tsx
-msgctxt "visitor profile: confirm editing an application, which withdraws and resubmits"
-msgid "Editing withdraws this application and opens the form with your answers, so you can change them and send it again. Any files you attached need attaching again. Go ahead?"
-msgstr "Editing withdraws this application and opens the form with your answers, so you can change them and send it again. Any files you attached need attaching again. Go ahead?"
+#~ msgctxt "visitor profile: confirm editing an application, which withdraws and resubmits"
+#~ msgid "Editing withdraws this application and opens the form with your answers, so you can change them and send it again. Any files you attached need attaching again. Go ahead?"
+#~ msgstr "Editing withdraws this application and opens the form with your answers, so you can change them and send it again. Any files you attached need attaching again. Go ahead?"
 
 #: client/src/components/fireflyPath/applyWordsT.ts
 #~ msgctxt "voice clip beside an answer"
@@ -82538,6 +82649,11 @@ msgstr "{title} is fully backed by pledges, so it goes ahead without the pot."
 msgctxt "game variable calendar.hemisphere, description"
 msgid "Which way the seasons turn. Sets which solstice is the longest day and which the shortest, and rotates the example moon names by six months for a village south of the equator."
 msgstr "Which way the seasons turn. Sets which solstice is the longest day and which the shortest, and rotates the example moon names by six months for a village south of the equator."
+
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the address"
+msgid "Your email address stays as it is. We'll only write to you about this proposal."
+msgstr "Your email address stays as it is. We'll only write to you about this proposal."
 
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable governance.quorum_fallback, choice off, label"
@@ -89044,6 +89160,11 @@ msgctxt "FeedbackReceiving, h2"
 msgid "Receiving"
 msgstr "Receiving"
 
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: cannot open"
+msgid "We could not open this application for changes. Open it again from your profile or from the link in your email."
+msgstr "We could not open this application for changes. Open it again from your profile or from the link in your email."
+
 #: client/src/components/review/useSeraActs.ts
 msgctxt "sera answers"
 msgid "Nothing was taken."
@@ -89497,6 +89618,11 @@ msgstr "{0, plural, one {# role} other {# roles}}, {openN} open"
 msgctxt "GuidePanel, button"
 msgid "Reflect this back to me"
 msgstr "Reflect this back to me"
+
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: save"
+msgid "Save my changes"
+msgstr "Save my changes"
 
 #. placeholder {0}: dial.min ?? "any"
 #. placeholder {1}: dial.max ?? "any"
@@ -98943,6 +99069,11 @@ msgstr "Across your roles"
 #~ msgid "Reading Organisational Memory…"
 #~ msgstr "Reading Organisational Memory…"
 
+#: client/src/components/openProposal/PrivateFile.tsx
+msgctxt "a private file failed to open"
+msgid "That file did not open."
+msgstr "That file did not open."
+
 #: client/src/components/admin/comms/CommsSentMail.tsx
 msgctxt "CommsSentMail, button"
 msgid "Cancel this email"
@@ -99526,6 +99657,12 @@ msgstr "blank = no limit"
 #~ msgctxt "price popup lede"
 #~ msgid "We suggest {0} at {pct}%. Your proposal sets your pay: propose more or less, and we agree it together in your first month's contract."
 #~ msgstr "We suggest {0} at {pct}%. Your proposal sets your pay: propose more or less, and we agree it together in your first month's contract."
+
+#. placeholder {0}: f.name
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: keep a sent file after all"
+msgid "Keep {0}"
+msgstr "Keep {0}"
 
 #. placeholder {0}: priced(own.ask.monthly, r.full?.currency ?? "USD", askPeriod(own.ask))
 #: client/src/components/openProposal/CommitmentReview.tsx
@@ -110613,6 +110750,11 @@ msgctxt "hidden map, progress toward opening the map"
 msgid "{vouched} of {needed}"
 msgstr "{vouched} of {needed}"
 
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: what this is, the applicant's own"
+msgid "Every save that changed something, newest first, with what each answer said before. The people reviewing your application see this too."
+msgstr "Every save that changed something, newest first, with what each answer said before. The people reviewing your application see this too."
+
 #. placeholder {0}: receipt.receiptNo
 #. placeholder {1}: receipt.payQuantity
 #. placeholder {2}: receipt.receiveQuantity
@@ -112041,6 +112183,11 @@ msgstr "Webhook URL copied"
 msgctxt "sign in: under the heading"
 msgid "Members sign in here."
 msgstr "Members sign in here."
+
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: take the voice note off"
+msgid "Take off my voice note"
+msgstr "Take off my voice note"
 
 #: client/src/components/governance/DecisionOutcome.tsx
 msgctxt "DecisionOutcome, dt"
@@ -113520,9 +113667,9 @@ msgid "Keep it as it was"
 msgstr "Keep it as it was"
 
 #: client/src/pages/VisitorProfile.tsx
-msgctxt "visitor profile: edit an application"
-msgid "Edit and send again"
-msgstr "Edit and send again"
+#~ msgctxt "visitor profile: edit an application"
+#~ msgid "Edit and send again"
+#~ msgstr "Edit and send again"
 
 #: client/src/pages/AdminReview.tsx
 #~ msgid "{waiting, plural, one {# waiting on you.} other {# waiting on you.}}"
@@ -114476,6 +114623,11 @@ msgstr "The vote on this was called off before it closed, so nothing was decided
 msgctxt "the corner: under the Edit words row"
 msgid "Tap any words to change them"
 msgstr "Tap any words to change them"
+
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: cannot open"
+msgid "Back to your application"
+msgstr "Back to your application"
 
 #: client/src/lib/serverWords/families/governance.ts
 msgctxt "server message: governance"
@@ -115956,6 +116108,11 @@ msgstr "Sign in with an admin account"
 msgctxt "admin gate links, the heading for one-person links"
 msgid "A link for one person"
 msgstr "A link for one person"
+
+#: client/src/components/fireflyPath/EditSaved.tsx
+msgctxt "application edit: saved"
+msgid "The people reviewing your application see what changed. Your earlier answers are kept in its record."
+msgstr "The people reviewing your application see what changed. Your earlier answers are kept in its record."
 
 #: client/src/components/hiddenMap/WorldMap.tsx
 msgid "Latitude and longitude grid"
@@ -117798,9 +117955,9 @@ msgid "Village Feed"
 msgstr "Village Feed"
 
 #: client/src/components/openProposal/ConversationNotes.tsx
-msgctxt "conversation notes: a file failed to open"
-msgid "That file did not open."
-msgstr "That file did not open."
+#~ msgctxt "conversation notes: a file failed to open"
+#~ msgid "That file did not open."
+#~ msgstr "That file did not open."
 
 #: client/src/components/openProposal/TermsWeOffer.tsx
 msgctxt "reviewer's terms panel for a proposal"
@@ -128918,6 +129075,11 @@ msgctxt "resources admin, circle budget line, no cycle cap"
 msgid ", with no cap on any one cycle"
 msgstr ", with no cap on any one cycle"
 
+#: client/src/components/fireflyPath/EditSaved.tsx
+msgctxt "application edit: saved"
+msgid "Back to your application"
+msgstr "Back to your application"
+
 #: client/src/components/admin/gate/FormActs.tsx
 #: client/src/components/admin/SubmissionHandling.tsx
 msgctxt "SubmissionHandling, button"
@@ -133467,6 +133629,11 @@ msgctxt "sera pay"
 msgid "Close this role's pay"
 msgstr "Close this role's pay"
 
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the terms are in a counter-offer"
+msgid "We have made you a counter-offer, so your pay and terms now change through it, on your status page."
+msgstr "We have made you a counter-offer, so your pay and terms now change through it, on your status page."
+
 #: client/src/components/hiddenMap/PinPanel.tsx
 msgid "I saw it on a live call"
 msgstr "I saw it on a live call"
@@ -136563,6 +136730,11 @@ msgctxt "applicant onboarding: notYours"
 msgid "Only this reference's follow-up owner writes its notes."
 msgstr "Only this reference's follow-up owner writes its notes."
 
+#: client/src/components/profile/ApplicationNextCard.tsx
+msgctxt "profile: the applicant's next-step card, change the application in place"
+msgid "Change your application"
+msgstr "Change your application"
+
 #: client/src/pages/RightsAndAgreements.tsx
 msgctxt "rights and agreements page: back to the list of chapters"
 msgid "All agreements"
@@ -137523,7 +137695,7 @@ msgctxt "server message: faqs"
 msgid "Body must be an array"
 msgstr "Body must be an array"
 
-#: client/src/components/openProposal/ProposalAttachments.tsx
+#: client/src/components/openProposal/AttachedView.tsx
 msgid "Only the people who decide this proposal see these. Open links with care: they lead off this site."
 msgstr "Only the people who decide this proposal see these. Open links with care: they lead off this site."
 
@@ -140056,6 +140228,11 @@ msgstr "Term ended, awaiting reassignment"
 msgctxt "circle hearth, we meet"
 msgid "Nobody has said yet. The seed fills as we say we will come."
 msgstr "Nobody has said yet. The seed fills as we say we will come."
+
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the voice note already sent"
+msgid "What you record now replaces the voice note you sent, once you save."
+msgstr "What you record now replaces the voice note you sent, once you save."
 
 #: client/src/components/governance/DecisionOutcome.tsx
 msgctxt "decision page, the chip on the outcome card"
@@ -144635,6 +144812,11 @@ msgstr "Inventory"
 msgctxt "LookPanel, aria-label"
 msgid "Character"
 msgstr "Character"
+
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: save"
+msgid "Saving..."
+msgstr "Saving..."
 
 #: client/src/components/power/ResourcesPanel.tsx
 msgctxt "ResourcesPanel, p"

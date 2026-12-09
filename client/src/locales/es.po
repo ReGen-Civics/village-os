@@ -5162,6 +5162,12 @@ msgctxt "server message: canvas frames"
 msgid "Say in a sentence why this is declined. The note is public, like the suggestion."
 msgstr "Diga en una frase por qué se rechaza. La nota es pública, igual que la sugerencia."
 
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the voice note already sent"
+msgid "Your voice note stays with your application. Record again below to replace it."
+msgstr "Su nota de voz se queda con su solicitud. Grabe de nuevo abajo para reemplazarla."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/rites/RitesHub.tsx
 msgctxt "rites"
@@ -6931,6 +6937,12 @@ msgstr "Nota de voz"
 msgctxt "server message: comms"
 msgid "Name a job to run: {COMMS_JOBS}."
 msgstr "Indique una tarea para ejecutar: {COMMS_JOBS}."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/openProposal/OwnChanges.tsx
+msgctxt "applicant's status page: change the application"
+msgid "Change your application"
+msgstr "Cambiar su solicitud"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/governance/VoteClock.tsx
@@ -10076,6 +10088,12 @@ msgstr "Cargando..."
 msgctxt "Admin, p"
 msgid "No transcript yet. Paste one via the transcript endpoint or re-ingest with it."
 msgstr "Todavía no hay transcripción. Pegue una por el endpoint de transcripciones o vuelva a cargarla con ella."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: files already sent"
+msgid "Files you sent"
+msgstr "Archivos que envió"
 
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
@@ -15207,6 +15225,12 @@ msgctxt "the Tower, the desk's trail"
 msgid "Send"
 msgstr "Enviar"
 
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: files already sent"
+msgid "A file you take off is deleted once you save."
+msgstr "Un archivo que quite se borra cuando guarde."
+
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/admin/LandTab.tsx
 msgctxt "LandTab, confirm before removing the picture"
@@ -15658,7 +15682,7 @@ msgctxt "proposal edits: an answer's name"
 msgid "Their name"
 msgstr "Su nombre"
 
-#: client/src/components/openProposal/ProposalAttachments.tsx
+#: client/src/components/openProposal/AttachedView.tsx
 msgctxt "open proposal attachments heading"
 msgid "Links and files"
 msgstr "Enlaces y archivos"
@@ -16088,6 +16112,12 @@ msgstr "locale debe ser uno de: {translatableLocales}"
 msgctxt "redemption queue, what the member agreed to, with a fee"
 msgid "That came to <0>{0}</0>, less a fee of {1}, so they receive <1>{2}</1>. The village pays that off the platform."
 msgstr "Eso sumó <0>{0}</0>, menos una comisión de {1}, así que recibe <1>{2}</1>. La aldea paga eso fuera de la plataforma."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the note at the top"
+msgid "You are changing the application you sent. Every change you save is noted, and the people reviewing it see what changed."
+msgstr "Está cambiando la solicitud que envió. Cada cambio que guarde queda anotado, y las personas que la revisan ven qué cambió."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 23 Nov 2026
@@ -22537,6 +22567,12 @@ msgctxt "StructureMap, p"
 msgid "In no circle"
 msgstr "En ningún círculo"
 
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: cannot open"
+msgid "The role you applied for is not open on this form right now, so your application cannot be changed here. It is still with us, and you can still withdraw it."
+msgstr "El rol al que aplicó no está abierto en este formulario ahora, así que su solicitud no se puede cambiar aquí. Sigue con nosotros, y todavía puede retirarla."
+
 # needs-native-review: hard-coded English made translatable (a06), 7 Dec 2026
 #: client/src/components/admin/contentFields.ts
 msgctxt "content editor, legal and tax section, label of the membership contributionParagraph box"
@@ -25194,6 +25230,12 @@ msgctxt "VotingWeightsPanel, label"
 msgid "Reading the allocation table"
 msgstr "Leyendo la tabla de asignación"
 
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: a conversation becomes a full proposal"
+msgid "You started with a short conversation. Saving here makes it a full proposal, so every step needs its answers."
+msgstr "Empezó con una conversación corta. Al guardar aquí se convierte en una propuesta completa, así que cada paso necesita sus respuestas."
+
 # needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
 #: client/src/lib/serverWords/families/appreciation.ts
 msgctxt "server message: sending appreciation"
@@ -26789,6 +26831,13 @@ msgstr "No se cargaron los roles."
 msgid "Ask the village for one copy of its database"
 msgstr "Pedirle a la aldea una copia de su base de datos"
 
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#. placeholder {0}: f.name
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: take a sent file off"
+msgid "Take off {0}"
+msgstr "Quitar {0}"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/lib/unsavedChanges.ts
 msgid "You have changes that are not saved yet. Leave and lose them?"
@@ -26881,6 +26930,13 @@ msgstr "Eso no es un número de versión."
 msgctxt "garden, rename a place"
 msgid "Only you see this name. It is kept in this browser."
 msgstr "Solo usted ve este nombre. Se guarda en este navegador."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#. placeholder {0}: role.name
+#: client/src/components/fireflyPath/EditBits.tsx
+#~ msgctxt "application edit: title"
+#~ msgid "Change your proposal: {0}"
+#~ msgstr "Cambiar su propuesta: {0}"
 
 # needs-native-review: hard-coded English made translatable (a03), 7 Dec 2026
 #: client/src/components/admin/RaisedHandTerm.tsx
@@ -36672,6 +36728,12 @@ msgctxt "hidden map, one place's details"
 msgid "Vouch"
 msgstr "Avalar"
 
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: cannot open"
+msgid "Change your application"
+msgstr "Cambiar su solicitud"
+
 # needs-native-review: the applicant flow's dials, 27 Nov 2026
 #: client/src/pages/gameMechanicsDialWords4.ts
 msgctxt "game variable org.all_hands_time, label"
@@ -41061,6 +41123,12 @@ msgctxt "structure draft, button that publishes the draft"
 msgid "Yes, publish it now"
 msgstr "Sí, publicarlo ahora"
 
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the voice note already sent"
+msgid "Your voice note"
+msgstr "Su nota de voz"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/review/SeraMember.tsx
 msgid "Nothing from {agent} waits for the chart"
@@ -44224,6 +44292,12 @@ msgctxt "introductions, my intents, state of an intent: fulfilled"
 msgid "Fulfilled"
 msgstr "Cumplida"
 
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the voice note already sent"
+msgid "Your voice note will be deleted when you save."
+msgstr "Su nota de voz se borrará cuando guarde."
+
 # needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
 #: client/src/components/YourAgentPanel.tsx
 msgctxt "your agent, what a token may do, one line per scope"
@@ -45767,6 +45841,12 @@ msgstr "Las luciérnagas se juntan en el fogón de un círculo cuando la gente s
 msgctxt "role card rewards: the pay band under the listed price, each month"
 msgid "Band: {min} to {max} a month in total comp"
 msgstr "Rango: de {min} a {max} al mes en compensación total"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: keep the voice note after all"
+msgid "Keep my voice note"
+msgstr "Conservar mi nota de voz"
 
 #: client/src/components/mobile/MoreSheet.tsx
 msgctxt "the phone's More sheet: a visitor's tile"
@@ -48489,6 +48569,12 @@ msgstr "Se cambia con una propuesta en Cómo trabajamos juntos"
 msgctxt "SpringPackets, dd, with the address"
 msgid "The latest test letter was reported delivered to {toEmail}."
 msgstr "Se informó que la última carta de prueba fue entregada a {toEmail}."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: back"
+msgid "Back to your application"
+msgstr "Volver a su solicitud"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/AgentPathTree.tsx
@@ -52025,6 +52111,12 @@ msgctxt "sign-in dialog, login button"
 msgid "Login with Manus"
 msgstr "Iniciar sesión con Manus"
 
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditSaved.tsx
+msgctxt "application edit: saved"
+msgid "Your changes are saved"
+msgstr "Sus cambios están guardados"
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/roleCard/WaitlistForm.tsx
 msgctxt "coming-soon waitlist: failed"
@@ -52393,6 +52485,12 @@ msgstr "Donde las palabras y la configuración se separan"
 #: client/src/components/rights/LeavingWellChapter.tsx
 msgid "Could not open the process"
 msgstr "No se pudo abrir el proceso"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditSaved.tsx
+msgctxt "application edit: saved"
+msgid "What you changed"
+msgstr "Lo que cambió"
 
 # needs-native-review: admin phone pass, land, 7 Dec 2026
 #: client/src/components/admin/LandTab.tsx
@@ -53298,6 +53396,12 @@ msgstr "Cada acción sale con una persona o un rol a cargo, asumida aquí y ahor
 msgctxt "game mechanics, category row, how many dials the village has tuned"
 msgid "{tuned} village-tuned"
 msgstr "{tuned} ajustados por la aldea"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditSaved.tsx
+msgctxt "application edit: saved"
+msgid "Change something else"
+msgstr "Cambiar algo más"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/HyphaModulePanel.tsx
@@ -54416,6 +54520,12 @@ msgctxt "HomeBase, p"
 msgid "Updated {updated}"
 msgstr "Actualizado {updated}"
 
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/openProposal/OwnChanges.tsx
+msgctxt "applicant's status page: change the application"
+msgid "Anything on your application can still change: your answers, files, links and voice note. Each change is noted for the people reviewing it."
+msgstr "Todo en su solicitud todavía puede cambiar: sus respuestas, archivos, enlaces y nota de voz. Cada cambio queda anotado para las personas que la revisan."
+
 # needs-native-review: Mail settings, 2026-11-25
 #: client/src/components/admin/comms/MailNow.tsx
 msgctxt "Mail settings, pause busy"
@@ -54449,6 +54559,12 @@ msgstr "Lo que otorga"
 msgctxt "PowersMap, h3"
 msgid "The climb"
 msgstr "La subida"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: the heading, the applicant's own"
+msgid "Your changes"
+msgstr "Sus cambios"
 
 # needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
 #: client/src/components/governance/PracticeVote.tsx
@@ -65765,6 +65881,12 @@ msgctxt "structure review, the name used for an outside service whose name is no
 msgid "The connected service"
 msgstr "El servicio conectado"
 
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/pages/VisitorProfile.tsx
+msgctxt "visitor profile: change an application in place"
+msgid "Change your application"
+msgstr "Cambiar su solicitud"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Modules.tsx
 #~ msgctxt "Modules, InfoTip"
@@ -67234,6 +67356,11 @@ msgstr "{count} miembro(s) tienen esta misión en curso. Primero dé su consenti
 msgctxt "SittingFlow, button"
 msgid "Choose another practice"
 msgstr "Elegir otra práctica"
+
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: title"
+msgid "Change your proposal: {name}"
+msgstr ""
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -69791,6 +69918,12 @@ msgctxt "open proposal decide: a full role"
 msgid "{name} has room for {seats} people, and all {seats} places are filled"
 msgstr "{name} tiene espacio para {seats} personas, y los {seats} lugares están ocupados"
 
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: cannot open"
+msgid "Your application can no longer be changed here: it has been decided, or it has gone to the anchor circle for review."
+msgstr "Su solicitud ya no se puede cambiar aquí: ya se decidió, o pasó al círculo ancla para su revisión."
+
 # needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
 #: client/src/lib/serverWords/families/open.ts
 msgctxt "server message: open proposals"
@@ -70074,6 +70207,12 @@ msgstr "Abrir el borrador"
 msgctxt "StructureDraft, span"
 msgid "New role"
 msgstr "Rol nuevo"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the note at the top"
+msgid "You can change it until it goes to the anchor circle. The roles and your email address stay as they are."
+msgstr "Puede cambiarla hasta que pase al círculo ancla. Los roles y su correo electrónico se mantienen como están."
 
 # needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
 #: client/src/components/seasonPlans/SeasonGoalsFields.tsx
@@ -92837,9 +92976,9 @@ msgstr "Un círculo del que usted es parte se reúne pronto. El aviso dice cuán
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: visitor profile, 2026-11-25
 #: client/src/pages/VisitorProfile.tsx
-msgctxt "visitor profile: confirm editing an application, which withdraws and resubmits"
-msgid "Editing withdraws this application and opens the form with your answers, so you can change them and send it again. Any files you attached need attaching again. Go ahead?"
-msgstr "Editar retira esta solicitud y abre el formulario con sus respuestas, para que las cambie y la envíe de nuevo. Los archivos que adjuntó hay que adjuntarlos otra vez. ¿Seguimos?"
+#~ msgctxt "visitor profile: confirm editing an application, which withdraws and resubmits"
+#~ msgid "Editing withdraws this application and opens the form with your answers, so you can change them and send it again. Any files you attached need attaching again. Go ahead?"
+#~ msgstr "Editar retira esta solicitud y abre el formulario con sus respuestas, para que las cambie y la envíe de nuevo. Los archivos que adjuntó hay que adjuntarlos otra vez. ¿Seguimos?"
 
 #: client/src/components/fireflyPath/applyWordsT.ts
 #~ msgctxt "voice clip beside an answer"
@@ -97787,6 +97926,12 @@ msgstr "{title} está totalmente respaldada por promesas, así que sigue adelant
 msgctxt "game variable calendar.hemisphere, description"
 msgid "Which way the seasons turn. Sets which solstice is the longest day and which the shortest, and rotates the example moon names by six months for a village south of the equator."
 msgstr "Hacia dónde giran las estaciones. Define qué solsticio es el día más largo y cuál el más corto, y desplaza seis meses los nombres de luna de ejemplo para una aldea al sur del ecuador."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the address"
+msgid "Your email address stays as it is. We'll only write to you about this proposal."
+msgstr "Su correo electrónico se mantiene como está. Solo le escribiremos sobre esta propuesta."
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
@@ -105503,6 +105648,12 @@ msgctxt "FeedbackReceiving, h2"
 msgid "Receiving"
 msgstr "Recibir"
 
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: cannot open"
+msgid "We could not open this application for changes. Open it again from your profile or from the link in your email."
+msgstr "No pudimos abrir esta solicitud para cambiarla. Ábrala de nuevo desde su perfil o desde el enlace en su correo."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/review/useSeraActs.ts
 msgctxt "sera answers"
@@ -106038,6 +106189,12 @@ msgstr "{0, plural, one {# rol} other {# roles}}, {openN} abiertos"
 msgctxt "GuidePanel, button"
 msgid "Reflect this back to me"
 msgstr "Repítame lo que entendió"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: save"
+msgid "Save my changes"
+msgstr "Guardar mis cambios"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: dial.min ?? "any"
@@ -117253,6 +117410,12 @@ msgstr "En todos sus roles"
 #~ msgid "Reading Organisational Memory…"
 #~ msgstr "Leyendo la Memoria Organizacional…"
 
+# needs-native-review: a private file opened with the reader's sign-in, 9 Dec 2026
+#: client/src/components/openProposal/PrivateFile.tsx
+msgctxt "a private file failed to open"
+msgid "That file did not open."
+msgstr "Ese archivo no se abrió."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/CommsSentMail.tsx
 msgctxt "CommsSentMail, button"
@@ -117950,6 +118113,13 @@ msgstr "vacío = sin límite"
 #~ msgctxt "price popup lede"
 #~ msgid "We suggest {0} at {pct}%. Your proposal sets your pay: propose more or less, and we agree it together in your first month's contract."
 #~ msgstr "Te sugerimos {0} al {pct}%. Tu propuesta fija tu pago: propón más o menos, y lo acordamos juntos en el contrato de tu primer mes."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#. placeholder {0}: f.name
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: keep a sent file after all"
+msgid "Keep {0}"
+msgstr "Conservar {0}"
 
 #. placeholder {0}: priced(own.ask.monthly, r.full?.currency ?? "USD", askPeriod(own.ask))
 #: client/src/components/openProposal/CommitmentReview.tsx
@@ -131106,6 +131276,12 @@ msgctxt "hidden map, progress toward opening the map"
 msgid "{vouched} of {needed}"
 msgstr "{vouched} de {needed}"
 
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: what this is, the applicant's own"
+msgid "Every save that changed something, newest first, with what each answer said before. The people reviewing your application see this too."
+msgstr "Cada guardado que cambió algo, el más reciente primero, con lo que decía antes cada respuesta. Las personas que revisan su solicitud también lo ven."
+
 # needs-native-review: hard-coded English made translatable (m02), 7 Dec 2026
 #. placeholder {0}: receipt.receiptNo
 #. placeholder {1}: receipt.payQuantity
@@ -132793,6 +132969,12 @@ msgstr "Dirección del webhook copiada"
 msgctxt "sign in: under the heading"
 msgid "Members sign in here."
 msgstr "Aquí inician sesión los miembros."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: take the voice note off"
+msgid "Take off my voice note"
+msgstr "Quitar mi nota de voz"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/DecisionOutcome.tsx
@@ -134543,9 +134725,9 @@ msgstr "Dejarlo como estaba"
 
 # needs-native-review: visitor profile, 2026-11-25
 #: client/src/pages/VisitorProfile.tsx
-msgctxt "visitor profile: edit an application"
-msgid "Edit and send again"
-msgstr "Editar y enviar de nuevo"
+#~ msgctxt "visitor profile: edit an application"
+#~ msgid "Edit and send again"
+#~ msgstr "Editar y enviar de nuevo"
 
 # needs-native-review: the deciders' one list, /admin/review, 25 Nov 2026
 #: client/src/pages/AdminReview.tsx
@@ -135661,6 +135843,12 @@ msgstr "La votación sobre esto se canceló antes de cerrar, así que no se deci
 msgctxt "the corner: under the Edit words row"
 msgid "Tap any words to change them"
 msgstr "Toca cualquier palabra para cambiarla"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: cannot open"
+msgid "Back to your application"
+msgstr "Volver a su solicitud"
 
 # needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
 #: client/src/lib/serverWords/families/governance.ts
@@ -137423,6 +137611,12 @@ msgstr "Iniciar sesión con una cuenta de administración"
 msgctxt "admin gate links, the heading for one-person links"
 msgid "A link for one person"
 msgstr "Un enlace para una persona"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditSaved.tsx
+msgctxt "application edit: saved"
+msgid "The people reviewing your application see what changed. Your earlier answers are kept in its record."
+msgstr "Las personas que revisan su solicitud ven qué cambió. Sus respuestas anteriores quedan en su registro."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/hiddenMap/WorldMap.tsx
@@ -139625,9 +139819,9 @@ msgstr "Novedades de la aldea"
 
 # needs-native-review: conversation notes, 27 Nov 2026
 #: client/src/components/openProposal/ConversationNotes.tsx
-msgctxt "conversation notes: a file failed to open"
-msgid "That file did not open."
-msgstr "Ese archivo no se abrió."
+#~ msgctxt "conversation notes: a file failed to open"
+#~ msgid "That file did not open."
+#~ msgstr "Ese archivo no se abrió."
 
 #: client/src/components/openProposal/TermsWeOffer.tsx
 msgctxt "reviewer's terms panel for a proposal"
@@ -152799,6 +152993,12 @@ msgctxt "resources admin, circle budget line, no cycle cap"
 msgid ", with no cap on any one cycle"
 msgstr ", sin tope para un ciclo cualquiera"
 
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditSaved.tsx
+msgctxt "application edit: saved"
+msgid "Back to your application"
+msgstr "Volver a su solicitud"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/gate/FormActs.tsx
 #: client/src/components/admin/SubmissionHandling.tsx
@@ -158185,6 +158385,12 @@ msgctxt "sera pay"
 msgid "Close this role's pay"
 msgstr "Cerrar el pago de este rol"
 
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the terms are in a counter-offer"
+msgid "We have made you a counter-offer, so your pay and terms now change through it, on your status page."
+msgstr "Le hicimos una contraoferta, así que su pago y sus condiciones ahora cambian a través de ella, en su página de estado."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/hiddenMap/PinPanel.tsx
 msgid "I saw it on a live call"
@@ -161841,6 +162047,12 @@ msgctxt "applicant onboarding: notYours"
 msgid "Only this reference's follow-up owner writes its notes."
 msgstr "Solo quien hace el seguimiento de esta referencia escribe sus notas."
 
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/profile/ApplicationNextCard.tsx
+msgctxt "profile: the applicant's next-step card, change the application in place"
+msgid "Change your application"
+msgstr "Cambiar su solicitud"
+
 # needs-native-review: Rights and agreements, one page from four, 27 Nov 2026
 #: client/src/pages/RightsAndAgreements.tsx
 msgctxt "rights and agreements page: back to the list of chapters"
@@ -162983,7 +163195,7 @@ msgid "Body must be an array"
 msgstr "El cuerpo debe ser una lista"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
-#: client/src/components/openProposal/ProposalAttachments.tsx
+#: client/src/components/openProposal/AttachedView.tsx
 msgid "Only the people who decide this proposal see these. Open links with care: they lead off this site."
 msgstr "Solo las personas que deciden esta propuesta ven esto. Abra los enlaces con cuidado: llevan fuera de este sitio."
 
@@ -165984,6 +166196,12 @@ msgstr "El mandato terminó, a la espera de reasignación"
 msgctxt "circle hearth, we meet"
 msgid "Nobody has said yet. The seed fills as we say we will come."
 msgstr "Nadie ha dicho todavía. La semilla se llena a medida que decimos que vendremos."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the voice note already sent"
+msgid "What you record now replaces the voice note you sent, once you save."
+msgstr "Lo que grabe ahora reemplaza la nota de voz que envió, cuando guarde."
 
 # needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
 #: client/src/components/governance/DecisionOutcome.tsx
@@ -171400,6 +171618,12 @@ msgstr "Inventario"
 msgctxt "LookPanel, aria-label"
 msgid "Character"
 msgstr "Personaje"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: save"
+msgid "Saving..."
+msgstr "Guardando..."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/power/ResourcesPanel.tsx
