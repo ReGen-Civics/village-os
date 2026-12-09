@@ -13,6 +13,7 @@
  * database and server/index.ts keeps only the wiring.
  */
 import type { LimitState } from "../repos/rateHits";
+import { refusalWords } from "./refuse";
 
 export const ASSISTANT_DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -50,7 +51,7 @@ export const ASSISTANT_DAY_SPENT = "The assistant's daily budget is spent. Try t
 
 /** What the Synthesize button answers for a state that refuses; null lets it through. */
 export function assistantDayRefusal(state: LimitState): { status: number; error: string } | null {
-  if (state === "unavailable") return { status: 503, error: ASSISTANT_DAY_UNREADABLE };
-  if (state === "over") return { status: 429, error: ASSISTANT_DAY_SPENT };
+  if (state === "unavailable") return { status: 503, ...refusalWords("assistant.assistantCannotCheckItsDaily", ASSISTANT_DAY_UNREADABLE) };
+  if (state === "over") return { status: 429, ...refusalWords("assistant.assistantsDailyBudgetSpentTry", ASSISTANT_DAY_SPENT) };
   return null;
 }

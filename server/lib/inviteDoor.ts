@@ -55,6 +55,7 @@ import { boolVar, numberVar } from "./variables";
 import { refuseVouch, vouchBar, vouchState } from "./vouches";
 // Village Comms: the one door to the email system (server/lib/commsSink.ts).
 import { commsSink } from "./commsSink";
+import { refusalWords } from "./refuse";
 
 /**
  * An open link: its id, the full name of the member who made it, and the
@@ -239,13 +240,13 @@ export function makeInviteDoor(host: InviteDoorHost): InviteDoor {
     required: () => boolVar("membership.invite_only"),
 
     async resolve(token) {
-      if (!token) return { ok: false, error: INVITATION_NEEDED };
+      if (!token) return { ok: false, ...refusalWords("invite.joiningVillageInvitationAskMember", INVITATION_NEEDED) };
       const row = await inviteByHash(host.getPool(), hashInviteToken(token));
-      if (!row) return { ok: false, error: INVITE_REFUSALS.unknown };
+      if (!row) return { ok: false, ...refusalWords("invite.invitationLinkNotMadeVillage", INVITE_REFUSALS.unknown) };
       const standing = inviteStanding(row);
       if (standing !== "open") return { ok: false, error: INVITE_REFUSALS[standing] };
       const maker = await host.members.byId(row.inviterUserId);
-      if (!maker || !(await makerStill(host.getPool(), row.inviterUserId, maker))) return { ok: false, error: INVITE_REFUSALS.revoked };
+      if (!maker || !(await makerStill(host.getPool(), row.inviterUserId, maker))) return { ok: false, ...refusalWords("invite.invitationWithdrawnAskPersonWho", INVITE_REFUSALS.revoked) };
       return { ok: true, id: row.id, inviterName: String(maker.name ?? ""), secondsLeft: row.secondsLeft };
     },
 

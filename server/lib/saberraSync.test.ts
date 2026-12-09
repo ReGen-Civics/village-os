@@ -305,7 +305,7 @@ describe.skipIf(!configured)("the schedule beside Sync now", () => {
       const settle = <T,>(p: Promise<T>) =>
         Promise.race([p, new Promise<string>((r) => setTimeout(() => r("it went in beside the press"), 3000))]);
       expect(await settle(pollOnce(pool, at(48 * HOUR)))).toBe("a sync was already running, so this check waits for the next one");
-      expect(await settle(syncByHand(pool))).toEqual({ status: 409, body: { error: BUSY_SENTENCE, state: "busy" } });
+      expect(await settle(syncByHand(pool))).toEqual({ status: 409, body: { error: BUSY_SENTENCE, code: "saberra.syncAlreadyRunningItsReport", state: "busy" } });
       // Neither of them reached the service.
       expect(state.calls).toBe(1);
 

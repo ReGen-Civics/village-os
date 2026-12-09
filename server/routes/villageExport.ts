@@ -210,7 +210,7 @@ export function register(app: Express, deps: Deps): void {
     // (audit S2); server/lib/passwordDoors.ts.
     if (adminPasswordTooShort(expected)) {
       console.error(shortPasswordLogLine("village-export", expected.length));
-      return res.status(503).json({ error: SHORT_PASSWORD_ANSWER });
+      return refuse(res, 503, "common.deploymentsAdminPasswordTooShort", SHORT_PASSWORD_ANSWER);
     }
     // Throttled BEFORE the compare, per IP and for the door as a whole. It used
     // to be checked after a failed compare, so a right guess past the limit

@@ -35,6 +35,7 @@ import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { KitTextBox } from "@/components/kit/textBox";
 import { TICK } from "@/components/journey/look";
+import PictureUpload, { PictureUploadPassword } from "./PictureUpload";
 
 type Doc = Record<string, any>;
 
@@ -107,6 +108,7 @@ function FieldBox({
         // The picture the address names, at the share card's shape, so a wrong address shows as a broken box here and not in somebody's chat.
         <img src={value.trim()} alt="" loading="lazy" className="mt-1.5 w-48 aspect-[1200/630] object-cover rounded-lg border border-border bg-muted/30" />
       )}
+      {field.picture && <PictureUpload onUploaded={onChange} />}
       <div className="flex items-start justify-between gap-2 mt-0.5">
         {field.help ? <p className="text-xs text-muted-foreground">{field.help}</p> : <span />}
         {onReset && !isDefault && (
@@ -400,6 +402,7 @@ export default function PagesEditor({ password }: { password: string }) {
   };
 
   return (
+    <PictureUploadPassword.Provider value={password}>
     <div>
       <div className="flex flex-wrap items-start justify-between gap-4 mb-4">
         <div className="min-w-0 flex-1 basis-64">
@@ -491,5 +494,6 @@ export default function PagesEditor({ password }: { password: string }) {
         what={spec.label}
       />
     </div>
+    </PictureUploadPassword.Provider>
   );
 }

@@ -25,6 +25,7 @@ import { draftChangeCap } from "../lib/orgDrafts";
 import { openDraftBallot, ORG_DECIDE, publishDoorFor } from "../lib/orgDraftDecide";
 import { acceptStructure, batchHeader, draftForBatch, readDecisions, readStructure, type RepoCircle } from "../lib/structureReview";
 import { carryAnswer, register as registerCarry, type CarryDeps } from "./carryAcross";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -74,7 +75,7 @@ export function register(app: Express, deps: Deps): void {
       draftForBatch(pool, circles, batchId),
     ]);
     const header = read?.header ?? (draft ? await batchHeader(pool, batchId) : null);
-    if (!header) return res.status(404).json({ error: "Nothing in that batch is waiting for a decision" });
+    if (!header) return refuse(res, 404, "common.nothingBatchWaitingDecision", "Nothing in that batch is waiting for a decision");
     const publishDoor =
       draft?.status === "open" && !(await openDraftBallot(pool, draft.id))
         ? await publishDoorFor(pool, { userId: viewer ? String(viewer.id) : null, isAdmin: await isAdmin(req) }, deciders)
@@ -112,7 +113,7 @@ export function register(app: Express, deps: Deps): void {
       dryRun: req.body?.dryRun === true,
       roster,
     });
-    if (!r.ok) return res.status(r.status).json({ error: r.error, problems: r.problems ?? [] });
+    if (!r.ok) return refuseWith(res, r.status, r, { problems: r.problems ?? [] });
     if (r.dryRun) {
       return res.json({
         dryRun: true,

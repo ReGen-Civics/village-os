@@ -463,7 +463,7 @@ describe.skipIf(!configured)("answering the differences", () => {
       const draftId = String(first.body.draftId);
       const shown = (await q("SELECT id FROM org_draft_changes WHERE draft_id = ?", [draftId])).map((r) => String(r.id));
       expect((await answerDifferences(pool, deps, { act: "take", items: [item(await one("textField", "Water Steward"))], actor: HOLDER })).body.draftId).toBe(draftId);
-      expect(await publishDraft(pool, draftId, "u-ana", null, null, shown)).toEqual({ ok: false, error: DRAFT_CHANGED_SINCE_SHOWN });
+      expect(await publishDraft(pool, draftId, "u-ana", null, null, shown)).toEqual({ ok: false, error: DRAFT_CHANGED_SINCE_SHOWN, code: "org.draftChangedSinceOpenedRead" });
       const now = (await q("SELECT id FROM org_draft_changes WHERE draft_id = ?", [draftId])).map((r) => String(r.id));
       expect((await publishDraft(pool, draftId, "u-ana", null, null, now)).ok).toBe(true);
     });

@@ -42,6 +42,196 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.79 (2026-12-09)
+
+### What changed for your village
+
+- **Nothing you will see.** The release check that walks an applicant's journey in Firefox no longer fails by chance when it opens an emailed link in a fresh tab. Measured locally under load: 36 of 200 opens lost before, 0 of 400 after. The app itself is unchanged.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration.
+
+---
+
+## 1.4.78 (2026-12-09)
+
+### What changed for your village
+
+- **The Gate opens on role cards.** The board starts with a grid of cards, one per role, each showing its circle, how many people are proposing for it and how many wait on you. Open a card to see that role's applicants, with the votes for that role, and "All roles" to go back. A link can open a role directly, the filters narrow both levels, and an applicant for two roles sits in both cards. The earlier view of every section stays one link away.
+- **Every applicant card inside a role starts with a big picture:** the role card's own painting (the applicant's headshot will take its place once the application can carry one).
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration.
+
+---
+
+## 1.4.77 (2026-12-09)
+
+### What changed for your village
+
+- **The profile reads better on a phone.** The next step on your road now stands above the plate on a narrow screen (beside it on a wide one, as before), and the corner moon steps aside while you scroll down the page and comes back when you scroll up, reach the top, or move to it with the keyboard.
+- **The proposed-changes page no longer leaves a timer running** after you leave it.
+- **Two privacy tests no longer fail by chance.** They checked for a short number that a timestamp or a random id could also contain; they now check the stored fields for the full value.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration.
+
+---
+
+## 1.4.76 (2026-12-09)
+
+### What changed for your village
+
+- **The role proposal form opens faster.** The screens shown after sending and after confirming an email now load only when they are needed, so every visitor downloads less before they start.
+- **A calmer list of Sera's offers.** Easy ones come first, one line each, with one "Take all".
+- **Role settings name their roles.** A setting that holds role ids shows the role names, from the org chart, on its card and on the settings page.
+- **An empty value reads "blank".** A setting whose value or default is empty says "blank", where it used to end a sentence with nothing ("The platform starts at .").
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration.
+
+---
+
+## 1.4.75 (2026-12-09)
+
+### What changed for your village
+
+- **The profile is a character sheet.** Search sits at the top ("/" or Ctrl K finds anything on your sheet or in settings). A quiet sky carries the moon and the season's day, and a framed plate holds who you are, the keys you carry, roles held, paths walked and your line. Beside it is the quest log, and below it tabs for Road, Roles, Powers, Inventory and Party, one panel at a time. Every old profile link still opens its place.
+- **The quest log and This week** gather a member's follow-ups in one list, with the whole log behind "Every follow-up".
+- **The Road, and powers in one place.** The Road tab is shorter, and every power a member holds is read in one place, told apart from roles.
+- **An Agents tab** on the profile for a member's own agents.
+- **The moon opens a panel**: this moon, the review's prepare-by and send-by days, the season and its review window, and the calendar. Two new dials hold the rules, both with platform defaults: the invoice is due with the new moon review (`moon.invoice_due_days_after_review` = 0), and the season's review window is its last week (`season.review_window_days` = 7). A link opens My moon on any earlier moon.
+- **Upload a picture in Admin, Pages.** Each picture box has an Upload button beside it, so an admin can set a page's image or a link preview without hosting the file somewhere else.
+- **The long text box in Admin, Pages** takes the pane's light ground, with one border and the counter on the same line.
+
+### What you must do
+
+Nothing. The two moon dials start at the defaults above; change them in Settings if your village keeps different days.
+
+### Does it touch your data
+
+No migration. The moon panel reads a member's own moon and season through a new signed-in read (`/api/me/cycle`); it shows nobody else's data.
+
+---
+
+## 1.4.74 (2026-12-09)
+
+### What changed for your village
+
+- **A companion that is slow to answer now says so.** A member's companion chat gives the engine one shared time limit, under the gateway's own, so a slow answer comes back as a sentence ("did not answer just now, send it again in a moment") where the panel used to show only "That did not send."
+- **Two library updates** for the database driver and the wallet library, minor versions only.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. No migration.
+
+---
+
+## 1.4.73 (2026-12-09)
+
+### What changed for your village
+
+- **A vote on an applicant is for one role.** Every vote names the role it is for, and the board counts and orders each role's applicants by that role's votes. An applicant for two roles has one vote row per role. Earlier votes keep counting for every role of their application until that person votes on a specific role.
+- **Vote buttons are harder to mis-tap.** The vote row has its own line with larger buttons, a pressed vote fills with a tick, and a line says how you voted, with Undo. Votes stay anonymous.
+- **A long list of roles fits in a role setting.** The roles that consent to, and advise on, a member's role proposal can hold up to 20 roles; seven no longer fail as "too long".
+- **Scarlet keeps what you type.** The question box shows a live count past 4,000 characters and holds Send, where it used to cut a long paste without a word.
+- **A calmer Fire Approvals desk.** Each group starts folded, Approvals comes first, and the introduction folds under "How this works".
+- **An agenda item with no circle is settled only by whoever added it,** or the host of a session that has it on its agenda, for Resolve as well as Dismiss.
+- **Waiting role-change cards go only to those who decide structure,** like the record's draft titles.
+- **The fewest yeses is checked again when the people asked change.** A round that can no longer pass says so and tells the people asked; nothing decides it on its own. The person proposing never counts among the people asked.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+Migration 0464 adds one table (gate_card_role_votes) and one nullable column (gate_card_vote_history.role_id). It adds only; no vote is moved or deleted. Going back to 1.4.72 is safe.
+
+---
+
+## 1.4.72 (2026-12-08)
+
+### What changed for your village
+
+- **The applicant card says Timeline.** The card's dated diary of an application is called "Timeline" where it said "Story", in every Gate sentence that names it, in English and Spanish ("Cronología").
+- **A shared applicant board link opens the garden.** A link to a garden place now opens the garden view, even for someone who once chose "See the old admin dashboard" on their device. Choosing the old dashboard still works.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.71 is safe.
+
+---
+
+## 1.4.71 (2026-12-08)
+
+### What changed for your village
+
+- **The Live Sessions room reads in Spanish.** Stage names, the next-step bar, building the agenda, the add form and its words, and dates in the page's own language. The new Spanish is marked for a native speaker's review.
+- **An agenda item with no circle is dismissed only by whoever added it.** The host of a session that has the item on its agenda may dismiss it there too. A facilitator of another room, a secretary or an admin can no longer dismiss it for the whole village. Resolve is unchanged.
+- **A minimum of yeses no round can reach is refused.** When the season proposal's minimum yeses is higher than the number of people holding the roles asked, the setting is refused and the page says why, so no proposal is left open for ever.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.70 is safe.
+
+---
+
+## 1.4.70 (2026-12-08)
+
+### What changed for your village
+
+- **Visitors see only the Pulse lines that are theirs to see.** Map, conflict, badge and event lines now say which module they came from, so they follow that module's visibility. Governance lines reach a visitor only while governance is open to visitors; members and admins keep every line.
+- **Live Sessions ask one place who may host and settle.** Who hosts a room and who settles an item is now decided in the village's one capability gate. Nobody gains or loses a right.
+- **Draft titles in the Approvals record go only to those who decide structure.** A role draft published or put back is listed for admins and holders of the power to decide the village's structure, and not for every inbox reader.
+- **The Confirmed page tells the truth.** A proposal sent from an address already proved now says it has reached us, instead of asking the person to confirm an address they never had to confirm. In English and Spanish.
+
+### For contributors
+
+- A guard test (server/lib/eventOrigins.test.ts) fails on any public Pulse event with no module of origin that is not on its named allow-list.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.69 is safe.
+
+---
+
 ## 1.4.69 (2026-12-08)
 
 ### What changed for your village

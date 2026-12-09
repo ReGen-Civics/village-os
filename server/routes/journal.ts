@@ -144,7 +144,7 @@ import {
   cleanTaskSuggestions,
   markableFromJournal,
 } from "../../shared/journal";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 /**
  * `exportMemberJournal` travels through this module so server/index.ts reads
@@ -564,7 +564,7 @@ export function register(app: Express, deps: Deps): void {
     const hour = optionalHour(b.localHour);
     if (!hour.ok) return refuse(res, 400, "journal.hourRuns", "An hour runs from 0 to 23.");
     const clean = sanitizeMessages(b.messages);
-    if (!clean.ok) return res.status(400).json({ error: clean.error });
+    if (!clean.ok) return refuseWith(res, 400, clean);
     // A blank turn is dropped before it travels. A page that once kept an
     // empty guide reply in its saved sitting would otherwise send it on every
     // later ask, and the provider refuses a conversation holding one, so the
@@ -672,7 +672,7 @@ export function register(app: Express, deps: Deps): void {
     await noteUsage(pool, call, uid);
     // No key anywhere answers 503 `assistant-unavailable`, and the page
     // carries on with the plain questions.
-    if (!call.ok) return res.status(call.status).json({ error: call.error });
+    if (!call.ok) return refuseWith(res, call.status, call);
 
     // What could not be read as the guide's own words becomes the fallback
     // sentence, never a fragment of the raw reply.
@@ -784,7 +784,7 @@ export function register(app: Express, deps: Deps): void {
       memberKey,
     });
     await noteUsage(pool, call, uid);
-    if (!call.ok) return res.status(call.status).json({ error: call.error });
+    if (!call.ok) return refuseWith(res, call.status, call);
     // A fragment of the raw reply would fill the author's message box and
     // could be sent as it stands, so what cannot be read is no draft at all.
     const read = readReplyFields(call.text, ["message"] as const, { stopReason: call.stopReason, proseField: "message" });

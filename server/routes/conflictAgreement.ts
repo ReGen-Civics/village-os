@@ -91,7 +91,7 @@ import {
 import { villageBallotMethod, type BallotMethod } from "../../shared/governanceEngine";
 import { mayReadCanvas } from "./canvas";
 import { purposeAlignmentRefusal } from "../lib/governingPurpose";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 /** The one subject ref, so a second change cannot open while one is running (`open_key` is unique while open). */
 export const AGREEMENT_BALLOT_REF = "agreement";
@@ -235,7 +235,7 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/conflict-agreement", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
-    if (!(await mayRead(req, user))) return res.status(403).json({ error: AGREEMENT_MEMBERS_ONLY });
+    if (!(await mayRead(req, user))) return refuse(res, 403, "conflict.fullAgreementItsContactsVillages", AGREEMENT_MEMBERS_ONLY);
     const pool = getPool();
     const { agreement, stored } = current();
     const started = (await readGameStart(pool)).started;
@@ -290,7 +290,7 @@ export function register(app: Express, deps: Deps): void {
       now: new Date(),
       gameStarted: (await readGameStart(pool)).started,
     });
-    if (!answer.ok) return res.status(answer.status).json({ error: answer.error, frame: answer.frame ?? null });
+    if (!answer.ok) return refuseWith(res, answer.status, answer, { frame: answer.frame ?? null });
     if (answer.changed) {
       await deps.agreement.put(answer.doc);
       await recordEvent(pool, {
@@ -309,6 +309,7 @@ export function register(app: Express, deps: Deps): void {
           entityType: "app_config",
           entityRef: "conflict-agreement",
           audience: "public",
+          originModuleId: "conflict-evolution",
         });
       }
     }
@@ -327,20 +328,20 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const pool = getPool();
-    if (!(await readGameStart(pool)).started) return res.status(409).json({ error: AGREEMENT_FOUNDERS_NOW });
+    if (!(await readGameStart(pool)).started) return refuse(res, 409, "conflict.beforeGameStartsFoundersWrite", AGREEMENT_FOUNDERS_NOW);
 
     const ctx = await deps.capabilityCtx(user);
     if (!capabilityDecision("proposal.open", { ...ctx, isAdmin: false }).allowed) {
-      return res.status(403).json({
-        error: hasCapability("proposal.open", ctx)
-          ? "Changing the conflict agreement is the village's own act. Opening the vote takes somebody who holds proposal.open as a member of this village, and your only path to it today is your administrator account."
-          : "Opening a vote for the whole village is for a proposal.open holder",
-      });
+      return hasCapability("proposal.open", ctx)
+        ? refuse(res, 403, "conflict.changingConflictAgreementVillagesOwn", "Changing the conflict agreement is the village's own act. Opening the vote takes somebody who holds proposal.open as a member of this village, and your only path to it today is your administrator account.")
+        : refuse(res,
+        403,
+        "governance.openingVoteWholeVillageProposal", "Opening a vote for the whole village is for a proposal.open holder");
     }
 
     const now = new Date();
     const checked = agreementForAdoption(req.body?.agreement ?? req.body, { roleIds: roleIds(), platformSteps: PLATFORM_STEPS, now });
-    if (!checked.ok) return res.status(400).json({ error: checked.error, frame: checked.frame });
+    if (!checked.ok) return refuseWith(res, 400, checked, { frame: checked.frame });
     const standing = current();
     if (standing.stored && sameContent(standing.agreement, checked.content)) {
       return refuse(res, 409, "conflict.whatAgreementAlreadySays", "That is what the agreement already says.");
@@ -402,7 +403,7 @@ export function register(app: Express, deps: Deps): void {
           proposedAt: now.toISOString(),
         }),
     });
-    if (!result.ok) return res.status(409).json({ error: result.error, ballotId: result.alreadyOpen?.id ?? null });
+    if (!result.ok) return refuseWith(res, 409, result, { ballotId: result.alreadyOpen?.id ?? null });
 
     await deps.addActivity("governance", "The village is deciding whether to change its conflict agreement.", {
       actorUserId: user.id,
@@ -442,10 +443,10 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/conflict-agreement/ombuds-asks", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
-    if (!(await mayRead(req, user))) return res.status(403).json({ error: AGREEMENT_MEMBERS_ONLY });
+    if (!(await mayRead(req, user))) return refuse(res, 403, "conflict.fullAgreementItsContactsVillages", AGREEMENT_MEMBERS_ONLY);
     const { agreement } = current();
     const problem = ombudsAskProblem(req.body, agreement);
-    if (problem) return res.status(problem.status).json({ error: problem.error });
+    if (problem) return refuseWith(res, problem.status, problem);
     if (await deps.overLimit(`ombuds:${user.id}`, 3, 24 * 60 * 60 * 1000)) {
       return refuse(res,
         429,

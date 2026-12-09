@@ -1646,3 +1646,68 @@ export function capabilityDecision(cap: Capability, ctx: CapabilityCtx): Capabil
 export function hasCapability(cap: Capability, ctx: CapabilityCtx): boolean {
   return capabilityDecision(cap, ctx).allowed;
 }
+
+// ── Room rights (Live Sessions) ──────────────────────────────────────────────
+//
+// Who hosts a live session's room, and who may resolve or dismiss an agenda
+// item from it (the lead, 8 Dec 2026: "Go with your suggestions", QA finding
+// 38). These are not village powers: nobody climbs to them and no role or
+// badge grants them. A room's facilitator and secretary are the people the
+// room names, so the rights are read off the room and the person, like the
+// circle lead's read of their own circle above. They live here so the gate
+// file holds every rule of who may do what; the sessions code only asks.
+//
+//   runs     the room's facilitator, or an admin
+//   notes    whoever runs it, or the room's secretary
+//   settles  resolving or dismissing an item for a circle: the facilitator,
+//            the secretary, whoever brought the item, or an admin
+//            (`maySettleRoomItem`)
+//   no circle  an item for no circle shows in every room, so it is resolved
+//            or dismissed only by whoever brought it, or a host of a session
+//            that has it on its agenda (`mayResolveOrDismissRoomItem`; the
+//            lead, 8 Dec 2026, QA findings 39 for Dismiss and 52 for
+//            Resolve). An admin is not enough here.
+//
+// The sessions code adds what is its own business on top: the room is open,
+// the person is in it, the item fits the room's circle.
+
+/** The two people a room names. */
+export interface RoomHosts {
+  facilitatorNo: number;
+  secretaryNo: number | null;
+}
+
+/** What one person holds in one room. */
+export interface RoomRights {
+  facilitates: boolean;
+  secretary: boolean;
+  admin: boolean;
+  /** The facilitator, or an admin. */
+  runs: boolean;
+  /** The facilitator, an admin, or the secretary. */
+  notes: boolean;
+}
+
+/** One person's rights in one room. `no` is their member number in the sessions, null or 0 before they have one. */
+export function roomRights(room: RoomHosts, who: { no: number | null; admin: boolean }): RoomRights {
+  const no = who.no != null && who.no > 0 ? who.no : null;
+  const facilitates = no != null && room.facilitatorNo === no;
+  const secretary = no != null && room.secretaryNo === no;
+  const runs = facilitates || who.admin;
+  return { facilitates, secretary, admin: who.admin, runs, notes: runs || secretary };
+}
+
+/** May they resolve or dismiss an item from this room: a host of it, whoever brought the item, or an admin. */
+export function maySettleRoomItem(rights: RoomRights, broughtIt: boolean): boolean {
+  return rights.admin || broughtIt || rights.facilitates || rights.secretary;
+}
+
+/**
+ * May they resolve or dismiss this item from this room. An item for a circle: as `maySettleRoomItem`. An item for no
+ * circle shows in every room, so only whoever brought it, or a host (facilitator or secretary) of a session that has
+ * it on its agenda (QA findings 39 and 52).
+ */
+export function mayResolveOrDismissRoomItem(rights: RoomRights, item: { broughtIt: boolean; hasCircle: boolean; onThisAgenda: boolean }): boolean {
+  if (item.hasCircle) return maySettleRoomItem(rights, item.broughtIt);
+  return item.broughtIt || (item.onThisAgenda && (rights.facilitates || rights.secretary));
+}

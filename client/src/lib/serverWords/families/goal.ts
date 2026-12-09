@@ -15,6 +15,9 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "goal.goalIdSuchGB": msg({ message: "from is a goal id, such as g1a2b3c4d5e6.", context: "server message: goal link remap" }),
   "goal.goalIdSuchGBCD": msg({ message: "to is a goal id, such as g1a2b3c4d5e6.", context: "server message: goal link remap" }),
   "goal.moveMostGoalsOnce": msg({ message: "Move at most {MAX_PAIRS} goals at once.", context: "server message: goal link remap" }),
+  "goal.namedTwice": msg({ message: "{from} is named twice.", context: "server message: goal link remap" }),
+  "goal.notGoalHoldsLinksCannot": msg({ message: "{to} is not a goal {name} holds, so links cannot move to it.", context: "server message: goal link remap" }),
   "goal.sameGoalThereNothingMove": msg({ message: "from and to are the same goal, so there is nothing to move.", context: "server message: goal link remap" }),
+  "goal.stillGoalHoldsItsLinks": msg({ message: "{from} is still a goal {name} holds. Its links already point at a live goal.", context: "server message: goal link remap" }),
   "goal.thereNoSeasonId": msg({ message: "There is no season by that id.", context: "server message: goal link remap" }),
 };

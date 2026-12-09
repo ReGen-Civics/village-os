@@ -120,7 +120,7 @@ import { markExitSettling } from "../repos/exits";
 import { raiseCanvasRevisit } from "../lib/canvasRevisit";
 import { EXIT_POLICY_MOVED, exitPolicyTermsVersion, withExitPolicyLock } from "../lib/exitPolicyWrites";
 import { MECHANICS_PROPOSAL_DOOR, changeWords, exitBodyWithChange, exitFieldsNow, type ExitItemKind, type ExitVoteDoor } from "../lib/consequenceVote";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 export type ExitDeps = Pick<
   AppDeps,
@@ -492,7 +492,7 @@ export function register(app: Express, deps: ExitDeps): void {
       noticeDays: Number(policy?.voluntary?.noticePeriodDays) || 0,
       note: note ? String(note) : null,
     });
-    if (!r.ok) return res.status(409).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 409, r);
     await deps.notifyAdmins("exit_opened", `${user.name ?? "A member"} has begun a departure`, `exit:${r.exit.id}:opened`, "/admin", [], { actorUserId: user.id });
     void recordEvent(deps.getPool(), {
       kind: "audit", text: "exit:opened:voluntary", actorUserId: user.id,
@@ -523,7 +523,7 @@ export function register(app: Express, deps: ExitDeps): void {
       noticeDays: Number(policy?.voluntary?.noticePeriodDays) || 0,
       note: note ? String(note) : null,
     });
-    if (!r.ok) return res.status(409).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 409, r);
     await deps.notify({
       userId: target.id, type: "exit_opened",
       title: kind === "involuntary" ? "A departure process has been opened with you" : "Your departure process has been opened",

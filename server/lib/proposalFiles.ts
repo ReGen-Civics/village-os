@@ -31,6 +31,7 @@ import {
 } from "../../shared/proposalAttachments";
 import { VOICE_CLIP_MAX_BYTES, VOICE_NOTES_MAX, VOICE_NOTE_ID, VOICE_NOTE_MAX_BYTES, VOICE_WORDS, voiceNoteKind, type SentClip, type VoiceClip, type VoiceNote, type VoiceNoteKind } from "../../shared/voiceNotes";
 import { uploadedFilePath } from "./uploadDisk";
+import { refusalWords } from "./refuse";
 
 /** A proposal id as the intake makes it. Anything else never becomes a path. */
 const PROPOSAL_DIR = /^op-[0-9a-f]{20}$/;
@@ -121,14 +122,14 @@ function folderOf(root: string, proposalId: string): string {
 
 /** Every file checked, before any is written. The first problem is answered. */
 export async function checkProposalFiles(files: readonly UploadedFile[]): Promise<{ ok: true; kinds: ProposalFile["kind"][] } | { ok: false; error: string }> {
-  if (files.length > PROPOSAL_FILES_MAX) return { ok: false, error: ATTACHMENT_WORDS.tooManyFiles };
+  if (files.length > PROPOSAL_FILES_MAX) return { ok: false, ...refusalWords("proposal.attachUpFiles", ATTACHMENT_WORDS.tooManyFiles) };
   const kinds: ProposalFile["kind"][] = [];
   for (const f of files) {
     const size = sizeOf(f);
-    if (!size) return { ok: false, error: ATTACHMENT_WORDS.fileUnreadable };
-    if (size > PROPOSAL_FILE_MAX_BYTES) return { ok: false, error: ATTACHMENT_WORDS.fileTooBig };
+    if (!size) return { ok: false, ...refusalWords("common.couldntReadOneThoseFiles", ATTACHMENT_WORDS.fileUnreadable) };
+    if (size > PROPOSAL_FILE_MAX_BYTES) return { ok: false, ...refusalWords("proposal.eachFileMbLess", ATTACHMENT_WORDS.fileTooBig) };
     const kind = await kindOfFile(f).catch(() => null);
-    if (!kind) return { ok: false, error: ATTACHMENT_WORDS.fileWrongType };
+    if (!kind) return { ok: false, ...refusalWords("proposal.attachPdfWordDocxPng", ATTACHMENT_WORDS.fileWrongType) };
     kinds.push(kind);
   }
   return { ok: true, kinds };
@@ -220,14 +221,14 @@ export async function sweepProposalFiles(root: string, keeping: (ids: string[]) 
 
 /** Every recording checked, before any is written. The first problem is answered. */
 export async function checkVoiceNotes(notes: readonly UploadedFile[]): Promise<{ ok: true; kinds: VoiceNoteKind[] } | { ok: false; error: string }> {
-  if (notes.length > VOICE_NOTES_MAX) return { ok: false, error: VOICE_WORDS.tooMany };
+  if (notes.length > VOICE_NOTES_MAX) return { ok: false, ...refusalWords("common.sendUpRecordings", VOICE_WORDS.tooMany) };
   const kinds: VoiceNoteKind[] = [];
   for (const n of notes) {
     const size = sizeOf(n);
-    if (!size) return { ok: false, error: VOICE_WORDS.wrongType };
-    if (size > VOICE_NOTE_MAX_BYTES) return { ok: false, error: VOICE_WORDS.tooBig };
+    if (!size) return { ok: false, ...refusalWords("common.couldntReadOneRecordingsRecord", VOICE_WORDS.wrongType) };
+    if (size > VOICE_NOTE_MAX_BYTES) return { ok: false, ...refusalWords("common.oneRecordingTooLargeRecord", VOICE_WORDS.tooBig) };
     const kind = voiceNoteKind(await headOf(n, 16).catch(() => Buffer.alloc(0)));
-    if (!kind) return { ok: false, error: VOICE_WORDS.wrongType };
+    if (!kind) return { ok: false, ...refusalWords("common.couldntReadOneRecordingsRecord", VOICE_WORDS.wrongType) };
     kinds.push(kind);
   }
   return { ok: true, kinds };
@@ -281,10 +282,10 @@ export async function checkVoiceClips(clips: readonly UploadedFile[]): Promise<{
   const kinds: VoiceNoteKind[] = [];
   for (const c of clips) {
     const size = sizeOf(c);
-    if (!size) return { ok: false, error: VOICE_WORDS.wrongType };
-    if (size > VOICE_CLIP_MAX_BYTES) return { ok: false, error: VOICE_WORDS.tooBig };
+    if (!size) return { ok: false, ...refusalWords("common.couldntReadOneRecordingsRecord", VOICE_WORDS.wrongType) };
+    if (size > VOICE_CLIP_MAX_BYTES) return { ok: false, ...refusalWords("common.oneRecordingTooLargeRecord", VOICE_WORDS.tooBig) };
     const kind = voiceNoteKind(await headOf(c, 16).catch(() => Buffer.alloc(0)));
-    if (!kind) return { ok: false, error: VOICE_WORDS.wrongType };
+    if (!kind) return { ok: false, ...refusalWords("common.couldntReadOneRecordingsRecord", VOICE_WORDS.wrongType) };
     kinds.push(kind);
   }
   return { ok: true, kinds };

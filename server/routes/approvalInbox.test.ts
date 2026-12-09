@@ -39,7 +39,7 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
   let base = "";
   let targetPort = 0;
   let role = "";
-  const state = { viewer: null as string | null, holders: [] as string[], day: "2026-12-01", answer: 200, live: SECTION as Record<string, string> };
+  const state = { viewer: null as string | null, holders: [] as string[], byPower: {} as Record<string, string[]>, day: "2026-12-01", answer: 200, live: SECTION as Record<string, string> };
   const hits: Array<{ method: string; path: string; auth: string; body: any; was: string | undefined }> = [];
 
   const q = (sql: string, args: unknown[] = []) => pool.query<any[]>(sql, args).then(([rows]) => rows); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
@@ -75,7 +75,7 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
       isAdmin: async (req: any) => (await authedUser(req))?.id === ADMIN.id,
       overLimit: async () => false,
       members: usersRepo(pool),
-      liveHoldersOf: async () => state.holders,
+      liveHoldersOf: async (cap: string) => state.byPower[cap] ?? state.holders,
     };
     registerAgentProposals(app, shared as any);
     register(app, {
@@ -108,6 +108,7 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
   beforeEach(async () => {
     state.viewer = null;
     state.holders = [];
+    state.byPower = {};
     state.answer = 200;
     state.day = "2026-12-01";
     state.live = SECTION;
@@ -413,6 +414,51 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
     expect(rows[0].decision.state).toBe("reverted");
   });
 
+  // The lead, 8 Dec 2026 ("Go with your suggestions", QA finding 40): the record's drafts are structure work, so their
+  // titles go only to the people who decide structure and admins, never to every reader of the inbox.
+  it("shows the record's drafts only to admins and the holders of the power to decide structure", async () => {
+    const elsewhere = await createDraft(pool, { title: "Kitchen card from the role editor", rationale: null, createdBy: BEN.id, sourceKind: "human", openCap: null });
+    if (!elsewhere.ok) throw new Error(elsewhere.error);
+    await q("UPDATE org_drafts SET status = 'published', published_at = NOW(), published_by = ? WHERE id = ?", [BEN.id, elsewhere.id]);
+    const filed = await call("POST", "/api/agent-proposals/role-change", { roleId: role, fields: { aim: "Tend the beds and the herb spiral." }, why: "The herbs need a keeper" }, ANA.id);
+    expect((await call("POST", `/api/approval-inbox/draft:${filed.body.draftId}/approve`, {}, ADMIN.id)).status).toBe(200);
+    const settingId = (await call("POST", "/api/agent-proposals/setting", { target: "variable", key: "org.start_after_open", value: "21" }, ANA.id)).body.id as string;
+    expect((await call("POST", `/api/approval-inbox/${settingId}/approve`, {}, ADMIN.id)).status).toBe(200);
+    const record = async (who: string) => (await call("GET", "/api/approval-inbox", undefined, who)).body.decided as any[];
+    const drafts = (rows: any[]) => rows.filter((d) => d.kind === "role_change" || String(d.id).startsWith("draft:")).map((d) => d.title);
+
+    // Cal holds the power over the village's page words only: the inbox opens, its record holds no structure draft.
+    state.byPower = { "story.tell": [CAL.id], "org.decide": [BEN.id] };
+    const cal = await record(CAL.id);
+    expect(drafts(cal)).toEqual([]);
+    expect(JSON.stringify(cal)).not.toContain("Kitchen card from the role editor");
+    expect(JSON.stringify(cal)).not.toContain("herb spiral");
+    // The rest of the record is unchanged for them.
+    expect(cal.some((d) => d.id === settingId)).toBe(true);
+    // Ben decides structure, and the admin: both read every draft in the record.
+    for (const who of [BEN.id, ADMIN.id]) {
+      const titles = drafts(await record(who));
+      expect(titles).toContain("Kitchen card from the role editor");
+      expect(titles).toContain("Proposed change to Gardener");
+    }
+  });
+
+  // The lead, 8 Dec 2026 ("Go with all suggestions", QA finding 58): the waiting role-change cards follow the record
+  // (finding 40), so a draft waiting to be approved shows only to admins and the holders of the power to decide structure.
+  it("shows a waiting role change only to admins and the holders of the power to decide structure", async () => {
+    const filed = await call("POST", "/api/agent-proposals/role-change", { roleId: role, fields: { aim: "Tend the beds and the orchard." }, why: "The orchard needs a keeper" }, ANA.id);
+    expect(filed.status).toBe(200);
+    const settingId = (await call("POST", "/api/agent-proposals/setting", { target: "variable", key: "org.start_after_open", value: "28" }, ANA.id)).body.id as string;
+    const waiting = async (who: string) => (await call("GET", "/api/approval-inbox", undefined, who)).body.waiting as any[];
+    state.byPower = { "story.tell": [CAL.id], "org.decide": [BEN.id] };
+    const cal = await waiting(CAL.id);
+    expect(cal.filter((c) => c.kind === "role_change")).toEqual([]);
+    expect(JSON.stringify(cal)).not.toContain("orchard");
+    // The rest of what waits is unchanged for them.
+    expect(cal.some((c) => c.id === settingId)).toBe(true);
+    for (const who of [BEN.id, ADMIN.id]) expect((await waiting(who)).some((c) => c.id === `draft:${filed.body.draftId}`)).toBe(true);
+  });
+
   // ── 6B item 9: plain words, and filing again on today's words ────────────────
 
   it("a page-words card says what changes field by field, and never carries the stored block as its words", async () => {
@@ -477,5 +523,26 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
     expect(same.status).toBe(400);
     expect(same.body.message).toMatch(/already say/);
     expect((await proposalById(pool, id))?.status).toBe("waiting");
+  });
+
+  it("a setting that holds role ids reads with the roles' names, a card filed with ids included (the lead, 8 Dec 2026)", async () => {
+    const path = "/api/admin/variables/org.role_proposal_consent_roles";
+    const id = await addProposal(pool, {
+      kind: "setting",
+      proposedBy: ANA.id,
+      // As a card was filed before names were shown: the ids in its title and its words.
+      title: `Set The roles that consent to a member's role proposal to ${role},r-nobody`,
+      body: JSON.stringify({ words: { what: "The roles that consent", before: "", after: `${role},r-nobody` }, call: { method: "PUT", path, body: { value: `${role},r-nobody` } }, revert: { method: "PUT", path, body: { value: "" } } }),
+    });
+    const r = await call("GET", "/api/approval-inbox", undefined, ADMIN.id);
+    expect(r.status).toBe(200);
+    const c = r.body.waiting.find((w: any) => w.id === id);
+    expect(c.title).toBe("Set the roles that consent to a member's role proposal to the Gardener and 1 more");
+    expect(c.words).toMatchObject({ before: "No role named", after: "Gardener, unknown role" });
+    expect(c.roles.after.roles).toEqual([{ id: role, name: "Gardener" }, { id: "r-nobody", name: null }]);
+    expect(JSON.stringify(c.words)).not.toContain(role);
+    // Approve still runs the stored call, ids and all: only the reading changed.
+    await call("POST", `/api/approval-inbox/${id}/approve`, {}, ADMIN.id);
+    expect(hits.at(-1)).toMatchObject({ method: "PUT", path, body: { value: `${role},r-nobody` } });
   });
 });

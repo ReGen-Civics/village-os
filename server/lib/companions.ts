@@ -291,7 +291,7 @@ export async function landItem(env: CompanionsEnv, companion: CompanionRow, inpu
     return { ok: false, ...refusalWords("companion.questionCarriesNoDraftKind", "A question carries no draft kind.") };
   }
   if (carriesContact([title, body, quote])) return { ok: false, ...refusalWords("companion.itemMayNotCarryEmail", "An item may not carry an email address or a phone number.") };
-  if (await anyMemberAddress(pool, outsideAddressesOf(payload))) return { ok: false, error: MEMBER_ADDRESS };
+  if (await anyMemberAddress(pool, outsideAddressesOf(payload))) return { ok: false, ...refusalWords("companion.addressBelongsMemberVillageMembers", MEMBER_ADDRESS) };
   if (input.dueOn != null && !/^\d{4}-\d{2}-\d{2}$/.test(String(input.dueOn))) return { ok: false, ...refusalWords("companion.dueMustDate", "due_on must be a date.") };
 
   const dedupeKey =
@@ -687,7 +687,7 @@ export async function planConfirm(pool: Pool, userId: string, itemId: string, ed
   if (why) return { ok: false, status: 400, error: why };
   const p = merged.payload;
   // Asked again at the yes: a vendor may have joined the village since the draft landed.
-  if (await anyMemberAddress(pool, outsideAddressesOf(p))) return { ok: false, status: 409, error: MEMBER_ADDRESS };
+  if (await anyMemberAddress(pool, outsideAddressesOf(p))) return { ok: false, status: 409, ...refusalWords("companion.addressBelongsMemberVillageMembers", MEMBER_ADDRESS) };
   const names = await namesFor(pool, [{ payload: p }]);
   const nonce = `companion-${it.id}`;
 

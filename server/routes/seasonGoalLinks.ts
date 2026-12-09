@@ -14,7 +14,7 @@ import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { recordEvent } from "../lib/events";
 import { readPairs, remapGoalLinks, type RemapSeason } from "../lib/goalLinkRemap";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 export type GoalLinkDeps = Pick<AppDeps, "isAdmin" | "adminActor" | "getPool"> & {
   seasonState(): { seasons?: RemapSeason[]; timezone?: string };
@@ -29,7 +29,7 @@ export function registerGoalLinkRemap(app: Express, deps: GoalLinkDeps): void {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const body = (req.body ?? {}) as Record<string, unknown>;
     const read = readPairs(body);
-    if (!read.ok) return res.status(400).json({ error: read.error, fields: [read.field] });
+    if (!read.ok) return refuseWith(res, 400, read, { fields: [read.field] });
     const dryRun = truthy(req.query.dryRun) || truthy(body.dryRun);
     const state = seasonState();
     const seasonId = String(req.params.seasonId ?? "");

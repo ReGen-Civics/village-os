@@ -861,6 +861,44 @@ describe("what a REFUSED call already cost", () => {
     expect((r as any).spent.iterations).toBe(1);
     expect((r as any).spent.usage.inputTokens).toBe(55);
   });
+
+  it("answers JSON 502 when a caller's deadline runs out, instead of hanging behind a gateway", async () => {
+    // Scarlet's "That did not send." (7 Dec 2026): an unbounded provider call
+    // outlived the gateway, which answered with its own non-JSON page.
+    let sawSignal = false;
+    wireAssistant({
+      villageKey: () => "k",
+      rateLimited: async () => false,
+      fetchImpl: ((_url: string, init: any) => {
+        sawSignal = Boolean(init.signal);
+        return new Promise((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () => reject(new Error("The operation was aborted")));
+        });
+      }) as any,
+    });
+    const started = Date.now();
+    const r = await callAssistant(req({ deadlineMs: 50 }));
+    expect(sawSignal).toBe(true);
+    expect(r.ok).toBe(false);
+    expect((r as any).status).toBe(502);
+    expect((r as any).error).toBe("assistant-error");
+    expect(Date.now() - started).toBeLessThan(5_000);
+  });
+
+  it("passes no signal when the caller sets no deadline, so every other mode is unchanged", async () => {
+    let signal: unknown = "unset";
+    wireAssistant({
+      villageKey: () => "k",
+      rateLimited: async () => false,
+      fetchImpl: (async (_url: string, init: any) => {
+        signal = init.signal;
+        return { ok: true, status: 200, json: async () => ({ content: [{ type: "text", text: '{"reply":"hello"}' }] }), text: async () => "" };
+      }) as any,
+    });
+    const r = await callAssistant(req());
+    expect(r.ok).toBe(true);
+    expect(signal).toBeUndefined();
+  });
 });
 
 /**
@@ -901,40 +939,40 @@ const undated = (b: string) => b.replace(/:\d{4}-\d{2}-\d{2}$/, "");
 describe("every spend bucket fails closed when the limiter cannot be read", () => {
   it("the burst guard", async () => {
     const h = limiterHarness({ state: (b) => (b.startsWith("assist:") ? "unavailable" : "under") });
-    expect(await callAssistant(req())).toEqual({ ok: false, status: 503, error: LIMITS_UNREADABLE });
+    expect(await callAssistant(req())).toEqual({ ok: false, status: 503, error: LIMITS_UNREADABLE, code: "assistant.guideCannotCheckItsLimits" });
     expect(h.posts()).toBe(0);
   });
 
   it("the mode's day budget", async () => {
     const h = limiterHarness({ state: (b) => (b.startsWith("assistant-day:organize:") ? "unavailable" : "under") });
-    expect(await callAssistant(req())).toEqual({ ok: false, status: 503, error: LIMITS_UNREADABLE });
+    expect(await callAssistant(req())).toEqual({ ok: false, status: 503, error: LIMITS_UNREADABLE, code: "assistant.guideCannotCheckItsLimits" });
     expect(h.posts()).toBe(0);
   });
 
   it("the borrowed key's cap", async () => {
     process.env.PLATFORM_ASSISTANT_KEY = "platform-key";
     const h = limiterHarness({ villageKey: "", state: (b) => (b.startsWith("assistant-platform-day:") ? "unavailable" : "under") });
-    expect(await callAssistant(req())).toEqual({ ok: false, status: 503, error: LIMITS_UNREADABLE });
+    expect(await callAssistant(req())).toEqual({ ok: false, status: 503, error: LIMITS_UNREADABLE, code: "assistant.guideCannotCheckItsLimits" });
     expect(h.posts()).toBe(0);
   });
 
   it("a member's own key's allowance", async () => {
     const h = limiterHarness({ state: (b) => (b.startsWith("assistant-member-day:") ? "unavailable" : "under") });
     const r = await callAssistant(req({ mode: "member", userId: "u1", memberKey: { provider: "anthropic", key: "mine" } }));
-    expect(r).toEqual({ ok: false, status: 503, error: LIMITS_UNREADABLE });
+    expect(r).toEqual({ ok: false, status: 503, error: LIMITS_UNREADABLE, code: "assistant.guideCannotCheckItsLimits" });
     expect(h.posts()).toBe(0);
   });
 
   it("a caller's own slice of the day", async () => {
     const h = limiterHarness({ state: (b) => (b.includes(":slice:") ? "unavailable" : "under") });
-    expect(await callAssistant(req({ mode: "member", userId: "u1" }))).toEqual({ ok: false, status: 503, error: LIMITS_UNREADABLE });
+    expect(await callAssistant(req({ mode: "member", userId: "u1" }))).toEqual({ ok: false, status: 503, error: LIMITS_UNREADABLE, code: "assistant.guideCannotCheckItsLimits" });
     expect(h.posts()).toBe(0);
   });
 
   it("the Sera road's day budget", async () => {
     const ask = vi.fn(async () => ({ ok: true as const, text: "hi" }));
     limiterHarness({ state: (b) => (b.startsWith("assistant-day:") ? "unavailable" : "under") });
-    expect(await callAssistant(req({ sera: ask as any }))).toEqual({ ok: false, status: 503, error: LIMITS_UNREADABLE });
+    expect(await callAssistant(req({ sera: ask as any }))).toEqual({ ok: false, status: 503, error: LIMITS_UNREADABLE, code: "assistant.guideCannotCheckItsLimits" });
     expect(ask).not.toHaveBeenCalled();
   });
 
@@ -949,7 +987,7 @@ describe("one account's share of a member mode's day", () => {
   it("counts a signed-in caller on their own slice before the shared day, so a refused slice spends none of it", async () => {
     const h = limiterHarness({ state: (b) => (b.includes(":slice:user:u-ana:") ? "over" : "under") });
     const r = await callAssistant(req({ mode: "member", userId: "u-ana" }));
-    expect(r).toEqual({ ok: false, status: 429, error: SHARE_SPENT });
+    expect(r).toEqual({ ok: false, status: 429, error: SHARE_SPENT, code: "assistant.usedShareGuideTodayRests" });
     expect(h.buckets.map(([b]) => undated(b))).toEqual(["assist:10.0.0.1", "assistant-day:member:slice:user:u-ana"]);
     expect(h.buckets[1][1]).toBe(userDaySlice(ASSISTANT_MODES.member));
     expect(userDaySlice(ASSISTANT_MODES.member)).toBeLessThan(ASSISTANT_MODES.member.dailyBudget);
@@ -987,7 +1025,7 @@ describe("strangers have a day of their own on the public mode", () => {
   it("once strangers have spent their pool, a signed-in caller still gets an answer", async () => {
     const state = (b: string): "over" | "under" => (b.includes(":slice:anonymous:") ? "over" : "under");
     limiterHarness({ state });
-    expect(await callAssistant(req({ mode: "proposal", daySlices: anonymousDaySlices("proposal", "198.51.100.1") }))).toEqual({ ok: false, status: 429, error: SHARE_SPENT });
+    expect(await callAssistant(req({ mode: "proposal", daySlices: anonymousDaySlices("proposal", "198.51.100.1") }))).toEqual({ ok: false, status: 429, error: SHARE_SPENT, code: "assistant.usedShareGuideTodayRests" });
     limiterHarness({ state });
     expect((await callAssistant(req({ mode: "proposal", userId: "u-applicant" }))).ok).toBe(true);
   });
@@ -1058,7 +1096,7 @@ describe("the shares are village dials, and caps fail closed", () => {
     // And the engine refuses on a 0 ceiling: the limiter's "count >= max" holds at once.
     await dials({ [USER_DAY_SHARE_PERCENT_DIAL]: "0" });
     const h = limiterHarness({ state: (b) => (b.includes(":slice:") ? "over" : "under") });
-    expect(await callAssistant(req({ mode: "member", userId: "u-ana" }))).toEqual({ ok: false, status: 429, error: SHARE_SPENT });
+    expect(await callAssistant(req({ mode: "member", userId: "u-ana" }))).toEqual({ ok: false, status: 429, error: SHARE_SPENT, code: "assistant.usedShareGuideTodayRests" });
     expect(h.buckets.find(([b]) => b.includes(":slice:"))?.[1]).toBe(0);
     expect(h.posts()).toBe(0);
   });
@@ -1137,7 +1175,7 @@ describe("one person's hour on an admin mode", () => {
 
   it("fails closed when the limiter cannot be read", async () => {
     const h = limiterHarness({ state: (b) => (b.startsWith("assistant-person:") ? "unavailable" : "under") });
-    expect(await callAssistant(req({ mode: "studio", userId: "u-founder" }))).toEqual({ ok: false, status: 503, error: LIMITS_UNREADABLE });
+    expect(await callAssistant(req({ mode: "studio", userId: "u-founder" }))).toEqual({ ok: false, status: 503, error: LIMITS_UNREADABLE, code: "assistant.guideCannotCheckItsLimits" });
     expect(h.posts()).toBe(0);
   });
 

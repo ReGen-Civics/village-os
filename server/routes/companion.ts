@@ -94,7 +94,7 @@ import {
 } from "../lib/villageReaders";
 import { CANVAS_MEMBERS_ONLY, mayReadCanvas } from "./canvas";
 import { canvasOn } from "../lib/canvasModules";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 export interface CompanionDeps
   extends Pick<AppDeps, "authedUser" | "isAdmin" | "hasMembership" | "capabilityCtx" | "getPool" | "members" | "clientIp"> {
@@ -157,7 +157,7 @@ export function register(app: Express, deps: CompanionDeps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first" });
     const clean = sanitizeMessages(req.body?.messages);
-    if (!clean.ok) return res.status(400).json({ error: clean.error });
+    if (!clean.ok) return refuseWith(res, 400, clean);
     const messages = clean.messages;
     const pool = getPool();
     const viewer = await viewerFor(req, user);
@@ -286,7 +286,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>", "abou
     // The usage row: keySource is `member` when the member's key answered,
     // and the writer sets user_id from the first row (harm metric 4).
     await deps.noteAssistantUsage("member", DEFAULT_ASSISTANT_MODEL, call, String(user.id), prefetch.length > 0 ? "prefetch" : "loop");
-    if (!call.ok) return res.status(call.status).json({ error: call.error });
+    if (!call.ok) return refuseWith(res, call.status, call);
     const parsed = parseJsonReply<any>(call.text, { reply: call.text || "I don't see that anywhere." });
 
     // A draft only lands after the shared validator says the shape is right,
@@ -346,11 +346,11 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>", "abou
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first" });
     const line = await lineFor(user);
-    if (!line) return res.status(409).json({ error: CONSENT_NO_KEY });
+    if (!line) return refuse(res, 409, "companion.noModelConnectedVillageThere", CONSENT_NO_KEY);
     const d = line.disclosure;
     const b = req.body ?? {};
     if (b.provider !== d.provider || b.operator !== d.operator || b.source !== d.source) {
-      return res.status(409).json({ error: CONSENT_STALE, disclosure: d });
+      return refuse(res, 409, "companion.lineChangedSinceReadRead", CONSENT_STALE, undefined, { disclosure: d });
     }
     const at = new Date().toISOString();
     const updated = await members.update(String(user.id), (u) => {

@@ -27,6 +27,7 @@ import { SESSION_LIST_COPY, type SessionListRow } from "@shared/sessions";
 import { Gloss, GlossChip, useGlossGroup } from "@/components/sheet/GlossChip";
 import { BTN_PRIMARY, BTN_SECONDARY, EYEBROW, GLYPH, GLYPH_ICON, GLYPH_STROKE, INPUT, LABEL, PANEL } from "./roomUi";
 import { useSessionWords } from "@/components/sessions/sessionWords";
+import { formatDate } from "@/i18n/format";
 
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
@@ -45,14 +46,14 @@ export const LIST_UI = {
 function dayLabel(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { day: "numeric", month: "long" });
+  return Number.isNaN(d.getTime()) ? "" : formatDate(d, { day: "numeric", month: "long" });
 }
 
 /** "14:05", in the reader's own locale and zone. */
 function timeLabel(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  return Number.isNaN(d.getTime()) ? "" : formatDate(d, { hour: "2-digit", minute: "2-digit" });
 }
 
 /** When the row opened or closed, in words. */

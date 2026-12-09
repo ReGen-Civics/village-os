@@ -79,6 +79,26 @@ export function chooseOldAdmin(personKey: string | undefined, old: boolean): voi
   }
 }
 
+/**
+ * A LINK TO A GARDEN PLACE OPENS THE GARDEN (the lead, 8 Dec 2026: shared links to the applicant board must open the
+ * new view, not the old dashboard; both dashboards stay for now). An address naming a place (`?place=gate&view=board`)
+ * is only ever the garden's, so a person who chose the old admin and follows one is brought back to the garden: their
+ * kept choice is set back. "See the old admin dashboard" still takes them out again, and it takes the place out of the
+ * address too, so a reload keeps the old dashboard they chose.
+ */
+export function namesGardenPlace(search: string = typeof window === "undefined" ? "" : window.location.search): boolean {
+  return !!new URLSearchParams(search).get("place");
+}
+
+/** The address with the garden's place and view taken out: what the old dashboard is shown at. */
+export function withoutGardenPlace(search: string): string {
+  const q = new URLSearchParams(search);
+  q.delete("place");
+  q.delete("view");
+  const rest = q.toString();
+  return rest ? `?${rest}` : "";
+}
+
 /** The one rule: the village's switch is on and this person has not chosen the old admin. */
 export function inGardenNow(switchOn: boolean, oldChosen: boolean): boolean {
   return switchOn && !oldChosen;
@@ -155,8 +175,10 @@ export interface InGarden {
  */
 export function useInGarden(token: string | null, personKey?: string): InGarden {
   const { on: switchOn, known } = useGardenDialState(token);
-  const [oldChosen, setOldChosen] = useState<boolean>(() => oldAdminChosen(personKey));
+  // A link to a garden place opens the garden: the old choice never shows first (namesGardenPlace above).
+  const [oldChosen, setOldChosen] = useState<boolean>(() => oldAdminChosen(personKey) && !namesGardenPlace());
   useEffect(() => {
+    if (namesGardenPlace() && oldAdminChosen(personKey)) chooseOldAdmin(personKey, false);
     setOldChosen(oldAdminChosen(personKey));
     const sync = () => setOldChosen(oldAdminChosen(personKey));
     window.addEventListener(GARDEN_CHOICE_EVENT, sync);
@@ -166,7 +188,11 @@ export function useInGarden(token: string | null, personKey?: string): InGarden 
       window.removeEventListener("storage", sync);
     };
   }, [personKey]);
-  const seeOldAdmin = useCallback(() => chooseOldAdmin(personKey, true), [personKey]);
+  const seeOldAdmin = useCallback(() => {
+    // The old dashboard is never shown at a garden address, so a reload, or this hook on its next page, keeps the choice.
+    if (namesGardenPlace()) window.history.replaceState(window.history.state, "", `${window.location.pathname}${withoutGardenPlace(window.location.search)}${window.location.hash}`);
+    chooseOldAdmin(personKey, true);
+  }, [personKey]);
   const returnToGarden = useCallback(() => chooseOldAdmin(personKey, false), [personKey]);
   return { inGarden: inGardenNow(switchOn, oldChosen), switchOn, oldChosen, known, seeOldAdmin, returnToGarden };
 }

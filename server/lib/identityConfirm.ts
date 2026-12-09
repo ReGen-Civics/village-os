@@ -72,6 +72,7 @@ import crypto from "node:crypto";
 import type { Request, Response } from "express";
 import { signTokenPayload } from "./memberTokens";
 import { readGoogleLink } from "./oauthAccounts";
+import { refusalWords } from "./refuse";
 
 /**
  * `align` (seat settings PR5, decision 3 of 2026-10-09): aligning with terms
@@ -346,7 +347,7 @@ export function makeIdentityGate(deps: IdentityGateDeps) {
   return async function confirmIdentity(req: Request, res: Response, user: any, action: ConfirmAction): Promise<GateOutcome> {
     if (user.passwordHash) {
       if (storedHashNeedsReset(user.passwordHash)) {
-        return { ok: false, body: { error: PASSWORD_NEEDS_RESET } };
+        return { ok: false, body: { ...refusalWords("identity.passwordNeedsSettingAgainBefore", PASSWORD_NEEDS_RESET) } };
       }
       const password = (req.body ?? {}).password;
       if (!password) return { ok: false, body: { error: PASSWORD_REFUSAL[action] } };
@@ -359,7 +360,7 @@ export function makeIdentityGate(deps: IdentityGateDeps) {
     }
 
     const confirmWith = confirmWithFor(user, deps.authSecret, deps.googleAvailable());
-    if (confirmWith === "none") return { ok: false, body: { error: NO_WAY_TO_CONFIRM, confirmWith } };
+    if (confirmWith === "none") return { ok: false, body: { ...refusalWords("identity.accountNoPasswordVillageNo", NO_WAY_TO_CONFIRM), confirmWith } };
 
     const secure = deps.cookiesSecure?.() ?? false;
     const cookie = confirmCookieName(action, secure);

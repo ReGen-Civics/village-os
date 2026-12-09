@@ -14,6 +14,7 @@ export const compiledBy = i18n;
 export const words: Readonly<Record<string, MessageDescriptor>> = {
   "confidentiality.attachAgreementPdf": msg({ message: "Attach the agreement as a PDF.", context: "server message: confidentiality" }),
   "confidentiality.documentCouldNotAttachedNothing": msg({ message: "The document could not be attached. Nothing was changed.", context: "server message: confidentiality" }),
+  "confidentiality.fileLargerThanMb": msg({ message: "That file is larger than 10 MB.", context: "server message: confidentiality" }),
   "confidentiality.giveDocumentTitle": msg({ message: "Give the document a title.", context: "server message: confidentiality" }),
   "confidentiality.pickAgreementSPdfAttach": msg({ message: "Pick the agreement's PDF to attach.", context: "server message: confidentiality" }),
 };

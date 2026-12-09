@@ -169,8 +169,11 @@ export async function recentEvents(
    * kept. Filtered in SQL so the limit still counts lines the reader gets.
    */
   hiddenOrigins: readonly string[] = [],
+  /** Kinds of line this reader may not see (a visitor and the governance lines, the lead, 8 Dec 2026). */
+  hiddenKinds: readonly string[] = [],
 ): Promise<EventRow[]> {
   const hidden = hiddenOrigins.length > 0;
+  const kindsHidden = hiddenKinds.length > 0;
   const capped = Math.max(1, Math.min(500, limit));
   const [rows] = await pool.query<RowDataPacket[]>(
     // Example events are illustrative, not history. This spine feeds the
@@ -182,8 +185,9 @@ export async function recentEvents(
       "FROM health_events WHERE audience = ? AND is_example = 0" +
       (audience === "public" ? ` AND NOT ${SEAT_JOURNAL_ROWS_SQL}` : "") +
       (hidden ? " AND (origin_module_id IS NULL OR origin_module_id NOT IN (?))" : "") +
+      (kindsHidden ? " AND kind NOT IN (?)" : "") +
       " ORDER BY at DESC, id DESC LIMIT ?",
-    hidden ? [audience, [...hiddenOrigins], capped] : [audience, capped],
+    [audience, ...(hidden ? [[...hiddenOrigins]] : []), ...(kindsHidden ? [[...hiddenKinds]] : []), capped],
   );
   const events = rows.map(rowToEvent);
   if (audience !== "public") return events;

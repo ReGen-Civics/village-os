@@ -26,7 +26,7 @@ import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { actsAsFounder, isAgentAccount } from "../repos/agentAccounts";
 import { confirmWorks, resolveSending, sendThanks, setSize, settleWaitingThanks, skipThanks, thanksView, unskip } from "../lib/fixThanks";
 import type { HandMintDeps } from "../lib/handMint";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "isAdmin" | "authedUser" | "getPool" | "notify" | "overLimit" | "mayAct"> & {
   /** server/index.ts's `guardCapability`: the one gate, with its own refusals. */
@@ -50,7 +50,7 @@ export function register(app: Express, deps: Deps): void {
   /** A signed-in person, never the connector or an agent's account. Null when refused (the answer is sent). */
   async function person(req: Request, res: Response): Promise<{ id: string; name: string | null; role: string | null } | null> {
     if (cameThroughAnAgent(req)) {
-      res.status(403).json({ error: "Thanks are pressed by a person. Open the Store in your own browser and press it there.", reason: "connector" });
+      refuse(res, 403, "fix.thanksPressedPersonOpenStore", "Thanks are pressed by a person. Open the Store in your own browser and press it there.", undefined, { reason: "connector" });
       return null;
     }
     const user = await authedUser(req);
@@ -59,7 +59,7 @@ export function register(app: Express, deps: Deps): void {
       return null;
     }
     if (await isAgentAccount(getPool(), String(user.id))) {
-      res.status(403).json({ error: "An agent's account never sends or decides thanks. Sign in as yourself to do it.", reason: "agent_account" });
+      refuse(res, 403, "fix.agentsAccountNeverSendsDecides", "An agent's account never sends or decides thanks. Sign in as yourself to do it.", undefined, { reason: "agent_account" });
       return null;
     }
     return { id: String(user.id), name: user.name ? String(user.name) : null, role: user.role ? String(user.role) : null };
@@ -102,7 +102,7 @@ export function register(app: Express, deps: Deps): void {
       reportIds = raw.map((r) => idOf(r)!);
     }
     const out = await sendThanks(libDeps(), { presserId: me.id, presserName: me.name, userId, reportIds });
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     res.json(out.answer);
   });
 
@@ -113,7 +113,7 @@ export function register(app: Express, deps: Deps): void {
     const userId = idOf(req.body?.userId);
     if (!reportId || !userId) return refuse(res, 400, "fix.pressSkipBesideItemMean", "Press Skip beside the item you mean.");
     const out = await skipThanks(getPool(), { reportId, userId, byUserId: me.id, why: String(req.body?.why ?? "") });
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     res.json({ success: true });
   });
 
@@ -124,7 +124,7 @@ export function register(app: Express, deps: Deps): void {
     const userId = idOf(req.body?.userId);
     if (!reportId || !userId) return refuse(res, 400, "fix.pressUnSkipBesideItem", "Press Un-skip beside the item you mean.");
     const out = await unskip(getPool(), { reportId, userId, byUserId: me.id });
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     res.json({ success: true });
   });
 
@@ -135,7 +135,7 @@ export function register(app: Express, deps: Deps): void {
     const userId = idOf(req.body?.userId);
     if (!reportId || !userId) return refuse(res, 400, "fix.pressCheckBesideItemMean", "Press Check it beside the item you mean.");
     const out = await resolveSending(getPool(), { reportId, userId, byUserId: me.id });
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     res.json({ success: true, now: out.now });
   });
 
@@ -146,7 +146,7 @@ export function register(app: Express, deps: Deps): void {
     const rootId = idOf(req.body?.rootId);
     if (!rootId) return refuse(res, 400, "fix.changeSizeBesideFixMean", "Change the size beside the fix you mean.");
     const out = await setSize(getPool(), { rootId, size: req.body?.size, byUserId: me.id });
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     res.json({ success: true });
   });
 
@@ -154,12 +154,12 @@ export function register(app: Express, deps: Deps): void {
     const me = await person(req, res);
     if (!me) return;
     if (me.role !== "founder" || !(await actsAsFounder(getPool(), { id: me.id, role: me.role }))) {
-      return res.status(403).json({ error: "Only a founder confirms that a fix works when nobody who reported it has answered.", reason: "not_founder" });
+      return refuse(res, 403, "fix.onlyFounderConfirmsFixWorks", "Only a founder confirms that a fix works when nobody who reported it has answered.", undefined, { reason: "not_founder" });
     }
     const rootId = idOf(req.body?.rootId);
     if (!rootId) return refuse(res, 400, "fix.pressConfirmWorksBesideFix", "Press Confirm it works beside the fix you mean.");
     const out = await confirmWorks(getPool(), { rootId, byUserId: me.id });
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     res.json({ success: true });
   });
 }

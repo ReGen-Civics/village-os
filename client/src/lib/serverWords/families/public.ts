@@ -12,5 +12,6 @@ import { msg } from "@lingui/core/macro";
 export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
+  "public.reviewQueueCouldNotWritten": msg({ message: "The review queue could not be written.", context: "server message: public forms" }),
   "public.villageDoesNotPublishIts": msg({ message: "This village does not publish its structure", context: "server message: public" }),
 };

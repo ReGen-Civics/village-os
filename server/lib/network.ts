@@ -235,7 +235,7 @@ export async function addPeer(
 ): Promise<{ ok: true; peer: any } | { ok: false; error: string }> {
   const baseUrl = String(input.baseUrl).replace(/\/+$/, "");
   const guard = await guardOutboundUrl(baseUrl);
-  if (!guard.ok) return { ok: false, error: `refused: ${guard.refused}` };
+  if (!guard.ok) return { ok: false, ...refusalWords("network.refused", "refused: {refused}", { refused: String(guard.refused) }) };
 
   let info: PeerIdentity | null;
   try {

@@ -239,7 +239,7 @@ export function conflictAgreementWrite(
     gameStarted: boolean;
   },
 ): AgreementWrite {
-  if (ctx.gameStarted) return { ok: false, status: 409, error: AGREEMENT_BALLOT_NOW };
+  if (ctx.gameStarted) return { ok: false, status: 409, ...refusalWords("conflict.gameStartedChangeConflictAgreement", AGREEMENT_BALLOT_NOW) };
   const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
   const adopt = b.adopt === true;
   const incoming = b.agreement ?? b;

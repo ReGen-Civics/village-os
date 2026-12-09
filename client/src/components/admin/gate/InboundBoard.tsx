@@ -179,7 +179,7 @@ export default function InboundBoard({ tab, cards: all, votes, mayMove, mayOpen,
 
       {mayMove ? null : (
         <p className="gate-note" data-gate-inbound-no-move="">
-          <Trans context="admin gate inbound, said to a reader who may not move these forms">You can vote, comment and read each story here. Moving a form takes the power over the forms people send, which an admin can give.</Trans>
+          <Trans context="admin gate inbound, said to a reader who may not move these forms">You can vote, comment and read each timeline here. Moving a form takes the power over the forms people send, which an admin can give.</Trans>
         </p>
       )}
       <p className="gate-live" role="status" aria-live="polite" data-gate-live="">{live}</p>

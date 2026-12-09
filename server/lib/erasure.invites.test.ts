@@ -247,12 +247,12 @@ describe.skipIf(!configured)("an erased member's invitation links", () => {
     expect(inviteStanding((await inviteByHash(pool, hashInviteToken(pending.token)))!)).toBe("open");
 
     const refused = await door().resolve(pending.token);
-    expect(refused).toEqual({ ok: false, error: INVITE_REFUSALS.revoked });
+    expect(refused).toEqual({ ok: false, error: INVITE_REFUSALS.revoked, code: "invite.invitationWithdrawnAskPersonWho" });
     expect(JSON.stringify(refused)).not.toContain("departed");
 
     // A maker with no user row at all is refused the same way.
     const orphan = await link("inv-er-nobody");
-    expect(await door().resolve(orphan.token)).toEqual({ ok: false, error: INVITE_REFUSALS.revoked });
+    expect(await door().resolve(orphan.token)).toEqual({ ok: false, error: INVITE_REFUSALS.revoked, code: "invite.invitationWithdrawnAskPersonWho" });
   });
 
   it("records no arrival vouch from a tombstone, and records one from a member who stays", async () => {

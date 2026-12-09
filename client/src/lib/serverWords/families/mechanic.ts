@@ -17,5 +17,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "mechanic.notSettingVillage": msg({ message: "That is not a setting this village has", context: "server message: mechanics history" }),
   "mechanic.openedProposalSCycleVillage": msg({ message: "You have opened {opened} proposal(s) this cycle. The village's ceiling is {cap}. Supporting others' proposals is never limited.", context: "server message: mechanics propose" }),
   "mechanic.sayWhyVillageVotesReasons": msg({ message: "Say why. The village votes on reasons, not numbers", context: "server message: mechanics propose" }),
+  "mechanic.someTheseChangesCouldNot": msg({ message: "Some of these changes could not be applied, so the proposal is not recorded as applied. The registry has moved since the vote", context: "server message: mechanic" }),
   "mechanic.standingWarningCurrentlySuspendsProposal": msg({ message: "A standing warning currently suspends your proposal rights. Talk to a steward", context: "server message: mechanics propose" }),
+  "mechanic.villageStartedItsGameCarried": msg({ message: "The village started its Game, so a carried change lands on its own instant and a steward can stop it until then. This door is closed.", context: "server message: mechanic" }),
 };

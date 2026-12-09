@@ -14,6 +14,7 @@ export const compiledBy = i18n;
 export const words: Readonly<Record<string, MessageDescriptor>> = {
   "power.alreadySitsThereNothingVillage": msg({ message: "{firstName} already sits in {roleName}. There is nothing for the village to decide here.", context: "server message: power hands" }),
   "power.giveGroupNamePeopleRecognise": msg({ message: "Give the group a name people will recognise it by.", context: "server message: power group create" }),
+  "power.guideCantAnswerRightNow": msg({ message: "The guide can't answer right now. The powers page lists every power and how it opens.", context: "server message: power guide" }),
   "power.memberRoleBothNamedWithout": msg({ message: "A member and a role are both named without an @ in them.", context: "server message: power hands" }),
   "power.nameNoLettersNumbersThere": msg({ message: "That name has no letters or numbers in it, so there is nothing to call the group.", context: "server message: power group create" }),
   "power.onePlatformSExampleRoles": msg({ message: "That is one of the platform's example roles, not one of this village's. Declare a role of your own first.", context: "server message: power hands" }),

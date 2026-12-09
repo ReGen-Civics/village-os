@@ -599,7 +599,7 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
       return null;
     }
     if (!(await mayReadCanvas(deps, req, user))) {
-      res.status(403).json({ error: CANVAS_MEMBERS_ONLY });
+      refuse(res, 403, "common.canvasItsSeasonVillagesMembers", CANVAS_MEMBERS_ONLY);
       return null;
     }
     return user;
@@ -847,7 +847,7 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
     // in the village's notebook. The one statement that shares moves only a
     // private document still owned by the member who asked.
     if (p.target === "document") {
-      if (!(await guardCapability(req, res, "story.tell", { status: 403, body: { error: PEN_REFUSALS.prose } }))) return "answered";
+      if (!(await guardCapability(req, res, "story.tell", { status: 403, body: { ...refusalWords("canvas.adoptingCanvasWordsWhoeverHolds", PEN_REFUSALS.prose) } }))) return "answered";
       const documentId = Number((p.change as { documentId?: unknown } | null)?.documentId);
       const doc = Number.isInteger(documentId) && documentId > 0 ? await documentById(pool, documentId) : null;
       if (!doc || doc.ownerId !== p.proposedBy) {
@@ -866,10 +866,10 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
     if (pen === "prose" || pen === "admin") {
       if (pen === "prose") {
         // The ONE gate, with its own override hatch. A refusal is written by the guard.
-        if (!(await guardCapability(req, res, "story.tell", { status: 403, body: { error: PEN_REFUSALS.prose } }))) return "answered";
+        if (!(await guardCapability(req, res, "story.tell", { status: 403, body: { ...refusalWords("canvas.adoptingCanvasWordsWhoeverHolds", PEN_REFUSALS.prose) } }))) return "answered";
       } else if (!(await mayTake(req, user, rule))) {
         // The admin pen: the administrators, or `brief.private`'s live holders after the Birthing (G.4).
-        return { ok: false, status: 403, body: { error: PEN_REFUSALS.admin } };
+        return { ok: false, status: 403, body: { ...refusalWords("canvas.sectionStaysAdministratorsUntilPower", PEN_REFUSALS.admin) } };
       }
       const row = await briefWrite(pool, { section: String(p.sectionId), body: p.body, source: "admin", confirmedBy: String(user.id) });
       void recordEvent(pool, {
@@ -892,7 +892,7 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
         };
       }
       // The same test PUT /api/admin/purpose applies, then its own refusal.
-      if (!(await isAdmin(req))) return { ok: false, status: 403, body: { error: PEN_REFUSALS.purpose } };
+      if (!(await isAdmin(req))) return { ok: false, status: 403, body: { ...refusalWords("canvas.foundersWritePurposeStatementUntil", PEN_REFUSALS.purpose) } };
       const penGone = await founderPenRefusal(pool);
       if (penGone) return { ok: false, status: 409, body: { error: penGone, door: PURPOSE_CHANGE_DOOR } };
       const written = await writeGoverningPurpose(pool, { statement: p.body, writtenBy: String(user.id) });
@@ -913,7 +913,7 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
         // hatch, because its own door is an admin panel. Here the person is
         // signed in and in the village, so the same refusal is said as what it
         // is: the pen is somebody else's. Every other answer passes through.
-        if (answer.status === 401) return { ok: false, status: 403, body: { error: PEN_REFUSALS.dial } };
+        if (answer.status === 401) return { ok: false, status: 403, body: { ...refusalWords("canvas.adoptingChangesOneVillagesDials", PEN_REFUSALS.dial) } };
         if (answer.status !== 200) return { ok: false, status: answer.status, body: answer.body };
         return {
           ok: true,
@@ -923,7 +923,7 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
       }
       // After the Birthing: the proposal that would change it, filed by the
       // member who wrote the suggestion and by nobody else.
-      if (p.proposedBy !== String(user.id)) return { ok: false, status: 403, body: { error: FILED_BY_PROPOSER } };
+      if (p.proposedBy !== String(user.id)) return { ok: false, status: 403, body: { ...refusalWords("canvas.gameStartedFiledProposalName", FILED_BY_PROPOSER) } };
       const rationale = rationaleFor(p);
       const filed = await openMechanicsProposal(deps.mechanicsPropose, user, {
         title: `${block.name}: ${door.label}`.slice(0, 200),
@@ -966,7 +966,7 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
       // After the Birthing: the proposal that would change it, filed by its
       // author, as for a dial. The mechanics validator answers for itself
       // whether this build can carry it out.
-      if (p.proposedBy !== String(user.id)) return { ok: false, status: 403, body: { error: FILED_BY_PROPOSER } };
+      if (p.proposedBy !== String(user.id)) return { ok: false, status: 403, body: { ...refusalWords("canvas.gameStartedFiledProposalName", FILED_BY_PROPOSER) } };
       const filed = await openMechanicsProposal(deps.mechanicsPropose, user, {
         title: `${block.name}: ${door.label}`.slice(0, 200),
         rationale: rationaleFor(p),
@@ -985,9 +985,9 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
     // the admin PUT's own adoption; after it the words change only by the D6 vote.
     if (p.door === "exit:closing") {
       if (rule.how === "ballot") {
-        return { ok: false, status: 409, body: { error: CLOSING_DOOR_IS_THE_CLOSING_VOTE, door: CLOSING_CHANGE_DOOR } };
+        return { ok: false, status: 409, body: { ...refusalWords("canvas.gameStartedWhatClosingVillage", CLOSING_DOOR_IS_THE_CLOSING_VOTE), door: CLOSING_CHANGE_DOOR } };
       }
-      if (!(await isAdmin(req))) return { ok: false, status: 403, body: { error: PEN_REFUSALS.consequence } };
+      if (!(await isAdmin(req))) return { ok: false, status: 403, body: { ...refusalWords("canvas.foundersAdoptBeforeGameStarts", PEN_REFUSALS.consequence) } };
       const c = (p.change ?? {}) as Partial<ClosingChange>;
       const closing = await adoptClosing(
         { getPool, exitPolicy: deps.exitPolicy.exitPolicyRepo },
@@ -1006,10 +1006,10 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
     if (rule.how === "ballot") {
       // The agreement's vote is Conflict Evolution's route; with that module
       // off, the care door goes to the consequence vote like the exit terms (G.2).
-      if (careDoorByAgreementVote(p)) return { ok: false, status: 409, body: { error: CARE_DOOR_IS_THE_AGREEMENT_VOTE } };
+      if (careDoorByAgreementVote(p)) return { ok: false, status: 409, body: { ...refusalWords("canvas.gameStartedCareDoorChanges", CARE_DOOR_IS_THE_AGREEMENT_VOTE) } };
       // After the Birthing: the change set that would make the change, filed
       // by the suggestion's author, as for a dial (G.1).
-      if (p.proposedBy !== String(user.id)) return { ok: false, status: 403, body: { error: FILED_BY_PROPOSER } };
+      if (p.proposedBy !== String(user.id)) return { ok: false, status: 403, body: { ...refusalWords("canvas.gameStartedFiledProposalName", FILED_BY_PROPOSER) } };
       const changes =
         p.target === "matrix"
           ? [{ kind: "matrix_row", act: "insert", row: (({ rowId: _notHonoured, ...row }) => row)((p.change ?? {}) as unknown as MatrixRowChange) }]
@@ -1026,7 +1026,7 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
         message: filedMessage(filed.body),
       };
     }
-    if (!(await isAdmin(req))) return { ok: false, status: 403, body: { error: PEN_REFUSALS.consequence } };
+    if (!(await isAdmin(req))) return { ok: false, status: 403, body: { ...refusalWords("canvas.foundersAdoptBeforeGameStarts", PEN_REFUSALS.consequence) } };
     if (p.target === "matrix") {
       const parsed = parseMatrixRow(p.change);
       if (!parsed.ok) return { ok: false, status: 400, body: { error: parsed.error } };
@@ -1086,7 +1086,7 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
         body: { proposal: saved ? await proposalView(req, user, saved, await penFacts()) : null, outcome: effect.outcome, message: effect.message },
       };
     });
-    if (!run.ran) return res.status(409).json({ error: BEING_DECIDED });
+    if (!run.ran) return refuse(res, 409, "canvas.somebodyDecidingSuggestionRightNow", BEING_DECIDED);
     // Told once the lock is released, so a slow mailer never holds it.
     if (run.value.status === 200) await tellAuthor(first, "adopted", String(user.id), note);
     res.status(run.value.status).json(run.value.body);
@@ -1139,7 +1139,7 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
       const saved = await canvasProposalById(pool, p.id);
       return { status: 200, body: { proposal: saved ? await proposalView(req, user, saved, await penFacts()) : null } };
     });
-    if (!run.ran) return res.status(409).json({ error: BEING_DECIDED });
+    if (!run.ran) return refuse(res, 409, "canvas.somebodyDecidingSuggestionRightNow", BEING_DECIDED);
     // A withdrawal is the author's own act, and `tellAuthor` skips it.
     if (run.value.status === 200) await tellAuthor(first, "declined", String(user.id), note);
     res.status(run.value.status).json(run.value.body);
@@ -1161,10 +1161,10 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
     if (!user) return;
     const first = await proposalFromPath(req, res);
     if (!first) return;
-    if (first.proposedBy === String(user.id)) return res.status(409).json({ error: SET_ASIDE_OWN });
-    if (!(await guardCapability(req, res, "story.tell", { status: 403, body: { error: SET_ASIDE_REFUSAL } }))) return;
+    if (first.proposedBy === String(user.id)) return refuse(res, 409, "canvas.ownSuggestionWithdrawInstead", SET_ASIDE_OWN);
+    if (!(await guardCapability(req, res, "story.tell", { status: 403, body: { ...refusalWords("canvas.settingSuggestionAsideWhoeverHolds", SET_ASIDE_REFUSAL) } }))) return;
     const note = typeof req.body?.note === "string" ? req.body.note.trim().slice(0, 2000) : "";
-    if (note.length < 2) return res.status(400).json({ error: SET_ASIDE_NEEDS_A_NOTE });
+    if (note.length < 2) return refuse(res, 400, "canvas.saySentenceWhySetAside", SET_ASIDE_NEEDS_A_NOTE);
     const pool = getPool();
     const run = await withNamedLock(pool, `canvas-proposal:${first.id}`, async () => {
       const p = await canvasProposalById(pool, first.id);
@@ -1178,7 +1178,7 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
       const saved = await canvasProposalById(pool, p.id);
       return { status: 200, body: { proposal: saved ? await proposalView(req, user, saved, await penFacts()) : null } };
     });
-    if (!run.ran) return res.status(409).json({ error: BEING_DECIDED });
+    if (!run.ran) return refuse(res, 409, "canvas.somebodyDecidingSuggestionRightNow", BEING_DECIDED);
     if (run.value.status === 200) await tellAuthor(first, "set-aside", String(user.id), note);
     res.status(run.value.status).json(run.value.body);
   });
@@ -1199,7 +1199,7 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
       return null;
     }
     if (!(await isAdmin(req))) {
-      res.status(403).json({ error: PEN_REFUSALS.consequence });
+      refuse(res, 403, "canvas.foundersAdoptBeforeGameStarts", PEN_REFUSALS.consequence);
       return null;
     }
     return user;

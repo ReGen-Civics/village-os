@@ -13,6 +13,7 @@ export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
   "wallet.lotSendingOneDayPick": msg({ message: "That is a lot of sending for one day. Pick it up tomorrow", context: "server message: wallet" }),
+  "wallet.noMemberHereAddress": msg({ message: "No member here has that address", context: "server message: wallet" }),
   "wallet.ownAccountSendingYourselfMoves": msg({ message: "That is your own account. Sending to yourself moves nothing", context: "server message: wallet" }),
   "wallet.standingExampleNotMemberCredits": msg({ message: "That is a standing example, not a member. Credits go to real people", context: "server message: wallet" }),
   "wallet.tenChallengesHourPlenty": msg({ message: "Ten challenges an hour is plenty", context: "server message: wallet" }),

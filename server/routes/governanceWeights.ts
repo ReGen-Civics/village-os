@@ -67,10 +67,10 @@ export function register(app: Express, deps: Deps): void {
    */
   async function weightWritesAreTheVillages(res: any): Promise<boolean> {
     if (!(await readGameStart(getPool())).started) return false;
-    res.status(409).json({
-      error: "The village started its Game, so what a member's vote weighs is the village's to decide. Raise it as a proposal.",
-      proposeInstead: "weight_allocation",
-    });
+    refuse(res,
+      409,
+      "governance.villageStartedItsGameWhat",
+      "The village started its Game, so what a member's vote weighs is the village's to decide. Raise it as a proposal.", undefined, { proposeInstead: "weight_allocation" });
     return true;
   }
 

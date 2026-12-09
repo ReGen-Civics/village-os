@@ -17,6 +17,7 @@ import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/
 import { LUNAR_CLOCK } from "../../shared/cycleClock";
 import { MOON_API_PREFIXES, MOON_ROUTES, SERA_CLOSED_NOTE } from "../../shared/moonRecap";
 import { PAY_BOARD_ROUTES } from "../../shared/moonRewardReview";
+import { MY_CYCLE_ROUTE } from "../../shared/myCycle";
 import { requireModule } from "../lib/modules";
 import { gatherMoon, loadFrame, memberMoon, moonOf } from "../lib/moonRecap";
 import { MEMBER_MOON_PATH, register } from "./moonRecaps";
@@ -105,7 +106,9 @@ describe("the member doors without a database", () => {
     register(c.app, deps(null, () => null));
     const gates = [...MOON_API_PREFIXES, MEMBER_MOON_PATH].map((p) => `USE ${p}`);
     expect(c.order.slice(0, gates.length)).toEqual(gates);
-    const doors = c.order.slice(gates.length);
+    // GET /api/me/cycle is the one door outside the gate: its season half stands with the module off (myCycle.test.ts).
+    const doors = c.order.slice(gates.length).filter((d) => d !== `GET ${MY_CYCLE_ROUTE}`);
+    expect(c.order).toContain(`GET ${MY_CYCLE_ROUTE}`);
     expect(doors.some((d) => d.startsWith("USE "))).toBe(false);
     expect(doors.sort()).toEqual([...ROUTES].sort());
     for (const d of doors) {

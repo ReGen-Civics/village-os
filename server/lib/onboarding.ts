@@ -180,7 +180,7 @@ export async function tick(env: OnboardingEnv, viewerId: string, pathId: string,
   if (!mayTick(viewerId, { holderUserId: p.userId, buddyUserId: p.buddyUserId }, item.owner, holds)) {
     // A stranger learns nothing about the path; a member with a part in it is told whose step it is.
     const involved = viewerId === p.userId || viewerId === p.buddyUserId;
-    return involved ? { ok: false, status: 403, error: "That step belongs to someone else." } : { ok: false, status: 404, error: "Not found" };
+    return involved ? { ok: false, status: 403, ...refusalWords("onboarding.stepBelongsSomeoneElse", "That step belongs to someone else.") } : { ok: false, status: 404, ...refusalWords("common.notFound", "Not found") };
   }
   // The version is whatever the village's document says now: the same one servePath showed beside the link.
   const role = await repo.roleFacts(env.db, p.orgRoleId);
@@ -198,5 +198,5 @@ export async function fileCheckin(env: OnboardingEnv, viewerId: string, pathId: 
   const read = readCheckin(body);
   if (!read.ok) return { ok: false, status: 400, error: read.error };
   const made = await repo.insertCheckin(env.db, { id: randomUUID(), pathId, day: dayNo, authorUserId: viewerId, answers: JSON.stringify(read.answers) });
-  return made ? { ok: true } : { ok: false, status: 409, error: "You filed that check-in already." };
+  return made ? { ok: true } : { ok: false, status: 409, ...refusalWords("onboarding.filedCheckAlready", "You filed that check-in already.") };
 }

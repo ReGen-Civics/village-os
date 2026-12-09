@@ -126,7 +126,7 @@ describe.skipIf(!configured)("the Brain editor's doors (D2, G.4)", () => {
       expect((await put("admin", "membership", "The admin's words.")).status).toBe(200);
       expect((await put("teller", "membership", "The teller's words.")).status).toBe(200);
       expect((await briefGet(pool, "membership", "admin"))?.confirmedBy).toBe("vb-teller");
-      expect(await put("member", "membership")).toEqual({ status: 403, body: { error: BRAIN_PEN_REFUSAL } });
+      expect(await put("member", "membership")).toEqual({ status: 403, body: { error: BRAIN_PEN_REFUSAL, code: "village.writingVillageBriefWhoeverHolds" } });
       expect((await call("POST", "/api/admin/brain/membership/confirm", "member")).status).toBe(403);
       expect((await call("POST", "/api/admin/brain/membership/confirm", "teller")).status).toBe(200);
     });
@@ -154,7 +154,7 @@ describe.skipIf(!configured)("the Brain editor's doors (D2, G.4)", () => {
     it("with nobody holding brief.private, the admins keep them, and a story.tell holder is refused naming the vote", async () => {
       expect((await put("admin", "legal", "The trust holds the title.")).status).toBe(200);
       const refused = await put("teller", "legal");
-      expect(refused).toEqual({ status: 403, body: { error: BRIEF_PRIVATE_REFUSAL } });
+      expect(refused).toEqual({ status: 403, body: { error: BRIEF_PRIVATE_REFUSAL, code: "village.briefsPrivateSectionsPeopleLegal" } });
       expect(BRIEF_PRIVATE_REFUSAL).toContain("a power_grant vote gives brief.private to a role");
       expect((await briefGet(pool, "legal", "admin"))?.body).toBe("The trust holds the title.");
     });
@@ -170,7 +170,7 @@ describe.skipIf(!configured)("the Brain editor's doors (D2, G.4)", () => {
       // The holder of the private sections reads only those.
       expect(read.body.sections.map((s: any) => s.id)).not.toContain("membership");
 
-      expect(await put("admin", "legal")).toEqual({ status: 403, body: { error: BRIEF_PRIVATE_REFUSAL } });
+      expect(await put("admin", "legal")).toEqual({ status: 403, body: { error: BRIEF_PRIVATE_REFUSAL, code: "village.briefsPrivateSectionsPeopleLegal" } });
       expect((await call("POST", "/api/admin/brain/legal/confirm", "admin")).status).toBe(403);
       const adminRead = (await call("GET", "/api/admin/brain", "admin")).body.sections.map((s: any) => s.id);
       for (const s of ADMIN_ONLY_SECTIONS) expect(adminRead, s).not.toContain(s);

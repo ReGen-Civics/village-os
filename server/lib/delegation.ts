@@ -114,6 +114,7 @@ import { VARIABLES_BY_KEY } from "../../shared/gameVariables";
 import { variable } from "./variables";
 import { whileSessionHolds } from "./sessionHold";
 import { agentsAmong } from "../repos/agentAccounts";
+import { refusalWords } from "./refuse";
 
 /** An agent account neither gives nor receives a voice: it does not vote. */
 export const AGENT_DELEGATION = "An agent account does not vote, so it neither hands its voice to anybody nor holds anybody's";
@@ -313,7 +314,7 @@ export async function setDelegation(
   const offered = await loadOfferedMap(pool);
   const problem = delegationProblem(offered, delegator, delegate);
   if (problem) return { ok: false, error: problem };
-  if ((await agentsAmong(pool, [delegator, delegate])).size > 0) return { ok: false, error: AGENT_DELEGATION };
+  if ((await agentsAmong(pool, [delegator, delegate])).size > 0) return { ok: false, ...refusalWords("delegation.agentAccountDoesNotVote", AGENT_DELEGATION) };
   if (sessionVersion === undefined) {
     await writeDelegation(pool, delegator, delegate);
   } else {

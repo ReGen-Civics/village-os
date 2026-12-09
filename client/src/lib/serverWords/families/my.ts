@@ -12,5 +12,10 @@ import { msg } from "@lingui/core/macro";
 export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
+  "my.devicesDateDoesNotMatch": msg({ message: "This device's date does not match the day. Check its clock and try again.", context: "server message: my card" }),
+  "my.findLinesFirstCardReads": msg({ message: "Find your lines first, and the card reads them.", context: "server message: my card" }),
+  "my.guideNotConnectedVillageCard": msg({ message: "The guide is not connected on this village, so the card reads in plain words.", context: "server message: my card" }),
+  "my.guidesConnectionChangedReadNew": msg({ message: "The guide's connection changed. Read the new line and try again.", context: "server message: my card" }),
   "my.lotCardsOneHourTry": msg({ message: "That is a lot of cards for one hour. Try again a little later.", context: "server message: my card" }),
+  "my.skyDidNotReadTry": msg({ message: "The sky did not read. Try again.", context: "server message: my card" }),
 };

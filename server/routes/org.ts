@@ -352,7 +352,7 @@ export function register(app: Express, deps: Deps): void {
     };
     if (!checked.length) {
       const made = await createDraft(getPool(), draft);
-      if (!made.ok) return res.status(409).json({ error: made.error });
+      if (!made.ok) return refuseWith(res, 409, made);
       return res.json({ success: true, id: made.id });
     }
     const conn = await getPool().getConnection();
@@ -361,14 +361,14 @@ export function register(app: Express, deps: Deps): void {
       const made = await createDraft(conn, draft);
       if (!made.ok) {
         await conn.rollback();
-        return res.status(409).json({ error: made.error, made: false });
+        return refuseWith(res, 409, made, { made: false });
       }
       const ids: string[] = [];
       for (let i = 0; i < checked.length; i++) {
         const r = await addChange(conn, made.id, checked[i]);
         if (!r.ok) {
           await conn.rollback();
-          return res.status(400).json({ error: r.error, index: i, made: false });
+          return refuseWith(res, 400, r, { index: i, made: false });
         }
         ids.push(r.id);
       }
@@ -387,7 +387,7 @@ export function register(app: Express, deps: Deps): void {
     const c = readDraftChange(req.body);
     if (!c.ok) return res.status(400).json(c.refusal);
     const r = await addChange(getPool(), req.params.id, c.change);
-    if (!r.ok) return res.status(400).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 400, r);
     res.json({ success: true, id: r.id });
   });
 
@@ -406,7 +406,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const vision = req.body?.vision ?? null;
     const r = await setDraftVision(getPool(), req.params.id, vision);
-    if (!r.ok) return res.status(400).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 400, r);
     void recordEvent(getPool(), {
       kind: "org",
       text: vision ? "vision written: the draft now says what would make it real" : "vision cleared",
@@ -438,7 +438,7 @@ export function register(app: Express, deps: Deps): void {
     // A person's press, never an agent's (server/lib/publishIsAPerson.ts).
     const refused = await publishRefusal(req, getPool(), actor?.id != null ? String(actor.id) : null);
     if (refused) return res.status(refused.status).json(refused.body);
-    if (await openDraftBallot(getPool(), req.params.id)) return res.status(409).json({ error: BALLOT_OPEN_REFUSAL });
+    if (await openDraftBallot(getPool(), req.params.id)) return refuse(res, 409, "org.villageVotingDraftCannotChangedPublished", BALLOT_OPEN_REFUSAL);
     if ((await launchedByVote(getPool())) && !(await holderMayPublish(req, res, { authedUser, guardCapability, capabilityCtx, liveHoldersOf }))) return;
     const r = await publishOrgDraft({ pool: getPool(), reloadCircles: async () => { await circlesRepo.load(); }, notify, seasonState }, req.params.id, actor?.id ?? null, actor?.id ?? null, expectedChangesOf(req.body));
     if (!r.ok) return res.status(409).json({ error: r.error });
@@ -465,7 +465,7 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/admin/org/drafts/:id/revert", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const r = await revertDraft(getPool(), req.params.id);
-    if (!r.ok) return res.status(409).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 409, r);
     // After the commit, the same as publish: a reverted circle move is raw SQL too.
     res.json({ success: true, reverted: r.reverted, reloaded: await reloadCircles() });
   });
@@ -486,7 +486,7 @@ export function register(app: Express, deps: Deps): void {
     const vote = await withdrawDraftBallot(getPool(), draftId, String(actor.id), mayDiscardVotes);
     if (!vote.ok) return res.status(409).json({ error: vote.error, ballotId: vote.ballotId });
     const r = await withdrawDraft(getPool(), draftId);
-    if (!r.ok) return res.status(r.status === null ? 404 : 409).json({ error: r.error, draftStatus: r.status });
+    if (!r.ok) return refuseWith(res, r.status === null ? 404 : 409, r, { draftStatus: r.status });
     const reopened = await reopenProposalsFor(getPool(), draftId);
     await recordEvent(getPool(), {
       kind: "org",
@@ -508,7 +508,7 @@ export function register(app: Express, deps: Deps): void {
       note: req.body?.note ?? null,
       createdBy: (await authedUser(req))?.id ?? null,
     });
-    if (!r.ok) return res.status(400).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 400, r);
     // The journal already reads by node, so a link shows up on BOTH ends'
     // history without a second write: two events, one row.
     for (const end of [
@@ -884,7 +884,7 @@ export function register(app: Express, deps: Deps): void {
     }
     const userId = String(req.body?.userId ?? "").trim();
     if (!userId) return refuse(res, 400, "org.nameMemberRoleBeingConfirmed", "Name the member this role is being confirmed for");
-    if (await hasLeft(userId)) return res.status(409).json({ error: LEFT_THE_VILLAGE });
+    if (await hasLeft(userId)) return refuse(res, 409, "org.memberLeftVillageRoleStays", LEFT_THE_VILLAGE);
     // Read for the seat's NAME, before the flip, and never to decide the
     // outcome: `claimSeating`'s own WHERE clause is what refuses a seating
     // that has ended, is an example, belongs to an agent or is already held.
@@ -1027,15 +1027,15 @@ export function register(app: Express, deps: Deps): void {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     // Who may set pay first, before anything about the role is read (Q29, `payDoorPasses` above).
     if (!(await payDoorPasses(req, res))) return;
-    if (carriesHandoverWords(req.body)) return res.status(400).json({ error: HANDOVER_WORDS_REFUSAL });
-    if (carriesCcosWords(req.body)) return res.status(400).json({ error: CCOS_WORDS_REFUSAL });
+    if (carriesHandoverWords(req.body)) return refuse(res, 400, "org.bringMeNotMineHold", HANDOVER_WORDS_REFUSAL);
+    if (carriesCcosWords(req.body)) return refuse(res, 400, "org.theseRoleWordsChangeConsent", CCOS_WORDS_REFUSAL);
     if (!(await paramsAreFine(req.body, res))) return;
     const valued = await checkedRoleValue(req.body ?? {}, res);
     if (!valued) return;
     // Every refusal the INSERT could give, as a sentence first (`createRoleProblem`), and any the
     // database still gives, as a sentence after (`roleInsertRefusal`). Never "Internal server error".
     const problem = await createRoleProblem(getPool(), req.body ?? {});
-    if (problem) return res.status(problem.status).json({ error: problem.error, ...(problem.field ? { fields: [problem.field] } : {}) });
+    if (problem) return refuseWith(res, problem.status, problem, { ...(problem.field ? { fields: [problem.field] } : {}) });
     let id: string;
     try {
       id = await createOrgRole(getPool(), req.body ?? {});
@@ -1043,7 +1043,7 @@ export function register(app: Express, deps: Deps): void {
       const refused = roleInsertRefusal(e, newRoleIdOf(req.body ?? {}));
       if (!refused) throw e;
       console.error("[org] a new role was refused by the database", (e as { code?: string })?.code);
-      return res.status(refused.status).json({ error: refused.error, ...(refused.field ? { fields: [refused.field] } : {}) });
+      return refuseWith(res, refused.status, refused, { ...(refused.field ? { fields: [refused.field] } : {}) });
     }
     // THE ROLE IS MADE FROM HERE ON. Whatever follows is about the role, never whether it exists, so nothing below
     // answers a failure: a 500 now would tell the review page a role that stands was never made, and a second
@@ -1126,8 +1126,8 @@ export function register(app: Express, deps: Deps): void {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     // Who may set pay first, before anything about the role is read (Q29, `payDoorPasses` above).
     if (!(await payDoorPasses(req, res))) return;
-    if (carriesHandoverWords(req.body)) return res.status(400).json({ error: HANDOVER_WORDS_REFUSAL });
-    if (carriesCcosWords(req.body)) return res.status(400).json({ error: CCOS_WORDS_REFUSAL });
+    if (carriesHandoverWords(req.body)) return refuse(res, 400, "org.bringMeNotMineHold", HANDOVER_WORDS_REFUSAL);
+    if (carriesCcosWords(req.body)) return refuse(res, 400, "org.theseRoleWordsChangeConsent", CCOS_WORDS_REFUSAL);
     if (!(await paramsAreFine(req.body, res))) return;
     const role = (await listOrgRoles(getPool())).find((r) => r.id === req.params.id);
     if (!role) return refuse(res, 404, "common.roleNotFound", "Role not found");
@@ -1141,7 +1141,7 @@ export function register(app: Express, deps: Deps): void {
     if (req.body?.archetypes !== undefined) {
       const cast = (await listArchetypeRows(getPool(), villageId())).map((a) => a.key);
       const tags = characterTagsFrom(req.body.archetypes, cast);
-      if (!tags.ok) return res.status(400).json({ error: tags.error, field: "archetypes" });
+      if (!tags.ok) return refuseWith(res, 400, tags, { field: "archetypes" });
       req.body.archetypes = tags.tags;
     }
     // Described BEFORE the write, while the old values still exist. The
@@ -1193,7 +1193,7 @@ export function register(app: Express, deps: Deps): void {
     if (!role) return refuse(res, 404, "common.roleNotFound", "Role not found");
     if (role.isExample) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     if (req.body?.userId && (await hasLeft(String(req.body.userId)))) {
-      return res.status(409).json({ error: LEFT_THE_VILLAGE });
+      return refuse(res, 409, "org.memberLeftVillageRoleStays", LEFT_THE_VILLAGE);
     }
     const actor = await authedUser(req);
     /*

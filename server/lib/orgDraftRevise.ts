@@ -54,7 +54,7 @@ const EDITABLE = new Set(["update_seat", "create_seat"]);
 
 export async function reviseChange(pool: Pool, draftId: string, changeId: string, body: { words?: unknown; note?: unknown; leaveOut?: unknown }, userId: string): Promise<ReviseOutcome> {
   const note = typeof body.note === "string" ? body.note.trim() : "";
-  if (note.length > NOTE_MAX) return { ok: false, status: 400, error: REVISE_WORDS.noteLong, field: "note" };
+  if (note.length > NOTE_MAX) return { ok: false, status: 400, ...refusalWords("org.keepNoteCharacters", REVISE_WORDS.noteLong), field: "note" };
   const leaveOut = body.leaveOut === true;
   if (!leaveOut && (!body.words || typeof body.words !== "object" || Array.isArray(body.words))) return { ok: false, status: 400, ...refusalWords("org.roleSWordsArriveSet", "A role's words arrive as a set of fields."), field: "words" };
 

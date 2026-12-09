@@ -9,7 +9,8 @@
  * agenda becomes the circle's, so it wears the same frame the item page and
  * the role card wear.
  */
-import { STAGE_DEFS, agendaFit } from "@shared/sessions";
+import { agendaFit } from "@shared/sessions";
+import { useStageDefs } from "./roomStageWords";
 import AgendaList, { AddItem } from "./AgendaList";
 import ConsentRound from "./ConsentRound";
 import FromLastTime from "./FromLastTime";
@@ -21,6 +22,7 @@ import { useSessionWords } from "@/components/sessions/sessionWords";
 export default function StageAgenda({ view, now, actions }: StageProps) {
   const SC = useSessionWords();
   const RC = useRoomWords();
+  const STAGE_DEFS = useStageDefs();
   const fit = agendaFit(view.items, view.durationMin, view.state.startedAt, now);
   return (
     <div className="space-y-5">

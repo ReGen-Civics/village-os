@@ -645,11 +645,11 @@ export function register(app: Express, deps: Deps): void {
     const run = runAs(req);
     const id = String(obj(it)?.id ?? "");
     const c = await store.changeById(pool, id);
-    if (!c) return { id, ok: false, error: REVIEW_WORDS.gone };
+    if (!c) return { id, ok: false, ...refusalWords("common.proposalNotHere", REVIEW_WORDS.gone) };
     // A change whose last try may have landed is tried again only once the person says they checked its page.
     const checked = obj(it)?.checked === true;
     if (store.needsACheck(c) && !checked) return { id, ok: false, error: REVIEW_WORDS.checkFirst, field: null, code: "check_target" };
-    if (c.status !== "proposed" && c.status !== "failed" && !store.needsACheck(c)) return { id, ok: false, error: REVIEW_WORDS.notProposed };
+    if (c.status !== "proposed" && c.status !== "failed" && !store.needsACheck(c)) return { id, ok: false, ...refusalWords("proposed.oneNotWaitingAnyMore", REVIEW_WORDS.notProposed) };
     const body = finalBody(c, obj(it)?.body, await readsPay(req));
     // Read again now, so the page's warning is never itself out of date: the accepts since this change was proposed
     // that wrote what it writes, an earlier item of this same accept included. It informs; it never stops the accept.
@@ -672,7 +672,7 @@ export function register(app: Express, deps: Deps): void {
       return { id, ok: false, error: REVIEW_WORDS.seeLiveFirst, field: null, code: "see_live", stale };
     }
     // Claimed before it is applied, so a second accept racing this one applies nothing (audit, 15 Nov 2026).
-    if (!(await store.claimForApplying(pool, id, uid, checked))) return { id, ok: false, error: REVIEW_WORDS.notProposed };
+    if (!(await store.claimForApplying(pool, id, uid, checked))) return { id, ok: false, ...refusalWords("proposed.oneNotWaitingAnyMore", REVIEW_WORDS.notProposed) };
     const kd = kindDeps();
     // A change that throws on its way to its route (the loopback timing out, a read that fails) is THIS change's
     // outcome, recorded, and the loop goes on. It is NOT a plain "failed": the route may have committed before the

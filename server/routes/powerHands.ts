@@ -638,7 +638,7 @@ export function registerSeatVote(app: Express, deps: SeatVoteDeps): OpenSeatVote
       const needed = stageIndex(role.minStage);
       if (needed >= 0 && stageIndex(await stageOf(member)) < needed) {
         return no(409, {
-          error: `${firstName(member.name)} has not reached the ${stageName(role.minStage)} stage this role asks for.`,
+          ...refusalWords("role.notReachedStageRoleAsks", "{firstName} has not reached the {stageName} stage this role asks for.", { firstName: firstName(member.name), stageName: stageName(role.minStage) }),
           minStage: role.minStage,
         });
       }

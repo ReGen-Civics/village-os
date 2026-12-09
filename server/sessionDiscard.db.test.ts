@@ -173,7 +173,7 @@ describe.skipIf(!configured)("discarding a session and deleting a record, agains
     const { id } = await fullRoom("Somebody else's test");
     const before = await leftFor(id);
     expect(await discard(null, id)).toEqual({ status: 401, body: { error: "auth_required" } });
-    expect(await discard("m-guest", id)).toEqual({ status: 403, body: { error: SESSION_REFUSALS.membersOnly } });
+    expect(await discard("m-guest", id)).toEqual({ status: 403, body: { error: SESSION_REFUSALS.membersOnly, code: "live.liveSessionsVillagesMembersSign" } });
     // Ben is in the room and holds an action in it, and still may not discard it.
     expect(await discard("m-ben", id)).toEqual({ status: 403, body: { error: SESSION_REFUSALS.discardNotYours } });
     // Cai never joined it.
@@ -234,7 +234,7 @@ describe.skipIf(!configured)("discarding a session and deleting a record, agains
     expect(before).toMatchObject({ live_sessions: 1, live_session_task_state: 1, live_session_task_events: 1, live_session_task_sends: 1 });
     expect(await discard("m-ana", id)).toEqual({ status: 403, body: { error: SESSION_REFUSALS.recordAdminOnly } });
     expect(await discard("m-ben", id)).toEqual({ status: 403, body: { error: SESSION_REFUSALS.recordAdminOnly } });
-    expect(await discard("m-guest", id)).toEqual({ status: 403, body: { error: SESSION_REFUSALS.membersOnly } });
+    expect(await discard("m-guest", id)).toEqual({ status: 403, body: { error: SESSION_REFUSALS.membersOnly, code: "live.liveSessionsVillagesMembersSign" } });
     expect(await leftFor(id)).toEqual(before);
 
     expect(await discard("m-founder", id)).toEqual({ status: 200, body: { ok: true } });
@@ -249,6 +249,6 @@ describe.skipIf(!configured)("discarding a session and deleting a record, agains
 
   it("answers a session that was never there with the not-found sentence", async () => {
     expect(await discard("m-founder", 999_999)).toEqual({ status: 404, body: { error: SESSION_REFUSALS.notFound } });
-    expect(await as("m-founder", "DELETE /api/sessions/:id", { params: { id: "not-a-number" } })).toEqual({ status: 404, body: { error: SESSION_REFUSALS.notFound } });
+    expect(await as("m-founder", "DELETE /api/sessions/:id", { params: { id: "not-a-number" } })).toEqual({ status: 404, body: { error: SESSION_REFUSALS.notFound, code: "common.thereNoSessionNumber" } });
   });
 });

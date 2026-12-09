@@ -13,5 +13,7 @@ export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
   "onboarding.checkNotOpenYet": msg({ message: "That check-in is not open yet.", context: "server message: onboarding" }),
+  "onboarding.filedCheckAlready": msg({ message: "You filed that check-in already.", context: "server message: onboarding" }),
   "onboarding.slowDownLittleTryAgain": msg({ message: "Slow down a little and try again.", context: "server message: onboarding" }),
+  "onboarding.stepBelongsSomeoneElse": msg({ message: "That step belongs to someone else.", context: "server message: onboarding" }),
 };

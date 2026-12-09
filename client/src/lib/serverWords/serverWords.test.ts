@@ -4,6 +4,7 @@ import { setupI18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
 import { ACCOUNT_WORDS } from "../../../../shared/accountRules";
 import { OPEN_WORDS } from "../../../../shared/openProposals";
+import { makeResolver } from "../../../../scripts/lib/refuseConstants.mjs";
 import { worded } from "./install";
 import { SERVER_FAMILIES, SERVER_WORDS, serverWord } from "./words";
 
@@ -21,8 +22,14 @@ import { SERVER_FAMILIES, SERVER_WORDS, serverWord } from "./words";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..", "..", "..");
 
-/** The constant tables a call may take its English from, by name. A new one is added here and nowhere else. */
+/**
+ * The constant tables a call may take its English from, by name, when the call names a table the gate cannot read from source. (A constant a
+ * call names is normally READ from the source it is declared in, below; this is the older route, kept for the two shared tables 2a used.)
+ */
 const CONSTANT_TABLES: Record<string, Record<string, unknown>> = { OPEN_WORDS, ACCOUNT_WORDS };
+
+/** Reads the English a named constant comes to, from its declaration in the source (scripts/lib/refuseConstants.mjs). It never runs the server. */
+const resolver = makeResolver(ROOT);
 
 interface Call {
   file: string;
@@ -33,11 +40,10 @@ interface Call {
   rest: string;
 }
 
-const STRING = String.raw`"((?:[^"\\\n]|\\.)*)"`;
-const REFUSE = new RegExp(String.raw`\brefuse\(\s*res\s*,\s*(\d{3})\s*,\s*"([A-Za-z][\w.]*)"\s*,\s*(?:${STRING}|([A-Z][A-Z_]*)\.(\w+))`, "g");
-const WORDS = new RegExp(String.raw`\brefusalWords\(\s*"([A-Za-z][\w.]*)"\s*,\s*(?:${STRING}|([A-Z][A-Z_]*)\.(\w+))`, "g");
-const ANY_CALL = /\b(?:refuse\(\s*res\s*,|refusalWords\()/g;
+const HELPER_CALL = /\b(refuse|refusalWords)\(/g;
 /** Only a file that imports the helper is read: three routes keep a `refuse` of their own with another meaning. */
+/** The first argument of `refuse`: the response, or the response with headers set (`res.set("A", "b").set("C", "d")`). `.*` with the `s` flag already takes any further `.set(...)` calls, so one optional group says the same as a repeated one and cannot backtrack exponentially. */
+const RESPONSE_ARGUMENT = /^res(?:\.set\(.*\))?$/s;
 const IMPORTS_HELPER = /from "[./]+\/(?:lib\/)?refuse"/;
 
 function sourceFiles(dir: string, out: string[] = []): string[] {
@@ -54,22 +60,58 @@ function lineOf(text: string, index: number): number {
   return text.slice(0, index).split("\n").length;
 }
 
-/** The text after `from` up to the parenthesis that closes the call that opened just before it. */
-function callRest(text: string, from: number): string {
-  let depth = 1;
-  for (let i = from; i < text.length; i++) {
+/**
+ * The top-level arguments of the call whose `(` sits at `open`, as source text, and where its `)` is. Brackets, strings and template literals
+ * are skipped over, so a comma inside `{ a, b }`, `f(x, y)` or "a, b" does not split.
+ */
+export function callArguments(text: string, open: number): { args: string[]; close: number } {
+  const args: string[] = [];
+  let depth = 0;
+  let start = open + 1;
+  for (let i = open; i < text.length; i++) {
     const c = text[i];
-    if (c === "(") depth++;
-    else if (c === ")" && --depth === 0) return text.slice(from, i);
+    if (c === '"' || c === "'") {
+      for (i++; i < text.length && text[i] !== c; i++) if (text[i] === "\\") i++;
+    } else if (c === "`") {
+      let nest = 0;
+      for (i++; i < text.length; i++) {
+        if (text[i] === "\\") i++;
+        else if (text[i] === "$" && text[i + 1] === "{") {
+          nest++;
+          i++;
+        } else if (text[i] === "}" && nest > 0) nest--;
+        else if (text[i] === "`" && nest === 0) break;
+      }
+    } else if (c === "(" || c === "[" || c === "{") depth++;
+    else if (c === ")" || c === "]" || c === "}") {
+      depth--;
+      if (depth === 0) {
+        args.push(text.slice(start, i));
+        return { args: args.map((a) => a.trim()), close: i };
+      }
+    } else if (c === "," && depth === 1) {
+      args.push(text.slice(start, i));
+      start = i + 1;
+    }
   }
-  return text.slice(from);
+  return { args: args.map((a) => a.trim()), close: text.length };
 }
 
-function englishOf(literal: string | undefined, table: string | undefined, key: string | undefined, where: string): string {
-  if (literal !== undefined) return JSON.parse(`"${literal}"`) as string;
-  const value = CONSTANT_TABLES[table ?? ""]?.[key ?? ""];
-  if (typeof value !== "string") throw new Error(`${where}: ${table}.${key} is not a string in a table this test knows (CONSTANT_TABLES)`);
-  return value;
+/** `"Some words"` as the string it is, or null when the argument is anything else. */
+function stringLiteral(arg: string): string | null {
+  if (!/^"(?:[^"\\\n]|\\.)*"$/.test(arg)) return null;
+  return JSON.parse(arg) as string;
+}
+
+/** The English an argument comes to: a literal, a constant read from source, or a table this test knows. Null when it is none of them. */
+function englishOf(arg: string, file: string): string | null {
+  const literal = stringLiteral(arg);
+  if (literal !== null) return literal;
+  const read = resolver.english(path.join(ROOT, file), arg);
+  if (read !== null) return read;
+  const m = /^([A-Z][A-Z_]*)\.(\w+)$/.exec(arg);
+  const value = m ? CONSTANT_TABLES[m[1]]?.[m[2]] : undefined;
+  return typeof value === "string" ? value : null;
 }
 
 function serverCalls(): { calls: Call[]; unreadable: string[] } {
@@ -79,18 +121,21 @@ function serverCalls(): { calls: Call[]; unreadable: string[] } {
     const text = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
     if (!IMPORTS_HELPER.test(text)) continue;
     const rel = path.relative(ROOT, file).replace(/\\/g, "/");
-    const read = new Set<number>();
-    for (const m of text.matchAll(REFUSE)) {
-      read.add(m.index);
-      const where = `${rel}:${lineOf(text, m.index)}`;
-      calls.push({ file: rel, line: lineOf(text, m.index), code: m[2], english: englishOf(m[3], m[4], m[5], where), rest: callRest(text, m.index + m[0].length) });
+    for (const m of text.matchAll(HELPER_CALL)) {
+      const open = m.index + m[0].length - 1;
+      const { args } = callArguments(text, open);
+      const at = `${rel}:${lineOf(text, m.index)}`;
+      // refuse(res, status, "code", english, values?, extra?) | refusalWords("code", english, values?)
+      const first = m[1] === "refuse" ? 2 : 0;
+      if (m[1] === "refuse" && !RESPONSE_ARGUMENT.test(args[0] ?? "")) continue; // a `refuse` that is not this helper's (its first argument is not the response)
+      const code = stringLiteral(args[first] ?? "");
+      const english = args[first + 1] === undefined ? null : englishOf(args[first + 1], rel);
+      if (code === null || english === null) {
+        unreadable.push(at);
+        continue;
+      }
+      calls.push({ file: rel, line: lineOf(text, m.index), code, english, rest: args.slice(first + 2).join(", ") });
     }
-    for (const m of text.matchAll(WORDS)) {
-      read.add(m.index);
-      const where = `${rel}:${lineOf(text, m.index)}`;
-      calls.push({ file: rel, line: lineOf(text, m.index), code: m[1], english: englishOf(m[2], m[3], m[4], where), rest: callRest(text, m.index + m[0].length) });
-    }
-    for (const m of text.matchAll(ANY_CALL)) if (!read.has(m.index)) unreadable.push(`${rel}:${lineOf(text, m.index)}`);
   }
   return { calls, unreadable };
 }
@@ -219,5 +264,68 @@ describe("the response a caller reads", () => {
     } finally {
       i18n.loadAndActivate({ locale: "en", messages: {} });
     }
+  });
+});
+
+describe("a call may name a constant for its English: the gate reads it from the source it is declared in", () => {
+  it("reads the two shared tables to the very words the code holds (the reader is checked against the modules it stands in for)", () => {
+    for (const [name, table, file] of [
+      ["OPEN_WORDS", OPEN_WORDS, "shared/openProposals.ts"],
+      ["ACCOUNT_WORDS", ACCOUNT_WORDS, "shared/accountRules.ts"],
+    ] as const) {
+      let checked = 0;
+      for (const [key, value] of Object.entries(table)) {
+        if (typeof value !== "string") continue;
+        expect(resolver.english(path.join(ROOT, file), `${name}.${key}`), `${name}.${key}`).toBe(value);
+        checked++;
+      }
+      expect(checked, `${name} has plain sentences to compare`).toBeGreaterThan(3);
+    }
+  });
+
+  it("answers null, so the call is listed, for anything it would have to run: a function, a call in a template, a name it cannot find, a loop variable", () => {
+    const source = [
+      'const PLAIN = "That is gone.";',
+      "const LIMIT = 5 * 2;",
+      "const WORDS = { gone: PLAIN, many: `At most ${LIMIT} at once.`, fn: (n: number) => `Only ${n}`, nested: { deep: \"Deeper.\" } } as const;",
+      "const SPREAD = { ...WORDS };",
+      "const CALLED = `Said ${now()}`;",
+    ].join("\n");
+    const r = makeResolver("/x", () => source);
+    const at = (expr: string) => r.english("/x/a.ts", expr);
+    expect(at("PLAIN")).toBe("That is gone.");
+    expect(at("WORDS.gone")).toBe("That is gone.");
+    expect(at("WORDS.many")).toBe("At most 10 at once.");
+    expect(at("WORDS.nested.deep")).toBe("Deeper.");
+    expect(at("WORDS.fn")).toBeNull();
+    expect(at("SPREAD.gone")).toBeNull();
+    expect(at("CALLED")).toBeNull();
+    expect(at("MISSING")).toBeNull();
+    expect(at("WORDS.missing")).toBeNull();
+    expect(at("pick(WORDS.gone)")).toBeNull();
+  });
+
+  it("splits a call's arguments at its own commas only, whatever sits inside brackets, strings and templates", () => {
+    const text = 'refuse(res.set("A", "b, c"), tooBig ? 413 : 400, "x.y", `Only ${n} (of ${m}), left`, { n, m: f(a, b) }, { extra: [1, 2] }) + 1';
+    const { args, close } = callArguments(text, text.indexOf("("));
+    expect(args).toEqual(['res.set("A", "b, c")', "tooBig ? 413 : 400", '"x.y"', "`Only ${n} (of ${m}), left`", "{ n, m: f(a, b) }", "{ extra: [1, 2] }"]);
+    expect(text.slice(close)).toBe(") + 1");
+  });
+
+  it("is in use: server calls name a constant, a ternary status, a header chain, and their English was read", () => {
+    const named = calls.filter((c) => !new RegExp(`"${c.english.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`).test(fs.readFileSync(path.join(ROOT, c.file), "utf8")));
+    expect(named.length, "calls whose English is written by a constant, not at the call").toBeGreaterThan(100);
+  });
+  it("reads the response argument of a refuse call: res, or res with headers set, however many, and nothing else", () => {
+    expect(RESPONSE_ARGUMENT.test("res")).toBe(true);
+    expect(RESPONSE_ARGUMENT.test('res.set("Retry-After", "600")')).toBe(true);
+    expect(RESPONSE_ARGUMENT.test('res.set("A", "b").set("C", "d")')).toBe(true);
+    expect(RESPONSE_ARGUMENT.test("reply")).toBe(false);
+    expect(RESPONSE_ARGUMENT.test("res.status(400)")).toBe(false);
+    // a long run of set calls, and an unclosed one, answer at once (no exponential backtracking)
+    const started = Date.now();
+    expect(RESPONSE_ARGUMENT.test("res.set(" + ").set(".repeat(5000))).toBe(false);
+    expect(RESPONSE_ARGUMENT.test("res" + '.set("a", "b")'.repeat(2000))).toBe(true);
+    expect(Date.now() - started).toBeLessThan(1000);
   });
 });

@@ -81,10 +81,11 @@ import { BTN_FORWARD, BTN_QUIET, BTN_SECONDARY, CHIP, EYEBROW, HINT, INPUT, LABE
 import { BoardVoteSection, TopsReviewSection, TopsSection } from "@/components/priorities/RoomPriorities";
 import { Trans } from "@lingui/react/macro";
 import MicInput from "@/components/form/MicInput";
+import { formatDate } from "@/i18n/format";
 
 const day = (iso: string) => {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  return Number.isNaN(d.getTime()) ? "" : formatDate(d, { weekday: "long", day: "numeric", month: "long" });
 };
 
 async function sentence(res: Response): Promise<string> {

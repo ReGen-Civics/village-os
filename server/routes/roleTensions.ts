@@ -46,6 +46,7 @@ import { roleForTension } from "../repos/roleTensions";
 import { GAME_CONFIG } from "../../shared/gameConfig";
 import { MY_TENSIONS_URL, TENSION_ID, TENSION_LIMITS, TENSION_REFUSALS as R } from "../../shared/roleTensions";
 import { RAISED_ASKS_API } from "../../shared/priorities";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "isAdmin" | "getPool" | "overLimit" | "notify" | "seasonState">;
 
@@ -87,11 +88,11 @@ export function register(app: Express, deps: Deps): void {
   const memberOnly = async (req: Request, res: Response): Promise<{ userId: string } | null> => {
     const who = await viewerOf(req);
     if (!who) {
-      res.status(401).json({ error: R.signIn });
+      refuse(res, 401, "role.signRaiseTensionRole", R.signIn);
       return null;
     }
     if (!who.member) {
-      res.status(403).json({ error: R.membersOnly });
+      refuse(res, 403, "role.onlyMembersRaiseTensionRole", R.membersOnly);
       return null;
     }
     return who;
@@ -108,10 +109,10 @@ export function register(app: Express, deps: Deps): void {
     const who = await memberOnly(req, res);
     if (!who) return;
     if (await overLimit(`role-tension-raise:${who.userId}`, TENSION_LIMITS.raisesPerHour, HOUR_MS)) {
-      return res.status(429).json({ error: R.tooMany });
+      return refuse(res, 429, "role.lotTensionsHourWaitLittle", R.tooMany);
     }
     const roleId = roleIdOf(req);
-    if (!roleId) return res.status(404).json({ error: R.noRole });
+    if (!roleId) return refuse(res, 404, "common.thereNoRoleId", R.noRole);
     answer(res, await raiseTension(getPool(), who, roleId, req.body, tensions), 201, (tension) => ({ tension }));
   });
 
@@ -125,7 +126,7 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/roles/:id/tensions", async (req, res) => {
     const roleId = roleIdOf(req);
     const pool = getPool();
-    if (!roleId || !(await roleForTension(pool, roleId))) return res.status(404).json({ error: R.noRole });
+    if (!roleId || !(await roleForTension(pool, roleId))) return refuse(res, 404, "common.thereNoRoleId", R.noRole);
     const who = await viewerOf(req);
     res.setHeader("Cache-Control", "private, no-store");
     res.json(await roleTensionsFor(pool, roleId, { userId: who?.userId ?? null, member: who?.member === true }, timeZone()));
@@ -153,10 +154,10 @@ export function register(app: Express, deps: Deps): void {
     const who = await memberOnly(req, res);
     if (!who) return;
     if (await overLimit(`role-tension-respond:${who.userId}`, TENSION_LIMITS.respondsPerHour, HOUR_MS)) {
-      return res.status(429).json({ error: R.respondsTooMany });
+      return refuse(res, 429, "role.lotAnswersHourWaitLittle", R.respondsTooMany);
     }
     const id = String(req.params?.id ?? "");
-    if (!TENSION_ID.test(id)) return res.status(404).json({ error: R.notFound });
+    if (!TENSION_ID.test(id)) return refuse(res, 404, "role.thereNoTensionId", R.notFound);
     answer(res, await respondToTension(getPool(), who, id, req.body, tensions), 200, (tension) => ({ tension }));
   });
 
@@ -165,10 +166,10 @@ export function register(app: Express, deps: Deps): void {
     const who = await memberOnly(req, res);
     if (!who) return;
     if (await overLimit(`role-tension-respond:${who.userId}`, TENSION_LIMITS.respondsPerHour, HOUR_MS)) {
-      return res.status(429).json({ error: R.respondsTooMany });
+      return refuse(res, 429, "role.lotAnswersHourWaitLittle", R.respondsTooMany);
     }
     const id = String(req.params?.id ?? "");
-    if (!TENSION_ID.test(id)) return res.status(404).json({ error: R.notFound });
+    if (!TENSION_ID.test(id)) return refuse(res, 404, "role.thereNoTensionId", R.notFound);
     answer(res, await placeTension(getPool(), who, id, req.body, tensions), 200, (place) => ({ place }));
   });
 }

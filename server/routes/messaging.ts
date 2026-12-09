@@ -533,7 +533,7 @@ export function register(app: Express, deps: Deps): void {
     const found = await requireConversation(req, res, user);
     if (!found) return;
     if (isWorkConversation(found.conversation)) {
-      return res.status(400).json({ error: WORK_MEMBERSHIP_REFUSAL });
+      return refuse(res, 400, "messaging.everyoneWorkChatWhileThey", WORK_MEMBERSHIP_REFUSAL);
     }
     await leaveConversation(getPool(), found.conversation.id, user.id);
     res.json({ success: true });
@@ -545,7 +545,7 @@ export function register(app: Express, deps: Deps): void {
     const found = await requireConversation(req, res, user);
     if (!found) return;
     if (isWorkConversation(found.conversation)) {
-      return res.status(400).json({ error: WORK_MEMBERSHIP_REFUSAL });
+      return refuse(res, 400, "messaging.everyoneWorkChatWhileThey", WORK_MEMBERSHIP_REFUSAL);
     }
     if (found.conversation.kind === "direct") {
       return refuse(res, 400, "messaging.directConversationHoldsExactlyTwo", "A direct conversation holds exactly two people. Start a group instead");
@@ -578,7 +578,7 @@ export function register(app: Express, deps: Deps): void {
     const found = await requireConversation(req, res, user);
     if (!found) return;
     if (isWorkConversation(found.conversation)) {
-      return res.status(400).json({ error: WORK_MEMBERSHIP_REFUSAL });
+      return refuse(res, 400, "messaging.everyoneWorkChatWhileThey", WORK_MEMBERSHIP_REFUSAL);
     }
     if (found.conversation.kind === "direct") {
       return refuse(res, 400, "messaging.neitherPersonRemoveOtherDirect", "Neither person can remove the other from a direct conversation");
@@ -603,7 +603,7 @@ export function register(app: Express, deps: Deps): void {
     const found = await requireConversation(req, res, user);
     if (!found) return;
     if (isWorkConversation(found.conversation)) {
-      return res.status(400).json({ error: WORK_MEMBERSHIP_REFUSAL });
+      return refuse(res, 400, "messaging.everyoneWorkChatWhileThey", WORK_MEMBERSHIP_REFUSAL);
     }
     if (found.conversation.kind === "direct") {
       return refuse(res, 400, "messaging.directConversationNoOwner", "A direct conversation has no owner");

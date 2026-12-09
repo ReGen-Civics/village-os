@@ -12,5 +12,7 @@ import { msg } from "@lingui/core/macro";
 export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
+  "closing.beforeGameStartsExitPolicys": msg({ message: "Before the Game starts, the exit policy's writers adopt what closing means. Once it starts, a change goes to the village as a vote.", context: "server message: closing policy" }),
+  "closing.changingWhatClosingMeansVillages": msg({ message: "Changing what closing means is the village's own act. Opening the vote takes somebody who holds proposal.open as a member of this village, and your only path to it today is your administrator account.", context: "server message: closing policy" }),
   "closing.whatClosingSectionAlreadySays": msg({ message: "That is what the closing section already says.", context: "server message: closing policy" }),
 };
