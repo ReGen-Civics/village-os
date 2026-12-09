@@ -1,0 +1,114 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "applicant status page, asking for social links"
+msgid "Your social media, if you like"
+msgstr "Sus redes sociales, si quiere"
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "applicant status page, asking for social links"
+msgid "If you have social media you are happy for the people reviewing to see, add the links here. It is up to you, and saying no never counts against you."
+msgstr "Si tiene redes sociales que le parezca bien que vean las personas que revisan, agregue los enlaces aquí. Usted decide, y decir que no nunca cuenta en su contra."
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "applicant status page, one social link"
+msgid "Link {n}"
+msgstr "Enlace {n}"
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "applicant status page, social links"
+msgid "Add another link"
+msgstr "Agregar otro enlace"
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "applicant status page, social links"
+msgid "Each link has to be a full web address starting with https://."
+msgstr "Cada enlace tiene que ser una dirección web completa que empiece con https://."
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "applicant status page, social links"
+msgid "Add my links"
+msgstr "Agregar mis enlaces"
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "applicant status page, declining to add social links"
+msgid "I'd rather not"
+msgstr "Prefiero no hacerlo"
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "applicant status page, asking for a headshot"
+msgid "A photo of you, if you like"
+msgstr "Una foto suya, si quiere"
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "applicant status page, asking for a headshot"
+msgid "A clear photo of your face helps the people reviewing remember you after a call. Only they see it, and no AI looks at it. It is up to you, and saying no never counts against you."
+msgstr "Una foto clara de su cara ayuda a quienes revisan a recordarle después de una llamada. Solo ellos la ven, y ninguna IA la mira. Usted decide, y decir que no nunca cuenta en su contra."
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "applicant status page, asking for a headshot"
+msgid "Choose a photo"
+msgstr "Elegir una foto"
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "applicant status page, sending a headshot"
+msgid "Sending…"
+msgstr "Enviando…"
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "applicant status page, declining to add a headshot"
+msgid "I'd rather not"
+msgstr "Prefiero no hacerlo"
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "applicant status page, links and photo: an answer saved"
+msgid "Thank you, that is saved."
+msgstr "Gracias, quedó guardado."
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "applicant status page, links and photo: nothing more to ask"
+msgid "Thank you. That is all we wanted to ask."
+msgstr "Gracias. Eso es todo lo que queríamos preguntarle."
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "applicant status page, links and photo: a refusal with no words"
+msgid "That did not go through. Please try again."
+msgstr "Eso no se pudo enviar. Por favor, inténtelo de nuevo."
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "admin gate card, the starting letters for asking for social links or a headshot"
+msgid "Start from a letter"
+msgstr "Empezar desde una carta"
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "admin gate card, start from the letter asking for social links"
+msgid "Ask for social links"
+msgstr "Pedir los enlaces sociales"
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "admin gate card, start from the letter asking for a headshot"
+msgid "Ask for a headshot"
+msgstr "Pedir una foto de cara"
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "admin gate card, starting letter asking for social links: subject"
+msgid "Would you like to add your social media?"
+msgstr "¿Le gustaría agregar sus redes sociales?"
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "admin gate card, starting letter asking for a headshot: subject"
+msgid "Would you like to add a photo?"
+msgstr "¿Le gustaría agregar una foto?"
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "admin gate card, starting letter asking for social links: words"
+msgid "Hello {first},\n\nIf you have social media you are happy for the people reviewing your proposal to see, you can add the links on your proposal's page. It is up to you, and saying no never counts against you."
+msgstr "Hola, {first}:\n\nSi tiene redes sociales que le parezca bien que vean las personas que revisan su propuesta, puede agregar los enlaces en la página de su propuesta. Usted decide, y decir que no nunca cuenta en su contra."
+
+# needs-native-review: asking an applicant for links, then a headshot, 2026-12-08
+msgctxt "admin gate card, starting letter asking for a headshot: words"
+msgid "Hello {first},\n\nA clear photo of your face helps the people reviewing your proposal remember you after a call. You can add one on your proposal's page. Only they see it, and no AI looks at it. It is up to you, and saying no never counts against you."
+msgstr "Hola, {first}:\n\nUna foto clara de su cara ayuda a quienes revisan su propuesta a recordarle después de una llamada. Puede agregarla en la página de su propuesta. Solo ellos la ven, y ninguna IA la mira. Usted decide, y decir que no nunca cuenta en su contra."

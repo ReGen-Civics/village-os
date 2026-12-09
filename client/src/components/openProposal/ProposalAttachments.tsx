@@ -39,9 +39,8 @@ const HTTPS = "https://";
 
 export const EMPTY_LINK: ProposalLink = { label: "", url: "" };
 
-/** The links worth sending: blank rows dropped. */
-export const linksToSend = (links: readonly ProposalLink[]): ProposalLink[] =>
-  links.map((l) => ({ label: l.label.trim(), url: l.url.trim() })).filter((l) => l.label || l.url);
+/** The links worth sending: blank rows dropped (shared/proposalAttachments.ts). */
+export { linksToSend } from "@shared/proposalAttachments";
 
 export function AttachmentFields({
   links,

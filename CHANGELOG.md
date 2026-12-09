@@ -42,6 +42,26 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.80 (2026-12-09)
+
+### What changed for your village
+
+- **An application can carry a photo and social links.** The form asks for them, each with "I'd rather not", and the Gate shows them to reviewers. The photo is kept on private storage, never at a public address; agents and the connector cannot read it; it is not in the export or the visitor profile. Erasing an application removes both, and declined, withdrawn and never-joined applications are cleared after 90 days.
+- **Earlier applicants are asked once for their links, then a headshot,** on their status page, one at a time, each with "I'd rather not". Saying no only stops the asking. The Gate's "Write to" gains two starting letters a person edits and sends; pressing one sends nothing.
+- **The applicant's own photo lights the big picture** on their card inside a role on the Gate, in place of the role's painting.
+- **A draft's changes are shown to the person before they say yes,** and a draft takes its changes in one call (from #2380, reviewed and merged by Technical Operations).
+- **Old Pulse lines name their module.** Lines written before 1.4.70 now carry the module they came from, so a visitor stops seeing older members-only history from a module that is not public. Members and admins see the same as before.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+Migration 0468 updates existing Pulse rows (health_events) only where the module was never recorded, the line is public, and its kind is written by one known module; it adds that module's id and changes nothing else. A second run changes nothing. The photo and links add to an application's stored answers only when an applicant gives them. Going back to 1.4.79 is safe.
+
+---
+
 ## 1.4.79 (2026-12-09)
 
 ### What changed for your village

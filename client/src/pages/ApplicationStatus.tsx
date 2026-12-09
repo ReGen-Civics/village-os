@@ -14,9 +14,11 @@
  * the doors in one column; a desktop keeps the seed and whose move it is
  * standing on the left while the rest is read on the right.
  */
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useParams } from "wouter";
 import Layout from "@/components/Layout";
+// Asking for social links, then a headshot, on an application sent before the form asked (the lead, 8 Dec 2026).
+const FacesAsk = lazy(() => import("@/components/openProposal/FacesAsk"));
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FEATURED, DOOR, EYEBROW, FIELD, H1, H2, HINT, LABEL, LINK, TILE, WORLD } from "@/components/journey/look";
 import { ArrowRight, Check } from "lucide-react";
 import { SeedOfLife } from "@/components/journey/nature";
@@ -504,6 +506,11 @@ export default function ApplicationStatus() {
               </div>
               <div className="space-y-6">
             {view.six && trail}
+            {ref.startsWith("op-") && (
+              <Suspense fallback={null}>
+                <FacesAsk applicationRef={ref} token={token} />
+              </Suspense>
+            )}
             {/* One button per action, each saying done or to do (the lead, 27 Nov 2026: "easy to see and click
                 buttons so each stage for them is really easy to track and participate in"). */}
             {view.tasks && (
