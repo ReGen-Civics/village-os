@@ -1,31 +1,71 @@
 // @vitest-environment jsdom
 /**
- * THE MEMBER PORTAL'S TABS, round 2 of the menu (the lead, 27 Nov 2026: "I'm also looking at the member portal and I'm
- * seeing some things could be rearranged here too, following the same logic"). The member's own tabs never read as the
- * village's pages the site menu names Quests, Roles and Treasury; the ids stay, so every /profile#anchor still opens
- * its tab. The door to proposing moved to My work and My roles; the hero stays on Today.
+ * THE SHEET'S TABS (B+, the lead's pick, 8 Dec 2026): Road, Roles, Powers, Inventory and Party, a real tablist at
+ * every width, one panel at a time. Every /profile#anchor the rest of the app links to still opens its place: a tab,
+ * or the quest log above them ("log"). The earlier round's tabs (Today, My work, My roles, My treasury, Sheet) were
+ * the phone's alone.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { I18nProvider } from "@lingui/react";
 import { i18n } from "@lingui/core";
-import ProfileTabs, { PLACE_KEY, PROFILE_TABS, TAB_OF_ANCHOR, cameBack, savePlace, savedPlace, scrollWhenShown, tabOfAnchor } from "./ProfileTabs";
+import ProfileTabs, { PLACE_KEY, PROFILE_TABS, TAB_OF_ANCHOR, cameBack, panelId, savePlace, savedPlace, scrollWhenShown, tabOfAnchor } from "./ProfileTabs";
 
 i18n.load("en", {});
 i18n.activate("en");
 
-describe("the member portal's tabs", () => {
-  it("are Today, My work, My roles, My treasury and Sheet, five at most", () => {
+describe("the sheet's tabs", () => {
+  it("are Today, Road, Roles, Powers, Inventory and Party, as a tablist with counts where there are some", () => {
     render(
       <I18nProvider i18n={i18n}>
-        <ProfileTabs tab="today" onTab={() => {}} />
+        <ProfileTabs tab="today" onTab={() => {}} counts={{ roles: 3, powers: 28, party: 0 }} />
       </I18nProvider>,
     );
-    const names = screen.getAllByRole("button").map((b) => b.textContent?.trim());
-    expect(names).toEqual(["Today", "My work", "My roles", "My treasury", "Sheet"]);
-    expect(PROFILE_TABS.length).toBeLessThanOrEqual(5);
+    expect(screen.getByRole("tablist")).toBeTruthy();
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((b) => b.textContent?.trim())).toEqual(["Today", "Road", "Roles3", "Powers28", "Inventory", "Party", "Agents"]);
+    expect(PROFILE_TABS.length).toBeLessThanOrEqual(7);
+    expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+    expect(tabs[0].getAttribute("aria-controls")).toBe(panelId("today"));
+    // Only the selected tab is in the page's tab order; the arrows move between the rest.
+    expect(tabs.map((b) => b.tabIndex)).toEqual([0, -1, -1, -1, -1, -1, -1]);
+  });
+
+  it("move and select with the arrow keys, Home and End, wrapping at the ends", () => {
+    const chosen: string[] = [];
+    render(
+      <I18nProvider i18n={i18n}>
+        <ProfileTabs tab="today" onTab={(t) => chosen.push(t)} />
+      </I18nProvider>,
+    );
+    const road = screen.getByRole("tab", { name: "Today" });
+    fireEvent.keyDown(road, { key: "ArrowRight" });
+    fireEvent.keyDown(road, { key: "ArrowLeft" });
+    fireEvent.keyDown(road, { key: "End" });
+    fireEvent.keyDown(road, { key: "Home" });
+    expect(chosen).toEqual(["road", "agents", "agents", "today"]);
+  });
+
+  it("say the chosen tab in the address, replaced and never pushed, and Today clears it", () => {
+    history.replaceState({ kept: 1 }, "", "/profile#cash-owed");
+    const before = history.length;
+    const chosen: string[] = [];
+    render(
+      <I18nProvider i18n={i18n}>
+        <ProfileTabs tab="today" onTab={(t) => chosen.push(t)} />
+      </I18nProvider>,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Road" }));
+    expect(window.location.hash).toBe("#road");
+    // The reader's saved place stays in the entry.
+    expect(history.state).toEqual({ kept: 1 });
+    expect(tabOfAnchor("road")).toBe("road");
+    fireEvent.click(screen.getByRole("tab", { name: "Today" }));
+    expect(window.location.hash).toBe("");
+    expect(history.length).toBe(before);
+    expect(chosen.slice(-2)).toEqual(["road", "today"]);
   });
 
   it("hands the browser its own scroll restore back as the profile goes, whatever it found", () => {
@@ -34,24 +74,31 @@ describe("the member portal's tabs", () => {
     history.scrollRestoration = "manual";
     const { unmount } = render(
       <I18nProvider i18n={i18n}>
-        <ProfileTabs tab="today" onTab={() => {}} />
+        <ProfileTabs tab="road" onTab={() => {}} />
       </I18nProvider>,
     );
     unmount();
     expect(history.scrollRestoration).toBe("auto");
   });
 
-  it("keep their ids, so the anchors the rest of the app links to still open them", () => {
-    expect(TAB_OF_ANCHOR["my-tasks"]).toBe("quests");
-    expect(TAB_OF_ANCHOR["cash-owed"]).toBe("treasury");
-    expect(TAB_OF_ANCHOR["sheet-paths"]).toBe("sheet");
+  it("open the place each anchor the rest of the app links to lives on", () => {
+    expect(TAB_OF_ANCHOR["my-tasks"]).toBe("log");
+    expect(TAB_OF_ANCHOR["waiting"]).toBe("log");
+    expect(TAB_OF_ANCHOR["cash-owed"]).toBe("inventory");
+    expect(TAB_OF_ANCHOR["ledger"]).toBe("inventory");
+    expect(TAB_OF_ANCHOR["sheet-paths"]).toBe("road");
+    expect(TAB_OF_ANCHOR["invite"]).toBe("party");
+    expect(TAB_OF_ANCHOR["powers"]).toBe("powers");
+    // The Road's fold of the member's own words opens for a link into it (/profile#gene-keys from the Gene Keys page).
+    expect(TAB_OF_ANCHOR["gene-keys"]).toBe("words");
+    expect(TAB_OF_ANCHOR["journal"]).toBe("words");
   });
 
-  it("open My roles for the role cards, the section and each role, and the Sheet for a path's card", () => {
+  it("open Roles for the role cards, the section and each role, and the Road for a path's card", () => {
     expect(tabOfAnchor("sheet-roles")).toBe("roles");
     expect(tabOfAnchor("role-seat-garden")).toBe("roles");
     expect(tabOfAnchor("my-moon")).toBe("roles");
-    expect(tabOfAnchor("path-resident")).toBe("sheet");
+    expect(tabOfAnchor("path-resident")).toBe("road");
     expect(tabOfAnchor("nowhere")).toBeUndefined();
   });
 
@@ -313,10 +360,16 @@ describe("the member portal's tabs", () => {
     }
   });
 
-  it("keep the hero on Today, and put the door to proposing on My work and My roles", () => {
+  it("stand at the top of the page, with the plate and the quest log on Today", () => {
     const page = readFileSync(resolve(__dirname, "../../pages/Profile.tsx"), "utf8");
-    const before = (marker: string) => page.slice(Math.max(0, page.indexOf(marker) - 400), page.indexOf(marker));
-    expect(before("<ProfileHero")).toMatch(/tabOf\("today"\)\}>\s*$/);
-    expect(before("<ProposeBanner")).toContain('tabOf(["quests", "roles"])');
+    const tabsAt = page.indexOf("<ProfileTabs");
+    const todayAt = page.indexOf('panelId("today")');
+    expect(tabsAt).toBeGreaterThan(-1);
+    expect(tabsAt).toBeLessThan(todayAt);
+    expect(page.indexOf("<SheetTopRow")).toBeGreaterThan(todayAt);
+    expect(page.indexOf("<ProfileHero")).toBeGreaterThan(todayAt);
+    const roles = page.slice(page.indexOf('"roles",'), page.indexOf('"powers",', page.indexOf('"roles",')));
+    expect(roles).toContain("<ProposeBanner");
+    expect(roles).toContain("<RolesBand");
   });
 });

@@ -514,6 +514,51 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect((await download(href.replace(/pf-[0-9a-f]+$/, "..%2F..%2Fsecret"), FOUNDER.id)).status).toBe(404);
     });
 
+    it("THEIR PHOTO AND SOCIAL LINKS (the lead, 8 Dec 2026): a decider reads both and the photo door serves the picture; another member, the connector and a made-up proposal read nothing", async () => {
+      const before = state.sent.length;
+      const pic = Buffer.alloc(64, 7);
+      Buffer.from("RIFF").copy(pic, 0);
+      Buffer.from("WEBP").copy(pic, 8);
+      const part = new FormData();
+      part.append("kind", "photo");
+      part.append("part", new Blob([new Uint8Array(pic)]), "me.webp");
+      const staged = await fetch(`${base}/api/open-proposals/parts`, { method: "POST", body: part }); // module-review-ok: a test calling its own local server
+      expect(staged.status, await staged.clone().text()).toBe(200);
+      const res = await fetch(`${base}/api/open-proposals`, { // module-review-ok: a test calling its own local server
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: "Rowan Field", email: "photo1@example.test", roles: [{ roleId: gate, note: "I open gates for a living." }], why: "I live up the road and the gate is always shut.", aim: "The gate opens at dawn every day.", socials: ["https://www.instagram.com/rowan.test"], parts: { photo: [(await staged.json()).id] } }),
+      });
+      expect(res.status, await res.clone().text()).toBe(200);
+      const mail = state.sent[before];
+      const id = mail.idempotencyKey.split(":")[1];
+      expect((await call("POST", "/api/open-proposals/confirm", { token: tokenOf(mail) }, null)).status).toBe(200);
+      const faces = (await page(id, FOUNDER.id)).body.proposal.faces;
+      expect(faces).toEqual({ photo: `/api/governance/open-proposals/${id}/photo`, socials: ["https://www.instagram.com/rowan.test"] });
+      const ok = await download(faces.photo, FOUNDER.id);
+      expect(ok.status).toBe(200);
+      expect(ok.headers.get("content-type")).toBe("image/webp");
+      expect(ok.headers.get("cache-control")).toBe("private, no-store");
+      expect(ok.headers.get("content-security-policy")).toContain("sandbox");
+      expect(Buffer.from(await ok.arrayBuffer()).equals(pic)).toBe(true);
+      // Mo decides nothing: no faces, no photo.
+      const mo = await page(id, MO.id);
+      expect(mo.body.proposal.faces).toBeNull();
+      expect(JSON.stringify(mo.body)).not.toContain("instagram");
+      expect((await download(faces.photo, MO.id)).status).toBe(404);
+      // Through the connector, whoever's agent it is: as if there were no photo.
+      state.viewer = FOUNDER.id;
+      try {
+        expect((await fetch(`${base}${faces.photo}`, { headers: { "x-village-connector": "1" } })).status).toBe(404); // module-review-ok: a test calling its own local server
+      } finally {
+        state.viewer = null;
+      }
+      // A proposal with no photo: as if there were none; and with no socials the page says so with an empty list.
+      const plain = await withFiles("photo2@example.test");
+      expect((await page(plain, FOUNDER.id)).body.proposal.faces).toEqual({ photo: null, socials: [] });
+      expect((await download(`/api/governance/open-proposals/${plain}/photo`, FOUNDER.id)).status).toBe(404);
+    });
+
     it("a holder of the power reads none of their own proposal's links or files", async () => {
       // One application per role per address while it waits (shared/applicationAgain.ts): close this address's earlier ones first.
       await q("UPDATE open_role_proposals SET status = 'withdrawn', decided_at = NOW(3) WHERE email = ? AND status = 'confirmed'", [HAS.email]);

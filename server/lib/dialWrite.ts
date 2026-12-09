@@ -42,6 +42,7 @@ import { closedAtLaunchRefusal, closesAtLaunch, voteRuleDialClosed } from "./lau
 import { setVariable } from "./variables";
 import { SOURCE_CAP_KEYS, WEIGHT_CAP_ON_KEY, WEIGHT_CAP_PCT_KEY } from "./governanceWeights";
 import { refusalWords } from "./refuse";
+import { askedGroupRefusal } from "./minYesCheck";
 
 /** The dials a started Game answers for itself: the mode and token by a governance_mode ballot, the caps by a proposal. */
 export const WEIGHT_KEYS_AFTER_START = new Set<string>(["governance.weight_mode", "governance.weight_token", WEIGHT_CAP_ON_KEY, WEIGHT_CAP_PCT_KEY, ...SOURCE_CAP_KEYS]);
@@ -297,6 +298,11 @@ export async function writeDial(
     // is a refusal the member meets and the admin never sees.
     if (slug.length > 120) return { status: 400, body: { ...refusalWords("dial.hyphaSpaceSlugCannotLonger", "A Hypha space slug cannot be longer than 120 characters.") } };
   }
+
+  // A minimum of yeses no round can reach, or consenting roles that would leave the stored one unreachable, leaves
+  // every round open for good (the lead, 8 Dec 2026, #2389 and finding 57). The change set runs the same check.
+  const unreachable = await askedGroupRefusal(getPool(), { [key]: String(raw) });
+  if (unreachable) return { status: 400, body: { ...unreachable.words } };
 
   const result = await setVariable(getPool(), key, String(raw));
   if (!result.ok) return { status: 400, body: { error: result.error } };

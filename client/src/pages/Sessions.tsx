@@ -86,6 +86,7 @@ import { useModules } from "@/modules/ModuleProvider";
 import { useSessionWords } from "@/components/sessions/sessionWords";
 import { useRhythmWords } from "@/components/sessions/rhythmWords";
 import { LIBRARY_COPY } from "@/components/sessions/libraryCopy";
+import { formatDate } from "@/i18n/format";
 
 /** How often the list asks whether a room opened or closed, while the tab is visible. */
 const LIST_POLL_MS = 30_000;
@@ -343,7 +344,7 @@ export default function Sessions() {
    * with its title box focused. Nothing is sent until the person opens it.
    */
   const getReady = (row: ComingUpRow) => {
-    const day = new Date(row.next.at).toLocaleDateString(undefined, { day: "numeric", month: "long", timeZone: load.kind === "ready" ? load.data.comingUp.zone : undefined });
+    const day = formatDate(new Date(row.next.at), { day: "numeric", month: "long", timeZone: load.kind === "ready" ? load.data.comingUp.zone : undefined });
     setTitle(RY.roomTitle(row.circleName, day));
     setCircleId(row.circleId);
     setDuration(String(row.durationMin));

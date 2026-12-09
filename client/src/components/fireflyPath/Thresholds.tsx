@@ -33,6 +33,8 @@ import { OPEN_CONFIRM_HOURS, type StepAfterSubmit } from "@shared/openProposals"
 import { confirmBy, inboxFor, replyByMoons } from "./stones";
 import { ownStatusPath, stepsFrom } from "./sentNote";
 export { confirmedFrom } from "./sentNote";
+import { Notice, prefersStill } from "./Notice";
+export { Notice, prefersStill };
 import { AnotherRoleDoor } from "./RestoredNote";
 import { applyWordT } from "./applyWordsT";
 import { useOptionalAuth } from "@/contexts/AuthContext";
@@ -91,9 +93,6 @@ export interface SentNote {
   steps?: StepAfterSubmit[];
 }
 
-export function prefersStill(): boolean {
-  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 
 export function Shell({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
@@ -106,18 +105,6 @@ export function Shell({ children, wide = false }: { children: React.ReactNode; w
   );
 }
 
-export function Notice({ title, children }: { title: string; children: React.ReactNode }) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
-  return (
-    <section aria-live="polite" className="rounded-2xl border border-border bg-card p-8 shadow-sm">
-      <h1 ref={heading} tabIndex={-1} className="font-display text-3xl font-bold text-card-foreground outline-none">
-        {title}
-      </h1>
-      <div className="mt-3 text-muted-foreground">{children}</div>
-    </section>
-  );
-}
 
 /** A day and time in the reader's own language and zone, for a dated step. */
 function whenWords(d: Date, withTime: boolean): string {

@@ -68,6 +68,82 @@ export function ranksOf(nets: ReadonlyMap<string, number>): Map<string, number> 
   return out;
 }
 
+/**
+ * A VOTE IS FOR ONE ROLE APPLICATION (the lead, 8 Dec 2026: "up and down votes must count per role application, not per
+ * person across all their roles"). A proposal for two roles stands in both roles' sections, and each role has its own
+ * votes. A card that names no role (a form, a conversation) has one vote for the card, under the role ''.
+ *
+ * A vote from before (0447's `gate_card_votes`, one per person and application) counts for every role of its
+ * application until that person votes on a role: their vote on that role then stands in front of it there (a "none" on
+ * a role is kept as a 0 for just that). Nothing old is moved or deleted.
+ */
+export interface RoleVotes {
+  rank: number;
+  mine: VoteChoice;
+  up?: number;
+  down?: number;
+}
+
+/** A role id a vote may be for: '' (the card itself) or an id of the shape roles have. */
+export function parseVoteRole(raw: unknown): string | null {
+  if (raw === undefined || raw === null || raw === "") return "";
+  return typeof raw === "string" && /^[A-Za-z0-9_.:-]{1,64}$/.test(raw) ? raw : null;
+}
+
+/** The key one role application's votes are counted and ranked under. */
+export const roleVoteKey = (ref: string, roleId: string): string => `${ref}\u001f${roleId}`;
+
+/** One person's vote as kept: 1 up, -1 down, 0 none (kept on a role only to stand in front of an older vote). */
+export interface KeptVote {
+  ref: string;
+  userId: string;
+  vote: number;
+}
+
+/**
+ * Each role application's votes, person by person: their vote on the role where they gave one, else their vote from
+ * before on the whole application. Only the role applications someone has voted on by role are here; any other role of
+ * an application counts its votes from before, which `wholeVotes` gives. PURE.
+ */
+export function roleVotesOf(before: readonly KeptVote[], byRole: ReadonlyArray<KeptVote & { roleId: string }>): Map<string, Map<string, number>> {
+  const old = wholeVotes(before);
+  const out = new Map<string, Map<string, number>>();
+  for (const v of byRole) {
+    const key = roleVoteKey(v.ref, v.roleId);
+    if (!out.has(key)) out.set(key, new Map(old.get(v.ref) ?? []));
+  }
+  for (const v of byRole) out.get(roleVoteKey(v.ref, v.roleId))!.set(v.userId, v.vote);
+  return out;
+}
+
+/** The votes from before, person by person, by application. PURE. */
+export function wholeVotes(before: readonly KeptVote[]): Map<string, Map<string, number>> {
+  const out = new Map<string, Map<string, number>>();
+  for (const v of before) {
+    const m = out.get(v.ref) ?? new Map<string, number>();
+    m.set(v.userId, v.vote);
+    out.set(v.ref, m);
+  }
+  return out;
+}
+
+/** Ups and downs among one set of votes (a 0 counts for neither). PURE. */
+export function tallyOf(votes: ReadonlyMap<string, number> | undefined): { up: number; down: number } {
+  let up = 0;
+  let down = 0;
+  for (const v of Array.from(votes?.values() ?? [])) {
+    if (v > 0) up += 1;
+    else if (v < 0) down += 1;
+  }
+  return { up, down };
+}
+
+/** One role application's votes from a card as served: its role's own, else the card's (the votes from before). PURE. */
+export function votesForRole(card: CardVotes | undefined, roleId: string): RoleVotes | undefined {
+  if (!card) return undefined;
+  return card.roles?.[roleId] ?? { rank: card.rank, mine: card.mine, ...(card.up !== undefined ? { up: card.up, down: card.down } : {}) };
+}
+
 /** One card's votes, as served to one reader. `up` and `down` only when they may see totals. */
 export interface CardVotes {
   /** The order alone (`ranksOf`): higher goes first; 0 for a card nobody has voted ahead or behind. */
@@ -78,6 +154,8 @@ export interface CardVotes {
   down?: number;
   /** How many comments the card has (people's notes on one card, not a count of applicants). */
   comments: number;
+  /** Each role application someone has voted on by role (`votesForRole` reads the rest from the card itself). */
+  roles?: Record<string, RoleVotes>;
 }
 
 export interface GateCardsRead {
@@ -123,7 +201,11 @@ export interface GateComment {
  * THE CARDS RANKED BY PEOPLE'S VOTES: the higher rank first, and within a rank the order they arrived (`byArrival`,
  * the board's own). PURE; it returns a new array.
  */
-export function rankedByVotes<T extends { ref: string }>(cards: readonly T[], read: Pick<GateCardsRead, "cards"> | null, byArrival: (a: T, b: T) => number): T[] {
-  const rank = (c: T) => read?.cards[c.ref]?.rank ?? 0;
+export function rankedByVotes<T extends { ref: string }>(cards: readonly T[], read: Pick<GateCardsRead, "cards"> | null, byArrival: (a: T, b: T) => number, roleOf?: (c: T) => string | null): T[] {
+  // In a role's section the order is that role application's votes; elsewhere the card's own.
+  const rank = (c: T) => {
+    const role = roleOf?.(c);
+    return (role != null ? votesForRole(read?.cards[c.ref], role)?.rank : read?.cards[c.ref]?.rank) ?? 0;
+  };
   return [...cards].sort((a, b) => rank(b) - rank(a) || byArrival(a, b));
 }

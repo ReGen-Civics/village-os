@@ -21,7 +21,7 @@
  */
 import { useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
-import { SESSION_DISCARD_COPY as C } from "@shared/sessions";
+import { useDiscardWords, type DiscardWords } from "./roomStageWords";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -37,10 +37,10 @@ import { BTN_DANGER, BTN_DANGER_QUIET, BTN_SECONDARY } from "./roomUi";
 /** What the door answered, in the shape every room write hands back. */
 export type DiscardAnswer = { ok: true } | { ok: false; error: string };
 
-const WORDS = {
+const wordsOf = (C: DiscardWords) => ({
   discard: { button: C.discardButton, title: C.discardTitle, body: C.discardBody, keep: C.keep, yes: C.discard, busy: C.discarding },
   delete: { button: C.deleteButton, title: C.deleteTitle, body: C.deleteBody, keep: C.keepRecord, yes: C.delete, busy: C.deleting },
-} as const;
+});
 
 export default function DiscardSession({
   kind,
@@ -53,7 +53,8 @@ export default function DiscardSession({
   /** The server said yes: leave for the list. */
   onGone: () => void;
 }) {
-  const w = WORDS[kind];
+  const C = useDiscardWords();
+  const w = wordsOf(C)[kind];
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

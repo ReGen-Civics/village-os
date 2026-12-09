@@ -45,10 +45,11 @@ import { LimitsAtTop } from "@/components/form/LimitSigns";
 import { attachedBytes, attachmentRoom } from "@/components/openProposal/uploadSize";
 import { sendApplication } from "@/components/openProposal/sendParts";
 import { limitProblems } from "@/components/fireflyPath/limitProblems";
-import { EMPTY_VOICE, useAskBeforeLeaving, VoiceClipsProvider, VoiceInvite, applicationClipLimits, type VoiceClipLimits, type VoiceState } from "@/components/voice/VoiceInvite";
+import { EMPTY_VOICE, useAskBeforeLeaving, VoiceClipsProvider, VoiceInvite, applicationClipLimits, type VoiceState } from "@/components/voice/VoiceInvite";
 import type { PieceSuggestion } from "@/components/roleCard/ShapeTheRole";
 import { MembershipAtApplication, type MembershipChoice } from "@/components/openProposal/MembershipAtApplication";
-import { AttachmentFields, linksToSend } from "@/components/openProposal/ProposalAttachments";
+import { linksToSend } from "@shared/proposalAttachments";
+import { AttachmentFields, useApplicantFaces } from "@/components/openProposal/applicantFacesForm";
 import type { ProposalLink } from "@shared/proposalAttachments";
 import { AskSera, DraftMark } from "@/components/proposalDrafts/AskSera";
 import { goalsFromDraft, isTextDraft, placeDraftGoals, unconfirmedDrafts, type DraftMarks, type DraftableGoal } from "@shared/seraDrafts";
@@ -58,7 +59,7 @@ import { CARD_LIMITS } from "@shared/openProposalCard";
 import { BreathingLoader } from "@/components/natural";
 import { AboutYouFacts, ReferencesBlock, EMPTY_ABOUT_YOU, aboutYouBody, aboutYouOf, aboutYouProblem, placeGaps, type AboutYouValue } from "@/components/openProposal/AboutYou";
 import { civilDayWords } from "@shared/seasonPlans";
-import { termOf, type OpenProposalTerm } from "@shared/openProposalTerm";
+import { termOf } from "@shared/openProposalTerm";
 import { useLingui } from "@lingui/react/macro";
 import { i18n } from "@/i18n/i18n";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -67,6 +68,7 @@ import { ArrowLeft } from "lucide-react";
 import { doorBackOf } from "@shared/seatApplyLinks";
 import { EYEBROW, FIELD as LOOK_FIELD, HINT, LABEL, TILE, WORLD } from "@/components/journey/look";
 import Layout from "@/components/Layout";
+import type { FormRole, FormState } from "@/components/fireflyPath/proposeFormTypes";
 import { Beside, goToProblem, roleFromLink, showRoleInAddress, targetFor, type FormProblem } from "@/components/fireflyPath/applyPage";
 import type { ExtraRole } from "@/components/fireflyPath/MoreRoles";
 import { LazyStateNote } from "@/components/ComingSoonLazy";
@@ -77,14 +79,15 @@ import { useFocusedFieldInView, useKeyboardInset } from "@/lib/keyboardInset";
 import { IKIGAI_KEY, ikigaiFromStored, whyFromIkigai } from "@shared/roleDiscover";
 import { OPEN_AIM_MAX, OPEN_ANONYMISE_DAYS, OPEN_APPLY_ROLES, OPEN_CONFIRM_HOURS, OPEN_WHY_MAX, OPEN_WORDS, SELF_KNOWLEDGE_MAX } from "@shared/openProposals";
 import { addressProblem } from "@shared/comms/address";
-import { foundingSetupOf, type FoundingSetup } from "@shared/foundingApplication";
+import { foundingSetupOf } from "@shared/foundingApplication";
 import TermsEight, { draftTerms, EMPTY_TERMS_STEP, splitBody, splitOfDraft, withCardChoice, type TermsStepValue } from "@/components/governance/TermsEight";
-import { judgeTermsStep, writtenKeys, type TermsWords } from "@shared/termsWords";
+import { judgeTermsStep, writtenKeys } from "@shared/termsWords";
 import { termsRefusal } from "@/components/governance/parsedChecks";
 import { Practicalities, SeasonServes, browserTimeZone, goalsToFirstMoon, type Practical } from "@/components/openProposal/RoleCardBridge";
 import { MoonText } from "@/components/MoonWord";
 import { APPLY_MINUTES, LAST_STONE, STONES, enterWalksOn, onStone, orderByStone, ownsKeys, stoneOfField, swipeStep } from "@/components/fireflyPath/stones";
-import { Notice, SentThreshold, prefersStill, type SentNote } from "@/components/fireflyPath/Thresholds";
+import { Notice, prefersStill } from "@/components/fireflyPath/Notice";
+import type { SentNote } from "@/components/fireflyPath/Thresholds";
 import { confirmedFrom } from "@/components/fireflyPath/sentNote";
 import StoneBar from "@/components/fireflyPath/StoneBar";
 import { recordingsReview, reviewExtras } from "@/components/fireflyPath/reviewExtras";
@@ -101,7 +104,7 @@ import { RememberOnDevice } from "@/components/fireflyPath/RememberOnDevice";
 import { remembersByDefault } from "@/components/fireflyPath/applyRemember";
 import { needsSafetyNet, type SendFailure } from "@/components/fireflyPath/applySendFailure";
 import MicInput from "@/components/form/MicInput";
-export { ConfirmProposal } from "@/components/fireflyPath/Thresholds"; // The confirmation link lives with the other threshold; App.tsx and the tests still find it here.
+const SentThreshold = lazy(() => import("@/components/fireflyPath/Thresholds").then((m) => ({ default: m.SentThreshold }))); // After sending, off the first view; App.tsx loads the confirm link's page from there too.
 export { firstUnanswered } from "@/components/fireflyPath/applyPage";
 // Roles added to one application (the lead, 17 Nov 2026): loaded with The terms, off the first view.
 const MoreRoles = lazy(() => import("@/components/fireflyPath/MoreRoles"));
@@ -119,29 +122,6 @@ const ResumedNote = lazy(() => import("@/components/fireflyPath/SaveLater").then
 const FIELD = `${LOOK_FIELD} py-3`;
 /** Nothing a season goal does not have: the "serves" list a card sends is at most this long (shared/openProposalCard.ts). */
 const SERVES_MAX = CARD_LIMITS.serves;
-
-interface FormRole {
-  id: string;
-  name: string;
-  circle: string;
-  aim: string | null;
-  accountabilities?: string[];
-  timeCommitment?: string | null;
-  /** The role's suggested wording for the eight settings and the commitment it asks (joining lane PR 3). */
-  terms?: { words?: TermsWords; commitmentPct?: number | null }; commitmentMin?: number | null; payCeiling?: import("@shared/roleCardSections").PayCeiling | null; payShape?: import("@shared/proposalSplit").ShapeShare[]; // the commitment range (Rye, 14 Nov 2026) and the split in force (17 Nov)
-  conversations?: Array<{ role: string; minutes: number; finalApproval?: boolean }>; held?: boolean; stillRecruiting?: boolean;
-  bookingUrl?: string | null;
-  /** A check happens for this role whatever the references say (0370). */
-  alwaysChecked?: boolean;
-  opensLater?: boolean; // opens after the founding team (Rye, 14 Nov 2026): OpensLaterNote
-  comingSoon?: boolean; futureVenture?: boolean; // 16 Nov 2026: StateNote in place of OpensLaterNote
-}
-
-type FormState =
-  | { kind: "loading" }
-  | { kind: "closed"; message: string }
-  | { kind: "open"; village: string; season: { id: string; name: string | null; startsOn: string } | null; term: OpenProposalTerm | null; goals: Array<{ id: string; text: string }>; roles: FormRole[]; setup: FoundingSetup; clips: VoiceClipLimits; lettersTick: string | null }
-  | { kind: "failed" };
 
 /** The form's page: the sheet's night ground, wide enough on a desk for the role beside the step. */
 function Shell({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
@@ -191,6 +171,7 @@ export default function ProposeARole() {
   /** Links to their work and files, for the deciders only (Rye, 10 Nov 2026). Files are never saved in the draft. */
   const [links, setLinks] = useState<ProposalLink[]>([]);
   const [files, setFiles] = useState<File[]>([]);
+  const faces = useApplicantFaces(); // their photo and social links, both optional (the lead, 8 Dec 2026)
   const [voice, setVoice] = useState<VoiceState>(EMPTY_VOICE); // Their voice note, sent only with their tick (components/voice/VoiceInvite.tsx).
   /** About you: facts, references and the consent (components/openProposal/AboutYou.tsx). */
   const [about, setAbout] = useState<AboutYouValue>(EMPTY_ABOUT_YOU);
@@ -500,11 +481,12 @@ export default function ProposeARole() {
         locale: i18n.locale,
         ...(membership.kind === "aligned" ? { membership: { letterVersion: membership.letterVersion } } : {}), ...(lettersYes ? { lettersYes: true } : {}),
         ...(linksToSend(links).length ? { links: linksToSend(links) } : {}),
+        ...faces.body,
         ...aboutYouBody(about, anyAlwaysChecked), ...(pieceSuggestions.length ? { pieceSuggestions } : {}), ...splitBody(termsStep), ...(termsStep.payAsk && (termsStep.payAsk.kind === "negotiate" || termsStep.payAsk.monthly > 0) ? { payAsk: termsStep.payAsk } : {}),
       };
       // Each file, take and clip goes first in a request of its own, inside the host's five minutes, and then the
       // application naming them; every request has its own window for its size (components/openProposal/sendParts.ts).
-      const res = await sendApplication(proposal, files, voice, { link: link || undefined, signal: stop.signal });
+      const res = await sendApplication(proposal, files, voice, { link: link || undefined, signal: stop.signal, photo: faces.photo });
       const data = await res.json().catch(() => ({}));
       // The letter changed while they read it: show it again, untick, and say so.
       if (!res.ok && data?.field === "membership") setLetterRead((n) => n + 1);
@@ -617,7 +599,7 @@ export default function ProposeARole() {
   if (sent) {
     // Another role: back to the open roles; the next one starts from what they wrote here (fireflyPath/applyCarry.ts).
     const another = form.roles.length > 1 ? () => { setSent(null); setRoleId(null); setStone(0); setReached(0); setRestored(false); showRoleInAddress(null); window.scrollTo?.({ top: 0 }); } : undefined;
-    return <SentThreshold sent={sent} roles={role ? [role, ...extraRoles.filter((r): r is FormRole => !!r)] : []} onFixAddress={() => { setSent(null); goTo(stoneOfField("email"), { target: "#propose-email" }); }} onAnother={another} />;
+    return <Suspense fallback={<Shell><BreathingLoader label={t({ message: "Opening the proposal", context: "founding application" })} showLabel /></Shell>}><SentThreshold sent={sent} roles={role ? [role, ...extraRoles.filter((r): r is FormRole => !!r)] : []} onFixAddress={() => { setSent(null); goTo(stoneOfField("email"), { target: "#propose-email" }); }} onAnother={another} /></Suspense>;
   }
 
   // Only when a door sent the visitor here with `from`; a shared link stands on its own.
@@ -883,6 +865,7 @@ export default function ProposeARole() {
                   together={{ voiceBytes: attachedBytes([], voice), room: attachmentRoom(form.clips.max) }}
                   invalid={error && (error.field === "links" || error.field === "files") ? { field: error.field, message: error.message } : null}
                 />
+                {faces.fields(error)}
               </div>
               <div hidden={pane !== 2} data-about-pane="2" className="grid gap-6">
                 <ReferencesBlock value={about} onChange={setAbout} idPrefix="propose-about" alwaysChecked={anyAlwaysChecked} invalid={problems.some((p) => p.field === "checkConsent" || p.field === "references")} />

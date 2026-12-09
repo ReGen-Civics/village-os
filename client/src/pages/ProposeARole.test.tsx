@@ -27,7 +27,8 @@ vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: Reac
 const auth = vi.hoisted(() => ({ user: null as null | { name: string; email: string } }));
 vi.mock("@/contexts/AuthContext", () => ({ useOptionalAuth: () => ({ user: auth.user }) }));
 
-import ProposeARole, { ConfirmProposal, firstUnanswered } from "./ProposeARole";
+import ProposeARole, { firstUnanswered } from "./ProposeARole";
+import { ConfirmProposal } from "@/components/fireflyPath/Thresholds";
 
 const GOALS = [
   { id: "g-team", text: "Build the team that can build the village" },
@@ -935,7 +936,7 @@ describe("what the form kept from the Firefly Path", () => {
     expect(posted[0].body.links).toEqual([{ label: "Gates I built", url: "https://gates.example.org/rowan" }]);
     // The file went first, in a request of its own (the host's five-minute body limit), and the proposal names it.
     expect(partsSent.map((p) => [p.kind, p.file.name])).toEqual([["files", "portfolio.pdf"]]);
-    expect(posted[0].body.parts).toEqual({ files: [`up-${"1".padStart(32, "0")}`], voice: [], clips: [] });
+    expect(posted[0].body.parts).toEqual({ files: [`up-${"1".padStart(32, "0")}`], voice: [], clips: [], photo: [] });
     expect(sentAs[0]).toEqual({ files: [], headers: { "Content-Type": "application/json" } });
   });
 

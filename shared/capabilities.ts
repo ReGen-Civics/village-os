@@ -1659,8 +1659,14 @@ export function hasCapability(cap: Capability, ctx: CapabilityCtx): boolean {
 //
 //   runs     the room's facilitator, or an admin
 //   notes    whoever runs it, or the room's secretary
-//   settles  resolving or dismissing an item: the facilitator, the secretary,
-//            whoever brought the item, or an admin (`maySettleRoomItem`)
+//   settles  resolving or dismissing an item for a circle: the facilitator,
+//            the secretary, whoever brought the item, or an admin
+//            (`maySettleRoomItem`)
+//   no circle  an item for no circle shows in every room, so it is resolved
+//            or dismissed only by whoever brought it, or a host of a session
+//            that has it on its agenda (`mayResolveOrDismissRoomItem`; the
+//            lead, 8 Dec 2026, QA findings 39 for Dismiss and 52 for
+//            Resolve). An admin is not enough here.
 //
 // The sessions code adds what is its own business on top: the room is open,
 // the person is in it, the item fits the room's circle.
@@ -1694,4 +1700,14 @@ export function roomRights(room: RoomHosts, who: { no: number | null; admin: boo
 /** May they resolve or dismiss an item from this room: a host of it, whoever brought the item, or an admin. */
 export function maySettleRoomItem(rights: RoomRights, broughtIt: boolean): boolean {
   return rights.admin || broughtIt || rights.facilitates || rights.secretary;
+}
+
+/**
+ * May they resolve or dismiss this item from this room. An item for a circle: as `maySettleRoomItem`. An item for no
+ * circle shows in every room, so only whoever brought it, or a host (facilitator or secretary) of a session that has
+ * it on its agenda (QA findings 39 and 52).
+ */
+export function mayResolveOrDismissRoomItem(rights: RoomRights, item: { broughtIt: boolean; hasCircle: boolean; onThisAgenda: boolean }): boolean {
+  if (item.hasCircle) return maySettleRoomItem(rights, item.broughtIt);
+  return item.broughtIt || (item.onThisAgenda && (rights.facilitates || rights.secretary));
 }

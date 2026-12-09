@@ -49,6 +49,23 @@ describe("kit/textBox: a field looks like a field at rest", () => {
     for (const against of ["ground", "panel", "panel-raised"]) expect(contrastRatio(night("edge"), night(against))).toBeGreaterThanOrEqual(3);
   });
 
+  it("inside the admin's own pages, reads the pane's tokens and never the garden's night", () => {
+    // Admin > Pages sits in the garden's kit-page, light in Golden Hour. The kit's names are resolved where they are
+    // declared, so without a set of its own on the pane a field there kept the garden's night ground on a light panel.
+    const block = (selector: string) => {
+      const at = css.indexOf(`${selector} {`);
+      expect(at, `kit.css declares ${selector}`).toBeGreaterThanOrEqual(0);
+      return css.slice(at, css.indexOf("}", at));
+    };
+    const names = (body: string) => Array.from(body.matchAll(/(--kit-[a-z-]+):/g), (m) => m[1]);
+    const kitNames = names(block(`:where([class*="kit-"])`));
+    expect(kitNames).toContain("--kit-ground");
+    const pane = block(`.admin-root, .admin-root :where([class*="kit-"])`);
+    expect(names(pane).sort()).toEqual([...kitNames].sort());
+    expect(pane).not.toMatch(/--garden-/);
+    expect(pane).toMatch(/--kit-ground:\s*var\(--background\)/);
+  });
+
   it("keeps a long placeholder to one line, cut at the box's edge with no dots", () => {
     const rule = /\[data-text-field\]::placeholder \{([^}]*)\}/.exec(css)![1];
     expect(rule).toMatch(/white-space:\s*nowrap/);
