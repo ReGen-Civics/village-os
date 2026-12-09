@@ -105,5 +105,8 @@ describe("the doors an edit uses", () => {
   it("reads the door's reply leniently", () => {
     expect(ownAnswersOf(null)).toBeNull();
     expect(ownAnswersOf({ answers: {}, files: [{ id: "pf-1", name: "a.pdf", size: 3 }, { nope: true }] })).toMatchObject({ open: false, files: [{ id: "pf-1", name: "a.pdf", size: 3 }], voice: null, edits: [] });
+    // Their links and whether a photo is there reach the form (the lead, 8 Dec 2026); none when the server kept them back.
+    expect(ownAnswersOf({ answers: {}, faces: { socials: ["https://social.example.test/fern", 7], photo: true } })?.faces).toEqual({ socials: ["https://social.example.test/fern"], photo: true });
+    expect(ownAnswersOf({ answers: {}, faces: null })?.faces).toBeNull();
   });
 });

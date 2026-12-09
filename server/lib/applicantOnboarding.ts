@@ -1364,12 +1364,17 @@ export interface OwnAnswers {
   /** A counter-offer is on the table: the pay and terms change only through it. */
   termsFixed: boolean;
   edits: ProposalEdit[];
+  /**
+   * Their social links and whether they sent a photo, for the form to open on. Null when the request came through an
+   * agent: both are for people's eyes alone (shared/applicantPhoto.ts), and only the applicant changes them.
+   */
+  faces: { socials: string[]; photo: boolean } | null;
 }
 
 /** The answers the form sends, by key: everything else on the body is the village's. */
 const OWN_ANSWER_KEYS = ["kind", "why", "aim", "card", "knowUs", "about", "references", "selfKnowledge", "pieceSuggestions", "links", "payAsk", "paySplit", "rampUp"] as const;
 
-export async function ownAnswersOf(deps: ReviewDeps, ref: string): Promise<OwnAnswers | null> {
+export async function ownAnswersOf(deps: ReviewDeps, ref: string, opts: { faces: boolean }): Promise<OwnAnswers | null> {
   if (kindOfRef(ref) !== "open") return null;
   const read = await trackFactsOf(deps, ref);
   if (!read) return null;
@@ -1395,6 +1400,7 @@ export async function ownAnswersOf(deps: ReviewDeps, ref: string): Promise<OwnAn
     voice: voice ? { transcript: voice.transcript ?? "", recordings: (voice.notes?.length ?? 0) + (voice.clips?.length ?? 0) } : null,
     termsFixed: counterOfferOf(stored.body.counterOffer) !== null,
     edits: readEdits(await proposals.proposalEditsOf(pool, ref)),
+    faces: opts.faces ? { socials: stored.body.socials ?? [], photo: !!stored.body.photo } : null,
   };
 }
 

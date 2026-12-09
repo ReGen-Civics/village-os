@@ -303,6 +303,59 @@ describe.skipIf(!configured)("the applicant edits their whole application, on a 
     expect(JSON.stringify(after.edits)).not.toContain("social.example.test");
   });
 
+  it("THEIR PHOTO AND LINKS CHANGE TOO (the lead, 8 Dec 2026: \"they can edit EVERYTHING\"): read back, replaced, taken off, by them alone", async () => {
+    const id = await confirmed("edit-photo@example.test");
+    const firstPic = Buffer.alloc(64, 7);
+    Buffer.from("RIFF").copy(firstPic, 0);
+    Buffer.from("WEBP").copy(firstPic, 8);
+    const sendPhoto = async (bytes: Buffer) => {
+      const fd = new FormData();
+      fd.append("kind", "photo");
+      fd.append("part", new Blob([new Uint8Array(bytes)]), "me.webp");
+      const res = await fetch(`${base}/api/open-proposals/parts`, { method: "POST", body: fd }); // module-review-ok: a test calling its own local server
+      expect(res.status).toBe(200);
+      return String(((await res.json()) as any).id);
+    };
+    // A photo and links sent with a change are kept in the application's own private folder.
+    expect((await edit(id, { socials: ["https://social.example.test/fern"], parts: { photo: [await sendPhoto(firstPic)] } })).status).toBe(200);
+    const one = (await bodyOf(id)).body;
+    expect(one.photo.id).toMatch(/^ph-[0-9a-f]{16}$/);
+    const firstFile = path.join(fileDir, id, `${one.photo.id}.${one.photo.kind}`);
+    expect(fs.existsSync(firstFile)).toBe(true);
+    // Read back for the form: the links, and that a photo is there; never its bytes or its id.
+    const own = await call("GET", `/api/application-status/${id}/answers${link(id)}`);
+    expect(own.body.faces).toEqual({ socials: ["https://social.example.test/fern"], photo: true });
+    expect(own.text).not.toContain(one.photo.id);
+    // Another photo takes its place, and the one before is deleted.
+    const secondPic = Buffer.alloc(80, 9);
+    Buffer.from("RIFF").copy(secondPic, 0);
+    Buffer.from("WEBP").copy(secondPic, 8);
+    expect((await edit(id, { parts: { photo: [await sendPhoto(secondPic)] } })).status).toBe(200);
+    const two = (await bodyOf(id)).body;
+    expect(two.photo.id).not.toBe(one.photo.id);
+    expect(fs.existsSync(firstFile)).toBe(false);
+    // The record says the photo changed, never which one it was.
+    const record = JSON.stringify(two.edits);
+    expect(two.edits[two.edits.length - 1]).toMatchObject({ keys: ["photo"], before: { photo: { photo: true } } });
+    expect(record).not.toContain(one.photo.id);
+    expect(record).not.toContain(one.photo.sha256);
+    // A change that does not touch the photo keeps it; taking it off deletes it.
+    expect((await edit(id, { aim: "A budget in one page." })).status).toBe(200);
+    expect((await bodyOf(id)).body.photo.id).toBe(two.photo.id);
+    expect((await edit(id, { removePhoto: true })).status).toBe(200);
+    expect((await bodyOf(id)).body.photo).toBeUndefined();
+    expect(fs.existsSync(path.join(fileDir, id, `${two.photo.id}.${two.photo.kind}`))).toBe(false);
+    // Through an agent, whoever's it is: the answers carry no links or photo, and neither can be changed.
+    const viaAgent = (p: string, body?: unknown) =>
+      fetch(`${base}${p}`, { method: body === undefined ? "GET" : "POST", headers: { "x-village-connector": "1", ...(body === undefined ? {} : { "content-type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body) }); // module-review-ok: a test calling its own local server
+    const agentRead = (await (await viaAgent(`/api/application-status/${id}/answers${link(id)}`)).json()) as any;
+    expect(agentRead.faces).toBeNull();
+    const refused = await viaAgent(`/api/application-status/${id}/edit${link(id)}`, { socials: ["https://social.example.test/other"] });
+    expect(refused.status).toBe(403);
+    expect(((await refused.json()) as any).message).toBe(EDIT_REFUSALS.faces_by_you);
+    expect((await bodyOf(id)).body.socials).toEqual(["https://social.example.test/fern"]);
+  });
+
   it("the locks: the address, the kind, and terms (the roles among them) once a counter-offer exists, each said in words", async () => {
     const id = await confirmed("edit-locks@example.test");
     const address = await edit(id, { email: "someone-else@example.test", why: "New why." });

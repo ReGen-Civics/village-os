@@ -37,6 +37,8 @@ export interface OwnAnswers {
   voice: { transcript: string; recordings: number } | null;
   termsFixed: boolean;
   edits: ProposalEdit[];
+  /** Their social links and whether they sent a photo; null when the server keeps them back (never to an agent). */
+  faces?: { socials: string[]; photo: boolean } | null;
 }
 
 /** Where an edit of this application reads and saves: the emailed link's door, or the signed-in one. */
@@ -76,5 +78,6 @@ export function ownAnswersOf(raw: unknown): OwnAnswers | null {
     voice: o.voice && typeof o.voice === "object" ? { transcript: String(o.voice.transcript ?? ""), recordings: Number(o.voice.recordings) || 0 } : null,
     termsFixed: o.termsFixed === true,
     edits: Array.isArray(o.edits) ? o.edits : [],
+    faces: o.faces && typeof o.faces === "object" ? { socials: Array.isArray(o.faces.socials) ? o.faces.socials.filter((x: unknown): x is string => typeof x === "string") : [], photo: o.faces.photo === true } : null,
   };
 }

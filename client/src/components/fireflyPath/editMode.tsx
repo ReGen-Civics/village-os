@@ -84,10 +84,11 @@ async function saveEdit(
   files: File[],
   voice: VoiceState,
   signal: AbortSignal,
+  photo: File | null = null,
 ): Promise<{ changed: EditKey[] } | { refused: EditRefusal }> {
   const { membership: _m, lettersYes: _l, link: _k, locale: _c, hp: _h, ...answers } = proposal;
   const recordedAgain = voice.takes.length + voice.clips.length > 0;
-  const res = await send(answers, files, voice, { signal, fetchImpl: editFetch, edit: { path: editDoors(at.ref, at.token, at.signedIn).save, keep: { keepFiles: sent.files, keepVoice: sent.voice && !recordedAgain } } });
+  const res = await send(answers, files, voice, { signal, fetchImpl: editFetch, photo, edit: { path: editDoors(at.ref, at.token, at.signedIn).save, keep: { keepFiles: sent.files, keepVoice: sent.voice && !recordedAgain } } });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     // The form's own checks name a field and say it in their words; a lock or the freeze says it in its own.
@@ -136,8 +137,8 @@ export function EditHost({ bits, editing, signedIn, lastStep, form, send }: { bi
     loading: state.kind === "loading",
     failed: false,
     screen: editScreen({ missing: state.kind === "missing", own, saved: state.kind === "ready" ? (state.saved ?? null) : null, back: sent.back }),
-    save: async (proposal, files, voice, signal) => {
-      const r = await saveEdit(send, { ...editing, signedIn }, proposal, files, voice, signal);
+    save: async (proposal, files, voice, signal, photo) => {
+      const r = await saveEdit(send, { ...editing, signedIn }, proposal, files, voice, signal, photo ?? null);
       if ("refused" in r) return r.refused;
       setState((s) => (s.kind === "ready" ? { ...s, saved: r.changed } : s));
       window.scrollTo?.({ top: 0 });
