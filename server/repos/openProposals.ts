@@ -415,6 +415,7 @@ export const ANONYMISE_REMOVES = [
   "$.files",
   "$.photo",
   "$.socials",
+  "$.facesDeclined",
   "$.references",
   "$.backgroundCheck",
   "$.about",
@@ -740,4 +741,32 @@ export async function refineOpenProposal(db: Db, id: string, why: string, aim: s
     [why, aim, JSON.stringify(versions), id],
   );
   return Number(result.affectedRows ?? 0) === 1;
+}
+
+/*
+ * THE APPLICANT ADDS THEIR LINKS OR PHOTO LATER, OR DECLINES (the lead, 8 Dec 2026; shared/applicantPhoto.ts). Each is
+ * one JSON_SET on a proposal that is still live and not anonymised: confirmed, or adopted and in its first week. A
+ * proposal that no longer qualifies changes nothing and the caller is told so.
+ */
+const FACES_LIVE = "WHERE id = ? AND status IN ('confirmed', 'adopted') AND anonymised_at IS NULL";
+
+/** Keep the social links the applicant gave. True when the proposal took them. */
+export async function setOpenProposalSocials(db: Db, id: string, socials: readonly string[]): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(`UPDATE open_role_proposals SET body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.socials', JSON_EXTRACT(?, '$')) ${FACES_LIVE}`, [JSON.stringify(socials), id]);
+  return r.affectedRows > 0;
+}
+
+/** Keep the photo the applicant sent (its bytes are already in the proposal's folder). True when the proposal took it. */
+export async function setOpenProposalPhoto(db: Db, id: string, photo: { id: string; kind: string; size: number; sha256: string }): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(`UPDATE open_role_proposals SET body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.photo', JSON_EXTRACT(?, '$')) ${FACES_LIVE}`, [JSON.stringify(photo), id]);
+  return r.affectedRows > 0;
+}
+
+/** Record that the applicant declined one ask, so the page stops asking. True when the proposal took it. */
+export async function declineOpenProposalFace(db: Db, id: string, which: "socials" | "photo", at: Date): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    `UPDATE open_role_proposals SET body_json = JSON_SET(COALESCE(body_json, JSON_OBJECT()), '$.facesDeclined', JSON_MERGE_PATCH(COALESCE(JSON_EXTRACT(body_json, '$.facesDeclined'), JSON_OBJECT()), JSON_OBJECT(?, ?))) ${FACES_LIVE}`,
+    [which, at.toISOString(), id],
+  );
+  return r.affectedRows > 0;
 }
