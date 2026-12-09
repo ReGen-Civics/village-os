@@ -48,6 +48,7 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 ### What changed for your village
 
 - **A role that is not open yet never says it is open.** A role kept in the founding lineup while it was still marked coming soon showed "Open role" on its card while its buttons offered the waitlist. The card's ribbon, its pill and its apply-by date now follow the same rule its buttons do: an upcoming role says "Upcoming role", and only an open one says open.
+- **A founding role its holders cover says "Role filled".** A held founding role still read "Open paid role" with a last day to apply, above its own "Covered" meter, and counted as open. It now says "Role filled", gives no last day, and counts as filled. A shared role below its target, or one still asking for more players, stays open.
 - **Pay still to be set now reads "Open for negotiation".** It read "Pay to be determined". The cash and token split around it is unchanged, so a role paid 60% in cash and 40% in tokens still says so.
 
 ### What you must do
