@@ -6433,6 +6433,12 @@ msgctxt "carry step, state line while the retire draft waits"
 msgid "Everyone is on the new chart. The retire draft is waiting to publish."
 msgstr "Todas las personas están en el organigrama nuevo. El borrador de retiro espera su publicación."
 
+# needs-native-review: the Gate's role cards, 2026-12-09
+#: client/src/components/admin/gate/RoleCards.tsx
+msgctxt "admin gate board, a role card: how many people are proposing, after the number"
+msgid "proposing"
+msgstr "proponiendo"
+
 # needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
 #: client/src/lib/serverWords/families/quest.ts
 msgctxt "server message: quests"
@@ -32701,6 +32707,7 @@ msgstr "El camino restaurativo"
 
 # needs-native-review: the one Gate board, 30 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
+#: client/src/components/admin/gate/RoleCards.tsx
 msgctxt "admin gate board, how many of this role's proposals wait on the reader"
 msgid "{mine} wait on you"
 msgstr "{mine} esperan por ti"
@@ -36263,6 +36270,13 @@ msgstr "Una aldea es un negocio diseñado para atender las necesidades de las pe
 msgctxt "applicant onboarding: whoReads"
 msgid "Who reads these"
 msgstr "Quién las lee"
+
+# needs-native-review: the Gate's role cards, 2026-12-09
+#: client/src/components/admin/gate/Board.tsx
+#: client/src/components/admin/gate/RoleCards.tsx
+msgctxt "admin gate board, from one role's proposals back to every role card"
+msgid "All roles"
+msgstr "Todos los roles"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/IdentityPackPanel.tsx
@@ -70188,6 +70202,12 @@ msgctxt "settings: a group"
 msgid "Privacy"
 msgstr "Privacidad"
 
+# needs-native-review: the Gate's role cards, 2026-12-09
+#: client/src/components/admin/gate/RoleCards.tsx
+msgctxt "admin gate board, a role card's door"
+msgid "See the proposals"
+msgstr "Ver las propuestas"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable redemption.min_amount, label"
@@ -77884,6 +77904,12 @@ msgstr "Movido a {0}."
 msgctxt "InvoluntaryExitDialog, DialogTitle when no name is known"
 msgid "Ask this member to leave"
 msgstr "Pedir a este miembro que se vaya"
+
+# needs-native-review: the Gate's role cards, 2026-12-09
+#: client/src/components/admin/gate/RoleCards.tsx
+msgctxt "admin gate board, an opened role card with nothing under the filters"
+msgid "No proposals for this role match the filters now."
+msgstr "Ninguna propuesta para este rol coincide con los filtros ahora."
 
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/admin/AdminFeel.tsx
@@ -98846,6 +98872,12 @@ msgctxt "the Tower, automatic, why a journey's last email is shared"
 msgid "Every journey shares one line in the record, so this is the last journey email of any journey."
 msgstr "Todos los recorridos comparten una línea en el registro, así que este es el último correo de cualquier recorrido."
 
+# needs-native-review: the Gate's role cards, 2026-12-09
+#: client/src/components/admin/gate/RoleCards.tsx
+msgctxt "admin gate board, under the role cards: every role's proposals on one page, role by role"
+msgid "See every proposal, role by role"
+msgstr "Ver todas las propuestas, rol por rol"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable stay.max_purchase_nights, description"
@@ -102227,6 +102259,12 @@ msgstr "Abrir para pagar"
 msgctxt "host recap, heading button when the recap is sent"
 msgid "Recap sent"
 msgstr "Resumen enviado"
+
+# needs-native-review: the Gate's role cards, 2026-12-09
+#: client/src/components/admin/gate/RoleCards.tsx
+msgctxt "admin gate board, the grid of role cards"
+msgid "Roles with proposals"
+msgstr "Roles con propuestas"
 
 # needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
 #: client/src/components/YourAgentPanel.tsx
@@ -114145,6 +114183,7 @@ msgstr "Lo propuso un agente. Una persona lo lee antes de que cambie nada."
 
 # needs-native-review: the one Gate board, 30 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
+#: client/src/components/admin/gate/RoleCards.tsx
 msgctxt "admin gate board, how many are proposing for this role"
 msgid "{n} proposing"
 msgstr "{n} proponiendo"
@@ -135555,6 +135594,7 @@ msgstr "Participación valorada, en palabras"
 
 # needs-native-review: the one Gate board, 30 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
+#: client/src/components/admin/gate/RoleCards.tsx
 msgctxt "admin gate board, the section of proposals that name no role"
 msgid "No role named"
 msgstr "Sin rol indicado"

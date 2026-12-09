@@ -5421,6 +5421,11 @@ msgctxt "carry step, state line while the retire draft waits"
 msgid "Everyone is on the new chart. The retire draft is waiting to publish."
 msgstr "Everyone is on the new chart. The retire draft is waiting to publish."
 
+#: client/src/components/admin/gate/RoleCards.tsx
+msgctxt "admin gate board, a role card: how many people are proposing, after the number"
+msgid "proposing"
+msgstr "proposing"
+
 #: client/src/lib/serverWords/families/quest.ts
 msgctxt "server message: quests"
 msgid "Everyone on this quest is at least {minAge}. Say your age band once, then take it on."
@@ -27611,6 +27616,7 @@ msgid "The restorative path"
 msgstr "The restorative path"
 
 #: client/src/components/admin/gate/Board.tsx
+#: client/src/components/admin/gate/RoleCards.tsx
 msgctxt "admin gate board, how many of this role's proposals wait on the reader"
 msgid "{mine} wait on you"
 msgstr "{mine} wait on you"
@@ -30609,6 +30615,12 @@ msgstr "A village is a business designed to meet the needs of the people in it. 
 msgctxt "applicant onboarding: whoReads"
 msgid "Who reads these"
 msgstr "Who reads these"
+
+#: client/src/components/admin/gate/Board.tsx
+#: client/src/components/admin/gate/RoleCards.tsx
+msgctxt "admin gate board, from one role's proposals back to every role card"
+msgid "All roles"
+msgstr "All roles"
 
 #: client/src/components/IdentityPackPanel.tsx
 msgctxt "IdentityPackPanel, placeholder"
@@ -59232,6 +59244,11 @@ msgctxt "settings: a group"
 msgid "Privacy"
 msgstr "Privacy"
 
+#: client/src/components/admin/gate/RoleCards.tsx
+msgctxt "admin gate board, a role card's door"
+msgid "See the proposals"
+msgstr "See the proposals"
+
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable redemption.min_amount, label"
 msgid "Smallest redemption, in money"
@@ -65741,6 +65758,11 @@ msgstr "Moved to {0}."
 msgctxt "InvoluntaryExitDialog, DialogTitle when no name is known"
 msgid "Ask this member to leave"
 msgstr "Ask this member to leave"
+
+#: client/src/components/admin/gate/RoleCards.tsx
+msgctxt "admin gate board, an opened role card with nothing under the filters"
+msgid "No proposals for this role match the filters now."
+msgstr "No proposals for this role match the filters now."
 
 #: client/src/components/admin/AdminFeel.tsx
 msgctxt "AdminFeel, gentle quest list, before a finished item"
@@ -83435,6 +83457,11 @@ msgctxt "the Tower, automatic, why a journey's last email is shared"
 msgid "Every journey shares one line in the record, so this is the last journey email of any journey."
 msgstr "Every journey shares one line in the record, so this is the last journey email of any journey."
 
+#: client/src/components/admin/gate/RoleCards.tsx
+msgctxt "admin gate board, under the role cards: every role's proposals on one page, role by role"
+msgid "See every proposal, role by role"
+msgstr "See every proposal, role by role"
+
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable stay.max_purchase_nights, description"
 msgid "Ceiling on a single credit purchase, counted in nights at the room's posted rate."
@@ -86280,6 +86307,11 @@ msgstr "Open to pay"
 msgctxt "host recap, heading button when the recap is sent"
 msgid "Recap sent"
 msgstr "Recap sent"
+
+#: client/src/components/admin/gate/RoleCards.tsx
+msgctxt "admin gate board, the grid of role cards"
+msgid "Roles with proposals"
+msgstr "Roles with proposals"
 
 #: client/src/components/YourAgentPanel.tsx
 msgctxt "your agent, what a token may do, one line per scope"
@@ -96336,6 +96368,7 @@ msgid "An agent proposed it. A person reads it before anything changes."
 msgstr "An agent proposed it. A person reads it before anything changes."
 
 #: client/src/components/admin/gate/Board.tsx
+#: client/src/components/admin/gate/RoleCards.tsx
 msgctxt "admin gate board, how many are proposing for this role"
 msgid "{n} proposing"
 msgstr "{n} proposing"
@@ -114384,6 +114417,7 @@ msgstr "Rated equity, in words"
 #~ msgstr "Read from the keys themselves."
 
 #: client/src/components/admin/gate/Board.tsx
+#: client/src/components/admin/gate/RoleCards.tsx
 msgctxt "admin gate board, the section of proposals that name no role"
 msgid "No role named"
 msgstr "No role named"
