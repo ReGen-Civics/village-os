@@ -25,12 +25,12 @@ describe("the sheet's tabs", () => {
     );
     expect(screen.getByRole("tablist")).toBeTruthy();
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((b) => b.textContent?.trim())).toEqual(["Today", "Road", "Roles3", "Powers28", "Inventory", "Party"]);
+    expect(tabs.map((b) => b.textContent?.trim())).toEqual(["Today", "Road", "Roles3", "Powers28", "Inventory", "Party", "Agents"]);
     expect(PROFILE_TABS.length).toBeLessThanOrEqual(7);
     expect(tabs[0].getAttribute("aria-selected")).toBe("true");
     expect(tabs[0].getAttribute("aria-controls")).toBe(panelId("today"));
     // Only the selected tab is in the page's tab order; the arrows move between the rest.
-    expect(tabs.map((b) => b.tabIndex)).toEqual([0, -1, -1, -1, -1, -1]);
+    expect(tabs.map((b) => b.tabIndex)).toEqual([0, -1, -1, -1, -1, -1, -1]);
   });
 
   it("move and select with the arrow keys, Home and End, wrapping at the ends", () => {
@@ -45,7 +45,7 @@ describe("the sheet's tabs", () => {
     fireEvent.keyDown(road, { key: "ArrowLeft" });
     fireEvent.keyDown(road, { key: "End" });
     fireEvent.keyDown(road, { key: "Home" });
-    expect(chosen).toEqual(["road", "party", "party", "today"]);
+    expect(chosen).toEqual(["road", "agents", "agents", "today"]);
   });
 
   it("say the chosen tab in the address, replaced and never pushed, and Today clears it", () => {

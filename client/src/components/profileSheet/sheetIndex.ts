@@ -41,6 +41,7 @@ export const SHEET_ENTRIES: readonly SheetEntry[] = [
   sheet("send", "send-tokens", msg({ message: "Send tokens", context: "sheet search: a place on the profile" }), msg({ message: "send, transfer, pay someone", context: "sheet search: words for sending tokens" })),
   sheet("ledger", "ledger", msg({ message: "Where it came from", context: "sheet search: a place on the profile" }), msg({ message: "ledger, history, flows, progression, firsts", context: "sheet search: words for the ledger" })),
   sheet("invite", "invite", msg({ message: "Invite someone", context: "sheet search: a place on the profile" }), msg({ message: "invite, invitation, friend, link", context: "sheet search: words for inviting" })),
+  sheet("agents", "agents", msg({ message: "Your agents", context: "sheet search: a place on the profile" }), msg({ message: "agents, Claude, connector, token, Macaw Nest, waiting for your yes", context: "sheet search: words for the agents" })),
   sheet("needs", "my-needs", msg({ message: "What you need", context: "sheet search: a place on the profile" }), msg({ message: "needs, help, support", context: "sheet search: words for needs" })),
 ];
 

@@ -81,6 +81,7 @@ import { SheetFoot, SheetTopRow } from "@/components/profileSheet/SheetDoors";
 import NextOnRoad from "@/components/profileSheet/NextOnRoad";
 import SheetHorizon, { HorizonSky } from "@/components/profileSheet/SheetHorizon";
 import { PlateKeys, PlateStats } from "@/components/profileSheet/PlateParts";
+import AgentsPanel, { NEST_HREF } from "@/components/profileSheet/AgentsPanel";
 import { useMyCommitment } from "@/lib/useMyCommitment";
 import { useDashData } from "@/components/profileDash/useDashData";
 import PartiesCard from "@/components/profileDash/PartiesCard";
@@ -138,12 +139,13 @@ import { EYEBROW } from "@/components/journey/look";
  * for light surfaces and are not used on any themed surface on this page.
  */
 
-/** The anchors whose panels moved to Profile settings, and the group each now lives in. */
+/** The anchors whose panels moved off the profile, and where each lives now. */
 const MOVED_TO_SETTINGS: Record<string, string> = {
-  "your-agent": "agents",
-  "map-light": "notifications",
-  "email-addresses": "account",
-  "visitor-name": "privacy",
+  // The agent panel left settings for the Macaw Nest (#2345, the lead, 8 Dec 2026); the Agents tab has the door.
+  "your-agent": NEST_HREF,
+  "map-light": "/profile/settings#notifications",
+  "email-addresses": "/profile/settings#account",
+  "visitor-name": "/profile/settings#privacy",
 };
 
 export default function Profile() {
@@ -300,7 +302,7 @@ export default function Profile() {
   useEffect(() => {
     const hash = window.location.hash.replace(/^#/, "");
     const to = MOVED_TO_SETTINGS[hash];
-    if (to) navigate(`/profile/settings#${to}`, { replace: true });
+    if (to) navigate(to, { replace: true });
   }, [navigate]);
 
   useEffect(() => {
@@ -965,6 +967,8 @@ export default function Profile() {
                 </div>
               </>,
             )}
+
+            {panel("agents", <AgentsPanel />)}
           </div>
 
           <SheetFoot />
