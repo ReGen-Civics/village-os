@@ -63,6 +63,23 @@ describe("your next step on Today", () => {
     expect(roads).toEqual([1]);
   });
 
+  it("stands above the plate below the two-column width and beside it from lg up, each with its own heading", () => {
+    const path = view({});
+    render(
+      <I18nProvider i18n={i18n}>
+        <NextOnRoad path={path} onRoad={() => {}} place="phone" />
+        <NextOnRoad path={path} onRoad={() => {}} />
+      </I18nProvider>,
+    );
+    const phone = document.querySelector('[data-place="phone"]')!;
+    const wide = document.querySelector('[data-place="wide"]')!;
+    expect(phone.className).toContain("lg:hidden");
+    expect(wide.className).toContain("hidden lg:block");
+    expect(phone.getAttribute("aria-labelledby")).not.toBe(wide.getAttribute("aria-labelledby"));
+    expect(document.getElementById(phone.getAttribute("aria-labelledby")!)).toBeTruthy();
+    expect(document.getElementById(wide.getAttribute("aria-labelledby")!)).toBeTruthy();
+  });
+
   it("draws nothing with no path, or with a step that is not the reader's", () => {
     draw(null);
     expect(document.querySelector("[data-next-on-road]")).toBeNull();
