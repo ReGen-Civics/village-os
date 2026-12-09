@@ -1,0 +1,53 @@
+# needs-native-review: Edit words in Admin's header, 2026-12-09
+#: client/src/components/words/EditWordsHeaderButton.tsx
+msgctxt "edit words: the switch in Admin's header"
+msgid "Edit words"
+msgstr "Editar palabras"
+
+# needs-native-review: Edit words in Admin's header, 2026-12-09
+#: client/src/components/words/EditWordsHeaderButton.tsx
+msgctxt "edit words: the keyboard shortcut that turns it on and off"
+msgid "Shortcut: Ctrl Shift E"
+msgstr "Atajo: Ctrl Mayús E"
+
+# needs-native-review: Edit words in Admin's header, 2026-12-09
+#: client/src/components/words/EditWordsHeaderButton.tsx
+msgctxt "edit words: the keyboard shortcut that turns it on and off, on a Mac"
+msgid "Shortcut: Cmd Shift E"
+msgstr "Atajo: Cmd Mayús E"
+
+# needs-native-review: Edit words in Admin's search, 2026-12-09
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search: the result that turns Edit words on"
+msgid "Edit words"
+msgstr "Editar palabras"
+
+# needs-native-review: Edit words in Admin's search, 2026-12-09
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search: what the Edit words result does"
+msgid "Turn on Edit words, then tap any text on a page to change it."
+msgstr "Activa Editar palabras y luego toca cualquier texto de la página para cambiarlo."
+
+# needs-native-review: Edit words in Admin's search, 2026-12-09
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search: another name people use for Edit words"
+msgid "change text"
+msgstr "cambiar texto"
+
+# needs-native-review: Edit words in Admin's search, 2026-12-09
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search: another name people use for Edit words"
+msgid "wording"
+msgstr "redacción"
+
+# needs-native-review: Edit words in Admin's search, 2026-12-09
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search: another name people use for Edit words"
+msgid "typo"
+msgstr "errata"
+
+# needs-native-review: Edit words in Admin's search, 2026-12-09
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search: another name people use for Edit words"
+msgid "translate"
+msgstr "traducir"
