@@ -42,6 +42,29 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.73 (2026-12-09)
+
+### What changed for your village
+
+- **A vote on an applicant is for one role.** Every vote names the role it is for, and the board counts and orders each role's applicants by that role's votes. An applicant for two roles has one vote row per role. Earlier votes keep counting for every role of their application until that person votes on a specific role.
+- **Vote buttons are harder to mis-tap.** The vote row has its own line with larger buttons, a pressed vote fills with a tick, and a line says how you voted, with Undo. Votes stay anonymous.
+- **A long list of roles fits in a role setting.** The roles that consent to, and advise on, a member's role proposal can hold up to 20 roles; seven no longer fail as "too long".
+- **Scarlet keeps what you type.** The question box shows a live count past 4,000 characters and holds Send, where it used to cut a long paste without a word.
+- **A calmer Fire Approvals desk.** Each group starts folded, Approvals comes first, and the introduction folds under "How this works".
+- **An agenda item with no circle is settled only by whoever added it,** or the host of a session that has it on its agenda, for Resolve as well as Dismiss.
+- **Waiting role-change cards go only to those who decide structure,** like the record's draft titles.
+- **The fewest yeses is checked again when the people asked change.** A round that can no longer pass says so and tells the people asked; nothing decides it on its own. The person proposing never counts among the people asked.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+Migration 0464 adds one table (gate_card_role_votes) and one nullable column (gate_card_vote_history.role_id). It adds only; no vote is moved or deleted. Going back to 1.4.72 is safe.
+
+---
+
 ## 1.4.72 (2026-12-08)
 
 ### What changed for your village
