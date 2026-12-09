@@ -834,6 +834,41 @@ describe("people's votes, comments and the step's tag", () => {
     expect(more.querySelector("summary")?.textContent).toBe("More filters (1 on)");
   });
 
+  it("THEIR PHOTO AND SOCIAL LINKS (the lead, 8 Dec 2026, item 2.1): the photo takes the initials' place, the links sit by site name, and each left out says not given", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    answers["/api/admin/open-proposals"] = () =>
+      json({
+        proposals: DESK.proposals.map((p) =>
+          p.id === "op-p3" ? { ...p, photo: "/api/admin/open-proposals/op-p3/photo", socials: ["https://www.instagram.com/cy.test"] } : p.id === "op-p1" ? { ...p, photo: null, socials: [] } : p,
+        ),
+      });
+    const asked: Array<{ url: string; auth: string | null }> = [];
+    answers["/api/admin/open-proposals/op-p3/photo"] = (init) => {
+      asked.push({ url: "op-p3", auth: new Headers(init?.headers).get("Authorization") });
+      // jsdom's Blob cannot ride in a real Response, so the answer is shaped as one.
+      return { ok: true, status: 200, blob: async () => new Blob([new Uint8Array([0x52, 0x49, 0x46, 0x46])], { type: "image/webp" }) } as unknown as Response;
+    };
+    const made = vi.fn(() => "blob:cy");
+    (URL as any).createObjectURL = made;
+    (URL as any).revokeObjectURL = () => undefined;
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    // Their own photo, read through the desk's door with the reader's headers, in place of the initials.
+    await waitFor(() => expect(container.querySelector('[data-gate-card="op-p3"] img[data-gate-photo]')?.getAttribute("src")).toBe("blob:cy"));
+    expect(asked[0]).toEqual({ url: "op-p3", auth: "Bearer t" });
+    const cy = container.querySelector('[data-gate-card="op-p3"] [data-gate-faces]')!;
+    expect(cy.querySelector('a[href="https://www.instagram.com/cy.test"]')?.textContent).toBe("Instagram");
+    expect(cy.querySelector('[data-gate-photo="not-given"]')).toBeNull();
+    // None given: the initials stay, and both say not given. Nothing hides or moves the card.
+    const one = container.querySelector('[data-gate-card="op-p1"]')!;
+    expect(one.querySelector("img[data-gate-photo]")).toBeNull();
+    expect(one.querySelector('[data-gate-photo="not-given"]')?.textContent).toBe("Photo: not given");
+    expect(one.querySelector('[data-socials="not-given"]')?.textContent).toBe("Social media: not given");
+    // A desk that does not serve them to this reader (the connector, an agent): no line at all, never a guess.
+    expect(container.querySelector('[data-gate-card="op-p2"] [data-gate-faces]')).toBeNull();
+    expect(shownRefs(container)).toHaveLength(6);
+  });
+
   it("THE CARD'S FACE (the lead, 30 Nov 2026): where they live, their years, living here; an older proposal says not asked", async () => {
     answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
     answers["/api/admin/open-proposals"] = () =>
@@ -1644,7 +1679,7 @@ describe("THE ROLES TAB AS ROLE CARDS (the lead, 8 Dec 2026: role cards first, t
   });
 
   it("every applicant card inside an opened role carries a big picture: their photo where the desk serves one, else the role's (the lead, 9 Dec 2026)", async () => {
-    answers["/api/admin/open-proposals"] = () => json({ proposals: DESK.proposals.map((p) => (p.id === "op-p1" ? { ...p, photo: "/api/admin/open-proposals/op-p1/photo" } : p)) });
+    answers["/api/admin/open-proposals"] = () => json({ proposals: DESK.proposals.map((p) => (p.id === "op-p1" ? { ...p, photo: "/api/admin/open-proposals/op-p1/photo", socials: [] } : p)) });
     answers["/api/admin/open-proposals/op-p1/photo"] = () => ({ ok: true, blob: async () => new Blob([new Uint8Array([1])], { type: "image/webp" }) }) as unknown as Response;
     (URL as any).createObjectURL = () => "blob:ana";
     (URL as any).revokeObjectURL = () => undefined;

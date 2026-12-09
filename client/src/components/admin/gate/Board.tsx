@@ -63,6 +63,7 @@ import CardVotes from "./CardVotes";
 import ComingInPage from "./ComingIn";
 import BoardFilters from "./BoardFilters";
 import CardFace, { type CardFaceFacts } from "./CardFace";
+import { useApplicantPhoto, type ServedFaces } from "@/components/openProposal/ApplicantFaces";
 import CardTimeline from "./CardTimeline";
 import WriteLetter from "./WriteLetter";
 import { openFromBlank } from "./cardDoor";
@@ -76,7 +77,7 @@ import CardPortrait from "./CardPortrait";
 type Read = { phase: "loading" } | { phase: "failed" } | { phase: "refused" } | { phase: "ready"; model: ComingIn; membersOk: boolean; votes: GateCardsRead | null; desk: ReadonlyMap<string, DeskFacts>; inbound: InboundRead | null; noCeiling: ReadonlyMap<string, string>; circleIds: ReadonlyMap<string, string>; tools: DeskTools };
 
 /** What the desk says of one proposal for the filters (shared/gateFilters.ts). Anything it does not say stays null. */
-type DeskFacts = Omit<GateCardFacts, "stage" | "arrived" | "votedByMe" | "comments"> & { place: string; photo: string | null };
+type DeskFacts = Omit<GateCardFacts, "stage" | "arrived" | "votedByMe" | "comments"> & { place: string; faces: ServedFaces | null };
 const oneOf = <T extends string>(choices: readonly T[], v: unknown): T | null => (typeof v === "string" && (choices as readonly string[]).includes(v) ? (v as T) : null);
 function deskFactsOf(rows: readonly unknown[]): Map<string, DeskFacts> {
   const out = new Map<string, DeskFacts>();
@@ -94,8 +95,8 @@ function deskFactsOf(rows: readonly unknown[]): Map<string, DeskFacts> {
       place: typeof row.location?.place === "string" ? row.location.place : "",
       experienceYears: typeof row.experienceYears === "number" ? row.experienceYears : null,
       wouldLive: oneOf(WOULD_LIVE_CHOICES, row.wouldLive),
-      // Their own photo's door on the desk, when the desk serves one to this reader (the application's photo).
-      photo: typeof row.photo === "string" && row.photo.startsWith("/api/") ? row.photo : null,
+      // Their photo and social links (the lead, 8 Dec 2026): only when the desk serves them to this reader.
+      faces: "socials" in row ? { photo: typeof row.photo === "string" && row.photo.startsWith("/api/") ? row.photo : null, socials: Array.isArray(row.socials) ? row.socials.filter((x: unknown): x is string => typeof x === "string") : [] } : null,
     });
   }
   return out;
@@ -449,7 +450,7 @@ export default function Board({
   const votes = read.votes;
   const faceOf = (ref: string): CardFaceFacts | null => {
     const d = read.desk.get(ref);
-    return d ? { location: d.location, place: d.place, experienceYears: d.experienceYears, wouldLive: d.wouldLive } : null;
+    return d ? { location: d.location, place: d.place, experienceYears: d.experienceYears, wouldLive: d.wouldLive, faces: d.faces ? { ...d.faces, headers: authHeaders(token) } : null } : null;
   };
   // Their voice on a proposal's card, when the desk serves this reader a recording of it (CardVoice.tsx).
   const voiceOf = (c: Chip) => {
@@ -472,7 +473,7 @@ export default function Board({
   const portraitOf = (c: Chip | MemberChip, inRole: string | null | undefined) => {
     const at = inRole ? c.roles.indexOf(inRole) : -1;
     const roleId = at >= 0 ? (c.roleIds[at] ?? null) : (c.roleIds[0] ?? null);
-    return <CardPortrait roleId={roleId} photo={c.kind === "outside" ? (read.desk.get(c.ref)?.photo ?? null) : null} headers={authHeaders(token)} />;
+    return <CardPortrait roleId={roleId} photo={c.kind === "outside" ? (read.desk.get(c.ref)?.faces?.photo ?? null) : null} headers={authHeaders(token)} />;
   };
   // `inRole`: the role section the card stands in, whose heading already names it, so the card leaves it out.
   const cardOf = (c: Chip | MemberChip, inRole?: string | null, portrait = false) =>
@@ -730,7 +731,7 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, fa
       onClick={openFromBlank}
     >
       {portrait}
-      <CardHead name={chip.name} door={door} first={first} />
+      <CardHead name={chip.name} door={door} first={first} photo={face?.faces ?? null} />
       <RolesLine roles={chip.roles} inRole={inRole} />
       <p className="gate-card-line">
         {chip.arrived ? <Trans context="admin gate board, a card's arrival">Arrived {when}</Trans> : null}
@@ -765,12 +766,14 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, fa
 }
 
 /** A card's head: the name, and the card's one door, its primary act, where the eye lands (cardDoor.ts). */
-function CardHead({ name, door, first }: { name: string; door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; first: string }) {
+function CardHead({ name, door, first, photo = null }: { name: string; door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; first: string; photo?: { photo: string | null; headers: Record<string, string> } | null }) {
   const { t } = useLingui();
+  // Their own photo, when they gave one (the lead, 8 Dec 2026), in place of the initials; read through the desk's door.
+  const src = useApplicantPhoto(photo?.photo ?? null, photo?.headers ?? {});
   return (
     <div className="gate-card-head">
       {/* Their initials, the kit's face: a card is a person (admin phone pass, 7 Dec 2026). Read once, by the name beside it. */}
-      <KitFace name={name} size={36} className="gate-face-mark" />
+      {src ? <img src={src} alt="" width={36} height={36} className="gate-face-mark gate-face-photo" data-gate-photo="" /> : <KitFace name={name} size={36} className="gate-face-mark" />}
       <p className="gate-card-name">{name}</p>
       <a className="gate-open gate-door" {...door} data-gate-door="" aria-label={t({ message: `Open ${first}'s proposal`, context: "admin gate board, a card's door" })}><Trans context="admin gate board, a card's door, short">Open</Trans></a>
     </div>

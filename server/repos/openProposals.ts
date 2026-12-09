@@ -413,6 +413,8 @@ export const ANONYMISE_REMOVES = [
   "$.card.earliestStart",
   "$.links",
   "$.files",
+  "$.photo",
+  "$.socials",
   "$.references",
   "$.backgroundCheck",
   "$.about",
