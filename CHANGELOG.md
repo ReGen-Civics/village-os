@@ -49,6 +49,8 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 - **A factual note on an applicant, inside Comments, switched off.** When the village turns on `gate.ai_note`, pressing Comment on a Gate card opens one thread: a factual note per role, headed "Factual note on <role>" and marked "Written by AI", then the reviewers' notes, then the comment box, open. The note never votes, scores, ranks or recommends; an answer that judges is refused whole. It reads only the applicant's name, why, aim and the role's note, never a photo, link, voice note, place answers or anyone's vote. Reviewers only: never an agent, the connector or the applicant. It is erased with the application. The setting ships OFF; nothing is written or sent until a village turns it on.
 - **Two photo uploads at the same moment leave one photo.** Replacing an applicant's photo now happens in one step, so each upload removes exactly the photo it replaced.
+- **One Yes for a batch of admin writes.** An agent can put several admin changes in front of a person as one card; one press writes them all, and each write's audit line names the card, who pressed it and when. A write that needs no press of its own is refused in a batch. A draft's changes are shown to the person before they say yes (#2380, #2382; reviewed and merged by Technical Operations).
+- **An applicant can edit their application in place, and every edit is noted.** Reviewers see what changed and what it said before; social links and the photo are recorded only as changed, never kept (#2394; reviewed and merged by Technical Operations).
 
 ### What you must do
 
@@ -56,7 +58,7 @@ Nothing. Leave `gate.ai_note` off until your village has decided how applicants 
 
 ### Does it touch your data
 
-No migration. With the setting off, nothing new is stored.
+Migration 0469 adds tables only (a record of every edit to an application, and each reader's last-read mark). With `gate.ai_note` off, nothing new is stored for the note. Going back to 1.4.80 is safe.
 
 ---
 
