@@ -43,6 +43,25 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.85 (2026-12-09)
+
+### What changed for your village
+
+- **The roles journey speaks to a Spanish reader as "usted" throughout.** Thirteen lines on the proposal form, the sign-in link and the visitor profile used "tú"; they now match the rest of the journey.
+- **A visitor's own applications name their roles in the reader's language,** using the village's approved translation of each role's name.
+- **"Raise a tension" on a role page reads in the reader's language.**
+- **The founding team's tally on the roles page reads in Spanish again** ("abiertos ahora", "ocupados").
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration, nothing written. Going back one release is safe.
+
+---
+
 ## 1.4.84 (2026-12-09)
 
 ### What changed for your village
