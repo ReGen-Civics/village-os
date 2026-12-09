@@ -38,6 +38,7 @@ import { provisionTestDb, testDbConfigured, testPool, type TestDb, waitForPortFr
 import { waitForHealth } from "./db/e2eBoot";
 import { startFakeResend, type FakeResend } from "./testkit/fakeResend";
 import { ONBOARDING_WORDS } from "../shared/applicantOnboarding";
+import { votesForRole } from "../shared/gateCards";
 
 const DB_CONFIGURED = testDbConfigured();
 if (!DB_CONFIGURED) console.warn("[applicationsAdmin.e2e] TEST_DATABASE_URL not set - DB-backed tests SKIPPED.");
@@ -267,21 +268,22 @@ describe.skipIf(!DB_CONFIGURED)("the admin side of applications, driven as each 
     const [a, b] = S.outside;
     const before = fake!.emails().length;
     const stage = (await walk(b.id)).track.now;
-    await ok("founder up", call("POST", `/api/admin/gate-cards/${b.id}/vote`, { vote: "up" }, P.founder.token));
-    await ok("host up", call("POST", `/api/admin/gate-cards/${b.id}/vote`, { vote: "up" }, P.host.token));
-    await ok("admin down", call("POST", `/api/admin/gate-cards/${a.id}/vote`, { vote: "down" }, P.admin.token));
+    await ok("founder up", call("POST", `/api/admin/gate-cards/${b.id}/vote`, { vote: "up", role: S.gateRole }, P.founder.token));
+    await ok("host up", call("POST", `/api/admin/gate-cards/${b.id}/vote`, { vote: "up", role: S.gateRole }, P.host.token));
+    await ok("admin down", call("POST", `/api/admin/gate-cards/${a.id}/vote`, { vote: "down", role: S.gateRole }, P.admin.token));
     // One person, one vote: the host's second vote replaces the first.
-    await ok("host changes", call("POST", `/api/admin/gate-cards/${b.id}/vote`, { vote: "down" }, P.host.token));
-    await ok("host again", call("POST", `/api/admin/gate-cards/${b.id}/vote`, { vote: "up" }, P.host.token));
+    await ok("host changes", call("POST", `/api/admin/gate-cards/${b.id}/vote`, { vote: "down", role: S.gateRole }, P.host.token));
+    await ok("host again", call("POST", `/api/admin/gate-cards/${b.id}/vote`, { vote: "up", role: S.gateRole }, P.host.token));
     const team = (await ok("cards", call("GET", "/api/admin/gate-cards", undefined, P.host.token))).json;
     expect(team.totals).toBe(true);
-    expect(team.cards[b.id]).toMatchObject({ up: 2, down: 0, mine: "up" });
-    expect(team.cards[b.id].rank).toBeGreaterThan(team.cards[a.id].rank);
+    // A vote is for one role application (0464): read the role's own votes.
+    expect(votesForRole(team.cards[b.id], S.gateRole)).toMatchObject({ up: 2, down: 0, mine: "up" });
+    expect(votesForRole(team.cards[b.id], S.gateRole)!.rank).toBeGreaterThan(votesForRole(team.cards[a.id], S.gateRole)!.rank);
     // The admin, not on the onboarding team, reads the order and their own vote, never the totals.
     const order = (await ok("cards as admin", call("GET", "/api/admin/gate-cards", undefined, P.admin.token))).json;
     expect(order.totals).toBe(false);
-    expect(order.cards[b.id]).not.toHaveProperty("up");
-    expect(order.cards[a.id]).toMatchObject({ mine: "down" });
+    expect(JSON.stringify(order.cards[b.id])).not.toMatch(/"(up|down)":/);
+    expect(votesForRole(order.cards[a.id], S.gateRole)).toMatchObject({ mine: "down" });
 
     // Comments: added by the team, removed by their writer only.
     const mine = await ok("host comment", call("POST", `/api/admin/gate-cards/${b.id}/comments`, { body: "A TEST comment by the host." }, P.host.token));
@@ -293,10 +295,10 @@ describe.skipIf(!DB_CONFIGURED)("the admin side of applications, driven as each 
     await ok("remove own", call("DELETE", `/api/admin/gate-cards/${b.id}/comments/${mine.json.id}`, undefined, P.host.token));
 
     // Refused: a plain member, the agent account, and any write that came through the connector.
-    expect((await call("POST", `/api/admin/gate-cards/${b.id}/vote`, { vote: "up" }, P.member.token)).status).toBeGreaterThanOrEqual(400);
-    expect((await call("POST", `/api/admin/gate-cards/${b.id}/vote`, { vote: "up" }, P.agent.token)).json?.error).toBe("agent_account");
+    expect((await call("POST", `/api/admin/gate-cards/${b.id}/vote`, { vote: "up", role: S.gateRole }, P.member.token)).status).toBeGreaterThanOrEqual(400);
+    expect((await call("POST", `/api/admin/gate-cards/${b.id}/vote`, { vote: "up", role: S.gateRole }, P.agent.token)).json?.error).toBe("agent_account");
     expect((await call("POST", `/api/admin/gate-cards/${b.id}/comments`, { body: "x" }, P.agent.token)).json?.error).toBe("agent_account");
-    expect((await call("POST", `/api/admin/gate-cards/${b.id}/vote`, { vote: "up" }, P.host.token, { "x-village-connector": "1" })).json?.error).toBe("person_only");
+    expect((await call("POST", `/api/admin/gate-cards/${b.id}/vote`, { vote: "up", role: S.gateRole }, P.host.token, { "x-village-connector": "1" })).json?.error).toBe("person_only");
 
     // A vote moved nobody and sent nothing.
     expect((await walk(b.id)).track.now).toBe(stage);
@@ -387,7 +389,7 @@ describe.skipIf(!DB_CONFIGURED)("the admin side of applications, driven as each 
       ["POST", `${app(C.id)}/shortlist`, { answer: "yes" }],
       ["POST", `/api/governance/open-proposals/${C.id}/adopt`, {}],
       ["POST", `/api/governance/open-proposals/${C.id}/decline`, {}],
-      ["POST", `/api/admin/gate-cards/${C.id}/vote`, { vote: "up" }],
+      ["POST", `/api/admin/gate-cards/${C.id}/vote`, { vote: "up", role: S.gateRole }],
       ["POST", `/api/admin/gate-cards/${C.id}/comments`, { body: "x" }],
     ];
     for (const [m, r, body] of writes) expect((await call(m, r, body, P.agent.token)).json?.error, `${m} ${r}`).toBe("agent_account");
@@ -450,10 +452,10 @@ describe.skipIf(!DB_CONFIGURED)("the admin side of applications, driven as each 
 
   it("retention and erasure take a card's votes and comments with the review", async () => {
     const [, B, , D] = S.outside;
-    await ok("vote on D", call("POST", `/api/admin/gate-cards/${D.id}/vote`, { vote: "up" }, P.admin.token));
+    await ok("vote on D", call("POST", `/api/admin/gate-cards/${D.id}/vote`, { vote: "up", role: S.gateRole }, P.admin.token));
     await ok("comment on D", call("POST", `/api/admin/gate-cards/${D.id}/comments`, { body: "A TEST comment by the admin." }, P.admin.token));
     const rows = async (ref: string) => {
-      const [v] = await pool.query<any[]>("SELECT COUNT(*) AS n FROM gate_card_votes WHERE application_ref = ?", [ref]); // module-review-ok: fixture SQL against the S5 scratch schema
+      const [v] = await pool.query<any[]>("SELECT (SELECT COUNT(*) FROM gate_card_votes WHERE application_ref = ?) + (SELECT COUNT(*) FROM gate_card_role_votes WHERE application_ref = ?) AS n", [ref, ref]); // module-review-ok: fixture SQL against the S5 scratch schema
       const [c] = await pool.query<any[]>("SELECT COUNT(*) AS n FROM gate_card_comments WHERE application_ref = ?", [ref]); // module-review-ok: fixture SQL against the S5 scratch schema
       return Number(v[0].n) + Number(c[0].n);
     };

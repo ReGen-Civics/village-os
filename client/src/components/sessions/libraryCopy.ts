@@ -12,9 +12,10 @@
 // A value import of the runtime: precompileEnglish compiles the messages of a file that imports it.
 import { i18n as appI18n, setupI18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { LIBRARY_COPY as SHARED, } from "@shared/sessionLibrary";
 import { AIM_DEFS as SHARED_AIMS, type ItemAim } from "@shared/sessions";
 import { circleWords } from "@shared/sessionTasks";
+import { ROOM_MIRROR } from "./roomWords";
+import { SESSION_COPY_MIRROR } from "./sessionWords";
 
 /** Reads a descriptor's own English when no language has been started (a test, or a read before the app starts one). */
 const ENGLISH = setupI18n({ locale: "en", messages: { en: {} } });
@@ -85,23 +86,23 @@ export const LIBRARY_COPY = {
   get sectionLede() { return say(LIBRARY_MSG.sectionLede); },
   get bringButton() { return say(LIBRARY_MSG.bringButton); },
   get formTitle() { return say(LIBRARY_MSG.formTitle); },
-  titleLabel: SHARED.titleLabel,
-  titlePlaceholder: SHARED.titlePlaceholder,
-  aimLabel: SHARED.aimLabel,
+  get titleLabel() { return say(ROOM_MIRROR.itemTitleLabel); },
+  get titlePlaceholder() { return say(ROOM_MIRROR.itemTitlePlaceholder); },
+  get aimLabel() { return say(SESSION_COPY_MIRROR.agendaAimLabel); },
   get aimNotSure() { return say(LIBRARY_MSG.aimNotSure); },
   get aimNotSureHint() { return say(LIBRARY_MSG.aimNotSureHint); },
   get noteLabel() { return say(LIBRARY_MSG.noteLabel); },
   get notePlaceholder() { return say(LIBRARY_MSG.notePlaceholder); },
   get circleLabel() { return say(LIBRARY_MSG.circleLabel); },
   get circleChoose() { return say(LIBRARY_MSG.circleChoose); },
-  get circleNeeded() { return say(LIBRARY_MSG.circleNeeded, { noCircle: SHARED.noCircle }); },
-  noCircle: SHARED.noCircle,
+  get circleNeeded() { return say(LIBRARY_MSG.circleNeeded, { noCircle: say(SESSION_COPY_MIRROR.noCircle) }); },
+  get noCircle() { return say(SESSION_COPY_MIRROR.noCircle); },
   get seenHint() { return say(LIBRARY_MSG.seenHint); },
-  addButton: SHARED.addButton,
+  get addButton() { return say(ROOM_MIRROR.addItemButton); },
   get adding() { return say(LIBRARY_MSG.adding); },
-  cancel: SHARED.cancel,
-  edit: SHARED.edit,
-  save: SHARED.save,
+  get cancel() { return say(ROOM_MIRROR.cancel); },
+  get edit() { return say(ROOM_MIRROR.edit); },
+  get save() { return say(ROOM_MIRROR.save); },
   get saving() { return say(LIBRARY_MSG.saving); },
   saved: (circleName: string | null): string => (circleName ? say(LIBRARY_MSG.savedFor, { circle: circleWords(circleName) }) : say(LIBRARY_MSG.savedAny)),
   get empty() { return say(LIBRARY_MSG.empty); },
@@ -119,8 +120,8 @@ export const LIBRARY_COPY = {
   get bringAgain() { return say(LIBRARY_MSG.bringAgain); },
   get startHint() { return say(LIBRARY_MSG.startHint); },
   startWith: (n: number): string => (n === 1 ? say(LIBRARY_MSG.startWithOne) : say(LIBRARY_MSG.startWithMany, { n })),
-  roomNoCircle: SHARED.roomNoCircle,
-  addToAgenda: SHARED.addToAgenda,
+  get roomNoCircle() { return say(SESSION_COPY_MIRROR.noCircle); },
+  get addToAgenda() { return say(ROOM_MIRROR.addToAgenda); },
   get showAll() { return say(LIBRARY_MSG.showAll); },
   get showLess() { return say(LIBRARY_MSG.showLess); },
   get loadFailed() { return say(LIBRARY_MSG.loadFailed); },

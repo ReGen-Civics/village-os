@@ -24,6 +24,7 @@ import { MyGeneKeysSeal } from "@/components/geneKeys/ProfileGeneKeys";
 import BadgeFlower, { type FlowerBadge } from "@/components/badges/BadgeFlower";
 import BadgeRoster from "@/components/badges/BadgeRoster";
 import MoonString from "@/components/profile/MoonString";
+import { SeedOfLife } from "@/components/journey/nature";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 const headers = (): Record<string, string> => {
@@ -58,6 +59,9 @@ export default function ProfileHero({
   rolesLine,
   actions,
   about,
+  keys,
+  stats,
+  seed,
   footer,
   badges,
   maxFeatured,
@@ -72,6 +76,12 @@ export default function ProfileHero({
   actions?: ReactNode;
   /** The about line and the path chips, under the identity. */
   about?: ReactNode;
+  /** The groups this member is in ("Keys you carry"), on the plate under the identity. */
+  keys?: ReactNode;
+  /** The plate's small figures: seats held, paths walked, how much you give. */
+  stats?: ReactNode;
+  /** The walk so far, drawn as the seed of life in the portrait until the member sets a picture. */
+  seed?: { total: number; walked: number; label: string } | null;
   /** The next-rung bar, under the party. */
   footer?: ReactNode;
   /** Every badge held, featured first, drawn as the flower round the portrait. Off /api/badges/of, which the page already reads. */
@@ -211,27 +221,40 @@ export default function ProfileHero({
         onError={() => setBroken((b) => ({ ...b, [c.id]: true }))}
         className="h-full w-full object-cover object-top"
       />
+    ) : size === "hero" && seed ? (
+      /* NO PICTURE YET: the partial seed of life, one circle per step walked, stands in until a member sets one (the
+         lead, 8 Dec 2026: "I like the current standard image of the partial seed of life for the profile"). */
+      <span className="flex h-full w-full items-center justify-center p-3" data-plate-seed="">
+        <SeedOfLife size="fill" total={seed.total} walked={seed.walked} label={seed.label} />
+      </span>
     ) : (
       <span className={`flex h-full w-full items-center justify-center font-display text-foreground ${size === "hero" ? "text-5xl" : "text-lg"}`}>
         {c ? initial(c.archetypeKey) : name.slice(0, 1)}
       </span>
     );
 
+  /*
+   * THE PLATE (B+, the lead's pick, 8 Dec 2026). The hero used to run the width of the page beside the portrait; it is
+   * now a framed plate standing in front of the horizon, beside the quest log, at every width: the portrait and its
+   * badge flower, who you are here, the groups you carry, a few figures, your line, and the characters you play.
+   * Everything it held it still holds; only the shape changed.
+   */
   return (
-    <m.section aria-labelledby="hero-name" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-      <div className="flex flex-col items-center gap-6 text-center sm:flex-row sm:items-start sm:gap-9 sm:text-left">
+    <m.section
+      aria-labelledby="hero-name"
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="relative rounded-2xl border border-dash-gold/50 bg-card/95 p-5 shadow-sm ring-1 ring-inset ring-dash-gold/10 sm:p-7"
+      data-sheet-plate=""
+    >
+      <div className="flex flex-col items-center gap-2.5 text-center">
         {/*
-          THE PORTRAIT, ROUND, INSIDE THE LADDER (approved design, 2026-10-30).
+          THE PORTRAIT, ROUND (approved design, 2026-10-30).
 
           `object-top` is load-bearing. Every portrait in this system is 3:4
           body art, and a circle centred on a 3:4 figure is a crop of their
           torso. Anchoring to the top puts the head in the circle, which is the
           same crop server/lib/characterPortraits.ts applies to the bytes.
-
-          The ring is one circle with `stroke-dasharray` set to its whole
-          circumference and the offset carrying the fraction, rotated so it
-          starts at twelve o'clock. The track behind it is always whole, so the
-          shape reads as "this much of that" and never as a broken ring.
         */}
         {/*
           THE BADGE FLOWER (Rye, 2026-10-30) sits behind the ring and the face,
@@ -239,15 +262,14 @@ export default function ProfileHero({
           there are petals to hold. The ring and the portrait let a click fall
           through to it, and the seal and the stage chip stay on top.
         */}
-        <div className={`relative h-[150px] w-[150px] shrink-0 sm:h-[236px] sm:w-[236px] ${flower.length ? "my-7 sm:m-11" : ""}`}>
+        <div className={`relative h-[128px] w-[128px] shrink-0 sm:h-[150px] sm:w-[150px] ${flower.length ? "my-6 sm:my-8" : "mb-2"}`}>
           <div className="absolute inset-0 rounded-full shadow-[0_0_40px_color-mix(in_srgb,var(--color-dash-gold)_25%,transparent)]" aria-hidden="true" />
           <BadgeFlower
             badges={flower}
             label={t({ message: `Your badges, ${heldCount} held. Open the roster and pick which show on your card.`, context: "profile hero, screen reader label of the badge flower" })}
             onOpen={() => setRoster(true)}
           />
-          {/* A plain gold edge round the face. It used to be an arc that filled with the ladder, an XP ring in all
-              but name; a person's walk is drawn as the seed under the party now (the Root), and this ring measures nothing. */}
+          {/* A plain gold edge round the face. It measures nothing: a person's walk is the seed under the plate. */}
           <div className="pointer-events-none absolute inset-0 rounded-full border-[3px] border-dash-gold/70" aria-hidden="true" />
           <div className="pointer-events-none absolute inset-[6px] overflow-hidden rounded-full border-4 border-background bg-muted">
             {portrait("hero", primary)}
@@ -256,98 +278,91 @@ export default function ProfileHero({
           <MyGeneKeysSeal />
         </div>
 
-        <div className="flex w-full min-w-0 flex-1 flex-col gap-2.5">
-          <div className="flex flex-wrap items-center justify-center gap-3 sm:justify-start">
-            {/* The village's own name, and the season when it is known. A fork reads its own, or nothing. */}
-            {eyebrow ? (
-              <p className="m-0 hidden text-[13px] uppercase tracking-[0.23em] text-muted-foreground sm:block sm:flex-1">{eyebrow}</p>
-            ) : (
-              <span className="hidden sm:block sm:flex-1" />
-            )}
-            {actions}
-          </div>
-          <h1 id="hero-name" className="m-0 break-words font-display text-[44px] leading-none text-foreground sm:text-[72px] sm:leading-[0.95]">
-            {name}
-          </h1>
-          {primary ? (
-            <p className="m-0 break-words text-[15px] font-medium text-dash-gold-lit sm:text-[21px]">
-              {nameOf(primary.archetypeKey)}
-              {subtitleOf(primary.archetypeKey) ? ` · ${subtitleOf(primary.archetypeKey)}` : ""}
-            </p>
-          ) : status === "loading" ? (
-            <p role="status" className="m-0 text-lg text-muted-foreground">
-              <Trans context="ProfileHero, p">Reading your characters…
-            </Trans></p>
-          ) : status === "failed" ? (
-            /* The failure branch that used to be the empty branch. Retry, and
-               never the sentence that tells a member with six characters that
-               they have none. */
-            <p role="status" className="m-0 text-lg text-muted-foreground">
-              <Trans context="profile hero, when the characters failed to load">Your characters didn't load.</Trans>{" "}
-              <button
-                type="button"
-                onClick={() => load()}
-                className="min-h-11 font-medium text-foreground underline underline-offset-2"
-              >
-                <Trans context="ProfileHero, button">Retry
-              </Trans></button>
-            </p>
-          ) : (
-            <p className="m-0 text-lg text-muted-foreground">
-              <Trans context="ProfileHero, p">No character chosen yet.{" "}
-              <Link href="/profile/characters" className="font-medium text-foreground underline underline-offset-2">
-                Choose who you will be
-              </Link></Trans>
-            </p>
-          )}
-          {title ? <p className="m-0 font-medium break-words text-foreground">{title}</p> : null}
-          <p className="m-0 hidden break-words text-base text-muted-foreground sm:block">
-            {/* Every part is optional and the separators are joined, so a
-                missing join date never leaves a stray middle dot. */}
-            {[handle ? `@${handle}` : "", joinedLine, moonsOnLandPhrase(moons), rolesLine ?? ""].filter(Boolean).join(" · ")}
+        {/* The village's own name, and the season when it is known. A fork reads its own, or nothing. */}
+        {eyebrow ? <p className="m-0 text-xs font-semibold uppercase tracking-widest text-dash-gold-lit">{eyebrow}</p> : null}
+        <h1 id="hero-name" className="m-0 break-words font-display text-[40px] leading-[1.05] text-foreground sm:text-[52px]">
+          {name}
+        </h1>
+        {primary ? (
+          <p className="m-0 break-words text-[17px] font-medium text-dash-gold-lit sm:text-[19px]">
+            {nameOf(primary.archetypeKey)}
+            {subtitleOf(primary.archetypeKey) ? ` · ${subtitleOf(primary.archetypeKey)}` : ""}
           </p>
-          <MoonString moons={moons} className="hidden sm:flex" />
-          {about}
-
-          {/* The party, under the identity. Multi-class is the point, so every
-              character a member plays is visible without scrolling. On a phone
-              the party lives on the Sheet tab instead. */}
-          {party.length > 0 ? (
-            <div className="mt-2 hidden flex-wrap items-center gap-3 sm:flex">
-              {party.map((c) => (
-                /* The name is on the BUTTON, not inherited from the image's
-                   `alt`. `onError` replaces that image with a single letter,
-                   and `title` is only consulted when there is no content at
-                   all, so a portrait that failed to load used to rename this
-                   control to "S". */
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => front(c.id)}
-                  aria-label={frontLabel(c.archetypeKey)}
-                  aria-pressed={c.isPrimary}
-                  title={frontLabel(c.archetypeKey)}
-                  className={`relative h-24 w-[76px] shrink-0 overflow-hidden rounded-[14px] border-[3px] bg-muted p-0 transition ${
-                    c.isPrimary
-                      ? "border-dash-gold shadow-[0_0_18px_color-mix(in_srgb,var(--color-dash-gold)_60%,transparent)]"
-                      : "border-foreground hover:border-dash-gold"
-                  }`}
-                >
-                  {portrait("card", c)}
-                </button>
-              ))}
-              <Link
-                href="/profile/characters"
-                className="flex h-24 flex-col items-center justify-center rounded-[14px] border-[1.5px] border-dashed border-border px-[18px] text-sm font-medium text-foreground hover:bg-muted"
-              >
-                <Trans context="ProfileHero, Link">Forge a character
-                <span className="text-xs text-muted-foreground">Play as many as you like</span></Trans>
-              </Link>
-            </div>
-          ) : null}
-          {footer}
-        </div>
+        ) : status === "loading" ? (
+          <p role="status" className="m-0 text-base text-muted-foreground">
+            <Trans context="ProfileHero, p">Reading your characters…
+          </Trans></p>
+        ) : status === "failed" ? (
+          /* The failure branch that used to be the empty branch. Retry, and
+             never the sentence that tells a member with six characters that
+             they have none. */
+          <p role="status" className="m-0 text-base text-muted-foreground">
+            <Trans context="profile hero, when the characters failed to load">Your characters didn't load.</Trans>{" "}
+            <button
+              type="button"
+              onClick={() => load()}
+              className="min-h-11 font-medium text-foreground underline underline-offset-2"
+            >
+              <Trans context="ProfileHero, button">Retry
+            </Trans></button>
+          </p>
+        ) : (
+          <p className="m-0 text-base text-muted-foreground">
+            <Trans context="ProfileHero, p">No character chosen yet.{" "}
+            <Link href="/profile/characters" className="font-medium text-foreground underline underline-offset-2">
+              Choose who you will be
+            </Link></Trans>
+          </p>
+        )}
+        {title ? <p className="m-0 font-medium break-words text-foreground">{title}</p> : null}
+        <p className="m-0 break-words text-[15px] text-muted-foreground">
+          {/* Every part is optional and the separators are joined, so a
+              missing join date never leaves a stray middle dot. */}
+          {[handle ? `@${handle}` : "", joinedLine, moonsOnLandPhrase(moons), rolesLine ?? ""].filter(Boolean).join(" · ")}
+        </p>
+        <MoonString moons={moons} className="justify-center" />
+        {actions}
       </div>
+
+      {keys ? <div className="mt-5">{keys}</div> : null}
+      {stats ? <div className="mt-5">{stats}</div> : null}
+      {about ? <div className="mt-5">{about}</div> : null}
+
+      {/* The party: every character a member plays, one tap to put another in front. */}
+      {party.length > 0 ? (
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+          {party.map((c) => (
+            /* The name is on the BUTTON, not inherited from the image's
+               `alt`. `onError` replaces that image with a single letter,
+               and `title` is only consulted when there is no content at
+               all, so a portrait that failed to load used to rename this
+               control to "S". */
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => front(c.id)}
+              aria-label={frontLabel(c.archetypeKey)}
+              aria-pressed={c.isPrimary}
+              title={frontLabel(c.archetypeKey)}
+              className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-xl border-[3px] bg-muted p-0 transition ${
+                c.isPrimary
+                  ? "border-dash-gold shadow-[0_0_18px_color-mix(in_srgb,var(--color-dash-gold)_60%,transparent)]"
+                  : "border-foreground hover:border-dash-gold"
+              }`}
+            >
+              {portrait("card", c)}
+            </button>
+          ))}
+          <Link
+            href="/profile/characters"
+            className="flex h-20 flex-col items-center justify-center rounded-xl border-[1.5px] border-dashed border-border px-4 text-sm font-medium text-foreground hover:bg-muted"
+          >
+            <Trans context="ProfileHero, Link">Forge a character
+            <span className="text-xs text-muted-foreground">Play as many as you like</span></Trans>
+          </Link>
+        </div>
+      ) : null}
+      {footer ? <div className="mt-4 flex justify-center">{footer}</div> : null}
 
       {/* ONE POLITE REGION FOR THIS PAGE. Fronting a character swaps the hero
           art, the name and the subtitle, and none of that was announced. The

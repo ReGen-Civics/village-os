@@ -138,10 +138,15 @@ export async function openLink(page, url, { timeout = 30_000, loadMs = 10_000, b
   page.on("domcontentloaded", dcl);
   try {
     let response;
-    // A new tab starts on about:blank. In Firefox, a navigation sent before that blank page has settled can have its
-    // own lifecycle lost: the document arrives whole and the browser never reports it (traced 2 Dec 2026, run 6 of a
-    // local loop: "domcontentloaded" at +0.0s, before the request, then 200 at +0.1s and nothing more).
-    if (page.url() === "about:blank") await page.waitForLoadState("load", { timeout: 5000 }).catch(() => {});
+    // A new tab starts on an about:blank the browser made itself, and Playwright never navigated there. In Firefox, the
+    // first navigation sent from that page can have its lifecycle lost: the document arrives whole, the app draws, and
+    // Playwright never hears that the tab moved, so goto times out and no locator matches (the signature of every
+    // Firefox failure here: "domcontentloaded" at +0.0s before the request, then 200, then nothing). Waiting for that
+    // blank page's "load" did not help, because it resolves at once. Navigating to about:blank first, as a navigation
+    // of Playwright's own, does: measured on 9 Dec 2026 with Firefox 155 (Playwright 1.63.0) against the built app,
+    // four cores busy, a fresh context's first tab sent to the confirm link lost 36 of 200 with the wait for "load"
+    // and 0 of 400 with this (in-page navigation also lost 0 of 100; a context's second tab still lost 20 of 100).
+    if (page.url() === "about:blank") await page.goto("about:blank", { timeout });
     try {
       response = await page.goto(url, { waitUntil: "domcontentloaded", timeout });
     } catch (e) {

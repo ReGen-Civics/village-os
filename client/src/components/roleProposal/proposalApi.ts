@@ -112,6 +112,8 @@ export interface ConsentOut {
   roles?: { asked: string[]; consented: string[]; objected: string[] };
   record: string | null;
   you: { asked: boolean; answer: string | null; mayAnswer: boolean };
+  /** An open round that can no longer reach the minimum of yeses (finding 57): never decided on its own. Absent from an older server. */
+  stuck?: { needs: number; canAnswer: number; words: string } | null;
 }
 
 /** `POST /api/governance/role-applications/:id/consent`, what an asked holder's answer returns (PR B). */

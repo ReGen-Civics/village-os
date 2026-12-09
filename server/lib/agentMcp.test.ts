@@ -12,7 +12,7 @@
  *             an unknown method is an error
  */
 import { describe, expect, it } from "vitest";
-import { handleMcpMessage, MCP_TOOLS, redactToolResult, matchCircle, toolsFor, type RouteAnswer, type ToolContext } from "./agentMcp";
+import { handleMcpMessage, MCP_TOOLS, isRedactedKey, redactToolResult, matchCircle, toolsFor, type RouteAnswer, type ToolContext } from "./agentMcp";
 import { CONFIRM_REASON_SENTENCE, CONFIRM_TTL_MS, createConfirmSpendBook, mintConfirmToken, verifyConfirmToken, type AgentScope } from "./agentTokens";
 import { DEFAULT_AGENT_ADMIN_PATHS } from "../../shared/agentAdmin";
 
@@ -191,6 +191,17 @@ describe("no tool sends, approves, issues, pays or touches a pay route (check 32
   it("redacts the pack's forbidden keys and the connector's own", () => {
     const out = redactToolResult({ ok: 1, nested: [{ currency: "USD", taxId: "x", legalName: "y", address: "z", route: "r", keep: true }] });
     expect(out).toEqual({ ok: 1, nested: [{ keep: true }] });
+  });
+
+  it("reads a key word by word: money stays hidden, words that only look like money show (8 Dec 2026)", () => {
+    const money = ["pay", "payment", "payments", "payout", "payoutRoute", "amount", "amountMinor", "pay_amount", "total-fee", "fxRate", "priceUsd", "salary", "bankAccount", "iban", "taxId", "paywall", "payamount", "PAYMENT"];
+    for (const k of money) expect(isRedactedKey(k), k).toBe(true);
+    const shown = ["payload", "feedback", "syntax", "generatedAt", "operator", "separateLine", "feedbackId", "payloads"];
+    for (const k of shown) expect(isRedactedKey(k), k).toBe(false);
+    // An org draft's change keeps its payload, and the money inside it still goes.
+    expect(redactToolResult({ echo: { body: { changes: [{ op: "create_seat", payload: { name: "Steward", payAmount: 5, feedback: "ok" } }] } } })).toEqual({
+      echo: { body: { changes: [{ op: "create_seat", payload: { name: "Steward", feedback: "ok" } }] } },
+    });
   });
 });
 

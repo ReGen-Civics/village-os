@@ -282,6 +282,25 @@ describe.skipIf(!configured)("the applicant edits their whole application, on a 
     expect((await bodyOf(id)).body.selfKnowledge).toBeUndefined();
   });
 
+  it("an edit keeps the photo and what they declined, and their social links unless it sends new ones", async () => {
+    const id = await confirmed("edit-faces@example.test");
+    const photo = { id: "ph-0123456789abcdef", kind: "webp", size: 10, sha256: "a".repeat(64) };
+    const before = (await bodyOf(id)).body;
+    const faced = { ...before, photo, socials: ["https://social.example.test/fern"], facesDeclined: { photo: "2099-01-05T00:00:00.000Z" } };
+    await q("UPDATE open_role_proposals SET body_json = ? WHERE id = ?", [JSON.stringify(faced), id]);
+    expect((await edit(id, { aim: "A budget in one page." })).status).toBe(200);
+    const kept = (await bodyOf(id)).body;
+    expect([kept.photo, kept.socials, kept.facesDeclined, kept.aim]).toEqual([photo, ["https://social.example.test/fern"], { photo: "2099-01-05T00:00:00.000Z" }, "A budget in one page."]);
+    // Links sent with the edit are the links now; the photo stays.
+    expect((await edit(id, { socials: [] })).status).toBe(200);
+    const after = (await bodyOf(id)).body;
+    expect([after.socials, after.photo]).toEqual([undefined, photo]);
+    // The change is noted, and the record never keeps the old links: they are for people's eyes alone.
+    const last = after.edits[after.edits.length - 1];
+    expect([last.keys, last.before]).toEqual([["socials"], { socials: { socialLinks: true } }]);
+    expect(JSON.stringify(after.edits)).not.toContain("social.example.test");
+  });
+
   it("the locks: roles, the address, the kind, and terms once a counter-offer exists, each said in words", async () => {
     const id = await confirmed("edit-locks@example.test");
     const roles = await edit(id, { roles: [{ roleId: roleA, note: "Another role." }] });

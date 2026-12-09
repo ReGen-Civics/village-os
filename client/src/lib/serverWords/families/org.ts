@@ -24,6 +24,8 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "org.declaringHowCircleDecidesBelongs": msg({ message: "Declaring how this circle decides belongs to its delegate, org.declare holders and admins", context: "server message: org" }),
   "org.declaringVillageSShapeBelongs": msg({ message: "Declaring the village's shape belongs to org.declare holders and admins", context: "server message: org" }),
   "org.draftChangedSinceOpenedRead": msg({ message: "This draft changed since you opened it. Read it again before publishing.", context: "server message: org drafts" }),
+  "org.draftChangesMustList": msg({ message: "changes must be a list, each change with op, orgRoleId and payload", context: "server message: org drafts" }),
+  "org.draftChangesTooMany": msg({ message: "Send at most {max} changes with a new draft", context: "server message: org drafts" }),
   "org.draftNoChanges": msg({ message: "This draft has no changes in it", context: "server message: org drafts" }),
   "org.draftPublishedSomeoneElseWhile": msg({ message: "This draft was published by someone else while this was being applied", context: "server message: org drafts" }),
   "org.draftRevertedSomeoneElseWhile": msg({ message: "This draft was reverted by someone else while this was being undone", context: "server message: org drafts" }),

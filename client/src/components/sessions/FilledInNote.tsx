@@ -7,11 +7,13 @@
  * it while the room is open (`canUndo`, from the server).
  */
 import { useState } from "react";
-import { ON_BEHALF_COPY, type FilledIn } from "@shared/sessionOnBehalf";
+import type { FilledIn } from "@shared/sessionOnBehalf";
+import { useOnBehalfWords } from "./roomStageWords";
 import { BTN_QUIET } from "./roomUi";
 import type { RoomActions } from "./useSessionRoom";
 
 export default function FilledInNote({ filled, actions }: { filled: FilledIn | null | undefined; actions: Pick<RoomActions, "undoFill"> }) {
+  const ON_BEHALF_COPY = useOnBehalfWords();
   const [busy, setBusy] = useState(false);
   if (!filled) return null;
   const undo = actions.undoFill;

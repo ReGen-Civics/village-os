@@ -122,7 +122,8 @@ import crypto from "node:crypto";
 import * as store from "../repos/openProposals";
 import { asksFor, type StoredAsk } from "../repos/roleProposals";
 import { PROPOSAL_FILE_ID, PROPOSAL_FILE_TYPES, proposalFileHref } from "../../shared/proposalAttachments";
-import { readProposalFile, readVoiceNote } from "../lib/proposalFiles";
+import { readApplicantPhoto, readProposalFile, readVoiceNote } from "../lib/proposalFiles";
+import { APPLICANT_PHOTO_TYPES, proposalPhotoHref } from "../../shared/applicantPhoto";
 import { VOICE_NOTE_ID, VOICE_NOTE_TYPES, servedClips, voiceNoteHref } from "../../shared/voiceNotes";
 import { seatsWithCircles } from "../repos/seatApplications";
 import { baseOf, deciderOffer, loadSubject, openTalkLabels, saveOffer } from "../lib/counterOffer";
@@ -131,6 +132,7 @@ import { AGENT_PROPOSAL_WORDS, scopeWords } from "../../shared/agentHolders";
 import { seatAdoptedAgent } from "../lib/agentRoleProposals";
 import { agentsWithReach, isAgentAccount } from "../repos/agentAccounts";
 import { voiceForViewer, voiceViewerOf } from "../lib/voiceForViewer";
+import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { declineNextStepsLines, DECLINE_STEPS_KEYS } from "../../shared/declineNextSteps";
 import type { PlayDoor } from "../../shared/comms/comeAndPlay";
 import { boolVar, stringVar } from "../lib/variables";
@@ -573,6 +575,9 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
       : null;
     // Never to an agent, whatever the "personal" rule opens to it (server/lib/voiceForViewer.ts).
     const hearer = await voiceViewerOf(req, pool, viewer);
+    // Their photo and social links (the lead, 8 Dec 2026; shared/applicantPhoto.ts): the deciders' eyes alone, never an
+    // agent account and never through the connector. Null for anybody else; an empty list and a null photo say "not given".
+    const faces = sees && !hearer.agent && !cameThroughAnAgent(req) ? { photo: p.body.photo ? proposalPhotoHref(p.id) : null, socials: p.body.socials ?? [] } : null;
     // What the applicant would make of each role card's pieces (Rye, 14 Nov 2026): deciders only, read-only, never to an AI.
     const pieceSuggestions = sees ? voiceForViewer(hearer, p.body.pieceSuggestions ?? []) : null;
     // Their voice note (Rye, 14 Nov 2026), kept only with their tick: the same gate as the files, never to an AI, gone 90 days after the decision.
@@ -680,6 +685,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         door: { because: may.rule.because, words: DECIDE_WORDS.door[may.rule.because] },
         invitation,
         attached,
+        faces,
         aboutYou: agent ? null : aboutYou,
         // The three questions (shared/proposalPlace.ts), to the people deciding only, as aboutYou is: null is "not asked".
         // Shown, never used to order, filter or hide anyone (the lead, 30 Nov 2026).
@@ -737,6 +743,33 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
     res.setHeader("Content-Disposition", `attachment; filename="${file.name.replace(/[^ -~]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(file.name)}`);
+    res.send(bytes);
+  });
+
+  /*
+   * THEIR PHOTO (the lead, 8 Dec 2026; shared/applicantPhoto.ts), by the same rule as the files, and a person's eyes
+   * only: never an agent account, never through the connector. Shown in the page, so served inline as an image, never
+   * cached or indexed, sandboxed. Anybody else is answered as if there were no photo.
+   */
+  app.get(`${BASE}/:id/photo`, async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    if (cameThroughAnAgent(req)) return res.status(404).json(MISSING);
+    const viewer = await reader(req, res);
+    if (!viewer) return;
+    const viewerId = String(viewer.id);
+    if (await overLimit(`open-proposal-photo:${viewerId}`, 600, 60 * 60 * 1000)) return res.status(429).json({ error: "too_many_asks" });
+    const p = await found(req, res);
+    if (!p) return;
+    const asks = (await asksFor(getPool(), [p.id])).get(p.id) ?? [];
+    if (!p.body.photo || !deps.proposalFileDir || !readsIt(await deciding(p, viewerId), asks, viewerId, await readsApplicants(req, deps))) return res.status(404).json(MISSING);
+    if ((await voiceViewerOf(req, getPool(), viewer)).agent) return res.status(404).json(MISSING);
+    const bytes = await readApplicantPhoto(deps.proposalFileDir, p.id, p.body.photo);
+    if (!bytes) return res.status(404).json(MISSING);
+    res.setHeader("Content-Type", APPLICANT_PHOTO_TYPES[p.body.photo.kind]);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
+    res.setHeader("Content-Disposition", "inline");
     res.send(bytes);
   });
 

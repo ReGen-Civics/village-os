@@ -91,6 +91,8 @@ export interface Chip {
   firstName: string;
   /** The names of the roles it applies for, as the application named them (empty for a conversation). */
   roles: string[];
+  /** The same roles' ids, in the same order: a vote is for one role application (shared/gateCards.ts). */
+  roleIds: string[];
   /** The day it arrived, as the server sent it (an ISO day), or null. */
   arrived: string | null;
   stage: TrackStage;
@@ -120,6 +122,8 @@ export interface MemberChip {
   name: string;
   firstName: string;
   roles: string[];
+  /** The seats' ids, in the same order as `roles`. */
+  roleIds: string[];
   arrived: string | null;
   /** Whose move it is, in few words: a role holder, or the village's vote. */
   who: string;
@@ -261,6 +265,7 @@ export function comingInOf(
       name,
       firstName: firstNameOf(name),
       roles: (p.roles ?? []).filter((r) => r?.roleId).map((r) => (r.name ?? "").trim() || r.roleId),
+      roleIds: (p.roles ?? []).filter((r) => r?.roleId).map((r) => r.roleId),
       arrived: p.confirmedAt ?? null,
       stage,
       who: p.stage?.who ?? "",
@@ -298,6 +303,7 @@ export function comingInOf(
         name,
         firstName: firstNameOf(name),
         roles: seats.map((x) => x.name),
+        roleIds: seats.map((x) => x.roleId),
         arrived: m.createdAt ?? null,
         who,
         whoShort: who,
