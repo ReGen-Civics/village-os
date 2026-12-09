@@ -10,7 +10,8 @@ import { BTN_NOTICE, TILE } from "@/components/journey/look";
 import ProposalEdits from "@/components/openProposal/ProposalEdits";
 import { editDoors, editFetch, editPath, ownAnswersOf, type OwnAnswers } from "@/components/fireflyPath/editDoors";
 
-export default function OwnChanges({ applicationRef, token, open }: { applicationRef: string; token: string; open: boolean }) {
+/** `door`: false when the page already draws "Change your application" as a step's button, so it shows once. */
+export default function OwnChanges({ applicationRef, token, open, door = true }: { applicationRef: string; token: string; open: boolean; door?: boolean }) {
   const { t } = useLingui();
   const [own, setOwn] = useState<OwnAnswers | null>(null);
   useEffect(() => {
@@ -28,7 +29,7 @@ export default function OwnChanges({ applicationRef, token, open }: { applicatio
   if (!mayChange && !own?.edits.length) return null;
   return (
     <section className="grid gap-4" data-own-changes="">
-      {mayChange && (
+      {mayChange && door && (
         <div className={`${TILE} grid gap-2`}>
           <p className="text-sm text-foreground">
             {t({ message: "Anything on your application can still change: your answers, files, links and voice note. Each change is noted for the people reviewing it.", context: "applicant's status page: change the application" })}

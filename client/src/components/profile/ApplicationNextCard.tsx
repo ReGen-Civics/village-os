@@ -91,7 +91,7 @@ export default function ApplicationNextCard() {
                 <span className={`block text-sm ${task.done ? "text-open" : "text-muted-foreground"}`}>{task.state}</span>
               </span>
               {task.action && task.href && (
-                <a href={task.external ? task.href : `${page}${task.href}`} className={BTN_NOTICE} {...(task.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+                <a href={task.external ? task.href : task.key === "proposal" ? editPath(next.ref) : `${page}${task.href}`} className={BTN_NOTICE} {...(task.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
                   {task.action}
                 </a>
               )}
@@ -101,7 +101,7 @@ export default function ApplicationNextCard() {
         </ul>
       )}
       {/* Anything on it can still change, in place on its own form (the lead, 8 Dec 2026), until it goes to the anchor circle. */}
-      {next.status.sixStages?.refine.open && next.status.outcome == null && (
+      {next.status.sixStages?.refine.open && next.status.outcome == null && !view.tasks?.some((task) => task.key === "proposal" && !!task.action) && (
         <a href={editPath(next.ref)} className={`mt-4 ${DOOR}`} data-application-next-change="">
           {t({ message: "Change your application", context: "profile: the applicant's next-step card, change the application in place" })}
           <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
