@@ -16,3 +16,15 @@ msgstr "Postularse a otro rol en lugar de {0}"
 msgctxt "founding application, changing a sent application's main role"
 msgid "Your answers for that role's own outcomes and commitment start again. The people who review it change with the role."
 msgstr "Sus respuestas sobre los resultados y el compromiso propios de ese rol empiezan de nuevo. Las personas que la revisan cambian con el rol."
+
+# needs-native-review: changing the roles on a sent application, 9 Dec 2026
+#: client/src/lib/noticeKindWordsI18n.ts
+msgctxt "the bell: why a notice of this kind matters, kind application_roles_changed"
+msgid "An applicant changed the roles their application is for. Its review now reaches your role, or no longer needs it."
+msgstr "Una persona solicitante cambió los roles de su solicitud. Su revisión ahora llega a su rol, o ya no lo necesita."
+
+# needs-native-review: changing the roles on a sent application, 9 Dec 2026
+#: client/src/lib/noticeKindWordsI18n.ts
+msgctxt "the bell: several notices of one kind batched into a line, kind application_roles_changed"
+msgid "{n} applications changed the roles they are for."
+msgstr "{n} solicitudes cambiaron los roles a los que se postulan."
