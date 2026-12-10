@@ -423,6 +423,22 @@ describe("the open proposal page", () => {
     expect(again.container.querySelector("[data-op-team-notes] [role=alert]")).toBeNull();
   });
 
+  it("REHEARSAL FINDING 11: the long parts fold under their names, cards and terms folded, with a jump list under the act", async () => {
+    answer = () => json({ proposal: served({ you: POWER }) });
+    const { container } = render(<OpenProposal />);
+    await screen.findAllByText(DECIDE_WORDS.wordsHeading);
+    const terms = container.querySelector('details[data-op-part="op-part-terms"]') as HTMLDetailsElement;
+    const words = container.querySelector('details[data-op-part="op-part-words"]') as HTMLDetailsElement;
+    expect(terms, "cards and terms are one part").toBeTruthy();
+    expect(terms.open).toBe(false);
+    expect(words.open).toBe(true);
+    expect(terms.querySelector("#op-cards")).toBeTruthy();
+    const links = Array.from(container.querySelectorAll("[data-op-part-link]")).map((a) => a.getAttribute("data-op-part-link"));
+    expect(links).toEqual(["op-part-words", "op-part-terms", "op-round", "op-team-notes", "op-decide-panel"]);
+    fireEvent.click(container.querySelector('[data-op-part-link="op-part-terms"]') as HTMLElement);
+    expect(terms.open).toBe(true);
+  });
+
   it("declining asks first, then sends the kind no", async () => {
     answer = () => json({ proposal: served({ you: POWER }) });
     render(<OpenProposal />);

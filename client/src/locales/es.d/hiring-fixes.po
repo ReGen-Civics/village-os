@@ -12,3 +12,28 @@ msgstr "Todos los puestos están ocupados por ahora. Aún puede enviar una propu
 msgctxt "founding application, a role whose seats are full, to add"
 msgid "{0}: Every seat is taken for now"
 msgstr "{0}: todos los puestos están ocupados por ahora"
+
+# needs-native-review: the reviewer's proposal page, its parts by name (rehearsal finding 11), 10 Dec 2026
+msgctxt "open proposal: the list of the page's parts"
+msgid "Parts of this proposal"
+msgstr "Partes de esta propuesta"
+
+# needs-native-review: the reviewer's proposal page, its parts by name (rehearsal finding 11), 10 Dec 2026
+msgctxt "open proposal: a part of the page"
+msgid "Their words"
+msgstr "Sus palabras"
+
+# needs-native-review: the reviewer's proposal page, its parts by name (rehearsal finding 11), 10 Dec 2026
+msgctxt "open proposal: a part of the page"
+msgid "Cards and terms"
+msgstr "Tarjetas y condiciones"
+
+# needs-native-review: the reviewer's proposal page, its parts by name (rehearsal finding 11), 10 Dec 2026
+msgctxt "open proposal: a part of the page"
+msgid "The circle"
+msgstr "El círculo"
+
+# needs-native-review: the reviewer's proposal page, its parts by name (rehearsal finding 11), 10 Dec 2026
+msgctxt "open proposal: a part of the page"
+msgid "Decide"
+msgstr "Decidir"
