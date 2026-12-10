@@ -875,7 +875,7 @@ export function register(app: Express, deps: Deps): void {
         link: applicationHref(String(out.body.id)),
         actorUserId: null,
         dedupeKey: `rp:${p.id}:ask:${a.userId}`,
-        words: { key: "role.proposalConsentAsk", params: { roles: seatList(names), closesOn } },
+        words: names.length ? { key: "role.proposalConsentAsk", params: { roles: names, closesOn } } : { key: "role.proposalConsentAskNoRole", params: { closesOn } },
       });
     }
     // Each adviser hears once too: the proposal to read and advise on, never an ask (shared/proposalAskedRoles.ts).
@@ -888,7 +888,7 @@ export function register(app: Express, deps: Deps): void {
         link: applicationHref(String(out.body.id)),
         actorUserId: null,
         dedupeKey: `rp:${p.id}:advise:${adviserId}`,
-        words: { key: "role.proposalAdviceAsk", params: { roles: seatList(names) } },
+        words: names.length ? { key: "role.proposalAdviceAsk", params: { roles: names } } : { key: "role.proposalAdviceAskNoRole", params: {} },
       });
     }
     let seasonPlanSaved = true;

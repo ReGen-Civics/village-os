@@ -261,7 +261,7 @@ export async function askForReferences(deps: ReviewDeps, ref: string, viewerId: 
   if (member) {
     // The member hears it on their bell, linked to the form on their own application's page. No name or contact rides on it.
     const names = await roleNamesOfApplication(pool, ref);
-    await deps.notify({ userId: member.candidateUserId, type: "application_references_asked", title: ONBOARDING_NOTICES.memberAskedTitle(names), body: ONBOARDING_NOTICES.memberAskedBody, link: `${applicationHref(ref)}#your-references`, actorUserId: null, dedupeKey: `app:${ref}:refs-asked:${member.candidateUserId}`, words: { key: "application.referencesAsked", params: { roles: names.join(", ") || "a role" } } });
+    await deps.notify({ userId: member.candidateUserId, type: "application_references_asked", title: ONBOARDING_NOTICES.memberAskedTitle(names), body: ONBOARDING_NOTICES.memberAskedBody, link: `${applicationHref(ref)}#your-references`, actorUserId: null, dedupeKey: `app:${ref}:refs-asked:${member.candidateUserId}`, words: names.length ? { key: "application.referencesAsked", params: { roles: names } } : { key: "application.referencesAskedNoRole", params: {} } });
   } else {
     // ONE EMAIL FOR THE MOMENT (QA passes 1 and 3): References and proposal's own letter carries the ask, so it is the
     // one that goes. Only when that stage's letter already went (before the ask) does the references letter go alone.
@@ -332,7 +332,7 @@ async function tellTeamReferencesIn(deps: ReviewDeps, ref: string, ownerRole: st
   for (const userId of people) {
     if (told.has(userId) || recused.has(userId) || (await isApplicant(deps, ref, userId))) continue;
     told.add(userId);
-    await deps.notify({ userId, type: "application_references_in", title: ONBOARDING_NOTICES.referencesIn(names), link: walkthroughHref(ref), actorUserId: null, dedupeKey: `app:${ref}:refs-in:${userId}`, words: { key: "application.referencesIn", params: { roles: names.join(", ") || "a role" } } });
+    await deps.notify({ userId, type: "application_references_in", title: ONBOARDING_NOTICES.referencesIn(names), link: walkthroughHref(ref), actorUserId: null, dedupeKey: `app:${ref}:refs-in:${userId}`, words: names.length ? { key: "application.referencesIn", params: { roles: names } } : { key: "application.referencesInNoRole", params: {} } });
   }
   if (!told.size) await deps.notifyAdmins("governance", ONBOARDING_NOTICES.referencesIn(names), `app:${ref}:refs-in`, walkthroughHref(ref));
 }
@@ -927,7 +927,7 @@ async function tellNotesAdded(deps: ReviewDeps, ref: string, interview: review.S
   for (const userId of people) {
     if (told.has(userId) || recused.has(userId) || (await isApplicant(deps, ref, userId))) continue;
     told.add(userId);
-    await deps.notify({ userId, type: "application_conversation_notes", title: NOTES_NOTICES.title(names), body: NOTES_NOTICES.body, link: notesHref(ref), actorUserId: authorId, dedupeKey: `app:${ref}:conv-note:${noteId}:${userId}`, words: { key: "application.conversationNotes", params: { roles: names.join(", ") || "a role" } } });
+    await deps.notify({ userId, type: "application_conversation_notes", title: NOTES_NOTICES.title(names), body: NOTES_NOTICES.body, link: notesHref(ref), actorUserId: authorId, dedupeKey: `app:${ref}:conv-note:${noteId}:${userId}`, words: names.length ? { key: "application.conversationNotes", params: { roles: names } } : { key: "application.conversationNotesNoRole", params: {} } });
   }
 }
 

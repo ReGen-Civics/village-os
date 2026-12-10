@@ -87,7 +87,7 @@ export async function askForNewInvitation(deps: AskDeps, ref: string): Promise<A
   const rule = await deps.rule();
   if (rule.who === "live-holders" && rule.holders.length) {
     for (const userId of rule.holders) {
-      await deps.notify({ userId, type: "application_new_invitation_asked", title, link, actorUserId: null, dedupeKey: `${key}:${userId}`, words: { key: "application.newInvitationAsked", params: { roles: roles.join(", ") } } });
+      await deps.notify({ userId, type: "application_new_invitation_asked", title, link, actorUserId: null, dedupeKey: `${key}:${userId}`, words: { key: "application.newInvitationAsked", params: { roles } } });
     }
   } else {
     await deps.notifyAdmins("application_new_invitation_asked", title, key, link);

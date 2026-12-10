@@ -21,6 +21,7 @@ export const SESSION_NOTICE_KEYS = {
   "session.nightConsented": { type: "session_night_settled", values: { title: "text" } },
   "session.nightOpen": { type: "session_night_open", values: { title: "text" } },
   "session.nightOver": { type: "session_night_settled", values: { title: "text" } },
+  "session.taskBack": { type: "session_task_back", values: { text: "text" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const SESSION_NOTICE_MESSAGES = {
@@ -56,5 +57,8 @@ export const SESSION_NOTICE_MESSAGES = {
   },
   "session.nightOver": {
     title: { message: "The night is over on a proposal in \"{title}\".", context: "notice session, title" },
+  },
+  "session.taskBack": {
+    title: { message: "{text} is back with the circle. It will be in the next action check.", context: "notice session, title" },
   },
 } as const satisfies Readonly<Record<keyof typeof SESSION_NOTICE_KEYS, NoticeKeyMessages>>;

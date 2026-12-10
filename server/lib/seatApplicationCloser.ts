@@ -509,7 +509,7 @@ export async function tellOutcome(deps: NoticeDeps, app: StoredApplication, outc
   const names = await seatNamesOf(pool, app);
   const link = applicationHref(app.id);
   if (outcome.kind === "seated" || outcome.kind === "later") {
-    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("adopted", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:adopted:${key}` });
+    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("adopted", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:adopted:${key}`, words: names.length ? { key: "governance.applicationAdopted", params: { roles: names } } : { key: "governance.applicationAdoptedNoRole", params: {} } });
   }
   if (outcome.kind === "later" && outcome.steps?.length) await tellSteps(deps, app, outcome.steps, actorId, outcome.full ?? []);
   if (outcome.kind === "seated") {
@@ -527,11 +527,11 @@ export async function tellOutcome(deps: NoticeDeps, app: StoredApplication, outc
     }
   }
   if (outcome.kind === "held-full") {
-    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("held-full", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:held-full:${key}` });
+    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("held-full", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:held-full:${key}`, words: names.length ? { key: "governance.applicationHeldFull", params: { roles: names } } : { key: "governance.applicationHeldFullNoRole", params: {} } });
     await deps.notifyAdmins("governance", applicationNoticeTitle("held-full", names), `sa:${app.id}:held-full:admins:${key}`, link);
   }
   if (outcome.kind === "cannot") {
-    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("not-adopted", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:cannot:${key}` });
+    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("not-adopted", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:cannot:${key}`, words: names.length ? { key: "governance.applicationNotAdopted", params: { roles: names } } : { key: "governance.applicationNotAdoptedNoRole", params: {} } });
     await deps.notifyAdmins("governance", applicationNoticeTitle("not-adopted", names), `sa:${app.id}:cannot:admins:${key}`, link);
   }
 }

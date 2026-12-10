@@ -413,7 +413,7 @@ export async function answerConsent(
         link: p.applicationId ? `/role-applications/${encodeURIComponent(p.applicationId)}` : null,
         actorUserId: null,
         dedupeKey: `rp:${p.id}:objection:${userId}`,
-        words: { key: "role.proposalObjectionCarried", params: { roles: roleList } },
+        words: roleNames.length ? { key: "role.proposalObjectionCarried", params: { roles: roleNames } } : { key: "role.proposalObjectionCarriedNoRole", params: {} },
       });
     } else {
       await deps.notify({
@@ -424,7 +424,7 @@ export async function answerConsent(
         link: p.applicationId ? `/role-applications/${encodeURIComponent(p.applicationId)}` : null,
         actorUserId: null,
         dedupeKey: `rp:${p.id}:objection:${userId}`,
-        words: { key: "role.proposalObjection", params: { roles: roleList } },
+        words: roleNames.length ? { key: "role.proposalObjection", params: { roles: roleNames } } : { key: "role.proposalObjectionNoRole", params: {} },
       });
     }
   }

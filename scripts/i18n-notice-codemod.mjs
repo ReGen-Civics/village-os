@@ -55,7 +55,9 @@
  *
  * --verify <ref>: for every server file that differs from <ref>, removes every `words` property from the notice producers in
  * both versions and requires the two texts to be identical. That is the promise "nothing about delivery changes", checked on the
- * source: a changed title, body, type, dedupe key or link would fail it by file and line.
+ * source: a changed title, body, type, dedupe key or link would fail it by file and line. THE IMPORT-ONLY RULE: a producer whose only
+ * other change is an ADDED import (a new import line, or a new name in an existing import: a param may need `cutText`) passes; a removed
+ * import, a changed path or any other line fails (importOnlyChange, with its controls in scripts/i18n-notice-codemod.test.mjs).
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -180,6 +182,15 @@ const q = JSON.stringify;
 const valuesText = (values) => (Object.keys(values).length ? `{ ${Object.entries(values).map(([k, v]) => `${k}: ${q(v)}`).join(", ")} }` : "{}");
 const messageText = (m) => `{ message: ${q(m.message)}, context: ${q(m.context)} }`;
 
+/**
+ * A file that is not the area of any notice type, and says what it holds. `emptylist` is the whole sentence a producer sends when a list value
+ * (shared/noticeList.ts) has no names, written beside the role and application notices whose lists it stands in for; it lives apart so an
+ * area's own file stays the one the codemod regenerates for that area.
+ */
+const AREA_NOTES = {
+  emptylist: "The EMPTY CASE of a list value: the whole sentence a producer sends, as its own key, when the list has no names (\"for a role\"). Never a fragment.",
+};
+
 /** The server file of one area: its keys and the server's plain copy of their words. */
 export function areaFileText(area, entries) {
   const C = constName(area);
@@ -188,6 +199,7 @@ export function areaFileText(area, entries) {
     `/**`,
     ` * ${area.toUpperCase().replace(/_/g, " ")} NOTICES: each key (what shared/noticeKeys.ts calls NOTICE_KEYS) and the server's plain copy of its words`,
     ` * (the notice emails and the digest say them in the reader's language from here, shared/noticeKeyMessages.ts).`,
+    ...(AREA_NOTES[area] ? [` * ${AREA_NOTES[area]}`] : []),
     ` *`,
     ` * Written by scripts/i18n-notice-codemod.mjs, one entry per notice a producer sends, word for word as the producer writes it, with`,
     ` * each \`\${value}\` as a \`{name}\`. The bell's copy is client/src/lib/noticeAreas/${area}.ts. To change a word, change the producer,`,
@@ -623,11 +635,65 @@ export function withoutTypeEdits(text) {
     .split("; words?: NoticeWordsRef | null }").join(" }");
 }
 
+/**
+ * THE IMPORT-ONLY RULE. A producer that needs a name it did not import (`cutText` for a param, say) differs from its base by an ADDED
+ * import as well as by `words`. That moves no value the notice stores, so it passes; nothing else does:
+ *   - a new import line, or a new name in an import that was already there: passes;
+ *   - a removed import, a removed name, a changed module path (the old path is then gone), or `import type` turned into a value import
+ *     (or the other way): fails, saying which;
+ *   - any other changed line, even beside an added import: fails.
+ * Both texts have every import declaration taken out and are then compared (blank-line runs folded, so a new import in its own paragraph
+ * moves nothing); the imports are compared as sets of bindings per module path and may only grow.
+ */
+function importBindings(text, rel) {
+  const sf = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const modules = new Map();
+  const spans = [];
+  for (const st of sf.statements) {
+    if (!ts.isImportDeclaration(st)) continue;
+    spans.push([st.getStart(sf), st.end]);
+    const mod = ts.isStringLiteral(st.moduleSpecifier) ? st.moduleSpecifier.text : st.moduleSpecifier.getText(sf);
+    const set = modules.get(mod) ?? modules.set(mod, new Set()).get(mod);
+    const c = st.importClause;
+    if (!c) {
+      set.add("(side effect)");
+      continue;
+    }
+    const kind = c.isTypeOnly ? "type " : "";
+    if (c.name) set.add(`${kind}default ${c.name.text}`);
+    if (c.namedBindings && ts.isNamespaceImport(c.namedBindings)) set.add(`${kind}* as ${c.namedBindings.name.text}`);
+    else if (c.namedBindings) for (const el of c.namedBindings.elements) set.add(`${kind}${el.isTypeOnly ? "type " : ""}${el.propertyName ? el.propertyName.text + " as " : ""}${el.name.text}`);
+  }
+  let rest = text;
+  for (const [s, e] of spans.sort((x, y) => y[0] - x[0])) rest = rest.slice(0, s) + rest.slice(e);
+  return { modules, rest: rest.replace(/[ \t]+$/gm, "").replace(/\n{2,}/g, "\n") };
+}
+
+/** { ok: true } when b is a but for added imports (see above); else { ok: false, why, was, now }. Both texts are LF. */
+export function importOnlyChange(a, b, rel = "x.ts") {
+  const A = importBindings(a, rel);
+  const B = importBindings(b, rel);
+  for (const [mod, names] of A.modules) {
+    const now = B.modules.get(mod);
+    if (!now) return { ok: false, why: `the import from "${mod}" is gone (removed, or its path changed)` };
+    for (const n of names) if (!now.has(n)) return { ok: false, why: `"${n}" is no longer imported from "${mod}"` };
+  }
+  if (A.rest !== B.rest) {
+    const al = A.rest.split("\n");
+    const bl = B.rest.split("\n");
+    let i = 0;
+    while (i < al.length && al[i] === bl[i]) i++;
+    return { ok: false, why: "a line other than an import changed", was: al[i]?.trim().slice(0, 140), now: bl[i]?.trim().slice(0, 140) };
+  }
+  return { ok: true };
+}
+
 export function verify(ref) {
   const git = (args) => execFileSync("git", ["-C", ROOT, ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   const base = git(["merge-base", "HEAD", ref]).trim();
   const changed = git(["diff", "--name-only", base, "--", "server"]).split("\n").filter((f) => /^server\/.*\.ts$/.test(f) && !/\.test\./.test(f));
   const problems = [];
+  const importOnly = [];
   let checked = 0;
   for (const rel of changed) {
     let old = "";
@@ -642,14 +708,19 @@ export function verify(ref) {
     const b = withoutTypeEdits(withoutWords(now.replace(/\r\n/g, "\n"), rel));
     checked++;
     if (a !== b) {
+      const d = importOnlyChange(a, b, rel);
+      if (d.ok) {
+        importOnly.push(rel);
+        continue;
+      }
       const al = a.split("\n");
       const bl = b.split("\n");
       let i = 0;
       while (i < al.length && al[i] === bl[i]) i++;
-      problems.push(`${rel}:${i + 1}: changed beyond \`words\`\n    was: ${al[i]?.trim().slice(0, 140)}\n    now: ${bl[i]?.trim().slice(0, 140)}`);
+      problems.push(`${rel}:${i + 1}: changed beyond \`words\` and added imports (${d.why})\n    was: ${d.was ?? al[i]?.trim().slice(0, 140)}\n    now: ${d.now ?? bl[i]?.trim().slice(0, 140)}`);
     }
   }
-  return { base, checked, problems };
+  return { base, checked, problems, importOnly };
 }
 
 let listAll = false;
@@ -678,8 +749,9 @@ function printReport(report) {
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(import.meta.filename)) {
   const argv = process.argv.slice(2);
   if (argv.includes("--verify")) {
-    const { base, checked, problems } = verify(argv[argv.indexOf("--verify") + 1]);
+    const { base, checked, problems, importOnly } = verify(argv[argv.indexOf("--verify") + 1]);
     console.log(`verify against ${base.slice(0, 9)}: ${checked} changed server file(s) read`);
+    if (importOnly.length) console.log(`  ${importOnly.length} producer(s) also gained an import and nothing else: ${importOnly.join(", ")}`);
     if (problems.length) {
       console.error(`\n${problems.length} problem(s): a producer changed beyond adding \`words\`:\n${problems.join("\n")}`);
       process.exit(1);

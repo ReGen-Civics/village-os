@@ -15,6 +15,7 @@
 import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { NOTICE_KEYS, type NoticeKey, type NoticeParams, type NoticeValueKind, type StoredNoticeWords } from "@shared/noticeKeys";
+import { formatNoticeList } from "@shared/noticeList";
 import { civilDayWords } from "@shared/seasonPlans";
 import { AREA_NOTICE_WORDS } from "./noticeAreas";
 
@@ -73,8 +74,9 @@ function valuesFor(key: NoticeKey, params: NoticeParams, i18n: I18n): Record<str
   for (const [name, kind] of Object.entries(NOTICE_KEYS[key].values) as [string, NoticeValueKind][]) {
     const v = params[name];
     if (kind === "day") out[name] = civilDayWords(String(v), i18n.locale);
+    else if (kind === "list" || kind === "commaList") out[name] = Array.isArray(v) ? formatNoticeList(v, i18n.locale, kind) : String(v ?? "").trim();
     else if (kind === "text" && !String(v ?? "").trim() && words.fallback?.[name]) out[name] = i18n._(words.fallback[name]);
-    else out[name] = kind === "text" ? String(v ?? "").trim() : v;
+    else out[name] = kind === "text" ? String(v ?? "").trim() : (v as number);
   }
   return out;
 }

@@ -11,6 +11,14 @@ import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const GOVERNANCE_NOTICE_KEYS = {
   "governance.acceptedSuggestedChange": { type: "governance", values: { accepter: "text", label: "text" } },
+  "governance.applicationAdopted": { type: "governance", values: { roles: "list" } },
+  "governance.applicationAdoptedNoRole": { type: "governance", values: {} },
+  "governance.applicationHeldFull": { type: "governance", values: { roles: "list" } },
+  "governance.applicationHeldFullNoRole": { type: "governance", values: {} },
+  "governance.applicationNotAdopted": { type: "governance", values: { roles: "list" } },
+  "governance.applicationNotAdoptedNoRole": { type: "governance", values: {} },
+  "governance.applicationWaiting": { type: "governance", values: { roles: "list" } },
+  "governance.applicationWaitingNoRole": { type: "governance", values: {} },
   "governance.askedCoSignKey": { type: "governance", values: { name: "text", what: "text" } },
   "governance.askedCoSignNew": { type: "governance", values: { asker: "text" } },
   "governance.declinedNewVillageSigning": { type: "governance", values: { name: "text" } },
@@ -60,6 +68,32 @@ export const GOVERNANCE_NOTICE_KEYS = {
 export const GOVERNANCE_NOTICE_MESSAGES = {
   "governance.acceptedSuggestedChange": {
     title: { message: "{accepter} accepted your suggested change to {label}", context: "notice governance, title" },
+  },
+  "governance.applicationAdopted": {
+    title: { message: "Accepted: your proposal for {roles}", context: "notice governance, title" },
+  },
+  "governance.applicationAdoptedNoRole": {
+    title: { message: "Accepted: your proposal for a role", context: "notice governance, title" },
+  },
+  "governance.applicationHeldFull": {
+    title: { message: "Held, a role is full: your application for {roles}", context: "notice governance, title" },
+  },
+  "governance.applicationHeldFullNoRole": {
+    title: { message: "Held, a role is full: your application for a role", context: "notice governance, title" },
+  },
+  "governance.applicationNotAdopted": {
+    title: { message: "Not accepted: your proposal for {roles}", context: "notice governance, title" },
+  },
+  "governance.applicationNotAdoptedNoRole": {
+    title: { message: "Not accepted: your proposal for a role", context: "notice governance, title" },
+  },
+  "governance.applicationWaiting": {
+    title: { message: "An application waits for a role holder: {roles}", context: "notice governance, title" },
+    body: { message: "Open it to align for the village or put it to the village. It waits under Tasks on your profile too.", context: "notice governance, body" },
+  },
+  "governance.applicationWaitingNoRole": {
+    title: { message: "An application waits for a role holder: a role", context: "notice governance, title" },
+    body: { message: "Open it to align for the village or put it to the village. It waits under Tasks on your profile too.", context: "notice governance, body" },
   },
   "governance.askedCoSignKey": {
     title: { message: "{name} asked you to co-sign a key: {what}", context: "notice governance, title" },

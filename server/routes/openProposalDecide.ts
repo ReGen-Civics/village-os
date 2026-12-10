@@ -1055,7 +1055,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         link: openProposalHref(p.id),
         actorUserId: actorId,
         dedupeKey: `op:${p.id}:adopted:keeper`,
-        words: { key: "role.agentAdopted", params: { agent: agent.name, roles: namesOf(roles).join(", ") } },
+        words: { key: "role.agentAdopted", params: { agent: agent.name, roles: namesOf(roles) } },
       });
       return res.json({ success: true, status: "adopted", decided, account: false, agent: true, seated: seated.seated, invitation: null, application: null, message: AGENT_PROPOSAL_WORDS.adoptedSeated(seated.seated) });
     }
@@ -1185,7 +1185,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         link: openProposalHref(p.id),
         actorUserId: actorId,
         dedupeKey: `op:${p.id}:declined:keeper`,
-        words: { key: "role.agentDeclined", params: { agent: p.body.agent.name, roles: namesOf(await rolesOf(pool, p)).join(", ") } },
+        words: { key: "role.agentDeclined", params: { agent: p.body.agent.name, roles: namesOf(await rolesOf(pool, p)) } },
       });
       return res.json({ success: true, status: "declined", decided, emailed: false, message: AGENT_PROPOSAL_WORDS.declined });
     }

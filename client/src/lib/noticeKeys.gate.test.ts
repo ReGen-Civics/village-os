@@ -4,7 +4,7 @@ import { setupI18n } from "@lingui/core";
 import { formatter } from "@lingui/format-po";
 import { generateMessageId } from "@lingui/message-utils/generateMessageId";
 import { describe, expect, it } from "vitest";
-import { HAND_NOTICE_KEYS, NOTICE_KEYS, type NoticeKey } from "@shared/noticeKeys";
+import { HAND_NOTICE_KEYS, NOTICE_KEYS, NOTICE_TEXT_VALUE_MAX, cleanParams, noticeWordsJson, readNoticeWords, type NoticeKey } from "@shared/noticeKeys";
 import { NOTICE_KEY_MESSAGES, sayNotice } from "@shared/noticeKeyMessages";
 import { messageOf, pendingOf, renderPart, scanNoticeSites, sourceFiles, unseenCalls, type NoticeSite, type PartTree, type WordsTree } from "../../../scripts/lib/noticeSites.mjs";
 // @ts-expect-error - scripts/ is untyped JavaScript, deliberately outside tsconfig
@@ -50,6 +50,9 @@ interface Tables {
   messages: Record<string, { title: { message: string; context: string }; body?: { message: string; context: string } }>;
 }
 const REAL: Tables = { keys: NOTICE_KEYS as never, messages: NOTICE_KEY_MESSAGES as never };
+
+/** Sample names for a list value (two, so there is a joiner), or undefined for any other kind. */
+const sampleList = (name: string, kind: string): string[] | undefined => (kind === "list" || kind === "commaList" ? [`Sample${name}A`, `Sample${name}B`] : undefined);
 
 const where = (s: NoticeSite) => `${s.rel}:${s.line}`;
 
@@ -249,6 +252,50 @@ describe("every notice producer's English is its key's English", () => {
   });
 
   it("in English the bell says what the producer stores, with sample values", () => {
+    // A count at the plural's edge (one) and past it, so "day(s)" and "# days" both show; a name with an apostrophe.
+    expect(bellProblems([1, 7].map((count) => ({ label: `count ${count}`, count, text: (n) => `Sample ${n}'s` })))).toEqual([]);
+  });
+
+  it("an amount, a token name and a receipt number reach the reader unchanged: the bell's English is the producer's, for awkward values too", () => {
+    // What a village's own words and numbers can look like: a big amount, a decimal, none; a receipt number with a leading zero, a slash and a hash;
+    // a token named with braces, a percent sign, an apostrophe and a plural's `#`. A value is data: nothing in it may be read as ICU, grouped, or rounded.
+    const TEXTS = ["R-2026/0042 #7", "000123", "Garden hours {0} 'x' #", "100% of {count, plural, one {a} other {b}}"];
+    const COUNTS = [0, 12.5, 1234, 1234567, 100000000];
+    const samplers = [
+      ...COUNTS.map((count) => ({ label: `amount ${count}`, count, text: (n: string) => `Sample ${n}'s` })),
+      ...TEXTS.map((t, i) => ({ label: `text ${JSON.stringify(t)}`, count: [1, 7, 7, 1][i], text: () => t })),
+    ];
+    const seen = { count: 0, text: 0 };
+    expect(bellProblems(samplers, seen)).toEqual([]);
+    // Not vacuous: real keys with an amount and with a name were drawn, many times.
+    expect(seen.count).toBeGreaterThan(5);
+    expect(seen.text).toBeGreaterThan(20);
+    // And one named: the stays credit notice, the amount exactly as the producer prints it.
+    const credit = (amount: number) => localizeNotice({ title: "stored", words: { key: "stays.creditArrived", params: { amount }, own: [] } }, EN).title;
+    expect(credit(1234567)).toBe("1234567 stay credit(s) arrived, see you soon");
+    expect(credit(12.5)).toBe("12.5 stay credit(s) arrived, see you soon");
+    expect(credit(0)).toBe("0 stay credit(s) arrived, see you soon");
+  });
+
+  it("a string where a count belongs stores NO words, and so does a number where a name belongs", () => {
+    const key = "stays.creditArrived" as const;
+    expect(cleanParams(key, { amount: 7 })).toEqual({ amount: 7 });
+    for (const wrong of ["7", "seven", "", null, undefined, NaN, Infinity, [7], { n: 7 }]) {
+      expect(cleanParams(key, { amount: wrong }), JSON.stringify(wrong)).toBeNull();
+      expect(noticeWordsJson("stays", { key, params: { amount: wrong } as never }, "7 stay credit(s) arrived, see you soon", []), `a stored ${JSON.stringify(wrong)}`).toBeNull();
+    }
+    // The other way: a number where a name belongs, a name past the limit, and a value missing.
+    expect(cleanParams("library.creditDonation", { award: 3 })).toEqual({ award: 3 });
+    expect(cleanParams("ask.asked", { name: 7 })).toBeNull();
+    expect(cleanParams("ask.asked", { name: "x".repeat(NOTICE_TEXT_VALUE_MAX + 1) })).toBeNull();
+    expect(cleanParams("ask.asked", {})).toBeNull();
+    // A producer that sends the wrong kind gets no translated bell, never a wrong one: the stored row has no words at all.
+    expect(noticeWordsJson("stays", { key, params: { amount: "7" } as never }, "t", [])).toBeNull();
+    expect(readNoticeWords(JSON.stringify({ key, params: { amount: "7" }, own: [], title: "t" }), "t", "stays")).toBeNull();
+  });
+
+  /** Every producer with words whose English the gate reads, drawn in English by the bell with each sampler's values, held to what the producer stores. */
+  function bellProblems(samplers: Array<{ label: string; count: number; text: (name: string) => string }>, seen?: { count: number; text: number }): string[] {
     const problems: string[] = [];
     for (const s of sites) {
       const w = s.words;
@@ -263,22 +310,26 @@ describe("every notice producer's English is its key's English", () => {
         const title = leafAt(s.title.tree, leaf.path);
         const body = leafAt(s.body.tree, leaf.path);
         if ("problem" in title || "problem" in body) continue;
-        // A count at the plural's edge (one) and past it, so "day(s)" and "# days" both show; a name with an apostrophe.
-        for (const count of [1, 7]) {
-          const sample = (name: string) => ((def.values as Record<string, string>)[name] === "count" ? String(count) : `Sample ${name}'s`);
-          const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? count : `Sample ${n}'s`]));
+        for (const { label, count, text } of samplers) {
+          const sample = (name: string) => ((def.values as Record<string, string>)[name] === "count" ? String(count) : text(name));
+          const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? count : sampleList(n, k) ?? text(n)]));
+          if (seen) {
+            const kinds = Object.values(def.values);
+            if (kinds.includes("count")) seen.count++;
+            if (kinds.includes("text")) seen.text++;
+          }
           const drawn = localizeNotice({ title: "stored", body: "stored", words: { key: leaf.key as NoticeKey, params, own: [] } }, EN);
           const said = renderPart(title.leaf.part, (e: string) => nameOf.get(e), sample);
-          if (drawn.title !== said) problems.push(`${where(s)} (count ${count}): the producer stores "${said}" but the bell draws "${drawn.title}"`);
+          if (drawn.title !== said) problems.push(`${where(s)} (${label}): the producer stores "${said}" but the bell draws "${drawn.title}"`);
           if (NOTICE_KEY_MESSAGES[leaf.key as NoticeKey].body) {
             const bodySaid = renderPart(body.leaf.part, (e: string) => nameOf.get(e), sample);
-            if (drawn.body !== bodySaid) problems.push(`${where(s)} (count ${count}): the producer stores the body "${bodySaid}" but the bell draws "${drawn.body}"`);
+            if (drawn.body !== bodySaid) problems.push(`${where(s)} (${label}): the producer stores the body "${bodySaid}" but the bell draws "${drawn.body}"`);
           }
         }
       }
     }
-    expect(problems).toEqual([]);
-  });
+    return problems;
+  }
 
   it("every hand proof names a key that exists, has a producer it proves, and values the key takes", () => {
     sites.flatMap((s) => problemsOf(s)); // fills the set of proofs a producer consumed
@@ -302,7 +353,7 @@ describe("every notice producer's English is its key's English", () => {
     for (const key of Object.keys(NOTICE_KEYS) as NoticeKey[]) {
       const def = NOTICE_KEYS[key];
       for (const count of [1, 7]) {
-        const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? count : k === "day" ? "2026-12-21" : `Sample ${n}'s`]));
+        const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? count : k === "day" ? "2026-12-21" : sampleList(n, k) ?? `Sample ${n}'s`]));
         const stored = { title: `Stored ${key} title ${count}`, body: `Stored ${key} body ${count}`, words: { key, params, own: [] } };
         for (const locale of ["en", ""]) {
           const said = sayNotice(stored, refuse, locale);
@@ -327,7 +378,7 @@ describe("every notice producer's English is its key's English", () => {
     const problems: string[] = [];
     for (const key of Object.keys(NOTICE_KEYS) as NoticeKey[]) {
       const def = NOTICE_KEYS[key];
-      const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? 3 : k === "day" ? "2026-12-21" : `Sample${n}`]));
+      const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? 3 : k === "day" ? "2026-12-21" : sampleList(n, k) ?? `Sample${n}`]));
       const said = sayNotice({ title: "T", body: "B", words: { key, params, own: [] } }, say, "es");
       const parts: Array<[string, string | null, boolean]> = [["title", said.title, true], ["body", said.body, !!NOTICE_KEY_MESSAGES[key].body]];
       for (const [part, text, has] of parts) {
@@ -335,7 +386,11 @@ describe("every notice producer's English is its key's English", () => {
         if (text === "T" || text === "B" || text === null) problems.push(`${key} ${part}: a Spanish recipient would still read the stored English (no Spanish, or it failed to say)`);
         else if (/[{}]/.test(text)) problems.push(`${key} ${part}: a value was left unfilled in "${text}"`);
       }
-      for (const [n, k] of Object.entries(def.values)) if (k === "text" && !(said.title + (said.body ?? "")).includes(`Sample${n}`)) problems.push(`${key}: the value ${n} never reaches the Spanish`);
+      for (const [n, k] of Object.entries(def.values)) {
+        if ((k === "text" || k === "list" || k === "commaList") && !(said.title + (said.body ?? "")).includes(`Sample${n}`)) problems.push(`${key}: the value ${n} never reaches the Spanish`);
+        // A list reaches the reader joined in THEIR language, never by the English joiner the producer writes.
+        if ((k === "list" || k === "commaList") && !(said.title + (said.body ?? "")).includes(`Sample${n}A y Sample${n}B`)) problems.push(`${key}: the list ${n} did not reach the Spanish joined as Spanish ("A y B")`);
+      }
     }
     expect(problems).toEqual([]);
   });
@@ -449,6 +504,37 @@ describe("the gate fails by name on a changed word (controls)", () => {
     const p = realProblems("server/routes/memberAsks.ts", (t) => t.replace("asked you something", "asked you a thing"));
     expect(p).toHaveLength(1);
     expect(p[0]).toMatch(/the producer's title is "\{name\} asked you a thing" but "ask\.asked" says "\{name\} asked you something"/);
+  });
+
+  // A list value (shared/noticeList.ts): a producer sends the names, and the empty case is its own whole-sentence key under a ternary on the list's length.
+  it("passes the role proposals' list keys as written, and FAILS the key for names sent under none (and the key for none sent under names)", () => {
+    expect(realProblems("server/routes/roleProposals.ts")).toEqual([]);
+    const names = '{ key: "role.proposalAdviceAsk", params: { roles: names } }';
+    const none = '{ key: "role.proposalAdviceAskNoRole", params: {} }';
+    const swapped = realProblems("server/routes/roleProposals.ts", (t) => t.replace(names, "@@").replace(none, names).replace("@@", none));
+    expect(swapped.join("\n")).toMatch(/"role\.proposalAdviceAskNoRole" is named under \(names\.length\) but its proof says \(!\(names\.length\)\)/);
+    expect(swapped.join("\n")).toMatch(/"role\.proposalAdviceAsk" is named under \(!\(names\.length\)\) but its proof says \(names\.length\)/);
+  });
+
+  it("FAILS a list sent as the text the server joined (the value must be the names), in the producers that join with a comma or with seatList", () => {
+    const joined = realProblems("server/routes/roleProposals.ts", (t) => t.replace("params: { roles: names } } : { key: \"role.proposalAdviceAskNoRole\"", "params: { roles: seatList(names) } } : { key: \"role.proposalAdviceAskNoRole\""));
+    expect(joined.join("\n")).toMatch(/takes roles from `seatList\(names\)` but its proof says `names`/);
+    const commas = realProblems("server/lib/applicantOnboarding.ts", (t) => t.replace('params: { roles: names } } : { key: "application.referencesInNoRole"', 'params: { roles: names.join(", ") } } : { key: "application.referencesInNoRole"'));
+    expect(commas.join("\n")).toMatch(/takes roles from `names\.join\(", "\)` but its proof says `names`/);
+  });
+
+  it("holds each arm of a ternary of keys to its OWN English: the two keys swapped fail, each by name", () => {
+    expect(realProblems("server/routes/memberAsks.ts")).toEqual([]);
+    const stuck = '{ key: "ask.stuck", params: { name: firstName(String(user.name ?? "")) } }';
+    const asked = '{ key: "ask.asked", params: { name: firstName(String(user.name ?? "")) } }';
+    const swapped = realProblems("server/routes/memberAsks.ts", (t) => t.replace(stuck, "@@").replace(asked, stuck).replace("@@", asked));
+    expect(swapped).toHaveLength(2);
+    // The arm the producer writes "is stuck until you do something" for now names the key that says "asked you something", and the other way round.
+    expect(swapped[0]).toMatch(/the producer's title is "\{name\} is stuck until you do something" but "ask\.asked" says "\{name\} asked you something"/);
+    expect(swapped[1]).toMatch(/the producer's title is "\{name\} asked you something" but "ask\.stuck" says "\{name\} is stuck until you do something"/);
+    // A key renamed on one arm only (a typo) is named too, and an arm that drops its value is named.
+    expect(realProblems("server/routes/memberAsks.ts", (t) => t.replace(stuck, '{ key: "ask.stuckk", params: { name: firstName(String(user.name ?? "")) } }'))[0]).toMatch(/the key "ask\.stuckk" is in no key table/);
+    expect(realProblems("server/routes/memberAsks.ts", (t) => t.replace(asked, '{ key: "ask.asked", params: {} }'))[0]).toMatch(/"ask\.asked" takes the values \(name\) but this producer passes \(\)/);
   });
 
   it("FAILS a new notice with no words, and a stale entry on the pending list", () => {

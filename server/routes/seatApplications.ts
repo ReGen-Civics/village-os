@@ -825,6 +825,7 @@ export function register(app: Express, deps: Deps): void {
           link: applicationHref(id),
           actorUserId: userId,
           dedupeKey: `sa:${id}:waiting:${holder}`,
+          words: seatNames.length ? { key: "governance.applicationWaiting", params: { roles: seatNames } } : { key: "governance.applicationWaitingNoRole", params: {} },
         });
       }
       return answer(201, { success: true, id, url: applicationHref(id), status: "awaiting-holder", textId: prepared.text.id, caution: made.app.caution });
