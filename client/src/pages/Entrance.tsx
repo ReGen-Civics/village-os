@@ -6,9 +6,12 @@
  * when it shows.
  *
  * Name and email are asked for; a WhatsApp number and a website or social link are offered. Then, on
- * a step of its own, one question with two buttons: "Do you want us to keep you updated, and to hear
- * about opportunities?" Yes, No, or leaving without answering are all kept as they are, and only a
- * yes ever reaches a list (the lead, 24 Nov 2026: two buttons, no box to tick).
+ * a step of its own, one question with two buttons: "Do you want us to email you updates, and news of
+ * opportunities?" Yes, No, or leaving without answering are all kept as they are, and only a
+ * yes ever reaches a list (the lead, 24 Nov 2026: two buttons, no box to tick). The question and its
+ * yes name email in so many words (the lead, 10 Dec 2026): the visitor profile reads the answer back
+ * as "Updates and opportunities by email", and a QA visitor who pressed Yes here to go on did not
+ * recognise that as having asked for email.
  *
  * TWO DOORS (the lead, 24 Nov 2026, "a short look, then the code"): the form, or "Continue with
  * Google", which proves the address on the spot. While the village can send email, the form's
@@ -444,7 +447,7 @@ export function KeepInTouch({ village, goTo, sentTo = null }: { village: string;
               </p>
             )}
             <h1 id={`${ids}-q`} ref={question} tabIndex={-1} className={`${STATEMENT} outline-none`}>
-              {t({ message: `Do you want us to keep you updated, and to hear about opportunities from ${village}?`, context: "portal entrance: the keep-in-touch question, its own step after entering" })}
+              {t({ message: `Do you want us to email you updates, and news of opportunities from ${village}?`, context: "portal entrance: the keep-in-touch question, its own step after entering" })}
             </h1>
             {failed && (
               <p role="alert" className="rounded-xl border border-destructive/60 bg-muted p-4 text-sm text-foreground">
@@ -453,7 +456,7 @@ export function KeepInTouch({ village, goTo, sentTo = null }: { village: string;
             )}
             <div className="flex flex-col gap-3 sm:flex-row">
               <button type="button" className={`${BTN_PRIMARY} text-base`} disabled={!!sending} aria-busy={sending === "yes"} onClick={() => void answer("yes")} data-answer="yes">
-                {t({ message: "Yes", context: "portal entrance: the keep-in-touch answer yes" })}
+                {t({ message: "Yes, email me", context: "portal entrance: the keep-in-touch answer yes, naming email" })}
               </button>
               <button type="button" className={`${BTN_SECONDARY} text-base`} disabled={!!sending} aria-busy={sending === "no"} onClick={() => void answer("no")} data-answer="no">
                 {t({ message: "No", context: "portal entrance: the keep-in-touch answer no" })}

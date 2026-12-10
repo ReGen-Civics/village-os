@@ -276,7 +276,7 @@ describe.skipIf(!configured)("the portal entrance, over HTTP", () => {
     const cookie = String(res.headers.get("set-cookie")).split(";")[0];
     expect(letters).toHaveLength(1);
     expect(letters[0].html).toMatch(/keep exploring/);
-    expect((await status(cookie)).look).toMatchObject({ needsCode: true, pages: 0, lookPages: 3, lookMs: 3 * 60 * 1000, sentTo: "code@example.org" });
+    expect((await status(cookie)).look).toMatchObject({ needsCode: true, pages: 0, lookPages: 3, lookMs: 3 * 60 * 1000, sentTo: "code@example.org", over: false });
     // Inside the look, the reads are open.
     expect((await call("/api/roles-like", { headers: { Cookie: cookie } })).status).toBe(200);
 
@@ -314,8 +314,9 @@ describe.skipIf(!configured)("the portal entrance, over HTTP", () => {
     const shut = await call("/api/roles-like", { headers: { Cookie: cookie } });
     expect(shut.status).toBe(401);
     expect(((await shut.json()) as { error: string }).error).toBe("code_required");
-    // The way back is still open: the status, and a new code.
-    expect((await status(cookie)).look).toMatchObject({ needsCode: true });
+    // The way back is still open: the status, and a new code. The status says the look is over, so the client asks
+    // nothing the gate would now refuse (lib/entranceStatus.ts pastTheEntrance; QA, 9 Dec 2026).
+    expect(await status(cookie)).toMatchObject({ entered: true, look: { needsCode: true, over: true } });
     expect((await post("/api/entrance/code/resend", {}, cookie)).status).toBe(200);
     clock = 0;
   }, 15_000);
