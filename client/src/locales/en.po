@@ -1962,6 +1962,11 @@ msgctxt "agent paths"
 msgid "Open all"
 msgstr "Open all"
 
+#: client/src/lib/noticeAreas/roll.ts
+msgctxt "notice roll, title"
+msgid "Called off: {title}"
+msgstr "Called off: {title}"
+
 #: client/src/lib/serverWords/families/delegation.ts
 msgctxt "server message: delegation"
 msgid "No member here by that name"
@@ -4055,6 +4060,11 @@ msgstr "Add a chip"
 msgctxt "admin typography: the role an uploaded font fills"
 msgid "Labels"
 msgstr "Labels"
+
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Nobody is left to interview for {skippedRole}, so that conversation was skipped"
+msgstr "Nobody is left to interview for {skippedRole}, so that conversation was skipped"
 
 #: client/src/components/profile/InvitePanel.tsx
 msgctxt "invitations panel, button"
@@ -13567,6 +13577,11 @@ msgctxt "messages, new conversation, error when starting fails"
 msgid "That didn't go through. Try again."
 msgstr "That didn't go through. Try again."
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried role declaration could not land: {title}"
+msgstr "A carried role declaration could not land: {title}"
+
 #: client/src/pages/Characters.tsx
 msgctxt "Characters, aria-label"
 msgid "Skin tone"
@@ -16299,6 +16314,11 @@ msgstr "Record an entry"
 msgctxt "module shelf recognise, gloss"
 msgid "See people: gratitude, the path from guest to co-creator, badges."
 msgstr "See people: gratitude, the path from guest to co-creator, badges."
+
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried agreement could not land: {title}"
+msgstr "A carried agreement could not land: {title}"
 
 #: client/src/components/fireflyPath/applyWordsT.ts
 msgctxt "founding application refusal"
@@ -24029,6 +24049,11 @@ msgctxt "task board: checkGroups.stillHolding"
 msgid "Still holding"
 msgstr "Still holding"
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried proposal could not land: {title}"
+msgstr "A carried proposal could not land: {title}"
+
 #: client/src/pages/Badges.tsx
 msgctxt "badges, how often a badge was renewed"
 msgid "{again, plural, one {Renewed once, last on {last}.} other {Renewed # times, last on {last}.}}"
@@ -28941,6 +28966,11 @@ msgctxt "the Tower, the connection page lede"
 msgid "What the village's mail needs, in order. The six required steps come first, and each opens its own editor until it is done."
 msgstr "What the village's mail needs, in order. The six required steps come first, and each opens its own editor until it is done."
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{count} tool link(s) not answering: {links}"
+msgstr "{count} tool link(s) not answering: {links}"
+
 #: client/src/components/TreasurySync.tsx
 msgctxt "treasury sync, the sync button"
 msgid "Sync"
@@ -30550,6 +30580,11 @@ msgstr "Settings that live on a module card"
 #~ msgid "{0} (ends {1}) · {2} item(s){3}"
 #~ msgstr "{0} (ends {1}) · {2} item(s){3}"
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{count} stay purchase(s) hold ledger entries but are still marked pending. They were NOT released: {ids}"
+msgstr "{count} stay purchase(s) hold ledger entries but are still marked pending. They were NOT released: {ids}"
+
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable comms.letters_per_day, label"
 msgid "Most letters the village sends in a day"
@@ -31016,6 +31051,11 @@ msgstr "Hub id"
 msgctxt "module badges, data"
 msgid "Skills, awards and any standing warnings, per named member."
 msgstr "Skills, awards and any standing warnings, per named member."
+
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "References arrived for an application for {roles}. Claim the ones you will follow up."
+msgstr "References arrived for an application for {roles}. Claim the ones you will follow up."
 
 #: client/src/components/admin/ContentEditorTab.tsx
 msgctxt "content editor, refusal to save before a successful read"
@@ -35578,6 +35618,11 @@ msgctxt "Sera's actions panel (steward): what Sera's agent did"
 msgid "Undid an action"
 msgstr "Undid an action"
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried power grant could not land: {title}"
+msgstr "A carried power grant could not land: {title}"
+
 #: client/src/components/power/ArrangeBar.tsx
 msgctxt "ArrangeBar, ring placement button"
 msgid "Give it the middle"
@@ -39739,6 +39784,11 @@ msgctxt "cash desk, a line's dates, after Owed"
 msgid ". Recorded paid {0}"
 msgstr ". Recorded paid {0}"
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A reported message is waiting for review"
+msgstr "A reported message is waiting for review"
+
 #: client/src/components/governance/TransferCeremony.tsx
 msgctxt "power transfer card, how the holder came to hold it"
 msgid "by a vote of the village"
@@ -39961,6 +40011,11 @@ msgctxt "player card, about hours a week"
 msgid "About {n} hours a week"
 msgstr "About {n} hours a week"
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "The calendar could not be read, and every term is measured against it"
+msgstr "The calendar could not be read, and every term is measured against it"
+
 #: client/src/lib/noticeAreas/governance.ts
 msgctxt "notice governance, title"
 msgid "The village holds this now: {title}"
@@ -40085,6 +40140,11 @@ msgstr "Saving"
 #: client/src/components/canvas/ConflictAgreementPublic.tsx
 msgid "Asking records that you asked, when, and which contact, and then shows you how to reach them. No words go anywhere, and nobody is sent a notice."
 msgstr "Asking records that you asked, when, and which contact, and then shows you how to reach them. No words go anywhere, and nobody is sent a notice."
+
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A ballot-passed proposal could not fully apply: {title} ({refused} change(s) refused)"
+msgstr "A ballot-passed proposal could not fully apply: {title} ({refused} change(s) refused)"
 
 #: client/src/components/EventsAdminPanel.tsx
 msgctxt "EventsAdminPanel, gathering form, end box label"
@@ -40595,6 +40655,11 @@ msgstr "Save these words"
 msgctxt "approval card: a list row is removed"
 msgid "{where}: {name} is removed."
 msgstr "{where}: {name} is removed."
+
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{name} asks to be confirmed as {seatName}"
+msgstr "{name} asks to be confirmed as {seatName}"
 
 #: client/src/lib/serverWords/families/voice.ts
 msgctxt "server message: voice claim"
@@ -50033,6 +50098,11 @@ msgctxt "EventsAdminPanel, how people attend"
 msgid "In person"
 msgstr "In person"
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "The record of \"{title}\" is ready to read"
+msgstr "The record of \"{title}\" is ready to read"
+
 #: client/src/components/admin/comms/ApplicantAudience.tsx
 msgctxt "Letters, applicant audience"
 msgid "Where they are"
@@ -50418,6 +50488,11 @@ msgstr "Pictures cannot be processed on this deployment right now."
 msgctxt "server message: canvas public"
 msgid "Writing the canvas's public lines is for whoever holds the village's story. You can read every line."
 msgstr "Writing the canvas's public lines is for whoever holds the village's story. You can read every line."
+
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "References arrived for an application for a role. Claim the ones you will follow up."
+msgstr "References arrived for an application for a role. Claim the ones you will follow up."
 
 #: client/src/components/admin/CompareTab.tsx
 msgctxt "admin compare"
@@ -52575,6 +52650,11 @@ msgstr "That is above this rule's ceiling. Ask for the ceiling or split the purc
 msgctxt "today's card: before the draw"
 msgid "Your eleven spheres are your deck. Each day one is drawn, weighed by today's sky, and read against your whole design and what waits on you in the village."
 msgstr "Your eleven spheres are your deck. Each day one is drawn, weighed by today's sky, and read against your whole design and what waits on you in the village."
+
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "No season is running, and every term is measured against the calendar"
+msgstr "No season is running, and every term is measured against the calendar"
 
 #: client/src/lib/serverWords/families/dial.ts
 msgctxt "server message: dial write"
@@ -56283,6 +56363,11 @@ msgstr "Collapse menu"
 msgctxt "admin compare"
 msgid "Where they overlap"
 msgstr "Where they overlap"
+
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{count} product purchase(s) have charges recorded but are still marked pending. They were NOT released: {ids}"
+msgstr "{count} product purchase(s) have charges recorded but are still marked pending. They were NOT released: {ids}"
 
 #. placeholder {0}: counts.candidates
 #: client/src/components/admin/SeraLinkPanel.tsx
@@ -65160,6 +65245,11 @@ msgctxt "role sign roles-with-card-and-term, label"
 msgid "Roles with a full card and a term"
 msgstr "Roles with a full card and a term"
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A passed mechanics proposal awaits verification and apply: {title}"
+msgstr "A passed mechanics proposal awaits verification and apply: {title}"
+
 #: client/src/components/admin/library/libraryWords.ts
 msgctxt "library find, nothing found"
 msgid "Nothing the village can change says \"{words}\". It may be the platform's own wording, which changes with a platform update. Ask the guide where it comes from."
@@ -65210,6 +65300,11 @@ msgctxt "ReserveHome, h1"
 msgid "Your reservation request is in"
 msgstr "Your reservation request is in"
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "An opening in {roleId} (departure resolved)"
+msgstr "An opening in {roleId} (departure resolved)"
+
 #: client/src/pages/VillageEmail.tsx
 msgctxt "VillageEmail, p"
 msgid "Every email the village sends, and when. Open any of them to read its words, and propose a change."
@@ -65224,6 +65319,11 @@ msgstr "{open} waiting"
 msgctxt "budget suggestion sent"
 msgid "Sent. It goes to whoever holds the budget power, or to a village vote when nobody does."
 msgstr "Sent. It goes to whoever holds the budget power, or to a village vote when nobody does."
+
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried badge vote could not land: {title}"
+msgstr "A carried badge vote could not land: {title}"
 
 #: client/src/pages/Entrance.tsx
 msgctxt "portal entrance: the privacy list, never sold"
@@ -68158,6 +68258,11 @@ msgctxt "season page"
 msgid "The register"
 msgstr "The register"
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{count} exchange order(s) hold ledger entries but are still marked pending. They were NOT released: {ids}"
+msgstr "{count} exchange order(s) hold ledger entries but are still marked pending. They were NOT released: {ids}"
+
 #: client/src/components/NextStepBox.tsx
 msgctxt "next step box, start a crew for this quest"
 msgid "Start a crew and invite friends"
@@ -68420,6 +68525,11 @@ msgstr "This is the part the roll reads before it votes, and the part somebody q
 msgctxt "mail settings, sending domain: how to add the DNS records"
 msgid "Add each record wherever your domain's DNS is managed. Copy the name and the value exactly."
 msgstr "Add each record wherever your domain's DNS is managed. Copy the name and the value exactly."
+
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried launch vote could not land: {title}"
+msgstr "A carried launch vote could not land: {title}"
 
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module protocols, benefit 1"
@@ -69182,6 +69292,11 @@ msgstr "The canvas is the <0>{0}</0>."
 msgctxt "role terms editor, a choice in a terms group"
 msgid "To be determined"
 msgstr "To be determined"
+
+#: client/src/lib/noticeAreas/roll.ts
+msgctxt "notice roll, title"
+msgid "The village adopted an agreement: {title}"
+msgstr "The village adopted an agreement: {title}"
 
 #: client/src/components/governance/work/AgentConfirmations.tsx
 msgctxt "your work: agent's yes, after No"
@@ -73517,6 +73632,11 @@ msgctxt "game variable badges.max_featured, label"
 msgid "Featured badges per member"
 msgstr "Featured badges per member"
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried power handover could not land: {title}"
+msgstr "A carried power handover could not land: {title}"
+
 #: client/src/components/admin/stage/stageWords.ts
 msgctxt "stage, what the list means while the story pages are off and a page is shown on its own"
 msgid "Your story pages are off as a whole, so visitors see none of the pages below except the ones marked Showing to visitors, which you opened to them on their own. Each page's own switch sets whether it shows when they come on."
@@ -75606,6 +75726,11 @@ msgstr "Opens for village support immediately."
 msgctxt "review inbox: a row, what deciding it does"
 msgid "Accepting it turns it into a real change."
 msgstr "Accepting it turns it into a real change."
+
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A mechanics proposal went to Hypha for the vote: {title}"
+msgstr "A mechanics proposal went to Hypha for the vote: {title}"
 
 #: client/src/components/yourList/YourListCard.tsx
 msgctxt "your list card: why a task is shown"
@@ -95875,6 +96000,11 @@ msgstr "Copied."
 #~ msgid "One thing is yours to do"
 #~ msgstr "One thing is yours to do"
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried purpose change could not land: {title}"
+msgstr "A carried purpose change could not land: {title}"
+
 #: client/src/components/admin/dock/dockWords.tsx
 msgctxt "guide dock, a prepared change: declines it"
 msgid "Not now"
@@ -97987,6 +98117,11 @@ msgstr "Story with us: {0}"
 msgctxt "forum, a thread hidden by moderation"
 msgid "This thread was hidden by moderation."
 msgstr "This thread was hidden by moderation."
+
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A proposal came in, but its confirmation email failed. We kept it, marked as not confirmed, and will try the email again every hour."
+msgstr "A proposal came in, but its confirmation email failed. We kept it, marked as not confirmed, and will try the email again every hour."
 
 #: client/src/components/mobile/MobileFab.tsx
 #~ msgctxt "MobileFab, aria-label"
@@ -101412,6 +101547,11 @@ msgctxt "sounds panel, the sound wanted for a moment"
 msgid "A small wax seal snapping"
 msgstr "A small wax seal snapping"
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A forum post was flagged for review"
+msgstr "A forum post was flagged for review"
+
 #: client/src/components/admin/greenhouse/moduleHistory.tsx
 #: client/src/components/modules/ModuleHistoryStrip.tsx
 msgctxt "module history, where a module was turned on"
@@ -102794,6 +102934,11 @@ msgstr "Send for consent"
 msgctxt "server message: several places"
 msgid "Join the room first."
 msgstr "Join the room first."
+
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried change to how votes are weighed could not land: {title}"
+msgstr "A carried change to how votes are weighed could not land: {title}"
 
 #: client/src/pages/Bootstrap.tsx
 msgctxt "Bootstrap, label"
@@ -115941,6 +116086,11 @@ msgctxt "server message: org"
 msgid "Declaring the village's shape belongs to org.declare holders and admins"
 msgstr "Declaring the village's shape belongs to org.declare holders and admins"
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{name} flagged a wobble on {questTitle}"
+msgstr "{name} flagged a wobble on {questTitle}"
+
 #: client/src/components/places/PhotoViewer.tsx
 msgctxt "place photo viewer"
 msgid "Hidden because: {why}"
@@ -125940,6 +126090,11 @@ msgctxt "module library lede: what a village does with the shelf"
 msgid "A village <0>turns on</0> what it needs and leaves the rest on the shelf, and every card <1>wears its pills</1> so you can read it at a glance."
 msgstr "A village <0>turns on</0> what it needs and leaves the rest on the shelf, and every card <1>wears its pills</1> so you can read it at a glance."
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried seating could not land: {title}"
+msgstr "A carried seating could not land: {title}"
+
 #: client/src/pages/SeatApplication.tsx
 msgctxt "role application page, line when one set of terms covers several roles"
 msgid "One set of terms covers every role above."
@@ -128222,6 +128377,11 @@ msgstr "The village is voting on this badge, so it stays as the roll read it unt
 msgctxt "roles page, label above a role's health facts"
 msgid "How the role is going"
 msgstr "How the role is going"
+
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{name} is stuck on {questTitle}"
+msgstr "{name} is stuck on {questTitle}"
 
 #. placeholder {0}: data.roles.length
 #. placeholder {1}: data.roles.reduce((n, r) => n + (r.own?.pct ?? 0), 0)
@@ -133459,6 +133619,11 @@ msgctxt "game variable unit"
 msgid "messages"
 msgstr "messages"
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{name} raised a hand for {roleName}"
+msgstr "{name} raised a hand for {roleName}"
+
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module events, for whom"
 msgid "Villages that live by more than one clock."
@@ -133633,6 +133798,11 @@ msgstr "{n} ticked"
 #: client/src/components/companion/CompanionPanel.tsx
 msgid "Agree and ask again"
 msgstr "Agree and ask again"
+
+#: client/src/lib/noticeAreas/roll.ts
+msgctxt "notice roll, title"
+msgid "Open again: {title}"
+msgstr "Open again: {title}"
 
 #: client/src/components/admin/store/InvestorsRoom.tsx
 msgctxt "the Store, Investors: the page is not gated"
@@ -135191,6 +135361,11 @@ msgstr "How The Menu Is Used"
 msgctxt "server message: companions"
 msgid "Choose a pet, a painted animal or plant, or one of your own portraits."
 msgstr "Choose a pet, a painted animal or plant, or one of your own portraits."
+
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A serious report on a forum post is waiting for review"
+msgstr "A serious report on a forum post is waiting for review"
 
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, a kind of email"
@@ -138799,6 +138974,11 @@ msgstr "picture"
 #~ msgctxt "admin role roots"
 #~ msgid "Roots saved"
 #~ msgstr "Roots saved"
+
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried change to the conflict agreement could not land: {title}"
+msgstr "A carried change to the conflict agreement could not land: {title}"
 
 #: client/src/components/power/SeatHistory.tsx
 msgctxt "SeatHistory, p"
@@ -143041,6 +143221,11 @@ msgctxt "Introductions, p"
 msgid "A few good introductions a week. Both people say yes before a conversation opens."
 msgstr "A few good introductions a week. Both people say yes before a conversation opens."
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A role proposal from outside the village is waiting, and nobody in a role can accept it now: a role"
+msgstr "A role proposal from outside the village is waiting, and nobody in a role can accept it now: a role"
+
 #: client/src/components/governance/SeatSettingsFields.tsx
 msgctxt "SeatSettingsFields, label"
 msgid "The work keeps"
@@ -143998,6 +144183,11 @@ msgstr "Volunteer role"
 msgctxt "voice note"
 msgid "Remove"
 msgstr "Remove"
+
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried change to what closing means could not land: {title}"
+msgstr "A carried change to what closing means could not land: {title}"
 
 #: client/src/components/guide/GuideDataSection.tsx
 msgctxt "data settings: heading for where guide conversations go"
@@ -146059,6 +146249,11 @@ msgctxt "companion welcome, tour stop, the roles"
 msgid "Your roles and how much of you each one gets. Change your commitment here whenever life changes."
 msgstr "Your roles and how much of you each one gets. Change your commitment here whenever life changes."
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A stay is past its grace window (balance {balance})"
+msgstr "A stay is past its grace window (balance {balance})"
+
 #: client/src/components/profileDash/TreasuryPanel.tsx
 msgctxt "treasury panel, earned by moon: no cash came due in the moon"
 msgid "No cash"
@@ -147821,6 +148016,11 @@ msgstr "Its words were not kept: essential mail is never kept, and other mail on
 msgctxt "hidden map, one place's details"
 msgid "Save the visit"
 msgstr "Save the visit"
+
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A role proposal from outside the village is waiting, and nobody in a role can accept it now: {roles}"
+msgstr "A role proposal from outside the village is waiting, and nobody in a role can accept it now: {roles}"
 
 #. placeholder {0}: seats.length
 #: client/src/components/power/PowerMap.tsx
@@ -149844,6 +150044,11 @@ msgstr "One answer is longer than its box holds. Trim the answer marked under it
 msgctxt "server message: conflict agreement"
 msgid "That is what the agreement already says."
 msgstr "That is what the agreement already says."
+
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A role is waiting on the confidentiality agreement, and the village has not written it yet"
+msgstr "A role is waiting on the confidentiality agreement, and the village has not written it yet"
 
 #: client/src/components/NotifyPrefsPanel.tsx
 msgctxt "notification settings, email cadence choice"
