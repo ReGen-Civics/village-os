@@ -25,7 +25,7 @@
  * source and fails, naming the key, when the English a producer writes is not the key's English, when a key is
  * unused or missing a copy, and when a producer with English-only words is not on its pending list.
  *
- * THE KEYS BELOW ARE WRITTEN BY HAND: their producers build the English in a helper, so the gate cannot
+ * THE KEYS BELOW ARE THE FOUR WRITTEN BY HAND: their producers build the English in a helper, so the gate cannot
  * read it from source and noticeWords.test.ts holds them to it with sample values. Every other key lives in
  * shared/noticeAreas/ and its producer writes its English as a string or template the gate reads.
  */
@@ -43,14 +43,6 @@ export const HAND_NOTICE_KEYS = {
   "season_ending.member": { type: "season_ending", values: { season: "text", daysLeft: "count", endsOn: "day" } },
   /** The same, to an admin, whose ask names where the season review lives. */
   "season_ending.admin": { type: "season_ending", values: { season: "text", daysLeft: "count", endsOn: "day" } },
-  /** "Accepted: your proposal for {roles}", and its three siblings, one key per case (shared/seatApplications.ts applicationNoticeTitle builds them; `roles` is seatList(the role names)) */
-  "governance.applicationAdopted": { type: "governance", values: { roles: "text" } },
-  "governance.applicationHeldFull": { type: "governance", values: { roles: "text" } },
-  "governance.applicationNotAdopted": { type: "governance", values: { roles: "text" } },
-  "governance.applicationWaiting": { type: "governance", values: { roles: "text" } },
-  /** The notices a member reads when the person carrying their voice leaves, and when a new password or a session revoke ended the vote they handed on: constants in server/lib/delegation.ts */
-  "governance.delegateLeft": { type: "governance", values: {} },
-  "governance.voiceBack": { type: "governance", values: {} },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const NOTICE_KEYS = { ...HAND_NOTICE_KEYS, ...AREA_NOTICE_KEYS } as const satisfies Record<string, NoticeKeyDef>;

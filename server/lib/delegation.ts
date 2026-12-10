@@ -109,7 +109,6 @@
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import type { VoteChoice } from "../../shared/governanceEngine";
-import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import { evaluationRulesFor } from "../../shared/ballotSubjects";
 import { VARIABLES_BY_KEY } from "../../shared/gameVariables";
 import { variable } from "./variables";
@@ -471,7 +470,6 @@ export interface DelegationNotice {
   link: string;
   actorUserId: null;
   dedupeKey: string;
-  words?: NoticeWordsRef | null;
 }
 
 /**
@@ -523,7 +521,6 @@ export async function endDelegationsOf(
       link: "/governance",
       actorUserId: null,
       dedupeKey: delegateLeftKey(leaver, delegatorId),
-      words: { key: "governance.delegateLeft", params: {} },
     });
   }
   const gave = (await revokeDelegation(pool, leaver)) ? 1 : 0;
@@ -594,7 +591,6 @@ export async function endVoiceGiven(
       link: "/governance",
       actorUserId: null,
       dedupeKey: voiceBackKey(given.delegatorId, given.createdAt),
-      words: { key: "governance.voiceBack", params: {} },
     });
   }
   await applyDelegatedVotesEverywhere(pool);

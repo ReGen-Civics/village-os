@@ -581,18 +581,8 @@ export function run(argv) {
  * The type-only edits a producer's `notify` parameter needs to ACCEPT `words` (a deps type that did not name it): the import of
  * the type and the optional member. They move no value, so the check sets them aside; any other changed line still fails it.
  */
-// Names a producer imports only so its `words` can pass the value the helper-built title is made of (seatList, for applicationNoticeTitle).
-const WORDS_IMPORTS = ["seatList"];
-
 export function withoutTypeEdits(text) {
-  // A specifier on a line of its own (a long import), or inside a one-line import.
-  const imports = (t) =>
-    t
-      .split("\n")
-      .filter((l) => !WORDS_IMPORTS.some((n) => l.trim() === `${n},`))
-      .map((l) => (l.startsWith("import {") ? WORDS_IMPORTS.reduce((acc, n) => acc.split(`${n}, `).join(""), l) : l))
-      .join("\n");
-  return imports(text)
+  return text
     .replace(/^[ \t]*import type \{ NoticeWordsRef \} from "[^"]*noticeKeys";\r?\n/gm, "")
     .replace(/^[ \t]*words\?: NoticeWordsRef \| null;\r?\n/gm, "")
     .split("; words?: NoticeWordsRef | null }").join(" }");

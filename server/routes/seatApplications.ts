@@ -95,7 +95,6 @@ import {
   applicationBallotTitle,
   applicationHref,
   applicationNoticeTitle,
-  seatList,
   APPLICATION_BALLOT_ACTOR,
   APPLICATION_ID,
   APPLICATION_WITHDRAWN_NOTE,
@@ -826,7 +825,6 @@ export function register(app: Express, deps: Deps): void {
           link: applicationHref(id),
           actorUserId: userId,
           dedupeKey: `sa:${id}:waiting:${holder}`,
-          words: { key: "governance.applicationWaiting", params: { roles: seatList(seatNames) } },
         });
       }
       return answer(201, { success: true, id, url: applicationHref(id), status: "awaiting-holder", textId: prepared.text.id, caution: made.app.caution });

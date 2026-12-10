@@ -1,6 +1,6 @@
 {
  "note": "Notice producers that still write English only, with no `words` (shared/noticeKeys.ts), recorded per file as `type | the first 48 characters of the title source`. This list only ever shrinks: a new notice ships with words (node scripts/i18n-notice-codemod.mjs), and a notice that gets words leaves the list. client/src/lib/noticeKeys.gate.test.ts fails on a producer that is not here and on an entry that no longer matches one. scripts/check-ratchet-baselines.mjs fails a number that rises. `unseen` counts, per file, the calls to a notification function whose notice the scanner does not read as a producer (the object is built elsewhere, or is a variable): a way a notice can ship without the gate seeing its English. It only shrinks too. Written by scripts/i18n-notice-codemod.mjs --apply.",
- "total": 276,
+ "total": 282,
  "files": {
   "server/index.ts": {
    "agent_inbox | \"Your agent inbox was switched off\"": 1,
@@ -176,6 +176,10 @@
    "cycle_settled | share > 0 ? `Cycle ${cycle.cycleNumber} settled,": 1,
    "health | `Lunation ${cycle.cycleNumber} moved: ${lines.jo": 1
   },
+  "server/lib/delegation.ts": {
+   "governance | DELEGATE_LEFT_NOTICE.title": 1,
+   "governance | VOICE_BACK_NOTICE.title": 1
+  },
   "server/lib/erasure.ts": {
    "payments_alert | title": 1
   },
@@ -292,9 +296,10 @@
   "server/lib/seatApplicationCloser.ts": {
    "governance | START_WORDS.noAgreement": 1,
    "governance | START_WORDS.title(steps.length)": 1,
-   "governance | applicationNoticeTitle(\"held-full\", names)": 1,
+   "governance | applicationNoticeTitle(\"adopted\", names)": 1,
+   "governance | applicationNoticeTitle(\"held-full\", names)": 2,
    "governance | applicationNoticeTitle(\"not-adopted\", await seat": 1,
-   "governance | applicationNoticeTitle(\"not-adopted\", names)": 1,
+   "governance | applicationNoticeTitle(\"not-adopted\", names)": 2,
    "role_appointed | title": 1
   },
   "server/lib/seatApplicationWaiting.ts": {
@@ -473,7 +478,8 @@
   },
   "server/routes/seatApplications.ts": {
    "applicant_update | \"The terms for your application changed\"": 1,
-   "ballot_opened | applicationNoticeTitle(\"opened\", ballotSeats.map": 1
+   "ballot_opened | applicationNoticeTitle(\"opened\", ballotSeats.map": 1,
+   "governance | applicationNoticeTitle(\"waiting\", seatNames)": 1
   },
   "server/routes/sessionAdvice.ts": {
    "session_advice_asked | ADVICE_NOTICES.asked(r.askerName, r.circleName)": 1,

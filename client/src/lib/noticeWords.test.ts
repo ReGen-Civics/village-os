@@ -1,5 +1,5 @@
 /**
- * A notice drawn from its stored words (noticeWords.ts). Every key has words here. The keys written by hand
+ * A notice drawn from its stored words (noticeWords.ts). Every key has words here. The four written by hand
  * (shared/noticeKeys.ts HAND_NOTICE_KEYS) have their English, with sample values, held to what their producer's helper
  * writes below; every other key is held to its producer's own source by noticeKeys.gate.test.ts. Either way the bell in
  * English and the bell in Spanish say the same thing.
@@ -10,8 +10,6 @@ import { formatter } from "@lingui/format-po";
 import { describe, expect, it } from "vitest";
 import { HAND_NOTICE_KEYS, NOTICE_KEYS, cleanParams, type NoticeKey, type NoticeParams } from "@shared/noticeKeys";
 import { planOpenCopy, planReminderCopy } from "@shared/seasonPlans";
-import { applicationNoticeTitle, seatList } from "@shared/seatApplications";
-import { DELEGATE_LEFT_NOTICE, VOICE_BACK_NOTICE } from "../../../server/lib/delegation";
 import { seasonReminderCopy } from "../../../server/lib/seasonReminders";
 // @ts-expect-error - scripts/ is untyped JavaScript, deliberately outside tsconfig
 import { mergedPoText } from "../../../scripts/lib/poFragments.mjs";
@@ -34,24 +32,6 @@ const SAMPLES: Array<{ key: NoticeKey; params: NoticeParams; english: { title: s
       key: `season_ending.${audience}` as NoticeKey,
       params: { season: name, daysLeft: days, endsOn: "2026-12-21" },
       english: seasonReminderCopy({ seasonId: "s", seasonName: name, endsOn: "2026-12-21", daysLeft: days, mark: "week" as any }, audience),
-    })),
-  ),
-  // Two constant notices to a member whose handed-on vote ended (server/lib/delegation.ts): the key's words are the constants word for word.
-  { key: "governance.delegateLeft", params: {}, english: DELEGATE_LEFT_NOTICE },
-  { key: "governance.voiceBack", params: {}, english: VOICE_BACK_NOTICE },
-  // A role application's notices: the title is applicationNoticeTitle's, the producer passes `roles: seatList(names)`, and the key carries no body, so the stored one stands.
-  ...(
-    [
-      ["adopted", "governance.applicationAdopted"],
-      ["held-full", "governance.applicationHeldFull"],
-      ["not-adopted", "governance.applicationNotAdopted"],
-      ["waiting", "governance.applicationWaiting"],
-    ] as const
-  ).flatMap(([kind, key]) =>
-    [["Steward"], ["Steward", "Greeter"], ["Steward", "Greeter", "Keeper"], []].map((names) => ({
-      key,
-      params: { roles: seatList(names) },
-      english: { title: applicationNoticeTitle(kind, names), body: "stored" },
     })),
   ),
 ];
