@@ -51,6 +51,9 @@ interface Tables {
 }
 const REAL: Tables = { keys: NOTICE_KEYS as never, messages: NOTICE_KEY_MESSAGES as never };
 
+/** Sample names for a list value (two, so there is a joiner), or undefined for any other kind. */
+const sampleList = (name: string, kind: string): string[] | undefined => (kind === "list" || kind === "commaList" ? [`Sample${name}A`, `Sample${name}B`] : undefined);
+
 const where = (s: NoticeSite) => `${s.rel}:${s.line}`;
 
 /**
@@ -266,7 +269,7 @@ describe("every notice producer's English is its key's English", () => {
         // A count at the plural's edge (one) and past it, so "day(s)" and "# days" both show; a name with an apostrophe.
         for (const count of [1, 7]) {
           const sample = (name: string) => ((def.values as Record<string, string>)[name] === "count" ? String(count) : `Sample ${name}'s`);
-          const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? count : `Sample ${n}'s`]));
+          const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? count : sampleList(n, k) ?? `Sample ${n}'s`]));
           const drawn = localizeNotice({ title: "stored", body: "stored", words: { key: leaf.key as NoticeKey, params, own: [] } }, EN);
           const said = renderPart(title.leaf.part, (e: string) => nameOf.get(e), sample);
           if (drawn.title !== said) problems.push(`${where(s)} (count ${count}): the producer stores "${said}" but the bell draws "${drawn.title}"`);
@@ -302,7 +305,7 @@ describe("every notice producer's English is its key's English", () => {
     for (const key of Object.keys(NOTICE_KEYS) as NoticeKey[]) {
       const def = NOTICE_KEYS[key];
       for (const count of [1, 7]) {
-        const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? count : k === "day" ? "2026-12-21" : `Sample ${n}'s`]));
+        const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? count : k === "day" ? "2026-12-21" : sampleList(n, k) ?? `Sample ${n}'s`]));
         const stored = { title: `Stored ${key} title ${count}`, body: `Stored ${key} body ${count}`, words: { key, params, own: [] } };
         for (const locale of ["en", ""]) {
           const said = sayNotice(stored, refuse, locale);
@@ -327,7 +330,7 @@ describe("every notice producer's English is its key's English", () => {
     const problems: string[] = [];
     for (const key of Object.keys(NOTICE_KEYS) as NoticeKey[]) {
       const def = NOTICE_KEYS[key];
-      const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? 3 : k === "day" ? "2026-12-21" : `Sample${n}`]));
+      const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? 3 : k === "day" ? "2026-12-21" : sampleList(n, k) ?? `Sample${n}`]));
       const said = sayNotice({ title: "T", body: "B", words: { key, params, own: [] } }, say, "es");
       const parts: Array<[string, string | null, boolean]> = [["title", said.title, true], ["body", said.body, !!NOTICE_KEY_MESSAGES[key].body]];
       for (const [part, text, has] of parts) {
@@ -335,7 +338,11 @@ describe("every notice producer's English is its key's English", () => {
         if (text === "T" || text === "B" || text === null) problems.push(`${key} ${part}: a Spanish recipient would still read the stored English (no Spanish, or it failed to say)`);
         else if (/[{}]/.test(text)) problems.push(`${key} ${part}: a value was left unfilled in "${text}"`);
       }
-      for (const [n, k] of Object.entries(def.values)) if (k === "text" && !(said.title + (said.body ?? "")).includes(`Sample${n}`)) problems.push(`${key}: the value ${n} never reaches the Spanish`);
+      for (const [n, k] of Object.entries(def.values)) {
+        if ((k === "text" || k === "list" || k === "commaList") && !(said.title + (said.body ?? "")).includes(`Sample${n}`)) problems.push(`${key}: the value ${n} never reaches the Spanish`);
+        // A list reaches the reader joined in THEIR language, never by the English joiner the producer writes.
+        if ((k === "list" || k === "commaList") && !(said.title + (said.body ?? "")).includes(`Sample${n}A y Sample${n}B`)) problems.push(`${key}: the list ${n} did not reach the Spanish joined as Spanish ("A y B")`);
+      }
     }
     expect(problems).toEqual([]);
   });
@@ -449,6 +456,23 @@ describe("the gate fails by name on a changed word (controls)", () => {
     const p = realProblems("server/routes/memberAsks.ts", (t) => t.replace("asked you something", "asked you a thing"));
     expect(p).toHaveLength(1);
     expect(p[0]).toMatch(/the producer's title is "\{name\} asked you a thing" but "ask\.asked" says "\{name\} asked you something"/);
+  });
+
+  // A list value (shared/noticeList.ts): a producer sends the names, and the empty case is its own whole-sentence key under a ternary on the list's length.
+  it("passes the role proposals' list keys as written, and FAILS the key for names sent under none (and the key for none sent under names)", () => {
+    expect(realProblems("server/routes/roleProposals.ts")).toEqual([]);
+    const names = '{ key: "role.proposalAdviceAsk", params: { roles: names } }';
+    const none = '{ key: "role.proposalAdviceAskNoRole", params: {} }';
+    const swapped = realProblems("server/routes/roleProposals.ts", (t) => t.replace(names, "@@").replace(none, names).replace("@@", none));
+    expect(swapped.join("\n")).toMatch(/"role\.proposalAdviceAskNoRole" is named under \(names\.length\) but its proof says \(!\(names\.length\)\)/);
+    expect(swapped.join("\n")).toMatch(/"role\.proposalAdviceAsk" is named under \(!\(names\.length\)\) but its proof says \(names\.length\)/);
+  });
+
+  it("FAILS a list sent as the text the server joined (the value must be the names), in the producers that join with a comma or with seatList", () => {
+    const joined = realProblems("server/routes/roleProposals.ts", (t) => t.replace("params: { roles: names } } : { key: \"role.proposalAdviceAskNoRole\"", "params: { roles: seatList(names) } } : { key: \"role.proposalAdviceAskNoRole\""));
+    expect(joined.join("\n")).toMatch(/takes roles from `seatList\(names\)` but its proof says `names`/);
+    const commas = realProblems("server/lib/applicantOnboarding.ts", (t) => t.replace('params: { roles: names } } : { key: "application.referencesInNoRole"', 'params: { roles: names.join(", ") } } : { key: "application.referencesInNoRole"'));
+    expect(commas.join("\n")).toMatch(/takes roles from `names\.join\(", "\)` but its proof says `names`/);
   });
 
   it("FAILS a new notice with no words, and a stale entry on the pending list", () => {

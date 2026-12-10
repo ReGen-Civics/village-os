@@ -10,6 +10,7 @@ import { BALLOT_NOTICE_WORDS } from "./ballot";
 import { CALENDAR_NOTICE_WORDS } from "./calendar";
 import { COMMS_NOTICE_WORDS } from "./comms";
 import { CONSENT_NOTICE_WORDS } from "./consent";
+import { EMPTYLIST_NOTICE_WORDS } from "./emptylist";
 import { GOVERNANCE_NOTICE_WORDS } from "./governance";
 import { HIDDEN_NOTICE_WORDS } from "./hidden";
 import { INTRODUCTION_NOTICE_WORDS } from "./introduction";
@@ -33,6 +34,7 @@ export const AREA_NOTICE_WORDS = {
   ...CALENDAR_NOTICE_WORDS,
   ...COMMS_NOTICE_WORDS,
   ...CONSENT_NOTICE_WORDS,
+  ...EMPTYLIST_NOTICE_WORDS,
   ...GOVERNANCE_NOTICE_WORDS,
   ...HIDDEN_NOTICE_WORDS,
   ...INTRODUCTION_NOTICE_WORDS,

@@ -15,11 +15,11 @@ export const APPLICATION_NOTICE_KEYS = {
   "application.closingWarning": { type: "application_stale", values: { roles: "text", days: "count" } },
   "application.turnWaiting": { type: "application_interview_turn", values: { applicant: "text", minutes: "count" } },
   "application.turnWaitingAnon": { type: "application_interview_turn", values: { minutes: "count" } },
-  "application.newInvitationAsked": { type: "application_new_invitation_asked", values: { roles: "text" } },
-  "application.referencesAsked": { type: "application_references_asked", values: { roles: "text" } },
-  "application.referencesIn": { type: "application_references_in", values: { roles: "text" } },
-  "application.conversationNotes": { type: "application_conversation_notes", values: { roles: "text" } },
-  "application.arrived": { type: "application_arrived", values: { roles: "text" } },
+  "application.newInvitationAsked": { type: "application_new_invitation_asked", values: { roles: "commaList" } },
+  "application.referencesAsked": { type: "application_references_asked", values: { roles: "commaList" } },
+  "application.referencesIn": { type: "application_references_in", values: { roles: "commaList" } },
+  "application.conversationNotes": { type: "application_conversation_notes", values: { roles: "commaList" } },
+  "application.arrived": { type: "application_arrived", values: { roles: "commaList" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const APPLICATION_NOTICE_MESSAGES = {

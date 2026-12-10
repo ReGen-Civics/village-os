@@ -9,21 +9,48 @@ import type { NoticeProof } from "./noticeProof";
 export const ROLE_NOTICE_PROOFS = {
   "role.agentAdopted": {
     title: { src: "AGENT_PROPOSAL_WORDS.keeperTold(agent.name, namesOf(roles))" },
-    params: { agent: "agent.name", roles: "namesOf(roles).join(\", \")" },
+    params: { agent: "agent.name", roles: "namesOf(roles)" },
   },
   "role.agentDeclined": {
     title: { src: "AGENT_PROPOSAL_WORDS.keeperDeclined(p.body.agent.name, namesOf(await rolesOf(pool, p)))" },
-    params: { agent: "p.body.agent.name", roles: "namesOf(await rolesOf(pool, p)).join(\", \")" },
+    params: { agent: "p.body.agent.name", roles: "namesOf(await rolesOf(pool, p))" },
+  },
+  // The two objection notices write their title as a template over `roleList` (seatList(roleNames)); the proof pins that text, and noticeProofs.test.ts says it with the real seatList.
+  "role.proposalObjection": {
+    title: { src: "`A member of the circle objected to your role proposal: ${roleList}`", guards: ["roleNames.length"] },
+    params: { roles: "roleNames" },
+  },
+  "role.proposalObjectionNoRole": {
+    title: { src: "`A member of the circle objected to your role proposal: ${roleList}`", guards: ["!(roleNames.length)"] },
+    params: {},
+  },
+  "role.proposalObjectionCarriedNoRole": {
+    title: { src: "`A member of the circle objected to your role proposal: ${roleList}`", guards: ["!(roleNames.length)"] },
+    params: {},
+  },
+  "role.proposalObjectionCarried": {
+    title: { src: "`A member of the circle objected to your role proposal: ${roleList}`", guards: ["roleNames.length"] },
+    params: { roles: "roleNames" },
   },
   "role.proposalAdviceAsk": {
-    title: { src: "ADVICE_WORDS.noticeTitle(seatList(names))" },
-    body: { src: "ADVICE_WORDS.noticeBody" },
-    params: { roles: "seatList(names)" },
+    title: { src: "ADVICE_WORDS.noticeTitle(seatList(names))", guards: ["names.length"] },
+    body: { src: "ADVICE_WORDS.noticeBody", guards: ["names.length"] },
+    params: { roles: "names" },
+  },
+  "role.proposalAdviceAskNoRole": {
+    title: { src: "ADVICE_WORDS.noticeTitle(seatList(names))", guards: ["!(names.length)"] },
+    body: { src: "ADVICE_WORDS.noticeBody", guards: ["!(names.length)"] },
+    params: {},
   },
   "role.proposalConsentAsk": {
-    title: { src: "CONSENT_WORDS.askTitle(names)" },
-    body: { src: "CONSENT_WORDS.askBody(closesOn)" },
-    params: { roles: "seatList(names)", closesOn: "closesOn" },
+    title: { src: "CONSENT_WORDS.askTitle(names)", guards: ["names.length"] },
+    body: { src: "CONSENT_WORDS.askBody(closesOn)", guards: ["names.length"] },
+    params: { roles: "names", closesOn: "closesOn" },
+  },
+  "role.proposalConsentAskNoRole": {
+    title: { src: "CONSENT_WORDS.askTitle(names)", guards: ["!(names.length)"] },
+    body: { src: "CONSENT_WORDS.askBody(closesOn)", guards: ["!(names.length)"] },
+    params: { closesOn: "closesOn" },
   },
   "role.proposalFeedback": {
     title: { src: "PROPOSAL_WORDS.commentNoticeTitle" },

@@ -1,0 +1,40 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/emptylist.ts
+msgctxt "notice application, title"
+msgid "New conversation notes on an application for a role"
+msgstr "Hay notas nuevas de conversación en una solicitud para un rol"
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/emptylist.ts
+msgctxt "notice application, title"
+msgid "References are asked for your application for a role"
+msgstr "Se piden referencias para su solicitud a un rol"
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/emptylist.ts
+msgctxt "notice application, title"
+msgid "References arrived for an application for a role. Claim the ones you will follow up."
+msgstr "Llegaron referencias para una solicitud a un rol. Reclame las que usted seguirá."
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/emptylist.ts
+msgctxt "notice role, title"
+msgid "A member of the circle objected to your role proposal: a role"
+msgstr "Alguien del círculo objetó su propuesta de rol: un rol"
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/emptylist.ts
+msgctxt "notice role, title"
+msgid "You are asked to advise on a role proposal: a role"
+msgstr "Se le pide su consejo sobre una propuesta de rol: un rol"
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/emptylist.ts
+msgctxt "notice role, title"
+msgid "Your circle is asked about a role proposal: a role"
+msgstr "Se le pide consentimiento a su círculo sobre una propuesta de rol: un rol"
