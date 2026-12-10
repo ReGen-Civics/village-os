@@ -141,6 +141,10 @@ describe.skipIf(!configured)("a coming-soon role at the no-account door, on a re
       expect(early.status, JSON.stringify(early.body)).toBe(200);
       expect(state.sent).toHaveLength(1);
       expect(await keptRoles(sent.email as string)).toEqual([{ roleId: gate, note: "I open gates for a living.", early: true }]);
+      // REHEARSAL FINDING 18: the confirmation says it is for when the role opens, never this moon's dates, which
+      // read as if the role were open now.
+      expect(state.sent[0].text).toContain("Gate Keeper in Test Village for when it opens.");
+      expect(state.sent[0].text).not.toContain("this moon");
     } finally {
       await q("UPDATE org_roles SET coming_soon = 0, listed = NULL WHERE id = ?", [gate]);
     }

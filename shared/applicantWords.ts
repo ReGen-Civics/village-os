@@ -53,6 +53,8 @@ export interface ApplicantMessages {
     proposed(roles: string, village: string, when: string | null): string;
     nextSeason: string;
     thisMoon(from: string, to: string): string;
+    /** For a role that opens later (rehearsal finding 18): when it opens, never this moon's dates. */
+    whenOpens(many: boolean): string;
     ask: string;
     validFor(hours: number): string;
     aiDrafts: string;
@@ -468,6 +470,7 @@ const en: ApplicantMessages = {
     proposed: (roles, v, when) => `You proposed to hold ${roles} in ${v} ${when ? `for ${when}` : "next season"}.`,
     nextSeason: "next season",
     thisMoon: (from, to) => `this moon, from ${from} to ${to}`,
+    whenOpens: (many) => (many ? "when they open" : "when it opens"),
     ask: "Confirm it's you, and your proposal goes to the village:",
     validFor: (h) => `The link works for ${h} hours. If this wasn't you, leave it, and nothing happens.`,
     aiDrafts: OPEN_AI_DRAFTS_EN,
@@ -872,6 +875,8 @@ const es: ApplicantMessages = {
     proposed: (roles, v, when) => `Usted propuso ocupar ${roles} en ${v} ${when ? `para ${when}` : "la próxima temporada"}.`, // check: "ocupar" for "hold a role"
     nextSeason: "la próxima temporada",
     thisMoon: (from, to) => `esta luna, del ${from} al ${to}`,
+    // needs-native-review
+    whenOpens: (many) => (many ? "cuando se abran" : "cuando se abra"),
     ask: "Confirme que es usted, y su propuesta llega a la aldea:", // check: "aldea" for village
     validFor: (h) => `El enlace funciona durante ${h} horas. Si no fue usted, ignórelo y no pasará nada.`,
     aiDrafts: "Una IA puede ayudarnos a redactar nuestras respuestas; siempre las lee y las envía una persona, y ninguna IA participa en la elección.", // check

@@ -68,6 +68,9 @@ export function keepsWhenUnsent(sent: PostResult): boolean {
 /** How long the tidy job keeps trying the email for a kept application. After this it stays kept and flagged, and nobody is emailed. */
 export const KEPT_RETRY_DAYS = 7;
 
+/** Every role the application names was coming soon when it was sent (rehearsal finding 18). */
+export const allEarly = (roles: ReadonlyArray<{ early?: boolean }>): boolean => roles.length > 0 && roles.every((r) => r.early === true);
+
 export const confirmHashOf = (token: string): string => crypto.createHash("sha256").update(token).digest("hex");
 export const newConfirmToken = (): string => crypto.randomBytes(24).toString("base64url");
 
@@ -80,7 +83,7 @@ export interface LetterDeps {
 /** The confirmation email for one application, first time or later. `kept`: we already have it, and the words say so. */
 export function confirmationEmail(
   deps: LetterDeps,
-  p: { id: string; name: string; email: string; roleNames: readonly string[]; lang: ReturnType<typeof languageOf>; term: OpenProposalTerm | null | undefined; replyMoons?: number | null },
+  p: { id: string; name: string; email: string; roleNames: readonly string[]; lang: ReturnType<typeof languageOf>; term: OpenProposalTerm | null | undefined; replyMoons?: number | null; early?: boolean },
   token: string,
   idempotencyKey: string,
   kept = false,
@@ -99,7 +102,9 @@ export function confirmationEmail(
     kept,
     // When we reply (idea 18): the village's own days, read by the caller (server/lib/foundingFirst.ts replyMoonsFor).
     ...(p.replyMoons !== undefined ? { replyMoons: p.replyMoons } : {}),
-    ...(p.term ? { when: w.confirm.thisMoon(w.day(p.term.startsOn), w.day(p.term.endsOn)) } : {}),
+    // Every role in it opens later (rehearsal finding 18): "for when it opens", never this moon's dates, which read as
+    // if the role were open now. A proposal with an open role keeps the moon.
+    ...(p.early ? { when: w.confirm.whenOpens(p.roleNames.length > 1) } : p.term ? { when: w.confirm.thisMoon(w.day(p.term.startsOn), w.day(p.term.endsOn)) } : {}),
   });
   return {
     idempotencyKey,
@@ -135,7 +140,7 @@ export async function retryOwedConfirmations(
       if (!(await store.setKeptConfirmHash(pool, p.id, hash))) continue;
       const email = confirmationEmail(
         deps,
-        { id: p.id, name: p.name ?? "", email: p.email, roleNames: await applicationRoleNames(pool, p.body.roles.map((r) => r.roleId), languageOf(p)), lang: languageOf(p), term: p.body.term, replyMoons: await replyMoonsFor(pool, p.body.roles.map((r) => r.roleId)) },
+        { id: p.id, name: p.name ?? "", email: p.email, roleNames: await applicationRoleNames(pool, p.body.roles.map((r) => r.roleId), languageOf(p)), early: allEarly(p.body.roles), lang: languageOf(p), term: p.body.term, replyMoons: await replyMoonsFor(pool, p.body.roles.map((r) => r.roleId)) },
         token,
         // A key per try: the first try's failed row already holds the plain key, and would answer `duplicate`.
         `open-proposal:${p.id}:confirm-again:${hash.slice(0, 16)}`,
