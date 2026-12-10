@@ -6,7 +6,7 @@ import { generateMessageId } from "@lingui/message-utils/generateMessageId";
 import { describe, expect, it } from "vitest";
 import { HAND_NOTICE_KEYS, NOTICE_KEYS, type NoticeKey } from "@shared/noticeKeys";
 import { NOTICE_KEY_MESSAGES, sayNotice } from "@shared/noticeKeyMessages";
-import { messageOf, pendingOf, renderPart, scanNoticeSites, sourceFiles, unseenCalls, type NoticeSite } from "../../../scripts/lib/noticeSites.mjs";
+import { expandCases, messageOf, pendingOf, renderPart, scanNoticeSites, sourceFiles, unseenCalls, type NoticeCase, type NoticeSite } from "../../../scripts/lib/noticeSites.mjs";
 // @ts-expect-error - scripts/ is untyped JavaScript, deliberately outside tsconfig
 import { mergedPoText } from "../../../scripts/lib/poFragments.mjs";
 import { NOTICE_KEY_WORDS, localizeNotice } from "./noticeWords";
@@ -55,10 +55,19 @@ const where = (s: NoticeSite) => `${s.rel}:${s.line}`;
 
 /** Every problem one producer has with its `words`. Empty for a producer with none (the pending list speaks for it). */
 export function problemsOf(site: NoticeSite, tables: Tables = REAL): string[] {
-  const w = site.words;
-  if (!w) return [];
+  if (!site.words) return [];
   const at = where(site);
-  if (!w.ok) return [`${at}: words cannot be read by the gate (${w.why}); write { key: "area.slug", params: { name: expression } }`];
+  if (!site.words.ok) return [`${at}: words cannot be read by the gate (${site.words.why}); write { key: "area.slug", params: { name: expression } }`];
+  // A title or body that branches (`cond ? "a" : "b"`) has words that branch on the same condition: one key per arm, each held to its arm's whole sentence.
+  const { cases, problems } = expandCases(site);
+  return [...problems.map((p) => `${at}: ${p}`), ...cases.flatMap((c) => caseProblems(site, c, tables))];
+}
+
+type Case = NoticeCase;
+
+function caseProblems(site: NoticeSite, c: Case, tables: Tables): string[] {
+  const w = c.words;
+  const at = where(site);
   if (w.key === null) {
     return HAND_SITE_FILES.has(site.rel) ? [] : [`${at}: the key is built (${w.keySrc}); write it as a string literal "area.slug" so the gate can read it`];
   }
@@ -87,12 +96,12 @@ export function problemsOf(site: NoticeSite, tables: Tables = REAL): string[] {
     if (said === null) out.push(`${at}: the ${label} holds an expression no param carries, or text ICU reads as syntax ({ } or an apostrophe touching one)`);
     else if (said !== expected) out.push(`${at}: the producer's ${label} is "${said}" but "${w.key}" says "${expected}"`);
   };
-  say(site.title, m.title.message, "title");
+  say(c.title, m.title.message, "title");
   if (m.body) {
-    if (site.body.kind === "absent") out.push(`${at}: "${w.key}" has a body but this producer stores none`);
-    else say(site.body, m.body.message, "body");
-  } else if (site.body.kind !== "absent" && site.body.kind !== "opaque") {
-    out.push(`${at}: this producer writes English in its body (${site.body.kind}) and "${w.key}" carries none, so the bell would draw it in English under a translated title`);
+    if (c.body.kind === "absent") out.push(`${at}: "${w.key}" has a body but this producer stores none`);
+    else say(c.body, m.body.message, "body");
+  } else if (c.body.kind !== "absent" && c.body.kind !== "opaque") {
+    out.push(`${at}: this producer writes English in its body (${c.body.kind}) and "${w.key}" carries none, so the bell would draw it in English under a translated title`);
   }
   return out;
 }
@@ -141,7 +150,7 @@ describe("every notice producer's English is its key's English", () => {
   });
 
   it("each key a producer names has all three copies and a producer that names it", () => {
-    const named = new Set(sites.flatMap((s) => (s.words?.ok && s.words.key ? [s.words.key] : [])));
+    const named = new Set(sites.flatMap((s) => expandCases(s).cases.flatMap((c) => (c.words.key ? [c.words.key] : []))));
     const problems: string[] = [];
     for (const key of Object.keys(NOTICE_KEYS) as NoticeKey[]) {
       const def = NOTICE_KEYS[key];
@@ -168,21 +177,24 @@ describe("every notice producer's English is its key's English", () => {
   it("in English the bell says what the producer stores, with sample values", () => {
     const problems: string[] = [];
     for (const s of sites) {
-      const w = s.words;
-      if (!w?.ok || w.key === null || HAND.has(w.key) || problemsOf(s).length) continue;
-      const def = NOTICE_KEYS[w.key as NoticeKey];
-      if (Object.values(def.values).includes("day")) continue; // a day is drawn in the reader's own date words, by design: the English recipient test below holds those keys to the stored text
-      const nameOf = new Map(w.params.map((p) => [p.expr, p.name]));
-      // A count at the plural's edge (one) and past it, so "day(s)" and "# days" both show; a name with an apostrophe.
-      for (const count of [1, 7]) {
-        const sample = (name: string) => ((def.values as Record<string, string>)[name] === "count" ? String(count) : `Sample ${name}'s`);
-        const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? count : `Sample ${n}'s`]));
-        const drawn = localizeNotice({ title: "stored", body: "stored", words: { key: w.key as NoticeKey, params, own: [] } }, EN);
-        const title = renderPart(s.title, (e: string) => nameOf.get(e), sample);
-        if (drawn.title !== title) problems.push(`${where(s)} (count ${count}): the producer stores "${title}" but the bell draws "${drawn.title}"`);
-        if (NOTICE_KEY_MESSAGES[w.key as NoticeKey].body) {
-          const body = renderPart(s.body, (e: string) => nameOf.get(e), sample);
-          if (drawn.body !== body) problems.push(`${where(s)} (count ${count}): the producer stores the body "${body}" but the bell draws "${drawn.body}"`);
+      if (!s.words?.ok || problemsOf(s).length) continue;
+      for (const c of expandCases(s).cases) {
+        const w = c.words;
+        if (w.key === null || HAND.has(w.key)) continue;
+        const def = NOTICE_KEYS[w.key as NoticeKey];
+        if (Object.values(def.values).includes("day")) continue; // a day is drawn in the reader's own date words, by design: the English recipient test below holds those keys to the stored text
+        const nameOf = new Map(w.params.map((p) => [p.expr, p.name]));
+        // A count at the plural's edge (one) and past it, so "day(s)" and "# days" both show; a name with an apostrophe.
+        for (const count of [1, 7]) {
+          const sample = (name: string) => ((def.values as Record<string, string>)[name] === "count" ? String(count) : `Sample ${name}'s`);
+          const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? count : `Sample ${n}'s`]));
+          const drawn = localizeNotice({ title: "stored", body: "stored", words: { key: w.key as NoticeKey, params, own: [] } }, EN);
+          const title = renderPart(c.title, (e: string) => nameOf.get(e), sample);
+          if (drawn.title !== title) problems.push(`${where(s)} (count ${count}): the producer stores "${title}" but the bell draws "${drawn.title}"`);
+          if (NOTICE_KEY_MESSAGES[w.key as NoticeKey].body) {
+            const body = renderPart(c.body, (e: string) => nameOf.get(e), sample);
+            if (drawn.body !== body) problems.push(`${where(s)} (count ${count}): the producer stores the body "${body}" but the bell draws "${drawn.body}"`);
+          }
         }
       }
     }
@@ -319,6 +331,43 @@ describe("the gate fails by name on a changed word (controls)", () => {
     expect(pendingProblems(actual, {})[0]).toMatch(/server\/x\.ts: 1 producer\(s\) "stays \| "A brand new notice"" write English with no words and are not on the pending list/);
     expect(pendingProblems({}, actual)[0]).toMatch(/names 1 producer\(s\) .* that no longer write English without words/);
     expect(pendingProblems(actual, actual)).toEqual([]);
+  });
+
+  // A title and a body that branch on `outcome`: one key per arm, each arm's key held to that arm's whole sentence.
+  const BRANCHED =
+    'notify({ userId: u, type: "governance", title: outcome === "no_quorum" ? `Too few of the village voted: ${b.title}` : `The village did not carry this one: ${b.title}`, ' +
+    'body: outcome === "no_quorum" ? "Nothing has changed. The ask can go to the village again whenever it is more gathered." : `${outcomeNote}\n\nThe village keeps this one for now.`, link: "/x", dedupeKey: k, ' +
+    'words: outcome === "no_quorum" ? { key: "governance.tooFewVillageVotedReturn", params: { title: b.title } } : { key: "governance.villageDidNotCarryReturn", params: { title: b.title, outcomeNote } } });';
+
+  it("passes a title and body that branch, with words that branch on the same condition", () => {
+    expect(problemsFor(BRANCHED)).toEqual([]);
+    expect(expandCases(scanNoticeSites(BRANCHED, "server/x.ts").sites[0] as NoticeSite).cases.map((c) => c.words.key)).toEqual([
+      "governance.tooFewVillageVotedReturn",
+      "governance.villageDidNotCarryReturn",
+    ]);
+  });
+
+  it("FAILS a changed word in ONE arm, naming that arm's key", () => {
+    const p = problemsFor(BRANCHED.replace("The village did not carry this one", "The village did not take this one"));
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatch(/title is "The village did not take this one: \{title\}" but "governance.villageDidNotCarryReturn" says "The village did not carry this one: \{title\}"/);
+    const q = problemsFor(BRANCHED.replace("whenever it is more gathered", "whenever it is gathered"));
+    expect(q).toHaveLength(1);
+    expect(q[0]).toMatch(/body is .* but "governance.tooFewVillageVotedReturn" says/);
+  });
+
+  it("FAILS words that follow another condition, words that do not branch, and words that branch where neither title nor body does", () => {
+    expect(problemsFor(BRANCHED.replace('words: outcome === "no_quorum"', 'words: outcome === "failed"'))[0]).toMatch(/the words branch on `outcome === "failed"`, but neither the title nor the body does/);
+    const single = BRANCHED.replace(/words: .*\} \}\);$/, 'words: { key: "governance.tooFewVillageVotedReturn", params: { title: b.title } } });');
+    expect(problemsFor(single)[0]).toMatch(/the title branches on `outcome === "no_quorum"` and these words do not follow it/);
+    const plain = 'notify({ userId: u, type: "governance", title: "Your role carries on into the next moon", link: "/x", dedupeKey: k, words: ok ? { key: "governance.roleCarriesIntoNext", params: {} } : { key: "governance.roleCarriesIntoNext", params: {} } });';
+    expect(problemsFor(plain)[0]).toMatch(/the words branch on `ok`, but neither the title nor the body does/);
+  });
+
+  it("does not read a title that branches on something it cannot read twice (a call, an await) as branches", () => {
+    const text = 'notify({ userId: u, type: "governance", title: (await started()) ? "A" : "B", link: "/x", dedupeKey: k });';
+    const site = scanNoticeSites(text, "server/x.ts").sites[0] as NoticeSite;
+    expect(site.title.kind).not.toBe("branches");
   });
 
   it("sees the shapes it claims to: an object with dedupeKey, a roll notice, a notifyAdmins call", () => {

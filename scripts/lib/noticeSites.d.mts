@@ -1,4 +1,4 @@
-export type PartKind = "absent" | "static" | "template" | "opaque" | "complex";
+export type PartKind = "absent" | "static" | "template" | "opaque" | "complex" | "branches";
 
 export interface Piece {
   lit?: string;
@@ -12,11 +12,34 @@ export interface Part {
   src: string;
   why?: string;
   pieces?: Piece[];
+  /** A title or body that branches (a condition and two arms): the condition's source text and the two arms, each a whole sentence. */
+  cond?: string;
+  arms?: [Part, Part];
 }
 
-export type WordsRead =
-  | { ok: true; key: string | null; keySrc: string | null; params: Array<{ name: string; expr: string }>; start: number; end: number }
-  | { ok: false; why: string };
+/** One key and its values. */
+export interface WordsLeaf {
+  ok: true;
+  key: string | null;
+  keySrc: string | null;
+  params: Array<{ name: string; expr: string }>;
+  tree?: undefined;
+}
+
+/** Words that branch on a condition: one key per branch of a title or body that branches on the same condition. */
+export interface WordsBranch {
+  ok: true;
+  tree: { cond: string; arms: [WordsRead, WordsRead] };
+}
+
+export type WordsRead = ((WordsLeaf | WordsBranch) & { start?: number; end?: number }) | { ok: false; why: string };
+
+/** One whole sentence a producer's words stand for: its words, and the title and body it is held to. */
+export interface NoticeCase {
+  words: WordsLeaf;
+  title: Part;
+  body: Part;
+}
 
 export interface NoticeSite {
   rel: string;
@@ -33,6 +56,8 @@ export interface NoticeSite {
   lastProp: { end: number; ownLine: boolean; indent: string } | null;
 }
 
+export function expandCases(site: NoticeSite): { cases: NoticeCase[]; problems: string[] };
+export function isPureCondition(node: unknown): boolean;
 export const PURE_CALLS: Set<string>;
 export function isSimple(node: unknown): boolean;
 export function partOf(node: unknown, sf: unknown): Part;

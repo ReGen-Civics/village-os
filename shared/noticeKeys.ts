@@ -25,7 +25,7 @@
  * source and fails, naming the key, when the English a producer writes is not the key's English, when a key is
  * unused or missing a copy, and when a producer with English-only words is not on its pending list.
  *
- * THE KEYS BELOW ARE THE FOUR WRITTEN BY HAND: their producers build the English in a helper, so the gate cannot
+ * THE KEYS BELOW ARE WRITTEN BY HAND: their producers build the English in a helper, so the gate cannot
  * read it from source and noticeWords.test.ts holds them to it with sample values. Every other key lives in
  * shared/noticeAreas/ and its producer writes its English as a string or template the gate reads.
  */
@@ -43,6 +43,14 @@ export const HAND_NOTICE_KEYS = {
   "season_ending.member": { type: "season_ending", values: { season: "text", daysLeft: "count", endsOn: "day" } },
   /** The same, to an admin, whose ask names where the season review lives. */
   "season_ending.admin": { type: "season_ending", values: { season: "text", daysLeft: "count", endsOn: "day" } },
+  /** "Accepted: your proposal for {roles}", and its three siblings, one key per case (shared/seatApplications.ts applicationNoticeTitle builds them; `roles` is seatList(the role names)) */
+  "governance.applicationAdopted": { type: "governance", values: { roles: "text" } },
+  "governance.applicationHeldFull": { type: "governance", values: { roles: "text" } },
+  "governance.applicationNotAdopted": { type: "governance", values: { roles: "text" } },
+  "governance.applicationWaiting": { type: "governance", values: { roles: "text" } },
+  /** The notices a member reads when the person carrying their voice leaves, and when a new password or a session revoke ended the vote they handed on: constants in server/lib/delegation.ts */
+  "governance.delegateLeft": { type: "governance", values: {} },
+  "governance.voiceBack": { type: "governance", values: {} },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const NOTICE_KEYS = { ...HAND_NOTICE_KEYS, ...AREA_NOTICE_KEYS } as const satisfies Record<string, NoticeKeyDef>;
@@ -69,6 +77,9 @@ export interface StoredNoticeWords {
   own: NoticePart[];
 }
 
+/** The longest a text value may be and still be stored with the words (a ballot's title is clipped to this when it is made). */
+export const NOTICE_TEXT_VALUE_MAX = 200;
+
 /** A stored `words` value never grows past this; a longer one is not stored, and the English stands. */
 export const NOTICE_WORDS_MAX = 2000;
 
@@ -91,8 +102,10 @@ export function cleanParams(key: NoticeKey, params: unknown): NoticeParams | nul
       if (typeof v !== "string" || !DAY.test(v)) return null;
       out[name] = v;
     } else {
-      if (typeof v !== "string") return null;
-      out[name] = v.slice(0, 200);
+      // A value is never CLIPPED: a note cut at 200 characters would read as the whole note in the translated bell, so a longer one stores
+      // no words and the stored English, which is whole, stands.
+      if (typeof v !== "string" || v.length > NOTICE_TEXT_VALUE_MAX) return null;
+      out[name] = v;
     }
   }
   return out;

@@ -1,0 +1,400 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/ballot.ts
+msgctxt "notice ballot, body"
+msgid "Nothing happens on its own here. Someone has to close it and write down what the village decided."
+msgstr "Aquí nada ocurre por sí solo. Alguien tiene que cerrarla y anotar lo que la aldea decidió."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/ballot.ts
+msgctxt "notice ballot, title"
+msgid "A steward stopped {title}"
+msgstr "Un custodio detuvo {title}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/ballot.ts
+msgctxt "notice ballot, title"
+msgid "The voting window closed on {title}"
+msgstr "Se cerró el plazo de votación de {title}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{name} is one of this village's roles from today. It carries no powers yet, and the village decides each one it gets."
+msgstr "{name} es uno de los roles de esta aldea desde hoy. Todavía no tiene poderes, y la aldea decide cada uno que recibe."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{name} saved it, and nobody else can co-sign. Open the setup game to decline it before it lands."
+msgstr "{name} la guardó, y nadie más puede cofirmarla. Abra el juego de configuración para rechazarla antes de que se aplique."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{name} sits in {who} from today until {endsOn}."
+msgstr "{name} ocupa {who} desde hoy hasta el {endsOn}."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n\n  How votes are weighed is exactly as it was."
+msgstr "{outcomeNote}\n\n  La forma de pesar los votos queda exactamente como estaba."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n\nNothing was adopted."
+msgstr "{outcomeNote}\n\nNo se adoptó nada."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n\nThe conflict agreement stands as it was."
+msgstr "{outcomeNote}\n\nEl acuerdo de conflicto queda como estaba."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n\nThe power stays where it is, and the village can ask again."
+msgstr "{outcomeNote}\n\nEl poder se queda donde está, y la aldea puede volver a pedirlo."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n\nThe role carries what it carried before, and the village can ask again."
+msgstr "{outcomeNote}\n\nEl rol conserva lo que tenía antes, y la aldea puede volver a pedirlo."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n\nThe role is held by whoever held it before, and the village can ask again."
+msgstr "{outcomeNote}\n\nEl rol lo sigue ocupando quien lo ocupaba antes, y la aldea puede volver a pedirlo."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n\nThe role is held exactly as it was, and the village can ask again."
+msgstr "{outcomeNote}\n\nEl rol se ocupa exactamente como estaba, y la aldea puede volver a pedirlo."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n\nThe statement stands as it was."
+msgstr "{outcomeNote}\n\nLa declaración queda como estaba."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n\nThe village has the roles it had before, and this can be asked again."
+msgstr "{outcomeNote}\n\nLa aldea tiene los roles que tenía antes, y esto se puede pedir de nuevo."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n\nThe village keeps this one for now."
+msgstr "{outcomeNote}\n\nLa aldea lo conserva por ahora."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n\nWhat closing this village means stands as it was."
+msgstr "{outcomeNote}\n\nLo que significa cerrar esta aldea queda como estaba."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{who} can {what} from today."
+msgstr "{who} puede {what} desde hoy."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{who} looks after it from today. What that means: {what}."
+msgstr "{who} se encarga de esto desde hoy. Lo que significa: {what}."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "It changes nothing until a holder accepts it. Accept, decline with a reason, or send it to a vote."
+msgstr "No cambia nada hasta que quien lo sostiene lo acepte. Acéptelo, recházelo con una razón o envíelo a votación."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Nothing has changed and nothing is lost. The ask can go to the village again whenever it is more gathered."
+msgstr "Nada ha cambiado y nada se pierde. La solicitud puede volver a la aldea cuando haya más gente reunida."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Nothing has changed. The ask can go to the village again whenever it is more gathered."
+msgstr "Nada ha cambiado. La solicitud puede volver a la aldea cuando haya más gente reunida."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Nothing has changed. The change can go to the village again whenever it is more gathered."
+msgstr "Nada ha cambiado. El cambio puede volver a la aldea cuando haya más gente reunida."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Nothing was adopted. The agreement can go to the village again whenever it is more gathered."
+msgstr "No se adoptó nada. El acuerdo puede volver a la aldea cuando haya más gente reunida."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The admin panel carries it again from today: {what}."
+msgstr "El panel de administración vuelve a encargarse de esto desde hoy: {what}."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The conflict agreement reads the new way from today, and so does the restorative path on the exit policy."
+msgstr "El acuerdo de conflicto se lee de la nueva manera desde hoy, y también el camino restaurativo de la política de salida."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The exit policy says the new words about closing from today."
+msgstr "La política de salida dice las palabras nuevas sobre el cierre desde hoy."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The governing purpose statement reads the new way from today, and every proposal opened after this answers to it."
+msgstr "La declaración del propósito rector se lee de la nueva manera desde hoy, y toda propuesta abierta después responde a ella."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The village has launched, so a key that touches money, email or the hosting needs a second admin. Open the setup game to co-sign or decline it."
+msgstr "La aldea ya se lanzó, así que una clave que toca el dinero, el correo o el alojamiento necesita un segundo administrador. Abra el juego de configuración para cofirmarla o rechazarla."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The village has launched, so replacing the key other villages know this one by needs a second admin. Open Admin, Integrations to co-sign or decline it. If you did not expect this, decline it: an admin account may be in the wrong hands."
+msgstr "La aldea ya se lanzó, así que reemplazar la clave con la que otras aldeas reconocen a esta necesita un segundo administrador. Abra Admin, Integraciones para cofirmarla o rechazarla. Si no lo esperaba, recházela: una cuenta de administrador podría estar en manos equivocadas."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The village keeps its current key. Ask again from Admin, Integrations if it still needs replacing."
+msgstr "La aldea conserva su clave actual. Vuelva a pedirlo desde Admin, Integraciones si todavía hace falta reemplazarla."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The village votes on it. You hold the module switch, so you can also turn it on yourself from its page."
+msgstr "La aldea lo vota. Usted tiene el interruptor de módulos, así que también puede encenderlo usted mismo desde su página."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "What the village mints changes at the next moon. Nothing is paid at a new rate inside the cycle it is already in."
+msgstr "Lo que la aldea acuña cambia en la próxima luna. Nada se paga a una tarifa nueva dentro del ciclo en que ya está."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Your proposal is back with the others, holding its supporters and every word you wrote. It can go to a vote again whenever the village is more gathered."
+msgstr "Su propuesta volvió con las demás, con sus apoyos y cada palabra que usted escribió. Puede ir a votación otra vez cuando la aldea esté más reunida."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "{accepter} accepted your suggested change to {label}"
+msgstr "{accepter} aceptó su cambio sugerido a {label}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "{asker} asked you to co-sign a new village signing key"
+msgstr "{asker} le pidió cofirmar una nueva clave de firma de la aldea"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "{name} asked you to co-sign a key: {what}"
+msgstr "{name} le pidió cofirmar una clave: {what}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "{name} declined the new village signing key"
+msgstr "{name} rechazó la nueva clave de firma de la aldea"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "{name} sponsored your proposal, it is now open"
+msgstr "{name} respaldó su propuesta, ya está abierta"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "{proposerFirstName} proposed turning on {what}"
+msgstr "{proposerFirstName} propuso encender {what}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "{suggester} suggested a change to {label}"
+msgstr "{suggester} sugirió un cambio a {label}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "A key lands in {coolingHours} hours unless somebody declines it: {what}"
+msgstr "Una clave se aplica en {coolingHours} horas a menos que alguien la rechace: {what}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The launch vote carried, and the Game has not started"
+msgstr "La votación de lanzamiento se aprobó, y el Juego no ha empezado"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The launch vote carried, and the Game has not started: {title}"
+msgstr "La votación de lanzamiento se aprobó, y el Juego no ha empezado: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village adopted this agreement: {title}"
+msgstr "La aldea adoptó este acuerdo: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village carried this: {title}"
+msgstr "La aldea aprobó esto: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village did not adopt this agreement: {title}"
+msgstr "La aldea no adoptó este acuerdo: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village did not carry this one: {title}"
+msgstr "La aldea no aprobó esto: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village did not take this one on: {title}"
+msgstr "La aldea no asumió esto: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village handed this back: {title}"
+msgstr "La aldea devolvió esto: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village holds this now: {title}"
+msgstr "La aldea sostiene esto ahora: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village vote did not pass: {title}"
+msgstr "La votación de la aldea no se aprobó: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The vote did not pass: {title}"
+msgstr "La votación no se aprobó: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "Too few of the village voted: {title}"
+msgstr "Votaron muy pocos en la aldea: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "Your proposal carried and is queued for the next moon: {title}"
+msgstr "Su propuesta se aprobó y quedó en cola para la próxima luna: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "Your proposal was applied: {title}"
+msgstr "Su propuesta se aplicó: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "Your proposal went to the village vote: {title}"
+msgstr "Su propuesta pasó a la votación de la aldea: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "Your role carries on into the next moon"
+msgstr "Su rol continúa en la próxima luna"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeWords.ts
+msgctxt "notice governance, title"
+msgid "Accepted: your proposal for {roles}"
+msgstr "Aceptada: su propuesta para {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeWords.ts
+msgctxt "notice governance, title"
+msgid "An application waits for a role holder: {roles}"
+msgstr "Una solicitud espera a quien sostiene el rol: {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeWords.ts
+msgctxt "notice governance, title"
+msgid "Held, a role is full: your application for {roles}"
+msgstr "En espera, un rol está lleno: su solicitud para {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeWords.ts
+msgctxt "notice governance, title"
+msgid "Not accepted: your proposal for {roles}"
+msgstr "No aceptada: su propuesta para {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeWords.ts
+msgctxt "notice governance, body"
+msgid "A new password or a session revoke on your account ended the delegation that handed your vote to another member, so nobody decides your votes for you now. A vote it had copied onto an open ballot is no longer cast. A vote cast from your account stays as it was cast, and you can change it before its ballot closes. If you hand your vote on again, it carries once they accept."
+msgstr "Una contraseña nueva o la revocación de sesiones en su cuenta terminó la delegación que entregaba su voto a otro miembro, así que nadie decide sus votos por usted ahora. Un voto que esa delegación había copiado en una votación abierta ya no cuenta. Un voto emitido desde su cuenta queda como se emitió, y usted puede cambiarlo antes de que cierre su votación. Si vuelve a entregar su voto, tiene efecto una vez que la otra persona acepte."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeWords.ts
+msgctxt "notice governance, body"
+msgid "Your delegation has ended, so you decide your own votes again. A vote they had cast for you on an open ballot is no longer cast, and you can cast your own before it closes."
+msgstr "Su delegación terminó, así que usted vuelve a decidir sus propios votos. Un voto que esa persona había emitido por usted en una votación abierta ya no cuenta, y usted puede emitir el suyo antes de que cierre."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeWords.ts
+msgctxt "notice governance, title"
+msgid "The member you handed your voice to has left the village"
+msgstr "El miembro a quien usted entregó su voz se fue de la aldea"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeWords.ts
+msgctxt "notice governance, title"
+msgid "Your vote is yours again"
+msgstr "Su voto vuelve a ser suyo"

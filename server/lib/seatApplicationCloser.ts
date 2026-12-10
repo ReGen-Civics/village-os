@@ -50,9 +50,10 @@
  * page, nothing more.
  */
 import type { Pool, PoolConnection } from "mysql2/promise";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import { civilDateInstant, RECORD_LIMIT, type SeatCalendar } from "../../shared/seatTerms";
 import { SEAT_OPENS_WORDS } from "../../shared/openProposalDecide";
-import { applicationHref, applicationNoticeTitle, type ApplicationStatus } from "../../shared/seatApplications";
+import { applicationHref, applicationNoticeTitle, seatList, type ApplicationStatus } from "../../shared/seatApplications";
 import type { CloseRouting, SubjectCloser } from "./applyDue";
 import type { BallotRow } from "./ballots";
 import { isLapsed, seatHolder, type LapseContext } from "./orgChart";
@@ -488,6 +489,7 @@ export interface NoticeDeps {
     link?: string | null;
     actorUserId?: string | null;
     dedupeKey: string;
+    words?: NoticeWordsRef | null;
   }) => Promise<unknown>;
   notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string) => Promise<unknown>;
 }
@@ -507,7 +509,7 @@ export async function tellOutcome(deps: NoticeDeps, app: StoredApplication, outc
   const names = await seatNamesOf(pool, app);
   const link = applicationHref(app.id);
   if (outcome.kind === "seated" || outcome.kind === "later") {
-    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("adopted", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:adopted:${key}` });
+    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("adopted", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:adopted:${key}`, words: { key: "governance.applicationAdopted", params: { roles: seatList(names) } } });
   }
   if (outcome.kind === "later" && outcome.steps?.length) await tellSteps(deps, app, outcome.steps, actorId, outcome.full ?? []);
   if (outcome.kind === "seated") {
@@ -522,11 +524,11 @@ export async function tellOutcome(deps: NoticeDeps, app: StoredApplication, outc
     }
   }
   if (outcome.kind === "held-full") {
-    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("held-full", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:held-full:${key}` });
+    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("held-full", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:held-full:${key}`, words: { key: "governance.applicationHeldFull", params: { roles: seatList(names) } } });
     await deps.notifyAdmins("governance", applicationNoticeTitle("held-full", names), `sa:${app.id}:held-full:admins:${key}`, link);
   }
   if (outcome.kind === "cannot") {
-    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("not-adopted", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:cannot:${key}` });
+    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("not-adopted", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:cannot:${key}`, words: { key: "governance.applicationNotAdopted", params: { roles: seatList(names) } } });
     await deps.notifyAdmins("governance", applicationNoticeTitle("not-adopted", names), `sa:${app.id}:cannot:admins:${key}`, link);
   }
 }

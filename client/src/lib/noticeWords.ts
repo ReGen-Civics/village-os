@@ -62,6 +62,18 @@ const HAND_NOTICE_WORDS = {
     }),
     fallback: { season: msg({ message: "This season", context: "notice season ending, a season with no name" }) },
   },
+  "governance.applicationAdopted": { title: msg({ message: "Accepted: your proposal for {roles}", context: "notice governance, title" }) },
+  "governance.applicationHeldFull": { title: msg({ message: "Held, a role is full: your application for {roles}", context: "notice governance, title" }) },
+  "governance.applicationNotAdopted": { title: msg({ message: "Not accepted: your proposal for {roles}", context: "notice governance, title" }) },
+  "governance.applicationWaiting": { title: msg({ message: "An application waits for a role holder: {roles}", context: "notice governance, title" }) },
+  "governance.delegateLeft": {
+    title: msg({ message: "The member you handed your voice to has left the village", context: "notice governance, title" }),
+    body: msg({ message: "Your delegation has ended, so you decide your own votes again. A vote they had cast for you on an open ballot is no longer cast, and you can cast your own before it closes.", context: "notice governance, body" }),
+  },
+  "governance.voiceBack": {
+    title: msg({ message: "Your vote is yours again", context: "notice governance, title" }),
+    body: msg({ message: "A new password or a session revoke on your account ended the delegation that handed your vote to another member, so nobody decides your votes for you now. A vote it had copied onto an open ballot is no longer cast. A vote cast from your account stays as it was cast, and you can change it before its ballot closes. If you hand your vote on again, it carries once they accept.", context: "notice governance, body" }),
+  },
 } as const satisfies Readonly<Record<string, NoticeKeyWords>>;
 
 export const NOTICE_KEY_WORDS: Readonly<Record<NoticeKey, NoticeKeyWords>> = { ...HAND_NOTICE_WORDS, ...AREA_NOTICE_WORDS };

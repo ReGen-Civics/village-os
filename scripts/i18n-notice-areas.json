@@ -2,11 +2,13 @@
   "note": "Where the notice codemod's defaults are wrong, said once. `areas`: a notice type's area when it is not the type's first word. `names`: the placeholder name for an expression's exact source text. `kinds`: the kind of a value (text, count or day) for an expression's exact source text. `slugs`: the slug of a key, by the title's message. Read scripts/i18n-notice-codemod.mjs before editing. `holds`: a producer the script must not key, by its pending name (`type | the first 48 characters of the title source`), with why.",
   "areas": {},
   "names": {
-    "grantedHuman": "credits"
+    "grantedHuman": "credits",
+    "nameOf(signers, actor)": "name"
   },
   "kinds": {
     "o.daysOver": "count",
-    "grantedHuman": "count"
+    "grantedHuman": "count",
+    "coolingHours": "count"
   },
   "slugs": {
     "\"{itemName}\" was due {daysOver} day(s) ago, bring it home": "overdue",
@@ -23,9 +25,23 @@
     "What \"{name}\" carries has changed": "definitionChanged",
     "Your intent is about to rest": "intentResting",
     "Your stay balance is past the grace window": "balancePastGrace",
-    "{amount} stay credit(s) arrived, see you soon": "creditArrived"
+    "{amount} stay credit(s) arrived, see you soon": "creditArrived",
+    "The launch vote carried, and the Game has not started: {title}": "launchVoteCarriedNamed",
+    "Your proposal carried and is queued for the next moon: {title} || What the village mints changes at the next moon. Nothing is paid at a new rate inside the cycle it is already in.": "proposalQueuedNote",
+    "Your proposal carried and is queued for the next moon: {title} || ": "proposalQueuedNoNote",
+    "Your proposal was applied: {title} || What the village mints changes at the next moon. Nothing is paid at a new rate inside the cycle it is already in.": "proposalAppliedQueuedNote",
+    "Your proposal was applied: {title} || ": "proposalApplied",
+    "Too few of the village voted: {title} || Nothing has changed. The ask can go to the village again whenever it is more gathered.": "tooFewVillageVotedReturn",
+    "Too few of the village voted: {title} || Nothing has changed. The change can go to the village again whenever it is more gathered.": "tooFewVillageVotedChange",
+    "The village did not carry this one: {title} || {outcomeNote}\n\nThe role carries what it carried before, and the village can ask again.": "villageDidNotCarryGrant",
+    "The village did not carry this one: {title} || {outcomeNote}\n\nThe role is held exactly as it was, and the village can ask again.": "villageDidNotCarryUnseat",
+    "The village did not carry this one: {title} || {outcomeNote}\n\nThe village keeps this one for now.": "villageDidNotCarryReturn",
+    "The village did not carry this one: {title} || {outcomeNote}\n\nThe village has the roles it had before, and this can be asked again.": "villageDidNotCarryDeclare",
+    "The village did not carry this one: {title} || {outcomeNote}\n\nThe role is held by whoever held it before, and the village can ask again.": "villageDidNotCarrySeat",
+    "The village did not take this one on: {title} || {outcomeNote}\n\nThe power stays where it is, and the village can ask again.": "villageDidNotTakeTransfer"
   },
   "holds": {
-    "library | `The loan is open, and it is due back on ${r.due": "r.dueOn can be undefined where the producer is typed (markPickedUp's dueOn is optional): `words` would not compile, and the producer is not ours to retype"
+    "library | `The loan is open, and it is due back on ${r.due": "r.dueOn can be undefined where the producer is typed (markPickedUp's dueOn is optional): `words` would not compile, and the producer is not ours to retype",
+    "governance | `Today the village looks again at an agreement: ": "a.reviewAt is string | null where the producer is typed (the sweep filters it, the type does not know): `words` would not compile, and the producer is not ours to retype"
   }
 }

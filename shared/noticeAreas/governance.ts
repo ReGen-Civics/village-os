@@ -1,0 +1,225 @@
+/**
+ * GOVERNANCE NOTICES: each key (what shared/noticeKeys.ts calls NOTICE_KEYS) and the server's plain copy of its words
+ * (the notice emails and the digest say them in the reader's language from here, shared/noticeKeyMessages.ts).
+ *
+ * Written by scripts/i18n-notice-codemod.mjs, one entry per notice a producer sends, word for word as the producer writes it, with
+ * each `${value}` as a `{name}`. The bell's copy is client/src/lib/noticeAreas/governance.ts. To change a word, change the producer,
+ * this file and that one together: client/src/lib/noticeKeys.gate.test.ts fails, naming the key, when they differ.
+ */
+import type { NoticeKeyDef } from "../noticeKeyDefs";
+import type { NoticeKeyMessages } from "../noticeKeyMessages";
+
+export const GOVERNANCE_NOTICE_KEYS = {
+  "governance.acceptedSuggestedChange": { type: "governance", values: { accepter: "text", label: "text" } },
+  "governance.askedCoSignKey": { type: "governance", values: { name: "text", what: "text" } },
+  "governance.askedCoSignNew": { type: "governance", values: { asker: "text" } },
+  "governance.declinedNewVillageSigning": { type: "governance", values: { name: "text" } },
+  "governance.keyLandsHoursUnless": { type: "governance", values: { coolingHours: "count", what: "text", name: "text" } },
+  "governance.launchVoteCarried": { type: "governance", values: {} },
+  "governance.launchVoteCarriedNamed": { type: "governance", values: { title: "text" } },
+  "governance.proposalApplied": { type: "governance", values: { title: "text" } },
+  "governance.proposalAppliedQueuedNote": { type: "governance", values: { title: "text" } },
+  "governance.proposalQueuedNoNote": { type: "governance", values: { title: "text" } },
+  "governance.proposalQueuedNote": { type: "governance", values: { title: "text" } },
+  "governance.proposalWentVillageVote": { type: "governance", values: { title: "text" } },
+  "governance.proposedTurning": { type: "governance", values: { proposerFirstName: "text", what: "text" } },
+  "governance.roleCarriesIntoNext": { type: "governance", values: {} },
+  "governance.sponsoredProposal": { type: "governance", values: { name: "text" } },
+  "governance.suggestedChange": { type: "governance", values: { suggester: "text", label: "text" } },
+  "governance.tooFewVillageVoted": { type: "governance", values: { title: "text" } },
+  "governance.tooFewVillageVotedChange": { type: "governance", values: { title: "text" } },
+  "governance.tooFewVillageVotedHowVotes": { type: "governance", values: { title: "text", outcomeNote: "text" } },
+  "governance.tooFewVillageVotedNothingAdopted": { type: "governance", values: { title: "text" } },
+  "governance.tooFewVillageVotedNothingChanged": { type: "governance", values: { title: "text" } },
+  "governance.tooFewVillageVotedReturn": { type: "governance", values: { title: "text" } },
+  "governance.villageAdoptedAgreement": { type: "governance", values: { title: "text" } },
+  "governance.villageCarried": { type: "governance", values: { title: "text", who: "text", what: "text" } },
+  "governance.villageCarriedConflictAgreement": { type: "governance", values: { title: "text" } },
+  "governance.villageCarriedExitPolicy": { type: "governance", values: { title: "text" } },
+  "governance.villageCarriedGoverningPurpose": { type: "governance", values: { title: "text" } },
+  "governance.villageCarriedOneVillage": { type: "governance", values: { title: "text", name: "text" } },
+  "governance.villageCarriedSitsToday": { type: "governance", values: { title: "text", name: "text", who: "text", endsOn: "day" } },
+  "governance.villageDidNotAdopt": { type: "governance", values: { title: "text", outcomeNote: "text" } },
+  "governance.villageDidNotCarry": { type: "governance", values: { title: "text", outcomeNote: "text" } },
+  "governance.villageDidNotCarryConflictAgreement": { type: "governance", values: { title: "text", outcomeNote: "text" } },
+  "governance.villageDidNotCarryDeclare": { type: "governance", values: { title: "text", outcomeNote: "text" } },
+  "governance.villageDidNotCarryGrant": { type: "governance", values: { title: "text", outcomeNote: "text" } },
+  "governance.villageDidNotCarryReturn": { type: "governance", values: { title: "text", outcomeNote: "text" } },
+  "governance.villageDidNotCarrySeat": { type: "governance", values: { title: "text", outcomeNote: "text" } },
+  "governance.villageDidNotCarryStatementStands": { type: "governance", values: { title: "text", outcomeNote: "text" } },
+  "governance.villageDidNotCarryUnseat": { type: "governance", values: { title: "text", outcomeNote: "text" } },
+  "governance.villageDidNotTake": { type: "governance", values: { title: "text", outcomeNote: "text" } },
+  "governance.villageDidNotTakeTransfer": { type: "governance", values: { title: "text", outcomeNote: "text" } },
+  "governance.villageHandedBack": { type: "governance", values: { title: "text", what: "text" } },
+  "governance.villageHolds": { type: "governance", values: { title: "text", who: "text", what: "text" } },
+  "governance.villageVoteDidNot": { type: "governance", values: { title: "text" } },
+  "governance.voteDidNotPass": { type: "governance", values: { title: "text" } },
+} as const satisfies Record<string, NoticeKeyDef>;
+
+export const GOVERNANCE_NOTICE_MESSAGES = {
+  "governance.acceptedSuggestedChange": {
+    title: { message: "{accepter} accepted your suggested change to {label}", context: "notice governance, title" },
+  },
+  "governance.askedCoSignKey": {
+    title: { message: "{name} asked you to co-sign a key: {what}", context: "notice governance, title" },
+    body: { message: "The village has launched, so a key that touches money, email or the hosting needs a second admin. Open the setup game to co-sign or decline it.", context: "notice governance, body" },
+  },
+  "governance.askedCoSignNew": {
+    title: { message: "{asker} asked you to co-sign a new village signing key", context: "notice governance, title" },
+    body: { message: "The village has launched, so replacing the key other villages know this one by needs a second admin. Open Admin, Integrations to co-sign or decline it. If you did not expect this, decline it: an admin account may be in the wrong hands.", context: "notice governance, body" },
+  },
+  "governance.declinedNewVillageSigning": {
+    title: { message: "{name} declined the new village signing key", context: "notice governance, title" },
+    body: { message: "The village keeps its current key. Ask again from Admin, Integrations if it still needs replacing.", context: "notice governance, body" },
+  },
+  "governance.keyLandsHoursUnless": {
+    title: { message: "A key lands in {coolingHours} hours unless somebody declines it: {what}", context: "notice governance, title" },
+    body: { message: "{name} saved it, and nobody else can co-sign. Open the setup game to decline it before it lands.", context: "notice governance, body" },
+  },
+  "governance.launchVoteCarried": {
+    title: { message: "The launch vote carried, and the Game has not started", context: "notice governance, title" },
+  },
+  "governance.launchVoteCarriedNamed": {
+    title: { message: "The launch vote carried, and the Game has not started: {title}", context: "notice governance, title" },
+  },
+  "governance.proposalApplied": {
+    title: { message: "Your proposal was applied: {title}", context: "notice governance, title" },
+  },
+  "governance.proposalAppliedQueuedNote": {
+    title: { message: "Your proposal was applied: {title}", context: "notice governance, title" },
+    body: { message: "What the village mints changes at the next moon. Nothing is paid at a new rate inside the cycle it is already in.", context: "notice governance, body" },
+  },
+  "governance.proposalQueuedNoNote": {
+    title: { message: "Your proposal carried and is queued for the next moon: {title}", context: "notice governance, title" },
+  },
+  "governance.proposalQueuedNote": {
+    title: { message: "Your proposal carried and is queued for the next moon: {title}", context: "notice governance, title" },
+    body: { message: "What the village mints changes at the next moon. Nothing is paid at a new rate inside the cycle it is already in.", context: "notice governance, body" },
+  },
+  "governance.proposalWentVillageVote": {
+    title: { message: "Your proposal went to the village vote: {title}", context: "notice governance, title" },
+  },
+  "governance.proposedTurning": {
+    title: { message: "{proposerFirstName} proposed turning on {what}", context: "notice governance, title" },
+    body: { message: "The village votes on it. You hold the module switch, so you can also turn it on yourself from its page.", context: "notice governance, body" },
+  },
+  "governance.roleCarriesIntoNext": {
+    title: { message: "Your role carries on into the next moon", context: "notice governance, title" },
+  },
+  "governance.sponsoredProposal": {
+    title: { message: "{name} sponsored your proposal, it is now open", context: "notice governance, title" },
+  },
+  "governance.suggestedChange": {
+    title: { message: "{suggester} suggested a change to {label}", context: "notice governance, title" },
+    body: { message: "It changes nothing until a holder accepts it. Accept, decline with a reason, or send it to a vote.", context: "notice governance, body" },
+  },
+  "governance.tooFewVillageVoted": {
+    title: { message: "Too few of the village voted: {title}", context: "notice governance, title" },
+    body: { message: "Your proposal is back with the others, holding its supporters and every word you wrote. It can go to a vote again whenever the village is more gathered.", context: "notice governance, body" },
+  },
+  "governance.tooFewVillageVotedChange": {
+    title: { message: "Too few of the village voted: {title}", context: "notice governance, title" },
+    body: { message: "Nothing has changed. The change can go to the village again whenever it is more gathered.", context: "notice governance, body" },
+  },
+  "governance.tooFewVillageVotedHowVotes": {
+    title: { message: "Too few of the village voted: {title}", context: "notice governance, title" },
+    body: { message: "{outcomeNote}\n\n  How votes are weighed is exactly as it was.", context: "notice governance, body" },
+  },
+  "governance.tooFewVillageVotedNothingAdopted": {
+    title: { message: "Too few of the village voted: {title}", context: "notice governance, title" },
+    body: { message: "Nothing was adopted. The agreement can go to the village again whenever it is more gathered.", context: "notice governance, body" },
+  },
+  "governance.tooFewVillageVotedNothingChanged": {
+    title: { message: "Too few of the village voted: {title}", context: "notice governance, title" },
+    body: { message: "Nothing has changed and nothing is lost. The ask can go to the village again whenever it is more gathered.", context: "notice governance, body" },
+  },
+  "governance.tooFewVillageVotedReturn": {
+    title: { message: "Too few of the village voted: {title}", context: "notice governance, title" },
+    body: { message: "Nothing has changed. The ask can go to the village again whenever it is more gathered.", context: "notice governance, body" },
+  },
+  "governance.villageAdoptedAgreement": {
+    title: { message: "The village adopted this agreement: {title}", context: "notice governance, title" },
+  },
+  "governance.villageCarried": {
+    title: { message: "The village carried this: {title}", context: "notice governance, title" },
+    body: { message: "{who} can {what} from today.", context: "notice governance, body" },
+  },
+  "governance.villageCarriedConflictAgreement": {
+    title: { message: "The village carried this: {title}", context: "notice governance, title" },
+    body: { message: "The conflict agreement reads the new way from today, and so does the restorative path on the exit policy.", context: "notice governance, body" },
+  },
+  "governance.villageCarriedExitPolicy": {
+    title: { message: "The village carried this: {title}", context: "notice governance, title" },
+    body: { message: "The exit policy says the new words about closing from today.", context: "notice governance, body" },
+  },
+  "governance.villageCarriedGoverningPurpose": {
+    title: { message: "The village carried this: {title}", context: "notice governance, title" },
+    body: { message: "The governing purpose statement reads the new way from today, and every proposal opened after this answers to it.", context: "notice governance, body" },
+  },
+  "governance.villageCarriedOneVillage": {
+    title: { message: "The village carried this: {title}", context: "notice governance, title" },
+    body: { message: "{name} is one of this village's roles from today. It carries no powers yet, and the village decides each one it gets.", context: "notice governance, body" },
+  },
+  "governance.villageCarriedSitsToday": {
+    title: { message: "The village carried this: {title}", context: "notice governance, title" },
+    body: { message: "{name} sits in {who} from today until {endsOn}.", context: "notice governance, body" },
+  },
+  "governance.villageDidNotAdopt": {
+    title: { message: "The village did not adopt this agreement: {title}", context: "notice governance, title" },
+    body: { message: "{outcomeNote}\n\nNothing was adopted.", context: "notice governance, body" },
+  },
+  "governance.villageDidNotCarry": {
+    title: { message: "The village did not carry this one: {title}", context: "notice governance, title" },
+    body: { message: "{outcomeNote}\n\nWhat closing this village means stands as it was.", context: "notice governance, body" },
+  },
+  "governance.villageDidNotCarryConflictAgreement": {
+    title: { message: "The village did not carry this one: {title}", context: "notice governance, title" },
+    body: { message: "{outcomeNote}\n\nThe conflict agreement stands as it was.", context: "notice governance, body" },
+  },
+  "governance.villageDidNotCarryDeclare": {
+    title: { message: "The village did not carry this one: {title}", context: "notice governance, title" },
+    body: { message: "{outcomeNote}\n\nThe village has the roles it had before, and this can be asked again.", context: "notice governance, body" },
+  },
+  "governance.villageDidNotCarryGrant": {
+    title: { message: "The village did not carry this one: {title}", context: "notice governance, title" },
+    body: { message: "{outcomeNote}\n\nThe role carries what it carried before, and the village can ask again.", context: "notice governance, body" },
+  },
+  "governance.villageDidNotCarryReturn": {
+    title: { message: "The village did not carry this one: {title}", context: "notice governance, title" },
+    body: { message: "{outcomeNote}\n\nThe village keeps this one for now.", context: "notice governance, body" },
+  },
+  "governance.villageDidNotCarrySeat": {
+    title: { message: "The village did not carry this one: {title}", context: "notice governance, title" },
+    body: { message: "{outcomeNote}\n\nThe role is held by whoever held it before, and the village can ask again.", context: "notice governance, body" },
+  },
+  "governance.villageDidNotCarryStatementStands": {
+    title: { message: "The village did not carry this one: {title}", context: "notice governance, title" },
+    body: { message: "{outcomeNote}\n\nThe statement stands as it was.", context: "notice governance, body" },
+  },
+  "governance.villageDidNotCarryUnseat": {
+    title: { message: "The village did not carry this one: {title}", context: "notice governance, title" },
+    body: { message: "{outcomeNote}\n\nThe role is held exactly as it was, and the village can ask again.", context: "notice governance, body" },
+  },
+  "governance.villageDidNotTake": {
+    title: { message: "The village did not take this one on: {title}", context: "notice governance, title" },
+    body: { message: "{outcomeNote}\n\n  How votes are weighed is exactly as it was.", context: "notice governance, body" },
+  },
+  "governance.villageDidNotTakeTransfer": {
+    title: { message: "The village did not take this one on: {title}", context: "notice governance, title" },
+    body: { message: "{outcomeNote}\n\nThe power stays where it is, and the village can ask again.", context: "notice governance, body" },
+  },
+  "governance.villageHandedBack": {
+    title: { message: "The village handed this back: {title}", context: "notice governance, title" },
+    body: { message: "The admin panel carries it again from today: {what}.", context: "notice governance, body" },
+  },
+  "governance.villageHolds": {
+    title: { message: "The village holds this now: {title}", context: "notice governance, title" },
+    body: { message: "{who} looks after it from today. What that means: {what}.", context: "notice governance, body" },
+  },
+  "governance.villageVoteDidNot": {
+    title: { message: "The village vote did not pass: {title}", context: "notice governance, title" },
+  },
+  "governance.voteDidNotPass": {
+    title: { message: "The vote did not pass: {title}", context: "notice governance, title" },
+  },
+} as const satisfies Readonly<Record<keyof typeof GOVERNANCE_NOTICE_KEYS, NoticeKeyMessages>>;
