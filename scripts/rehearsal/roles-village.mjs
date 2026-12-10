@@ -297,8 +297,8 @@ export async function seedFromSnapshot({ base, dbUrl, snap, log: say = log }) {
     await lay("role_card", r.id);
     await lay("role_card_sections", r.id);
   }
-  for (const ref of ["role-cards", "glossary"]) await lay("village_doc", ref);
-  for (const c of circles) await lay("circle", c.id).catch(() => {});
+  // The village's own documents: the card words, the glossary, circle names and purposes, and the season's goals.
+  for (const ref of ["role-cards", "glossary", "circles", "season"]) await lay("village_doc", ref);
   say(`Spanish: ${laid} fields laid from the snapshot, ${missing} with no Spanish in it (the source had none, or the English differs)`);
 
   // A database read of what the snapshot could not say through a route: nothing for now, kept for the report.

@@ -2,7 +2,7 @@
  * THE HIRING JOURNEY, WALKED FROM BOTH SIDES WITH SCREENSHOTS, IN THE ROLES REHEARSAL VILLAGE (roles-village.mjs).
  *
  *   node --import tsx scripts/rehearsal/roles-village.mjs --snapshot roles-snapshot.json      (leave it up)
- *   REHEARSAL_DEPS=../rehearsal-deps node --import tsx scripts/rehearsal/roles-walk.mjs <village folder> [--lang en|es]
+ *   REHEARSAL_DEPS=../rehearsal-deps node --import tsx scripts/rehearsal/roles-walk.mjs <village folder> [--lang en|es] [--role <id>]
  *
  * For each language it walks ONE applicant from the first screen to a seated member, and at every step photographs
  * what the APPLICANT sees and what the REVIEWERS see, at 1440 (desktop) and 390 (phone):
@@ -151,7 +151,9 @@ async function main() {
   await call("PUT", "/api/admin/variables/entrance.required", { value: true }, admin.token);
   const chart = (await call("GET", "/api/org", undefined, admin.token)).json?.roles ?? [];
   const isSoon = (r) => !!(r.comingSoon ?? r.card?.comingSoon);
-  const open = chart.find((r) => r.recruiting && !isSoon(r) && (r.card?.conversations ?? []).length) ?? chart.find((r) => r.recruiting);
+  // --role <id> walks that role; else the first open role with conversations.
+  const roleArg = args.includes("--role") ? args[args.indexOf("--role") + 1] : null;
+  const open = (roleArg && chart.find((r) => r.id === roleArg)) || chart.find((r) => r.recruiting && !isSoon(r) && (r.card?.conversations ?? []).length) || chart.find((r) => r.recruiting);
   const soon = chart.find((r) => isSoon(r) && !(r.futureVenture ?? r.card?.futureVenture));
   const slugOf = (r) => roleSlug(r, chart);
   let ip = 20;
