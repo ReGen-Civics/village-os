@@ -3,3 +3,15 @@
 msgctxt "coming-soon waitlist: after signing up without the tick"
 msgid "Thank you. Your details are saved. You unticked the box, so we will not write to you, even when the role opens."
 msgstr "Gracias. Sus datos están guardados. Usted desmarcó la casilla, así que no le escribiremos, ni siquiera cuando el rol abra."
+
+# needs-native-review: the entrance's keep-in-touch question names email (usted), 2026-12-10
+#: client/src/pages/Entrance.tsx
+msgctxt "portal entrance: the keep-in-touch question, its own step after entering"
+msgid "Do you want us to email you updates, and news of opportunities from {village}?"
+msgstr "¿Quiere que le enviemos por correo novedades y noticias de oportunidades de {village}?"
+
+# needs-native-review: the entrance's keep-in-touch yes names email (usted), 2026-12-10
+#: client/src/pages/Entrance.tsx
+msgctxt "portal entrance: the keep-in-touch answer yes, naming email"
+msgid "Yes, email me"
+msgstr "Sí, escríbanme por correo"
