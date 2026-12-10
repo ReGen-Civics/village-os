@@ -48,8 +48,10 @@
  * Every tool result passes through `redactToolResult`, which drops any key
  * with a word matching the moon pack's forbidden list (`PACK_FORBIDDEN_KEY`,
  * read word by word: `NOT_MONEY_WORDS`) or naming a
- * pay route, a legal name or an address, at any depth. It runs for every
- * holder, a `cash.pay` holder included.
+ * pay route, a legal name or an address, at any depth, and hides an amount,
+ * an account number or a pay link written inside any string value
+ * (server/lib/connectorValues.ts). It runs for every holder, a `cash.pay`
+ * holder included.
  */
 import { isShippedAgentRead, leadApprovalSubject, leadApprovedBodyProblem, leadSeatTarget, readLeadApproval, stripContactData, withoutApproval, type AgentAdminPathsDoc, type LeadApprovalSubject, type LeadApprovedKind, type LeadSeatFacts, type SeatPowerFacts } from "../../shared/agentAdmin";
 import { FULL_ACCESS_KEPT, READS_OPEN_KEPT, fullAccessBodyProblem, fullAccessDecision, fullAccessEmailSend, recipientsProblem, type FullAccessRecipients, type FullAccessSendKind } from "../../shared/agentFullAccess";
@@ -63,6 +65,7 @@ import { echoHash, type AgentScope } from "./agentTokens";
 import { AGENT_CONFIRM_HREF, AGENT_CONFIRM_WORDS, LEAD_APPROVED_NEEDS_PRESS, type AgentConfirmation, type ConfirmKind, type ConfirmState } from "../../shared/agentWriteConfirm";
 import { boundEcho, personYesFor } from "./agentPersonYes";
 import { adminBatchTool } from "./agentMcpBatch";
+import { hideMoneyInText, parseJsonString } from "./connectorValues";
 import { INBOX_TOOLS, TIER_B_TOOLS } from "./agentMcpTierB";
 import { PROPOSAL_TOOLS } from "./agentMcpProposals";
 import { CONSENT_TOOLS } from "./agentMcpConsent";
@@ -116,9 +119,17 @@ export function isRedactedKey(key: string): boolean {
   return keyWords(key).some((w) => !NOT_MONEY_WORDS.has(w) && PACK_FORBIDDEN_KEY.test(w));
 }
 
-/** The value with every redacted key removed, at any depth. Arrays keep their order. */
+/**
+ * The value with every redacted key removed, at any depth, and every money shape inside a string put as HIDDEN
+ * (server/lib/connectorValues.ts; the coordinator, 9 Dec 2026). A string that is a whole JSON body is read as that
+ * body, redacted the same way, and written back. Arrays keep their order.
+ */
 export function redactToolResult(value: unknown, depth = 0): unknown {
   if (depth > 40) return null;
+  if (typeof value === "string") {
+    const inner = parseJsonString(value);
+    return inner === undefined ? hideMoneyInText(value) : JSON.stringify(redactToolResult(inner, depth + 1));
+  }
   if (Array.isArray(value)) return value.map((v) => redactToolResult(v, depth + 1));
   if (value && typeof value === "object") {
     const out: Record<string, unknown> = {};
