@@ -171,3 +171,62 @@ export function waitlistLetterLogLine(i: { role: string; subject: string; sent: 
 }
 
 export const WAITLIST_LETTER_EVENT = "waitlist_letter";
+
+/**
+ * THE LETTER A PERSON GETS WHEN THEY JOIN THE WAITLIST (rehearsal village, finding 17, 10 Dec 2026). Joining sent
+ * nothing in either language, so the person had no confirmation and nothing to keep. One short letter goes to the
+ * address that joined, and only to it: which roles, that they are on the list, whether we will write when a role
+ * opens (only if they ticked "write to me"), and the one-click link off the list. It is the answer to their own
+ * act, so it goes as essential mail; it asks for nothing and promises no letter they did not ask for.
+ * The Spanish is in usted and waits for a native reader's review (needs-native-review).
+ */
+export interface JoinedLetterInput {
+  village: string;
+  roleNames: readonly string[];
+  /** Ticked "write to me" on this sign-up. */
+  consent: boolean;
+  /** The one-click link off the waitlist (purpose `waitlist_remove`). */
+  leaveLink: string;
+  /** Where the roles are listed, for a person who did not tick the box. */
+  rolesLink: string;
+}
+
+const listed = (names: readonly string[], and: string): string =>
+  names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} ${and} ${names[names.length - 1]}`;
+
+export const JOINED_LETTER: Record<ApplicantLanguage, (i: JoinedLetterInput) => { subject: string; text: string }> = {
+  en: (i) => {
+    const roles = listed(i.roleNames, "and");
+    return {
+      subject: `You are on the waitlist for ${roles}`,
+      text: [
+        "Hello,",
+        "",
+        `You joined ${i.village}'s waitlist for ${roles}. ${i.roleNames.length > 1 ? "These roles are" : "This role is"} not open yet.`,
+        "",
+        i.consent
+          ? `You asked us to write when ${i.roleNames.length > 1 ? "one opens" : "it opens"}, so we will write to this address then.`
+          : `You did not tick "write to me", so this is the only letter we send. To see when ${i.roleNames.length > 1 ? "one opens" : "it opens"}, look at ${i.rolesLink}`,
+        "",
+        `To come off the waitlist, open this link: ${i.leaveLink}`,
+      ].join("\n"),
+    };
+  },
+  es: (i) => {
+    const roles = listed(i.roleNames, "y");
+    return {
+      subject: `Está en la lista de espera para ${roles}`,
+      text: [
+        "Hola,",
+        "",
+        `Se unió a la lista de espera de ${i.village} para ${roles}. ${i.roleNames.length > 1 ? "Estos roles aún no están abiertos." : "Este rol aún no está abierto."}`,
+        "",
+        i.consent
+          ? `Nos pidió que le escribiéramos cuando ${i.roleNames.length > 1 ? "se abra uno" : "se abra"}, así que le escribiremos a esta dirección entonces.`
+          : `No marcó «escríbanme», así que esta es la única carta que le enviamos. Para ver cuándo ${i.roleNames.length > 1 ? "se abre uno" : "se abre"}, consulte ${i.rolesLink}`,
+        "",
+        `Para salir de la lista de espera, abra este enlace: ${i.leaveLink}`,
+      ].join("\n"),
+    };
+  },
+};

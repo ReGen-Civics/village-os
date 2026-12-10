@@ -17,7 +17,7 @@ export interface WaitlistRole {
 }
 
 export default function WaitlistForm({ roles, chosen }: { roles: WaitlistRole[]; chosen: string }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const base = useId().replace(/[^a-zA-Z0-9]/g, "");
   const [email, setEmail] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
@@ -60,7 +60,7 @@ export default function WaitlistForm({ roles, chosen }: { roles: WaitlistRole[];
     setBadField(null);
     setState("sending");
     try {
-      const r = await gameFetch("/api/roles/waitlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, whatsapp, roleIds: picked, consent }) });
+      const r = await gameFetch("/api/roles/waitlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, whatsapp, roleIds: picked, consent, locale: i18n.locale }) });
       if (r.ok) return setState("done");
       const d = await r.json().catch(() => ({}));
       const onField = r.status === 400 ? fieldProblem(d?.field) : null;
