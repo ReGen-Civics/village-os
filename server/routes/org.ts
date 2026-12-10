@@ -827,7 +827,7 @@ export function register(app: Express, deps: Deps): void {
       `seat-claim:${req.params.id}:${user.id}`,
       "/admin?tab=org-chart",
       [],
-      { actorUserId: user.id },
+      { actorUserId: user.id, words: { key: "alert.askedToBeConfirmed", params: { name: firstName(user.name), seatName } } },
     );
     res.json({
       success: true,

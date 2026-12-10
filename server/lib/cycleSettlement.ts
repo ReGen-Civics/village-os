@@ -37,6 +37,7 @@
  * not part of settling a moon. Calling it from here would also be re-entrant on
  * the ballot path, where this code is already running INSIDE the landing job.
  */
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import type { Pool } from "mysql2/promise";
 
 import { evaluateEarnedBadges, badgeById } from "./badges";
@@ -81,7 +82,7 @@ export interface SettlementDeps {
     link?: string | null;
     dedupeKey: string;
   }): Promise<unknown>;
-  notifyAdmins(type: string, title: string, dedupeKey: string): Promise<void>;
+  notifyAdmins(type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }): Promise<void>;
   /** `mergedConfig().currency.nameLower`, so the notices read in the village's words. */
   currencyNameLower(): string;
   /**

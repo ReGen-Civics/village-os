@@ -55,7 +55,7 @@ export interface GpsChangeCloserDeps {
     dedupeKey: string;
     words?: NoticeWordsRef | null;
   }) => Promise<unknown>;
-  notifyAdmins: (kind: string, text: string, dedupeKey: string) => Promise<unknown>;
+  notifyAdmins: (kind: string, text: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }) => Promise<unknown>;
   addActivity: (
     kind: string,
     text: string,
@@ -99,14 +99,14 @@ export function gpsChangeCloser(deps: GpsChangeCloserDeps) {
     const asked = await gpsChangeProposalFor(deps.getPool(), b.id);
     if (!asked) {
       out.held = "the statement this vote would adopt was not recorded, so there is nothing to write";
-      await deps.notifyAdmins("governance", `A carried purpose change could not land: ${b.title}`, `bal:${b.id}:gps-held`);
+      await deps.notifyAdmins("governance", `A carried purpose change could not land: ${b.title}`, `bal:${b.id}:gps-held`, undefined, undefined, { words: { key: "alert.purposeChangeNotLanded", params: { title: b.title } } });
       return out;
     }
 
     const written = await writeGoverningPurpose(deps.getPool(), { statement: asked.statement, writtenBy: b.id });
     if (!written.ok) {
       out.held = written.error;
-      await deps.notifyAdmins("governance", `A carried purpose change could not land: ${b.title}`, `bal:${b.id}:gps-held`);
+      await deps.notifyAdmins("governance", `A carried purpose change could not land: ${b.title}`, `bal:${b.id}:gps-held`, undefined, undefined, { words: { key: "alert.purposeChangeNotLanded", params: { title: b.title } } });
       return out;
     }
 

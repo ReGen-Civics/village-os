@@ -21,7 +21,7 @@ import {
 
 export interface AccessNoticeDeps {
   notify: (input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; dedupeKey: string; words?: NoticeWordsRef | null }) => Promise<unknown>;
-  notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string) => Promise<unknown>;
+  notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }) => Promise<unknown>;
 }
 
 /**

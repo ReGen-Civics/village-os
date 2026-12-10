@@ -2229,7 +2229,7 @@ export interface TermWatchDeps {
     dedupeKey: string;
     words?: NoticeWordsRef | null;
   }): Promise<{ fresh: boolean }>;
-  notifyAdmins(type: string, title: string, dedupeKey: string, link?: string): Promise<void>;
+  notifyAdmins(type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }): Promise<void>;
   /**
    * Org-chart seatings ending soon, already computed by the caller over
    * `termWatchLookaheadDays`. A seating that has not lapsed is told only when
@@ -2439,6 +2439,7 @@ export async function runTermWatch(deps: TermWatchDeps): Promise<TermWatchReport
       `season-stopped:${now.toISOString().slice(0, 10)}`,
       // `season` is the admin tab that holds the dates. `seasons` named no tab.
       "/admin?tab=season",
+      undefined, { words: seasonKnown ? { key: "alert.noSeasonRunning", params: {} } : { key: "alert.calendarUnread", params: {} } },
     );
   }
 

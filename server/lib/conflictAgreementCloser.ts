@@ -54,7 +54,7 @@ export interface ConflictAgreementCloserDeps {
     dedupeKey: string;
     words?: NoticeWordsRef | null;
   }) => Promise<unknown>;
-  notifyAdmins: (kind: string, text: string, dedupeKey: string) => Promise<unknown>;
+  notifyAdmins: (kind: string, text: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }) => Promise<unknown>;
   addActivity: (
     kind: string,
     text: string,
@@ -101,7 +101,7 @@ export function conflictAgreementCloser(deps: ConflictAgreementCloserDeps) {
 
     const hold = async (why: string) => {
       out.held = why;
-      await deps.notifyAdmins("governance", `A carried change to the conflict agreement could not land: ${b.title}`, `bal:${b.id}:agreement-held`);
+      await deps.notifyAdmins("governance", `A carried change to the conflict agreement could not land: ${b.title}`, `bal:${b.id}:agreement-held`, undefined, undefined, { words: { key: "alert.conflictAgreementNotLanded", params: { title: b.title } } });
       return out;
     };
 

@@ -6,7 +6,7 @@
  * Run: node scripts/i18n-notice-codemod.test.mjs
  */
 import assert from "node:assert";
-import { applyInserts, areaOfType, importOnlyChange, insertFor, leavesOf, nameOfExpression, planSite, slugOf, withoutWords } from "./i18n-notice-codemod.mjs";
+import { applyInserts, areaOfType, importOnlyChange, insertAdminsFor, insertFor, leavesOf, nameOfExpression, planSite, slugOf, withoutAdminsPlumbing, withoutWords } from "./i18n-notice-codemod.mjs";
 import { scanNoticeSites } from "./lib/noticeSites.mjs";
 
 const one = (text) => scanNoticeSites(text, "server/lib/x.ts").sites[0];
@@ -37,8 +37,10 @@ for (const [src, reason] of [
   assert.equal(p.reason, reason, src);
 }
 assert.equal(planSite(one("notify({ userId: u, type: kind, title: \"A thing\", dedupeKey: k });")).reason, "type-not-literal");
-assert.equal(planSite(one('notifyAdmins("stays", "A thing", key);')).reason, "admins");
-assert.equal(planSite(one('notifyRoll(b, { type: "ballot_opened", title: "A vote", keySuffix: "o" });')).reason, "roll");
+// An alert to the admins and a notice to the whole roll are keyed like any producer; their words go where their call can carry them.
+assert.equal(planSite(one('notifyAdmins("stays", "A thing", key);')).status, "apply");
+assert.equal(planSite(one('notifyRoll(b, { type: "ballot_opened", title: "A vote", keySuffix: "o" });')).status, "apply");
+assert.equal(planSite(one('notifyAdmins("stays", "A thing", key, "/admin", [], about);')).reason, "admins-about");
 // A member's own words in the body are no English to key: the title is keyed and the body left to the stored text.
 assert.equal(planSite(one('notify({ userId: u, type: "stays", title: "A title", body: String(message).slice(0, 140), dedupeKey: k });')).plan.body, null);
 // English in a body the script cannot say as one message is listed.
@@ -72,6 +74,45 @@ assert.equal(planSite(one('notify({ userId: u, type: "stays", title: "A title", 
   assert.equal(planSite(one(text.replace("ok ?", "(await f()) ?").replace("ok ?", "(await f()) ?")), { branches: true }).reason, "ternary");
   const w = insertFor(one(text), "k", [], "server/x.ts");
   assert.ok(w.insert.includes("words:"));
+}
+
+// notifyAdmins(type, title, key, link?, except?, about?): `words` rides in the sixth argument, each skipped argument written `undefined`.
+{
+  const WORDS = { key: "alert.thing", params: [] };
+  const edit = (text) => {
+    const s = one(text);
+    const out = applyInserts(text, [insertAdminsFor(s, { plan: { params: [] } }, () => "alert.thing")]);
+    assert.equal(withoutWords(out, "server/lib/x.ts"), text, `withoutWords must give back ${text}`);
+    return out;
+  };
+  void WORDS;
+  assert.equal(edit('await notifyAdmins("stays", "A thing", key);'), 'await notifyAdmins("stays", "A thing", key, undefined, undefined, { words: { key: "alert.thing", params: {} } });');
+  assert.equal(edit('await notifyAdmins("stays", "A thing", key, link);'), 'await notifyAdmins("stays", "A thing", key, link, undefined, { words: { key: "alert.thing", params: {} } });');
+  assert.equal(edit('await notifyAdmins("stays", "A thing", key, link, []);'), 'await notifyAdmins("stays", "A thing", key, link, [], { words: { key: "alert.thing", params: {} } });');
+  assert.equal(edit('await notifyAdmins("stays", "A thing", key, link, [], { actorUserId: u });'), 'await notifyAdmins("stays", "A thing", key, link, [], { actorUserId: u, words: { key: "alert.thing", params: {} } });');
+  // a call over several lines keeps its shape, and its trailing comma
+  const multi = ['await notifyAdmins(', '  "stays",', '  "A thing",', '  key,', ');'];
+  const multiAfter = ['await notifyAdmins(', '  "stays",', '  "A thing",', '  key,', '  undefined, undefined, { words: { key: "alert.thing", params: {} } },', ');'];
+  assert.equal(edit(multi.join("\n")), multiAfter.join("\n"));
+  // a call that already says `undefined` for its own reasons is left alone by withoutWords when it has no words
+  assert.equal(withoutWords('await notifyAdmins("stays", "A thing", key, undefined);', "server/lib/x.ts"), 'await notifyAdmins("stays", "A thing", key, undefined);');
+  // the type-only tail a deps type grew, and the wrapper that passes it on, are set aside; any other word is not
+  const was = 'notifyAdmins(type: string, title: string, dedupeKey: string, link?: string): Promise<void>;';
+  const now = 'notifyAdmins(type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }): Promise<void>;';
+  assert.equal(withoutAdminsPlumbing(now), withoutAdminsPlumbing(was));
+  assert.notEqual(withoutAdminsPlumbing(now.replace("Promise<void>", "Promise<string>")), withoutAdminsPlumbing(was));
+}
+
+// A part written round an expression that is not simple but writes no English is keyed only when a person has named that expression.
+{
+  const text = 'await notifyAdmins("payment", `${skipped.length} order(s) stuck: ${skipped.slice(0, 5).join(", ")}`, key);';
+  assert.equal(planSite(one(text)).reason, "complex-template");
+  const p = planSite(one(text), { names: { "skipped.length": "count", 'skipped.slice(0, 5).join(", ")': "ids" }, kinds: { "skipped.length": "count" } });
+  assert.equal(p.status, "apply");
+  assert.equal(p.plan.title, "{count} order(s) stuck: {ids}");
+  assert.deepEqual(p.plan.values, { count: "count", ids: "text" });
+  // English inside the expression is never vouched for
+  assert.equal(planSite(one('await notifyAdmins("payment", `Stuck: ${who ?? "a member"}`, key);'), { names: { 'who ?? "a member"': "who" } }).status, "listed");
 }
 
 // THE IMPORT-ONLY RULE of --verify (importOnlyChange): after `words` is taken away, a producer may differ from its base by an ADDED import

@@ -313,7 +313,7 @@ export function register(app: Express, deps: Deps): void {
       console.error("[open-proposals] the circle could not all be told about a kept application", e);
     }
     try {
-      await deps.notifyAdmins("governance", OPEN_WORDS.keptAlertTitle, `op:${k.id}:email-failed:admins`, openProposalHref(k.id));
+      await deps.notifyAdmins("governance", OPEN_WORDS.keptAlertTitle, `op:${k.id}:email-failed:admins`, openProposalHref(k.id), undefined, { words: { key: "alert.keptEmailFailed", params: {} } });
     } catch (e) {
       console.error("[open-proposals] the admins could not be told about a kept application", e);
     }

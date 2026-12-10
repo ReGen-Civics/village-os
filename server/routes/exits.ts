@@ -578,7 +578,7 @@ export function register(app: Express, deps: ExitDeps): void {
     const out = await resolveExit(deps.getPool(), { exitId: exit.id, target, actorId: deps.adminActor(req)?.id ?? null, agreementRef: req.body?.agreementRef, deps: deps.erasureDeps });
     // Seats vacate at resolve, whichever way it went, and the stewards hear which; a resolve a cancel stopped vacates none (409).
     for (const roleId of out.stopped ? [] : roleIds) {
-      await deps.notifyAdmins("exit_opened", `An opening in ${roleId} (departure resolved)`, `exit:${exit.id}:vacancy:${roleId}`);
+      await deps.notifyAdmins("exit_opened", `An opening in ${roleId} (departure resolved)`, `exit:${exit.id}:vacancy:${roleId}`, undefined, undefined, { words: { key: "alert.openingAfterDeparture", params: { roleId } } });
     }
     res.status(out.stopped ? 409 : 200).json(out.stopped ? { error: out.stopped.message, ...out.stopped } : { success: true, outcome: out.outcome, held: out.held, owed: out.owed, vacatedRoles: roleIds });
   });

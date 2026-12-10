@@ -47,7 +47,7 @@ export interface AgreementCloserDeps {
     dedupeKey: string;
     words?: NoticeWordsRef | null;
   }) => Promise<unknown>;
-  notifyAdmins: (type: string, title: string, dedupeKey: string) => Promise<unknown>;
+  notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }) => Promise<unknown>;
   addActivity: (
     kind: string,
     text: string,
@@ -88,7 +88,7 @@ export function agreementCloser(deps: AgreementCloserDeps): SubjectCloser {
     execute: async (b, actorId) => {
       const stored = await readAgreement(deps.getPool(), b.subjectRef);
       if (!stored) {
-        await deps.notifyAdmins("governance", `A carried agreement could not land: ${b.title}`, `bal:${b.id}:agreement-held`);
+        await deps.notifyAdmins("governance", `A carried agreement could not land: ${b.title}`, `bal:${b.id}:agreement-held`, undefined, undefined, { words: { key: "alert.agreementNotLanded", params: { title: b.title } } });
         return { applied: [], held: "the agreement this vote would adopt was not recorded, so there is nothing to adopt", proposerTold: null };
       }
       await markAgreement(deps.getPool(), stored.id, "active", now());
@@ -118,6 +118,7 @@ export function agreementCloser(deps: AgreementCloserDeps): SubjectCloser {
         body: binds,
         keySuffix: "agreement-adopted",
         except: [b.openedBy],
+        words: { key: "roll.agreementAdopted", params: { title: stored.title } },
       });
       await deps.addActivity("governance", `The village adopted an agreement by its own vote: ${stored.title}`, {
         actorUserId: actorId,

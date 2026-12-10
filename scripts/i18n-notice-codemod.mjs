@@ -11,6 +11,7 @@
  *
  *   node scripts/i18n-notice-codemod.mjs                       dry run over all of server/: totals by area, nothing written
  *   node scripts/i18n-notice-codemod.mjs --family library      only that area (the area is the first word of the notice's type; repeatable)
+ *   node scripts/i18n-notice-codemod.mjs --shape admins,roll   only calls of that shape: object (notify / insertNotification), roll (notifyRoll), admins (notifyAdmins)
  *   node scripts/i18n-notice-codemod.mjs --files server/lib/   only files whose path contains that text (repeatable)
  *   node scripts/i18n-notice-codemod.mjs --apply ...           mint the keys, write the three copies, add `words` to each producer
  *   node scripts/i18n-notice-codemod.mjs --verify origin/main  prove the producers changed by nothing but `words` (see below)
@@ -19,6 +20,12 @@
  *                                                              condition text, one key per arm, each the whole sentence
  *   node scripts/i18n-notice-codemod.mjs --show ...            print each site's key, messages and params (to read before --apply)
  *   node scripts/i18n-notice-codemod.mjs --json out.json       the report as JSON too
+ *
+ * A notice to the ADMINS (`notifyAdmins(type, title, key, link?, except?, about?)`) carries its `words` in the options object, the sixth argument:
+ * `notifyAdmins("stays", `...`, key, undefined, undefined, { words: { key, params } })` (an omitted argument is `undefined`, so its default stands).
+ * A notice to the whole ROLL (`notifyRoll(ballot, { type, title, body, keySuffix, words })`) carries `words` as a property of its object, like any
+ * producer. scripts/i18n-notice-areas.json `shapeAreas` puts the keys of those two shapes in areas of their own (alert, roll), so they never
+ * share a file with a member's notice.
  *
  * WHAT IT REWRITES, and nothing else. A producer call (an object literal with `dedupeKey` and `title`) whose TITLE is a string
  * or a template of simple expressions, and whose BODY is absent, a string, such a template, or holds no English at all (a
@@ -44,8 +51,7 @@
  *   body-complex      the body is English the script cannot say as one message
  *   braces            the English holds `{`, `}` or an apostrophe touching one: ICU would read it as syntax
  *   type-not-literal  the notice's type is a variable
- *   roll              `notifyRoll(ballot, { type, title, body, keySuffix })`: a ballot's notice to its roll, which cannot carry `words` yet
- *   admins            `notifyAdmins(type, title, key)`: positional, it cannot carry `words` until its signature does
+ *   admins-about      `notifyAdmins(...)` whose sixth argument (the options object) is not an object literal: `words` has nowhere to go
  *   held              scripts/i18n-notice-areas.json `holds` names it, with why (a value the producer's own types make optional)
  *
  * THE HAND PASS (a title built by a helper, a ternary or a status word): ONE KEY PER BRANCH, AND EACH KEY IS THE WHOLE SENTENCE. A title
@@ -63,7 +69,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-import { PURE_CALLS, isPureConditionText, messageOf, pendingName, pendingOf, scanNoticeSites, sourceFiles, unseenCalls } from "./lib/noticeSites.mjs";
+import { PURE_CALLS, isPureConditionText, isSimple, messageOf, pendingName, pendingOf, scanNoticeSites, sourceFiles, unseenCalls } from "./lib/noticeSites.mjs";
 
 export const ROOT = path.resolve(import.meta.dirname, "..");
 const SERVER_DIR = path.join(ROOT, "server");
@@ -281,8 +287,23 @@ function indexTexts(areas) {
 // Planning a site: can it be keyed, and as what.
 // ---------------------------------------------------------------------------------------------------------------
 
+/**
+ * A part whose English is written round an expression that is not "simple" (`list.slice(0, 5).join(", ")`, `fromLedgerUnits(a ?? b, n)`) but
+ * writes no English of its own: the scanner reads it as "loose". The script will not guess its value, but a person can VOUCH for each such
+ * expression by naming it in scripts/i18n-notice-areas.json `names` (and `kinds`); a part whose every expression is simple or vouched is then
+ * keyed like a template. Anything else (an expression holding English, an unnamed one) stays listed.
+ */
+function vouched(part, config) {
+  const loose = part.kind === "complex" && part.tree?.kind === "leaf" && part.tree.part.kind === "loose" ? part.tree.part : part.kind === "loose" ? part : null;
+  if (!loose) return part;
+  const ok = loose.pieces.every((p) => p.expr === undefined || isSimple(p.node) || config.names?.[p.expr]);
+  return ok ? { ...loose, kind: loose.pieces.some((p) => p.expr !== undefined) ? "template" : "static" } : part;
+}
+
 /** One title and body, as one message each: { status: "apply", plan } or { status: "listed", reason }. */
-function planLeaf(type, t, b, config) {
+function planLeaf(type, t0, b0, config) {
+  const t = vouched(t0, config);
+  const b = vouched(b0, config);
   if (t.kind === "opaque" || t.kind === "complex") return { status: "listed", reason: t.why ?? "complex-template" };
   if (t.kind !== "static" && t.kind !== "template") return { status: "listed", reason: "title-absent" };
   if (b.kind === "complex") return { status: "listed", reason: "body-complex" };
@@ -293,6 +314,9 @@ function planLeaf(type, t, b, config) {
   const nameOf = (expr) => {
     if (names.has(expr)) return names.get(expr);
     let name = nameOfExpression(expr, config);
+    // A clash first tries the name the expression itself suggests (`seatName`, when config says `name` and `name` is taken).
+    const natural = nameOfExpression(expr, {});
+    if (taken.has(name) && !taken.has(natural)) name = natural;
     if (taken.has(name)) {
       const path = expr.replace(/[()!?]/g, "").split(".");
       const prefix = path.length > 1 ? camel(path[path.length - 2]) : "";
@@ -373,8 +397,7 @@ export const leavesOf = (tree) => (tree.plan ? [tree.plan] : tree.arms.flatMap(l
 export function planSite(site, config = {}) {
   if (site.words) return { status: "worded", reason: site.words.ok ? "worded" : "unreadable-words" };
   if (config.holds?.[pendingName(site)]) return { status: "listed", reason: "held" };
-  if (site.shape === "admins") return { status: "listed", reason: "admins" };
-  if (site.shape === "roll") return { status: "listed", reason: "roll" };
+  if (site.shape === "admins" && site.call.aboutKind === "other") return { status: "listed", reason: "admins-about" };
   if (site.type === null) return { status: "listed", reason: "type-not-literal" };
   const tt = site.title.tree;
   const bt = site.body.tree;
@@ -402,8 +425,8 @@ function findKey(table, plan) {
 }
 
 /** Mints the plan's key under its area, and adds it to the table. Returns the key. */
-function mintKey(table, plan, config) {
-  const area = areaOfType(plan.type, config);
+function mintKey(table, plan, config, areaOverride = null) {
+  const area = areaOverride ?? areaOfType(plan.type, config);
   const entries = table.get(area) ?? table.set(area, new Map()).get(area);
   const taken = new Set([...table.values()].flatMap((m) => [...m.keys()]));
   // `slugs` names a key by its title alone, or by `title || body` where two keys share one title (one per branch of a body that differs).
@@ -457,14 +480,44 @@ export function insertTreeFor(site, tree, keyOf, rel) {
 }
 
 /**
- * The text with every `words` property of every notice producer removed (and the comma before it), so two versions of a file can be
- * compared as if nobody had worded anything.
+ * The edit that adds the words of a `notifyAdmins` call: a property of its options object when it has one, else the arguments it lacks
+ * (each `undefined`, so the function's own default stands) and the options object `{ words }`.
+ */
+export function insertAdminsFor(site, tree, keyOf) {
+  const words = wordsTreeText(tree, keyOf);
+  const c = site.call;
+  if (c.aboutKind === "object") return { at: c.aboutLastEnd ?? c.aboutStart + 1, insert: c.aboutLastEnd ? `, ${words}` : ` ${words} ` };
+  const filler = "undefined, ".repeat(Math.max(0, 5 - c.argCount)); // the link and the except list, when the call stops short of them
+  return { at: c.lastEnd, insert: `,${c.multiline ? `\n${c.indent}` : " "}${filler}{ ${words} }` };
+}
+
+/**
+ * The text with every `words` of every notice producer removed (the property and the comma before it; for a `notifyAdmins` call, the
+ * options object it was added in and the `undefined` arguments added to reach it), so two versions of a file can be compared as if
+ * nobody had worded anything.
  */
 export function withoutWords(text, rel) {
   const { sites, sf } = scanNoticeSites(text, rel);
   const spans = [];
   for (const s of sites) {
-    if (s.shape !== "object" || !s.words) continue;
+    if (!s.words) continue;
+    if (s.shape === "admins") {
+      const call = findCallAt(sf, s.start);
+      const args = call.arguments;
+      const about = args[5];
+      if (!about || !ts.isObjectLiteralExpression(about)) continue;
+      const i = about.properties.findIndex((p) => p.name?.getText(sf) === "words");
+      if (i < 0) continue;
+      if (about.properties.length > 1) {
+        spans.push(i > 0 ? [about.properties[i - 1].end, about.properties[i].end] : [about.properties[0].getStart(sf), about.properties[1].getStart(sf)]);
+      } else {
+        // The options object held only `words`: take it out with the `undefined` arguments that led to it.
+        let k = 4;
+        while (k > 2 && ts.isIdentifier(args[k]) && args[k].text === "undefined") k--;
+        spans.push([args[k].end, about.end]);
+      }
+      continue;
+    }
     const obj = findObjectAt(sf, s.start);
     const props = obj.properties;
     const i = props.findIndex((p) => p.name?.getText(sf) === "words");
@@ -474,6 +527,17 @@ export function withoutWords(text, rel) {
   let out = text;
   for (const [a, b] of spans.sort((x, y) => y[0] - x[0])) out = out.slice(0, a) + out.slice(b);
   return out;
+}
+
+function findCallAt(sf, start) {
+  let found = null;
+  const visit = (n) => {
+    if (found) return;
+    if (ts.isCallExpression(n) && n.getStart(sf) === start) found = n;
+    else ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return found;
 }
 
 function findObjectAt(sf, start) {
@@ -542,11 +606,12 @@ export function run(argv) {
   const values = (n) => argv.flatMap((a, i) => (a === n ? argv[i + 1].split(",") : []));
   const config = { ...loadConfig(), branches: flag("--branches") };
   const onlyAreas = values("--family");
+  const onlyShapes = values("--shape");
   const onlyFiles = values("--files");
   const apply = flag("--apply");
   const perFile = scanServer();
   const table = readTable();
-  const inScope = (rel, area) => (!onlyFiles.length || onlyFiles.some((t) => rel.includes(t))) && (!onlyAreas.length || onlyAreas.includes(area));
+  const inScope = (rel, area, shape) => (!onlyFiles.length || onlyFiles.some((t) => rel.includes(t))) && (!onlyAreas.length || onlyAreas.includes(area)) && (!onlyShapes.length || onlyShapes.includes(shape));
 
   const report = { areas: {}, reasons: {}, totals: { sites: 0, worded: 0, keyed: 0, listed: 0, keysMinted: 0 }, files: {}, unseen: perFile.unseen.length };
   const area = (a) => (report.areas[a] ??= { sites: 0, worded: 0, keyed: 0, listed: 0, reasons: {}, keys: new Set() });
@@ -556,7 +621,7 @@ export function run(argv) {
   for (const [rel, r] of perFile) {
     for (const site of r.sites) {
       const a = site.type ? areaOfType(site.type, config) : site.shape === "admins" ? "(admin alerts)" : "(type is a variable)";
-      if (!inScope(rel, a)) continue;
+      if (!inScope(rel, a, site.shape)) continue;
       const row = area(a);
       row.sites++;
       report.totals.sites++;
@@ -579,7 +644,8 @@ export function run(argv) {
       row.keyed++;
       report.totals.keyed++;
       report.files[rel] = (report.files[rel] ?? 0) + 1;
-      const keyOf = (leaf) => findKey(table, leaf) ?? mintKey(table, leaf, config);
+      const shapeArea = config.shapeAreas?.[site.shape] ?? null;
+      const keyOf = (leaf) => findKey(table, leaf) ?? mintKey(table, leaf, config, shapeArea);
       const minted = new Map();
       const keyFor = (leaf) => (minted.has(leaf) ? minted.get(leaf) : (minted.set(leaf, keyOf(leaf)), minted.get(leaf)));
       for (const leaf of leavesOf(plan.tree)) {
@@ -591,7 +657,7 @@ export function run(argv) {
   body:  ${leaf.body ?? "(none)"}
   params: ${leaf.params.map((p) => `${p.name}=${p.expr} [${leaf.values[p.name]}]`).join(", ") || "(none)"}`);
       }
-      (edits.get(rel) ?? edits.set(rel, []).get(rel)).push(insertTreeFor(site, plan.tree, keyFor, rel));
+      (edits.get(rel) ?? edits.set(rel, []).get(rel)).push(site.shape === "admins" ? insertAdminsFor(site, plan.tree, keyFor) : insertTreeFor(site, plan.tree, keyFor, rel));
     }
   }
   for (const row of Object.values(report.areas)) row.keys = row.keys.size;
@@ -605,8 +671,10 @@ export function run(argv) {
     }
     fs.mkdirSync(AREAS_DIR, { recursive: true });
     fs.mkdirSync(CLIENT_AREAS_DIR, { recursive: true });
+    // Only an area that got a new key is written: another area's file stays byte for byte what its lane wrote (a rewrite would reorder it).
+    const touched = new Set([...table].filter(([, e]) => [...e.keys()].some((k) => !before.has(k))).map(([a]) => a));
     for (const [a, entries] of table) {
-      if (!entries.size) continue;
+      if (!entries.size || !touched.has(a)) continue;
       fs.writeFileSync(path.join(AREAS_DIR, `${a}.ts`), areaFileText(a, entries));
       fs.writeFileSync(path.join(CLIENT_AREAS_DIR, `${a}.ts`), clientAreaFileText(a, entries));
     }
@@ -633,6 +701,26 @@ export function withoutTypeEdits(text) {
     .replace(/^[ \t]*import type \{ NoticeWordsRef \} from "[^"]*noticeKeys";\r?\n/gm, "")
     .replace(/^[ \t]*words\?: NoticeWordsRef \| null;\r?\n/gm, "")
     .split("; words?: NoticeWordsRef | null }").join(" }");
+}
+
+/**
+ * The plumbing that lets a `notifyAdmins` call carry `words` (a trailing options object, the sixth argument), set aside the same way:
+ * the parameters a deps type grew to reach it (`link`, `except`, `about`), the wrappers that pass them through, and the one function in
+ * server/index.ts whose body moved to `notifyAdminRows` (server/lib/adminAlerts.ts, held by its own differential database test). Any other
+ * changed line still fails the check.
+ */
+export function withoutAdminsPlumbing(text) {
+  const lines = text.split("\n").map((line) => {
+    if (/notifyAdmins\??[:(]/.test(line)) {
+      line = line.replace(/, link\?: string/g, "").replace(/, except\?: readonly string\[\]/g, "").replace(/, about\?: \{ words\?: NoticeWordsRef \| null \}/g, "");
+      if (/notifyAdmins: (?:async )?\(type, title, (?:key|dedupeKey)/.test(line)) line = line.replace(/, (?:link|except|about)\b/g, "");
+    }
+    return line;
+  });
+  return lines
+    .join("\n")
+    .replace(/^import \{ notifyAdminRows \} from "\.\/lib\/adminAlerts";\n/m, "")
+    .replace(/(async function notifyAdmins\([^\n]*\): Promise<void> \{\n)(?:  const admins = [^\n]*\n  for \(const a of admins\) \{\n    await notify\(\{[^\n]*\}\);\n  \}\n|  await notifyAdminRows\([^\n]*\);\n)\}/, "$1  /* the admins fan-out */\n}");
 }
 
 /**
@@ -704,8 +792,8 @@ export function verify(ref) {
       continue;
     }
     const now = fs.readFileSync(path.join(ROOT, rel), "utf8");
-    const a = withoutTypeEdits(withoutWords(old.replace(/\r\n/g, "\n"), rel));
-    const b = withoutTypeEdits(withoutWords(now.replace(/\r\n/g, "\n"), rel));
+    const a = withoutAdminsPlumbing(withoutTypeEdits(withoutWords(old.replace(/\r\n/g, "\n"), rel)));
+    const b = withoutAdminsPlumbing(withoutTypeEdits(withoutWords(now.replace(/\r\n/g, "\n"), rel)));
     checked++;
     if (a !== b) {
       const d = importOnlyChange(a, b, rel);

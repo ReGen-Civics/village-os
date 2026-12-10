@@ -334,7 +334,7 @@ async function tellTeamReferencesIn(deps: ReviewDeps, ref: string, ownerRole: st
     told.add(userId);
     await deps.notify({ userId, type: "application_references_in", title: ONBOARDING_NOTICES.referencesIn(names), link: walkthroughHref(ref), actorUserId: null, dedupeKey: `app:${ref}:refs-in:${userId}`, words: names.length ? { key: "application.referencesIn", params: { roles: names } } : { key: "application.referencesInNoRole", params: {} } });
   }
-  if (!told.size) await deps.notifyAdmins("governance", ONBOARDING_NOTICES.referencesIn(names), `app:${ref}:refs-in`, walkthroughHref(ref));
+  if (!told.size) await deps.notifyAdmins("governance", ONBOARDING_NOTICES.referencesIn(names), `app:${ref}:refs-in`, walkthroughHref(ref), undefined, { words: names.length ? { key: "alert.referencesIn", params: { roles: names } } : { key: "alert.referencesInNoRole", params: {} } });
 }
 
 /** The page the team walks an application through: the application's own page, at the walkthrough. */

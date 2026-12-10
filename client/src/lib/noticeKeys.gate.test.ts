@@ -545,6 +545,40 @@ describe("the gate fails by name on a changed word (controls)", () => {
     expect(pendingProblems(actual, actual)).toEqual([]);
   });
 
+  // THE ALERT TO THE ADMINS and THE NOTICE TO THE WHOLE ROLL carry `words` too: a notifyAdmins call in its trailing options object (the
+  // sixth argument, each argument it skips written `undefined`), a roll notice as a property of its object.
+  const ADMINS = 'notifyAdmins("governance", `A carried seating could not land: ${b.title}`, `bal:${b.id}:seat-held`, undefined, undefined, { words: { key: "alert.seatingNotLanded", params: { title: b.title } } });';
+  const ROLL = 'notifyRoll(ballot, { type: "ballot_withdrawn", title: `Called off: ${b.title}`, keySuffix: "withdrawn", words: { key: "roll.calledOff", params: { title: b.title } } });';
+
+  it("reads the words of a notifyAdmins call (options object) and of a roll notice, and passes both as written", () => {
+    const [a] = scanNoticeSites(ADMINS, "server/x.ts").sites as NoticeSite[];
+    expect(a.shape).toBe("admins");
+    expect(a.words?.ok).toBe(true);
+    expect(problemsFor(ADMINS)).toEqual([]);
+    const [r] = scanNoticeSites(ROLL, "server/x.ts").sites as NoticeSite[];
+    expect(r.shape).toBe("roll");
+    expect(problemsFor(ROLL)).toEqual([]);
+    // the options object beside an actor, and a call that names a link and an except list too
+    expect(problemsFor('notifyAdmins("governance", `A carried seating could not land: ${b.title}`, k, "/admin", [], { actorUserId: u, words: { key: "alert.seatingNotLanded", params: { title: b.title } } });')).toEqual([]);
+  });
+
+  it("FAILS a changed word in an alert to the admins and in a notice to the roll, naming the key", () => {
+    expect(problemsFor(ADMINS.replace("could not land", "did not land"))[0]).toMatch(/the producer's title is "A carried seating did not land: \{title\}" but "alert.seatingNotLanded" says "A carried seating could not land: \{title\}"/);
+    expect(problemsFor(ROLL.replace("Called off", "Cancelled"))[0]).toMatch(/the producer's title is "Cancelled: \{title\}" but "roll.calledOff" says "Called off: \{title\}"/);
+  });
+
+  it("FAILS an alert whose key is another notice's type, and one whose param is not what the title prints", () => {
+    expect(problemsFor(ADMINS.replace('"governance"', '"moderation"'))[0]).toMatch(/"alert.seatingNotLanded" is a governance notice, but this producer sends type "moderation"/);
+    expect(problemsFor(ADMINS.replace("params: { title: b.title }", "params: { title: b.name }"))[0]).toMatch(/holds an expression no param carries/);
+  });
+
+  it("an alert whose words sit anywhere but the options object is not read, so it stays on the pending list", () => {
+    const misplaced = 'notifyAdmins("governance", `A carried seating could not land: ${b.title}`, k, "/admin", [], words);';
+    const sites = scanNoticeSites(misplaced, "server/x.ts").sites as NoticeSite[];
+    expect(sites[0].words).toBeNull();
+    expect(Object.keys(pendingOf(sites))).toEqual(["server/x.ts"]);
+  });
+
   it("sees the shapes it claims to: an object with dedupeKey, a roll notice, a notifyAdmins call", () => {
     const text = 'notify({ userId: u, type: "a_b", title: "T", dedupeKey: k });\nnotifyRoll(b, { type: "ballot_opened", title: "R", keySuffix: "s" });\nawait notifyAdmins("stays", "A", key);';
     expect((scanNoticeSites(text, "server/x.ts").sites as NoticeSite[]).map((s) => s.shape)).toEqual(["object", "roll", "admins"]);

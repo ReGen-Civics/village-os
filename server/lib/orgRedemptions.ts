@@ -54,6 +54,7 @@
  * UNITS: MINOR in the ledger and in `org_redemptions`.`amount`; whole credits
  * only in the cap, the refusal sentences and the payloads.
  */
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import type { Pool, PoolConnection } from "mysql2/promise";
 import {
   ORG_REDEMPTION_BURN_SOURCE,
@@ -521,7 +522,7 @@ export interface ReminderDeps {
   /** Who holds the redemption key, admins left out. */
   holders(): Promise<string[]>;
   notify(input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; dedupeKey: string }): Promise<unknown>;
-  notifyAdmins(type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[]): Promise<void>;
+  notifyAdmins(type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }): Promise<void>;
   labelOf(orgRoleId: string): Promise<string | null>;
 }
 
