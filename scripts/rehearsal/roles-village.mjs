@@ -41,7 +41,7 @@ import mysql from "mysql2/promise";
 import { assertLocalBase, assertScratchDb } from "./guard.mjs";
 import { startMail, MAIL_KEY, startAiStub } from "./stubs.mjs";
 import { writeOutbox } from "./outbox.mjs";
-import { spanishOf } from "./spanishMatch.mjs";
+import { normalizeSnapshot, spanishOf } from "./spanishMatch.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const args = process.argv.slice(2);
@@ -330,7 +330,7 @@ async function waitForHealth(child) {
 async function main() {
   const snapFile = opt("snapshot");
   if (!snapFile || !fs.existsSync(snapFile)) throw new Error("give --snapshot <file> (scripts/rehearsal/roles-snapshot.mjs writes one)");
-  const snap = JSON.parse(fs.readFileSync(snapFile, "utf8"));
+  const snap = normalizeSnapshot(JSON.parse(fs.readFileSync(snapFile, "utf8")));
   const server = dbServer();
   assertLocalBase(BASE);
   assertScratchDb(server, SCHEMA);

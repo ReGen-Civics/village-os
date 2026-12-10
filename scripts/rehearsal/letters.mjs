@@ -155,6 +155,10 @@ export async function writeLetters({ base, village, outbox, out }) {
         const r = await call("POST", `/api/governance/open-proposals/${A.id}/consent`, { answer: "consent", comment: "" }, p.token);
         if (r.status < 300) steps.push({ lang, name: `yes: consent (${p.holds?.[0] ?? p.name})`, status: r.status, answer: "", letters: [] });
       }
+      // The applicant accepts the changed term from their page, as the board waits for (terms_open otherwise).
+      const stLetter = await lastTo(A.email, lang === "es" ? /Dónde|enlace/i : /Where|link/i);
+      const st = tokenIn(stLetter, `/application-status/${A.id}`);
+      await step(lang, "yes: the applicant accepts the different terms", () => call("POST", `/api/application-status/${A.id}/terms?token=${encodeURIComponent(st ?? "")}`, { replies: { allowance: { choice: "accept", note: "" } } }, "", A.from));
       await step(lang, "yes: adopted (the decision letter)", () => call("POST", `/api/governance/open-proposals/${A.id}/adopt`, {}, H));
     }
     // Not invited, straight from the review.

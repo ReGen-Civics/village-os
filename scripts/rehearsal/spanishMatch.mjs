@@ -44,3 +44,24 @@ export function spanishOf(snap) {
   return map;
 }
 
+
+/**
+ * One snapshot shape for the seeder, whichever way the file was written: roles-snapshot.mjs keys the cards by role
+ * then language ({ id: { en, es } }); an export keyed by language then role ({ en: { id }, es: { id } }) is turned
+ * round, and a founding-team or form answer given once (English) is filed under `en`.
+ */
+export function normalizeSnapshot(snap) {
+  const out = { ...snap };
+  const c = snap.cards ?? {};
+  if (c.en && typeof c.en === "object" && !("sections" in c.en) && !("roleId" in c.en)) {
+    const byRole = {};
+    for (const lang of Object.keys(c)) for (const [id, card] of Object.entries(c[lang] ?? {})) (byRole[id] ??= {})[lang] = card;
+    out.cards = byRole;
+  }
+  for (const k of ["foundingTeam", "form"]) {
+    const v = snap[k];
+    if (v && typeof v === "object" && !("en" in v)) out[k] = { en: v };
+  }
+  out.fetchedAt ??= snap.readAt;
+  return out;
+}
