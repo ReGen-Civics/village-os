@@ -4,8 +4,9 @@ import { setupI18n } from "@lingui/core";
 import { formatter } from "@lingui/format-po";
 import { generateMessageId } from "@lingui/message-utils/generateMessageId";
 import { describe, expect, it } from "vitest";
-import { HAND_NOTICE_KEYS, NOTICE_KEYS, NOTICE_TEXT_VALUE_MAX, cleanParams, noticeWordsJson, readNoticeWords, type NoticeKey } from "@shared/noticeKeys";
+import { HAND_NOTICE_KEYS, NOTICE_KEYS, NOTICE_TEXT_VALUE_MAX, cleanParams, hasMoment, noticeWordsJson, readNoticeWords, type NoticeKey } from "@shared/noticeKeys";
 import { NOTICE_KEY_MESSAGES, sayNotice } from "@shared/noticeKeyMessages";
+import { civilDateKey } from "@shared/lunar";
 import { messageOf, pendingOf, renderPart, scanNoticeSites, sourceFiles, unseenCalls, type NoticeSite, type PartTree, type WordsTree } from "../../../scripts/lib/noticeSites.mjs";
 // @ts-expect-error - scripts/ is untyped JavaScript, deliberately outside tsconfig
 import { mergedPoText } from "../../../scripts/lib/poFragments.mjs";
@@ -55,6 +56,27 @@ const REAL: Tables = { keys: NOTICE_KEYS as never, messages: NOTICE_KEY_MESSAGES
 const sampleList = (name: string, kind: string): string[] | undefined => (kind === "list" || kind === "commaList" ? [`Sample${name}A`, `Sample${name}B`] : undefined);
 
 const where = (s: NoticeSite) => `${s.rel}:${s.line}`;
+
+/**
+ * A MOMENT (shared/noticeMoment.ts): the producers write it as `${deadlineInVillage(<instant>)}` (server/lib/villageReaders.ts), so the param that
+ * carries the instant stands for that whole call in the English. `legacyDeadline` is that function's own formula, written out, so the gate can say what
+ * the producer stores without importing the server (server/lib/noticeMoments.test.ts runs the real function against the formatter on a table).
+ */
+const MOMENT_CALL = "deadlineInVillage";
+const legacyDeadline = (at: string, zone: string): string => {
+  const [y, m, d] = civilDateKey(new Date(at), zone).split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+};
+/** Instants a sample notice closes at, with the village zone each is read in: a day boundary in San José, a month's end in Auckland, a year's end. */
+const MOMENTS: ReadonlyArray<readonly [string, string]> = [
+  ["2026-12-21T05:59:59.000Z", "America/Costa_Rica"],
+  ["2026-12-21T06:00:00.000Z", "America/Costa_Rica"],
+  ["2026-11-30T11:30:00.000Z", "Pacific/Auckland"],
+  ["2026-12-31T23:59:00.000Z", "UTC"],
+];
+/** Each name in a params table that holds a moment, mapped from the English call that stands for it. */
+const momentNames = (values: Record<string, string>, params: Array<{ name: string; expr: string }>): Array<[string, string]> =>
+  params.filter((p) => values[p.name] === "moment").map((p) => [`${MOMENT_CALL}(${p.expr})`, p.name]);
 
 /**
  * THE HAND PROOFS (shared/noticeProofs/<area>.ts): for a key whose English a producer builds in a helper (`SESSION_NOTICES.nightOpen(closed.title)`),
@@ -139,6 +161,8 @@ function problemsOfLeaf(site: NoticeSite, leaf: WordsLeaf, tables: Tables, proof
     if (nameOfExpr.has(p.expr)) out.push(`${at}: two params hold the expression ${p.expr}, so ${"`${" + p.expr + "}`"} cannot be matched to one of them`);
     nameOfExpr.set(p.expr, p.name);
   }
+  // A moment param holds the instant; the producer's English writes the day it falls on in the village's zone, `deadlineInVillage(<instant>)`.
+  for (const [call, name] of momentNames(def.values, w.params)) nameOfExpr.set(call, name);
   if (HAND.has(w.key)) return out; // built in a helper; noticeWords.test.ts proves it with samples
   const m = tables.messages[w.key];
   if (!m) return [...out, `${at}: "${w.key}" has no server copy of its words (shared/noticeAreas/)`];
@@ -307,23 +331,32 @@ describe("every notice producer's English is its key's English", () => {
         const def = NOTICE_KEYS[leaf.key as NoticeKey];
         if (Object.values(def.values).includes("day")) continue; // a day is drawn in the reader's own date words, by design: the English recipient test below holds those keys to the stored text
         const nameOf = new Map(leaf.params.map((p) => [p.expr, p.name]));
+        for (const [call, name] of momentNames(def.values, leaf.params)) nameOf.set(call, name);
         const title = leafAt(s.title.tree, leaf.path);
         const body = leafAt(s.body.tree, leaf.path);
         if ("problem" in title || "problem" in body) continue;
+        // A key with a moment is drawn once per instant and village zone (the producer's English is `deadlineInVillage` of the same instant in the same zone).
+        const moments: ReadonlyArray<readonly [string, string] | null> = Object.values(def.values).includes("moment") ? MOMENTS : [null];
         for (const { label, count, text } of samplers) {
-          const sample = (name: string) => ((def.values as Record<string, string>)[name] === "count" ? String(count) : text(name));
-          const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? count : sampleList(n, k) ?? text(n)]));
-          if (seen) {
-            const kinds = Object.values(def.values);
-            if (kinds.includes("count")) seen.count++;
-            if (kinds.includes("text")) seen.text++;
-          }
-          const drawn = localizeNotice({ title: "stored", body: "stored", words: { key: leaf.key as NoticeKey, params, own: [] } }, EN);
-          const said = renderPart(title.leaf.part, (e: string) => nameOf.get(e), sample);
-          if (drawn.title !== said) problems.push(`${where(s)} (${label}): the producer stores "${said}" but the bell draws "${drawn.title}"`);
-          if (NOTICE_KEY_MESSAGES[leaf.key as NoticeKey].body) {
-            const bodySaid = renderPart(body.leaf.part, (e: string) => nameOf.get(e), sample);
-            if (drawn.body !== bodySaid) problems.push(`${where(s)} (${label}): the producer stores the body "${bodySaid}" but the bell draws "${drawn.body}"`);
+          for (const at of moments) {
+            const sample = (name: string) => {
+              const kind = (def.values as Record<string, string>)[name];
+              return kind === "count" ? String(count) : kind === "moment" ? legacyDeadline(at![0], at![1]) : text(name);
+            };
+            const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? count : k === "moment" ? at![0] : sampleList(n, k) ?? text(n)]));
+            if (seen) {
+              const kinds = Object.values(def.values);
+              if (kinds.includes("count")) seen.count++;
+              if (kinds.includes("text")) seen.text++;
+            }
+            const drawn = localizeNotice({ title: "stored", body: "stored", words: { key: leaf.key as NoticeKey, params, own: [], ...(at ? { zone: at[1] } : {}) } }, EN);
+            const said = renderPart(title.leaf.part, (e: string) => nameOf.get(e), sample);
+            const where2 = at ? `${label}, closes ${at[0]} in ${at[1]}` : label;
+            if (drawn.title !== said) problems.push(`${where(s)} (${where2}): the producer stores "${said}" but the bell draws "${drawn.title}"`);
+            if (NOTICE_KEY_MESSAGES[leaf.key as NoticeKey].body) {
+              const bodySaid = renderPart(body.leaf.part, (e: string) => nameOf.get(e), sample);
+              if (drawn.body !== bodySaid) problems.push(`${where(s)} (${where2}): the producer stores the body "${bodySaid}" but the bell draws "${drawn.body}"`);
+            }
           }
         }
       }
@@ -353,8 +386,8 @@ describe("every notice producer's English is its key's English", () => {
     for (const key of Object.keys(NOTICE_KEYS) as NoticeKey[]) {
       const def = NOTICE_KEYS[key];
       for (const count of [1, 7]) {
-        const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? count : k === "day" ? "2026-12-21" : sampleList(n, k) ?? `Sample ${n}'s`]));
-        const stored = { title: `Stored ${key} title ${count}`, body: `Stored ${key} body ${count}`, words: { key, params, own: [] } };
+        const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? count : k === "day" ? "2026-12-21" : k === "moment" ? MOMENTS[0][0] : sampleList(n, k) ?? `Sample ${n}'s`]));
+        const stored = { title: `Stored ${key} title ${count}`, body: `Stored ${key} body ${count}`, words: { key, params, own: [], ...(hasMoment(key) ? { zone: MOMENTS[0][1] } : {}) } };
         for (const locale of ["en", ""]) {
           const said = sayNotice(stored, refuse, locale);
           if (said.title !== stored.title || said.body !== stored.body) problems.push(`${key} (${locale || "no locale"}, count ${count}): an English recipient would read "${said.title}" / "${said.body}"`);
@@ -378,8 +411,8 @@ describe("every notice producer's English is its key's English", () => {
     const problems: string[] = [];
     for (const key of Object.keys(NOTICE_KEYS) as NoticeKey[]) {
       const def = NOTICE_KEYS[key];
-      const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? 3 : k === "day" ? "2026-12-21" : sampleList(n, k) ?? `Sample${n}`]));
-      const said = sayNotice({ title: "T", body: "B", words: { key, params, own: [] } }, say, "es");
+      const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? 3 : k === "day" ? "2026-12-21" : k === "moment" ? MOMENTS[0][0] : sampleList(n, k) ?? `Sample${n}`]));
+      const said = sayNotice({ title: "T", body: "B", words: { key, params, own: [], ...(hasMoment(key) ? { zone: MOMENTS[0][1] } : {}) } }, say, "es");
       const parts: Array<[string, string | null, boolean]> = [["title", said.title, true], ["body", said.body, !!NOTICE_KEY_MESSAGES[key].body]];
       for (const [part, text, has] of parts) {
         if (!has) continue;
@@ -388,6 +421,8 @@ describe("every notice producer's English is its key's English", () => {
       }
       for (const [n, k] of Object.entries(def.values)) {
         if ((k === "text" || k === "list" || k === "commaList") && !(said.title + (said.body ?? "")).includes(`Sample${n}`)) problems.push(`${key}: the value ${n} never reaches the Spanish`);
+        // A moment reaches the Spanish as the village's day in Spanish words (5:59 UTC on the 21st is still the 20th in San José), never the English month.
+        if (k === "moment" && !(said.title + (said.body ?? "")).includes("20 de diciembre de 2026")) problems.push(`${key}: the moment ${n} did not reach the Spanish as "20 de diciembre de 2026"`);
         // A list reaches the reader joined in THEIR language, never by the English joiner the producer writes.
         if ((k === "list" || k === "commaList") && !(said.title + (said.body ?? "")).includes(`Sample${n}A y Sample${n}B`)) problems.push(`${key}: the list ${n} did not reach the Spanish joined as Spanish ("A y B")`);
       }

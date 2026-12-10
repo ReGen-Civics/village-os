@@ -865,7 +865,7 @@ import { BRIEF_BY_ID, BRIEF_SECTIONS } from "../shared/villageBrief";
 import {
   // LANE Q: `fenceForPrompt` had exactly one caller, the tool loop, while three
   // routes in this file built prompts out of member-written text by hand.
-  deadlineInVillage, fenceForPrompt, wireReaders,
+  deadlineInVillage, fenceForPrompt, villageTimezone, wireReaders,
 } from "./lib/villageReaders";
 import {
   ASSISTANT_MODES, DEFAULT_ASSISTANT_MODEL, borrowingPlatformKey, callAssistant, parseJsonReply, sanitizeMessages,
@@ -4235,6 +4235,8 @@ const notifyDeps: NotifyDeps = {
   brandColour: () => brandColour(getBrand().theme),
   // The village's own notice words (gap G6), with its name and nouns as {words}.
   noticeWords: () => ({ words: noticeWordsOf((contentRepo.get() as Record<string, unknown> | null)?.[NOTICE_SECTION]), vars: pageVarsFrom({ ...mergedConfig(), vocabulary: vocabularyOf((contentRepo.get() as Record<string, unknown> | null)?.[VOCAB_SECTION]) } as any) }),
+  // The zone a notice that names a moment is stored with: the SAME function `deadlineInVillage` writes the English in (shared/noticeMoment.ts).
+  timezone: () => villageTimezone(),
 };
 
 /** Producer shorthand: fire-and-forget by contract (insertNotification never throws). */
@@ -5625,7 +5627,7 @@ async function startServer() {
         title: `Your vote is still owed: ${b.title}`,
         body: carriesAtOnce(b.subjectType) ? `Voting closes ${deadlineInVillage(b.closesAt)}. It carries once enough of its roll have said yes and nobody on it has said no, and your answer is not in yet.` : `Voting closes ${deadlineInVillage(b.closesAt)}. Quorum is counted against everyone on the roll, so an abstention is an answer too.`,
         keySuffix: "closing",
-        roll: owing,
+        roll: owing, words: carriesAtOnce(b.subjectType) ? { key: "vote.stillOwedCarries", params: { title: b.title, closes: b.closesAt } } : { key: "vote.stillOwedQuorum", params: { title: b.title, closes: b.closesAt } },
       });
     }
     for (const b of pastWindow) {
@@ -22936,7 +22938,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       body: `Voting is open until ${deadlineInVillage(result.ballot.closesAt)}. Your voice is on the roll for this one.`,
       keySuffix: "open",
       except: [p.proposerUserId, user.id],
-      roll: electorate.map((e) => e.userId),
+      roll: electorate.map((e) => e.userId), words: { key: "vote.deciding", params: { title: p.title, closes: result.ballot.closesAt } },
     });
     res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
   });
@@ -23643,7 +23645,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       body: `Voting is open until ${deadlineInVillage(result.ballot.closesAt)}. This one records what the village would decide, and it changes nothing on its own.`,
       keySuffix: "open",
       except: [user.id],
-      roll: electorate.map((e) => e.userId),
+      roll: electorate.map((e) => e.userId), words: { key: "vote.advisoryOpen", params: { question, closes: result.ballot.closesAt } },
     });
     res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
   });
@@ -23899,7 +23901,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       body: `Voting is open until ${deadlineInVillage(result.ballot.closesAt)}. If this carries, ${role.name ?? roleId} looks after it from that day.`,
       keySuffix: "open",
       except: [user.id],
-      roll: electorate.map((e) => e.userId),
+      roll: electorate.map((e) => e.userId), words: { key: "vote.powerTakeOn", params: { title: entry.title, roleName: role.name ?? roleId, closes: result.ballot.closesAt } },
     });
     res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
   });
@@ -24318,7 +24320,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       body: `Voting is open until ${deadlineInVillage(result.ballot.closesAt)}. If this carries, the admin panel carries it again from that day.`,
       keySuffix: "open",
       except: [user.id],
-      roll: electorate.map((e) => e.userId),
+      roll: electorate.map((e) => e.userId), words: { key: "vote.powerHandBack", params: { title: entry.title, closes: result.ballot.closesAt } },
     });
     res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
   });
@@ -24529,7 +24531,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       body: `Voting is open until ${deadlineInVillage(result.ballot.closesAt)}. A role the village declares carries no powers until the village votes it some.`,
       keySuffix: "open",
       except: [user.id],
-      roll: setup.electorate.map((e) => e.userId),
+      roll: setup.electorate.map((e) => e.userId), words: { key: "vote.roleDeclared", params: { name, closes: result.ballot.closesAt } },
     });
     res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
   });
@@ -24658,7 +24660,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       body: `Voting is open until ${deadlineInVillage(result.ballot.closesAt)}.`,
       keySuffix: "open",
       except: [user.id],
-      roll: setup.electorate.map((e) => e.userId),
+      roll: setup.electorate.map((e) => e.userId), words: { key: "vote.roleKept", params: { name: firstName(member.name), who, closes: result.ballot.closesAt } },
     });
     res.json({ success: true, ballot: await serveBallot(result.ballot, user.id) });
   });

@@ -1,18 +1,11 @@
 {
  "note": "Notice producers that still write English only, with no `words` (shared/noticeKeys.ts), recorded per file as `type | the first 48 characters of the title source`. This list only ever shrinks: a new notice ships with words (node scripts/i18n-notice-codemod.mjs), and a notice that gets words leaves the list. client/src/lib/noticeKeys.gate.test.ts fails on a producer that is not here and on an entry that no longer matches one. scripts/check-ratchet-baselines.mjs fails a number that rises. `unseen` counts, per file, the calls to a notification function whose notice the scanner does not read as a producer (the object is built elsewhere, or is a variable): a way a notice can ship without the gate seeing its English. It only shrinks too. Written by scripts/i18n-notice-codemod.mjs --apply.",
- "total": 209,
+ "total": 186,
  "files": {
   "server/index.ts": {
    "agent_inbox | \"Your agent inbox was switched off\"": 1,
-   "ballot_closing | `Your vote is still owed: ${b.title}`": 1,
-   "ballot_opened | `An advisory vote is open: ${question}`": 1,
-   "ballot_opened | `The village is asked to declare a role: ${name}": 1,
-   "ballot_opened | `The village is asked to hand a power back: ${en": 1,
-   "ballot_opened | `The village is asked to take a power on: ${entr": 1,
-   "ballot_opened | `The village is asked whether ${firstName(member": 1,
    "ballot_opened | `The village is asked whether ${role.name ?? rol": 1,
    "ballot_opened | `The village is deciding whether to start its Ga": 1,
-   "ballot_opened | `The village is deciding: ${p.title}`": 1,
    "ballot_opened | title": 1,
    "ballot_withdrawn | `Called off: ${b.title}`": 1,
    "capability_override | \"Somebody reached past a power you hold\"": 1,
@@ -266,11 +259,7 @@
    "r.type | String(r.title)": 1
   },
   "server/routes/adminSuggestions.ts": {
-   "ballot_opened | \"The village is asked to decide a suggested chan": 1,
    "governance | `${await nameOf(userId)} declined your suggested": 1
-  },
-  "server/routes/badgeGrants.ts": {
-   "ballot_opened | `The village is asked: ${title}`": 1
   },
   "server/routes/canvasFrames.ts": {
    "governance | title": 1
@@ -282,28 +271,18 @@
    "change_request | title": 1,
    "change_request_review | `You are asked to review \"${cr.title}\"`": 1
   },
-  "server/routes/closingPolicy.ts": {
-   "ballot_opened | \"The village is asked whether to change what clo": 1
-  },
   "server/routes/commsMembers.ts": {
    "submission | `${who} proposed a change to the village's email": 1
-  },
-  "server/routes/conflictAgreement.ts": {
-   "ballot_opened | \"The village is asked whether to change its conf": 1
   },
   "server/routes/exits.ts": {
    "exit_opened | `${user.name ?? \"A member\"} has begun a departur": 1,
    "exit_opened | `An opening in ${roleId} (departure resolved)`": 1
   },
   "server/routes/exportVotes.ts": {
-   "EXPORT_NOTICE_TYPE | title": 1,
-   "ballot_opened | \"The village is asked whether one steward may do": 1
+   "EXPORT_NOTICE_TYPE | title": 1
   },
   "server/routes/geneKeys.ts": {
    "badge | BADGE_TITLE": 1
-  },
-  "server/routes/governanceAgreements.ts": {
-   "ballot_opened | `The village is deciding on an agreement: ${a.ti": 1
   },
   "server/routes/governanceWeights.ts": {
    "weight_changed | `Your voting weight allocation is now ${weight}`": 1
@@ -313,9 +292,6 @@
   },
   "server/routes/messaging.ts": {
    "moderation | \"A reported message is waiting for review\"": 1
-  },
-  "server/routes/mintRequestVotes.ts": {
-   "ballot_opened | \"The village is asked to decide a grant of new t": 1
   },
   "server/routes/moonReviewSettings.ts": {
    "SERA_INBOX_NOTICE | \"Invoices now go to a new Sera inbox\"": 1
@@ -331,15 +307,11 @@
   "server/routes/orgAccounts.ts": {
    "wallet | `${user.name ?? \"A member\"} paid ${r.to} ${words": 1
   },
-  "server/routes/orgDraftDecide.ts": {
-   "ballot_opened | \"The village is asked to decide a change to its ": 1
-  },
   "server/routes/orgRedemptions.ts": {
    "venture_redemption | `${title}, and nobody holds the redemption key, ": 1,
    "venture_redemption | title": 2
   },
   "server/routes/powerHands.ts": {
-   "ballot_opened | `The village is asked whether ${firstName(member": 1,
    "submission | said": 1
   },
   "server/routes/questClaims.ts": {

@@ -464,7 +464,7 @@ export function withoutWords(text, rel) {
   const { sites, sf } = scanNoticeSites(text, rel);
   const spans = [];
   for (const s of sites) {
-    if (s.shape !== "object" || !s.words) continue;
+    if (!s.words || s.shape === "admins") continue; // an admins call has no object to take it from; a roll notice's object is read like any producer's
     const obj = findObjectAt(sf, s.start);
     const props = obj.properties;
     const i = props.findIndex((p) => p.name?.getText(sf) === "words");
@@ -688,6 +688,21 @@ export function importOnlyChange(a, b, rel = "x.ts") {
   return { ok: true };
 }
 
+/**
+ * The plumbing that lets a notice carry a \`moment\` (shared/noticeMoment.ts), set aside the same way: the village's time zone handed to the notify
+ * spine (a \`timezone\` dependency in server/index.ts, its declaration and its one use in server/lib/notify.ts) and the \`words\` a whole-roll notice
+ * is passed through with (server/lib/ballotNotices.ts). They add a value the notice stores nothing from unless a key names a moment, and a
+ * wrongly wired zone is held by server/noticeWords.db.test.ts, which stores a moment under it. Any other changed line still fails the check.
+ */
+export function withoutMomentPlumbing(text) {
+  return text
+    .replace(/^[ \t]*\/\/ The zone a notice that names a moment is stored with:[^\n]*\n[ \t]*timezone: \(\) => villageTimezone\(\),\n/m, "")
+    .replace(/\n  \/\*\*\n   \* The village's IANA time zone, stored with the words of a notice that names a moment[\s\S]*?\*\/\n  timezone\?\(\): string;/, "")
+    .replace(", villageOwn, deps.timezone?.());", ", villageOwn);")
+    .replace(/^[ \t]*\/\*\* The same words as a key and its values[^\n]*\*\/\n/m, "")
+    .replace(/^[ \t]*\.\.\.\(input\.words \? \{ words: input\.words \} : \{\}\),\n/m, "");
+}
+
 export function verify(ref) {
   const git = (args) => execFileSync("git", ["-C", ROOT, ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   const base = git(["merge-base", "HEAD", ref]).trim();
@@ -704,8 +719,8 @@ export function verify(ref) {
       continue;
     }
     const now = fs.readFileSync(path.join(ROOT, rel), "utf8");
-    const a = withoutTypeEdits(withoutWords(old.replace(/\r\n/g, "\n"), rel));
-    const b = withoutTypeEdits(withoutWords(now.replace(/\r\n/g, "\n"), rel));
+    const a = withoutMomentPlumbing(withoutTypeEdits(withoutWords(old.replace(/\r\n/g, "\n"), rel)));
+    const b = withoutMomentPlumbing(withoutTypeEdits(withoutWords(now.replace(/\r\n/g, "\n"), rel)));
     checked++;
     if (a !== b) {
       const d = importOnlyChange(a, b, rel);

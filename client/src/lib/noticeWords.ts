@@ -16,6 +16,7 @@ import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core
 import { msg } from "@lingui/core/macro";
 import { NOTICE_KEYS, type NoticeKey, type NoticeParams, type NoticeValueKind, type StoredNoticeWords } from "@shared/noticeKeys";
 import { formatNoticeList } from "@shared/noticeList";
+import { momentWords } from "@shared/noticeMoment";
 import { civilDayWords } from "@shared/seasonPlans";
 import { AREA_NOTICE_WORDS } from "./noticeAreas";
 
@@ -68,13 +69,18 @@ const HAND_NOTICE_WORDS = {
 export const NOTICE_KEY_WORDS: Readonly<Record<NoticeKey, NoticeKeyWords>> = { ...HAND_NOTICE_WORDS, ...AREA_NOTICE_WORDS };
 
 /** The values as the reader reads them: a day in their language, an empty name as the words that stand for it. */
-function valuesFor(key: NoticeKey, params: NoticeParams, i18n: I18n): Record<string, string | number> {
+function valuesFor(key: NoticeKey, params: NoticeParams, i18n: I18n, zone?: string): Record<string, string | number> {
   const out: Record<string, string | number> = {};
   const words = NOTICE_KEY_WORDS[key];
   for (const [name, kind] of Object.entries(NOTICE_KEYS[key].values) as [string, NoticeValueKind][]) {
     const v = params[name];
     if (kind === "day") out[name] = civilDayWords(String(v), i18n.locale);
-    else if (kind === "list" || kind === "commaList") out[name] = Array.isArray(v) ? formatNoticeList(v, i18n.locale, kind) : String(v ?? "").trim();
+    else if (kind === "moment") {
+      // The day in the VILLAGE's zone (stored with the notice), in the reader's words; never the device's zone. A browser that cannot read the zone throws, and the stored English stands.
+      const said = momentWords(v, zone, i18n.locale);
+      if (said === null) throw new Error(`moment:${name}`);
+      out[name] = said;
+    } else if (kind === "list" || kind === "commaList") out[name] = Array.isArray(v) ? formatNoticeList(v, i18n.locale, kind) : String(v ?? "").trim();
     else if (kind === "text" && !String(v ?? "").trim() && words.fallback?.[name]) out[name] = i18n._(words.fallback[name]);
     else out[name] = kind === "text" ? String(v ?? "").trim() : (v as number);
   }
@@ -92,7 +98,12 @@ export function localizeNotice<N extends WordedNotice>(n: N, i18n: I18n = appI18
   const w = n.words;
   if (!w || !Object.prototype.hasOwnProperty.call(NOTICE_KEY_WORDS, w.key)) return n;
   const words = NOTICE_KEY_WORDS[w.key];
-  const values = valuesFor(w.key, w.params, i18n);
+  let values: Record<string, string | number>;
+  try {
+    values = valuesFor(w.key, w.params, i18n, w.zone);
+  } catch {
+    return n;
+  }
   const own = new Set(w.own ?? []);
   return {
     ...n,

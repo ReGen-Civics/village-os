@@ -176,6 +176,7 @@ export function register(app: Express, deps: Deps): void {
       keySuffix: "open",
       except: [user.id],
       roll: setup.electorate.map((e) => e.userId),
+      words: { key: "vote.badgeAsked", params: { title, closes: result.ballot.closesAt } },
     });
     res.json({ success: true, ballot: await deps.serveBallot(result.ballot, user.id) });
   });
