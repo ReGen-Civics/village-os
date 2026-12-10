@@ -28530,6 +28530,11 @@ msgctxt "role draft goal"
 msgid "Done"
 msgstr "Done"
 
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, title"
+msgid "Reads are open for the agent of whoever holds {roleName}"
+msgstr "Reads are open for the agent of whoever holds {roleName}"
+
 #: client/src/components/canvas/CanvasFrameAdopt.tsx
 msgctxt "the Adopt frame of a canvas block"
 msgid "Adopt: suggestions on {name}"
@@ -34610,6 +34615,11 @@ msgctxt "server message: carry across"
 msgid "Say who moves and to which role."
 msgstr "Say who moves and to which role."
 
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, body"
+msgid "That role's agent reads only the paths a person lists for agents."
+msgstr "That role's agent reads only the paths a person lists for agents."
+
 #: client/src/components/hiddenMap/CaptureForm.tsx
 msgid "Choose where this is first."
 msgstr "Choose where this is first."
@@ -40500,6 +40510,11 @@ msgstr "Held by"
 msgctxt "moon recap: PACK_WORDS: button"
 msgid "Import from Claude"
 msgstr "Import from Claude"
+
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, title"
+msgid "Full access is on for the agent of whoever holds {roleName}"
+msgstr "Full access is on for the agent of whoever holds {roleName}"
 
 #: client/src/pages/WorkWithUs.tsx
 msgctxt "work with us, the four ways to be paid when the config could not be read, name"
@@ -52815,6 +52830,11 @@ msgctxt "map blank slate, button when no draft is waiting"
 msgid "Open the map to draw it"
 msgstr "Open the map to draw it"
 
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, body"
+msgid "That role's agent is back to the paths a person lists for agents, and the changes the village approved one by one."
+msgstr "That role's agent is back to the paths a person lists for agents, and the changes the village approved one by one."
+
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, reports queue, toast after a report is dismissed"
 msgid "Dismissed"
@@ -58852,6 +58872,11 @@ msgstr "What it is for"
 msgctxt "sera compare"
 msgid "removed:"
 msgstr "removed:"
+
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, title"
+msgid "Reads are closed again for the agent of the full-access role"
+msgstr "Reads are closed again for the agent of the full-access role"
 
 #: client/src/lib/serverWords/families/fix.ts
 msgctxt "server message: fix thanks"
@@ -70036,6 +70061,11 @@ msgctxt "CommsSetupWords, placeholder"
 msgid "one@example.org, two@example.org"
 msgstr "one@example.org, two@example.org"
 
+#: client/src/lib/noticeAreas/ballot.ts
+msgctxt "notice ballot, body"
+msgid "The vote carried earlier and the step that carries it out stopped with an error. It has now taken effect."
+msgstr "The vote carried earlier and the step that carries it out stopped with an error. It has now taken effect."
+
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
 msgctxt "greenhouse dial card, who may change it"
 msgid "Someone else holds the power to turn the village's dials. Ask them, or propose the change to the village."
@@ -70584,6 +70614,11 @@ msgstr "Not settled"
 msgctxt "applicant onboarding: listEmpty"
 msgid "No proposal is waiting."
 msgstr "No proposal is waiting."
+
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, title"
+msgid "Reads are closed again for the agent of {roleName}"
+msgstr "Reads are closed again for the agent of {roleName}"
 
 #: client/src/pages/gameMechanicsConstitutionWords.ts
 msgctxt "constitution law \"Value is released by human consent, never by a timer\", title"
@@ -81137,6 +81172,11 @@ msgstr "Put the first items on the shelves and set your categories before going 
 msgctxt "edit words: the label over the platform's own words"
 msgid "The platform's words"
 msgstr "The platform's words"
+
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, body"
+msgid "That role's agent may now read the village's pages without a listed path, as a plain member reads them. Secrets, money, applicant data, contact details, sign-in, the agent list, voice and erasure records stay closed."
+msgstr "That role's agent may now read the village's pages without a listed path, as a plain member reads them. Secrets, money, applicant data, contact details, sign-in, the agent list, voice and erasure records stay closed."
 
 #: client/src/components/governance/VoteWidget.tsx
 #~ msgctxt "VoteWidget, p"
@@ -91830,6 +91870,11 @@ msgstr "Where it is set"
 msgctxt "ResourcesPanel, p"
 msgid "Opening a decision requires the co-creator stage or a role that grants it."
 msgstr "Opening a decision requires the co-creator stage or a role that grants it."
+
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, body"
+msgid "That role's agent may now make most admin changes through the connector, settings and email among them, each one approved in the chat with its recipients named, and recorded. Money, secrets, erasure, the veto and the agent accounts stay a person's act."
+msgstr "That role's agent may now make most admin changes through the connector, settings and email among them, each one approved in the chat with its recipients named, and recorded. Money, secrets, erasure, the veto and the agent accounts stay a person's act."
 
 #: client/src/components/governance/parsedChecks.ts
 msgctxt "role terms: a setting a check names"
@@ -113903,6 +113948,11 @@ msgctxt "moon recap: ADMIN_WORDS: rhythm.overridesHint"
 msgid "Move one moon's walkthrough or circle day, for a holiday or another meeting day. Leave a day empty to keep the usual one."
 msgstr "Move one moon's walkthrough or circle day, for a holiday or another meeting day. Leave a day empty to keep the usual one."
 
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, title"
+msgid "Full access is off for the agent of a role"
+msgstr "Full access is off for the agent of a role"
+
 #: client/src/components/yourList/ErasePrepPanel.tsx
 msgctxt "ErasePrepPanel, button"
 msgid "Not now"
@@ -122590,6 +122640,11 @@ msgstr "That didn't go through. Try again."
 msgctxt "proposal type cards, note on a kind of decision the village cannot open"
 msgid "This village cannot open that kind of decision yet."
 msgstr "This village cannot open that kind of decision yet."
+
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, title"
+msgid "Reads are open for the agent of whoever holds the full-access role"
+msgstr "Reads are open for the agent of whoever holds the full-access role"
 
 #: client/src/pages/RoleDraft.tsx
 msgid "This role has not written its aim yet."
@@ -136704,6 +136759,11 @@ msgctxt "road to launch, a stone's seeds"
 msgid "Keys and accounts"
 msgstr "Keys and accounts"
 
+#: client/src/lib/noticeAreas/ballot.ts
+msgctxt "notice ballot, title"
+msgid "Now in effect: {title}"
+msgstr "Now in effect: {title}"
+
 #: client/src/pages/ApplicationStatus.tsx
 msgctxt "applicant's application status, while you wait"
 msgid "Read the roles again"
@@ -144486,6 +144546,11 @@ msgstr "Advice is read by the circle and the member. It does not count toward co
 msgctxt "SaberraOutboxPanel, li, no leavers waiting"
 msgid "none waiting. When a member leaves, their items here are cleared and their code-name waits for Saberra to confirm a delete. Saberra has no delete endpoint yet, so it stays pending."
 msgstr "none waiting. When a member leaves, their items here are cleared and their code-name waits for Saberra to confirm a delete. Saberra has no delete endpoint yet, so it stays pending."
+
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, title"
+msgid "Full access is off for the agent of {roleName}"
+msgstr "Full access is off for the agent of {roleName}"
 
 #: client/src/components/governance/WizardField.tsx
 msgctxt "proposal wizard, the empty choice of a list"
