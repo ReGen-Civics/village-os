@@ -9355,6 +9355,11 @@ msgctxt "BridgePanel, p"
 msgid "Handed to a role ({0})"
 msgstr "Handed to a role ({0})"
 
+#: client/src/lib/noticeAreas/quest.ts
+msgctxt "notice quest, body"
+msgid "The claim was declined or cleared. The quest is open again."
+msgstr "The claim was declined or cleared. The quest is open again."
+
 #: client/src/pages/gameMechanicsDialWords4.ts
 msgctxt "game variable org.nudge_book_days, label"
 msgid "Days before an applicant is reminded to book a conversation"
@@ -11325,6 +11330,11 @@ msgstr "Circle"
 msgctxt "ArchetypesPanel, h3"
 msgid "Character classes"
 msgstr "Character classes"
+
+#: client/src/lib/noticeAreas/comms.ts
+msgctxt "notice comms, title"
+msgid "{title} has ended. Write the recap while it is fresh."
+msgstr "{title} has ended. Write the recap while it is fresh."
 
 #: client/src/components/admin/comms/CommsSetupEditors.tsx
 msgctxt "mail settings, sending domain: button to take back the confirmation"
@@ -15513,6 +15523,11 @@ msgctxt "admin typography: what the headings font is for"
 msgid "The village's voice at full volume."
 msgstr "The village's voice at full volume."
 
+#: client/src/lib/noticeAreas/hidden.ts
+msgctxt "notice hidden, body"
+msgid "Enough of your places are vouched for. Every place the members have logged is yours to explore."
+msgstr "Enough of your places are vouched for. Every place the members have logged is yours to explore."
+
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
 msgctxt "greenhouse dial card, at an empty default, brief"
 msgid "Now blank. Default."
@@ -16953,6 +16968,11 @@ msgstr "Account"
 msgctxt "four ways to build: a venture, what you bring"
 msgid "Your business, your experience and what you invest in it."
 msgstr "Your business, your experience and what you invest in it."
+
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, title"
+msgid "You both said yes"
+msgstr "You both said yes"
 
 #: client/src/components/places/PlaceGallery.tsx
 msgctxt "place page"
@@ -21367,6 +21387,11 @@ msgctxt "moon recap: MOON_WORDS: newRole"
 msgid "A role that should exist"
 msgstr "A role that should exist"
 
+#: client/src/lib/noticeAreas/stays.ts
+msgctxt "notice stays, body"
+msgid "Nightly credits have stopped posting. Please settle up with the stewards."
+msgstr "Nightly credits have stopped posting. Please settle up with the stewards."
+
 #: client/src/config/navWords.ts
 msgctxt "site menu: a folder"
 msgid "Running the village"
@@ -22915,6 +22940,11 @@ msgctxt "constitution law \"Money flows in, never out\", plain"
 msgid "Real money can buy the village's credit tokens, but no token can ever be sold back for money. There is no cash-out path, and adding one is not a setting: it is what keeps village credits from becoming securities."
 msgstr "Real money can buy the village's credit tokens, but no token can ever be sold back for money. There is no cash-out path, and adding one is not a setting: it is what keeps village credits from becoming securities."
 
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, body"
+msgid "No hurry. It returns to the pool on its own if you let it be."
+msgstr "No hurry. It returns to the pool on its own if you let it be."
+
 #. placeholder {0}: goals.length
 #: client/src/pages/SeasonalFestivals.tsx
 msgctxt "seasonal festivals: how many of the season's goals the village has reached"
@@ -23077,6 +23107,11 @@ msgstr "On, proposals sent to the anchor circle for consent run in full (asks, n
 msgctxt "go live plan, account or tool railway, what it costs"
 msgid "Railway charges for what a deployment uses. This repository records no figure, so read Railway's own pricing before you commit to it."
 msgstr "Railway charges for what a deployment uses. This repository records no figure, so read Railway's own pricing before you commit to it."
+
+#: client/src/lib/noticeAreas/moderation.ts
+msgctxt "notice moderation, title"
+msgid "A photograph on the map was flagged for review"
+msgstr "A photograph on the map was flagged for review"
 
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, button"
@@ -29806,6 +29841,11 @@ msgctxt "vote agreement bar, spoken reading, exactly on the line of a strict vot
 msgid "Agreement is resting exactly on {needs}, and this vote needs more than that"
 msgstr "Agreement is resting exactly on {needs}, and this vote needs more than that"
 
+#: client/src/lib/noticeAreas/library.ts
+msgctxt "notice library, title"
+msgid "{award} library credit(s) for your donation, thank you"
+msgstr "{award} library credit(s) for your donation, thank you"
+
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: MY_MOON_WORDS: carriedTimes"
 msgid "{n, plural, one {Carried once} other {Carried # times}}"
@@ -32380,6 +32420,11 @@ msgctxt "EventsAdminPanel, button that shows a gathering's answers"
 msgid "Answers"
 msgstr "Answers"
 
+#: client/src/lib/noticeAreas/badge.ts
+msgctxt "notice badge, title"
+msgid "What \"{name}\" carries has changed"
+msgstr "What \"{name}\" carries has changed"
+
 #: client/src/components/geneKeys/GeneKeysLines.tsx
 msgctxt "gene keys lines card, controls, button that lets session cards read you"
 msgid "Read me on session cards"
@@ -32824,6 +32869,11 @@ msgstr "Your companions"
 msgctxt "role card panels: pasteLabel"
 msgid "Your role description, or a role card"
 msgstr "Your role description, or a role card"
+
+#: client/src/lib/noticeAreas/quest.ts
+msgctxt "notice quest, body"
+msgid "Your next step, who to talk to and your crew link are on the quest."
+msgstr "Your next step, who to talk to and your crew link are on the quest."
 
 #: client/src/components/proposals/ChangeCard.tsx
 msgctxt "proposed changes"
@@ -36510,6 +36560,11 @@ msgctxt "server message: village brain admin"
 msgid "There is nothing written there yet"
 msgstr "There is nothing written there yet"
 
+#: client/src/lib/noticeAreas/stays.ts
+msgctxt "notice stays, title"
+msgid "{amount} stay credit(s) arrived, see you soon"
+msgstr "{amount} stay credit(s) arrived, see you soon"
+
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, h3"
 msgid "These stay"
@@ -38297,6 +38352,11 @@ msgstr "Checking how to join..."
 msgctxt "set password form, submit button while saving"
 msgid "Saving…"
 msgstr "Saving…"
+
+#: client/src/lib/noticeAreas/quest.ts
+msgctxt "notice quest, title"
+msgid "You took on {title}"
+msgstr "You took on {title}"
 
 #: client/src/components/admin/MapChipsPanel.tsx
 msgctxt "map chips, source option"
@@ -71470,6 +71530,11 @@ msgctxt "the Tower, automatic, Turn off in one line, brief"
 msgid "Stops it. Nobody told."
 msgstr "Stops it. Nobody told."
 
+#: client/src/lib/noticeAreas/stays.ts
+msgctxt "notice stays, title"
+msgid "{credits} stay credit(s) added to your balance"
+msgstr "{credits} stay credit(s) added to your balance"
+
 #. placeholder {0}: e.name
 #: client/src/components/admin/PortalVisitorsTab.tsx
 msgctxt "admin portal visitors: invite to join done"
@@ -73926,6 +73991,11 @@ msgstr "Path emails"
 msgctxt "open proposal decide: invitationSent"
 msgid "The invitation went to them by email on {when}."
 msgstr "The invitation went to them by email on {when}."
+
+#: client/src/lib/noticeAreas/rite.ts
+msgctxt "notice rite, title"
+msgid "{name} asked to join with your code"
+msgstr "{name} asked to join with your code"
 
 #: client/src/components/modules/builderWords.ts
 msgctxt "module builder journey"
@@ -78305,6 +78375,11 @@ msgctxt "the Store, thanks for fixes: the settings' heading"
 msgid "Settings"
 msgstr "Settings"
 
+#: client/src/lib/noticeAreas/badge.ts
+msgctxt "notice badge, title"
+msgid "Your warning “{badgeName}” has expired, restrictions lifted"
+msgstr "Your warning “{badgeName}” has expired, restrictions lifted"
+
 #: client/src/components/governance/SeatSettingsFields.tsx
 msgctxt "SeatSettingsFields, label"
 msgid "Lowest"
@@ -78370,6 +78445,11 @@ msgstr "Crowdpool"
 msgctxt "keep the document, do not delete"
 msgid "Keep it"
 msgstr "Keep it"
+
+#: client/src/lib/noticeAreas/library.ts
+msgctxt "notice library, title"
+msgid "\"{itemName}\" was due {daysOver} day(s) ago, bring it home"
+msgstr "\"{itemName}\" was due {daysOver} day(s) ago, bring it home"
 
 #: client/src/pages/TodayCard.tsx
 msgctxt "today's card: the chip on the card, the Moon passes its gate today"
@@ -82707,6 +82787,11 @@ msgctxt "guide feedback: what the guide heard, a screenshot"
 msgid "With your screenshot."
 msgstr "With your screenshot."
 
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, body"
+msgid "Someone here may be a good match. Read why, then say yes or not now."
+msgstr "Someone here may be a good match. Read why, then say yes or not now."
+
 #: client/src/pages/OAuthAuthorize.tsx
 msgctxt "agent sign-in page, what a tool may do, one line per permission"
 msgid "Let my Claude add agenda items to my circles' library"
@@ -84140,6 +84225,11 @@ msgstr "An override asks the highest bar this platform ships."
 msgctxt "outside service review, a kind of difference, starting a sentence"
 msgid "Roles"
 msgstr "Roles"
+
+#: client/src/lib/noticeAreas/quest.ts
+msgctxt "notice quest, title"
+msgid "A steward said no to your quest idea"
+msgstr "A steward said no to your quest idea"
 
 #: client/src/pages/ConsentNew.tsx
 msgctxt "consent between meetings: the send button"
@@ -90104,6 +90194,11 @@ msgstr "Nothing beyond what every member can do."
 msgctxt "task board: waitingCard.count"
 msgid "{n, plural, one {One task waits on you.} other {# tasks wait on you.}}"
 msgstr "{n, plural, one {One task waits on you.} other {# tasks wait on you.}}"
+
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, title"
+msgid "Your intent is about to rest"
+msgstr "Your intent is about to rest"
 
 #: client/src/lib/serverWords/families/recording.ts
 msgctxt "server message: recording"
@@ -103196,6 +103291,11 @@ msgctxt "go live plan, how much something is needed: required"
 msgid "Required"
 msgstr "Required"
 
+#: client/src/lib/noticeAreas/quest.ts
+msgctxt "notice quest, title"
+msgid "Your quest idea is on the board"
+msgstr "Your quest idea is on the board"
+
 #: client/src/components/road/VoteHere.tsx
 #: client/src/pages/JourneyToLaunch.tsx
 msgctxt "JourneyToLaunch, confirm before opening the launch vote of a village already issuing"
@@ -105304,6 +105404,11 @@ msgstr "Webhook log (latest {0})"
 msgctxt "Wallet, p"
 msgid "One room, one ledger: every token the village lives by leaves its thread here, the way roots share water under a forest floor."
 msgstr "One room, one ledger: every token the village lives by leaves its thread here, the way roots share water under a forest floor."
+
+#: client/src/lib/noticeAreas/moderation.ts
+msgctxt "notice moderation, title"
+msgid "Someone asked for a photograph of themselves to come down"
+msgstr "Someone asked for a photograph of themselves to come down"
 
 #: client/src/components/yourList/ErasePrepPanel.tsx
 msgctxt "ErasePrepPanel, button"
@@ -108227,6 +108332,11 @@ msgstr "Reading the list."
 msgctxt "Spring plot, the guide's lines at the DNS stones step"
 msgid "Come back later, or check the sky now. Everything you planted stays planted."
 msgstr "Come back later, or check the sky now. Everything you planted stays planted."
+
+#: client/src/lib/noticeAreas/hidden.ts
+msgctxt "notice hidden, title"
+msgid "Your map is open"
+msgstr "Your map is open"
 
 #: client/src/pages/GovernanceNow.tsx
 msgctxt "governance now: newcomer"
@@ -117279,6 +117389,11 @@ msgctxt "review inbox: a row, the door"
 msgid "Read the proposal"
 msgstr "Read the proposal"
 
+#: client/src/lib/noticeAreas/moderation.ts
+msgctxt "notice moderation, title"
+msgid "Your report has been reviewed"
+msgstr "Your report has been reviewed"
+
 #: client/src/components/governance/now/GovernanceTabs.tsx
 #~ msgctxt "governance: a view"
 #~ msgid "How we decide"
@@ -118174,6 +118289,11 @@ msgstr "September"
 msgctxt "server message: saberra"
 msgid "The sync stopped on an error in this village's server."
 msgstr "The sync stopped on an error in this village's server."
+
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, body"
+msgid "The thread is open. Say hello in your own words."
+msgstr "The thread is open. Say hello in your own words."
 
 #. placeholder {0}: matched.length
 #: client/src/components/admin/VariablesTab.tsx
@@ -119681,6 +119801,11 @@ msgid "FORGET {0}. This ends every holding in their name and erases their name a
 msgstr "FORGET {0}. This ends every holding in their name and erases their name and notes from this role's history, past entries included. It cannot be undone.\n"
 "\n"
 "Type their name exactly to confirm:"
+
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, body"
+msgid "Renew it on the Introductions page, or let it go quietly."
+msgstr "Renew it on the Introductions page, or let it go quietly."
 
 #: client/src/components/roleEdit/RoleEditor.tsx
 msgctxt "role editor"
@@ -130230,6 +130355,11 @@ msgctxt "profile import, a role was tagged with a need"
 msgid "Tagged."
 msgstr "Tagged."
 
+#: client/src/lib/noticeAreas/quest.ts
+msgctxt "notice quest, title"
+msgid "Your claim on \"{questTitle}\" was released"
+msgstr "Your claim on \"{questTitle}\" was released"
+
 #: client/src/components/geneKeys/CircleLines.tsx
 msgctxt "CircleLines, h4"
 msgid "Our six lines"
@@ -132124,6 +132254,11 @@ msgstr "Picture"
 msgctxt "heading over a module's settings"
 msgid "Its settings"
 msgstr "Its settings"
+
+#: client/src/lib/noticeAreas/moderation.ts
+msgctxt "notice moderation, body"
+msgid "A steward read what you flagged and closed the report. What follows stays between them and the person involved."
+msgstr "A steward read what you flagged and closed the report. What follows stays between them and the person involved."
 
 #: client/src/components/admin/gate/CardTimeline.tsx
 msgctxt "admin gate story, links to the member's own application"
@@ -134426,6 +134561,11 @@ msgstr "Morning, {firstName}."
 msgctxt "game variable gratitude.require_message, description"
 msgid "When on, Gratitude cannot be sent silently. The message is what makes recognition mean something to the person receiving it."
 msgstr "When on, Gratitude cannot be sent silently. The message is what makes recognition mean something to the person receiving it."
+
+#: client/src/lib/noticeAreas/stays.ts
+msgctxt "notice stays, title"
+msgid "+{credits} stay credit(s) for \"{questTitle}\""
+msgstr "+{credits} stay credit(s) for \"{questTitle}\""
 
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: MY_MOON_WORDS: saveGoals"
@@ -139033,6 +139173,11 @@ msgctxt "submission handling, save did not go through"
 msgid "That did not save. Nothing was changed."
 msgstr "That did not save. Nothing was changed."
 
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, title"
+msgid "An introduction is waiting for you"
+msgstr "An introduction is waiting for you"
+
 #: client/src/components/priorities/PriorityBoard.tsx
 msgctxt "priority board, no role owns this item"
 msgid "No owner role"
@@ -141761,6 +141906,11 @@ msgstr "What one credit is worth when a venture redeems"
 msgctxt "module card, details toggle"
 msgid "Hide details"
 msgstr "Hide details"
+
+#: client/src/lib/noticeAreas/stays.ts
+msgctxt "notice stays, title"
+msgid "Your stay balance is past the grace window"
+msgstr "Your stay balance is past the grace window"
 
 #: client/src/pages/Governance.tsx
 msgctxt "governance page: the canvas"
@@ -151695,6 +151845,11 @@ msgctxt "CloseBeat, dt"
 msgid "Yes"
 msgstr "Yes"
 
+#: client/src/lib/noticeAreas/comms.ts
+msgctxt "notice comms, title"
+msgid "{firstName} has been on the {pathName} path for three weeks. Write to them."
+msgstr "{firstName} has been on the {pathName} path for three weeks. Write to them."
+
 #: client/src/components/openWork/QuestsComingSoon.tsx
 msgctxt "quests coming soon banner: the one line under the heading"
 msgid "These are examples of the quests to come. Have one in mind?"
@@ -153553,6 +153708,11 @@ msgstr "Introductions open at the member stage, or during an active stay"
 msgctxt "profile journey, name of a section, listed when it fails to load"
 msgid "Your Progression"
 msgstr "Your Progression"
+
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, title"
+msgid "An introduction is still waiting"
+msgstr "An introduction is still waiting"
 
 #: client/src/components/admin/HiddenMapConfigPanel.tsx
 msgid "The map's words and quests"
