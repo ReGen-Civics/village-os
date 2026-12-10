@@ -685,6 +685,22 @@ export async function settledAddress(page, { quietMs = 750, capMs = 10000 } = {}
   }
 }
 
+/**
+ * A locator's box once it has stopped moving: two readings 150 ms apart that agree within a pixel, read for at most
+ * about three seconds (then the last reading). A layout that is still settling moves a target between the reading and
+ * the press, so a press aimed at the first reading can land beside the target.
+ */
+async function settledBox(page, locator) {
+  let last = await locator.boundingBox();
+  for (let i = 0; i < 20; i++) {
+    await page.waitForTimeout(150);
+    const now = await locator.boundingBox();
+    if (last && now && Math.abs(now.x - last.x) < 1 && Math.abs(now.y - last.y) < 1 && Math.abs(now.width - last.width) < 1 && Math.abs(now.height - last.height) < 1) return now;
+    last = now ?? last;
+  }
+  return last;
+}
+
 /** The two window sizes the garden's painted places are laid out at on a desk. */
 export const GARDEN_WIDTHS = [
   { width: 1440, height: 900 },
@@ -754,15 +770,26 @@ export async function checkGardenDoors(browser, opts, profileFor = (vp) => ({ vi
           continue;
         }
         await sprite.scrollIntoViewIfNeeded();
-        const box = await sprite.boundingBox();
-        const x = box.x + box.width / 2;
-        const y = box.y + box.height / 2;
+        // Aim where the door IS when the press lands, the way a person does. The grounds can still be settling (the strip
+        // under the map fills in after its read, and the map resizes), and a press aimed at an earlier box lands in the gap
+        // between places: on main that read as a door that would not open (8 to 10 Dec 2026, a different place each time).
+        const box = await settledBox(page, sprite);
+        let x = box.x + box.width / 2;
+        let y = box.y + box.height / 2;
         if (x < 0 || y < 0 || x > vp.width || y > vp.height) {
           rows.push({ width: vp.width, place: key, ok: false, why: `the painting's middle (${x.toFixed(0)}, ${y.toFixed(0)}) is outside the ${vp.width}x${vp.height} window` });
           continue;
         }
         await page.mouse.move(x, y);
         await page.waitForTimeout(250);
+        // Hovering opens the place's quick row. If the painting moved under the pointer, aim again at its new middle once.
+        const hovered = await settledBox(page, sprite);
+        if (Math.abs(hovered.x + hovered.width / 2 - x) > 2 || Math.abs(hovered.y + hovered.height / 2 - y) > 2) {
+          x = hovered.x + hovered.width / 2;
+          y = hovered.y + hovered.height / 2;
+          await page.mouse.move(x, y);
+          await page.waitForTimeout(250);
+        }
         // What stood at the press: the place it belongs to, and when it is no place's door, the element and its parents, so a
         // failure in CI names what covered the door (a font or a dated line can move the layout there and not here).
         const { top, hit } = await page.evaluate(({ x, y }) => {
