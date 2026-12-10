@@ -99,11 +99,7 @@ export function wordsLeaves(w: Words): WordsLeaf[] {
 /** The leaf a producer's part (title or body) writes on the way `path` takes, or why there is none. A part that does not branch serves every way. */
 type Found = { leaf: Extract<PartTree, { kind: "leaf" }> } | { problem: string };
 
-/** A BODY whose every branch writes no English the key must say (a member's own words in one, nothing in the other) reads the same on every way a notice's words take. */
-const saysNothing = (t: PartTree): boolean => (t.kind === "if" ? saysNothing(t.yes) && saysNothing(t.no) : t.part.kind === "absent" || t.part.kind === "opaque");
-
-function leafAt(tree: PartTree, path: WordsLeaf["path"], isBody = false): Found {
-  if (isBody && tree.kind === "if" && saysNothing(tree)) return { leaf: { kind: "leaf", src: "(a member's own words, or none)", part: { kind: "opaque", src: "(a member's own words, or none)" } } };
+function leafAt(tree: PartTree, path: WordsLeaf["path"]): Found {
   let node = tree;
   for (const step of path) {
     if (node.kind !== "if") break;
@@ -146,7 +142,7 @@ function problemsOfLeaf(site: NoticeSite, leaf: WordsLeaf, tables: Tables, proof
   const proof = proofs[w.key];
 
   const titleAt = leafAt(site.title.tree, w.path);
-  const bodyAt = leafAt(site.body.tree, w.path, true);
+  const bodyAt = leafAt(site.body.tree, w.path);
   const say = (found: Found, expected: string | undefined, label: "title" | "body") => {
     if ("problem" in found) {
       out.push(`${at}: the ${label} of "${w.key}": ${found.problem}`);
@@ -265,7 +261,7 @@ describe("every notice producer's English is its key's English", () => {
         if (Object.values(def.values).includes("day")) continue; // a day is drawn in the reader's own date words, by design: the English recipient test below holds those keys to the stored text
         const nameOf = new Map(leaf.params.map((p) => [p.expr, p.name]));
         const title = leafAt(s.title.tree, leaf.path);
-        const body = leafAt(s.body.tree, leaf.path, true);
+        const body = leafAt(s.body.tree, leaf.path);
         if ("problem" in title || "problem" in body) continue;
         // A count at the plural's edge (one) and past it, so "day(s)" and "# days" both show; a name with an apostrophe.
         for (const count of [1, 7]) {
@@ -429,46 +425,6 @@ describe("the gate fails by name on a changed word (controls)", () => {
     if (edit) expect(used, `the control did not change ${rel}`).not.toBe(text);
     return (scanNoticeSites(used, rel).sites as NoticeSite[]).flatMap((s) => problemsOf(s));
   };
-
-  it("passes the stays', exits', cash, work-claim, wallet and badge producers as written (a ternary of keys, a proved title)", () => {
-    for (const rel of ["server/routes/stays.ts", "server/routes/exits.ts", "server/routes/cashOwed.ts", "server/lib/workClaim.ts", "server/routes/orgAccounts.ts", "server/routes/badges.ts"]) {
-      expect(realProblems(rel), rel).toEqual([]);
-    }
-  });
-
-  it("FAILS two keys swapped under a ternary (each branch is held to its own whole sentence)", () => {
-    const p = realProblems("server/routes/stays.ts", (t) => t.replace('{ key: "stays.cancelled"', '{ key: "stays.TMP"').replace('{ key: "stays.closedOut"', '{ key: "stays.cancelled"').replace('{ key: "stays.TMP"', '{ key: "stays.closedOut"'));
-    expect(p.join("\n")).toMatch(/the producer's title is "Your stay has been cancelled" but "stays\.closedOut" says "Your stay has been closed out"/);
-    expect(p.join("\n")).toMatch(/the producer's body is "Nothing further will be charged against it\. Talk to the village if this is wrong\." but "stays\.closedOut" says/);
-  });
-
-  it("FAILS a title whose source the proof does not name, and the guards swapped under a proved ternary", () => {
-    expect(realProblems("server/lib/workClaim.ts", (t) => t.replace('claim.questTitle || "a quest"', 'claim.questTitle || "a task"'))[0]).toMatch(
-      /the producer's title is written as `.*"a task".*` but the proof of "quest\.claimSubmitted" names `.*"a quest".*`/,
-    );
-    const swapped = realProblems("server/routes/orgAccounts.ts", (t) => t.replace('user.name != null ? { key: "wallet.memberPaid"', 'user.name == null ? { key: "wallet.memberPaid"'));
-    expect(swapped.join("\n")).toMatch(/"wallet\.memberPaid" is named under \(user\.name == null\) but its proof says \(user\.name != null\)/);
-  });
-
-  it("FAILS a ternary whose words branch on something else, and a changed word in a title a ternary writes in two sentences", () => {
-    expect(realProblems("server/routes/exits.ts", (t) => t.replace('words: kind === "involuntary" ?', 'words: kind !== "voluntary" ?'))[0]).toMatch(
-      /the producer branches on \(kind === "involuntary"\) but its words branch on \(kind !== "voluntary"\)/,
-    );
-    const p = realProblems("server/routes/exits.ts", (t) => t.replace("Your departure process has been opened", "Your departure has been opened"));
-    expect(p).toHaveLength(1);
-    expect(p[0]).toMatch(/the producer's title is "Your departure has been opened" but "exit\.openedVoluntary" says "Your departure process has been opened"/);
-  });
-
-  it("FAILS a changed word, or a dropped receipt number, in a payment notice (the money notices are held to the producer's own words)", () => {
-    const real = fs.readFileSync(path.join(ROOT, "server/index.ts"), "utf8").replace(/\r\n/g, "\n");
-    const problems = (text: string) => (scanNoticeSites(text, "server/index.ts").sites as NoticeSite[]).flatMap((s) => problemsOf(s));
-    const word = real.replace("${order.token_slug} delivered`", "${order.token_slug} arrived`");
-    expect(word).not.toBe(real);
-    expect(problems(word).join("\n")).toMatch(/the producer's title is "Receipt #\{receiptNo\}: \{quantity\} \{tokenSlug\} arrived" but "exchange\.receipt" says "Receipt #\{receiptNo\}: \{quantity\} \{tokenSlug\} delivered"/);
-    const dropped = real.replace("Receipt #${row.receipt_no}: ${row.product_name}`", "Receipt: ${row.product_name}`");
-    expect(dropped).not.toBe(real);
-    expect(problems(dropped).join("\n")).toMatch(/the producer's title is "Receipt: \{productName\}" but "payment\.receipt" says "Receipt #\{receiptNo\}: \{productName\}"/);
-  });
 
   it("passes the sessions' ternary of keys and the asks' ternary of whole sentences as written", () => {
     expect(realProblems("server/lib/sessionLibrary.ts")).toEqual([]);

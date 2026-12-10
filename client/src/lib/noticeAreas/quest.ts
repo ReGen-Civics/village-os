@@ -15,14 +15,6 @@ export const QUEST_NOTICE_WORDS = {
     title: msg({ message: "Your claim on \"{questTitle}\" was released", context: "notice quest, title" }),
     body: msg({ message: "The claim was declined or cleared. The quest is open again.", context: "notice quest, body" }),
   },
-  "quest.claimSubmitted": {
-    title: msg({ message: "{name} submitted work on {questTitle}", context: "notice quest, title" }),
-    body: msg({ message: "Read what they did and consent when you are ready. Value moves when a steward says so.", context: "notice quest, body" }),
-  },
-  "quest.claimSubmittedUntitled": {
-    title: msg({ message: "{name} submitted work on a quest", context: "notice quest, title" }),
-    body: msg({ message: "Read what they did and consent when you are ready. Value moves when a steward says so.", context: "notice quest, body" }),
-  },
   "quest.claimTaken": {
     title: msg({ message: "You took on {title}", context: "notice quest, title" }),
     body: msg({ message: "Your next step, who to talk to and your crew link are on the quest.", context: "notice quest, body" }),

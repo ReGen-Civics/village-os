@@ -57,6 +57,30 @@ export function isSimple(e) {
   return false;
 }
 
+/** A condition that only reads, so it can be written twice (once in the English, once in `words`) and say the same both times. */
+export function isPureCondition(e) {
+  e = unwrap(e);
+  if (ts.isPrefixUnaryExpression(e)) return e.operator === ts.SyntaxKind.ExclamationToken && isPureCondition(e.operand);
+  if (e.kind === ts.SyntaxKind.TrueKeyword || e.kind === ts.SyntaxKind.FalseKeyword || e.kind === ts.SyntaxKind.NullKeyword) return true;
+  if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e) || ts.isNumericLiteral(e)) return true;
+  if (ts.isBinaryExpression(e)) {
+    const op = e.operatorToken.kind;
+    const ok =
+      op === ts.SyntaxKind.EqualsEqualsEqualsToken || op === ts.SyntaxKind.ExclamationEqualsEqualsToken || op === ts.SyntaxKind.EqualsEqualsToken || op === ts.SyntaxKind.ExclamationEqualsToken ||
+      op === ts.SyntaxKind.LessThanToken || op === ts.SyntaxKind.GreaterThanToken || op === ts.SyntaxKind.LessThanEqualsToken || op === ts.SyntaxKind.GreaterThanEqualsToken ||
+      op === ts.SyntaxKind.AmpersandAmpersandToken || op === ts.SyntaxKind.BarBarToken || op === ts.SyntaxKind.QuestionQuestionToken;
+    return ok && isPureCondition(e.left) && isPureCondition(e.right);
+  }
+  return isSimple(e);
+}
+
+/** The same, for a condition's source text (a tree keeps only the text). */
+export function isPureConditionText(text) {
+  const sf = ts.createSourceFile("cond.ts", "(" + text + ");", ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const st = sf.statements[0];
+  return !!st && ts.isExpressionStatement(st) && isPureCondition(st.expression);
+}
+
 /** Any string or template literal under the node whose text has two letters in a row: English a person could read. */
 function holdsEnglish(node) {
   let found = false;

@@ -18,20 +18,8 @@ msgstr "Su agente le pide su sí"
 # needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
 #: client/src/lib/noticeAreas/badge.ts
 msgctxt "notice badge, title"
-msgid "A warning was placed: {name}"
-msgstr "Se colocó una advertencia: {name}"
-
-# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
-#: client/src/lib/noticeAreas/badge.ts
-msgctxt "notice badge, title"
 msgid "Badge earned: {name}"
 msgstr "Insignia ganada: {name}"
-
-# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
-#: client/src/lib/noticeAreas/badge.ts
-msgctxt "notice badge, title"
-msgid "Badge received: {name}"
-msgstr "Insignia recibida: {name}"
 
 # needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
 #: client/src/lib/noticeAreas/badge.ts
@@ -50,18 +38,6 @@ msgstr "La aldea marcó como pagado su efectivo por {workTitle}"
 msgctxt "notice cash, title"
 msgid "The village paid your cash for {count} pieces of work"
 msgstr "La aldea pagó su efectivo por {count} trabajos"
-
-# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
-#: client/src/lib/noticeAreas/contact.ts
-msgctxt "notice contact, title"
-msgid "{name} wants to connect"
-msgstr "{name} quiere conectar con usted"
-
-# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
-#: client/src/lib/noticeAreas/contact.ts
-msgctxt "notice contact, title"
-msgid "{name} wants to connect about {roleName}"
-msgstr "{name} quiere conectar con usted por el rol {roleName}"
 
 # needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
 #: client/src/lib/noticeAreas/exchange.ts
@@ -112,18 +88,6 @@ msgid "New activity in \"{title}\""
 msgstr "Hay actividad nueva en \"{title}\""
 
 # needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
-#: client/src/lib/noticeAreas/library.ts
-msgctxt "notice library, title"
-msgid "\"{itemName}\" settled at the deadline: {released} credit(s) released"
-msgstr "\"{itemName}\" se saldó en la fecha límite: {released} crédito(s) liberado(s)"
-
-# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
-#: client/src/lib/noticeAreas/library.ts
-msgctxt "notice library, title"
-msgid "\"{itemName}\" settled at the deadline: {released} credit(s) released, {wearFee} wear"
-msgstr "\"{itemName}\" se saldó en la fecha límite: {released} crédito(s) liberado(s), {wearFee} por desgaste"
-
-# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
 #: client/src/lib/noticeAreas/payment.ts
 msgctxt "notice payment, body"
 msgid "The hold on your account has been lifted. Booking and paying work as before."
@@ -152,12 +116,6 @@ msgstr "Lea lo que hizo y dé su consentimiento cuando esté listo. El valor se 
 msgctxt "notice quest, title"
 msgid "{name} submitted work on {questTitle}"
 msgstr "{name} entregó trabajo en {questTitle}"
-
-# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
-#: client/src/lib/noticeAreas/quest.ts
-msgctxt "notice quest, title"
-msgid "{name} submitted work on a quest"
-msgstr "{name} entregó trabajo en una misión"
 
 # needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
 #: client/src/lib/noticeAreas/redemption.ts
@@ -230,45 +188,3 @@ msgstr "Su estadía está activa, {amount} {tokenName} por noche"
 msgctxt "notice thanks, title"
 msgid "{name} sent a heart on your post"
 msgstr "{name} envió un corazón a su publicación"
-
-# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
-#: client/src/lib/noticeAreas/thanks.ts
-msgctxt "notice thanks, title"
-msgid "{name} sent you appreciation"
-msgstr "{name} le envió su aprecio"
-
-# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
-#: client/src/lib/noticeAreas/thanks.ts
-msgctxt "notice thanks, title"
-msgid "{name} thanked you"
-msgstr "{name} le dio las gracias"
-
-# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
-#: client/src/lib/noticeAreas/thanks.ts
-msgctxt "notice thanks, title"
-msgid "Someone thanked you"
-msgstr "Alguien le dio las gracias"
-
-# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
-#: client/src/lib/noticeAreas/wallet.ts
-msgctxt "notice wallet, title"
-msgid "{name} paid {to} {payment}"
-msgstr "{name} pagó {payment} a {to}"
-
-# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
-#: client/src/lib/noticeAreas/wallet.ts
-msgctxt "notice wallet, title"
-msgid "{name} sent you {amount} {tokenName}"
-msgstr "{name} le envió {amount} {tokenName}"
-
-# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
-#: client/src/lib/noticeAreas/wallet.ts
-msgctxt "notice wallet, title"
-msgid "A member paid {to} {payment}"
-msgstr "Un miembro pagó {payment} a {to}"
-
-# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
-#: client/src/lib/noticeAreas/wallet.ts
-msgctxt "notice wallet, title"
-msgid "Someone sent you {amount} {tokenName}"
-msgstr "Alguien le envió {amount} {tokenName}"

@@ -173,6 +173,7 @@ import {
 } from "./stewardship";
 import { villageHeldCapabilities } from "./capabilityHolding";
 import { makeSteward } from "./stewardTitle";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
 export interface LaunchSeatingDeps {
   pool: Pool;
@@ -195,6 +196,7 @@ export interface LaunchSeatingDeps {
     link?: string | null;
     actorUserId?: string | null;
     dedupeKey: string;
+    words?: NoticeWordsRef | null;
   }): Promise<unknown>;
   /** One line on the public pulse. */
   addActivity(text: string, entityRef: string): Promise<void>;
@@ -462,6 +464,7 @@ export async function seatFoundersAtLaunch(deps: LaunchSeatingDeps): Promise<Lau
       // The same key shape `role_seat` uses, on an id derived from the member
       // so a retried close computes the same one and rings nobody twice.
       dedupeKey: `role:${stewardHoldingId(userId)}`,
+      words: { key: "role.villageStartedItsGame", params: { roleName: STEWARD_ROLE_NAME, endsOn: term.endsOn } },
     });
     deps.audit(`role:seated-at-launch:${STEWARD_ROLE_ID}:${userId}:${deps.ballotId}`);
   }

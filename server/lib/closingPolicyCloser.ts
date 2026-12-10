@@ -25,6 +25,7 @@ import type { CloseRouting } from "./applyDue";
 import { readConfigDocument } from "../repos/appConfigDocs";
 import { withExitPolicyLock } from "./exitPolicyWrites";
 import { adoptedByClosingBallot, closingProposalKeyFor } from "./closingPolicy";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
 export interface ClosingPolicyCloserDeps {
   getPool: () => Pool;
@@ -38,6 +39,7 @@ export interface ClosingPolicyCloserDeps {
     link?: string | null;
     actorUserId?: string | null;
     dedupeKey: string;
+    words?: NoticeWordsRef | null;
   }) => Promise<unknown>;
   notifyAdmins: (kind: string, text: string, dedupeKey: string) => Promise<unknown>;
   addActivity: (
@@ -71,6 +73,7 @@ export function closingPolicyCloser(deps: ClosingPolicyCloserDeps) {
         link: deps.ballotLink(b),
         actorUserId: actorId,
         dedupeKey: `bal:${b.id}:closing-not-carried`,
+        words: outcome === "no_quorum" ? { key: "governance.tooFewVillageVotedChange", params: { title: b.title } } : { key: "governance.villageDidNotCarry", params: { title: b.title, outcomeNote } },
       });
       return out;
     }
@@ -110,6 +113,7 @@ export function closingPolicyCloser(deps: ClosingPolicyCloserDeps) {
       link: deps.ballotLink(b),
       actorUserId: actorId,
       dedupeKey: `bal:${b.id}:closing-carried`,
+      words: { key: "governance.villageCarriedExitPolicy", params: { title: b.title } },
     });
     await deps.addActivity("governance", "The village adopted new words for what closing it means, by its own vote.", {
       actorUserId: actorId,

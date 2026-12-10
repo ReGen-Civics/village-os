@@ -17,10 +17,4 @@ export const LIBRARY_NOTICE_WORDS = {
   "library.overdue": {
     title: msg({ message: "\"{itemName}\" was due {daysOver} day(s) ago, bring it home", context: "notice library, title" }),
   },
-  "library.settledDeadline": {
-    title: msg({ message: "\"{itemName}\" settled at the deadline: {released} credit(s) released", context: "notice library, title" }),
-  },
-  "library.settledDeadlineWear": {
-    title: msg({ message: "\"{itemName}\" settled at the deadline: {released} credit(s) released, {wearFee} wear", context: "notice library, title" }),
-  },
 } as const satisfies Readonly<Record<keyof typeof LIBRARY_NOTICE_KEYS, { title: MessageDescriptor; body?: MessageDescriptor }>>;

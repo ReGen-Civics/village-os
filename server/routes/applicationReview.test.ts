@@ -226,12 +226,12 @@ describe.skipIf(!configured)("application review, on a real schema", () => {
   };
 
   /** Send and confirm an application for the Lead Steward from `email`. Answers the id and what the confirm said. */
-  const confirmed = async (email: string, roles: string[] = [gate]) => {
+  const confirmed = async (email: string, roles: string[] = [gate], name = "Rowan Field") => {
     const before = state.sent.length;
     const r = await call(
       "POST",
       "/api/open-proposals",
-      { name: "Rowan Field", email, roles: roles.map((roleId, i) => ({ roleId, note: "I keep books for a living.", ...(i ? { commitmentPct: 50 } : {}) })), why: "I want to hold the money well.", aim: "A clear budget by the next moon." },
+      { name, email, roles: roles.map((roleId, i) => ({ roleId, note: "I keep books for a living.", ...(i ? { commitmentPct: 50 } : {}) })), why: "I want to hold the money well.", aim: "A clear budget by the next moon." },
       null,
     );
     expect(r.status, JSON.stringify(r.body)).toBe(200);
@@ -285,6 +285,14 @@ describe.skipIf(!configured)("application review, on a real schema", () => {
   };
 
   describe("at confirm, the role's interviewers become the application's", () => {
+    it("asks the first interviewer in the same words when the applicant gave no name to greet them by", async () => {
+      const { id } = await confirmed("nameless@example.test", [gate], "nameless@example.test");
+      const turns = state.notices.filter((n) => n.type === "application_interview_turn" && n.dedupeKey === `app:${id}:iv:1:${IA.id}`);
+      expect(turns).toHaveLength(1);
+      const { words: _words, ...english } = turns[0] as any;
+      expect(english).toEqual({ userId: IA.id, type: "application_interview_turn", title: "An applicant is waiting to talk with you for 60 minutes", body: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", link: expect.any(String), actorUserId: null, dedupeKey: `app:${id}:iv:1:${IA.id}` });
+    });
+
     it("copies them in order with their minutes and the final flag, asks only the first, and stamps the steps", async () => {
       const { id } = await confirmed("order@example.test");
       const ivs = await interviews(id);
@@ -298,6 +306,9 @@ describe.skipIf(!configured)("application review, on a real schema", () => {
       expect(await stepKinds(id)).toContain("confirmed");
       const turns = state.notices.filter((n) => n.type === "application_interview_turn");
       expect(turns.map((n) => [n.userId, n.dedupeKey])).toEqual([[IA.id, `app:${id}:iv:1:${IA.id}`]]);
+      // THE STORED ENGLISH, word for word (`words` rides beside it and is held by the gate).
+      const { words: _words, ...english } = turns[0] as any;
+      expect(english).toEqual({ userId: IA.id, type: "application_interview_turn", title: "Rowan is waiting to talk with you for 60 minutes", body: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", link: expect.any(String), actorUserId: null, dedupeKey: `app:${id}:iv:1:${IA.id}` });
       // CONTROL: the second interviewer has not been asked.
       expect(state.notices.some((n) => n.userId === IB.id && n.type === "application_interview_turn")).toBe(false);
     });
@@ -451,6 +462,13 @@ describe.skipIf(!configured)("application review, on a real schema", () => {
       expect(rows.length).toBeGreaterThan(0);
       expect(await stepKinds(id)).toEqual(expect.arrayContaining(["scores_in", "to_circle", "consent"]));
       expect(state.notices.some((n) => n.type === "open_role_proposal_consent_ask")).toBe(true);
+      // THE STORED ENGLISH of the ask that follows the conversations, word for word (`words` rides beside it and is held by the gate).
+      const told = state.notices.filter((n) => n.type === "open_role_proposal_consent_ask" && n.dedupeKey.startsWith(`op:${id}:ask:`));
+      expect(told.length).toBeGreaterThan(0);
+      for (const n of told) {
+        const { words: _words, ...english } = n as any;
+        expect(english).toEqual({ userId: expect.any(String), type: "open_role_proposal_consent_ask", title: "Consent is asked for Lead Steward", body: expect.stringMatching(/^The conversations are written up\. Consent or object by \d{4}-\d{2}-\d{2}\.( Team Support Role is held by an AI agent and not asked: consent is a human act\.)?$/), link: expect.any(String), actorUserId: null, dedupeKey: `op:${id}:ask:${n.userId}` });
+      }
     });
   });
 

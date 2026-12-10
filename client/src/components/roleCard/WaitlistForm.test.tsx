@@ -33,7 +33,8 @@ const roles = [
 const fill = () => {
   fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ana@example.org" } });
   fireEvent.change(screen.getByLabelText("WhatsApp number (optional)"), { target: { value: "‪+506 8888 8888‬" } });
-  fireEvent.click(screen.getByLabelText(/Yes, write to me/));
+  // The consent tick starts ticked (the lead, 10 Dec 2026), so filling the form leaves it alone.
+  expect((screen.getByLabelText(/Yes, write to me/) as HTMLInputElement).checked).toBe(true);
 };
 
 describe("the waitlist form", () => {

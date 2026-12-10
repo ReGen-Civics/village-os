@@ -149,8 +149,11 @@ function RoleDoors({ roles, onPick }: { roles: ReadonlyArray<ChoiceRole>; onPick
   );
 }
 
-/** Step 1: each way ticked by the applicant. The note shows while any is open, and the step never locks. */
-export function KnowUsStep({ ways, note, ticked, onChange, links }: { ways: readonly string[]; note: string; ticked: readonly string[]; onChange: (next: string[]) => void; links?: KnowUsLinks }) {
+/**
+ * Step 1: each way ticked by the applicant. The note shows while any is open, and the step never locks. `shown` is
+ * each way in the reader's language; a tick is still the way's English, which is what the application sends.
+ */
+export function KnowUsStep({ ways, shown, note, ticked, onChange, links }: { ways: readonly string[]; shown?: readonly string[]; note: string; ticked: readonly string[]; onChange: (next: string[]) => void; links?: KnowUsLinks }) {
   const { t } = useLingui();
   const open = ways.some((w) => !ticked.includes(w));
   return (
@@ -169,7 +172,7 @@ export function KnowUsStep({ ways, note, ticked, onChange, links }: { ways: read
                 checked={ticked.includes(w)}
                 onChange={() => onChange(ticked.includes(w) ? ticked.filter((x) => x !== w) : [...ticked, w])}
               />
-              <span className="min-w-0 break-words text-foreground">{w}</span>
+              <span className="min-w-0 break-words text-foreground">{shown?.[i] || w}</span>
             </label>
           ))}
         </fieldset>

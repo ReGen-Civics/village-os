@@ -11,16 +11,7 @@ import { msg } from "@lingui/core/macro";
 import type { THANKS_NOTICE_KEYS } from "@shared/noticeAreas/thanks";
 
 export const THANKS_NOTICE_WORDS = {
-  "thanks.sentAppreciation": {
-    title: msg({ message: "{name} sent you appreciation", context: "notice thanks, title" }),
-  },
   "thanks.sentHeartPost": {
     title: msg({ message: "{name} sent a heart on your post", context: "notice thanks, title" }),
-  },
-  "thanks.thanked": {
-    title: msg({ message: "{name} thanked you", context: "notice thanks, title" }),
-  },
-  "thanks.thankedQuiet": {
-    title: msg({ message: "Someone thanked you", context: "notice thanks, title" }),
   },
 } as const satisfies Readonly<Record<keyof typeof THANKS_NOTICE_KEYS, { title: MessageDescriptor; body?: MessageDescriptor }>>;

@@ -5495,7 +5495,7 @@ async function startServer() {
       await notify({
         userId: s.userId, type: "library",
         title: `"${s.itemName}" settled at the deadline: ${s.released} credit(s) released${s.wearFee ? `, ${s.wearFee} wear` : ""}`,
-        link: "/library", dedupeKey: `loan:${s.loanId}:deadline-settled`, words: s.wearFee ? { key: "library.settledDeadlineWear", params: { itemName: s.itemName, released: s.released, wearFee: s.wearFee } } : { key: "library.settledDeadline", params: { itemName: s.itemName, released: s.released } },
+        link: "/library", dedupeKey: `loan:${s.loanId}:deadline-settled`,
       });
       void recordEvent(pool, {
         kind: "audit", text: `library:deadline-settle:${s.loanId}`,
@@ -5646,7 +5646,7 @@ async function startServer() {
         title: `The voting window closed on ${b.title}`,
         body: "Nothing happens on its own here. Someone has to close it and write down what the village decided.",
         link: ballotLink(b),
-        dedupeKey: `bal:${b.id}:expired`,
+        dedupeKey: `bal:${b.id}:expired`, words: { key: "ballot.votingWindowClosed", params: { title: b.title } },
       });
     }
     if (nudged > 0) console.log(`[governance] ${nudged} member(s) reminded that a vote is waiting on them`);
@@ -10428,7 +10428,7 @@ async function startServer() {
       body: String(message).slice(0, 140),
       link: "/profile",
       actorUserId: user.id,
-      dedupeKey: `contact:${inserted.id}`, words: role ? { key: "contact.wantsToConnectAbout", params: { name: firstName(user.name), roleName: role.name } } : { key: "contact.wantsToConnect", params: { name: firstName(user.name) } },
+      dedupeKey: `contact:${inserted.id}`,
     });
     res.json({ success: true });
   });
@@ -15257,7 +15257,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         link: "/gratitude",
         // One notification per send, keyed on the movement's own key, so a
         // retried request rings once for the same reason it pays once.
-        dedupeKey: `send:${user.id}:${nonce}`, actorUserId: user.id, words: user.name != null ? { key: "wallet.sentYou", params: { name: user.name, amount: fromLedgerUnits(slug, n), tokenName: tokenDef(slug)?.name ?? slug } } : { key: "wallet.someoneSentYou", params: { amount: fromLedgerUnits(slug, n), tokenName: tokenDef(slug)?.name ?? slug } },
+        dedupeKey: `send:${user.id}:${nonce}`, actorUserId: user.id,
       });
       await recordEvent(getPool(), {
         kind: "member_send",
@@ -18983,7 +18983,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       body: outcome.entry.message ? String(outcome.entry.message).slice(0, 140) : null,
       link: "/profile",
       actorUserId: user.id,
-      dedupeKey: `gratitude:${outcome.entry.id}`, words: { key: "thanks.sentAppreciation", params: { name: firstName(user.name) } },
+      dedupeKey: `gratitude:${outcome.entry.id}`,
     });
     // Gratitude seeds no example rows of its own (a send posts a ledger leg),
     // but the first real send retires the module's explanatory empty state.
@@ -19056,7 +19056,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       body: typeof note === "string" && note ? note.slice(0, 140) : null,
       link: "/profile",
       actorUserId: quiet === true ? null : user.id,
-      dedupeKey: `gratitude:${outcome.noteId}`, words: quiet === true ? { key: "thanks.thankedQuiet", params: {} } : { key: "thanks.thanked", params: { name: firstName(user.name) } },
+      dedupeKey: `gratitude:${outcome.noteId}`,
     });
     const allowance = await gratitudeAllowance(user);
     res.json({ success: true, allowance });
@@ -20518,7 +20518,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       body: p.title,
       link: proposalLink(p.id),
       actorUserId: user.id,
-      dedupeKey: `gmp:${p.id}:sponsored`,
+      dedupeKey: `gmp:${p.id}:sponsored`, words: { key: "governance.sponsoredProposal", params: { name: firstName(user.name) } },
     });
     await addActivity("governance", `A proposed rule change opened for sensing: ${p.title}`, {
       actorUserId: user.id, entityType: "mechanics_proposal", entityRef: p.id,
@@ -20926,7 +20926,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       await notify({
         userId: p.proposerUserId, type: "governance",
         title: `The vote did not pass: ${p.title}`,
-        link: proposalLink(p.id), dedupeKey: `gmp:${p.id}:failed`,
+        link: proposalLink(p.id), dedupeKey: `gmp:${p.id}:failed`, words: { key: "governance.voteDidNotPass", params: { title: p.title } },
       });
       void recordEvent(getPool(), {
         kind: "audit", text: `gmp:failed:${p.id}`, entityType: "mechanics_proposal", entityRef: p.id, audience: "admin",
@@ -21259,7 +21259,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
           actorUserId: actorId,
           // Keyed on the BALLOT: the same proposal can miss quorum twice, and
           // the proposer has to hear about the second one too.
-          dedupeKey: `bal:${b.id}:no-quorum:proposer`,
+          dedupeKey: `bal:${b.id}:no-quorum:proposer`, words: { key: "governance.tooFewVillageVoted", params: { title: p.title } },
         });
         return out;
       }
@@ -21276,7 +21276,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         body: outcomeNote,
         link: proposalLink(p.id),
         actorUserId: actorId,
-        dedupeKey: `gmp:${p.id}:failed`,
+        dedupeKey: `gmp:${p.id}:failed`, words: { key: "governance.villageVoteDidNot", params: { title: p.title } },
       });
       return out;
       },
@@ -21333,7 +21333,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
               : `${outcomeNote}\n\nThe power stays where it is, and the village can ask again.`,
           link: ballotLink(b),
           actorUserId: actorId,
-          dedupeKey: `bal:${b.id}:transfer-not-taken`,
+          dedupeKey: `bal:${b.id}:transfer-not-taken`, words: outcome === "no_quorum" ? { key: "governance.tooFewVillageVotedNothingChanged", params: { title: b.title } } : { key: "governance.villageDidNotTakeTransfer", params: { title: b.title, outcomeNote } },
         });
         return out;
       }
@@ -21366,7 +21366,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         body: `${who} looks after it from today. What that means: ${what}.`,
         link: ballotLink(b),
         actorUserId: actorId,
-        dedupeKey: `bal:${b.id}:transfer-crossed`,
+        dedupeKey: `bal:${b.id}:transfer-crossed`, words: { key: "governance.villageHolds", params: { title: b.title, who, what } },
       });
       /*
        * The village's own record of the crossing, on the PUBLIC pulse and not
@@ -21448,7 +21448,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
               : `${outcomeNote}\n\nThe role carries what it carried before, and the village can ask again.`,
           link: ballotLink(b),
           actorUserId: actorId,
-          dedupeKey: `bal:${b.id}:grant-not-carried`,
+          dedupeKey: `bal:${b.id}:grant-not-carried`, words: outcome === "no_quorum" ? { key: "governance.tooFewVillageVotedNothingChanged", params: { title: b.title } } : { key: "governance.villageDidNotCarryGrant", params: { title: b.title, outcomeNote } },
         });
         return out;
       }
@@ -21482,7 +21482,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         body: `${who} can ${what} from today.`,
         link: ballotLink(b),
         actorUserId: actorId,
-        dedupeKey: `bal:${b.id}:granted`,
+        dedupeKey: `bal:${b.id}:granted`, words: { key: "governance.villageCarried", params: { title: b.title, who, what } },
       });
       /*
        * ON THE PUBLIC PULSE, and phrased as a fact about what a role can now
@@ -21551,7 +21551,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
               : `${outcomeNote}\n\nThe village keeps this one for now.`,
           link: ballotLink(b),
           actorUserId: actorId,
-          dedupeKey: `bal:${b.id}:return-not-carried`,
+          dedupeKey: `bal:${b.id}:return-not-carried`, words: outcome === "no_quorum" ? { key: "governance.tooFewVillageVotedReturn", params: { title: b.title } } : { key: "governance.villageDidNotCarryReturn", params: { title: b.title, outcomeNote } },
         });
         return out;
       }
@@ -21576,7 +21576,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         body: `The admin panel carries it again from today: ${what}.`,
         link: ballotLink(b),
         actorUserId: actorId,
-        dedupeKey: `bal:${b.id}:returned`,
+        dedupeKey: `bal:${b.id}:returned`, words: { key: "governance.villageHandedBack", params: { title: b.title, what } },
       });
       await addActivity("governance", `The village handed this back to the admin panel, by its own vote: ${what}.`, {
         actorUserId: actorId,
@@ -21662,7 +21662,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
               : `${outcomeNote}\n\nThe village has the roles it had before, and this can be asked again.`,
           link: ballotLink(b),
           actorUserId: actorId,
-          dedupeKey: `bal:${b.id}:role-not-declared`,
+          dedupeKey: `bal:${b.id}:role-not-declared`, words: outcome === "no_quorum" ? { key: "governance.tooFewVillageVotedNothingChanged", params: { title: b.title } } : { key: "governance.villageDidNotCarryDeclare", params: { title: b.title, outcomeNote } },
         });
         return out;
       }
@@ -21723,7 +21723,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         body: `${asked.name} is one of this village's roles from today. It carries no powers yet, and the village decides each one it gets.`,
         link: ballotLink(b),
         actorUserId: actorId,
-        dedupeKey: `bal:${b.id}:role-declared`,
+        dedupeKey: `bal:${b.id}:role-declared`, words: { key: "governance.villageCarriedOneVillage", params: { title: b.title, name: asked.name } },
       });
       await addActivity("governance", `${asked.name} is one of this village's roles now, by a vote of the whole village.`, {
         actorUserId: actorId,
@@ -21786,7 +21786,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
               : `${outcomeNote}\n\nThe role is held by whoever held it before, and the village can ask again.`,
           link: ballotLink(b),
           actorUserId: actorId,
-          dedupeKey: `bal:${b.id}:seat-not-carried`,
+          dedupeKey: `bal:${b.id}:seat-not-carried`, words: outcome === "no_quorum" ? { key: "governance.tooFewVillageVotedNothingChanged", params: { title: b.title } } : { key: "governance.villageDidNotCarrySeat", params: { title: b.title, outcomeNote } },
         });
         return out;
       }
@@ -21863,7 +21863,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         body: `${firstName(member.name)} sits in ${who} from today until ${term.endsOn}.`,
         link: ballotLink(b),
         actorUserId: actorId,
-        dedupeKey: `bal:${b.id}:seated`,
+        dedupeKey: `bal:${b.id}:seated`, words: { key: "governance.villageCarriedSitsToday", params: { title: b.title, name: firstName(member.name), who, endsOn: term.endsOn } },
       });
       if (seatedRowId) {
         await recordTermStarted(getPool(), { roleId: role.id, userId: member.id, termEndsAt: term.endsAt, seasonId: term.seasonId });
@@ -21953,7 +21953,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
               : `${outcomeNote}\n\nThe role is held exactly as it was, and the village can ask again.`,
           link: ballotLink(b),
           actorUserId: actorId,
-          dedupeKey: `bal:${b.id}:unseat-not-carried`,
+          dedupeKey: `bal:${b.id}:unseat-not-carried`, words: outcome === "no_quorum" ? { key: "governance.tooFewVillageVotedNothingChanged", params: { title: b.title } } : { key: "governance.villageDidNotCarryUnseat", params: { title: b.title, outcomeNote } },
         });
         return out;
       }
@@ -22073,7 +22073,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
           actorUserId: actorId,
           // Keyed on the BALLOT: the same village can ask more than once, and
           // whoever asked has to hear about each answer.
-          dedupeKey: `bal:${b.id}:launch-not-started`,
+          dedupeKey: `bal:${b.id}:launch-not-started`, words: outcome === "no_quorum" ? (ratifying ? { key: "governance.tooFewRollSaid", params: {} } : { key: "governance.tooFewRollSaidWindowEnded", params: {} }) : { key: "governance.villageDidNotStart", params: { outcomeNote } },
         });
         return out;
       }
@@ -22096,10 +22096,10 @@ Send an empty drafts array when you are still listening. A role payload is {name
           out.proposerTold = b.openedBy;
           // Kept beside the ballot, so every reader says it carried and the Game did not start, and why.
           await recordLaunchHeld(getPool(), b.id, out.held);
-          await notify({ userId: b.openedBy, type: "governance", title: "The launch vote carried, and the Game has not started", body: out.held, link: "/journey-to-launch", actorUserId: actorId, dedupeKey: `bal:${b.id}:launch-season-held` });
+          await notify({ userId: b.openedBy, type: "governance", title: "The launch vote carried, and the Game has not started", body: out.held, link: "/journey-to-launch", actorUserId: actorId, dedupeKey: `bal:${b.id}:launch-season-held`, words: { key: "governance.launchVoteCarried", params: {} } });
           // Every admin and founder once, with the reason and the step, and never the proposer a second time.
           for (const a of (await members.all()).filter((u: any) => (u.role === "admin" || u.role === "founder") && String(u.id) !== String(b.openedBy))) {
-            await notify({ userId: a.id, type: "governance", title: `The launch vote carried, and the Game has not started: ${b.title}`, body: out.held, link: "/journey-to-launch", actorUserId: actorId, dedupeKey: `bal:${b.id}:launch-season-held-admins:${a.id}` });
+            await notify({ userId: a.id, type: "governance", title: `The launch vote carried, and the Game has not started: ${b.title}`, body: out.held, link: "/journey-to-launch", actorUserId: actorId, dedupeKey: `bal:${b.id}:launch-season-held-admins:${a.id}`, words: { key: "governance.launchVoteCarriedNamed", params: { title: b.title } } });
           }
           void recordEvent(getPool(), { kind: "audit", text: `launch:held-season:${b.id}`, actorUserId: actorId, entityType: "launch", entityRef: b.id, audience: "admin" });
           return out;
@@ -22160,7 +22160,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         body: ratifying ? RATIFY_WORDS.carriedBody(mergedConfig().project.name, startBefore.startedAt) : "Token issuance is open from today. Enough of the roll said yes, and nobody on it said no.",
         link: ballotLink(b),
         actorUserId: actorId,
-        dedupeKey: `bal:${b.id}:launch-carried`,
+        dedupeKey: `bal:${b.id}:launch-carried`, words: ratifying ? { key: "governance.villageStartedItsGame", params: { title: b.title } } : { key: "governance.villageStartedItsGameTokenIssuance", params: { title: b.title } },
       });
       /*
        * ON THE PUBLIC PULSE, and phrased as a fact about the village and not
@@ -22231,7 +22231,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
           body: `${outcomeNote}
 
   How votes are weighed is exactly as it was.`,
-          link: `/governance/ballots/${b.id}`, dedupeKey: `bal:${b.id}:mode-not-carried`,
+          link: `/governance/ballots/${b.id}`, dedupeKey: `bal:${b.id}:mode-not-carried`, words: outcome === "no_quorum" ? { key: "governance.tooFewVillageVotedHowVotes", params: { title: b.title, outcomeNote } } : { key: "governance.villageDidNotTake", params: { title: b.title, outcomeNote } },
         });
         return out;
       }
@@ -22921,7 +22921,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       title: `Your proposal went to the village vote: ${p.title}`,
       link: ballotLink(result.ballot),
       actorUserId: user.id,
-      dedupeKey: `bal:${result.ballot.id}:opened`,
+      dedupeKey: `bal:${result.ballot.id}:opened`, words: { key: "governance.proposalWentVillageVote", params: { title: p.title } },
     });
     // Everyone the ballot is actually asking. The roll came back from
     // buildElectorate a moment ago and is what openBallot froze, so it is

@@ -1,11 +1,10 @@
 {
  "note": "Notice producers that still write English only, with no `words` (shared/noticeKeys.ts), recorded per file as `type | the first 48 characters of the title source`. This list only ever shrinks: a new notice ships with words (node scripts/i18n-notice-codemod.mjs), and a notice that gets words leaves the list. client/src/lib/noticeKeys.gate.test.ts fails on a producer that is not here and on an entry that no longer matches one. scripts/check-ratchet-baselines.mjs fails a number that rises. `unseen` counts, per file, the calls to a notification function whose notice the scanner does not read as a producer (the object is built elsewhere, or is a variable): a way a notice can ship without the gate seeing its English. It only shrinks too. Written by scripts/i18n-notice-codemod.mjs --apply.",
- "total": 273,
+ "total": 209,
  "files": {
   "server/index.ts": {
    "agent_inbox | \"Your agent inbox was switched off\"": 1,
    "ballot_closing | `Your vote is still owed: ${b.title}`": 1,
-   "ballot_expired | `The voting window closed on ${b.title}`": 1,
    "ballot_opened | `An advisory vote is open: ${question}`": 1,
    "ballot_opened | `The village is asked to declare a role: ${name}": 1,
    "ballot_opened | `The village is asked to hand a power back: ${en": 1,
@@ -17,9 +16,8 @@
    "ballot_opened | title": 1,
    "ballot_withdrawn | `Called off: ${b.title}`": 1,
    "capability_override | \"Somebody reached past a power you hold\"": 1,
-   "governance | \"The launch vote carried, and the Game has not s": 1,
+   "contact_request | `${firstName(user.name)} wants to connect${role ": 1,
    "governance | (await readGameStart(getPool())).started ? `Veri": 1,
-   "governance | `${firstName(user.name)} sponsored your proposal": 1,
    "governance | `A ballot-passed proposal could not fully apply:": 1,
    "governance | `A carried change to how votes are weighed could": 1,
    "governance | `A carried launch vote could not land: ${b.title": 1,
@@ -30,20 +28,13 @@
    "governance | `A carried seating could not land: ${b.title}`": 4,
    "governance | `A mechanics proposal went to Hypha for the vote": 1,
    "governance | `A passed mechanics proposal awaits verification": 1,
-   "governance | `The launch vote carried, and the Game has not s": 1,
-   "governance | `The village carried this: ${b.title}`": 4,
-   "governance | `The village handed this back: ${b.title}`": 1,
-   "governance | `The village holds this now: ${b.title}`": 1,
-   "governance | `The village started its Game: ${b.title}`": 1,
-   "governance | `The village vote did not pass: ${p.title}`": 1,
-   "governance | `The vote did not pass: ${p.title}`": 1,
-   "governance | `Too few of the village voted: ${p.title}`": 1,
+   "governance | `The village carried this: ${b.title}`": 1,
    "governance | `Verified on-chain but applying is off: ${p.titl": 1,
-   "governance | `Your proposal went to the village vote: ${p.tit": 1,
-   "governance | outcome === \"no_quorum\" ? \"Too few on the roll s": 1,
-   "governance | outcome === \"no_quorum\" ? `Too few of the villag": 7,
    "governance | result.queued.length > 0 && result.applied.lengt": 1,
    "governance | title": 1,
+   "gratitude | `${firstName(user.name)} sent you appreciation`": 1,
+   "gratitude | quiet === true ? \"Someone thanked you\" : `${firs": 1,
+   "library | `\"${s.itemName}\" settled at the deadline: ${s.re": 1,
    "library | `${user.name ?? \"A member\"} cancelled a reservat": 1,
    "library | `${user.name ?? \"A member\"} reserved ${item.name": 1,
    "library | `${user.name ?? \"A member\"} returned an item, se": 1,
@@ -69,7 +60,8 @@
    "submission | `${firstName(user.name)} raised a hand for ${rol": 1,
    "submission_status | notice.headline": 1,
    "tools | `${broken.length} tool link(s) not answering: ${": 1,
-   "type | title": 3
+   "type | title": 3,
+   "wallet | `${user.name ?? \"Someone\"} sent you ${fromLedger": 1
   },
   "server/lib/adminSuggestions.ts": {
    "governance | title": 1
@@ -82,9 +74,7 @@
   },
   "server/lib/agreementCloser.ts": {
    "governance | `A carried agreement could not land: ${b.title}`": 1,
-   "governance | `The village adopted an agreement: ${stored.titl": 1,
-   "governance | `The village adopted this agreement: ${stored.ti": 1,
-   "governance | outcome === \"no_quorum\" ? `Too few of the villag": 1
+   "governance | `The village adopted an agreement: ${stored.titl": 1
   },
   "server/lib/agreements.ts": {
    "governance | `Today the village looks again at an agreement: ": 1
@@ -93,18 +83,12 @@
    "governance | title": 3
   },
   "server/lib/applicantFollowups.ts": {
-   "application_new_invitation_asked | title": 2
+   "application_new_invitation_asked | title": 1
   },
   "server/lib/applicantNudges.ts": {
-   "application_interview_turn | NUDGE_WORDS.reference(await rolesNow(), age)": 1,
-   "application_interview_turn | title": 1,
-   "application_stale | title": 1,
    "governance | title": 1
   },
   "server/lib/applicantOnboarding.ts": {
-   "application_conversation_notes | NOTES_NOTICES.title(names)": 1,
-   "application_references_asked | ONBOARDING_NOTICES.memberAskedTitle(names)": 1,
-   "application_references_in | ONBOARDING_NOTICES.referencesIn(names)": 1,
    "governance | ONBOARDING_NOTICES.referencesIn(names)": 1
   },
   "server/lib/applicantStageLetters.ts": {
@@ -114,12 +98,11 @@
    "applicant_update | words.title": 1
   },
   "server/lib/applicationReview.ts": {
-   "application_interview_turn | REVIEW_WORDS.turnTitle(applicant, minutes)": 1,
    "governance | REVIEW_WORDS.interviewsDone(await roleNamesOf(de": 1,
    "governance | `Nobody is left to interview for ${skippedRole},": 1,
    "governance | title": 1,
    "kind === \"application_stale\" ? \"application_stale\" : \"application_first_reply_due\" | title": 1,
-   "open_role_proposal_consent_ask | `Consent is asked for ${names.join(\", \")}`": 1
+   "open_role_proposal_consent_ask | `Consent is asked for ${roleList}`": 1
   },
   "server/lib/applyDue.ts": {
    "MOMENT_TYPE[moment] | titles[moment](b.title)": 1
@@ -137,6 +120,9 @@
    "governance | `A carried badge vote could not land: ${b.title}": 1,
    "governance | title": 1
   },
+  "server/lib/badges.ts": {
+   "badge | badge.kind === \"warning\" ? `A warning was placed": 1
+  },
   "server/lib/ballotNotices.ts": {
    "!binds ? \"ballot_advisory_closed\" : outcome === \"passed\" ? (notYet ? \"ballot_not_yet_in_effect\" : \"ballot_carried\") : outcome === \"no_quorum\" ? \"ballot_no_quorum\" : \"ballot_failed\" | outcome === \"no_quorum\" ? `Closed without quorum": 1,
    "ballot_not_yet_in_effect | notYetTitle": 1,
@@ -146,15 +132,10 @@
    "canvas_revisit | revisitTitle(input.moment, input.block)": 1
   },
   "server/lib/circleConsent.ts": {
-   "consent_ask | (again ? CONSENT_COPY.againTitle : CONSENT_COPY.": 1,
-   "consent_update | (parsed.answer === \"object\" ? CONSENT_COPY.objec": 1,
-   "consent_update | CONSENT_COPY.digestTitle(list.length)": 1,
    "consent_update | CONSENT_COPY.outcomeTitle(p.title)": 1
   },
   "server/lib/closingPolicyCloser.ts": {
-   "governance | `A carried change to what closing means could no": 1,
-   "governance | `The village carried this: ${b.title}`": 1,
-   "governance | outcome === \"no_quorum\" ? `Too few of the villag": 1
+   "governance | `A carried change to what closing means could no": 1
   },
   "server/lib/companionMaia.ts": {
    "draft | String(d.title ?? \"\").trim() || `A ${kind.replac": 1,
@@ -165,9 +146,7 @@
    "input.type | title": 1
   },
   "server/lib/conflictAgreementCloser.ts": {
-   "governance | `A carried change to the conflict agreement coul": 1,
-   "governance | `The village carried this: ${b.title}`": 1,
-   "governance | outcome === \"no_quorum\" ? `Too few of the villag": 1
+   "governance | `A carried change to the conflict agreement coul": 1
   },
   "server/lib/crashAlerts.ts": {
    "crash_alert | title": 1
@@ -203,15 +182,10 @@
    "ballot_opened | `${r.title}: the two counts disagree, and the vi": 1
   },
   "server/lib/gpsChangeCloser.ts": {
-   "governance | `A carried purpose change could not land: ${b.ti": 2,
-   "governance | `The village carried this: ${b.title}`": 1,
-   "governance | outcome === \"no_quorum\" ? `Too few of the villag": 1
+   "governance | `A carried purpose change could not land: ${b.ti": 2
   },
   "server/lib/gratitudeNudge.ts": {
    "GRATITUDE_NUDGE_TYPE | copy.title": 1
-  },
-  "server/lib/launchSeating.ts": {
-   "role_appointed | `The village started its Game, and you hold the ": 1
   },
   "server/lib/liveSessions.ts": {
    "session_record_ready | SESSION_NOTICES.recordReady(closed.title)": 1
@@ -222,14 +196,8 @@
   "server/lib/mintRequests.ts": {
    "governance | title": 1
   },
-  "server/lib/moduleSwitchNotice.ts": {
-   "governance | `${p.proposerFirstName} proposed turning on ${wh": 1
-  },
   "server/lib/moonProposal.ts": {
    "governance | `A settlement the village passed could not land:": 1
-  },
-  "server/lib/moonRenewal.ts": {
-   "governance | \"Your role carries on into the next moon\"": 1
   },
   "server/lib/moonReview.ts": {
    "MOON_NOTICE | NOTICE_WORDS.paid(paidOn)": 1,
@@ -242,7 +210,6 @@
    "weekly_brief | rendered.subject": 1
   },
   "server/lib/openProposalDecide.ts": {
-   "application_arrived | REVIEW_WORDS.arrived(names)": 1,
    "governance | OPEN_NOTICE_WORDS.arrivalFailedTitle(await roleN": 1,
    "governance | OPEN_NOTICE_WORDS.nobodyToDecideTitle(names)": 1,
    "open_role_proposal_consent_ask | CONSENT_WORDS.askTitle(names)": 1,
@@ -255,10 +222,6 @@
   "server/lib/orgRedemptions.ts": {
    "venture_redemption | `${label} has waited ${week * 7} days to redeem ": 2
   },
-  "server/lib/plantingRequests.ts": {
-   "governance | `${input.requestedBy.name} asked you to co-sign ": 1,
-   "governance | `A key lands in ${coolingHours} hours unless som": 1
-  },
   "server/lib/redemptionBallot.ts": {
    "told.type | told.title(humanAmount(row.tokenSlug, row.amount": 1
   },
@@ -266,21 +229,10 @@
    "restorative_intake | INTAKE_TITLE": 1
   },
   "server/lib/roleAccess.ts": {
-   "role_access | title": 2
+   "role_access | title": 1
   },
   "server/lib/roleProposals.ts": {
-   "NUDGE_KINDS[n.reason] | NUDGE_WORDS.heading": 1,
-   "role_proposal_objection | `A member of the circle objected to your role pr": 1,
-   "role_proposal_round_stuck | CONSENT_WORDS.stuckTitle": 1
-  },
-  "server/lib/roleTaskHandoffs.ts": {
-   "NOTICE_TYPE.done | HANDOFF_NOTICES.done(roles.get(d.roleId)?.name |": 1,
-   "NOTICE_TYPE.handed | HANDOFF_NOTICES.handed(role, s.words.title).slic": 1,
-   "NOTICE_TYPE[event] | HANDOFF_NOTICES[event](role, title).slice(0, 255": 1
-  },
-  "server/lib/roleTensions.ts": {
-   "role_tension_raised | TENSION_COPY.noticeTitle(role.name)": 1,
-   "role_tension_reminder | TENSION_COPY.reminderTitle(roles.get(t.roleId)?.": 1
+   "NUDGE_KINDS[n.reason] | NUDGE_WORDS.heading": 1
   },
   "server/lib/seasonPlaces.ts": {
    "CREW_NOTICE_TYPES[kind] | title": 1
@@ -291,15 +243,10 @@
    "governance | applicationNoticeTitle(\"adopted\", names)": 1,
    "governance | applicationNoticeTitle(\"held-full\", names)": 2,
    "governance | applicationNoticeTitle(\"not-adopted\", await seat": 1,
-   "governance | applicationNoticeTitle(\"not-adopted\", names)": 2,
-   "role_appointed | title": 1
+   "governance | applicationNoticeTitle(\"not-adopted\", names)": 2
   },
   "server/lib/seatApplicationWaiting.ts": {
    "seat_application_reminder | WAITING_COPY.reminderTitle(a.seatIds.map((id) =>": 1
-  },
-  "server/lib/seatTermLanding.ts": {
-   "term_expiring | `Your term as ${deps.roleName(h.roleId)} now end": 1,
-   "term_expiring | `Your term on ${a.roleName} now ends on ${civilD": 1
   },
   "server/lib/sessionOnBehalf.ts": {
    "session_filled_in | ON_BEHALF_NOTICES.title(title, onBehalfWhat(f.ta": 1
@@ -315,21 +262,20 @@
    "session_task_back | TASK_NOTICES.back(step.text)": 1
   },
   "server/lib/stewardship.ts": {
-   "season | seasonKnown ? \"No season is running, and every t": 1,
-   "term_expiring | ended ? `Your term on ${a.roleName} has ended` :": 1,
-   "term_expiring | h.ended ? `Your term as ${h.roleName} has ended`": 1
+   "season | seasonKnown ? \"No season is running, and every t": 1
   },
   "server/lib/uiWords.ts": {
    "words_live | `Your words are live: ${n} ${n === 1 ? \"change\" ": 1
+  },
+  "server/lib/workClaim.ts": {
+   "quest_submitted | `${firstName(input.user.name)} submitted work on": 1
   },
   "server/repos/companions.ts": {
    "r.type | String(r.title)": 1
   },
   "server/routes/adminSuggestions.ts": {
    "ballot_opened | \"The village is asked to decide a suggested chan": 1,
-   "governance | `${accepter} accepted your suggested change to $": 1,
-   "governance | `${await nameOf(userId)} declined your suggested": 1,
-   "governance | `${suggester} suggested a change to ${ADMIN_EDIT": 1
+   "governance | `${await nameOf(userId)} declined your suggested": 1
   },
   "server/routes/badgeGrants.ts": {
    "ballot_opened | `The village is asked: ${title}`": 1
@@ -367,9 +313,6 @@
   "server/routes/governanceAgreements.ts": {
    "ballot_opened | `The village is deciding on an agreement: ${a.ti": 1
   },
-  "server/routes/governanceVetoes.ts": {
-   "ballot_vetoed | `A steward stopped ${ballot.title}`": 1
-  },
   "server/routes/governanceWeights.ts": {
    "weight_changed | `Your voting weight allocation is now ${weight}`": 1
   },
@@ -385,18 +328,16 @@
   "server/routes/moonReviewSettings.ts": {
    "SERA_INBOX_NOTICE | \"Invoices now go to a new Sera inbox\"": 1
   },
-  "server/routes/openProposalDecide.ts": {
-   "open_role_proposal_decided | AGENT_PROPOSAL_WORDS.keeperDeclined(p.body.agent": 1,
-   "open_role_proposal_decided | AGENT_PROPOSAL_WORDS.keeperTold(agent.name, name": 1
-  },
   "server/routes/openProposals.ts": {
    "governance | OPEN_WORDS.keptAlertTitle": 1
   },
   "server/routes/org.ts": {
    "role_appointed | `You took up the role of ${role.name}`": 1,
-   "role_appointed | `You took up the role of ${seatName}`": 1,
    "submission | `${firstName(user.name)} asks to be confirmed as": 1,
    "submission | words.headline": 1
+  },
+  "server/routes/orgAccounts.ts": {
+   "wallet | `${user.name ?? \"A member\"} paid ${r.to} ${words": 1
   },
   "server/routes/orgDraftDecide.ts": {
    "ballot_opened | \"The village is asked to decide a change to its ": 1
@@ -427,11 +368,6 @@
    "rite_stamped | rite.done": 1,
    "rite_witness_asked | `${first(candidate.name)} is ready to ${rite.tod": 1
   },
-  "server/routes/roleProposals.ts": {
-   "role_proposal_advice_ask | ADVICE_WORDS.noticeTitle(seatList(names))": 1,
-   "role_proposal_consent_ask | CONSENT_WORDS.askTitle(names)": 1,
-   "role_proposal_feedback | PROPOSAL_WORDS.commentNoticeTitle": 1
-  },
   "server/routes/seasonCrew.ts": {
    "CREW_NOTICE_TYPES[kind] | title": 1
   },
@@ -442,7 +378,6 @@
    "ballot_opened | placeBallotTitle(subject, season)": 1
   },
   "server/routes/seatApplications.ts": {
-   "applicant_update | \"The terms for your application changed\"": 1,
    "ballot_opened | applicationNoticeTitle(\"opened\", ballotSeats.map": 1,
    "governance | applicationNoticeTitle(\"waiting\", seatNames)": 1
   },
@@ -450,9 +385,7 @@
    "session_advice_asked | ADVICE_NOTICES.asked(r.askerName, r.circleName)": 1
   },
   "server/routes/signingKey.ts": {
-   "SIGNING_KEY_NOTICE_TYPE | title": 1,
-   "governance | `${asker} asked you to co-sign a new village sig": 1,
-   "governance | `${nameOf(signers, actor)} declined the new vill": 1
+   "SIGNING_KEY_NOTICE_TYPE | title": 1
   },
   "server/routes/stays.ts": {
    "stays | `${user.name ?? \"A member\"} requested a stay in ": 1

@@ -15,6 +15,8 @@
  *   node scripts/i18n-notice-codemod.mjs --apply ...           mint the keys, write the three copies, add `words` to each producer
  *   node scripts/i18n-notice-codemod.mjs --verify origin/main  prove the producers changed by nothing but `words` (see below)
  *   node scripts/i18n-notice-codemod.mjs --list ...            print every site it leaves, by reason, with its title source (the work list for the hand pass)
+ *   node scripts/i18n-notice-codemod.mjs --branches ...        also key a title or body that branches on a plain condition (`cond ? "a" : "b"`): `words` branches on the same
+ *                                                              condition text, one key per arm, each the whole sentence
  *   node scripts/i18n-notice-codemod.mjs --show ...            print each site's key, messages and params (to read before --apply)
  *   node scripts/i18n-notice-codemod.mjs --json out.json       the report as JSON too
  *
@@ -35,7 +37,9 @@
  * WHAT IT WILL NOT GUESS (listed, by reason, never rewritten; a person writes one key per branch, in a later pass):
  *   variable          the title is a variable, a member's field or a constant
  *   helper            the title comes from a function (`planOpenCopy(...)`, `AGENT_SAYS.notice(...)`)
- *   ternary           the title is `a ? "x" : "y"`
+ *   ternary           the title or body is a ternary the script cannot split into whole sentences (an arm that is a variable or a helper,
+ *                     or a condition that is not a plain read). A ternary on a plain condition whose arms are sentences IS keyed: `words`
+ *                     branches on the same condition, one key per arm.
  *   complex-template  a template holding a template or a branch (`${n === 1 ? "change" : "changes"}`, `${x ?? "Someone"}`)
  *   body-complex      the body is English the script cannot say as one message
  *   braces            the English holds `{`, `}` or an apostrophe touching one: ICU would read it as syntax
@@ -57,7 +61,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-import { PURE_CALLS, messageOf, pendingName, pendingOf, scanNoticeSites, sourceFiles, unseenCalls } from "./lib/noticeSites.mjs";
+import { PURE_CALLS, isPureConditionText, messageOf, pendingName, pendingOf, scanNoticeSites, sourceFiles, unseenCalls } from "./lib/noticeSites.mjs";
 
 export const ROOT = path.resolve(import.meta.dirname, "..");
 const SERVER_DIR = path.join(ROOT, "server");
@@ -265,20 +269,10 @@ function indexTexts(areas) {
 // Planning a site: can it be keyed, and as what.
 // ---------------------------------------------------------------------------------------------------------------
 
-/**
- * What a site comes to: { status: "worded" | "apply" | "listed", reason, plan }. `plan` (apply only) holds the names, kinds and
- * messages, ready to be matched to a key.
- */
-export function planSite(site, config = {}) {
-  if (site.words) return { status: "worded", reason: site.words.ok ? "worded" : "unreadable-words" };
-  if (config.holds?.[pendingName(site)]) return { status: "listed", reason: "held" };
-  if (site.shape === "admins") return { status: "listed", reason: "admins" };
-  if (site.shape === "roll") return { status: "listed", reason: "roll" };
-  if (site.type === null) return { status: "listed", reason: "type-not-literal" };
-  const t = site.title;
+/** One title and body, as one message each: { status: "apply", plan } or { status: "listed", reason }. */
+function planLeaf(type, t, b, config) {
   if (t.kind === "opaque" || t.kind === "complex") return { status: "listed", reason: t.why ?? "complex-template" };
   if (t.kind !== "static" && t.kind !== "template") return { status: "listed", reason: "title-absent" };
-  const b = site.body;
   if (b.kind === "complex") return { status: "listed", reason: "body-complex" };
 
   // One name per distinct expression, in the order the English first uses them; a clash takes a prefix from the path.
@@ -311,7 +305,78 @@ export function planSite(site, config = {}) {
     values[name] = kindOfExpression(expr, name, config);
     params.push({ name, expr });
   }
-  return { status: "apply", reason: "apply", plan: { type: site.type, title, body, values, params } };
+  return { status: "apply", plan: { type, title, body, values, params } };
+}
+
+/**
+ * A title and a body that may each branch (`cond ? "a" : "b"`), as one tree (the scanner's `part.tree`s put together): a node per
+ * condition, a leaf per whole sentence. A title and a body that branch on the same condition text go together; one that branches alone
+ * is copied under each arm of the other.
+ */
+function branchTree(t, b) {
+  if (t.kind === "if") {
+    if (b.kind === "if" && b.cond === t.cond) {
+      const arms = [branchTree(t.yes, b.yes), branchTree(t.no, b.no)];
+      return arms.includes(null) ? null : { cond: t.cond, arms };
+    }
+    // A body that branches on ANOTHER condition than the title cannot be followed by one `words` (the gate pairs each branch of the
+    // words with the title's and the body's at the same node): the site is listed.
+    if (b.kind === "if") return null;
+    const arms = [branchTree(t.yes, b), branchTree(t.no, b)];
+    return arms.includes(null) ? null : { cond: t.cond, arms };
+  }
+  if (b.kind === "if") {
+    const arms = [branchTree(t, b.yes), branchTree(t, b.no)];
+    return arms.includes(null) ? null : { cond: b.cond, arms };
+  }
+  return { leaf: { t: t.part, b: b.part } };
+}
+
+/** A tree's conditions, each one a plain read (written twice, so it must say the same both times). */
+const conditionsOf = (tree) => (tree.leaf ? [] : [tree.cond, ...tree.arms.flatMap(conditionsOf)]);
+
+/** Plans every leaf of a tree: the same tree with `plan` in place of each leaf, or the first reason one cannot be keyed. */
+function planTree(type, tree, config) {
+  if (tree.leaf) {
+    const { t, b } = tree.leaf;
+    // A leaf the producer cuts (`.slice(0, N)`) says more than the key would: not keyed.
+    if (t.src.includes(".slice(") || b.src.includes(".slice(")) return { status: "listed", reason: "complex-template" };
+    const r = planLeaf(type, t, b, config);
+    return r.status === "apply" ? { status: "apply", tree: { plan: r.plan } } : r;
+  }
+  const arms = tree.arms.map((a) => planTree(type, a, config));
+  const bad = arms.find((a) => a.status !== "apply");
+  return bad ?? { status: "apply", tree: { cond: tree.cond, arms: arms.map((a) => a.tree) } };
+}
+
+/** Every plan at the leaves of a planned tree, in order. */
+export const leavesOf = (tree) => (tree.plan ? [tree.plan] : tree.arms.flatMap(leavesOf));
+
+/**
+ * What a site comes to: { status: "worded" | "apply" | "listed", reason, tree, plan }. `tree` (apply only) holds the names, kinds and
+ * messages of each whole sentence (one leaf, or one per branch); `plan` is that one leaf when the title and body do not branch.
+ * A title or body that branches is keyed only with `config.branches` (the codemod's --branches), and only when every condition is a
+ * plain read; otherwise it is listed as a ternary, for the hand pass.
+ */
+export function planSite(site, config = {}) {
+  if (site.words) return { status: "worded", reason: site.words.ok ? "worded" : "unreadable-words" };
+  if (config.holds?.[pendingName(site)]) return { status: "listed", reason: "held" };
+  if (site.shape === "admins") return { status: "listed", reason: "admins" };
+  if (site.shape === "roll") return { status: "listed", reason: "roll" };
+  if (site.type === null) return { status: "listed", reason: "type-not-literal" };
+  const tt = site.title.tree;
+  const bt = site.body.tree;
+  const branching = tt.kind === "if" || bt.kind === "if";
+  if (!branching) {
+    const r = planLeaf(site.type, site.title, site.body, config);
+    return r.status === "apply" ? { status: "apply", reason: "apply", plan: r.plan, tree: { plan: r.plan }, type: site.type } : r;
+  }
+  if (!config.branches) return { status: "listed", reason: tt.kind === "if" ? "ternary" : "body-complex" };
+  const tree = branchTree(tt, bt);
+  if (!tree || !conditionsOf(tree).every(isPureConditionText)) return { status: "listed", reason: "ternary" };
+  const planned = planTree(site.type, tree, config);
+  if (planned.status !== "apply") return planned;
+  return { status: "apply", reason: "apply", tree: planned.tree, type: site.type };
 }
 
 /** The key the plan is already minted under, or null. */
@@ -329,9 +394,11 @@ function mintKey(table, plan, config) {
   const area = areaOfType(plan.type, config);
   const entries = table.get(area) ?? table.set(area, new Map()).get(area);
   const taken = new Set([...table.values()].flatMap((m) => [...m.keys()]));
-  const base = `${area}.${slugOf(plan.title, 4, area, config)}`;
+  // `slugs` names a key by its title alone, or by `title || body` where two keys share one title (one per branch of a body that differs).
+  const pair = config.slugs?.[`${plan.title} || ${plan.body ?? ""}`];
+  const base = `${area}.${pair ?? slugOf(plan.title, 4, area, config)}`;
   let key = base;
-  if (taken.has(key)) key = `${base}${plan.body ? slugOf(plan.body, 2, area).replace(/^./, (c) => c.toUpperCase()) : ""}`;
+  if (taken.has(key) && !pair) key = `${base}${plan.body ? slugOf(plan.body, 2, area).replace(/^./, (c) => c.toUpperCase()) : ""}`;
   for (let i = 2; taken.has(key); i++) key = `${base}${i}`;
   const ctx = `notice ${humanArea(area)}`;
   entries.set(key, {
@@ -359,8 +426,20 @@ export function applyInserts(text, inserts) {
   return out;
 }
 
+/** `words: cond ? { key, params } : { key, params }`, one key per branch; a plain site is just `words: { key, params }`. */
+export function wordsTreeText(tree, keyOf) {
+  const expr = (t) => (t.plan ? wordsText(keyOf(t.plan), t.plan.params).slice("words: ".length) : `${t.cond} ? ${arm(t.arms[0])} : ${arm(t.arms[1])}`);
+  const arm = (t) => (t.plan ? expr(t) : `(${expr(t)})`);
+  return `words: ${expr(tree)}`;
+}
+
 export function insertFor(site, key, params, rel) {
-  const words = wordsText(key, params);
+  return insertTreeFor(site, { plan: { params } }, () => key, rel);
+}
+
+/** The edit that adds a site's words: one key, or a tree of keys that branch on the producer's own conditions. */
+export function insertTreeFor(site, tree, keyOf, rel) {
+  const words = wordsTreeText(tree, keyOf);
   const own = site.lastProp.ownLine && rel !== "server/index.ts";
   return { at: site.lastProp.end, insert: own ? `,\n${site.lastProp.indent}${words}` : `, ${words}` };
 }
@@ -449,7 +528,7 @@ export function scanServer({ files: onlyFiles = [] } = {}) {
 export function run(argv) {
   const flag = (n) => argv.includes(n);
   const values = (n) => argv.flatMap((a, i) => (a === n ? argv[i + 1].split(",") : []));
-  const config = loadConfig();
+  const config = { ...loadConfig(), branches: flag("--branches") };
   const onlyAreas = values("--family");
   const onlyFiles = values("--files");
   const apply = flag("--apply");
@@ -488,14 +567,19 @@ export function run(argv) {
       row.keyed++;
       report.totals.keyed++;
       report.files[rel] = (report.files[rel] ?? 0) + 1;
-      const key = findKey(table, plan.plan) ?? mintKey(table, plan.plan, config);
-      row.keys.add(key);
-      if (flag("--show")) console.log(`${rel}:${site.line}
-  ${key} (${plan.plan.type})
-  title: ${plan.plan.title}
-  body:  ${plan.plan.body ?? "(none)"}
-  params: ${plan.plan.params.map((p) => `${p.name}=${p.expr} [${plan.plan.values[p.name]}]`).join(", ") || "(none)"}`);
-      (edits.get(rel) ?? edits.set(rel, []).get(rel)).push(insertFor(site, key, plan.plan.params, rel));
+      const keyOf = (leaf) => findKey(table, leaf) ?? mintKey(table, leaf, config);
+      const minted = new Map();
+      const keyFor = (leaf) => (minted.has(leaf) ? minted.get(leaf) : (minted.set(leaf, keyOf(leaf)), minted.get(leaf)));
+      for (const leaf of leavesOf(plan.tree)) {
+        const key = keyFor(leaf);
+        row.keys.add(key);
+        if (flag("--show")) console.log(`${rel}:${site.line}
+  ${key} (${leaf.type})
+  title: ${leaf.title}
+  body:  ${leaf.body ?? "(none)"}
+  params: ${leaf.params.map((p) => `${p.name}=${p.expr} [${leaf.values[p.name]}]`).join(", ") || "(none)"}`);
+      }
+      (edits.get(rel) ?? edits.set(rel, []).get(rel)).push(insertTreeFor(site, plan.tree, keyFor, rel));
     }
   }
   for (const row of Object.values(report.areas)) row.keys = row.keys.size;
@@ -534,9 +618,9 @@ export function run(argv) {
  */
 export function withoutTypeEdits(text) {
   return text
-    .replace(/^[ \t]*import type \{ NoticeWordsRef \} from "[^"]*noticeKeys";\r?\n/m, "")
-    .replace(/^[ \t]*words\?: NoticeWordsRef \| null;\r?\n/m, "")
-    .replace("; words?: NoticeWordsRef | null }", " }");
+    .replace(/^[ \t]*import type \{ NoticeWordsRef \} from "[^"]*noticeKeys";\r?\n/gm, "")
+    .replace(/^[ \t]*words\?: NoticeWordsRef \| null;\r?\n/gm, "")
+    .split("; words?: NoticeWordsRef | null }").join(" }");
 }
 
 export function verify(ref) {

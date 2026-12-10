@@ -10,23 +10,11 @@ import type { NoticeKeyDef } from "../noticeKeyDefs";
 import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const THANKS_NOTICE_KEYS = {
-  "thanks.sentAppreciation": { type: "gratitude", values: { name: "text" } },
   "thanks.sentHeartPost": { type: "gratitude", values: { name: "text" } },
-  "thanks.thanked": { type: "gratitude", values: { name: "text" } },
-  "thanks.thankedQuiet": { type: "gratitude", values: {} },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const THANKS_NOTICE_MESSAGES = {
-  "thanks.sentAppreciation": {
-    title: { message: "{name} sent you appreciation", context: "notice thanks, title" },
-  },
   "thanks.sentHeartPost": {
     title: { message: "{name} sent a heart on your post", context: "notice thanks, title" },
-  },
-  "thanks.thanked": {
-    title: { message: "{name} thanked you", context: "notice thanks, title" },
-  },
-  "thanks.thankedQuiet": {
-    title: { message: "Someone thanked you", context: "notice thanks, title" },
   },
 } as const satisfies Readonly<Record<keyof typeof THANKS_NOTICE_KEYS, NoticeKeyMessages>>;

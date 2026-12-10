@@ -402,15 +402,31 @@ export async function answerConsent(
   const out = await answerAsk(deps, p.id, standing, userId, roleNames, body);
   if (out.ok && out.answer === "object") {
     // The candidate hears that their proposal goes to the circle. Who objected is never said.
-    await deps.notify({
-      userId: p.userId,
-      type: "role_proposal_objection",
-      title: `A member of the circle objected to your role proposal: ${seatList(roleNames)}`,
-      body: out.carried ? "It goes to the circle's next meeting." : null,
-      link: p.applicationId ? `/role-applications/${encodeURIComponent(p.applicationId)}` : null,
-      actorUserId: null,
-      dedupeKey: `rp:${p.id}:objection:${userId}`,
-    });
+    const roleList = seatList(roleNames);
+    // One key for each way the notice reads: with the line that the objection goes to the circle's next meeting, and without it.
+    if (out.carried) {
+      await deps.notify({
+        userId: p.userId,
+        type: "role_proposal_objection",
+        title: `A member of the circle objected to your role proposal: ${roleList}`,
+        body: "It goes to the circle's next meeting.",
+        link: p.applicationId ? `/role-applications/${encodeURIComponent(p.applicationId)}` : null,
+        actorUserId: null,
+        dedupeKey: `rp:${p.id}:objection:${userId}`,
+        words: { key: "role.proposalObjectionCarried", params: { roles: roleList } },
+      });
+    } else {
+      await deps.notify({
+        userId: p.userId,
+        type: "role_proposal_objection",
+        title: `A member of the circle objected to your role proposal: ${roleList}`,
+        body: null,
+        link: p.applicationId ? `/role-applications/${encodeURIComponent(p.applicationId)}` : null,
+        actorUserId: null,
+        dedupeKey: `rp:${p.id}:objection:${userId}`,
+        words: { key: "role.proposalObjection", params: { roles: roleList } },
+      });
+    }
   }
   return out;
 }
@@ -721,6 +737,7 @@ export async function runStuckRounds(deps: { pool: Pool; minYes: number; notify(
           link: applicationHref(p.applicationId),
           actorUserId: null,
           dedupeKey: `rp:${p.id}:stuck:${round.needs}:${userId}`,
+          words: { key: "role.proposalRoundStuck", params: { needs: round.needs, canAnswer: round.canAnswer } },
         })) as { fresh?: boolean } | undefined;
         if (r?.fresh !== false) told += 1;
       } catch (e) {

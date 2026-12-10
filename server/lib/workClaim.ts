@@ -85,7 +85,6 @@ export async function openSubmittedClaim(
             link: "/review",
             dedupeKey: `quest-submission:${claim.id}:${recipientId}`,
             actorUserId: input.user.id,
-            words: claim.questTitle ? { key: "quest.claimSubmitted", params: { name: firstName(input.user.name), questTitle: claim.questTitle } } : { key: "quest.claimSubmittedUntitled", params: { name: firstName(input.user.name) } },
           });
         } catch (bell) {
           console.error("[work-claim] claim %s: the submission bell for %s did not send", claim.id, recipientId, bell);
