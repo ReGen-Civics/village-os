@@ -447,7 +447,6 @@ async function recordOutcome(
         link: CONSENT_HREF(p.id),
         actorUserId: null,
         dedupeKey: `cp:${p.id}:${p.round}:outcome:${u}`,
-        words: { key: "consent.outcome", params: { title: p.title } },
       });
     }
     for (const a of asks) await store.dropConsentTask(deps.pool, a.userId, taskKey(p.id, p.round), deps.now);

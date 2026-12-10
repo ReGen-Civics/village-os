@@ -69,6 +69,9 @@ export interface StoredNoticeWords {
   own: NoticePart[];
 }
 
+/** The longest a text value may be and still be stored with the words (a ballot's title is clipped to this when it is made). */
+export const NOTICE_TEXT_VALUE_MAX = 200;
+
 /** A stored `words` value never grows past this; a longer one is not stored, and the English stands. */
 export const NOTICE_WORDS_MAX = 2000;
 
@@ -91,8 +94,10 @@ export function cleanParams(key: NoticeKey, params: unknown): NoticeParams | nul
       if (typeof v !== "string" || !DAY.test(v)) return null;
       out[name] = v;
     } else {
-      if (typeof v !== "string") return null;
-      out[name] = v.slice(0, 200);
+      // A value is never CLIPPED: a note cut at 200 characters would read as the whole note in the translated bell, so a longer one stores
+      // no words and the stored English, which is whole, stands.
+      if (typeof v !== "string" || v.length > NOTICE_TEXT_VALUE_MAX) return null;
+      out[name] = v;
     }
   }
   return out;

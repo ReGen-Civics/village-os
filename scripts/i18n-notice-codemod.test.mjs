@@ -6,7 +6,7 @@
  * Run: node scripts/i18n-notice-codemod.test.mjs
  */
 import assert from "node:assert";
-import { applyInserts, areaOfType, insertFor, nameOfExpression, planSite, slugOf, withoutWords } from "./i18n-notice-codemod.mjs";
+import { applyInserts, areaOfType, insertFor, leavesOf, nameOfExpression, planSite, slugOf, withoutWords } from "./i18n-notice-codemod.mjs";
 import { scanNoticeSites } from "./lib/noticeSites.mjs";
 
 const one = (text) => scanNoticeSites(text, "server/lib/x.ts").sites[0];
@@ -53,12 +53,25 @@ assert.equal(planSite(one('notify({ userId: u, type: "stays", title: "A title", 
   assert.equal(inline.split("\n").length, text.split("\n").length, "server/index.ts must not grow by a line");
   assert.match(inline, /dedupeKey: `x:\$\{r\.id\}`, words: \{ key: "library\.credit", params: \{ award: r\.award \} \},/);
   assert.equal(withoutWords(inline, "server/index.ts"), withoutWords(text, "server/index.ts"));
-  assert.equal(withoutWords(inline, "server/lib/x.ts"), text.replace(/,\n\}\);/, ",\n});"));
+  assert.equal(withoutWords(inline, "server/lib/x.ts"), text);
   // The checker goes red when a title, a body or a dedupe key moved with it.
   const edited = inline.replace("credit(s)", "credits");
   assert.notEqual(withoutWords(edited, "server/index.ts"), withoutWords(text, "server/index.ts"));
   const rekeyed = inline.replace("x:${r.id}", "y:${r.id}");
   assert.notEqual(withoutWords(rekeyed, "server/index.ts"), withoutWords(text, "server/index.ts"));
+}
+
+// A title and body that branch on a plain condition: listed as a ternary unless branches are asked for, then one key per arm, each the whole
+// sentence, the same condition written in `words`. A condition that is not a plain read (an await, a call) is never keyed.
+{
+  const text = 'notify({ userId: u, type: "governance", title: ok ? `Yes: ${b.title}` : `No: ${b.title}`, body: ok ? "Fine." : null, dedupeKey: k });';
+  assert.equal(planSite(one(text)).reason, "ternary");
+  const p = planSite(one(text), { branches: true });
+  assert.equal(p.status, "apply");
+  assert.deepEqual(leavesOf(p.tree).map((l) => [l.title, l.body]), [["Yes: {title}", "Fine."], ["No: {title}", null]]);
+  assert.equal(planSite(one(text.replace("ok ?", "(await f()) ?").replace("ok ?", "(await f()) ?")), { branches: true }).reason, "ternary");
+  const w = insertFor(one(text), "k", [], "server/x.ts");
+  assert.ok(w.insert.includes("words:"));
 }
 
 // Names, areas, slugs.

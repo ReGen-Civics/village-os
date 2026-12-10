@@ -27,9 +27,6 @@ export const CONSENT_NOTICE_WORDS = {
     title: msg({ message: "A call is asked for: {title}", context: "notice consent, title" }),
     body: msg({ message: "Paused for a call. The clock starts again when the call is marked held.", context: "notice consent, body" }),
   },
-  "consent.outcome": {
-    title: msg({ message: "Consent outcome: {title}", context: "notice consent, title" }),
-  },
   "consent.digestOne": {
     title: msg({ message: "1 proposal is waiting on your answer", context: "notice consent, title" }),
   },

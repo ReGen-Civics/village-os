@@ -35,8 +35,4 @@ export const CONSENT_NOTICE_PROOFS = {
     body: { src: "\"Read the reason, then amend the proposal or withdraw it.\"" },
     params: { title: "p.title" },
   },
-  "consent.outcome": {
-    title: { src: "CONSENT_COPY.outcomeTitle(p.title)" },
-    params: { title: "p.title" },
-  },
 } as const satisfies Record<string, NoticeProof>;

@@ -154,12 +154,6 @@ msgid "Consent asked: {title}"
 msgstr "Se pide consentimiento: {title}"
 
 # needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
-#: client/src/lib/noticeAreas/consent.ts
-msgctxt "notice consent, title"
-msgid "Consent outcome: {title}"
-msgstr "Resultado del consentimiento: {title}"
-
-# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
 #: client/src/lib/noticeAreas/role.ts
 msgctxt "notice role, body"
 msgid "Consent or object by {closesOn}. It waits under Tasks on your profile too."
@@ -276,12 +270,6 @@ msgstr "Acceso por retirar para {roleName}: {item}"
 # needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
 #: client/src/lib/noticeAreas/role.ts
 msgctxt "notice role, title"
-msgid "Consent is asked for {roles}"
-msgstr "Se pide consentimiento para {roles}"
-
-# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
-#: client/src/lib/noticeAreas/role.ts
-msgctxt "notice role, title"
 msgid "For {role}: {title}"
 msgstr "Para {role}: {title}"
 
@@ -306,12 +294,6 @@ msgstr "La aldea empezó su Juego, y usted tiene el rol de {roleName}"
 # needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
 #: client/src/lib/noticeAreas/role.ts
 msgctxt "notice role, title"
-msgid "The village voted you into the {who}"
-msgstr "La aldea votó por usted para el rol de {who}"
-
-# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
-#: client/src/lib/noticeAreas/role.ts
-msgctxt "notice role, title"
 msgid "You are asked to advise on a role proposal: {roles}"
 msgstr "Se le pide su consejo sobre una propuesta de rol: {roles}"
 
@@ -320,12 +302,6 @@ msgstr "Se le pide su consejo sobre una propuesta de rol: {roles}"
 msgctxt "notice role, title"
 msgid "You took up the role of {name}"
 msgstr "Usted asumió el rol de {name}"
-
-# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
-#: client/src/lib/noticeAreas/role.ts
-msgctxt "notice role, title"
-msgid "You were appointed to the {name}"
-msgstr "Se le nombró para el rol de {name}"
 
 # needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
 #: client/src/lib/noticeAreas/role.ts

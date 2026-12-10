@@ -1,4 +1,5 @@
-export type PartKind = "absent" | "static" | "template" | "opaque" | "complex";
+/** "loose" appears only on a branch's leaf (`tree`): a template whose expressions are not all simple but hold no English. */
+export type PartKind = "absent" | "static" | "template" | "opaque" | "complex" | "loose";
 
 export interface Piece {
   lit?: string;
@@ -12,10 +13,21 @@ export interface Part {
   src: string;
   why?: string;
   pieces?: Piece[];
+  /** The part's branches: a ternary is an `if` node, anything else one leaf (a trailing `.slice(0, N)` looked through). */
+  tree: PartTree;
 }
 
+export type PartTree = { kind: "leaf"; src: string; part: Omit<Part, "tree"> } | { kind: "if"; cond: string; yes: PartTree; no: PartTree };
+
+export interface WordsLeafRead {
+  key: string | null;
+  keySrc: string | null;
+  params: Array<{ name: string; expr: string }>;
+}
+export type WordsTree = ({ kind: "leaf" } & WordsLeafRead) | { kind: "if"; cond: string; yes: WordsTree; no: WordsTree };
+
 export type WordsRead =
-  | { ok: true; key: string | null; keySrc: string | null; params: Array<{ name: string; expr: string }>; start: number; end: number }
+  | { ok: true; conditional?: boolean; key: string | null; keySrc: string | null; params: Array<{ name: string; expr: string }>; tree: WordsTree; start: number; end: number }
   | { ok: false; why: string };
 
 export interface NoticeSite {
@@ -35,10 +47,13 @@ export interface NoticeSite {
 
 export const PURE_CALLS: Set<string>;
 export function isSimple(node: unknown): boolean;
+export function isPureCondition(node: unknown): boolean;
+export function isPureConditionText(text: string): boolean;
 export function partOf(node: unknown, sf: unknown): Part;
+export function treeOf(node: unknown, sf: unknown): PartTree;
 export function scanNoticeSites(text: string, rel: string): { sites: NoticeSite[]; sf: unknown };
-export function messageOf(part: Part, nameOfExpr: (expr: string) => string | undefined): string | null;
-export function renderPart(part: Part, nameOfExpr: (expr: string) => string | undefined, sample: (name: string) => string): string;
+export function messageOf(part: Omit<Part, "tree">, nameOfExpr: (expr: string) => string | undefined): string | null;
+export function renderPart(part: Omit<Part, "tree">, nameOfExpr: (expr: string) => string | undefined, sample: (name: string) => string): string;
 export function sourceFiles(fs: unknown, path: unknown, dir: string, out?: string[]): string[];
 export function unseenCalls(text: string, rel: string): Array<{ rel: string; line: number; callee: string; src: string }>;
 export function pendingName(site: NoticeSite): string;

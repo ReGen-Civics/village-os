@@ -15,10 +15,6 @@ export const ROLE_NOTICE_PROOFS = {
     title: { src: "AGENT_PROPOSAL_WORDS.keeperDeclined(p.body.agent.name, namesOf(await rolesOf(pool, p)))" },
     params: { agent: "p.body.agent.name", roles: "namesOf(await rolesOf(pool, p)).join(\", \")" },
   },
-  "role.openProposalConsentAfterTalks": {
-    title: { src: "`Consent is asked for ${roleList}`" },
-    params: { roles: "roleList" },
-  },
   "role.proposalAdviceAsk": {
     title: { src: "ADVICE_WORDS.noticeTitle(seatList(names))" },
     body: { src: "ADVICE_WORDS.noticeBody" },

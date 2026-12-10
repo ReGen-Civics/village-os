@@ -137,6 +137,7 @@ export function register(app: Express, deps: Deps): void {
               link: "/admin?tab=integrations",
               actorUserId: actor,
               dedupeKey: `signing-key-cosign:${pending.id}:${s.id}`,
+              words: { key: "governance.askedCoSignNew", params: { asker } },
             });
           } catch (e) {
             console.error("[identity] could not ask a signer to co-sign the signing key", e);
@@ -214,6 +215,7 @@ export function register(app: Express, deps: Deps): void {
           link: "/admin?tab=integrations",
           actorUserId: actor,
           dedupeKey: `signing-key-cosign-declined:${pending.id}`,
+          words: { key: "governance.declinedNewVillageSigning", params: { name: nameOf(signers, actor) } },
         });
       } catch (e) {
         console.error("[identity] could not tell the asker the new signing key was declined", e);

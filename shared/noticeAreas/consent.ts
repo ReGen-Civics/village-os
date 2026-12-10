@@ -14,7 +14,6 @@ export const CONSENT_NOTICE_KEYS = {
   "consent.askAgain": { type: "consent_ask", values: { title: "text", circleName: "text", closes: "text" } },
   "consent.objection": { type: "consent_update", values: { title: "text" } },
   "consent.callAsked": { type: "consent_update", values: { title: "text" } },
-  "consent.outcome": { type: "consent_update", values: { title: "text" } },
   "consent.digestOne": { type: "consent_update", values: {} },
   "consent.digestMany": { type: "consent_update", values: { count: "count" } },
 } as const satisfies Record<string, NoticeKeyDef>;
@@ -35,9 +34,6 @@ export const CONSENT_NOTICE_MESSAGES = {
   "consent.callAsked": {
     title: { message: "A call is asked for: {title}", context: "notice consent, title" },
     body: { message: "Paused for a call. The clock starts again when the call is marked held.", context: "notice consent, body" },
-  },
-  "consent.outcome": {
-    title: { message: "Consent outcome: {title}", context: "notice consent, title" },
   },
   "consent.digestOne": {
     title: { message: "1 proposal is waiting on your answer", context: "notice consent, title" },

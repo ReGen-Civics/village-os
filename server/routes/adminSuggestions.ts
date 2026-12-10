@@ -333,6 +333,7 @@ export function register(app: Express, deps: Deps): void {
         link: "/admin",
         actorUserId: userId,
         dedupeKey: `sugg:${made.id}:${holder}`,
+        words: { key: "governance.suggestedChange", params: { suggester, label: ADMIN_EDIT_CONTROLS[made.edit.control].label } },
       } as any).catch(() => undefined);
     }
     res.status(201).json({ success: true, route, suggestion: view(made), ballot: null, consequence: SUGGESTION_KIND_CONSEQUENCE.admin_edit });
@@ -408,6 +409,7 @@ export function register(app: Express, deps: Deps): void {
       link: "/admin",
       actorUserId: userId,
       dedupeKey: `sugg:${r.s.id}:accepted`,
+      words: { key: "governance.acceptedSuggestedChange", params: { accepter, label: ADMIN_EDIT_CONTROLS[r.s.edit.control].label } },
     } as any).catch(() => undefined);
     res.json({ success: true, suggestion: view((await store.byId(r.s.id)) ?? r.s) });
   });

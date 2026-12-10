@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /**
  * THE SWITCH (spec 2.1) AND THE ONE PATH TO THE DESK: the row in the menus shows only when the server says this person may
- * edit words; a person who may not causes no request to the words desk at all; the desk is read once and shared; the switch
- * is remembered on the device; everything else loads only when it is on; and `/?words=list` opens the list for a holder and
- * does nothing for anybody else.
+ * edit words AND is an admin; a person who may not causes no request to the words desk at all; the desk is read once and
+ * shared; the switch is remembered for this visit only, so a new visit starts off; everything else loads only when it is on;
+ * the shortcut and `?words=on` turn it on; and `/?words=list` opens the list for a holder and does nothing for anybody else.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -27,8 +27,8 @@ vi.mock("./WordsWaiting", () => {
 });
 
 const who = vi.hoisted(() => ({
-  auth: { user: { id: "u1" }, token: "t1" } as {
-    user: { id: string } | null;
+  auth: { user: { id: "u1", role: "admin" }, token: "t1" } as {
+    user: { id: string; role?: string } | null;
     token: string | null;
   },
 }));
@@ -93,9 +93,10 @@ beforeEach(() => {
   forgetHolder();
   forgetCapabilities();
   forgetWordsSwitch();
-  who.auth = { user: { id: "u1" }, token: "t1" };
+  who.auth = { user: { id: "u1", role: "admin" }, token: "t1" };
   asked.fetch.mockReset();
   window.localStorage.clear();
+  window.sessionStorage.clear();
   window.history.replaceState(null, "", "/quests");
   lazy.loaded = 0;
   lazy.sheets = 0;
@@ -190,7 +191,7 @@ describe("turning it on", () => {
     ).toHaveAttribute("aria-checked", "true");
   });
 
-  it("is remembered on this device, and turns off with the same press", async () => {
+  it("is remembered for this visit (a reload in the same tab), and turns off with the same press", async () => {
     server({ keys: ["story.tell"] });
     const first = render(<Page />);
     fireEvent.click((await screen.findAllByRole("switch", { name: /edit words/i }))[0]!);
@@ -207,8 +208,17 @@ describe("turning it on", () => {
     );
   });
 
+  it("starts off on a new visit: the switch is not kept on the device", async () => {
+    server({ keys: ["story.tell"] });
+    render(<Page />);
+    fireEvent.click((await screen.findAllByRole("switch", { name: /edit words/i }))[0]!);
+    await screen.findByTestId("edit-words-chunk");
+    expect(window.localStorage.getItem("village:edit-words")).toBeNull();
+    expect(window.sessionStorage.getItem("village:edit-words")).toBe("1");
+  });
+
   it("draws nothing for a person who was on but is no longer allowed", async () => {
-    window.localStorage.setItem("village:edit-words", "1");
+    window.sessionStorage.setItem("village:edit-words", "1");
     server({
       keys: ["story.tell"],
       desk: { status: 403, body: { error: "no", code: "forbidden" } },
@@ -231,6 +241,45 @@ describe("turning it on", () => {
     );
     fireEvent.click(await screen.findByRole("switch", { name: /edit words/i }));
     expect(done).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("admins only (Rye, 9 Dec 2026)", () => {
+  it("shows a holder of the power who is not an admin nothing, and the shortcut does nothing for them", async () => {
+    who.auth = { user: { id: "u1", role: "member" }, token: "t1" };
+    server({ keys: ["story.tell"] });
+    render(<Page />);
+    await waitFor(() => expect(deskCalls()).toBe(1));
+    await act(async () => {});
+    expect(screen.queryByRole("switch")).toBeNull();
+    fireEvent.keyDown(window, { code: "KeyE", key: "E", ctrlKey: true, shiftKey: true });
+    await act(async () => {});
+    expect(screen.queryByTestId("edit-words-chunk")).toBeNull();
+  });
+});
+
+describe("the easy ways on: the shortcut and ?words=on", () => {
+  it("turns on and off with Ctrl Shift E, and with Cmd Shift E", async () => {
+    server({ keys: ["story.tell"] });
+    render(<Page />);
+    await screen.findAllByRole("switch", { name: /edit words/i });
+    fireEvent.keyDown(window, { code: "KeyE", key: "E", ctrlKey: true, shiftKey: true });
+    expect(await screen.findByTestId("edit-words-chunk")).toBeInTheDocument();
+    fireEvent.keyDown(window, { code: "KeyE", key: "E", metaKey: true, shiftKey: true });
+    await waitFor(() => expect(screen.queryByTestId("edit-words-chunk")).toBeNull());
+    // Ctrl E alone, or with Alt (AltGr on a Spanish keyboard), is somebody else's key.
+    fireEvent.keyDown(window, { code: "KeyE", key: "e", ctrlKey: true });
+    fireEvent.keyDown(window, { code: "KeyE", key: "€", ctrlKey: true, altKey: true, shiftKey: true });
+    await act(async () => {});
+    expect(screen.queryByTestId("edit-words-chunk")).toBeNull();
+  });
+
+  it("turns on from ?words=on, which Admin's search lands on, and cleans the address", async () => {
+    server({ keys: ["story.tell"] });
+    window.history.replaceState(null, "", "/admin?tab=home&words=on");
+    render(<Page />);
+    expect(await screen.findByTestId("edit-words-chunk")).toBeInTheDocument();
+    expect(window.location.search).toBe("?tab=home");
   });
 });
 

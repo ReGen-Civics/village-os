@@ -11,21 +11,12 @@ import { msg } from "@lingui/core/macro";
 import type { ROLE_NOTICE_KEYS } from "@shared/noticeAreas/role";
 
 export const ROLE_NOTICE_WORDS = {
-  "role.appointed": {
-    title: msg({ message: "You were appointed to the {name}", context: "notice role, title" }),
-  },
   "role.tookUpRole": {
     title: msg({ message: "You took up the role of {name}", context: "notice role, title" }),
   },
   "role.villageStartedItsGame": {
     title: msg({ message: "The village started its Game, and you hold the {roleName} role", context: "notice role, title" }),
     body: msg({ message: "The launch proposal named you for this role, you accepted, and the village started its Game, so you hold it. You can stop a decision the village has already carried, inside the window before it lands, and you have to say why. The role also holds every power this village has to give, apart from any the stewards chose to hand to the village at launch, until it hands them on. The role ends on {endsOn}, with the season, and after that the village votes on who holds it.", context: "notice role, body" }),
-  },
-  "role.villageVotedInto": {
-    title: msg({ message: "The village voted you into the {who}", context: "notice role, title" }),
-  },
-  "role.openProposalConsentAfterTalks": {
-    title: msg({ message: "Consent is asked for {roles}", context: "notice role, title" }),
   },
   "role.agentAdopted": {
     title: msg({ message: "The circle adopted {agent} for {roles}", context: "notice role, title" }),

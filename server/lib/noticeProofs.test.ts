@@ -1,12 +1,21 @@
 import { describe, expect, it } from "vitest";
+import { NOTICE_KEYS, type NoticeKey } from "../../shared/noticeKeys";
+import { NOTICE_KEY_MESSAGES } from "../../shared/noticeKeyMessages";
+import { SESSION_NOTICE_PROOFS } from "../../shared/noticeProofs/session";
+import { TASK_NOTICE_PROOFS } from "../../shared/noticeProofs/task";
+import { MOON_NOTICE_PROOFS } from "../../shared/noticeProofs/moon";
+import { ADVICE_NOTICES } from "../../shared/sessionAdvice";
+import { SESSION_NOTICES } from "../../shared/sessions";
+import { LIBRARY_NOTICES } from "../../shared/sessionLibrary";
+import { THANKS_WORDS } from "../../shared/moonRecap";
+import { REWARD_NOTICE_WORDS } from "../../shared/moonRewardReview";
+import { dueWords } from "./memberTaskNudges";
 import { AGENT_PROPOSAL_WORDS } from "../../shared/agentHolders";
 import { ONBOARDING_NOTICES } from "../../shared/applicantOnboarding";
 import { REVIEW_WORDS } from "../../shared/applicationReview";
 import { CONSENT_COPY } from "../../shared/circleConsent";
 import { civilDayWords } from "../../shared/civilDay";
 import { NOTES_NOTICES } from "../../shared/conversationNotes";
-import { NOTICE_KEYS, type NoticeKey } from "../../shared/noticeKeys";
-import { NOTICE_KEY_MESSAGES } from "../../shared/noticeKeyMessages";
 import { APPLICATION_NOTICE_PROOFS } from "../../shared/noticeProofs/application";
 import { CONSENT_NOTICE_PROOFS } from "../../shared/noticeProofs/consent";
 import { ROLE_NOTICE_PROOFS } from "../../shared/noticeProofs/role";
@@ -21,14 +30,13 @@ import { NUDGE_WORDS } from "./applicantNudges";
 
 /**
  * THE HAND KEYS' ENGLISH IS THE HELPER'S ENGLISH (shared/noticeProofs/). A key whose producer builds its title in a helper
- * (`CONSENT_COPY.askTitle(p.title)`) cannot be read off the call by client/src/lib/noticeKeys.gate.test.ts, which instead holds the
- * producer to the exact source text its proof names. This test runs the real helper with sample values and holds the key's message,
- * filled in the same way, to what it says, word for word. Between the two, the producer, the helper and the key cannot drift apart:
- * a changed word in the helper fails here, naming the key. (Roles, applications and consent asks; the proofs of the other areas are
- * run the same way where they live.)
+ * (`SESSION_NOTICES.nightOpen(closed.title)`) cannot be read off the call by client/src/lib/noticeKeys.gate.test.ts, which
+ * instead holds the producer to the exact source text its proof names. This test runs the real helper with sample values and
+ * holds the key's message, filled in the same way, to what it says, word for word. Between the two, the producer, the helper
+ * and the key cannot drift apart: a changed word in the helper fails here, naming the key.
  */
 
-/** A message with each `{name}` filled the way the bell fills it in English. */
+/** A message with each `{name}` (or `{name, number}`) filled the way the bell fills it in English. */
 function fill(message: string, params: Record<string, string | number>): string {
   return message.replace(/\{(\w+)(?:,\s*number)?\}/g, (_m, name: string) => {
     const v = params[name];
@@ -36,14 +44,39 @@ function fill(message: string, params: Record<string, string | number>): string 
   });
 }
 
+const T = "Weekly \"circle\" of Ana's";
+const TODAY = "2026-12-09";
+
 const ROLES = ["Gate Keeper", "Seed Keeper"];
 const LIST = ROLES.join(", ");
-const T = "Weekly \"circle\" of Ana's";
 const CLOSES = "Mon 21 Dec, 12:00";
 const DAY = "2026-12-21";
 
 /** For each proved key: sample values, and the English the producer's helper writes for them. */
+/** For each proved key: sample values, and the English the producer's helper writes for them. */
 const MAKE: Record<string, { params: Record<string, string | number>; title: string; body?: string }> = {
+  "session.nightConsented": { params: { title: T }, title: SESSION_NOTICES.nightSettled(T, true) },
+  "session.nightOver": { params: { title: T }, title: SESSION_NOTICES.nightSettled(T, false) },
+  "session.actionHeld": { params: { title: T }, title: SESSION_NOTICES.actionHeld(T) },
+  "session.nightOpen": { params: { title: T }, title: SESSION_NOTICES.nightOpen(T) },
+  "session.itemTaken": { params: { sessionTitle: T }, title: LIBRARY_NOTICES.taken(T) },
+  "session.itemResolved": { params: { sessionTitle: T }, title: LIBRARY_NOTICES.resolved(T) },
+  "session.itemDismissed": { params: { sessionTitle: T }, title: LIBRARY_NOTICES.dismissed(T) },
+  "session.itemTakenUp": { params: {}, title: LIBRARY_NOTICES.takenUp },
+  "session.itemBack": { params: {}, title: LIBRARY_NOTICES.back },
+  "session.adviceGiven": { params: { advisor: "Ana" }, title: ADVICE_NOTICES.given("Ana") },
+  "session.adviceDecided": { params: { asker: "Ana" }, title: ADVICE_NOTICES.decided("Ana") },
+  "task.dueToday": { params: { title: "Water the beds" }, title: `Due ${dueWords(TODAY, TODAY)}: Water the beds` },
+  "task.dueTomorrow": { params: { title: "Water the beds" }, title: `Due ${dueWords(TODAY, "2026-12-10")}: Water the beds` },
+  "task.dueOn": { params: { dueOn: "2026-12-20", title: "Water the beds" }, title: `Due ${dueWords(TODAY, "2026-12-20")}: Water the beds` },
+  "moon.recapThanked": { params: { name: "Ana" }, title: THANKS_WORDS.notice("Ana") },
+  "moon.rewardChanged": { params: {}, title: REWARD_NOTICE_WORDS.changedTitle },
+  "moon.rewardReply": { params: {}, title: REWARD_NOTICE_WORDS.replyTitle },
+  "moon.rewardAlone": {
+    params: { who: "Ana", line: "Garden hours", units: 1234 },
+    title: REWARD_NOTICE_WORDS.aloneTitle,
+    body: REWARD_NOTICE_WORDS.aloneBody("Ana", "Garden hours", 1234),
+  },
   "application.conversationNudge": { params: { roles: LIST, days: 7 }, title: NUDGE_WORDS.conversation(LIST, 7) },
   "application.referenceNudge": { params: { roles: LIST, days: 1 }, title: NUDGE_WORDS.reference(LIST, 1) },
   "application.closingWarning": { params: { roles: LIST, days: 12 }, title: NUDGE_WORDS.closing(LIST, 12) },
@@ -58,11 +91,8 @@ const MAKE: Record<string, { params: Record<string, string | number>; title: str
   "consent.askAgain": { params: { title: T, circleName: "The Gate circle", closes: CLOSES }, title: CONSENT_COPY.againTitle(T), body: CONSENT_COPY.askBody("The Gate circle", CLOSES) },
   "consent.objection": { params: { title: T }, title: CONSENT_COPY.objectionTitle(T), body: "Read the reason, then amend the proposal or withdraw it." },
   "consent.callAsked": { params: { title: T }, title: CONSENT_COPY.callTitle(T), body: CONSENT_COPY.paused },
-  "consent.outcome": { params: { title: T }, title: CONSENT_COPY.outcomeTitle(T) },
   "consent.digestOne": { params: {}, title: CONSENT_COPY.digestTitle(1) },
   "consent.digestMany": { params: { count: 9 }, title: CONSENT_COPY.digestTitle(9) },
-  // The title is a template in the producer (server/lib/applicationReview.ts); its body adds a line about agents, which the key leaves to the stored text.
-  "role.openProposalConsentAfterTalks": { params: { roles: LIST }, title: `Consent is asked for ${LIST}` },
   "role.agentAdopted": { params: { agent: "Sera's helper", roles: LIST }, title: AGENT_PROPOSAL_WORDS.keeperTold("Sera's helper", ROLES) },
   "role.agentDeclined": { params: { agent: "Sera's helper", roles: LIST }, title: AGENT_PROPOSAL_WORDS.keeperDeclined("Sera's helper", ROLES) },
   "role.proposalRoundStuck": { params: { needs: 3, canAnswer: 1 }, title: CONSENT_WORDS.stuckTitle, body: CONSENT_WORDS.stuck(3, 1) },
@@ -78,9 +108,9 @@ const MAKE: Record<string, { params: Record<string, string | number>; title: str
   "role.taskDone": { params: { role: "Gate Keeper", title: T }, title: HANDOFF_NOTICES.done("Gate Keeper", T) },
 };
 
-const PROOFS: Record<string, unknown> = { ...APPLICATION_NOTICE_PROOFS, ...CONSENT_NOTICE_PROOFS, ...ROLE_NOTICE_PROOFS };
+const PROOFS: Record<string, unknown> = { ...SESSION_NOTICE_PROOFS, ...TASK_NOTICE_PROOFS, ...MOON_NOTICE_PROOFS, ...APPLICATION_NOTICE_PROOFS, ...CONSENT_NOTICE_PROOFS, ...ROLE_NOTICE_PROOFS };
 
-describe("a hand key's English is the helper's English (roles, applications, consent asks)", () => {
+describe("a hand key's English is the helper's English", () => {
   it("every proved key has a sample here, and every sample a proof", () => {
     expect(Object.keys(MAKE).sort()).toEqual(Object.keys(PROOFS).sort());
   });

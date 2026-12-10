@@ -87,7 +87,6 @@ import {
 } from "./orgDrafts";
 import { listBudgets } from "./resources";
 import { numberVar, stringVar } from "./variables";
-import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
 export const ORG_DECIDE: Capability = "org.decide";
 export { ORG_DRAFT };
@@ -450,7 +449,6 @@ export interface PublishDeps {
     link?: string | null;
     actorUserId?: string | null;
     dedupeKey: string;
-    words?: NoticeWordsRef | null;
   }): Promise<unknown>;
   seasonState(): { current: any; seasons: any[]; timezone: string };
 }
@@ -585,7 +583,6 @@ export async function publishOrgDraft(
         link: "/map/circles",
         actorUserId,
         dedupeKey: `org-seat:${st.assignmentId}`,
-        words: { key: "role.tookUpRole", params: { name: st.seatName } },
       });
     } catch (e) {
       console.error("[org] a published draft could not tell a member about their role:", draftId, st.userId, st.seatName, e);

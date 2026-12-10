@@ -554,7 +554,6 @@ export async function openConsentRound(deps: ReviewDeps, ref: string, opts: { te
       link: openProposalHref(ref),
       actorUserId: null,
       dedupeKey: `op:${ref}:ask:${a.userId}`,
-      words: { key: "role.openProposalConsentAfterTalks", params: { roles: roleList } },
     });
   }
   return true;

@@ -144,7 +144,6 @@ export function register(app: Express, deps: CarryDeps): void {
           link: "/map/circles",
           actorUserId: actor,
           dedupeKey: `org-seat:${r.assignmentId}`,
-          words: { key: "role.tookUpRole", params: { name: r.seatName } },
         });
       }
     }
