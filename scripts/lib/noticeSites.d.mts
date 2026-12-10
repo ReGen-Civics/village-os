@@ -13,6 +13,8 @@ export interface Part {
   src: string;
   why?: string;
   pieces?: Piece[];
+  /** For a BODY that is a name for a same-file const of English: that const's own part, which the gate reads when the key carries a body. */
+  resolved?: Part;
   /** The part's branches: a ternary is an `if` node, anything else one leaf (a trailing `.slice(0, N)` looked through). */
   tree: PartTree;
 }

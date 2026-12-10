@@ -202,6 +202,68 @@ function why(u) {
   return "other";
 }
 
+/** The names a binding pattern declares (a parameter or a declaration may destructure). */
+function bindingNames(name, out = []) {
+  if (ts.isIdentifier(name)) out.push(name.text);
+  else for (const el of name.elements) if (!ts.isOmittedExpression(el)) bindingNames(el.name, out);
+  return out;
+}
+
+/**
+ * A `title` that is a NAME: the initializer of the `const` it stands for, when that const is one string, template or ternary in the same file
+ * (declared in the enclosing function or at the top of the module) and the name is not a parameter or another kind of declaration on the way
+ * up. A template const ("Now in effect: ", then the ballot's title) and `export const TOOK_EFFECT_BODY = "..."` are English a producer writes, so the gate
+ * reads them like a literal in the call; a name that stands for a call (`const title = DECIDE_WORDS.notice(roles)`), a destructured name, a
+ * parameter or a `let` stays opaque, as it was. Null when the name cannot be resolved that way.
+ */
+export function resolveConst(node, sf) {
+  const id = node ? unwrap(node) : null;
+  if (!id || !ts.isIdentifier(id)) return null;
+  const name = id.text;
+  const at = id.getStart(sf);
+  for (let p = id.parent; p; p = p.parent) {
+    if (ts.isFunctionLike(p) && p.parameters.some((par) => bindingNames(par.name).includes(name))) return null;
+    const stmts = ts.isBlock(p) || ts.isSourceFile(p) || ts.isModuleBlock(p) || ts.isCaseClause(p) || ts.isDefaultClause(p) ? p.statements : null;
+    if (!stmts) continue;
+    for (const st of stmts) {
+      if (!ts.isVariableStatement(st)) continue;
+      for (const d of st.declarationList.declarations) {
+        if (!bindingNames(d.name).includes(name)) continue;
+        const isConst = (st.declarationList.flags & ts.NodeFlags.Const) !== 0;
+        if (!isConst || !ts.isIdentifier(d.name) || !d.initializer) return null;
+        // inside a function the const must come before its use; at the top of the module order does not matter to a function that runs later
+        if (!ts.isSourceFile(p) && d.end > at) return null;
+        return d.initializer;
+      }
+    }
+  }
+  return null;
+}
+
+/** Whether a resolved initializer is English a producer writes (a string, a template, or a ternary with English in a branch), rather than a call. */
+function writesEnglish(init, sf) {
+  const t = treeOf(init, sf);
+  const leaves = (n) => (n.kind === "if" ? [...leaves(n.yes), ...leaves(n.no)] : [n]);
+  return leaves(t).some((l) => ["static", "template", "loose"].includes(l.part.kind));
+}
+
+/**
+ * A part whose node may be a name for a const. A TITLE that is such a name IS the const's English (the key must say it). A BODY that is such a
+ * name keeps reading as it did (opaque: a key that carries no body leaves the stored body alone) and carries the const's own English beside it as
+ * `resolved`, which the gate reads when the key DOES carry a body. Either way the part is still named by the name (the pending list keys on it).
+ */
+function partVia(node, sf, foldDull = false, isBody = false) {
+  const init = resolveConst(node, sf);
+  if (!(init && writesEnglish(init, sf))) return partOf(node, sf, foldDull);
+  const named = exprText(unwrap(node), sf);
+  const inner = partOf(init, sf, foldDull);
+  inner.src = named;
+  if (!isBody) return inner;
+  const part = partOf(node, sf, foldDull);
+  part.resolved = inner;
+  return part;
+}
+
 /**
  * `{ key: "area.slug", params: { a: expr } }` read from an object literal, or why it cannot be read. A ternary of such objects
  * (`cond ? { key, params } : { key, params }`, nested as far as the producer branches) is read as a tree: each leaf is one whole
@@ -297,8 +359,8 @@ export function scanNoticeSites(text, rel) {
           end: n.end,
           type: typeLiteral(typeNode),
           typeSrc: typeNode ? exprText(typeNode, sf) : "(none)",
-          title: partOf(initOf(title), sf),
-          body: partOf(initOf(propOf(n, "body")), sf, true),
+          title: partVia(initOf(title), sf),
+          body: partVia(initOf(propOf(n, "body")), sf, true, true),
           words: words ? readWords(words, sf) : null,
           // Where `words` goes: after the last property, on the same line (server/index.ts is held to its line count) or on its own
           // line when every property already has one.

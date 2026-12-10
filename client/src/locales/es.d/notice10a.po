@@ -1,0 +1,82 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (notice10a), 7 Dec 2026
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, body"
+msgid "That role's agent is back to the paths a person lists for agents, and the changes the village approved one by one."
+msgstr "El agente de ese rol vuelve a las rutas que una persona le indica a los agentes, y a los cambios que la aldea aprobó uno por uno."
+
+# needs-native-review: hard-coded English made translatable (notice10a), 7 Dec 2026
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, body"
+msgid "That role's agent may now make most admin changes through the connector, settings and email among them, each one approved in the chat with its recipients named, and recorded. Money, secrets, erasure, the veto and the agent accounts stay a person's act."
+msgstr "El agente de ese rol ahora puede hacer la mayoría de los cambios de administración por el conector, entre ellos los ajustes y el correo, cada uno aprobado en el chat con sus destinatarios nombrados, y queda registrado. El dinero, los secretos, el borrado, el veto y las cuentas de agentes siguen siendo un acto de una persona."
+
+# needs-native-review: hard-coded English made translatable (notice10a), 7 Dec 2026
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, body"
+msgid "That role's agent may now read the village's pages without a listed path, as a plain member reads them. Secrets, money, applicant data, contact details, sign-in, the agent list, voice and erasure records stay closed."
+msgstr "El agente de ese rol ahora puede leer las páginas de la aldea sin una ruta indicada, como las lee un miembro común. Los secretos, el dinero, los datos de solicitantes, los datos de contacto, el inicio de sesión, la lista de agentes, la voz y los registros de borrado siguen cerrados."
+
+# needs-native-review: hard-coded English made translatable (notice10a), 7 Dec 2026
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, body"
+msgid "That role's agent reads only the paths a person lists for agents."
+msgstr "El agente de ese rol solo lee las rutas que una persona le indica a los agentes."
+
+# needs-native-review: hard-coded English made translatable (notice10a), 7 Dec 2026
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, title"
+msgid "Full access is off for the agent of {roleName}"
+msgstr "El acceso total está desactivado para el agente de {roleName}"
+
+# needs-native-review: hard-coded English made translatable (notice10a), 7 Dec 2026
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, title"
+msgid "Full access is off for the agent of a role"
+msgstr "El acceso total está desactivado para el agente de un rol"
+
+# needs-native-review: hard-coded English made translatable (notice10a), 7 Dec 2026
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, title"
+msgid "Full access is on for the agent of whoever holds {roleName}"
+msgstr "El acceso total está activo para el agente de quien tenga {roleName}"
+
+# needs-native-review: hard-coded English made translatable (notice10a), 7 Dec 2026
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, title"
+msgid "Reads are closed again for the agent of {roleName}"
+msgstr "Las lecturas se cerraron de nuevo para el agente de {roleName}"
+
+# needs-native-review: hard-coded English made translatable (notice10a), 7 Dec 2026
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, title"
+msgid "Reads are closed again for the agent of the full-access role"
+msgstr "Las lecturas se cerraron de nuevo para el agente del rol con acceso total"
+
+# needs-native-review: hard-coded English made translatable (notice10a), 7 Dec 2026
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, title"
+msgid "Reads are open for the agent of whoever holds {roleName}"
+msgstr "Las lecturas están abiertas para el agente de quien tenga {roleName}"
+
+# needs-native-review: hard-coded English made translatable (notice10a), 7 Dec 2026
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, title"
+msgid "Reads are open for the agent of whoever holds the full-access role"
+msgstr "Las lecturas están abiertas para el agente de quien tenga el rol con acceso total"
+
+# needs-native-review: hard-coded English made translatable (notice10a), 7 Dec 2026
+#: client/src/lib/noticeAreas/ballot.ts
+msgctxt "notice ballot, body"
+msgid "The vote carried earlier and the step that carries it out stopped with an error. It has now taken effect."
+msgstr "La votación se aprobó antes y el paso que la lleva a cabo se detuvo con un error. Ahora ya entró en vigor."
+
+# needs-native-review: hard-coded English made translatable (notice10a), 7 Dec 2026
+#: client/src/lib/noticeAreas/ballot.ts
+msgctxt "notice ballot, title"
+msgid "Now in effect: {title}"
+msgstr "Ya está en vigor: {title}"
