@@ -11202,7 +11202,7 @@ async function startServer() {
         title: `A spot opened: ${p.title}`.slice(0, 200),
         body: "You were next in line, so the seat is yours. The calendar has the details.",
         link: `/events`,
-        dedupeKey: `waitlist:${p.eventId}:${p.userId}${p.occurrenceKey ? `:${p.occurrenceKey}` : ""}`,
+        dedupeKey: `waitlist:${p.eventId}:${p.userId}${p.occurrenceKey ? `:${p.occurrenceKey}` : ""}`, words: { key: "calendar.spotOpened", params: { title: p.title } },
       });
     }
   });
@@ -14359,7 +14359,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
           body: `"${String(task.quote).slice(0, 300)}", suggested for ${task.role_id}. Once it is accepted it is offered on your board, where you accept it or hand it on; nothing happens on its own.`,
           link: `/forum/${thread.id}`,
           actorUserId: admin.id,
-          dedupeKey: `calltask:${task.id}:u${h.userId}`,
+          dedupeKey: `calltask:${task.id}:u${h.userId}`, words: { key: "task.fromCall", params: { description: String(task.description).slice(0, 120), quote: String(task.quote).slice(0, 300), role: task.role_id } },
         });
         notified += 1;
       }

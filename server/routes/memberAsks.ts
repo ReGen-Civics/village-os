@@ -134,6 +134,9 @@ export function register(app: Express, deps: Deps): void {
       link: "/profile#waiting",
       actorUserId: String(user.id),
       dedupeKey: `ask:${id}:asked:${askedUserId}`,
+      words: blocking
+        ? { key: "ask.stuck", params: { name: firstName(String(user.name ?? "")) } }
+        : { key: "ask.asked", params: { name: firstName(String(user.name ?? "")) } },
     });
     const stored = await readAsk(pool, id);
     return res.status(201).json({ ask: stored ? await view(stored, askedUserId, villageDate(new Date())) : null });
@@ -208,6 +211,7 @@ export function register(app: Express, deps: Deps): void {
       link: "/profile#your-asks",
       actorUserId: String(user.id),
       dedupeKey: `ask:${ask.id}:done:${ask.askerUserId}`,
+      words: { key: "ask.done", params: { name: firstName(String(user.name ?? "")) } },
     });
     return res.json({ ok: true });
   });
@@ -228,6 +232,7 @@ export function register(app: Express, deps: Deps): void {
       link: "/profile#your-asks",
       actorUserId: String(user.id),
       dedupeKey: `ask:${ask.id}:handed-back:${ask.askerUserId}`,
+      words: { key: "ask.notMine", params: { name: firstName(String(user.name ?? "")) } },
     });
     return res.json({ ok: true });
   });

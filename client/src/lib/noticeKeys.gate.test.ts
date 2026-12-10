@@ -99,11 +99,11 @@ export function wordsLeaves(w: Words): WordsLeaf[] {
 /** The leaf a producer's part (title or body) writes on the way `path` takes, or why there is none. A part that does not branch serves every way. */
 type Found = { leaf: Extract<PartTree, { kind: "leaf" }> } | { problem: string };
 
-/** A part whose every branch writes no English the key must say (a member's own words in one, nothing in the other) reads the same on every way a notice's words take. */
+/** A BODY whose every branch writes no English the key must say (a member's own words in one, nothing in the other) reads the same on every way a notice's words take. */
 const saysNothing = (t: PartTree): boolean => (t.kind === "if" ? saysNothing(t.yes) && saysNothing(t.no) : t.part.kind === "absent" || t.part.kind === "opaque");
 
-function leafAt(tree: PartTree, path: WordsLeaf["path"]): Found {
-  if (tree.kind === "if" && saysNothing(tree)) return { leaf: { kind: "leaf", src: "(a member's own words, or none)", part: { kind: "opaque", src: "(a member's own words, or none)" } } };
+function leafAt(tree: PartTree, path: WordsLeaf["path"], isBody = false): Found {
+  if (isBody && tree.kind === "if" && saysNothing(tree)) return { leaf: { kind: "leaf", src: "(a member's own words, or none)", part: { kind: "opaque", src: "(a member's own words, or none)" } } };
   let node = tree;
   for (const step of path) {
     if (node.kind !== "if") break;
@@ -146,7 +146,7 @@ function problemsOfLeaf(site: NoticeSite, leaf: WordsLeaf, tables: Tables, proof
   const proof = proofs[w.key];
 
   const titleAt = leafAt(site.title.tree, w.path);
-  const bodyAt = leafAt(site.body.tree, w.path);
+  const bodyAt = leafAt(site.body.tree, w.path, true);
   const say = (found: Found, expected: string | undefined, label: "title" | "body") => {
     if ("problem" in found) {
       out.push(`${at}: the ${label} of "${w.key}": ${found.problem}`);
@@ -265,7 +265,7 @@ describe("every notice producer's English is its key's English", () => {
         if (Object.values(def.values).includes("day")) continue; // a day is drawn in the reader's own date words, by design: the English recipient test below holds those keys to the stored text
         const nameOf = new Map(leaf.params.map((p) => [p.expr, p.name]));
         const title = leafAt(s.title.tree, leaf.path);
-        const body = leafAt(s.body.tree, leaf.path);
+        const body = leafAt(s.body.tree, leaf.path, true);
         if ("problem" in title || "problem" in body) continue;
         // A count at the plural's edge (one) and past it, so "day(s)" and "# days" both show; a name with an apostrophe.
         for (const count of [1, 7]) {
@@ -468,6 +468,31 @@ describe("the gate fails by name on a changed word (controls)", () => {
     const dropped = real.replace("Receipt #${row.receipt_no}: ${row.product_name}`", "Receipt: ${row.product_name}`");
     expect(dropped).not.toBe(real);
     expect(problems(dropped).join("\n")).toMatch(/the producer's title is "Receipt: \{productName\}" but "payment\.receipt" says "Receipt #\{receiptNo\}: \{productName\}"/);
+  });
+
+  it("passes the sessions' ternary of keys and the asks' ternary of whole sentences as written", () => {
+    expect(realProblems("server/lib/sessionLibrary.ts")).toEqual([]);
+    expect(realProblems("server/routes/memberAsks.ts")).toEqual([]);
+  });
+
+  it("FAILS two keys swapped under a ternary (the proof holds each key to its own condition)", () => {
+    const p = realProblems("server/lib/sessionLibrary.ts", (t) => t.replace('{ key: "session.itemResolved"', "{ key: \"session.itemTMP\"").replace('{ key: "session.itemDismissed"', '{ key: "session.itemResolved"').replace('{ key: "session.itemTMP"', '{ key: "session.itemDismissed"'));
+    expect(p.length).toBeGreaterThan(0);
+    expect(p[0]).toMatch(/the producer's title is written as `LIBRARY_NOTICES\.resolved\(s\.sessionTitle\)` but the proof of "session\.itemDismissed" names `LIBRARY_NOTICES\.dismissed\(s\.sessionTitle\)`/);
+    expect(p.join("\n")).toMatch(/"session\.itemDismissed" is named under \(t\.as === "resolved"\) but its proof says \(!\(t\.as === "resolved"\)\)/);
+  });
+
+  it("FAILS a helper call the proof does not name, and a ternary whose words branch on something else", () => {
+    expect(realProblems("server/lib/liveSessions.ts", (t) => t.replace("SESSION_NOTICES.nightOpen(closed.title)", "SESSION_NOTICES.nightOpen(closed.id)"))[0]).toMatch(
+      /the producer's title is written as `SESSION_NOTICES\.nightOpen\(closed\.id\)` but the proof of "session\.nightOpen" names `SESSION_NOTICES\.nightOpen\(closed\.title\)`/,
+    );
+    expect(realProblems("server/routes/memberAsks.ts", (t) => t.replace("words: blocking\n", "words: body.blocking\n"))[0]).toMatch(/the producer branches on \(blocking\) but its words branch on \(body\.blocking\)/);
+  });
+
+  it("FAILS a changed word in a title a ternary writes in two sentences", () => {
+    const p = realProblems("server/routes/memberAsks.ts", (t) => t.replace("asked you something", "asked you a thing"));
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatch(/the producer's title is "\{name\} asked you a thing" but "ask\.asked" says "\{name\} asked you something"/);
   });
 
   it("FAILS a new notice with no words, and a stale entry on the pending list", () => {

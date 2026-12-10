@@ -22,8 +22,21 @@ describe("Your list nudges", () => {
     asked = [{ id: "t2", userId: "u1", title: "Bring chairs", requestedBy: "Ana" }];
     await runListNudges({ ...base, now: new Date("2026-11-03T16:00:00Z") });
     expect(sent).toEqual([
-      { userId: "u1", type: "my_task_due", title: "Due tomorrow: Fix the gate", body: null, link: "/profile", dedupeKey: "my-task-due:t1:2026-11-04" },
-      { userId: "u1", type: "my_task_asked", title: "Asked by Ana: Bring chairs", body: null, link: "/profile", dedupeKey: "my-task-asked:t2" },
+      { userId: "u1", type: "my_task_due", title: "Due tomorrow: Fix the gate", body: null, link: "/profile", dedupeKey: "my-task-due:t1:2026-11-04", words: { key: "task.dueTomorrow", params: { title: "Fix the gate" } } },
+      { userId: "u1", type: "my_task_asked", title: "Asked by Ana: Bring chairs", body: null, link: "/profile", dedupeKey: "my-task-asked:t2", words: { key: "task.asked", params: { requestedBy: "Ana", title: "Bring chairs" } } },
+    ]);
+  });
+  it("keys each way it says the day as its own whole sentence, beside the unchanged English", async () => {
+    due = [
+      { id: "t1", userId: "u1", title: "A", dueOn: "2026-11-03" },
+      { id: "t2", userId: "u1", title: "B", dueOn: "2026-11-04" },
+      { id: "t3", userId: "u1", title: "C", dueOn: "2026-11-05" },
+    ];
+    await runListNudges({ ...base, now: new Date("2026-11-03T16:00:00Z") });
+    expect(sent.map((n) => [n.title, n.words])).toEqual([
+      ["Due today: A", { key: "task.dueToday", params: { title: "A" } }],
+      ["Due tomorrow: B", { key: "task.dueTomorrow", params: { title: "B" } }],
+      ["Due on 2026-11-05: C", { key: "task.dueOn", params: { dueOn: "2026-11-05", title: "C" } }],
     ]);
   });
   it("stays quiet at night", async () => {
