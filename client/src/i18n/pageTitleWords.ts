@@ -122,7 +122,7 @@ export const PAGE_NAMES: Readonly<Record<string, MessageDescriptor>> = {
   "The season's circles": msg({ message: "The season's circles", context: "browser tab: a page's name" }),
   "A role's path": msg({ message: "A role's path", context: "browser tab: a page's name" }),
   "Aligned": msg({ message: "Aligned", context: "browser tab: a page's name" }),
-  "Gratitude": msg({ message: "Gratitude", context: "browser tab: a page's name" }),
+  "Gratitude": msg({ message: "Gratitude", context: "browser tab: a page's name" }), // village-ok: the /gratitude page's name as shared/pageTitles.ts gives it, mirrored here to translate it
   "Page not found": msg({ message: "Page not found", context: "browser tab: a page's name" }),
   "Connect an agent": msg({ message: "Connect an agent", context: "browser tab: a page's name" }),
   "What's happening now": msg({ message: "What's happening now", context: "browser tab: a page's name" }),
