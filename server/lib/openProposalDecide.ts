@@ -269,6 +269,7 @@ export async function tellTheCircle(deps: Pick<DecideDeps, "getPool" | "notify" 
       link,
       actorUserId: null,
       dedupeKey: `op:${c.proposal.id}:waiting:${userId}`,
+      words: names.length ? { key: "waiting.openProposal", params: { roles: names } } : { key: "waiting.openProposalNoRole", params: {} },
     });
   }
 }

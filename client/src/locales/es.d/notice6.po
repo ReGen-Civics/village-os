@@ -38,3 +38,99 @@ msgstr "Se le pide su consejo sobre una propuesta de rol: un rol"
 msgctxt "notice role, title"
 msgid "Your circle is asked about a role proposal: a role"
 msgstr "Se le pide consentimiento a su círculo sobre una propuesta de rol: un rol"
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Open it to align for the village or put it to the village. It waits under Tasks on your profile too."
+msgstr "Ábrala para alinearla por la aldea o someterla a la aldea. También le espera en Tareas, en su perfil."
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "Accepted: your proposal for {roles}"
+msgstr "Aceptada: su propuesta para {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "Accepted: your proposal for a role"
+msgstr "Aceptada: su propuesta para un rol"
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "An application waits for a role holder: {roles}"
+msgstr "Una solicitud espera a quien tiene el rol: {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "An application waits for a role holder: a role"
+msgstr "Una solicitud espera a quien tiene el rol: un rol"
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "Held, a role is full: your application for {roles}"
+msgstr "En espera, un rol está lleno: su solicitud para {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "Held, a role is full: your application for a role"
+msgstr "En espera, un rol está lleno: su solicitud para un rol"
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "Not accepted: your proposal for {roles}"
+msgstr "No aceptada: su propuesta para {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "Not accepted: your proposal for a role"
+msgstr "No aceptada: su propuesta para un rol"
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/session.ts
+msgctxt "notice session, title"
+msgid "{text} is back with the circle. It will be in the next action check."
+msgstr "{text} volvió al círculo. Estará en la próxima revisión de acciones."
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/waiting.ts
+msgctxt "notice waiting, body"
+msgid "Open it to accept the proposal for the village or decline it. It waits under Tasks on your profile too."
+msgstr "Ábrala para aceptar la propuesta en nombre de la aldea o rechazarla. También le espera en Tareas, en su perfil."
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/waiting.ts
+msgctxt "notice waiting, body"
+msgid "This application has waited two days. Open it to align for the village or put it to the village."
+msgstr "Esta solicitud lleva dos días esperando. Ábrala para alinearla por la aldea o someterla a la aldea."
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/waiting.ts
+msgctxt "notice waiting, title"
+msgid "A role proposal from outside the village waits on you: {roles}"
+msgstr "Una propuesta de rol desde fuera de la aldea le espera: {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/waiting.ts
+msgctxt "notice waiting, title"
+msgid "A role proposal from outside the village waits on you: a role"
+msgstr "Una propuesta de rol desde fuera de la aldea le espera: un rol"
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/waiting.ts
+msgctxt "notice waiting, title"
+msgid "Still waiting on a role holder: {roles}"
+msgstr "Todavía se espera a quien tiene el rol: {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice6), 7 Dec 2026
+#: client/src/lib/noticeAreas/waiting.ts
+msgctxt "notice waiting, title"
+msgid "Still waiting on a role holder: a role"
+msgstr "Todavía se espera a quien tiene el rol: un rol"

@@ -27,6 +27,7 @@ import { SESSION_NOTICE_KEYS, SESSION_NOTICE_MESSAGES } from "./session";
 import { STAYS_NOTICE_KEYS, STAYS_NOTICE_MESSAGES } from "./stays";
 import { TASK_NOTICE_KEYS, TASK_NOTICE_MESSAGES } from "./task";
 import { TERM_NOTICE_KEYS, TERM_NOTICE_MESSAGES } from "./term";
+import { WAITING_NOTICE_KEYS, WAITING_NOTICE_MESSAGES } from "./waiting";
 
 export const AREA_NOTICE_KEYS = {
   ...APPLICANT_NOTICE_KEYS,
@@ -51,6 +52,7 @@ export const AREA_NOTICE_KEYS = {
   ...STAYS_NOTICE_KEYS,
   ...TASK_NOTICE_KEYS,
   ...TERM_NOTICE_KEYS,
+  ...WAITING_NOTICE_KEYS,
 } as const;
 
 export const AREA_NOTICE_MESSAGES = {
@@ -76,4 +78,5 @@ export const AREA_NOTICE_MESSAGES = {
   ...STAYS_NOTICE_MESSAGES,
   ...TASK_NOTICE_MESSAGES,
   ...TERM_NOTICE_MESSAGES,
+  ...WAITING_NOTICE_MESSAGES,
 } as const;

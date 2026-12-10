@@ -221,8 +221,7 @@
   "server/lib/openProposalDecide.ts": {
    "governance | OPEN_NOTICE_WORDS.arrivalFailedTitle(await roleN": 1,
    "governance | OPEN_NOTICE_WORDS.nobodyToDecideTitle(names)": 1,
-   "open_role_proposal_consent_ask | CONSENT_WORDS.askTitle(names)": 1,
-   "open_role_proposal_waiting | OPEN_NOTICE_WORDS.waitingTitle(names)": 1
+   "open_role_proposal_consent_ask | CONSENT_WORDS.askTitle(names)": 1
   },
   "server/lib/orgDraftDecide.ts": {
    "governance | title": 1,
@@ -250,13 +249,9 @@
   "server/lib/seatApplicationCloser.ts": {
    "governance | START_WORDS.noAgreement": 1,
    "governance | START_WORDS.title(steps.length)": 1,
-   "governance | applicationNoticeTitle(\"adopted\", names)": 1,
-   "governance | applicationNoticeTitle(\"held-full\", names)": 2,
+   "governance | applicationNoticeTitle(\"held-full\", names)": 1,
    "governance | applicationNoticeTitle(\"not-adopted\", await seat": 1,
-   "governance | applicationNoticeTitle(\"not-adopted\", names)": 2
-  },
-  "server/lib/seatApplicationWaiting.ts": {
-   "seat_application_reminder | WAITING_COPY.reminderTitle(a.seatIds.map((id) =>": 1
+   "governance | applicationNoticeTitle(\"not-adopted\", names)": 1
   },
   "server/lib/sessionOnBehalf.ts": {
    "session_filled_in | ON_BEHALF_NOTICES.title(title, onBehalfWhat(f.ta": 1
@@ -267,9 +262,6 @@
   "server/lib/sessionTaskMail.ts": {
    "session_action_due | email.subject": 1,
    "session_task_unheld | title": 2
-  },
-  "server/lib/sessionTasks.ts": {
-   "session_task_back | TASK_NOTICES.back(step.text)": 1
   },
   "server/lib/stewardship.ts": {
    "season | seasonKnown ? \"No season is running, and every t": 1
@@ -404,8 +396,7 @@
    "season_place_waiting | PLACE_NOTICES.waiting(subject, season)": 1
   },
   "server/routes/seatApplications.ts": {
-   "ballot_opened | applicationNoticeTitle(\"opened\", ballotSeats.map": 1,
-   "governance | applicationNoticeTitle(\"waiting\", seatNames)": 1
+   "ballot_opened | applicationNoticeTitle(\"opened\", ballotSeats.map": 1
   },
   "server/routes/sessionAdvice.ts": {
    "session_advice_asked | ADVICE_NOTICES.asked(r.askerName, r.circleName)": 1

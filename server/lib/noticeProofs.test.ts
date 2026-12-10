@@ -6,6 +6,7 @@ import { TASK_NOTICE_PROOFS } from "../../shared/noticeProofs/task";
 import { MOON_NOTICE_PROOFS } from "../../shared/noticeProofs/moon";
 import { ADVICE_NOTICES } from "../../shared/sessionAdvice";
 import { SESSION_NOTICES } from "../../shared/sessions";
+import { TASK_NOTICES, cutText } from "../../shared/sessionTasks";
 import { LIBRARY_NOTICES } from "../../shared/sessionLibrary";
 import { THANKS_WORDS } from "../../shared/moonRecap";
 import { REWARD_NOTICE_WORDS } from "../../shared/moonRewardReview";
@@ -54,6 +55,7 @@ const OBJECTED = (roles: string) => `A member of the circle objected to your rol
 const NEXT_MEETING = "It goes to the circle's next meeting.";
 
 const T = "Weekly \"circle\" of Ana's";
+const LONG = "Write up the garden's whole winter plan, with the beds, the seeds, the water, the hours and who holds each of them";
 const TODAY = "2026-12-09";
 
 const ROLES = ["Gate Keeper", "Seed Keeper"];
@@ -73,6 +75,7 @@ const MAKE: Record<string, { params: Record<string, Sample>; title: string; body
   "session.itemDismissed": { params: { sessionTitle: T }, title: LIBRARY_NOTICES.dismissed(T) },
   "session.itemTakenUp": { params: {}, title: LIBRARY_NOTICES.takenUp },
   "session.itemBack": { params: {}, title: LIBRARY_NOTICES.back },
+  "session.taskBack": { params: { text: cutText("Water the beds", 80) }, title: TASK_NOTICES.back("Water the beds") },
   "session.adviceGiven": { params: { advisor: "Ana" }, title: ADVICE_NOTICES.given("Ana") },
   "session.adviceDecided": { params: { asker: "Ana" }, title: ADVICE_NOTICES.decided("Ana") },
   "task.dueToday": { params: { title: "Water the beds" }, title: `Due ${dueWords(TODAY, TODAY)}: Water the beds` },
@@ -129,6 +132,12 @@ const MAKE: Record<string, { params: Record<string, Sample>; title: string; body
 const PROOFS: Record<string, unknown> = { ...SESSION_NOTICE_PROOFS, ...TASK_NOTICE_PROOFS, ...MOON_NOTICE_PROOFS, ...APPLICATION_NOTICE_PROOFS, ...CONSENT_NOTICE_PROOFS, ...ROLE_NOTICE_PROOFS };
 
 describe("a hand key's English is the helper's English", () => {
+  it("session.taskBack: a long task is cut where the helper cuts it, and the key says the cut text (the producer passes cutText(step.text, 80))", () => {
+    expect(LONG.length).toBeGreaterThan(80);
+    expect(fill("session.taskBack", NOTICE_KEY_MESSAGES["session.taskBack"].title.message, { text: cutText(LONG, 80) })).toBe(TASK_NOTICES.back(LONG));
+    expect(cutText(LONG, 80).length).toBeLessThanOrEqual(80);
+  });
+
   it("every proved key has a sample here, and every sample a proof", () => {
     expect(Object.keys(MAKE).sort()).toEqual(Object.keys(PROOFS).sort());
   });

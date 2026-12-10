@@ -126,6 +126,9 @@ export async function remindWaitingHolders(deps: ReminderDeps): Promise<number> 
         link: applicationHref(a.id),
         actorUserId: null,
         dedupeKey: `sa:${a.id}:remind:${holder}`,
+        words: a.seatIds.length
+          ? { key: "waiting.applicationReminder", params: { roles: a.seatIds.map((id) => nameOf.get(id) ?? id) } }
+          : { key: "waiting.applicationReminderNoRole", params: {} },
       });
       asked += 1;
     }

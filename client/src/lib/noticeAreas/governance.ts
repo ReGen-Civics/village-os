@@ -14,6 +14,32 @@ export const GOVERNANCE_NOTICE_WORDS = {
   "governance.acceptedSuggestedChange": {
     title: msg({ message: "{accepter} accepted your suggested change to {label}", context: "notice governance, title" }),
   },
+  "governance.applicationAdopted": {
+    title: msg({ message: "Accepted: your proposal for {roles}", context: "notice governance, title" }),
+  },
+  "governance.applicationAdoptedNoRole": {
+    title: msg({ message: "Accepted: your proposal for a role", context: "notice governance, title" }),
+  },
+  "governance.applicationHeldFull": {
+    title: msg({ message: "Held, a role is full: your application for {roles}", context: "notice governance, title" }),
+  },
+  "governance.applicationHeldFullNoRole": {
+    title: msg({ message: "Held, a role is full: your application for a role", context: "notice governance, title" }),
+  },
+  "governance.applicationNotAdopted": {
+    title: msg({ message: "Not accepted: your proposal for {roles}", context: "notice governance, title" }),
+  },
+  "governance.applicationNotAdoptedNoRole": {
+    title: msg({ message: "Not accepted: your proposal for a role", context: "notice governance, title" }),
+  },
+  "governance.applicationWaiting": {
+    title: msg({ message: "An application waits for a role holder: {roles}", context: "notice governance, title" }),
+    body: msg({ message: "Open it to align for the village or put it to the village. It waits under Tasks on your profile too.", context: "notice governance, body" }),
+  },
+  "governance.applicationWaitingNoRole": {
+    title: msg({ message: "An application waits for a role holder: a role", context: "notice governance, title" }),
+    body: msg({ message: "Open it to align for the village or put it to the village. It waits under Tasks on your profile too.", context: "notice governance, body" }),
+  },
   "governance.askedCoSignKey": {
     title: msg({ message: "{name} asked you to co-sign a key: {what}", context: "notice governance, title" }),
     body: msg({ message: "The village has launched, so a key that touches money, email or the hosting needs a second admin. Open the setup game to co-sign or decline it.", context: "notice governance, body" }),
