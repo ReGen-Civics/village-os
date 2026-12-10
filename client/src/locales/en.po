@@ -9542,6 +9542,11 @@ msgctxt "asks, a new ask did not send"
 msgid "That did not send. Try again."
 msgstr "That did not send. Try again."
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The steward it names may now download one copy."
+msgstr "The steward it names may now download one copy."
+
 #: client/src/components/geneKeys/ShareChoices.tsx
 msgctxt "gene keys share choices, the box that lets session cards read your lines"
 msgid "Read me on session cards"
@@ -22098,6 +22103,11 @@ msgctxt "agent sign-in page, what a tool may do, one line per permission"
 msgid "Propose new words for a page of the village's site, for a person to approve, each after your yes"
 msgstr "Propose new words for a page of the village's site, for a person to approve, each after your yes"
 
+#: client/src/lib/noticeAreas/change.ts
+msgctxt "notice change, title"
+msgid "Your edit to \"{title}\" was taken in"
+msgstr "Your edit to \"{title}\" was taken in"
+
 #: client/src/components/YourAgentPanel.tsx
 msgctxt "your agent, what a token may do, one line per scope"
 msgid "read your own profile and your RSVPs"
@@ -28797,6 +28807,15 @@ msgctxt "greenhouse leaf rung line, brief"
 msgid "Visitors and members: visitors too."
 msgstr "Visitors and members: visitors too."
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n"
+"\n"
+"Nothing has changed, and the village can ask again."
+msgstr "{outcomeNote}\n"
+"\n"
+"Nothing has changed, and the village can ask again."
+
 #: client/src/components/governance/PriceAsk.tsx
 msgctxt "price ask summary"
 msgid "You'll take the suggested compensation."
@@ -29421,6 +29440,11 @@ msgstr "Someone let in"
 msgctxt "AttendanceList, button"
 msgid "Save who came"
 msgstr "Save who came"
+
+#: client/src/lib/noticeAreas/change.ts
+msgctxt "notice change, title"
+msgid "An answer on \"{title}\""
+msgstr "An answer on \"{title}\""
 
 #: client/src/components/admin/gate/ProgressBody.tsx
 msgctxt "admin gate board, the panel's scope with no circle chosen"
@@ -33001,6 +33025,11 @@ msgstr "Keep it"
 msgctxt "browser tab: a page's name"
 msgid "Village network"
 msgstr "Village network"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village has authorised one copy of its database, for you to download"
+msgstr "The village has authorised one copy of its database, for you to download"
 
 #: client/src/components/governance/work/ApprovalsSection.tsx
 msgctxt "your work: approvals, eyebrow"
@@ -38039,6 +38068,11 @@ msgctxt "guide dock, a suggested question at a first meeting"
 msgid "What should I set up first?"
 msgstr "What should I set up first?"
 
+#: client/src/lib/noticeAreas/change.ts
+msgctxt "notice change, title"
+msgid "Your edit to \"{title}\" was turned down"
+msgstr "Your edit to \"{title}\" was turned down"
+
 #: client/src/components/valuation/NoSignBandNote.tsx
 msgctxt "no-sign band"
 msgid "The band runs from {belowPct}% under the suggestion to {abovePct}% over it."
@@ -40076,6 +40110,11 @@ msgstr "About {n} hours a week"
 msgctxt "notice alert, title"
 msgid "The calendar could not be read, and every term is measured against it"
 msgstr "The calendar could not be read, and every term is measured against it"
+
+#: client/src/lib/noticeAreas/change.ts
+msgctxt "notice change, body"
+msgid "Open the change request to take it in or turn it down."
+msgstr "Open the change request to take it in or turn it down."
 
 #: client/src/lib/noticeAreas/governance.ts
 msgctxt "notice governance, title"
@@ -56131,6 +56170,11 @@ msgstr "{uncoveredCount} of the needs you took on have nothing tagged to them ye
 #~ msgid "What you put in comes back to you fairly, in cash and in equity toward a home on the land. We track value out as carefully as value in, and we shape this together each season."
 #~ msgstr "What you put in comes back to you fairly, in cash and in equity toward a home on the land. We track value out as carefully as value in, and we shape this together each season."
 
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "Our review is due tomorrow for an application for {roles}"
+msgstr "Our review is due tomorrow for an application for {roles}"
+
 #: client/src/components/fireflyPath/ApplySteps.tsx
 msgctxt "founding application value"
 msgid "The season goal it serves"
@@ -58400,6 +58444,11 @@ msgstr "Say it. Mention people with @handle."
 msgctxt "HyphaModulePanel, p"
 msgid "Every token the founder account holds. Airdropped tokens land in any account that has ever been used, and a token built to impersonate yours will carry your exact name, so read the address before you confirm one. Confirming reads the name and symbol off the contract itself."
 msgstr "Every token the founder account holds. Airdropped tokens land in any account that has ever been used, and a token built to impersonate yours will carry your exact name, so read the address before you confirm one. Confirming reads the name and symbol off the contract itself."
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village did not authorise this export: {title}"
+msgstr "The village did not authorise this export: {title}"
 
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable org.founding_steward_path_link, label"
@@ -80536,6 +80585,11 @@ msgctxt "admin identity: a noun's plural field"
 msgid "More than one: {0}"
 msgstr "More than one: {0}"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Nothing leaves."
+msgstr "Nothing leaves."
+
 #: client/src/components/profile/PowersMap.tsx
 msgctxt "powers map, read aloud when every power is shown"
 msgid "Showing every power."
@@ -80748,6 +80802,11 @@ msgstr "Name for link {i}"
 msgctxt "GameMechanics, why a passed proposal is waiting: the brake is off"
 msgid "Applying it is a steward's own act while the founders' auto-apply brake is off."
 msgstr "Applying it is a steward's own act while the founders' auto-apply brake is off."
+
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "A first reply is due tomorrow for {roles}"
+msgstr "A first reply is due tomorrow for {roles}"
 
 #: client/src/components/review/OwedPostings.tsx
 msgctxt "review, owed postings: one refused row, with the error"
@@ -81526,6 +81585,11 @@ msgstr "Drafted from the live system by {who} on {when}"
 msgctxt "notice governance, title"
 msgid "Too few on the roll said yes, so the Game has not started yet"
 msgstr "Too few on the roll said yes, so the Game has not started yet"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Download it from the decision page, once, while you hold the steward role. Every member is told when it goes."
+msgstr "Download it from the decision page, once, while you hold the steward role. Every member is told when it goes."
 
 #: client/src/components/admin/needsCopy.ts
 msgctxt "needs setup, summary sentence before the village has answered"
@@ -105492,6 +105556,11 @@ msgctxt "journal entry card, save an edit"
 msgid "Save changes"
 msgstr "Save changes"
 
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "A first reply is due for a proposal for {roles}"
+msgstr "A first reply is due for a proposal for {roles}"
+
 #: client/src/components/admin/CompareTab.tsx
 msgctxt "admin compare"
 msgid "Open the full proposal"
@@ -123578,6 +123647,11 @@ msgstr "Name"
 #~ msgid "How your pay is split between cash, equity and credits. Your price is set above, by your proposal."
 #~ msgstr "How your pay is split between cash, equity and credits. Your price is set above, by your proposal."
 
+#: client/src/lib/noticeAreas/change.ts
+msgctxt "notice change, title"
+msgid "A suggested edit on \"{title}\""
+msgstr "A suggested edit on \"{title}\""
+
 #: client/src/pages/PublicProfile.tsx
 msgctxt "public profile, thanks received, none yet"
 msgid "No thanks yet this season."
@@ -130003,6 +130077,11 @@ msgstr "Runs in progress"
 #~ msgid "With {firstConversation}. Once we invite you, you book it at a time you choose, through the booking link in your invitation, or we'll write to you with times."
 #~ msgstr "With {firstConversation}. Once we invite you, you book it at a time you choose, through the booking link in your invitation, or we'll write to you with times."
 
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "An application for {roles} waits for our review: invite them to the conversations, or send the not-invited letter"
+msgstr "An application for {roles} waits for our review: invite them to the conversations, or send the not-invited letter"
+
 #: client/src/components/investor/InvestorInterest.tsx
 msgctxt "investor interest: preferred structure"
 msgid "A revenue share"
@@ -135969,6 +136048,11 @@ msgctxt "game variable entrance.background_video_mobile, description"
 msgid "A smaller copy of the background video for screens 768 pixels wide or less, so a phone downloads less. Leave it blank to use the main video on phones too."
 msgstr "A smaller copy of the background video for screens 768 pixels wide or less, so a phone downloads less. Leave it blank to use the main video on phones too."
 
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "A proposal for {roles} has not moved in 10 days"
+msgstr "A proposal for {roles} has not moved in 10 days"
+
 #: client/src/components/admin/comms/wordsApi.ts
 msgctxt "words screen, line after a test email was sent, naming the address"
 msgid "Sent to {sentTo}. It should arrive in a minute or two."
@@ -136131,6 +136215,11 @@ msgstr "Signed. The grant is credited"
 msgctxt "governance canvas, suggestion heading: new words for a section"
 msgid "Words for {section}"
 msgstr "Words for {section}"
+
+#: client/src/lib/noticeAreas/change.ts
+msgctxt "notice change, body"
+msgid "Open the change request to read it."
+msgstr "Open the change request to read it."
 
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, exit policy, picker for the circle that hears an appeal"
@@ -142546,6 +142635,11 @@ msgstr "Lapses {0}."
 #~ msgctxt "price ask: the cap on a proposal"
 #~ msgid "Proposals up to {0}, {ROLE_PAY_CAP_PCT}% of the suggested price."
 #~ msgstr "Proposals up to {0}, {ROLE_PAY_CAP_PCT}% of the suggested price."
+
+#: client/src/lib/noticeAreas/change.ts
+msgctxt "notice change, body"
+msgid "The review starts again with it."
+msgstr "The review starts again with it."
 
 #: client/src/components/admin/OrgChartTab.tsx
 msgctxt "org chart, state of a role"

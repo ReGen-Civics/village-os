@@ -11331,6 +11331,12 @@ msgctxt "asks, a new ask did not send"
 msgid "That did not send. Try again."
 msgstr "Eso no se envió. Inténtelo de nuevo."
 
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The steward it names may now download one copy."
+msgstr "El custodio que nombra ya puede descargar una copia."
+
 # needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
 #: client/src/components/geneKeys/ShareChoices.tsx
 msgctxt "gene keys share choices, the box that lets session cards read your lines"
@@ -26167,6 +26173,12 @@ msgctxt "agent sign-in page, what a tool may do, one line per permission"
 msgid "Propose new words for a page of the village's site, for a person to approve, each after your yes"
 msgstr "Proponer nuevas palabras para una página del sitio de la aldea, para que una persona las apruebe, cada una tras su sí"
 
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/change.ts
+msgctxt "notice change, title"
+msgid "Your edit to \"{title}\" was taken in"
+msgstr "Su edición de \"{title}\" se incorporó"
+
 # needs-native-review: the mint's scope lines on the Macaw Nest, 8 Dec 2026
 #: client/src/components/YourAgentPanel.tsx
 msgctxt "your agent, what a token may do, one line per scope"
@@ -34126,6 +34138,16 @@ msgctxt "greenhouse leaf rung line, brief"
 msgid "Visitors and members: visitors too."
 msgstr "Visitantes y miembros: también visitantes."
 
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n"
+"\n"
+"Nothing has changed, and the village can ask again."
+msgstr "{outcomeNote}\n"
+"\n"
+"No cambió nada, y la aldea puede volver a preguntar."
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 23 Nov 2026
 #: client/src/components/governance/PriceAsk.tsx
@@ -34871,6 +34893,12 @@ msgstr "Alguien admitido"
 msgctxt "AttendanceList, button"
 msgid "Save who came"
 msgstr "Guardar quiénes vinieron"
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/change.ts
+msgctxt "notice change, title"
+msgid "An answer on \"{title}\""
+msgstr "Una respuesta en \"{title}\""
 
 # needs-native-review: the Gate board's "How roles are going" panel, 2026-12-02
 #: client/src/components/admin/gate/ProgressBody.tsx
@@ -39111,6 +39139,12 @@ msgstr "Conservarla"
 msgctxt "browser tab: a page's name"
 msgid "Village network"
 msgstr "Red de aldeas"
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village has authorised one copy of its database, for you to download"
+msgstr "La aldea autorizó una copia de su base de datos, para que usted la descargue"
 
 # needs-native-review: Your work, the Approvals section's eyebrow, 27 Nov 2026
 #: client/src/components/governance/work/ApprovalsSection.tsx
@@ -45066,6 +45100,12 @@ msgctxt "guide dock, a suggested question at a first meeting"
 msgid "What should I set up first?"
 msgstr "¿Qué debo preparar primero?"
 
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/change.ts
+msgctxt "notice change, title"
+msgid "Your edit to \"{title}\" was turned down"
+msgstr "Su edición de \"{title}\" se rechazó"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/valuation/NoSignBandNote.tsx
 msgctxt "no-sign band"
@@ -47478,6 +47518,12 @@ msgstr "Unas {n} horas a la semana"
 msgctxt "notice alert, title"
 msgid "The calendar could not be read, and every term is measured against it"
 msgstr "No se pudo leer el calendario, y cada período se mide contra él"
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/change.ts
+msgctxt "notice change, body"
+msgid "Open the change request to take it in or turn it down."
+msgstr "Abra la solicitud de cambio para incorporarla o rechazarla."
 
 # needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
 #: client/src/lib/noticeAreas/governance.ts
@@ -66510,6 +66556,12 @@ msgstr "{uncoveredCount} de las necesidades que usted asumió todavía no tienen
 #~ msgid "What you put in comes back to you fairly, in cash and in equity toward a home on the land. We track value out as carefully as value in, and we shape this together each season."
 #~ msgstr ""
 
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "Our review is due tomorrow for an application for {roles}"
+msgstr "Nuestra revisión vence mañana para una solicitud para {roles}"
+
 #: client/src/components/fireflyPath/ApplySteps.tsx
 msgctxt "founding application value"
 msgid "The season goal it serves"
@@ -69207,6 +69259,12 @@ msgstr "Dígalo. Mencione a personas con @usuario."
 msgctxt "HyphaModulePanel, p"
 msgid "Every token the founder account holds. Airdropped tokens land in any account that has ever been used, and a token built to impersonate yours will carry your exact name, so read the address before you confirm one. Confirming reads the name and symbol off the contract itself."
 msgstr "Cada token que tiene la cuenta fundadora. Los tokens enviados por airdrop llegan a cualquier cuenta que se haya usado alguna vez, y un token hecho para suplantar el suyo llevará exactamente su nombre, así que lea la dirección antes de confirmar uno. Al confirmar se leen el nombre y el símbolo directamente del contrato."
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village did not authorise this export: {title}"
+msgstr "La aldea no autorizó esta exportación: {title}"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
@@ -95450,6 +95508,12 @@ msgctxt "admin identity: a noun's plural field"
 msgid "More than one: {0}"
 msgstr "Más de uno: {0}"
 
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Nothing leaves."
+msgstr "No sale nada."
+
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/profile/PowersMap.tsx
 msgctxt "powers map, read aloud when every power is shown"
@@ -95700,6 +95764,12 @@ msgstr "Nombre del enlace {i}"
 msgctxt "GameMechanics, why a passed proposal is waiting: the brake is off"
 msgid "Applying it is a steward's own act while the founders' auto-apply brake is off."
 msgstr "Aplicarla es un acto propio de una persona custodia mientras el freno de aplicación automática de las personas fundadoras esté apagado."
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "A first reply is due tomorrow for {roles}"
+msgstr "Hay que dar una primera respuesta mañana para {roles}"
 
 # needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
 #: client/src/components/review/OwedPostings.tsx
@@ -96624,6 +96694,12 @@ msgstr "Redactada desde el sistema en vivo por {who} el {when}"
 msgctxt "notice governance, title"
 msgid "Too few on the roll said yes, so the Game has not started yet"
 msgstr "Pocas personas del padrón dijeron que sí, así que el Juego todavía no ha empezado"
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Download it from the decision page, once, while you hold the steward role. Every member is told when it goes."
+msgstr "Descárguela desde la página de la decisión, una sola vez, mientras tenga el rol de custodio. Se avisa a todos los miembros cuando salga."
 
 # needs-native-review: hard-coded English made translatable (a06), 7 Dec 2026
 #: client/src/components/admin/needsCopy.ts
@@ -125059,6 +125135,12 @@ msgctxt "journal entry card, save an edit"
 msgid "Save changes"
 msgstr "Guardar cambios"
 
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "A first reply is due for a proposal for {roles}"
+msgstr "Hay que dar una primera respuesta a una propuesta para {roles}"
+
 # needs-native-review: new words, 20 Nov 2026
 #: client/src/components/admin/CompareTab.tsx
 msgctxt "admin compare"
@@ -146514,6 +146596,12 @@ msgstr "Nombre"
 #~ msgid "How your pay is split between cash, equity and credits. Your price is set above, by your proposal."
 #~ msgstr "Cómo se reparte tu pago entre efectivo, participación y créditos. Tu precio se fija arriba, con tu propuesta."
 
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/change.ts
+msgctxt "notice change, title"
+msgid "A suggested edit on \"{title}\""
+msgstr "Una edición sugerida en \"{title}\""
+
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
 #: client/src/pages/PublicProfile.tsx
 msgctxt "public profile, thanks received, none yet"
@@ -154114,6 +154202,12 @@ msgstr "En curso"
 #~ msgid "With {firstConversation}. Once we invite you, you book it at a time you choose, through the booking link in your invitation, or we'll write to you with times."
 #~ msgstr "Con {firstConversation}. Cuando te invitemos, la reservas en el horario que elijas, con el enlace de reserva de tu invitación, o te escribiremos con horarios."
 
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "An application for {roles} waits for our review: invite them to the conversations, or send the not-invited letter"
+msgstr "Una solicitud para {roles} espera nuestra revisión: invite a la persona a las conversaciones, o envíe la carta de no invitación"
+
 # needs-native-review: the investor interest form, 27 Nov 2026
 #: client/src/components/investor/InvestorInterest.tsx
 msgctxt "investor interest: preferred structure"
@@ -161187,6 +161281,12 @@ msgctxt "game variable entrance.background_video_mobile, description"
 msgid "A smaller copy of the background video for screens 768 pixels wide or less, so a phone downloads less. Leave it blank to use the main video on phones too."
 msgstr "Una copia más pequeña del video de fondo para pantallas de 768 píxeles de ancho o menos, para que un teléfono descargue menos. Déjelo en blanco para usar también el video principal en teléfonos."
 
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "A proposal for {roles} has not moved in 10 days"
+msgstr "Una propuesta para {roles} no se ha movido en 10 días"
+
 # needs-native-review: hard-coded English made translatable (a06), 7 Dec 2026
 #: client/src/components/admin/comms/wordsApi.ts
 msgctxt "words screen, line after a test email was sent, naming the address"
@@ -161374,6 +161474,12 @@ msgstr "Firmado. La subvención está acreditada"
 msgctxt "governance canvas, suggestion heading: new words for a section"
 msgid "Words for {section}"
 msgstr "Palabras para {section}"
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/change.ts
+msgctxt "notice change, body"
+msgid "Open the change request to read it."
+msgstr "Abra la solicitud de cambio para leerla."
 
 # needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
 #: client/src/pages/Admin.tsx
@@ -168974,6 +169080,12 @@ msgstr "Caduca el {0}."
 #~ msgctxt "price ask: the cap on a proposal"
 #~ msgid "Proposals up to {0}, {ROLE_PAY_CAP_PCT}% of the suggested price."
 #~ msgstr "Propuestas de hasta {0}, el {ROLE_PAY_CAP_PCT}% del precio sugerido."
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/change.ts
+msgctxt "notice change, body"
+msgid "The review starts again with it."
+msgstr "La revisión empieza de nuevo con ella."
 
 # needs-native-review: hard-coded English made translatable (a02), 7 Dec 2026
 #: client/src/components/admin/OrgChartTab.tsx
