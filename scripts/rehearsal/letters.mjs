@@ -46,7 +46,7 @@ export async function writeLetters({ base, village, outbox, out }) {
   const onboarding = holderOf(/human operations|onboarding/i);
   const roles = village.roles;
   const open = roles.find((r) => r.recruiting && !r.comingSoon) ?? roles[0];
-  const soon = roles.find((r) => r.comingSoon);
+  const soon = roles.find((r) => r.comingSoon && !r.futureVenture);
   const form = (await call("GET", "/api/open-proposals/form")).json ?? {};
   const goalId = form.goals?.[0]?.id ?? null;
   // A card's moves must be the role's own outcomes, in its words.

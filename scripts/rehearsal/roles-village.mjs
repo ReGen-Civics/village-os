@@ -115,7 +115,11 @@ function parametersOf(role) {
   const c = role.card ?? {};
   const p = {};
   const copy = ["comingSoon", "futureVenture", "alwaysChecked", "commitmentPct", "commitmentRequired", "commitmentMin", "commitmentTarget", "track", "whereWorked", "languages", "villageGoals", "reviewAfterDays", "selectionCriteria", "conversationMode", "bookingUrl"];
-  for (const k of copy) if (c[k] !== undefined && c[k] !== null) p[k] = c[k];
+  // The list serves some of these on the role itself (comingSoon, futureVenture) and the rest inside its card.
+  for (const k of copy) {
+    const v = role[k] ?? c[k];
+    if (v !== undefined && v !== null) p[k] = v;
+  }
   if (Array.isArray(c.conversations)) p.conversations = c.conversations.map(({ roleName, ...rest }) => rest);
   if (role.recruiting !== undefined) p.recruiting = !!role.recruiting;
   return p;
@@ -305,7 +309,7 @@ export async function seedFromSnapshot({ base, dbUrl, snap, log: say = log }) {
   } finally {
     await db.end();
   }
-  return { people, problems, roles: roles.map((r) => ({ id: r.id, name: r.name, circleId: r.circleId, recruiting: !!r.recruiting, comingSoon: !!r.card?.comingSoon })), villageName };
+  return { people, problems, roles: roles.map((r) => ({ id: r.id, name: r.name, circleId: r.circleId, recruiting: !!r.recruiting, comingSoon: !!(r.comingSoon ?? r.card?.comingSoon), futureVenture: !!(r.futureVenture ?? r.card?.futureVenture) })), villageName };
 }
 
 // ── Boot ───────────────────────────────────────────────────────────────────────────────────────────────────────────

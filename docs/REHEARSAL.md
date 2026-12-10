@@ -217,3 +217,11 @@ node --import tsx scripts/rehearsal/roles-village.mjs --snapshot roles-snapshot.
   `<out>/letters/index.html`: confirmation, status link, first reply, the invitation to book, each conversation,
   references, the circle, different terms, the decision, not invited, a decline after the invitation, withdrawal, a
   person's own letter, an early proposal and the waitlist. A step the server refused is listed in red with its answer.
+- **The walk with screenshots**: with the village up, `node --import tsx scripts/rehearsal/roles-walk.mjs <out>`
+  (`--lang en` or `es`; `REHEARSAL_DEPS` names the Playwright folder) turns the portal entrance on as a live village
+  keeps it and walks one applicant per language from the entrance (typing the emailed code from the outbox) through
+  /roles, the card, the six-step form, the confirm link, the status page at every stage, the visitor profile, the
+  invitation and the seated member's profile, at 1440 and 390. At each stage it photographs the proposal's page as
+  each interviewer and the admin read it, after votes, comments, conversations, the circle's consent, different
+  terms and the decision. `<out>/walk/index.html` lays the pictures out; `walk.json` keeps each page's heading,
+  console errors and failed requests.
