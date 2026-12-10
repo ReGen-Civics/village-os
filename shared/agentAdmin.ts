@@ -249,8 +249,16 @@ export type PersonMode =
  * segment blanked. Only the powers rule does this: every other rule still reads the whole path.
  */
 const WORDS_ONLY_ROUTE = /^(\/api\/admin\/(?:content|faqs)\/)[^/]+((?:\/[^/]+)?)$/i;
+/**
+ * The role editor's save, `POST /api/org/role-edit/:id`, names a ROLE in its last segment, and a role whose id is
+ * "events-gatherings-steward" is a role's name, not a power (9 Dec 2026: the connector refused that card's words for the
+ * "steward" in its id). The save writes words only: `leadApprovedBodyProblem` holds its body to words, parameters,
+ * archetypes and sections, and its pay, holders and listing stay a person's. Only that exact path is read with the id
+ * blanked; the editor's import, history, revert and drafts routes keep the whole-path reading, and so does every other rule.
+ */
+const ROLE_EDIT_SAVE = /^(\/api\/org\/role-edit\/)[^/]+$/i;
 function withoutWordsSegment(p: string): string {
-  return p.replace(WORDS_ONLY_ROUTE, "$1_$2");
+  return p.replace(WORDS_ONLY_ROUTE, "$1_$2").replace(ROLE_EDIT_SAVE, "$1_");
 }
 
 export const ALWAYS_A_PERSON: ReadonlyArray<{ key: string; words: string; mode: PersonMode; test: (method: string, path: string) => boolean }> = [

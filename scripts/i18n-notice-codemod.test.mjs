@@ -53,7 +53,7 @@ assert.equal(planSite(one('notify({ userId: u, type: "stays", title: "A title", 
   assert.equal(inline.split("\n").length, text.split("\n").length, "server/index.ts must not grow by a line");
   assert.match(inline, /dedupeKey: `x:\$\{r\.id\}`, words: \{ key: "library\.credit", params: \{ award: r\.award \} \},/);
   assert.equal(withoutWords(inline, "server/index.ts"), withoutWords(text, "server/index.ts"));
-  assert.equal(withoutWords(inline, "server/lib/x.ts"), text.replace(/,\n\}\);/, ",\n});"));
+  assert.equal(withoutWords(inline, "server/lib/x.ts"), text);
   // The checker goes red when a title, a body or a dedupe key moved with it.
   const edited = inline.replace("credit(s)", "credits");
   assert.notEqual(withoutWords(edited, "server/index.ts"), withoutWords(text, "server/index.ts"));

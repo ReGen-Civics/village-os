@@ -2393,6 +2393,12 @@ msgctxt "role terms editor, note under the pay group"
 msgid "Recorded here and settled off the platform. Money never flows out of this village through this software."
 msgstr "Se registra aquí y se salda fuera de la plataforma. El dinero nunca sale de esta aldea a través de este software."
 
+# needs-native-review: Edit words in Admin's search, 2026-12-09
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search: the result that turns Edit words on"
+msgid "Edit words"
+msgstr "Editar palabras"
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/openProposal/AboutYou.tsx
 msgctxt "about you"
@@ -22376,6 +22382,12 @@ msgstr "Forma nueva"
 msgctxt "Admin, p"
 msgid "The assistant is not configured (ANTHROPIC_API_KEY). Ingestion and transcripts work; synthesis will refuse honestly."
 msgstr "El asistente no está configurado (ANTHROPIC_API_KEY). La carga y las transcripciones funcionan; la síntesis se negará con honestidad."
+
+# needs-native-review: Edit words in Admin's header, 2026-12-09
+#: client/src/components/words/EditWordsHeaderButton.tsx
+msgctxt "edit words: the keyboard shortcut that turns it on and off"
+msgid "Shortcut: Ctrl Shift E"
+msgstr "Atajo: Ctrl Mayús E"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/ProfileHero.tsx
@@ -56995,6 +57007,12 @@ msgctxt "server message: goal link remap"
 msgid "{to} is not a goal {name} holds, so links cannot move to it."
 msgstr "{to} no es una meta que {name} contenga, así que los vínculos no se pueden mover a ella."
 
+# needs-native-review: Edit words in Admin's search, 2026-12-09
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search: another name people use for Edit words"
+msgid "typo"
+msgstr "errata"
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/voice/StoredWords.tsx
 msgctxt "AI transcript refusal"
@@ -72225,6 +72243,12 @@ msgstr "Mapa"
 msgctxt "the Tower, the connection line, mail goes and steps are left, brief"
 msgid "Mail goes. Steps left: {left}."
 msgstr "El correo sale. Pasos que faltan: {left}."
+
+# needs-native-review: Edit words in Admin's search, 2026-12-09
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search: what the Edit words result does"
+msgid "Turn on Edit words, then tap any text on a page to change it."
+msgstr "Activa Editar palabras y luego toca cualquier texto de la página para cambiarlo."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/VocabularyPanel.tsx
@@ -90548,6 +90572,12 @@ msgctxt "the Store, thanks for fixes: an item's state"
 msgid "Sent: {0} {1}"
 msgstr "Enviado: {0} {1}"
 
+# needs-native-review: Edit words in Admin's search, 2026-12-09
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search: another name people use for Edit words"
+msgid "change text"
+msgstr "cambiar texto"
+
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
 msgctxt "greenhouse leaf rung line"
 msgid "Off: its pages and its menu entry close to members. Nothing anyone made is deleted."
@@ -91382,6 +91412,12 @@ msgstr "Llegaron {n} respuestas sobre cosas que usted presentó."
 msgctxt "server message: sera agent"
 msgid "Name the Sera owner: seraOwnerId."
 msgstr "Indique a quien es dueña de Sera: seraOwnerId."
+
+# needs-native-review: Edit words in Admin's search, 2026-12-09
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search: another name people use for Edit words"
+msgid "wording"
+msgstr "redacción"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/review/SeraDifferences.tsx
@@ -95766,6 +95802,12 @@ msgstr "Líder: sostiene el centro de aquello dentro de lo que se encuentra"
 msgctxt "Agents section, the kind of an agent act: a person put it back"
 msgid "Undone"
 msgstr ""
+
+# needs-native-review: Edit words in Admin's search, 2026-12-09
+#: client/src/components/admin/search/AdminSearch.tsx
+msgctxt "admin search: another name people use for Edit words"
+msgid "translate"
+msgstr "traducir"
 
 # needs-native-review: the season page, 27 Nov 2026
 #: client/src/pages/Season.tsx
@@ -102432,6 +102474,12 @@ msgstr "Hasta que la aldea comience su Juego, solo una persona fundadora decide 
 msgctxt "GatheringEmailSettings, p"
 msgid "The host is asked for the recap after it ends."
 msgstr "Al anfitrión se le pide el resumen cuando termina."
+
+# needs-native-review: Edit words in Admin's header, 2026-12-09
+#: client/src/components/words/EditWordsHeaderButton.tsx
+msgctxt "edit words: the keyboard shortcut that turns it on and off, on a Mac"
+msgid "Shortcut: Cmd Shift E"
+msgstr "Atajo: Cmd Mayús E"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -164883,6 +164931,12 @@ msgstr "Una clave son solo letras minúsculas, de 1 a {KEY_MAX}, sin espacios, d
 #~ msgctxt "founding application intro"
 #~ msgid "What your first month with us would look like, and when you could begin."
 #~ msgstr "Cómo sería tu primer mes con nosotros, y cuándo podrías empezar."
+
+# needs-native-review: Edit words in Admin's header, 2026-12-09
+#: client/src/components/words/EditWordsHeaderButton.tsx
+msgctxt "edit words: the switch in Admin's header"
+msgid "Edit words"
+msgstr "Editar palabras"
 
 # needs-native-review: hard-coded English made translatable (p2b-s1), 7 Dec 2026
 #: client/src/lib/serverWords/families/journal.ts
