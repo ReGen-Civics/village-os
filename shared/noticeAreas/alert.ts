@@ -40,6 +40,9 @@ export const ALERT_NOTICE_KEYS = {
   "alert.nobodyToDecide": { type: "governance", values: { roles: "list" } },
   "alert.nobodyToDecideNoRole": { type: "governance", values: {} },
   "alert.openingAfterDeparture": { type: "exit_opened", values: { roleId: "text" } },
+  "alert.paymentReversed": { type: "payment", values: { productName: "text", receiptNo: "count", periodKey: "text" } },
+  "alert.paymentReversedClawedBack": { type: "payment", values: { productName: "text", receiptNo: "count", periodKey: "text", tokenAmount: "count", tokenSlug: "text" } },
+  "alert.paymentReversedNothingToClaw": { type: "payment", values: { productName: "text", receiptNo: "count", periodKey: "text" } },
   "alert.powerGrantNotLanded": { type: "governance", values: { title: "text" } },
   "alert.powerHandoverNotLanded": { type: "governance", values: { title: "text" } },
   "alert.productPurchasesStuck": { type: "payment", values: { count: "count", ids: "text" } },
@@ -153,6 +156,15 @@ export const ALERT_NOTICE_MESSAGES = {
   },
   "alert.openingAfterDeparture": {
     title: { message: "An opening in {roleId} (departure resolved)", context: "notice alert, title" },
+  },
+  "alert.paymentReversed": {
+    title: { message: "Payment reversed: {productName} (receipt #{receiptNo}, {periodKey})", context: "notice alert, title" },
+  },
+  "alert.paymentReversedClawedBack": {
+    title: { message: "Payment reversed: {productName} (receipt #{receiptNo}, {periodKey}). {tokenAmount} {tokenSlug} clawed back", context: "notice alert, title" },
+  },
+  "alert.paymentReversedNothingToClaw": {
+    title: { message: "Payment reversed: {productName} (receipt #{receiptNo}, {periodKey}). Nothing to claw back; this period was charged but never delivered", context: "notice alert, title" },
   },
   "alert.powerGrantNotLanded": {
     title: { message: "A carried power grant could not land: {title}", context: "notice alert, title" },

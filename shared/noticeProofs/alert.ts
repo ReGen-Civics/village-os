@@ -16,7 +16,15 @@ const RESERVED = "`${user.name ?? \"A member\"} reserved ${item.name}`";
 const CANCELLED = "`${user.name ?? \"A member\"} cancelled a reservation, the item is free again`";
 const RETURNED = "`${user.name ?? \"A member\"} returned an item, settle the loan`";
 
+// The alert that a product payment was reversed adds a clause to the same expression by what was granted: nothing is added when the product grants no token, ". N token clawed back" when
+// the period had been delivered, and ". Nothing to claw back; ..." when it had not. Each case is its own whole-sentence key, named under the nested conditions the producer branches on.
+const REVERSED = "`Payment reversed: ${row.product_name} (receipt #${row.receipt_no}, ${periodKey})` + (row.token_slug ? wasDelivered ? `. ${row.token_amount} ${row.token_slug} clawed back` : `. Nothing to claw back; this period was charged but never delivered` : \"\")";
+const REVERSED_BASE = { productName: "row.product_name", receiptNo: "row.receipt_no", periodKey: "periodKey" };
+
 export const ALERT_NOTICE_PROOFS = {
+  "alert.paymentReversed": { title: { src: REVERSED, guards: ["!(row.token_slug)"] }, params: REVERSED_BASE },
+  "alert.paymentReversedClawedBack": { title: { src: REVERSED, guards: ["row.token_slug", "wasDelivered"] }, params: { ...REVERSED_BASE, tokenAmount: "row.token_amount", tokenSlug: "row.token_slug" } },
+  "alert.paymentReversedNothingToClaw": { title: { src: REVERSED, guards: ["row.token_slug", "!(wasDelivered)"] }, params: REVERSED_BASE },
   "alert.aMemberCancelledReservation": { title: { src: CANCELLED, guards: ["!(user.name != null)"] }, params: {} },
   "alert.aMemberReservedItem": { title: { src: RESERVED, guards: ["!(user.name != null)"] }, params: { itemName: "item.name" } },
   "alert.aMemberReturnedItem": { title: { src: RETURNED, guards: ["!(user.name != null)"] }, params: {} },

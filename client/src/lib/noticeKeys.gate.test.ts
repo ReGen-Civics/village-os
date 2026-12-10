@@ -681,6 +681,24 @@ describe("the gate fails by name on a changed word (controls)", () => {
     expect(digest.join("\n")).toMatch(/"alert\.libraryDigestStalled" is named under \(overdue\.length\) but its proof says \(stalled\.length\)/);
   });
 
+  // A FORWARDER (`(type, title, key, link, except, about) => notifyAdmins(type, title, key, link, except, about)`) hands every argument it was given straight on, so it writes no notice:
+  // the `words` its callers pass ride in the `about` it forwards, and it is not a producer. A lambda that drops `about`, or hands on some of its arguments, still is.
+  it("does not read a forwarder as a producer, and still reads a lambda that drops the options a caller would carry words in", () => {
+    const forward = "const deps = { notifyAdmins: async (type, title, key, link, except, about) => { await notifyAdmins(type, title, key, link, except, about); } };";
+    expect(scanNoticeSites(forward, "server/x.ts").sites).toHaveLength(0);
+    const drops = "const deps = { notifyAdmins: (title, key) => notifyAdmins(\"governance\", title, key) };";
+    expect((scanNoticeSites(drops, "server/x.ts").sites as NoticeSite[]).map((s) => s.shape)).toEqual(["admins"]);
+    const five = "const deps = { notifyAdmins: (type, title, key, link, except) => notifyAdmins(type, title, key, link, except) };";
+    expect(scanNoticeSites(five, "server/x.ts").sites).toHaveLength(1);
+  });
+
+  it("FAILS a changed word in the reversed-payment alert, and a clause keyed under the wrong nested condition", () => {
+    expect(realProblems("server/index.ts", (t) => t.replace("this period was charged but never delivered`", "this period never delivered anything`"))[0]).toMatch(/the producer's title is written as `.*this period never delivered anything.*` but the proof of "alert\.paymentReversed(NothingToClaw|ClawedBack)?" names/);
+    const claw = '(wasDelivered ? { key: "alert.paymentReversedClawedBack"';
+    const swapped = realProblems("server/index.ts", (t) => t.replace(claw, '(!wasDelivered ? { key: "alert.paymentReversedClawedBack"'));
+    expect(swapped.join("\n")).toMatch(/the producer branches on \(wasDelivered\) but its words branch on \(!wasDelivered\)|"alert\.paymentReversedClawedBack" is named under/);
+  });
+
   // A TITLE OR BODY THAT IS A NAME for a same-file const of English (`const title = ...`, `export const TOOK_EFFECT_BODY = "..."`) is read through the const, so the
   // gate holds the English the producer writes, not the name. A name for a call, a parameter or a `let` is still opaque.
   const CONST_TITLE = 'function f(r) { const title = `${r.award} library credit(s) for your donation, thank you`; notify({ userId: u, type: "library", title, link: "/library", dedupeKey: k, words: { key: "library.creditDonation", params: { award: r.award } } }); }';
