@@ -82,3 +82,43 @@ test("compareShots names changed, new and gone screenshots", () => {
   assert.equal(compareShots(now, null, path.join(dir, "d2")).note, "no previous run to compare with");
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+// ── The roles rehearsal village (roles-village.mjs, letters.mjs) ─────────────────────────────────────────────────────
+
+import { englishToSpanish, normalizeSnapshot, spanishOf } from "./spanishMatch.mjs";
+import { languageOfLetter } from "./outbox.mjs";
+
+test("Spanish is matched by English across two reads, never by address, and a same-word line is no translation", () => {
+  const map = englishToSpanish({ aim: "Grow food", list: ["Read the land", "Potluck"], n: 3 }, { aim: "Cultivar alimentos", list: ["Leer la tierra", "Potluck"], n: 3 });
+  assert.equal(map.get("Grow food"), "Cultivar alimentos");
+  assert.equal(map.get("Read the land"), "Leer la tierra");
+  assert.equal(map.has("Potluck"), false);
+  // The card's translation overlay and the list are both read; a role in only one read gives nothing.
+  const snap = {
+    org: { en: { roles: [{ id: "r1", name: "Cook", aim: "Feed us" }, { id: "r2", name: "Solo" }], circles: [] }, es: { roles: [{ id: "r1", name: "Cocinero", aim: "Feed us" }], circles: [] } },
+    cards: { r1: { en: { sections: { where: "On the land" } }, es: { translation: { seat: { aim: "Alimentarnos" }, sections: { where: "En la tierra" } } } } },
+  };
+  const all = spanishOf(snap);
+  assert.equal(all.get("Cook"), "Cocinero");
+  assert.equal(all.get("Feed us"), "Alimentarnos");
+  assert.equal(all.get("On the land"), "En la tierra");
+  assert.equal(all.has("Solo"), false);
+});
+
+test("a captured letter's language is read from its words", () => {
+  assert.equal(languageOfLetter({ subject: "Confirme su propuesta", text: "Gracias por su propuesta a la aldea. Puede ver el enlace." }), "es");
+  assert.equal(languageOfLetter({ subject: "Confirm your proposal", text: "Thanks for your proposal to the village. You can use the link." }), "en");
+  assert.equal(languageOfLetter({ subject: "Hola", html: "<p>Recibimos su propuesta para el rol.</p>" }), "es");
+});
+
+test("a snapshot keyed by language then role is turned round, and a single founding-team answer is filed as English", () => {
+  const n = normalizeSnapshot({ readAt: "t", org: { en: { roles: [] } }, cards: { en: { r1: { roleId: "r1", sections: {} } }, es: { r1: { roleId: "r1", translation: null } } }, foundingTeam: { on: true, roleIds: ["r1"] } });
+  assert.deepEqual(Object.keys(n.cards), ["r1"]);
+  assert.equal(n.cards.r1.en.roleId, "r1");
+  assert.equal(n.cards.r1.es.translation, null);
+  assert.deepEqual(n.foundingTeam.en.roleIds, ["r1"]);
+  assert.equal(n.fetchedAt, "t");
+  // The seeder's own shape passes through unchanged.
+  const own = { cards: { r1: { en: { roleId: "r1" } } }, foundingTeam: { en: { on: true } } };
+  assert.deepEqual(normalizeSnapshot(own).cards, own.cards);
+});

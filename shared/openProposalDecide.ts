@@ -647,7 +647,8 @@ export function invitedLetter(i: {
         `- ${w.shape.refineAnyTime(i.anchorCircle ?? null)}`,
         "",
         w.shape.who,
-        w.shape.youBook(first.label || first.role),
+        // With no link to book, the role writes with times: the letter says so, never "You book the time" (rehearsal, 10 Dec 2026).
+        firstBooking ? w.shape.youBook(first.label || first.role) : w.shape.theyWrite(first.label || first.role),
       ]
     : [];
   return {
