@@ -5,6 +5,10 @@ import { formatter } from "@lingui/format-po";
 import { generateMessageId } from "@lingui/message-utils/generateMessageId";
 import { describe, expect, it } from "vitest";
 import { HAND_NOTICE_KEYS, NOTICE_KEYS, type NoticeKey } from "@shared/noticeKeys";
+import { APPLICATION_NOTICE_PROOFS } from "@shared/noticeProofs/application";
+import { CONSENT_NOTICE_PROOFS } from "@shared/noticeProofs/consent";
+import type { NoticeProof } from "@shared/noticeProofs/noticeProof";
+import { ROLE_NOTICE_PROOFS } from "@shared/noticeProofs/role";
 import { NOTICE_KEY_MESSAGES, sayNotice } from "@shared/noticeKeyMessages";
 import { messageOf, pendingOf, renderPart, scanNoticeSites, sourceFiles, unseenCalls, type NoticeSite } from "../../../scripts/lib/noticeSites.mjs";
 // @ts-expect-error - scripts/ is untyped JavaScript, deliberately outside tsconfig
@@ -40,6 +44,9 @@ import { NOTICE_KEY_WORDS, localizeNotice } from "./noticeWords";
 const ROOT = path.resolve(import.meta.dirname, "..", "..", "..");
 const PENDING_PATH = path.join(ROOT, "scripts", "notice-words-pending-baseline.json");
 const HAND = new Set<string>(Object.keys(HAND_NOTICE_KEYS));
+/** Keys whose producer builds the English in a helper: each carries a proof (shared/noticeProofs/) that server/lib/noticeProofs.test.ts runs against the real helper. */
+const PROOFS: Readonly<Record<string, NoticeProof>> = { ...APPLICATION_NOTICE_PROOFS, ...CONSENT_NOTICE_PROOFS, ...ROLE_NOTICE_PROOFS };
+const fold = (s: string) => s.replace(/\s+/g, " ").trim();
 /** The one file that builds its key (`season_ending.${audience}`); noticeWords.test.ts proves its four keys with samples. */
 const HAND_SITE_FILES = new Set(["server/lib/seasonReminders.ts"]);
 
@@ -75,6 +82,14 @@ export function problemsOf(site: NoticeSite, tables: Tables = REAL): string[] {
     nameOfExpr.set(p.expr, p.name);
   }
   if (HAND.has(w.key)) return out; // built in a helper; noticeWords.test.ts proves it with samples
+  const proof = PROOFS[w.key];
+  if (proof) {
+    // Built in a helper: the producer must write the exact source text the proof was run against, and pass each value from the expression the proof names.
+    if (fold(site.title.src) !== fold(proof.title?.src ?? "")) out.push(`${at}: the producer's title is written \`${site.title.src}\` but the proof of "${w.key}" ran \`${proof.title?.src}\` (shared/noticeProofs/)`);
+    if (proof.body && fold(site.body.src) !== fold(proof.body.src)) out.push(`${at}: the producer's body is written \`${site.body.src}\` but the proof of "${w.key}" ran \`${proof.body.src}\``);
+    for (const p of w.params) if (proof.params[p.name] !== undefined && fold(proof.params[p.name]) !== fold(p.expr)) out.push(`${at}: "${w.key}" is passed ${p.name}: ${p.expr} but its proof ran ${p.name}: ${proof.params[p.name]}`);
+    return out;
+  }
   const m = tables.messages[w.key];
   if (!m) return [...out, `${at}: "${w.key}" has no server copy of its words (shared/noticeAreas/)`];
 
@@ -169,7 +184,7 @@ describe("every notice producer's English is its key's English", () => {
     const problems: string[] = [];
     for (const s of sites) {
       const w = s.words;
-      if (!w?.ok || w.key === null || HAND.has(w.key) || problemsOf(s).length) continue;
+      if (!w?.ok || w.key === null || HAND.has(w.key) || PROOFS[w.key] || problemsOf(s).length) continue;
       const def = NOTICE_KEYS[w.key as NoticeKey];
       if (Object.values(def.values).includes("day")) continue; // a day is drawn in the reader's own date words, by design: the English recipient test below holds those keys to the stored text
       const nameOf = new Map(w.params.map((p) => [p.expr, p.name]));
@@ -311,6 +326,17 @@ describe("the gate fails by name on a changed word (controls)", () => {
     const after = (scanNoticeSites(edited, rel).sites as NoticeSite[]).flatMap((s) => problemsOf(s));
     expect(after).toHaveLength(1);
     expect(after[0]).toMatch(/server\/routes\/places\.ts:\d+: the producer's title is "A photo on the map was flagged for review" but "moderation\.photoFlagged" says "A photograph on the map was flagged for review"/);
+  });
+
+  it("FAILS a helper-built producer whose title is not the text its proof ran (server/lib/circleConsent.ts, in memory)", () => {
+    const rel = "server/lib/circleConsent.ts";
+    const text = fs.readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
+    expect((scanNoticeSites(text, rel).sites as NoticeSite[]).flatMap((s) => problemsOf(s))).toEqual([]);
+    const edited = text.replace("title: CONSENT_COPY.askTitle(p.title),", "title: CONSENT_COPY.againTitle(p.title),");
+    expect(edited).not.toBe(text);
+    const after = (scanNoticeSites(edited, rel).sites as NoticeSite[]).flatMap((s) => problemsOf(s));
+    expect(after.length).toBeGreaterThan(0);
+    expect(after[0]).toMatch(/the producer's title is written `CONSENT_COPY\.againTitle\(p\.title\)` but the proof of "consent\.ask" ran `CONSENT_COPY\.askTitle\(p\.title\)`/);
   });
 
   it("FAILS a new notice with no words, and a stale entry on the pending list", () => {

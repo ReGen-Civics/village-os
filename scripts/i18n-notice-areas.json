@@ -1,8 +1,17 @@
 {
   "note": "Where the notice codemod's defaults are wrong, said once. `areas`: a notice type's area when it is not the type's first word. `names`: the placeholder name for an expression's exact source text. `kinds`: the kind of a value (text, count or day) for an expression's exact source text. `slugs`: the slug of a key, by the title's message. Read scripts/i18n-notice-codemod.mjs before editing. `holds`: a producer the script must not key, by its pending name (`type | the first 48 characters of the title source`), with why.",
-  "areas": {},
+  "areas": {
+    "open_role_proposal_consent_ask": "role",
+    "open_role_proposal_waiting": "role",
+    "open_role_proposal_decided": "role",
+    "seat_application_reminder": "application"
+  },
   "names": {
-    "grantedHuman": "credits"
+    "grantedHuman": "credits",
+    "STEWARD_ROLE_NAME": "roleName",
+    "st.seatName": "name",
+    "r.seatName": "name",
+    "seatName": "name"
   },
   "kinds": {
     "o.daysOver": "count",

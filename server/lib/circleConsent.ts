@@ -126,15 +126,31 @@ async function reachOut(deps: ConsentDeps, p: StoredConsentProposal, circleName:
   const closesWords = shortMoment(closes, deps.timeZone);
   const link = CONSENT_HREF(p.id);
   for (const a of asks) {
-    const res = await deps.notify({
-      userId: a.userId,
-      type: "consent_ask",
-      title: (again ? CONSENT_COPY.againTitle : CONSENT_COPY.askTitle)(p.title),
-      body: CONSENT_COPY.askBody(circleName, closesWords),
-      link,
-      actorUserId: null,
-      dedupeKey: `cp:${p.id}:${p.round}:ask:${a.userId}`,
-    });
+    // One key for each way the ask reads: the first ask, and the ask again after an amendment.
+    let res: Awaited<ReturnType<typeof deps.notify>>;
+    if (again) {
+      res = await deps.notify({
+        userId: a.userId,
+        type: "consent_ask",
+        title: CONSENT_COPY.againTitle(p.title),
+        body: CONSENT_COPY.askBody(circleName, closesWords),
+        link,
+        actorUserId: null,
+        dedupeKey: `cp:${p.id}:${p.round}:ask:${a.userId}`,
+        words: { key: "consent.askAgain", params: { title: p.title, circleName, closes: closesWords } },
+      });
+    } else {
+      res = await deps.notify({
+        userId: a.userId,
+        type: "consent_ask",
+        title: CONSENT_COPY.askTitle(p.title),
+        body: CONSENT_COPY.askBody(circleName, closesWords),
+        link,
+        actorUserId: null,
+        dedupeKey: `cp:${p.id}:${p.round}:ask:${a.userId}`,
+        words: { key: "consent.ask", params: { title: p.title, circleName, closes: closesWords } },
+      });
+    }
     if (res.id) await store.setNotification(deps.pool, p.id, p.round, a.userId, String(res.id));
     try {
       await insertTask(
@@ -222,15 +238,29 @@ export async function answer(deps: ConsentDeps, id: string, userId: string, body
 
   const name = (await store.circleName(deps.pool, p.circleId)) || "the circle";
   if (p.proposerUserId && (parsed.answer === "object" || parsed.answer === "call")) {
-    await deps.notify({
-      userId: p.proposerUserId,
-      type: "consent_update",
-      title: (parsed.answer === "object" ? CONSENT_COPY.objectionTitle : CONSENT_COPY.callTitle)(p.title),
-      body: parsed.answer === "object" ? "Read the reason, then amend the proposal or withdraw it." : CONSENT_COPY.paused,
-      link: CONSENT_HREF(p.id),
-      actorUserId: null,
-      dedupeKey: `cp:${p.id}:${p.round}:${parsed.answer}:${userId}:${deps.now.getTime()}`,
-    });
+    if (parsed.answer === "object") {
+      await deps.notify({
+        userId: p.proposerUserId,
+        type: "consent_update",
+        title: CONSENT_COPY.objectionTitle(p.title),
+        body: "Read the reason, then amend the proposal or withdraw it.",
+        link: CONSENT_HREF(p.id),
+        actorUserId: null,
+        dedupeKey: `cp:${p.id}:${p.round}:${parsed.answer}:${userId}:${deps.now.getTime()}`,
+        words: { key: "consent.objection", params: { title: p.title } },
+      });
+    } else {
+      await deps.notify({
+        userId: p.proposerUserId,
+        type: "consent_update",
+        title: CONSENT_COPY.callTitle(p.title),
+        body: CONSENT_COPY.paused,
+        link: CONSENT_HREF(p.id),
+        actorUserId: null,
+        dedupeKey: `cp:${p.id}:${p.round}:${parsed.answer}:${userId}:${deps.now.getTime()}`,
+        words: { key: "consent.callAsked", params: { title: p.title } },
+      });
+    }
   }
   const settled = await settleIfDue(deps, p.id, name);
   return { ok: true, value: { answer: parsed.answer, settled } };
@@ -417,6 +447,7 @@ async function recordOutcome(
         link: CONSENT_HREF(p.id),
         actorUserId: null,
         dedupeKey: `cp:${p.id}:${p.round}:outcome:${u}`,
+        words: { key: "consent.outcome", params: { title: p.title } },
       });
     }
     for (const a of asks) await store.dropConsentTask(deps.pool, a.userId, taskKey(p.id, p.round), deps.now);
@@ -598,15 +629,31 @@ export async function sendDigest(deps: ConsentDeps): Promise<string | void> {
   }
   let sent = 0;
   for (const [userId, list] of Array.from(waiting.entries())) {
-    const r = await deps.notify({
-      userId,
-      type: "consent_update",
-      title: CONSENT_COPY.digestTitle(list.length),
-      body: list.map((p) => `${p.title} (${shortMoment(closesAt(p, deps.now), deps.timeZone)})`).join("; ").slice(0, 900),
-      link: list.length === 1 ? CONSENT_HREF(list[0].id) : "/governance/decisions#consent",
-      actorUserId: null,
-      dedupeKey: `cp-digest:${day}:${userId}`,
-    });
+    // One key for each way the line reads: one proposal waiting, and several.
+    let r: Awaited<ReturnType<typeof deps.notify>>;
+    if (list.length === 1) {
+      r = await deps.notify({
+        userId,
+        type: "consent_update",
+        title: CONSENT_COPY.digestTitle(list.length),
+        body: list.map((p) => `${p.title} (${shortMoment(closesAt(p, deps.now), deps.timeZone)})`).join("; ").slice(0, 900),
+        link: CONSENT_HREF(list[0].id),
+        actorUserId: null,
+        dedupeKey: `cp-digest:${day}:${userId}`,
+        words: { key: "consent.digestOne", params: {} },
+      });
+    } else {
+      r = await deps.notify({
+        userId,
+        type: "consent_update",
+        title: CONSENT_COPY.digestTitle(list.length),
+        body: list.map((p) => `${p.title} (${shortMoment(closesAt(p, deps.now), deps.timeZone)})`).join("; ").slice(0, 900),
+        link: "/governance/decisions#consent",
+        actorUserId: null,
+        dedupeKey: `cp-digest:${day}:${userId}`,
+        words: { key: "consent.digestMany", params: { count: list.length } },
+      });
+    }
     if (r.fresh) sent += 1;
   }
   if (sent) return `${sent} consent digest(s)`;

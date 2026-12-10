@@ -279,15 +279,30 @@ export async function tellInterviewers(deps: Pick<ReviewDeps, "getPool" | "notif
   const told = holders.length ? holders : (await (deps as ReviewDeps).liveHoldersOf?.(ADOPTING_POWER).catch(() => [] as string[])) ?? [];
   for (const userId of told) {
     if (recused.has(userId) || (await isTheApplicant(deps, ref, userId))) continue;
-    await deps.notify({
-      userId,
-      type: "application_interview_turn",
-      title: REVIEW_WORDS.turnTitle(applicant, minutes),
-      body: REVIEW_WORDS.turnBody,
-      link: scorecardHref(ref),
-      actorUserId: null,
-      dedupeKey: `app:${ref}:iv:${position}:${userId}`,
-    });
+    // One key for each way the sentence reads: with the applicant's name, and without one.
+    if (applicant !== null) {
+      await deps.notify({
+        userId,
+        type: "application_interview_turn",
+        title: REVIEW_WORDS.turnTitle(applicant, minutes),
+        body: REVIEW_WORDS.turnBody,
+        link: scorecardHref(ref),
+        actorUserId: null,
+        dedupeKey: `app:${ref}:iv:${position}:${userId}`,
+        words: { key: "application.turnWaiting", params: { applicant, minutes } },
+      });
+    } else {
+      await deps.notify({
+        userId,
+        type: "application_interview_turn",
+        title: REVIEW_WORDS.turnTitle(applicant, minutes),
+        body: REVIEW_WORDS.turnBody,
+        link: scorecardHref(ref),
+        actorUserId: null,
+        dedupeKey: `app:${ref}:iv:${position}:${userId}`,
+        words: { key: "application.turnWaitingAnon", params: { minutes } },
+      });
+    }
   }
 }
 
@@ -529,15 +544,17 @@ export async function openConsentRound(deps: ReviewDeps, ref: string, opts: { te
   if (deps.tellApplicant && opts.tellApplicant !== false) await deps.tellApplicant(ref, "consent");
   const names = await roleNamesOf(deps, ref);
   const closesOn = civilDateKey(new Date(closesAt.getTime() - 1), deps.calendar().timezone || "UTC");
+  const roleList = names.join(", ");
   for (const a of asked) {
     await deps.notify({
       userId: a.userId,
       type: "open_role_proposal_consent_ask",
-      title: `Consent is asked for ${names.join(", ")}`,
+      title: `Consent is asked for ${roleList}`,
       body: `The conversations are written up. Consent or object by ${closesOn}.${agents.length ? ` ${REVIEW_WORDS.agentsSkipped(agents)}` : ""}`,
       link: openProposalHref(ref),
       actorUserId: null,
       dedupeKey: `op:${ref}:ask:${a.userId}`,
+      words: { key: "role.openProposalConsentAfterTalks", params: { roles: roleList } },
     });
   }
   return true;

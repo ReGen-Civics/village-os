@@ -1,0 +1,49 @@
+/**
+ * APPLICATION NOTICES, THE BELL'S COPY: the `msg` of every title and body the area's keys have, word for word what
+ * the producers write (shared/noticeAreas/application.ts holds the keys and the server's copy). Written by
+ * scripts/i18n-notice-codemod.mjs; the Spanish is in client/src/locales/es.d/. client/src/lib/noticeKeys.gate.test.ts fails,
+ * naming the key, when this copy and the producer's English differ.
+ */
+// The build compiles the English of a file that imports @lingui/core as a VALUE and fails on one that only uses msg (see client/src/components/admin/gate/place.ts).
+export { i18n as applicationNoticeRuntime } from "@lingui/core";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import type { APPLICATION_NOTICE_KEYS } from "@shared/noticeAreas/application";
+
+export const APPLICATION_NOTICE_WORDS = {
+  "application.conversationNudge": {
+    title: msg({ message: "A conversation for {roles} has been open {days} days and is not written up yet", context: "notice application, title" }),
+  },
+  "application.referenceNudge": {
+    title: msg({ message: "A reference for {roles} has waited {days} days for its follow-up", context: "notice application, title" }),
+  },
+  "application.closingWarning": {
+    title: msg({ message: "An application for {roles} closes in {days} days unless somebody decides it", context: "notice application, title" }),
+  },
+  "application.turnWaiting": {
+    title: msg({ message: "{applicant} is waiting to talk with you for {minutes} minutes", context: "notice application, title" }),
+    body: msg({ message: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" }),
+  },
+  "application.turnWaitingAnon": {
+    title: msg({ message: "An applicant is waiting to talk with you for {minutes} minutes", context: "notice application, title" }),
+    body: msg({ message: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" }),
+  },
+  "application.newInvitationAsked": {
+    title: msg({ message: "An applicant for {roles} asked for a new invitation. Their first one expired.", context: "notice application, title" }),
+  },
+  "application.referencesAsked": {
+    title: msg({ message: "References are asked for your application for {roles}", context: "notice application, title" }),
+    body: msg({ message: "This is your first long-term role with us. Add the people who know your work on your application's page.", context: "notice application, body" }),
+  },
+  "application.referencesIn": {
+    title: msg({ message: "References arrived for an application for {roles}. Claim the ones you will follow up.", context: "notice application, title" }),
+  },
+  "application.conversationNotes": {
+    title: msg({ message: "New conversation notes on an application for {roles}", context: "notice application, title" }),
+    body: msg({ message: "Open the application to read them. They are never shown to the applicant.", context: "notice application, body" }),
+  },
+  "application.arrived": {
+    title: msg({ message: "A proposal arrived for {roles}", context: "notice application, title" }),
+    body: msg({ message: "The circle will be asked once the conversations are written up.", context: "notice application, body" }),
+  },
+} as const satisfies Readonly<Record<keyof typeof APPLICATION_NOTICE_KEYS, { title: MessageDescriptor; body?: MessageDescriptor }>>;

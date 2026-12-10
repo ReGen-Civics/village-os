@@ -21874,7 +21874,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
           body: role.description ? String(role.description).slice(0, 140) : null,
           link: "/roles",
           actorUserId: actorId,
-          dedupeKey: `role:${seatedRowId}`,
+          dedupeKey: `role:${seatedRowId}`, words: { key: "role.villageVotedInto", params: { who } },
         });
       }
       await addActivity("governance", `${firstName(member.name)} sits in ${who}, by a vote of the whole village.`, {
@@ -25681,7 +25681,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         link: "/roles",
         actorUserId: appointer,
         // Keyed on the holder row: a re-appointment after removal notifies again.
-        dedupeKey: `role:${appointedHolderId}`,
+        dedupeKey: `role:${appointedHolderId}`, words: { key: "role.appointed", params: { name: role.name } },
       });
     }
     res.json({ roleId: role.id, userId, action, holders: finalHolders.filter((h) => h.roleId === role.id).length });

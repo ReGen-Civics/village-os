@@ -238,6 +238,7 @@ export async function tellTheCircle(deps: Pick<DecideDeps, "getPool" | "notify" 
         link,
         actorUserId: null,
         dedupeKey: `op:${c.proposal.id}:arrived:${a.userId}`,
+        words: { key: "application.arrived", params: { roles: names.join(", ") } },
       });
       continue;
     }
