@@ -17,6 +17,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchGameMe, type GameMe } from "@/lib/gameApi";
 import { onProfileRefresh } from "@/lib/profileRefresh";
+import { isVerifiedVisitor } from "@/lib/entranceStatus";
 import { civilDay, visitorFacts, yourPathAll, VISITOR_APPLICATIONS_PATH, type PathAnswer, type PathMilestone, type ProposalFacts } from "@shared/yourPath";
 
 export interface PathView extends PathAnswer {
@@ -61,8 +62,10 @@ let visitorCache: { at: number; proposals: ProposalFacts[] } | null = null;
 
 async function readVisitorProposals(): Promise<ProposalFacts[]> {
   if (visitorCache && Date.now() - visitorCache.at < TTL_MS) return visitorCache.proposals;
-  const res = await fetch("/api/visitor/me", { credentials: "same-origin" });
-  const proposals = res.ok ? visitorProposals(((await res.json().catch(() => null)) as { profile?: any } | null)?.profile) : [];
+  // Asked only of a visitor whose address is proved (the lead, 10 Dec 2026): every other signed-out reader is answered
+  // 401, and the QA probe of 9 Dec found that refusal in the console of every page, from the path line above it.
+  const res = (await isVerifiedVisitor()) ? await fetch("/api/visitor/me", { credentials: "same-origin" }) : null;
+  const proposals = res?.ok ? visitorProposals(((await res.json().catch(() => null)) as { profile?: any } | null)?.profile) : [];
   visitorCache = { at: Date.now(), proposals };
   return proposals;
 }

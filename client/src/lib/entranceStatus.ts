@@ -30,13 +30,28 @@ export function gateHinted(): boolean {
 }
 
 /**
- * Whether this device may ask past the portal: no entrance kept, or one it has entered. Unreadable: no. A signed-in
- * member is always past it; callers ask only for a visitor.
+ * Whether this device may ask past the portal: no entrance kept, or one it has entered whose short look is not over.
+ * Unreadable: no. A signed-in member is always past it; callers ask only for a visitor.
+ *
+ * A look the server has closed (`look.over`) is NOT past it: the device entered, so `entered` is true, but every read
+ * past the entrance answers 401 `code_required` until the code comes. The QA visitor's console on 9 Dec 2026 held
+ * five such 401s on /roles (the guide's name, the front door's four "in use" reads), each asked because this said yes.
  */
 export async function pastTheEntrance(): Promise<boolean> {
   if (!gateHinted()) return true;
   const status = await readEntranceStatus();
-  return !!status && (!status.required || status.entered);
+  return !!status && (!status.required || (status.entered && status.look?.over !== true));
+}
+
+/**
+ * Whether this device is a visitor whose address is proved (shared/visitorProfile.ts), the only reader
+ * `GET /api/visitor/me` answers; everybody else is refused 401. False with no entrance kept, since no visitor
+ * profile exists then, and false when the status cannot be read.
+ */
+export async function isVerifiedVisitor(): Promise<boolean> {
+  if (!gateHinted()) return false;
+  const status = await readEntranceStatus();
+  return !!status?.verifiedVisitor;
 }
 
 /**
