@@ -182,3 +182,38 @@ schema on this machine whose name starts with `village_rehearsal`. It uses the M
 (`village_rehearsal_launch`) at the start, sends no mail and calls no AI.
 
 It is not part of CI. Run it by hand.
+
+## The roles rehearsal village (a village's real roles, walked by hand)
+
+The nightly rehearsal walks an invented village. The roles rehearsal village holds a COPY of a real village's open
+roles, so its whole hiring journey can be walked from both sides (the applicant's form, letters, status page and
+profile; the reviewers' board, votes, comments, conversations, the circle's consent and the decision) without writing
+to the live village or emailing anybody. On a live village an address may send three applications a day, a test
+application shows to real reviewers, and every letter after the first goes to a real inbox.
+
+```
+pnpm build
+node scripts/rehearsal/roles-snapshot.mjs --source https://<village host> --out roles-snapshot.json
+node --import tsx scripts/rehearsal/roles-village.mjs --snapshot roles-snapshot.json
+```
+
+- `roles-snapshot.mjs` makes GET requests only, signed out: `/api/org`, `/api/org/founding-team`,
+  `/api/open-proposals/form` and each role's `/api/org/role-card/:id`, once in English and once with
+  `x-village-locale: es`. A village with a portal entrance refuses a stranger, and entering would write a visitor
+  record there, so the script never enters: give it `ROLES_SOURCE_PASS` (the village's entrance pass) or
+  `ROLES_SOURCE_COOKIE` (a `vos_portal=` cookie from a browser that has entered), or build the same file another
+  read-only way.
+- `roles-village.mjs` boots the built server on the scratch schema `village_rehearsal_roles` (the MySQL of
+  `TEST_DATABASE_URL`, or `REHEARSAL_DB_SERVER`), port 5872, and seeds it through the founder's own routes: the
+  circles, every role with its words, card parameters (recruiting, coming soon, conversations and interviewers) and
+  sections, the village's card and pay words, and the village's approved Spanish, laid by matching English to Spanish
+  (`spanishMatch.mjs`). Test people hold every role a card's conversations name and the Anchor Circle's roles; one is
+  the admin. `<out>/village.json` names them with their passwords and tokens (default out: `.rehearsal/roles-village`).
+  The server stays up until Ctrl-C.
+- **Mail is captured, never sent.** Every email lands in `<out>/outbox/` as JSON and HTML, with its language and the
+  server's own name for it (`comms_messages.origin`), listed newest first in an index page beside them.
+- **The letters preview**: `--letters` (or `node --import tsx scripts/rehearsal/letters.mjs <out>` against a village
+  that is up) walks made-up applicants through the server's own routes, in English and in Spanish, and writes
+  `<out>/letters/index.html`: confirmation, status link, first reply, the invitation to book, each conversation,
+  references, the circle, different terms, the decision, not invited, a decline after the invitation, withdrawal, a
+  person's own letter, an early proposal and the waitlist. A step the server refused is listed in red with its answer.
