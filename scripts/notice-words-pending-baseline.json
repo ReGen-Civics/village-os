@@ -1,6 +1,6 @@
 {
  "note": "Notice producers that still write English only, with no `words` (shared/noticeKeys.ts), recorded per file as `type | the first 48 characters of the title source`. This list only ever shrinks: a new notice ships with words (node scripts/i18n-notice-codemod.mjs), and a notice that gets words leaves the list. client/src/lib/noticeKeys.gate.test.ts fails on a producer that is not here and on an entry that no longer matches one. scripts/check-ratchet-baselines.mjs fails a number that rises. `unseen` counts, per file, the calls to a notification function whose notice the scanner does not read as a producer (the object is built elsewhere, or is a variable): a way a notice can ship without the gate seeing its English. It only shrinks too. Written by scripts/i18n-notice-codemod.mjs --apply.",
- "total": 320,
+ "total": 300,
  "files": {
   "server/index.ts": {
    "agent_inbox | \"Your agent inbox was switched off\"": 1,
@@ -16,7 +16,6 @@
    "ballot_opened | `The village is deciding: ${p.title}`": 1,
    "ballot_opened | title": 1,
    "ballot_withdrawn | `Called off: ${b.title}`": 1,
-   "call_task_suggested | `From the call: ${String(task.description).slice": 1,
    "capability_override | \"Somebody reached past a power you hold\"": 1,
    "contact_request | `${firstName(user.name)} wants to connect${role ": 1,
    "exchange | `Receipt #${order.receiptNo}: ${quote.payQuantit": 1,
@@ -79,7 +78,6 @@
    "submission_status | notice.headline": 1,
    "tools | `${broken.length} tool link(s) not answering: ${": 1,
    "type | title": 3,
-   "waitlist_promoted | `A spot opened: ${p.title}`.slice(0, 200)": 1,
    "wallet | `${user.name ?? \"Someone\"} sent you ${fromLedger": 1
   },
   "server/lib/adminSuggestions.ts": {
@@ -170,9 +168,6 @@
    "governance | `The village carried this: ${b.title}`": 1,
    "governance | outcome === \"no_quorum\" ? `Too few of the villag": 1
   },
-  "server/lib/comms/timePolls.ts": {
-   "time_poll_open | `Pick a time for ${row.title}`.slice(0, 200)": 1
-  },
   "server/lib/companionMaia.ts": {
    "draft | String(d.title ?? \"\").trim() || `A ${kind.replac": 1,
    "draft | `Answer Going to ${w.title}, ${when}`.slice(0, M": 1
@@ -236,14 +231,7 @@
    "role_appointed | `The village started its Game, and you hold the ": 1
   },
   "server/lib/liveSessions.ts": {
-   "session_action_held | SESSION_NOTICES.actionHeld(closed.title)": 1,
-   "session_night_open | SESSION_NOTICES.nightOpen(closed.title)": 1,
-   "session_night_settled | SESSION_NOTICES.nightSettled(n.title, n.consente": 1,
    "session_record_ready | SESSION_NOTICES.recordReady(closed.title)": 1
-  },
-  "server/lib/memberTaskNudges.ts": {
-   "my_task_asked | `Asked by ${t.requestedBy}: ${t.title}`.slice(0,": 1,
-   "my_task_due | `Due ${dueWords(d.today, t.dueOn)}: ${t.title}`.": 1
   },
   "server/lib/messaging.ts": {
    "message | input.titleFor(recipientId)": 1
@@ -257,9 +245,6 @@
   "server/lib/moonProposal.ts": {
    "governance | `A settlement the village passed could not land:": 1
   },
-  "server/lib/moonRecap.ts": {
-   "moon_review | THANKS_WORDS.notice(name)": 1
-  },
   "server/lib/moonRenewal.ts": {
    "governance | \"Your role carries on into the next moon\"": 1
   },
@@ -269,11 +254,6 @@
   },
   "server/lib/moonReward.ts": {
    "moon_review | NOTICE_WORDS.paid(paidOn)": 1
-  },
-  "server/lib/moonRewardReview.ts": {
-   "moon_review | REWARD_NOTICE_WORDS.aloneTitle": 1,
-   "moon_review | REWARD_NOTICE_WORDS.changedTitle": 1,
-   "moon_review | REWARD_NOTICE_WORDS.replyTitle": 1
   },
   "server/lib/notify.ts": {
    "weekly_brief | rendered.subject": 1
@@ -338,11 +318,6 @@
   "server/lib/seatTermLanding.ts": {
    "term_expiring | `Your term as ${deps.roleName(h.roleId)} now end": 1,
    "term_expiring | `Your term on ${a.roleName} now ends on ${civilD": 1
-  },
-  "server/lib/sessionLibrary.ts": {
-   "session_item_settled | t.as === \"resolved\" ? LIBRARY_NOTICES.resolved(s": 1,
-   "session_item_settled | t.outcome === \"taken_up\" ? LIBRARY_NOTICES.taken": 1,
-   "session_item_taken | LIBRARY_NOTICES.taken(s.sessionTitle)": 1
   },
   "server/lib/sessionOnBehalf.ts": {
    "session_filled_in | ON_BEHALF_NOTICES.title(title, onBehalfWhat(f.ta": 1
@@ -433,11 +408,6 @@
   "server/routes/joinAnswers.ts": {
    "submission_status | notice.headline": 1
   },
-  "server/routes/memberAsks.ts": {
-   "ask | `${firstName(String(user.name ?? \"\"))} did what ": 1,
-   "ask | `${firstName(String(user.name ?? \"\"))} says this": 1,
-   "ask | blocking ? `${firstName(String(user.name ?? \"\"))": 1
-  },
   "server/routes/messaging.ts": {
    "moderation | \"A reported message is waiting for review\"": 1
   },
@@ -517,9 +487,7 @@
    "governance | applicationNoticeTitle(\"waiting\", seatNames)": 1
   },
   "server/routes/sessionAdvice.ts": {
-   "session_advice_asked | ADVICE_NOTICES.asked(r.askerName, r.circleName)": 1,
-   "session_advice_decided | ADVICE_NOTICES.decided(out.value.askerName)": 1,
-   "session_advice_given | ADVICE_NOTICES.given(out.value.advisorName)": 1
+   "session_advice_asked | ADVICE_NOTICES.asked(r.askerName, r.circleName)": 1
   },
   "server/routes/signingKey.ts": {
    "SIGNING_KEY_NOTICE_TYPE | title": 1,

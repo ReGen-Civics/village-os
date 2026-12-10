@@ -6,7 +6,7 @@ import { generateMessageId } from "@lingui/message-utils/generateMessageId";
 import { describe, expect, it } from "vitest";
 import { HAND_NOTICE_KEYS, NOTICE_KEYS, type NoticeKey } from "@shared/noticeKeys";
 import { NOTICE_KEY_MESSAGES, sayNotice } from "@shared/noticeKeyMessages";
-import { messageOf, pendingOf, renderPart, scanNoticeSites, sourceFiles, unseenCalls, type NoticeSite } from "../../../scripts/lib/noticeSites.mjs";
+import { messageOf, pendingOf, renderPart, scanNoticeSites, sourceFiles, unseenCalls, type NoticeSite, type PartTree, type WordsTree } from "../../../scripts/lib/noticeSites.mjs";
 // @ts-expect-error - scripts/ is untyped JavaScript, deliberately outside tsconfig
 import { mergedPoText } from "../../../scripts/lib/poFragments.mjs";
 import { NOTICE_KEY_WORDS, localizeNotice } from "./noticeWords";
@@ -53,12 +53,74 @@ const REAL: Tables = { keys: NOTICE_KEYS as never, messages: NOTICE_KEY_MESSAGES
 
 const where = (s: NoticeSite) => `${s.rel}:${s.line}`;
 
+/**
+ * THE HAND PROOFS (shared/noticeProofs/<area>.ts): for a key whose English a producer builds in a helper (`SESSION_NOTICES.nightOpen(closed.title)`),
+ * or in an expression the gate cannot read as a template, the proof names the exact source text the producer writes for the
+ * title (and body), the conditions under which the producer's `words` names this key, and the expression each value comes
+ * from. The gate holds the producer to that text; server/lib/noticeProofs.test.ts then runs the real helper with sample values
+ * and holds the key's English to what it says. Between them the key's English, the helper's and the producer's cannot drift.
+ */
+interface ProofPart {
+  src: string;
+  guards?: readonly string[];
+}
+export interface NoticeProof {
+  title?: ProofPart;
+  body?: ProofPart;
+  params: Readonly<Record<string, string>>;
+}
+const proofModules = import.meta.glob("../../../shared/noticeProofs/*.ts", { eager: true }) as Record<string, Record<string, unknown>>;
+export const PROOFS: Readonly<Record<string, NoticeProof>> = Object.assign(
+  {},
+  ...Object.values(proofModules).flatMap((m) => Object.entries(m).filter(([n]) => n.endsWith("_NOTICE_PROOFS")).map(([, v]) => v)),
+);
+/** The proofs a producer consumed in this run, so a proof no producer uses can be named. */
+const USED_PROOFS = new Set<string>();
+
+type Words = Extract<NonNullable<NoticeSite["words"]>, { ok: true }>;
+interface WordsLeaf {
+  key: string | null;
+  keySrc: string | null;
+  params: Array<{ name: string; expr: string }>;
+  /** The conditions of the producer's ternaries on the way to this key: `cond` when it took the yes branch, `!(cond)` when it took the other. */
+  guards: string[];
+  path: Array<{ cond: string; yes: boolean }>;
+}
+
+/** Every key a producer's `words` can name: one for a plain object, one per branch for a ternary of objects. */
+export function wordsLeaves(w: Words): WordsLeaf[] {
+  const walk = (t: WordsTree, path: WordsLeaf["path"]): WordsLeaf[] =>
+    t.kind === "if"
+      ? [...walk(t.yes, [...path, { cond: t.cond, yes: true }]), ...walk(t.no, [...path, { cond: t.cond, yes: false }])]
+      : [{ key: t.key, keySrc: t.keySrc, params: t.params, guards: path.map((s) => (s.yes ? s.cond : `!(${s.cond})`)), path }];
+  return walk(w.tree, []);
+}
+
+/** The leaf a producer's part (title or body) writes on the way `path` takes, or why there is none. A part that does not branch serves every way. */
+type Found = { leaf: Extract<PartTree, { kind: "leaf" }> } | { problem: string };
+
+function leafAt(tree: PartTree, path: WordsLeaf["path"]): Found {
+  let node = tree;
+  for (const step of path) {
+    if (node.kind !== "if") break;
+    if (node.cond !== step.cond) return { problem: `the producer branches on (${node.cond}) but its words branch on (${step.cond})` };
+    node = step.yes ? node.yes : node.no;
+  }
+  return node.kind === "if" ? { problem: `the producer branches on (${node.cond}) here and its words do not` } : { leaf: node };
+}
+
 /** Every problem one producer has with its `words`. Empty for a producer with none (the pending list speaks for it). */
-export function problemsOf(site: NoticeSite, tables: Tables = REAL): string[] {
+export function problemsOf(site: NoticeSite, tables: Tables = REAL, proofs: Readonly<Record<string, NoticeProof>> = PROOFS): string[] {
   const w = site.words;
   if (!w) return [];
   const at = where(site);
-  if (!w.ok) return [`${at}: words cannot be read by the gate (${w.why}); write { key: "area.slug", params: { name: expression } }`];
+  if (!w.ok) return [`${at}: words cannot be read by the gate (${w.why}); write { key: "area.slug", params: { name: expression } } (or a ternary of those, one key per branch)`];
+  return wordsLeaves(w).flatMap((leaf) => problemsOfLeaf(site, leaf, tables, proofs));
+}
+
+function problemsOfLeaf(site: NoticeSite, leaf: WordsLeaf, tables: Tables, proofs: Readonly<Record<string, NoticeProof>>): string[] {
+  const at = where(site);
+  const w = leaf;
   if (w.key === null) {
     return HAND_SITE_FILES.has(site.rel) ? [] : [`${at}: the key is built (${w.keySrc}); write it as a string literal "area.slug" so the gate can read it`];
   }
@@ -77,22 +139,43 @@ export function problemsOf(site: NoticeSite, tables: Tables = REAL): string[] {
   if (HAND.has(w.key)) return out; // built in a helper; noticeWords.test.ts proves it with samples
   const m = tables.messages[w.key];
   if (!m) return [...out, `${at}: "${w.key}" has no server copy of its words (shared/noticeAreas/)`];
+  const proof = proofs[w.key];
 
-  const say = (part: NoticeSite["title"], expected: string | undefined, label: string) => {
-    if (part.kind !== "static" && part.kind !== "template") {
-      out.push(`${at}: this producer's ${label} is not written as a string or template (${part.kind}), so the gate cannot prove it equals "${w.key}"; key it by hand with one key per branch, or leave it pending`);
+  const titleAt = leafAt(site.title.tree, w.path);
+  const bodyAt = leafAt(site.body.tree, w.path);
+  const say = (found: Found, expected: string | undefined, label: "title" | "body") => {
+    if ("problem" in found) {
+      out.push(`${at}: the ${label} of "${w.key}": ${found.problem}`);
+      return;
+    }
+    const part = found.leaf.part;
+    const proved = proof?.[label];
+    if (proved) {
+      // A key proved by sample: the producer must write exactly the source the proof names, under exactly the conditions it names, with each value from the expression it names.
+      USED_PROOFS.add(w.key as string);
+      if (proved.src !== found.leaf.src) out.push(`${at}: the producer's ${label} is written as \`${found.leaf.src}\` but the proof of "${w.key}" names \`${proved.src}\``);
+      if ((proved.guards ?? []).join(" && ") !== w.guards.join(" && ")) out.push(`${at}: "${w.key}" is named under (${w.guards.join(" && ") || "no condition"}) but its proof says (${(proved.guards ?? []).join(" && ") || "no condition"})`);
+      for (const [n, e] of Object.entries(proof.params)) {
+        if (w.params.find((p) => p.name === n)?.expr !== e) out.push(`${at}: "${w.key}" takes ${n} from \`${w.params.find((p) => p.name === n)?.expr ?? "(nothing)"}\` but its proof says \`${e}\``);
+      }
+      return;
+    }
+    if (part.kind !== "static" && part.kind !== "template" && part.kind !== "loose") {
+      out.push(`${at}: this producer's ${label} is not written as a string or template (${part.kind}), so the gate cannot prove it equals "${w.key}"; key it by hand with one key per branch (and a proof, shared/noticeProofs/), or leave it pending`);
       return;
     }
     const said = messageOf(part, (e: string) => nameOfExpr.get(e));
     if (said === null) out.push(`${at}: the ${label} holds an expression no param carries, or text ICU reads as syntax ({ } or an apostrophe touching one)`);
     else if (said !== expected) out.push(`${at}: the producer's ${label} is "${said}" but "${w.key}" says "${expected}"`);
   };
-  say(site.title, m.title.message, "title");
+  say(titleAt, m.title.message, "title");
   if (m.body) {
-    if (site.body.kind === "absent") out.push(`${at}: "${w.key}" has a body but this producer stores none`);
-    else say(site.body, m.body.message, "body");
-  } else if (site.body.kind !== "absent" && site.body.kind !== "opaque") {
-    out.push(`${at}: this producer writes English in its body (${site.body.kind}) and "${w.key}" carries none, so the bell would draw it in English under a translated title`);
+    if ("leaf" in bodyAt && bodyAt.leaf.part.kind === "absent") out.push(`${at}: "${w.key}" has a body but this producer stores none`);
+    else say(bodyAt, m.body.message, "body");
+  } else if ("problem" in bodyAt) {
+    out.push(`${at}: the body of "${w.key}": ${bodyAt.problem}`);
+  } else if (!["absent", "opaque"].includes(bodyAt.leaf.part.kind)) {
+    out.push(`${at}: this producer writes English in its body (${bodyAt.leaf.part.kind === "loose" ? "template" : bodyAt.leaf.part.kind}) and "${w.key}" carries none, so the bell would draw it in English under a translated title`);
   }
   return out;
 }
@@ -141,7 +224,7 @@ describe("every notice producer's English is its key's English", () => {
   });
 
   it("each key a producer names has all three copies and a producer that names it", () => {
-    const named = new Set(sites.flatMap((s) => (s.words?.ok && s.words.key ? [s.words.key] : [])));
+    const named = new Set(sites.flatMap((s) => (s.words?.ok ? wordsLeaves(s.words).flatMap((l) => (l.key ? [l.key] : [])) : [])));
     const problems: string[] = [];
     for (const key of Object.keys(NOTICE_KEYS) as NoticeKey[]) {
       const def = NOTICE_KEYS[key];
@@ -169,22 +252,44 @@ describe("every notice producer's English is its key's English", () => {
     const problems: string[] = [];
     for (const s of sites) {
       const w = s.words;
-      if (!w?.ok || w.key === null || HAND.has(w.key) || problemsOf(s).length) continue;
-      const def = NOTICE_KEYS[w.key as NoticeKey];
-      if (Object.values(def.values).includes("day")) continue; // a day is drawn in the reader's own date words, by design: the English recipient test below holds those keys to the stored text
-      const nameOf = new Map(w.params.map((p) => [p.expr, p.name]));
-      // A count at the plural's edge (one) and past it, so "day(s)" and "# days" both show; a name with an apostrophe.
-      for (const count of [1, 7]) {
-        const sample = (name: string) => ((def.values as Record<string, string>)[name] === "count" ? String(count) : `Sample ${name}'s`);
-        const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? count : `Sample ${n}'s`]));
-        const drawn = localizeNotice({ title: "stored", body: "stored", words: { key: w.key as NoticeKey, params, own: [] } }, EN);
-        const title = renderPart(s.title, (e: string) => nameOf.get(e), sample);
-        if (drawn.title !== title) problems.push(`${where(s)} (count ${count}): the producer stores "${title}" but the bell draws "${drawn.title}"`);
-        if (NOTICE_KEY_MESSAGES[w.key as NoticeKey].body) {
-          const body = renderPart(s.body, (e: string) => nameOf.get(e), sample);
-          if (drawn.body !== body) problems.push(`${where(s)} (count ${count}): the producer stores the body "${body}" but the bell draws "${drawn.body}"`);
+      if (!w?.ok || problemsOf(s).length) continue;
+      for (const leaf of wordsLeaves(w)) {
+        if (leaf.key === null || HAND.has(leaf.key)) continue;
+        // A key proved by sample (shared/noticeProofs/) is held to its helper's English by server/lib/noticeProofs.test.ts.
+        if (PROOFS[leaf.key]) continue;
+        const def = NOTICE_KEYS[leaf.key as NoticeKey];
+        if (Object.values(def.values).includes("day")) continue; // a day is drawn in the reader's own date words, by design: the English recipient test below holds those keys to the stored text
+        const nameOf = new Map(leaf.params.map((p) => [p.expr, p.name]));
+        const title = leafAt(s.title.tree, leaf.path);
+        const body = leafAt(s.body.tree, leaf.path);
+        if ("problem" in title || "problem" in body) continue;
+        // A count at the plural's edge (one) and past it, so "day(s)" and "# days" both show; a name with an apostrophe.
+        for (const count of [1, 7]) {
+          const sample = (name: string) => ((def.values as Record<string, string>)[name] === "count" ? String(count) : `Sample ${name}'s`);
+          const params = Object.fromEntries(Object.entries(def.values).map(([n, k]) => [n, k === "count" ? count : `Sample ${n}'s`]));
+          const drawn = localizeNotice({ title: "stored", body: "stored", words: { key: leaf.key as NoticeKey, params, own: [] } }, EN);
+          const said = renderPart(title.leaf.part, (e: string) => nameOf.get(e), sample);
+          if (drawn.title !== said) problems.push(`${where(s)} (count ${count}): the producer stores "${said}" but the bell draws "${drawn.title}"`);
+          if (NOTICE_KEY_MESSAGES[leaf.key as NoticeKey].body) {
+            const bodySaid = renderPart(body.leaf.part, (e: string) => nameOf.get(e), sample);
+            if (drawn.body !== bodySaid) problems.push(`${where(s)} (count ${count}): the producer stores the body "${bodySaid}" but the bell draws "${drawn.body}"`);
+          }
         }
       }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("every hand proof names a key that exists, has a producer it proves, and values the key takes", () => {
+    sites.flatMap((s) => problemsOf(s)); // fills the set of proofs a producer consumed
+    const problems: string[] = [];
+    for (const [key, proof] of Object.entries(PROOFS)) {
+      if (!(key in NOTICE_KEYS)) {
+        problems.push(`proof of "${key}": no such key`);
+        continue;
+      }
+      if (!USED_PROOFS.has(key)) problems.push(`proof of "${key}": no producer's title or body is proved by it (remove it, or word the producer)`);
+      for (const n of Object.keys(proof.params)) if (!(n in NOTICE_KEYS[key as NoticeKey].values)) problems.push(`proof of "${key}": ${n} is not a value of the key`);
     }
     expect(problems).toEqual([]);
   });
@@ -311,6 +416,39 @@ describe("the gate fails by name on a changed word (controls)", () => {
     const after = (scanNoticeSites(edited, rel).sites as NoticeSite[]).flatMap((s) => problemsOf(s));
     expect(after).toHaveLength(1);
     expect(after[0]).toMatch(/server\/routes\/places\.ts:\d+: the producer's title is "A photo on the map was flagged for review" but "moderation\.photoFlagged" says "A photograph on the map was flagged for review"/);
+  });
+
+  // A key built from a helper, or one chosen by a ternary, is held by its proof (shared/noticeProofs/) and by the pairing of branches.
+  const realProblems = (rel: string, edit?: (text: string) => string) => {
+    const text = fs.readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
+    const used = edit ? edit(text) : text;
+    if (edit) expect(used, `the control did not change ${rel}`).not.toBe(text);
+    return (scanNoticeSites(used, rel).sites as NoticeSite[]).flatMap((s) => problemsOf(s));
+  };
+
+  it("passes the sessions' ternary of keys and the asks' ternary of whole sentences as written", () => {
+    expect(realProblems("server/lib/sessionLibrary.ts")).toEqual([]);
+    expect(realProblems("server/routes/memberAsks.ts")).toEqual([]);
+  });
+
+  it("FAILS two keys swapped under a ternary (the proof holds each key to its own condition)", () => {
+    const p = realProblems("server/lib/sessionLibrary.ts", (t) => t.replace('{ key: "session.itemResolved"', "{ key: \"session.itemTMP\"").replace('{ key: "session.itemDismissed"', '{ key: "session.itemResolved"').replace('{ key: "session.itemTMP"', '{ key: "session.itemDismissed"'));
+    expect(p.length).toBeGreaterThan(0);
+    expect(p[0]).toMatch(/the producer's title is written as `LIBRARY_NOTICES\.resolved\(s\.sessionTitle\)` but the proof of "session\.itemDismissed" names `LIBRARY_NOTICES\.dismissed\(s\.sessionTitle\)`/);
+    expect(p.join("\n")).toMatch(/"session\.itemDismissed" is named under \(t\.as === "resolved"\) but its proof says \(!\(t\.as === "resolved"\)\)/);
+  });
+
+  it("FAILS a helper call the proof does not name, and a ternary whose words branch on something else", () => {
+    expect(realProblems("server/lib/liveSessions.ts", (t) => t.replace("SESSION_NOTICES.nightOpen(closed.title)", "SESSION_NOTICES.nightOpen(closed.id)"))[0]).toMatch(
+      /the producer's title is written as `SESSION_NOTICES\.nightOpen\(closed\.id\)` but the proof of "session\.nightOpen" names `SESSION_NOTICES\.nightOpen\(closed\.title\)`/,
+    );
+    expect(realProblems("server/routes/memberAsks.ts", (t) => t.replace("words: blocking\n", "words: body.blocking\n"))[0]).toMatch(/the producer branches on \(blocking\) but its words branch on \(body\.blocking\)/);
+  });
+
+  it("FAILS a changed word in a title a ternary writes in two sentences", () => {
+    const p = realProblems("server/routes/memberAsks.ts", (t) => t.replace("asked you something", "asked you a thing"));
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatch(/the producer's title is "\{name\} asked you a thing" but "ask\.asked" says "\{name\} asked you something"/);
   });
 
   it("FAILS a new notice with no words, and a stale entry on the pending list", () => {

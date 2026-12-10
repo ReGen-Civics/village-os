@@ -119,6 +119,7 @@ import { civilDayStart } from "../../shared/seasonPlans";
 import { villageKey } from "../../shared/sessionRhythm";
 import { villageLandRows } from "../repos/villageLand";
 import { villageTimezone } from "./villageReaders";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import { effectiveLifecycle } from "./modules";
 import { LIFECYCLE_RANK, type ModuleLifecycle } from "../../shared/modules";
 import {
@@ -2217,6 +2218,8 @@ export async function noticesAfterNights(pool: Pool, settled: readonly SettledNi
         body: n.text,
         link: `/sessions/${n.sessionId}`,
         dedupeKey: `session-night:${n.sessionId}:${n.entryId}:${userId}`,
+        // One whole sentence per case (shared/noticeAreas/session.ts), proved against the helper in shared/noticeProofs/session.ts.
+        words: n.consented ? { key: "session.nightConsented", params: { title: n.title } } : { key: "session.nightOver", params: { title: n.title } },
       });
     }
   } catch (e) {
@@ -2346,7 +2349,7 @@ export async function closeStaleRooms(pool: Pool, ctx: RoomContext, deps: Notice
 }
 
 export interface NoticeDeps {
-  notify(input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; dedupeKey: string }): Promise<unknown>;
+  notify(input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; dedupeKey: string; words?: NoticeWordsRef | null }): Promise<unknown>;
   notifyAdmins(type: string, title: string, dedupeKey: string, link?: string): Promise<void>;
   /** The season's reading of who still sits in a seat. Absent: every live seating counts. */
   lapseContext?: () => LapseContext;
@@ -2404,6 +2407,7 @@ export async function noticesAfterClose(pool: Pool, closed: ClosedRecord, deps: 
           body: SESSION_NOTICES.actionBody(h.text, h.dueOn ? taskDateWords(h.dueOn, today) || null : null),
           link: taskBoardLink(h.entryId),
           dedupeKey: `session-action:${h.entryId}:${userId}`,
+          words: { key: "session.actionHeld", params: { title: closed.title } },
         });
       }
     }
@@ -2427,6 +2431,7 @@ export async function noticesAfterClose(pool: Pool, closed: ClosedRecord, deps: 
         body: SESSION_NOTICES.nightOpenBody(n.text, nightAtWords(n.answerBy, zone)),
         link: `/sessions/${closed.id}`,
         dedupeKey: `session-night-open:${closed.id}:${n.entryId}:${userId}`,
+        words: { key: "session.nightOpen", params: { title: closed.title } },
       });
     }
   } catch (e) {

@@ -1015,6 +1015,9 @@ export async function invite(deps: TimePollDeps, eventId: string, input: InviteI
         body: leader ? `Leading now: ${optionLabel(leader, tz)}.` : null,
         link: "/events",
         dedupeKey: `time_poll_open:${poll.id}:${userId}`,
+        words: leader
+          ? { key: "calendar.pollOpenLeading", params: { leading: optionLabel(leader, tz), title: row.title } }
+          : { key: "calendar.pollOpen", params: { title: row.title } },
       });
       if (result.fresh) notified += 1;
     }
