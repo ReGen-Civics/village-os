@@ -25,6 +25,10 @@ export const QUEST_NOTICE_WORDS = {
   "quest.ideaOnBoard": {
     title: msg({ message: "Your quest idea is on the board", context: "notice quest, title" }),
   },
+  "quest.pulledBack": {
+    title: msg({ message: "{name} took back their work on {questTitle}", context: "notice quest, title" }),
+    body: msg({ message: "It left the review queue. They will turn it in again when it is ready.", context: "notice quest, body" }),
+  },
   "quest.submittedWork": {
     title: msg({ message: "{name} submitted work on {questTitle}", context: "notice quest, title" }),
     body: msg({ message: "Read what they did and consent when you are ready. Value moves when a steward says so.", context: "notice quest, body" }),

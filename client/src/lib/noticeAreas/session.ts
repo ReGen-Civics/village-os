@@ -47,4 +47,7 @@ export const SESSION_NOTICE_WORDS = {
   "session.taskBack": {
     title: msg({ message: "{text} is back with the circle. It will be in the next action check.", context: "notice session, title" }),
   },
+  "session.taskUnheld": {
+    title: msg({ message: "A task from \"{sessionTitle}\" sits with {seatName}, and nobody holds that role now. Give it to someone at the next call.", context: "notice session, title" }),
+  },
 } as const satisfies Readonly<Record<keyof typeof SESSION_NOTICE_KEYS, { title: MessageDescriptor; body?: MessageDescriptor }>>;

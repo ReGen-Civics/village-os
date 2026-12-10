@@ -14,6 +14,9 @@ export const ALERT_NOTICE_WORDS = {
   "alert.agreementNotLanded": {
     title: msg({ message: "A carried agreement could not land: {title}", context: "notice alert, title" }),
   },
+  "alert.applicationClosing": {
+    title: msg({ message: "An application for {roles} closes in {days} days unless somebody decides it", context: "notice application, title" }),
+  },
   "alert.askedToBeConfirmed": {
     title: msg({ message: "{name} asks to be confirmed as {seatName}", context: "notice alert, title" }),
   },

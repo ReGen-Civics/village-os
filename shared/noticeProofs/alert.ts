@@ -7,6 +7,10 @@
 import type { NoticeProof } from "./noticeProof";
 
 export const ALERT_NOTICE_PROOFS = {
+  "alert.applicationClosing": {
+    title: { src: "title" },
+    params: { roles: "closingRoles", days: "closeDays - age" },
+  },
   "alert.keptEmailFailed": {
     title: { src: "OPEN_WORDS.keptAlertTitle" },
     params: {},

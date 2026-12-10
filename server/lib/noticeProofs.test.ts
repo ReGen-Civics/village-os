@@ -78,6 +78,7 @@ const MAKE: Record<string, { params: Record<string, Sample>; title: string; body
   "session.taskBack": { params: { text: cutText("Water the beds", 80) }, title: TASK_NOTICES.back("Water the beds") },
   "session.adviceGiven": { params: { advisor: "Ana" }, title: ADVICE_NOTICES.given("Ana") },
   "session.adviceDecided": { params: { asker: "Ana" }, title: ADVICE_NOTICES.decided("Ana") },
+  "session.taskUnheld": { params: { sessionTitle: T, seatName: "Gate Keeper" }, title: TASK_NOTICES.unheld(T, "Gate Keeper") },
   "task.dueToday": { params: { title: "Water the beds" }, title: `Due ${dueWords(TODAY, TODAY)}: Water the beds` },
   "task.dueTomorrow": { params: { title: "Water the beds" }, title: `Due ${dueWords(TODAY, "2026-12-10")}: Water the beds` },
   "task.dueOn": { params: { dueOn: "2026-12-20", title: "Water the beds" }, title: `Due ${dueWords(TODAY, "2026-12-20")}: Water the beds` },

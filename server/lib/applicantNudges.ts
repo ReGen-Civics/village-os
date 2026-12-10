@@ -122,7 +122,7 @@ export async function nudgeTick(deps: ReviewDeps): Promise<{ applicant: number; 
       if (holders.length) {
         for (const userId of holders) await deps.notify({ userId, type: "application_stale", title: NUDGE_WORDS.closing(closingRoles, closeDays - age), link: scorecardHref(r.ref), actorUserId: null, dedupeKey: `app:${r.ref}:close-warning:${userId}`, words: { key: "application.closingWarning", params: { roles: closingRoles, days: closeDays - age } } });
       } else {
-        await deps.notifyAdmins("governance", title, `app:${r.ref}:close-warning`, scorecardHref(r.ref));
+        await deps.notifyAdmins("governance", title, `app:${r.ref}:close-warning`, scorecardHref(r.ref), undefined, { words: { key: "alert.applicationClosing", params: { roles: closingRoles, days: closeDays - age } } });
       }
       out.warned++;
     }

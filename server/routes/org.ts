@@ -1273,6 +1273,7 @@ export function register(app: Express, deps: Deps): void {
         link: "/map/circles",
         actorUserId: actor?.id ?? null,
         dedupeKey: `org-seat:${r.assignmentId}`,
+        words: { key: "role.tookUpRole", params: { name: role.name } },
       });
     }
     res.json({ success: true });

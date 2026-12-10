@@ -1,6 +1,6 @@
 {
  "note": "Notice producers that still write English only, with no `words` (shared/noticeKeys.ts), recorded per file as `type | the first 48 characters of the title source`. This list only ever shrinks: a new notice ships with words (node scripts/i18n-notice-codemod.mjs), and a notice that gets words leaves the list. client/src/lib/noticeKeys.gate.test.ts fails on a producer that is not here and on an entry that no longer matches one. scripts/check-ratchet-baselines.mjs fails a number that rises. `unseen` counts, per file, the calls to a notification function whose notice the scanner does not read as a producer (the object is built elsewhere, or is a variable): a way a notice can ship without the gate seeing its English. It only shrinks too. Written by scripts/i18n-notice-codemod.mjs --apply.",
- "total": 143,
+ "total": 128,
  "files": {
   "server/index.ts": {
    "agent_inbox | \"Your agent inbox was switched off\"": 1,
@@ -56,12 +56,6 @@
   "server/lib/alignmentSubjects.ts": {
    "governance | title": 3
   },
-  "server/lib/applicantFollowups.ts": {
-   "application_new_invitation_asked | title": 1
-  },
-  "server/lib/applicantNudges.ts": {
-   "governance | title": 1
-  },
   "server/lib/applicantStageLetters.ts": {
    "applicant_update | words.subject": 1
   },
@@ -89,9 +83,6 @@
   "server/lib/badgeGrantCloser.ts": {
    "governance | title": 1
   },
-  "server/lib/badges.ts": {
-   "badge | badge.kind === \"warning\" ? `A warning was placed": 1
-  },
   "server/lib/ballotNotices.ts": {
    "!binds ? \"ballot_advisory_closed\" : outcome === \"passed\" ? (notYet ? \"ballot_not_yet_in_effect\" : \"ballot_carried\") : outcome === \"no_quorum\" ? \"ballot_no_quorum\" : \"ballot_failed\" | outcome === \"no_quorum\" ? `Closed without quorum": 1,
    "ballot_not_yet_in_effect | notYetTitle": 1,
@@ -115,13 +106,8 @@
    "crash_alert | title": 1
   },
   "server/lib/cycleSettlement.ts": {
-   "badge | badgeNoticeTitle(badge?.name ?? t.badgeId, t.tie": 1,
    "cycle_settled | share > 0 ? `Cycle ${cycle.cycleNumber} settled,": 1,
    "health | `Lunation ${cycle.cycleNumber} moved: ${lines.jo": 1
-  },
-  "server/lib/delegation.ts": {
-   "governance | DELEGATE_LEFT_NOTICE.title": 1,
-   "governance | VOICE_BACK_NOTICE.title": 1
   },
   "server/lib/erasure.ts": {
    "payments_alert | title": 1
@@ -140,9 +126,6 @@
   },
   "server/lib/fixThanks.ts": {
    "feedback | sentence.slice(0, 250)": 1
-  },
-  "server/lib/fundingRounds.ts": {
-   "ballot_opened | `${r.title}: the two counts disagree, and the vi": 1
   },
   "server/lib/gratitudeNudge.ts": {
    "GRATITUDE_NUDGE_TYPE | copy.title": 1
@@ -171,8 +154,7 @@
    "open_role_proposal_consent_ask | CONSENT_WORDS.askTitle(names)": 1
   },
   "server/lib/orgDraftDecide.ts": {
-   "governance | title": 1,
-   "role_appointed | `You took up the role of ${st.seatName}`": 1
+   "governance | title": 1
   },
   "server/lib/orgRedemptions.ts": {
    "venture_redemption | `${label} has waited ${week * 7} days to redeem ": 2
@@ -203,11 +185,7 @@
    "session_coming_up | title": 1
   },
   "server/lib/sessionTaskMail.ts": {
-   "session_action_due | email.subject": 1,
-   "session_task_unheld | title": 2
-  },
-  "server/lib/uiWords.ts": {
-   "words_live | `Your words are live: ${n} ${n === 1 ? \"change\" ": 1
+   "session_action_due | email.subject": 1
   },
   "server/lib/workClaim.ts": {
    "quest_submitted | `${firstName(input.user.name)} submitted work on": 1
@@ -221,12 +199,8 @@
   "server/routes/canvasFrames.ts": {
    "governance | title": 1
   },
-  "server/routes/carryAcross.ts": {
-   "role_appointed | `You took up the role of ${r.seatName}`": 1
-  },
   "server/routes/changeRequests.ts": {
-   "change_request | title": 1,
-   "change_request_review | `You are asked to review \"${cr.title}\"`": 1
+   "change_request | title": 1
   },
   "server/routes/commsMembers.ts": {
    "submission | `${who} proposed a change to the village's email": 1
@@ -250,7 +224,6 @@
    "SERA_INBOX_NOTICE | \"Invoices now go to a new Sera inbox\"": 1
   },
   "server/routes/org.ts": {
-   "role_appointed | `You took up the role of ${role.name}`": 1,
    "submission | words.headline": 1
   },
   "server/routes/orgAccounts.ts": {
@@ -265,9 +238,6 @@
   },
   "server/routes/questClaims.ts": {
    "quest_consented | `Your quest was consented: ${consented.questTitl": 1
-  },
-  "server/routes/questSteps.ts": {
-   "quest_pulled_back | `${firstName(user.name)} took back their work on": 1
   },
   "server/routes/redemption.ts": {
    "to === \"confirmed\" ? \"redemption_confirmed\" : \"redemption_refused\" | to === \"confirmed\" ? `Your redemption is confirm": 1

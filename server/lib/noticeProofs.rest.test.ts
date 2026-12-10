@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { NOTICE_KEYS, noticeWordsJson, type NoticeKey } from "../../shared/noticeKeys";
 import { NOTICE_KEY_MESSAGES } from "../../shared/noticeKeyMessages";
 import { BADGE_NOTICE_PROOFS } from "../../shared/noticeProofs/badge";
+import { DELEGATION_NOTICE_PROOFS } from "../../shared/noticeProofs/delegation";
 import { SEASON_NOTICE_PROOFS } from "../../shared/noticeProofs/season";
+import { DELEGATE_LEFT_NOTICE, VOICE_BACK_NOTICE } from "./delegation";
 import { badgeNoticeTitle } from "../../shared/doorsOpened";
 import { PLACE_NOTICES } from "../../shared/seasonPlaces";
 
@@ -24,14 +26,17 @@ const NAME = "Gardener's \"Gate\"";
 const SEASON = "Season 4";
 
 /** For each proved key: sample values, and the English the producer's helper writes for them. */
-const MAKE: Record<string, { params: Record<string, string | number>; title: string }> = {
+const MAKE: Record<string, { params: Record<string, string | number>; title: string; body?: string }> = {
+  // The two constant notices to a member whose handed-on vote ended (server/lib/delegation.ts): the key's words are the constants word for word.
+  "governance.delegateLeft": { params: {}, title: DELEGATE_LEFT_NOTICE.title, body: DELEGATE_LEFT_NOTICE.body },
+  "governance.voiceBack": { params: {}, title: VOICE_BACK_NOTICE.title, body: VOICE_BACK_NOTICE.body },
   "badge.earned": { params: { name: NAME }, title: badgeNoticeTitle(NAME, 1) },
   "badge.grewFuller": { params: { name: NAME }, title: badgeNoticeTitle(NAME, 2) },
   "season.placeWaitingMember": { params: { season: SEASON }, title: PLACE_NOTICES.waiting({ kind: "member" } as never, SEASON) },
   "season.placeWaitingNamed": { params: { name: "Casa Verde", season: SEASON }, title: PLACE_NOTICES.waiting({ kind: "venture", name: "Casa Verde" } as never, SEASON) },
 };
 
-const PROOFS: Record<string, unknown> = { ...BADGE_NOTICE_PROOFS, ...SEASON_NOTICE_PROOFS };
+const PROOFS: Record<string, unknown> = { ...BADGE_NOTICE_PROOFS, ...SEASON_NOTICE_PROOFS, ...DELEGATION_NOTICE_PROOFS };
 
 describe("a hand key's English is the helper's English", () => {
   it("every proved key has a sample here, and every sample a proof", () => {
@@ -43,6 +48,8 @@ describe("a hand key's English is the helper's English", () => {
       expect(key in NOTICE_KEYS, `${key} is not a key`).toBe(true);
       const m = NOTICE_KEY_MESSAGES[key as NoticeKey];
       expect(fill(m.title.message, sample.params), `${key} title`).toBe(sample.title);
+      if (sample.body !== undefined) expect(fill(m.body?.message ?? "(the key has no body)", sample.params), `${key} body`).toBe(sample.body);
+      else expect(m.body, `${key}: the key carries a body its proof does not run`).toBeUndefined();
       expect(Object.keys(sample.params).sort(), `${key}: the sample names other values than the key`).toEqual(Object.keys(NOTICE_KEYS[key as NoticeKey].values).sort());
     });
   }

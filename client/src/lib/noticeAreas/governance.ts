@@ -52,6 +52,10 @@ export const GOVERNANCE_NOTICE_WORDS = {
     title: msg({ message: "{name} declined the new village signing key", context: "notice governance, title" }),
     body: msg({ message: "The village keeps its current key. Ask again from Admin, Integrations if it still needs replacing.", context: "notice governance, body" }),
   },
+  "governance.delegateLeft": {
+    title: msg({ message: "The member you handed your voice to has left the village", context: "notice governance, title" }),
+    body: msg({ message: "Your delegation has ended, so you decide your own votes again. A vote they had cast for you on an open ballot is no longer cast, and you can cast your own before it closes.", context: "notice governance, body" }),
+  },
   "governance.keyLandsHoursUnless": {
     title: msg({ message: "A key lands in {coolingHours} hours unless somebody declines it: {what}", context: "notice governance, title" }),
     body: msg({ message: "{name} saved it, and nobody else can co-sign. Open the setup game to decline it before it lands.", context: "notice governance, body" }),
@@ -202,6 +206,10 @@ export const GOVERNANCE_NOTICE_WORDS = {
   },
   "governance.villageVoteDidNot": {
     title: msg({ message: "The village vote did not pass: {title}", context: "notice governance, title" }),
+  },
+  "governance.voiceBack": {
+    title: msg({ message: "Your vote is yours again", context: "notice governance, title" }),
+    body: msg({ message: "A new password or a session revoke on your account ended the delegation that handed your vote to another member, so nobody decides your votes for you now. A vote it had copied onto an open ballot is no longer cast. A vote cast from your account stays as it was cast, and you can change it before its ballot closes. If you hand your vote on again, it carries once they accept.", context: "notice governance, body" }),
   },
   "governance.voteDidNotPass": {
     title: msg({ message: "The vote did not pass: {title}", context: "notice governance, title" }),

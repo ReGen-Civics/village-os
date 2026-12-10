@@ -136,10 +136,18 @@ function holdsLiteral(n) {
  * fallback such as `firstName(String(user.name ?? ""))`). A hand key may be proved against a loose leaf from source, because a
  * person reads its params; the codemod, which writes params itself, still keys only static and template parts.
  */
-export function treeOf(node, sf) {
+export function treeOf(node, sf, foldDull = false) {
   if (!node) return { kind: "leaf", src: "", part: { kind: "absent", src: "" } };
   const u = unwrap(node);
-  if (ts.isConditionalExpression(u)) return { kind: "if", cond: exprText(u.condition, sf), yes: treeOf(u.whenTrue, sf), no: treeOf(u.whenFalse, sf) };
+  if (ts.isConditionalExpression(u)) {
+    const yes = treeOf(u.whenTrue, sf, foldDull);
+    const no = treeOf(u.whenFalse, sf, foldDull);
+    // A BODY that is a member's own words or nothing (`note ? String(note).slice(0, 140) : null`) writes no English on either branch, so it is one
+    // opaque leaf: a key that carries no body serves both ways, and the producer's `words` need not branch on a condition its English never reads.
+    const dull = (t) => t.kind === "leaf" && (t.part.kind === "absent" || t.part.kind === "opaque");
+    if (foldDull && dull(yes) && dull(no)) return { kind: "leaf", src: exprText(u, sf), part: { kind: "opaque", src: exprText(u, sf), why: "ternary" } };
+    return { kind: "if", cond: exprText(u.condition, sf), yes, no };
+  }
   const src = exprText(u, sf);
   if (u.kind === ts.SyntaxKind.NullKeyword || (ts.isIdentifier(u) && u.text === "undefined")) return { kind: "leaf", src, part: { kind: "absent", src } };
   let inner = u;
@@ -161,9 +169,9 @@ export function treeOf(node, sf) {
 }
 
 /** What a part of a notice (title or body) is, and the pieces it is written in. */
-export function partOf(node, sf) {
+export function partOf(node, sf, foldDull = false) {
   const part = partCore(node, sf);
-  part.tree = treeOf(node, sf);
+  part.tree = treeOf(node, sf, foldDull);
   return part;
 }
 
@@ -290,7 +298,7 @@ export function scanNoticeSites(text, rel) {
           type: typeLiteral(typeNode),
           typeSrc: typeNode ? exprText(typeNode, sf) : "(none)",
           title: partOf(initOf(title), sf),
-          body: partOf(initOf(propOf(n, "body")), sf),
+          body: partOf(initOf(propOf(n, "body")), sf, true),
           words: words ? readWords(words, sf) : null,
           // Where `words` goes: after the last property, on the same line (server/index.ts is held to its line count) or on its own
           // line when every property already has one.

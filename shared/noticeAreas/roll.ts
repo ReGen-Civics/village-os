@@ -12,6 +12,8 @@ import type { NoticeKeyMessages } from "../noticeKeyMessages";
 export const ROLL_NOTICE_KEYS = {
   "roll.agreementAdopted": { type: "governance", values: { title: "text" } },
   "roll.calledOff": { type: "ballot_withdrawn", values: { title: "text" } },
+  "roll.divergenceMany": { type: "ballot_opened", values: { title: "text", count: "count", hours: "count" } },
+  "roll.divergenceOne": { type: "ballot_opened", values: { title: "text", hours: "count" } },
   "roll.openAgain": { type: "ballot_rerun_opened", values: { title: "text" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
@@ -21,6 +23,14 @@ export const ROLL_NOTICE_MESSAGES = {
   },
   "roll.calledOff": {
     title: { message: "Called off: {title}", context: "notice roll, title" },
+  },
+  "roll.divergenceMany": {
+    title: { message: "{title}: the two counts disagree, and the village decides", context: "notice roll, title" },
+    body: { message: "{count} quests are held back until the vote closes in {hours} hours.", context: "notice roll, body" },
+  },
+  "roll.divergenceOne": {
+    title: { message: "{title}: the two counts disagree, and the village decides", context: "notice roll, title" },
+    body: { message: "One quest is held back until the vote closes in {hours} hours.", context: "notice roll, body" },
   },
   "roll.openAgain": {
     title: { message: "Open again: {title}", context: "notice roll, title" },

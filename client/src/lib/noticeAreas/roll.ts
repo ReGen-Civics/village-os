@@ -17,6 +17,14 @@ export const ROLL_NOTICE_WORDS = {
   "roll.calledOff": {
     title: msg({ message: "Called off: {title}", context: "notice roll, title" }),
   },
+  "roll.divergenceMany": {
+    title: msg({ message: "{title}: the two counts disagree, and the village decides", context: "notice roll, title" }),
+    body: msg({ message: "{count} quests are held back until the vote closes in {hours} hours.", context: "notice roll, body" }),
+  },
+  "roll.divergenceOne": {
+    title: msg({ message: "{title}: the two counts disagree, and the village decides", context: "notice roll, title" }),
+    body: msg({ message: "One quest is held back until the vote closes in {hours} hours.", context: "notice roll, body" }),
+  },
   "roll.openAgain": {
     title: msg({ message: "Open again: {title}", context: "notice roll, title" }),
   },
