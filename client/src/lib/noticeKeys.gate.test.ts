@@ -660,6 +660,27 @@ describe("the gate fails by name on a changed word (controls)", () => {
     expect(swapped.join("\n")).toMatch(/the body holds an expression no param carries/);
   });
 
+  // server/index.ts: the producers there carry words beside the English they write (nothing else moved). A clause a template adds when a value is there, and an English
+  // fallback written inside a template (`user.name ?? "Someone"`), are each keyed one whole sentence per case and held by a proof of the exact template text.
+  it("passes server/index.ts as written", () => {
+    expect(realProblems("server/index.ts")).toEqual([]);
+  });
+
+  it("FAILS a changed word in an index.ts notice a proof holds, in one a ternary of keys holds, and in one the gate reads whole", () => {
+    expect(realProblems("server/index.ts", (t) => t.split("wants to connect${role ?").join("wants to link up${role ?"))[0]).toMatch(/the producer's title is written as `.*wants to link up.*` but the proof of "contact\.wantsToConnect(About)?" names/);
+    expect(realProblems("server/index.ts", (t) => t.replace('"Someone thanked you"', '"Somebody thanked you"'))[0]).toMatch(/the producer's title is "Somebody thanked you" but "thanks\.someoneThanked" says "Someone thanked you"/);
+    expect(realProblems("server/index.ts", (t) => t.split("${firstName(user.name)} sent you appreciation").join("${firstName(user.name)} sent you thanks"))[0]).toMatch(/the producer's title is "\{name\} sent you thanks" but "thanks\.sentAppreciation" says "\{name\} sent you appreciation"/);
+  });
+
+  it("FAILS the key for a named sender sent when the sender has no name, and a library digest keyed on the wrong clause", () => {
+    const named = '{ key: "wallet.sentToYou", params: { name: user.name, amount: fromLedgerUnits(slug, n), tokenName: tokenDef(slug)?.name ?? slug } }';
+    const anon = '{ key: "wallet.someoneSentToYou", params: { amount: fromLedgerUnits(slug, n), tokenName: tokenDef(slug)?.name ?? slug } }';
+    const swapped = realProblems("server/index.ts", (t) => t.replace(named, "@@").replace(anon, named).replace("@@", anon));
+    expect(swapped.join("\n")).toMatch(/"wallet\.someoneSentToYou" is named under \(user\.name != null\) but its proof says \(!\(user\.name != null\)\)/);
+    const digest = realProblems("server/index.ts", (t) => t.replace("stalled.length ? { key: \"alert.libraryDigestStalled\"", "overdue.length ? { key: \"alert.libraryDigestStalled\""));
+    expect(digest.join("\n")).toMatch(/"alert\.libraryDigestStalled" is named under \(overdue\.length\) but its proof says \(stalled\.length\)/);
+  });
+
   // A TITLE OR BODY THAT IS A NAME for a same-file const of English (`const title = ...`, `export const TOOK_EFFECT_BODY = "..."`) is read through the const, so the
   // gate holds the English the producer writes, not the name. A name for a call, a parameter or a `let` is still opaque.
   const CONST_TITLE = 'function f(r) { const title = `${r.award} library credit(s) for your donation, thank you`; notify({ userId: u, type: "library", title, link: "/library", dedupeKey: k, words: { key: "library.creditDonation", params: { award: r.award } } }); }';

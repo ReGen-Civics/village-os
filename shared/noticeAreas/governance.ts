@@ -59,8 +59,10 @@ export const GOVERNANCE_NOTICE_KEYS = {
   "governance.villageCarriedConflictAgreement": { type: "governance", values: { title: "text" } },
   "governance.villageCarriedExitPolicy": { type: "governance", values: { title: "text" } },
   "governance.villageCarriedGoverningPurpose": { type: "governance", values: { title: "text" } },
+  "governance.villageCarriedNoLongerSits": { type: "governance", values: { title: "text", name: "text", who: "text" } },
   "governance.villageCarriedOneVillage": { type: "governance", values: { title: "text", name: "text" } },
   "governance.villageCarriedSitsToday": { type: "governance", values: { title: "text", name: "text", who: "text", endsOn: "day" } },
+  "governance.villageCarriedThatMemberNoLongerSits": { type: "governance", values: { title: "text", who: "text" } },
   "governance.villageDidNotAdopt": { type: "governance", values: { title: "text", outcomeNote: "text" } },
   "governance.villageDidNotCarry": { type: "governance", values: { title: "text", outcomeNote: "text" } },
   "governance.villageDidNotCarryConflictAgreement": { type: "governance", values: { title: "text", outcomeNote: "text" } },
@@ -267,6 +269,10 @@ export const GOVERNANCE_NOTICE_MESSAGES = {
     title: { message: "The village carried this: {title}", context: "notice governance, title" },
     body: { message: "The governing purpose statement reads the new way from today, and every proposal opened after this answers to it.", context: "notice governance, body" },
   },
+  "governance.villageCarriedNoLongerSits": {
+    title: { message: "The village carried this: {title}", context: "notice governance, title" },
+    body: { message: "{name} no longer sits in {who}.", context: "notice governance, body" },
+  },
   "governance.villageCarriedOneVillage": {
     title: { message: "The village carried this: {title}", context: "notice governance, title" },
     body: { message: "{name} is one of this village's roles from today. It carries no powers yet, and the village decides each one it gets.", context: "notice governance, body" },
@@ -274,6 +280,10 @@ export const GOVERNANCE_NOTICE_MESSAGES = {
   "governance.villageCarriedSitsToday": {
     title: { message: "The village carried this: {title}", context: "notice governance, title" },
     body: { message: "{name} sits in {who} from today until {endsOn}.", context: "notice governance, body" },
+  },
+  "governance.villageCarriedThatMemberNoLongerSits": {
+    title: { message: "The village carried this: {title}", context: "notice governance, title" },
+    body: { message: "That member no longer sits in {who}.", context: "notice governance, body" },
   },
   "governance.villageDidNotAdopt": {
     title: { message: "The village did not adopt this agreement: {title}", context: "notice governance, title" },

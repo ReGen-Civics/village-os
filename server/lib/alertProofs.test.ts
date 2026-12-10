@@ -30,7 +30,25 @@ const ROLES = ["Gate Keeper", "Seed Keeper", "Water Keeper"];
 
 const T = "Weekly \"circle\" of Ana's";
 
+// The sentences server/index.ts writes (copied word for word; the one template picks "refunded" or "disputed", and the digest adds its stalled clause when some intakes wait).
+const stayOrder = (orderId: string, refund: boolean) => `Stay order ${orderId} was ${refund ? "refunded" : "disputed"} but never delivered any credits. Nothing was clawed back. Check why the mint failed.`;
+const exchangeOrder = (orderId: string, slug: string, refund: boolean) => `Exchange order ${orderId} was ${refund ? "refunded" : "disputed"} but never delivered any ${slug}. Nothing was clawed back. The treasury was probably short when it settled.`;
+const digest = (overdue: number, stalled: number) => `Library digest: ${overdue} overdue loan(s)${stalled ? `, ${stalled} intake(s) waiting on a second signature: a donor is owed credits` : ""}`;
+
+const memberAct = (name: string | null, rest: string) => `${name ?? "A member"} ${rest}`;
 const MAKE: Record<string, { params: Record<string, Sample>; title: string }> = {
+  "alert.memberReservedItem": { params: { name: "Ana", itemName: "ladder" }, title: memberAct("Ana", "reserved ladder") },
+  "alert.aMemberReservedItem": { params: { itemName: "ladder" }, title: memberAct(null, "reserved ladder") },
+  "alert.memberCancelledReservation": { params: { name: "Ana" }, title: memberAct("Ana", "cancelled a reservation, the item is free again") },
+  "alert.aMemberCancelledReservation": { params: {}, title: memberAct(null, "cancelled a reservation, the item is free again") },
+  "alert.memberReturnedItem": { params: { name: "Ana" }, title: memberAct("Ana", "returned an item, settle the loan") },
+  "alert.aMemberReturnedItem": { params: {}, title: memberAct(null, "returned an item, settle the loan") },
+  "alert.stayOrderRefundedUndelivered": { params: { orderId: "ord-12" }, title: stayOrder("ord-12", true) },
+  "alert.stayOrderDisputedUndelivered": { params: { orderId: "ord-12" }, title: stayOrder("ord-12", false) },
+  "alert.exchangeOrderRefundedUndelivered": { params: { orderId: "ord-13", tokenSlug: "sera" }, title: exchangeOrder("ord-13", "sera", true) },
+  "alert.exchangeOrderDisputedUndelivered": { params: { orderId: "ord-13", tokenSlug: "sera" }, title: exchangeOrder("ord-13", "sera", false) },
+  "alert.libraryDigest": { params: { overdue: 3 }, title: digest(3, 0) },
+  "alert.libraryDigestStalled": { params: { overdue: 3, stalled: 2 }, title: digest(3, 2) },
   "alert.applicationClosing": { params: { roles: ROLES.join(", "), days: 12 }, title: NUDGE_WORDS.closing(ROLES.join(", "), 12) },
   "alert.nobodyToDecide": { params: { roles: ROLES }, title: OPEN_NOTICE_WORDS.nobodyToDecideTitle(ROLES) },
   "alert.nobodyToDecideNoRole": { params: {}, title: OPEN_NOTICE_WORDS.nobodyToDecideTitle([]) },

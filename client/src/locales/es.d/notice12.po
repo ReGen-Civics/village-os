@@ -1,0 +1,154 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{name} cancelled a reservation, the item is free again"
+msgstr "{name} canceló una reserva, el artículo vuelve a estar libre"
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{name} reserved {itemName}"
+msgstr "{name} reservó {itemName}"
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{name} returned an item, settle the loan"
+msgstr "{name} devolvió un artículo, liquide el préstamo"
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A member cancelled a reservation, the item is free again"
+msgstr "Un miembro canceló una reserva, el artículo vuelve a estar libre"
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A member reserved {itemName}"
+msgstr "Un miembro reservó {itemName}"
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A member returned an item, settle the loan"
+msgstr "Un miembro devolvió un artículo, liquide el préstamo"
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Exchange order {orderId} was disputed but never delivered any {tokenSlug}. Nothing was clawed back. The treasury was probably short when it settled."
+msgstr "La orden de intercambio {orderId} fue disputada pero nunca entregó nada de {tokenSlug}. No se recuperó nada. Es probable que la tesorería no tuviera suficiente cuando se liquidó."
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Exchange order {orderId} was refunded but never delivered any {tokenSlug}. Nothing was clawed back. The treasury was probably short when it settled."
+msgstr "La orden de intercambio {orderId} fue reembolsada pero nunca entregó nada de {tokenSlug}. No se recuperó nada. Es probable que la tesorería no tuviera suficiente cuando se liquidó."
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Library digest: {overdue} overdue loan(s)"
+msgstr "Resumen de la biblioteca: {overdue} préstamo(s) vencido(s)"
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Library digest: {overdue} overdue loan(s), {stalled} intake(s) waiting on a second signature: a donor is owed credits"
+msgstr "Resumen de la biblioteca: {overdue} préstamo(s) vencido(s), {stalled} ingreso(s) de artículos esperan una segunda firma: se le deben créditos a quien donó"
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Stay order {orderId} was disputed but never delivered any credits. Nothing was clawed back. Check why the mint failed."
+msgstr "La orden de estadía {orderId} fue disputada pero nunca entregó créditos. No se recuperó nada. Revise por qué falló la acuñación."
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Stay order {orderId} was refunded but never delivered any credits. Nothing was clawed back. Check why the mint failed."
+msgstr "La orden de estadía {orderId} fue reembolsada pero nunca entregó créditos. No se recuperó nada. Revise por qué falló la acuñación."
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/contact.ts
+msgctxt "notice contact, title"
+msgid "{name} wants to connect"
+msgstr "{name} quiere conectar"
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/contact.ts
+msgctxt "notice contact, title"
+msgid "{name} wants to connect about {roleName}"
+msgstr "{name} quiere conectar por el rol {roleName}"
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{name} no longer sits in {who}."
+msgstr "{name} ya no ocupa el rol de {who}."
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "That member no longer sits in {who}."
+msgstr "Ese miembro ya no ocupa el rol de {who}."
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/library.ts
+msgctxt "notice library, title"
+msgid "\"{itemName}\" settled at the deadline: {released} credit(s) released"
+msgstr "\"{itemName}\" se liquidó al vencer el plazo: se liberaron {released} crédito(s)"
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/library.ts
+msgctxt "notice library, title"
+msgid "\"{itemName}\" settled at the deadline: {released} credit(s) released, {wearFee} wear"
+msgstr "\"{itemName}\" se liquidó al vencer el plazo: se liberaron {released} crédito(s), {wearFee} por desgaste"
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, title"
+msgid "The village voted you into the {who}"
+msgstr "La aldea votó para que usted ocupe el rol de {who}"
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, title"
+msgid "You were appointed to the {name}"
+msgstr "Se le nombró para el rol de {name}"
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/thanks.ts
+msgctxt "notice thanks, title"
+msgid "{name} sent you appreciation"
+msgstr "{name} le envió un agradecimiento"
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/thanks.ts
+msgctxt "notice thanks, title"
+msgid "{name} thanked you"
+msgstr "{name} le dio las gracias"
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/thanks.ts
+msgctxt "notice thanks, title"
+msgid "Someone thanked you"
+msgstr "Alguien le dio las gracias"
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/wallet.ts
+msgctxt "notice wallet, title"
+msgid "{name} sent you {amount} {tokenName}"
+msgstr "{name} le envió {amount} {tokenName}"
+
+# needs-native-review: hard-coded English made translatable (notice12), 7 Dec 2026
+#: client/src/lib/noticeAreas/wallet.ts
+msgctxt "notice wallet, title"
+msgid "Someone sent you {amount} {tokenName}"
+msgstr "Alguien le envió {amount} {tokenName}"

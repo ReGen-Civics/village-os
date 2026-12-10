@@ -1558,6 +1558,8 @@ The notice a member reads when a rule awards a badge or grows its tier at a cycl
 
 The notices a grant vote tells its opener (too few voted, not carried, carried and minted) now carry `words` too (`server/lib/mintRequests.ts`, 9 Dec 2026): the local `told` took an optional last parameter and hands it on, and each call passes the key for its own sentence. The English `title` and `body`, the `dedupeKey` and the recipient are what they were, and no mint, cap, claim or ledger posting moved. The notice for a carried grant that could not be minted is not keyed, because its body is the refusal the ledger wrote at run time.
 
+The notice a member reads when another member sends them credits, and the administrators' alerts that a stay order or an exchange order was refunded or disputed without ever delivering, now carry `words` too (10 Dec 2026, `server/index.ts`). The English `title`, the `dedupeKey` and the amount the producer prints (`fromLedgerUnits`) are what they were; a sender with no name and each of the two alerts' cases are their own whole-sentence keys, so no English fallback travels as a value; and no posting, amount, clawback or order status moved: the producers only gained a property.
+
 ## 9. What has actually been proven
 
 An audit drove real value through a scratch database and through the built
