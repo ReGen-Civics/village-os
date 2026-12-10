@@ -1,0 +1,316 @@
+/**
+ * THE NOTICE PRODUCER SCANNER (notifications read in the member's language; docs/I18N.md, "Words the server writes").
+ *
+ * One reader of the server's source for the codemod (scripts/i18n-notice-codemod.mjs) and the gate
+ * (client/src/lib/noticeKeys.gate.test.ts). It finds every place a producer writes a notice and says, for each,
+ * what its English is made of, WITHOUT running the server:
+ *
+ *   an OBJECT site   an object literal with `dedupeKey` and `title` (and `type` or `userId`): the shape `notify({ ... })` and
+ *                    `insertNotification(deps, { ... })` take. Its `words` property, when it has one, is read too.
+ *   a ROLL site     `notifyRoll(ballot, { type, title, body, keySuffix })`: a ballot's notice to everyone on the roll. It cannot carry `words` yet.
+ *   an ADMINS site   `notifyAdmins(type, title, dedupeKey, ...)`: the same notice, positional. It cannot carry `words` yet.
+ *
+ * The English of a part (title or body) is one of:
+ *   absent     no property, or null / undefined
+ *   static     one string, or strings joined
+ *   template   strings and `${expr}` where every expr is SIMPLE (a name, a property chain, a pure call such as
+ *              fromLedgerUnits(slug, n), arithmetic on those): it can be said as one message with `{name}` placeholders
+ *   opaque     no English written in it at all (a variable, a helper's result, `String(message).slice(0, 140)`): a member's own
+ *              words or words built elsewhere. A key may leave such a body to the stored text.
+ *   complex    English is written in it, but not as one message: a ternary of two sentences, `x ?? "Someone"`, a template that
+ *              holds another template. Never guessed: listed, and done by hand, one key per branch.
+ *
+ * "SIMPLE" matters because the producer keeps writing its own English, and the key's `params` repeat each `${expr}` as
+ * source text; an expression with a side effect or a branch could say two different things on its two evaluations.
+ */
+import ts from "typescript";
+
+/** Calls a template may hold: they only compute from their arguments. Anything else makes the template complex. */
+export const PURE_CALLS = new Set(["fromLedgerUnits", "Number", "String"]);
+
+const norm = (s) => s.replace(/\s+/g, " ").trim();
+
+/** `a.b?.c` and `a[0]` as the same text a reader writes, whitespace folded. */
+export const exprText = (node, sf) => norm(node.getText(sf));
+
+function unwrap(e) {
+  while (ts.isParenthesizedExpression(e) || ts.isNonNullExpression(e) || ts.isAsExpression(e)) e = e.expression;
+  return e;
+}
+
+/** An expression that only reads, so it can be written twice (once in the English, once in `params`). */
+export function isSimple(e) {
+  e = unwrap(e);
+  if (ts.isIdentifier(e)) return e.text !== "undefined";
+  if (e.kind === ts.SyntaxKind.ThisKeyword || ts.isNumericLiteral(e)) return true;
+  if (ts.isPropertyAccessExpression(e)) return isSimple(e.expression);
+  if (ts.isElementAccessExpression(e)) return isSimple(e.expression) && (ts.isNumericLiteral(e.argumentExpression) || ts.isStringLiteral(e.argumentExpression) || isSimple(e.argumentExpression));
+  if (ts.isCallExpression(e)) {
+    const callee = ts.isIdentifier(e.expression) ? e.expression.text : null;
+    return callee !== null && PURE_CALLS.has(callee) && e.arguments.every((a) => isSimple(a) || ts.isStringLiteral(a) || ts.isNoSubstitutionTemplateLiteral(a));
+  }
+  if (ts.isBinaryExpression(e)) {
+    const op = e.operatorToken.kind;
+    const arithmetic = op === ts.SyntaxKind.AsteriskToken || op === ts.SyntaxKind.MinusToken || op === ts.SyntaxKind.SlashToken || op === ts.SyntaxKind.PlusToken;
+    return arithmetic && isSimple(e.left) && isSimple(e.right);
+  }
+  return false;
+}
+
+/** Any string or template literal under the node whose text has two letters in a row: English a person could read. */
+function holdsEnglish(node) {
+  let found = false;
+  const walk = (n) => {
+    if (found) return;
+    if ((ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) && /[A-Za-z]{2}/.test(n.text)) found = true;
+    else if (ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n)) {
+      if (/[A-Za-z]{2}/.test(n.text)) found = true;
+    } else ts.forEachChild(n, walk);
+  };
+  walk(node);
+  return found;
+}
+
+/** The literal and expression pieces an English is written in, adjacent literals joined. */
+function flatten(node) {
+  const out = [];
+  const lit = (text) => {
+    const last = out[out.length - 1];
+    if (last && last.lit !== undefined) last.lit += text;
+    else out.push({ lit: text });
+  };
+  const walk = (n) => {
+    const u = ts.isParenthesizedExpression(n) ? n.expression : n;
+    if (ts.isStringLiteral(u) || ts.isNoSubstitutionTemplateLiteral(u)) lit(u.text);
+    else if (ts.isTemplateExpression(u)) {
+      lit(u.head.text);
+      for (const span of u.templateSpans) {
+        out.push({ expr: span.expression });
+        lit(span.literal.text);
+      }
+    } else if (ts.isBinaryExpression(u) && u.operatorToken.kind === ts.SyntaxKind.PlusToken && (holdsLiteral(u.left) || holdsLiteral(u.right))) {
+      walk(u.left);
+      walk(u.right);
+    } else out.push({ expr: u });
+  };
+  walk(node);
+  return out;
+}
+
+function holdsLiteral(n) {
+  n = unwrap(n);
+  if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateExpression(n)) return true;
+  return ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusToken && (holdsLiteral(n.left) || holdsLiteral(n.right));
+}
+
+/** What a part of a notice (title or body) is, and the pieces it is written in. */
+export function partOf(node, sf) {
+  if (!node) return { kind: "absent", src: "" };
+  const src = exprText(node, sf);
+  const u = unwrap(node);
+  if (u.kind === ts.SyntaxKind.NullKeyword || (ts.isIdentifier(u) && u.text === "undefined")) return { kind: "absent", src };
+  const pieces = flatten(u);
+  const letters = pieces.some((p) => p.lit !== undefined && /[A-Za-z]/.test(p.lit));
+  const exprs = pieces.filter((p) => p.expr);
+  const englishInExpr = exprs.some((p) => !isSimple(p.expr) && holdsEnglish(p.expr));
+  if (!letters && !englishInExpr) return { kind: "opaque", src, why: why(u) };
+  if (englishInExpr || exprs.some((p) => !isSimple(p.expr))) return { kind: "complex", src, why: why(u) };
+  return {
+    kind: exprs.length ? "template" : "static",
+    src,
+    pieces: pieces.map((p) => (p.lit !== undefined ? { lit: p.lit } : { expr: exprText(p.expr, sf), node: p.expr })),
+  };
+}
+
+/** One word for what stands in a title the scanner could not read as English, for the report. */
+function why(u) {
+  if (ts.isIdentifier(u) || ts.isPropertyAccessExpression(u) || ts.isElementAccessExpression(u)) return "variable";
+  if (ts.isCallExpression(u)) return "helper";
+  if (ts.isConditionalExpression(u)) return "ternary";
+  if (ts.isTemplateExpression(u) || ts.isBinaryExpression(u)) return "complex-template";
+  return "other";
+}
+
+/** `{ key: "area.slug", params: { a: expr } }` read from an object literal, or why it cannot be read. */
+function readWords(prop, sf) {
+  if (!ts.isPropertyAssignment(prop)) return { ok: false, why: "words is not a plain property" };
+  const init = prop.initializer;
+  if (!ts.isObjectLiteralExpression(init)) return { ok: false, why: "words is not an object literal" };
+  let key = null;
+  let keySrc = null;
+  let params = null;
+  for (const p of init.properties) {
+    const name = p.name?.getText(sf);
+    if (name === "key" && ts.isPropertyAssignment(p) && ts.isStringLiteral(p.initializer)) key = p.initializer.text;
+    else if (name === "key" && ts.isPropertyAssignment(p)) keySrc = exprText(p.initializer, sf);
+    else if (name === "params" && ts.isPropertyAssignment(p) && ts.isObjectLiteralExpression(p.initializer)) {
+      params = [];
+      for (const q of p.initializer.properties) {
+        if (ts.isShorthandPropertyAssignment(q)) params.push({ name: q.name.text, expr: q.name.text });
+        else if (ts.isPropertyAssignment(q) && (ts.isIdentifier(q.name) || ts.isStringLiteral(q.name))) params.push({ name: q.name.text, expr: exprText(q.initializer, sf) });
+        else return { ok: false, why: "a param is not `name: expression`" };
+      }
+    } else return { ok: false, why: `words has ${name ?? "a part"} the gate cannot read` };
+  }
+  if (key === null && keySrc === null) return { ok: false, why: "words has no key" };
+  if (params === null) return { ok: false, why: "words.params is not an object literal" };
+  // `key` is null when the key is built (a template over an audience): only the four hand-written keys are sent that way.
+  return { ok: true, key, keySrc, params, start: prop.getStart(sf), end: prop.end };
+}
+
+const propOf = (obj, name) => obj.properties.find((p) => (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) && p.name.getText() === name);
+const initOf = (p) => (!p ? null : ts.isShorthandPropertyAssignment(p) ? p.name : p.initializer);
+
+/** The text of a notice's type when it is one string, else null. */
+function typeLiteral(node) {
+  if (!node) return null;
+  const u = unwrap(node);
+  return ts.isStringLiteral(u) || ts.isNoSubstitutionTemplateLiteral(u) ? u.text : null;
+}
+
+/**
+ * Every notice producer in one file's text. Each site: { rel, line, shape, start, end, type, typeSrc, title, body, words,
+ * titleSrc, lastProp: { end, multiline, indent } }. `words` is null (none), or what readWords read.
+ */
+export function scanNoticeSites(text, rel) {
+  const sf = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const sites = [];
+  const lineOf = (n) => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
+  const visit = (n) => {
+    if (ts.isObjectLiteralExpression(n)) {
+      // `keySuffix` is the roll-notice shape (notifyRoll(ballot, { type, title, body, keySuffix })): the key is built from it inside.
+      const dedupe = propOf(n, "dedupeKey") ?? propOf(n, "keySuffix");
+      const roll = !propOf(n, "dedupeKey") && !!propOf(n, "keySuffix");
+      const title = propOf(n, "title");
+      const type = propOf(n, "type");
+      const user = propOf(n, "userId");
+      if (dedupe && title && (type || user)) {
+        const typeNode = initOf(type);
+        const words = n.properties.find((p) => p.name?.getText(sf) === "words");
+        const last = n.properties[n.properties.length - 1];
+        const lastLine = sf.getLineAndCharacterOfPosition(last.getStart(sf)).line;
+        const firstLine = sf.getLineAndCharacterOfPosition(n.properties[0].getStart(sf)).line;
+        const braceLine = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line;
+        sites.push({
+          rel,
+          line: lineOf(n),
+          shape: roll ? "roll" : "object",
+          start: n.getStart(sf),
+          end: n.end,
+          type: typeLiteral(typeNode),
+          typeSrc: typeNode ? exprText(typeNode, sf) : "(none)",
+          title: partOf(initOf(title), sf),
+          body: partOf(initOf(propOf(n, "body")), sf),
+          words: words ? readWords(words, sf) : null,
+          // Where `words` goes: after the last property, on the same line (server/index.ts is held to its line count) or on its own
+          // line when every property already has one.
+          lastProp: {
+            end: last.end,
+            ownLine: lastLine > braceLine && firstLine > braceLine && lastLine > firstLine,
+            indent: /^[ \t]*/.exec(text.slice(text.lastIndexOf("\n", last.getStart(sf)) + 1))?.[0] ?? "",
+          },
+        });
+      }
+    } else if (ts.isCallExpression(n) && n.arguments.length >= 3) {
+      const callee = ts.isPropertyAccessExpression(n.expression) ? n.expression.name.text : ts.isIdentifier(n.expression) ? n.expression.text : "";
+      if (callee === "notifyAdmins") {
+        sites.push({
+          rel,
+          line: lineOf(n),
+          shape: "admins",
+          start: n.getStart(sf),
+          end: n.end,
+          type: typeLiteral(n.arguments[0]),
+          typeSrc: exprText(n.arguments[0], sf),
+          title: partOf(n.arguments[1], sf),
+          body: { kind: "absent", src: "" },
+          words: null,
+          lastProp: null,
+        });
+      }
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  for (const s of sites) s.titleSrc = s.title.src;
+  return { sites, sf };
+}
+
+/**
+ * An English part as ONE message with `{name}` placeholders, given which param holds each expression. Null when the part has
+ * an expression no param names, or text ICU would read as syntax (`{`, `}`, an apostrophe touching one).
+ */
+export function messageOf(part, nameOfExpr) {
+  if (part.kind === "absent" || !part.pieces) return null;
+  let out = "";
+  for (const p of part.pieces) {
+    if (p.lit !== undefined) {
+      if (/[{}]|'[{}]|[{}]'/.test(p.lit)) return null;
+      out += p.lit;
+    } else {
+      const name = nameOfExpr(p.expr);
+      if (!name) return null;
+      out += `{${name}}`;
+    }
+  }
+  return out;
+}
+
+/** The text `${expr}` each placeholder stands for, in order, with `sample(name)` filled in: what the producer's English comes to. */
+export function renderPart(part, nameOfExpr, sample) {
+  let out = "";
+  for (const p of part.pieces) out += p.lit !== undefined ? p.lit : sample(nameOfExpr(p.expr));
+  return out;
+}
+
+/** Walks a directory for the server's own source: no tests, no node_modules. */
+export function sourceFiles(fs, path, dir, out = []) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) {
+      if (e.name !== "node_modules" && e.name !== "__tests__") sourceFiles(fs, path, p, out);
+    } else if (/\.ts$/.test(e.name) && !/\.test\./.test(e.name) && !/\.d\.ts$/.test(e.name)) out.push(p);
+  }
+  return out.sort();
+}
+
+/**
+ * Calls to a notification function that the scanner did NOT read as a producer: `notify(x)` where x is a variable, a helper builds
+ * the object, or the object has no `title`. Each is a way a notice can ship without the gate seeing its English, so they are counted
+ * and listed (the codemod prints them, the gate holds the count to UNSEEN_CEILING and only lets it fall).
+ */
+export function unseenCalls(text, rel) {
+  const { sites, sf } = scanNoticeSites(text, rel);
+  const seen = new Set(sites.map((s) => s.start));
+  const out = [];
+  const visit = (x) => {
+    if (ts.isCallExpression(x)) {
+      const callee = ts.isIdentifier(x.expression) ? x.expression.text : ts.isPropertyAccessExpression(x.expression) ? x.expression.name.text : "";
+      if ((/^notify[A-Z]/.test(callee) || callee === "notify" || callee === "insertNotification") && callee !== "notifyAdmins" && callee !== "notifyDeps") {
+        const obj = x.arguments.find((a) => ts.isObjectLiteralExpression(a));
+        if (!(obj && seen.has(obj.getStart(sf)))) out.push({ rel, line: sf.getLineAndCharacterOfPosition(x.getStart(sf)).line + 1, callee, src: exprText(x, sf).slice(0, 100) });
+      }
+    }
+    ts.forEachChild(x, visit);
+  };
+  visit(sf);
+  return out;
+}
+
+/** `type | the first 48 characters of the title source`: how the pending list names a site. */
+export function pendingName(site) {
+  return `${site.type ?? site.typeSrc} | ${site.titleSrc.slice(0, 48)}`;
+}
+
+/** { file: { name: count } } for every site with no words, sorted. */
+export function pendingOf(sites) {
+  const files = {};
+  for (const s of sites) {
+    if (s.words) continue;
+    const f = (files[s.rel] ??= {});
+    const n = pendingName(s);
+    f[n] = (f[n] ?? 0) + 1;
+  }
+  const sort = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  return sort(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, sort(v)])));
+}

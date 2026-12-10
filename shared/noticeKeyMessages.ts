@@ -8,6 +8,7 @@
  * the village wrote itself, a key it does not know, or a message the language lacks stays as stored.
  */
 import { NOTICE_KEYS, type NoticeKey, type NoticeParams, type NoticeValueKind, type StoredNoticeWords } from "./noticeKeys";
+import { AREA_NOTICE_MESSAGES } from "./noticeAreas";
 import { civilDayWords } from "./civilDay";
 
 export interface NoticeMessage {
@@ -35,7 +36,8 @@ const SEASON_TURNS: NoticeMessage = {
 
 const THIS_SEASON: NoticeMessage = { message: "This season", context: "notice season ending, a season with no name" };
 
-export const NOTICE_KEY_MESSAGES: Readonly<Record<NoticeKey, NoticeKeyMessages>> = {
+/** The four keys written by hand (shared/noticeKeys.ts HAND_NOTICE_KEYS); every other key's words are in shared/noticeAreas/. */
+const HAND_NOTICE_MESSAGES = {
   "season_plan.open": {
     title: { message: "Plan your season: {season}", context: "notice season plan open, title" },
     body: { message: "Choose your roles and what you will do. Open until {closesOn}.", context: "notice season plan open, body" },
@@ -55,7 +57,9 @@ export const NOTICE_KEY_MESSAGES: Readonly<Record<NoticeKey, NoticeKeyMessages>>
     },
     fallback: { season: THIS_SEASON },
   },
-};
+} as const satisfies Readonly<Record<string, NoticeKeyMessages>>;
+
+export const NOTICE_KEY_MESSAGES: Readonly<Record<NoticeKey, NoticeKeyMessages>> = { ...HAND_NOTICE_MESSAGES, ...AREA_NOTICE_MESSAGES };
 
 /** One message in a language, with its values. Throws when the language has none. */
 export type NoticeSay = (m: NoticeMessage, values?: Record<string, unknown>) => string;

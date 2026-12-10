@@ -19,21 +19,22 @@
  * `own` lists the parts the village wrote itself (its own notice titles, shared/noticeWords.ts). Those are the
  * village's words and are drawn as stored.
  *
- * Adding a key: add it here, pass `words` from its producer beside the English it already writes, and give the
- * key its words in client/src/lib/noticeWords.ts. The test there fails until the client has it and its English
- * matches what the producer writes.
+ * Adding a key: run scripts/i18n-notice-codemod.mjs, which mints it under its area (shared/noticeAreas/), writes the
+ * server copy and the bell's copy of its words, and adds `words` to the producer beside the English it already
+ * writes. By hand, do the same three things. The gate (client/src/lib/noticeKeys.gate.test.ts) reads the producers'
+ * source and fails, naming the key, when the English a producer writes is not the key's English, when a key is
+ * unused or missing a copy, and when a producer with English-only words is not on its pending list.
+ *
+ * THE KEYS BELOW ARE THE FOUR WRITTEN BY HAND: their producers build the English in a helper, so the gate cannot
+ * read it from source and noticeWords.test.ts holds them to it with sample values. Every other key lives in
+ * shared/noticeAreas/ and its producer writes its English as a string or template the gate reads.
  */
+import { AREA_NOTICE_KEYS } from "./noticeAreas";
+import type { NoticeKeyDef, NoticeValueKind } from "./noticeKeyDefs";
 
-export type NoticeValueKind = "text" | "count" | "day";
+export type { NoticeKeyDef, NoticeValueKind };
 
-export interface NoticeKeyDef {
-  /** The notice kind (notifications.type) a notice under this key is stored as. */
-  type: string;
-  /** Each value the words name, and what kind it is. */
-  values: Readonly<Record<string, NoticeValueKind>>;
-}
-
-export const NOTICE_KEYS = {
+export const HAND_NOTICE_KEYS = {
   /** "Plan your season: {season}" / "Choose your roles … Open until {closesOn}." (shared/seasonPlans.ts planOpenCopy) */
   "season_plan.open": { type: "season_plan_open", values: { season: "text", closesOn: "day" } },
   /** "Your season is not filed yet" / "{daysLeft} days left." (planReminderCopy) */
@@ -44,14 +45,19 @@ export const NOTICE_KEYS = {
   "season_ending.admin": { type: "season_ending", values: { season: "text", daysLeft: "count", endsOn: "day" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
+export const NOTICE_KEYS = { ...HAND_NOTICE_KEYS, ...AREA_NOTICE_KEYS } as const satisfies Record<string, NoticeKeyDef>;
+
 export type NoticeKey = keyof typeof NOTICE_KEYS;
 export type NoticeParams = Readonly<Record<string, string | number>>;
 
-/** What a producer passes beside its English. */
-export interface NoticeWordsRef {
-  key: NoticeKey;
-  params: NoticeParams;
-}
+/** The type a value of each kind has in a producer's `params`: a count is a number, a name and a day are text. */
+type ValueOf<K> = K extends "count" ? number : string;
+
+/** The params one key takes, exactly: each value the key names, of the type its kind says. A producer that passes a number for a name, or leaves a value out, does not compile. */
+export type NoticeParamsOf<K extends NoticeKey> = { readonly [N in keyof (typeof NOTICE_KEYS)[K]["values"]]: ValueOf<(typeof NOTICE_KEYS)[K]["values"][N]> };
+
+/** What a producer passes beside its English: a key and the values that key names. */
+export type NoticeWordsRef = { [K in NoticeKey]: { key: K; params: NoticeParamsOf<K> } }[NoticeKey];
 
 /** The parts of a notice a village can write itself. */
 export type NoticePart = "title" | "body";
@@ -99,7 +105,7 @@ export function cleanParams(key: NoticeKey, params: unknown): NoticeParams | nul
  */
 export function noticeWordsJson(type: string, ref: NoticeWordsRef | null | undefined, storedTitle: string, own: readonly NoticePart[]): string | null {
   if (!ref || !isNoticeKey(ref.key) || NOTICE_KEYS[ref.key].type !== type) return null;
-  const params = cleanParams(ref.key, ref.params);
+  const params = cleanParams(ref.key, ref.params as unknown);
   if (!params) return null;
   const json = JSON.stringify({ key: ref.key, params, own: Array.from(new Set(own)), title: storedTitle });
   return json.length <= NOTICE_WORDS_MAX ? json : null;
