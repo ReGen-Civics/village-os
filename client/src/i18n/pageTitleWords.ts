@@ -7,9 +7,10 @@
  * line in the reader's catalog, or one the village gave a page itself, reads as written. A page name added to
  * shared/pageTitles.ts gets its line here, or pageTitleWords.test.ts fails.
  *
- * THE TAB (Rye, 10 Dec 2026, on the 21 bytes it costs the front door: "we can increase it for this"). App.tsx fetches
- * this module instead of the bare title table, still lazily, never in the first page's scripts; the front door's
- * ceiling went from 226 to 227 KB for it (scripts/route-first-view.json).
+ * THE TAB (Rye, 10 Dec 2026: "we can increase it for this", the front door's ceiling, if the tab needed it). App.tsx
+ * fetches this module instead of the bare title table, still lazily, never in the first page's scripts. It costs the
+ * front door 17 bytes gzipped and fit under its 226 KB ceiling (231393 to 231410 of 231424 on 0a9f284e), so the
+ * ceiling stayed where it was (scripts/route-first-view.json).
  */
 import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
