@@ -36,13 +36,17 @@ type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : null);
 const idOf = (s: object): string => String((s as Obj).id);
 
-/** The shared card words as the "role-cards" document is addressed: a list of one row, "shared" (shared/villageDocTranslation.ts). */
-export function roleCardWordsVillageDoc(doc: RoleCardWordsDoc): { cards: Array<RoleCardWordsDoc & { id: string }> } {
+/**
+ * The shared card words as the "role-cards" document is addressed: a list of one row, "shared" (shared/villageDocTranslation.ts).
+ * The row is open, so every word in `doc` is an address: the card's words, and the pay and application words
+ * server/lib/journeyWords.ts adds to them.
+ */
+export function roleCardWordsVillageDoc<D extends RoleCardWordsDoc>(doc: D): { cards: Array<D & { id: string }> } {
   return { cards: [{ id: "shared", ...doc }] };
 }
 
 /** The village's shared card words in `locale`: each accepted, current translation laid over its line. */
-export async function roleCardWordsInLanguage(pool: Pool, doc: RoleCardWordsDoc, locale: string | null): Promise<RoleCardWordsDoc> {
+export async function roleCardWordsInLanguage<D extends RoleCardWordsDoc>(pool: Pool, doc: D, locale: string | null): Promise<D> {
   if (!locale) return doc;
   const rows = await translationsFor(pool, "village_doc", ["role-cards"], locale).catch(() => []);
   const served = roleCardWordsVillageDoc(doc);
@@ -55,7 +59,7 @@ export async function roleCardWordsInLanguage(pool: Pool, doc: RoleCardWordsDoc,
   }
   if (!Object.keys(fields).length) return doc;
   const { id: _id, ...words } = overlayVillageDoc("role-cards", served, fields).cards[0];
-  return words;
+  return words as unknown as D;
 }
 
 /** The village settings the card names things by, for the reader's own: shared words, and two ids (shared/roleCardShared.ts). */

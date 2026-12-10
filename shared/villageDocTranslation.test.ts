@@ -112,10 +112,24 @@ describe("the words every role card shares take a translation (9 Dec 2026)", () 
     expect(villageDocFieldOk("role-cards", "shared.nationality")).toBe(true);
     expect(villageDocFieldOk("role-cards", "shared.lines.1")).toBe(true);
     expect(villageDocFieldOk("role-cards", "shared.onboarding.0")).toBe(true);
-    expect(villageDocFieldOk("role-cards", "shared.tips.0")).toBe(false);
-    expect(villageDocFieldOk("role-cards", "shared.lines")).toBe(false);
     expect(translationTarget("village_doc", "role-cards", "shared.rhythm.0").ok).toBe(true);
     expect(PRIVATE_VILLAGE_DOCS).not.toContain("role-cards");
+  });
+  it("is an OPEN row (10 Dec 2026): the served words are its addresses, so a word it does not serve has no English", () => {
+    // The pay and application words joined the document without this file naming them (server/lib/journeyWords.ts).
+    expect(villageDocFieldOk("role-cards", "shared.payAtRisk")).toBe(true);
+    expect(villageDocFieldOk("role-cards", "shared.knowUs.3")).toBe(true);
+    expect(villageDocFieldOk("role-cards", "shared.lines.x")).toBe(false);
+    // The tips are never served, a list is never a word, and the row's id is never one: none has English, so none can
+    // be written (the save refuses a field with no English).
+    expect(villageDocEnglishAt("role-cards", DOC, "shared.id")).toBeNull();
+    expect(villageDocEnglishAt("role-cards", DOC, "shared.Not a word")).toBeNull();
+    expect(villageDocEnglishAt("role-cards", DOC, "shared.tips.0")).toBeNull();
+    expect(villageDocEnglishAt("role-cards", DOC, "shared.lines")).toBeNull();
+    expect(villageDocEnglishAt("role-cards", DOC, "shared.nationality.0")).toBeNull();
+    const withPay = { cards: [{ ...DOC.cards[0], payShares: ["Cash", "Credits"], payAtRisk: "Credits are at risk." }] };
+    expect(villageDocFields("role-cards", withPay).map((f) => f.field)).toEqual(["shared.nationality", "shared.payAtRisk", "shared.lines.0", "shared.lines.1", "shared.onboarding.0", "shared.payShares.0", "shared.payShares.1"]);
+    expect(overlayVillageDoc("role-cards", withPay, { "shared.payShares.0": "Efectivo" }).cards[0].payShares).toEqual(["Efectivo", "Credits"]);
   });
   it("lists the words a reader sees and lays a translation over them, the original kept", () => {
     expect(villageDocFields("role-cards", DOC).map((f) => f.field)).toEqual(["shared.nationality", "shared.lines.0", "shared.lines.1", "shared.onboarding.0"]);
@@ -123,6 +137,18 @@ describe("the words every role card shares take a translation (9 Dec 2026)", () 
     const out = overlayVillageDoc("role-cards", DOC, { "shared.nationality": "Primero costarricenses", "shared.lines.1": "Compartimos comidas.", "shared.lines.5": "x" });
     expect(out.cards[0]).toMatchObject({ nationality: "Primero costarricenses", lines: ["We meet each week.", "Compartimos comidas."] });
     expect(DOC.cards[0].lines[1]).toBe("We share meals.");
+  });
+});
+
+describe("the glossary's sentences take a translation (10 Dec 2026)", () => {
+  const DOC = { cards: [{ id: "root", meaning: "A root is where you grow from." }, { id: "domain", meaning: "A domain is the work a role looks after." }] };
+  it("addresses each slot's sentence, and is public", async () => {
+    const { PRIVATE_VILLAGE_DOCS } = await import("./villageDocTranslation");
+    expect(villageDocFieldOk("glossary", "root.meaning")).toBe(true);
+    expect(translationTarget("village_doc", "glossary", "domain.meaning").ok).toBe(true);
+    expect(PRIVATE_VILLAGE_DOCS).not.toContain("glossary");
+    expect(villageDocFields("glossary", DOC).map((f) => f.field)).toEqual(["root.meaning", "domain.meaning"]);
+    expect(villageDocEnglishAt("glossary", DOC, "quorum.meaning")).toBeNull();
   });
 });
 
