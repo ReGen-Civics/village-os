@@ -1557,6 +1557,9 @@ export function statusView(lang: ApplicantLanguage | null | undefined, s: Status
 
   const references = closed || typeof s.referencesGiven !== "number" ? null : s.referencesGiven === 0 ? w.references.none : w.references.some(s.referencesGiven);
 
+  // After the yes the "we contact references only after our first conversation" line is past (rehearsal finding 13).
+  const referencesLine = s.outcome === "adopted" ? null : references;
+
   const stepKey = s.reviewFirst && s.step === "consent" ? "decided" : notInvited ? "not_invited" : s.step;
 
   // THE SIX STAGES (the lead, 27 Nov 2026): only the stage, what to do next, and that stage's booking button. A
@@ -1662,7 +1665,7 @@ export function statusView(lang: ApplicantLanguage | null | undefined, s: Status
       path: sixPath,
       // Only the conversation open now at this stage, and only its button: no order list, no later conversations.
       booking: bookable ? { text: "", book: bookDoors(w, bookable) } : null,
-      references,
+      references: referencesLine,
       // The form while the proposal can still change (References and proposal, and the Final conversation); its fixed
       // line once it is with the circle for review (Agreement).
       // The form at every stage until the anchor circle (the lead, 27 Nov 2026: "they can refine proposal in each
@@ -1686,7 +1689,7 @@ export function statusView(lang: ApplicantLanguage | null | undefined, s: Status
     move,
     path,
     booking,
-    references,
+    references: referencesLine,
     refine: null,
     six: false,
     applicantActs: false,

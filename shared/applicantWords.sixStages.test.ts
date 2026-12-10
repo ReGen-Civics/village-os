@@ -87,6 +87,14 @@ describe("the applicant's six stages", () => {
     expect(declined.refine).toBeNull();
   });
 
+  it("REHEARSAL FINDING 13: after the yes the references line is past and is not said; while waiting it is", () => {
+    const done = KEYS.map((key) => ({ key, state: "done" as const }));
+    expect(statusView("en", served({ outcome: "adopted", referencesGiven: 2, sixStages: { ...six("start")!, stages: done } })).references).toBeNull();
+    expect(statusView("en", served({ outcome: "adopted", referencesGiven: 2 })).references).toBeNull();
+    // CONTROL: the same count before any decision is still said.
+    expect(statusView("en", served({ referencesGiven: 2, sixStages: six("review") })).references).toContain("You gave 2 references");
+  });
+
   it("without the six stages (a member's own application), the older path stays", () => {
     const v = statusView("en", served());
     expect(v.path.map((p) => p.label)).toContain("Received");
