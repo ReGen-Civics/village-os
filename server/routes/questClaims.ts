@@ -292,7 +292,7 @@ export function register(app: Express, deps: Deps): void {
         `quest-confidence:${req.params.id}:${value}`,
         "/review",
         [],
-        { actorUserId: user.id },
+        { actorUserId: user.id, words: value === "stuck" ? { key: "alert.questStuck", params: { name: firstName(user.name), questTitle } } : { key: "alert.questWobble", params: { name: firstName(user.name), questTitle } } },
       );
     }
     res.json({ success: true });

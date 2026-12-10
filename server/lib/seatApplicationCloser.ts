@@ -491,7 +491,7 @@ export interface NoticeDeps {
     dedupeKey: string;
     words?: NoticeWordsRef | null;
   }) => Promise<unknown>;
-  notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string) => Promise<unknown>;
+  notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }) => Promise<unknown>;
 }
 
 /** The names of an application's seats, in the order it named them. */
@@ -528,11 +528,11 @@ export async function tellOutcome(deps: NoticeDeps, app: StoredApplication, outc
   }
   if (outcome.kind === "held-full") {
     await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("held-full", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:held-full:${key}`, words: names.length ? { key: "governance.applicationHeldFull", params: { roles: names } } : { key: "governance.applicationHeldFullNoRole", params: {} } });
-    await deps.notifyAdmins("governance", applicationNoticeTitle("held-full", names), `sa:${app.id}:held-full:admins:${key}`, link);
+    await deps.notifyAdmins("governance", applicationNoticeTitle("held-full", names), `sa:${app.id}:held-full:admins:${key}`, link, undefined, { words: names.length ? { key: "governance.applicationHeldFull", params: { roles: names } } : { key: "governance.applicationHeldFullNoRole", params: {} } });
   }
   if (outcome.kind === "cannot") {
     await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("not-adopted", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:cannot:${key}`, words: names.length ? { key: "governance.applicationNotAdopted", params: { roles: names } } : { key: "governance.applicationNotAdoptedNoRole", params: {} } });
-    await deps.notifyAdmins("governance", applicationNoticeTitle("not-adopted", names), `sa:${app.id}:cannot:admins:${key}`, link);
+    await deps.notifyAdmins("governance", applicationNoticeTitle("not-adopted", names), `sa:${app.id}:cannot:admins:${key}`, link, undefined, { words: names.length ? { key: "governance.applicationNotAdopted", params: { roles: names } } : { key: "governance.applicationNotAdoptedNoRole", params: {} } });
   }
 }
 
@@ -554,7 +554,7 @@ export async function tellSteps(deps: NoticeDeps, app: StoredApplication, steps:
     actorUserId: actorId,
     dedupeKey: key,
   });
-  if (steps.includes("confidentiality") && !agreementWritten()) await deps.notifyAdmins("governance", START_WORDS.noAgreement, `sa:${app.id}:no-agreement`, "/admin?tab=confidentiality");
+  if (steps.includes("confidentiality") && !agreementWritten()) await deps.notifyAdmins("governance", START_WORDS.noAgreement, `sa:${app.id}:no-agreement`, "/admin?tab=confidentiality", undefined, { words: { key: "alert.waitingOnAgreement", params: {} } });
 }
 
 // ── The closer ──────────────────────────────────────────────────────────────

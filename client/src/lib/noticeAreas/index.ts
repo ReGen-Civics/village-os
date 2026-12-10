@@ -3,6 +3,7 @@
  * Each area file holds the `msg` of every title and body its keys have, word for word what its producers write.
  */
 import { AGENT_NOTICE_WORDS } from "./agent";
+import { ALERT_NOTICE_WORDS } from "./alert";
 import { APPLICANT_NOTICE_WORDS } from "./applicant";
 import { APPLICATION_NOTICE_WORDS } from "./application";
 import { ASK_NOTICE_WORDS } from "./ask";
@@ -27,6 +28,7 @@ import { QUEST_NOTICE_WORDS } from "./quest";
 import { REDEMPTION_NOTICE_WORDS } from "./redemption";
 import { RITE_NOTICE_WORDS } from "./rite";
 import { ROLE_NOTICE_WORDS } from "./role";
+import { ROLL_NOTICE_WORDS } from "./roll";
 import { SEASON_NOTICE_WORDS } from "./season";
 import { SESSION_NOTICE_WORDS } from "./session";
 import { STAYS_NOTICE_WORDS } from "./stays";
@@ -38,6 +40,7 @@ import { WAITING_NOTICE_WORDS } from "./waiting";
 
 export const AREA_NOTICE_WORDS = {
   ...AGENT_NOTICE_WORDS,
+  ...ALERT_NOTICE_WORDS,
   ...APPLICANT_NOTICE_WORDS,
   ...APPLICATION_NOTICE_WORDS,
   ...ASK_NOTICE_WORDS,
@@ -62,6 +65,7 @@ export const AREA_NOTICE_WORDS = {
   ...REDEMPTION_NOTICE_WORDS,
   ...RITE_NOTICE_WORDS,
   ...ROLE_NOTICE_WORDS,
+  ...ROLL_NOTICE_WORDS,
   ...SEASON_NOTICE_WORDS,
   ...SESSION_NOTICE_WORDS,
   ...STAYS_NOTICE_WORDS,

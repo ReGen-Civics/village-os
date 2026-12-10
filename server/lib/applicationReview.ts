@@ -686,7 +686,7 @@ export async function recuse(deps: ReviewDeps, p: { ref: string; userId: string;
       scoresIn = await repo.stampStep(conn, { ref: p.ref, kind: "scores_in", at });
     }
   });
-  if (skippedRole) await deps.notifyAdmins("governance", `Nobody is left to interview for ${skippedRole}, so that conversation was skipped`, `app:${p.ref}:skipped:${skippedRole}`, scorecardHref(p.ref));
+  if (skippedRole) await deps.notifyAdmins("governance", `Nobody is left to interview for ${skippedRole}, so that conversation was skipped`, `app:${p.ref}:skipped:${skippedRole}`, scorecardHref(p.ref), undefined, { words: { key: "alert.interviewSkipped", params: { skippedRole } } });
   await afterMove(deps, p.ref, opened, scoresIn, d.holdConsent);
   return { ok: true, recorded };
 }

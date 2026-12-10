@@ -73,6 +73,11 @@ export interface NotifyInput {
  */
 export interface NoticeAbout {
   actorUserId?: string | null;
+  /**
+   * The alert's words as a key and its values (shared/noticeKeys.ts), stored beside the English title exactly as a producer's `words`
+   * is. The trailing options object is where an alert to the admins carries them, because `notifyAdmins` is positional.
+   */
+  words?: NoticeWordsRef | null;
 }
 
 export interface NotifyPrefs {

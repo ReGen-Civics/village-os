@@ -787,6 +787,7 @@ import {
   runWeeklyBrief,
   type NotifyDeps, type NoticeAbout,
 } from "./lib/notify";
+import { notifyAdminRows } from "./lib/adminAlerts";
 import { registerJob, registeredJobs, schedulerEnabled, startScheduler } from "./lib/scheduler";
 import { registerUsageCreditExpiry } from "./lib/usageCredits"; // 0465: usage credits expire at month end, behind ledger.usage_expiry_on
 import { cyclePoolProblem } from "./lib/cyclePool";
@@ -4327,10 +4328,7 @@ async function departureStrandingRefusal(target: any, self: boolean): Promise<st
  * once" stay separate concerns.
  */
 async function notifyAdmins(type: string, title: string, dedupeKey: string, link = "/admin", except: readonly string[] = [], about: NoticeAbout = {}): Promise<void> {
-  const admins = (await members.all()).filter((u: any) => (u.role === "admin" || u.role === "founder") && !except.includes(String(u.id)));
-  for (const a of admins) {
-    await notify({ userId: a.id, type, title, link, dedupeKey: `${dedupeKey}:${a.id}`, actorUserId: about.actorUserId ?? null });
-  }
+  await notifyAdminRows({ members: () => members.all(), notify }, type, title, dedupeKey, link, except, about);
 }
 
 /**
@@ -4443,7 +4441,7 @@ function stayPostingHooks() {
         link: "/stay",
         dedupeKey: `stay:${stay.id}:stopped:${today}`, words: { key: "stays.balancePastGrace", params: {} },
       });
-      await notifyAdmins("stays", `A stay is past its grace window (balance ${fromLedgerUnits(stay.rateSnapshotToken ?? STAY_CREDIT, balance)})`, `stay:${stay.id}:stopped:${today}`);
+      await notifyAdmins("stays", `A stay is past its grace window (balance ${fromLedgerUnits(stay.rateSnapshotToken ?? STAY_CREDIT, balance)})`, `stay:${stay.id}:stopped:${today}`, undefined, undefined, { words: { key: "alert.stayPastGrace", params: { balance: fromLedgerUnits(stay.rateSnapshotToken ?? STAY_CREDIT, balance) } } });
     },
   };
 }
@@ -5275,6 +5273,7 @@ async function startServer() {
         "payment",
         `${abandoned.skipped.length} stay purchase(s) hold ledger entries but are still marked pending. They were NOT released: ${abandoned.skipped.slice(0, 5).join(", ")}`,
         `stay-stuckpurchases:${new Date().toISOString().slice(0, 10)}`,
+        undefined, undefined, { words: { key: "alert.stayPurchasesStuck", params: { count: abandoned.skipped.length, ids: abandoned.skipped.slice(0, 5).join(", ") } } },
       );
     }
     const abandonedNote = abandoned.released ? `, ${abandoned.released} abandoned purchase(s) released` : "";
@@ -5335,6 +5334,7 @@ async function startServer() {
         "payment",
         `${skipped.length} product purchase(s) have charges recorded but are still marked pending. They were NOT released: ${skipped.slice(0, 5).join(", ")}`,
         `commerce-stuckpurchases:${new Date().toISOString().slice(0, 10)}`,
+        undefined, undefined, { words: { key: "alert.productPurchasesStuck", params: { count: skipped.length, ids: skipped.slice(0, 5).join(", ") } } },
       );
     }
     return `${released} abandoned product purchase(s) released${skipped.length ? `, ${skipped.length} stuck and reported` : ""}`;
@@ -5366,6 +5366,7 @@ async function startServer() {
         "payment",
         `${f.skipped.length} exchange order(s) hold ledger entries but are still marked pending. They were NOT released: ${f.skipped.slice(0, 5).join(", ")}`,
         `exchange-stuckorders:${new Date().toISOString().slice(0, 10)}`,
+        undefined, undefined, { words: { key: "alert.exchangeOrdersStuck", params: { count: f.skipped.length, ids: f.skipped.slice(0, 5).join(", ") } } },
       );
     }
     return `${r.settled} swap(s) settled, ${r.cancelled} cancelled, ${f.released} abandoned checkout(s) released` +
@@ -5452,6 +5453,7 @@ async function startServer() {
         "tools",
         `${broken.length} tool link(s) not answering: ${broken.slice(0, 8).join("; ")}`,
         `tools-deadlinks:${new Date().toISOString().slice(0, 10)}`,
+        undefined, undefined, { words: { key: "alert.toolLinksDead", params: { count: broken.length, links: broken.slice(0, 8).join("; ") } } },
       );
     }
     console.log(`[tools] checked ${due.length} link(s), ${broken.length} broken`);
@@ -9796,6 +9798,7 @@ async function startServer() {
       severity === "hard" ? "A serious report on a forum post is waiting for review" : "A forum post was flagged for review",
       `forum-report:${thread.id}:${replyId}:${user.id}`,
       "/admin?tab=forum-moderation",
+      undefined, { words: severity === "hard" ? { key: "alert.forumReportSerious", params: {} } : { key: "alert.forumPostFlagged", params: {} } },
     );
     res.json({ success: true });
   });
@@ -10345,7 +10348,7 @@ async function startServer() {
       "submission",
       `${firstName(user.name)} raised a hand for ${role.name}`,
       `role-application:${entry.id}`,
-      "/admin?tab=submissions", [], { actorUserId: user.id },
+      "/admin?tab=submissions", [], { actorUserId: user.id, words: { key: "alert.raisedHand", params: { name: firstName(user.name), roleName: role.name } } },
     );
     res.json({ success: true });
   });
@@ -20583,7 +20586,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         "The village asks for {threshold} supporter(s) before a proposal goes to the vote. This one has {supports}. Gather more sensing first.", { threshold, supports }, { supports, threshold });
     }
     await getPool().query("UPDATE mechanics_proposals SET status = 'to_hypha' WHERE id = ? AND status = 'open'", [p.id]);
-    await notifyAdmins("governance", `A mechanics proposal went to Hypha for the vote: ${p.title}`, `gmp:${p.id}:to-hypha`);
+    await notifyAdmins("governance", `A mechanics proposal went to Hypha for the vote: ${p.title}`, `gmp:${p.id}:to-hypha`, undefined, undefined, { words: { key: "alert.mechanicsToHypha", params: { title: p.title } } });
     res.json({ success: true });
   });
 
@@ -20673,6 +20676,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       "governance",
       `A passed mechanics proposal awaits verification and apply: ${p.title}`,
       `gmp:${p.id}:passed-claimed`,
+      undefined, undefined, { words: { key: "alert.mechanicsAwaitsApply", params: { title: p.title } } },
     );
     res.json({ success: true, message: "Recorded. A steward verifies the pass on Hypha and applies the changes. Every one lands on the public amendment ledger with your proposal's reference." });
   });
@@ -21178,7 +21182,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         const applyResult = await applyMechanicsProposal(fresh, actorId);
         out.applied = applyResult.applied;
         if (applyResult.refusal) {
-          await notifyAdmins("governance", `A carried proposal could not land: ${fresh.title}`, `gmp:${fresh.id}:apply-failed`);
+          await notifyAdmins("governance", `A carried proposal could not land: ${fresh.title}`, `gmp:${fresh.id}:apply-failed`, undefined, undefined, { words: { key: "alert.proposalNotLanded", params: { title: fresh.title } } });
           throw new Error(applyResult.refusal.sentence);
         }
         /*
@@ -21200,6 +21204,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
             "governance",
             `A ballot-passed proposal could not fully apply: ${fresh.title} (${applyResult.failed.length} change(s) refused)`,
             `gmp:${fresh.id}:apply-failed`,
+            undefined, undefined, { words: { key: "alert.proposalPartlyApplied", params: { title: fresh.title, refused: applyResult.failed.length } } },
           );
           throw new Error(applyResult.failed.map((f) => `${f.key}: ${f.problem}`).join("; "));
         }
@@ -21353,6 +21358,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
           "governance",
           `A carried power handover could not land: ${b.title}`,
           `bal:${b.id}:transfer-held`,
+          undefined, undefined, { words: { key: "alert.powerHandoverNotLanded", params: { title: b.title } } },
         );
         return out;
       }
@@ -21465,7 +21471,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       const idx = all.findIndex((r: any) => r.id === asked.roleId);
       if (idx === -1) {
         out.held = `The role "${asked.roleId}" is no longer one of this village's roles, so there was nobody to give it to.`;
-        await notifyAdmins("governance", `A carried power grant could not land: ${b.title}`, `bal:${b.id}:grant-held`);
+        await notifyAdmins("governance", `A carried power grant could not land: ${b.title}`, `bal:${b.id}:grant-held`, undefined, undefined, { words: { key: "alert.powerGrantNotLanded", params: { title: b.title } } });
         return out;
       }
       const before = ((all[idx] as any).capabilities ?? []) as string[];
@@ -21671,7 +21677,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
 
       if (!asked || asked.roleId !== roleId) {
         out.held = "This build has no record of what this role would be called, so nothing was created. Report this.";
-        await notifyAdmins("governance", `A carried role declaration could not land: ${b.title}`, `bal:${b.id}:declare-held`);
+        await notifyAdmins("governance", `A carried role declaration could not land: ${b.title}`, `bal:${b.id}:declare-held`, undefined, undefined, { words: { key: "alert.roleDeclarationNotLanded", params: { title: b.title } } });
         return out;
       }
       // R159: the closer asks the openers' question again. A ballot opened
@@ -21680,7 +21686,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       const reservedAtClose = reservedRoleIdRefusal(roleId);
       if (reservedAtClose) {
         out.held = `${reservedAtClose} Nothing was created.`;
-        await notifyAdmins("governance", `A carried role declaration could not land: ${b.title}`, `bal:${b.id}:declare-held`);
+        await notifyAdmins("governance", `A carried role declaration could not land: ${b.title}`, `bal:${b.id}:declare-held`, undefined, undefined, { words: { key: "alert.roleDeclarationNotLanded", params: { title: b.title } } });
         return out;
       }
       const existing = rolesRepo.all().find((r: any) => r.id === roleId) as any;
@@ -21796,13 +21802,13 @@ Send an empty drafts array when you are still listening. A role payload is {name
       const role = rolesRepo.all().find((r: any) => r.id === asked.roleId) as any;
       if (!role) {
         out.held = `The role "${asked.roleId}" is no longer one of this village's roles, so there was no role to fill.`;
-        await notifyAdmins("governance", `A carried seating could not land: ${b.title}`, `bal:${b.id}:seat-held`);
+        await notifyAdmins("governance", `A carried seating could not land: ${b.title}`, `bal:${b.id}:seat-held`, undefined, undefined, { words: { key: "alert.seatingNotLanded", params: { title: b.title } } });
         return out;
       }
       const member = await members.byId(asked.userId);
       if (!holderStands(member)) { // an erased member is a tombstone row: seating one puts "A departed member" in the role, counted as a holder
         out.held = `The person this vote named (${asked.userId}) left the village while the vote was running, so nobody was seated in ${role.name ?? asked.roleId}.`;
-        await notifyAdmins("governance", `A carried seating could not land: ${b.title}`, `bal:${b.id}:seat-held`);
+        await notifyAdmins("governance", `A carried seating could not land: ${b.title}`, `bal:${b.id}:seat-held`, undefined, undefined, { words: { key: "alert.seatingNotLanded", params: { title: b.title } } });
         return out;
       }
       /*
@@ -21818,13 +21824,13 @@ Send an empty drafts array when you are still listening. A role payload is {name
           out.held =
             `${firstName(member.name)} has not reached the ${stageName(role.minStage)} stage ` +
             `${role.name ?? asked.roleId} asks for, so nobody was seated. The village can ask again once they have.`;
-          await notifyAdmins("governance", `A carried seating could not land: ${b.title}`, `bal:${b.id}:seat-held`);
+          await notifyAdmins("governance", `A carried seating could not land: ${b.title}`, `bal:${b.id}:seat-held`, undefined, undefined, { words: { key: "alert.seatingNotLanded", params: { title: b.title } } });
           return out;
         }
       }
 
       const term = await termForCarriedSeat(getPool(), b.id, seatCalendar(), ((role.capabilities ?? []) as string[]).includes(STEWARD_VETO));
-      if (!term.ok) { out.held = term.held; await notifyAdmins("governance", `A carried seating could not land: ${b.title}`, `bal:${b.id}:seat-held`); return out; }
+      if (!term.ok) { out.held = term.held; await notifyAdmins("governance", `A carried seating could not land: ${b.title}`, `bal:${b.id}:seat-held`, undefined, undefined, { words: { key: "alert.seatingNotLanded", params: { title: b.title } } }); return out; }
       let seatedRowId: string | null = null;
       await withRoleHolderLock(async () => {
         const holders = loadRoleHolders();
@@ -22125,7 +22131,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
          * that says a Game started while nothing can be issued.
          */
         out.held = "The vote carried and this build could not record the Game as started. Report this.";
-        await notifyAdmins("governance", `A carried launch vote could not land: ${b.title}`, `bal:${b.id}:launch-held`);
+        await notifyAdmins("governance", `A carried launch vote could not land: ${b.title}`, `bal:${b.id}:launch-held`, undefined, undefined, { words: { key: "alert.launchVoteNotLanded", params: { title: b.title } } });
         return out;
       }
       // End of Moon shares approved before this vote are paid now; nothing else comes back for them (server/lib/moonReward.ts).
@@ -22240,7 +22246,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // Throws unless the whole switch landed, so applyDue records the sentence
       // and never marks this landing applied (server/lib/landingRefusal.ts).
       const result = await landWeightMode(changesetDeps(), b, actorId).catch(async (e) => {
-        await notifyAdmins("governance", `A carried change to how votes are weighed could not land: ${b.title}`, `bal:${b.id}:mode-apply-failed`);
+        await notifyAdmins("governance", `A carried change to how votes are weighed could not land: ${b.title}`, `bal:${b.id}:mode-apply-failed`, undefined, undefined, { words: { key: "alert.voteWeightNotLanded", params: { title: b.title } } });
         throw e;
       });
       out.applied = result.applied;
@@ -22287,7 +22293,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // The stage each member held at close, for the three allowance snapshots.
     stageMultiplierFor: stageMultiplierById,
     notify: async (input) => { await notify(input); },
-    notifyAdmins: async (type, title, dedupeKey) => { await notifyAdmins(type, title, dedupeKey); },
+    notifyAdmins: async (type, title, dedupeKey, link, except, about) => { await notifyAdmins(type, title, dedupeKey, link, except, about); },
     currencyNameLower: () => mergedConfig().currency.nameLower,
   });
 
@@ -23497,7 +23503,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       title: `Called off: ${b.title}`,
       body: result.ballot.outcomeNote,
       keySuffix: "withdrawn",
-      except: [user.id],
+      except: [user.id], words: { key: "roll.calledOff", params: { title: b.title } },
     });
     res.json({
       success: true,
@@ -25527,7 +25533,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   // exactly the point they used to sit. Express matches in registration
   // order.
   registerOrgSeatingRoutes(app, { isAdmin, authedUser, guardCapability, adminActor, getPool });
-  configureAccessNotices({ notify, notifyAdmins: (type, title, key, link) => notifyAdmins(type, title, key, link) });
+  configureAccessNotices({ notify, notifyAdmins: (type, title, key, link, except, about) => notifyAdmins(type, title, key, link, except, about) });
   registerRoleRenewalRoutes(app, { authedUser, guardCapability, getPool, notify, capabilityCtx });
 
   /**

@@ -35,6 +35,7 @@
  * (`TYPE_CAPABILITY_REFUSALS`, server/lib/proposalDrafts.ts) stay refused,
  * `steward.veto` among them, and so does any key `BADGE_GRANTABLE` refuses.
  */
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import type { Pool } from "mysql2/promise";
 import { capabilityLabel, isBadgeGrantable, type Capability } from "../../shared/capabilities";
 import { overrideDials, thresholdSettingsFrom } from "../../shared/ballotSubjects";
@@ -115,7 +116,7 @@ export async function wearsBadge(pool: Pool, userId: string, badgeId: string): P
 export interface BadgeGrantCloserDeps {
   getPool: () => Pool;
   notify: BadgeNotify;
-  notifyAdmins: (type: string, title: string, dedupeKey: string) => Promise<unknown>;
+  notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }) => Promise<unknown>;
   members: { byId(id: string): Promise<any | null> };
   firstName: (name: string) => string;
 }
@@ -145,7 +146,7 @@ export function badgeGrantCloser(deps: BadgeGrantCloserDeps): SubjectCloser {
     }
     const hold = async (why: string) => {
       out.held = why;
-      await deps.notifyAdmins("governance", `A carried badge vote could not land: ${b.title}`, `bal:${b.id}:badge-held`);
+      await deps.notifyAdmins("governance", `A carried badge vote could not land: ${b.title}`, `bal:${b.id}:badge-held`, undefined, undefined, { words: { key: "alert.badgeVoteNotLanded", params: { title: b.title } } });
       return out;
     };
     const badge = await badgeById(pool, ask.badgeId);
