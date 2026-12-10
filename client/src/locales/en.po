@@ -2158,6 +2158,11 @@ msgctxt "server message: needs"
 msgid "A weight is primary or partial."
 msgstr "A weight is primary or partial."
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "How roles are going"
+msgstr "How roles are going"
+
 #: client/src/components/ContributionWord.tsx
 msgctxt "tooltip on the credits token's name"
 msgid "{credits} are usage tokens: you spend them on things in the village."
@@ -2919,6 +2924,11 @@ msgstr "What are you sensing? It goes to the backlog."
 msgctxt "sera answers"
 msgid "Kept ours. It stays out of the list until it changes again."
 msgstr "Kept ours. It stays out of the list until it changes again."
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Training"
+msgstr "Training"
 
 #: client/src/components/profileDash/YourQuests.tsx
 msgctxt "profile: a quest the member holds"
@@ -3962,6 +3972,11 @@ msgctxt "greenhouse dial card"
 msgid "Back to the platform default ({dflt})"
 msgstr "Back to the platform default ({dflt})"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "How we work together"
+msgstr "How we work together"
+
 #: client/src/components/journal/FeedbackSentList.tsx
 msgctxt "sent feedback, where a message stands: queued"
 msgid "Waiting for the Monday batch"
@@ -4963,6 +4978,11 @@ msgctxt "circles map, today card"
 msgid "Your light is off."
 msgstr "Your light is off."
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Waiting on you"
+msgstr "Waiting on you"
+
 #: client/src/components/admin/SubmissionDesk.tsx
 msgctxt "SubmissionDesk, placeholder"
 msgid "Name this view"
@@ -5338,6 +5358,11 @@ msgstr "Withdrawn, and the village's vote on it ended. Each change waits in the 
 msgctxt "game variable hiddenmap.vouches_per_pin, description"
 msgid "How many different members must vouch that a pin is real before it counts toward its owner opening the map. A vouch comes from a member whose own map has opened, or from a keeper of the hidden map while nobody has opened yet."
 msgstr "How many different members must vouch that a pin is real before it counts toward its owner opening the map. A vouch comes from a member whose own map has opened, or from a keeper of the hidden map while nobody has opened yet."
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Steward training"
+msgstr "Steward training"
 
 #: client/src/components/admin/OnboardingPathEditor.tsx
 msgctxt "onboarding path editor, a step's done-when field"
@@ -6343,6 +6368,11 @@ msgstr "To approve"
 msgctxt "founding application review"
 msgid "Your split"
 msgstr "Your split"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Co-creators guide"
+msgstr "Co-creators guide"
 
 #: client/src/components/admin/SigningKeyCard.tsx
 msgctxt "signing key"
@@ -7423,9 +7453,9 @@ msgid "Applicants' voice recordings are written down by themselves as they recor
 msgstr "Applicants' voice recordings are written down by themselves as they record (they can turn it off), and admins can write down kept recordings on the applications panel. The keys for the speech server, Groq and OpenAI are the cards below."
 
 #: client/src/pages/Entrance.tsx
-msgctxt "portal entrance: the keep-in-touch question, its own step after entering"
-msgid "Do you want us to keep you updated, and to hear about opportunities from {village}?"
-msgstr "Do you want us to keep you updated, and to hear about opportunities from {village}?"
+#~ msgctxt "portal entrance: the keep-in-touch question, its own step after entering"
+#~ msgid "Do you want us to keep you updated, and to hear about opportunities from {village}?"
+#~ msgstr "Do you want us to keep you updated, and to hear about opportunities from {village}?"
 
 #: client/src/lib/serverWords/families/governance.ts
 msgctxt "server message: governance"
@@ -7855,6 +7885,11 @@ msgctxt "Admin, h3"
 msgid "Selling library credits is {0}"
 msgstr "Selling library credits is {0}"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Home"
+msgstr "Home"
+
 #: client/src/components/circleCard/circleWords.ts
 msgctxt "circle card heading, values"
 msgid "What we value"
@@ -8194,6 +8229,11 @@ msgstr "Quiet hours in the common house"
 msgctxt "GoLiveCard, toast"
 msgid "That change did not go through"
 msgstr "That change did not go through"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Seasonal festivals"
+msgstr "Seasonal festivals"
 
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, a button after a failed read, brief"
@@ -12754,6 +12794,11 @@ msgctxt "proposed changes: a batch"
 msgid "Decided"
 msgstr "Decided"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Aligned"
+msgstr "Aligned"
+
 #: client/src/components/canvas/DecisionMatrixRows.tsx
 msgid "For the decisions the platform does not run, the village writes who approves, who is asked first, who is told and how it is decided."
 msgstr "For the decisions the platform does not run, the village writes who approves, who is asked first, who is told and how it is decided."
@@ -14465,6 +14510,11 @@ msgctxt "founding card piece, short"
 msgid "Holding it well"
 msgstr "Holding it well"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Cash budget"
+msgstr "Cash budget"
+
 #: client/src/components/admin/WorkWithUsTab.tsx
 msgctxt "WorkWithUsTab, p"
 msgid "Use {nameToken} where the guide's name should appear."
@@ -15945,6 +15995,11 @@ msgstr "That's above {0}, the most for the full role. You can still propose it."
 msgctxt "account emails: delivery needs extra"
 msgid "Add another address to choose it here."
 msgstr "Add another address to choose it here."
+
+#: client/src/pages/Entrance.tsx
+msgctxt "portal entrance: the keep-in-touch answer yes, naming email"
+msgid "Yes, email me"
+msgstr "Yes, email me"
 
 #: client/src/pages/Register.tsx
 msgctxt "register form, invitation card"
@@ -18045,7 +18100,6 @@ msgctxt "module switch, a request to turn a module on or off failed to connect"
 msgid "That did not go through. Try again in a moment."
 msgstr "That did not go through. Try again in a moment."
 
-#: client/src/pages/Entrance.tsx
 #: client/src/pages/VisitorProfile.tsx
 msgctxt "portal entrance: the keep-in-touch answer yes"
 msgid "Yes"
@@ -19238,6 +19292,11 @@ msgctxt "objection panel, a ruling the facilitator can give, its name"
 msgid "Uphold it"
 msgstr "Uphold it"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Feed"
+msgstr "Feed"
+
 #: client/src/components/reviewInbox/sourceWords.ts
 msgctxt "review inbox: a row, what it is"
 msgid "A fix or feature"
@@ -19714,6 +19773,11 @@ msgstr "This gathering isn't taking answers. Pick another on the calendar."
 msgctxt "the Sun Watchtower, the road: the vote carried"
 msgid "The vote carried. The Game has begun."
 msgstr "The vote carried. The Game has begun."
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Introductions"
+msgstr "Introductions"
 
 #: client/src/components/openProposal/PlaceQuestions.tsx
 #: client/src/components/profile/JoiningWordsRead.tsx
@@ -21666,6 +21730,11 @@ msgstr "The {0} and {1} on your pay. Each line issues to your account once the T
 msgctxt "consent between meetings: the send page, eyebrow"
 msgid "Between meetings"
 msgstr "Between meetings"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Wallet"
+msgstr "Wallet"
 
 #: client/src/lib/serverWords/families/map.ts
 msgctxt "server message: map scene"
@@ -23895,6 +23964,11 @@ msgctxt "server message: several places"
 msgid "Nothing in that batch is waiting for a decision"
 msgstr "Nothing in that batch is waiting for a decision"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Feedback"
+msgstr "Feedback"
+
 #: client/src/components/season/YourPlan.tsx
 msgctxt "MySeason, label"
 msgid "Reading your season"
@@ -24469,6 +24543,11 @@ msgctxt "sera sync, next sync line, no address"
 msgid "Waiting for a service address. The schedule calls the service once one is saved above."
 msgstr "Waiting for a service address. The schedule calls the service once one is saved above."
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Village email"
+msgstr "Village email"
+
 #: client/src/pages/ProjectHistory.tsx
 msgctxt "Command Centre, timeline checkbox tooltip: not started"
 msgid "Click to advance to In progress"
@@ -24811,6 +24890,11 @@ msgstr "We're forming the founding roles who will hold critical <0>domains</0> f
 #~ msgctxt "founding application review, one of several roles"
 #~ msgid "Your price: {0}"
 #~ msgstr "Your price: {0}"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Your card"
+msgstr "Your card"
 
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable platform.cosign_cooling_hours, label"
@@ -25193,9 +25277,9 @@ msgid "Always on"
 msgstr "Always on"
 
 #: client/src/components/roleCard/WaitlistForm.tsx
-msgctxt "coming-soon waitlist: after signing up without the tick"
-msgid "Thank you. Your details are saved. We will not write to you unless you tick the box next time."
-msgstr "Thank you. Your details are saved. We will not write to you unless you tick the box next time."
+#~ msgctxt "coming-soon waitlist: after signing up without the tick"
+#~ msgid "Thank you. Your details are saved. We will not write to you unless you tick the box next time."
+#~ msgstr "Thank you. Your details are saved. We will not write to you unless you tick the box next time."
 
 #: client/src/components/admin/comms/TimePollEditor.tsx
 msgctxt "time poll, toast after unpinning a time"
@@ -25401,6 +25485,11 @@ msgstr "Visitors get the welcome page. Words kept."
 msgctxt "Events, p"
 msgid "Full"
 msgstr "Full"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Propose a quest"
+msgstr "Propose a quest"
 
 #: client/src/components/pay/ReceivePanel.tsx
 msgctxt "pay page, receive"
@@ -27562,6 +27651,11 @@ msgctxt "module progression, data"
 msgid "Each member's stage, roles and capability grants."
 msgstr "Each member's stage, roles and capability grants."
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Rights and agreements"
+msgstr "Rights and agreements"
+
 #: client/src/lib/serverWords/families/quest.ts
 msgctxt "server message: quests"
 msgid "Choose under16, 16to17 or 18plus."
@@ -28990,6 +29084,11 @@ msgstr "Today"
 msgctxt "site menu"
 msgid "About"
 msgstr "About"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Your season"
+msgstr "Your season"
 
 #: client/src/lib/seasonCard.ts
 msgctxt "season card, the span of a season that ended"
@@ -30780,6 +30879,11 @@ msgctxt "RoleInFull, aria-label"
 msgid "About this role"
 msgstr "About this role"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Make a proposal"
+msgstr "Make a proposal"
+
 #: client/src/components/feedback/GuideFeedback.tsx
 msgctxt "fix desk: back to the form's previous step"
 msgid "Back"
@@ -31238,6 +31342,11 @@ msgctxt "token jobs panel, where a job is set"
 msgid "Set in Game Mechanics"
 msgstr "Set in Game Mechanics"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Journal"
+msgstr "Journal"
+
 #: client/src/components/admin/ContentEditorTab.tsx
 msgctxt "content editor, error when the request did not reach the server"
 msgid "This section could not be read: the request did not reach the server. Saving is blocked until a read succeeds."
@@ -31462,6 +31571,11 @@ msgstr "Show this page"
 msgctxt "season places, join the season screens: who picks for a circle, when the role is not named"
 msgid "Its role holders pick"
 msgstr "Its role holders pick"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Places"
+msgstr "Places"
 
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, library, toast after an intake needs a second sign-off"
@@ -32629,6 +32743,11 @@ msgstr "Keep it"
 #~ msgctxt "glossary: the word a tip explains"
 #~ msgid "domain"
 #~ msgstr "domain"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Village network"
+msgstr "Village network"
 
 #: client/src/components/governance/work/ApprovalsSection.tsx
 msgctxt "your work: approvals, eyebrow"
@@ -33956,6 +34075,11 @@ msgstr "{applications, plural, one {# proposal is listed, and is not counted.} o
 msgctxt "mail settings, tick-box words: the field is blank"
 msgid "The words beside the box cannot be blank."
 msgstr "The words beside the box cannot be blank."
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Leaving well"
+msgstr "Leaving well"
 
 #. placeholder {0}: v.label
 #: client/src/pages/GameMechanics.tsx
@@ -39760,6 +39884,11 @@ msgstr "Light, up to 25%"
 msgid "Sign in to read the conflict agreement."
 msgstr "Sign in to read the conflict agreement."
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Investor journey"
+msgstr "Investor journey"
+
 #: client/src/components/playerCard/playerCardMessages.ts
 msgctxt "player card, plays as"
 msgid "Plays as"
@@ -42349,6 +42478,11 @@ msgctxt "server message: product"
 msgid "no such purchase"
 msgstr "no such purchase"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Launch plan"
+msgstr "Launch plan"
+
 #: client/src/pages/Propose.tsx
 msgid "Apply for a role"
 msgstr "Apply for a role"
@@ -42482,6 +42616,11 @@ msgstr "Anything else you want to say (optional)"
 msgctxt "role terms: a settings check"
 msgid "A time reads hours and minutes, 09:30."
 msgstr "A time reads hours and minutes, 09:30."
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "How we create"
+msgstr "How we create"
 
 #: client/src/pages/GameMechanics.tsx
 msgctxt "GameMechanics, link to a proposal's open vote"
@@ -44051,6 +44190,11 @@ msgctxt "Profile, what you have read"
 msgid "Read on {0}"
 msgstr "Read on {0}"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Living map"
+msgstr "Living map"
+
 #: client/src/components/power/ResourcesAdminPanel.tsx
 msgctxt "ResourcesAdminPanel, button"
 msgid "Declare the budget"
@@ -44280,6 +44424,11 @@ msgstr "No documents in the vault yet."
 msgctxt "Admin, th"
 msgid "Credits"
 msgstr "Credits"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Your printed code"
+msgstr "Your printed code"
 
 #: client/src/components/admin/store/InvestorsRoom.tsx
 msgctxt "the Store, Investors: a section"
@@ -48191,6 +48340,11 @@ msgctxt "your agent, what a token may do, one line per scope"
 msgid "draft your own moon: import a moon pack, change an item, set next moon's goals, each after your yes"
 msgstr "draft your own moon: import a moon pack, change an item, set next moon's goals, each after your yes"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "The village at a glance"
+msgstr "The village at a glance"
+
 #: client/src/components/admin/VillageCurrencyField.tsx
 msgctxt "VillageCurrencyField, the empty choice when the platform has a default currency"
 msgid "Not chosen yet (platform default {platformDefault})"
@@ -48308,6 +48462,11 @@ msgstr "{days, plural, one {First review after # day} other {First review after 
 msgctxt "Admin, milestones, status choice"
 msgid "Future"
 msgstr "Future"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Join"
+msgstr "Join"
 
 #: client/src/components/seasonSummary/SeasonSummaryCard.tsx
 msgctxt "season summary card: closing line"
@@ -50837,6 +50996,11 @@ msgstr "Missing title or type"
 msgctxt "season places, the path to a role page: apply now"
 msgid "Make a proposal now"
 msgstr "Make a proposal now"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "The Setup Game"
+msgstr "The Setup Game"
 
 #: client/src/components/profile/InvitePanel.tsx
 msgctxt "InvitePanel, button"
@@ -54672,6 +54836,11 @@ msgctxt "governance now: kind"
 msgid "Done work for your role to accept"
 msgstr "Done work for your role to accept"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "What people's reports changed"
+msgstr "What people's reports changed"
+
 #: client/src/components/circleCard/circleWords.ts
 msgctxt "circle card, proposal sent"
 msgid "Sent as a proposal for consent."
@@ -54769,6 +54938,11 @@ msgctxt "power card, where a raised hand stands"
 msgid "Your hand is up, and somebody is talking with you about it"
 msgstr "Your hand is up, and somebody is talking with you about it"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "A role's path"
+msgstr "A role's path"
+
 #: client/src/components/admin/AdminHelperPanel.tsx
 #: client/src/components/admin/dock/GuideDock.tsx
 msgctxt "admin helper, question box placeholder"
@@ -54803,6 +54977,11 @@ msgstr "The server invents a new one on every restart, which signs every member 
 #: client/src/components/admin/MintDesk.tsx
 #~ msgid "A second steward is not asked for at any amount (ledger.admin_mint_cosign_over is 0)."
 #~ msgstr "A second steward is not asked for at any amount (ledger.admin_mint_cosign_over is 0)."
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Approvals"
+msgstr "Approvals"
 
 #: client/src/components/admin/SaberraConfigPanel.tsx
 msgctxt "SaberraConfigPanel, span"
@@ -55521,6 +55700,11 @@ msgstr "{uncoveredCount} of the needs you took on have nothing tagged to them ye
 msgctxt "founding application value"
 msgid "The season goal it serves"
 msgstr "The season goal it serves"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Welcome"
+msgstr "Welcome"
 
 #: client/src/components/admin/store/FixThanksView.tsx
 #~ msgctxt "the Store, thanks for fixes: who set a size"
@@ -57441,6 +57625,11 @@ msgctxt "proposal wizard"
 msgid "Between 10pm and 7am the common house is quiet. Anyone can name a night as an exception at the weekly circle."
 msgstr "Between 10pm and 7am the common house is quiet. Anyone can name a night as an exception at the weekly circle."
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "My profile"
+msgstr "My profile"
+
 #: client/src/lib/serverWords/families/fix.ts
 msgctxt "server message: fix thanks"
 msgid "Press Check it beside the item you mean."
@@ -58240,6 +58429,11 @@ msgctxt "server message: fix thanks"
 msgid "There is nothing to give for this one."
 msgstr "There is nothing to give for this one."
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Cash to pay out"
+msgstr "Cash to pay out"
+
 #: client/src/components/admin/HyphaModulePanel.tsx
 msgctxt "HyphaModulePanel, toast when a contract was not confirmed"
 msgid "Nothing was stored"
@@ -58582,6 +58776,11 @@ msgstr "Adds what only you may see: your loans due, your circle's items, your an
 msgctxt "the Store, Capital plans: the list's heading"
 msgid "The plans"
 msgstr "The plans"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Gratitude"
+msgstr "Gratitude"
 
 #: client/src/components/admin/AgreementDocumentUpload.tsx
 msgctxt "admin confidentiality section, the file picker's button"
@@ -61940,6 +62139,11 @@ msgctxt "server message: quest claim"
 msgid "This quest is reserved for {role}. Ask a founder about joining."
 msgstr "This quest is reserved for {role}. Ask a founder about joining."
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Find your roles"
+msgstr "Find your roles"
+
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: sharedTitle"
 msgid "A role proposal for next season"
@@ -61994,6 +62198,11 @@ msgstr "That did not run."
 msgctxt "outside service review, when the service was last checked, today"
 msgid "Last checked {hm} today."
 msgstr "Last checked {hm} today."
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Village health"
+msgstr "Village health"
 
 #: client/src/components/fireflyPath/Thresholds.tsx
 #~ msgctxt "open proposal confirmed step"
@@ -62753,6 +62962,11 @@ msgstr "Short line"
 msgctxt "server message: dial write"
 msgid "These roles are held by {asked} people, and nobody is asked about their own proposal, so a round one of them proposes could never reach the {value} yeses the village sets. Lower the fewest yeses to {sure} first, or name more roles."
 msgstr "These roles are held by {asked} people, and nobody is asked about their own proposal, so a round one of them proposes could never reach the {value} yeses the village sets. Lower the fewest yeses to {sure} first, or name more roles."
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Our team"
+msgstr "Our team"
 
 #: client/src/lib/serverWords/families/apply.ts
 msgctxt "server message: apply due"
@@ -64327,6 +64541,11 @@ msgstr "How it serves the community"
 msgid "Everyone in the village can read what you write here."
 msgstr "Everyone in the village can read what you write here."
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Hidden map"
+msgstr "Hidden map"
+
 #: client/src/components/companion/CompanionPanel.tsx
 msgid "The guide is reading"
 msgstr "The guide is reading"
@@ -64429,6 +64648,11 @@ msgstr "Upload failed"
 msgctxt "coming up, i'll be there, the names of who said so"
 msgid "{named, plural, one {{names} said they will be there.} other {{names} said they will be there.}}"
 msgstr "{named, plural, one {{names} said they will be there.} other {{names} said they will be there.}}"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Forum"
+msgstr "Forum"
 
 #: client/src/components/yourList/YourListCard.tsx
 msgctxt "your list card: button, take a task off the top"
@@ -65284,6 +65508,11 @@ msgstr "Before launch, any founder can do this alone. After launch, switching a 
 msgctxt "Breadcrumb, aria-label"
 msgid "Where you are on the map"
 msgstr "Where you are on the map"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Season"
+msgstr "Season"
 
 #: client/src/components/admin/FailuresTab.tsx
 msgctxt "failures report, a length of time in minutes"
@@ -66205,6 +66434,11 @@ msgctxt "structure review, accepting failed: the server refused it"
 msgid "The server answered {0}"
 msgstr "The server answered {0}"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Treasury"
+msgstr "Treasury"
+
 #. placeholder {0}: narrowDeps.length
 #: client/src/components/modules/GoLiveCard.tsx
 msgctxt "go-live card, why visitors are out of reach, naming the modules that open narrower"
@@ -66300,6 +66534,11 @@ msgstr "Final approval"
 msgctxt "live session room: beginSession"
 msgid "Begin the session"
 msgstr "Begin the session"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Confirm your address"
+msgstr "Confirm your address"
 
 #: client/src/components/words/WordsEditor.tsx
 #: client/src/components/words/WordsWaiting.tsx
@@ -68750,6 +68989,11 @@ msgctxt "admin home, one sentence for today, some queues did not load"
 msgid "How many decisions wait on you is unknown"
 msgstr "How many decisions wait on you is unknown"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Steward journey"
+msgstr "Steward journey"
+
 #: client/src/components/setupGame/SpringPackets.tsx
 msgctxt "Spring plot packet, the comms switch level written in a sentence"
 msgid "public"
@@ -69071,6 +69315,11 @@ msgstr "The guide can't answer right now. Your words are safe, and you can carry
 #: client/src/components/canvas/CanvasPublicLines.tsx
 msgid "The public line for {name}"
 msgstr "The public line for {name}"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Work with us"
+msgstr "Work with us"
 
 #: client/src/components/admin/garden/lens.tsx
 msgctxt "garden lens"
@@ -69919,6 +70168,11 @@ msgstr "Add a phase"
 msgctxt "agent proposal"
 msgid "No role is open to an agent right now."
 msgstr "No role is open to an agent right now."
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Sign in"
+msgstr "Sign in"
 
 #: client/src/components/roleCard/rewardWords.ts
 msgctxt "role card fact: a role offered at one share"
@@ -70959,6 +71213,11 @@ msgstr "Nothing yet. Consented quests and received {tokenNameLower} will appear 
 msgid "Taken. The holder has not said where it sits yet."
 msgstr "Taken. The holder has not said where it sits yet."
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Good neighbor"
+msgstr "Good neighbor"
+
 #: client/src/components/admin/comms/CommsSetupEditors.tsx
 msgctxt "mail settings, sender: the name or address is blank"
 msgid "Give the sender a name and an address."
@@ -71657,6 +71916,11 @@ msgctxt "protocols page"
 msgid "The village did not take every change. Each one says why, on its run."
 msgstr "The village did not take every change. Each one says why, on its run."
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Library"
+msgstr "Library"
+
 #: client/src/components/voice/VoiceStepMore.tsx
 msgctxt "voice transcription switch"
 msgid "Write down my words automatically"
@@ -71964,6 +72228,11 @@ msgstr "Required training complete."
 msgctxt "proposed changes"
 msgid "Confirm accepting the batch"
 msgstr "Confirm accepting the batch"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Pay"
+msgstr "Pay"
 
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable org.founding_first_cycle, description"
@@ -73055,6 +73324,11 @@ msgstr "Reading the village."
 msgctxt "host recap, after the draft is made"
 msgid "Drafted. Read it over, then save or send."
 msgstr "Drafted. Read it over, then save or send."
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Housing"
+msgstr "Housing"
 
 #: client/src/components/WalletCard.tsx
 msgctxt "wallet card, taking a claim back was refused"
@@ -74428,6 +74702,11 @@ msgctxt "joining words: a part's title"
 msgid "Where you live and your experience"
 msgstr "Where you live and your experience"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Set a new password"
+msgstr "Set a new password"
+
 #: client/src/pages/JourneyToLaunch.tsx
 msgctxt "journey to launch, checklist section line: how the village decides and cares"
 msgid "The terms of leaving and closing, a vote members can answer, and what the village's governance modules ask for."
@@ -75389,6 +75668,11 @@ msgstr "Could not load reconciliation."
 #~ msgid "We don't pay for hours. We pay for contracted work and the contributions you lay out each moon and season. Hours are an estimate: full time is roughly 30 to 40 hours a week, half time roughly 20."
 #~ msgstr "We don't pay for hours. We pay for contracted work and the contributions you lay out each moon and season. Hours are an estimate: full time is roughly 30 to 40 hours a week, half time roughly 20."
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Become a partner"
+msgstr "Become a partner"
+
 #: client/src/components/canvas/ConflictAgreementEditor.tsx
 msgid "Who is in the room"
 msgstr "Who is in the room"
@@ -76249,6 +76533,11 @@ msgctxt "game variable agents.lead_approved_writes, label"
 msgid "Our agent may make the changes we approve in the chat"
 msgstr "Our agent may make the changes we approve in the chat"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Page not found"
+msgstr "Page not found"
+
 #: client/src/components/openProposal/decideWords.ts
 #~ msgctxt "open proposal decide: adoptedAccountWaits"
 #~ msgid "Adopted for when a place opens. That address already has an account here, so no invitation was needed: their role starts once a place is free."
@@ -76681,6 +76970,11 @@ msgstr "The ones that did not land are still below, each with its reason. Fix th
 msgctxt "Admin, p"
 msgid "In Stripe: Developers → Webhooks → Add endpoint → paste this URL, subscribe to all five events below, then copy the signing secret into the card below."
 msgstr "In Stripe: Developers → Webhooks → Add endpoint → paste this URL, subscribe to all five events below, then copy the signing secret into the card below."
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Resident training"
+msgstr "Resident training"
 
 #: client/src/pages/VillageEmail.tsx
 msgctxt "VillageEmail, Link"
@@ -82017,6 +82311,11 @@ msgstr "Add a comment"
 msgid "Which of the village's goals for the season does your work in {roleName} serve? Pick up to {0}, and say how."
 msgstr "Which of the village's goals for the season does your work in {roleName} serve? Pick up to {0}, and say how."
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Contribute"
+msgstr "Contribute"
+
 #: client/src/pages/HiddenMap.tsx
 msgid "You can log places now. They wait on this phone, and your map comes back with signal."
 msgstr "You can log places now. They wait on this phone, and your map comes back with signal."
@@ -84384,6 +84683,11 @@ msgctxt "name your guide note, founders only: the heading"
 msgid "Your village guide has no name yet"
 msgstr "Your village guide has no name yet"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "A proposed role"
+msgstr "A proposed role"
+
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, aria-label"
 msgid "Remove this goal"
@@ -84975,6 +85279,11 @@ msgstr "Browser tab icon (square)"
 msgid "When two of us disagree"
 msgstr "When two of us disagree"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Join the season"
+msgstr "Join the season"
+
 #. placeholder {0}: openExit.status
 #. placeholder {1}: new Date(openExit.openedAt).toLocaleDateString()
 #. placeholder {2}: openExit.noticeEndsAt && ` · notice ends ${new Date(openExit.noticeEndsAt).toLocaleDateString()}`
@@ -85148,6 +85457,11 @@ msgstr "Visit types, logistics, and booking copy."
 msgctxt "rites admin"
 msgid "This is not JSON yet: {0}"
 msgstr "This is not JSON yet: {0}"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Crowd pooling"
+msgstr "Crowd pooling"
 
 #: client/src/components/priorities/RoomPriorities.tsx
 msgctxt "meeting room, set a person's top priority for the week"
@@ -85836,6 +86150,11 @@ msgstr "Or paste their link"
 msgctxt "MapSlate, p"
 msgid "In your profile, under Your agent, make a token with the scope to draft the village map, and give it to your agent with the village map skill. It reads your masterplan and the method this map was first made by, and sends a draft. It cannot publish anything."
 msgstr "In your profile, under Your agent, make a token with the scope to draft the village map, and give it to your agent with the village map skill. It reads your masterplan and the method this map was first made by, and sends a draft. It cannot publish anything."
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Circles"
+msgstr "Circles"
 
 #: client/src/components/geneKeys/GeneKeysLines.tsx
 msgctxt "gene keys lines card, why the moon sign is not given"
@@ -87430,6 +87749,11 @@ msgstr "Loading the bridge…"
 msgctxt "admin gate card, AI note: nothing listed as missing"
 msgid "Nothing listed."
 msgstr "Nothing listed."
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Choose a password"
+msgstr "Choose a password"
 
 #: client/src/pages/FundingRounds.tsx
 #~ msgid "Chosen by {names}."
@@ -91063,6 +91387,11 @@ msgctxt "admin typography, a font upload failed"
 msgid "Upload failed"
 msgstr "Upload failed"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Funding rounds"
+msgstr "Funding rounds"
+
 #: client/src/components/modules/PoolStatement.tsx
 msgctxt "PoolStatement, dt"
 msgid "The pool"
@@ -94013,6 +94342,11 @@ msgctxt "venture redemption"
 msgid "The account, and the name on it"
 msgstr "The account, and the name on it"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Your agents"
+msgstr "Your agents"
+
 #: client/src/pages/ProposedChanges.tsx
 msgctxt "proposed changes"
 msgid "History"
@@ -94454,6 +94788,11 @@ msgstr "New date set. Nobody needs a reason."
 msgctxt "game variable progression.multiplier.initiate, label"
 msgid "Sending-budget multiplier: Initiate"
 msgstr "Sending-budget multiplier: Initiate"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Crowdpool"
+msgstr "Crowdpool"
 
 #: client/src/components/governance/HandOverPowers.tsx
 msgctxt "hand over powers, a refusal or a failed call, stopping a power"
@@ -95328,6 +95667,11 @@ msgctxt "price popup: why Use this price is off"
 msgid "Enter an amount above {0}."
 msgstr "Enter an amount above {0}."
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Village tools"
+msgstr "Village tools"
+
 #: client/src/components/admin/goLivePlan.ts
 msgctxt "go live plan, account or tool railway-cli, the note under it"
 msgid "The old Go live screen opened with a CLI command, which read as though the CLI were the only way in. It is one of two. Either way you enter every secret yourself: an AI assistant helping you never types one (AGENTS.md)."
@@ -95657,6 +96001,11 @@ msgstr "When the agenda is ready, start the first item."
 #~ msgid "Animals"
 #~ msgstr "Animals"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "What we look after"
+msgstr "What we look after"
+
 #: client/src/components/NotifyPrefsPanel.tsx
 msgctxt "notification settings, account deletion was refused"
 msgid "Could not delete"
@@ -95756,6 +96105,11 @@ msgstr "It goes in the footer of every email the village sends in bulk, the way 
 msgctxt "server message: role proposals"
 msgid "This proposal has been decided, so answers are closed."
 msgstr "This proposal has been decided, so answers are closed."
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Change requests"
+msgstr "Change requests"
 
 #: client/src/components/openProposal/AboutYou.tsx
 #~ msgctxt "about you"
@@ -96029,6 +96383,11 @@ msgstr "One report"
 msgctxt "pay board"
 msgid "No cash this month."
 msgstr "No cash this month."
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Connect an agent"
+msgstr "Connect an agent"
 
 #: client/src/components/governance/SeatSettingsEditor.tsx
 msgctxt "role terms editor, label of the sheet of preset cards for one group, with the group name"
@@ -98251,6 +98610,11 @@ msgctxt "four ways to build: a partnership"
 msgid "Become a partner"
 msgstr "Become a partner"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Your visit"
+msgstr "Your visit"
+
 #: client/src/components/admin/VotingWeightsPanel.tsx
 msgctxt "VotingWeightsPanel, p"
 msgid "Append-only. Nothing here can be edited or removed, by anyone, and every signed-in member reads the same list on the decisions page."
@@ -98613,6 +98977,11 @@ msgstr "Region, about 50 km"
 msgctxt "role card panels: keep"
 msgid "Keep: {label}"
 msgstr "Keep: {label}"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Reserve your home"
+msgstr "Reserve your home"
 
 #: client/src/components/road/roadWords.ts
 msgctxt "road to launch, what is true once the purpose stone is walked"
@@ -99559,6 +99928,11 @@ msgstr "{label} could not leave. Try again."
 msgctxt "voice note, live words"
 msgid "Live words aren't available in this browser. Keep talking: the village's server writes your words down when you stop."
 msgstr "Live words aren't available in this browser. Keep talking: the village's server writes your words down when you stop."
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "The season's circles"
+msgstr "The season's circles"
 
 #: client/src/pages/Wallet.tsx
 msgctxt "Wallet, a"
@@ -100553,6 +100927,11 @@ msgctxt "module switch toast, where a module now stands"
 msgid "off"
 msgstr "off"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Rites"
+msgstr "Rites"
+
 #: client/src/components/governance/VoiceSpreadBand.tsx
 msgctxt "Voice spread band, the reading when Voice leans"
 msgid "Voice leans toward the most active: the top groups have more say than their size."
@@ -100994,6 +101373,11 @@ msgctxt "ModuleDetail, p"
 msgid "The library could not load just now. Try again in a moment."
 msgstr "The library could not load just now. Try again in a moment."
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Prosperity journey"
+msgstr "Prosperity journey"
+
 #: client/src/pages/gameMechanicsDialWords4.ts
 msgctxt "game variable feedback.fix_desk_day_orders, label"
 msgid "Work orders a day"
@@ -101105,6 +101489,11 @@ msgstr "Save"
 #~ msgctxt "FeedbackGive, label"
 #~ msgid "Exactly what {0} will read"
 #~ msgstr "Exactly what {0} will read"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Change request"
+msgstr "Change request"
 
 #: client/src/components/admin/ProfileImport.tsx
 msgctxt "village file import, what to do with the old circles"
@@ -102466,6 +102855,11 @@ msgstr "userId and action (add|remove) are required"
 msgctxt "Mail settings, test check"
 msgid "Check again"
 msgstr "Check again"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Messages"
+msgstr "Messages"
 
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: several notices of one kind batched into a line, kind introduction"
@@ -105670,6 +106064,11 @@ msgstr "The Greenhouse is quiet. Nothing has been changed yet."
 msgid "The vote is open until {closes}. Every member on the roll has been told."
 msgstr "The vote is open until {closes}. Every member on the roll has been told."
 
+#: client/src/components/roleCard/WaitlistForm.tsx
+msgctxt "coming-soon waitlist: after signing up without the tick"
+msgid "Thank you. Your details are saved. You unticked the box, so we will not write to you, even when the role opens."
+msgstr "Thank you. Your details are saved. You unticked the box, so we will not write to you, even when the role opens."
+
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, h2"
 msgid "Integrations"
@@ -106290,6 +106689,11 @@ msgctxt "task handed to a role"
 msgid "Suggest a change"
 msgstr "Suggest a change"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Plan a visit"
+msgstr "Plan a visit"
+
 #: client/src/components/BookingLinkField.tsx
 msgctxt "booking link field"
 msgid "Save"
@@ -106650,6 +107054,11 @@ msgstr "That's a lot of recordings written down in an hour. Try again later."
 msgctxt "proposal wizard"
 msgid "Why you"
 msgstr "Why you"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Your email"
+msgstr "Your email"
 
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable org.role_card_nationality, description"
@@ -107297,6 +107706,11 @@ msgstr "Parties"
 msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
 msgid "list my consent asks"
 msgstr "list my consent asks"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Badges"
+msgstr "Badges"
 
 #: client/src/components/admin/greenhouse/leafSwitch.ts
 #: client/src/components/modules/useModuleSwitch.ts
@@ -110156,6 +110570,11 @@ msgctxt "CommsSentMail, label"
 msgid "Written on or after"
 msgstr "Written on or after"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Decisions"
+msgstr "Decisions"
+
 #: client/src/lib/serverWords/families/member.ts
 msgctxt "server message: member time zone"
 msgid "That is not a time zone name. Use a place name such as America/Costa_Rica."
@@ -110919,6 +111338,11 @@ msgctxt "badge roster, somebody else's roster, whose card shows the starred ones
 msgid "{held} held. The ones with a star show on their card."
 msgstr "{held} held. The ones with a star show on their card."
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Where your proposal is"
+msgstr "Where your proposal is"
+
 #: client/src/components/orgDraft/FieldDiff.tsx
 msgctxt "draft page: a field"
 msgid "Purpose"
@@ -111148,6 +111572,11 @@ msgstr "Housing"
 msgctxt "library word card, heading, brief"
 msgid "Platform's"
 msgstr "Platform's"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "What's happening now"
+msgstr "What's happening now"
 
 #: client/src/pages/VillageEmail.tsx
 msgctxt "VillageEmail, button"
@@ -113635,6 +114064,11 @@ msgctxt "YourAgentPanel, title"
 msgid "Bring your agent"
 msgstr "Bring your agent"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "A fresh start"
+msgstr "A fresh start"
+
 #: client/src/components/review/SeraMember.tsx
 msgid "Members see how many changes wait and who decides them. The changes themselves are read by the people who decide."
 msgstr "Members see how many changes wait and who decides them. The changes themselves are read by the people who decide."
@@ -113954,6 +114388,11 @@ msgstr "Calendar views"
 msgctxt "conversation notes: the kicker"
 msgid "Private to the team"
 msgstr "Private to the team"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Role proposal"
+msgstr "Role proposal"
 
 #: client/src/components/asks/AsksPanel.tsx
 msgctxt "asks, a row you sent: this ask is holding you up"
@@ -115597,6 +116036,11 @@ msgctxt "admin garden, the Hall with no decision of its own waiting on this pers
 msgid "Nothing in the Hall waits on your decision."
 msgstr "Nothing in the Hall waits on your decision."
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Resident rights"
+msgstr "Resident rights"
+
 #: client/src/lib/serverWords/families/common.ts
 msgctxt "server message: several places"
 msgid "Too many attempts."
@@ -116818,6 +117262,11 @@ msgstr "You are read from the next card. This one stays as it was pulled."
 msgctxt "brand preview, badge on a field the live site has not caught up with"
 msgid "Live site is behind"
 msgstr "Live site is behind"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Steward rights"
+msgstr "Steward rights"
 
 #: client/src/components/reviewInbox/sourceWords.ts
 msgctxt "review inbox: a row, the door"
@@ -119648,6 +120097,11 @@ msgctxt "the Store, the Outstanding vital: no token lines"
 msgid "Nothing outstanding"
 msgstr "Nothing outstanding"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Module Library"
+msgstr "Module Library"
+
 #: client/src/components/admin/store/InvestorsRoom.tsx
 msgctxt "the Store, Investors: who sees it"
 msgid "Key holders only"
@@ -120457,6 +120911,11 @@ msgstr "Arrange it"
 msgctxt "join page link"
 msgid "Find your roles"
 msgstr "Find your roles"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Roles"
+msgstr "Roles"
 
 #: client/src/components/geneKeys/CircleLines.tsx
 msgctxt "CircleLines, p"
@@ -121321,6 +121780,11 @@ msgstr "This village cannot open that kind of decision yet."
 msgid "This role has not written its aim yet."
 msgstr "This role has not written its aim yet."
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Events"
+msgstr "Events"
+
 #: client/src/components/admin/store/commandWords.ts
 msgctxt "the Store, the command centre: under Lately"
 msgid "Open the whole record"
@@ -121590,6 +122054,11 @@ msgctxt "love letter, form error when the connection failed"
 msgid "Could not connect. Please try again."
 msgstr "Could not connect. Please try again."
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Master plan"
+msgstr "Master plan"
+
 #: client/src/components/fundingRounds/RoundParts.tsx
 msgctxt "funding rounds"
 msgid "Shape your idea into a quest"
@@ -121609,6 +122078,11 @@ msgstr "Licence key is set."
 msgctxt "edit words: said after Publish now"
 msgid "Published. {published} now live."
 msgstr "Published. {published} now live."
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Ask to join"
+msgstr "Ask to join"
 
 #: client/src/components/modules/PoolStatement.tsx
 msgctxt "PoolStatement, th"
@@ -122177,6 +122651,11 @@ msgctxt "journal guide tasks: a task the guide thinks is done"
 msgid "Sounds finished: {0}"
 msgstr "Sounds finished: {0}"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Command Centre"
+msgstr "Command Centre"
+
 #: client/src/pages/Roles.tsx
 #~ msgctxt "roles page, roles after the founding team"
 #~ msgid "We're filling the founding team first, so it may be a while before we reply. You're welcome to apply now, and we'll write to you as soon as we're ready to talk."
@@ -122265,6 +122744,11 @@ msgstr "Someone asked you for a task on your own list. Open your list to see who
 msgctxt "Admin, placeholder"
 msgid "Why is it safe to resume? (a sentence)"
 msgstr "Why is it safe to resume? (a sentence)"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Claim this village"
+msgstr "Claim this village"
 
 #: client/src/components/admin/fire/FixCard.tsx
 msgctxt "the Fire, fixes board: save the work order"
@@ -125034,6 +125518,11 @@ msgstr "All"
 #~ msgid "Why they apply"
 #~ msgstr "Why they apply"
 
+#: client/src/pages/Entrance.tsx
+msgctxt "portal entrance: the keep-in-touch question, its own step after entering"
+msgid "Do you want us to email you updates, and news of opportunities from {village}?"
+msgstr "Do you want us to email you updates, and news of opportunities from {village}?"
+
 #: client/src/pages/Events.tsx
 msgctxt "calendar legend"
 msgid "something else on"
@@ -127583,6 +128072,11 @@ msgstr "What draws you to {villageName}?"
 msgid "Read the village's exit policy"
 msgstr "Read the village's exit policy"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Canvas workbook"
+msgstr "Canvas workbook"
+
 #: client/src/components/admin/gate/gateActs.ts
 msgctxt "admin gate, who is told, said before a press when the village cannot send email"
 msgid "{first}: no email can go, because this village's email is not connected. Tell them yourself."
@@ -128966,6 +129460,11 @@ msgctxt "WalkEditorPanel, button"
 msgid "add a language"
 msgstr "add a language"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Propose my roles"
+msgstr "Propose my roles"
+
 #: client/src/components/review/StructureDraft.tsx
 msgctxt "draft summary, how many roles a draft makes"
 msgid "{seats, plural, one {# new role} other {# new roles}}"
@@ -129970,6 +130469,11 @@ msgctxt "greenhouse propose, the vote that decides"
 msgid "a routine vote"
 msgstr "a routine vote"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "You're in"
+msgstr "You're in"
+
 #: client/src/components/power/SeatTermsDrawer.tsx
 msgctxt "role terms drawer, before the name of the preset a group started from"
 msgid "Started from"
@@ -130425,6 +130929,11 @@ msgstr "Staged proposals go to a real vote once support gathers"
 msgctxt "role application: check"
 msgid "Say your aim for this role."
 msgstr "Say your aim for this role."
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Game Mechanics"
+msgstr "Game Mechanics"
 
 #: client/src/components/admin/SubmissionHandling.tsx
 msgctxt "submission handling, whether Sera is told"
@@ -136143,6 +136652,11 @@ msgctxt "the Store, the rail: a heading"
 msgid "Needs you"
 msgstr "Needs you"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Stay"
+msgstr "Stay"
+
 #: client/src/components/governance/TermsEight.tsx
 msgctxt "terms setting"
 msgid "Time"
@@ -137615,6 +138129,11 @@ msgctxt "the Macaw Nest guide, step one"
 msgid "Connect Claude: add the village connector in Claude, and Claude signs you in here. There is no secret to copy."
 msgstr "Connect Claude: add the village connector in Claude, and Claude signs you in here. There is no secret to copy."
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Review"
+msgstr "Review"
+
 #: client/src/pages/VillageEmail.tsx
 msgctxt "VillageEmail, h2"
 msgid "Journeys"
@@ -139049,6 +139568,11 @@ msgstr "Only me"
 #: client/src/pages/StewardJourney.tsx
 #~ msgid "Not ready for a role yet"
 #~ msgstr "Not ready for a role yet"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Live sessions"
+msgstr "Live sessions"
 
 #: client/src/components/geneKeys/ShareLines.tsx
 msgctxt "gene keys share card, after the image is saved"
@@ -142593,6 +143117,11 @@ msgctxt "review inbox: item, an agent's proposal lapses undecided"
 msgid "Lapses on {lapses} if nobody decides it"
 msgstr "Lapses on {lapses} if nobody decides it"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Resident journey"
+msgstr "Resident journey"
+
 #: client/src/components/admin/RelationsEditor.tsx
 msgctxt "org chart links, a role whose circle is not named"
 msgid "a circle"
@@ -143417,6 +143946,11 @@ msgstr "For a line that is not on a sheet. It counts as soon as it is saved."
 #: client/src/components/canvas/CanvasSuggestionForm.tsx
 msgid "The cover role, which hears a request when the care role cannot"
 msgstr "The cover role, which hears a request when the care role cannot"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Protocols"
+msgstr "Protocols"
 
 #: client/src/pages/AdminReview.tsx
 msgctxt "review inbox: more rows of one kind"
@@ -145344,6 +145878,11 @@ msgctxt "deliverables timeline: the line for today"
 msgid "Today"
 msgstr "Today"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Village settings"
+msgstr "Village settings"
+
 #: client/src/components/NotificationBell.tsx
 msgctxt "notification bell, note after marking all read when none was unread"
 msgid "Nothing was unread, so nothing changed."
@@ -146380,6 +146919,11 @@ msgctxt "proposal edits: an answer's name"
 msgid "Their social links"
 msgstr "Their social links"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "The village's season"
+msgstr "The village's season"
+
 #: client/src/components/AccountEmailsPanel.tsx
 msgctxt "account emails: main unproved"
 msgid "Confirm your main address before adding another. Open the confirmation email we sent it, or send a new one here."
@@ -146923,6 +147467,11 @@ msgstr "Undo my changes"
 msgctxt "role application page, name shown when the candidate has none"
 msgid "The candidate"
 msgstr "The candidate"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Quests"
+msgstr "Quests"
 
 #. placeholder {0}: c.detail.power.removes.join("; ")
 #: client/src/components/governance/work/AgentConfirmations.tsx
@@ -149124,6 +149673,11 @@ msgctxt "server message: recording"
 msgid "This recording is already synthesized. The tape does not change after the synthesis reads it"
 msgstr "This recording is already synthesized. The tape does not change after the synthesis reads it"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Your path"
+msgstr "Your path"
+
 #: client/src/components/hiddenMap/CaptureForm.tsx
 msgid "The photo, ready to go up"
 msgstr "The photo, ready to go up"
@@ -150836,6 +151390,11 @@ msgctxt "agent sign-in page, what a tool may do, one line per permission"
 msgid "Propose publishing the map draft you saved, for a person to approve, each after your yes"
 msgstr "Propose publishing the map draft you saved, for a person to approve, each after your yes"
 
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Pricing desk"
+msgstr "Pricing desk"
+
 #: client/src/components/profile/YourRolesSection.tsx
 msgctxt "profile, your roles section, a role whose term is over"
 msgid "Its term has ended"
@@ -150910,6 +151469,11 @@ msgstr "Back to the review queue"
 msgctxt "voice transcription"
 msgid "Write it down again"
 msgstr "Write it down again"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Business opportunities"
+msgstr "Business opportunities"
 
 #: client/src/components/openProposal/onboardingWords.ts
 #~ msgctxt "applicant onboarding: referencesPrivate"
@@ -152486,6 +153050,11 @@ msgstr "They chose {0}%"
 msgctxt "the speed-card picker: the kicker over its heading"
 msgid "Your quick cards"
 msgstr "Your quick cards"
+
+#: client/src/i18n/pageTitleWords.ts
+msgctxt "browser tab: a page's name"
+msgid "Governance"
+msgstr "Governance"
 
 #: client/src/components/admin/SaberraBridgeQuests.tsx
 msgctxt "SaberraBridgeQuests, label"
