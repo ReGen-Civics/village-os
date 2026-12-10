@@ -271,7 +271,11 @@ function partVia(node, sf, foldDull = false, isBody = false) {
  */
 function readWords(prop, sf) {
   if (!ts.isPropertyAssignment(prop)) return { ok: false, why: "words is not a plain property" };
-  const init = unwrap(prop.initializer);
+  return readWordsInit(unwrap(prop.initializer), sf, prop.getStart(sf), prop.end);
+}
+
+/** The same, from the expression itself (an argument at a call, or a property's value) and where it stands. */
+function readWordsInit(init, sf, start, end) {
   if (ts.isConditionalExpression(init)) {
     const branch = (n) => {
       const x = unwrap(n);
@@ -287,12 +291,12 @@ function readWords(prop, sf) {
     };
     const tree = branch(init);
     if (tree.ok === false) return tree;
-    return { ok: true, conditional: true, key: null, keySrc: "(a ternary of keys)", params: [], tree, start: prop.getStart(sf), end: prop.end };
+    return { ok: true, conditional: true, key: null, keySrc: "(a ternary of keys)", params: [], tree, start, end };
   }
   if (!ts.isObjectLiteralExpression(init)) return { ok: false, why: "words is not an object literal" };
   const r = readWordsObject(init, sf);
   if (r.ok === false) return r;
-  return { ...r, tree: { kind: "leaf", ...r }, start: prop.getStart(sf), end: prop.end };
+  return { ...r, tree: { kind: "leaf", ...r }, start, end };
 }
 
 function readWordsObject(init, sf) {
@@ -328,6 +332,40 @@ function typeLiteral(node) {
   return ts.isStringLiteral(u) || ts.isNoSubstitutionTemplateLiteral(u) ? u.text : null;
 }
 
+/** The nearest function an object sits in. */
+function enclosingFunction(n) {
+  for (let p = n.parent; p; p = p.parent) if (ts.isFunctionLike(p)) return p;
+  return null;
+}
+
+/** The name a function is called by: a declaration's own name, or the const an arrow or function expression is assigned to. */
+function functionName(fn) {
+  if (ts.isFunctionDeclaration(fn) && fn.name) return fn.name.text;
+  const p = fn.parent;
+  return p && ts.isVariableDeclaration(p) && ts.isIdentifier(p.name) ? p.name.text : null;
+}
+
+/**
+ * A WRAPPER: a function that tells one notice for several callers (`const told = (b, title, body, key, actorId, words?) => notify({ ..., title, body, words })`).
+ * The notice it writes holds its title (and body) as PARAMETERS and its `words` as the last parameter handed straight on, so the English and the key
+ * are the callers': each call is read as a producer of its own (shape "wrapped"), with the title and body it passes and the `words` it passes last.
+ * Null unless the object's title is a parameter and its `words` is the function's last parameter, named by shorthand or `words: words`.
+ */
+function wrapperOf(wordsProp, titleProp, bodyProp, fn) {
+  if (!fn || !wordsProp || !titleProp) return null;
+  const name = functionName(fn);
+  if (!name) return null;
+  const names = fn.parameters.map((p) => (ts.isIdentifier(p.name) ? p.name.text : null));
+  const idOf = (prop) => (!prop ? null : ts.isShorthandPropertyAssignment(prop) ? prop.name.text : ts.isPropertyAssignment(prop) && ts.isIdentifier(prop.initializer) ? prop.initializer.text : null);
+  const w = idOf(wordsProp);
+  const t = idOf(titleProp);
+  const b = idOf(bodyProp);
+  const wi = w === null ? -1 : names.indexOf(w);
+  const ti = t === null ? -1 : names.indexOf(t);
+  if (wi < 1 || wi !== names.length - 1 || ti < 0) return null;
+  return { name, titleIdx: ti, bodyIdx: b === null ? -1 : names.indexOf(b), wordsIdx: wi, paramSpan: [fn.parameters[wi - 1].end, fn.parameters[wi].end] };
+}
+
 /**
  * Every notice producer in one file's text. Each site: { rel, line, shape, start, end, type, typeSrc, title, body, words,
  * titleSrc, lastProp: { end, multiline, indent } }. `words` is null (none), or what readWords read.
@@ -347,11 +385,12 @@ export function scanNoticeSites(text, rel) {
       if (dedupe && title && (type || user)) {
         const typeNode = initOf(type);
         const words = n.properties.find((p) => p.name?.getText(sf) === "words");
+        const wrapper = wrapperOf(words, title, propOf(n, "body"), enclosingFunction(n));
         const last = n.properties[n.properties.length - 1];
         const lastLine = sf.getLineAndCharacterOfPosition(last.getStart(sf)).line;
         const firstLine = sf.getLineAndCharacterOfPosition(n.properties[0].getStart(sf)).line;
         const braceLine = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line;
-        sites.push({
+        const site = {
           rel,
           line: lineOf(n),
           shape: roll ? "roll" : "object",
@@ -361,7 +400,10 @@ export function scanNoticeSites(text, rel) {
           typeSrc: typeNode ? exprText(typeNode, sf) : "(none)",
           title: partVia(initOf(title), sf),
           body: partVia(initOf(propOf(n, "body")), sf, true, true),
-          words: words ? readWords(words, sf) : null,
+          words: wrapper
+            ? { ok: true, passthrough: true, key: null, keySrc: "(the callers')", params: [], tree: { kind: "leaf", key: null, keySrc: "(the callers')", params: [] }, start: words.getStart(sf), end: words.end }
+            : words ? readWords(words, sf) : null,
+          wrapper,
           // Where `words` goes: after the last property, on the same line (server/index.ts is held to its line count) or on its own
           // line when every property already has one.
           lastProp: {
@@ -369,7 +411,8 @@ export function scanNoticeSites(text, rel) {
             ownLine: lastLine > braceLine && firstLine > braceLine && lastLine > firstLine,
             indent: /^[ \t]*/.exec(text.slice(text.lastIndexOf("\n", last.getStart(sf)) + 1))?.[0] ?? "",
           },
-        });
+        };
+        sites.push(site);
       }
     } else if (ts.isCallExpression(n) && n.arguments.length >= 3) {
       const callee = ts.isPropertyAccessExpression(n.expression) ? n.expression.name.text : ts.isIdentifier(n.expression) ? n.expression.text : "";
@@ -414,6 +457,37 @@ export function scanNoticeSites(text, rel) {
     ts.forEachChild(n, visit);
   };
   visit(sf);
+  // Each call of a wrapper is a producer of its own: the title and body it passes, and the `words` it passes last (none yet: it is pending).
+  for (const w of sites.filter((x) => x.wrapper).map((x) => ({ ...x.wrapper, site: x }))) {
+    const calls = (n) => {
+      if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === w.name) {
+        const args = n.arguments;
+        const at = (i) => (i >= 0 && i < args.length ? args[i] : undefined);
+        const wArg = at(w.wordsIdx);
+        const words = !wArg
+          ? null
+          : w.wordsIdx === args.length - 1
+            ? readWordsInit(unwrap(wArg), sf, wArg.getStart(sf), wArg.end)
+            : { ok: false, why: "words is not the last argument of the call" };
+        sites.push({
+          rel,
+          line: lineOf(n),
+          shape: "wrapped",
+          start: n.getStart(sf),
+          end: n.end,
+          type: w.site.type,
+          typeSrc: w.site.typeSrc,
+          title: partVia(at(w.titleIdx), sf),
+          body: w.bodyIdx >= 0 ? partVia(at(w.bodyIdx), sf, true, true) : w.site.body,
+          words,
+          lastProp: null,
+          wrapped: { name: w.name, wordsIdx: w.wordsIdx },
+        });
+      }
+      ts.forEachChild(n, calls);
+    };
+    calls(sf);
+  }
   for (const s of sites) s.titleSrc = s.title.src;
   return { sites, sf };
 }

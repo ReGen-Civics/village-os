@@ -197,6 +197,49 @@ assert.equal(planSite(one('notify({ userId: u, type: "stays", title: "A title", 
   assert.notEqual(withoutMomentPlumbing(deps.replace("villageTimezone()", '"UTC"')), plainDeps);
 }
 
+// A WRAPPER (`told`) takes its notice's title and body as parameters and its `words` as the last parameter, handed on. Each call is a producer of its own:
+// the scanner reads the title and body the call passes and the `words` it passes last, and `withoutWords` takes all three additions out (the parameter, the
+// property that hands it on, the last argument of each call) so a wrapper with words is, byte for byte, the wrapper without them.
+{
+  const base = [
+    "const told = async (b: Ballot, title: string, body: string, key: string, actorId: string) => {",
+    '  await deps.notify({ userId: b.openedBy, type: "governance", title, body, link: "/x", actorUserId: actorId, dedupeKey: `bal:${b.id}:${key}` });',
+    "};",
+    'await told(b, `The village carried this: ${b.title}`, "Done.", "carried", actorId);',
+    "await told(",
+    "  b,",
+    "  outcome === 'no_quorum' ? `Too few voted: ${b.title}` : `Not carried: ${b.title}`,",
+    '  "Nothing changed.",',
+    '  "quiet",',
+    "  actorId,",
+    ");",
+  ].join("\n");
+  const worded = base
+    .replace("actorId: string) =>", "actorId: string, words?: NoticeWordsRef | null) =>")
+    .replace("dedupeKey: `bal:${b.id}:${key}` });", "dedupeKey: `bal:${b.id}:${key}`, words });")
+    .replace('"carried", actorId);', '"carried", actorId, { key: "governance.carried", params: { title: b.title } });')
+    .replace("  actorId,\n);", "  actorId,\n  outcome === 'no_quorum' ? { key: 'governance.few', params: { title: b.title } } : { key: 'governance.no', params: { title: b.title } },\n);");
+  assert.notEqual(worded, base);
+  const sites = scanNoticeSites(worded, "server/lib/x.ts").sites;
+  assert.deepEqual(sites.map((s) => s.shape), ["object", "wrapped", "wrapped"]);
+  assert.equal(sites[0].words.passthrough, true);
+  assert.equal(sites[1].type, "governance");
+  assert.equal(sites[1].words.ok, true);
+  assert.equal(sites[2].words.tree.kind, "if");
+  assert.equal(sites[2].title.tree.kind, "if");
+  assert.equal(withoutWords(worded, "server/lib/x.ts"), base);
+  // A wrapper nobody has handed `words` yet is one site, listed as pending by the call, not by the wrapper.
+  const bare = scanNoticeSites(base, "server/lib/x.ts").sites;
+  assert.deepEqual(bare.map((s) => s.shape), ["object"]);
+  assert.equal(bare[0].words, null);
+  // A call whose `words` is not the last argument is not read, and a changed title in a call is not set aside by `withoutWords`.
+  const notLast = worded.replace('"carried", actorId, { key: "governance.carried", params: { title: b.title } });', '"carried", { key: "governance.carried", params: { title: b.title } }, actorId);');
+  assert.equal(scanNoticeSites(notLast, "server/lib/x.ts").sites[1].words.ok, false);
+  assert.notEqual(withoutWords(worded.replace("The village carried this", "The village took this"), "server/lib/x.ts"), base);
+  assert.equal(planSite(sites[1]).status, "worded");
+  assert.equal(planSite(scanNoticeSites(base.replace("const told", "const told2").replace("await told(", "await told2("), "server/lib/x.ts").sites[0]).status, "listed");
+}
+
 // Names, areas, slugs.
 assert.equal(nameOfExpression("s.itemName"), "itemName");
 assert.equal(nameOfExpression("fromLedgerUnits(STAY_CREDIT, n)"), "amount");

@@ -139,6 +139,8 @@ export function problemsOf(site: NoticeSite, tables: Tables = REAL, proofs: Read
   const w = site.words;
   if (!w) return [];
   const at = where(site);
+  // A WRAPPER hands its caller's `words` on (`told(b, title, body, key, actorId, words)`): the notice is the caller's, and each call is a producer of its own below.
+  if (w.ok && w.passthrough) return [];
   if (!w.ok) return [`${at}: words cannot be read by the gate (${w.why}); write { key: "area.slug", params: { name: expression } } (or a ternary of those, one key per branch)`];
   return wordsLeaves(w).flatMap((leaf) => problemsOfLeaf(site, leaf, tables, proofs));
 }
@@ -571,6 +573,38 @@ describe("the gate fails by name on a changed word (controls)", () => {
     // A key renamed on one arm only (a typo) is named too, and an arm that drops its value is named.
     expect(realProblems("server/routes/memberAsks.ts", (t) => t.replace(stuck, '{ key: "ask.stuckk", params: { name: firstName(String(user.name ?? "")) } }'))[0]).toMatch(/the key "ask\.stuckk" is in no key table/);
     expect(realProblems("server/routes/memberAsks.ts", (t) => t.replace(asked, '{ key: "ask.asked", params: {} }'))[0]).toMatch(/"ask\.asked" takes the values \(name\) but this producer passes \(\)/);
+  });
+
+  // A WRAPPER (`told(b, userId, title, body, key, actorId, words)`) tells one notice for several callers: each call is a producer of its own, read with the title and
+  // body it passes and the `words` it passes last, and a call that passes none is pending by the call.
+  it("reads each call of a wrapper as a producer, and passes the three wrappers as written", () => {
+    for (const rel of ["server/lib/adminSuggestions.ts", "server/lib/mintRequests.ts", "server/lib/orgDraftDecide.ts"]) expect(realProblems(rel), rel).toEqual([]);
+    const text = fs.readFileSync(path.join(ROOT, "server/lib/adminSuggestions.ts"), "utf8").replace(/\r\n/g, "\n");
+    const wrapped = (scanNoticeSites(text, "server/lib/adminSuggestions.ts").sites as NoticeSite[]).filter((s) => s.shape === "wrapped");
+    expect(wrapped).toHaveLength(4);
+    expect(wrapped.filter((s) => s.words?.ok)).toHaveLength(3);
+    // the one a person has not worded (its body is the reason the server writes at run time) is pending by its call
+    expect(Object.values(pendingOf(wrapped)["server/lib/adminSuggestions.ts"] ?? {})).toEqual([1]);
+  });
+
+  it("FAILS a changed word in a call's title, in a call's body, and two keys swapped between two calls", () => {
+    const p = realProblems("server/lib/mintRequests.ts", (t) => t.replace("The village carried this: ${b.title}`, \"The grant is minted.\"", "The village adopted this: ${b.title}`, \"The grant is minted.\""));
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatch(/the producer's title is "The village adopted this: \{title\}" but "governance\.grantCarried" says "The village carried this: \{title\}"/);
+    expect(realProblems("server/lib/mintRequests.ts", (t) => t.replace("The grant is minted.", "The grant was minted."))[0]).toMatch(/the producer's body is "The grant was minted\." but "governance\.grantCarried" says "The grant is minted\."/);
+    const a = '{ key: "governance.suggestionTooFew", params: { title: b.title } }';
+    const b = '{ key: "governance.suggestionCarried", params: { title: b.title } }';
+    const swapped = realProblems("server/lib/adminSuggestions.ts", (t) => t.replace(a, "@@").replace(b, a).replace("@@", b));
+    expect(swapped).toHaveLength(4);
+    expect(swapped.join("\n")).toMatch(/the producer's title is "Too few of the village voted: \{title\}" but "governance\.suggestionCarried" says "The village carried this: \{title\}"/);
+  });
+
+  it("FAILS a call whose key is another notice's, and the ternary of a call whose keys are swapped", () => {
+    expect(realProblems("server/lib/mintRequests.ts", (t) => t.replace('key: "governance.grantTooFew"', 'key: "governance.orgDraftTooFew"'))[0]).toMatch(/the body of "governance\.orgDraftTooFew"|the producer's body is/);
+    const few = '{ key: "governance.orgDraftTooFew", params: { title: b.title } }';
+    const no = '{ key: "governance.orgDraftNotCarried", params: { title: b.title } }';
+    const swapped = realProblems("server/lib/orgDraftDecide.ts", (t) => t.replace(few, "@@").replace(no, few).replace("@@", no));
+    expect(swapped.join("\n")).toMatch(/the producer's title is "Too few of the village voted: \{title\}" but "governance\.orgDraftNotCarried" says "The village did not carry this one: \{title\}"/);
   });
 
   // A TITLE OR BODY THAT IS A NAME for a same-file const of English (`const title = ...`, `export const TOOK_EFFECT_BODY = "..."`) is read through the const, so the

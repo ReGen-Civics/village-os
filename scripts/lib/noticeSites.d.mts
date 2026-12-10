@@ -29,13 +29,13 @@ export interface WordsLeafRead {
 export type WordsTree = ({ kind: "leaf" } & WordsLeafRead) | { kind: "if"; cond: string; yes: WordsTree; no: WordsTree };
 
 export type WordsRead =
-  | { ok: true; conditional?: boolean; key: string | null; keySrc: string | null; params: Array<{ name: string; expr: string }>; tree: WordsTree; start: number; end: number }
+  | { ok: true; passthrough?: boolean; conditional?: boolean; key: string | null; keySrc: string | null; params: Array<{ name: string; expr: string }>; tree: WordsTree; start: number; end: number }
   | { ok: false; why: string };
 
 export interface NoticeSite {
   rel: string;
   line: number;
-  shape: "object" | "roll" | "admins";
+  shape: "object" | "roll" | "admins" | "wrapped";
   start: number;
   end: number;
   type: string | null;
@@ -45,6 +45,10 @@ export interface NoticeSite {
   words: WordsRead | null;
   titleSrc: string;
   lastProp: { end: number; ownLine: boolean; indent: string } | null;
+  /** A function that tells a notice for its callers: its title and body are parameters and its `words` is its last parameter, handed on (see wrapperOf). */
+  wrapper?: { name: string; titleIdx: number; bodyIdx: number; wordsIdx: number; paramSpan: [number, number] } | null;
+  /** A call of a wrapper, read as a producer: which wrapper, and where its `words` argument stands. */
+  wrapped?: { name: string; wordsIdx: number };
 }
 
 export const PURE_CALLS: Set<string>;

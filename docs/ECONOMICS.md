@@ -1556,6 +1556,8 @@ The notices that carry an amount, a currency or a receipt number now carry `word
 
 The notice a member reads when a rule awards a badge or grows its tier at a cycle's close now carries `words` too (9 Dec 2026), the same two keys the badges route uses (`server/lib/cycleSettlement.ts`): the English `title` and the `dedupeKey` are what they were, the producer only gained a property and its deps type an optional `words`, and no posting, share, settlement or badge rule moved.
 
+The notices a grant vote tells its opener (too few voted, not carried, carried and minted) now carry `words` too (`server/lib/mintRequests.ts`, 9 Dec 2026): the local `told` took an optional last parameter and hands it on, and each call passes the key for its own sentence. The English `title` and `body`, the `dedupeKey` and the recipient are what they were, and no mint, cap, claim or ledger posting moved. The notice for a carried grant that could not be minted is not keyed, because its body is the refusal the ledger wrote at run time.
+
 ## 9. What has actually been proven
 
 An audit drove real value through a scratch database and through the built

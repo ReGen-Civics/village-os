@@ -56,6 +56,18 @@ export const GOVERNANCE_NOTICE_WORDS = {
     title: msg({ message: "The member you handed your voice to has left the village", context: "notice governance, title" }),
     body: msg({ message: "Your delegation has ended, so you decide your own votes again. A vote they had cast for you on an open ballot is no longer cast, and you can cast your own before it closes.", context: "notice governance, body" }),
   },
+  "governance.grantCarried": {
+    title: msg({ message: "The village carried this: {title}", context: "notice governance, title" }),
+    body: msg({ message: "The grant is minted.", context: "notice governance, body" }),
+  },
+  "governance.grantNotCarried": {
+    title: msg({ message: "The village did not carry this one: {title}", context: "notice governance, title" }),
+    body: msg({ message: "Nothing was minted. The grant is declined.", context: "notice governance, body" }),
+  },
+  "governance.grantTooFew": {
+    title: msg({ message: "Too few of the village voted: {title}", context: "notice governance, title" }),
+    body: msg({ message: "Nothing was minted and the grant is still waiting.", context: "notice governance, body" }),
+  },
   "governance.keyLandsHoursUnless": {
     title: msg({ message: "A key lands in {coolingHours} hours unless somebody declines it: {what}", context: "notice governance, title" }),
     body: msg({ message: "{name} saved it, and nobody else can co-sign. Open the setup game to decline it before it lands.", context: "notice governance, body" }),
@@ -65,6 +77,18 @@ export const GOVERNANCE_NOTICE_WORDS = {
   },
   "governance.launchVoteCarriedNamed": {
     title: msg({ message: "The launch vote carried, and the Game has not started: {title}", context: "notice governance, title" }),
+  },
+  "governance.orgDraftCarried": {
+    title: msg({ message: "The village carried this: {title}", context: "notice governance, title" }),
+    body: msg({ message: "The change is on the chart now.", context: "notice governance, body" }),
+  },
+  "governance.orgDraftNotCarried": {
+    title: msg({ message: "The village did not carry this one: {title}", context: "notice governance, title" }),
+    body: msg({ message: "Nothing on the chart changed. The draft is still open, and it can go to the village again.", context: "notice governance, body" }),
+  },
+  "governance.orgDraftTooFew": {
+    title: msg({ message: "Too few of the village voted: {title}", context: "notice governance, title" }),
+    body: msg({ message: "Nothing on the chart changed. The draft is still open, and it can go to the village again.", context: "notice governance, body" }),
   },
   "governance.proposalWentVillageVote": {
     title: msg({ message: "Your proposal went to the village vote: {title}", context: "notice governance, title" }),
@@ -82,6 +106,18 @@ export const GOVERNANCE_NOTICE_WORDS = {
   "governance.suggestedChange": {
     title: msg({ message: "{suggester} suggested a change to {label}", context: "notice governance, title" }),
     body: msg({ message: "It changes nothing until a holder accepts it. Accept, decline with a reason, or send it to a vote.", context: "notice governance, body" }),
+  },
+  "governance.suggestionCarried": {
+    title: msg({ message: "The village carried this: {title}", context: "notice governance, title" }),
+    body: msg({ message: "Your suggestion is applied.", context: "notice governance, body" }),
+  },
+  "governance.suggestionNotCarried": {
+    title: msg({ message: "The village did not carry this one: {title}", context: "notice governance, title" }),
+    body: msg({ message: "Nothing changed.", context: "notice governance, body" }),
+  },
+  "governance.suggestionTooFew": {
+    title: msg({ message: "Too few of the village voted: {title}", context: "notice governance, title" }),
+    body: msg({ message: "Nothing changed, and your suggestion is waiting again.", context: "notice governance, body" }),
   },
   "governance.tooFewRollSaid": {
     title: msg({ message: "Too few on the roll said yes, so the Game has not started yet", context: "notice governance, title" }),

@@ -23,14 +23,23 @@ export const GOVERNANCE_NOTICE_KEYS = {
   "governance.askedCoSignNew": { type: "governance", values: { asker: "text" } },
   "governance.declinedNewVillageSigning": { type: "governance", values: { name: "text" } },
   "governance.delegateLeft": { type: "governance", values: {} },
+  "governance.grantCarried": { type: "governance", values: { title: "text" } },
+  "governance.grantNotCarried": { type: "governance", values: { title: "text" } },
+  "governance.grantTooFew": { type: "governance", values: { title: "text" } },
   "governance.keyLandsHoursUnless": { type: "governance", values: { coolingHours: "count", what: "text", name: "text" } },
   "governance.launchVoteCarried": { type: "governance", values: {} },
   "governance.launchVoteCarriedNamed": { type: "governance", values: { title: "text" } },
+  "governance.orgDraftCarried": { type: "governance", values: { title: "text" } },
+  "governance.orgDraftNotCarried": { type: "governance", values: { title: "text" } },
+  "governance.orgDraftTooFew": { type: "governance", values: { title: "text" } },
   "governance.proposalWentVillageVote": { type: "governance", values: { title: "text" } },
   "governance.proposedTurning": { type: "governance", values: { proposerFirstName: "text", what: "text" } },
   "governance.roleCarriesIntoNext": { type: "governance", values: {} },
   "governance.sponsoredProposal": { type: "governance", values: { name: "text" } },
   "governance.suggestedChange": { type: "governance", values: { suggester: "text", label: "text" } },
+  "governance.suggestionCarried": { type: "governance", values: { title: "text" } },
+  "governance.suggestionNotCarried": { type: "governance", values: { title: "text" } },
+  "governance.suggestionTooFew": { type: "governance", values: { title: "text" } },
   "governance.tooFewRollSaid": { type: "governance", values: {} },
   "governance.tooFewRollSaidWindowEnded": { type: "governance", values: {} },
   "governance.tooFewVillageVoted": { type: "governance", values: { title: "text" } },
@@ -113,6 +122,18 @@ export const GOVERNANCE_NOTICE_MESSAGES = {
     title: { message: "The member you handed your voice to has left the village", context: "notice governance, title" },
     body: { message: "Your delegation has ended, so you decide your own votes again. A vote they had cast for you on an open ballot is no longer cast, and you can cast your own before it closes.", context: "notice governance, body" },
   },
+  "governance.grantCarried": {
+    title: { message: "The village carried this: {title}", context: "notice governance, title" },
+    body: { message: "The grant is minted.", context: "notice governance, body" },
+  },
+  "governance.grantNotCarried": {
+    title: { message: "The village did not carry this one: {title}", context: "notice governance, title" },
+    body: { message: "Nothing was minted. The grant is declined.", context: "notice governance, body" },
+  },
+  "governance.grantTooFew": {
+    title: { message: "Too few of the village voted: {title}", context: "notice governance, title" },
+    body: { message: "Nothing was minted and the grant is still waiting.", context: "notice governance, body" },
+  },
   "governance.keyLandsHoursUnless": {
     title: { message: "A key lands in {coolingHours} hours unless somebody declines it: {what}", context: "notice governance, title" },
     body: { message: "{name} saved it, and nobody else can co-sign. Open the setup game to decline it before it lands.", context: "notice governance, body" },
@@ -122,6 +143,18 @@ export const GOVERNANCE_NOTICE_MESSAGES = {
   },
   "governance.launchVoteCarriedNamed": {
     title: { message: "The launch vote carried, and the Game has not started: {title}", context: "notice governance, title" },
+  },
+  "governance.orgDraftCarried": {
+    title: { message: "The village carried this: {title}", context: "notice governance, title" },
+    body: { message: "The change is on the chart now.", context: "notice governance, body" },
+  },
+  "governance.orgDraftNotCarried": {
+    title: { message: "The village did not carry this one: {title}", context: "notice governance, title" },
+    body: { message: "Nothing on the chart changed. The draft is still open, and it can go to the village again.", context: "notice governance, body" },
+  },
+  "governance.orgDraftTooFew": {
+    title: { message: "Too few of the village voted: {title}", context: "notice governance, title" },
+    body: { message: "Nothing on the chart changed. The draft is still open, and it can go to the village again.", context: "notice governance, body" },
   },
   "governance.proposalWentVillageVote": {
     title: { message: "Your proposal went to the village vote: {title}", context: "notice governance, title" },
@@ -139,6 +172,18 @@ export const GOVERNANCE_NOTICE_MESSAGES = {
   "governance.suggestedChange": {
     title: { message: "{suggester} suggested a change to {label}", context: "notice governance, title" },
     body: { message: "It changes nothing until a holder accepts it. Accept, decline with a reason, or send it to a vote.", context: "notice governance, body" },
+  },
+  "governance.suggestionCarried": {
+    title: { message: "The village carried this: {title}", context: "notice governance, title" },
+    body: { message: "Your suggestion is applied.", context: "notice governance, body" },
+  },
+  "governance.suggestionNotCarried": {
+    title: { message: "The village did not carry this one: {title}", context: "notice governance, title" },
+    body: { message: "Nothing changed.", context: "notice governance, body" },
+  },
+  "governance.suggestionTooFew": {
+    title: { message: "Too few of the village voted: {title}", context: "notice governance, title" },
+    body: { message: "Nothing changed, and your suggestion is waiting again.", context: "notice governance, body" },
   },
   "governance.tooFewRollSaid": {
     title: { message: "Too few on the roll said yes, so the Game has not started yet", context: "notice governance, title" },

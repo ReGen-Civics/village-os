@@ -129,7 +129,7 @@ export function register(app: Express, deps: Deps): void {
     const treasury = (await holders()).filter((id) => !operators.includes(id) && id !== String(user.id));
     if (treasury.length) {
       for (const id of treasury) {
-        await notify({ userId: id, type: "venture_redemption", title, link: "/profile#venture-redemptions", dedupeKey: `org-redemption:${out.row.id}:asked:${id}`, actorUserId: String(user.id) });
+        await notify({ userId: id, type: "venture_redemption", title, link: "/profile#venture-redemptions", dedupeKey: `org-redemption:${out.row.id}:asked:${id}`, actorUserId: String(user.id), words: { key: "venture.askedToRedeem", params: { ventureLabel: v.ventureLabel, credits: v.credits, tokenName: v.tokenName, grossText: v.grossText } } });
       }
     } else {
       // Nobody holds the key, so nobody can confirm it: the request waits and the panel is told so.
