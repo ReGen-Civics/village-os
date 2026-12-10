@@ -169,7 +169,8 @@ function problemsOfLeaf(site: NoticeSite, leaf: WordsLeaf, tables: Tables, proof
   const proof = proofs[w.key];
 
   const titleAt = leafAt(site.title.tree, w.path);
-  const bodyAt = leafAt(site.body.tree, w.path);
+  // A body that is a NAME for a same-file const of English (`body: TOOK_EFFECT_BODY`, `const body = on ? "..." : "..."`) is read through the const when the key carries a body.
+  const bodyAt = leafAt((m.body && site.body.resolved ? site.body.resolved : site.body).tree, w.path);
   const say = (found: Found, expected: string | undefined, label: "title" | "body") => {
     if ("problem" in found) {
       out.push(`${at}: the ${label} of "${w.key}": ${found.problem}`);
@@ -333,7 +334,7 @@ describe("every notice producer's English is its key's English", () => {
         const nameOf = new Map(leaf.params.map((p) => [p.expr, p.name]));
         for (const [call, name] of momentNames(def.values, leaf.params)) nameOf.set(call, name);
         const title = leafAt(s.title.tree, leaf.path);
-        const body = leafAt(s.body.tree, leaf.path);
+        const body = leafAt((NOTICE_KEY_MESSAGES[leaf.key as NoticeKey].body && s.body.resolved ? s.body.resolved : s.body).tree, leaf.path);
         if ("problem" in title || "problem" in body) continue;
         // A key with a moment is drawn once per instant and village zone (the producer's English is `deadlineInVillage` of the same instant in the same zone).
         const moments: ReadonlyArray<readonly [string, string] | null> = Object.values(def.values).includes("moment") ? MOMENTS : [null];
@@ -570,6 +571,45 @@ describe("the gate fails by name on a changed word (controls)", () => {
     // A key renamed on one arm only (a typo) is named too, and an arm that drops its value is named.
     expect(realProblems("server/routes/memberAsks.ts", (t) => t.replace(stuck, '{ key: "ask.stuckk", params: { name: firstName(String(user.name ?? "")) } }'))[0]).toMatch(/the key "ask\.stuckk" is in no key table/);
     expect(realProblems("server/routes/memberAsks.ts", (t) => t.replace(asked, '{ key: "ask.asked", params: {} }'))[0]).toMatch(/"ask\.asked" takes the values \(name\) but this producer passes \(\)/);
+  });
+
+  // A TITLE OR BODY THAT IS A NAME for a same-file const of English (`const title = ...`, `export const TOOK_EFFECT_BODY = "..."`) is read through the const, so the
+  // gate holds the English the producer writes, not the name. A name for a call, a parameter or a `let` is still opaque.
+  const CONST_TITLE = 'function f(r) { const title = `${r.award} library credit(s) for your donation, thank you`; notify({ userId: u, type: "library", title, link: "/library", dedupeKey: k, words: { key: "library.creditDonation", params: { award: r.award } } }); }';
+
+  it("reads a title that is a name for a template const, and FAILS a changed word in the const", () => {
+    expect(problemsFor(CONST_TITLE)).toEqual([]);
+    const p = problemsFor(CONST_TITLE.replace("for your donation, thank you", "for your gift, thank you"));
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatch(/the producer's title is "\{award\} library credit\(s\) for your gift, thank you" but "library\.creditDonation" says "\{award\} library credit\(s\) for your donation, thank you"/);
+  });
+
+  it("leaves a name for a parameter, a let or a call opaque, as it was", () => {
+    const opaque = /not written as a string or template \(opaque\)/;
+    expect(problemsFor(CONST_TITLE.replace("function f(r) {", "function f(r, title) {").replace("const title = `${r.award} library credit(s) for your donation, thank you`; ", ""))[0]).toMatch(opaque);
+    expect(problemsFor(CONST_TITLE.replace("const title =", "let title ="))[0]).toMatch(opaque);
+    expect(problemsFor(CONST_TITLE.replace(/const title = `[^`]*`/, "const title = COPY.donation(r.award)"))[0]).toMatch(opaque);
+  });
+
+  it("passes the roll's took-effect notice and the full-access notices as written, through their consts", () => {
+    expect(realProblems("server/lib/atCloseLanding.ts")).toEqual([]);
+    expect(realProblems("server/lib/agentFullAccess.ts")).toEqual([]);
+  });
+
+  it("FAILS a changed word in a const title, in a const body, and in a constant a body names", () => {
+    expect(realProblems("server/lib/atCloseLanding.ts", (t) => t.replace("Now in effect: ${b.title}", "In effect now: ${b.title}"))[0]).toMatch(/the producer's title is "In effect now: \{title\}" but "ballot\.tookEffect" says "Now in effect: \{title\}"/);
+    expect(realProblems("server/lib/atCloseLanding.ts", (t) => t.replace("It has now taken effect.", "It took effect."))[0]).toMatch(/the producer's body is "The vote carried earlier and the step that carries it out stopped with an error\. It took effect\." but "ballot\.tookEffect" says/);
+    expect(realProblems("server/lib/agentFullAccess.ts", (t) => t.replace("each one approved in the chat", "each one approved in a chat"))[0]).toMatch(/the producer's body is .*each one approved in a chat/);
+  });
+
+  it("FAILS the key for a named role sent when none is named, and the key for no role sent when one is (the name's presence is the condition)", () => {
+    const named = '{ key: "agent.fullAccessOff", params: { roleName } }';
+    const none = '{ key: "agent.fullAccessOffNoRole", params: {} }';
+    const swapped = realProblems("server/lib/agentFullAccess.ts", (t) => t.replace(named, "@@").replace(none, named).replace("@@", none));
+    expect(swapped.join("\n")).toMatch(/"agent\.fullAccessOffNoRole" is named under \(!\(on\) && roleId\) but its proof says \(!\(on\) && !\(roleId\)\)/);
+    // a key that is the right sentence but is sent under the wrong switch fails the same way
+    const reads = realProblems("server/lib/agentFullAccess.ts", (t) => t.replace('{ key: "agent.readsOpenNoRole", params: {} }', '{ key: "agent.readsClosedNoRole", params: {} }'));
+    expect(reads.join("\n")).toMatch(/"agent\.readsClosedNoRole" is named under \(on && !\(roleId\)\) but its proof says \(!\(on\) && !\(roleId\)\)/);
   });
 
   // A BODY OF THE MEMBER'S OWN WORDS OR NOTHING (`role.aim ? String(role.aim).slice(0, 140) : null`) writes no English on either branch, so it is one body and a key that carries none serves both.

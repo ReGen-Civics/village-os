@@ -256,6 +256,7 @@ export async function tellRollItTookEffect(
     title,
     body: TOOK_EFFECT_BODY,
     keySuffix: "took-effect",
+    words: { key: "ballot.tookEffect", params: { title: b.title } },
     except: [proposerTold],
   });
   if (!b.openedBy || b.openedBy === proposerTold) return rung;
@@ -267,6 +268,7 @@ export async function tellRollItTookEffect(
       body: TOOK_EFFECT_BODY,
       link: decisionLink(b),
       dedupeKey: `bal:${b.id}:took-effect:u${b.openedBy}`,
+      words: { key: "ballot.tookEffect", params: { title: b.title } },
     });
   } catch (e) {
     console.error(`[governance] telling the proposer that ballot ${b.id} took effect failed (the landing stands)`, e);

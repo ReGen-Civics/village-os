@@ -1,6 +1,6 @@
 {
  "note": "Notice producers that still write English only, with no `words` (shared/noticeKeys.ts), recorded per file as `type | the first 48 characters of the title source`. This list only ever shrinks: a new notice ships with words (node scripts/i18n-notice-codemod.mjs), and a notice that gets words leaves the list. client/src/lib/noticeKeys.gate.test.ts fails on a producer that is not here and on an entry that no longer matches one. scripts/check-ratchet-baselines.mjs fails a number that rises. `unseen` counts, per file, the calls to a notification function whose notice the scanner does not read as a producer (the object is built elsewhere, or is a variable): a way a notice can ship without the gate seeing its English. It only shrinks too. Written by scripts/i18n-notice-codemod.mjs --apply.",
- "total": 128,
+ "total": 124,
  "files": {
   "server/index.ts": {
    "agent_inbox | \"Your agent inbox was switched off\"": 1,
@@ -44,9 +44,6 @@
   "server/lib/adminSuggestions.ts": {
    "governance | title": 1
   },
-  "server/lib/agentFullAccess.ts": {
-   "agent_full_access | title": 2
-  },
   "server/lib/agentLeadApproval.ts": {
    "governance | AGENT_SAYS.notice(act, a.roleId ?? \"a role\", a.a": 1
   },
@@ -76,9 +73,6 @@
   },
   "server/lib/arrival.ts": {
    "arrival | title": 1
-  },
-  "server/lib/atCloseLanding.ts": {
-   "ballot_carried | title": 2
   },
   "server/lib/badgeGrantCloser.ts": {
    "governance | title": 1

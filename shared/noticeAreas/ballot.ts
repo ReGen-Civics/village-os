@@ -11,12 +11,17 @@ import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const BALLOT_NOTICE_KEYS = {
   "ballot.stewardStopped": { type: "ballot_vetoed", values: { title: "text" } },
+  "ballot.tookEffect": { type: "ballot_carried", values: { title: "text" } },
   "ballot.votingWindowClosed": { type: "ballot_expired", values: { title: "text" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const BALLOT_NOTICE_MESSAGES = {
   "ballot.stewardStopped": {
     title: { message: "A steward stopped {title}", context: "notice ballot, title" },
+  },
+  "ballot.tookEffect": {
+    title: { message: "Now in effect: {title}", context: "notice ballot, title" },
+    body: { message: "The vote carried earlier and the step that carries it out stopped with an error. It has now taken effect.", context: "notice ballot, body" },
   },
   "ballot.votingWindowClosed": {
     title: { message: "The voting window closed on {title}", context: "notice ballot, title" },

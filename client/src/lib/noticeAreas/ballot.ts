@@ -14,6 +14,10 @@ export const BALLOT_NOTICE_WORDS = {
   "ballot.stewardStopped": {
     title: msg({ message: "A steward stopped {title}", context: "notice ballot, title" }),
   },
+  "ballot.tookEffect": {
+    title: msg({ message: "Now in effect: {title}", context: "notice ballot, title" }),
+    body: msg({ message: "The vote carried earlier and the step that carries it out stopped with an error. It has now taken effect.", context: "notice ballot, body" }),
+  },
   "ballot.votingWindowClosed": {
     title: msg({ message: "The voting window closed on {title}", context: "notice ballot, title" }),
     body: msg({ message: "Nothing happens on its own here. Someone has to close it and write down what the village decided.", context: "notice ballot, body" }),
