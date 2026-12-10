@@ -199,7 +199,7 @@ export default function StartConversation({
                 )}
                 {r.full && (
                   <span className="block text-sm text-muted-foreground" data-role-full={r.id}>
-                    {t({ message: "Every seat is taken for now. You can still send a proposal, and we read it for when a seat opens.", context: "application form: a role whose seats are full" })}
+                    {t({ message: "Every place in this role is taken for now. You can still send a proposal, and we read it for when a place opens.", context: "application form: a role whose places are all taken" })}
                   </span>
                 )}
               </span>

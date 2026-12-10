@@ -89,7 +89,7 @@ export default function MoreRoles({
     r.stillRecruiting
       ? t({ message: `${r.name}: More players welcome`, context: "founding application, a held role that is still recruiting, to add" })
       : r.full
-        ? t({ message: `${r.name}: Every seat is taken for now`, context: "founding application, a role whose seats are full, to add" })
+        ? t({ message: `${r.name}: Every place is taken for now`, context: "founding application, a role whose places are all taken, to add" })
         : r.name;
   const circles = Array.from(new Set(addable.map((r) => r.circle)));
   const set = (i: number, terms: TermsStepValue) => onChange(extras.map((x, j) => (j === i ? { ...x, terms } : x)));

@@ -166,7 +166,7 @@ describe("start a conversation (idea 14)", () => {
     expect(document.querySelector('[data-talk-role-soon="r-gate"]')?.textContent).toBe("Not open yet. Choosing it makes this an early proposal.");
     expect(document.querySelector('[data-talk-role-soon="r-host"]')).toBeNull();
     // Rehearsal finding 19: a role whose seats are full is offered and said to be full; an open one is not (control).
-    expect(document.querySelector('[data-role-full="r-given"]')?.textContent).toBe("Every seat is taken for now. You can still send a proposal, and we read it for when a seat opens.");
+    expect(document.querySelector('[data-role-full="r-given"]')?.textContent).toBe("Every place in this role is taken for now. You can still send a proposal, and we read it for when a place opens.");
     expect(document.querySelector('[data-role-full="r-host"]')).toBeNull();
   });
 

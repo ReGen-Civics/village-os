@@ -141,7 +141,7 @@ function RoleDoors({ roles, onPick }: { roles: ReadonlyArray<ChoiceRole>; onPick
               <span className="break-words font-display text-xl leading-tight">{t({ message: `Make a proposal: ${r.name}`, context: "founding application choose" })}</span>
               {r.aim && <span className="break-words text-sm font-normal text-muted-foreground">{r.aim}</span>}
               {/* Its seats are full (rehearsal finding 19): said before the applicant picks it. */}
-              {r.full && <span className="break-words text-sm font-normal text-muted-foreground" data-role-full={r.id}>{t({ message: "Every seat is taken for now. You can still send a proposal, and we read it for when a seat opens.", context: "application form: a role whose seats are full" })}</span>}
+              {r.full && <span className="break-words text-sm font-normal text-muted-foreground" data-role-full={r.id}>{t({ message: "Every place in this role is taken for now. You can still send a proposal, and we read it for when a place opens.", context: "application form: a role whose places are all taken" })}</span>}
             </span>
             <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
           </button>
