@@ -11202,7 +11202,7 @@ async function startServer() {
         title: `A spot opened: ${p.title}`.slice(0, 200),
         body: "You were next in line, so the seat is yours. The calendar has the details.",
         link: `/events`,
-        dedupeKey: `waitlist:${p.eventId}:${p.userId}${p.occurrenceKey ? `:${p.occurrenceKey}` : ""}`,
+        dedupeKey: `waitlist:${p.eventId}:${p.userId}${p.occurrenceKey ? `:${p.occurrenceKey}` : ""}`, words: { key: "calendar.spotOpened", params: { title: p.title } },
       });
     }
   });
@@ -14359,7 +14359,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
           body: `"${String(task.quote).slice(0, 300)}", suggested for ${task.role_id}. Once it is accepted it is offered on your board, where you accept it or hand it on; nothing happens on its own.`,
           link: `/forum/${thread.id}`,
           actorUserId: admin.id,
-          dedupeKey: `calltask:${task.id}:u${h.userId}`,
+          dedupeKey: `calltask:${task.id}:u${h.userId}`, words: { key: "task.fromCall", params: { description: String(task.description).slice(0, 120), quote: String(task.quote).slice(0, 300), role: task.role_id } },
         });
         notified += 1;
       }
@@ -20724,7 +20724,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
             : null,
           link: proposalLink(proposal.id),
           actorUserId: actor,
-          dedupeKey: `gmp:${proposal.id}:applied`, words: result.queued.length > 0 && result.applied.length === 0 ? (result.queued.length > 0 ? { key: "governance.proposalQueuedNote", params: { title: proposal.title } } : { key: "governance.proposalQueuedNoNote", params: { title: proposal.title } }) : (result.queued.length > 0 ? { key: "governance.proposalAppliedQueuedNote", params: { title: proposal.title } } : { key: "governance.proposalApplied", params: { title: proposal.title } }),
+          dedupeKey: `gmp:${proposal.id}:applied`,
         });
       },
     });
@@ -22073,7 +22073,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
           actorUserId: actorId,
           // Keyed on the BALLOT: the same village can ask more than once, and
           // whoever asked has to hear about each answer.
-          dedupeKey: `bal:${b.id}:launch-not-started`,
+          dedupeKey: `bal:${b.id}:launch-not-started`, words: outcome === "no_quorum" ? (ratifying ? { key: "governance.tooFewRollSaid", params: {} } : { key: "governance.tooFewRollSaidWindowEnded", params: {} }) : { key: "governance.villageDidNotStart", params: { outcomeNote } },
         });
         return out;
       }
@@ -22160,7 +22160,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         body: ratifying ? RATIFY_WORDS.carriedBody(mergedConfig().project.name, startBefore.startedAt) : "Token issuance is open from today. Enough of the roll said yes, and nobody on it said no.",
         link: ballotLink(b),
         actorUserId: actorId,
-        dedupeKey: `bal:${b.id}:launch-carried`,
+        dedupeKey: `bal:${b.id}:launch-carried`, words: ratifying ? { key: "governance.villageStartedItsGame", params: { title: b.title } } : { key: "governance.villageStartedItsGameTokenIssuance", params: { title: b.title } },
       });
       /*
        * ON THE PUBLIC PULSE, and phrased as a fact about the village and not

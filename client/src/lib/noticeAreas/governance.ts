@@ -36,20 +36,6 @@ export const GOVERNANCE_NOTICE_WORDS = {
   "governance.launchVoteCarriedNamed": {
     title: msg({ message: "The launch vote carried, and the Game has not started: {title}", context: "notice governance, title" }),
   },
-  "governance.proposalApplied": {
-    title: msg({ message: "Your proposal was applied: {title}", context: "notice governance, title" }),
-  },
-  "governance.proposalAppliedQueuedNote": {
-    title: msg({ message: "Your proposal was applied: {title}", context: "notice governance, title" }),
-    body: msg({ message: "What the village mints changes at the next moon. Nothing is paid at a new rate inside the cycle it is already in.", context: "notice governance, body" }),
-  },
-  "governance.proposalQueuedNoNote": {
-    title: msg({ message: "Your proposal carried and is queued for the next moon: {title}", context: "notice governance, title" }),
-  },
-  "governance.proposalQueuedNote": {
-    title: msg({ message: "Your proposal carried and is queued for the next moon: {title}", context: "notice governance, title" }),
-    body: msg({ message: "What the village mints changes at the next moon. Nothing is paid at a new rate inside the cycle it is already in.", context: "notice governance, body" }),
-  },
   "governance.proposalWentVillageVote": {
     title: msg({ message: "Your proposal went to the village vote: {title}", context: "notice governance, title" }),
   },
@@ -66,6 +52,13 @@ export const GOVERNANCE_NOTICE_WORDS = {
   "governance.suggestedChange": {
     title: msg({ message: "{suggester} suggested a change to {label}", context: "notice governance, title" }),
     body: msg({ message: "It changes nothing until a holder accepts it. Accept, decline with a reason, or send it to a vote.", context: "notice governance, body" }),
+  },
+  "governance.tooFewRollSaid": {
+    title: msg({ message: "Too few on the roll said yes, so the Game has not started yet", context: "notice governance, title" }),
+  },
+  "governance.tooFewRollSaidWindowEnded": {
+    title: msg({ message: "Too few on the roll said yes, so the Game has not started yet", context: "notice governance, title" }),
+    body: msg({ message: "The window ended before enough of the roll had said yes. Nothing has changed and nothing is lost, and it can be asked again whenever they are more gathered.", context: "notice governance, body" }),
   },
   "governance.tooFewVillageVoted": {
     title: msg({ message: "Too few of the village voted: {title}", context: "notice governance, title" }),
@@ -154,6 +147,10 @@ export const GOVERNANCE_NOTICE_WORDS = {
     title: msg({ message: "The village did not carry this one: {title}", context: "notice governance, title" }),
     body: msg({ message: "{outcomeNote}\n\nThe role is held exactly as it was, and the village can ask again.", context: "notice governance, body" }),
   },
+  "governance.villageDidNotStart": {
+    title: msg({ message: "The village did not start its Game", context: "notice governance, title" }),
+    body: msg({ message: "A no was still standing when the window ended. {outcomeNote}\n\nEverything stays as it was, and the village can be asked again.", context: "notice governance, body" }),
+  },
   "governance.villageDidNotTake": {
     title: msg({ message: "The village did not take this one on: {title}", context: "notice governance, title" }),
     body: msg({ message: "{outcomeNote}\n\n  How votes are weighed is exactly as it was.", context: "notice governance, body" }),
@@ -169,6 +166,13 @@ export const GOVERNANCE_NOTICE_WORDS = {
   "governance.villageHolds": {
     title: msg({ message: "The village holds this now: {title}", context: "notice governance, title" }),
     body: msg({ message: "{who} looks after it from today. What that means: {what}.", context: "notice governance, body" }),
+  },
+  "governance.villageStartedItsGame": {
+    title: msg({ message: "The village started its Game: {title}", context: "notice governance, title" }),
+  },
+  "governance.villageStartedItsGameTokenIssuance": {
+    title: msg({ message: "The village started its Game: {title}", context: "notice governance, title" }),
+    body: msg({ message: "Token issuance is open from today. Enough of the roll said yes, and nobody on it said no.", context: "notice governance, body" }),
   },
   "governance.villageVoteDidNot": {
     title: msg({ message: "The village vote did not pass: {title}", context: "notice governance, title" }),

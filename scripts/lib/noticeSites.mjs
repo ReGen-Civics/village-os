@@ -17,10 +17,8 @@
  *              fromLedgerUnits(slug, n), arithmetic on those): it can be said as one message with `{name}` placeholders
  *   opaque     no English written in it at all (a variable, a helper's result, `String(message).slice(0, 140)`): a member's own
  *              words or words built elsewhere. A key may leave such a body to the stored text.
- *   branches   a ternary on a plain condition whose arms are each a whole sentence (a string, a template, or null): `cond ? "a" : "b"`.
- *              Its `words` branch on the same condition text, one key per arm (expandCases pairs them).
- *   complex    English is written in it, but not as one message: a ternary with an arm that is not a sentence, a condition that is
- *              not a plain read, `x ?? "Someone"`, a template that holds another template. Never guessed: listed, and done by hand.
+ *   complex    English is written in it, but not as one message: a ternary of two sentences, `x ?? "Someone"`, a template that
+ *              holds another template. Never guessed: listed, and done by hand, one key per branch.
  *
  * "SIMPLE" matters because the producer keeps writing its own English, and the key's `params` repeat each `${expr}` as
  * source text; an expression with a side effect or a branch could say two different things on its two evaluations.
@@ -76,6 +74,13 @@ export function isPureCondition(e) {
   return isSimple(e);
 }
 
+/** The same, for a condition's source text (a tree keeps only the text). */
+export function isPureConditionText(text) {
+  const sf = ts.createSourceFile("cond.ts", "(" + text + ");", ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const st = sf.statements[0];
+  return !!st && ts.isExpressionStatement(st) && isPureCondition(st.expression);
+}
+
 /** Any string or template literal under the node whose text has two letters in a row: English a person could read. */
 function holdsEnglish(node) {
   let found = false;
@@ -122,18 +127,49 @@ function holdsLiteral(n) {
   return ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusToken && (holdsLiteral(n.left) || holdsLiteral(n.right));
 }
 
+/**
+ * The BRANCHES of a part: a ternary is a tree whose leaves are what each branch writes; anything else is one leaf. A leaf looks
+ * through a trailing `.slice(0, N)` (a cut the producer applies to the English it writes), and keeps the pieces its English is
+ * written in even when an expression in it is not `simple` (kind "loose": no English in the expressions, but a call or a
+ * fallback such as `firstName(String(user.name ?? ""))`). A hand key may be proved against a loose leaf from source, because a
+ * person reads its params; the codemod, which writes params itself, still keys only static and template parts.
+ */
+export function treeOf(node, sf) {
+  if (!node) return { kind: "leaf", src: "", part: { kind: "absent", src: "" } };
+  const u = unwrap(node);
+  if (ts.isConditionalExpression(u)) return { kind: "if", cond: exprText(u.condition, sf), yes: treeOf(u.whenTrue, sf), no: treeOf(u.whenFalse, sf) };
+  const src = exprText(u, sf);
+  if (u.kind === ts.SyntaxKind.NullKeyword || (ts.isIdentifier(u) && u.text === "undefined")) return { kind: "leaf", src, part: { kind: "absent", src } };
+  let inner = u;
+  while (ts.isCallExpression(inner) && ts.isPropertyAccessExpression(inner.expression) && inner.expression.name.text === "slice" && inner.arguments.length >= 1 && inner.arguments.every((a) => ts.isNumericLiteral(a))) inner = unwrap(inner.expression.expression);
+  const pieces = flatten(inner);
+  const letters = pieces.some((p) => p.lit !== undefined && /[A-Za-z]/.test(p.lit));
+  const exprs = pieces.filter((p) => p.expr);
+  if (!letters || exprs.some((p) => holdsEnglish(p.expr))) return { kind: "leaf", src, part: { kind: "opaque", src, why: why(inner) } };
+  const pure = exprs.every((p) => isSimple(p.expr));
+  return {
+    kind: "leaf",
+    src,
+    part: {
+      kind: pure ? (exprs.length ? "template" : "static") : "loose",
+      src,
+      pieces: pieces.map((p) => (p.lit !== undefined ? { lit: p.lit } : { expr: exprText(p.expr, sf), node: p.expr })),
+    },
+  };
+}
+
 /** What a part of a notice (title or body) is, and the pieces it is written in. */
 export function partOf(node, sf) {
+  const part = partCore(node, sf);
+  part.tree = treeOf(node, sf);
+  return part;
+}
+
+function partCore(node, sf) {
   if (!node) return { kind: "absent", src: "" };
   const src = exprText(node, sf);
   const u = unwrap(node);
   if (u.kind === ts.SyntaxKind.NullKeyword || (ts.isIdentifier(u) && u.text === "undefined")) return { kind: "absent", src };
-  if (ts.isConditionalExpression(u) && isPureCondition(u.condition)) {
-    // `cond ? "a" : "b"`: each arm is a whole sentence, so each gets its own key (the hand pass: one key per branch).
-    const arms = [partOf(u.whenTrue, sf), partOf(u.whenFalse, sf)];
-    const readable = (a) => a.kind === "static" || a.kind === "template" || a.kind === "absent" || a.kind === "branches";
-    if (arms.every(readable) && arms.some((a) => a.kind !== "absent")) return { kind: "branches", src, cond: exprText(u.condition, sf), arms };
-  }
   const pieces = flatten(u);
   const letters = pieces.some((p) => p.lit !== undefined && /[A-Za-z]/.test(p.lit));
   const exprs = pieces.filter((p) => p.expr);
@@ -156,9 +192,38 @@ function why(u) {
   return "other";
 }
 
-/** `{ key: "area.slug", params: { a: expr } }` read from an object literal, or why it cannot be read. */
-function readWordsObject(init, sf) {
+/**
+ * `{ key: "area.slug", params: { a: expr } }` read from an object literal, or why it cannot be read. A ternary of such objects
+ * (`cond ? { key, params } : { key, params }`, nested as far as the producer branches) is read as a tree: each leaf is one whole
+ * sentence's key, and `tree` holds the branches in the producer's own order, so the gate can pair each with the English it says.
+ */
+function readWords(prop, sf) {
+  if (!ts.isPropertyAssignment(prop)) return { ok: false, why: "words is not a plain property" };
+  const init = unwrap(prop.initializer);
+  if (ts.isConditionalExpression(init)) {
+    const branch = (n) => {
+      const x = unwrap(n);
+      if (ts.isConditionalExpression(x)) {
+        const yes = branch(x.whenTrue);
+        const no = branch(x.whenFalse);
+        if (yes.ok === false) return yes;
+        if (no.ok === false) return no;
+        return { kind: "if", cond: exprText(x.condition, sf), yes, no };
+      }
+      const r = ts.isObjectLiteralExpression(x) ? readWordsObject(x, sf) : { ok: false, why: "a branch of words is not an object literal" };
+      return r.ok === false ? r : { kind: "leaf", ...r };
+    };
+    const tree = branch(init);
+    if (tree.ok === false) return tree;
+    return { ok: true, conditional: true, key: null, keySrc: "(a ternary of keys)", params: [], tree, start: prop.getStart(sf), end: prop.end };
+  }
   if (!ts.isObjectLiteralExpression(init)) return { ok: false, why: "words is not an object literal" };
+  const r = readWordsObject(init, sf);
+  if (r.ok === false) return r;
+  return { ...r, tree: { kind: "leaf", ...r }, start: prop.getStart(sf), end: prop.end };
+}
+
+function readWordsObject(init, sf) {
   let key = null;
   let keySrc = null;
   let params = null;
@@ -179,53 +244,6 @@ function readWordsObject(init, sf) {
   if (params === null) return { ok: false, why: "words.params is not an object literal" };
   // `key` is null when the key is built (a template over an audience): only the four hand-written keys are sent that way.
   return { ok: true, key, keySrc, params };
-}
-
-/** A words value: an object literal, or `cond ? words : words` (one key per branch of a title or body that branches on `cond`). */
-function readWordsValue(init, sf) {
-  const u = unwrap(init);
-  if (ts.isConditionalExpression(u)) {
-    if (!isPureCondition(u.condition)) return { ok: false, why: "words branches on a condition that is not a plain read" };
-    const arms = [readWordsValue(u.whenTrue, sf), readWordsValue(u.whenFalse, sf)];
-    const bad = arms.find((a) => !a.ok);
-    return bad ? bad : { ok: true, tree: { cond: exprText(u.condition, sf), arms } };
-  }
-  return readWordsObject(u, sf);
-}
-
-function readWords(prop, sf) {
-  if (!ts.isPropertyAssignment(prop)) return { ok: false, why: "words is not a plain property" };
-  const w = readWordsValue(prop.initializer, sf);
-  return w.ok ? { ...w, start: prop.getStart(sf), end: prop.end } : w;
-}
-
-/**
- * The cases a producer's `words` stand for: one { words, title, body } per leaf. A producer whose title or body branches on a
- * condition (`outcome === "no_quorum" ? "a" : "b"`) has `words` that branch on the SAME condition text, one key per arm, and each
- * arm's key is held to that arm's whole sentence. A title and a body that branch on different conditions are followed one inside
- * the other. Words that branch where neither does, and a title that branches where the words do not, are problems, by name.
- */
-export function expandCases(site) {
-  const problems = [];
-  const cases = [];
-  const walk = (w, t, b) => {
-    if (w.tree) {
-      const c = w.tree.cond;
-      const tb = t.kind === "branches" && t.cond === c;
-      const bb = b.kind === "branches" && b.cond === c;
-      if (!tb && !bb) {
-        problems.push(`the words branch on \`${c}\`, but neither the title nor the body does`);
-        return;
-      }
-      walk(w.tree.arms[0], tb ? t.arms[0] : t, bb ? b.arms[0] : b);
-      walk(w.tree.arms[1], tb ? t.arms[1] : t, bb ? b.arms[1] : b);
-    } else if (t.kind === "branches" || b.kind === "branches") {
-      const x = t.kind === "branches" ? ["title", t] : ["body", b];
-      problems.push(`the ${x[0]} branches on \`${x[1].cond}\` and these words do not follow it: give each branch its own key`);
-    } else cases.push({ words: w, title: t, body: b });
-  };
-  if (site.words?.ok) walk(site.words, site.title, site.body);
-  return { cases, problems };
 }
 
 const propOf = (obj, name) => obj.properties.find((p) => (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) && p.name.getText() === name);

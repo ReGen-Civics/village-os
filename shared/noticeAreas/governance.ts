@@ -17,15 +17,13 @@ export const GOVERNANCE_NOTICE_KEYS = {
   "governance.keyLandsHoursUnless": { type: "governance", values: { coolingHours: "count", what: "text", name: "text" } },
   "governance.launchVoteCarried": { type: "governance", values: {} },
   "governance.launchVoteCarriedNamed": { type: "governance", values: { title: "text" } },
-  "governance.proposalApplied": { type: "governance", values: { title: "text" } },
-  "governance.proposalAppliedQueuedNote": { type: "governance", values: { title: "text" } },
-  "governance.proposalQueuedNoNote": { type: "governance", values: { title: "text" } },
-  "governance.proposalQueuedNote": { type: "governance", values: { title: "text" } },
   "governance.proposalWentVillageVote": { type: "governance", values: { title: "text" } },
   "governance.proposedTurning": { type: "governance", values: { proposerFirstName: "text", what: "text" } },
   "governance.roleCarriesIntoNext": { type: "governance", values: {} },
   "governance.sponsoredProposal": { type: "governance", values: { name: "text" } },
   "governance.suggestedChange": { type: "governance", values: { suggester: "text", label: "text" } },
+  "governance.tooFewRollSaid": { type: "governance", values: {} },
+  "governance.tooFewRollSaidWindowEnded": { type: "governance", values: {} },
   "governance.tooFewVillageVoted": { type: "governance", values: { title: "text" } },
   "governance.tooFewVillageVotedChange": { type: "governance", values: { title: "text" } },
   "governance.tooFewVillageVotedHowVotes": { type: "governance", values: { title: "text", outcomeNote: "text" } },
@@ -48,10 +46,13 @@ export const GOVERNANCE_NOTICE_KEYS = {
   "governance.villageDidNotCarrySeat": { type: "governance", values: { title: "text", outcomeNote: "text" } },
   "governance.villageDidNotCarryStatementStands": { type: "governance", values: { title: "text", outcomeNote: "text" } },
   "governance.villageDidNotCarryUnseat": { type: "governance", values: { title: "text", outcomeNote: "text" } },
+  "governance.villageDidNotStart": { type: "governance", values: { outcomeNote: "text" } },
   "governance.villageDidNotTake": { type: "governance", values: { title: "text", outcomeNote: "text" } },
   "governance.villageDidNotTakeTransfer": { type: "governance", values: { title: "text", outcomeNote: "text" } },
   "governance.villageHandedBack": { type: "governance", values: { title: "text", what: "text" } },
   "governance.villageHolds": { type: "governance", values: { title: "text", who: "text", what: "text" } },
+  "governance.villageStartedItsGame": { type: "governance", values: { title: "text" } },
+  "governance.villageStartedItsGameTokenIssuance": { type: "governance", values: { title: "text" } },
   "governance.villageVoteDidNot": { type: "governance", values: { title: "text" } },
   "governance.voteDidNotPass": { type: "governance", values: { title: "text" } },
 } as const satisfies Record<string, NoticeKeyDef>;
@@ -82,20 +83,6 @@ export const GOVERNANCE_NOTICE_MESSAGES = {
   "governance.launchVoteCarriedNamed": {
     title: { message: "The launch vote carried, and the Game has not started: {title}", context: "notice governance, title" },
   },
-  "governance.proposalApplied": {
-    title: { message: "Your proposal was applied: {title}", context: "notice governance, title" },
-  },
-  "governance.proposalAppliedQueuedNote": {
-    title: { message: "Your proposal was applied: {title}", context: "notice governance, title" },
-    body: { message: "What the village mints changes at the next moon. Nothing is paid at a new rate inside the cycle it is already in.", context: "notice governance, body" },
-  },
-  "governance.proposalQueuedNoNote": {
-    title: { message: "Your proposal carried and is queued for the next moon: {title}", context: "notice governance, title" },
-  },
-  "governance.proposalQueuedNote": {
-    title: { message: "Your proposal carried and is queued for the next moon: {title}", context: "notice governance, title" },
-    body: { message: "What the village mints changes at the next moon. Nothing is paid at a new rate inside the cycle it is already in.", context: "notice governance, body" },
-  },
   "governance.proposalWentVillageVote": {
     title: { message: "Your proposal went to the village vote: {title}", context: "notice governance, title" },
   },
@@ -112,6 +99,13 @@ export const GOVERNANCE_NOTICE_MESSAGES = {
   "governance.suggestedChange": {
     title: { message: "{suggester} suggested a change to {label}", context: "notice governance, title" },
     body: { message: "It changes nothing until a holder accepts it. Accept, decline with a reason, or send it to a vote.", context: "notice governance, body" },
+  },
+  "governance.tooFewRollSaid": {
+    title: { message: "Too few on the roll said yes, so the Game has not started yet", context: "notice governance, title" },
+  },
+  "governance.tooFewRollSaidWindowEnded": {
+    title: { message: "Too few on the roll said yes, so the Game has not started yet", context: "notice governance, title" },
+    body: { message: "The window ended before enough of the roll had said yes. Nothing has changed and nothing is lost, and it can be asked again whenever they are more gathered.", context: "notice governance, body" },
   },
   "governance.tooFewVillageVoted": {
     title: { message: "Too few of the village voted: {title}", context: "notice governance, title" },
@@ -200,6 +194,10 @@ export const GOVERNANCE_NOTICE_MESSAGES = {
     title: { message: "The village did not carry this one: {title}", context: "notice governance, title" },
     body: { message: "{outcomeNote}\n\nThe role is held exactly as it was, and the village can ask again.", context: "notice governance, body" },
   },
+  "governance.villageDidNotStart": {
+    title: { message: "The village did not start its Game", context: "notice governance, title" },
+    body: { message: "A no was still standing when the window ended. {outcomeNote}\n\nEverything stays as it was, and the village can be asked again.", context: "notice governance, body" },
+  },
   "governance.villageDidNotTake": {
     title: { message: "The village did not take this one on: {title}", context: "notice governance, title" },
     body: { message: "{outcomeNote}\n\n  How votes are weighed is exactly as it was.", context: "notice governance, body" },
@@ -215,6 +213,13 @@ export const GOVERNANCE_NOTICE_MESSAGES = {
   "governance.villageHolds": {
     title: { message: "The village holds this now: {title}", context: "notice governance, title" },
     body: { message: "{who} looks after it from today. What that means: {what}.", context: "notice governance, body" },
+  },
+  "governance.villageStartedItsGame": {
+    title: { message: "The village started its Game: {title}", context: "notice governance, title" },
+  },
+  "governance.villageStartedItsGameTokenIssuance": {
+    title: { message: "The village started its Game: {title}", context: "notice governance, title" },
+    body: { message: "Token issuance is open from today. Enough of the roll said yes, and nobody on it said no.", context: "notice governance, body" },
   },
   "governance.villageVoteDidNot": {
     title: { message: "The village vote did not pass: {title}", context: "notice governance, title" },

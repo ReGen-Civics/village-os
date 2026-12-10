@@ -3533,6 +3533,12 @@ msgstr "Abierto desde el pago que indica {agent}: {usd} al mes. Antes: {before}.
 msgid "These quests are held until the village decides, in a vote that closes {closes}. The pot keeps their money for them until then."
 msgstr "Estas misiones quedan en espera hasta que la aldea decida, en una votación que cierra {closes}. El fondo les guarda el dinero hasta entonces."
 
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/session.ts
+msgctxt "notice session, title"
+msgid "The night is over on a proposal in \"{title}\"."
+msgstr "Terminó la noche para pensar una propuesta en “{title}”."
+
 # needs-native-review: the Treasury, a desk's line, 27 Nov 2026
 #: client/src/pages/GovernanceTreasury.tsx
 msgctxt "treasury: a desk"
@@ -11108,6 +11114,12 @@ msgctxt "BridgePanel, p"
 msgid "Handed to a role ({0})"
 msgstr "Entregado a un rol ({0})"
 
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/quest.ts
+msgctxt "notice quest, body"
+msgid "The claim was declined or cleared. The quest is open again."
+msgstr "El reclamo fue rechazado o retirado. La misión está abierta otra vez."
+
 # needs-native-review: the applicant flow's dials, 27 Nov 2026
 #: client/src/pages/gameMechanicsDialWords4.ts
 msgctxt "game variable org.nudge_book_days, label"
@@ -13277,6 +13289,12 @@ msgctxt "Home, shown when the card did not load"
 msgid "This did not load. Try again in a moment."
 msgstr "Esto no cargó. Intente de nuevo en un momento."
 
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/session.ts
+msgctxt "notice session, title"
+msgid "Your agenda item was resolved in \"{sessionTitle}\""
+msgstr "Su punto de agenda se resolvió en “{sessionTitle}”"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/approvals/ApprovalInbox.tsx
 msgctxt "approval inbox"
@@ -13441,6 +13459,12 @@ msgstr "Círculo"
 msgctxt "ArchetypesPanel, h3"
 msgid "Character classes"
 msgstr "Clases de personaje"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/comms.ts
+msgctxt "notice comms, title"
+msgid "{title} has ended. Write the recap while it is fresh."
+msgstr "{title} terminó. Escriba el resumen mientras está fresco."
 
 # needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
 #: client/src/components/admin/comms/CommsSetupEditors.tsx
@@ -15439,6 +15463,12 @@ msgstr "Páginas abiertas"
 msgctxt "CommsPeople, aria-label"
 msgid "Search by address or name"
 msgstr "Buscar por dirección o nombre"
+
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/moon.ts
+msgctxt "notice moon, title"
+msgid "Token pay was approved by the only person who could"
+msgstr "El pago en tokens lo aprobó la única persona que podía hacerlo"
 
 # needs-native-review: the proposal wizard, 26 Nov 2026
 #: client/src/components/governance/wizardWords.ts
@@ -18392,6 +18422,12 @@ msgctxt "admin typography: what the headings font is for"
 msgid "The village's voice at full volume."
 msgstr "La voz de la aldea a todo volumen."
 
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/hidden.ts
+msgctxt "notice hidden, body"
+msgid "Enough of your places are vouched for. Every place the members have logged is yours to explore."
+msgstr "Ya hay suficientes lugares suyos con aval. Todos los lugares que han registrado los miembros son suyos para explorar."
+
 # needs-native-review: the brief form, 2026-12-08
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
 msgctxt "greenhouse dial card, at an empty default, brief"
@@ -20097,6 +20133,12 @@ msgctxt "four ways to build: a venture, what you bring"
 msgid "Your business, your experience and what you invest in it."
 msgstr "Su negocio, su experiencia y lo que invierte en él."
 
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, title"
+msgid "You both said yes"
+msgstr "Ambos dijeron que sí"
+
 # needs-native-review: the places fold, 26 Nov 2026
 #: client/src/components/places/PlaceGallery.tsx
 msgctxt "place page"
@@ -20816,6 +20858,12 @@ msgstr "Capital {0}"
 msgctxt "powers, for a visitor, the role has no holder yet"
 msgid "This sits with the {who} role, which is open for now."
 msgstr "Esto corresponde al rol {who}, que por ahora está abierto."
+
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/ask.ts
+msgctxt "notice ask, title"
+msgid "{name} asked you something"
+msgstr "{name} le preguntó algo"
 
 # needs-native-review: hard-coded English made translatable (p2b-s1), 7 Dec 2026
 #: client/src/lib/serverWords/families/circle.ts
@@ -24973,6 +25021,12 @@ msgctxt "player card, no purpose"
 msgid "No purpose written yet"
 msgstr "Aún no hay propósito escrito"
 
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/calendar.ts
+msgctxt "notice calendar, body"
+msgid "You were next in line, so the seat is yours. The calendar has the details."
+msgstr "Usted seguía en la fila, así que el lugar es suyo. El calendario tiene los detalles."
+
 #: client/src/components/admin/store/PayView.tsx
 msgctxt "the Store, pay: the notice the route sends"
 msgid "The village marked your cash as paid"
@@ -25303,6 +25357,12 @@ msgstr "Título"
 msgctxt "moon recap: MOON_WORDS: newRole"
 msgid "A role that should exist"
 msgstr "Un rol que debería existir"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/stays.ts
+msgctxt "notice stays, body"
+msgid "Nightly credits have stopped posting. Please settle up with the stewards."
+msgstr "Los créditos nocturnos dejaron de acreditarse. Por favor, salde su cuenta con los custodios."
 
 # needs-native-review: the menu by membership, a folder, 27 Nov 2026
 #: client/src/config/navWords.ts
@@ -26910,6 +26970,12 @@ msgctxt "public profile, accessible name of the badge flower"
 msgid "{firstName}'s badges, {0} shown on their card. Open the roster."
 msgstr "Insignias de {firstName}, {0} a la vista en su tarjeta. Abrir la lista completa."
 
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/session.ts
+msgctxt "notice session, title"
+msgid "Your agenda item was dismissed in \"{sessionTitle}\""
+msgstr "Su punto de agenda se descartó en “{sessionTitle}”"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/roleCard/rewardWords.ts
 msgctxt "role card rewards: the footnote, the contribution token and credits"
@@ -27143,6 +27209,12 @@ msgctxt "constitution law \"Money flows in, never out\", plain"
 msgid "Real money can buy the village's credit tokens, but no token can ever be sold back for money. There is no cash-out path, and adding one is not a setting: it is what keeps village credits from becoming securities."
 msgstr "Con dinero real se pueden comprar las fichas de crédito de la aldea, pero ninguna ficha se puede volver a vender por dinero. No existe un camino para retirar efectivo, y agregar uno no es un ajuste: es lo que evita que los créditos de la aldea se vuelvan valores bursátiles."
 
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, body"
+msgid "No hurry. It returns to the pool on its own if you let it be."
+msgstr "Sin prisa. Si usted la deja pasar, regresa sola al grupo."
+
 # needs-native-review: first pass, merge, 24 Nov 2026
 #. placeholder {0}: goals.length
 #: client/src/pages/SeasonalFestivals.tsx
@@ -27335,6 +27407,12 @@ msgstr "Activado, las propuestas enviadas al círculo ancla para consentimiento 
 msgctxt "go live plan, account or tool railway, what it costs"
 msgid "Railway charges for what a deployment uses. This repository records no figure, so read Railway's own pricing before you commit to it."
 msgstr "Railway cobra por lo que usa un despliegue. Este repositorio no registra ninguna cifra, así que lea los precios de Railway antes de comprometerse."
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/moderation.ts
+msgctxt "notice moderation, title"
+msgid "A photograph on the map was flagged for review"
+msgstr "Se marcó para revisión una fotografía en el mapa"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -27790,6 +27868,12 @@ msgstr "Unidad de tiempo"
 msgctxt "content editor, legal and tax section, label of the jurisdictionOverview heading box"
 msgid "Heading over the legal and tax section"
 msgstr "Título sobre la sección legal y de impuestos"
+
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/moon.ts
+msgctxt "notice moon, body"
+msgid "{who} approved their own change to {line}, {units, number}, as the only Treasurer or founder who could."
+msgstr "{who} aprobó su propio cambio en {line}, {units, number}, como la única persona tesorera o fundadora que podía hacerlo."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/OrgChartTab.tsx
@@ -29385,6 +29469,12 @@ msgstr "traían una dirección de correo electrónico"
 msgctxt "four ways to build: a role"
 msgid "Join the Core Team"
 msgstr "Únase al equipo central"
+
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/moon.ts
+msgctxt "notice moon, title"
+msgid "Your token pay for this moon changed"
+msgstr "Su pago en tokens de esta luna cambió"
 
 # needs-native-review: hard-coded English made translatable (a11), 7 Dec 2026
 #: client/src/pages/ProjectHistory.tsx
@@ -31339,6 +31429,12 @@ msgctxt "sera changes"
 msgid "Showing {shownCount}: {shownWords}"
 msgstr "Mostrando {shownCount}: {shownWords}"
 
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/ask.ts
+msgctxt "notice ask, title"
+msgid "{name} did what you asked"
+msgstr "{name} hizo lo que usted le pidió"
+
 # needs-native-review: the rows of /admin/review, 25 Nov 2026
 #: client/src/components/reviewInbox/sourceWords.ts
 msgctxt "review inbox: a row, what it is"
@@ -31710,6 +31806,12 @@ msgstr "Hay un PDF cargado"
 msgctxt "profile save, error when the server gave no reason"
 msgid "Update failed"
 msgstr "No se pudo actualizar"
+
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/moon.ts
+msgctxt "notice moon, title"
+msgid "{name} thanked you in their moon recap."
+msgstr "{name} le agradeció en su resumen de luna."
 
 # needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
 #: client/src/components/admin/fire/FixCard.tsx
@@ -35315,6 +35417,12 @@ msgctxt "vote agreement bar, spoken reading, exactly on the line of a strict vot
 msgid "Agreement is resting exactly on {needs}, and this vote needs more than that"
 msgstr "El acuerdo está justo en {needs}, y esta votación necesita más que eso"
 
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/library.ts
+msgctxt "notice library, title"
+msgid "{award} library credit(s) for your donation, thank you"
+msgstr "{award} crédito(s) de biblioteca por su donación, gracias"
+
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: MY_MOON_WORDS: carriedTimes"
@@ -38344,6 +38452,12 @@ msgstr "Un rol o una insignia abren estos. Ninguna cantidad de avance los alcanz
 msgid "You hold the village's story, so you can write these lines. Anyone can read them, signed in or not."
 msgstr "Usted cuida la historia de la aldea, así que puede escribir estas líneas. Cualquier persona puede leerlas, con o sin sesión iniciada."
 
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/task.ts
+msgctxt "notice task, title"
+msgid "Asked by {requestedBy}: {title}"
+msgstr "Solicitado por {requestedBy}: {title}"
+
 # needs-native-review: hard-coded English made translatable (a02), 7 Dec 2026
 #: client/src/components/admin/PlayersTab.tsx
 msgctxt "players tab, confirm before deleting a player"
@@ -38367,6 +38481,12 @@ msgstr "{n} tareas quedaron con roles que nadie ocupa."
 msgctxt "EventsAdminPanel, button that shows a gathering's answers"
 msgid "Answers"
 msgstr "Respuestas"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/badge.ts
+msgctxt "notice badge, title"
+msgid "What \"{name}\" carries has changed"
+msgstr "Lo que lleva “{name}” ha cambiado"
 
 # needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
 #: client/src/components/geneKeys/GeneKeysLines.tsx
@@ -38891,6 +39011,12 @@ msgstr "Sus acompañantes"
 msgctxt "role card panels: pasteLabel"
 msgid "Your role description, or a role card"
 msgstr "Su descripción del rol, o una tarjeta de rol"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/quest.ts
+msgctxt "notice quest, body"
+msgid "Your next step, who to talk to and your crew link are on the quest."
+msgstr "Su próximo paso, con quién hablar y el enlace de su cuadrilla están en la misión."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/proposals/ChangeCard.tsx
@@ -42769,6 +42895,12 @@ msgctxt "SeatHistory, p"
 msgid "{0} is the first person on this role's record."
 msgstr "{0} es la primera persona en el registro de este rol."
 
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/moon.ts
+msgctxt "notice moon, title"
+msgid "A member answered a change to their token pay"
+msgstr "Una persona respondió a un cambio en su pago en tokens"
+
 # needs-native-review: new words, 20 Nov 2026
 #: client/src/components/admin/CompareTab.tsx
 msgctxt "admin compare"
@@ -43239,6 +43371,12 @@ msgstr "Quien lo reportó todavía no dijo si quedó arreglado."
 msgctxt "server message: village brain admin"
 msgid "There is nothing written there yet"
 msgstr "Todavía no hay nada escrito ahí"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/stays.ts
+msgctxt "notice stays, title"
+msgid "{amount} stay credit(s) arrived, see you soon"
+msgstr "Llegaron {amount} crédito(s) de estadía, hasta pronto"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -45364,6 +45502,12 @@ msgstr "Revisando cómo unirte..."
 msgctxt "set password form, submit button while saving"
 msgid "Saving…"
 msgstr "Guardando…"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/quest.ts
+msgctxt "notice quest, title"
+msgid "You took on {title}"
+msgstr "Usted tomó {title}"
 
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/admin/MapChipsPanel.tsx
@@ -48411,6 +48555,12 @@ msgctxt "places page"
 msgid "This village keeps its photos for members."
 msgstr "Esta aldea guarda sus fotos para sus miembros."
 
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/task.ts
+msgctxt "notice task, body"
+msgid "\"{quote}\", suggested for {role}. Once it is accepted it is offered on your board, where you accept it or hand it on; nothing happens on its own."
+msgstr "“{quote}”, sugerida para {role}. Una vez aceptada, se ofrece en su tablero, donde usted la acepta o la pasa a otra persona; nada sucede por sí solo."
+
 # needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
 #: client/src/lib/serverWords/families/vouch.ts
 msgctxt "server message: vouches"
@@ -49742,6 +49892,12 @@ msgstr "Esta pregunta {0}."
 msgctxt "time poll, toast after saving the vote's settings"
 msgid "Saved"
 msgstr "Guardado"
+
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/session.ts
+msgctxt "notice session, title"
+msgid "{asker} decided, after asking for your advice"
+msgstr "{asker} decidió, después de pedirle su consejo"
 
 # needs-native-review: hard-coded English made translatable (a03), 7 Dec 2026
 #: client/src/components/admin/SaberraSyncSchedule.tsx
@@ -61670,6 +61826,12 @@ msgctxt "module library, copy the agent text"
 msgid "Copy for your agent"
 msgstr "Copiar para su agente"
 
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/ask.ts
+msgctxt "notice ask, title"
+msgid "{name} says this one is not theirs"
+msgstr "{name} dice que esto no le toca"
+
 #: client/src/components/admin/hall/HallFormCard.tsx
 msgctxt "admin garden, the Hall's form card: a refusal"
 msgid "That did not save. The form is still here."
@@ -68375,6 +68537,12 @@ msgstr "Elija la meta de la aldea a la que sirve su trabajo."
 msgctxt "EventsAdminPanel, p"
 msgid "No slots declared yet."
 msgstr "Todavía no hay espacios declarados."
+
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/ask.ts
+msgctxt "notice ask, title"
+msgid "{name} is stuck until you do something"
+msgstr "{name} no puede avanzar hasta que usted haga algo"
 
 # needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
 #: client/src/lib/serverWords/families/ballot.ts
@@ -84701,6 +84869,12 @@ msgctxt "the Tower, automatic, Turn off in one line, brief"
 msgid "Stops it. Nobody told."
 msgstr "Lo detiene. Nadie se entera."
 
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/stays.ts
+msgctxt "notice stays, title"
+msgid "{credits} stay credit(s) added to your balance"
+msgstr "Se agregaron {credits} crédito(s) de estadía a su saldo"
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #. placeholder {0}: e.name
 #: client/src/components/admin/PortalVisitorsTab.tsx
@@ -87615,6 +87789,12 @@ msgstr "Correos del camino"
 msgctxt "open proposal decide: invitationSent"
 msgid "The invitation went to them by email on {when}."
 msgstr "La invitación le llegó por correo el {when}."
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/rite.ts
+msgctxt "notice rite, title"
+msgid "{name} asked to join with your code"
+msgstr "{name} pidió unirse con su código"
 
 # needs-native-review: role card rows and the module builder's steps, 26 Nov 2026
 #: client/src/components/modules/builderWords.ts
@@ -92791,6 +92971,12 @@ msgctxt "the Store, thanks for fixes: the settings' heading"
 msgid "Settings"
 msgstr "Ajustes"
 
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/badge.ts
+msgctxt "notice badge, title"
+msgid "Your warning “{badgeName}” has expired, restrictions lifted"
+msgstr "Su advertencia “{badgeName}” venció y se levantaron las restricciones"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/SeatSettingsFields.tsx
 msgctxt "SeatSettingsFields, label"
@@ -92868,6 +93054,12 @@ msgstr "Fondo colectivo"
 msgctxt "keep the document, do not delete"
 msgid "Keep it"
 msgstr "Conservarlo"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/library.ts
+msgctxt "notice library, title"
+msgid "\"{itemName}\" was due {daysOver} day(s) ago, bring it home"
+msgstr "\"{itemName}\" debía regresar hace {daysOver} día(s), llévelo de vuelta"
 
 # needs-native-review: Pull a card, today's card, 27 Nov 2026
 #: client/src/pages/TodayCard.tsx
@@ -97999,6 +98191,12 @@ msgctxt "guide feedback: what the guide heard, a screenshot"
 msgid "With your screenshot."
 msgstr "Con su captura de pantalla."
 
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, body"
+msgid "Someone here may be a good match. Read why, then say yes or not now."
+msgstr "Alguien aquí puede ser una buena coincidencia. Lea por qué y luego diga que sí o que ahora no."
+
 # needs-native-review: the connector's agenda line, in the lead's words, 7 Dec 2026
 #: client/src/pages/OAuthAuthorize.tsx
 msgctxt "agent sign-in page, what a tool may do, one line per permission"
@@ -99699,6 +99897,12 @@ msgstr "Una anulación pide el umbral más alto que trae esta plataforma."
 msgctxt "outside service review, a kind of difference, starting a sentence"
 msgid "Roles"
 msgstr "Roles"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/quest.ts
+msgctxt "notice quest, title"
+msgid "A steward said no to your quest idea"
+msgstr "Un custodio dijo que no a su idea de misión"
 
 # needs-native-review: circle consent between meetings, 30 Nov 2026
 #: client/src/pages/ConsentNew.tsx
@@ -102178,6 +102382,12 @@ msgctxt "ArchetypesPanel, screen reader note after a class moved"
 msgid "{0} is now number {1} of {2}"
 msgstr "{0} ahora es el número {1} de {2}"
 
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/session.ts
+msgctxt "notice session, title"
+msgid "An agenda item you added was taken up"
+msgstr "Se trató un punto de agenda que usted agregó"
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/roleEdit/SeraPanel.tsx
 msgctxt "role editor sera"
@@ -103343,6 +103553,12 @@ msgstr "Eso no se guardó."
 msgctxt "Agents section, which agent acted: a person's connector"
 msgid "{name}'s own connector"
 msgstr ""
+
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/task.ts
+msgctxt "notice task, title"
+msgid "Due today: {title}"
+msgstr "Para hoy: {title}"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: asksFor(unplaced)
@@ -106774,6 +106990,12 @@ msgctxt "task board: waitingCard.count"
 msgid "{n, plural, one {One task waits on you.} other {# tasks wait on you.}}"
 msgstr "{n, plural, one {Una tarea le espera.} other {# tareas le esperan.}}"
 
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, title"
+msgid "Your intent is about to rest"
+msgstr "Su intención está por descansar"
+
 # needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
 #: client/src/lib/serverWords/families/recording.ts
 msgctxt "server message: recording"
@@ -107388,6 +107610,12 @@ msgstr "Fijado en la plataforma"
 #: client/src/components/admin/AgentFullAccessPanel.tsx
 msgid "Off. Agents reach only the paths listed below and the changes approved one by one."
 msgstr "Desactivado. Los agentes solo llegan a las rutas de la lista de abajo y a los cambios aprobados uno por uno."
+
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/calendar.ts
+msgctxt "notice calendar, title"
+msgid "Pick a time for {title}"
+msgstr "Elija una hora para {title}"
 
 # needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
 #: client/src/components/power/roleSheetMirror.ts
@@ -118515,6 +118743,12 @@ msgctxt "sera answers"
 msgid "including {n} roles inside {name}"
 msgstr "incluidos {n} roles dentro de {name}"
 
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/session.ts
+msgctxt "notice session, title"
+msgid "Your item is on the agenda of \"{sessionTitle}\""
+msgstr "Su punto está en la agenda de “{sessionTitle}”"
+
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
 #~ msgctxt "stage, an investors group"
@@ -122319,6 +122553,12 @@ msgctxt "go live plan, how much something is needed: required"
 msgid "Required"
 msgstr "Obligatorio"
 
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/quest.ts
+msgctxt "notice quest, title"
+msgid "Your quest idea is on the board"
+msgstr "Su idea de misión está en el tablero"
+
 # needs-native-review: the Start the Game vote of a village already issuing, 28 Nov 2026
 #: client/src/components/road/VoteHere.tsx
 #: client/src/pages/JourneyToLaunch.tsx
@@ -124809,6 +125049,12 @@ msgctxt "Wallet, p"
 msgid "One room, one ledger: every token the village lives by leaves its thread here, the way roots share water under a forest floor."
 msgstr "Un solo cuarto, un solo libro: cada token con el que vive la aldea deja aquí su hilo, como las raíces comparten agua bajo el suelo del bosque."
 
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/moderation.ts
+msgctxt "notice moderation, title"
+msgid "Someone asked for a photograph of themselves to come down"
+msgstr "Alguien pidió que se retire una fotografía suya"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/yourList/ErasePrepPanel.tsx
 msgctxt "ErasePrepPanel, button"
@@ -125695,6 +125941,12 @@ msgstr "{n} tareas que usted pasó están listas."
 msgctxt "conversation notes: cancel the delete"
 msgid "Keep it"
 msgstr "Conservarla"
+
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/calendar.ts
+msgctxt "notice calendar, title"
+msgid "A spot opened: {title}"
+msgstr "Se abrió un lugar: {title}"
 
 # needs-native-review: hard-coded English made translatable (m02), 7 Dec 2026
 #: client/src/components/WalletCard.tsx
@@ -128281,6 +128533,12 @@ msgstr "Leyendo la lista."
 msgctxt "Spring plot, the guide's lines at the DNS stones step"
 msgid "Come back later, or check the sky now. Everything you planted stays planted."
 msgstr "Vuelva más tarde, o revise el cielo ahora. Todo lo que sembró sigue sembrado."
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/hidden.ts
+msgctxt "notice hidden, title"
+msgid "Your map is open"
+msgstr "Su mapa está abierto"
 
 # needs-native-review: fold of Game Mechanics into How we work together, QA round 1, 27 Nov 2026
 #: client/src/pages/GovernanceNow.tsx
@@ -139015,6 +139273,12 @@ msgctxt "review inbox: a row, the door"
 msgid "Read the proposal"
 msgstr "Leer la propuesta"
 
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/moderation.ts
+msgctxt "notice moderation, title"
+msgid "Your report has been reviewed"
+msgstr "Su reporte fue revisado"
+
 # needs-native-review: Governance Now, 2026-11-26
 #: client/src/components/governance/now/GovernanceTabs.tsx
 #~ msgctxt "governance: a view"
@@ -139986,6 +140250,12 @@ msgctxt "server message: several places"
 msgid "The applications could not be read just now. Try again in a moment."
 msgstr "No se pudieron leer las solicitudes ahora mismo. Intente de nuevo en un momento."
 
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/task.ts
+msgctxt "notice task, title"
+msgid "From the call: {description}"
+msgstr "Desde la llamada: {description}"
+
 # needs-native-review: fold 3 (#1857) in the menu, the same words as its page title, 27 Nov 2026
 #: client/src/config/navWords.ts
 msgctxt "site menu"
@@ -140082,6 +140352,12 @@ msgstr "septiembre"
 msgctxt "server message: saberra"
 msgid "The sync stopped on an error in this village's server."
 msgstr "La sincronización se detuvo por un error en el servidor de esta aldea."
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, body"
+msgid "The thread is open. Say hello in your own words."
+msgstr "El hilo está abierto. Salude con sus propias palabras."
 
 # needs-native-review: Game Mechanics search, every match over every dial, 28 Nov 2026
 #. placeholder {0}: matched.length
@@ -141272,6 +141548,12 @@ msgctxt "moon recap: ADMIN_WORDS: rhythm.cycleId"
 msgid "Moon (cycle id)"
 msgstr "Luna (identificador de ciclo)"
 
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/task.ts
+msgctxt "notice task, title"
+msgid "Due on {dueOn}: {title}"
+msgstr "Para el {dueOn}: {title}"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/HiddenMap.tsx
 msgctxt "hidden map page"
@@ -141864,6 +142146,12 @@ msgid "FORGET {0}. This ends every holding in their name and erases their name a
 msgstr "OLVIDAR A {0}. Esto termina todas las titularidades a su nombre y borra su nombre y sus notas del historial de este rol, incluidas las entradas pasadas. No se puede deshacer.\n"
 "\n"
 "Escriba su nombre exactamente para confirmar:"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, body"
+msgid "Renew it on the Introductions page, or let it go quietly."
+msgstr "Renuévela en la página de Presentaciones, o déjela ir con calma."
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/roleEdit/RoleEditor.tsx
@@ -142510,6 +142798,12 @@ msgstr "{n} decisiones aprobadas están dentro de su plazo."
 msgctxt "Admin, moon close, confirm button while it settles"
 msgid "Settling..."
 msgstr "Liquidando..."
+
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/session.ts
+msgctxt "notice session, title"
+msgid "An action from \"{title}\" is in your hands"
+msgstr "Una acción de “{title}” está en sus manos"
 
 #: client/src/components/admin/greenhouse/place.ts
 msgctxt "greenhouse, the view of what changed"
@@ -153483,6 +153777,12 @@ msgctxt "SubmissionHandling, button"
 msgid "Remove"
 msgstr "Quitar"
 
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/session.ts
+msgctxt "notice session, title"
+msgid "You asked for a night on a proposal in \"{title}\""
+msgstr "Usted pidió una noche para pensar una propuesta en “{title}”"
+
 # needs-native-review: Edit words screens, 5 Dec 2026
 #: client/src/components/words/WordsWaiting.tsx
 msgctxt "edit words: a change someone took back before it went live"
@@ -154370,6 +154670,12 @@ msgstr "Después en el anillo"
 msgctxt "profile import, a role was tagged with a need"
 msgid "Tagged."
 msgstr "Etiquetado."
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/quest.ts
+msgctxt "notice quest, title"
+msgid "Your claim on \"{questTitle}\" was released"
+msgstr "Se liberó su reclamo sobre \"{questTitle}\""
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/geneKeys/CircleLines.tsx
@@ -155333,6 +155639,12 @@ msgstr "Usted no tiene ninguna respuesta sobre esa necesidad esta luna."
 msgctxt "FieldNotes, th"
 msgid "Where"
 msgstr "Dónde"
+
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/task.ts
+msgctxt "notice task, title"
+msgid "Due tomorrow: {title}"
+msgstr "Para mañana: {title}"
 
 #: client/src/components/Layout.tsx
 #, fuzzy
@@ -156607,6 +156919,12 @@ msgstr "Imagen"
 msgctxt "heading over a module's settings"
 msgid "Its settings"
 msgstr "Sus ajustes"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/moderation.ts
+msgctxt "notice moderation, body"
+msgid "A steward read what you flagged and closed the report. What follows stays between them and the person involved."
+msgstr "Un custodio leyó lo que usted marcó y cerró el reporte. Lo que sigue queda entre esa persona y la persona involucrada."
 
 # needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
 #: client/src/components/admin/gate/CardTimeline.tsx
@@ -159333,6 +159651,12 @@ msgctxt "game variable gratitude.require_message, description"
 msgid "When on, Gratitude cannot be sent silently. The message is what makes recognition mean something to the person receiving it."
 msgstr "Encendido, la Gratitud no se puede enviar en silencio. El mensaje es lo que hace que el reconocimiento signifique algo para quien lo recibe."
 
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/stays.ts
+msgctxt "notice stays, title"
+msgid "+{credits} stay credit(s) for \"{questTitle}\""
+msgstr "+{credits} crédito(s) de estadía por \"{questTitle}\""
+
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: MY_MOON_WORDS: saveGoals"
@@ -161650,6 +161974,12 @@ msgstr "<0/>Salir"
 msgctxt "HyphaModulePanel, chain read button"
 msgid "Read Base again"
 msgstr "Leer Base de nuevo"
+
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/session.ts
+msgctxt "notice session, title"
+msgid "The round on a proposal in \"{title}\" consented after the call. You can mark it decided."
+msgstr "La ronda sobre una propuesta en “{title}” llegó a consenso después de la llamada. Puede marcarla como decidida."
 
 # needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
 #: client/src/components/valuation/ValuationReceipt.tsx
@@ -164792,6 +165122,12 @@ msgstr "Esta entró en vigor en el momento en que se aprobó, así que no tiene 
 msgctxt "submission handling, save did not go through"
 msgid "That did not save. Nothing was changed."
 msgstr "Eso no se guardó. No se cambió nada."
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, title"
+msgid "An introduction is waiting for you"
+msgstr "Tiene una presentación esperando"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/priorities/PriorityBoard.tsx
@@ -168018,6 +168354,12 @@ msgstr "Cuánto vale un crédito cuando un emprendimiento canjea"
 msgctxt "module card, details toggle"
 msgid "Hide details"
 msgstr "Ocultar detalles"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/stays.ts
+msgctxt "notice stays, title"
+msgid "Your stay balance is past the grace window"
+msgstr "Su saldo de estadía superó el plazo de gracia"
 
 # needs-native-review: Governance step 1, the lead's bullets rule, 26 Nov 2026
 #: client/src/pages/Governance.tsx
@@ -174377,6 +174719,12 @@ msgctxt "content editor, legal and tax section, help line of the jurisdictionOve
 msgid "Sets up the points below it."
 msgstr "Prepara los puntos que van debajo."
 
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/calendar.ts
+msgctxt "notice calendar, body"
+msgid "Leading now: {leading}."
+msgstr "Va ganando: {leading}."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/valuation/ValuationReceipt.tsx
 msgid "How this was worked out"
@@ -177357,6 +177705,12 @@ msgctxt "sign-in gate, what is behind a module"
 msgid "The needs and offers this village shares with the villages it listens to."
 msgstr "Las necesidades y ofertas que esta aldea comparte con las aldeas que escucha."
 
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/session.ts
+msgctxt "notice session, title"
+msgid "{advisor} gave advice on what you mean to decide"
+msgstr "{advisor} dio su consejo sobre lo que usted piensa decidir"
+
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module introductions, benefit 1"
@@ -179493,6 +179847,12 @@ msgctxt "CloseBeat, dt"
 msgid "No"
 msgstr "No"
 
+# needs-native-review: hard-coded English made translatable (notice4), 7 Dec 2026
+#: client/src/lib/noticeAreas/session.ts
+msgctxt "notice session, title"
+msgid "An agenda item you added is waiting for next time"
+msgstr "Un punto de agenda que usted agregó espera a la próxima vez"
+
 # needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
 #: client/src/components/road/VoteHere.tsx
 msgctxt "road to launch, opening the launch vote: it failed with no message"
@@ -179774,6 +180134,12 @@ msgstr "Quien tiene el rol de Tesorería propone cualquier cambio con un motivo.
 msgctxt "CloseBeat, dt"
 msgid "Yes"
 msgstr "Sí"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/comms.ts
+msgctxt "notice comms, title"
+msgid "{firstName} has been on the {pathName} path for three weeks. Write to them."
+msgstr "{firstName} lleva tres semanas en el camino {pathName}. Escríbale."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 24 Nov 2026
@@ -181974,6 +182340,12 @@ msgstr "Las presentaciones se abren en la etapa de miembro, o durante una estad�
 msgctxt "profile journey, name of a section, listed when it fails to load"
 msgid "Your Progression"
 msgstr "Su progreso"
+
+# needs-native-review: hard-coded English made translatable (notice1), 7 Dec 2026
+#: client/src/lib/noticeAreas/introduction.ts
+msgctxt "notice introduction, title"
+msgid "An introduction is still waiting"
+msgstr "Una presentación sigue esperando"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/HiddenMapConfigPanel.tsx

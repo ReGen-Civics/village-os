@@ -213,6 +213,7 @@ export async function adjustReward(pool: Pool, actorId: string, body: unknown, d
     link: "/my-moon#token-pay",
     actorUserId: actorId,
     dedupeKey: `moon_reward:set:${line.key}:${input.units}:${Date.now()}`.slice(0, 191),
+    words: { key: "moon.rewardChanged", params: {} },
   }).catch(() => undefined);
   return { ok: true, value: { key: line.key, units: input.units } };
 }
@@ -265,6 +266,7 @@ export async function approveRewards(pool: Pool, actorId: string, body: unknown,
         await deps.notify({
           userId: u, type: "moon_review", title: REWARD_NOTICE_WORDS.aloneTitle, body: REWARD_NOTICE_WORDS.aloneBody(who, line.description, units),
           link: "/cash-payouts#pay-board", actorUserId: actorId, dedupeKey: `moon_reward:alone:${line.key}:${units}:${u}`.slice(0, 191),
+          words: { key: "moon.rewardAlone", params: { who, line: line.description, units } },
         }).catch(() => undefined);
       }
     }
@@ -321,6 +323,7 @@ export async function replyToReward(pool: Pool, userId: string, body: unknown, d
       link: "/cash-payouts#pay-board",
       actorUserId: userId,
       dedupeKey: `moon_reward:reply:${key}:${Date.now()}`.slice(0, 191),
+      words: { key: "moon.rewardReply", params: {} },
     }).catch(() => undefined);
   }
   return { ok: true, value: { key } };

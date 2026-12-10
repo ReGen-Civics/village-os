@@ -198,12 +198,6 @@ msgstr "La aldea lo vota. Usted tiene el interruptor de módulos, así que tambi
 # needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
 #: client/src/lib/noticeAreas/governance.ts
 msgctxt "notice governance, body"
-msgid "What the village mints changes at the next moon. Nothing is paid at a new rate inside the cycle it is already in."
-msgstr "Lo que la aldea acuña cambia en la próxima luna. Nada se paga a una tarifa nueva dentro del ciclo en que ya está."
-
-# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
-#: client/src/lib/noticeAreas/governance.ts
-msgctxt "notice governance, body"
 msgid "Your proposal is back with the others, holding its supporters and every word you wrote. It can go to a vote again whenever the village is more gathered."
 msgstr "Su propuesta volvió con las demás, con sus apoyos y cada palabra que usted escribió. Puede ir a votación otra vez cuando la aldea esté más reunida."
 
@@ -330,18 +324,6 @@ msgstr "Votaron muy pocos en la aldea: {title}"
 # needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
 #: client/src/lib/noticeAreas/governance.ts
 msgctxt "notice governance, title"
-msgid "Your proposal carried and is queued for the next moon: {title}"
-msgstr "Su propuesta se aprobó y quedó en cola para la próxima luna: {title}"
-
-# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
-#: client/src/lib/noticeAreas/governance.ts
-msgctxt "notice governance, title"
-msgid "Your proposal was applied: {title}"
-msgstr "Su propuesta se aplicó: {title}"
-
-# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
-#: client/src/lib/noticeAreas/governance.ts
-msgctxt "notice governance, title"
 msgid "Your proposal went to the village vote: {title}"
 msgstr "Su propuesta pasó a la votación de la aldea: {title}"
 
@@ -350,3 +332,40 @@ msgstr "Su propuesta pasó a la votación de la aldea: {title}"
 msgctxt "notice governance, title"
 msgid "Your role carries on into the next moon"
 msgstr "Su rol continúa en la próxima luna"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "A no was still standing when the window ended. {outcomeNote}\n\nEverything stays as it was, and the village can be asked again."
+msgstr "Un no seguía en pie cuando terminó el plazo. {outcomeNote}\n\nTodo queda como estaba, y se puede volver a preguntar a la aldea."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The window ended before enough of the roll had said yes. Nothing has changed and nothing is lost, and it can be asked again whenever they are more gathered."
+msgstr "El plazo terminó antes de que suficientes personas del padrón dijeran que sí. Nada ha cambiado y nada se pierde, y se puede volver a preguntar cuando haya más gente reunida."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Token issuance is open from today. Enough of the roll said yes, and nobody on it said no."
+msgstr "La emisión de fichas está abierta desde hoy. Suficientes personas del padrón dijeron que sí, y nadie dijo que no."
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village did not start its Game"
+msgstr "La aldea no inició su Juego"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village started its Game: {title}"
+msgstr "La aldea inició su Juego: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "Too few on the roll said yes, so the Game has not started yet"
+msgstr "Pocas personas del padrón dijeron que sí, así que el Juego todavía no ha empezado"
+
