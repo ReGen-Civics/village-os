@@ -94,6 +94,7 @@ import { effectiveLifecycle } from "../lib/modules";
 import { listOrgRoles } from "../lib/orgChart";
 import { noSharedCache, readerLocale } from "../lib/contentTranslationRead";
 import { offeredInLanguage } from "../lib/roleWords";
+import { foundingSetupIn, inWords, journeyWordsFor, seasonGoalWordsFor } from "../lib/journeyWords";
 import { noteApplicantOf, noteVersion, writeApplicantNote, NOT_READ, type NoteRoleCard } from "../lib/applicantNote";
 import { DEFAULT_ASSISTANT_MODEL, resolveKey } from "../lib/assistant";
 import { guardedFetchJson } from "../lib/toolcheck";
@@ -559,17 +560,23 @@ export function register(app: Express, deps: Deps): void {
     if (!d.open) return res.json({ open: false, message: OPEN_WORDS.closed });
     const mode = (await settings()).term;
     const t = target(mode);
+    // The village's words in the reader's language where a person translated them (server/lib/journeyWords.ts): the
+    // application's words, and the season goals. Only what is shown: the goals a card names are kept in English below.
+    const locale = readerLocale(req);
+    if (locale) noSharedCache(res);
+    const said = await journeyWordsFor(getPool(), (key) => (VARIABLES_BY_KEY[key] ? rawValue(key) : ""), locale);
+    const goalWords = await seasonGoalWordsFor(getPool(), locale);
     res.json({
       open: true,
       village: projectName(),
       season: t?.season ?? null,
       term: t?.term ?? null,
-      goals: t?.goals ?? [],
+      goals: (t?.goals ?? []).map((g) => ({ ...g, text: inWords(goalWords, g.text) })),
       // The clips beside answers this village takes (Rye, 14 Nov 2026).
       voice: clipLimits(),
       ...(t ? {} : { message: mode === "moon" ? OPEN_WORDS.noCurrentSeason : OPEN_WORDS.noSeason }),
       roles: t ? await offeredTo(req, res) : [],
-      founding: { ...founding(), knowUsLinks: await knowUsLinks() },
+      founding: { ...foundingSetupIn(founding(), said), knowUsLinks: await knowUsLinks() },
       // The letters tick's words (shared/proposalLettersYes.ts): the village's own, or the platform's.
       lettersTick: lettersTickWords(stringVar(LETTERS_TICK_VARIABLE)),
     });

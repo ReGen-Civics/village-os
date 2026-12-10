@@ -34,9 +34,10 @@ import { villageId } from "../lib/economy";
 import { readConfigDocument } from "../repos/appConfigDocs";
 import { normalizeSeasonConfig } from "../lib/seasonCalendar";
 import { GAME_CONFIG } from "../../shared/gameConfig";
-import { roleCardWordsDoc } from "../../shared/roleCardShared";
+import { GLOSSARY_SECTION, glossaryOf, glossaryRows } from "../../shared/glossary";
 import { stringVar } from "../lib/variables";
 import { roleCardWordsVillageDoc } from "../lib/roleWords";
+import { roleJourneyWordsDoc } from "../lib/journeyWords";
 import type { Express, Request, Response } from "express";
 import type { Pool } from "mysql2/promise";
 import { CONTENT_KINDS, contentTranslationProblem, translatableLocales, type ContentKind } from "../../shared/contentTranslation";
@@ -135,14 +136,18 @@ export async function savePersonTranslation(
 }
 
 export function register(app: Pick<Express, "get" | "put" | "post" | "delete">, deps: ContentTranslationDeps): void {
-  // Four of the documents are read here from their own stores: the path names (server/lib/villagePaths.ts),
-  // the season calendar (the "season" config document, read as /api/season reads it), the five classes, and
-  // the words every role card shares (village settings, shared/roleCardShared.ts).
+  // Five of the documents are read here from their own stores: the path names (server/lib/villagePaths.ts),
+  // the season calendar (the "season" config document, read as /api/season reads it), the five classes,
+  // the words every role card and the application share (village settings, server/lib/journeyWords.ts), and
+  // the glossary (the content section `app-glossary`).
   const villageDoc = async (ref: string): Promise<unknown> => {
     if (ref === "paths") return { paths: villagePaths() };
     if (ref === "season") return { seasons: normalizeSeasonConfig((await readConfigDocument(deps.getPool(), "season")) ?? GAME_CONFIG.season).seasons };
     if (ref === "archetypes") return { archetypes: await listArchetypes(deps.getPool(), villageId()) };
-    if (ref === "role-cards") return roleCardWordsVillageDoc(roleCardWordsDoc((k) => stringVar(k)));
+    // The words every card and the application share, pay and application words included (server/lib/journeyWords.ts).
+    if (ref === "role-cards") return roleCardWordsVillageDoc(roleJourneyWordsDoc((k) => stringVar(k)));
+    // The village's sentences for the words it explains (shared/glossary.ts), as the tips read them.
+    if (ref === "glossary") return glossaryRows(glossaryOf(deps.contentSection(GLOSSARY_SECTION)));
     if (ref === "circles") return { circles: await circleWordRows(deps.getPool()) }; // admin routes only: see below
     return deps.villageDoc?.(ref) ?? null;
   };

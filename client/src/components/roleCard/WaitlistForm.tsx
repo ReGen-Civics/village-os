@@ -21,8 +21,11 @@ export default function WaitlistForm({ roles, chosen }: { roles: WaitlistRole[];
   const base = useId().replace(/[^a-zA-Z0-9]/g, "");
   const [email, setEmail] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
-  // Unticked by default: the village writes only to people who say yes.
-  const [consent, setConsent] = useState(false);
+  // TICKED by default (the lead, 10 Dec 2026): joining the waitlist is the consent, and the card above it promises a
+  // letter when the role opens. It stays a real box the person can untick, and the server still writes only to a
+  // sign-up that arrived with the tick (letters_consent = 1, server/routes/roleWaitlist.ts). The tick's words stay
+  // exactly as server/routes/roleWaitlistLetters.ts quotes them in the consent record.
+  const [consent, setConsent] = useState(true);
   const [picked, setPicked] = useState<string[]>(chosen ? [chosen] : []);
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [problem, setProblem] = useState<string | null>(null);
@@ -43,7 +46,7 @@ export default function WaitlistForm({ roles, chosen }: { roles: WaitlistRole[];
         <p role="status" className="rounded-xl border border-notice/50 bg-muted px-4 py-3 text-card-foreground" data-waitlist-done="">
           {consent
             ? t({ message: "Thank you. Your details are saved. We will write when the role opens.", context: "coming-soon waitlist: after signing up" })
-            : t({ message: "Thank you. Your details are saved. We will not write to you unless you tick the box next time.", context: "coming-soon waitlist: after signing up without the tick" })}
+            : t({ message: "Thank you. Your details are saved. You unticked the box, so we will not write to you, even when the role opens.", context: "coming-soon waitlist: after signing up without the tick" })}
         </p>
         {/* While you wait, you can also (the lead, 23 Nov 2026): the other three ways to build. */}
         <ContributorRoutes variant="links" except={["team"]} heading={t({ message: "While you wait, you can also", context: "after an application or a waitlist sign-up: the other ways to build" })} />

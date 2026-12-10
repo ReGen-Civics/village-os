@@ -92,6 +92,12 @@ export interface LookStatus {
   lookPages: number;
   /** The address the code went to, for the step's sentence. */
   sentTo: string;
+  /**
+   * True once the server has closed the look: every read past the entrance now answers 401 `code_required` until the
+   * code comes, so the client asks none of them (lib/entranceStatus.ts, the lead, 10 Dec 2026). `entered` stays true,
+   * because the device did enter and the code step is its way back. Absent from a server older than this field.
+   */
+  over?: boolean;
 }
 
 /**

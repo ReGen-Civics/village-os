@@ -43,6 +43,26 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.87 (2026-12-10)
+
+### What changed for your village
+
+- **The waitlist's "write to me when it opens" box starts ticked.** People can still untick it, and if they do, the thank-you now says plainly that no letter will come.
+- **The entrance's keep-in-touch question now asks about email.** It reads "email you updates", and its button reads "Yes, email me", because the profile records the answer as a yes to email.
+- **Visitors whose look around has ended no longer trigger failed reads on public pages.**
+- **More of the roles journey can be translated:** the pay share names and the at-risk sentence, the application's ways to get to know you and its first-cycle lines, season goals on the form, the glossary tooltips, the footer's Love Letter link, and every page's name.
+- **Notifications for the library, badges, moderation, stays, introductions, quests, rites and the hidden map read in the member's language.**
+
+### What you must do
+
+Nothing. A village that wants the newly translatable words in Spanish approves their translations in the admin's translations list.
+
+### Does it touch your data
+
+No migration. Stored answers are left as they are. Going back one release is safe.
+
+---
+
 ## 1.4.86 (2026-12-09)
 
 ### What changed for your village

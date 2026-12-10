@@ -30,19 +30,28 @@
  * shared/roleListing.ts), so its translation is never served on its own (PRIVATE_VILLAGE_DOCS): the routes that
  * already filter circles by viewer lay the accepted translation over what they serve (server/lib/circleWords.ts).
  *
- *                 ref_key = "role-cards"    field = "shared.nationality" | "shared.firstReview"
- *                                           | "shared.lines.<n>" | "shared.rhythm.<n>" | "shared.onboarding.<n>"
+ *                 ref_key = "role-cards"    field = "shared.<word>" | "shared.<lines>.<n>"
  *
- * "role-cards" is the words every role card shares (shared/roleCardShared.ts `roleCardWordsDoc`): the Nationality
- * row, when the first review happens, and the shared lines, rhythm and onboarding steps, each a village setting. A
- * Spanish reader read them in English on every card until 9 Dec 2026. It is served as a list of one row, "shared"
- * (server/lib/roleWords.ts `roleCardWordsVillageDoc`), so the row machinery below addresses it with no code of its
- * own: this file is on the front door's first view. Public, like the cards that draw them.
+ * "role-cards" is the words every role card and the application for a role share (shared/roleCardShared.ts
+ * `roleCardWordsDoc`): the Nationality row, when the first review happens, the shared lines, rhythm and onboarding
+ * steps, the village's pay shape (its share names, the at-risk line and the note), and the application's ways to get
+ * to know us, its note, the first cycle and the first conversations, each a village setting. A Spanish reader read
+ * them in English until 9 and 10 Dec 2026. It is served as a list of one row, "shared" (server/lib/roleWords.ts
+ * `roleCardWordsVillageDoc`).
+ *
+ *                 ref_key = "glossary"      field = "<slot>.meaning"
+ *
+ * "glossary" is the village's sentences for the words it explains (shared/glossary.ts, Admin, Identity, "Words you
+ * explain"), served as `{ cards: [{ id, meaning }] }`, one row a slot (shared/glossary.ts `glossaryRows`). Public, like
+ * the tips. Its list is named "cards" as role-cards' is, which gzip folds into one: this file is on the first view.
+ *
+ * Both are OPEN rows: the server builds the row from the words it serves, so every word field and list in it is an
+ * address, and this file names none of them. It is on the front door's first view, where every byte counts.
  *
  * Links, ids, ordering and prices that are amounts never take one: only the words a reader reads.
  */
 
-export const VILLAGE_DOC_REFS = ["brand", "visit-config", "paths", "season", "archetypes", "circles", "role-cards"] as const;
+export const VILLAGE_DOC_REFS = ["brand", "visit-config", "paths", "season", "archetypes", "circles", "role-cards", "glossary"] as const;
 
 /** Documents whose translation is laid only by the routes that already decide who may read them, never served whole. */
 export const PRIVATE_VILLAGE_DOCS: readonly VillageDocRef[] = ["circles"];
@@ -57,13 +66,14 @@ const VISIT_TYPE_FIELDS = ["title", "format", "duration", "cost", "cta_label", "
 /**
  * A document that is a list of rows, each row addressed by its own id: its fields, and its lists of lines (a
  * season's goals, a class's examples), each line addressed by its place. `also` names single rows the served
- * shape carries beside the list (the current season), which take the same translation.
+ * shape carries beside the list (the current season), which take the same translation. A row with no `fields` is
+ * OPEN: the server builds it from words alone, so each of its fields but the id is one, and each list is lines.
  */
 interface RowList {
   list: string;
   id: string;
-  fields: readonly string[];
-  lines: Readonly<Record<string, ((line: unknown) => unknown) | null>>;
+  fields?: readonly string[];
+  lines?: Readonly<Record<string, ((line: unknown) => unknown) | null>>;
   also?: readonly string[];
 }
 const ROW_LISTS: Readonly<Record<string, RowList>> = {
@@ -71,23 +81,26 @@ const ROW_LISTS: Readonly<Record<string, RowList>> = {
   season: { list: "seasons", id: "id", fields: ["name", "theme", "focus"], lines: { goals: (g) => obj(g).text }, also: ["current", "upcoming"] },
   archetypes: { list: "archetypes", id: "key", fields: ["name", "subtitle", "blurb"], lines: { examples: null } },
   circles: { list: "circles", id: "id", fields: ["name", "purpose"], lines: {} },
-  "role-cards": { list: "cards", id: "id", fields: ["nationality", "firstReview"], lines: { lines: null, rhythm: null, onboarding: null } },
+  "role-cards": { list: "cards", id: "id" },
+  glossary: { list: "cards", id: "id" },
 };
 const PLACE = /^(0|[1-9][0-9]{0,2})$/;
 const rowsOf = (d: Record<string, unknown>, spec: RowList): Record<string, unknown>[] => (Array.isArray(d[spec.list]) ? (d[spec.list] as unknown[]) : []).map(obj);
 
+// An open row takes any field by its shape: one it does not serve, or its id, has no English (rowEnglish), so it is
+// never written. The check stays this short because this file is on the front door's first view.
 function rowFieldOk(spec: RowList, parts: string[]): boolean {
   if (!ID.test(parts[0] ?? "")) return false;
-  if (parts.length === 2) return spec.fields.includes(parts[1]);
-  return parts.length === 3 && parts[1] in spec.lines && PLACE.test(parts[2]);
+  if (parts.length === 2) return !spec.fields || spec.fields.includes(parts[1]);
+  return parts.length === 3 && (!spec.fields || parts[1] in spec.lines!) && PLACE.test(parts[2]);
 }
 
 function rowEnglish(spec: RowList, d: Record<string, unknown>, parts: string[]): string | null {
   const row = rowsOf(d, spec).find((r) => r[spec.id] === parts[0]);
-  if (!row) return null;
+  if (!row || parts[1] === spec.id) return null;
   if (parts.length === 2) return words(row[parts[1]]);
   const line = (Array.isArray(row[parts[1]]) ? (row[parts[1]] as unknown[]) : [])[Number(parts[2])];
-  const read = spec.lines[parts[1]];
+  const read = spec.lines?.[parts[1]];
   return words(read ? read(line) : line);
 }
 
@@ -98,7 +111,7 @@ function rowWithWords(spec: RowList, row: unknown, parts: string[], text: string
   const lines = Array.isArray(r[parts[1]]) ? [...(r[parts[1]] as unknown[])] : [];
   const at = Number(parts[2]);
   if (at >= lines.length) return row;
-  lines[at] = spec.lines[parts[1]] ? { ...obj(lines[at]), text } : text;
+  lines[at] = spec.lines?.[parts[1]] ? { ...obj(lines[at]), text } : text;
   return { ...r, [parts[1]]: lines };
 }
 
@@ -145,8 +158,9 @@ export function villageDocFields(ref: string, doc: unknown): Array<{ field: stri
     for (const row of rowsOf(obj(doc), spec)) {
       const id = row[spec.id];
       if (typeof id !== "string" || !ID.test(id)) continue;
-      for (const f of spec.fields) candidates.push(`${id}.${f}`);
-      for (const l of Object.keys(spec.lines)) (Array.isArray(row[l]) ? (row[l] as unknown[]) : []).slice(0, 1000).forEach((_, i) => candidates.push(`${id}.${l}.${i}`));
+      const keys = spec.fields ? null : Object.keys(row).filter((k) => k !== spec.id);
+      for (const f of keys ?? spec.fields!) candidates.push(`${id}.${f}`);
+      for (const l of keys ?? Object.keys(spec.lines!)) (Array.isArray(row[l]) ? (row[l] as unknown[]) : []).slice(0, 1000).forEach((_, i) => candidates.push(`${id}.${l}.${i}`));
     }
   }
   if (ref === "visit-config") {

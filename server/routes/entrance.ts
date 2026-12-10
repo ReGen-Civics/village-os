@@ -203,7 +203,7 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
       passed = visitor = state !== false;
       const id = state === "look" || state === "code" ? ownEntry(req) : null;
       const e = id ? await entryLook(deps.getPool(), id) : null;
-      if (e && e.codeRequired && !e.verified) look = { needsCode: true, startedAt: e.createdAt, pages: e.views, lookMs: lookMs(), lookPages: lookPages(), sentTo: e.email };
+      if (e && e.codeRequired && !e.verified) look = { needsCode: true, startedAt: e.createdAt, pages: e.views, lookMs: lookMs(), lookPages: lookPages(), sentTo: e.email, over: stateOf(e) === "code" };
     }
     const privacyContact = deps.stringVar("entrance.privacy_contact").trim();
     const backdrop = backdropOf(deps.stringVar("entrance.background_video"), deps.stringVar("entrance.background_video_mobile"), deps.stringVar("entrance.background_poster"));
