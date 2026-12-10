@@ -6370,7 +6370,7 @@ async function startServer() {
               ? `. ${row.token_amount} ${row.token_slug} clawed back`
               : `. Nothing to claw back; this period was charged but never delivered`
             : ""),
-        `product-reversal:${purchaseId}:${periodKey}`,
+        `product-reversal:${purchaseId}:${periodKey}`, undefined, undefined, { words: row.token_slug ? (wasDelivered ? { key: "alert.paymentReversedClawedBack", params: { productName: row.product_name, receiptNo: row.receipt_no, periodKey, tokenAmount: row.token_amount, tokenSlug: row.token_slug } } : { key: "alert.paymentReversedNothingToClaw", params: { productName: row.product_name, receiptNo: row.receipt_no, periodKey } }) : { key: "alert.paymentReversed", params: { productName: row.product_name, receiptNo: row.receipt_no, periodKey } } },
       );
     },
   });

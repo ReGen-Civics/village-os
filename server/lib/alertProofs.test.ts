@@ -36,7 +36,15 @@ const exchangeOrder = (orderId: string, slug: string, refund: boolean) => `Excha
 const digest = (overdue: number, stalled: number) => `Library digest: ${overdue} overdue loan(s)${stalled ? `, ${stalled} intake(s) waiting on a second signature: a donor is owed credits` : ""}`;
 
 const memberAct = (name: string | null, rest: string) => `${name ?? "A member"} ${rest}`;
+// server/index.ts: the alert that a product payment was reversed (copied word for word; a clause by what the period had been granted).
+const reversed = (name: string, receipt: number, period: string, grant: { slug: string | null; amount: number | null; delivered: boolean }) =>
+  `Payment reversed: ${name} (receipt #${receipt}, ${period})` +
+  (grant.slug ? (grant.delivered ? `. ${grant.amount} ${grant.slug} clawed back` : `. Nothing to claw back; this period was charged but never delivered`) : "");
+
 const MAKE: Record<string, { params: Record<string, Sample>; title: string }> = {
+  "alert.paymentReversed": { params: { productName: "Garden share", receiptNo: 1001, periodKey: "2026-12" }, title: reversed("Garden share", 1001, "2026-12", { slug: null, amount: null, delivered: false }) },
+  "alert.paymentReversedClawedBack": { params: { productName: "Garden share", receiptNo: 1001, periodKey: "2026-12", tokenAmount: 12, tokenSlug: "sera" }, title: reversed("Garden share", 1001, "2026-12", { slug: "sera", amount: 12, delivered: true }) },
+  "alert.paymentReversedNothingToClaw": { params: { productName: "Garden share", receiptNo: 1001, periodKey: "2026-12" }, title: reversed("Garden share", 1001, "2026-12", { slug: "sera", amount: 12, delivered: false }) },
   "alert.memberReservedItem": { params: { name: "Ana", itemName: "ladder" }, title: memberAct("Ana", "reserved ladder") },
   "alert.aMemberReservedItem": { params: { itemName: "ladder" }, title: memberAct(null, "reserved ladder") },
   "alert.memberCancelledReservation": { params: { name: "Ana" }, title: memberAct("Ana", "cancelled a reservation, the item is free again") },

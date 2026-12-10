@@ -1,6 +1,6 @@
 {
  "note": "Notice producers that still write English only, with no `words` (shared/noticeKeys.ts), recorded per file as `type | the first 48 characters of the title source`. This list only ever shrinks: a new notice ships with words (node scripts/i18n-notice-codemod.mjs), and a notice that gets words leaves the list. client/src/lib/noticeKeys.gate.test.ts fails on a producer that is not here and on an entry that no longer matches one. scripts/check-ratchet-baselines.mjs fails a number that rises. `unseen` counts, per file, the calls to a notification function whose notice the scanner does not read as a producer (the object is built elsewhere, or is a variable): a way a notice can ship without the gate seeing its English. It only shrinks too. Written by scripts/i18n-notice-codemod.mjs --apply.",
- "total": 106,
+ "total": 103,
  "files": {
   "server/index.ts": {
    "agent_inbox | \"Your agent inbox was switched off\"": 1,
@@ -15,14 +15,12 @@
    "library | `Loan settled (${r.outcome}): ${r.released ?? 0}": 1,
    "library | `The loan is open, and it is due back on ${r.due": 1,
    "payment | `${isRenewal ? \"Renewal\" : \"Purchase\"} charged b": 1,
-   "payment | `Payment reversed: ${row.product_name} (receipt ": 1,
    "payment | `Product grant FAILED after payment: ${row.produ": 1,
    "payments_alert | title": 1,
    "sera_agent_digest | digest.title": 1,
    "stage_advanced | notice.title": 1,
    "stays | nightsLeft > 0 ? `Your ${payName} cover ${nights": 1,
-   "submission_status | notice.headline": 1,
-   "type | title": 2
+   "submission_status | notice.headline": 1
   },
   "server/lib/adminAlerts.ts": {
    "type | title": 1

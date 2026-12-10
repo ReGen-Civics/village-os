@@ -101,6 +101,15 @@ export const ALERT_NOTICE_WORDS = {
   "alert.openingAfterDeparture": {
     title: msg({ message: "An opening in {roleId} (departure resolved)", context: "notice alert, title" }),
   },
+  "alert.paymentReversed": {
+    title: msg({ message: "Payment reversed: {productName} (receipt #{receiptNo}, {periodKey})", context: "notice alert, title" }),
+  },
+  "alert.paymentReversedClawedBack": {
+    title: msg({ message: "Payment reversed: {productName} (receipt #{receiptNo}, {periodKey}). {tokenAmount} {tokenSlug} clawed back", context: "notice alert, title" }),
+  },
+  "alert.paymentReversedNothingToClaw": {
+    title: msg({ message: "Payment reversed: {productName} (receipt #{receiptNo}, {periodKey}). Nothing to claw back; this period was charged but never delivered", context: "notice alert, title" }),
+  },
   "alert.powerGrantNotLanded": {
     title: msg({ message: "A carried power grant could not land: {title}", context: "notice alert, title" }),
   },

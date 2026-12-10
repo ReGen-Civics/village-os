@@ -442,7 +442,12 @@ export function scanNoticeSites(text, rel) {
       }
     } else if (ts.isCallExpression(n) && n.arguments.length >= 3) {
       const callee = ts.isPropertyAccessExpression(n.expression) ? n.expression.name.text : ts.isIdentifier(n.expression) ? n.expression.text : "";
-      if (callee === "notifyAdmins") {
+      // A FORWARDER hands every argument it was given straight on (`(type, title, key, link, except, about) => notifyAdmins(type, title, key, link, except, about)`):
+      // it writes no notice, and the `words` its callers pass ride in the `about` it forwards, so it is not a producer.
+      const fnOf = callee === "notifyAdmins" ? enclosingFunction(n) : null;
+      const params = fnOf ? new Set(fnOf.parameters.map((p) => (ts.isIdentifier(p.name) ? p.name.text : null)).filter(Boolean)) : null;
+      const forwards = !!params && n.arguments.length >= 6 && n.arguments.every((a) => ts.isIdentifier(unwrap(a)) && params.has(unwrap(a).text));
+      if (callee === "notifyAdmins" && !forwards) {
         // notifyAdmins(type, title, dedupeKey, link?, except?, about?): `words` rides in the SIXTH argument, the options object
         // (`{ words: { key, params } }`, beside `actorUserId` where there is one). `call` says where an edit goes.
         const args = n.arguments;
