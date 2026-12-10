@@ -59,6 +59,12 @@ export const ALERT_NOTICE_WORDS = {
   "alert.noSeasonRunning": {
     title: msg({ message: "No season is running, and every term is measured against the calendar", context: "notice alert, title" }),
   },
+  "alert.nobodyToDecide": {
+    title: msg({ message: "A role proposal from outside the village is waiting, and nobody in a role can accept it now: {roles}", context: "notice alert, title" }),
+  },
+  "alert.nobodyToDecideNoRole": {
+    title: msg({ message: "A role proposal from outside the village is waiting, and nobody in a role can accept it now: a role", context: "notice alert, title" }),
+  },
   "alert.openingAfterDeparture": {
     title: msg({ message: "An opening in {roleId} (departure resolved)", context: "notice alert, title" }),
   },
@@ -91,6 +97,12 @@ export const ALERT_NOTICE_WORDS = {
   },
   "alert.recordReady": {
     title: msg({ message: "The record of \"{title}\" is ready to read", context: "notice alert, title" }),
+  },
+  "alert.referencesIn": {
+    title: msg({ message: "References arrived for an application for {roles}. Claim the ones you will follow up.", context: "notice alert, title" }),
+  },
+  "alert.referencesInNoRole": {
+    title: msg({ message: "References arrived for an application for a role. Claim the ones you will follow up.", context: "notice alert, title" }),
   },
   "alert.roleDeclarationNotLanded": {
     title: msg({ message: "A carried role declaration could not land: {title}", context: "notice alert, title" }),

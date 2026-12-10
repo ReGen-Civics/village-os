@@ -13,6 +13,7 @@ import { CALENDAR_NOTICE_WORDS } from "./calendar";
 import { CASH_NOTICE_WORDS } from "./cash";
 import { COMMS_NOTICE_WORDS } from "./comms";
 import { CONSENT_NOTICE_WORDS } from "./consent";
+import { EMPTYLIST_NOTICE_WORDS } from "./emptylist";
 import { EXCHANGE_NOTICE_WORDS } from "./exchange";
 import { EXIT_NOTICE_WORDS } from "./exit";
 import { FORUM_NOTICE_WORDS } from "./forum";
@@ -34,6 +35,7 @@ import { STAYS_NOTICE_WORDS } from "./stays";
 import { TASK_NOTICE_WORDS } from "./task";
 import { TERM_NOTICE_WORDS } from "./term";
 import { THANKS_NOTICE_WORDS } from "./thanks";
+import { WAITING_NOTICE_WORDS } from "./waiting";
 
 export const AREA_NOTICE_WORDS = {
   ...AGENT_NOTICE_WORDS,
@@ -47,6 +49,7 @@ export const AREA_NOTICE_WORDS = {
   ...CASH_NOTICE_WORDS,
   ...COMMS_NOTICE_WORDS,
   ...CONSENT_NOTICE_WORDS,
+  ...EMPTYLIST_NOTICE_WORDS,
   ...EXCHANGE_NOTICE_WORDS,
   ...EXIT_NOTICE_WORDS,
   ...FORUM_NOTICE_WORDS,
@@ -68,4 +71,5 @@ export const AREA_NOTICE_WORDS = {
   ...TASK_NOTICE_WORDS,
   ...TERM_NOTICE_WORDS,
   ...THANKS_NOTICE_WORDS,
+  ...WAITING_NOTICE_WORDS,
 } as const;

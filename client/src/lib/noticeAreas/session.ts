@@ -44,4 +44,7 @@ export const SESSION_NOTICE_WORDS = {
   "session.nightOver": {
     title: msg({ message: "The night is over on a proposal in \"{title}\".", context: "notice session, title" }),
   },
+  "session.taskBack": {
+    title: msg({ message: "{text} is back with the circle. It will be in the next action check.", context: "notice session, title" }),
+  },
 } as const satisfies Readonly<Record<keyof typeof SESSION_NOTICE_KEYS, { title: MessageDescriptor; body?: MessageDescriptor }>>;

@@ -6,7 +6,7 @@
  * Run: node scripts/i18n-notice-codemod.test.mjs
  */
 import assert from "node:assert";
-import { applyInserts, areaOfType, insertAdminsFor, insertFor, leavesOf, nameOfExpression, planSite, slugOf, withoutAdminsPlumbing, withoutWords } from "./i18n-notice-codemod.mjs";
+import { applyInserts, areaOfType, importOnlyChange, insertAdminsFor, insertFor, leavesOf, nameOfExpression, planSite, slugOf, withoutAdminsPlumbing, withoutWords } from "./i18n-notice-codemod.mjs";
 import { scanNoticeSites } from "./lib/noticeSites.mjs";
 
 const one = (text) => scanNoticeSites(text, "server/lib/x.ts").sites[0];
@@ -113,6 +113,52 @@ assert.equal(planSite(one('notify({ userId: u, type: "stays", title: "A title", 
   assert.deepEqual(p.plan.values, { count: "count", ids: "text" });
   // English inside the expression is never vouched for
   assert.equal(planSite(one('await notifyAdmins("payment", `Stuck: ${who ?? "a member"}`, key);'), { names: { 'who ?? "a member"': "who" } }).status, "listed");
+}
+
+// THE IMPORT-ONLY RULE of --verify (importOnlyChange): after `words` is taken away, a producer may differ from its base by an ADDED import
+// and by nothing else. Each control changes one thing, the way a careless edit would.
+{
+  const base = [
+    'import { notify } from "./notify";',
+    'import { civilDateKey } from "../../shared/civil";',
+    "",
+    "export async function tell(u: string, step: { text: string }) {",
+    '  await notify({ userId: u, type: "session_task_back", title: TASK_NOTICES.back(step.text), link: "/x", dedupeKey: `k:${u}` });',
+    "}",
+    "",
+  ].join("\n");
+  const plus = (text, importLine) => text.replace('import { notify } from "./notify";', `import { notify } from "./notify";\n${importLine}`);
+  // PASSES: a new import line (here with words added beside the English, which withoutWords sets aside before the rule is asked).
+  assert.deepEqual(importOnlyChange(base, plus(base, 'import { cutText } from "../../shared/sessionTasks";')), { ok: true });
+  // PASSES: a new name in an import that was already there, and a new import in its own paragraph.
+  assert.deepEqual(importOnlyChange(base, base.replace('import { civilDateKey } from', 'import { civilDateKey, cutText } from')), { ok: true });
+  assert.deepEqual(importOnlyChange(base, base.replace('import { notify }', 'import { cutText } from "../../shared/sessionTasks";\n\nimport { notify }')), { ok: true });
+  // PASSES: a type import added, and an import moved above the others (the same bindings of the same paths).
+  assert.deepEqual(importOnlyChange(base, plus(base, 'import type { NoticeWordsRef } from "../../shared/noticeKeys";')), { ok: true });
+  // FAILS: a CHANGED import path (the old path is gone, whatever the new one names).
+  const moved = importOnlyChange(base, base.replace('"../../shared/civil"', '"../../shared/civilDay"'));
+  assert.equal(moved.ok, false);
+  assert.match(moved.why, /the import from "\.\.\/\.\.\/shared\/civil" is gone/);
+  // FAILS: a changed path even when an import is added in the same edit, a removed import, and a removed name.
+  assert.equal(importOnlyChange(base, plus(base, 'import { cutText } from "../../shared/sessionTasks";').replace('"../../shared/civil"', '"../../shared/civilDay"')).ok, false);
+  assert.match(importOnlyChange(base, base.replace('import { civilDateKey } from "../../shared/civil";\n', "")).why, /is gone/);
+  assert.match(importOnlyChange(base.replace("{ civilDateKey }", "{ civilDateKey, cutText }"), base).why, /"cutText" is no longer imported/);
+  // FAILS: `import type` turned into a value import (a different binding), and a renamed import.
+  const typed = base.replace('import { notify }', 'import type { NoticeWordsRef } from "../../shared/noticeKeys";\nimport { notify }');
+  assert.equal(importOnlyChange(typed, typed.replace("import type {", "import {")).ok, false);
+  assert.equal(importOnlyChange(base, base.replace("{ notify }", "{ notify as send }")).ok, false);
+  // FAILS: any other line, even beside an added import: a changed title, a changed dedupe key, a new statement.
+  const added = plus(base, 'import { cutText } from "../../shared/sessionTasks";');
+  const title = importOnlyChange(base, added.replace("TASK_NOTICES.back(step.text)", "TASK_NOTICES.back(cutText(step.text, 80))"));
+  assert.equal(title.ok, false);
+  assert.equal(title.why, "a line other than an import changed");
+  assert.match(title.now, /TASK_NOTICES\.back\(cutText/);
+  assert.equal(importOnlyChange(base, added.replace("`k:${u}`", "`j:${u}`")).ok, false);
+  assert.equal(importOnlyChange(base, added.replace("}\n", "  console.log(1);\n}\n")).ok, false);
+  // The real checker: a producer whose `words` is added and whose only other change is an import passes, and a changed import path fails, end to end through withoutWords.
+  const worded = plus(base, 'import { cutText } from "../../shared/sessionTasks";').replace("link: \"/x\",", 'link: "/x", words: { key: "session.taskBack", params: { text: cutText(step.text, 80) } },');
+  assert.deepEqual(importOnlyChange(withoutWords(base, "server/lib/x.ts"), withoutWords(worded, "server/lib/x.ts")), { ok: true });
+  assert.equal(importOnlyChange(withoutWords(base, "server/lib/x.ts"), withoutWords(worded.replace('"./notify"', '"./notifier"'), "server/lib/x.ts")).ok, false);
 }
 
 // Names, areas, slugs.

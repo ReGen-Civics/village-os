@@ -224,3 +224,27 @@ msgstr "Un rol espera el acuerdo de confidencialidad, y la aldea todavía no lo 
 msgctxt "notice alert, title"
 msgid "The record of \"{title}\" is ready to read"
 msgstr "El registro de \"{title}\" está listo para leer"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A role proposal from outside the village is waiting, and nobody in a role can accept it now: {roles}"
+msgstr "Una propuesta de rol desde fuera de la aldea espera, y nadie en un rol puede aceptarla ahora: {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A role proposal from outside the village is waiting, and nobody in a role can accept it now: a role"
+msgstr "Una propuesta de rol desde fuera de la aldea espera, y nadie en un rol puede aceptarla ahora: un rol"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "References arrived for an application for {roles}. Claim the ones you will follow up."
+msgstr "Llegaron referencias para una solicitud a {roles}. Reclame las que usted seguirá."
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "References arrived for an application for a role. Claim the ones you will follow up."
+msgstr "Llegaron referencias para una solicitud a un rol. Reclame las que usted seguirá."

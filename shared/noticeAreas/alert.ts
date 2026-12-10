@@ -26,6 +26,8 @@ export const ALERT_NOTICE_KEYS = {
   "alert.mechanicsToHypha": { type: "governance", values: { title: "text" } },
   "alert.messageReported": { type: "moderation", values: {} },
   "alert.noSeasonRunning": { type: "season", values: {} },
+  "alert.nobodyToDecide": { type: "governance", values: { roles: "list" } },
+  "alert.nobodyToDecideNoRole": { type: "governance", values: {} },
   "alert.openingAfterDeparture": { type: "exit_opened", values: { roleId: "text" } },
   "alert.powerGrantNotLanded": { type: "governance", values: { title: "text" } },
   "alert.powerHandoverNotLanded": { type: "governance", values: { title: "text" } },
@@ -37,6 +39,8 @@ export const ALERT_NOTICE_KEYS = {
   "alert.questWobble": { type: "quest_help", values: { name: "text", questTitle: "text" } },
   "alert.raisedHand": { type: "submission", values: { name: "text", roleName: "text" } },
   "alert.recordReady": { type: "session_record_ready", values: { title: "text" } },
+  "alert.referencesIn": { type: "governance", values: { roles: "commaList" } },
+  "alert.referencesInNoRole": { type: "governance", values: {} },
   "alert.roleDeclarationNotLanded": { type: "governance", values: { title: "text" } },
   "alert.seatingNotLanded": { type: "governance", values: { title: "text" } },
   "alert.stayPastGrace": { type: "stays", values: { balance: "count" } },
@@ -95,6 +99,12 @@ export const ALERT_NOTICE_MESSAGES = {
   "alert.noSeasonRunning": {
     title: { message: "No season is running, and every term is measured against the calendar", context: "notice alert, title" },
   },
+  "alert.nobodyToDecide": {
+    title: { message: "A role proposal from outside the village is waiting, and nobody in a role can accept it now: {roles}", context: "notice alert, title" },
+  },
+  "alert.nobodyToDecideNoRole": {
+    title: { message: "A role proposal from outside the village is waiting, and nobody in a role can accept it now: a role", context: "notice alert, title" },
+  },
   "alert.openingAfterDeparture": {
     title: { message: "An opening in {roleId} (departure resolved)", context: "notice alert, title" },
   },
@@ -127,6 +137,12 @@ export const ALERT_NOTICE_MESSAGES = {
   },
   "alert.recordReady": {
     title: { message: "The record of \"{title}\" is ready to read", context: "notice alert, title" },
+  },
+  "alert.referencesIn": {
+    title: { message: "References arrived for an application for {roles}. Claim the ones you will follow up.", context: "notice alert, title" },
+  },
+  "alert.referencesInNoRole": {
+    title: { message: "References arrived for an application for a role. Claim the ones you will follow up.", context: "notice alert, title" },
   },
   "alert.roleDeclarationNotLanded": {
     title: { message: "A carried role declaration could not land: {title}", context: "notice alert, title" },

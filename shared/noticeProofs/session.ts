@@ -15,6 +15,7 @@ export const SESSION_NOTICE_PROOFS = {
   "session.itemDismissed": { title: { src: "LIBRARY_NOTICES.dismissed(s.sessionTitle)", guards: ['!(t.as === "resolved")'] }, params: { sessionTitle: "s.sessionTitle" } },
   "session.itemTakenUp": { title: { src: "LIBRARY_NOTICES.takenUp", guards: ['t.outcome === "taken_up"'] }, params: {} },
   "session.itemBack": { title: { src: "LIBRARY_NOTICES.back", guards: ['!(t.outcome === "taken_up")'] }, params: {} },
+  "session.taskBack": { title: { src: "TASK_NOTICES.back(step.text)" }, params: { text: "cutText(step.text, 80)" } },
   "session.adviceGiven": { title: { src: "ADVICE_NOTICES.given(out.value.advisorName)" }, params: { advisor: "out.value.advisorName" } },
   "session.adviceDecided": { title: { src: "ADVICE_NOTICES.decided(out.value.askerName)" }, params: { asker: "out.value.askerName" } },
 } as const satisfies Record<string, NoticeProof>;

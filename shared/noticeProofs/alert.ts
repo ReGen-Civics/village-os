@@ -11,9 +11,25 @@ export const ALERT_NOTICE_PROOFS = {
     title: { src: "OPEN_WORDS.keptAlertTitle" },
     params: {},
   },
+  "alert.nobodyToDecide": {
+    title: { src: "OPEN_NOTICE_WORDS.nobodyToDecideTitle(names)", guards: ["names.length"] },
+    params: { roles: "names" },
+  },
+  "alert.nobodyToDecideNoRole": {
+    title: { src: "OPEN_NOTICE_WORDS.nobodyToDecideTitle(names)", guards: ["!(names.length)"] },
+    params: {},
+  },
   "alert.recordReady": {
     title: { src: "SESSION_NOTICES.recordReady(closed.title)" },
     params: { title: "closed.title" },
+  },
+  "alert.referencesIn": {
+    title: { src: "ONBOARDING_NOTICES.referencesIn(names)", guards: ["names.length"] },
+    params: { roles: "names" },
+  },
+  "alert.referencesInNoRole": {
+    title: { src: "ONBOARDING_NOTICES.referencesIn(names)", guards: ["!(names.length)"] },
+    params: {},
   },
   "alert.waitingOnAgreement": {
     title: { src: "START_WORDS.noAgreement" },

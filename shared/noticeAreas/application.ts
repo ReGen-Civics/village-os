@@ -10,14 +10,14 @@ import type { NoticeKeyDef } from "../noticeKeyDefs";
 import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const APPLICATION_NOTICE_KEYS = {
-  "application.arrived": { type: "application_arrived", values: { roles: "text" } },
+  "application.arrived": { type: "application_arrived", values: { roles: "commaList" } },
   "application.closingWarning": { type: "application_stale", values: { roles: "text", days: "count" } },
-  "application.conversationNotes": { type: "application_conversation_notes", values: { roles: "text" } },
+  "application.conversationNotes": { type: "application_conversation_notes", values: { roles: "commaList" } },
   "application.conversationNudge": { type: "application_interview_turn", values: { roles: "text", days: "count" } },
-  "application.newInvitationAsked": { type: "application_new_invitation_asked", values: { roles: "text" } },
+  "application.newInvitationAsked": { type: "application_new_invitation_asked", values: { roles: "commaList" } },
   "application.referenceNudge": { type: "application_interview_turn", values: { roles: "text", days: "count" } },
-  "application.referencesAsked": { type: "application_references_asked", values: { roles: "text" } },
-  "application.referencesIn": { type: "application_references_in", values: { roles: "text" } },
+  "application.referencesAsked": { type: "application_references_asked", values: { roles: "commaList" } },
+  "application.referencesIn": { type: "application_references_in", values: { roles: "commaList" } },
   "application.turnWaiting": { type: "application_interview_turn", values: { applicant: "text", minutes: "count" } },
   "application.turnWaitingAnon": { type: "application_interview_turn", values: { minutes: "count" } },
 } as const satisfies Record<string, NoticeKeyDef>;

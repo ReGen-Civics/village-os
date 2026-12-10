@@ -5,6 +5,9 @@ import { ALERT_NOTICE_PROOFS } from "../../shared/noticeProofs/alert";
 import { OPEN_WORDS } from "../../shared/openProposals";
 import { START_WORDS } from "../../shared/roleStartWords";
 import { SESSION_NOTICES } from "../../shared/sessions";
+import { ONBOARDING_NOTICES } from "../../shared/applicantOnboarding";
+import { OPEN_NOTICE_WORDS } from "../../shared/openProposalDecide";
+import { formatNoticeList } from "../../shared/noticeList";
 
 /**
  * THE ALERT KEYS' ENGLISH IS THE HELPER'S ENGLISH (shared/noticeProofs/alert.ts). An alert to the admins whose producer builds its title
@@ -14,11 +17,23 @@ import { SESSION_NOTICES } from "../../shared/sessions";
  */
 
 /** A message with each `{name}` filled the way the bell fills it in English. */
-const fill = (message: string, params: Record<string, string | number>) => message.replace(/\{(\w+)\}/g, (_m, name: string) => String(params[name]));
+type Sample = string | number | readonly string[];
+const fill = (key: string, message: string, params: Record<string, Sample>) => {
+  const kinds = NOTICE_KEYS[key as NoticeKey].values as Record<string, string>;
+  return message.replace(/\{(\w+)\}/g, (_m, name: string) => {
+    const v = params[name];
+    return Array.isArray(v) ? formatNoticeList(v, "en", kinds[name] as "list" | "commaList") : String(v);
+  });
+};
+const ROLES = ["Gate Keeper", "Seed Keeper", "Water Keeper"];
 
 const T = "Weekly \"circle\" of Ana's";
 
-const MAKE: Record<string, { params: Record<string, string | number>; title: string }> = {
+const MAKE: Record<string, { params: Record<string, Sample>; title: string }> = {
+  "alert.nobodyToDecide": { params: { roles: ROLES }, title: OPEN_NOTICE_WORDS.nobodyToDecideTitle(ROLES) },
+  "alert.nobodyToDecideNoRole": { params: {}, title: OPEN_NOTICE_WORDS.nobodyToDecideTitle([]) },
+  "alert.referencesIn": { params: { roles: ROLES }, title: ONBOARDING_NOTICES.referencesIn(ROLES) },
+  "alert.referencesInNoRole": { params: {}, title: ONBOARDING_NOTICES.referencesIn([]) },
   "alert.keptEmailFailed": { params: {}, title: OPEN_WORDS.keptAlertTitle },
   "alert.recordReady": { params: { title: T }, title: SESSION_NOTICES.recordReady(T) },
   "alert.waitingOnAgreement": { params: {}, title: START_WORDS.noAgreement },
@@ -33,7 +48,7 @@ describe("an alert key's English is the helper's English", () => {
     it(`${key}: the key says what the helper writes`, () => {
       expect(key in NOTICE_KEYS, `${key} is not a key`).toBe(true);
       const m = NOTICE_KEY_MESSAGES[key as NoticeKey];
-      expect(fill(m.title.message, sample.params), `${key} title`).toBe(sample.title);
+      expect(fill(key, m.title.message, sample.params), `${key} title`).toBe(sample.title);
       expect(m.body, `${key}: the key carries a body its proof does not run`).toBeUndefined();
     });
   }

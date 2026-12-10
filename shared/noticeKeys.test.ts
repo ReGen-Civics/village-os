@@ -68,7 +68,7 @@ describe("the registry", () => {
   it("names a notice kind short enough for notifications.type, and only kinds of value it knows", () => {
     for (const [key, def] of Object.entries(NOTICE_KEYS)) {
       expect(def.type.length, key).toBeLessThanOrEqual(32);
-      for (const kind of Object.values(def.values)) expect(["text", "count", "day"], key).toContain(kind);
+      for (const kind of Object.values(def.values)) expect(["text", "count", "day", "list", "commaList"], key).toContain(kind);
     }
     expect(cleanParams("season_ending.member", { season: "", daysLeft: 1, endsOn: "2026-12-21" })).toEqual({ season: "", daysLeft: 1, endsOn: "2026-12-21" });
   });

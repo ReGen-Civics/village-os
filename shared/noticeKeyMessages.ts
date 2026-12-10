@@ -10,6 +10,7 @@
 import { NOTICE_KEYS, type NoticeKey, type NoticeParams, type NoticeValueKind, type StoredNoticeWords } from "./noticeKeys";
 import { AREA_NOTICE_MESSAGES } from "./noticeAreas";
 import { civilDayWords } from "./civilDay";
+import { formatNoticeList } from "./noticeList";
 
 export interface NoticeMessage {
   message: string;
@@ -87,8 +88,13 @@ export function sayNotice(
     for (const [name, kind] of Object.entries(NOTICE_KEYS[w.key].values) as [string, NoticeValueKind][]) {
       const v = params[name];
       if (kind === "day") out[name] = civilDayWords(String(v), locale);
-      else if (kind === "text" && !String(v ?? "").trim() && m.fallback?.[name]) out[name] = say(m.fallback[name]);
-      else out[name] = kind === "text" ? String(v ?? "").trim() : v;
+      else if (kind === "list" || kind === "commaList") {
+        // A row stored before the value became a list holds the text the server joined; it is said as stored.
+        if (typeof v === "string") out[name] = v.trim();
+        else if (Array.isArray(v)) out[name] = formatNoticeList(v, locale, kind);
+        else throw new Error(`${name} is not a list`);
+      } else if (kind === "text" && !String(v ?? "").trim() && m.fallback?.[name]) out[name] = say(m.fallback[name]);
+      else out[name] = kind === "text" ? String(v ?? "").trim() : (v as number);
     }
     return out;
   };

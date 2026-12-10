@@ -8,7 +8,8 @@
  * and hands them back, and the bell draws the key's words in the reader's language
  * (client/src/lib/noticeWords.ts), falling back to the stored English for any notice without them.
  *
- * VALUES ARE RAW: a count is a number, a day is "YYYY-MM-DD", a name is the name as written. The client formats
+ * VALUES ARE RAW: a count is a number, a day is "YYYY-MM-DD", a name is the name as written, a list is the array of
+ * names (never joined by the server: the reader's language joins them, shared/noticeList.ts). The client formats
  * them for the reader. Each key lists its values and what kind each is.
  *
  * THE STORED TITLE IS PART OF THE RECORD. `words` carries the title it was stored with, and it is read back only
@@ -31,6 +32,7 @@
  */
 import { AREA_NOTICE_KEYS } from "./noticeAreas";
 import type { NoticeKeyDef, NoticeValueKind } from "./noticeKeyDefs";
+import { cleanNames } from "./noticeList";
 
 export type { NoticeKeyDef, NoticeValueKind };
 
@@ -48,10 +50,10 @@ export const HAND_NOTICE_KEYS = {
 export const NOTICE_KEYS = { ...HAND_NOTICE_KEYS, ...AREA_NOTICE_KEYS } as const satisfies Record<string, NoticeKeyDef>;
 
 export type NoticeKey = keyof typeof NOTICE_KEYS;
-export type NoticeParams = Readonly<Record<string, string | number>>;
+export type NoticeParams = Readonly<Record<string, string | number | readonly string[]>>;
 
-/** The type a value of each kind has in a producer's `params`: a count is a number, a name and a day are text. */
-type ValueOf<K> = K extends "count" ? number : string;
+/** The type a value of each kind has in a producer's `params`: a count is a number, a list is an array of names, a name and a day are text. */
+type ValueOf<K> = K extends "count" ? number : K extends "list" | "commaList" ? readonly string[] : string;
 
 /** The params one key takes, exactly: each value the key names, of the type its kind says. A producer that passes a number for a name, or leaves a value out, does not compile. */
 export type NoticeParamsOf<K extends NoticeKey> = { readonly [N in keyof (typeof NOTICE_KEYS)[K]["values"]]: ValueOf<(typeof NOTICE_KEYS)[K]["values"][N]> };
@@ -72,6 +74,9 @@ export interface StoredNoticeWords {
 /** The longest a text value may be and still be stored with the words (a ballot's title is clipped to this when it is made). */
 export const NOTICE_TEXT_VALUE_MAX = 200;
 
+/** A list value holds at most this many names, each at most NOTICE_TEXT_VALUE_MAX characters; more, or a longer name, stores no words (the same rule as a long text). */
+export const NOTICE_LIST_VALUE_MAX = 20;
+
 /** A stored `words` value never grows past this; a longer one is not stored, and the English stands. */
 export const NOTICE_WORDS_MAX = 2000;
 
@@ -81,13 +86,33 @@ export function isNoticeKey(k: unknown): k is NoticeKey {
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** The values a key names, each of the kind it names, and nothing else. Null when any is missing or wrong. */
-export function cleanParams(key: NoticeKey, params: unknown): NoticeParams | null {
+/**
+ * The values a key names, each of the kind it names, and nothing else. Null when any is missing or wrong.
+ *
+ * `joined` is for READING a stored row only: a row stored before a value became a list carries the text the server had joined ("A and B"),
+ * and still reads as that text (it was an English joiner then, and is drawn as stored), so a notice already in the bell keeps its words. Nothing
+ * is ever WRITTEN that way: a producer that passes a text where a list belongs stores no words.
+ */
+export function cleanParams(key: NoticeKey, params: unknown, joined = false): NoticeParams | null {
   if (!params || typeof params !== "object" || Array.isArray(params)) return null;
-  const out: Record<string, string | number> = {};
+  const out: Record<string, string | number | string[]> = {};
   for (const [name, kind] of Object.entries(NOTICE_KEYS[key].values) as [string, NoticeValueKind][]) {
     const v = (params as Record<string, unknown>)[name];
-    if (kind === "count") {
+    if (kind === "list" || kind === "commaList") {
+      // A list is never CUT either: more than 20 names, or a name past 200 characters, stores no words and the whole English stands. An EMPTY list
+      // stores none too: a producer whose English has words for no names sends a key that is that whole sentence (shared/noticeList.ts), and one that
+      // does not would read a broken sentence in the translated bell. A `list` is kept as `seatList` reads it (each name trimmed, a blank one dropped);
+      // a `commaList` is a producer's own join, so a blank name in it stores nothing rather than reading differently from the English.
+      if (joined && typeof v === "string") {
+        if (!v.trim() || v.length > NOTICE_TEXT_VALUE_MAX) return null;
+        out[name] = v;
+        continue;
+      }
+      if (!Array.isArray(v) || v.length > NOTICE_LIST_VALUE_MAX || v.some((n) => typeof n !== "string" || n.length > NOTICE_TEXT_VALUE_MAX)) return null;
+      const names = kind === "list" ? cleanNames(v as string[]) : (v as string[]);
+      if (names.length === 0 || (kind === "commaList" && names.some((n) => !n.trim()))) return null;
+      out[name] = names;
+    } else if (kind === "count") {
       if (typeof v !== "number" || !Number.isFinite(v)) return null;
       out[name] = v;
     } else if (kind === "day") {
@@ -130,7 +155,7 @@ export function readNoticeWords(raw: unknown, title: string, type: string): Stor
     return null;
   }
   if (!w || typeof w !== "object" || w.title !== title || !isNoticeKey(w.key) || NOTICE_KEYS[w.key as NoticeKey].type !== type) return null;
-  const params = cleanParams(w.key, w.params);
+  const params = cleanParams(w.key, w.params, true);
   if (!params) return null;
   const own = Array.isArray(w.own) ? (w.own.filter((p: unknown) => p === "title" || p === "body") as NoticePart[]) : [];
   return { key: w.key, params, own };

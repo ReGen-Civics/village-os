@@ -10,16 +10,21 @@ export const APPLICATION_NOTICE_PROOFS = {
   "application.arrived": {
     title: { src: "REVIEW_WORDS.arrived(names)" },
     body: { src: "REVIEW_WORDS.consentWaitsForInterviews" },
-    params: { roles: "names.join(\", \")" },
+    params: { roles: "names" },
   },
   "application.closingWarning": {
     title: { src: "NUDGE_WORDS.closing(closingRoles, closeDays - age)" },
     params: { roles: "closingRoles", days: "closeDays - age" },
   },
   "application.conversationNotes": {
-    title: { src: "NOTES_NOTICES.title(names)" },
-    body: { src: "NOTES_NOTICES.body" },
-    params: { roles: "names.join(\", \") || \"a role\"" },
+    title: { src: "NOTES_NOTICES.title(names)", guards: ["names.length"] },
+    body: { src: "NOTES_NOTICES.body", guards: ["names.length"] },
+    params: { roles: "names" },
+  },
+  "application.conversationNotesNoRole": {
+    title: { src: "NOTES_NOTICES.title(names)", guards: ["!(names.length)"] },
+    body: { src: "NOTES_NOTICES.body", guards: ["!(names.length)"] },
+    params: {},
   },
   "application.conversationNudge": {
     title: { src: "NUDGE_WORDS.conversation(roles, days)" },
@@ -27,20 +32,29 @@ export const APPLICATION_NOTICE_PROOFS = {
   },
   "application.newInvitationAsked": {
     title: { src: "title" },
-    params: { roles: "roles.join(\", \")" },
+    params: { roles: "roles" },
   },
   "application.referenceNudge": {
     title: { src: "NUDGE_WORDS.reference(roles, days)" },
     params: { roles: "roles", days: "days" },
   },
   "application.referencesAsked": {
-    title: { src: "ONBOARDING_NOTICES.memberAskedTitle(names)" },
-    body: { src: "ONBOARDING_NOTICES.memberAskedBody" },
-    params: { roles: "names.join(\", \") || \"a role\"" },
+    title: { src: "ONBOARDING_NOTICES.memberAskedTitle(names)", guards: ["names.length"] },
+    body: { src: "ONBOARDING_NOTICES.memberAskedBody", guards: ["names.length"] },
+    params: { roles: "names" },
+  },
+  "application.referencesAskedNoRole": {
+    title: { src: "ONBOARDING_NOTICES.memberAskedTitle(names)", guards: ["!(names.length)"] },
+    body: { src: "ONBOARDING_NOTICES.memberAskedBody", guards: ["!(names.length)"] },
+    params: {},
   },
   "application.referencesIn": {
-    title: { src: "ONBOARDING_NOTICES.referencesIn(names)" },
-    params: { roles: "names.join(\", \") || \"a role\"" },
+    title: { src: "ONBOARDING_NOTICES.referencesIn(names)", guards: ["names.length"] },
+    params: { roles: "names" },
+  },
+  "application.referencesInNoRole": {
+    title: { src: "ONBOARDING_NOTICES.referencesIn(names)", guards: ["!(names.length)"] },
+    params: {},
   },
   "application.turnWaiting": {
     title: { src: "REVIEW_WORDS.turnTitle(applicant, minutes)" },

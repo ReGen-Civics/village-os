@@ -239,7 +239,7 @@ export async function tellTheCircle(deps: Pick<DecideDeps, "getPool" | "notify" 
         link,
         actorUserId: null,
         dedupeKey: `op:${c.proposal.id}:arrived:${a.userId}`,
-        words: { key: "application.arrived", params: { roles: names.join(", ") } },
+        words: { key: "application.arrived", params: { roles: names } },
       });
       continue;
     }
@@ -258,7 +258,7 @@ export async function tellTheCircle(deps: Pick<DecideDeps, "getPool" | "notify" 
   const deciders = (rule.who === "live-holders" ? rule.holders : []).filter((h) => h !== c.own);
   if (deciders.length === 0) {
     // The admins hear it, once, so it does not wait unseen. No vote is opened (Rye's sheet, 24d).
-    await deps.notifyAdmins("governance", OPEN_NOTICE_WORDS.nobodyToDecideTitle(names), `op:${c.proposal.id}:waiting:admins`, link);
+    await deps.notifyAdmins("governance", OPEN_NOTICE_WORDS.nobodyToDecideTitle(names), `op:${c.proposal.id}:waiting:admins`, link, undefined, { words: names.length ? { key: "alert.nobodyToDecide", params: { roles: names } } : { key: "alert.nobodyToDecideNoRole", params: {} } });
   }
   for (const userId of deciders) {
     if (c.asked.some((a) => a.userId === userId)) continue;
@@ -270,6 +270,7 @@ export async function tellTheCircle(deps: Pick<DecideDeps, "getPool" | "notify" 
       link,
       actorUserId: null,
       dedupeKey: `op:${c.proposal.id}:waiting:${userId}`,
+      words: names.length ? { key: "waiting.openProposal", params: { roles: names } } : { key: "waiting.openProposalNoRole", params: {} },
     });
   }
 }
