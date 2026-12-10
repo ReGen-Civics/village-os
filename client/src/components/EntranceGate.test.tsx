@@ -183,7 +183,7 @@ describe("the entrance gate", () => {
   it("lets a visitor with a code waiting look at pages until the look is spent, then asks on the next page", async () => {
     const look = { needsCode: true, startedAt: Date.now(), pages: 2, lookMs: 3 * 60 * 1000, lookPages: 3, sentTo: "ana@example.org" };
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ required: true, entered: true, siteKey: null, visitor: true, look }) }) as Response));
-    const { hook, navigate } = memoryLocation({ path: "/roles", record: true });
+    const { hook, navigate } = memoryLocation({ path: "/about", record: true });
     render(
       <Router hook={hook}>
         <EntranceGate waiting={<p data-testid="waiting">waiting</p>}>
@@ -193,7 +193,14 @@ describe("the entrance gate", () => {
     );
     // The third page of three: still open.
     expect(await screen.findByTestId("page")).toBeInTheDocument();
-    // The fourth: the code, in place of the page, with the page kept to go back to.
+    // Rehearsal finding 2: the role and apply pages are read free, however many.
+    navigate("/roles");
+    expect(await screen.findByTestId("page")).toBeInTheDocument();
+    navigate("/roles/garden-steward");
+    expect(await screen.findByTestId("page")).toBeInTheDocument();
+    navigate("/propose-a-role");
+    expect(await screen.findByTestId("page")).toBeInTheDocument();
+    // The fourth page that counts: the code, in place of the page, with the page kept to go back to.
     navigate("/circles");
     expect(await screen.findByTestId("code")).toHaveTextContent("code:ana@example.org:/circles");
   });
@@ -201,7 +208,21 @@ describe("the entrance gate", () => {
   it("asks for the code at once when the minutes ran out before this page", async () => {
     const look = { needsCode: true, startedAt: Date.now() - 4 * 60 * 1000, pages: 0, lookMs: 3 * 60 * 1000, lookPages: 3, sentTo: "ana@example.org" };
     status = { required: true, entered: true, siteKey: null, visitor: true, look };
-    at("/roles");
+    at("/about");
+    expect(await screen.findByTestId("code")).toBeInTheDocument();
+  });
+
+  it("REHEARSAL FINDING 2: a role page is read free until the server has closed the look, then asks too", async () => {
+    const look = { needsCode: true, startedAt: Date.now() - 4 * 60 * 1000, pages: 3, lookMs: 3 * 60 * 1000, lookPages: 3, sentTo: "ana@example.org", over: false };
+    status = { required: true, entered: true, siteKey: null, visitor: true, look };
+    at("/roles/garden-steward");
+    expect(await screen.findByTestId("page")).toBeInTheDocument();
+  });
+
+  it("CONTROL for finding 2: closed by the server (its reads now answer code_required), a role page asks for the code as well", async () => {
+    const look = { needsCode: true, startedAt: Date.now() - 4 * 60 * 1000, pages: 3, lookMs: 3 * 60 * 1000, lookPages: 3, sentTo: "ana@example.org", over: true };
+    status = { required: true, entered: true, siteKey: null, visitor: true, look };
+    at("/roles/garden-steward");
     expect(await screen.findByTestId("code")).toBeInTheDocument();
   });
 

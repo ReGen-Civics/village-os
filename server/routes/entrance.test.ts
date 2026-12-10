@@ -308,6 +308,8 @@ describe.skipIf(!configured)("the portal entrance, over HTTP", () => {
     mailOn = true;
     const res = await post("/api/entrance", { name: "Slow Test", email: "slow@example.org", website: "", shownAt: Date.now() - 10_000 });
     const cookie = String(res.headers.get("set-cookie")).split(";")[0];
+    // The clock starts at the first page that counts (rehearsal finding 2).
+    expect((await post("/api/entrance/view", { path: "/about" }, cookie)).status).toBe(204);
     clock = 5 * 60 * 1000;
     // Past the entry checker's short memory of the answer.
     await new Promise((r) => setTimeout(r, 5200));
@@ -320,6 +322,23 @@ describe.skipIf(!configured)("the portal entrance, over HTTP", () => {
     expect((await post("/api/entrance/code/resend", {}, cookie)).status).toBe(200);
     clock = 0;
   }, 15_000);
+
+  it("REHEARSAL FINDING 2: the role and apply pages neither count toward the look nor start its clock", async () => {
+    mailOn = true;
+    const res = await post("/api/entrance", { name: "Free Test", email: "free@example.org", website: "", shownAt: Date.now() - 10_000 });
+    const cookie = String(res.headers.get("set-cookie")).split(";")[0];
+    for (const path of ["/roles", "/roles/garden-steward", "/roles/kitchen-steward", "/propose-a-role", "/propose-a-role"]) {
+      expect((await post("/api/entrance/view", { path }, cookie)).status).toBe(204);
+    }
+    expect((await status(cookie)).look).toMatchObject({ pages: 0, over: false });
+    // Time passes on the free pages: the clock has not started.
+    clock = 5 * 60 * 1000;
+    expect((await status(cookie)).look).toMatchObject({ pages: 0, over: false });
+    // CONTROL: the pages that count still close it, one past the three allowed.
+    for (const path of ["/about", "/events", "/stories", "/faq"]) await post("/api/entrance/view", { path }, cookie);
+    expect((await status(cookie)).look).toMatchObject({ pages: 4, over: true });
+    clock = 0;
+  });
 
   it("spends a code after five wrong tries, and asks a moment before sending another", async () => {
     mailOn = true;

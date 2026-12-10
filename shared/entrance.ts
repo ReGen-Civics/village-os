@@ -101,6 +101,22 @@ export interface LookStatus {
 }
 
 /**
+ * THE PAGES A HIRING VISITOR READS FREE (the lead, 10 Dec 2026, on rehearsal finding 2). With the default look of three
+ * pages or three minutes, the code step met an applicant on their fourth page, between reading two role cards and
+ * pressing Apply. The roles list, each role's card and every step of the application (the form and the short
+ * conversation, both /propose-a-role) neither count toward the look nor start its clock. They are still recorded as
+ * the visitor's journey. Their data reads keep their own gate: once the look is closed by other pages or by its time,
+ * these pages ask for the code too.
+ */
+export const LOOK_FREE_PREFIXES = ["/roles", "/propose-a-role"] as const;
+
+/** Whether a path is one of the pages read free of the look. */
+export function lookFree(path: string): boolean {
+  const p = String(path ?? "").split(/[?#]/)[0];
+  return LOOK_FREE_PREFIXES.some((x) => p === x || p.startsWith(`${x}/`));
+}
+
+/**
  * Whether the look is over at a page change: the time has run, or this page would be one past the
  * pages allowed. `openedBefore` counts the pages already opened before this one.
  */
