@@ -5495,7 +5495,7 @@ async function startServer() {
       await notify({
         userId: s.userId, type: "library",
         title: `"${s.itemName}" settled at the deadline: ${s.released} credit(s) released${s.wearFee ? `, ${s.wearFee} wear` : ""}`,
-        link: "/library", dedupeKey: `loan:${s.loanId}:deadline-settled`,
+        link: "/library", dedupeKey: `loan:${s.loanId}:deadline-settled`, words: s.wearFee ? { key: "library.settledDeadlineWear", params: { itemName: s.itemName, released: s.released, wearFee: s.wearFee } } : { key: "library.settledDeadline", params: { itemName: s.itemName, released: s.released } },
       });
       void recordEvent(pool, {
         kind: "audit", text: `library:deadline-settle:${s.loanId}`,
@@ -6291,7 +6291,7 @@ async function startServer() {
       await notify({
         userId: String(row.user_id), type: "payment",
         title: `Receipt #${row.receipt_no}: ${row.product_name}`,
-        link: "/contribute", dedupeKey: `pp:${purchaseId}:notify:${periodKey}`,
+        link: "/contribute", dedupeKey: `pp:${purchaseId}:notify:${periodKey}`, words: { key: "payment.receipt", params: { receiptNo: row.receipt_no, productName: row.product_name } },
       });
     }
   }
@@ -6474,7 +6474,7 @@ async function startServer() {
       await notify({
         userId: String(order.user_id), type: "exchange",
         title: `Receipt #${order.receipt_no}: ${order.quantity} ${order.token_slug} delivered`,
-        link: "/wallet", dedupeKey: `ord:${orderId}:notify`,
+        link: "/wallet", dedupeKey: `ord:${orderId}:notify`, words: { key: "exchange.receipt", params: { receiptNo: order.receipt_no, quantity: order.quantity, tokenSlug: order.token_slug } },
       });
     },
     reversal: async (orderId, event) => {
@@ -9312,7 +9312,7 @@ async function startServer() {
       body: String(thread.title ?? thread.body).slice(0, 100),
       link: `/forum/${thread.id}`,
       actorUserId: user.id,
-      dedupeKey: `gratitude:${outcome.entry.id}`,
+      dedupeKey: `gratitude:${outcome.entry.id}`, words: { key: "thanks.sentHeartPost", params: { name: firstName(user.name) } },
     });
     res.json({ success: true, heartCount: (thread.heartCount ?? 0) + 1, budget: outcome.budget });
   });
@@ -10428,7 +10428,7 @@ async function startServer() {
       body: String(message).slice(0, 140),
       link: "/profile",
       actorUserId: user.id,
-      dedupeKey: `contact:${inserted.id}`,
+      dedupeKey: `contact:${inserted.id}`, words: role ? { key: "contact.wantsToConnectAbout", params: { name: firstName(user.name), roleName: role.name } } : { key: "contact.wantsToConnect", params: { name: firstName(user.name) } },
     });
     res.json({ success: true });
   });
@@ -15257,7 +15257,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         link: "/gratitude",
         // One notification per send, keyed on the movement's own key, so a
         // retried request rings once for the same reason it pays once.
-        dedupeKey: `send:${user.id}:${nonce}`, actorUserId: user.id,
+        dedupeKey: `send:${user.id}:${nonce}`, actorUserId: user.id, words: user.name != null ? { key: "wallet.sentYou", params: { name: user.name, amount: fromLedgerUnits(slug, n), tokenName: tokenDef(slug)?.name ?? slug } } : { key: "wallet.someoneSentYou", params: { amount: fromLedgerUnits(slug, n), tokenName: tokenDef(slug)?.name ?? slug } },
       });
       await recordEvent(getPool(), {
         kind: "member_send",
@@ -16091,7 +16091,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     await notify({
       userId: user.id, type: "exchange",
       title: `Receipt #${order.receiptNo}: ${quote.payQuantity} ${tokenDef(quote.payToken)?.name ?? quote.payToken} → ${quote.receiveQuantity} ${tokenDef(quote.receiveToken)?.name ?? quote.receiveToken}`,
-      link: "/wallet", dedupeKey: `ord:${order.id}:notify`,
+      link: "/wallet", dedupeKey: `ord:${order.id}:notify`, words: { key: "exchange.swapReceipt", params: { receiptNo: order.receiptNo, payQuantity: quote.payQuantity, payName: tokenDef(quote.payToken)?.name ?? quote.payToken, receiveQuantity: quote.receiveQuantity, receiveName: tokenDef(quote.receiveToken)?.name ?? quote.receiveToken } },
     });
     await moduleActivity("exchange", "exchange", `A swap settled at the posted rates`, {
       actorUserId: user.id, entityType: "order", entityRef: order.id,
@@ -18983,7 +18983,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       body: outcome.entry.message ? String(outcome.entry.message).slice(0, 140) : null,
       link: "/profile",
       actorUserId: user.id,
-      dedupeKey: `gratitude:${outcome.entry.id}`,
+      dedupeKey: `gratitude:${outcome.entry.id}`, words: { key: "thanks.sentAppreciation", params: { name: firstName(user.name) } },
     });
     // Gratitude seeds no example rows of its own (a send posts a ledger leg),
     // but the first real send retires the module's explanatory empty state.
@@ -19056,7 +19056,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       body: typeof note === "string" && note ? note.slice(0, 140) : null,
       link: "/profile",
       actorUserId: quiet === true ? null : user.id,
-      dedupeKey: `gratitude:${outcome.noteId}`,
+      dedupeKey: `gratitude:${outcome.noteId}`, words: quiet === true ? { key: "thanks.thankedQuiet", params: {} } : { key: "thanks.thanked", params: { name: firstName(user.name) } },
     });
     const allowance = await gratitudeAllowance(user);
     res.json({ success: true, allowance });

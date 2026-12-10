@@ -204,6 +204,7 @@ export function register(app: Express, deps: OrgAccountDeps): OrgSendHandler {
             link: "/profile",
             dedupeKey: `org-send:${user.id}:${nonce}:${id}`,
             actorUserId: String(user.id),
+            words: user.name != null ? { key: "wallet.memberPaid", params: { name: user.name, to: r.to, payment: words } } : { key: "wallet.aMemberPaid", params: { to: r.to, payment: words } },
           });
         }
       }

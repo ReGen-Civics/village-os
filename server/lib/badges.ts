@@ -559,6 +559,7 @@ export async function awardBadge(
     // request) told the member twice that they had been given a badge, or
     // twice that a warning had been placed on them.
     dedupeKey: `award:${badge.id}:${userId}`,
+    words: badge.kind === "warning" ? { key: "badge.warningPlaced", params: { name: badge.name } } : { key: "badge.received", params: { name: badge.name } },
   });
   // B5: a re-issued WARNING is its own audit fact, with the running count
   // in the text, the trail an indefinitely-renewed silencing would leave.

@@ -512,6 +512,7 @@ export function register(app: Express, deps: Deps): void {
       title: `Your stay is active, ${fromLedgerUnits(wantedToken, rate)} ${tokenDef(wantedToken)?.name ?? wantedToken} per night`,
       link: "/stay",
       dedupeKey: `stay:${stay.id}:activated`,
+      words: { key: "stays.active", params: { amount: fromLedgerUnits(wantedToken, rate), tokenName: tokenDef(wantedToken)?.name ?? wantedToken } },
     });
     // rateSnapshotCredits mirrors the column, so it is MINOR, and it ships with
     // the scale that turns it into the number a member reads. Same shape as
@@ -550,6 +551,7 @@ export function register(app: Express, deps: Deps): void {
         : "Nights stop posting now. Anything still owed is settled with the village.",
       link: "/stay",
       dedupeKey: `stay:${stay.id}:${to}`,
+      words: to === "cancelled" ? { key: "stays.cancelled", params: {} } : { key: "stays.closedOut", params: {} },
     });
     res.json({ success: true, status: to });
   });
@@ -777,6 +779,7 @@ export function register(app: Express, deps: Deps): void {
         body: "The hold on your account has been lifted. Booking and paying work as before.",
         link: "/wallet",
         dedupeKey: `suspension:${String(suspension.id)}:lifted`,
+        words: { key: "payment.openAgain", params: {} },
       });
     }
     res.json({ success: true });

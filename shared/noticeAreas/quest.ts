@@ -11,15 +11,26 @@ import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const QUEST_NOTICE_KEYS = {
   "quest.claimReleased": { type: "quest_declined", values: { questTitle: "text" } },
+  "quest.claimSubmitted": { type: "quest_submitted", values: { name: "text", questTitle: "text" } },
+  "quest.claimSubmittedUntitled": { type: "quest_submitted", values: { name: "text" } },
   "quest.claimTaken": { type: "quest_claimed", values: { title: "text" } },
   "quest.ideaDeclined": { type: "quest_idea_declined", values: {} },
   "quest.ideaOnBoard": { type: "quest_idea_on_board", values: {} },
+  "quest.submittedWork": { type: "quest_submitted", values: { name: "text", questTitle: "text" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const QUEST_NOTICE_MESSAGES = {
   "quest.claimReleased": {
     title: { message: "Your claim on \"{questTitle}\" was released", context: "notice quest, title" },
     body: { message: "The claim was declined or cleared. The quest is open again.", context: "notice quest, body" },
+  },
+  "quest.claimSubmitted": {
+    title: { message: "{name} submitted work on {questTitle}", context: "notice quest, title" },
+    body: { message: "Read what they did and consent when you are ready. Value moves when a steward says so.", context: "notice quest, body" },
+  },
+  "quest.claimSubmittedUntitled": {
+    title: { message: "{name} submitted work on a quest", context: "notice quest, title" },
+    body: { message: "Read what they did and consent when you are ready. Value moves when a steward says so.", context: "notice quest, body" },
   },
   "quest.claimTaken": {
     title: { message: "You took on {title}", context: "notice quest, title" },
@@ -30,5 +41,9 @@ export const QUEST_NOTICE_MESSAGES = {
   },
   "quest.ideaOnBoard": {
     title: { message: "Your quest idea is on the board", context: "notice quest, title" },
+  },
+  "quest.submittedWork": {
+    title: { message: "{name} submitted work on {questTitle}", context: "notice quest, title" },
+    body: { message: "Read what they did and consent when you are ready. Value moves when a steward says so.", context: "notice quest, body" },
   },
 } as const satisfies Readonly<Record<keyof typeof QUEST_NOTICE_KEYS, NoticeKeyMessages>>;

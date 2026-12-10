@@ -12,6 +12,8 @@ import type { NoticeKeyMessages } from "../noticeKeyMessages";
 export const LIBRARY_NOTICE_KEYS = {
   "library.creditDonation": { type: "library", values: { award: "count" } },
   "library.overdue": { type: "library", values: { itemName: "text", daysOver: "count" } },
+  "library.settledDeadline": { type: "library", values: { itemName: "text", released: "count" } },
+  "library.settledDeadlineWear": { type: "library", values: { itemName: "text", released: "count", wearFee: "count" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const LIBRARY_NOTICE_MESSAGES = {
@@ -20,5 +22,11 @@ export const LIBRARY_NOTICE_MESSAGES = {
   },
   "library.overdue": {
     title: { message: "\"{itemName}\" was due {daysOver} day(s) ago, bring it home", context: "notice library, title" },
+  },
+  "library.settledDeadline": {
+    title: { message: "\"{itemName}\" settled at the deadline: {released} credit(s) released", context: "notice library, title" },
+  },
+  "library.settledDeadlineWear": {
+    title: { message: "\"{itemName}\" settled at the deadline: {released} credit(s) released, {wearFee} wear", context: "notice library, title" },
   },
 } as const satisfies Readonly<Record<keyof typeof LIBRARY_NOTICE_KEYS, NoticeKeyMessages>>;

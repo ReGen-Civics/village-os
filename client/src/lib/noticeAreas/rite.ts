@@ -14,4 +14,8 @@ export const RITE_NOTICE_WORDS = {
   "rite.doorRequest": {
     title: msg({ message: "{name} asked to join with your code", context: "notice rite, title" }),
   },
+  "rite.walkBeside": {
+    title: msg({ message: "You walk beside {name}", context: "notice rite, title" }),
+    body: msg({ message: "Write them a first word.", context: "notice rite, body" }),
+  },
 } as const satisfies Readonly<Record<keyof typeof RITE_NOTICE_KEYS, { title: MessageDescriptor; body?: MessageDescriptor }>>;

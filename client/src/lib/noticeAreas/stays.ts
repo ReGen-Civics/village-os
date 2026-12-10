@@ -11,9 +11,20 @@ import { msg } from "@lingui/core/macro";
 import type { STAYS_NOTICE_KEYS } from "@shared/noticeAreas/stays";
 
 export const STAYS_NOTICE_WORDS = {
+  "stays.active": {
+    title: msg({ message: "Your stay is active, {amount} {tokenName} per night", context: "notice stays, title" }),
+  },
   "stays.balancePastGrace": {
     title: msg({ message: "Your stay balance is past the grace window", context: "notice stays, title" }),
     body: msg({ message: "Nightly credits have stopped posting. Please settle up with the stewards.", context: "notice stays, body" }),
+  },
+  "stays.cancelled": {
+    title: msg({ message: "Your stay has been cancelled", context: "notice stays, title" }),
+    body: msg({ message: "Nothing further will be charged against it. Talk to the village if this is wrong.", context: "notice stays, body" }),
+  },
+  "stays.closedOut": {
+    title: msg({ message: "Your stay has been closed out", context: "notice stays, title" }),
+    body: msg({ message: "Nights stop posting now. Anything still owed is settled with the village.", context: "notice stays, body" }),
   },
   "stays.creditAdded": {
     title: msg({ message: "{credits} stay credit(s) added to your balance", context: "notice stays, title" }),

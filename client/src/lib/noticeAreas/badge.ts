@@ -14,7 +14,19 @@ export const BADGE_NOTICE_WORDS = {
   "badge.definitionChanged": {
     title: msg({ message: "What \"{name}\" carries has changed", context: "notice badge, title" }),
   },
+  "badge.earned": {
+    title: msg({ message: "Badge earned: {name}", context: "notice badge, title" }),
+  },
+  "badge.grewFuller": {
+    title: msg({ message: "Your {name} badge grew fuller", context: "notice badge, title" }),
+  },
+  "badge.received": {
+    title: msg({ message: "Badge received: {name}", context: "notice badge, title" }),
+  },
   "badge.warningExpired": {
     title: msg({ message: "Your warning “{badgeName}” has expired, restrictions lifted", context: "notice badge, title" }),
+  },
+  "badge.warningPlaced": {
+    title: msg({ message: "A warning was placed: {name}", context: "notice badge, title" }),
   },
 } as const satisfies Readonly<Record<keyof typeof BADGE_NOTICE_KEYS, { title: MessageDescriptor; body?: MessageDescriptor }>>;

@@ -1,12 +1,24 @@
 {
   "note": "Where the notice codemod's defaults are wrong, said once. `areas`: a notice type's area when it is not the type's first word. `names`: the placeholder name for an expression's exact source text. `kinds`: the kind of a value (text, count or day) for an expression's exact source text. `slugs`: the slug of a key, by the title's message. Read scripts/i18n-notice-codemod.mjs before editing. `holds`: a producer the script must not key, by its pending name (`type | the first 48 characters of the title source`), with why.",
-  "areas": {},
+  "areas": {
+    "mention": "forum",
+    "forum_reply": "forum",
+    "thread_activity": "forum",
+    "agent_confirm": "agent",
+    "agent_inbox": "agent",
+    "payments_alert": "payment",
+    "cash_paid": "cash",
+    "gratitude": "thanks"
+  },
   "names": {
     "grantedHuman": "credits"
   },
   "kinds": {
     "o.daysOver": "count",
-    "grantedHuman": "count"
+    "grantedHuman": "count",
+    "row.receipt_no": "count",
+    "order.receipt_no": "count",
+    "order.quantity": "count"
   },
   "slugs": {
     "\"{itemName}\" was due {daysOver} day(s) ago, bring it home": "overdue",
@@ -23,9 +35,14 @@
     "What \"{name}\" carries has changed": "definitionChanged",
     "Your intent is about to rest": "intentResting",
     "Your stay balance is past the grace window": "balancePastGrace",
-    "{amount} stay credit(s) arrived, see you soon": "creditArrived"
+    "{amount} stay credit(s) arrived, see you soon": "creditArrived",
+    "Your payments are open again": "openAgain"
   },
   "holds": {
-    "library | `The loan is open, and it is due back on ${r.due": "r.dueOn can be undefined where the producer is typed (markPickedUp's dueOn is optional): `words` would not compile, and the producer is not ours to retype"
+    "library | `The loan is open, and it is due back on ${r.due": "r.dueOn can be undefined where the producer is typed (markPickedUp's dueOn is optional): `words` would not compile, and the producer is not ours to retype",
+    "agent_inbox | \"Your agent inbox was switched off\"": "the body says a reason the drain writes in English (\"switched off after 5 failed deliveries in a row\"), a sentence passed as a value",
+    "quest_pulled_back | `${firstName(user.name)} took back their work on": "the producer's notify parameter does not name `words` (routes/questSteps.ts), so it needs a type import, which waits for the import-only rule in --verify",
+    "weight_changed | `Your voting weight allocation is now ${weight}`": "the body carries English built at run time (a mode sentence, \"no allocation\", \"A steward\") as values",
+    "venture_redemption | `${label} has waited ${week * 7} days to redeem ": "`what` is one joined English phrase (an amount, a token and a price), and the producer's notify parameter does not name `words`"
   }
 }
