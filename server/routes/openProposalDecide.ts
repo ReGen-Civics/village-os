@@ -98,7 +98,7 @@ import { ADOPTING_POWER, adoptRefusal, applicationHref } from "../../shared/seat
 import { cleanNote, wordsIn, type ApplicantLanguage } from "../../shared/applicantWords";
 import { dressLetter } from "../lib/comms/villageLetter";
 import { languageOf } from "../lib/applicantLanguage";
-import { applicationRoleNames, conversationsForLetter } from "../lib/roleWords";
+import { applicationRoleNames, conversationsForLetter, roleNamesForLetter } from "../lib/roleWords";
 import type { SeatCalendar } from "../../shared/seatTerms";
 import type { AppDeps } from "../lib/appDeps";
 import { makeApplicantTeller } from "../lib/applicantUpdates";
@@ -450,6 +450,15 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
    * its name. With Ops's "start now" the roles start today, no "sooner" is said, and the all-hands is the next one by
    * its own date. The meeting's time, zone and link are the village's settings.
    */
+  /**
+   * A role as the newcomer's letter names it: its accepted name in their language where one is approved (rehearsal
+   * finding 5: "Si Human Operations & Onboarding Lead Steward le pide empezar antes"), else its short label.
+   */
+  const roleLabelIn = async (roleId: string, english: string, lang: ApplicantLanguage): Promise<string> => {
+    const translated = lang !== "en" ? (await roleNamesForLetter(getPool(), [roleId], lang)).get(roleId) : undefined;
+    return translated && translated !== english ? translated : roleShortLabel(roleId, english, stringVar(ROLE_SHORT_LABELS_VARIABLE));
+  };
+
   const startWords = async (p: store.StoredOpenProposal, plan: StartPlan) => {
     if (!plan.flow || !plan.startIso) return { flow: false as const };
     const lang = languageOf(p);
@@ -465,7 +474,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
       flow: true as const,
       startToday: plan.startNow,
       startDay: dated(plan.startIso, lang),
-      soonerRole: plan.startNow ? null : welcome && welcomeName ? roleShortLabel(welcome, welcomeName, stringVar(ROLE_SHORT_LABELS_VARIABLE)) : null,
+      soonerRole: plan.startNow ? null : welcome && welcomeName ? await roleLabelIn(welcome, welcomeName, lang) : null,
       allHands: time ? { when: [meetingDay, lang === "es" ? `a las ${time}` : `at ${time}`, zone].filter(Boolean).join(" "), link: /^https:\/\//.test(link) ? link : null } : null,
       // Start now's last day, as the seat is written (`placeOnRoles`): the season's, or a moon's that ends by the meeting.
       ...datedEnds(startNowEnds({ startNow: plan.startNow, moonEndsOn: p.body.term ? (plan.moonEndsOn ?? p.body.term.endsOn) : null, seasonEndsOn: plan.seasonEndsOn, meetingIso: time ? meeting : null }), lang),
@@ -489,7 +498,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const held = await rolesHeldBy(pool, userId);
     const roleId = welcome && held.includes(welcome) ? welcome : (held[0] ?? "");
     const roleName = roleId ? (await roleNamesById(pool, [roleId])).get(roleId) : undefined;
-    return { name, role: roleId && roleName ? roleShortLabel(roleId, roleName, stringVar(ROLE_SHORT_LABELS_VARIABLE)) : null };
+    return { name, role: roleId && roleName ? await roleLabelIn(roleId, roleName, languageOf(p)) : null };
   };
 
   /** Everything the start letter adds: the day, the all-hands, the buddy. */
