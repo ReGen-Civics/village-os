@@ -7,8 +7,10 @@
  *
  *   an OBJECT site   an object literal with `dedupeKey` and `title` (and `type` or `userId`): the shape `notify({ ... })` and
  *                    `insertNotification(deps, { ... })` take. Its `words` property, when it has one, is read too.
- *   a ROLL site     `notifyRoll(ballot, { type, title, body, keySuffix })`: a ballot's notice to everyone on the roll. It cannot carry `words` yet.
- *   an ADMINS site   `notifyAdmins(type, title, dedupeKey, ...)`: the same notice, positional. It cannot carry `words` yet.
+ *   a ROLL site     `notifyRoll(ballot, { type, title, body, keySuffix, words })`: a ballot's notice to everyone on the roll; `words` is a property
+ *                    of the same object, as it is for an object site.
+ *   an ADMINS site   `notifyAdmins(type, title, dedupeKey, link?, except?, about?)`: the same notice, positional. Its `words` rides in the
+ *                    trailing options object (`about`, the sixth argument): `notifyAdmins(t, title, key, undefined, undefined, { words })`.
  *
  * The English of a part (title or body) is one of:
  *   absent     no property, or null / undefined
@@ -302,18 +304,40 @@ export function scanNoticeSites(text, rel) {
     } else if (ts.isCallExpression(n) && n.arguments.length >= 3) {
       const callee = ts.isPropertyAccessExpression(n.expression) ? n.expression.name.text : ts.isIdentifier(n.expression) ? n.expression.text : "";
       if (callee === "notifyAdmins") {
+        // notifyAdmins(type, title, dedupeKey, link?, except?, about?): `words` rides in the SIXTH argument, the options object
+        // (`{ words: { key, params } }`, beside `actorUserId` where there is one). `call` says where an edit goes.
+        const args = n.arguments;
+        const about = args.length >= 6 ? unwrap(args[5]) : null;
+        const aboutObj = about && ts.isObjectLiteralExpression(about) ? about : null;
+        const wordsProp = aboutObj?.properties.find((p) => p.name?.getText(sf) === "words");
+        const lastArg = args[args.length - 1];
+        const callLine = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line;
+        const lastLine = sf.getLineAndCharacterOfPosition(lastArg.getStart(sf)).line;
+        const lineStart = text.lastIndexOf("\n", lastArg.getStart(sf)) + 1;
+        const lastProp = aboutObj && aboutObj.properties.length ? aboutObj.properties[aboutObj.properties.length - 1] : null;
         sites.push({
           rel,
           line: lineOf(n),
           shape: "admins",
           start: n.getStart(sf),
           end: n.end,
-          type: typeLiteral(n.arguments[0]),
-          typeSrc: exprText(n.arguments[0], sf),
-          title: partOf(n.arguments[1], sf),
-          body: { kind: "absent", src: "" },
-          words: null,
+          type: typeLiteral(args[0]),
+          typeSrc: exprText(args[0], sf),
+          title: partOf(args[1], sf),
+          body: partOf(null, sf),
+          words: wordsProp ? readWords(wordsProp, sf) : null,
           lastProp: null,
+          call: {
+            argCount: args.length,
+            lastEnd: lastArg.end,
+            // the sixth argument when it is a plain object literal (anything else is not keyed)
+            aboutKind: args.length < 6 ? "absent" : aboutObj ? "object" : "other",
+            aboutLastEnd: lastProp ? lastProp.end : null,
+            aboutStart: aboutObj ? aboutObj.getStart(sf) : null,
+            aboutEnd: aboutObj ? aboutObj.end : null,
+            multiline: lastLine > callLine,
+            indent: /^[ \t]*/.exec(text.slice(lineStart))?.[0] ?? "",
+          },
         });
       }
     }
@@ -374,7 +398,7 @@ export function unseenCalls(text, rel) {
   const visit = (x) => {
     if (ts.isCallExpression(x)) {
       const callee = ts.isIdentifier(x.expression) ? x.expression.text : ts.isPropertyAccessExpression(x.expression) ? x.expression.name.text : "";
-      if ((/^notify[A-Z]/.test(callee) || callee === "notify" || callee === "insertNotification") && callee !== "notifyAdmins" && callee !== "notifyDeps") {
+      if ((/^notify[A-Z]/.test(callee) || callee === "notify" || callee === "insertNotification") && callee !== "notifyAdmins" && callee !== "notifyAdminRows" && callee !== "notifyDeps") {
         const obj = x.arguments.find((a) => ts.isObjectLiteralExpression(a));
         if (!(obj && seen.has(obj.getStart(sf)))) out.push({ rel, line: sf.getLineAndCharacterOfPosition(x.getStart(sf)).line + 1, callee, src: exprText(x, sf).slice(0, 100) });
       }

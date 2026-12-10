@@ -1,0 +1,226 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{count} exchange order(s) hold ledger entries but are still marked pending. They were NOT released: {ids}"
+msgstr "Hay {count} pedido(s) de intercambio con asientos en el libro mayor que siguen marcados como pendientes. NO se liberaron: {ids}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{count} product purchase(s) have charges recorded but are still marked pending. They were NOT released: {ids}"
+msgstr "Hay {count} compra(s) de producto con cobros registrados que siguen marcadas como pendientes. NO se liberaron: {ids}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{count} stay purchase(s) hold ledger entries but are still marked pending. They were NOT released: {ids}"
+msgstr "Hay {count} compra(s) de estadía con asientos en el libro mayor que siguen marcadas como pendientes. NO se liberaron: {ids}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{count} tool link(s) not answering: {links}"
+msgstr "{count} enlace(s) de herramientas no responden: {links}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{name} asks to be confirmed as {seatName}"
+msgstr "{name} pide que se le confirme como {seatName}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{name} flagged a wobble on {questTitle}"
+msgstr "{name} señaló un tropiezo en {questTitle}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{name} is stuck on {questTitle}"
+msgstr "{name} tiene un atasco en {questTitle}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "{name} raised a hand for {roleName}"
+msgstr "{name} levantó la mano para {roleName}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A ballot-passed proposal could not fully apply: {title} ({refused} change(s) refused)"
+msgstr "Una propuesta aprobada en votación no pudo aplicarse por completo: {title} ({refused} cambio(s) rechazado(s))"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried agreement could not land: {title}"
+msgstr "Un acuerdo aprobado no pudo entrar en vigor: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried badge vote could not land: {title}"
+msgstr "Una votación de insignia aprobada no pudo entrar en vigor: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried change to how votes are weighed could not land: {title}"
+msgstr "Un cambio aprobado en cómo se pesan los votos no pudo entrar en vigor: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried change to the conflict agreement could not land: {title}"
+msgstr "Un cambio aprobado al acuerdo de conflictos no pudo entrar en vigor: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried change to what closing means could not land: {title}"
+msgstr "Un cambio aprobado sobre lo que significa cerrar no pudo entrar en vigor: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried launch vote could not land: {title}"
+msgstr "Una votación de lanzamiento aprobada no pudo entrar en vigor: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried power grant could not land: {title}"
+msgstr "Una concesión de facultad aprobada no pudo entrar en vigor: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried power handover could not land: {title}"
+msgstr "Un traspaso de facultad aprobado no pudo entrar en vigor: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried proposal could not land: {title}"
+msgstr "Una propuesta aprobada no pudo entrar en vigor: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried purpose change could not land: {title}"
+msgstr "Un cambio de propósito aprobado no pudo entrar en vigor: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried role declaration could not land: {title}"
+msgstr "Una declaración de rol aprobada no pudo entrar en vigor: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A carried seating could not land: {title}"
+msgstr "Una instalación aprobada no pudo entrar en vigor: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A forum post was flagged for review"
+msgstr "Se marcó una publicación del foro para revisión"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A mechanics proposal went to Hypha for the vote: {title}"
+msgstr "Una propuesta de mecánicas pasó a Hypha para la votación: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A passed mechanics proposal awaits verification and apply: {title}"
+msgstr "Una propuesta de mecánicas aprobada espera verificación y aplicación: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A reported message is waiting for review"
+msgstr "Un mensaje denunciado espera revisión"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A serious report on a forum post is waiting for review"
+msgstr "Una denuncia grave sobre una publicación del foro espera revisión"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A stay is past its grace window (balance {balance})"
+msgstr "Una estadía superó su plazo de gracia (saldo {balance})"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "An opening in {roleId} (departure resolved)"
+msgstr "Hay una vacante en {roleId} (salida resuelta)"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "No season is running, and every term is measured against the calendar"
+msgstr "No hay ninguna temporada en curso, y cada período se mide contra el calendario"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Nobody is left to interview for {skippedRole}, so that conversation was skipped"
+msgstr "No queda nadie para las entrevistas de {skippedRole}, así que se omitió esa conversación"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "The calendar could not be read, and every term is measured against it"
+msgstr "No se pudo leer el calendario, y cada período se mide contra él"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/roll.ts
+msgctxt "notice roll, title"
+msgid "Called off: {title}"
+msgstr "Se canceló: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/roll.ts
+msgctxt "notice roll, title"
+msgid "Open again: {title}"
+msgstr "Abierta de nuevo: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/roll.ts
+msgctxt "notice roll, title"
+msgid "The village adopted an agreement: {title}"
+msgstr "La aldea adoptó un acuerdo: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A proposal came in, but its confirmation email failed. We kept it, marked as not confirmed, and will try the email again every hour."
+msgstr "Llegó una propuesta, pero falló el correo de confirmación. La conservamos, marcada como no confirmada, y volveremos a intentar el correo cada hora."
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "A role is waiting on the confidentiality agreement, and the village has not written it yet"
+msgstr "Un rol espera el acuerdo de confidencialidad, y la aldea todavía no lo ha escrito"
+
+# needs-native-review: hard-coded English made translatable (notice7), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "The record of \"{title}\" is ready to read"
+msgstr "El registro de \"{title}\" está listo para leer"

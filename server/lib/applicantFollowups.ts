@@ -23,6 +23,7 @@
  * which imports the review lib that reads `invitationDoorOf`: the holders'
  * rule is handed in.
  */
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import type { Pool } from "mysql2/promise";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { closedLetter, DECIDE_WORDS, greetingName, openInviteId, openProposalHref } from "../../shared/openProposalDecide";
@@ -58,7 +59,7 @@ export async function invitationDoorOf(pool: Pool, p: Pick<store.StoredOpenPropo
 export interface AskDeps {
   getPool(): Pool;
   notify(input: NotifyInput): Promise<unknown>;
-  notifyAdmins(type: string, title: string, dedupeKey: string, link?: string): Promise<void>;
+  notifyAdmins(type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }): Promise<void>;
   now(): Date;
   /** Who may make a new invitation: the adopting power's rule (server/lib/openProposalDecide.ts `decideRule`). */
   rule(): Promise<HandOpenerRule>;

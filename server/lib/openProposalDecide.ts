@@ -43,6 +43,7 @@
  * No `recordEvent` and no `addActivity`: the rows are the record.
  */
 
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import { keepJoiningWords } from "../repos/joiningWords";
 import { wordsFromProposal } from "../../shared/joiningWords";
 import { ALL_HANDS_VARIABLES, startOf as startOfDay, weekdayIndex, type StartRule } from "../../shared/startDay";
@@ -101,7 +102,7 @@ type Db = Pool | PoolConnection;
 export interface DecideDeps extends Pick<AppDeps, "members" | "stageOf" | "recordStageEvent"> {
   getPool(): Pool;
   notify(input: NotifyInput): Promise<unknown>;
-  notifyAdmins(type: string, title: string, dedupeKey: string, link?: string): Promise<unknown>;
+  notifyAdmins(type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }): Promise<unknown>;
   /** Who holds a power live, counted the way the gate counts. `liveHoldersOf` in server/index.ts. */
   liveHoldersOf(capability: string): Promise<string[]>;
   calendar(): SeatCalendar;

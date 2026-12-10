@@ -2,6 +2,7 @@
  * EVERY AREA'S NOTICE WORDS FOR THE BELL, in one place. Written by scripts/i18n-notice-codemod.mjs, one line per area, sorted.
  * Each area file holds the `msg` of every title and body its keys have, word for word what its producers write.
  */
+import { ALERT_NOTICE_WORDS } from "./alert";
 import { APPLICANT_NOTICE_WORDS } from "./applicant";
 import { APPLICATION_NOTICE_WORDS } from "./application";
 import { ASK_NOTICE_WORDS } from "./ask";
@@ -19,12 +20,14 @@ import { MOON_NOTICE_WORDS } from "./moon";
 import { QUEST_NOTICE_WORDS } from "./quest";
 import { RITE_NOTICE_WORDS } from "./rite";
 import { ROLE_NOTICE_WORDS } from "./role";
+import { ROLL_NOTICE_WORDS } from "./roll";
 import { SESSION_NOTICE_WORDS } from "./session";
 import { STAYS_NOTICE_WORDS } from "./stays";
 import { TASK_NOTICE_WORDS } from "./task";
 import { TERM_NOTICE_WORDS } from "./term";
 
 export const AREA_NOTICE_WORDS = {
+  ...ALERT_NOTICE_WORDS,
   ...APPLICANT_NOTICE_WORDS,
   ...APPLICATION_NOTICE_WORDS,
   ...ASK_NOTICE_WORDS,
@@ -42,6 +45,7 @@ export const AREA_NOTICE_WORDS = {
   ...QUEST_NOTICE_WORDS,
   ...RITE_NOTICE_WORDS,
   ...ROLE_NOTICE_WORDS,
+  ...ROLL_NOTICE_WORDS,
   ...SESSION_NOTICE_WORDS,
   ...STAYS_NOTICE_WORDS,
   ...TASK_NOTICE_WORDS,

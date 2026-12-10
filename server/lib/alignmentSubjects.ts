@@ -63,6 +63,7 @@
  *     the signing it came from (waiting, welcomed, left), as the journey
  *     section told them before PR9.
  */
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import crypto from "node:crypto";
 import type { Pool, PoolConnection } from "mysql2/promise";
 import { canonicalJson } from "../../shared/canonicalJson";
@@ -450,7 +451,7 @@ export interface SettleDeps {
   getPool: () => Pool;
   notify: (input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; actorUserId?: string | null; dedupeKey: string }) => Promise<unknown>;
   /** `except` names members already told, so an admin who is also a party hears once (red team U11). */
-  notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[]) => Promise<unknown>;
+  notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }) => Promise<unknown>;
   /** Today in the village's calendar, YYYY-MM-DD. */
   today: () => string;
   /** Now. Tests hand in a fixed instant; endings take effect against it. */

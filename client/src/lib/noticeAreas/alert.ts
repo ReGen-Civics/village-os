@@ -1,0 +1,116 @@
+/**
+ * ALERT NOTICES, THE BELL'S COPY: the `msg` of every title and body the area's keys have, word for word what
+ * the producers write (shared/noticeAreas/alert.ts holds the keys and the server's copy). Written by
+ * scripts/i18n-notice-codemod.mjs; the Spanish is in client/src/locales/es.d/. client/src/lib/noticeKeys.gate.test.ts fails,
+ * naming the key, when this copy and the producer's English differ.
+ */
+// The build compiles the English of a file that imports @lingui/core as a VALUE and fails on one that only uses msg (see client/src/components/admin/gate/place.ts).
+export { i18n as alertNoticeRuntime } from "@lingui/core";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import type { ALERT_NOTICE_KEYS } from "@shared/noticeAreas/alert";
+
+export const ALERT_NOTICE_WORDS = {
+  "alert.agreementNotLanded": {
+    title: msg({ message: "A carried agreement could not land: {title}", context: "notice alert, title" }),
+  },
+  "alert.askedToBeConfirmed": {
+    title: msg({ message: "{name} asks to be confirmed as {seatName}", context: "notice alert, title" }),
+  },
+  "alert.badgeVoteNotLanded": {
+    title: msg({ message: "A carried badge vote could not land: {title}", context: "notice alert, title" }),
+  },
+  "alert.calendarUnread": {
+    title: msg({ message: "The calendar could not be read, and every term is measured against it", context: "notice alert, title" }),
+  },
+  "alert.closingPolicyNotLanded": {
+    title: msg({ message: "A carried change to what closing means could not land: {title}", context: "notice alert, title" }),
+  },
+  "alert.conflictAgreementNotLanded": {
+    title: msg({ message: "A carried change to the conflict agreement could not land: {title}", context: "notice alert, title" }),
+  },
+  "alert.exchangeOrdersStuck": {
+    title: msg({ message: "{count} exchange order(s) hold ledger entries but are still marked pending. They were NOT released: {ids}", context: "notice alert, title" }),
+  },
+  "alert.forumPostFlagged": {
+    title: msg({ message: "A forum post was flagged for review", context: "notice alert, title" }),
+  },
+  "alert.forumReportSerious": {
+    title: msg({ message: "A serious report on a forum post is waiting for review", context: "notice alert, title" }),
+  },
+  "alert.interviewSkipped": {
+    title: msg({ message: "Nobody is left to interview for {skippedRole}, so that conversation was skipped", context: "notice alert, title" }),
+  },
+  "alert.keptEmailFailed": {
+    title: msg({ message: "A proposal came in, but its confirmation email failed. We kept it, marked as not confirmed, and will try the email again every hour.", context: "notice alert, title" }),
+  },
+  "alert.launchVoteNotLanded": {
+    title: msg({ message: "A carried launch vote could not land: {title}", context: "notice alert, title" }),
+  },
+  "alert.mechanicsAwaitsApply": {
+    title: msg({ message: "A passed mechanics proposal awaits verification and apply: {title}", context: "notice alert, title" }),
+  },
+  "alert.mechanicsToHypha": {
+    title: msg({ message: "A mechanics proposal went to Hypha for the vote: {title}", context: "notice alert, title" }),
+  },
+  "alert.messageReported": {
+    title: msg({ message: "A reported message is waiting for review", context: "notice alert, title" }),
+  },
+  "alert.noSeasonRunning": {
+    title: msg({ message: "No season is running, and every term is measured against the calendar", context: "notice alert, title" }),
+  },
+  "alert.openingAfterDeparture": {
+    title: msg({ message: "An opening in {roleId} (departure resolved)", context: "notice alert, title" }),
+  },
+  "alert.powerGrantNotLanded": {
+    title: msg({ message: "A carried power grant could not land: {title}", context: "notice alert, title" }),
+  },
+  "alert.powerHandoverNotLanded": {
+    title: msg({ message: "A carried power handover could not land: {title}", context: "notice alert, title" }),
+  },
+  "alert.productPurchasesStuck": {
+    title: msg({ message: "{count} product purchase(s) have charges recorded but are still marked pending. They were NOT released: {ids}", context: "notice alert, title" }),
+  },
+  "alert.proposalNotLanded": {
+    title: msg({ message: "A carried proposal could not land: {title}", context: "notice alert, title" }),
+  },
+  "alert.proposalPartlyApplied": {
+    title: msg({ message: "A ballot-passed proposal could not fully apply: {title} ({refused} change(s) refused)", context: "notice alert, title" }),
+  },
+  "alert.purposeChangeNotLanded": {
+    title: msg({ message: "A carried purpose change could not land: {title}", context: "notice alert, title" }),
+  },
+  "alert.questStuck": {
+    title: msg({ message: "{name} is stuck on {questTitle}", context: "notice alert, title" }),
+  },
+  "alert.questWobble": {
+    title: msg({ message: "{name} flagged a wobble on {questTitle}", context: "notice alert, title" }),
+  },
+  "alert.raisedHand": {
+    title: msg({ message: "{name} raised a hand for {roleName}", context: "notice alert, title" }),
+  },
+  "alert.recordReady": {
+    title: msg({ message: "The record of \"{title}\" is ready to read", context: "notice alert, title" }),
+  },
+  "alert.roleDeclarationNotLanded": {
+    title: msg({ message: "A carried role declaration could not land: {title}", context: "notice alert, title" }),
+  },
+  "alert.seatingNotLanded": {
+    title: msg({ message: "A carried seating could not land: {title}", context: "notice alert, title" }),
+  },
+  "alert.stayPastGrace": {
+    title: msg({ message: "A stay is past its grace window (balance {balance})", context: "notice alert, title" }),
+  },
+  "alert.stayPurchasesStuck": {
+    title: msg({ message: "{count} stay purchase(s) hold ledger entries but are still marked pending. They were NOT released: {ids}", context: "notice alert, title" }),
+  },
+  "alert.toolLinksDead": {
+    title: msg({ message: "{count} tool link(s) not answering: {links}", context: "notice alert, title" }),
+  },
+  "alert.voteWeightNotLanded": {
+    title: msg({ message: "A carried change to how votes are weighed could not land: {title}", context: "notice alert, title" }),
+  },
+  "alert.waitingOnAgreement": {
+    title: msg({ message: "A role is waiting on the confidentiality agreement, and the village has not written it yet", context: "notice alert, title" }),
+  },
+} as const satisfies Readonly<Record<keyof typeof ALERT_NOTICE_KEYS, { title: MessageDescriptor; body?: MessageDescriptor }>>;

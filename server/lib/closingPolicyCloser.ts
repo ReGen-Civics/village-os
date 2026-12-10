@@ -41,7 +41,7 @@ export interface ClosingPolicyCloserDeps {
     dedupeKey: string;
     words?: NoticeWordsRef | null;
   }) => Promise<unknown>;
-  notifyAdmins: (kind: string, text: string, dedupeKey: string) => Promise<unknown>;
+  notifyAdmins: (kind: string, text: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }) => Promise<unknown>;
   addActivity: (
     kind: string,
     text: string,
@@ -80,7 +80,7 @@ export function closingPolicyCloser(deps: ClosingPolicyCloserDeps) {
 
     const hold = async (why: string) => {
       out.held = why;
-      await deps.notifyAdmins("governance", `A carried change to what closing means could not land: ${b.title}`, `bal:${b.id}:closing-held`);
+      await deps.notifyAdmins("governance", `A carried change to what closing means could not land: ${b.title}`, `bal:${b.id}:closing-held`, undefined, undefined, { words: { key: "alert.closingPolicyNotLanded", params: { title: b.title } } });
       return out;
     };
 

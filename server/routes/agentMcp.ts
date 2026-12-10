@@ -31,6 +31,7 @@
  * the token prefix, the tool and whether it wrote, and a read writes none, as
  * the read map writes none.
  */
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import type express from "express";
 import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
@@ -80,7 +81,7 @@ type Deps = Pick<AppDeps, "getPool"> & {
   /** Whether the request's holder is an admin, the same answer the token mint reads. */
   isAdmin: (req: express.Request) => Promise<boolean>;
   /** One notice to every admin and founder (server/index.ts `notifyAdmins`), for a lead-approved seating. */
-  notifyAdmins?: (type: string, title: string, dedupeKey: string, link?: string) => Promise<void>;
+  notifyAdmins?: (type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }) => Promise<void>;
   /** The power groups on the roles plane, to read what a seat carries before an agent seats anybody in it. */
   powerGroups?: () => readonly PowerGroupFacts[];
   /** The bell, for the holder's yes waiting in Your work (shared/agentWriteConfirm.ts). Without it the yes still waits, untold. */

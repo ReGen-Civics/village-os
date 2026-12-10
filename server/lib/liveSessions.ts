@@ -2350,7 +2350,7 @@ export async function closeStaleRooms(pool: Pool, ctx: RoomContext, deps: Notice
 
 export interface NoticeDeps {
   notify(input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; dedupeKey: string; words?: NoticeWordsRef | null }): Promise<unknown>;
-  notifyAdmins(type: string, title: string, dedupeKey: string, link?: string): Promise<void>;
+  notifyAdmins(type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }): Promise<void>;
   /** The season's reading of who still sits in a seat. Absent: every live seating counts. */
   lapseContext?: () => LapseContext;
   /**
@@ -2382,7 +2382,7 @@ export interface NoticeDeps {
 export async function noticesAfterClose(pool: Pool, closed: ClosedRecord, deps: NoticeDeps): Promise<void> {
   const link = `/sessions/${closed.id}`;
   try {
-    await deps.notifyAdmins("session_record_ready", SESSION_NOTICES.recordReady(closed.title), `session-record:${closed.id}`, link);
+    await deps.notifyAdmins("session_record_ready", SESSION_NOTICES.recordReady(closed.title), `session-record:${closed.id}`, link, undefined, { words: { key: "alert.recordReady", params: { title: closed.title } } });
   } catch (e) {
     console.error("[sessions] the admins were not told a record is ready", e);
   }

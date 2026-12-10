@@ -491,7 +491,7 @@ export interface NoticeDeps {
     dedupeKey: string;
     words?: NoticeWordsRef | null;
   }) => Promise<unknown>;
-  notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string) => Promise<unknown>;
+  notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }) => Promise<unknown>;
 }
 
 /** The names of an application's seats, in the order it named them. */
@@ -554,7 +554,7 @@ export async function tellSteps(deps: NoticeDeps, app: StoredApplication, steps:
     actorUserId: actorId,
     dedupeKey: key,
   });
-  if (steps.includes("confidentiality") && !agreementWritten()) await deps.notifyAdmins("governance", START_WORDS.noAgreement, `sa:${app.id}:no-agreement`, "/admin?tab=confidentiality");
+  if (steps.includes("confidentiality") && !agreementWritten()) await deps.notifyAdmins("governance", START_WORDS.noAgreement, `sa:${app.id}:no-agreement`, "/admin?tab=confidentiality", undefined, { words: { key: "alert.waitingOnAgreement", params: {} } });
 }
 
 // ── The closer ──────────────────────────────────────────────────────────────

@@ -5,6 +5,7 @@
  * the same words is client/src/lib/noticeAreas/<area>.ts. The gate (client/src/lib/noticeKeys.gate.test.ts) holds the three to
  * one English.
  */
+import { ALERT_NOTICE_KEYS, ALERT_NOTICE_MESSAGES } from "./alert";
 import { APPLICANT_NOTICE_KEYS, APPLICANT_NOTICE_MESSAGES } from "./applicant";
 import { APPLICATION_NOTICE_KEYS, APPLICATION_NOTICE_MESSAGES } from "./application";
 import { ASK_NOTICE_KEYS, ASK_NOTICE_MESSAGES } from "./ask";
@@ -22,12 +23,14 @@ import { MOON_NOTICE_KEYS, MOON_NOTICE_MESSAGES } from "./moon";
 import { QUEST_NOTICE_KEYS, QUEST_NOTICE_MESSAGES } from "./quest";
 import { RITE_NOTICE_KEYS, RITE_NOTICE_MESSAGES } from "./rite";
 import { ROLE_NOTICE_KEYS, ROLE_NOTICE_MESSAGES } from "./role";
+import { ROLL_NOTICE_KEYS, ROLL_NOTICE_MESSAGES } from "./roll";
 import { SESSION_NOTICE_KEYS, SESSION_NOTICE_MESSAGES } from "./session";
 import { STAYS_NOTICE_KEYS, STAYS_NOTICE_MESSAGES } from "./stays";
 import { TASK_NOTICE_KEYS, TASK_NOTICE_MESSAGES } from "./task";
 import { TERM_NOTICE_KEYS, TERM_NOTICE_MESSAGES } from "./term";
 
 export const AREA_NOTICE_KEYS = {
+  ...ALERT_NOTICE_KEYS,
   ...APPLICANT_NOTICE_KEYS,
   ...APPLICATION_NOTICE_KEYS,
   ...ASK_NOTICE_KEYS,
@@ -45,6 +48,7 @@ export const AREA_NOTICE_KEYS = {
   ...QUEST_NOTICE_KEYS,
   ...RITE_NOTICE_KEYS,
   ...ROLE_NOTICE_KEYS,
+  ...ROLL_NOTICE_KEYS,
   ...SESSION_NOTICE_KEYS,
   ...STAYS_NOTICE_KEYS,
   ...TASK_NOTICE_KEYS,
@@ -52,6 +56,7 @@ export const AREA_NOTICE_KEYS = {
 } as const;
 
 export const AREA_NOTICE_MESSAGES = {
+  ...ALERT_NOTICE_MESSAGES,
   ...APPLICANT_NOTICE_MESSAGES,
   ...APPLICATION_NOTICE_MESSAGES,
   ...ASK_NOTICE_MESSAGES,
@@ -69,6 +74,7 @@ export const AREA_NOTICE_MESSAGES = {
   ...QUEST_NOTICE_MESSAGES,
   ...RITE_NOTICE_MESSAGES,
   ...ROLE_NOTICE_MESSAGES,
+  ...ROLL_NOTICE_MESSAGES,
   ...SESSION_NOTICE_MESSAGES,
   ...STAYS_NOTICE_MESSAGES,
   ...TASK_NOTICE_MESSAGES,
