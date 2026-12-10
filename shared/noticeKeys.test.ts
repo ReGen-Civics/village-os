@@ -22,11 +22,16 @@ describe("noticeWordsJson", () => {
     expect(noticeWordsJson("season_plan_open", { key: "season_plan.open", params: { season: "Harvest", closesOn: "1 Dec" } }, "t", [])).toBeNull();
   });
 
-  it("keeps only the values the key names, and clips a long name", () => {
-    const json = noticeWordsJson("season_plan_open", { key: "season_plan.open", params: { season: "x".repeat(500), closesOn: "2026-12-01", extra: "no" } as any }, "t", []);
+  it("keeps only the values the key names", () => {
+    const json = noticeWordsJson("season_plan_open", { key: "season_plan.open", params: { season: "Harvest", closesOn: "2026-12-01", extra: "no" } as any }, "t", []);
     const w = JSON.parse(json!);
     expect(Object.keys(w.params).sort()).toEqual(["closesOn", "season"]);
-    expect(w.params.season).toHaveLength(200);
+  });
+
+  it("never clips a value: a text value past the limit stores nothing, and the whole English stands", () => {
+    const at = (season: string) => noticeWordsJson("season_plan_open", { key: "season_plan.open", params: { season, closesOn: "2026-12-01" } }, "t", []);
+    expect(JSON.parse(at("x".repeat(200))!).params.season).toHaveLength(200);
+    expect(at("x".repeat(201))).toBeNull();
   });
 
   it("stores nothing past the cap", () => {

@@ -47,6 +47,8 @@ export interface NoticeSite {
 
 export const PURE_CALLS: Set<string>;
 export function isSimple(node: unknown): boolean;
+export function isPureCondition(node: unknown): boolean;
+export function isPureConditionText(text: string): boolean;
 export function partOf(node: unknown, sf: unknown): Part;
 export function treeOf(node: unknown, sf: unknown): PartTree;
 export function scanNoticeSites(text: string, rel: string): { sites: NoticeSite[]; sf: unknown };

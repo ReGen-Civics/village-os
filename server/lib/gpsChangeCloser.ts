@@ -41,6 +41,7 @@ import type { BallotRow } from "./ballots";
 import type { CloseRouting } from "./applyDue";
 import { gpsChangeProposalFor } from "../repos/gpsChangeProposals";
 import { writeGoverningPurpose } from "./governingPurpose";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
 export interface GpsChangeCloserDeps {
   getPool: () => Pool;
@@ -52,6 +53,7 @@ export interface GpsChangeCloserDeps {
     link?: string | null;
     actorUserId?: string | null;
     dedupeKey: string;
+    words?: NoticeWordsRef | null;
   }) => Promise<unknown>;
   notifyAdmins: (kind: string, text: string, dedupeKey: string) => Promise<unknown>;
   addActivity: (
@@ -89,6 +91,7 @@ export function gpsChangeCloser(deps: GpsChangeCloserDeps) {
         link: deps.ballotLink(b),
         actorUserId: actorId,
         dedupeKey: `bal:${b.id}:gps-not-carried`,
+        words: outcome === "no_quorum" ? { key: "governance.tooFewVillageVotedReturn", params: { title: b.title } } : { key: "governance.villageDidNotCarryStatementStands", params: { title: b.title, outcomeNote } },
       });
       return out;
     }
@@ -117,6 +120,7 @@ export function gpsChangeCloser(deps: GpsChangeCloserDeps) {
       link: deps.ballotLink(b),
       actorUserId: actorId,
       dedupeKey: `bal:${b.id}:gps-carried`,
+      words: { key: "governance.villageCarriedGoverningPurpose", params: { title: b.title } },
     });
     await deps.addActivity("governance", "The village changed what it is for, by its own vote.", {
       actorUserId: actorId,

@@ -4,8 +4,10 @@
  */
 import { ASK_NOTICE_WORDS } from "./ask";
 import { BADGE_NOTICE_WORDS } from "./badge";
+import { BALLOT_NOTICE_WORDS } from "./ballot";
 import { CALENDAR_NOTICE_WORDS } from "./calendar";
 import { COMMS_NOTICE_WORDS } from "./comms";
+import { GOVERNANCE_NOTICE_WORDS } from "./governance";
 import { HIDDEN_NOTICE_WORDS } from "./hidden";
 import { INTRODUCTION_NOTICE_WORDS } from "./introduction";
 import { LIBRARY_NOTICE_WORDS } from "./library";
@@ -20,8 +22,10 @@ import { TASK_NOTICE_WORDS } from "./task";
 export const AREA_NOTICE_WORDS = {
   ...ASK_NOTICE_WORDS,
   ...BADGE_NOTICE_WORDS,
+  ...BALLOT_NOTICE_WORDS,
   ...CALENDAR_NOTICE_WORDS,
   ...COMMS_NOTICE_WORDS,
+  ...GOVERNANCE_NOTICE_WORDS,
   ...HIDDEN_NOTICE_WORDS,
   ...INTRODUCTION_NOTICE_WORDS,
   ...LIBRARY_NOTICE_WORDS,

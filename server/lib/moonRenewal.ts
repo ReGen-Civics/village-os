@@ -20,6 +20,7 @@ import {
   withdrawRenewal,
 } from "../repos/roleAccess";
 import { refusalWords } from "./refuse";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
 export interface CarryOnCard {
   assignmentId: string;
@@ -89,7 +90,7 @@ export async function renewAllFiled(
   pool: Pool,
   actorId: string,
   clock: CycleClock,
-  notify?: (input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; dedupeKey: string }) => Promise<unknown>,
+  notify?: (input: { userId: string; type: string; title: string; body?: string | null; link?: string | null; dedupeKey: string; words?: NoticeWordsRef | null }) => Promise<unknown>,
 ): Promise<RenewAllResult> {
   const res: RenewAllResult = { renewed: [], skipped: 0 };
   for (const r of await filedRenewals(pool)) {
@@ -108,6 +109,7 @@ export async function renewAllFiled(
         body: null,
         link: "/season#plan",
         dedupeKey: `moon-renewed:${r.assignmentId}:${next.toISOString().slice(0, 10)}`,
+        words: { key: "governance.roleCarriesIntoNext", params: {} },
       }).catch(() => undefined);
     }
   }
