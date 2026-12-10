@@ -10,6 +10,9 @@ import type { NoticeKeyDef } from "../noticeKeyDefs";
 import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const ALERT_NOTICE_KEYS = {
+  "alert.aMemberCancelledReservation": { type: "library", values: {} },
+  "alert.aMemberReservedItem": { type: "library", values: { itemName: "text" } },
+  "alert.aMemberReturnedItem": { type: "library", values: {} },
   "alert.agreementNotLanded": { type: "governance", values: { title: "text" } },
   "alert.applicationClosing": { type: "governance", values: { roles: "text", days: "count" } },
   "alert.askedToBeConfirmed": { type: "submission", values: { name: "text", seatName: "text" } },
@@ -17,14 +20,21 @@ export const ALERT_NOTICE_KEYS = {
   "alert.calendarUnread": { type: "season", values: {} },
   "alert.closingPolicyNotLanded": { type: "governance", values: { title: "text" } },
   "alert.conflictAgreementNotLanded": { type: "governance", values: { title: "text" } },
+  "alert.exchangeOrderDisputedUndelivered": { type: "payment", values: { orderId: "text", tokenSlug: "text" } },
+  "alert.exchangeOrderRefundedUndelivered": { type: "payment", values: { orderId: "text", tokenSlug: "text" } },
   "alert.exchangeOrdersStuck": { type: "payment", values: { count: "count", ids: "text" } },
   "alert.forumPostFlagged": { type: "moderation", values: {} },
   "alert.forumReportSerious": { type: "moderation", values: {} },
   "alert.interviewSkipped": { type: "governance", values: { skippedRole: "text" } },
   "alert.keptEmailFailed": { type: "governance", values: {} },
   "alert.launchVoteNotLanded": { type: "governance", values: { title: "text" } },
+  "alert.libraryDigest": { type: "library", values: { overdue: "count" } },
+  "alert.libraryDigestStalled": { type: "library", values: { overdue: "count", stalled: "count" } },
   "alert.mechanicsAwaitsApply": { type: "governance", values: { title: "text" } },
   "alert.mechanicsToHypha": { type: "governance", values: { title: "text" } },
+  "alert.memberCancelledReservation": { type: "library", values: { name: "text" } },
+  "alert.memberReservedItem": { type: "library", values: { name: "text", itemName: "text" } },
+  "alert.memberReturnedItem": { type: "library", values: { name: "text" } },
   "alert.messageReported": { type: "moderation", values: {} },
   "alert.noSeasonRunning": { type: "season", values: {} },
   "alert.nobodyToDecide": { type: "governance", values: { roles: "list" } },
@@ -44,6 +54,8 @@ export const ALERT_NOTICE_KEYS = {
   "alert.referencesInNoRole": { type: "governance", values: {} },
   "alert.roleDeclarationNotLanded": { type: "governance", values: { title: "text" } },
   "alert.seatingNotLanded": { type: "governance", values: { title: "text" } },
+  "alert.stayOrderDisputedUndelivered": { type: "payment", values: { orderId: "text" } },
+  "alert.stayOrderRefundedUndelivered": { type: "payment", values: { orderId: "text" } },
   "alert.stayPastGrace": { type: "stays", values: { balance: "count" } },
   "alert.stayPurchasesStuck": { type: "payment", values: { count: "count", ids: "text" } },
   "alert.toolLinksDead": { type: "tools", values: { count: "count", links: "text" } },
@@ -52,6 +64,15 @@ export const ALERT_NOTICE_KEYS = {
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const ALERT_NOTICE_MESSAGES = {
+  "alert.aMemberCancelledReservation": {
+    title: { message: "A member cancelled a reservation, the item is free again", context: "notice alert, title" },
+  },
+  "alert.aMemberReservedItem": {
+    title: { message: "A member reserved {itemName}", context: "notice alert, title" },
+  },
+  "alert.aMemberReturnedItem": {
+    title: { message: "A member returned an item, settle the loan", context: "notice alert, title" },
+  },
   "alert.agreementNotLanded": {
     title: { message: "A carried agreement could not land: {title}", context: "notice alert, title" },
   },
@@ -73,6 +94,12 @@ export const ALERT_NOTICE_MESSAGES = {
   "alert.conflictAgreementNotLanded": {
     title: { message: "A carried change to the conflict agreement could not land: {title}", context: "notice alert, title" },
   },
+  "alert.exchangeOrderDisputedUndelivered": {
+    title: { message: "Exchange order {orderId} was disputed but never delivered any {tokenSlug}. Nothing was clawed back. The treasury was probably short when it settled.", context: "notice alert, title" },
+  },
+  "alert.exchangeOrderRefundedUndelivered": {
+    title: { message: "Exchange order {orderId} was refunded but never delivered any {tokenSlug}. Nothing was clawed back. The treasury was probably short when it settled.", context: "notice alert, title" },
+  },
   "alert.exchangeOrdersStuck": {
     title: { message: "{count} exchange order(s) hold ledger entries but are still marked pending. They were NOT released: {ids}", context: "notice alert, title" },
   },
@@ -91,11 +118,26 @@ export const ALERT_NOTICE_MESSAGES = {
   "alert.launchVoteNotLanded": {
     title: { message: "A carried launch vote could not land: {title}", context: "notice alert, title" },
   },
+  "alert.libraryDigest": {
+    title: { message: "Library digest: {overdue} overdue loan(s)", context: "notice alert, title" },
+  },
+  "alert.libraryDigestStalled": {
+    title: { message: "Library digest: {overdue} overdue loan(s), {stalled} intake(s) waiting on a second signature: a donor is owed credits", context: "notice alert, title" },
+  },
   "alert.mechanicsAwaitsApply": {
     title: { message: "A passed mechanics proposal awaits verification and apply: {title}", context: "notice alert, title" },
   },
   "alert.mechanicsToHypha": {
     title: { message: "A mechanics proposal went to Hypha for the vote: {title}", context: "notice alert, title" },
+  },
+  "alert.memberCancelledReservation": {
+    title: { message: "{name} cancelled a reservation, the item is free again", context: "notice alert, title" },
+  },
+  "alert.memberReservedItem": {
+    title: { message: "{name} reserved {itemName}", context: "notice alert, title" },
+  },
+  "alert.memberReturnedItem": {
+    title: { message: "{name} returned an item, settle the loan", context: "notice alert, title" },
   },
   "alert.messageReported": {
     title: { message: "A reported message is waiting for review", context: "notice alert, title" },
@@ -153,6 +195,12 @@ export const ALERT_NOTICE_MESSAGES = {
   },
   "alert.seatingNotLanded": {
     title: { message: "A carried seating could not land: {title}", context: "notice alert, title" },
+  },
+  "alert.stayOrderDisputedUndelivered": {
+    title: { message: "Stay order {orderId} was disputed but never delivered any credits. Nothing was clawed back. Check why the mint failed.", context: "notice alert, title" },
+  },
+  "alert.stayOrderRefundedUndelivered": {
+    title: { message: "Stay order {orderId} was refunded but never delivered any credits. Nothing was clawed back. Check why the mint failed.", context: "notice alert, title" },
   },
   "alert.stayPastGrace": {
     title: { message: "A stay is past its grace window (balance {balance})", context: "notice alert, title" },

@@ -5499,7 +5499,7 @@ async function startServer() {
       await notify({
         userId: s.userId, type: "library",
         title: `"${s.itemName}" settled at the deadline: ${s.released} credit(s) released${s.wearFee ? `, ${s.wearFee} wear` : ""}`,
-        link: "/library", dedupeKey: `loan:${s.loanId}:deadline-settled`,
+        link: "/library", dedupeKey: `loan:${s.loanId}:deadline-settled`, words: s.wearFee ? { key: "library.deadlineSettledWear", params: { itemName: s.itemName, released: s.released, wearFee: s.wearFee } } : { key: "library.deadlineSettled", params: { itemName: s.itemName, released: s.released } },
       });
       void recordEvent(pool, {
         kind: "audit", text: `library:deadline-settle:${s.loanId}`,
@@ -5524,7 +5524,7 @@ async function startServer() {
       await notifyAdmins(
         "library",
         `Library digest: ${overdue.length} overdue loan(s)${stalled.length ? `, ${stalled.length} intake(s) waiting on a second signature: a donor is owed credits` : ""}`,
-        `library-digest:${today}`,
+        `library-digest:${today}`, undefined, undefined, { words: stalled.length ? { key: "alert.libraryDigestStalled", params: { overdue: overdue.length, stalled: stalled.length } } : { key: "alert.libraryDigest", params: { overdue: overdue.length } } },
       );
     }
     return { settled: settled.length, overdue: overdue.length, stalled: stalled.length };
@@ -6435,7 +6435,7 @@ async function startServer() {
         await notifyAdmins(
           "payment",
           `Stay order ${orderId} was ${refund ? "refunded" : "disputed"} but never delivered any credits. Nothing was clawed back. Check why the mint failed.`,
-          `stay-reversal-undelivered:${orderId}`,
+          `stay-reversal-undelivered:${orderId}`, undefined, undefined, { words: refund ? { key: "alert.stayOrderRefundedUndelivered", params: { orderId } } : { key: "alert.stayOrderDisputedUndelivered", params: { orderId } } },
         );
         return;
       }
@@ -6497,7 +6497,7 @@ async function startServer() {
         await notifyAdmins(
           "payment",
           `Exchange order ${orderId} was ${refund ? "refunded" : "disputed"} but never delivered any ${order.token_slug}. Nothing was clawed back. The treasury was probably short when it settled.`,
-          `exchange-reversal-undelivered:${orderId}`,
+          `exchange-reversal-undelivered:${orderId}`, undefined, undefined, { words: refund ? { key: "alert.exchangeOrderRefundedUndelivered", params: { orderId, tokenSlug: order.token_slug } } : { key: "alert.exchangeOrderDisputedUndelivered", params: { orderId, tokenSlug: order.token_slug } } },
         );
         return;
       }
@@ -10433,7 +10433,7 @@ async function startServer() {
       body: String(message).slice(0, 140),
       link: "/profile",
       actorUserId: user.id,
-      dedupeKey: `contact:${inserted.id}`,
+      dedupeKey: `contact:${inserted.id}`, words: role ? { key: "contact.wantsToConnectAbout", params: { name: firstName(user.name), roleName: role.name } } : { key: "contact.wantsToConnect", params: { name: firstName(user.name) } },
     });
     res.json({ success: true });
   });
@@ -15262,7 +15262,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         link: "/gratitude",
         // One notification per send, keyed on the movement's own key, so a
         // retried request rings once for the same reason it pays once.
-        dedupeKey: `send:${user.id}:${nonce}`, actorUserId: user.id,
+        dedupeKey: `send:${user.id}:${nonce}`, actorUserId: user.id, words: user.name != null ? { key: "wallet.sentToYou", params: { name: user.name, amount: fromLedgerUnits(slug, n), tokenName: tokenDef(slug)?.name ?? slug } } : { key: "wallet.someoneSentToYou", params: { amount: fromLedgerUnits(slug, n), tokenName: tokenDef(slug)?.name ?? slug } },
       });
       await recordEvent(getPool(), {
         kind: "member_send",
@@ -15345,7 +15345,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     }
     const r = await reserveItem(getPool(), { itemId: item.id, userId: user.id });
     if (!r.ok) return refuseWith(res, r.status, r);
-    await notifyAdmins("library", `${user.name ?? "A member"} reserved ${item.name}`, `loan:${r.loanId}:reserved`, "/admin", [], { actorUserId: user.id });
+    await notifyAdmins("library", `${user.name ?? "A member"} reserved ${item.name}`, `loan:${r.loanId}:reserved`, "/admin", [], { actorUserId: user.id, words: user.name != null ? { key: "alert.memberReservedItem", params: { name: user.name, itemName: item.name } } : { key: "alert.aMemberReservedItem", params: { itemName: item.name } } });
     res.json({ success: true, loanId: r.loanId, escrow: r.escrow });
   });
 
@@ -15363,7 +15363,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // SWEEP. Reserve rings the stewards and return rings the stewards; cancel
     // was the one transition in the family that did not, so an item quietly
     // came free and the shelf list was the only place that knew.
-    await notifyAdmins("library", `${user.name ?? "A member"} cancelled a reservation, the item is free again`, `loan:${loan.id}:cancelled`, "/admin", [], { actorUserId: user.id });
+    await notifyAdmins("library", `${user.name ?? "A member"} cancelled a reservation, the item is free again`, `loan:${loan.id}:cancelled`, "/admin", [], { actorUserId: user.id, words: user.name != null ? { key: "alert.memberCancelledReservation", params: { name: user.name } } : { key: "alert.aMemberCancelledReservation", params: {} } });
     res.json({ success: true, released: r.released });
   });
 
@@ -15374,7 +15374,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     if (!loan || loan.userId !== user.id) return refuse(res, 404, "library.noSuchLoan", "No such loan");
     const r = await markReturned(getPool(), loan.id, user.id);
     if (!r.ok) return refuseWith(res, 409, r);
-    await notifyAdmins("library", `${user.name ?? "A member"} returned an item, settle the loan`, `loan:${loan.id}:returned`, "/admin", [], { actorUserId: user.id });
+    await notifyAdmins("library", `${user.name ?? "A member"} returned an item, settle the loan`, `loan:${loan.id}:returned`, "/admin", [], { actorUserId: user.id, words: user.name != null ? { key: "alert.memberReturnedItem", params: { name: user.name } } : { key: "alert.aMemberReturnedItem", params: {} } });
     res.json({ success: true });
   });
 
@@ -18988,7 +18988,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       body: outcome.entry.message ? String(outcome.entry.message).slice(0, 140) : null,
       link: "/profile",
       actorUserId: user.id,
-      dedupeKey: `gratitude:${outcome.entry.id}`,
+      dedupeKey: `gratitude:${outcome.entry.id}`, words: { key: "thanks.sentAppreciation", params: { name: firstName(user.name) } },
     });
     // Gratitude seeds no example rows of its own (a send posts a ledger leg),
     // but the first real send retires the module's explanatory empty state.
@@ -19061,7 +19061,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       body: typeof note === "string" && note ? note.slice(0, 140) : null,
       link: "/profile",
       actorUserId: quiet === true ? null : user.id,
-      dedupeKey: `gratitude:${outcome.noteId}`,
+      dedupeKey: `gratitude:${outcome.noteId}`, words: quiet === true ? { key: "thanks.someoneThanked", params: {} } : { key: "thanks.thankedYou", params: { name: firstName(user.name) } },
     });
     const allowance = await gratitudeAllowance(user);
     res.json({ success: true, allowance });
@@ -21882,7 +21882,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
           body: role.description ? String(role.description).slice(0, 140) : null,
           link: "/roles",
           actorUserId: actorId,
-          dedupeKey: `role:${seatedRowId}`,
+          dedupeKey: `role:${seatedRowId}`, words: { key: "role.villageVotedInto", params: { who } },
         });
       }
       await addActivity("governance", `${firstName(member.name)} sits in ${who}, by a vote of the whole village.`, {
@@ -21998,7 +21998,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         body: `${member ? firstName(member.name) : "That member"} no longer sits in ${who}.`,
         link: ballotLink(b),
         actorUserId: actorId,
-        dedupeKey: `bal:${b.id}:unseated`,
+        dedupeKey: `bal:${b.id}:unseated`, words: member ? { key: "governance.villageCarriedNoLongerSits", params: { title: b.title, name: firstName(member.name), who } } : { key: "governance.villageCarriedThatMemberNoLongerSits", params: { title: b.title, who } },
       });
       await addActivity("governance", `${member ? firstName(member.name) : "A member"} no longer sits in ${who}, by a vote of the whole village.`, {
         actorUserId: actorId,
@@ -25689,7 +25689,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         link: "/roles",
         actorUserId: appointer,
         // Keyed on the holder row: a re-appointment after removal notifies again.
-        dedupeKey: `role:${appointedHolderId}`,
+        dedupeKey: `role:${appointedHolderId}`, words: { key: "role.appointed", params: { name: role.name } },
       });
     }
     res.json({ roleId: role.id, userId, action, holders: finalHolders.filter((h) => h.roleId === role.id).length });

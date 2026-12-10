@@ -11,6 +11,15 @@ import { msg } from "@lingui/core/macro";
 import type { ALERT_NOTICE_KEYS } from "@shared/noticeAreas/alert";
 
 export const ALERT_NOTICE_WORDS = {
+  "alert.aMemberCancelledReservation": {
+    title: msg({ message: "A member cancelled a reservation, the item is free again", context: "notice alert, title" }),
+  },
+  "alert.aMemberReservedItem": {
+    title: msg({ message: "A member reserved {itemName}", context: "notice alert, title" }),
+  },
+  "alert.aMemberReturnedItem": {
+    title: msg({ message: "A member returned an item, settle the loan", context: "notice alert, title" }),
+  },
   "alert.agreementNotLanded": {
     title: msg({ message: "A carried agreement could not land: {title}", context: "notice alert, title" }),
   },
@@ -32,6 +41,12 @@ export const ALERT_NOTICE_WORDS = {
   "alert.conflictAgreementNotLanded": {
     title: msg({ message: "A carried change to the conflict agreement could not land: {title}", context: "notice alert, title" }),
   },
+  "alert.exchangeOrderDisputedUndelivered": {
+    title: msg({ message: "Exchange order {orderId} was disputed but never delivered any {tokenSlug}. Nothing was clawed back. The treasury was probably short when it settled.", context: "notice alert, title" }),
+  },
+  "alert.exchangeOrderRefundedUndelivered": {
+    title: msg({ message: "Exchange order {orderId} was refunded but never delivered any {tokenSlug}. Nothing was clawed back. The treasury was probably short when it settled.", context: "notice alert, title" }),
+  },
   "alert.exchangeOrdersStuck": {
     title: msg({ message: "{count} exchange order(s) hold ledger entries but are still marked pending. They were NOT released: {ids}", context: "notice alert, title" }),
   },
@@ -50,11 +65,26 @@ export const ALERT_NOTICE_WORDS = {
   "alert.launchVoteNotLanded": {
     title: msg({ message: "A carried launch vote could not land: {title}", context: "notice alert, title" }),
   },
+  "alert.libraryDigest": {
+    title: msg({ message: "Library digest: {overdue} overdue loan(s)", context: "notice alert, title" }),
+  },
+  "alert.libraryDigestStalled": {
+    title: msg({ message: "Library digest: {overdue} overdue loan(s), {stalled} intake(s) waiting on a second signature: a donor is owed credits", context: "notice alert, title" }),
+  },
   "alert.mechanicsAwaitsApply": {
     title: msg({ message: "A passed mechanics proposal awaits verification and apply: {title}", context: "notice alert, title" }),
   },
   "alert.mechanicsToHypha": {
     title: msg({ message: "A mechanics proposal went to Hypha for the vote: {title}", context: "notice alert, title" }),
+  },
+  "alert.memberCancelledReservation": {
+    title: msg({ message: "{name} cancelled a reservation, the item is free again", context: "notice alert, title" }),
+  },
+  "alert.memberReservedItem": {
+    title: msg({ message: "{name} reserved {itemName}", context: "notice alert, title" }),
+  },
+  "alert.memberReturnedItem": {
+    title: msg({ message: "{name} returned an item, settle the loan", context: "notice alert, title" }),
   },
   "alert.messageReported": {
     title: msg({ message: "A reported message is waiting for review", context: "notice alert, title" }),
@@ -112,6 +142,12 @@ export const ALERT_NOTICE_WORDS = {
   },
   "alert.seatingNotLanded": {
     title: msg({ message: "A carried seating could not land: {title}", context: "notice alert, title" }),
+  },
+  "alert.stayOrderDisputedUndelivered": {
+    title: msg({ message: "Stay order {orderId} was disputed but never delivered any credits. Nothing was clawed back. Check why the mint failed.", context: "notice alert, title" }),
+  },
+  "alert.stayOrderRefundedUndelivered": {
+    title: msg({ message: "Stay order {orderId} was refunded but never delivered any credits. Nothing was clawed back. Check why the mint failed.", context: "notice alert, title" }),
   },
   "alert.stayPastGrace": {
     title: msg({ message: "A stay is past its grace window (balance {balance})", context: "notice alert, title" }),

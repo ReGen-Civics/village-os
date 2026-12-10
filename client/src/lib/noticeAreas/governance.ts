@@ -195,6 +195,10 @@ export const GOVERNANCE_NOTICE_WORDS = {
     title: msg({ message: "The village carried this: {title}", context: "notice governance, title" }),
     body: msg({ message: "The governing purpose statement reads the new way from today, and every proposal opened after this answers to it.", context: "notice governance, body" }),
   },
+  "governance.villageCarriedNoLongerSits": {
+    title: msg({ message: "The village carried this: {title}", context: "notice governance, title" }),
+    body: msg({ message: "{name} no longer sits in {who}.", context: "notice governance, body" }),
+  },
   "governance.villageCarriedOneVillage": {
     title: msg({ message: "The village carried this: {title}", context: "notice governance, title" }),
     body: msg({ message: "{name} is one of this village's roles from today. It carries no powers yet, and the village decides each one it gets.", context: "notice governance, body" }),
@@ -202,6 +206,10 @@ export const GOVERNANCE_NOTICE_WORDS = {
   "governance.villageCarriedSitsToday": {
     title: msg({ message: "The village carried this: {title}", context: "notice governance, title" }),
     body: msg({ message: "{name} sits in {who} from today until {endsOn}.", context: "notice governance, body" }),
+  },
+  "governance.villageCarriedThatMemberNoLongerSits": {
+    title: msg({ message: "The village carried this: {title}", context: "notice governance, title" }),
+    body: msg({ message: "That member no longer sits in {who}.", context: "notice governance, body" }),
   },
   "governance.villageDidNotAdopt": {
     title: msg({ message: "The village did not adopt this agreement: {title}", context: "notice governance, title" }),

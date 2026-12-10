@@ -1,6 +1,6 @@
 {
  "note": "Notice producers that still write English only, with no `words` (shared/noticeKeys.ts), recorded per file as `type | the first 48 characters of the title source`. This list only ever shrinks: a new notice ships with words (node scripts/i18n-notice-codemod.mjs), and a notice that gets words leaves the list. client/src/lib/noticeKeys.gate.test.ts fails on a producer that is not here and on an entry that no longer matches one. scripts/check-ratchet-baselines.mjs fails a number that rises. `unseen` counts, per file, the calls to a notification function whose notice the scanner does not read as a producer (the object is built elsewhere, or is a variable): a way a notice can ship without the gate seeing its English. It only shrinks too. Written by scripts/i18n-notice-codemod.mjs --apply.",
- "total": 120,
+ "total": 106,
  "files": {
   "server/index.ts": {
    "agent_inbox | \"Your agent inbox was switched off\"": 1,
@@ -8,35 +8,21 @@
    "ballot_opened | `The village is deciding whether to start its Ga": 1,
    "ballot_opened | title": 1,
    "capability_override | \"Somebody reached past a power you hold\"": 1,
-   "contact_request | `${firstName(user.name)} wants to connect${role ": 1,
    "governance | (await readGameStart(getPool())).started ? `Veri": 1,
-   "governance | `The village carried this: ${b.title}`": 1,
    "governance | `Verified on-chain but applying is off: ${p.titl": 1,
    "governance | result.queued.length > 0 && result.applied.lengt": 1,
    "governance | title": 1,
-   "gratitude | `${firstName(user.name)} sent you appreciation`": 1,
-   "gratitude | quiet === true ? \"Someone thanked you\" : `${firs": 1,
-   "library | `\"${s.itemName}\" settled at the deadline: ${s.re": 1,
-   "library | `${user.name ?? \"A member\"} cancelled a reservat": 1,
-   "library | `${user.name ?? \"A member\"} reserved ${item.name": 1,
-   "library | `${user.name ?? \"A member\"} returned an item, se": 1,
-   "library | `Library digest: ${overdue.length} overdue loan(": 1,
    "library | `Loan settled (${r.outcome}): ${r.released ?? 0}": 1,
    "library | `The loan is open, and it is due back on ${r.due": 1,
    "payment | `${isRenewal ? \"Renewal\" : \"Purchase\"} charged b": 1,
-   "payment | `Exchange order ${orderId} was ${refund ? \"refun": 1,
    "payment | `Payment reversed: ${row.product_name} (receipt ": 1,
    "payment | `Product grant FAILED after payment: ${row.produ": 1,
-   "payment | `Stay order ${orderId} was ${refund ? \"refunded\"": 1,
    "payments_alert | title": 1,
-   "role_appointed | `The village voted you into the ${who}`": 1,
-   "role_appointed | `You were appointed to the ${role.name}`": 1,
    "sera_agent_digest | digest.title": 1,
    "stage_advanced | notice.title": 1,
    "stays | nightsLeft > 0 ? `Your ${payName} cover ${nights": 1,
    "submission_status | notice.headline": 1,
-   "type | title": 2,
-   "wallet | `${user.name ?? \"Someone\"} sent you ${fromLedger": 1
+   "type | title": 2
   },
   "server/lib/adminAlerts.ts": {
    "type | title": 1
