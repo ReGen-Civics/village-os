@@ -4980,6 +4980,11 @@ msgctxt "TypographyPanel, span"
 msgid "· licence confirmed by {0} on {1}"
 msgstr "· licence confirmed by {0} on {1}"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{name} is one of this village's roles from today. It carries no powers yet, and the village decides each one it gets."
+msgstr "{name} is one of this village's roles from today. It carries no powers yet, and the village decides each one it gets."
+
 #: client/src/components/yourList/YourListCard.tsx
 msgctxt "your list card: why a task is shown"
 msgid "It came from Organisational Memory."
@@ -9799,6 +9804,11 @@ msgctxt "governance canvas, a suggested change to the care door: no cover role"
 msgid "The cover role: none"
 msgstr "The cover role: none"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "Too few of the village voted: {title}"
+msgstr "Too few of the village voted: {title}"
+
 #: client/src/pages/LoveLetter.tsx
 msgctxt "LoveLetter, placeholder"
 msgid "Share what resonates for you, what you're hoping to co-create, and what gifts you'd bring to the village..."
@@ -12673,6 +12683,11 @@ msgstr "Complete"
 msgctxt "go live plan, account or tool stripe, the note under it"
 msgid "Human-only: Stripe requires the account holder to verify their own identity and banking details directly with Stripe (docs/PROVISIONING.md)."
 msgstr "Human-only: Stripe requires the account holder to verify their own identity and banking details directly with Stripe (docs/PROVISIONING.md)."
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{who} can {what} from today."
+msgstr "{who} can {what} from today."
 
 #: client/src/components/admin/spring/springWords.ts
 msgctxt "the Spring, Now: a fix's door"
@@ -17088,6 +17103,11 @@ msgctxt "email preferences: a switch's line"
 msgid "A few emails that walk you along a path you chose, and the welcome for new members."
 msgstr "A few emails that walk you along a path you chose, and the welcome for new members."
 
+#: client/src/lib/noticeAreas/ballot.ts
+msgctxt "notice ballot, title"
+msgid "A steward stopped {title}"
+msgstr "A steward stopped {title}"
+
 #: client/src/components/sessions/sessionWords.ts
 msgctxt "live sessions: joinButton"
 msgid "Join the room"
@@ -18443,6 +18463,15 @@ msgstr "Untick anything you want to keep as it is. What you keep shows in gold, 
 msgctxt "live session room: thank"
 msgid "Thank {name}"
 msgstr "Thank {name}"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n"
+"\n"
+"The role is held by whoever held it before, and the village can ask again."
+msgstr "{outcomeNote}\n"
+"\n"
+"The role is held by whoever held it before, and the village can ask again."
 
 #: client/src/components/fireflyPath/RestoredNote.tsx
 msgctxt "open proposal sent"
@@ -21056,6 +21085,11 @@ msgctxt "proposed changes: flag"
 msgid "Public page"
 msgstr "Public page"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Your proposal is back with the others, holding its supporters and every word you wrote. It can go to a vote again whenever the village is more gathered."
+msgstr "Your proposal is back with the others, holding its supporters and every word you wrote. It can go to a vote again whenever the village is more gathered."
+
 #: client/src/components/power/roleSheetMirror.ts
 msgctxt "role card: screen reader, after a commitment"
 msgid ", written down"
@@ -22137,6 +22171,11 @@ msgctxt "live sessions: agendaMinutesLabel"
 msgid "Minutes"
 msgstr "Minutes"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The vote did not pass: {title}"
+msgstr "The vote did not pass: {title}"
+
 #. placeholder {0}: s.subject
 #: client/src/components/admin/comms/JourneyDetail.tsx
 msgctxt "JourneyDetail, p"
@@ -22190,6 +22229,11 @@ msgstr "Edited"
 msgctxt "Admin, span"
 msgid "Let a holder {0}<0> ({1})</0>"
 msgstr "Let a holder {0}<0> ({1})</0>"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The village votes on it. You hold the module switch, so you can also turn it on yourself from its page."
+msgstr "The village votes on it. You hold the module switch, so you can also turn it on yourself from its page."
 
 #: client/src/components/openProposal/decideWords.ts
 msgctxt "open proposal decide: adopt"
@@ -23916,6 +23960,11 @@ msgstr "Every part of the Game this village can run, and every dial that tunes i
 msgctxt "feedback bridge panel (steward): a task with no title, before the reason it needs a look"
 msgid "A task"
 msgstr "A task"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The village has launched, so a key that touches money, email or the hosting needs a second admin. Open the setup game to co-sign or decline it."
+msgstr "The village has launched, so a key that touches money, email or the hosting needs a second admin. Open the setup game to co-sign or decline it."
 
 #: client/src/components/valuation/PayDoorNote.tsx
 msgctxt "pay door"
@@ -26818,6 +26867,11 @@ msgctxt "love letter, line after the intro for a visitor who is not signed in"
 msgid "Read. Reflect. Sign."
 msgstr "Read. Reflect. Sign."
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "{asker} asked you to co-sign a new village signing key"
+msgstr "{asker} asked you to co-sign a new village signing key"
+
 #. placeholder {0}: pieceText(id)
 #: client/src/components/admin/CompareTab.tsx
 msgctxt "admin compare"
@@ -26889,6 +26943,11 @@ msgstr "{0, plural, one {One member} other {# members}} left, and this village i
 msgctxt "confirm email page, line after asking for a new link"
 msgid "The village could not send the letter just now. Try again later."
 msgstr "The village could not send the letter just now. Try again later."
+
+#: client/src/lib/noticeAreas/ballot.ts
+msgctxt "notice ballot, body"
+msgid "Nothing happens on its own here. Someone has to close it and write down what the village decided."
+msgstr "Nothing happens on its own here. Someone has to close it and write down what the village decided."
 
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, span"
@@ -27376,6 +27435,11 @@ msgstr "accept & resume"
 msgctxt "player card health, handover check runbook"
 msgid "Runbook"
 msgstr "Runbook"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "{name} sponsored your proposal, it is now open"
+msgstr "{name} sponsored your proposal, it is now open"
 
 #. placeholder {0}: progress.doneCount
 #. placeholder {1}: progress.total
@@ -28970,6 +29034,11 @@ msgstr "The seasons did not reach the server."
 #: client/src/components/priorities/RaisedAsksCard.tsx
 msgid "Asked of a role"
 msgstr "Asked of a role"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "{proposerFirstName} proposed turning on {what}"
+msgstr "{proposerFirstName} proposed turning on {what}"
 
 #: client/src/components/places/PhotoReportsPanel.tsx
 #~ msgctxt "PhotoReportsPanel, aria-label"
@@ -32757,6 +32826,11 @@ msgctxt "server message: assistant"
 msgid "conversation too long"
 msgstr "conversation too long"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The launch vote carried, and the Game has not started"
+msgstr "The launch vote carried, and the Game has not started"
+
 #: client/src/components/admin/goLivePlan.ts
 msgctxt "go live plan, step 3 (generate), note under command 1"
 msgid "Writes every secret into a local .env, then lists what it filled in and what it could not, without printing a secret."
@@ -33888,6 +33962,11 @@ msgstr "The words beside the box cannot be blank."
 msgctxt "GameMechanics, label on the field where a member stages a dial's new value"
 msgid "Proposed value for {0}"
 msgstr "Proposed value for {0}"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village vote did not pass: {title}"
+msgstr "The village vote did not pass: {title}"
 
 #: client/src/lib/canvasFramesCopy.ts
 msgctxt "governance canvas, a suggested change to the care door: the cover role"
@@ -36852,6 +36931,15 @@ msgctxt "profile journal card, the member has not written yet"
 msgid "Nothing written yet. Your first page takes two minutes."
 msgstr "Nothing written yet. Your first page takes two minutes."
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n"
+"\n"
+"The village has the roles it had before, and this can be asked again."
+msgstr "{outcomeNote}\n"
+"\n"
+"The village has the roles it had before, and this can be asked again."
+
 #: client/src/components/admin/HandoverTab.tsx
 msgctxt "handover, confirm before a power escalates: what the two buttons do, one power"
 msgid "OK gives {roleName} the power. Cancel leaves the group as it is."
@@ -37572,6 +37660,15 @@ msgstr "post what you seek or offer, after your yes"
 msgctxt "game variable forum.report_hide_threshold, label"
 msgid "Soft reports that auto-hide a post"
 msgstr "Soft reports that auto-hide a post"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n"
+"\n"
+"The conflict agreement stands as it was."
+msgstr "{outcomeNote}\n"
+"\n"
+"The conflict agreement stands as it was."
 
 #: client/src/pages/Decisions.tsx
 msgctxt "Decisions, p"
@@ -38799,6 +38896,15 @@ msgctxt "circle card, round of thanks"
 msgid "A meeting can close with a round of thanks to each person in it."
 msgstr "A meeting can close with a round of thanks to each person in it."
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n"
+"\n"
+"  How votes are weighed is exactly as it was."
+msgstr "{outcomeNote}\n"
+"\n"
+"  How votes are weighed is exactly as it was."
+
 #: client/src/pages/TodayCard.tsx
 msgctxt "today's card: the reading's eyebrow, woven by the village guide"
 msgid "Read by {guide}"
@@ -39547,6 +39653,11 @@ msgstr "Decided by consent"
 msgctxt "player card, about hours a week"
 msgid "About {n} hours a week"
 msgstr "About {n} hours a week"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village holds this now: {title}"
+msgstr "The village holds this now: {title}"
 
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable retention.notifications_days, description"
@@ -42310,6 +42421,15 @@ msgstr "{name} has used up today's share of the village's thinking. Try again to
 msgctxt "the Tower, keys kept with the other keys, brief"
 msgid "Same key in Integrations."
 msgstr "Same key in Integrations."
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n"
+"\n"
+"The village keeps this one for now."
+msgstr "{outcomeNote}\n"
+"\n"
+"The village keeps this one for now."
 
 #: client/src/components/admin/SaberraBridgeBoard.tsx
 msgctxt "sera bridge board, which key an act uses"
@@ -47659,6 +47779,11 @@ msgctxt "canvas workbook, Markdown file: who filled it in"
 msgid "Filled in by:"
 msgstr "Filled in by:"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "Your role carries on into the next moon"
+msgstr "Your role carries on into the next moon"
+
 #: client/src/components/fireflyPath/applyWordsT.ts
 msgctxt "voice invite"
 msgid "Without the tick, your recordings are not sent. They stay on this page until you close it."
@@ -49402,6 +49527,11 @@ msgstr "Contactable through the Village Map"
 #~ msgid "consent"
 #~ msgstr "consent"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{who} looks after it from today. What that means: {what}."
+msgstr "{who} looks after it from today. What that means: {what}."
+
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable map.photos_per_member_daily, label"
 msgid "Photographs one member may add per day"
@@ -50383,6 +50513,11 @@ msgstr "Daily"
 msgctxt "connector setup panel, the switch"
 msgid "Our agent may make the changes we approve in the chat"
 msgstr "Our agent may make the changes we approve in the chat"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village handed this back: {title}"
+msgstr "The village handed this back: {title}"
 
 #: client/src/components/profileDash/QuestsDoor.tsx
 msgctxt "profile My work: the door to the Quests page, heading"
@@ -51627,6 +51762,15 @@ msgstr "After a set number of seasons a circle takes part without asking"
 msgctxt "WorkPayBlock, p"
 msgid "{voicesText} is your say in the village's decisions."
 msgstr "{voicesText} is your say in the village's decisions."
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n"
+"\n"
+"The role is held exactly as it was, and the village can ask again."
+msgstr "{outcomeNote}\n"
+"\n"
+"The role is held exactly as it was, and the village can ask again."
 
 #: client/src/pages/GratitudeWall.tsx
 msgctxt "thanks web: how to read it, desktop"
@@ -54427,6 +54571,15 @@ msgstr "Payments"
 msgctxt "ModuleHistoryStrip, Link"
 msgid "Read the vote"
 msgstr "Read the vote"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "A no was still standing when the window ended. {outcomeNote}\n"
+"\n"
+"Everything stays as it was, and the village can be asked again."
+msgstr "A no was still standing when the window ended. {outcomeNote}\n"
+"\n"
+"Everything stays as it was, and the village can be asked again."
 
 #: client/src/components/openProposal/AboutYou.tsx
 msgctxt "role application, about you, month shown in the consent day"
@@ -58520,6 +58673,11 @@ msgstr "Open the pot"
 #~ msgid "Now"
 #~ msgstr "Now"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village carried this: {title}"
+msgstr "The village carried this: {title}"
+
 #: client/src/components/admin/comms/journeysApi.ts
 msgctxt "journeys screen, error when a journey could not be turned off"
 msgid "The journey could not be turned off"
@@ -61308,6 +61466,11 @@ msgstr "Not connected"
 msgctxt "NeedsPieces, span"
 msgid "{0} percent"
 msgstr "{0} percent"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Nothing has changed and nothing is lost. The ask can go to the village again whenever it is more gathered."
+msgstr "Nothing has changed and nothing is lost. The ask can go to the village again whenever it is more gathered."
 
 #: client/src/components/setupGame/SpringPlot.tsx
 msgctxt "SpringPlot, p"
@@ -64868,6 +65031,11 @@ msgctxt "the Sun Watchtower, investors: how many investor answers wait for a dec
 msgid "{waiting, plural, one {# investor waits for an answer.} other {# investors wait for an answer.}}"
 msgstr "{waiting, plural, one {# investor waits for an answer.} other {# investors wait for an answer.}}"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{name} saved it, and nobody else can co-sign. Open the setup game to decline it before it lands."
+msgstr "{name} saved it, and nobody else can co-sign. Open the setup game to decline it before it lands."
+
 #: client/src/components/governance/wizardWords.ts
 msgctxt "proposal wizard"
 msgid "Anybody seated in this role can do it the day the vote carries."
@@ -65070,6 +65238,11 @@ msgstr "Store your own LLM key and the in-app assistant answers your questions o
 msgctxt "JourneyToLaunch, button"
 msgid "Village economics"
 msgstr "Village economics"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Nothing was adopted. The agreement can go to the village again whenever it is more gathered."
+msgstr "Nothing was adopted. The agreement can go to the village again whenever it is more gathered."
 
 #: client/src/components/roleDraft/ArchetypeStep.tsx
 #~ msgctxt "roles page archetypes"
@@ -65889,6 +66062,15 @@ msgstr "(opens the admin panel)"
 msgctxt "OAuthAuthorize, p"
 msgid "A connector that says it is <0>{0}</0> asks to act for you, {1}. It named itself; check the return address before you allow it. When you decide, you go back to <1>{2}</1>."
 msgstr "A connector that says it is <0>{0}</0> asks to act for you, {1}. It named itself; check the return address before you allow it. When you decide, you go back to <1>{2}</1>."
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n"
+"\n"
+"The power stays where it is, and the village can ask again."
+msgstr "{outcomeNote}\n"
+"\n"
+"The power stays where it is, and the village can ask again."
 
 #: client/src/components/sessions/roomStageWords.ts
 msgctxt "live session room: delete a closed record"
@@ -67467,6 +67649,11 @@ msgstr "Start a crew and invite friends"
 msgctxt "live session room: add"
 msgid "Add"
 msgstr "Add"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The village keeps its current key. Ask again from Admin, Integrations if it still needs replacing."
+msgstr "The village keeps its current key. Ask again from Admin, Integrations if it still needs replacing."
 
 #: client/src/components/journal/HistoryTab.tsx
 msgctxt "journal history, button that exports debriefs only"
@@ -76851,6 +77038,11 @@ msgctxt "guide dock, a suggested question"
 msgid "Where do I set the timezone?"
 msgstr "Where do I set the timezone?"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{name} sits in {who} from today until {endsOn}."
+msgstr "{name} sits in {who} from today until {endsOn}."
+
 #: client/src/pages/Modules.tsx
 msgctxt "module library lede: said to a reader who can turn a module on"
 msgid "Turn on the ones your village wants."
@@ -80416,6 +80608,11 @@ msgctxt "governance canvas, who drafted a suggestion from the live system and wh
 msgid "Drafted from the live system by {who} on {when}"
 msgstr "Drafted from the live system by {who} on {when}"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "Too few on the roll said yes, so the Game has not started yet"
+msgstr "Too few on the roll said yes, so the Game has not started yet"
+
 #: client/src/components/admin/needsCopy.ts
 msgctxt "needs setup, summary sentence before the village has answered"
 msgid "This village has not said which needs it is taking on."
@@ -81223,6 +81420,15 @@ msgstr "One line"
 msgctxt "objection panel, shown when the objection is empty"
 msgid "An objection is its reasoning. Say what consequence or risk you see."
 msgstr "An objection is its reasoning. Say what consequence or risk you see."
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n"
+"\n"
+"What closing this village means stands as it was."
+msgstr "{outcomeNote}\n"
+"\n"
+"What closing this village means stands as it was."
 
 #: client/src/components/reviewInbox/sourceWords.ts
 msgctxt "review inbox: a row, the door"
@@ -85994,6 +86200,11 @@ msgstr "The valuation engine suggests a figure for a role's pay or a quest's pri
 msgctxt "place photo viewer"
 msgid "Yes, take it down"
 msgstr "Yes, take it down"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "{suggester} suggested a change to {label}"
+msgstr "{suggester} suggested a change to {label}"
 
 #: client/src/components/admin/ProtocolsEditor.tsx
 msgctxt "admin protocols editor"
@@ -90998,6 +91209,11 @@ msgctxt "Admin, stays, autopay switch shown as on"
 msgid "on"
 msgstr "on"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The governing purpose statement reads the new way from today, and every proposal opened after this answers to it."
+msgstr "The governing purpose statement reads the new way from today, and every proposal opened after this answers to it."
+
 #: client/src/components/characters/RolesOpenNow.tsx
 msgctxt "character card, joins two links"
 msgid "or"
@@ -92880,6 +93096,11 @@ msgctxt "the Store, Now: the budget read has no figure"
 msgid "No cash budget counts in this moon yet, so there is no figure."
 msgstr "No cash budget counts in this moon yet, so there is no figure."
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village did not adopt this agreement: {title}"
+msgstr "The village did not adopt this agreement: {title}"
+
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, this week, a letter moved, brief"
 msgid "Moved to {when}."
@@ -94078,6 +94299,11 @@ msgctxt "server message: comms journeys"
 msgid "This journey could not be found."
 msgstr "This journey could not be found."
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village did not start its Game"
+msgstr "The village did not start its Game"
+
 #: client/src/components/TreasurySync.tsx
 msgctxt "treasury sync"
 msgid "Tokens, by source"
@@ -95191,6 +95417,11 @@ msgctxt "SettingHistory, aria-label"
 msgid "History of {label}"
 msgstr "History of {label}"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village did not take this one on: {title}"
+msgstr "The village did not take this one on: {title}"
+
 #: client/src/components/admin/dock/dockWords.tsx
 msgctxt "guide dock, a reply is on its way"
 msgid "{guide} is thinking"
@@ -95405,6 +95636,11 @@ msgstr "{differ, plural, one {Voice and one member, one vote disagree on # quest
 msgctxt "journey, link to the Integrations tab beside a seed"
 msgid "Open Integrations"
 msgstr "Open Integrations"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The village has launched, so replacing the key other villages know this one by needs a second admin. Open Admin, Integrations to co-sign or decline it. If you did not expect this, decline it: an admin account may be in the wrong hands."
+msgstr "The village has launched, so replacing the key other villages know this one by needs a second admin. Open Admin, Integrations to co-sign or decline it. If you did not expect this, decline it: an admin account may be in the wrong hands."
 
 #: client/src/components/review/StructureSteps.tsx
 msgctxt "structure steps, step three title"
@@ -97874,6 +98110,11 @@ msgctxt "game variable introductions.recipient_daily_cap, label"
 msgid "Introductions one person receives per day"
 msgstr "Introductions one person receives per day"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The launch vote carried, and the Game has not started: {title}"
+msgstr "The launch vote carried, and the Game has not started: {title}"
+
 #: client/src/components/roleEdit/RoleEditor.tsx
 msgctxt "role editor"
 msgid "Listing and the door"
@@ -100205,6 +100446,11 @@ msgstr "Waiting for your Save at the bottom of the page. Nothing is saved until 
 msgctxt "GameMechanics, an amendment's before value when the dial had no stored value"
 msgid "default"
 msgstr "default"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The conflict agreement reads the new way from today, and so does the restorative path on the exit policy."
+msgstr "The conflict agreement reads the new way from today, and so does the restorative path on the exit policy."
 
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable governance.voice_weighting, choice hypha-mirror, hint"
@@ -105077,6 +105323,11 @@ msgstr "Copy the prompt"
 msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
 msgid "suggest task"
 msgstr "suggest task"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "Your proposal went to the village vote: {title}"
+msgstr "Your proposal went to the village vote: {title}"
 
 #: client/src/components/admin/store/FixThanksView.tsx
 msgctxt "the Store, thanks for fixes: a fix's size"
@@ -110943,6 +111194,11 @@ msgctxt "the Tower, the record, an email the village sent by itself"
 msgid "Sent by itself"
 msgstr "Sent by itself"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Nothing has changed. The ask can go to the village again whenever it is more gathered."
+msgstr "Nothing has changed. The ask can go to the village again whenever it is more gathered."
+
 #: client/src/components/admin/SeatTermsOfferEditor.tsx
 msgctxt "terms on offer editor, refusal while a box has a problem"
 msgid "Fix the terms marked above first."
@@ -111188,6 +111444,11 @@ msgstr "Scheduled"
 msgctxt "letter history, note after cancelling a scheduled letter"
 msgid "Cancelled. Open it to change it or send it again."
 msgstr "Cancelled. Open it to change it or send it again."
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Token issuance is open from today. Enough of the roll said yes, and nobody on it said no."
+msgstr "Token issuance is open from today. Enough of the roll said yes, and nobody on it said no."
 
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable governance.weight_cap_other_on, label"
@@ -112058,6 +112319,11 @@ msgstr "This proposal was sent before applicants wrote their own role card, so t
 msgctxt "today's card: in the village today, asks"
 msgid "Asked of you"
 msgstr "Asked of you"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "It changes nothing until a holder accepts it. Accept, decline with a reason, or send it to a vote."
+msgstr "It changes nothing until a holder accepts it. Accept, decline with a reason, or send it to a vote."
 
 #: client/src/pages/Events.tsx
 msgctxt "calendar page title"
@@ -117837,6 +118103,15 @@ msgstr "Add to {targetTitle}"
 msgctxt "server message: comms members"
 msgid "That isn't one of the village's journeys, emails or dials."
 msgstr "That isn't one of the village's journeys, emails or dials."
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n"
+"\n"
+"The role carries what it carried before, and the village can ask again."
+msgstr "{outcomeNote}\n"
+"\n"
+"The role carries what it carried before, and the village can ask again."
 
 #: client/src/pages/Library.tsx
 msgctxt "Library, p"
@@ -123848,6 +124123,11 @@ msgctxt "time poll, label of the weekday choice"
 msgid "Day"
 msgstr "Day"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "{name} declined the new village signing key"
+msgstr "{name} declined the new village signing key"
+
 #: client/src/components/sessions/roomStageWords.ts
 msgctxt "live session room: a cue for the facilitator, Actions"
 msgid "No action leaves without an owner. Park it if nobody can hold it."
@@ -126913,6 +127193,11 @@ msgstr "Arrived {at}, with 1 proposal."
 msgctxt "server message: hidden map"
 msgid "No such photo."
 msgstr "No such photo."
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "{accepter} accepted your suggested change to {label}"
+msgstr "{accepter} accepted your suggested change to {label}"
 
 #: client/src/components/auth/ConfirmWithGoogle.tsx
 msgctxt "confirm with Google, too many attempts"
@@ -130176,6 +130461,11 @@ msgstr "Move {label} up"
 msgctxt "roles page, role state"
 msgid "Held"
 msgstr "Held"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The window ended before enough of the roll had said yes. Nothing has changed and nothing is lost, and it can be asked again whenever they are more gathered."
+msgstr "The window ended before enough of the roll had said yes. Nothing has changed and nothing is lost, and it can be asked again whenever they are more gathered."
 
 #: client/src/components/admin/PowerAffinityPanel.tsx
 msgctxt "PowerAffinityPanel, p"
@@ -136013,6 +136303,11 @@ msgctxt "PlayerCard, h4"
 msgid "Access"
 msgstr "Access"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The admin panel carries it again from today: {what}."
+msgstr "The admin panel carries it again from today: {what}."
+
 #: client/src/components/admin/comms/MailNow.tsx
 msgctxt "Mail settings, link to the module library"
 msgid "Module Library"
@@ -141727,6 +142022,11 @@ msgctxt "sera bridge board, state of a card"
 msgid "Not started"
 msgstr "Not started"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The exit policy says the new words about closing from today."
+msgstr "The exit policy says the new words about closing from today."
+
 #. placeholder {0}: unconverted.join(", ")
 #: client/src/components/power/ResourcesLens.tsx
 msgctxt "ResourcesLens, p"
@@ -144603,6 +144903,11 @@ msgctxt "circle card, retry"
 msgid "Retry"
 msgstr "Retry"
 
+#: client/src/lib/noticeAreas/ballot.ts
+msgctxt "notice ballot, title"
+msgid "The voting window closed on {title}"
+msgstr "The voting window closed on {title}"
+
 #: client/src/pages/ToolsHub.tsx
 msgctxt "tools page, a tool card, collapses its details"
 msgid "Less"
@@ -144776,6 +145081,11 @@ msgstr "It is corrected only by a new line."
 msgctxt "your path, the whole path page"
 msgid "Also on your path"
 msgstr "Also on your path"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village started its Game: {title}"
+msgstr "The village started its Game: {title}"
 
 #: client/src/components/admin/adminNavGroups.ts
 msgctxt "admin menu, page row"
@@ -145155,6 +145465,15 @@ msgstr "About the role"
 msgctxt "decisions: the consent section"
 msgid "Settled"
 msgstr "Settled"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n"
+"\n"
+"Nothing was adopted."
+msgstr "{outcomeNote}\n"
+"\n"
+"Nothing was adopted."
 
 #: client/src/components/profile/StartHereCard.tsx
 msgctxt "start here card, a signed request is waiting"
@@ -145711,6 +146030,15 @@ msgstr "That is not a place a report can move to. Reload the board and try again
 msgctxt "objection panel, the chip on a withdrawn objection"
 msgid "Withdrawn"
 msgstr "Withdrawn"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n"
+"\n"
+"The statement stands as it was."
+msgstr "{outcomeNote}\n"
+"\n"
+"The statement stands as it was."
 
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: ADMIN_WORDS: rhythm.sendHour"
@@ -146892,6 +147220,11 @@ msgctxt "role term preset platform:no-allowance, blurb"
 msgid "Nothing on top of pay."
 msgstr "Nothing on top of pay."
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "{name} asked you to co-sign a key: {what}"
+msgstr "{name} asked you to co-sign a key: {what}"
+
 #. placeholder {0}: outcome.landed.length
 #. placeholder {1}: outcome.failed
 #: client/src/pages/ProposedChanges.tsx
@@ -147409,6 +147742,11 @@ msgstr "<0/> Reset to default"
 msgctxt "photo reports queue"
 msgid "Report status"
 msgstr "Report status"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village did not carry this one: {title}"
+msgstr "The village did not carry this one: {title}"
 
 #: client/src/pages/Messages.tsx
 msgctxt "Messages, placeholder"
@@ -148992,6 +149330,11 @@ msgctxt "go live plan, step 10 (payments), its title"
 msgid "Payments"
 msgstr "Payments"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Nothing has changed. The change can go to the village again whenever it is more gathered."
+msgstr "Nothing has changed. The change can go to the village again whenever it is more gathered."
+
 #: client/src/components/governance/changeRequestClient.ts
 msgctxt "change request, the server gave no reason when starting one"
 msgid "That change request could not be started."
@@ -149852,6 +150195,11 @@ msgstr "Planning to move nearby"
 msgctxt "founding application first day"
 msgid "First, a conversation with {firstConversation}. Once we invite you, you book it through the link in your invitation, or we write with times."
 msgstr "First, a conversation with {firstConversation}. Once we invite you, you book it through the link in your invitation, or we write with times."
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "A key lands in {coolingHours} hours unless somebody declines it: {what}"
+msgstr "A key lands in {coolingHours} hours unless somebody declines it: {what}"
 
 #: client/src/pages/Mint.tsx
 msgctxt "mint, voice claims space, status pill when a slug is set"
@@ -152762,6 +153110,11 @@ msgstr "Villages running this platform can hear each other: what one needs, anot
 #: client/src/components/journey/LaunchGuide.tsx
 msgid "Read from the village record: {0}."
 msgstr "Read from the village record: {0}."
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village adopted this agreement: {title}"
+msgstr "The village adopted this agreement: {title}"
 
 #: client/src/components/places/PhotoViewer.tsx
 msgctxt "place photo viewer"
