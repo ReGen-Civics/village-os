@@ -43,6 +43,24 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.88 (2026-12-10)
+
+### What changed for your village
+
+- **A roles rehearsal village.** A script copies a village's roles into a throwaway local village, captures every email instead of sending it, and previews every letter an applicant can receive, in each language, so the whole hiring journey can be walked without touching the live site.
+- **When a first conversation has no booking link, the applicant's page and invitation say what happens next** instead of promising a booking that cannot be made. The status page no longer shows two different counts of references, and the roles page's four ways speak to Spanish readers as usted throughout.
+- **Notices read in the member's language** across roles, applications, consent asks and terms; payments, exchange, exits and the forum; admin alerts and every roll; badges, role take-ups and delegation; ballots, whose closing day now reads on the village's own clock; and the endings of suggestions, grants and organisation-chart votes (bell, email and digest).
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
 ## 1.4.87 (2026-12-10)
 
 ### What changed for your village
