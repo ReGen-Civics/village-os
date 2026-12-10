@@ -322,9 +322,9 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     // Its own letter instead (QA round 5, item 8): refine, then send it on, with the page as its button; once.
     const ready = state.fresh.filter((m) => m.idempotencyKey === `open-proposal:${id}:to-circle-ready`);
     expect(ready).toHaveLength(1);
-    expect(ready[0].text).toContain("Refine your proposal, then send it to");
-    expect(ready[0].text).toMatch(new RegExp(`Refine and send it: ${ORIGIN}/application-status/${id}\\?token=`));
-    expect(ready[0].html).toContain("Refine and send it");
+    expect(ready[0].text).toContain("Change your application if you need to, then send it to");
+    expect(ready[0].text).toMatch(new RegExp(`Review and send it: ${ORIGIN}/application-status/${id}\\?token=`));
+    expect(ready[0].html).toContain("Review and send it");
     const after = (await call("GET", `/api/application-status/${id}?token=${statusToken(id)}`)).body.status.sixStages;
     expect(after).toMatchObject({ now: "final_interview", toCircle: true, refine: { open: true, frozen: false } });
     expect((await call("POST", `/api/application-status/${id}/proposal?token=${statusToken(id)}`, { why: "After the final, a little clearer.", aim: "Books anyone can read." })).status).toBe(200);

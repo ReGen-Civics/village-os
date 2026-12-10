@@ -68,6 +68,7 @@ import { limitFor, overridden, type LimitRead } from "../../shared/commitmentLim
 import { proposalsForApplications } from "../repos/roleProposals";
 import { keepJoiningWords } from "../repos/joiningWords";
 import { wordsFromProposal } from "../../shared/joiningWords";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import {
   applicationsToSeat,
   endSeatingForRenewal,
@@ -488,8 +489,9 @@ export interface NoticeDeps {
     link?: string | null;
     actorUserId?: string | null;
     dedupeKey: string;
+    words?: NoticeWordsRef | null;
   }) => Promise<unknown>;
-  notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string) => Promise<unknown>;
+  notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }) => Promise<unknown>;
 }
 
 /** The names of an application's seats, in the order it named them. */
@@ -507,27 +509,30 @@ export async function tellOutcome(deps: NoticeDeps, app: StoredApplication, outc
   const names = await seatNamesOf(pool, app);
   const link = applicationHref(app.id);
   if (outcome.kind === "seated" || outcome.kind === "later") {
-    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("adopted", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:adopted:${key}` });
+    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("adopted", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:adopted:${key}`, words: names.length ? { key: "governance.applicationAdopted", params: { roles: names } } : { key: "governance.applicationAdoptedNoRole", params: {} } });
   }
   if (outcome.kind === "later" && outcome.steps?.length) await tellSteps(deps, app, outcome.steps, actorId, outcome.full ?? []);
   if (outcome.kind === "seated") {
     for (const s of outcome.seated) {
       const name = names[app.seatIds.indexOf(s.seatId)] ?? s.seatId;
       // The same type and key grammar every seating door uses, keyed on this seating.
-      const title = s.renewed ? `Your role as ${name} was renewed on your new terms` : `You took up the role of ${name}`;
-      await deps.notify({ userId: app.candidateUserId, type: "role_appointed", title, body: null, link, actorUserId: actorId, dedupeKey: `org-seat:${s.assignmentId}` });
+      if (s.renewed) {
+        await deps.notify({ userId: app.candidateUserId, type: "role_appointed", title: `Your role as ${name} was renewed on your new terms`, body: null, link, actorUserId: actorId, dedupeKey: `org-seat:${s.assignmentId}`, words: { key: "role.renewedOnNewTerms", params: { name } } });
+      } else {
+        await deps.notify({ userId: app.candidateUserId, type: "role_appointed", title: `You took up the role of ${name}`, body: null, link, actorUserId: actorId, dedupeKey: `org-seat:${s.assignmentId}`, words: { key: "role.tookUpRole", params: { name } } });
+      }
       // The role has started: one grant task per item on its card (L8). Best effort; the seating stands.
       // A renewal on new terms is the same person in the same role: the access they hold stays.
       if (!s.renewed) await raiseGrantTasks(pool, s.assignmentId, { notify: deps.notify, notifyAdmins: deps.notifyAdmins }).catch(() => 0);
     }
   }
   if (outcome.kind === "held-full") {
-    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("held-full", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:held-full:${key}` });
-    await deps.notifyAdmins("governance", applicationNoticeTitle("held-full", names), `sa:${app.id}:held-full:admins:${key}`, link);
+    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("held-full", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:held-full:${key}`, words: names.length ? { key: "governance.applicationHeldFull", params: { roles: names } } : { key: "governance.applicationHeldFullNoRole", params: {} } });
+    await deps.notifyAdmins("governance", applicationNoticeTitle("held-full", names), `sa:${app.id}:held-full:admins:${key}`, link, undefined, { words: names.length ? { key: "governance.applicationHeldFull", params: { roles: names } } : { key: "governance.applicationHeldFullNoRole", params: {} } });
   }
   if (outcome.kind === "cannot") {
-    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("not-adopted", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:cannot:${key}` });
-    await deps.notifyAdmins("governance", applicationNoticeTitle("not-adopted", names), `sa:${app.id}:cannot:admins:${key}`, link);
+    await deps.notify({ userId: app.candidateUserId, type: "governance", title: applicationNoticeTitle("not-adopted", names), body: null, link, actorUserId: actorId, dedupeKey: `sa:${app.id}:cannot:${key}`, words: names.length ? { key: "governance.applicationNotAdopted", params: { roles: names } } : { key: "governance.applicationNotAdoptedNoRole", params: {} } });
+    await deps.notifyAdmins("governance", applicationNoticeTitle("not-adopted", names), `sa:${app.id}:cannot:admins:${key}`, link, undefined, { words: names.length ? { key: "governance.applicationNotAdopted", params: { roles: names } } : { key: "governance.applicationNotAdoptedNoRole", params: {} } });
   }
 }
 
@@ -549,7 +554,7 @@ export async function tellSteps(deps: NoticeDeps, app: StoredApplication, steps:
     actorUserId: actorId,
     dedupeKey: key,
   });
-  if (steps.includes("confidentiality") && !agreementWritten()) await deps.notifyAdmins("governance", START_WORDS.noAgreement, `sa:${app.id}:no-agreement`, "/admin?tab=confidentiality");
+  if (steps.includes("confidentiality") && !agreementWritten()) await deps.notifyAdmins("governance", START_WORDS.noAgreement, `sa:${app.id}:no-agreement`, "/admin?tab=confidentiality", undefined, { words: { key: "alert.waitingOnAgreement", params: {} } });
 }
 
 // ── The closer ──────────────────────────────────────────────────────────────

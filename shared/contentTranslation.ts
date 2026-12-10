@@ -24,9 +24,12 @@
  * FIELD ADDRESSES
  *   role_card            ref_key = org_roles.id
  *                        field   = a text column ("aim") or a list line ("accountabilities.<n>")
+ *                                  | a card parameter's line ("selection_criteria.<n>", "village_goals.<n>", "languages.<n>")
+ *                                  | "pay_note" (the pay group's note a visitor reads, from the terms on offer)
  *   role_card_sections   ref_key = org_roles.id
- *                        field   = "aiSupport" | "payNote" | "paySplitNote" (never "aiCompanion": it names the card's animal)
- *                                  | "idealBackground.<n>" | "qualities.<n>" | "payShape.<n>.label"
+ *                        field   = "aiSupport" | "payNote" | "paySplitNote" | "where" (never "aiCompanion": it names the card's animal)
+ *                                  | "idealBackground.<n>" | "qualities.<n>" | "onboarding.<n>" | "payShape.<n>.label"
+ *                                  | "deliverables.<n>.title" | "deliverables.<n>.workstream" | "deliverables.<n>.feeds"
  *   village_doc          ref_key = "brand" | "visit-config" | "paths" (shared/villageDocTranslation.ts)
  *   page_section         ref_key = "page-<id>"
  *                        field   = "<sectionId>.<fieldKey>"
@@ -41,6 +44,7 @@ import { GOOD_NEIGHBOR_PAGE_ID } from "./pageContent/goodNeighborName";
 import { pageSpecForSection, PAGE_SECTION_PREFIX } from "./pageContent";
 import type { FieldSpec } from "./pageContent/types";
 import { SECTION_LIMITS } from "./roleCardSections";
+import { DELIVERABLE_LIMITS } from "./roleDeliverables";
 import { isVillageDocRef, VILLAGE_DOC_FIELD_CHARS, villageDocFieldOk } from "./villageDocTranslation";
 
 export const CONTENT_KINDS = ["role_card", "role_card_sections", "page_section", "village_doc", "reading_copy"] as const;
@@ -80,8 +84,39 @@ export const ROLE_CARD_TEXT_FIELDS = [
 /** The org_roles list columns, translated line by line ("authorities.2"). */
 export const ROLE_CARD_LIST_FIELDS = ["accountabilities", "authorities", "responsibilities", "bring_me", "not_mine"] as const;
 
+/**
+ * THE CARD'S PARAMETERS A READER SEES, translated line by line ("selection_criteria.2"): org_roles JSON columns
+ * (0362) that the projection serves inside `card` (server/lib/roleCardProjection.ts), so a Spanish reader read them
+ * in English until 9 Dec 2026 (Nikita's review of Local Bookkeeper). Their English is `role.<apiKey>` on a role and
+ * `seat.card.<apiKey>` on a seat.
+ */
+export const ROLE_CARD_PARAM_LIST_FIELDS = ["village_goals", "selection_criteria", "languages"] as const;
+
+/** The pay group's note (`card.publicPay.note`, the terms on offer): pay words, so a person writes it. */
+export const ROLE_CARD_PAY_NOTE = "pay_note";
+
+/** Each role_card column's name in the API, where a role and a seat carry it (`card.<key>` for a parameter). */
+export const ROLE_CARD_API_KEY: Readonly<Record<string, string>> = {
+  name: "name", aim: "aim", domain: "domain", why_it_matters: "whyItMatters", authority: "authority",
+  first_year_outcomes: "firstYearOutcomes", first_90_day_outcomes: "first90DayOutcomes",
+  location_expectations: "locationExpectations", compensation_reality: "compensationReality",
+  evidence_required: "evidenceRequired", exists_while: "existsWhile", signs_stretched: "signsStretched",
+  flows_back: "flowsBack", step_back: "stepBack", time_commitment: "timeCommitment",
+  accountabilities: "accountabilities", authorities: "authorities", responsibilities: "responsibilities",
+  bring_me: "bringMe", not_mine: "notMine",
+  village_goals: "villageGoals", selection_criteria: "selectionCriteria", languages: "languages",
+  pay_note: "payNote",
+};
+
 /** Pay words. A person writes their translation; a machine never drafts one. */
-const HUMAN_ONLY_FIELDS: ReadonlySet<string> = new Set(["compensation_reality", "payNote", "paySplitNote", "payShape.label"]);
+const HUMAN_ONLY_FIELDS: ReadonlySet<string> = new Set(["compensation_reality", ROLE_CARD_PAY_NOTE, "payNote", "paySplitNote", "payShape.label"]);
+
+/** A deliverable's words (shared/roleDeliverables.ts), each with the most its English may hold. Dates are never translated. */
+const DELIVERABLE_WORD_CHARS: Readonly<Record<string, number>> = {
+  title: DELIVERABLE_LIMITS.titleChars,
+  workstream: DELIVERABLE_LIMITS.workstreamChars,
+  feeds: DELIVERABLE_LIMITS.feedsChars,
+};
 
 /**
  * Pages that are themselves binding text. No stored translation here: a binding
@@ -118,10 +153,11 @@ export function translationTarget(kind: string, refKey: string, field: string): 
 
   if (kind === "role_card") {
     if (refKey.length > ROLE_ID_MAX) return { ok: false, reason: "That is not a role." };
-    if (parts.length === 1 && (ROLE_CARD_TEXT_FIELDS as readonly string[]).includes(field)) {
+    if (parts.length === 1 && ((ROLE_CARD_TEXT_FIELDS as readonly string[]).includes(field) || field === ROLE_CARD_PAY_NOTE)) {
       return { ok: true, cap: ROLE_CARD_FIELD_CHARS, protection: HUMAN_ONLY_FIELDS.has(field) ? "human_only" : "open" };
     }
-    if (parts.length === 2 && (ROLE_CARD_LIST_FIELDS as readonly string[]).includes(parts[0]) && INDEX.test(parts[1])) {
+    const lists: readonly string[] = [...ROLE_CARD_LIST_FIELDS, ...ROLE_CARD_PARAM_LIST_FIELDS];
+    if (parts.length === 2 && lists.includes(parts[0]) && INDEX.test(parts[1])) {
       return { ok: true, cap: ROLE_CARD_FIELD_CHARS, protection: "open" };
     }
     return { ok: false, reason: `A role card has no translatable field "${field}".` };
@@ -131,13 +167,17 @@ export function translationTarget(kind: string, refKey: string, field: string): 
     if (refKey.length > ROLE_ID_MAX) return { ok: false, reason: "That is not a role." };
     if (parts.length === 1) {
       if (field === "aiSupport") return { ok: true, cap: slack(SECTION_LIMITS.aiSupportChars), protection: "open" };
+      if (field === "where") return { ok: true, cap: slack(SECTION_LIMITS.whereChars), protection: "open" };
       if (field === "payNote" || field === "paySplitNote") return { ok: true, cap: slack(SECTION_LIMITS.payNoteChars), protection: "human_only" };
     }
-    if (parts.length === 2 && (parts[0] === "idealBackground" || parts[0] === "qualities") && INDEX.test(parts[1]) && Number(parts[1]) < SECTION_LIMITS.lines) {
+    if (parts.length === 2 && (parts[0] === "idealBackground" || parts[0] === "qualities" || parts[0] === "onboarding") && INDEX.test(parts[1]) && Number(parts[1]) < SECTION_LIMITS.lines) {
       return { ok: true, cap: slack(SECTION_LIMITS.lineChars), protection: "open" };
     }
     if (parts.length === 3 && parts[0] === "payShape" && INDEX.test(parts[1]) && Number(parts[1]) < SECTION_LIMITS.shares && parts[2] === "label") {
       return { ok: true, cap: slack(SECTION_LIMITS.shareLabelChars), protection: "human_only" };
+    }
+    if (parts.length === 3 && parts[0] === "deliverables" && INDEX.test(parts[1]) && Number(parts[1]) < DELIVERABLE_LIMITS.rows && parts[2] in DELIVERABLE_WORD_CHARS) {
+      return { ok: true, cap: slack(DELIVERABLE_WORD_CHARS[parts[2]]), protection: "open" };
     }
     return { ok: false, reason: `A role card's founding sections have no translatable field "${field}".` };
   }

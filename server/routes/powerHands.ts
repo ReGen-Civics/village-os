@@ -720,6 +720,7 @@ export function registerSeatVote(app: Express, deps: SeatVoteDeps): OpenSeatVote
       keySuffix: "open",
       except: [user.id],
       roll: setup.electorate.map((e) => e.userId),
+      words: { key: "vote.memberSits", params: { name: firstName(member.name), who, closes: result.ballot.closesAt } },
     });
     return { ok: true, ballot: result.ballot };
   }

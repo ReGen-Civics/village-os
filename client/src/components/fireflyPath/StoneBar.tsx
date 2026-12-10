@@ -17,7 +17,7 @@ import { EnterHint } from "./ApplySteps";
 
 const BUTTON = `${BTN_PRIMARY} py-3`;
 
-export default function StoneBar({ keyboard, stone, last, nextName, sending, onBack, onNext, close = false }: { keyboard: number; stone: number; last: number; nextName: string; sending: boolean; onBack: () => void; onNext: () => void; close?: boolean }) {
+export default function StoneBar({ keyboard, stone, last, nextName, sending, onBack, onNext, close = false, saveWords }: { keyboard: number; stone: number; last: number; nextName: string; sending: boolean; onBack: () => void; onNext: () => void; close?: boolean; /** Changing a sent application: the last press saves, in these words, idle then busy (fireflyPath/editMode.tsx). */ saveWords?: [React.ReactNode, React.ReactNode] }) {
   const { t } = useLingui();
   return (
     <div
@@ -43,7 +43,11 @@ export default function StoneBar({ keyboard, stone, last, nextName, sending, onB
       ) : (
         <Fireflies key="send" className="min-w-0 flex-1 justify-end sm:flex-none">
           <button type="submit" disabled={sending} className={`${BUTTON} w-full sm:w-auto`}>
-            {sending ? t({ message: "Sending...", context: "open proposal send" }) : t({ message: "Send my proposal", context: "founding application send" })}
+            {saveWords
+              ? saveWords[sending ? 1 : 0]
+              : sending
+                ? t({ message: "Sending...", context: "open proposal send" })
+                : t({ message: "Send my proposal", context: "founding application send" })}
             {!sending && <ArrowRight className="size-5" aria-hidden="true" />}
           </button>
         </Fireflies>

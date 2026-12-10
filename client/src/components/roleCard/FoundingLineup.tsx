@@ -32,7 +32,7 @@ import { LayoutList} from "lucide-react";
 import { GrowthRings } from "@/components/sacred/living";
 import { useLingui } from "@lingui/react/macro";
 import type { RoleFill } from "@shared/commitmentRange";
-import { applyByParts, frontKind, frontPay, pillKind, volunteerLine } from "./frontWords";
+import { applyByParts, comingSoonSeat, filledSeat, frontKind, frontPay, pillKind, volunteerLine } from "./frontWords";
 import { cardPay, NO_VILLAGE_PAY, type VillagePay } from "@shared/roleCardSections";
 import { useShareNames } from "@/components/ContributionWord";
 import { roleCardView } from "@shared/roleCardView";
@@ -127,11 +127,14 @@ export default function FoundingLineup({ roles, filled, fill = {}, view, onView,
     </div>
   );
 
+  // A featured role its holders cover is counted as filled, never as open (filledSeat, the roles e2e pass, 9 Dec 2026).
+  const openNow = roles.filter((r) => !filledSeat(r.seat, fill[String(r.seat.id)])).length;
+  const filledCount = filled.length + roles.length - openNow;
   const tally = (
     <ul className="flex flex-wrap gap-2 text-xs font-semibold text-card-foreground" data-testid="lineup-tally">
       <li className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/60 px-3 py-1">
         <span className="size-2 rounded-full bg-notice" aria-hidden="true" />
-        {t({ message: `${roles.length} open now`, context: "founding team tally: open roles" })}
+        {t({ message: `${openNow} open now`, context: "founding team tally: open roles" })}
       </li>
       {/* The heading above counts these and the roles opening next together, so the tally names both parts and the
           numbers add up (the five-reviewer QA pass, 25 Nov 2026: "Open roles (7)" beside "2 open"). */}
@@ -141,10 +144,10 @@ export default function FoundingLineup({ roles, filled, fill = {}, view, onView,
           {t({ message: `${laterCount} opening next`, context: "founding team tally: roles opening after the founding team" })}
         </li>
       )}
-      {filled.length > 0 && (
+      {filledCount > 0 && (
         <li className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/60 px-3 py-1">
           <span className="size-2 rounded-full bg-muted-foreground" aria-hidden="true" />
-          {t({ message: `${filled.length} filled`, context: "founding team tally: filled roles" })}
+          {t({ message: `${filledCount} filled`, context: "founding team tally: filled roles" })}
         </li>
       )}
     </ul>
@@ -251,7 +254,7 @@ export default function FoundingLineup({ roles, filled, fill = {}, view, onView,
                     <span className={`relative rounded-full bg-gradient-to-br from-notice/40 via-notice to-notice/40 p-[3px] shadow-[0_0_28px] shadow-notice/40 motion-safe:transition-transform motion-safe:group-hover:-translate-y-1 ${here ? "outline-2 outline-offset-4 outline-notice" : ""}`}>
                       <ArtImage portrait src={artOf(r.seat)} className="relative size-24 rounded-full" imgClassName="object-top" />
                       <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap">
-                        <OpenPill kind={pillKind(frontKind(r.seat, r.sections))} />
+                        <OpenPill kind={pillKind(frontKind(r.seat, r.sections), comingSoonSeat(r.seat), filledSeat(r.seat, fill[id]))} />
                       </span>
                     </span>
                     <span className="mt-2 font-semibold leading-snug text-card-foreground">{String(r.seat.name ?? "")}</span>

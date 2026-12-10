@@ -619,6 +619,7 @@ export function register(app: Express, deps: Deps): void {
         link: proposalHref(p.id),
         actorUserId: null,
         dedupeKey: `rp:${p.id}:comment:${id}`,
+        words: { key: "role.proposalFeedback", params: {} },
       });
     }
     res.status(201).json({ comments: await commentsOut(p, authorId, isOwner) });
@@ -874,6 +875,7 @@ export function register(app: Express, deps: Deps): void {
         link: applicationHref(String(out.body.id)),
         actorUserId: null,
         dedupeKey: `rp:${p.id}:ask:${a.userId}`,
+        words: names.length ? { key: "role.proposalConsentAsk", params: { roles: names, closesOn } } : { key: "role.proposalConsentAskNoRole", params: { closesOn } },
       });
     }
     // Each adviser hears once too: the proposal to read and advise on, never an ask (shared/proposalAskedRoles.ts).
@@ -886,6 +888,7 @@ export function register(app: Express, deps: Deps): void {
         link: applicationHref(String(out.body.id)),
         actorUserId: null,
         dedupeKey: `rp:${p.id}:advise:${adviserId}`,
+        words: names.length ? { key: "role.proposalAdviceAsk", params: { roles: names } } : { key: "role.proposalAdviceAskNoRole", params: {} },
       });
     }
     let seasonPlanSaved = true;

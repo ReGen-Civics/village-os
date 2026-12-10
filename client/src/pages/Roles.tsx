@@ -42,7 +42,7 @@ import { useModule } from "@/modules/ModuleProvider";
 import { useAuth, useIsAdmin } from "@/contexts/AuthContext";
 import { hasAdminAccess } from "@/lib/adminAccess";
 import ComingSoonRoles, { type SoonRole } from "@/components/roleCard/ComingSoonRoles";
-import { soonIsPaid } from "@/components/roleCard/frontWords";
+import { filledSeat, soonIsPaid } from "@/components/roleCard/frontWords";
 import { waitlistHash } from "@shared/roleWaitlist";
 import { useMyCommitment } from "@/lib/useMyCommitment";
 import { rolesWithinReach } from "@shared/commitment";
@@ -354,11 +354,11 @@ export default function Roles() {
   const [showUnlisted, setShowUnlisted] = useState(false);
   useEffect(() => {
     let live = true;
-    void readFoundingTeam().then((a) => live && setFounding(a));
+    void readFoundingTeam(locale).then((a) => live && setFounding(a));
     return () => {
       live = false;
     };
-  }, [foundingTries]);
+  }, [foundingTries, locale]);
   // Who may say what a seat is held for. The server refuses everybody else by
   // itself; this only decides whether the control is drawn.
   const { user } = useAuth();
@@ -570,10 +570,12 @@ export default function Roles() {
   const teamTitle = t({ message: `${withDates.length} roles, one timeline`, context: "founding team: every open role's dated outcomes on one timeline" });
   const teamTimeline = teamRows.length > 0 ? <FoldedTeamTimeline rows={teamRows} title={teamTitle} /> : null;
   const roleCount = (n: number) => <span className="text-lg font-normal text-muted-foreground">({n})</span>;
+  // A featured role its holders cover is not counted open (filledSeat, the roles e2e pass, 9 Dec 2026).
+  const featuredOpen = featuredVisible.filter((f) => !filledSeat(f.seat, founding?.fill?.[String(f.seat.id)])).length;
   // The first group's heading, over the founding team's roles and the roles opening next.
   const openHeading = (
     <h2 id="open-now-heading" className={GROUP_H2}>
-      {t({ message: "Open roles", context: "team sheet group" })} {roleCount(featuredVisible.length + openingNext.length)}
+      {t({ message: "Open roles", context: "team sheet group" })} {roleCount(featuredOpen + openingNext.length)}
     </h2>
   );
   // The rest of the founding circle, for the team view (Rye, 14 Nov): the roles someone already holds

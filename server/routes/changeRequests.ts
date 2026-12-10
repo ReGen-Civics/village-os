@@ -142,6 +142,7 @@ export function register(app: Express, deps: Deps): void {
           body: `It changes ${cr.changes.length} setting${cr.changes.length === 1 ? "" : "s"}, and some touch what your role looks after. Ask, raise a concern or an objection, suggest an edit, or say you can live with it.`,
           link: changeRequestHref(cr.id),
           dedupeKey: `cr-review:${cr.id}:r${cr.revision}:${userId}`,
+          words: cr.changes.length === 1 ? { key: "change.reviewOne", params: { title: cr.title, count: cr.changes.length } } : { key: "change.reviewMany", params: { title: cr.title, count: cr.changes.length } },
         } as any)
         .catch(() => undefined);
     }

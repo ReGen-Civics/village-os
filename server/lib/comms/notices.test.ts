@@ -22,6 +22,7 @@ describe("the comms notices", () => {
         title: "Ana has been on the Resident path for three weeks. Write to them.",
         link: null,
         dedupeKey: "comms_path_handoff:enr-1",
+        words: { key: "comms.pathHandoff", params: { firstName: "Ana", pathName: "Resident" } },
       },
     ]);
   });

@@ -18,15 +18,20 @@ describe("noticeWordsJson", () => {
     expect(noticeWordsJson("season_plan_reminder", null, TITLE, [])).toBeNull();
     expect(noticeWordsJson("season_plan_reminder", { key: "nope" as any, params: {} }, TITLE, [])).toBeNull();
     expect(noticeWordsJson("ballot_opened", ref, TITLE, [])).toBeNull();
-    expect(noticeWordsJson("season_plan_reminder", { key: "season_plan.reminder", params: { daysLeft: "3" } }, TITLE, [])).toBeNull();
+    expect(noticeWordsJson("season_plan_reminder", { key: "season_plan.reminder", params: { daysLeft: "3" } as any }, TITLE, [])).toBeNull();
     expect(noticeWordsJson("season_plan_open", { key: "season_plan.open", params: { season: "Harvest", closesOn: "1 Dec" } }, "t", [])).toBeNull();
   });
 
-  it("keeps only the values the key names, and clips a long name", () => {
-    const json = noticeWordsJson("season_plan_open", { key: "season_plan.open", params: { season: "x".repeat(500), closesOn: "2026-12-01", extra: "no" } as any }, "t", []);
+  it("keeps only the values the key names", () => {
+    const json = noticeWordsJson("season_plan_open", { key: "season_plan.open", params: { season: "Harvest", closesOn: "2026-12-01", extra: "no" } as any }, "t", []);
     const w = JSON.parse(json!);
     expect(Object.keys(w.params).sort()).toEqual(["closesOn", "season"]);
-    expect(w.params.season).toHaveLength(200);
+  });
+
+  it("never clips a value: a text value past the limit stores nothing, and the whole English stands", () => {
+    const at = (season: string) => noticeWordsJson("season_plan_open", { key: "season_plan.open", params: { season, closesOn: "2026-12-01" } }, "t", []);
+    expect(JSON.parse(at("x".repeat(200))!).params.season).toHaveLength(200);
+    expect(at("x".repeat(201))).toBeNull();
   });
 
   it("stores nothing past the cap", () => {
@@ -63,7 +68,7 @@ describe("the registry", () => {
   it("names a notice kind short enough for notifications.type, and only kinds of value it knows", () => {
     for (const [key, def] of Object.entries(NOTICE_KEYS)) {
       expect(def.type.length, key).toBeLessThanOrEqual(32);
-      for (const kind of Object.values(def.values)) expect(["text", "count", "day"], key).toContain(kind);
+      for (const kind of Object.values(def.values)) expect(["text", "count", "day", "list", "commaList", "moment"], key).toContain(kind);
     }
     expect(cleanParams("season_ending.member", { season: "", daysLeft: 1, endsOn: "2026-12-21" })).toEqual({ season: "", daysLeft: 1, endsOn: "2026-12-21" });
   });

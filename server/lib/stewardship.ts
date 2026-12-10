@@ -185,6 +185,7 @@ import { capabilityHoldings, moveCapabilityToVillage, STEWARD_ROLE_ID } from "./
 import { owedLaunchBallotId, readLaunchCrossing, selectionForLaunch, writeLaunchCrossing } from "./launchHandover";
 import { boolVar, stringVar } from "./variables";
 import { refusalWords } from "./refuse";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
 /**
  * The role slug is FROZEN and the display name is not.
@@ -2226,8 +2227,9 @@ export interface TermWatchDeps {
     body?: string | null;
     link?: string | null;
     dedupeKey: string;
+    words?: NoticeWordsRef | null;
   }): Promise<{ fresh: boolean }>;
-  notifyAdmins(type: string, title: string, dedupeKey: string, link?: string): Promise<void>;
+  notifyAdmins(type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }): Promise<void>;
   /**
    * Org-chart seatings ending soon, already computed by the caller over
    * `termWatchLookaheadDays`. A seating that has not lapsed is told only when
@@ -2349,20 +2351,42 @@ export async function runTermWatch(deps: TermWatchDeps): Promise<TermWatchReport
     const shortTerm = !!endsAtDate && !!startsAtDate && !Number.isNaN(endsAtDate.getTime()) && !Number.isNaN(startsAtDate.getTime()) &&
       termWarningOpensFor(startsAtDate, endsAtDate, clock).getTime() !== termWarningOpensAt(endsAtDate, clock).getTime();
     const termKey = shortTerm && endsAtDate ? `:${endsAtDate.toISOString().slice(0, 10)}` : "";
-    const r = await deps.notify({
-      userId: a.userId,
-      type: "term_expiring",
-      title: ended
-        ? `Your term on ${a.roleName} has ended`
-        : shortTerm
-          ? `Carry on into the next moon? Your term on ${a.roleName} ends in ${a.daysLeft} day(s)`
-          : `Your term on ${a.roleName} ends in ${a.daysLeft} day(s)`,
-      body: ended
-        ? "The agreement to keep holding this role unasked has run out. This role carries no permissions of its own, so nothing has been switched off, and it is the moment to say whether you want to carry on."
-        : "This is the nudge to say whether you want to carry on, while there is a whole cycle left to arrange it. Nothing renews on its own, and there is no limit on terms, so the village can seat you again.",
-      link: a.orgRoleId ? `${SEASON_PLAN_MINE}?renew=${encodeURIComponent(a.orgRoleId)}` : SEASON_PLAN_MINE,
-      dedupeKey: `${ended ? "term-ended" : "term-soon"}:${a.id}${termKey}`,
-    });
+    // `daysLeft` is null only for a seating with no end date; the English then reads "null" as it always did, and a null is not a count, so no words are stored for it.
+    const daysLeft = a.daysLeft as number;
+    const renewLink = a.orgRoleId ? `${SEASON_PLAN_MINE}?renew=${encodeURIComponent(a.orgRoleId)}` : SEASON_PLAN_MINE;
+    // One key for each way the sentence reads: ended, ending with a one-moon term, and ending.
+    let r: Awaited<ReturnType<typeof deps.notify>>;
+    if (ended) {
+      r = await deps.notify({
+        userId: a.userId,
+        type: "term_expiring",
+        title: `Your term on ${a.roleName} has ended`,
+        body: "The agreement to keep holding this role unasked has run out. This role carries no permissions of its own, so nothing has been switched off, and it is the moment to say whether you want to carry on.",
+        link: renewLink,
+        dedupeKey: `term-ended:${a.id}${termKey}`,
+        words: { key: "term.ended", params: { roleName: a.roleName } },
+      });
+    } else if (shortTerm) {
+      r = await deps.notify({
+        userId: a.userId,
+        type: "term_expiring",
+        title: `Carry on into the next moon? Your term on ${a.roleName} ends in ${daysLeft} day(s)`,
+        body: "This is the nudge to say whether you want to carry on, while there is a whole cycle left to arrange it. Nothing renews on its own, and there is no limit on terms, so the village can seat you again.",
+        link: renewLink,
+        dedupeKey: `term-soon:${a.id}${termKey}`,
+        words: { key: "term.endsSoonCarryOn", params: { roleName: a.roleName, daysLeft } },
+      });
+    } else {
+      r = await deps.notify({
+        userId: a.userId,
+        type: "term_expiring",
+        title: `Your term on ${a.roleName} ends in ${daysLeft} day(s)`,
+        body: "This is the nudge to say whether you want to carry on, while there is a whole cycle left to arrange it. Nothing renews on its own, and there is no limit on terms, so the village can seat you again.",
+        link: renewLink,
+        dedupeKey: `term-soon:${a.id}${termKey}`,
+        words: { key: "term.endsSoon", params: { roleName: a.roleName, daysLeft } },
+      });
+    }
     if (r.fresh) report.holdersTold += 1;
   }
 
@@ -2372,18 +2396,29 @@ export async function runTermWatch(deps: TermWatchDeps): Promise<TermWatchReport
   for (const h of await expiringHoldings(deps.pool, termWatchHorizon(now, clock), now)) {
     if (!h.ended && !due(h.termEndsAt)) continue;
     if (h.ended) report.lapsed += 1;
-    const r = await deps.notify({
-      userId: h.userId,
-      type: "term_expiring",
-      title: h.ended
-        ? `Your term as ${h.roleName} has ended`
-        : `Your term as ${h.roleName} ends in ${h.daysLeft} day(s)`,
-      body: h.ended
-        ? "The role has ended, and the powers that came with it have ended with it. Nothing was taken from you by anybody; the term simply reached its date. The village seats you again if it wants you to carry on."
-        : "When the date arrives the role ends, and the powers that came with it end too. Nothing renews on its own. There is no limit on terms, so the village can vote to seat you again before the date.",
-      link: SEASON_PLAN_MINE,
-      dedupeKey: `${h.ended ? "perm-term-ended" : "perm-term-soon"}:${h.id}`,
-    });
+    // One key for each way the sentence reads: ended, and ending.
+    let r: Awaited<ReturnType<typeof deps.notify>>;
+    if (h.ended) {
+      r = await deps.notify({
+        userId: h.userId,
+        type: "term_expiring",
+        title: `Your term as ${h.roleName} has ended`,
+        body: "The role has ended, and the powers that came with it have ended with it. Nothing was taken from you by anybody; the term simply reached its date. The village seats you again if it wants you to carry on.",
+        link: SEASON_PLAN_MINE,
+        dedupeKey: `perm-term-ended:${h.id}`,
+        words: { key: "term.powersEnded", params: { roleName: h.roleName } },
+      });
+    } else {
+      r = await deps.notify({
+        userId: h.userId,
+        type: "term_expiring",
+        title: `Your term as ${h.roleName} ends in ${h.daysLeft} day(s)`,
+        body: "When the date arrives the role ends, and the powers that came with it end too. Nothing renews on its own. There is no limit on terms, so the village can vote to seat you again before the date.",
+        link: SEASON_PLAN_MINE,
+        dedupeKey: `perm-term-soon:${h.id}`,
+        words: { key: "term.powersEndSoon", params: { roleName: h.roleName, daysLeft: h.daysLeft } },
+      });
+    }
     if (r.fresh) report.holdersTold += 1;
   }
 
@@ -2404,6 +2439,7 @@ export async function runTermWatch(deps: TermWatchDeps): Promise<TermWatchReport
       `season-stopped:${now.toISOString().slice(0, 10)}`,
       // `season` is the admin tab that holds the dates. `seasons` named no tab.
       "/admin?tab=season",
+      undefined, { words: seasonKnown ? { key: "alert.noSeasonRunning", params: {} } : { key: "alert.calendarUnread", params: {} } },
     );
   }
 

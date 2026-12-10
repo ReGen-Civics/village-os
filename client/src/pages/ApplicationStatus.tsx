@@ -27,6 +27,8 @@ import { useModuleOn } from "@/modules/ModuleProvider";
 import { sayPath, tokenFacts, yourPath } from "@shared/yourPath";
 import { BreathingLoader, useReducedMotion } from "@/components/natural";
 import { gameFetch } from "@/lib/gameApi";
+import OwnChanges from "@/components/openProposal/OwnChanges";
+import { editPath } from "@/components/fireflyPath/editDoors";
 import RoleArtBeside from "@/components/roleCard/RoleArtBeside";
 import { DECLINED_PAGE_WORDS } from "@shared/openProposalDecide";
 import { chooseApplicantLanguage } from "@shared/applicantLanguage";
@@ -281,7 +283,6 @@ export default function ApplicationStatus() {
   // The references form opened again to replace the list (the lead, 27 Nov 2026: "offer them a chance to edit").
   const [editRefs, setEditRefs] = useState(false);
   // QA pass 1: the page ran 3,600 to 7,000 px on a phone. The refine form and the reference rows fold behind one button each.
-  const [refineShown, setRefineShown] = useState(() => typeof window !== "undefined" && window.location.hash === "#refine-heading");
   const [refsShown, setRefsShown] = useState(() => typeof window !== "undefined" && window.location.hash === "#reference-form");
   const token = typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("token") ?? "");
 
@@ -551,15 +552,18 @@ export default function ApplicationStatus() {
                         >
                           {task.action}
                         </button>
-                      ) : task.action && (task.key === "proposal" || task.key === "references") && !task.external ? (
+                      ) : task.action && task.key === "proposal" ? (
+                        // The one door to change it: its own form, every answer, every change noted (the lead, 9 Dec 2026, Q78).
+                        <a href={editPath(ref, token || null)} className={BTN_NOTICE} data-task-action={task.key}>
+                          {task.action}
+                        </a>
+                      ) : task.action && task.key === "references" && !task.external ? (
                         <button
                           type="button"
                           className={BTN_NOTICE}
                           onClick={() => {
-                            if (task.key === "proposal") setRefineShown(true);
-                            else setRefsShown(true);
-                            const id = task.key === "proposal" ? "refine-heading" : "reference-form";
-                            window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: "start" }), 0);
+                            setRefsShown(true);
+                            window.setTimeout(() => document.getElementById("reference-form")?.scrollIntoView({ block: "start" }), 0);
                           }}
                           data-task-action={task.key}
                         >
@@ -721,14 +725,8 @@ export default function ApplicationStatus() {
                 {view.booking.book && "text" in view.booking.book && <p className="mt-2 text-sm text-muted-foreground" data-book-write="">{view.booking.book.text}</p>}
               </section>
             )}
-            {view.refine && view.refine.open && !refineShown && !view.tasks?.some((task) => task.key === "proposal" && !!task.action) && (
-              <div id="refine-heading" className={`scroll-mt-24 ${TILE}`} data-refine-folded="">
-                <button type="button" className={BTN_NOTICE} onClick={() => setRefineShown(true)} data-refine-open="">
-                  {w.status.six.tasks.refine}
-                </button>
-              </div>
-            )}
-            {view.refine && (!view.refine.open || refineShown) && (
+            {/* Fixed once it is with the circle: said here. While it may change, "Change your application" is the one door (Q78). */}
+            {view.refine && !view.refine.open && (
               <RefineProposal
                 refine={view.refine}
                 words={{ ...w.status.six.refine, line: nameCircle(lang, w.status.six.refine.line, s.sixStages?.anchorCircle), frozen: nameCircle(lang, w.status.six.refine.frozen, s.sixStages?.anchorCircle) }}
@@ -736,6 +734,8 @@ export default function ApplicationStatus() {
                 onSaved={(versions) => setS((cur) => (cur?.sixStages ? { ...cur, sixStages: { ...cur.sixStages, refine: { ...cur.sixStages.refine, versions } } } : cur))}
               />
             )}
+            {/* Change anything on it, in place on its own form, and read back what you changed (the lead, 8 Dec 2026). */}
+            {view.refine && <OwnChanges applicationRef={ref} token={token} open={view.refine.open} door={!view.tasks?.some((task) => task.key === "proposal" && !!task.action)} />}
             {s.outcome == null && !view.applicantActs && (
               <section aria-labelledby="while-you-wait" className={CARD} data-while-you-wait="">
                 <h2 id="while-you-wait" className={H2}>{w.status.wait.heading}</h2>

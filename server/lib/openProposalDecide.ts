@@ -43,6 +43,7 @@
  * No `recordEvent` and no `addActivity`: the rows are the record.
  */
 
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import { keepJoiningWords } from "../repos/joiningWords";
 import { wordsFromProposal } from "../../shared/joiningWords";
 import { ALL_HANDS_VARIABLES, startOf as startOfDay, weekdayIndex, type StartRule } from "../../shared/startDay";
@@ -101,7 +102,7 @@ type Db = Pool | PoolConnection;
 export interface DecideDeps extends Pick<AppDeps, "members" | "stageOf" | "recordStageEvent"> {
   getPool(): Pool;
   notify(input: NotifyInput): Promise<unknown>;
-  notifyAdmins(type: string, title: string, dedupeKey: string, link?: string): Promise<unknown>;
+  notifyAdmins(type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }): Promise<unknown>;
   /** Who holds a power live, counted the way the gate counts. `liveHoldersOf` in server/index.ts. */
   liveHoldersOf(capability: string): Promise<string[]>;
   calendar(): SeatCalendar;
@@ -238,6 +239,7 @@ export async function tellTheCircle(deps: Pick<DecideDeps, "getPool" | "notify" 
         link,
         actorUserId: null,
         dedupeKey: `op:${c.proposal.id}:arrived:${a.userId}`,
+        words: { key: "application.arrived", params: { roles: names } },
       });
       continue;
     }
@@ -256,7 +258,7 @@ export async function tellTheCircle(deps: Pick<DecideDeps, "getPool" | "notify" 
   const deciders = (rule.who === "live-holders" ? rule.holders : []).filter((h) => h !== c.own);
   if (deciders.length === 0) {
     // The admins hear it, once, so it does not wait unseen. No vote is opened (Rye's sheet, 24d).
-    await deps.notifyAdmins("governance", OPEN_NOTICE_WORDS.nobodyToDecideTitle(names), `op:${c.proposal.id}:waiting:admins`, link);
+    await deps.notifyAdmins("governance", OPEN_NOTICE_WORDS.nobodyToDecideTitle(names), `op:${c.proposal.id}:waiting:admins`, link, undefined, { words: names.length ? { key: "alert.nobodyToDecide", params: { roles: names } } : { key: "alert.nobodyToDecideNoRole", params: {} } });
   }
   for (const userId of deciders) {
     if (c.asked.some((a) => a.userId === userId)) continue;
@@ -268,6 +270,7 @@ export async function tellTheCircle(deps: Pick<DecideDeps, "getPool" | "notify" 
       link,
       actorUserId: null,
       dedupeKey: `op:${c.proposal.id}:waiting:${userId}`,
+      words: names.length ? { key: "waiting.openProposal", params: { roles: names } } : { key: "waiting.openProposalNoRole", params: {} },
     });
   }
 }

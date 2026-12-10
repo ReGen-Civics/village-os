@@ -17,6 +17,7 @@
  *                        record queued for the organisational memory; or, when the route refused, an event saying so.
  *   `recentApprovedWrites` the events read back with the memory outbox's status, for Admin, Players, Agents.
  */
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import type { Pool } from "mysql2/promise";
 import { leadApprovalSubject, type LeadApprovalSubject, type LeadApprovedKind, type LeadSeatFacts } from "../../shared/agentAdmin";
 import { APPROVAL_RECORD_KIND, approvalRecordKey, approvalRecordPayload, readApprovalRecordPayload, type ApprovalRecordPayload } from "../../shared/agentApprovalRecord";
@@ -157,7 +158,7 @@ export async function settleLeadApproval(
     pool: Pool;
     agentUserId: string;
     tokenPrefix: string;
-    notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string) => Promise<void>;
+    notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }) => Promise<void>;
     queue?: QueueRecord;
     now?: () => Date;
   },

@@ -72,6 +72,7 @@ import { recordEvent } from "./events";
 import { launchedByBallotIdOf } from "./launch";
 import type { WeightModeSnapshot } from "./governanceWeights";
 import type { BallotSetup } from "./ballotSetup";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import {
   blockedLinesOf,
   draftChangeCap,
@@ -449,6 +450,7 @@ export interface PublishDeps {
     link?: string | null;
     actorUserId?: string | null;
     dedupeKey: string;
+    words?: NoticeWordsRef | null;
   }): Promise<unknown>;
   seasonState(): { current: any; seasons: any[]; timezone: string };
 }
@@ -583,6 +585,7 @@ export async function publishOrgDraft(
         link: "/map/circles",
         actorUserId,
         dedupeKey: `org-seat:${st.assignmentId}`,
+        words: { key: "role.tookUpRole", params: { name: st.seatName } },
       });
     } catch (e) {
       console.error("[org] a published draft could not tell a member about their role:", draftId, st.userId, st.seatName, e);

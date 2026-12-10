@@ -21,7 +21,7 @@ import { runSeraTool, SERA_TOOLS, type SeraActor } from "./seraAgent";
 const ROOT = path.resolve(__dirname, "..", "..");
 
 /** What a model-facing source must never name. */
-const FORBIDDEN = [...SELECTION_IS_HUMAN, "applicationReview", "applicantOnboarding", "scorecards", "walkthrough", "/applications/", "interviewer_roles", "selection_criteria", "application_guide_notes", "conversationGuide", "applicationGuide", "guide-notes", "application_conversation_notes", "conversationNotes", "applicationConversationNotes", "conversation-notes", "conversationNoteFiles", "application_reads", "applicationReads", "proposalEdits", "proposalEditsOf", "changedSinceRead"];
+const FORBIDDEN = [...SELECTION_IS_HUMAN, "applicationReview", "applicantOnboarding", "scorecards", "walkthrough", "/applications/", "interviewer_roles", "selection_criteria", "application_guide_notes", "conversationGuide", "applicationGuide", "guide-notes", "application_conversation_notes", "conversationNotes", "applicationConversationNotes", "conversation-notes", "conversationNoteFiles", "application_reads", "applicationReads", "proposalEdits", "proposalEditsOf", "changedSinceRead", "ownAnswersOf"];
 
 export function namesForbidden(source: string): string[] {
   return FORBIDDEN.filter((f) => source.includes(f));
@@ -136,6 +136,9 @@ describe("the agent tool tables are refused the reads", () => {
       // The applicant's own edit, and the member's door for it (the lead, 8 Dec 2026).
       "/api/application-status/op-0123456789abcdef0123/edit",
       "/api/governance/applications/op-0123456789abcdef0123/edit",
+      // Their own answers read back to change them (C2).
+      "/api/application-status/op-0123456789abcdef0123/answers",
+      "/api/governance/applications/op-0123456789abcdef0123/answers",
       // A member's own application for a first long-term role (the lead, 19 Nov 2026): its walkthrough, the member's
       // count of their references and the door they give them through.
       "/api/governance/applications/sa-0123456789abcdef/walkthrough",

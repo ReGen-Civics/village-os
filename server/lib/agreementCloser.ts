@@ -33,6 +33,7 @@ import type { BallotRow } from "./ballots";
 import type { CloseRouting, SubjectCloser } from "./applyDue";
 import { markAgreement, readAgreement } from "./agreements";
 import { notifyRollRows, type RollNotice } from "./ballotNotices";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
 export interface AgreementCloserDeps {
   getPool: () => Pool;
@@ -44,8 +45,9 @@ export interface AgreementCloserDeps {
     link?: string | null;
     actorUserId?: string | null;
     dedupeKey: string;
+    words?: NoticeWordsRef | null;
   }) => Promise<unknown>;
-  notifyAdmins: (type: string, title: string, dedupeKey: string) => Promise<unknown>;
+  notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }) => Promise<unknown>;
   addActivity: (
     kind: string,
     text: string,
@@ -78,6 +80,7 @@ export function agreementCloser(deps: AgreementCloserDeps): SubjectCloser {
         link: deps.ballotLink(b),
         actorUserId: actorId,
         dedupeKey: `bal:${b.id}:agreement-not-adopted`,
+        words: outcome === "no_quorum" ? { key: "governance.tooFewVillageVotedNothingAdopted", params: { title: b.title } } : { key: "governance.villageDidNotAdopt", params: { title: b.title, outcomeNote } },
       });
       return { applied: [], held: null, proposerTold: b.openedBy };
     },
@@ -85,7 +88,7 @@ export function agreementCloser(deps: AgreementCloserDeps): SubjectCloser {
     execute: async (b, actorId) => {
       const stored = await readAgreement(deps.getPool(), b.subjectRef);
       if (!stored) {
-        await deps.notifyAdmins("governance", `A carried agreement could not land: ${b.title}`, `bal:${b.id}:agreement-held`);
+        await deps.notifyAdmins("governance", `A carried agreement could not land: ${b.title}`, `bal:${b.id}:agreement-held`, undefined, undefined, { words: { key: "alert.agreementNotLanded", params: { title: b.title } } });
         return { applied: [], held: "the agreement this vote would adopt was not recorded, so there is nothing to adopt", proposerTold: null };
       }
       await markAgreement(deps.getPool(), stored.id, "active", now());
@@ -100,6 +103,7 @@ export function agreementCloser(deps: AgreementCloserDeps): SubjectCloser {
         link: deps.ballotLink(b),
         actorUserId: actorId,
         dedupeKey: `bal:${b.id}:agreement-adopted`,
+        words: { key: "governance.villageAdoptedAgreement", params: { title: stored.title } },
       });
       // The roll, each member once, the proposer already told above in their own words.
       const notifyRoll = (ballot: { id: string }, notice: RollNotice) =>
@@ -114,6 +118,7 @@ export function agreementCloser(deps: AgreementCloserDeps): SubjectCloser {
         body: binds,
         keySuffix: "agreement-adopted",
         except: [b.openedBy],
+        words: { key: "roll.agreementAdopted", params: { title: stored.title } },
       });
       await deps.addActivity("governance", `The village adopted an agreement by its own vote: ${stored.title}`, {
         actorUserId: actorId,

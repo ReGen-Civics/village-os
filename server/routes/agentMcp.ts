@@ -32,6 +32,7 @@
  * the read map writes none.
  */
 import { readTarget } from "../lib/agentTargetRead";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import type express from "express";
 import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
@@ -81,7 +82,7 @@ type Deps = Pick<AppDeps, "getPool"> & {
   /** Whether the request's holder is an admin, the same answer the token mint reads. */
   isAdmin: (req: express.Request) => Promise<boolean>;
   /** One notice to every admin and founder (server/index.ts `notifyAdmins`), for a lead-approved seating. */
-  notifyAdmins?: (type: string, title: string, dedupeKey: string, link?: string) => Promise<void>;
+  notifyAdmins?: (type: string, title: string, dedupeKey: string, link?: string, except?: readonly string[], about?: { words?: NoticeWordsRef | null }) => Promise<void>;
   /** The power groups on the roles plane, to read what a seat carries before an agent seats anybody in it. */
   powerGroups?: () => readonly PowerGroupFacts[];
   /** The bell, for the holder's yes waiting in Your work (shared/agentWriteConfirm.ts). Without it the yes still waits, untold. */
@@ -239,7 +240,7 @@ export function register(app: Express, deps: Deps): void {
             const asked = await askConfirmation(getPool(), { ...a, holderUserId: userId, tokenId: row.id, ttlMs: YES_GOOD_FOR_MS });
             if (asked.fresh && notify) {
               // The bell names no change: the holder reads it in Your work, where only they can.
-              await notify({ userId, type: "agent_confirm", title: "Your agent asks for your yes", body: "Nothing is written until you press Yes in Your work.", link: AGENT_CONFIRM_HREF, dedupeKey: `agent-confirm:${asked.row.id}` }).catch((e) => console.warn("[agent-mcp] the bell for a waiting yes did not ring", (e as Error)?.message));
+              await notify({ userId, type: "agent_confirm", title: "Your agent asks for your yes", body: "Nothing is written until you press Yes in Your work.", link: AGENT_CONFIRM_HREF, dedupeKey: `agent-confirm:${asked.row.id}`, words: { key: "agent.asksYes", params: {} } }).catch((e) => console.warn("[agent-mcp] the bell for a waiting yes did not ring", (e as Error)?.message));
             }
             return { id: asked.row.id, status: asked.row.status, expiresAt: asked.row.expiresAt };
           },

@@ -12,7 +12,7 @@
  *   DELETE /api/visitor/me                      { confirm: "DELETE" }
  *   POST   /api/visitor/me/sign-out
  *   POST   /api/visitor/me/applications/:id/withdraw
- *   POST   /api/visitor/me/applications/:id/edit           withdraws it and answers a draft to reopen the form with
+ *   (edit: in place on the application's own form, /propose-a-role?edit=<ref>, since 8 Dec 2026)
  *   POST   /api/visitor/me/invitation           { note? }   a request for an invitation to full membership
  *   GET    /api/admin/visitors/invitations                  the requests waiting (intake.moderate)
  *   POST   /api/admin/visitors/invitations/promote  { ids }  make each a member (member.superVouch)
@@ -51,14 +51,14 @@ import {
   waitingRequests,
   withdrawAllWaiting,
   withdrawByApplicant,
-  type ApplicationRow, latestUpdatesAnswer } from "../repos/portalVisitors";
-import { insertDraft } from "../repos/applicationDrafts";
+  latestUpdatesAnswer } from "../repos/portalVisitors";
 import { stampDecided } from "../lib/applicationReview";
 import { recordVouch } from "../repos/vouches";
-import { resumePath } from "../../shared/applicationDrafts";
 import { welcomeMailWords } from "../../shared/welcomeMailWords";
 import { languageForAddress } from "../lib/mailLanguage";
 import { lookView, registerVisitorLook } from "./visitorLook";
+import { readerLocale } from "../lib/contentTranslationRead";
+import { roleNamesInLanguage } from "../lib/roleWords";
 import { lookAt } from "../repos/visitorLooks";
 import { carryLookToMember } from "../lib/carryVisitorLook";
 import { forgetVisitorAddress } from "../lib/forgetVisitorAddress";
@@ -160,13 +160,16 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
 
   // ── The profile ───────────────────────────────────────────────────────────
 
-  async function profileOf(v: { emailKey: string }): Promise<VisitorProfile | null> {
+  async function profileOf(v: { emailKey: string }, locale: string | null = null): Promise<VisitorProfile | null> {
     const db = pool();
     const entry = await latestVerifiedEntry(db, v.emailKey);
     if (!entry) return null;
     const { ids, firstSeen, viaGoogle } = await entriesAt(db, v.emailKey);
     const names = await ctx.roleNames().catch(() => new Map<string, string>());
     const apps = await applicationsAt(db, v.emailKey);
+    // Each role in the reader's language where the village accepted a translation of its name (the roles Spanish walk, 9 Dec 2026).
+    const asked = Array.from(new Set(apps.flatMap((a) => a.roleIds))).filter((id) => names.has(id)).map((id) => ({ id, name: names.get(id)! }));
+    const own = await roleNamesInLanguage(db, asked, locale).catch(() => new Map<string, string>());
     const journeys = await journeysFor(db, [v.emailKey]);
     const views = await viewsFor(db, ids, 200);
     const pages = Array.from(views.values())
@@ -190,7 +193,7 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
       viaGoogle,
       applications: apps.map((a) => ({
         id: a.id,
-        roles: a.roleIds.map((id) => names.get(id) ?? "A role"),
+        roles: a.roleIds.map((id) => own.get(id) ?? names.get(id) ?? "A role"),
         status: a.status,
         sentAt: a.createdAt.toISOString(),
         decidedAt: a.decidedAt ? a.decidedAt.toISOString() : null,
@@ -215,7 +218,7 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
     res.setHeader("Cache-Control", "no-store");
     const v = await visitorOf(req);
     if (!v) return res.status(401).json(NOT_A_VISITOR);
-    const p = await profileOf(v);
+    const p = await profileOf(v, readerLocale(req));
     if (!p) return res.status(401).json(NOT_A_VISITOR);
     res.json({ profile: p });
   });
@@ -250,13 +253,13 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
       // A no takes the address off the village's email list too.
       else await removeFromBrevo(ctx.brevo, await portalEmailsFor(pool(), v.emailKey)).catch(() => null);
     }
-    res.json({ profile: await profileOf(v) });
+    res.json({ profile: await profileOf(v, readerLocale(req)) });
   });
 
   app.get("/api/visitor/me/export", async (req, res) => {
     const v = await visitorOf(req);
     if (!v) return res.status(401).json(NOT_A_VISITOR);
-    const p = await profileOf(v);
+    const p = await profileOf(v, readerLocale(req));
     const day = new Date(ctx.now()).toISOString().slice(0, 10);
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("Content-Disposition", `attachment; filename="my-visit-${day}.json"`);
@@ -290,9 +293,6 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
 
   // ── Applications ──────────────────────────────────────────────────────────
 
-  const ownApplication = async (v: { emailKey: string }, id: string): Promise<ApplicationRow | null> =>
-    (await applicationsAt(pool(), v.emailKey)).find((a) => a.id === id) ?? null;
-
   app.post("/api/visitor/me/applications/:id/withdraw", async (req, res) => {
     const v = await visitorOf(req);
     if (!v) return res.status(401).json(NOT_A_VISITOR);
@@ -300,55 +300,26 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
     if (!ok) return res.status(409).json({ error: "not_open", message: "That application is no longer waiting on a decision, so it cannot be withdrawn here." });
     // The applicant's own act, said in their story as the status page's withdraw is (the lead, 30 Nov 2026).
     await stampDecided({ getPool: pool, now: () => new Date(ctx.now()) }, String(req.params.id), "withdrawn", { byApplicant: true });
-    res.json({ profile: await profileOf(v) });
+    res.json({ profile: await profileOf(v, readerLocale(req)) });
   });
 
-  /**
-   * EDIT IS WITHDRAW AND SEND AGAIN (the lead, 25 Nov 2026). The application is withdrawn, its answers
-   * become a saved draft (shared/applicationDrafts.ts), and the visitor reopens the form on it. Files
-   * cannot be carried across and are attached again; the page says so before anything happens.
-   */
-  app.post("/api/visitor/me/applications/:id/edit", async (req, res) => {
-    const v = await visitorOf(req);
-    if (!v) return res.status(401).json(NOT_A_VISITOR);
-    const a = await ownApplication(v, String(req.params.id));
-    if (!a || !(a.status === "unconfirmed" || a.status === "confirmed")) {
-      return res.status(409).json({ error: "not_open", message: "That application is no longer waiting on a decision, so it cannot be edited here." });
-    }
-    const entry = await latestVerifiedEntry(pool(), v.emailKey);
-    const token = crypto.randomBytes(32).toString("base64url");
-    const draft = draftFromApplication(a.body, { name: entry?.name ?? "", email: v.email }, new Date(ctx.now()));
-    if (!(await withdrawByApplicant(pool(), a.id, v.emailKey, new Date(ctx.now())))) {
-      return res.status(409).json({ error: "not_open", message: "That application changed while you were looking. Reload and try again." });
-    }
-    await stampDecided({ getPool: pool, now: () => new Date(ctx.now()) }, a.id, "withdrawn", { byApplicant: true });
-    await insertDraft(pool(), {
-      id: `ad-${crypto.randomBytes(10).toString("hex")}`,
-      tokenHash: crypto.createHash("sha256").update(token).digest("hex"),
-      roleId: a.roleIds[0] ?? "",
-      link: a.linkId,
-      email: v.email,
-      body: draft,
-      files: [],
-      step: 0,
-      at: new Date(ctx.now()),
-    });
-    res.json({ ok: true, resume: resumePath(token, null) });
-  });
+  // Changing an application happens in place on its own form since 8 Dec 2026 (the lead: "they can edit EVERYTHING"):
+  // /propose-a-role?edit=<ref>, through the application's own doors (server/routes/applicationReview.ts). The door
+  // that withdrew it into a draft ("EDIT IS WITHDRAW AND SEND AGAIN", 25 Nov 2026) is gone with that ruling.
 
   // ── An invitation to full membership ──────────────────────────────────────
 
   app.post("/api/visitor/me/invitation", async (req, res) => {
     const v = await visitorOf(req);
     if (!v) return res.status(401).json(NOT_A_VISITOR);
-    const p = await profileOf(v);
+    const p = await profileOf(v, readerLocale(req));
     if (!p) return res.status(401).json(NOT_A_VISITOR);
     if (!mayRequestInvite(p.invite, ctx.now())) {
       return res.status(409).json({ error: "already", message: p.invite?.status === "declined" ? "You can ask again after the date on your profile." : "Your request is already with us." });
     }
     const note = typeof req.body?.note === "string" ? req.body.note.trim().slice(0, INVITE_NOTE_MAX) || null : null;
     await requestInvite(pool(), v.emailKey, note, new Date(ctx.now()));
-    res.json({ profile: await profileOf(v) });
+    res.json({ profile: await profileOf(v, readerLocale(req)) });
   });
 
   // ── The admin half ────────────────────────────────────────────────────────
@@ -476,39 +447,4 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
     for (const id of idsOf(req)) results.push({ id, ok: await decideInvite(pool(), id, { status: "declined", by: String(actor.id), at: new Date(ctx.now()), words }) });
     res.json({ results });
   });
-}
-
-/**
- * A sent application's answers as the form's saved draft (client/src/components/fireflyPath/applyDraft.ts
- * reads it back leniently: whatever is missing starts empty). The applicant's own words, the roles and
- * their terms; never references, consent, files or agreements, which the form asks again.
- */
-export function draftFromApplication(raw: unknown, who: { name: string; email: string }, now: Date): Record<string, unknown> {
-  const o = raw && typeof raw === "object" ? (raw as Record<string, any>) : {};
-  const roles: any[] = Array.isArray(o.roles) ? o.roles : [];
-  const termsOf = (r: any) => ({ answers: {}, commitmentPct: typeof r?.commitmentPct === "number" ? r.commitmentPct : null, payAsk: r?.payAsk ?? null });
-  const cardRoles: any[] = Array.isArray(o.card?.roles) ? o.card.roles : [];
-  const items = cardRoles.flatMap((cr) =>
-    (Array.isArray(cr?.firstMoon) ? cr.firstMoon : []).map((g: any) => ({ title: String(g?.title ?? g?.text ?? ""), doneWhen: String(g?.doneWhen ?? ""), serves: String(g?.serves ?? ""), roleId: String(cr?.roleId ?? "") })),
-  );
-  return {
-    savedAt: now.toISOString(),
-    step: 0,
-    reached: 0,
-    knowUs: Array.isArray(o.knowUs) ? o.knowUs : [],
-    why: typeof o.why === "string" ? o.why : "",
-    name: who.name,
-    email: who.email,
-    about: { based: o.about?.based ?? "", languages: o.about?.languages ?? "", story: o.about?.story ?? "" },
-    selfKnowledge: typeof o.selfKnowledge === "string" ? o.selfKnowledge : "",
-    links: Array.isArray(o.links) ? o.links.map((l: any) => ({ label: String(l?.label ?? ""), url: String(l?.url ?? "") })) : [],
-    aim: typeof o.aim === "string" ? o.aim : "",
-    items,
-    marks: {},
-    terms: termsOf(roles[0]),
-    rampUp: o.rampUp === true,
-    practical: { timeZone: "", windows: [], earliestStart: "" },
-    pieceSuggestions: Array.isArray(o.pieceSuggestions) ? o.pieceSuggestions : [],
-    ...(roles.length > 1 ? { extras: roles.slice(1, 3).map((r) => ({ roleId: String(r.roleId), terms: termsOf(r) })) } : {}),
-  };
 }

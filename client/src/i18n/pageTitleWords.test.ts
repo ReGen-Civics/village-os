@@ -1,0 +1,39 @@
+/**
+ * The pages' names in the reader's language (client/src/i18n/pageTitleWords.ts, 10 Dec 2026): every page name
+ * shared/pageTitles.ts gives has a catalog line, and a page named by its title reads it.
+ */
+import { setupI18n } from "@lingui/core";
+import { describe, expect, it } from "vitest";
+import { EXACT_TITLES, PAGE_TITLES, pageTitleFor } from "@shared/pageTitles";
+import { PAGE_NAMES, pageNameIn } from "./pageTitleWords";
+
+const NAMES = PAGE_NAMES;
+
+describe("the tab's page names", () => {
+  it("are each the catalog line of their own English, with one id apiece", () => {
+    const ids = new Set<string>();
+    for (const [name, d] of Object.entries(NAMES)) {
+      // The macro hands the message compiled (a list of parts), or as written.
+      expect([d.message].flat().join(""), name).toBe(name);
+      ids.add(d.id);
+    }
+    expect(ids.size).toBe(Object.keys(NAMES).length);
+  });
+
+  it("cover every page name shared/pageTitles.ts gives, so no page name is left in English", () => {
+    const given = new Set([...Object.values(PAGE_TITLES), ...Object.values(EXACT_TITLES)].filter((n) => n && !n.includes("{")));
+    const missing = Array.from(given).filter((n) => !(n in NAMES));
+    expect(missing, "add each to client/src/i18n/pageTitleWords.ts and its Spanish to an es.d fragment").toEqual([]);
+  });
+
+  it("read the reader's line, and the village's own name for a page as it wrote it", () => {
+    const es = setupI18n({ locale: "es", messages: { es: { [NAMES["Make a proposal"].id]: "Haga una propuesta" } } });
+    expect(pageNameIn("Make a proposal", es)).toBe("Haga una propuesta");
+    expect(pageNameIn("Our own garden page", es)).toBe("Our own garden page");
+    expect(pageNameIn("", es)).toBe("");
+  });
+
+  it("read as written in English, when no language has been started", () => {
+    for (const at of ["/", "/roles", "/propose-a-role", "/visitor", "/nowhere-at-all"]) expect(pageNameIn(pageTitleFor(at))).toBe(pageTitleFor(at));
+  });
+});

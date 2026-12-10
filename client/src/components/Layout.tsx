@@ -129,7 +129,8 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
     const named = link.brochure ? siteMenu?.[link.story ?? link.href] : undefined;
     return platformWords(link, i18n, named?.subtitle, named?.label);
   };
-  // The footer keeps its own wording for a story page until the village renames it; the commitment page follows the village's word.
+  // The footer keeps its own wording for a story page until the village renames it; the commitment page follows the village's word,
+  // drawn in the reader's language where it only repeats the platform's (10 Dec 2026: it read "Sign the Love Letter" in Spanish).
   const storyName = (href: string) => siteMenu?.[href]?.label ?? "";
   const footerName = (href: string, fallback: string) =>
     cfg?.site?.menuChanged?.includes(href) ? ownWord(storyName(href), fallback, i18n) : navWord(fallback, i18n);
@@ -753,7 +754,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                 {storyShown("/love-letter") && (
                   <li>
                     <Link href="/love-letter" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
-                      {storyName("/love-letter")}
+                      {ownWord(storyName("/love-letter"), "Sign the Love Letter", i18n)}{/* i18n-ok: key, translated at draw time by ownWord (navWord, config/navWords.ts) */}
                     </Link>
                   </li>
                 )}

@@ -551,6 +551,7 @@ export async function awardBadge(
     userId,
     type: "badge",
     title: badge.kind === "warning" ? `A warning was placed: ${badge.name}` : `Badge received: ${badge.name}`,
+    words: badge.kind === "warning" ? { key: "badge.warningPlaced", params: { name: badge.name } } : { key: "badge.received", params: { name: badge.name } },
     body: input.note ? String(input.note).slice(0, 500) : null,
     link: "/badges",
     // Stable, like every other producer. With Date.now() in it the key was

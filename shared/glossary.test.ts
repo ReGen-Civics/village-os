@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { GLOSSARY_SLOT_IDS, MEANING_MAX, glossaryOf } from "./glossary";
+import { GLOSSARY_SLOT_IDS, MEANING_MAX, glossaryIn, glossaryOf, glossaryRows } from "./glossary";
 
 describe("glossaryOf", () => {
   it("a village that wrote nothing explains nothing: the platform carries no meaning of its own", () => {
@@ -30,5 +30,18 @@ describe("glossaryOf", () => {
     const g = glossaryOf(seed);
     expect(Object.keys(g).sort()).toEqual([...GLOSSARY_SLOT_IDS].sort());
     for (const s of Object.values(g)) expect(s).not.toMatch(/[–—]/);
+  });
+});
+
+describe("the glossary in the reader's language (10 Dec 2026)", () => {
+  const g = glossaryOf({ root: "A root is where you grow from.", domain: { meaning: "A domain is the work a role looks after." } });
+  it("is served as one row a written slot, the translation's addresses", () => {
+    expect(glossaryRows(g)).toEqual({ cards: [{ id: "root", meaning: "A root is where you grow from." }, { id: "domain", meaning: "A domain is the work a role looks after." }] });
+    expect(glossaryRows({})).toEqual({ cards: [] });
+  });
+  it("lays a translated sentence over its slot, and never adds a slot the village left blank", () => {
+    const out = glossaryIn(g, { "root.meaning": "Una raíz es desde donde usted crece.", "quorum.meaning": "Quórum", "domain.other": "x" });
+    expect(out).toEqual({ root: "Una raíz es desde donde usted crece.", domain: "A domain is the work a role looks after." });
+    expect(g.root).toBe("A root is where you grow from.");
   });
 });

@@ -66,6 +66,10 @@ describe.skipIf(!configured)("access tasks and moon renewal", () => {
       ["grant", "open", "Shared drive for the finance circle"],
     ]);
     expect(sent.map((s) => s.userId)).toEqual(["u-ops"]);
+    // THE STORED ENGLISH, word for word (`words` rides beside it and is held by the gate).
+    const { words: _w, ...english } = sent[0] as any;
+    expect(english).toMatchObject({ userId: "u-ops", type: "role_access", title: "Access to give for Lead Financial Steward: Shared drive for the finance circle", body: null, link: "/season#plan" });
+    expect(english.dedupeKey).toMatch(/^access-grant:a-fin:.+:u-ops$/);
     expect(admins).toHaveLength(1);
     // A second start (a retry) raises nothing and tells nobody again.
     expect(await raiseGrantTasks(pool, "a-fin", deps)).toBe(0);
@@ -77,7 +81,11 @@ describe.skipIf(!configured)("access tasks and moon renewal", () => {
     const tasks = await tasksForAssignment(pool, "a-fin");
     await q("UPDATE role_access_tasks SET state = 'not_needed' WHERE id = ?", [tasks.find((t) => t.itemLabel.startsWith("Bank"))!.id]);
     await q("UPDATE org_role_assignments SET ended_at = NOW() WHERE id = 'a-fin'");
+    sent.length = 0;
     expect(await raiseRevokeTasks(pool, "a-fin", deps)).toBe(1);
+    const { words: _w, ...english } = sent[0] as any;
+    expect(english).toMatchObject({ userId: "u-ops", type: "role_access", title: "Access to take back for Lead Financial Steward: Shared drive for the finance circle", body: null, link: "/season#plan" });
+    expect(english.dedupeKey).toMatch(/^access-revoke:a-fin:.+:u-ops$/);
     const revokes = (await tasksForAssignment(pool, "a-fin")).filter((t) => t.kind === "revoke");
     expect(revokes.map((t) => t.itemLabel)).toEqual(["Shared drive for the finance circle"]);
     expect(await raiseRevokeTasks(pool, "a-fin", deps)).toBe(0);

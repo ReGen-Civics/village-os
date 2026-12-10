@@ -56,10 +56,15 @@ export async function nudgeTick(deps: ReviewDeps): Promise<{ applicant: number; 
     const recused = new Set(await repo.recusedUsers(pool, r.ref));
     // A nudge never reaches the applicant's own account, even when they hold the role up next (QA pass 3).
     const isTheApplicant = async (userId: string) => isApplicant(deps, r.ref, userId).catch(() => false);
-    const notifyRole = async (roleId: string, title: string, key: string) => {
+    const notifyRole = async (roleId: string, key: string, about: "conversation" | "reference", roles: string, days: number) => {
       for (const userId of await repo.liveHoldersOfRole(pool, roleId)) {
         if (recused.has(userId) || (await isTheApplicant(userId))) continue;
-        await deps.notify({ userId, type: "application_interview_turn", title, link: scorecardHref(r.ref), actorUserId: null, dedupeKey: `${key}:${userId}` });
+        // One key for each nudge: a conversation not written up, and a reference not followed up.
+        if (about === "conversation") {
+          await deps.notify({ userId, type: "application_interview_turn", title: NUDGE_WORDS.conversation(roles, days), link: scorecardHref(r.ref), actorUserId: null, dedupeKey: `${key}:${userId}`, words: { key: "application.conversationNudge", params: { roles, days } } });
+        } else {
+          await deps.notify({ userId, type: "application_interview_turn", title: NUDGE_WORDS.reference(roles, days), link: scorecardHref(r.ref), actorUserId: null, dedupeKey: `${key}:${userId}`, words: { key: "application.referenceNudge", params: { roles, days } } });
+        }
       }
     };
     let roles: string | null = null;
@@ -82,7 +87,8 @@ export async function nudgeTick(deps: ReviewDeps): Promise<{ applicant: number; 
       // The role up next: once per conversation, and not while its booked call is still ahead.
       const callAhead = !!iv.bookedAt && iv.bookedAt.getTime() > now.getTime();
       if (age >= stepDays && teamWaits && !callAhead) {
-        await notifyRole(iv.roleId, NUDGE_WORDS.conversation(await rolesNow(), age), `app:${r.ref}:nudge:conversation:${iv.id}`);
+        const roleNames = await rolesNow();
+        await notifyRole(iv.roleId, `app:${r.ref}:nudge:conversation:${iv.id}`, "conversation", roleNames, age);
         out.team++;
       }
     }
@@ -96,9 +102,11 @@ export async function nudgeTick(deps: ReviewDeps): Promise<{ applicant: number; 
         if (age < stepDays || !teamWaits) continue;
         const key = `app:${r.ref}:nudge:reference:${ref.id}`;
         if (ref.ownerUserId && !recused.has(ref.ownerUserId) && !(await isTheApplicant(ref.ownerUserId))) {
-          await deps.notify({ userId: ref.ownerUserId, type: "application_interview_turn", title: NUDGE_WORDS.reference(await rolesNow(), age), link: scorecardHref(r.ref), actorUserId: null, dedupeKey: `${key}:${ref.ownerUserId}` });
+          const roles = await rolesNow();
+          const days = age;
+          await deps.notify({ userId: ref.ownerUserId, type: "application_interview_turn", title: NUDGE_WORDS.reference(roles, days), link: scorecardHref(r.ref), actorUserId: null, dedupeKey: `${key}:${ref.ownerUserId}`, words: { key: "application.referenceNudge", params: { roles, days } } });
         } else if (!ref.ownerUserId && followRole) {
-          await notifyRole(followRole, NUDGE_WORDS.reference(await rolesNow(), age), key);
+          await notifyRole(followRole, key, "reference", await rolesNow(), age);
         }
         out.team++;
       }
@@ -107,13 +115,14 @@ export async function nudgeTick(deps: ReviewDeps): Promise<{ applicant: number; 
     // the review window's opening: `closeClockStart`).
     const age = Math.floor((now.getTime() - repo.closeClockStartOf(r.confirmedAt, deadline).getTime()) / DAY);
     if (age >= warnDays && age < closeDays && kindOfRef(r.ref) === "open") {
-      const title = NUDGE_WORDS.closing(await rolesNow(), closeDays - age);
+      const closingRoles = await rolesNow();
+      const title = NUDGE_WORDS.closing(closingRoles, closeDays - age);
       const holders: string[] = [];
       for (const u of await deps.liveHoldersOf("org.seat")) if (!recused.has(u) && !(await isTheApplicant(u))) holders.push(u);
       if (holders.length) {
-        for (const userId of holders) await deps.notify({ userId, type: "application_stale", title, link: scorecardHref(r.ref), actorUserId: null, dedupeKey: `app:${r.ref}:close-warning:${userId}` });
+        for (const userId of holders) await deps.notify({ userId, type: "application_stale", title: NUDGE_WORDS.closing(closingRoles, closeDays - age), link: scorecardHref(r.ref), actorUserId: null, dedupeKey: `app:${r.ref}:close-warning:${userId}`, words: { key: "application.closingWarning", params: { roles: closingRoles, days: closeDays - age } } });
       } else {
-        await deps.notifyAdmins("governance", title, `app:${r.ref}:close-warning`, scorecardHref(r.ref));
+        await deps.notifyAdmins("governance", title, `app:${r.ref}:close-warning`, scorecardHref(r.ref), undefined, { words: { key: "alert.applicationClosing", params: { roles: closingRoles, days: closeDays - age } } });
       }
       out.warned++;
     }
