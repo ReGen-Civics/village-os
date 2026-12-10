@@ -10,38 +10,38 @@ import type { NoticeKeyDef } from "../noticeKeyDefs";
 import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const APPLICATION_NOTICE_KEYS = {
-  "application.conversationNudge": { type: "application_interview_turn", values: { roles: "text", days: "count" } },
-  "application.referenceNudge": { type: "application_interview_turn", values: { roles: "text", days: "count" } },
+  "application.arrived": { type: "application_arrived", values: { roles: "commaList" } },
   "application.closingWarning": { type: "application_stale", values: { roles: "text", days: "count" } },
-  "application.turnWaiting": { type: "application_interview_turn", values: { applicant: "text", minutes: "count" } },
-  "application.turnWaitingAnon": { type: "application_interview_turn", values: { minutes: "count" } },
+  "application.conversationNotes": { type: "application_conversation_notes", values: { roles: "commaList" } },
+  "application.conversationNudge": { type: "application_interview_turn", values: { roles: "text", days: "count" } },
   "application.newInvitationAsked": { type: "application_new_invitation_asked", values: { roles: "commaList" } },
+  "application.referenceNudge": { type: "application_interview_turn", values: { roles: "text", days: "count" } },
   "application.referencesAsked": { type: "application_references_asked", values: { roles: "commaList" } },
   "application.referencesIn": { type: "application_references_in", values: { roles: "commaList" } },
-  "application.conversationNotes": { type: "application_conversation_notes", values: { roles: "commaList" } },
-  "application.arrived": { type: "application_arrived", values: { roles: "commaList" } },
+  "application.turnWaiting": { type: "application_interview_turn", values: { applicant: "text", minutes: "count" } },
+  "application.turnWaitingAnon": { type: "application_interview_turn", values: { minutes: "count" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const APPLICATION_NOTICE_MESSAGES = {
-  "application.conversationNudge": {
-    title: { message: "A conversation for {roles} has been open {days} days and is not written up yet", context: "notice application, title" },
-  },
-  "application.referenceNudge": {
-    title: { message: "A reference for {roles} has waited {days} days for its follow-up", context: "notice application, title" },
+  "application.arrived": {
+    title: { message: "A proposal arrived for {roles}", context: "notice application, title" },
+    body: { message: "The circle will be asked once the conversations are written up.", context: "notice application, body" },
   },
   "application.closingWarning": {
     title: { message: "An application for {roles} closes in {days} days unless somebody decides it", context: "notice application, title" },
   },
-  "application.turnWaiting": {
-    title: { message: "{applicant} is waiting to talk with you for {minutes} minutes", context: "notice application, title" },
-    body: { message: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" },
+  "application.conversationNotes": {
+    title: { message: "New conversation notes on an application for {roles}", context: "notice application, title" },
+    body: { message: "Open the application to read them. They are never shown to the applicant.", context: "notice application, body" },
   },
-  "application.turnWaitingAnon": {
-    title: { message: "An applicant is waiting to talk with you for {minutes} minutes", context: "notice application, title" },
-    body: { message: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" },
+  "application.conversationNudge": {
+    title: { message: "A conversation for {roles} has been open {days} days and is not written up yet", context: "notice application, title" },
   },
   "application.newInvitationAsked": {
     title: { message: "An applicant for {roles} asked for a new invitation. Their first one expired.", context: "notice application, title" },
+  },
+  "application.referenceNudge": {
+    title: { message: "A reference for {roles} has waited {days} days for its follow-up", context: "notice application, title" },
   },
   "application.referencesAsked": {
     title: { message: "References are asked for your application for {roles}", context: "notice application, title" },
@@ -50,12 +50,12 @@ export const APPLICATION_NOTICE_MESSAGES = {
   "application.referencesIn": {
     title: { message: "References arrived for an application for {roles}. Claim the ones you will follow up.", context: "notice application, title" },
   },
-  "application.conversationNotes": {
-    title: { message: "New conversation notes on an application for {roles}", context: "notice application, title" },
-    body: { message: "Open the application to read them. They are never shown to the applicant.", context: "notice application, body" },
+  "application.turnWaiting": {
+    title: { message: "{applicant} is waiting to talk with you for {minutes} minutes", context: "notice application, title" },
+    body: { message: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" },
   },
-  "application.arrived": {
-    title: { message: "A proposal arrived for {roles}", context: "notice application, title" },
-    body: { message: "The circle will be asked once the conversations are written up.", context: "notice application, body" },
+  "application.turnWaitingAnon": {
+    title: { message: "An applicant is waiting to talk with you for {minutes} minutes", context: "notice application, title" },
+    body: { message: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" },
   },
 } as const satisfies Readonly<Record<keyof typeof APPLICATION_NOTICE_KEYS, NoticeKeyMessages>>;

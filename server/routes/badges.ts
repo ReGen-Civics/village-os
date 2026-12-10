@@ -675,6 +675,7 @@ export function register(app: Express, deps: Deps): void {
         title: badgeNoticeTitle(badge?.name ?? t.badgeId, t.tier),
         link: "/badges",
         dedupeKey: `rule:${t.badgeId}:${t.userId}:tier-${t.tier}`,
+        words: t.tier > 1 ? { key: "badge.grewFuller", params: { name: badge?.name ?? t.badgeId } } : { key: "badge.earned", params: { name: badge?.name ?? t.badgeId } },
       });
     }
     res.json(result);

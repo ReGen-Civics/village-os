@@ -1378,6 +1378,7 @@ export function register(app: Express, deps: Deps): void {
               ? `quest-submission:${active.id}:${String(updated.submittedAt ?? "")}:${recipientId}`
               : `quest-submission:${active.id}:${recipientId}`,
             actorUserId: user.id,
+            words: { key: "quest.submittedWork", params: { name: firstName(user.name), questTitle } },
           });
         } catch (bell) {
           console.error(`[quests] claim ${active.id}: the submission bell for ${recipientId} did not send`, bell);

@@ -12,10 +12,10 @@ import type { NoticeKeyMessages } from "../noticeKeyMessages";
 export const CONSENT_NOTICE_KEYS = {
   "consent.ask": { type: "consent_ask", values: { title: "text", circleName: "text", closes: "text" } },
   "consent.askAgain": { type: "consent_ask", values: { title: "text", circleName: "text", closes: "text" } },
-  "consent.objection": { type: "consent_update", values: { title: "text" } },
   "consent.callAsked": { type: "consent_update", values: { title: "text" } },
-  "consent.digestOne": { type: "consent_update", values: {} },
   "consent.digestMany": { type: "consent_update", values: { count: "count" } },
+  "consent.digestOne": { type: "consent_update", values: {} },
+  "consent.objection": { type: "consent_update", values: { title: "text" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const CONSENT_NOTICE_MESSAGES = {
@@ -27,18 +27,18 @@ export const CONSENT_NOTICE_MESSAGES = {
     title: { message: "Amended, consent asked again: {title}", context: "notice consent, title" },
     body: { message: "{circleName} is asked to consent, advise, object or ask for a call by {closes}.", context: "notice consent, body" },
   },
-  "consent.objection": {
-    title: { message: "An objection to your proposal: {title}", context: "notice consent, title" },
-    body: { message: "Read the reason, then amend the proposal or withdraw it.", context: "notice consent, body" },
-  },
   "consent.callAsked": {
     title: { message: "A call is asked for: {title}", context: "notice consent, title" },
     body: { message: "Paused for a call. The clock starts again when the call is marked held.", context: "notice consent, body" },
   },
+  "consent.digestMany": {
+    title: { message: "{count} proposals are waiting on your answer", context: "notice consent, title" },
+  },
   "consent.digestOne": {
     title: { message: "1 proposal is waiting on your answer", context: "notice consent, title" },
   },
-  "consent.digestMany": {
-    title: { message: "{count} proposals are waiting on your answer", context: "notice consent, title" },
+  "consent.objection": {
+    title: { message: "An objection to your proposal: {title}", context: "notice consent, title" },
+    body: { message: "Read the reason, then amend the proposal or withdraw it.", context: "notice consent, body" },
   },
 } as const satisfies Readonly<Record<keyof typeof CONSENT_NOTICE_KEYS, NoticeKeyMessages>>;

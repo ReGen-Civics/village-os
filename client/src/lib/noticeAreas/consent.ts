@@ -19,18 +19,18 @@ export const CONSENT_NOTICE_WORDS = {
     title: msg({ message: "Amended, consent asked again: {title}", context: "notice consent, title" }),
     body: msg({ message: "{circleName} is asked to consent, advise, object or ask for a call by {closes}.", context: "notice consent, body" }),
   },
-  "consent.objection": {
-    title: msg({ message: "An objection to your proposal: {title}", context: "notice consent, title" }),
-    body: msg({ message: "Read the reason, then amend the proposal or withdraw it.", context: "notice consent, body" }),
-  },
   "consent.callAsked": {
     title: msg({ message: "A call is asked for: {title}", context: "notice consent, title" }),
     body: msg({ message: "Paused for a call. The clock starts again when the call is marked held.", context: "notice consent, body" }),
   },
+  "consent.digestMany": {
+    title: msg({ message: "{count} proposals are waiting on your answer", context: "notice consent, title" }),
+  },
   "consent.digestOne": {
     title: msg({ message: "1 proposal is waiting on your answer", context: "notice consent, title" }),
   },
-  "consent.digestMany": {
-    title: msg({ message: "{count} proposals are waiting on your answer", context: "notice consent, title" }),
+  "consent.objection": {
+    title: msg({ message: "An objection to your proposal: {title}", context: "notice consent, title" }),
+    body: msg({ message: "Read the reason, then amend the proposal or withdraw it.", context: "notice consent, body" }),
   },
 } as const satisfies Readonly<Record<keyof typeof CONSENT_NOTICE_KEYS, { title: MessageDescriptor; body?: MessageDescriptor }>>;
