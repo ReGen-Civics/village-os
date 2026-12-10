@@ -54,6 +54,8 @@ import { inTransaction } from "../repos/liveSessions";
 import * as proposals from "../repos/openProposals";
 import * as apps from "../repos/seatApplications";
 import { refusalWords } from "./refuse";
+import { offerTrailOf, type OfferTrail, type TrailLine } from "../../shared/offerTrail";
+import { readEdits, type EditKey } from "../../shared/proposalEdits";
 
 type Db = Pool | PoolConnection;
 
@@ -288,6 +290,53 @@ export async function applicantOffer(db: Db, ref: string) {
   return { ...offer, revision: offerVersion(s.co), rows: [...offer.rows, ...roles], open: offer.open + roles.filter((r) => r.state === "waiting").length, mayAnswer: s.open };
 }
 
+/** What the applicant asked as a role's price, in words: their amount, "negotiate", or the suggested price. */
+function askWords(r: OfferSubject["roles"][number]): string {
+  const theirPrice = askedPrice(r.ask);
+  return theirPrice !== null ? priceWords(theirPrice, r.ceiling) : r.ask?.kind === "negotiate" ? "Negotiate on the first call" : "The suggested price";
+}
+
+/** The terms keys an edit can carry: a save that touched any of them changed the terms after sending. */
+const TERM_EDIT_KEYS: ReadonlySet<EditKey> = new Set<EditKey>(["card", "roles", "payAsk", "paySplit", "rampUp"]);
+
+/**
+ * THE APPLICANT'S OFFER TRAIL (the lead, 8 Dec 2026, 59a; shared/offerTrail.ts): their proposal, each of our offers
+ * with what changed, their replies, and what waits on whom. An open proposal's only. The caller has proved who they
+ * are, and the amounts in it are theirs alone.
+ */
+export async function applicantOfferTrail(db: Db, ref: string): Promise<OfferTrail | null> {
+  if (kindOfRef(ref) !== "open") return null;
+  const stored = await proposals.readOpenProposal(db, ref);
+  const s = stored ? await loadSubject(db, ref) : null;
+  if (!stored || !s) return null;
+  const [offer, edits] = await Promise.all([applicantOffer(db, ref), proposals.proposalEditsOf(db as Pool, ref)]);
+  const byId = new Map(s.roles.map((r) => [r.roleId, r]));
+  const proposed: TrailLine[] = [];
+  for (const r of s.roles) {
+    if (r.commitmentPct != null) proposed.push({ label: roleOfferLabel(r.name, "commitment"), to: `${r.commitmentPct}%` });
+    proposed.push({ label: roleOfferLabel(r.name, "price"), to: askWords(r) });
+  }
+  for (const k of OFFER_KEYS) {
+    const a = k === "commitment" ? undefined : s.answers[k];
+    if (a) proposed.push({ label: OFFER_LABELS[k], choice: a.choice, note: a.note });
+  }
+  return offerTrailOf({
+    sentAt: (stored.confirmedAt ?? stored.createdAt).toISOString(),
+    proposed,
+    asNow: readEdits(edits).some((e) => e.keys.some((k) => TERM_EDIT_KEYS.has(k))),
+    co: s.co,
+    label: (key, roleId) => (roleId ? roleOfferLabel(byId.get(roleId)?.name ?? roleId, key as RoleOfferKey) : OFFER_LABELS[key as OfferKey]),
+    value: (key, roleId, raw) => {
+      if (raw == null) return null;
+      if (key === "commitment") return `${raw}%`;
+      if (roleId && key === "price") return Number.isFinite(Number(raw)) ? priceWords(Number(raw), byId.get(roleId)?.ceiling ?? null) : raw;
+      return raw;
+    },
+    states: (offer?.rows ?? []).map((r) => ({ label: r.label, state: r.state })),
+    open: s.open,
+  });
+}
+
 /** A role row's key on the applicant's page and in their reply: `role:<roleId>:<kind>`. */
 export const ROLE_ROW_PREFIX = "role:";
 const roleRowKey = (roleId: string, kind: RoleOfferKey) => `${ROLE_ROW_PREFIX}${roleId}:${kind}`;
@@ -321,7 +370,7 @@ export function applicantRoleRows(s: OfferSubject) {
         ours: ours == null ? "" : kind === "commitment" ? `${ours}%` : priceWords(ours, r.ceiling),
         theirs: null,
         theirCommitment: kind === "commitment" ? r.commitmentPct : null,
-        ...(kind === "price" ? { theirsText: theirPrice !== null ? priceWords(theirPrice, r.ceiling) : r.ask?.kind === "negotiate" ? "Negotiate on the first call" : "The suggested price" } : {}),
+        ...(kind === "price" ? { theirsText: askWords(r) } : {}),
         state,
         reply: state === "waiting" || !reply ? null : { choice: reply.choice, note: reply.note },
       });

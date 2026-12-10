@@ -67,7 +67,7 @@ import { limiterAddressKey } from "../../shared/openProposals";
 import { greetingName } from "../../shared/openProposalDecide";
 import { wordsIn } from "../../shared/applicantWords";
 import { languageOf } from "../lib/applicantLanguage";
-import { applicantOffer, replyOffer } from "../lib/counterOffer";
+import { applicantOffer, applicantOfferTrail, replyOffer } from "../lib/counterOffer";
 import { registerApplicantOnboarding } from "./applicantOnboarding";
 import { applicantStagesOf, bookedByApplicant, editProposal, ownAnswersOf, refineProposal, sendToCircle, withdrawApplication, type EditPlan, type EditRefused } from "../lib/applicantOnboarding";
 import type { StoredOpenProposal } from "../repos/openProposals";
@@ -253,6 +253,26 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
   app.get("/api/governance/applications/:ref/answers", async (req, res) => {
     const ref = await ownSignedIn(req, res, "application-answers", 60);
     if (ref) await answerOwn(res, ref);
+  });
+
+  /* THEIR OFFER TRAIL (the lead, 8 Dec 2026, 59a: "make a process in the profile for tracking their offers and
+     counters"): their proposal, each of our offers, their replies, and what waits on whom. The same proofs as their
+     answers, so the amounts in it reach only them. Never cached. */
+  const trailOwn = async (res: any, ref: string) => {
+    res.setHeader("Cache-Control", "no-store");
+    const trail = await applicantOfferTrail(getPool(), ref);
+    return trail ? res.json({ success: true, trail }) : res.status(404).json(NOT_HERE);
+  };
+
+  app.get("/api/application-status/:ref/offers", async (req, res) => {
+    if (await overLimit(`application-offers:${deps.clientIp ? deps.clientIp(req) : "x"}`, 60, 10 * MINUTE)) return res.status(429).json({ error: "too_many", message: EDIT_REFUSALS.too_many });
+    const ref = await ownByLinkOrVisit(req, res);
+    if (ref) await trailOwn(res, ref);
+  });
+
+  app.get("/api/governance/applications/:ref/offers", async (req, res) => {
+    const ref = await ownSignedIn(req, res, "application-offers", 60);
+    if (ref) await trailOwn(res, ref);
   });
 
   // ── The applicant withdraws (the lead, 27 Nov 2026) ────────────────────────
