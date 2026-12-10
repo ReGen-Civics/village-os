@@ -110,7 +110,7 @@ describe.skipIf(!configured)("joining the waitlist sends one confirmation to the
   });
 
   it("unticked, in Spanish by the browser: usted, the role, the only letter, and where to look", async () => {
-    await pool.query(
+    await pool.query( // module-review-ok: fixture SQL on the scratch schema this suite provisioned
       "INSERT INTO content_translations (kind, ref_key, field, locale, text, source_hash, status) VALUES ('role_card', 'wj-soon', 'name', 'es', 'Asesor', ?, 'approved')", // module-review-ok: an accepted Spanish name for the role
       [sourceHash("Advisor")],
     );
