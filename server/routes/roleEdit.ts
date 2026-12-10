@@ -102,6 +102,8 @@ type Gate = {
   /** Whether this person holds `terms.read`: Sera's pay range is the same class of fact as the terms. */
   canReadTerms(req: any): Promise<boolean>;
   villageName?(): string | null;
+  /** The post office, for the waitlist's confirmation letter (rehearsal finding 17). */
+  joinedLetter?: { postOffice: import("../lib/comms/postOffice").PostOfficeDeps; villageName(): string | null };
 };
 
 /** The editor's doors: the publish door's two, and "card", the welcoming role's door to a card's own content. */

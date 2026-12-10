@@ -64,7 +64,7 @@ import { writeDownStored, type StoredTranscribeDeps } from "./openProposalVoiceW
 import { providersNow } from "../lib/voiceTranscription";
 import { publicTermsOf } from "../../shared/seatTermsOffer";
 import { listOrgRoles } from "../lib/orgChart";
-import { deciderAuthority, isOnboardingPerson } from "../lib/onboardingRole";
+import { deciderAuthority, isOnboardingPerson, onboardingRoleId, welcomesPeople, welcomesPeopleToRead } from "../lib/onboardingRole";
 import { readsApplicants } from "../lib/applicantReaders";
 import { commitmentReviewFor } from "../lib/commitmentReview";
 import { membershipAlignedFor } from "../lib/applicationMembership";
@@ -98,6 +98,7 @@ import { ADOPTING_POWER, adoptRefusal, applicationHref } from "../../shared/seat
 import { cleanNote, wordsIn, type ApplicantLanguage } from "../../shared/applicantWords";
 import { dressLetter } from "../lib/comms/villageLetter";
 import { languageOf } from "../lib/applicantLanguage";
+import { applicationRoleNames, conversationsForLetter } from "../lib/roleWords";
 import type { SeatCalendar } from "../../shared/seatTerms";
 import type { AppDeps } from "../lib/appDeps";
 import { makeApplicantTeller } from "../lib/applicantUpdates";
@@ -173,8 +174,17 @@ export type DecideRouteDeps = Pick<
 const BASE = "/api/governance/open-proposals";
 const MEMBERS_ONLY = { error: "auth_required", message: DECIDE_WORDS.membersOnly };
 const MISSING = { error: "not_found", message: DECIDE_WORDS.missing };
-/** Answers and decisions: ten of each in ten minutes per member, as the member door counts them. */
-const ACTS_PER_WINDOW = 10;
+/**
+ * ANSWERS AND DECISIONS, COUNTED PER PROPOSAL (rehearsal village, finding 7, 10 Dec 2026). Ten acts in ten minutes
+ * per member counted every application together, so the 21 Dec shortlist day (one invite or not-invite per
+ * application, then terms and adoptions) met "That is a lot of decisions in a few minutes" by the eleventh. Each
+ * act is one answer on one application and most can be given only once, so the count that guards anything is per
+ * proposal: ten acts on one proposal in ten minutes, as before. Across proposals a member has a wide ceiling,
+ * enough for a whole batch at one sitting (the 45 live roles' applications, each answered and then decided), and
+ * still a stop for a runaway script.
+ */
+const ACTS_PER_PROPOSAL = 10;
+const ACTS_PER_MEMBER = 150;
 const WINDOW_MS = 10 * 60 * 1000;
 
 /** A send the provider took, or one already taken under the same key. */
@@ -214,6 +224,9 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
   /** Updates to the person who proposed: their bell, once they have an account (the email already has its own letter). */
   const tell = makeApplicantTeller({ getPool, members, notify: deps.notify, postEmail, projectName, siteUrl: site });
 
+  /** Whether this request holds `intake.moderate`, asked without answering (the desk's key). */
+  const moderates = async (req: any): Promise<boolean> => (deps.mayAct ? (await deps.mayAct(req, "intake.moderate")).ok : false);
+
   /** The signed-in member holding `terms.read`, or null after answering 401. */
   async function reader(req: any, res: any): Promise<any | null> {
     if (!(await guardCapability(req, res, "terms.read", { status: 401, body: MEMBERS_ONLY }))) return null;
@@ -225,9 +238,10 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     return viewer;
   }
 
-  /** Over the member's count of decisions, answered, or false. */
-  async function limited(res: any, bucket: string): Promise<boolean> {
-    if (!(await overLimit(bucket, ACTS_PER_WINDOW, WINDOW_MS))) return false;
+  /** Over the member's count of acts on this proposal, or their ceiling across all, answered; else false. */
+  async function limited(req: any, res: any, bucket: string): Promise<boolean> {
+    const proposal = String(req.params?.id ?? "");
+    if (!(await overLimit(`${bucket}:${proposal}`, ACTS_PER_PROPOSAL, WINDOW_MS)) && !(await overLimit(bucket, ACTS_PER_MEMBER, WINDOW_MS))) return false;
     refuse(res, 429, "common.lotDecisionsFewMinutesWait", DECIDE_WORDS.tooMany);
     return true;
   }
@@ -267,6 +281,10 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     });
   }
   const namesOf = (roles: Array<{ id: string; name: string | null }>) => roles.map((r) => r.name ?? r.id);
+  // What a letter to the applicant calls the roles: their accepted names in the applicant's language (rehearsal
+  // finding 5). `namesOf` stays for words to members (an agent's keeper, a tension), which read English.
+  const letterNames = (p: store.StoredOpenProposal): Promise<string[]> => applicationRoleNames(getPool(), p.body.roles.map((r) => r.roleId), languageOf(p));
+  const letterConversations = async (p: store.StoredOpenProposal) => conversationsForLetter(getPool(), await conversationsToName(getPool(), p.id), languageOf(p));
 
   /**
    * Whether this member may adopt or decline this proposal at the door, and
@@ -369,7 +387,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
 
   /** The first conversation's booking as the invitation's button ("Book with Ops"). */
   const firstBookingLinks = async (p: store.StoredOpenProposal): Promise<LetterLink[]> => {
-    const first = (await conversationsToName(getPool(), p.id))[0];
+    const first = (await letterConversations(p))[0];
     if (!first) return [];
     const label = wordsIn(languageOf(p)).status.booking.bookNow(first.label || first.role);
     const urls = first.bookingLinks?.length ? first.bookingLinks.map((l) => l.url) : first.bookingUrl ? [first.bookingUrl] : [];
@@ -710,6 +728,15 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
           mayReview: reviewing && may.ok,
           formerMember: former,
           mayReissue: !!invitation && invitation.state !== "used",
+          // The saved split a decider kept in Compare (GET /api/admin/proposal-compare/held/:ref) answers `intake.moderate`
+          // and the welcoming role only. Said here so the page asks it only for them: every other reviewer's load fired
+          // a refused 401 (rehearsal finding 10).
+          readsSavedSplit: !p.body.agent && ((!!onboardingRoleId() && (await welcomesPeopleToRead(pool, viewer))) || (await moderates(req))),
+          // The team's notes are the Gate card's comments (server/routes/gateCards.ts): the welcoming role and
+          // `intake.moderate` read them, nobody else. An interviewer without either asked and was refused 403 on every
+          // load (rehearsal finding 10); the page now asks only when this is true. Whether interviewers should read
+          // them is the lead's call, and this keeps today's answer.
+          readsTeamNotes: !p.body.agent && ((await welcomesPeople(req, pool, viewer)) || (await moderates(req))),
         },
       },
     });
@@ -844,7 +871,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const viewer = await reader(req, res);
     if (!viewer) return;
     const actorId = String(viewer.id);
-    if (await limited(res, `open-proposal-terms:${actorId}`)) return;
+    if (await limited(req, res, `open-proposal-terms:${actorId}`)) return;
     const p = await found(req, res);
     if (!p) return;
     if (p.status !== "confirmed") return refuse(res, 409, "open.proposalBeenDecidedThereNothing", DECIDE_WORDS.decided, undefined, { status: p.status });
@@ -872,7 +899,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const viewer = await reader(req, res);
     if (!viewer) return;
     const userId = String(viewer.id);
-    if (await limited(res, `open-proposal-consent:${userId}`)) return;
+    if (await limited(req, res, `open-proposal-consent:${userId}`)) return;
     const p = await found(req, res);
     if (!p) return;
     const pool = getPool();
@@ -897,7 +924,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const viewer = await reader(req, res);
     if (!viewer) return;
     const actorId = String(viewer.id);
-    if (await limited(res, `open-proposal-decide:${actorId}`)) return;
+    if (await limited(req, res, `open-proposal-decide:${actorId}`)) return;
     const p = await found(req, res);
     if (!p) return;
     if (p.status !== "confirmed" || p.body.kind !== "conversation") return res.status(409).json({ error: "not_a_conversation" });
@@ -916,7 +943,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const viewer = await reader(req, res);
     if (!viewer) return;
     const actorId = String(viewer.id);
-    if (await limited(res, `open-proposal-decide:${actorId}`)) return;
+    if (await limited(req, res, `open-proposal-decide:${actorId}`)) return;
     let p = await found(req, res);
     if (!p) return;
     if (p.status !== "confirmed") return refuse(res, 409, "open.proposalBeenDecidedThereNothing", DECIDE_WORDS.decided, undefined, { status: p.status });
@@ -1082,7 +1109,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
       const start = await startOfLetter(p, at);
       const why = await sent(
         p.email
-          ? await letter(`open-proposal:${p.id}:adopted`, "open_proposal.adopted", { email: p.email, name: firstName }, adoptedAccountLetter({ firstName, village, roleNames: namesOf(roles), reviewed: await reviewedOf(p.id), ...start.words, signIn: `${site()}/profile`, loveLetter: letterLine, note, waitsForSeat }), { lang: languageOf(p), attachments: start.attachments })
+          ? await letter(`open-proposal:${p.id}:adopted`, "open_proposal.adopted", { email: p.email, name: firstName }, adoptedAccountLetter({ firstName, village, roleNames: await letterNames(p), reviewed: await reviewedOf(p.id), ...start.words, signIn: `${site()}/profile`, loveLetter: letterLine, note, waitsForSeat }), { lang: languageOf(p), attachments: start.attachments })
           : null,
       );
       await tell(p.id, "adopted");
@@ -1133,7 +1160,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     // Keyed by the link, so a new invitation goes out again, and one link never goes twice.
     const why = await sent(
       p.email
-        ? await letter(`open-proposal:${p.id}:adopted:${input.tokenHash.slice(0, 16)}`, "open_proposal.adopted", { email: p.email, name: firstName }, adoptedInviteLetter({ firstName, village, roleNames: namesOf(roles), reviewed: await reviewedOf(p.id), ...inviteStart.words, link, days: INVITE_DAYS, loveLetter: letterLine, note, waitsForSeat }), { lang: languageOf(p), attachments: inviteStart.attachments })
+        ? await letter(`open-proposal:${p.id}:adopted:${input.tokenHash.slice(0, 16)}`, "open_proposal.adopted", { email: p.email, name: firstName }, adoptedInviteLetter({ firstName, village, roleNames: await letterNames(p), reviewed: await reviewedOf(p.id), ...inviteStart.words, link, days: INVITE_DAYS, loveLetter: letterLine, note, waitsForSeat }), { lang: languageOf(p), attachments: inviteStart.attachments })
         : null,
     );
     await store.noteInvitationSent(pool, p.id, at, why === null);
@@ -1160,7 +1187,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const viewer = await reader(req, res);
     if (!viewer) return;
     const actorId = String(viewer.id);
-    if (await limited(res, `open-proposal-decide:${actorId}`)) return;
+    if (await limited(req, res, `open-proposal-decide:${actorId}`)) return;
     const p = await found(req, res);
     if (!p) return;
     if (p.status !== "confirmed") return refuse(res, 409, "open.proposalBeenDecidedThereNothing", DECIDE_WORDS.decided, undefined, { status: p.status });
@@ -1194,7 +1221,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const nextSteps = declineNextStepsLines((k) => stringVar(k), { site: site(), on: boolVar(DECLINE_STEPS_KEYS.on), lang: languageOf(p) });
     const why = await sent(
       p.email
-        ? await letter(`open-proposal:${p.id}:declined`, "open_proposal.declined", { email: p.email, name: firstName }, declinedLetter({ firstName, statusLink: await statusLinkFor({ siteUrl: site, getPool }, p.id), nextSeason: nextSeasonAfter(civilDateKey(at, tz())), village: projectName(), roleNames: namesOf(await rolesOf(pool, p)), site: site(), lang: languageOf(p), note, doorsInBlock: true, nextSteps }), { lang: languageOf(p), comeAndPlay: true, skip: nextSteps.length ? NEXT_STEP_DOORS : undefined })
+        ? await letter(`open-proposal:${p.id}:declined`, "open_proposal.declined", { email: p.email, name: firstName }, declinedLetter({ firstName, statusLink: await statusLinkFor({ siteUrl: site, getPool }, p.id), nextSeason: nextSeasonAfter(civilDateKey(at, tz())), village: projectName(), roleNames: await letterNames(p), site: site(), lang: languageOf(p), note, doorsInBlock: true, nextSteps }), { lang: languageOf(p), comeAndPlay: true, skip: nextSteps.length ? NEXT_STEP_DOORS : undefined })
         : null,
     );
     await tell(p.id, "declined");
@@ -1240,7 +1267,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const viewer = await reader(req, res);
     if (!viewer) return null;
     const actorId = String(viewer.id);
-    if (await limited(res, `open-proposal-decide:${actorId}`)) return null;
+    if (await limited(req, res, `open-proposal-decide:${actorId}`)) return null;
     const p = await found(req, res);
     if (!p) return null;
     if (p.status !== "confirmed") {
@@ -1274,9 +1301,9 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
             firstName,
             anchorCircle: await anchorCircleName(pool),
             village: projectName(),
-            roleNames: namesOf(await rolesOf(pool, p)),
+            roleNames: await letterNames(p),
             // All three calls, the final one too (the lead, 27 Nov 2026), with only the first one's link.
-            conversations: (await conversationsToName(pool, p.id)).map((c) => ({ role: c.role, label: c.label, minutes: c.minutes, bookingUrl: c.bookingUrl, bookingLinks: c.bookingLinks, ...(c.final ? { final: true } : {}) })),
+            conversations: (await letterConversations(p)).map((c) => ({ role: c.role, label: c.label, minutes: c.minutes, bookingUrl: c.bookingUrl, bookingLinks: c.bookingLinks, ...(c.final ? { final: true } : {}) })),
             statusLink: await statusLinkFor({ siteUrl: site, getPool: () => pool }, p.id),
             lang: languageOf(p),
             note,
@@ -1306,7 +1333,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         ? await letter(`open-proposal:${p.id}:not-invited`, "open_proposal.not_invited", { email: p.email, name: firstName }, notInvitedLetter({
             firstName,
             village: projectName(),
-            roleNames: namesOf(await rolesOf(pool, p)),
+            roleNames: await letterNames(p),
             site: site(),
             stayClose: { program: stayCloseProgram(), quests: true, events: effectiveLifecycle("events") === "public" },
             lang: languageOf(p),
@@ -1324,7 +1351,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const viewer = await reader(req, res);
     if (!viewer) return;
     const actorId = String(viewer.id);
-    if (await limited(res, `open-proposal-decide:${actorId}`)) return;
+    if (await limited(req, res, `open-proposal-decide:${actorId}`)) return;
     const p = await found(req, res);
     if (!p) return;
     const letterLine = await loveLetterLine(p, null);
@@ -1355,7 +1382,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const resendStart = await startOfLetter(p, p.decidedAt ?? now());
     const why = await sent(
       p.email
-        ? await letter(`open-proposal:${p.id}:adopted:${input.tokenHash.slice(0, 16)}`, "open_proposal.adopted", { email: p.email, name: firstName }, adoptedInviteLetter({ firstName, village: projectName(), roleNames: namesOf(await rolesOf(pool, p)), reviewed: await reviewedOf(p.id), ...resendStart.words, link, days: INVITE_DAYS, loveLetter: letterLine, note: p.body.note ?? null, waitsForSeat: (await roomFor(work, p, null)).length > 0 }), { lang: languageOf(p), attachments: resendStart.attachments })
+        ? await letter(`open-proposal:${p.id}:adopted:${input.tokenHash.slice(0, 16)}`, "open_proposal.adopted", { email: p.email, name: firstName }, adoptedInviteLetter({ firstName, village: projectName(), roleNames: await letterNames(p), reviewed: await reviewedOf(p.id), ...resendStart.words, link, days: INVITE_DAYS, loveLetter: letterLine, note: p.body.note ?? null, waitsForSeat: (await roomFor(work, p, null)).length > 0 }), { lang: languageOf(p), attachments: resendStart.attachments })
         : null,
     );
     await store.noteInvitationSent(pool, p.id, now(), why === null);

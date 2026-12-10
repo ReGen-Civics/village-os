@@ -28,6 +28,8 @@ export interface TalkRole {
   name: string;
   circle: string;
   held?: boolean;
+  /** Its holders already give its whole commitment (rehearsal finding 19). */
+  full?: boolean;
   futureVenture?: boolean;
   comingSoon?: boolean;
 }
@@ -193,6 +195,11 @@ export default function StartConversation({
                 {r.comingSoon && (
                   <span className="block text-sm text-muted-foreground" data-talk-role-soon={r.id}>
                     {t({ message: "Not open yet. Choosing it makes this an early proposal.", context: "start a conversation: a coming-soon role" })}
+                  </span>
+                )}
+                {r.full && (
+                  <span className="block text-sm text-muted-foreground" data-role-full={r.id}>
+                    {t({ message: "Every place in this role is taken for now. You can still send a proposal, and we read it for when a place opens.", context: "application form: a role whose places are all taken" })}
                   </span>
                 )}
               </span>

@@ -154,7 +154,8 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
   /** Where an entry stands, for the gate: the server's half of the short look. */
   const stateOf = (e: EntryLook): "in" | "look" | "code" => {
     if (!e.codeRequired || e.verified) return "in";
-    const over = now() - e.createdAt > lookMs() + LOOK_GRACE_MS || e.views > lookPages();
+    // The clock starts at the first counted page, never at the role and apply pages (rehearsal finding 2).
+    const over = (e.lookStartedAt !== null && now() - e.lookStartedAt > lookMs() + LOOK_GRACE_MS) || e.views > lookPages();
     return over ? "code" : "look";
   };
   /** This device's own entry id, from its signed cookie, or null. */
@@ -203,7 +204,7 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
       passed = visitor = state !== false;
       const id = state === "look" || state === "code" ? ownEntry(req) : null;
       const e = id ? await entryLook(deps.getPool(), id) : null;
-      if (e && e.codeRequired && !e.verified) look = { needsCode: true, startedAt: e.createdAt, pages: e.views, lookMs: lookMs(), lookPages: lookPages(), sentTo: e.email, over: stateOf(e) === "code" };
+      if (e && e.codeRequired && !e.verified) look = { needsCode: true, startedAt: e.lookStartedAt ?? now(), pages: e.views, lookMs: lookMs(), lookPages: lookPages(), sentTo: e.email, over: stateOf(e) === "code" };
     }
     const privacyContact = deps.stringVar("entrance.privacy_contact").trim();
     const backdrop = backdropOf(deps.stringVar("entrance.background_video"), deps.stringVar("entrance.background_video_mobile"), deps.stringVar("entrance.background_poster"));

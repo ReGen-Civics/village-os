@@ -88,7 +88,8 @@ type Deps = Pick<
   | "notify"
   | "seasonState"
   | "circlesRepo"
-> & {
+> &
+  Partial<Pick<AppDeps, "commsPostOffice" | "projectName">> & {
   /** Who holds a power live, the gate's own count. `liveHoldersOf` in server/index.ts. */
   liveHoldersOf(capability: string): Promise<string[]>;
   /** The roll, the dials, the weights and the window: `roleBallotSetup` in server/index.ts. */
@@ -181,6 +182,7 @@ export function register(app: Express, deps: Deps): void {
     publishDeps,
     canReadTerms,
     circleName,
+    ...(deps.commsPostOffice ? { joinedLetter: { postOffice: deps.commsPostOffice, villageName: () => deps.projectName?.() ?? null } } : {}),
   });
 
   /** Who may read a draft on its page and edit its words: whoever may decide drafts, and the person who made it. */

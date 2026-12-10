@@ -43,6 +43,29 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.89 (2026-12-10)
+
+### What changed for your village
+
+- **An applicant can read the roles and apply without being stopped for a code.** The roles page, each role and every step of the application no longer count toward a visitor's look around; once the look has ended on other pages, these ask for the code as before.
+- **Letters in Spanish name roles and interviewers in Spanish,** with the village's approved names, the welcome letter's start and buddy lines included.
+- **Joining a waitlist sends one confirmation,** only to the address that joined, in its language: the roles joined, a letter when it opens only if the box was ticked, and a one-click way off the list.
+- **An early proposal for a role that opens later is confirmed "for when it opens",** not for this moon's dates.
+- **After a yes, the applicant's page stops asking for a photo and links** and drops the references line.
+- **The application's role picker says when every place in a role is taken for now.**
+- **Reviewers can decide a whole batch at one sitting:** the limit counts per proposal, with a wide ceiling per reviewer.
+- **The reviewer's proposal page is shorter and names who acts next first:** the cards and terms fold away, the role that acts comes before the circles, and the page stops making requests the reader cannot make.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
 ## 1.4.88 (2026-12-10)
 
 ### What changed for your village

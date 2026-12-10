@@ -47,7 +47,7 @@ describe("the waitlist form", () => {
     expect((await screen.findByRole("status")).textContent).toMatch(/Your details are saved\. We will write when the role opens\./);
     expect(sent).toHaveLength(1);
     expect(sent[0].url).toBe("/api/roles/waitlist");
-    expect(sent[0].body).toEqual({ email: "ana@example.org", whatsapp: "‪+506 8888 8888‬", roleIds: ["water"], consent: true });
+    expect(sent[0].body).toEqual({ email: "ana@example.org", whatsapp: "‪+506 8888 8888‬", roleIds: ["water"], consent: true, locale: "en" });
   });
 
   it("a refused number is said in the reader's words on its own field, and the form stays to fix it", async () => {
