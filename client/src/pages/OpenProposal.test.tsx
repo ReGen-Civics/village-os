@@ -49,8 +49,8 @@ vi.mock("wouter", async (orig) => ({
 
 import OpenProposal from "./OpenProposal";
 
-const READER = { holdsThePower: false, own: false, mayAdopt: false, mayDecline: false, mayReissue: false };
-const POWER = { holdsThePower: true, own: false, mayAdopt: true, mayDecline: true, mayReissue: false };
+const READER = { holdsThePower: false, own: false, mayAdopt: false, mayDecline: false, mayReissue: false, readsTeamNotes: true };
+const POWER = { holdsThePower: true, own: false, mayAdopt: true, mayDecline: true, mayReissue: false, readsTeamNotes: true };
 
 function served(over: Record<string, unknown> = {}, state: ConsentState = "open", consentYou = { asked: false, answer: null as string | null, mayAnswer: false }) {
   return {
@@ -378,6 +378,16 @@ describe("the open proposal page", () => {
     await screen.findAllByText(DECIDE_WORDS.wordsHeading);
     await waitFor(() => expect(asked).toContain(`GET /api/admin/gate-cards/${ID}/comments`));
     expect(again.container.querySelector("[data-op-team-notes]")?.textContent ?? "").toBe("");
+    again.unmount();
+    // REHEARSAL FINDING 10: a reviewer the page says cannot read the notes (an interviewer without the desk's key) is
+    // never refused, because nothing is asked: no comments, no factual note, no saved split.
+    asked.length = 0;
+    answer = () => json({ proposal: served({ you: { ...READER, readsTeamNotes: false } }) });
+    render(<OpenProposal />);
+    await screen.findAllByText(DECIDE_WORDS.wordsHeading);
+    expect(asked.some((a) => a.includes("/comments"))).toBe(false);
+    expect(asked.some((a) => a.includes("/ai-note?"))).toBe(false);
+    expect(asked.some((a) => a.includes("/proposal-compare/held/"))).toBe(false);
   });
 
   it("the factual note stands first in the team's notes, marked as written by AI, with the comment box open below (the lead, 9 Dec 2026)", async () => {
@@ -404,8 +414,8 @@ describe("the open proposal page", () => {
     );
     expect(order).toEqual(["note", "comment", "box"]);
     unmount();
-    // CONTROL: the setting off (the route's 404), and the notes stand as they did, with no note and no error.
-    aiNote = () => json({ error: "off" }, 404);
+    // CONTROL: the setting off (said with a 200 since rehearsal finding 10), and the notes stand as they did, with no note and no error.
+    aiNote = () => json({ off: true });
     const again = render(<OpenProposal />);
     await waitFor(() => expect(again.container.querySelector("[data-op-team-notes]")?.textContent).toContain("Mara, at Our review"));
     await waitFor(() => expect(asked.filter((a) => a.includes("/ai-note?")).length).toBe(2));

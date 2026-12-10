@@ -46,6 +46,11 @@ export interface VisitorApplication {
   decidedAt: string | null;
   /** Still waiting on a decision, so it may be withdrawn or edited. */
   open: boolean;
+  /**
+   * A one-day status token for a waiting application, so the page's "links, then a photo" ask uses the applicant's
+   * own token door. The visitor proved this address; the members' door refused them with 401 (rehearsal finding 14).
+   */
+  statusToken?: string;
 }
 
 export interface VisitorInvite {

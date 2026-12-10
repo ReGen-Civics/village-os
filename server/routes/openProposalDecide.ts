@@ -64,7 +64,7 @@ import { writeDownStored, type StoredTranscribeDeps } from "./openProposalVoiceW
 import { providersNow } from "../lib/voiceTranscription";
 import { publicTermsOf } from "../../shared/seatTermsOffer";
 import { listOrgRoles } from "../lib/orgChart";
-import { deciderAuthority, isOnboardingPerson } from "../lib/onboardingRole";
+import { deciderAuthority, isOnboardingPerson, onboardingRoleId, welcomesPeople, welcomesPeopleToRead } from "../lib/onboardingRole";
 import { readsApplicants } from "../lib/applicantReaders";
 import { commitmentReviewFor } from "../lib/commitmentReview";
 import { membershipAlignedFor } from "../lib/applicationMembership";
@@ -223,6 +223,9 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
 
   /** Updates to the person who proposed: their bell, once they have an account (the email already has its own letter). */
   const tell = makeApplicantTeller({ getPool, members, notify: deps.notify, postEmail, projectName, siteUrl: site });
+
+  /** Whether this request holds `intake.moderate`, asked without answering (the desk's key). */
+  const moderates = async (req: any): Promise<boolean> => (deps.mayAct ? (await deps.mayAct(req, "intake.moderate")).ok : false);
 
   /** The signed-in member holding `terms.read`, or null after answering 401. */
   async function reader(req: any, res: any): Promise<any | null> {
@@ -725,6 +728,15 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
           mayReview: reviewing && may.ok,
           formerMember: former,
           mayReissue: !!invitation && invitation.state !== "used",
+          // The saved split a decider kept in Compare (GET /api/admin/proposal-compare/held/:ref) answers `intake.moderate`
+          // and the welcoming role only. Said here so the page asks it only for them: every other reviewer's load fired
+          // a refused 401 (rehearsal finding 10).
+          readsSavedSplit: !p.body.agent && ((!!onboardingRoleId() && (await welcomesPeopleToRead(pool, viewer))) || (await moderates(req))),
+          // The team's notes are the Gate card's comments (server/routes/gateCards.ts): the welcoming role and
+          // `intake.moderate` read them, nobody else. An interviewer without either asked and was refused 403 on every
+          // load (rehearsal finding 10); the page now asks only when this is true. Whether interviewers should read
+          // them is the lead's call, and this keeps today's answer.
+          readsTeamNotes: !p.body.agent && ((await welcomesPeople(req, pool, viewer)) || (await moderates(req))),
         },
       },
     });

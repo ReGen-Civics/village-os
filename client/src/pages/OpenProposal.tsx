@@ -172,7 +172,7 @@ export interface ServedOpenProposal {
   agent?: ServedAgent | null;
   /** Our review (Phase A): where it stands, and the conversations an invitation opens, in order (deciders only). */
   review?: { stage: "review" | "invited" | "not_invited"; conversations: Array<{ role: string; minutes: number }> } | null;
-  you: { mayEditTerms?: boolean; holdsThePower: boolean; own: boolean; mayAdopt: boolean; mayDecline: boolean; mayReview?: boolean; mayReissue: boolean; formerMember?: boolean };
+  you: { mayEditTerms?: boolean; holdsThePower: boolean; own: boolean; mayAdopt: boolean; mayDecline: boolean; mayReview?: boolean; mayReissue: boolean; formerMember?: boolean; readsSavedSplit?: boolean; readsTeamNotes?: boolean };
 }
 
 export interface ServedAgent {
@@ -500,7 +500,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
               : <ContractPrice data={p.contractPrice} />)}
 
             {/* An agent is offered no pay, allowance or commitment (verify B153, B8): a person's terms never show for one. */}
-            {!p.agent && <HeldByThem applicationRef={p.id} />}
+            {!p.agent && p.you.readsSavedSplit && <HeldByThem applicationRef={p.id} />}
             {p.offer && !p.agent && <TermsWeOffer offer={p.offer} mayEdit={!!p.you.mayEditTerms} savePath={`${base(p.id)}/terms`} onSaved={() => void load()} prefill={prefillFromSearch(window.location.search)} />}
 
             <section aria-labelledby="op-words">
@@ -583,7 +583,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
 
             {/* The team's notes, the Gate card's comments, at every step (4b, the lead's upgrade of 30 Nov 2026): the same
                 readers as the card, and nothing at all for anyone else. Never sent to the applicant. */}
-            {!p.agent && (
+            {!p.agent && p.you.readsTeamNotes && (
               <div data-op-team-notes="">
                 <TeamNotes
                   cls={NOTES}

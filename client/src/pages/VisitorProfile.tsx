@@ -240,9 +240,9 @@ export default function VisitorProfile() {
                     <p className={HINT}>
                       {statusWords[a.status]} · {t({ message: `Sent ${when(a.sentAt)}`, context: "visitor profile: when an application was sent" })}
                     </p>
-                    {a.status === "confirmed" && a.id.startsWith("op-") && (
+                    {a.status === "confirmed" && a.id.startsWith("op-") && !!a.statusToken && (
                       <Suspense fallback={null}>
-                        <FacesAsk applicationRef={a.id} token="" />
+                        <FacesAsk applicationRef={a.id} token={a.statusToken} />
                       </Suspense>
                     )}
                     {a.status === "confirmed" && (

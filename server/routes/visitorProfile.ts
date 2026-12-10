@@ -24,6 +24,7 @@
  *
  * EMAIL. A sign-in code, and the promotion letter, both through the one mail door. Nothing else.
  */
+import { signLink } from "../lib/comms/links";
 import crypto from "node:crypto";
 import type { Express, Request, Response } from "express";
 import type { Pool } from "mysql2/promise";
@@ -198,6 +199,7 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
         sentAt: a.createdAt.toISOString(),
         decidedAt: a.decidedAt ? a.decidedAt.toISOString() : null,
         open: a.status === "unconfirmed" || a.status === "confirmed",
+        ...(a.status === "confirmed" && a.id.startsWith("op-") ? { statusToken: signLink("application_status", { ref: a.id }, 1) } : {}),
       })),
       forms: journeys.get(v.emailKey)?.forms ?? [],
       pages,

@@ -1521,7 +1521,8 @@ confirmedAt: p.confirmedAt,
   });
   app.get("/api/admin/open-proposals/:id/ai-note", async (req, res) => {
     res.setHeader("Cache-Control", "private, no-store");
-    if (deps.boolVar?.("gate.ai_note") !== true) return res.status(404).json({ error: "off" });
+    // Off is an answer, never a refusal: every reviewer's load asked once per role and met a 404 (rehearsal finding 10).
+    if (deps.boolVar?.("gate.ai_note") !== true) return res.json({ off: true });
     if (cameThroughAnAgent(req)) return res.status(404).json({ error: "not_found" });
     const me = await authedUser(req);
     const viewer = await voiceViewerOf(req, getPool(), me);
