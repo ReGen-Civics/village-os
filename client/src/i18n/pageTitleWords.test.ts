@@ -1,11 +1,12 @@
+// @vitest-environment jsdom
 /**
  * The pages' names in the reader's language (client/src/i18n/pageTitleWords.ts, 10 Dec 2026): every page name
  * shared/pageTitles.ts gives has a catalog line, and a page named by its title reads it.
  */
-import { setupI18n } from "@lingui/core";
+import { i18n as appI18n, setupI18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
-import { EXACT_TITLES, PAGE_TITLES, pageTitleFor } from "@shared/pageTitles";
-import { PAGE_NAMES, pageNameIn } from "./pageTitleWords";
+import { documentTitle as englishTitle, EXACT_TITLES, PAGE_TITLES, pageTitleFor } from "@shared/pageTitles";
+import { documentTitle, PAGE_NAMES, pageNameIn } from "./pageTitleWords";
 
 const NAMES = PAGE_NAMES;
 
@@ -35,5 +36,20 @@ describe("the tab's page names", () => {
 
   it("read as written in English, when no language has been started", () => {
     for (const at of ["/", "/roles", "/propose-a-role", "/visitor", "/nowhere-at-all"]) expect(pageNameIn(pageTitleFor(at))).toBe(pageTitleFor(at));
+  });
+
+  it("make the tab the same English title the server writes, when no language has been started (Rye, 10 Dec 2026)", () => {
+    for (const at of ["/", "/roles", "/propose-a-role", "/visitor", "/love-letter", "/nowhere-at-all"]) {
+      expect(documentTitle(at, "The Village", { commitment: "Our Pact" })).toBe(englishTitle(at, "The Village", { commitment: "Our Pact" }));
+    }
+  });
+
+  it("name the tab in the reader's language, and rename it when the language changes", () => {
+    const id = NAMES["Make a proposal"].id;
+    appI18n.load({ es: { [id]: "Haga una propuesta" }, fr: { [id]: "Faites une proposition" } });
+    appI18n.activate("es");
+    expect(documentTitle("/propose-a-role", "Amora")).toBe("Haga una propuesta · Amora");
+    appI18n.activate("fr");
+    expect(document.title).toBe("Faites une proposition · Amora");
   });
 });

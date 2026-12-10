@@ -1,18 +1,19 @@
 /**
  * THE PAGES' NAMES IN THE READER'S LANGUAGE (the roles walk in Spanish, 9 Dec 2026; Rye, 10 Dec 2026).
  *
- * shared/pageTitles.ts names every page in English, which the server writes into a shared link's preview and the
- * browser tab shows. Each name is a catalog line here, keyed by its English, so a page named by its title (the More
- * sheet's recent pages) reads in the reader's language. A name with no line in the reader's catalog, or one the
- * village gave a page itself, reads as written. A page name added to shared/pageTitles.ts gets its line here, or
- * pageTitleWords.test.ts fails.
+ * shared/pageTitles.ts names every page in English, which the server writes into a shared link's preview. Each name
+ * is a catalog line here, keyed by its English, so the browser tab (App.tsx `PageTitle`, through `documentTitle`
+ * below) and a page named by its title (the More sheet's recent pages) read in the reader's language. A name with no
+ * line in the reader's catalog, or one the village gave a page itself, reads as written. A page name added to
+ * shared/pageTitles.ts gets its line here, or pageTitleWords.test.ts fails.
  *
- * THE BROWSER TAB ITSELF STILL READS ENGLISH (10 Dec 2026). App.tsx fetches the title table lazily, and fetching this
- * module there instead adds a chunk to the first page's preload list: 21 bytes gzipped on a front door measured at
- * its 226 KB ceiling to the byte. It moves there once the first view has the room.
+ * THE TAB (Rye, 10 Dec 2026, on the 21 bytes it costs the front door: "we can increase it for this"). App.tsx fetches
+ * this module instead of the bare title table, still lazily, never in the first page's scripts; the front door's
+ * ceiling went from 226 to 227 KB for it (scripts/route-first-view.json).
  */
 import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
+import { pageTitleFor } from "@shared/pageTitles";
 
 export const PAGE_NAMES: Readonly<Record<string, MessageDescriptor>> = {
   "Launch plan": msg({ message: "Launch plan", context: "browser tab: a page's name" }),
@@ -132,4 +133,23 @@ export const PAGE_NAMES: Readonly<Record<string, MessageDescriptor>> = {
 export function pageNameIn(name: string, i18n: I18n = appI18n): string {
   const d = PAGE_NAMES[name];
   return d && i18n.locale && Object.prototype.hasOwnProperty.call(i18n.messages, d.id) ? i18n._(d) : name;
+}
+
+type TitleWords = NonNullable<Parameters<typeof pageTitleFor>[1]>;
+
+let last: [location: string, village: string, words: TitleWords] | null = null;
+
+function titleNow(location: string, village: string, words: TitleWords): string {
+  const page = pageNameIn(pageTitleFor(location, words));
+  return page ? `${page} · ${village}` : village;
+}
+
+/**
+ * "Page · Village" in the reader's language, with the arguments of shared/pageTitles.ts `documentTitle`. The tab is
+ * renamed again when the reader changes language, since a change of language draws no new page.
+ */
+export function documentTitle(location: string, village: string, words: TitleWords = {}): string {
+  if (!last && typeof document !== "undefined") appI18n.on("change", () => last && (document.title = titleNow(...last)));
+  last = [location, village, words];
+  return titleNow(location, village, words);
 }
