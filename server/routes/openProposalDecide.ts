@@ -174,8 +174,17 @@ export type DecideRouteDeps = Pick<
 const BASE = "/api/governance/open-proposals";
 const MEMBERS_ONLY = { error: "auth_required", message: DECIDE_WORDS.membersOnly };
 const MISSING = { error: "not_found", message: DECIDE_WORDS.missing };
-/** Answers and decisions: ten of each in ten minutes per member, as the member door counts them. */
-const ACTS_PER_WINDOW = 10;
+/**
+ * ANSWERS AND DECISIONS, COUNTED PER PROPOSAL (rehearsal village, finding 7, 10 Dec 2026). Ten acts in ten minutes
+ * per member counted every application together, so the 21 Dec shortlist day (one invite or not-invite per
+ * application, then terms and adoptions) met "That is a lot of decisions in a few minutes" by the eleventh. Each
+ * act is one answer on one application and most can be given only once, so the count that guards anything is per
+ * proposal: ten acts on one proposal in ten minutes, as before. Across proposals a member has a wide ceiling,
+ * enough for a whole batch at one sitting (the 45 live roles' applications, each answered and then decided), and
+ * still a stop for a runaway script.
+ */
+const ACTS_PER_PROPOSAL = 10;
+const ACTS_PER_MEMBER = 150;
 const WINDOW_MS = 10 * 60 * 1000;
 
 /** A send the provider took, or one already taken under the same key. */
@@ -226,9 +235,10 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     return viewer;
   }
 
-  /** Over the member's count of decisions, answered, or false. */
-  async function limited(res: any, bucket: string): Promise<boolean> {
-    if (!(await overLimit(bucket, ACTS_PER_WINDOW, WINDOW_MS))) return false;
+  /** Over the member's count of acts on this proposal, or their ceiling across all, answered; else false. */
+  async function limited(req: any, res: any, bucket: string): Promise<boolean> {
+    const proposal = String(req.params?.id ?? "");
+    if (!(await overLimit(`${bucket}:${proposal}`, ACTS_PER_PROPOSAL, WINDOW_MS)) && !(await overLimit(bucket, ACTS_PER_MEMBER, WINDOW_MS))) return false;
     refuse(res, 429, "common.lotDecisionsFewMinutesWait", DECIDE_WORDS.tooMany);
     return true;
   }
@@ -849,7 +859,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const viewer = await reader(req, res);
     if (!viewer) return;
     const actorId = String(viewer.id);
-    if (await limited(res, `open-proposal-terms:${actorId}`)) return;
+    if (await limited(req, res, `open-proposal-terms:${actorId}`)) return;
     const p = await found(req, res);
     if (!p) return;
     if (p.status !== "confirmed") return refuse(res, 409, "open.proposalBeenDecidedThereNothing", DECIDE_WORDS.decided, undefined, { status: p.status });
@@ -877,7 +887,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const viewer = await reader(req, res);
     if (!viewer) return;
     const userId = String(viewer.id);
-    if (await limited(res, `open-proposal-consent:${userId}`)) return;
+    if (await limited(req, res, `open-proposal-consent:${userId}`)) return;
     const p = await found(req, res);
     if (!p) return;
     const pool = getPool();
@@ -902,7 +912,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const viewer = await reader(req, res);
     if (!viewer) return;
     const actorId = String(viewer.id);
-    if (await limited(res, `open-proposal-decide:${actorId}`)) return;
+    if (await limited(req, res, `open-proposal-decide:${actorId}`)) return;
     const p = await found(req, res);
     if (!p) return;
     if (p.status !== "confirmed" || p.body.kind !== "conversation") return res.status(409).json({ error: "not_a_conversation" });
@@ -921,7 +931,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const viewer = await reader(req, res);
     if (!viewer) return;
     const actorId = String(viewer.id);
-    if (await limited(res, `open-proposal-decide:${actorId}`)) return;
+    if (await limited(req, res, `open-proposal-decide:${actorId}`)) return;
     let p = await found(req, res);
     if (!p) return;
     if (p.status !== "confirmed") return refuse(res, 409, "open.proposalBeenDecidedThereNothing", DECIDE_WORDS.decided, undefined, { status: p.status });
@@ -1165,7 +1175,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const viewer = await reader(req, res);
     if (!viewer) return;
     const actorId = String(viewer.id);
-    if (await limited(res, `open-proposal-decide:${actorId}`)) return;
+    if (await limited(req, res, `open-proposal-decide:${actorId}`)) return;
     const p = await found(req, res);
     if (!p) return;
     if (p.status !== "confirmed") return refuse(res, 409, "open.proposalBeenDecidedThereNothing", DECIDE_WORDS.decided, undefined, { status: p.status });
@@ -1245,7 +1255,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const viewer = await reader(req, res);
     if (!viewer) return null;
     const actorId = String(viewer.id);
-    if (await limited(res, `open-proposal-decide:${actorId}`)) return null;
+    if (await limited(req, res, `open-proposal-decide:${actorId}`)) return null;
     const p = await found(req, res);
     if (!p) return null;
     if (p.status !== "confirmed") {
@@ -1329,7 +1339,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const viewer = await reader(req, res);
     if (!viewer) return;
     const actorId = String(viewer.id);
-    if (await limited(res, `open-proposal-decide:${actorId}`)) return;
+    if (await limited(req, res, `open-proposal-decide:${actorId}`)) return;
     const p = await found(req, res);
     if (!p) return;
     const letterLine = await loveLetterLine(p, null);
