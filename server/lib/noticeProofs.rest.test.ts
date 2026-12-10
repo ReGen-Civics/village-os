@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NOTICE_KEYS, type NoticeKey } from "../../shared/noticeKeys";
+import { NOTICE_KEYS, noticeWordsJson, type NoticeKey } from "../../shared/noticeKeys";
 import { NOTICE_KEY_MESSAGES } from "../../shared/noticeKeyMessages";
 import { BADGE_NOTICE_PROOFS } from "../../shared/noticeProofs/badge";
 import { CONTACT_NOTICE_PROOFS } from "../../shared/noticeProofs/contact";
@@ -108,5 +108,23 @@ describe("a hand key's English is the producer's own English, evaluated", () => 
         expect([holds(a), holds(b)].filter(Boolean), `${a} and ${b}: exactly one holds`).toHaveLength(1);
       }
     }
+  });
+});
+
+describe("the money notices store their words with the values the producers hold", () => {
+  it("a receipt number and a quantity are stored as the numbers they are, an amount as the producer prints it", () => {
+    // `receipt_no` and `quantity` are int columns (drizzle/0022, 0032), so mysql2 hands back numbers; a text value here would store nothing.
+    const stored = (type: string, key: NoticeKey, params: Record<string, string | number>) => {
+      const json = noticeWordsJson(type, { key, params } as never, "stored title", []);
+      expect(json, `${key} stores nothing for these values`).not.toBeNull();
+      return JSON.parse(json as string).params as Record<string, string | number>;
+    };
+    expect(stored("payment", "payment.receipt", { receiptNo: 1001, productName: "Garden share" })).toEqual({ receiptNo: 1001, productName: "Garden share" });
+    expect(stored("exchange", "exchange.receipt", { receiptNo: 1002, quantity: 25, tokenSlug: "sera" })).toEqual({ receiptNo: 1002, quantity: 25, tokenSlug: "sera" });
+    expect(stored("exchange", "exchange.swapReceipt", { receiptNo: 1003, payQuantity: 10, payName: "Sera Hours", receiveQuantity: 0.5, receiveName: "Village Voice" })).toMatchObject({ payQuantity: 10, receiveQuantity: 0.5 });
+    expect(stored("stays", "stays.active", { amount: 12.5, tokenName: "Sera Hours" })).toEqual({ amount: 12.5, tokenName: "Sera Hours" });
+    expect(stored("wallet", "wallet.sentYou", { name: "Ana", amount: 3, tokenName: "Sera Hours" })).toEqual({ name: "Ana", amount: 3, tokenName: "Sera Hours" });
+    // And the wrong kind stores nothing, so the English stands rather than a wrong number being drawn.
+    expect(noticeWordsJson("payment", { key: "payment.receipt", params: { receiptNo: "1001", productName: "x" } } as never, "t", [])).toBeNull();
   });
 });
