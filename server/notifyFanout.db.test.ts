@@ -92,7 +92,7 @@ const ROLL_WORDS = { key: "roll.calledOff", params: { title: "Founding circle" }
 describe.skipIf(!configured)("notifyAdminRows tells the same admins, under the same keys, with or without words", () => {
   const notify = (input: NotifyInput) => insertNotification(deps(), input);
   const members = async () => MEMBERS;
-  type AdminArgs = [string, string, string, string?, readonly string[]?, { actorUserId?: string | null }?];
+  type AdminArgs = [type: string, title: string, key: string, link?: string, except?: readonly string[], about?: { actorUserId?: string | null }];
   const cases: Array<[string, AdminArgs]> = [
     ["the three required arguments", ["governance", "A carried seating could not land: Founding circle", "bal:b1:seat-held"]],
     ["a link", ["governance", "A carried seating could not land: Founding circle", "bal:b2:seat-held", "/admin?tab=submissions"]],
