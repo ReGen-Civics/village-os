@@ -11,6 +11,21 @@ import { msg } from "@lingui/core/macro";
 import type { CHANGE_NOTICE_KEYS } from "@shared/noticeAreas/change";
 
 export const CHANGE_NOTICE_WORDS = {
+  "change.answerGiven": {
+    title: msg({ message: "An answer on \"{title}\"", context: "notice change, title" }),
+    body: msg({ message: "Open the change request to read it.", context: "notice change, body" }),
+  },
+  "change.editSuggested": {
+    title: msg({ message: "A suggested edit on \"{title}\"", context: "notice change, title" }),
+    body: msg({ message: "Open the change request to take it in or turn it down.", context: "notice change, body" }),
+  },
+  "change.editTakenIn": {
+    title: msg({ message: "Your edit to \"{title}\" was taken in", context: "notice change, title" }),
+    body: msg({ message: "The review starts again with it.", context: "notice change, body" }),
+  },
+  "change.editTurnedDown": {
+    title: msg({ message: "Your edit to \"{title}\" was turned down", context: "notice change, title" }),
+  },
   "change.reviewMany": {
     title: msg({ message: "You are asked to review \"{title}\"", context: "notice change, title" }),
     body: msg({ message: "It changes {count} settings, and some touch what your role looks after. Ask, raise a concern or an objection, suggest an edit, or say you can live with it.", context: "notice change, body" }),

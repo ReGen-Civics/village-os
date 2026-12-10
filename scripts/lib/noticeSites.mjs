@@ -363,7 +363,32 @@ function wrapperOf(wordsProp, titleProp, bodyProp, fn) {
   const wi = w === null ? -1 : names.indexOf(w);
   const ti = t === null ? -1 : names.indexOf(t);
   if (wi < 1 || wi !== names.length - 1 || ti < 0) return null;
-  return { name, titleIdx: ti, bodyIdx: b === null ? -1 : names.indexOf(b), wordsIdx: wi, paramSpan: [fn.parameters[wi - 1].end, fn.parameters[wi].end] };
+  return { name, names, titleIdx: ti, bodyIdx: b === null ? -1 : names.indexOf(b), wordsIdx: wi, paramSpan: [fn.parameters[wi - 1].end, fn.parameters[wi].end] };
+}
+
+/**
+ * The notice type a CALL of a wrapper sends, when the wrapper picks it from its own parameters: the parameter itself, or a ternary on a
+ * parameter's equality with a string (`kind === "stale" ? "stale" : "reply_due"`), read with the string literal the call passes. Null when the
+ * call passes something else or the type is built another way.
+ */
+function typeOfCall(typeNode, names, args) {
+  const lit = (x) => { const u = x ? unwrap(x) : null; return u && (ts.isStringLiteral(u) || ts.isNoSubstitutionTemplateLiteral(u)) ? u.text : null; };
+  const u = unwrap(typeNode);
+  if (lit(u) !== null) return lit(u);
+  const arg = (id) => { const i = ts.isIdentifier(id) ? names.indexOf(id.text) : -1; return i >= 0 ? lit(args[i]) : null; };
+  if (ts.isIdentifier(u)) return arg(u);
+  if (ts.isConditionalExpression(u)) {
+    const c = unwrap(u.condition);
+    const k = ts.isBinaryExpression(c) ? c.operatorToken.kind : null;
+    if (k !== ts.SyntaxKind.EqualsEqualsEqualsToken && k !== ts.SyntaxKind.ExclamationEqualsEqualsToken) return null;
+    const left = unwrap(c.left);
+    const given = arg(left);
+    const wanted = lit(c.right);
+    if (given === null || wanted === null) return null;
+    const same = given === wanted;
+    return typeOfCall(k === ts.SyntaxKind.EqualsEqualsEqualsToken === same ? u.whenTrue : u.whenFalse, names, args);
+  }
+  return null;
 }
 
 /**
@@ -386,6 +411,7 @@ export function scanNoticeSites(text, rel) {
         const typeNode = initOf(type);
         const words = n.properties.find((p) => p.name?.getText(sf) === "words");
         const wrapper = wrapperOf(words, title, propOf(n, "body"), enclosingFunction(n));
+        if (wrapper) wrapper.typeNode = typeNode;
         const last = n.properties[n.properties.length - 1];
         const lastLine = sf.getLineAndCharacterOfPosition(last.getStart(sf)).line;
         const firstLine = sf.getLineAndCharacterOfPosition(n.properties[0].getStart(sf)).line;
@@ -475,7 +501,7 @@ export function scanNoticeSites(text, rel) {
           shape: "wrapped",
           start: n.getStart(sf),
           end: n.end,
-          type: w.site.type,
+          type: w.site.type ?? (w.typeNode ? typeOfCall(w.typeNode, w.names, args) : null),
           typeSrc: w.site.typeSrc,
           title: partVia(at(w.titleIdx), sf),
           body: w.bodyIdx >= 0 ? partVia(at(w.bodyIdx), sf, true, true) : w.site.body,

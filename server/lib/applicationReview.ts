@@ -90,6 +90,7 @@ import { withBookingPrefill } from "../../shared/calendarBooking";
 import { ROLE_SHORT_LABELS_VARIABLE, roleShortLabel } from "../../shared/roleShortLabel";
 import { FINAL_CALL_ROLE_VARIABLE, mayBookOf } from "../../shared/applicantOnboarding";
 import { refusalWords } from "./refuse";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 
 /** The people holding the role the village names for the final call (`org.final_call_role`), or none when it names none. */
 export async function finalCallHolders(db: Db): Promise<string[]> {
@@ -1028,13 +1029,13 @@ export async function reviewClockTick(deps: ReviewDeps): Promise<TickSummary> {
   const out: TickSummary = { reminded: 0, due: 0, stale: 0 };
   const roleId = (deps.onboardingRole?.() ?? "").trim();
   const onboarding = roleId ? await repo.liveHoldersOfRole(pool, roleId) : [];
-  const tell = async (kind: "application_first_reply_due" | "application_stale", title: string, key: string, ref: string) => {
+  const tell = async (kind: "application_first_reply_due" | "application_stale", title: string, key: string, ref: string, words?: NoticeWordsRef | null) => {
     // Never the applicant's own account, even when they hold the welcoming role (QA round 5).
     const team: string[] = [];
     for (const userId of onboarding) if (!(await isTheApplicant(deps, ref, userId))) team.push(userId);
     if (team.length) {
       // The type is spelled out in the call, so the notification catalogue's producer scan sees both kinds.
-      for (const userId of team) await deps.notify({ userId, type: kind === "application_stale" ? "application_stale" : "application_first_reply_due", title, link: scorecardHref(ref), actorUserId: null, dedupeKey: `${key}:${userId}` });
+      for (const userId of team) await deps.notify({ userId, type: kind === "application_stale" ? "application_stale" : "application_first_reply_due", title, link: scorecardHref(ref), actorUserId: null, dedupeKey: `${key}:${userId}`, words });
     } else {
       await deps.notifyAdmins("governance", title, key, scorecardHref(ref));
     }
@@ -1047,16 +1048,16 @@ export async function reviewClockTick(deps: ReviewDeps): Promise<TickSummary> {
       // Reviewed first, the first reply IS our review's answer, and the reminder says what to do.
       const reviewed = (await confirmedDetail(pool, r.ref))?.reviewFirst === true;
       if (now >= firstReplyDueAt(r.confirmedAt, tz)) {
-        await tell("application_first_reply_due", reviewed ? REVIEW_WORDS.reviewDue(names) : REVIEW_WORDS.firstReplyDue(names), `app:${r.ref}:reply-due`, r.ref);
+        await tell("application_first_reply_due", reviewed ? REVIEW_WORDS.reviewDue(names) : REVIEW_WORDS.firstReplyDue(names), `app:${r.ref}:reply-due`, r.ref, reviewed ? { key: "application.reviewDue", params: { roles: names } } : { key: "application.firstReplyDue", params: { roles: names } });
         out.due++;
       } else if (now >= firstReplyReminderAt(r.confirmedAt, tz)) {
-        await tell("application_first_reply_due", reviewed ? REVIEW_WORDS.reviewReminder(names) : REVIEW_WORDS.firstReplyReminder(names), `app:${r.ref}:reply-reminder`, r.ref);
+        await tell("application_first_reply_due", reviewed ? REVIEW_WORDS.reviewReminder(names) : REVIEW_WORDS.firstReplyReminder(names), `app:${r.ref}:reply-reminder`, r.ref, reviewed ? { key: "application.reviewReminder", params: { roles: names } } : { key: "application.firstReplyReminder", params: { roles: names } });
         out.reminded++;
       }
     }
     if (isStale(r.lastAt, now)) {
       const bucket = Math.floor((now.getTime() - r.lastAt.getTime()) / (STALE_DAYS * 24 * 60 * 60 * 1000));
-      await tell("application_stale", REVIEW_WORDS.stale(names), `app:${r.ref}:stale:${r.lastAt.getTime()}:${bucket}`, r.ref);
+      await tell("application_stale", REVIEW_WORDS.stale(names), `app:${r.ref}:stale:${r.lastAt.getTime()}:${bucket}`, r.ref, { key: "application.proposalStale", params: { roles: names } });
       out.stale++;
     }
   }

@@ -1,0 +1,112 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "A first reply is due for a proposal for {roles}"
+msgstr "Hay que dar una primera respuesta a una propuesta para {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "A first reply is due tomorrow for {roles}"
+msgstr "Hay que dar una primera respuesta mañana para {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "A proposal for {roles} has not moved in 10 days"
+msgstr "Una propuesta para {roles} no se ha movido en 10 días"
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "An application for {roles} waits for our review: invite them to the conversations, or send the not-invited letter"
+msgstr "Una solicitud para {roles} espera nuestra revisión: invite a la persona a las conversaciones, o envíe la carta de no invitación"
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "Our review is due tomorrow for an application for {roles}"
+msgstr "Nuestra revisión vence mañana para una solicitud para {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/change.ts
+msgctxt "notice change, body"
+msgid "Open the change request to read it."
+msgstr "Abra la solicitud de cambio para leerla."
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/change.ts
+msgctxt "notice change, body"
+msgid "Open the change request to take it in or turn it down."
+msgstr "Abra la solicitud de cambio para incorporarla o rechazarla."
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/change.ts
+msgctxt "notice change, body"
+msgid "The review starts again with it."
+msgstr "La revisión empieza de nuevo con ella."
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/change.ts
+msgctxt "notice change, title"
+msgid "A suggested edit on \"{title}\""
+msgstr "Una edición sugerida en \"{title}\""
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/change.ts
+msgctxt "notice change, title"
+msgid "An answer on \"{title}\""
+msgstr "Una respuesta en \"{title}\""
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/change.ts
+msgctxt "notice change, title"
+msgid "Your edit to \"{title}\" was taken in"
+msgstr "Su edición de \"{title}\" se incorporó"
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/change.ts
+msgctxt "notice change, title"
+msgid "Your edit to \"{title}\" was turned down"
+msgstr "Su edición de \"{title}\" se rechazó"
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "{outcomeNote}\n\nNothing has changed, and the village can ask again."
+msgstr "{outcomeNote}\n\nNo cambió nada, y la aldea puede volver a preguntar."
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Download it from the decision page, once, while you hold the steward role. Every member is told when it goes."
+msgstr "Descárguela desde la página de la decisión, una sola vez, mientras tenga el rol de custodio. Se avisa a todos los miembros cuando salga."
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Nothing leaves."
+msgstr "No sale nada."
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The steward it names may now download one copy."
+msgstr "El custodio que nombra ya puede descargar una copia."
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village did not authorise this export: {title}"
+msgstr "La aldea no autorizó esta exportación: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice10b2), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, title"
+msgid "The village has authorised one copy of its database, for you to download"
+msgstr "La aldea autorizó una copia de su base de datos, para que usted la descargue"
