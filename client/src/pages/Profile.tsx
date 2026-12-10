@@ -715,9 +715,11 @@ export default function Profile() {
               }
             />
 
-            {/* THE QUEST LOG: what waits on you, drawn once, with this week on its edge and the whole log one press away. */}
-            <div className="flex min-w-0 flex-col gap-6 sm:gap-8 lg:pt-16" data-quest-log="">
-              <div className="empty:hidden"><ApplicantCards /></div>
+            {/* THE QUEST LOG: what waits on you, drawn once, with this week on its edge and the whole log one press away.
+                On a phone the column dissolves into the page's one column (`contents`), so an applicant's card stands
+                before the plate (the lead, 9 Dec 2026, Q93), drawn once and read once. From lg up nothing moves. */}
+            <div className="contents min-w-0 lg:flex lg:flex-col lg:gap-8 lg:pt-16" data-quest-log="">
+              <div className="empty:hidden max-lg:order-first" data-applicant-cards=""><ApplicantCards /></div>
               <NextOnRoad path={path} onRoad={() => onTab("road")} />
               <p aria-live="polite" className="sr-only">
                 {surfacedSection && surfacedLabel ? t({ message: `${surfacedLabel} is newly open to you.`, context: "profile, announced to screen readers when a section has opened" }) : ""}
