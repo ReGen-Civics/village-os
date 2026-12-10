@@ -763,11 +763,22 @@ export async function checkGardenDoors(browser, opts, profileFor = (vp) => ({ vi
         }
         await page.mouse.move(x, y);
         await page.waitForTimeout(250);
-        const top = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest(".gd-place")?.getAttribute("data-place") ?? null, { x, y });
+        // What stood at the press: the place it belongs to, and when it is no place's door, the element and its parents, so a
+        // failure in CI names what covered the door (a font or a dated line can move the layout there and not here).
+        const { top, hit } = await page.evaluate(({ x, y }) => {
+          const n = document.elementFromPoint(x, y);
+          const chain = [];
+          for (let e = n; e && chain.length < 5; e = e.parentElement) {
+            const cls = String(e.getAttribute("class") ?? "").slice(0, 60);
+            const data = [...e.attributes].filter((a) => a.name.startsWith("data-")).map((a) => a.name).join(" ");
+            chain.push(`<${e.tagName.toLowerCase()}${cls ? ` class="${cls}"` : ""}${data ? ` ${data}` : ""}>`);
+          }
+          return { top: n?.closest(".gd-place")?.getAttribute("data-place") ?? null, hit: chain.join(" in ") || "nothing" };
+        }, { x, y });
         await page.mouse.down();
         await page.mouse.up();
         const went = await page.waitForFunction((from) => window.location.pathname + window.location.search !== from, grounds, { timeout: 5000 }).then(() => true, () => false);
-        if (!went) rows.push({ width: vp.width, place: key, ok: false, why: `the press at (${x.toFixed(0)}, ${y.toFixed(0)}) did not leave the grounds (${grounds}); what stood there was ${top ? "the place " + top : "no place's door"}` });
+        if (!went) rows.push({ width: vp.width, place: key, ok: false, why: `the press at (${x.toFixed(0)}, ${y.toFixed(0)}) did not leave the grounds (${grounds}); what stood there was ${top ? "the place " + top : `no place's door: ${hit}`}` });
         // Recorded where the place finished going, so the next goto never races its redirect (settledAddress).
         else rows.push({ width: vp.width, place: key, ok: true, to: await settledAddress(page) });
       }
