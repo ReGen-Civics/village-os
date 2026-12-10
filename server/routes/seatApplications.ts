@@ -1160,6 +1160,7 @@ export function register(app: Express, deps: Deps): void {
       link: `/application-status/${a.id}`,
       actorUserId: null,
       dedupeKey: `sa:${a.id}:update:terms:${out.revision.n}:${a.candidateUserId}`,
+      words: { key: "applicant.termsApplicationChanged", params: {} },
     });
     await emailTermsChange(a, out.revision.n, out.subject.roleIds);
     res.json({ success: true, offer: deciderOffer(out.subject, await baseOf(getPool(), out.subject.roleIds)) });

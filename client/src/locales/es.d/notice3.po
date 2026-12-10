@@ -1,0 +1,388 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/applicant.ts
+msgctxt "notice applicant, body"
+msgid "We changed some of the terms we suggest. Open your status page to read them, and tell us what you think."
+msgstr "Cambiamos algunos de los términos que sugerimos. Abra la página de su estado para leerlos y cuéntenos qué le parecen."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/applicant.ts
+msgctxt "notice applicant, title"
+msgid "The terms for your application changed"
+msgstr "Cambiaron los términos de su solicitud"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, body"
+msgid "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's."
+msgstr "Agende la conversación a partir de la petición del solicitante y luego escriba su ficha de evaluación a solas, según los criterios del rol, antes de leer la de cualquier otra persona."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, body"
+msgid "Open the application to read them. They are never shown to the applicant."
+msgstr "Abra la solicitud para leerlas. Nunca se muestran al solicitante."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, body"
+msgid "The circle will be asked once the conversations are written up."
+msgstr "Se le pedirá consentimiento al círculo cuando las conversaciones estén escritas."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, body"
+msgid "This is your first long-term role with us. Add the people who know your work on your application's page."
+msgstr "Este es su primer rol a largo plazo con nosotros. Agregue en la página de su solicitud a las personas que conocen su trabajo."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "{applicant} is waiting to talk with you for {minutes} minutes"
+msgstr "{applicant} espera para conversar con usted durante {minutes} minutos"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "A conversation for {roles} has been open {days} days and is not written up yet"
+msgstr "Una conversación para {roles} lleva {days} días abierta y todavía no está escrita"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "A proposal arrived for {roles}"
+msgstr "Llegó una propuesta para {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "A reference for {roles} has waited {days} days for its follow-up"
+msgstr "Una referencia para {roles} lleva {days} días esperando su seguimiento"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "An applicant for {roles} asked for a new invitation. Their first one expired."
+msgstr "Un solicitante para {roles} pidió una nueva invitación. La primera venció."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "An applicant is waiting to talk with you for {minutes} minutes"
+msgstr "Un solicitante espera para conversar con usted durante {minutes} minutos"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "An application for {roles} closes in {days} days unless somebody decides it"
+msgstr "Una solicitud para {roles} se cierra en {days} días si nadie la decide"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "New conversation notes on an application for {roles}"
+msgstr "Hay notas nuevas de conversación en una solicitud para {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "References are asked for your application for {roles}"
+msgstr "Se piden referencias para su solicitud a {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/application.ts
+msgctxt "notice application, title"
+msgid "References arrived for an application for {roles}. Claim the ones you will follow up."
+msgstr "Llegaron referencias para una solicitud a {roles}. Reclame las que usted seguirá."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/consent.ts
+msgctxt "notice consent, body"
+msgid "{circleName} is asked to consent, advise, object or ask for a call by {closes}."
+msgstr "Se pide a {circleName} que consienta, aconseje, objete o pida una llamada a más tardar el {closes}."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/consent.ts
+msgctxt "notice consent, body"
+msgid "Paused for a call. The clock starts again when the call is marked held."
+msgstr "En pausa por una llamada. El reloj vuelve a correr cuando la llamada se marque como realizada."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/consent.ts
+msgctxt "notice consent, body"
+msgid "Read the reason, then amend the proposal or withdraw it."
+msgstr "Lea el motivo y luego modifique la propuesta o retírela."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/consent.ts
+msgctxt "notice consent, title"
+msgid "{count} proposals are waiting on your answer"
+msgstr "{count} propuestas esperan su respuesta"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/consent.ts
+msgctxt "notice consent, title"
+msgid "1 proposal is waiting on your answer"
+msgstr "1 propuesta espera su respuesta"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/consent.ts
+msgctxt "notice consent, title"
+msgid "A call is asked for: {title}"
+msgstr "Se pide una llamada: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/consent.ts
+msgctxt "notice consent, title"
+msgid "Amended, consent asked again: {title}"
+msgstr "Modificada, se pide consentimiento de nuevo: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/consent.ts
+msgctxt "notice consent, title"
+msgid "An objection to your proposal: {title}"
+msgstr "Una objeción a su propuesta: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/consent.ts
+msgctxt "notice consent, title"
+msgid "Consent asked: {title}"
+msgstr "Se pide consentimiento: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, body"
+msgid "Consent or object by {closesOn}. It waits under Tasks on your profile too."
+msgstr "Consienta u objete a más tardar el {closesOn}. También le espera en Tareas, en su perfil."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, body"
+msgid "It goes to the circle's next meeting."
+msgstr "Pasa a la próxima reunión del círculo."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, body"
+msgid "It waits under Waiting on you on your profile. Accept it, suggest a change, or decline it."
+msgstr "Le espera en Esperan por usted, en su perfil. Acéptela, sugiera un cambio o recházela."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, body"
+msgid "Only the role's holders and whoever raised it can read it. Take it, answer it, or bring it to the circle from Tasks on your profile."
+msgstr "Solo las personas titulares del rol y quien la planteó pueden leerla. Tómela, respóndala o llévela al círculo desde Tareas, en su perfil."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, body"
+msgid "Read it and leave your advice. Advice is shared with the circle and the member; it does not count toward consent."
+msgstr "Léala y deje su consejo. El consejo se comparte con el círculo y con la persona; no cuenta como consentimiento."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, body"
+msgid "Take it, answer it, or bring it to the circle from Tasks on your profile."
+msgstr "Tómela, respóndala o llévela al círculo desde Tareas, en su perfil."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, body"
+msgid "The launch proposal named you for this role, you accepted, and the village started its Game, so you hold it. You can stop a decision the village has already carried, inside the window before it lands, and you have to say why. The role also holds every power this village has to give, apart from any the stewards chose to hand to the village at launch, until it hands them on. The role ends on {endsOn}, with the season, and after that the village votes on who holds it."
+msgstr "La propuesta de lanzamiento la nombró a usted para este rol, usted aceptó y la aldea empezó su Juego, así que lo tiene. Puede detener una decisión que la aldea ya aprobó, dentro del plazo antes de que se aplique, y debe explicar por qué. El rol también tiene todos los poderes que esta aldea puede dar, salvo los que los custodios decidieron entregar a la aldea en el lanzamiento, hasta que los traspase. El rol termina el {endsOn}, con la temporada, y después la aldea vota quién lo tendrá."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, body"
+msgid "The village's fewest yeses is {needs}, and only {canAnswer} of the people asked can still answer, so this round cannot pass. It waits until more people hold the roles asked or the fewest yeses is lowered. Nothing decides it on its own."
+msgstr "La cantidad mínima de síes de la aldea es {needs}, y solo {canAnswer} de las personas consultadas aún pueden responder, así que esta ronda no puede aprobarse. Espera a que más personas tengan los roles consultados o a que se baje esa cantidad mínima. Nada la decide por sí solo."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, title"
+msgid "{role} accepted: {title}"
+msgstr "{role} aceptó: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, title"
+msgid "{role} declined: {title}"
+msgstr "{role} rechazó: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, title"
+msgid "{role} finished: {title}"
+msgstr "{role} terminó: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, title"
+msgid "{role} suggested a change: {title}"
+msgstr "{role} sugirió un cambio: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, title"
+msgid "A member left feedback on your role proposal"
+msgstr "Alguien dejó comentarios sobre su propuesta de rol"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, title"
+msgid "A member of the circle objected to your role proposal: {roles}"
+msgstr "Alguien del círculo objetó su propuesta de rol: {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, title"
+msgid "A role proposal's round cannot pass as it stands"
+msgstr "La ronda de una propuesta de rol no puede aprobarse tal como está"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, title"
+msgid "A tension raised with {roleName} has waited 2 business days"
+msgstr "Una tensión planteada con {roleName} lleva 2 días hábiles esperando"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, title"
+msgid "A tension was raised with {roleName}"
+msgstr "Se planteó una tensión con {roleName}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, title"
+msgid "Access to give for {roleName}: {item}"
+msgstr "Acceso por dar para {roleName}: {item}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, title"
+msgid "Access to take back for {roleName}: {item}"
+msgstr "Acceso por retirar para {roleName}: {item}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, title"
+msgid "For {role}: {title}"
+msgstr "Para {role}: {title}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, title"
+msgid "The circle adopted {agent} for {roles}"
+msgstr "El círculo adoptó a {agent} para {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, title"
+msgid "The circle declined {agent} for {roles}"
+msgstr "El círculo rechazó a {agent} para {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, title"
+msgid "The village started its Game, and you hold the {roleName} role"
+msgstr "La aldea empezó su Juego, y usted tiene el rol de {roleName}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, title"
+msgid "You are asked to advise on a role proposal: {roles}"
+msgstr "Se le pide su consejo sobre una propuesta de rol: {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, title"
+msgid "You took up the role of {name}"
+msgstr "Usted asumió el rol de {name}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, title"
+msgid "Your circle is asked about a role proposal: {roles}"
+msgstr "Se le pide consentimiento a su círculo sobre una propuesta de rol: {roles}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/role.ts
+msgctxt "notice role, title"
+msgid "Your role as {name} was renewed on your new terms"
+msgstr "Su rol de {name} se renovó con sus nuevos términos"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/term.ts
+msgctxt "notice term, body"
+msgid "The agreement to keep holding this role unasked has run out. This role carries no permissions of its own, so nothing has been switched off, and it is the moment to say whether you want to carry on."
+msgstr "El acuerdo de seguir en este rol sin que se lo pidan se agotó. Este rol no trae permisos propios, así que no se apagó nada, y es el momento de decir si quiere continuar."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/term.ts
+msgctxt "notice term, body"
+msgid "The role has ended, and the powers that came with it have ended with it. Nothing was taken from you by anybody; the term simply reached its date. The village seats you again if it wants you to carry on."
+msgstr "El rol terminó, y los poderes que venían con él terminaron también. Nadie le quitó nada; el período simplemente llegó a su fecha. La aldea vuelve a asignarle el rol si quiere que usted continúe."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/term.ts
+msgctxt "notice term, body"
+msgid "This is the nudge to say whether you want to carry on, while there is a whole cycle left to arrange it. Nothing renews on its own, and there is no limit on terms, so the village can seat you again."
+msgstr "Este es el aviso para decir si quiere continuar, mientras queda un ciclo completo para arreglarlo. Nada se renueva solo y no hay límite de períodos, así que la aldea puede asignarle el rol otra vez."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/term.ts
+msgctxt "notice term, body"
+msgid "This role ends with the season, and the season's end date moved, so the role moved with it. It used to end on {wasOn}."
+msgstr "Este rol termina con la temporada, y como la fecha de fin de la temporada cambió, el rol cambió con ella. Antes terminaba el {wasOn}."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/term.ts
+msgctxt "notice term, body"
+msgid "When the date arrives the role ends, and the powers that came with it end too. Nothing renews on its own. There is no limit on terms, so the village can vote to seat you again before the date."
+msgstr "Cuando llegue la fecha el rol termina, y los poderes que venían con él terminan también. Nada se renueva solo. No hay límite de períodos, así que la aldea puede votar para asignarle el rol otra vez antes de la fecha."
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/term.ts
+msgctxt "notice term, title"
+msgid "Carry on into the next moon? Your term on {roleName} ends in {daysLeft} day(s)"
+msgstr "¿Continuar en la próxima luna? Su período en {roleName} termina en {daysLeft} día(s)"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/term.ts
+msgctxt "notice term, title"
+msgid "Your term as {roleName} ends in {daysLeft} day(s)"
+msgstr "Su período como {roleName} termina en {daysLeft} día(s)"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/term.ts
+msgctxt "notice term, title"
+msgid "Your term as {roleName} has ended"
+msgstr "Su período como {roleName} terminó"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/term.ts
+msgctxt "notice term, title"
+msgid "Your term as {roleName} now ends on {endsOn}"
+msgstr "Su período como {roleName} ahora termina el {endsOn}"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/term.ts
+msgctxt "notice term, title"
+msgid "Your term on {roleName} ends in {daysLeft} day(s)"
+msgstr "Su período en {roleName} termina en {daysLeft} día(s)"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/term.ts
+msgctxt "notice term, title"
+msgid "Your term on {roleName} has ended"
+msgstr "Su período en {roleName} terminó"
+
+# needs-native-review: hard-coded English made translatable (notice3), 7 Dec 2026
+#: client/src/lib/noticeAreas/term.ts
+msgctxt "notice term, title"
+msgid "Your term on {roleName} now ends on {endsOn}"
+msgstr "Su período en {roleName} ahora termina el {endsOn}"

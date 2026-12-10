@@ -165,6 +165,32 @@ describe("the watch itself, both planes", () => {
     expect(told.find((t) => t.key === "term-soon:as-soon")!.link).toBe("/season-plans/mine?renew=seat-host");
     expect(told.find((t) => t.key === "term-ended:as-lapsed")!.link).toBe("/season-plans/mine");
     expect(told.find((t) => t.key === "perm-term-soon:soon")!.link).toBe("/season-plans/mine");
+    // THE STORED ENGLISH, word for word (notices carry `words` beside it; this holds the title and body each branch writes).
+    const said = (key: string) => {
+      const t = told.find((x) => x.key === key)!;
+      return { title: t.title, body: t.body };
+    };
+    expect(said("term-soon:as-soon")).toEqual({ title: "Your term on Host ends in 17 day(s)", body: "This is the nudge to say whether you want to carry on, while there is a whole cycle left to arrange it. Nothing renews on its own, and there is no limit on terms, so the village can seat you again." });
+    expect(said("term-ended:as-lapsed")).toEqual({ title: "Your term on Host has ended", body: "The agreement to keep holding this role unasked has run out. This role carries no permissions of its own, so nothing has been switched off, and it is the moment to say whether you want to carry on." });
+    expect(said("perm-term-ended:gone")).toEqual({ title: "Your term as Steward has ended", body: "The role has ended, and the powers that came with it have ended with it. Nothing was taken from you by anybody; the term simply reached its date. The village seats you again if it wants you to carry on." });
+    expect(said("perm-term-soon:soon")).toEqual({ title: "Your term as Steward ends in 17 day(s)", body: "When the date arrives the role ends, and the powers that came with it end too. Nothing renews on its own. There is no limit on terms, so the village can vote to seat you again before the date." });
+  });
+
+  it("a one-moon term is asked whether to carry on into the next moon, in its own words", async () => {
+    const told: Array<{ key: string; title: string; body: string }> = [];
+    await runTermWatch({
+      pool: { query: async () => [[]] } as unknown as Pool,
+      clock: CALENDAR_CLOCK,
+      now,
+      season: { current: { id: "s-1" } },
+      seatings: [{ id: "as-short", orgRoleId: "seat-host", holderKind: "member", userId: "m-short", roleName: "Host", daysLeft: 4, termEndsAt: at("2026-09-18T00:00:00Z"), startedAt: at("2026-09-10T00:00:00Z") }],
+      notify: async (n) => {
+        told.push({ key: n.dedupeKey, title: n.title, body: String(n.body) });
+        return { fresh: true };
+      },
+      notifyAdmins: async () => {},
+    });
+    expect(told).toEqual([{ key: "term-soon:as-short:2026-09-18", title: "Carry on into the next moon? Your term on Host ends in 4 day(s)", body: "This is the nudge to say whether you want to carry on, while there is a whole cycle left to arrange it. Nothing renews on its own, and there is no limit on terms, so the village can seat you again." }]);
   });
 
   it("points the stopped-calendar notice at an admin tab that exists", async () => {

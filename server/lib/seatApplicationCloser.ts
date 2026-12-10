@@ -68,6 +68,7 @@ import { limitFor, overridden, type LimitRead } from "../../shared/commitmentLim
 import { proposalsForApplications } from "../repos/roleProposals";
 import { keepJoiningWords } from "../repos/joiningWords";
 import { wordsFromProposal } from "../../shared/joiningWords";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import {
   applicationsToSeat,
   endSeatingForRenewal,
@@ -488,6 +489,7 @@ export interface NoticeDeps {
     link?: string | null;
     actorUserId?: string | null;
     dedupeKey: string;
+    words?: NoticeWordsRef | null;
   }) => Promise<unknown>;
   notifyAdmins: (type: string, title: string, dedupeKey: string, link?: string) => Promise<unknown>;
 }
@@ -514,8 +516,11 @@ export async function tellOutcome(deps: NoticeDeps, app: StoredApplication, outc
     for (const s of outcome.seated) {
       const name = names[app.seatIds.indexOf(s.seatId)] ?? s.seatId;
       // The same type and key grammar every seating door uses, keyed on this seating.
-      const title = s.renewed ? `Your role as ${name} was renewed on your new terms` : `You took up the role of ${name}`;
-      await deps.notify({ userId: app.candidateUserId, type: "role_appointed", title, body: null, link, actorUserId: actorId, dedupeKey: `org-seat:${s.assignmentId}` });
+      if (s.renewed) {
+        await deps.notify({ userId: app.candidateUserId, type: "role_appointed", title: `Your role as ${name} was renewed on your new terms`, body: null, link, actorUserId: actorId, dedupeKey: `org-seat:${s.assignmentId}`, words: { key: "role.renewedOnNewTerms", params: { name } } });
+      } else {
+        await deps.notify({ userId: app.candidateUserId, type: "role_appointed", title: `You took up the role of ${name}`, body: null, link, actorUserId: actorId, dedupeKey: `org-seat:${s.assignmentId}`, words: { key: "role.tookUpRole", params: { name } } });
+      }
       // The role has started: one grant task per item on its card (L8). Best effort; the seating stands.
       // A renewal on new terms is the same person in the same role: the access they hold stays.
       if (!s.renewed) await raiseGrantTasks(pool, s.assignmentId, { notify: deps.notify, notifyAdmins: deps.notifyAdmins }).catch(() => 0);

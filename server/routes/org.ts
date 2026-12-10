@@ -911,6 +911,7 @@ export function register(app: Express, deps: Deps): void {
       link: "/map/circles",
       actorUserId: actor?.id ?? null,
       dedupeKey: `org-seat:${req.params.id}`,
+      words: { key: "role.tookUpRole", params: { name: seatName } },
     });
     res.json({ success: true });
   });

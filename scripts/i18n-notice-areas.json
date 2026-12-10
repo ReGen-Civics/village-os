@@ -6,11 +6,18 @@
     "call_task_suggested": "task",
     "time_poll_open": "calendar",
     "waitlist_promoted": "calendar",
-    "moon_review": "moon"
+    "moon_review": "moon",
+    "open_role_proposal_consent_ask": "role",
+    "open_role_proposal_waiting": "role",
+    "open_role_proposal_decided": "role"
   },
   "names": {
     "grantedHuman": "credits",
-    "nameOf(signers, actor)": "name"
+    "nameOf(signers, actor)": "name",
+    "STEWARD_ROLE_NAME": "roleName",
+    "st.seatName": "name",
+    "r.seatName": "name",
+    "seatName": "name"
   },
   "kinds": {
     "o.daysOver": "count",

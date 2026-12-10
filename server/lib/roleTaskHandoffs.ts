@@ -30,7 +30,6 @@ import {
   handoffDedupeKey,
   parseHandoffResponse,
   sentStatusOf,
-  type HandoffNoticeEvent,
   type HandoffVia,
   type HandoffWords,
   type SentHandoff,
@@ -44,18 +43,6 @@ import { insertTask } from "../repos/memberTasks";
 import * as store from "../repos/roleTaskHandoffs";
 import type { HandoffRow, HandoffStep } from "../repos/roleTaskHandoffs";
 import type { NotifyInput } from "./notify";
-
-/**
- * The notification type of each notice, written out here so the catalogue's
- * scanner (shared/notificationKinds.test.ts) finds every one this file sends.
- */
-const NOTICE_TYPE: Record<HandoffNoticeEvent, string> = {
-  handed: "role_task_handed",
-  accepted: "role_task_accepted",
-  edited: "role_task_edited",
-  declined: "role_task_declined",
-  done: "role_task_done",
-};
 
 export type Outcome<T> = { ok: true; value: T } | { ok: false; status: number; error: string };
 const refuse = (status: number, error: string): { ok: false; status: number; error: string } => ({ ok: false, status, error });
@@ -146,12 +133,13 @@ export async function sendToRole(
   for (const userId of byId.get(id)?.userIds ?? []) {
     await deps.notify({
       userId,
-      type: NOTICE_TYPE.handed,
+      type: "role_task_handed",
       title: HANDOFF_NOTICES.handed(role, s.words.title).slice(0, 255),
       body: HANDOFF_NOTICES.handedBody,
       link: TASK_BOARD_PATH,
       actorUserId: null,
       dedupeKey: handoffDedupeKey(id, "handed", userId),
+      words: { key: "role.taskHanded", params: { role, title: s.words.title } },
     });
   }
   return id;
@@ -159,17 +147,43 @@ export async function sendToRole(
 
 // ── Answer ──────────────────────────────────────────────────────────────────
 
-const toSender = async (deps: HandoffDeps, row: HandoffRow, event: "accepted" | "edited" | "declined" | "done", title: string, role: string, extra?: number) => {
+const toSender = async (deps: HandoffDeps, row: HandoffRow, event: "accepted" | "edited" | "declined", title: string, role: string, extra?: number) => {
   if (!row.fromUserId) return;
-  await deps.notify({
-    userId: row.fromUserId,
-    type: NOTICE_TYPE[event],
-    title: HANDOFF_NOTICES[event](role, title).slice(0, 255),
-    body: null,
-    link: TASK_BOARD_PATH,
-    actorUserId: null,
-    dedupeKey: handoffDedupeKey(row.id, event, extra),
-  });
+  // One call, and one key, for each event: the type and the sentence are different for each.
+  if (event === "accepted") {
+    await deps.notify({
+      userId: row.fromUserId,
+      type: "role_task_accepted",
+      title: HANDOFF_NOTICES.accepted(role, title).slice(0, 255),
+      body: null,
+      link: TASK_BOARD_PATH,
+      actorUserId: null,
+      dedupeKey: handoffDedupeKey(row.id, event, extra),
+      words: { key: "role.taskAccepted", params: { role, title } },
+    });
+  } else if (event === "edited") {
+    await deps.notify({
+      userId: row.fromUserId,
+      type: "role_task_edited",
+      title: HANDOFF_NOTICES.edited(role, title).slice(0, 255),
+      body: null,
+      link: TASK_BOARD_PATH,
+      actorUserId: null,
+      dedupeKey: handoffDedupeKey(row.id, event, extra),
+      words: { key: "role.taskEdited", params: { role, title } },
+    });
+  } else {
+    await deps.notify({
+      userId: row.fromUserId,
+      type: "role_task_declined",
+      title: HANDOFF_NOTICES.declined(role, title).slice(0, 255),
+      body: null,
+      link: TASK_BOARD_PATH,
+      actorUserId: null,
+      dedupeKey: handoffDedupeKey(row.id, event, extra),
+      words: { key: "role.taskDeclined", params: { role, title } },
+    });
+  }
 };
 
 /** A holder (or whoever it falls to) accepts it, suggests a change, or declines it. */
@@ -322,12 +336,13 @@ export async function noticeDone(pool: Pool, deps: Pick<HandoffDeps, "notify">):
   for (const d of done) {
     await deps.notify({
       userId: d.fromUserId,
-      type: NOTICE_TYPE.done,
+      type: "role_task_done",
       title: HANDOFF_NOTICES.done(roles.get(d.roleId)?.name || d.roleId, d.title).slice(0, 255),
       body: null,
       link: TASK_BOARD_PATH,
       actorUserId: null,
       dedupeKey: handoffDedupeKey(d.id, "done"),
+      words: { key: "role.taskDone", params: { role: roles.get(d.roleId)?.name || d.roleId, title: d.title } },
     });
   }
   return done.length;

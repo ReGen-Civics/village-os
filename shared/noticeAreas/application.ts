@@ -1,0 +1,61 @@
+/**
+ * APPLICATION NOTICES: each key (what shared/noticeKeys.ts calls NOTICE_KEYS) and the server's plain copy of its words
+ * (the notice emails and the digest say them in the reader's language from here, shared/noticeKeyMessages.ts).
+ *
+ * Written by scripts/i18n-notice-codemod.mjs, one entry per notice a producer sends, word for word as the producer writes it, with
+ * each `${value}` as a `{name}`. The bell's copy is client/src/lib/noticeAreas/application.ts. To change a word, change the producer,
+ * this file and that one together: client/src/lib/noticeKeys.gate.test.ts fails, naming the key, when they differ.
+ */
+import type { NoticeKeyDef } from "../noticeKeyDefs";
+import type { NoticeKeyMessages } from "../noticeKeyMessages";
+
+export const APPLICATION_NOTICE_KEYS = {
+  "application.conversationNudge": { type: "application_interview_turn", values: { roles: "text", days: "count" } },
+  "application.referenceNudge": { type: "application_interview_turn", values: { roles: "text", days: "count" } },
+  "application.closingWarning": { type: "application_stale", values: { roles: "text", days: "count" } },
+  "application.turnWaiting": { type: "application_interview_turn", values: { applicant: "text", minutes: "count" } },
+  "application.turnWaitingAnon": { type: "application_interview_turn", values: { minutes: "count" } },
+  "application.newInvitationAsked": { type: "application_new_invitation_asked", values: { roles: "text" } },
+  "application.referencesAsked": { type: "application_references_asked", values: { roles: "text" } },
+  "application.referencesIn": { type: "application_references_in", values: { roles: "text" } },
+  "application.conversationNotes": { type: "application_conversation_notes", values: { roles: "text" } },
+  "application.arrived": { type: "application_arrived", values: { roles: "text" } },
+} as const satisfies Record<string, NoticeKeyDef>;
+
+export const APPLICATION_NOTICE_MESSAGES = {
+  "application.conversationNudge": {
+    title: { message: "A conversation for {roles} has been open {days} days and is not written up yet", context: "notice application, title" },
+  },
+  "application.referenceNudge": {
+    title: { message: "A reference for {roles} has waited {days} days for its follow-up", context: "notice application, title" },
+  },
+  "application.closingWarning": {
+    title: { message: "An application for {roles} closes in {days} days unless somebody decides it", context: "notice application, title" },
+  },
+  "application.turnWaiting": {
+    title: { message: "{applicant} is waiting to talk with you for {minutes} minutes", context: "notice application, title" },
+    body: { message: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" },
+  },
+  "application.turnWaitingAnon": {
+    title: { message: "An applicant is waiting to talk with you for {minutes} minutes", context: "notice application, title" },
+    body: { message: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" },
+  },
+  "application.newInvitationAsked": {
+    title: { message: "An applicant for {roles} asked for a new invitation. Their first one expired.", context: "notice application, title" },
+  },
+  "application.referencesAsked": {
+    title: { message: "References are asked for your application for {roles}", context: "notice application, title" },
+    body: { message: "This is your first long-term role with us. Add the people who know your work on your application's page.", context: "notice application, body" },
+  },
+  "application.referencesIn": {
+    title: { message: "References arrived for an application for {roles}. Claim the ones you will follow up.", context: "notice application, title" },
+  },
+  "application.conversationNotes": {
+    title: { message: "New conversation notes on an application for {roles}", context: "notice application, title" },
+    body: { message: "Open the application to read them. They are never shown to the applicant.", context: "notice application, body" },
+  },
+  "application.arrived": {
+    title: { message: "A proposal arrived for {roles}", context: "notice application, title" },
+    body: { message: "The circle will be asked once the conversations are written up.", context: "notice application, body" },
+  },
+} as const satisfies Readonly<Record<keyof typeof APPLICATION_NOTICE_KEYS, NoticeKeyMessages>>;

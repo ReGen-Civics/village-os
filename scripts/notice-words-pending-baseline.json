@@ -1,6 +1,6 @@
 {
  "note": "Notice producers that still write English only, with no `words` (shared/noticeKeys.ts), recorded per file as `type | the first 48 characters of the title source`. This list only ever shrinks: a new notice ships with words (node scripts/i18n-notice-codemod.mjs), and a notice that gets words leaves the list. client/src/lib/noticeKeys.gate.test.ts fails on a producer that is not here and on an entry that no longer matches one. scripts/check-ratchet-baselines.mjs fails a number that rises. `unseen` counts, per file, the calls to a notification function whose notice the scanner does not read as a producer (the object is built elsewhere, or is a variable): a way a notice can ship without the gate seeing its English. It only shrinks too. Written by scripts/i18n-notice-codemod.mjs --apply.",
- "total": 261,
+ "total": 228,
  "files": {
   "server/index.ts": {
    "agent_inbox | \"Your agent inbox was switched off\"": 1,
@@ -87,18 +87,12 @@
    "governance | title": 3
   },
   "server/lib/applicantFollowups.ts": {
-   "application_new_invitation_asked | title": 2
+   "application_new_invitation_asked | title": 1
   },
   "server/lib/applicantNudges.ts": {
-   "application_interview_turn | NUDGE_WORDS.reference(await rolesNow(), age)": 1,
-   "application_interview_turn | title": 1,
-   "application_stale | title": 1,
    "governance | title": 1
   },
   "server/lib/applicantOnboarding.ts": {
-   "application_conversation_notes | NOTES_NOTICES.title(names)": 1,
-   "application_references_asked | ONBOARDING_NOTICES.memberAskedTitle(names)": 1,
-   "application_references_in | ONBOARDING_NOTICES.referencesIn(names)": 1,
    "governance | ONBOARDING_NOTICES.referencesIn(names)": 1
   },
   "server/lib/applicantStageLetters.ts": {
@@ -108,12 +102,11 @@
    "applicant_update | words.title": 1
   },
   "server/lib/applicationReview.ts": {
-   "application_interview_turn | REVIEW_WORDS.turnTitle(applicant, minutes)": 1,
    "governance | REVIEW_WORDS.interviewsDone(await roleNamesOf(de": 1,
    "governance | `Nobody is left to interview for ${skippedRole},": 1,
    "governance | title": 1,
    "kind === \"application_stale\" ? \"application_stale\" : \"application_first_reply_due\" | title": 1,
-   "open_role_proposal_consent_ask | `Consent is asked for ${names.join(\", \")}`": 1
+   "open_role_proposal_consent_ask | `Consent is asked for ${roleList}`": 1
   },
   "server/lib/applyDue.ts": {
    "MOMENT_TYPE[moment] | titles[moment](b.title)": 1
@@ -143,9 +136,6 @@
    "canvas_revisit | revisitTitle(input.moment, input.block)": 1
   },
   "server/lib/circleConsent.ts": {
-   "consent_ask | (again ? CONSENT_COPY.againTitle : CONSENT_COPY.": 1,
-   "consent_update | (parsed.answer === \"object\" ? CONSENT_COPY.objec": 1,
-   "consent_update | CONSENT_COPY.digestTitle(list.length)": 1,
    "consent_update | CONSENT_COPY.outcomeTitle(p.title)": 1
   },
   "server/lib/closingPolicyCloser.ts": {
@@ -206,9 +196,6 @@
   "server/lib/gratitudeNudge.ts": {
    "GRATITUDE_NUDGE_TYPE | copy.title": 1
   },
-  "server/lib/launchSeating.ts": {
-   "role_appointed | `The village started its Game, and you hold the ": 1
-  },
   "server/lib/liveSessions.ts": {
    "session_record_ready | SESSION_NOTICES.recordReady(closed.title)": 1
   },
@@ -232,7 +219,6 @@
    "weekly_brief | rendered.subject": 1
   },
   "server/lib/openProposalDecide.ts": {
-   "application_arrived | REVIEW_WORDS.arrived(names)": 1,
    "governance | OPEN_NOTICE_WORDS.arrivalFailedTitle(await roleN": 1,
    "governance | OPEN_NOTICE_WORDS.nobodyToDecideTitle(names)": 1,
    "open_role_proposal_consent_ask | CONSENT_WORDS.askTitle(names)": 1,
@@ -253,21 +239,10 @@
    "restorative_intake | INTAKE_TITLE": 1
   },
   "server/lib/roleAccess.ts": {
-   "role_access | title": 2
+   "role_access | title": 1
   },
   "server/lib/roleProposals.ts": {
-   "NUDGE_KINDS[n.reason] | NUDGE_WORDS.heading": 1,
-   "role_proposal_objection | `A member of the circle objected to your role pr": 1,
-   "role_proposal_round_stuck | CONSENT_WORDS.stuckTitle": 1
-  },
-  "server/lib/roleTaskHandoffs.ts": {
-   "NOTICE_TYPE.done | HANDOFF_NOTICES.done(roles.get(d.roleId)?.name |": 1,
-   "NOTICE_TYPE.handed | HANDOFF_NOTICES.handed(role, s.words.title).slic": 1,
-   "NOTICE_TYPE[event] | HANDOFF_NOTICES[event](role, title).slice(0, 255": 1
-  },
-  "server/lib/roleTensions.ts": {
-   "role_tension_raised | TENSION_COPY.noticeTitle(role.name)": 1,
-   "role_tension_reminder | TENSION_COPY.reminderTitle(roles.get(t.roleId)?.": 1
+   "NUDGE_KINDS[n.reason] | NUDGE_WORDS.heading": 1
   },
   "server/lib/seasonPlaces.ts": {
    "CREW_NOTICE_TYPES[kind] | title": 1
@@ -278,15 +253,10 @@
    "governance | applicationNoticeTitle(\"adopted\", names)": 1,
    "governance | applicationNoticeTitle(\"held-full\", names)": 2,
    "governance | applicationNoticeTitle(\"not-adopted\", await seat": 1,
-   "governance | applicationNoticeTitle(\"not-adopted\", names)": 2,
-   "role_appointed | title": 1
+   "governance | applicationNoticeTitle(\"not-adopted\", names)": 2
   },
   "server/lib/seatApplicationWaiting.ts": {
    "seat_application_reminder | WAITING_COPY.reminderTitle(a.seatIds.map((id) =>": 1
-  },
-  "server/lib/seatTermLanding.ts": {
-   "term_expiring | `Your term as ${deps.roleName(h.roleId)} now end": 1,
-   "term_expiring | `Your term on ${a.roleName} now ends on ${civilD": 1
   },
   "server/lib/sessionOnBehalf.ts": {
    "session_filled_in | ON_BEHALF_NOTICES.title(title, onBehalfWhat(f.ta": 1
@@ -302,9 +272,7 @@
    "session_task_back | TASK_NOTICES.back(step.text)": 1
   },
   "server/lib/stewardship.ts": {
-   "season | seasonKnown ? \"No season is running, and every t": 1,
-   "term_expiring | ended ? `Your term on ${a.roleName} has ended` :": 1,
-   "term_expiring | h.ended ? `Your term as ${h.roleName} has ended`": 1
+   "season | seasonKnown ? \"No season is running, and every t": 1
   },
   "server/lib/uiWords.ts": {
    "words_live | `Your words are live: ${n} ${n === 1 ? \"change\" ": 1
@@ -381,16 +349,11 @@
   "server/routes/moonReviewSettings.ts": {
    "SERA_INBOX_NOTICE | \"Invoices now go to a new Sera inbox\"": 1
   },
-  "server/routes/openProposalDecide.ts": {
-   "open_role_proposal_decided | AGENT_PROPOSAL_WORDS.keeperDeclined(p.body.agent": 1,
-   "open_role_proposal_decided | AGENT_PROPOSAL_WORDS.keeperTold(agent.name, name": 1
-  },
   "server/routes/openProposals.ts": {
    "governance | OPEN_WORDS.keptAlertTitle": 1
   },
   "server/routes/org.ts": {
    "role_appointed | `You took up the role of ${role.name}`": 1,
-   "role_appointed | `You took up the role of ${seatName}`": 1,
    "submission | `${firstName(user.name)} asks to be confirmed as": 1,
    "submission | words.headline": 1
   },
@@ -430,11 +393,6 @@
    "rite_stamped | rite.done": 1,
    "rite_witness_asked | `${first(candidate.name)} is ready to ${rite.tod": 1
   },
-  "server/routes/roleProposals.ts": {
-   "role_proposal_advice_ask | ADVICE_WORDS.noticeTitle(seatList(names))": 1,
-   "role_proposal_consent_ask | CONSENT_WORDS.askTitle(names)": 1,
-   "role_proposal_feedback | PROPOSAL_WORDS.commentNoticeTitle": 1
-  },
   "server/routes/seasonCrew.ts": {
    "CREW_NOTICE_TYPES[kind] | title": 1
   },
@@ -446,7 +404,6 @@
    "season_place_waiting | PLACE_NOTICES.waiting(subject, season)": 1
   },
   "server/routes/seatApplications.ts": {
-   "applicant_update | \"The terms for your application changed\"": 1,
    "ballot_opened | applicationNoticeTitle(\"opened\", ballotSeats.map": 1,
    "governance | applicationNoticeTitle(\"waiting\", seatNames)": 1
   },
