@@ -252,6 +252,8 @@ describe("the status page's words (statusView)", () => {
   it("the references line says what we know, never 'no references' after a decision", () => {
     expect(statusView("en", served(input(), { referencesGiven: 0 })).references).toBe(LANGUAGES.en.status.references.none);
     expect(statusView("en", served(input(), { referencesGiven: 2 })).references).toContain("only after our first conversation");
+    // Once the references step has its own count, the form's count is not said beside it (the rehearsal village, 10 Dec 2026).
+    expect(statusView("en", served(input(), { referencesGiven: 3, referencesAsked: { given: 2, mayAdd: false, mayEdit: false, reached: [true, true] } })).references).toBeNull();
     expect(statusView("en", served(input(), { referencesGiven: null })).references).toBeNull();
     expect(statusView("en", served(input({ decided: "declined" }), { referencesGiven: 0 })).references).toBeNull();
   });
