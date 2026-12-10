@@ -13,6 +13,11 @@ import type { ROLL_NOTICE_KEYS } from "@shared/noticeAreas/roll";
 export const ROLL_NOTICE_WORDS = {
   "roll.agreementAdopted": {
     title: msg({ message: "The village adopted an agreement: {title}", context: "notice roll, title" }),
+    body: msg({ message: "It binds from today, exactly as written. Its words name {reviewAt} as the day the village looks at it again, and on that day the village reminds every present member.", context: "notice roll, body" }),
+  },
+  "roll.agreementAdoptedNoReview": {
+    title: msg({ message: "The village adopted an agreement: {title}", context: "notice roll, title" }),
+    body: msg({ message: "It binds from today, exactly as written. No review date is set.", context: "notice roll, body" }),
   },
   "roll.calledOff": {
     title: msg({ message: "Called off: {title}", context: "notice roll, title" }),

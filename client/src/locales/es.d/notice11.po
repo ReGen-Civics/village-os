@@ -1,0 +1,34 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (notice11), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "It binds from today, exactly as written. Its words name {reviewAt} as the day the village looks at it again, and on that day the village reminds every present member."
+msgstr "Obliga desde hoy, exactamente como está escrito. Sus palabras señalan el {reviewAt} como el día en que la aldea vuelve a verlo, y ese día la aldea se lo recuerda a cada miembro presente."
+
+# needs-native-review: hard-coded English made translatable (notice11), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "It binds from today, exactly as written. No review date is set."
+msgstr "Obliga desde hoy, exactamente como está escrito. No se fijó una fecha de revisión."
+
+# needs-native-review: hard-coded English made translatable (notice11), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Suggested by {suggester}, accepted by {accepter}."
+msgstr "Sugerido por {suggester}, aceptado por {accepter}."
+
+# needs-native-review: hard-coded English made translatable (notice11), 7 Dec 2026
+#: client/src/lib/noticeAreas/roll.ts
+msgctxt "notice roll, body"
+msgid "It binds from today, exactly as written. Its words name {reviewAt} as the day the village looks at it again, and on that day the village reminds every present member."
+msgstr "Obliga desde hoy, exactamente como está escrito. Sus palabras señalan el {reviewAt} como el día en que la aldea vuelve a verlo, y ese día la aldea se lo recuerda a cada miembro presente."
+
+# needs-native-review: hard-coded English made translatable (notice11), 7 Dec 2026
+#: client/src/lib/noticeAreas/roll.ts
+msgctxt "notice roll, body"
+msgid "It binds from today, exactly as written. No review date is set."
+msgstr "Obliga desde hoy, exactamente como está escrito. No se fijó una fecha de revisión."

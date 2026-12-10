@@ -103,7 +103,7 @@ export function agreementCloser(deps: AgreementCloserDeps): SubjectCloser {
         link: deps.ballotLink(b),
         actorUserId: actorId,
         dedupeKey: `bal:${b.id}:agreement-adopted`,
-        words: { key: "governance.villageAdoptedAgreement", params: { title: stored.title } },
+        words: stored.reviewAt ? { key: "governance.villageAdoptedAgreement", params: { title: stored.title, reviewAt: stored.reviewAt } } : { key: "governance.villageAdoptedAgreementNoReview", params: { title: stored.title } },
       });
       // The roll, each member once, the proposer already told above in their own words.
       const notifyRoll = (ballot: { id: string }, notice: RollNotice) =>
@@ -118,7 +118,7 @@ export function agreementCloser(deps: AgreementCloserDeps): SubjectCloser {
         body: binds,
         keySuffix: "agreement-adopted",
         except: [b.openedBy],
-        words: { key: "roll.agreementAdopted", params: { title: stored.title } },
+        words: stored.reviewAt ? { key: "roll.agreementAdopted", params: { title: stored.title, reviewAt: stored.reviewAt } } : { key: "roll.agreementAdoptedNoReview", params: { title: stored.title } },
       });
       await deps.addActivity("governance", `The village adopted an agreement by its own vote: ${stored.title}`, {
         actorUserId: actorId,

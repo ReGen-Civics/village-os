@@ -10,7 +10,7 @@ import type { NoticeKeyDef } from "../noticeKeyDefs";
 import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const GOVERNANCE_NOTICE_KEYS = {
-  "governance.acceptedSuggestedChange": { type: "governance", values: { accepter: "text", label: "text" } },
+  "governance.acceptedSuggestedChange": { type: "governance", values: { accepter: "text", label: "text", suggester: "text" } },
   "governance.applicationAdopted": { type: "governance", values: { roles: "list" } },
   "governance.applicationAdoptedNoRole": { type: "governance", values: {} },
   "governance.applicationHeldFull": { type: "governance", values: { roles: "list" } },
@@ -53,7 +53,8 @@ export const GOVERNANCE_NOTICE_KEYS = {
   "governance.tooFewVillageVotedNothingAdopted": { type: "governance", values: { title: "text" } },
   "governance.tooFewVillageVotedNothingChanged": { type: "governance", values: { title: "text" } },
   "governance.tooFewVillageVotedReturn": { type: "governance", values: { title: "text" } },
-  "governance.villageAdoptedAgreement": { type: "governance", values: { title: "text" } },
+  "governance.villageAdoptedAgreement": { type: "governance", values: { title: "text", reviewAt: "day" } },
+  "governance.villageAdoptedAgreementNoReview": { type: "governance", values: { title: "text" } },
   "governance.villageCarried": { type: "governance", values: { title: "text", who: "text", what: "text" } },
   "governance.villageCarriedConflictAgreement": { type: "governance", values: { title: "text" } },
   "governance.villageCarriedExitPolicy": { type: "governance", values: { title: "text" } },
@@ -84,6 +85,7 @@ export const GOVERNANCE_NOTICE_KEYS = {
 export const GOVERNANCE_NOTICE_MESSAGES = {
   "governance.acceptedSuggestedChange": {
     title: { message: "{accepter} accepted your suggested change to {label}", context: "notice governance, title" },
+    body: { message: "Suggested by {suggester}, accepted by {accepter}.", context: "notice governance, body" },
   },
   "governance.applicationAdopted": {
     title: { message: "Accepted: your proposal for {roles}", context: "notice governance, title" },
@@ -243,6 +245,11 @@ export const GOVERNANCE_NOTICE_MESSAGES = {
   },
   "governance.villageAdoptedAgreement": {
     title: { message: "The village adopted this agreement: {title}", context: "notice governance, title" },
+    body: { message: "It binds from today, exactly as written. Its words name {reviewAt} as the day the village looks at it again, and on that day the village reminds every present member.", context: "notice governance, body" },
+  },
+  "governance.villageAdoptedAgreementNoReview": {
+    title: { message: "The village adopted this agreement: {title}", context: "notice governance, title" },
+    body: { message: "It binds from today, exactly as written. No review date is set.", context: "notice governance, body" },
   },
   "governance.villageCarried": {
     title: { message: "The village carried this: {title}", context: "notice governance, title" },
