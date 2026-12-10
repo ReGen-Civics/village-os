@@ -22,6 +22,7 @@ export const GOVERNANCE_NOTICE_KEYS = {
   "governance.askedCoSignKey": { type: "governance", values: { name: "text", what: "text" } },
   "governance.askedCoSignNew": { type: "governance", values: { asker: "text" } },
   "governance.declinedNewVillageSigning": { type: "governance", values: { name: "text" } },
+  "governance.delegateLeft": { type: "governance", values: {} },
   "governance.keyLandsHoursUnless": { type: "governance", values: { coolingHours: "count", what: "text", name: "text" } },
   "governance.launchVoteCarried": { type: "governance", values: {} },
   "governance.launchVoteCarriedNamed": { type: "governance", values: { title: "text" } },
@@ -62,6 +63,7 @@ export const GOVERNANCE_NOTICE_KEYS = {
   "governance.villageStartedItsGame": { type: "governance", values: { title: "text" } },
   "governance.villageStartedItsGameTokenIssuance": { type: "governance", values: { title: "text" } },
   "governance.villageVoteDidNot": { type: "governance", values: { title: "text" } },
+  "governance.voiceBack": { type: "governance", values: {} },
   "governance.voteDidNotPass": { type: "governance", values: { title: "text" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
@@ -106,6 +108,10 @@ export const GOVERNANCE_NOTICE_MESSAGES = {
   "governance.declinedNewVillageSigning": {
     title: { message: "{name} declined the new village signing key", context: "notice governance, title" },
     body: { message: "The village keeps its current key. Ask again from Admin, Integrations if it still needs replacing.", context: "notice governance, body" },
+  },
+  "governance.delegateLeft": {
+    title: { message: "The member you handed your voice to has left the village", context: "notice governance, title" },
+    body: { message: "Your delegation has ended, so you decide your own votes again. A vote they had cast for you on an open ballot is no longer cast, and you can cast your own before it closes.", context: "notice governance, body" },
   },
   "governance.keyLandsHoursUnless": {
     title: { message: "A key lands in {coolingHours} hours unless somebody declines it: {what}", context: "notice governance, title" },
@@ -257,6 +263,10 @@ export const GOVERNANCE_NOTICE_MESSAGES = {
   },
   "governance.villageVoteDidNot": {
     title: { message: "The village vote did not pass: {title}", context: "notice governance, title" },
+  },
+  "governance.voiceBack": {
+    title: { message: "Your vote is yours again", context: "notice governance, title" },
+    body: { message: "A new password or a session revoke on your account ended the delegation that handed your vote to another member, so nobody decides your votes for you now. A vote it had copied onto an open ballot is no longer cast. A vote cast from your account stays as it was cast, and you can change it before its ballot closes. If you hand your vote on again, it carries once they accept.", context: "notice governance, body" },
   },
   "governance.voteDidNotPass": {
     title: { message: "The vote did not pass: {title}", context: "notice governance, title" },

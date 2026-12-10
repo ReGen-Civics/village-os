@@ -11,6 +11,7 @@ import { BADGE_NOTICE_WORDS } from "./badge";
 import { BALLOT_NOTICE_WORDS } from "./ballot";
 import { CALENDAR_NOTICE_WORDS } from "./calendar";
 import { CASH_NOTICE_WORDS } from "./cash";
+import { CHANGE_NOTICE_WORDS } from "./change";
 import { COMMS_NOTICE_WORDS } from "./comms";
 import { CONSENT_NOTICE_WORDS } from "./consent";
 import { EMPTYLIST_NOTICE_WORDS } from "./emptylist";
@@ -37,6 +38,7 @@ import { TERM_NOTICE_WORDS } from "./term";
 import { THANKS_NOTICE_WORDS } from "./thanks";
 import { VOTE_NOTICE_WORDS } from "./vote";
 import { WAITING_NOTICE_WORDS } from "./waiting";
+import { WORDS_NOTICE_WORDS } from "./words";
 
 export const AREA_NOTICE_WORDS = {
   ...AGENT_NOTICE_WORDS,
@@ -48,6 +50,7 @@ export const AREA_NOTICE_WORDS = {
   ...BALLOT_NOTICE_WORDS,
   ...CALENDAR_NOTICE_WORDS,
   ...CASH_NOTICE_WORDS,
+  ...CHANGE_NOTICE_WORDS,
   ...COMMS_NOTICE_WORDS,
   ...CONSENT_NOTICE_WORDS,
   ...EMPTYLIST_NOTICE_WORDS,
@@ -74,4 +77,5 @@ export const AREA_NOTICE_WORDS = {
   ...THANKS_NOTICE_WORDS,
   ...VOTE_NOTICE_WORDS,
   ...WAITING_NOTICE_WORDS,
+  ...WORDS_NOTICE_WORDS,
 } as const;

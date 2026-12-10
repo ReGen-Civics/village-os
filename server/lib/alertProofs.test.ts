@@ -8,6 +8,7 @@ import { SESSION_NOTICES } from "../../shared/sessions";
 import { ONBOARDING_NOTICES } from "../../shared/applicantOnboarding";
 import { OPEN_NOTICE_WORDS } from "../../shared/openProposalDecide";
 import { formatNoticeList } from "../../shared/noticeList";
+import { NUDGE_WORDS } from "./applicantNudges";
 
 /**
  * THE ALERT KEYS' ENGLISH IS THE HELPER'S ENGLISH (shared/noticeProofs/alert.ts). An alert to the admins whose producer builds its title
@@ -30,6 +31,7 @@ const ROLES = ["Gate Keeper", "Seed Keeper", "Water Keeper"];
 const T = "Weekly \"circle\" of Ana's";
 
 const MAKE: Record<string, { params: Record<string, Sample>; title: string }> = {
+  "alert.applicationClosing": { params: { roles: ROLES.join(", "), days: 12 }, title: NUDGE_WORDS.closing(ROLES.join(", "), 12) },
   "alert.nobodyToDecide": { params: { roles: ROLES }, title: OPEN_NOTICE_WORDS.nobodyToDecideTitle(ROLES) },
   "alert.nobodyToDecideNoRole": { params: {}, title: OPEN_NOTICE_WORDS.nobodyToDecideTitle([]) },
   "alert.referencesIn": { params: { roles: ROLES }, title: ONBOARDING_NOTICES.referencesIn(ROLES) },

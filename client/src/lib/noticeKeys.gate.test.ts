@@ -572,6 +572,18 @@ describe("the gate fails by name on a changed word (controls)", () => {
     expect(realProblems("server/routes/memberAsks.ts", (t) => t.replace(asked, '{ key: "ask.asked", params: {} }'))[0]).toMatch(/"ask\.asked" takes the values \(name\) but this producer passes \(\)/);
   });
 
+  // A BODY OF THE MEMBER'S OWN WORDS OR NOTHING (`role.aim ? String(role.aim).slice(0, 140) : null`) writes no English on either branch, so it is one body and a key that carries none serves both.
+  const TOOK_UP = 'notify({ userId: u, type: "role_appointed", title: `You took up the role of ${role.name}`, body: role.aim ? String(role.aim).slice(0, 140) : null, link: "/map/circles", dedupeKey: k, words: { key: "role.tookUpRole", params: { name: role.name } } });';
+
+  it("reads a body that is the member's own words or nothing as one body, which the key with no body serves", () => {
+    expect(problemsFor(TOOK_UP)).toEqual([]);
+  });
+
+  it("FAILS English written on either branch of that body (the key would draw it in English under a translated title), and a changed word in the title", () => {
+    expect(problemsFor(TOOK_UP.replace(": null,", ': "Welcome to the role.",'))[0]).toMatch(/the body of "role\.tookUpRole": the producer branches on \(role\.aim\) here and its words do not/);
+    expect(problemsFor(TOOK_UP.replace("took up the role of", "took on the role of"))[0]).toMatch(/the producer's title is "You took on the role of \{name\}" but "role\.tookUpRole" says "You took up the role of \{name\}"/);
+  });
+
   it("FAILS a new notice with no words, and a stale entry on the pending list", () => {
     const text = 'notify({ userId: u, type: "stays", title: "A brand new notice", link: "/x", dedupeKey: k });';
     const actual = pendingOf((scanNoticeSites(text, "server/x.ts").sites as NoticeSite[]));

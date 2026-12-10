@@ -22,6 +22,7 @@ export const SESSION_NOTICE_KEYS = {
   "session.nightOpen": { type: "session_night_open", values: { title: "text" } },
   "session.nightOver": { type: "session_night_settled", values: { title: "text" } },
   "session.taskBack": { type: "session_task_back", values: { text: "text" } },
+  "session.taskUnheld": { type: "session_task_unheld", values: { sessionTitle: "text", seatName: "text" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const SESSION_NOTICE_MESSAGES = {
@@ -60,5 +61,8 @@ export const SESSION_NOTICE_MESSAGES = {
   },
   "session.taskBack": {
     title: { message: "{text} is back with the circle. It will be in the next action check.", context: "notice session, title" },
+  },
+  "session.taskUnheld": {
+    title: { message: "A task from \"{sessionTitle}\" sits with {seatName}, and nobody holds that role now. Give it to someone at the next call.", context: "notice session, title" },
   },
 } as const satisfies Readonly<Record<keyof typeof SESSION_NOTICE_KEYS, NoticeKeyMessages>>;

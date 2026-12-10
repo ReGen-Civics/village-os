@@ -11,6 +11,7 @@ import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const ALERT_NOTICE_KEYS = {
   "alert.agreementNotLanded": { type: "governance", values: { title: "text" } },
+  "alert.applicationClosing": { type: "governance", values: { roles: "text", days: "count" } },
   "alert.askedToBeConfirmed": { type: "submission", values: { name: "text", seatName: "text" } },
   "alert.badgeVoteNotLanded": { type: "governance", values: { title: "text" } },
   "alert.calendarUnread": { type: "season", values: {} },
@@ -53,6 +54,9 @@ export const ALERT_NOTICE_KEYS = {
 export const ALERT_NOTICE_MESSAGES = {
   "alert.agreementNotLanded": {
     title: { message: "A carried agreement could not land: {title}", context: "notice alert, title" },
+  },
+  "alert.applicationClosing": {
+    title: { message: "An application for {roles} closes in {days} days unless somebody decides it", context: "notice application, title" },
   },
   "alert.askedToBeConfirmed": {
     title: { message: "{name} asks to be confirmed as {seatName}", context: "notice alert, title" },

@@ -91,7 +91,7 @@ export async function askForNewInvitation(deps: AskDeps, ref: string): Promise<A
       await deps.notify({ userId, type: "application_new_invitation_asked", title, link, actorUserId: null, dedupeKey: `${key}:${userId}`, words: { key: "application.newInvitationAsked", params: { roles } } });
     }
   } else {
-    await deps.notifyAdmins("application_new_invitation_asked", title, key, link);
+    await deps.notifyAdmins("application_new_invitation_asked", title, key, link, undefined, { words: { key: "application.newInvitationAsked", params: { roles } } });
   }
   return { ok: true, door: "asked" };
 }

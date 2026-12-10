@@ -14,6 +14,7 @@ export const QUEST_NOTICE_KEYS = {
   "quest.claimTaken": { type: "quest_claimed", values: { title: "text" } },
   "quest.ideaDeclined": { type: "quest_idea_declined", values: {} },
   "quest.ideaOnBoard": { type: "quest_idea_on_board", values: {} },
+  "quest.pulledBack": { type: "quest_pulled_back", values: { name: "text", questTitle: "text" } },
   "quest.submittedWork": { type: "quest_submitted", values: { name: "text", questTitle: "text" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
@@ -31,6 +32,10 @@ export const QUEST_NOTICE_MESSAGES = {
   },
   "quest.ideaOnBoard": {
     title: { message: "Your quest idea is on the board", context: "notice quest, title" },
+  },
+  "quest.pulledBack": {
+    title: { message: "{name} took back their work on {questTitle}", context: "notice quest, title" },
+    body: { message: "It left the review queue. They will turn it in again when it is ready.", context: "notice quest, body" },
   },
   "quest.submittedWork": {
     title: { message: "{name} submitted work on {questTitle}", context: "notice quest, title" },

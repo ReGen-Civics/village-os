@@ -18,4 +18,5 @@ export const SESSION_NOTICE_PROOFS = {
   "session.taskBack": { title: { src: "TASK_NOTICES.back(step.text)" }, params: { text: "cutText(step.text, 80)" } },
   "session.adviceGiven": { title: { src: "ADVICE_NOTICES.given(out.value.advisorName)" }, params: { advisor: "out.value.advisorName" } },
   "session.adviceDecided": { title: { src: "ADVICE_NOTICES.decided(out.value.askerName)" }, params: { asker: "out.value.askerName" } },
+  "session.taskUnheld": { title: { src: "title" }, params: { sessionTitle: "s.title", seatName: 'seatName.get(r.ownerSeatId ?? "") ?? TASK_COPY.seatUnnamed' } },
 } as const satisfies Record<string, NoticeProof>;
