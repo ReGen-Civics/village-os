@@ -1,0 +1,14 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: usted; a role whose seats are full, said on the application form (rehearsal finding 19), 10 Dec 2026
+msgctxt "application form: a role whose seats are full"
+msgid "Every seat is taken for now. You can still send a proposal, and we read it for when a seat opens."
+msgstr "Todos los puestos están ocupados por ahora. Aún puede enviar una propuesta, y la leeremos para cuando se abra un puesto."
+
+# needs-native-review: a role whose seats are full, in the picker that adds a role (rehearsal finding 19), 10 Dec 2026
+msgctxt "founding application, a role whose seats are full, to add"
+msgid "{0}: Every seat is taken for now"
+msgstr "{0}: todos los puestos están ocupados por ahora"

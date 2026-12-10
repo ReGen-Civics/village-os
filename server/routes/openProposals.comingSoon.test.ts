@@ -171,6 +171,27 @@ describe.skipIf(!configured)("a coming-soon role at the no-account door, on a re
     expect("comingSoon" in (await form()).roles.find((r: any) => r.id === gate)).toBe(false);
   });
 
+  it("REHEARSAL FINDING 19: a role whose holders already give its whole commitment is offered marked full; adoption keeps its own check", async () => {
+    // One holder of two places, seated through an application that gave 100% of the role's 100% limit.
+    await q("INSERT INTO seat_applications (id, candidate_user_id, proposed_by, seat_ids, note, deliverables, settings_json, settings_hash, term_ends_at, term_follows_season, status, answers) VALUES ('sa-full-1', 'u-holder', 'u-holder', ?, NULL, NULL, '{}', 'h', '2037-01-01', 0, 'adopted', ?)", [
+      JSON.stringify([gate]),
+      JSON.stringify({ terms: { choice: "accept", note: "", answers: {}, commitmentPct: 100 } }),
+    ]);
+    await q("INSERT INTO org_role_assignments (id, org_role_id, holder_kind, display_name, holder_key, application_id) VALUES ('full-held-1', ?, 'documented', 'Kyra', 'documented:kyra-full', 'sa-full-1')", [gate]);
+    try {
+      const offered = (await form()).roles.find((r: any) => r.id === gate);
+      expect(offered, "still offered: a direct application is still taken").toBeTruthy();
+      expect(offered).toMatchObject({ full: true });
+      expect("held" in offered).toBe(false);
+      // CONTROL: the same holder giving 40% leaves room, and the role is not marked.
+      await q("UPDATE seat_applications SET answers = ? WHERE id = 'sa-full-1'", [JSON.stringify({ terms: { choice: "accept", note: "", answers: {}, commitmentPct: 40 } })]);
+      expect("full" in (await form()).roles.find((r: any) => r.id === gate)).toBe(false);
+    } finally {
+      await q("DELETE FROM org_role_assignments WHERE id = 'full-held-1'");
+      await q("DELETE FROM seat_applications WHERE id = 'sa-full-1'");
+    }
+  });
+
   it("a coming-soon role ADDED after the first is kept as an early application (the lead, 20 Nov 2026)", async () => {
     await q("UPDATE org_roles SET coming_soon = 1 WHERE id = ?", [well]);
     try {

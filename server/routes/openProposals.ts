@@ -92,6 +92,7 @@ import type { AppDeps } from "../lib/appDeps";
 import { post } from "../lib/comms/postOffice";
 import { effectiveLifecycle } from "../lib/modules";
 import { listOrgRoles } from "../lib/orgChart";
+import { rolesFullByCommitment } from "../lib/seatApplicationCloser";
 import { noSharedCache, readerLocale } from "../lib/contentTranslationRead";
 import { applicationRoleNames, offeredInLanguage, roleNamesInLanguage } from "../lib/roleWords";
 import { foundingSetupIn, inWords, journeyWordsFor, seasonGoalWordsFor } from "../lib/journeyWords";
@@ -437,6 +438,8 @@ export function register(app: Express, deps: Deps): void {
     // A link straight to it still takes an application, adopted only for when a place opens (audit B3).
     const taken = new Map<string, number>();
     for (const s of await liveSeatingsOf(pool, roles.map((r) => r.id))) taken.set(s.orgRoleId, (taken.get(s.orgRoleId) ?? 0) + 1);
+    // Full by its commitment (rehearsal finding 19): its holders already give the role's whole limit.
+    const fullByCommitment = await rolesFullByCommitment(pool, roles.map((r) => r.id)).catch(() => new Set<string>());
     return roles
       // A coming-soon role is offered, even while unlisted and before its card is complete, so the form can send its
       // link to the waitlist (the lead, 19 Nov 2026); an application naming it is kept as an early one (`notYetOpen`, 20 Nov 2026).
@@ -471,6 +474,9 @@ export function register(app: Express, deps: Deps): void {
         ...((taken.get(r.id) ?? 0) >= r.seats && r.recruiting !== true ? { held: true } : {}),
         // Every place taken and still recruiting: offered, marked "More players welcome" (production check of 1.3.24).
         ...((taken.get(r.id) ?? 0) >= r.seats && r.recruiting === true ? { stillRecruiting: true } : {}),
+        // Its holders already give its whole commitment (rehearsal finding 19): offered, and marked so the applicant
+        // knows. Adoption keeps its own limit check and its question to the person who adopts.
+        ...(fullByCommitment.has(r.id) && r.recruiting !== true && !((taken.get(r.id) ?? 0) >= r.seats) ? { full: true } : {}),
         payCeiling: ceilings.get(r.id)?.payCeiling ?? null,
         // The split in force (the card's own shares, else the village's), so the form offers it to adjust (the lead, 17 Nov 2026).
         // Shares only, never an amount: every card shows them already.
