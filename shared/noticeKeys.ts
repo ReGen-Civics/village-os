@@ -8,7 +8,7 @@
  * and hands them back, and the bell draws the key's words in the reader's language
  * (client/src/lib/noticeWords.ts), falling back to the stored English for any notice without them.
  *
- * VALUES ARE RAW: a count is a number, a day is "YYYY-MM-DD", a name is the name as written, a list is the array of
+ * VALUES ARE RAW: a count is a number, a day is "YYYY-MM-DD", a moment is an ISO instant (said as the day it falls on in the village's own time zone, which is stored with the notice: shared/noticeMoment.ts), a name is the name as written, a list is the array of
  * names (never joined by the server: the reader's language joins them, shared/noticeList.ts). The client formats
  * them for the reader. Each key lists its values and what kind each is.
  *
@@ -33,6 +33,7 @@
 import { AREA_NOTICE_KEYS } from "./noticeAreas";
 import type { NoticeKeyDef, NoticeValueKind } from "./noticeKeyDefs";
 import { cleanNames } from "./noticeList";
+import { cleanMoment, cleanZone } from "./noticeMoment";
 
 export type { NoticeKeyDef, NoticeValueKind };
 
@@ -52,8 +53,8 @@ export const NOTICE_KEYS = { ...HAND_NOTICE_KEYS, ...AREA_NOTICE_KEYS } as const
 export type NoticeKey = keyof typeof NOTICE_KEYS;
 export type NoticeParams = Readonly<Record<string, string | number | readonly string[]>>;
 
-/** The type a value of each kind has in a producer's `params`: a count is a number, a list is an array of names, a name and a day are text. */
-type ValueOf<K> = K extends "count" ? number : K extends "list" | "commaList" ? readonly string[] : string;
+/** The type a value of each kind has in a producer's `params`: a count is a number, a list is an array of names, a moment is an ISO instant (text or a Date), a name and a day are text. */
+type ValueOf<K> = K extends "count" ? number : K extends "list" | "commaList" ? readonly string[] : K extends "moment" ? string | Date : string;
 
 /** The params one key takes, exactly: each value the key names, of the type its kind says. A producer that passes a number for a name, or leaves a value out, does not compile. */
 export type NoticeParamsOf<K extends NoticeKey> = { readonly [N in keyof (typeof NOTICE_KEYS)[K]["values"]]: ValueOf<(typeof NOTICE_KEYS)[K]["values"][N]> };
@@ -69,6 +70,8 @@ export interface StoredNoticeWords {
   key: NoticeKey;
   params: NoticeParams;
   own: NoticePart[];
+  /** The village's time zone when the notice was made, stored with a key that has a `moment` value (shared/noticeMoment.ts); absent for every other key. */
+  zone?: string;
 }
 
 /** The longest a text value may be and still be stored with the words (a ballot's title is clipped to this when it is made). */
@@ -118,6 +121,11 @@ export function cleanParams(key: NoticeKey, params: unknown, joined = false): No
     } else if (kind === "day") {
       if (typeof v !== "string" || !DAY.test(v)) return null;
       out[name] = v;
+    } else if (kind === "moment") {
+      // An instant, kept as one normalised ISO string: a date with no time or offset, a day that does not exist, or any other text stores no words.
+      const at = cleanMoment(v);
+      if (at === null) return null;
+      out[name] = at;
     } else {
       // A value is never CLIPPED: a note cut at 200 characters would read as the whole note in the translated bell, so a longer one stores
       // no words and the stored English, which is whole, stands.
@@ -128,16 +136,26 @@ export function cleanParams(key: NoticeKey, params: unknown, joined = false): No
   return out;
 }
 
+/** Whether a key has a value that is an instant, so its words are stored with the village's time zone. */
+export function hasMoment(key: NoticeKey): boolean {
+  return (Object.values(NOTICE_KEYS[key].values) as NoticeValueKind[]).includes("moment");
+}
+
 /**
  * The JSON `insertNotification` stores, or null when there is nothing sound to store: an unknown key, a value
  * missing or of the wrong kind, a notice of another type, or a result too long. Null always means the English
  * stands alone, which is what a notice without words has always been.
  */
-export function noticeWordsJson(type: string, ref: NoticeWordsRef | null | undefined, storedTitle: string, own: readonly NoticePart[]): string | null {
+export function noticeWordsJson(type: string, ref: NoticeWordsRef | null | undefined, storedTitle: string, own: readonly NoticePart[], zone?: string | null): string | null {
   if (!ref || !isNoticeKey(ref.key) || NOTICE_KEYS[ref.key].type !== type) return null;
   const params = cleanParams(ref.key, ref.params as unknown);
   if (!params) return null;
-  const json = JSON.stringify({ key: ref.key, params, own: Array.from(new Set(own)), title: storedTitle });
+  // A key with a moment is stored WITH the village's time zone (the one the producer's English was written in), so the notice means the same
+  // day to everyone and a later change of the village's zone never moves it. No zone, or one the runtime does not know, stores no words.
+  const zoned = hasMoment(ref.key);
+  const z = zoned ? cleanZone(zone) : null;
+  if (zoned && !z) return null;
+  const json = JSON.stringify({ key: ref.key, params, own: Array.from(new Set(own)), title: storedTitle, ...(z ? { zone: z } : {}) });
   return json.length <= NOTICE_WORDS_MAX ? json : null;
 }
 
@@ -157,6 +175,8 @@ export function readNoticeWords(raw: unknown, title: string, type: string): Stor
   if (!w || typeof w !== "object" || w.title !== title || !isNoticeKey(w.key) || NOTICE_KEYS[w.key as NoticeKey].type !== type) return null;
   const params = cleanParams(w.key, w.params, true);
   if (!params) return null;
+  const zone = hasMoment(w.key) ? cleanZone(w.zone) : null;
+  if (hasMoment(w.key) && !zone) return null;
   const own = Array.isArray(w.own) ? (w.own.filter((p: unknown) => p === "title" || p === "body") as NoticePart[]) : [];
-  return { key: w.key, params, own };
+  return { key: w.key, params, own, ...(zone ? { zone } : {}) };
 }

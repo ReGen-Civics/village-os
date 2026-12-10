@@ -35,6 +35,7 @@ import { STAYS_NOTICE_WORDS } from "./stays";
 import { TASK_NOTICE_WORDS } from "./task";
 import { TERM_NOTICE_WORDS } from "./term";
 import { THANKS_NOTICE_WORDS } from "./thanks";
+import { VOTE_NOTICE_WORDS } from "./vote";
 import { WAITING_NOTICE_WORDS } from "./waiting";
 
 export const AREA_NOTICE_WORDS = {
@@ -71,5 +72,6 @@ export const AREA_NOTICE_WORDS = {
   ...TASK_NOTICE_WORDS,
   ...TERM_NOTICE_WORDS,
   ...THANKS_NOTICE_WORDS,
+  ...VOTE_NOTICE_WORDS,
   ...WAITING_NOTICE_WORDS,
 } as const;

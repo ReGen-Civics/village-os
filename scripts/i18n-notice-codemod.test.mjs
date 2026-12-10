@@ -6,7 +6,7 @@
  * Run: node scripts/i18n-notice-codemod.test.mjs
  */
 import assert from "node:assert";
-import { applyInserts, areaOfType, importOnlyChange, insertAdminsFor, insertFor, leavesOf, nameOfExpression, planSite, slugOf, withoutAdminsPlumbing, withoutWords } from "./i18n-notice-codemod.mjs";
+import { applyInserts, areaOfType, importOnlyChange, insertAdminsFor, insertFor, leavesOf, nameOfExpression, planSite, slugOf, withoutAdminsPlumbing, withoutMomentPlumbing, withoutWords } from "./i18n-notice-codemod.mjs";
 import { scanNoticeSites } from "./lib/noticeSites.mjs";
 
 const one = (text) => scanNoticeSites(text, "server/lib/x.ts").sites[0];
@@ -159,6 +159,42 @@ assert.equal(planSite(one('notify({ userId: u, type: "stays", title: "A title", 
   const worded = plus(base, 'import { cutText } from "../../shared/sessionTasks";').replace("link: \"/x\",", 'link: "/x", words: { key: "session.taskBack", params: { text: cutText(step.text, 80) } },');
   assert.deepEqual(importOnlyChange(withoutWords(base, "server/lib/x.ts"), withoutWords(worded, "server/lib/x.ts")), { ok: true });
   assert.equal(importOnlyChange(withoutWords(base, "server/lib/x.ts"), withoutWords(worded.replace('"./notify"', '"./notifier"'), "server/lib/x.ts")).ok, false);
+}
+
+// A whole-roll notice (notifyRoll(ballot, { type, title, body, keySuffix, words })) carries its `words` like any producer: the checker sets them aside, and a changed word beside them fails.
+{
+  const roll = (extra, title = "The village is asked: ${title}") =>
+    'void notifyRoll(b, {\n  type: "ballot_opened",\n  title: `' + title + '`,\n  body: `Voting is open until ${deadlineInVillage(b.closesAt)}.`,\n  keySuffix: "open",' + extra + "\n});";
+  const plain = roll("");
+  const worded = roll('\n  words: { key: "vote.badgeAsked", params: { title, closes: b.closesAt } },');
+  assert.equal(scanNoticeSites(worded, "server/routes/x.ts").sites[0].shape, "roll");
+  assert.equal(withoutWords(worded, "server/routes/x.ts"), withoutWords(plain, "server/routes/x.ts"));
+  assert.equal(withoutWords(worded, "server/routes/x.ts"), plain);
+  assert.notEqual(withoutWords(roll("", "The village is asked about: ${title}"), "server/routes/x.ts"), withoutWords(plain, "server/routes/x.ts"));
+  assert.notEqual(withoutWords(worded.replace("Voting is open until", "Voting closes"), "server/routes/x.ts"), withoutWords(plain, "server/routes/x.ts"));
+}
+
+// The plumbing a moment needs (the zone handed to the notify spine) is set aside, and nothing else is.
+{
+  const notifySrc = [
+    "  noticeWords?(): { words: NoticeWords; vars: Readonly<Record<string, string>> };",
+    "  /**",
+    "   * The village's IANA time zone, stored with the words of a notice that names a moment (shared/noticeMoment.ts), so the notice means the same",
+    "   * day to everyone.",
+    "   */",
+    "  timezone?(): string;",
+    "}",
+    "words = noticeWordsJson(input.type, input.words, storedTitle, villageOwn, deps.timezone?.());",
+  ].join("\n");
+  const plainNotify = ["  noticeWords?(): { words: NoticeWords; vars: Readonly<Record<string, string>> };", "}", "words = noticeWordsJson(input.type, input.words, storedTitle, villageOwn);"].join("\n");
+  assert.equal(withoutMomentPlumbing(notifySrc), plainNotify);
+  // A zone that is not the village's, or any other change to the call, is not set aside.
+  assert.notEqual(withoutMomentPlumbing(notifySrc.replace("deps.timezone?.()", '"UTC"')), plainNotify);
+  assert.notEqual(withoutMomentPlumbing(notifySrc.replace("input.type, input.words", "input.type, null")), plainNotify);
+  const deps = ["  noticeWords: () => ({ words: w }),", "  // The zone a notice that names a moment is stored with: the SAME function.", "  timezone: () => villageTimezone(),", "};"].join("\n");
+  const plainDeps = ["  noticeWords: () => ({ words: w }),", "};"].join("\n");
+  assert.equal(withoutMomentPlumbing(deps), plainDeps);
+  assert.notEqual(withoutMomentPlumbing(deps.replace("villageTimezone()", '"UTC"')), plainDeps);
 }
 
 // Names, areas, slugs.

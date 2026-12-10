@@ -11,6 +11,7 @@ import { NOTICE_KEYS, type NoticeKey, type NoticeParams, type NoticeValueKind, t
 import { AREA_NOTICE_MESSAGES } from "./noticeAreas";
 import { civilDayWords } from "./civilDay";
 import { formatNoticeList } from "./noticeList";
+import { momentWords } from "./noticeMoment";
 
 export interface NoticeMessage {
   message: string;
@@ -88,7 +89,12 @@ export function sayNotice(
     for (const [name, kind] of Object.entries(NOTICE_KEYS[w.key].values) as [string, NoticeValueKind][]) {
       const v = params[name];
       if (kind === "day") out[name] = civilDayWords(String(v), locale);
-      else if (kind === "list" || kind === "commaList") {
+      else if (kind === "moment") {
+        // The day in the VILLAGE's zone (stored with the notice), in the recipient's words; never the server's own zone or locale.
+        const said = momentWords(v, w.zone, locale);
+        if (said === null) throw new Error(`moment:${name}`);
+        out[name] = said;
+      } else if (kind === "list" || kind === "commaList") {
         // A row stored before the value became a list holds the text the server joined; it is said as stored.
         if (typeof v === "string") out[name] = v.trim();
         else if (Array.isArray(v)) out[name] = formatNoticeList(v, locale, kind);

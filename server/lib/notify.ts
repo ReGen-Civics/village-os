@@ -534,6 +534,12 @@ export interface NotifyDeps {
    * producer's title as written.
    */
   noticeWords?(): { words: NoticeWords; vars: Readonly<Record<string, string>> };
+  /**
+   * The village's IANA time zone, stored with the words of a notice that names a moment (shared/noticeMoment.ts), so the notice means the same
+   * day to everyone and a later change of the zone never moves it. The host binds the SAME function the producers' English is written with
+   * (`villageTimezone`). Absent, or a zone the runtime does not know: such a notice stores no words and its English stands.
+   */
+  timezone?(): string;
 }
 
 export interface NotifyResult {
@@ -576,7 +582,7 @@ export async function insertNotification(deps: NotifyDeps, input: NotifyInput): 
   // The words beside the English, carrying the title they were stored with (shared/noticeKeys.ts). Null stores none.
   let words: string | null = null;
   try {
-    words = noticeWordsJson(input.type, input.words, storedTitle, villageOwn);
+    words = noticeWordsJson(input.type, input.words, storedTitle, villageOwn, deps.timezone?.());
   } catch {
     /* the English stands alone */
   }

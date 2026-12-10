@@ -776,6 +776,19 @@ export function importOnlyChange(a, b, rel = "x.ts") {
   return { ok: true };
 }
 
+/**
+ * The plumbing that lets a notice carry a `moment` (shared/noticeMoment.ts), set aside the same way: the village's time zone handed to the notify
+ * spine (a `timezone` dependency in server/index.ts, its declaration and its one use in server/lib/notify.ts). It adds a value the notice stores
+ * nothing from unless a key names a moment, and a wrongly wired zone is held by server/noticeWords.db.test.ts, which stores a moment under it.
+ * Any other changed line still fails the check.
+ */
+export function withoutMomentPlumbing(text) {
+  return text
+    .replace(/^[ \t]*\/\/ The zone a notice that names a moment is stored with:[^\n]*\n[ \t]*timezone: \(\) => villageTimezone\(\),\n/m, "")
+    .replace(/\n  \/\*\*\n   \* The village's IANA time zone, stored with the words of a notice that names a moment[\s\S]*?\*\/\n  timezone\?\(\): string;/, "")
+    .replace(", villageOwn, deps.timezone?.());", ", villageOwn);");
+}
+
 export function verify(ref) {
   const git = (args) => execFileSync("git", ["-C", ROOT, ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   const base = git(["merge-base", "HEAD", ref]).trim();
@@ -792,8 +805,8 @@ export function verify(ref) {
       continue;
     }
     const now = fs.readFileSync(path.join(ROOT, rel), "utf8");
-    const a = withoutAdminsPlumbing(withoutTypeEdits(withoutWords(old.replace(/\r\n/g, "\n"), rel)));
-    const b = withoutAdminsPlumbing(withoutTypeEdits(withoutWords(now.replace(/\r\n/g, "\n"), rel)));
+    const a = withoutMomentPlumbing(withoutAdminsPlumbing(withoutTypeEdits(withoutWords(old.replace(/\r\n/g, "\n"), rel))));
+    const b = withoutMomentPlumbing(withoutAdminsPlumbing(withoutTypeEdits(withoutWords(now.replace(/\r\n/g, "\n"), rel))));
     checked++;
     if (a !== b) {
       const d = importOnlyChange(a, b, rel);

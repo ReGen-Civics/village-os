@@ -263,6 +263,7 @@ export function register(app: Express, deps: Deps): void {
       keySuffix: "open",
       except: [openedBy],
       roll: opened.electorate,
+      words: { key: "vote.suggestedChange", params: { closes: opened.ballot.closesAt } },
     });
     res.json({ success: true, ...extra, ballot: { id: opened.ballot.id, closesAt: opened.ballot.closesAt } });
   }
