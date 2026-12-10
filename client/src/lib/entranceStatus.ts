@@ -40,18 +40,7 @@ export function gateHinted(): boolean {
 export async function pastTheEntrance(): Promise<boolean> {
   if (!gateHinted()) return true;
   const status = await readEntranceStatus();
-  return !!status && (!status.required || (status.entered && status.look?.over !== true));
-}
-
-/**
- * Whether this device is a visitor whose address is proved (shared/visitorProfile.ts), the only reader
- * `GET /api/visitor/me` answers; everybody else is refused 401. False with no entrance kept, since no visitor
- * profile exists then, and false when the status cannot be read.
- */
-export async function isVerifiedVisitor(): Promise<boolean> {
-  if (!gateHinted()) return false;
-  const status = await readEntranceStatus();
-  return !!status?.verifiedVisitor;
+  return !!status && (!status.required || (status.entered && !status.look?.over));
 }
 
 /**

@@ -17,8 +17,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchGameMe, type GameMe } from "@/lib/gameApi";
 import { onProfileRefresh } from "@/lib/profileRefresh";
-import { isVerifiedVisitor } from "@/lib/entranceStatus";
-import { civilDay, visitorFacts, yourPathAll, VISITOR_APPLICATIONS_PATH, type PathAnswer, type PathMilestone, type ProposalFacts } from "@shared/yourPath";
+import { civilDay, visitorFacts, yourPathAll, type PathAnswer, type PathMilestone, type ProposalFacts } from "@shared/yourPath";
 
 export interface PathView extends PathAnswer {
   today: string;
@@ -31,10 +30,9 @@ export interface PathView extends PathAnswer {
 const TTL_MS = 30_000;
 let cache: { at: number; path: PathView | null } | null = null;
 
-/** For tests, and for a page that knows the path just moved. */
+/** For tests, and for a page that knows the path just moved. A visitor's own read forgets itself (lib/visitorPathRead.ts). */
 export function clearPathCache(): void {
   cache = null;
-  visitorCache = null;
 }
 
 /** Hand the cache a payload a page already fetched, so the strip does not ask again. */
@@ -47,28 +45,6 @@ export function visitorPath(now: Date = new Date(), proposals: ProposalFacts[] =
   return { ...all[0], today: civilDay(now, "UTC"), also: all.slice(1), dates: {}, visitor: true };
 }
 
-/**
- * A visitor's confirmed applications, as the path reads them (the lead's Q3, 7 Dec 2026). Only a visitor whose address
- * is proved has a profile to read; anybody else is answered 401 and has none. Each is followed on the visitor's own
- * list, so its page is that list.
- */
-export function visitorProposals(profile: { applications?: Array<{ id?: unknown; status?: unknown }> } | null | undefined): ProposalFacts[] {
-  return (profile?.applications ?? [])
-    .filter((a) => a && typeof a.id === "string" && a.status === "confirmed")
-    .map((a) => ({ ref: String(a.id), statusHref: VISITOR_APPLICATIONS_PATH, status: "confirmed" as const, step: null, by: null, withRole: null, termsToAnswer: false, invite: null, ownAccountAtAdoption: false, nextSeason: null }));
-}
-
-let visitorCache: { at: number; proposals: ProposalFacts[] } | null = null;
-
-async function readVisitorProposals(): Promise<ProposalFacts[]> {
-  if (visitorCache && Date.now() - visitorCache.at < TTL_MS) return visitorCache.proposals;
-  // Asked only of a visitor whose address is proved (the lead, 10 Dec 2026): every other signed-out reader is answered
-  // 401, and the QA probe of 9 Dec found that refusal in the console of every page, from the path line above it.
-  const res = (await isVerifiedVisitor()) ? await fetch("/api/visitor/me", { credentials: "same-origin" }) : null;
-  const proposals = res?.ok ? visitorProposals(((await res.json().catch(() => null)) as { profile?: any } | null)?.profile) : [];
-  visitorCache = { at: Date.now(), proposals };
-  return proposals;
-}
 
 /** The reader's path, or null while it is not known yet (and for a member on a server older than the path). */
 export function usePath(): PathView | null {
@@ -93,7 +69,10 @@ export function usePathState(): { path: PathView | null; known: boolean } {
       // The clock's answer at once, then the visitor's own confirmed applications when their address is proved.
       setPath(visitorPath());
       let here = true;
-      void readVisitorProposals()
+      // The visitor's own read is its own small chunk (lib/visitorPathRead.ts), loaded signed out only: the front door's
+      // first view has no room for it (scripts/route-first-view.json).
+      void import("./visitorPathRead")
+        .then((m) => m.readVisitorProposals())
         .then((proposals) => {
           if (here && proposals.length) setPath(visitorPath(new Date(), proposals));
         })
