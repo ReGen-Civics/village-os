@@ -5033,6 +5033,11 @@ msgctxt "GameMechanics, button"
 msgid "Open the village vote"
 msgstr "Open the village vote"
 
+#: client/src/lib/noticeAreas/venture.ts
+msgctxt "notice venture, title"
+msgid "{ventureLabel} asks to redeem {credits} {tokenName} for {grossText}"
+msgstr "{ventureLabel} asks to redeem {credits} {tokenName} for {grossText}"
+
 #. placeholder {0}: theme.fontLicenceAck.by
 #. placeholder {1}: theme.fontLicenceAck.at.slice(0, 10)
 #: client/src/components/TypographyPanel.tsx
@@ -63268,6 +63273,11 @@ msgctxt "Admin, moon close, refusal when the village cannot be asked"
 msgid "The village could not be asked."
 msgstr "The village could not be asked."
 
+#: client/src/lib/noticeAreas/badge.ts
+msgctxt "notice badge, title"
+msgid "Badge earned: Lines found"
+msgstr "Badge earned: Lines found"
+
 #: client/src/components/setupGame/JourneyView.tsx
 msgctxt "JourneyView, a guild whose keys all grow in the platform layers"
 msgid "Everything it needs grows in the platform layers above. Its settings and content live on <0>its own page</0>."
@@ -73033,6 +73043,11 @@ msgstr "The roles whose holders are sent a submitted role proposal to read and a
 msgctxt "the bell: several notices of one kind batched into a line, kind quest_pulled_back"
 msgid "{n} pieces of work were taken back."
 msgstr "{n} pieces of work were taken back."
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Your suggestion is applied."
+msgstr "Your suggestion is applied."
 
 #: client/src/components/profile/TheVessel.tsx
 msgctxt "the vessel, give button while sending"
@@ -86825,6 +86840,11 @@ msgctxt "MemberAdminView, p"
 msgid "No role's term is ending soon."
 msgstr "No role's term is ending soon."
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Nothing was minted and the grant is still waiting."
+msgstr "Nothing was minted and the grant is still waiting."
+
 #: client/src/pages/Characters.tsx
 msgctxt "characters page"
 msgid "Your roots did not load, so nothing here is the whole story."
@@ -90630,6 +90650,11 @@ msgctxt "server message: agent profile"
 msgid "The tier must be private, assistant, or members"
 msgstr "The tier must be private, assistant, or members"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Nothing changed, and your suggestion is waiting again."
+msgstr "Nothing changed, and your suggestion is waiting again."
+
 #: client/src/lib/serverWords/families/character.ts
 msgctxt "server message: character portraits"
 msgid "There is nothing on that path to take back."
@@ -92358,6 +92383,11 @@ msgstr "Setting housing numbers is an appointment"
 msgctxt "module introductions, description"
 msgid "Members say in plain words what they seek, confirm offers the village already knows about them, and receive a few good introductions a week. A match is a proposal with its reasoning attached; both people say yes separately before one conversation opens."
 msgstr "Members say in plain words what they seek, confirm offers the village already knows about them, and receive a few good introductions a week. A match is a proposal with its reasoning attached; both people say yes separately before one conversation opens."
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Nothing on the chart changed. The draft is still open, and it can go to the village again."
+msgstr "Nothing on the chart changed. The draft is still open, and it can go to the village again."
 
 #: client/src/pages/Quests.tsx
 #~ msgctxt "quests board: the line that names the two rewards"
@@ -98820,6 +98850,11 @@ msgstr "stay credits"
 msgctxt "ArrangeBar, p"
 msgid "Move a circle without dragging"
 msgstr "Move a circle without dragging"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Nothing was minted. The grant is declined."
+msgstr "Nothing was minted. The grant is declined."
 
 #: client/src/components/proposals/ChangeCard.tsx
 msgctxt "proposed changes: agenda item kind"
@@ -127081,6 +127116,11 @@ msgctxt "Quests, a"
 msgid "<0/>Join a Community Call"
 msgstr "<0/>Join a Community Call"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The change is on the chart now."
+msgstr "The change is on the chart now."
+
 #: client/src/components/budgets/BudgetEditor.tsx
 msgctxt "budget line field"
 msgid "Period"
@@ -137187,6 +137227,11 @@ msgctxt "YourCompanions, p"
 msgid "{0} has no key in this village yet, so companions cannot talk in their own words."
 msgstr "{0} has no key in this village yet, so companions cannot talk in their own words."
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The grant is minted."
+msgstr "The grant is minted."
+
 #: client/src/pages/Contribute.tsx
 msgctxt "payments page, checkout was refused with no sentence"
 msgid "Could not start that"
@@ -138653,6 +138698,11 @@ msgstr "{cameCount} get the recap, {missedCount} get it with your note for peopl
 msgctxt "server message: library"
 msgid "\"{name}\" is reserved for a role ({requiresRole})"
 msgstr "\"{name}\" is reserved for a role ({requiresRole})"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Nothing changed."
+msgstr "Nothing changed."
 
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable entrance.brevo_list_id, label"

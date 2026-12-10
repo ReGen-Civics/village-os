@@ -5977,6 +5977,12 @@ msgctxt "GameMechanics, button"
 msgid "Open the village vote"
 msgstr "Abrir la votación de la aldea"
 
+# needs-native-review: hard-coded English made translatable (notice10b1), 7 Dec 2026
+#: client/src/lib/noticeAreas/venture.ts
+msgctxt "notice venture, title"
+msgid "{ventureLabel} asks to redeem {credits} {tokenName} for {grossText}"
+msgstr "{ventureLabel} pide canjear {credits} {tokenName} por {grossText}"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: theme.fontLicenceAck.by
 #. placeholder {1}: theme.fontLicenceAck.at.slice(0, 10)
@@ -74984,6 +74990,12 @@ msgctxt "Admin, moon close, refusal when the village cannot be asked"
 msgid "The village could not be asked."
 msgstr "No se pudo preguntar a la aldea."
 
+# needs-native-review: hard-coded English made translatable (notice10b1), 7 Dec 2026
+#: client/src/lib/noticeAreas/badge.ts
+msgctxt "notice badge, title"
+msgid "Badge earned: Lines found"
+msgstr "Insignia ganada: Líneas encontradas"
+
 # needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
 #: client/src/components/setupGame/JourneyView.tsx
 msgctxt "JourneyView, a guild whose keys all grow in the platform layers"
@@ -86566,6 +86578,12 @@ msgstr "Los roles cuyas personas titulares reciben una propuesta de rol enviada 
 msgctxt "the bell: several notices of one kind batched into a line, kind quest_pulled_back"
 msgid "{n} pieces of work were taken back."
 msgstr "Se recuperaron {n} trabajos."
+
+# needs-native-review: hard-coded English made translatable (notice10b1), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Your suggestion is applied."
+msgstr "Su sugerencia se aplicó."
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/profile/TheVessel.tsx
@@ -102909,6 +102927,12 @@ msgctxt "MemberAdminView, p"
 msgid "No role's term is ending soon."
 msgstr "Ningún período de rol termina pronto."
 
+# needs-native-review: hard-coded English made translatable (notice10b1), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Nothing was minted and the grant is still waiting."
+msgstr "No se acuñó nada y la concesión sigue esperando."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Characters.tsx
 msgctxt "characters page"
@@ -107409,6 +107433,12 @@ msgctxt "server message: agent profile"
 msgid "The tier must be private, assistant, or members"
 msgstr "El nivel debe ser private, assistant o members"
 
+# needs-native-review: hard-coded English made translatable (notice10b1), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Nothing changed, and your suggestion is waiting again."
+msgstr "No cambió nada, y su sugerencia vuelve a esperar."
+
 # needs-native-review: hard-coded English made translatable (p2b-s6), 7 Dec 2026
 #: client/src/lib/serverWords/families/character.ts
 msgctxt "server message: character portraits"
@@ -109456,6 +109486,12 @@ msgstr "Fijar las cifras de vivienda es un nombramiento"
 msgctxt "module introductions, description"
 msgid "Members say in plain words what they seek, confirm offers the village already knows about them, and receive a few good introductions a week. A match is a proposal with its reasoning attached; both people say yes separately before one conversation opens."
 msgstr "Los miembros dicen con palabras sencillas lo que buscan, confirman las ofertas que la aldea ya conoce de ellos, y reciben unas pocas buenas presentaciones por semana. Una coincidencia es una propuesta con sus razones adjuntas; ambas personas dicen que sí por separado antes de que se abra una conversación."
+
+# needs-native-review: hard-coded English made translatable (notice10b1), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Nothing on the chart changed. The draft is still open, and it can go to the village again."
+msgstr "No cambió nada en el organigrama. El borrador sigue abierto y puede volver a la aldea."
 
 # needs-native-review: glossary tooltips, 25 Nov 2026
 #: client/src/pages/Quests.tsx
@@ -117121,6 +117157,12 @@ msgstr "créditos de estadía"
 msgctxt "ArrangeBar, p"
 msgid "Move a circle without dragging"
 msgstr "Mover un círculo sin arrastrar"
+
+# needs-native-review: hard-coded English made translatable (notice10b1), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Nothing was minted. The grant is declined."
+msgstr "No se acuñó nada. La concesión se declinó."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/proposals/ChangeCard.tsx
@@ -150676,6 +150718,12 @@ msgctxt "Quests, a"
 msgid "<0/>Join a Community Call"
 msgstr "<0/>Unirse a una llamada comunitaria"
 
+# needs-native-review: hard-coded English made translatable (notice10b1), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The change is on the chart now."
+msgstr "El cambio ya está en el organigrama."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/budgets/BudgetEditor.tsx
 msgctxt "budget line field"
@@ -162625,6 +162673,12 @@ msgctxt "YourCompanions, p"
 msgid "{0} has no key in this village yet, so companions cannot talk in their own words."
 msgstr "{0} todavía no tiene clave en esta aldea, así que los compañeros no pueden hablar con sus propias palabras."
 
+# needs-native-review: hard-coded English made translatable (notice10b1), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "The grant is minted."
+msgstr "La concesión se acuñó."
+
 # needs-native-review: hard-coded English made translatable (m10), 7 Dec 2026
 #: client/src/pages/Contribute.tsx
 msgctxt "payments page, checkout was refused with no sentence"
@@ -164358,6 +164412,12 @@ msgstr "{cameCount} reciben el resumen, {missedCount} lo reciben con su nota par
 msgctxt "server message: library"
 msgid "\"{name}\" is reserved for a role ({requiresRole})"
 msgstr "\"{name}\" está reservado para un rol ({requiresRole})"
+
+# needs-native-review: hard-coded English made translatable (notice10b1), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Nothing changed."
+msgstr "No cambió nada."
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
