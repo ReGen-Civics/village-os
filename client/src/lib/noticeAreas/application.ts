@@ -25,8 +25,17 @@ export const APPLICATION_NOTICE_WORDS = {
   "application.conversationNudge": {
     title: msg({ message: "A conversation for {roles} has been open {days} days and is not written up yet", context: "notice application, title" }),
   },
+  "application.firstReplyDue": {
+    title: msg({ message: "A first reply is due for a proposal for {roles}", context: "notice application, title" }),
+  },
+  "application.firstReplyReminder": {
+    title: msg({ message: "A first reply is due tomorrow for {roles}", context: "notice application, title" }),
+  },
   "application.newInvitationAsked": {
     title: msg({ message: "An applicant for {roles} asked for a new invitation. Their first one expired.", context: "notice application, title" }),
+  },
+  "application.proposalStale": {
+    title: msg({ message: "A proposal for {roles} has not moved in 10 days", context: "notice application, title" }),
   },
   "application.referenceNudge": {
     title: msg({ message: "A reference for {roles} has waited {days} days for its follow-up", context: "notice application, title" }),
@@ -37,6 +46,12 @@ export const APPLICATION_NOTICE_WORDS = {
   },
   "application.referencesIn": {
     title: msg({ message: "References arrived for an application for {roles}. Claim the ones you will follow up.", context: "notice application, title" }),
+  },
+  "application.reviewDue": {
+    title: msg({ message: "An application for {roles} waits for our review: invite them to the conversations, or send the not-invited letter", context: "notice application, title" }),
+  },
+  "application.reviewReminder": {
+    title: msg({ message: "Our review is due tomorrow for an application for {roles}", context: "notice application, title" }),
   },
   "application.turnWaiting": {
     title: msg({ message: "{applicant} is waiting to talk with you for {minutes} minutes", context: "notice application, title" }),

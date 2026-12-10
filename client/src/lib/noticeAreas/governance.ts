@@ -48,6 +48,14 @@ export const GOVERNANCE_NOTICE_WORDS = {
     title: msg({ message: "{asker} asked you to co-sign a new village signing key", context: "notice governance, title" }),
     body: msg({ message: "The village has launched, so replacing the key other villages know this one by needs a second admin. Open Admin, Integrations to co-sign or decline it. If you did not expect this, decline it: an admin account may be in the wrong hands.", context: "notice governance, body" }),
   },
+  "governance.badgeVoteNotCarried": {
+    title: msg({ message: "The village did not carry this one: {title}", context: "notice governance, title" }),
+    body: msg({ message: "{outcomeNote}\n\nNothing has changed, and the village can ask again.", context: "notice governance, body" }),
+  },
+  "governance.badgeVoteTooFew": {
+    title: msg({ message: "Too few of the village voted: {title}", context: "notice governance, title" }),
+    body: msg({ message: "Nothing has changed. The ask can go to the village again whenever it is more gathered.", context: "notice governance, body" }),
+  },
   "governance.declinedNewVillageSigning": {
     title: msg({ message: "{name} declined the new village signing key", context: "notice governance, title" }),
     body: msg({ message: "The village keeps its current key. Ask again from Admin, Integrations if it still needs replacing.", context: "notice governance, body" }),
@@ -55,6 +63,18 @@ export const GOVERNANCE_NOTICE_WORDS = {
   "governance.delegateLeft": {
     title: msg({ message: "The member you handed your voice to has left the village", context: "notice governance, title" }),
     body: msg({ message: "Your delegation has ended, so you decide your own votes again. A vote they had cast for you on an open ballot is no longer cast, and you can cast your own before it closes.", context: "notice governance, body" }),
+  },
+  "governance.exportAuthorised": {
+    title: msg({ message: "The village has authorised one copy of its database, for you to download", context: "notice governance, title" }),
+    body: msg({ message: "Download it from the decision page, once, while you hold the steward role. Every member is told when it goes.", context: "notice governance, body" }),
+  },
+  "governance.exportCarried": {
+    title: msg({ message: "The village carried this: {title}", context: "notice governance, title" }),
+    body: msg({ message: "The steward it names may now download one copy.", context: "notice governance, body" }),
+  },
+  "governance.exportNotAuthorised": {
+    title: msg({ message: "The village did not authorise this export: {title}", context: "notice governance, title" }),
+    body: msg({ message: "Nothing leaves.", context: "notice governance, body" }),
   },
   "governance.grantCarried": {
     title: msg({ message: "The village carried this: {title}", context: "notice governance, title" }),

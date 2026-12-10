@@ -607,6 +607,27 @@ describe("the gate fails by name on a changed word (controls)", () => {
     expect(swapped.join("\n")).toMatch(/the producer's title is "Too few of the village voted: \{title\}" but "governance\.orgDraftNotCarried" says "The village did not carry this one: \{title\}"/);
   });
 
+  // A WRAPPER THAT PICKS THE NOTICE'S TYPE FROM ITS OWN PARAMETERS (`applicationReview.tell(kind, title, key, ref)`) sends the type each CALL names, so a key is held to the type of
+  // the call that carries it, and the helpers a call builds its title with are held by proofs.
+  it("reads the review clock's calls with the type each names, and passes the other four wrappers as written", () => {
+    for (const rel of ["server/lib/applicationReview.ts", "server/lib/badgeGrantCloser.ts", "server/lib/exportVotes.ts", "server/routes/changeRequests.ts"]) expect(realProblems(rel), rel).toEqual([]);
+  });
+
+  it("FAILS a stale-proposal key sent as a first-reply reminder (the type each call names is the key's), and the two reminder keys swapped", () => {
+    const stale = '{ key: "application.proposalStale", params: { roles: names } }';
+    const due = '{ key: "application.reviewDue", params: { roles: names } }';
+    const swapped = realProblems("server/lib/applicationReview.ts", (t) => t.replace(stale, "@@").replace(due, stale).replace("@@", due));
+    expect(swapped.join("\n")).toMatch(/"application\.reviewDue" is a application_first_reply_due notice, but this producer sends type "application_stale"/);
+    const guards = realProblems("server/lib/applicationReview.ts", (t) => t.replace('{ key: "application.reviewReminder", params: { roles: names } } : { key: "application.firstReplyReminder"', '{ key: "application.firstReplyReminder", params: { roles: names } } : { key: "application.reviewReminder"'));
+    expect(guards.join("\n")).toMatch(/"application\.firstReplyReminder" is named under \(reviewed\) but its proof says \(!\(reviewed\)\)/);
+  });
+
+  it("FAILS a changed word in the badge vote's body, in the export vote's title and in a change request's body", () => {
+    expect(realProblems("server/lib/badgeGrantCloser.ts", (t) => t.replace("The ask can go to the village again whenever it is more gathered.", "The ask can go back to the village."))[0]).toMatch(/the producer's body is .* but "governance\.badgeVoteTooFew" says/);
+    expect(realProblems("server/lib/exportVotes.ts", (t) => t.replace("The village did not authorise this export", "The village refused this export"))[0]).toMatch(/the producer's title is "The village refused this export: \{title\}" but "governance\.exportNotAuthorised" says/);
+    expect(realProblems("server/routes/changeRequests.ts", (t) => t.replace("The review starts again with it.", "The review begins again."))[0]).toMatch(/the producer's body is "The review begins again\." but "change\.editTakenIn" says "The review starts again with it\."/);
+  });
+
   // A TITLE OR BODY THAT IS A NAME for a same-file const of English (`const title = ...`, `export const TOOK_EFFECT_BODY = "..."`) is read through the const, so the
   // gate holds the English the producer writes, not the name. A name for a call, a parameter or a `let` is still opaque.
   const CONST_TITLE = 'function f(r) { const title = `${r.award} library credit(s) for your donation, thank you`; notify({ userId: u, type: "library", title, link: "/library", dedupeKey: k, words: { key: "library.creditDonation", params: { award: r.award } } }); }';
