@@ -529,6 +529,7 @@ export function register(app: Express, deps: ExitDeps): void {
       title: kind === "involuntary" ? "A departure process has been opened with you" : "Your departure process has been opened",
       body: "The published exit policy describes each step. The stewards will walk it with you.",
       link: "/exit-policy", dedupeKey: `exit:${r.exit.id}:member`,
+      words: kind === "involuntary" ? { key: "exit.openedInvoluntary", params: {} } : { key: "exit.openedVoluntary", params: {} },
     });
     raiseCanvasRevisit("exit-opened");
     res.json({ success: true, exit: r.exit });

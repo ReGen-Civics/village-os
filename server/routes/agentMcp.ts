@@ -237,7 +237,7 @@ export function register(app: Express, deps: Deps): void {
             const asked = await askConfirmation(getPool(), { ...a, holderUserId: userId, tokenId: row.id, ttlMs: YES_GOOD_FOR_MS });
             if (asked.fresh && notify) {
               // The bell names no change: the holder reads it in Your work, where only they can.
-              await notify({ userId, type: "agent_confirm", title: "Your agent asks for your yes", body: "Nothing is written until you press Yes in Your work.", link: AGENT_CONFIRM_HREF, dedupeKey: `agent-confirm:${asked.row.id}` }).catch((e) => console.warn("[agent-mcp] the bell for a waiting yes did not ring", (e as Error)?.message));
+              await notify({ userId, type: "agent_confirm", title: "Your agent asks for your yes", body: "Nothing is written until you press Yes in Your work.", link: AGENT_CONFIRM_HREF, dedupeKey: `agent-confirm:${asked.row.id}`, words: { key: "agent.asksYes", params: {} } }).catch((e) => console.warn("[agent-mcp] the bell for a waiting yes did not ring", (e as Error)?.message));
             }
             return { id: asked.row.id, status: asked.row.status, expiresAt: asked.row.expiresAt };
           },

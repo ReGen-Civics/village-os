@@ -13,7 +13,15 @@
     "moon_review": "moon",
     "open_role_proposal_consent_ask": "role",
     "open_role_proposal_waiting": "role",
-    "open_role_proposal_decided": "role"
+    "open_role_proposal_decided": "role",
+    "mention": "forum",
+    "forum_reply": "forum",
+    "thread_activity": "forum",
+    "agent_confirm": "agent",
+    "agent_inbox": "agent",
+    "payments_alert": "payment",
+    "cash_paid": "cash",
+    "gratitude": "thanks"
   },
   "names": {
     "abandoned.skipped.length": "count",
@@ -42,7 +50,10 @@
     "applyResult.failed.length": "count",
     "o.daysOver": "count",
     "grantedHuman": "count",
-    "coolingHours": "count"
+    "coolingHours": "count",
+    "row.receipt_no": "count",
+    "order.receipt_no": "count",
+    "order.quantity": "count"
   },
   "slugs": {
     "A mechanics proposal went to Hypha for the vote: {title}": "mechanicsToHypha",
@@ -106,7 +117,8 @@
     "The village did not carry this one: {title} || {outcomeNote}\n\nThe village keeps this one for now.": "villageDidNotCarryReturn",
     "The village did not carry this one: {title} || {outcomeNote}\n\nThe village has the roles it had before, and this can be asked again.": "villageDidNotCarryDeclare",
     "The village did not carry this one: {title} || {outcomeNote}\n\nThe role is held by whoever held it before, and the village can ask again.": "villageDidNotCarrySeat",
-    "The village did not take this one on: {title} || {outcomeNote}\n\nThe power stays where it is, and the village can ask again.": "villageDidNotTakeTransfer"
+    "The village did not take this one on: {title} || {outcomeNote}\n\nThe power stays where it is, and the village can ask again.": "villageDidNotTakeTransfer",
+    "Your payments are open again": "openAgain"
   },
   "holds": {
     "payment | `Product grant FAILED after payment: ${row.produ": "r.error is the ledger's own English error text, passed as a value: a Spanish alert would carry English inside it. Stays pending.",
@@ -115,6 +127,10 @@
     "venture_redemption | `${title}, and nobody holds the redemption key, ": "`title` is a whole English sentence built above and passed as a value. Stays pending.",
     "submission | `${who} proposed a change to the village's email": "`about` is a dial label in English and `who` falls back to English words, passed as values. Stays pending.",
     "library | `The loan is open, and it is due back on ${r.due": "r.dueOn can be undefined where the producer is typed (markPickedUp's dueOn is optional): `words` would not compile, and the producer is not ours to retype",
-    "governance | `Today the village looks again at an agreement: ": "a.reviewAt is string | null where the producer is typed (the sweep filters it, the type does not know): `words` would not compile, and the producer is not ours to retype"
+    "governance | `Today the village looks again at an agreement: ": "a.reviewAt is string | null where the producer is typed (the sweep filters it, the type does not know): `words` would not compile, and the producer is not ours to retype",
+    "agent_inbox | \"Your agent inbox was switched off\"": "the body says a reason the drain writes in English (\"switched off after 5 failed deliveries in a row\"), a sentence passed as a value",
+    "quest_pulled_back | `${firstName(user.name)} took back their work on": "the producer's notify parameter does not name `words` (routes/questSteps.ts), so it needs a type import, which waits for the import-only rule in --verify",
+    "weight_changed | `Your voting weight allocation is now ${weight}`": "the body carries English built at run time (a mode sentence, \"no allocation\", \"A steward\") as values",
+    "venture_redemption | `${label} has waited ${week * 7} days to redeem ": "`what` is one joined English phrase (an amount, a token and a price), and the producer's notify parameter does not name `words`"
   }
 }

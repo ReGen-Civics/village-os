@@ -14,6 +14,7 @@ export const QUEST_NOTICE_KEYS = {
   "quest.claimTaken": { type: "quest_claimed", values: { title: "text" } },
   "quest.ideaDeclined": { type: "quest_idea_declined", values: {} },
   "quest.ideaOnBoard": { type: "quest_idea_on_board", values: {} },
+  "quest.submittedWork": { type: "quest_submitted", values: { name: "text", questTitle: "text" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const QUEST_NOTICE_MESSAGES = {
@@ -30,5 +31,9 @@ export const QUEST_NOTICE_MESSAGES = {
   },
   "quest.ideaOnBoard": {
     title: { message: "Your quest idea is on the board", context: "notice quest, title" },
+  },
+  "quest.submittedWork": {
+    title: { message: "{name} submitted work on {questTitle}", context: "notice quest, title" },
+    body: { message: "Read what they did and consent when you are ready. Value moves when a steward says so.", context: "notice quest, body" },
   },
 } as const satisfies Readonly<Record<keyof typeof QUEST_NOTICE_KEYS, NoticeKeyMessages>>;

@@ -11,12 +11,20 @@ import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const BADGE_NOTICE_KEYS = {
   "badge.definitionChanged": { type: "badge_definition_changed", values: { name: "text" } },
+  "badge.earned": { type: "badge", values: { name: "text" } },
+  "badge.grewFuller": { type: "badge", values: { name: "text" } },
   "badge.warningExpired": { type: "badge", values: { badgeName: "text" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const BADGE_NOTICE_MESSAGES = {
   "badge.definitionChanged": {
     title: { message: "What \"{name}\" carries has changed", context: "notice badge, title" },
+  },
+  "badge.earned": {
+    title: { message: "Badge earned: {name}", context: "notice badge, title" },
+  },
+  "badge.grewFuller": {
+    title: { message: "Your {name} badge grew fuller", context: "notice badge, title" },
   },
   "badge.warningExpired": {
     title: { message: "Your warning “{badgeName}” has expired, restrictions lifted", context: "notice badge, title" },

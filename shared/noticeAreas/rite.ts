@@ -11,10 +11,15 @@ import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const RITE_NOTICE_KEYS = {
   "rite.doorRequest": { type: "rite_door_request", values: { name: "text" } },
+  "rite.walkBeside": { type: "rite_buddy_paired", values: { name: "text" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const RITE_NOTICE_MESSAGES = {
   "rite.doorRequest": {
     title: { message: "{name} asked to join with your code", context: "notice rite, title" },
+  },
+  "rite.walkBeside": {
+    title: { message: "You walk beside {name}", context: "notice rite, title" },
+    body: { message: "Write them a first word.", context: "notice rite, body" },
   },
 } as const satisfies Readonly<Record<keyof typeof RITE_NOTICE_KEYS, NoticeKeyMessages>>;

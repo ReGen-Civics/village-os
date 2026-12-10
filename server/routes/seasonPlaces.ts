@@ -346,6 +346,7 @@ export function register(app: Express, deps: Deps): void {
           link: placeHref(place.seasonId),
           actorUserId: null,
           dedupeKey: `sp:${place.id}:waiting:${place.createdAt.replace(/\D/g, "").slice(0, 14)}:${holderId}`,
+          words: subject.kind === "member" ? { key: "season.placeWaitingMember", params: { season } } : { key: "season.placeWaitingNamed", params: { name: subject.name, season } },
         });
       }
       return res.json({ success: true, id: place.id, road, served: count, status: "proposed", waitsOn: "holder" });

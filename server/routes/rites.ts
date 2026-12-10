@@ -897,6 +897,7 @@ export function register(app: Express, deps: Deps): void {
       body: "Write them a first word.",
       link: "/rites#newcomers",
       dedupeKey: `rite-buddy:${newcomerId}:${buddyId}`,
+      words: { key: "rite.walkBeside", params: { name: first((newcomer as any).name) } },
     });
     res.json({ success: true });
   });
