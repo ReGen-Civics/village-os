@@ -46253,6 +46253,11 @@ msgctxt "moon recap: MY_MOON_WORDS: quiet"
 msgid "Quiet this moon"
 msgstr "Quiet this moon"
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Payment reversed: {productName} (receipt #{receiptNo}, {periodKey})"
+msgstr "Payment reversed: {productName} (receipt #{receiptNo}, {periodKey})"
+
 #: client/src/pages/GameMechanics.tsx
 msgctxt "GameMechanics, p"
 msgid "The mechanics couldn't be loaded just now. Reload to try again."
@@ -95743,6 +95748,11 @@ msgstr "Minting is disabled (ledger.admin_mint_cycle_cap is 0)"
 msgid "No season is loaded, so the blocks below are in canvas order. A season file names the blocks each week works on and puts them first. It never closes a block: every block stays open every week."
 msgstr "No season is loaded, so the blocks below are in canvas order. A season file names the blocks each week works on and puts them first. It never closes a block: every block stays open every week."
 
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Payment reversed: {productName} (receipt #{receiptNo}, {periodKey}). Nothing to claw back; this period was charged but never delivered"
+msgstr "Payment reversed: {productName} (receipt #{receiptNo}, {periodKey}). Nothing to claw back; this period was charged but never delivered"
+
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, token swapping, cap field"
 msgid "Swapped out / cycle"
@@ -126683,6 +126693,11 @@ msgstr "From"
 msgctxt "live session room: timeOver"
 msgid "{clock} over"
 msgstr "{clock} over"
+
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Payment reversed: {productName} (receipt #{receiptNo}, {periodKey}). {tokenAmount} {tokenSlug} clawed back"
+msgstr "Payment reversed: {productName} (receipt #{receiptNo}, {periodKey}). {tokenAmount} {tokenSlug} clawed back"
 
 #: client/src/pages/StructureReview.tsx
 msgctxt "StructureReview, summary"

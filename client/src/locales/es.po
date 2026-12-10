@@ -54791,6 +54791,12 @@ msgctxt "moon recap: MY_MOON_WORDS: quiet"
 msgid "Quiet this moon"
 msgstr "En calma esta luna"
 
+# needs-native-review: hard-coded English made translatable (notice13), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Payment reversed: {productName} (receipt #{receiptNo}, {periodKey})"
+msgstr "Pago revertido: {productName} (recibo #{receiptNo}, {periodKey})"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/GameMechanics.tsx
 msgctxt "GameMechanics, p"
@@ -113469,6 +113475,12 @@ msgstr "La emisión está desactivada (ledger.admin_mint_cycle_cap es 0)"
 msgid "No season is loaded, so the blocks below are in canvas order. A season file names the blocks each week works on and puts them first. It never closes a block: every block stays open every week."
 msgstr "No hay ninguna temporada cargada, así que los bloques de abajo siguen el orden del lienzo. Un archivo de temporada indica los bloques en que trabaja cada semana y los pone primero. Nunca cierra un bloque: cada bloque sigue abierto todas las semanas."
 
+# needs-native-review: hard-coded English made translatable (notice13), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Payment reversed: {productName} (receipt #{receiptNo}, {periodKey}). Nothing to claw back; this period was charged but never delivered"
+msgstr "Pago revertido: {productName} (recibo #{receiptNo}, {periodKey}). No hay nada que recuperar; este periodo se cobró pero nunca se entregó"
+
 # needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, token swapping, cap field"
@@ -150199,6 +150211,12 @@ msgstr "De"
 msgctxt "live session room: timeOver"
 msgid "{clock} over"
 msgstr "{clock} de más"
+
+# needs-native-review: hard-coded English made translatable (notice13), 7 Dec 2026
+#: client/src/lib/noticeAreas/alert.ts
+msgctxt "notice alert, title"
+msgid "Payment reversed: {productName} (receipt #{receiptNo}, {periodKey}). {tokenAmount} {tokenSlug} clawed back"
+msgstr "Pago revertido: {productName} (recibo #{receiptNo}, {periodKey}). Se recuperaron {tokenAmount} {tokenSlug}"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/StructureReview.tsx
