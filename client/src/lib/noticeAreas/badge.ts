@@ -20,6 +20,9 @@ export const BADGE_NOTICE_WORDS = {
   "badge.grewFuller": {
     title: msg({ message: "Your {name} badge grew fuller", context: "notice badge, title" }),
   },
+  "badge.linesFoundEarned": {
+    title: msg({ message: "Badge earned: Lines found", context: "notice badge, title" }),
+  },
   "badge.received": {
     title: msg({ message: "Badge received: {name}", context: "notice badge, title" }),
   },

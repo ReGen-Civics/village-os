@@ -1,6 +1,6 @@
 {
  "note": "Notice producers that still write English only, with no `words` (shared/noticeKeys.ts), recorded per file as `type | the first 48 characters of the title source`. This list only ever shrinks: a new notice ships with words (node scripts/i18n-notice-codemod.mjs), and a notice that gets words leaves the list. client/src/lib/noticeKeys.gate.test.ts fails on a producer that is not here and on an entry that no longer matches one. scripts/check-ratchet-baselines.mjs fails a number that rises. `unseen` counts, per file, the calls to a notification function whose notice the scanner does not read as a producer (the object is built elsewhere, or is a variable): a way a notice can ship without the gate seeing its English. It only shrinks too. Written by scripts/i18n-notice-codemod.mjs --apply.",
- "total": 124,
+ "total": 122,
  "files": {
   "server/index.ts": {
    "agent_inbox | \"Your agent inbox was switched off\"": 1,
@@ -42,7 +42,7 @@
    "type | title": 1
   },
   "server/lib/adminSuggestions.ts": {
-   "governance | title": 1
+   "governance | `A carried suggestion could not be applied: ${b.": 1
   },
   "server/lib/agentLeadApproval.ts": {
    "governance | AGENT_SAYS.notice(act, a.roleId ?? \"a role\", a.a": 1
@@ -128,7 +128,7 @@
    "message | input.titleFor(recipientId)": 1
   },
   "server/lib/mintRequests.ts": {
-   "governance | title": 1
+   "governance | `A carried grant could not be minted: ${b.title}": 1
   },
   "server/lib/moonProposal.ts": {
    "governance | `A settlement the village passed could not land:": 1
@@ -148,7 +148,7 @@
    "open_role_proposal_consent_ask | CONSENT_WORDS.askTitle(names)": 1
   },
   "server/lib/orgDraftDecide.ts": {
-   "governance | title": 1
+   "governance | `A carried change to the structure could not lan": 1
   },
   "server/lib/orgRedemptions.ts": {
    "venture_redemption | `${label} has waited ${week * 7} days to redeem ": 2
@@ -205,9 +205,6 @@
   "server/routes/exportVotes.ts": {
    "EXPORT_NOTICE_TYPE | title": 1
   },
-  "server/routes/geneKeys.ts": {
-   "badge | BADGE_TITLE": 1
-  },
   "server/routes/governanceWeights.ts": {
    "weight_changed | `Your voting weight allocation is now ${weight}`": 1
   },
@@ -225,7 +222,7 @@
   },
   "server/routes/orgRedemptions.ts": {
    "venture_redemption | `${title}, and nobody holds the redemption key, ": 1,
-   "venture_redemption | title": 2
+   "venture_redemption | title": 1
   },
   "server/routes/powerHands.ts": {
    "submission | said": 1

@@ -13,6 +13,7 @@ export const BADGE_NOTICE_KEYS = {
   "badge.definitionChanged": { type: "badge_definition_changed", values: { name: "text" } },
   "badge.earned": { type: "badge", values: { name: "text" } },
   "badge.grewFuller": { type: "badge", values: { name: "text" } },
+  "badge.linesFoundEarned": { type: "badge", values: {} },
   "badge.received": { type: "badge", values: { name: "text" } },
   "badge.warningExpired": { type: "badge", values: { badgeName: "text" } },
   "badge.warningPlaced": { type: "badge", values: { name: "text" } },
@@ -27,6 +28,9 @@ export const BADGE_NOTICE_MESSAGES = {
   },
   "badge.grewFuller": {
     title: { message: "Your {name} badge grew fuller", context: "notice badge, title" },
+  },
+  "badge.linesFoundEarned": {
+    title: { message: "Badge earned: Lines found", context: "notice badge, title" },
   },
   "badge.received": {
     title: { message: "Badge received: {name}", context: "notice badge, title" },

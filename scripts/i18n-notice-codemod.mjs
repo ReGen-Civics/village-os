@@ -396,6 +396,8 @@ export const leavesOf = (tree) => (tree.plan ? [tree.plan] : tree.arms.flatMap(l
  */
 export function planSite(site, config = {}) {
   if (site.words) return { status: "worded", reason: site.words.ok ? "worded" : "unreadable-words" };
+  // A call of a wrapper (`told(b, title, body, key, actorId)`) is keyed by hand, one key per call: its English is the caller's, its `words` the last argument.
+  if (site.shape === "wrapped") return { status: "listed", reason: "wrapper" };
   if (config.holds?.[pendingName(site)]) return { status: "listed", reason: "held" };
   if (site.shape === "admins" && site.call.aboutKind === "other") return { status: "listed", reason: "admins-about" };
   if (site.type === null) return { status: "listed", reason: "type-not-literal" };
@@ -518,6 +520,16 @@ export function withoutWords(text, rel) {
       }
       continue;
     }
+    if (s.shape === "wrapped") {
+      // A call of a wrapper: the `words` it passes last (the comma before it goes with it).
+      const call = findCallAt(sf, s.start);
+      const args = call.arguments;
+      const wi = s.wrapped.wordsIdx;
+      if (wi > 0 && wi === args.length - 1) spans.push([args[wi - 1].end, args[wi].end]);
+      continue;
+    }
+    // The wrapper itself: the `words` parameter it gained goes too (the property below hands it on).
+    if (s.wrapper) spans.push(s.wrapper.paramSpan);
     const obj = findObjectAt(sf, s.start);
     const props = obj.properties;
     const i = props.findIndex((p) => p.name?.getText(sf) === "words");
