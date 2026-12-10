@@ -19772,6 +19772,11 @@ msgctxt "village file import, who answered a decision"
 msgid "Village OS's default"
 msgstr "Village OS's default"
 
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Suggested by {suggester}, accepted by {accepter}."
+msgstr "Suggested by {suggester}, accepted by {accepter}."
+
 #. placeholder {0}: moonPhaseName(card.sky.moonPhase)
 #. placeholder {1}: SIGNS[card.sky.signs.Moon]
 #: client/src/components/sessionCard/PullACard.tsx
@@ -31043,6 +31048,11 @@ msgstr "A quest can ask 16 or 18, or no age at all."
 msgctxt "friday harvest, a priority with no answer yet"
 msgid "A seed, not read back yet"
 msgstr "A seed, not read back yet"
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "It binds from today, exactly as written. No review date is set."
+msgstr "It binds from today, exactly as written. No review date is set."
 
 #: client/src/components/seasonPlans/PlanCard.tsx
 msgctxt "season plan card: done when"
@@ -69865,6 +69875,11 @@ msgstr "Hub: not set"
 msgctxt "payments page, what a plan grants, once"
 msgid "Includes {0} {1}"
 msgstr "Includes {0} {1}"
+
+#: client/src/lib/noticeAreas/roll.ts
+msgctxt "notice roll, body"
+msgid "It binds from today, exactly as written. Its words name {reviewAt} as the day the village looks at it again, and on that day the village reminds every present member."
+msgstr "It binds from today, exactly as written. Its words name {reviewAt} as the day the village looks at it again, and on that day the village reminds every present member."
 
 #: client/src/pages/Journal.tsx
 msgctxt "Journal, p"
@@ -115605,6 +115620,11 @@ msgctxt "ArchetypesPanel, aria-label of the move down button"
 msgid "Move {label} down"
 msgstr "Move {label} down"
 
+#: client/src/lib/noticeAreas/roll.ts
+msgctxt "notice roll, body"
+msgid "It binds from today, exactly as written. No review date is set."
+msgstr "It binds from today, exactly as written. No review date is set."
+
 #: client/src/components/admin/dock/GuideDock.tsx
 #: client/src/components/journey/LaunchGuide.tsx
 msgctxt "launch guide tab"
@@ -132741,6 +132761,11 @@ msgstr "Every kind"
 msgctxt "admin gate story"
 msgid "The review's notes and scorecards were cleared, as the village keeps them only so long."
 msgstr "The review's notes and scorecards were cleared, as the village keeps them only so long."
+
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "It binds from today, exactly as written. Its words name {reviewAt} as the day the village looks at it again, and on that day the village reminds every present member."
+msgstr "It binds from today, exactly as written. Its words name {reviewAt} as the day the village looks at it again, and on that day the village reminds every present member."
 
 #: client/src/components/admin/TokensTab.tsx
 msgctxt "tokens tab, note when a profile name has no box to land in"

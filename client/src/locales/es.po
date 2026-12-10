@@ -23421,6 +23421,12 @@ msgctxt "village file import, who answered a decision"
 msgid "Village OS's default"
 msgstr "Valor predeterminado de Village OS"
 
+# needs-native-review: hard-coded English made translatable (notice11), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "Suggested by {suggester}, accepted by {accepter}."
+msgstr "Sugerido por {suggester}, aceptado por {accepter}."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: moonPhaseName(card.sky.moonPhase)
 #. placeholder {1}: SIGNS[card.sky.signs.Moon]
@@ -36793,6 +36799,12 @@ msgstr "Una misión puede pedir 16 o 18 años, o ninguna edad."
 msgctxt "friday harvest, a priority with no answer yet"
 msgid "A seed, not read back yet"
 msgstr "Una semilla, aún sin revisar"
+
+# needs-native-review: hard-coded English made translatable (notice11), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "It binds from today, exactly as written. No review date is set."
+msgstr "Obliga desde hoy, exactamente como está escrito. No se fijó una fecha de revisión."
 
 # needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
 #: client/src/components/seasonPlans/PlanCard.tsx
@@ -82807,6 +82819,12 @@ msgstr "Hub: sin definir"
 msgctxt "payments page, what a plan grants, once"
 msgid "Includes {0} {1}"
 msgstr "Incluye {0} {1}"
+
+# needs-native-review: hard-coded English made translatable (notice11), 7 Dec 2026
+#: client/src/lib/noticeAreas/roll.ts
+msgctxt "notice roll, body"
+msgid "It binds from today, exactly as written. Its words name {reviewAt} as the day the village looks at it again, and on that day the village reminds every present member."
+msgstr "Obliga desde hoy, exactamente como está escrito. Sus palabras señalan el {reviewAt} como el día en que la aldea vuelve a verlo, y ese día la aldea se lo recuerda a cada miembro presente."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Journal.tsx
@@ -137048,6 +137066,12 @@ msgctxt "ArchetypesPanel, aria-label of the move down button"
 msgid "Move {label} down"
 msgstr "Bajar {label}"
 
+# needs-native-review: hard-coded English made translatable (notice11), 7 Dec 2026
+#: client/src/lib/noticeAreas/roll.ts
+msgctxt "notice roll, body"
+msgid "It binds from today, exactly as written. No review date is set."
+msgstr "Obliga desde hoy, exactamente como está escrito. No se fijó una fecha de revisión."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/dock/GuideDock.tsx
 #: client/src/components/journey/LaunchGuide.tsx
@@ -157368,6 +157392,12 @@ msgstr ""
 msgctxt "admin gate story"
 msgid "The review's notes and scorecards were cleared, as the village keeps them only so long."
 msgstr "Las notas y fichas de la revisión se borraron, porque la aldea solo las guarda un tiempo."
+
+# needs-native-review: hard-coded English made translatable (notice11), 7 Dec 2026
+#: client/src/lib/noticeAreas/governance.ts
+msgctxt "notice governance, body"
+msgid "It binds from today, exactly as written. Its words name {reviewAt} as the day the village looks at it again, and on that day the village reminds every present member."
+msgstr "Obliga desde hoy, exactamente como está escrito. Sus palabras señalan el {reviewAt} como el día en que la aldea vuelve a verlo, y ese día la aldea se lo recuerda a cada miembro presente."
 
 # needs-native-review: hard-coded English made translatable (a03), 7 Dec 2026
 #: client/src/components/admin/TokensTab.tsx
