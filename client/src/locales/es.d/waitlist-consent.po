@@ -1,0 +1,5 @@
+# needs-native-review: waitlist tick starts ticked, the thank-you when it was unticked (usted), 2026-12-10
+#: client/src/components/roleCard/WaitlistForm.tsx
+msgctxt "coming-soon waitlist: after signing up without the tick"
+msgid "Thank you. Your details are saved. You unticked the box, so we will not write to you, even when the role opens."
+msgstr "Gracias. Sus datos están guardados. Usted desmarcó la casilla, así que no le escribiremos, ni siquiera cuando el rol abra."
