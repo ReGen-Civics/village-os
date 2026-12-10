@@ -223,5 +223,5 @@ node --import tsx scripts/rehearsal/roles-village.mjs --snapshot roles-snapshot.
   /roles, the card, the six-step form, the confirm link, the status page at every stage, the visitor profile, the
   invitation and the seated member's profile, at 1440 and 390. At each stage it photographs the proposal's page as
   each interviewer and the admin read it, after votes, comments, conversations, the circle's consent, different
-  terms and the decision. `<out>/walk/index.html` lays the pictures out; `walk.json` keeps each page's heading,
+  terms and the decision. `<out>/walk/index.html` lays the pictures out, and a JSON record beside it keeps each page's heading,
   console errors and failed requests.
