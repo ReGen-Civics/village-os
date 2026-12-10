@@ -11,25 +11,25 @@ import { msg } from "@lingui/core/macro";
 import type { APPLICATION_NOTICE_KEYS } from "@shared/noticeAreas/application";
 
 export const APPLICATION_NOTICE_WORDS = {
-  "application.conversationNudge": {
-    title: msg({ message: "A conversation for {roles} has been open {days} days and is not written up yet", context: "notice application, title" }),
-  },
-  "application.referenceNudge": {
-    title: msg({ message: "A reference for {roles} has waited {days} days for its follow-up", context: "notice application, title" }),
+  "application.arrived": {
+    title: msg({ message: "A proposal arrived for {roles}", context: "notice application, title" }),
+    body: msg({ message: "The circle will be asked once the conversations are written up.", context: "notice application, body" }),
   },
   "application.closingWarning": {
     title: msg({ message: "An application for {roles} closes in {days} days unless somebody decides it", context: "notice application, title" }),
   },
-  "application.turnWaiting": {
-    title: msg({ message: "{applicant} is waiting to talk with you for {minutes} minutes", context: "notice application, title" }),
-    body: msg({ message: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" }),
+  "application.conversationNotes": {
+    title: msg({ message: "New conversation notes on an application for {roles}", context: "notice application, title" }),
+    body: msg({ message: "Open the application to read them. They are never shown to the applicant.", context: "notice application, body" }),
   },
-  "application.turnWaitingAnon": {
-    title: msg({ message: "An applicant is waiting to talk with you for {minutes} minutes", context: "notice application, title" }),
-    body: msg({ message: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" }),
+  "application.conversationNudge": {
+    title: msg({ message: "A conversation for {roles} has been open {days} days and is not written up yet", context: "notice application, title" }),
   },
   "application.newInvitationAsked": {
     title: msg({ message: "An applicant for {roles} asked for a new invitation. Their first one expired.", context: "notice application, title" }),
+  },
+  "application.referenceNudge": {
+    title: msg({ message: "A reference for {roles} has waited {days} days for its follow-up", context: "notice application, title" }),
   },
   "application.referencesAsked": {
     title: msg({ message: "References are asked for your application for {roles}", context: "notice application, title" }),
@@ -38,12 +38,12 @@ export const APPLICATION_NOTICE_WORDS = {
   "application.referencesIn": {
     title: msg({ message: "References arrived for an application for {roles}. Claim the ones you will follow up.", context: "notice application, title" }),
   },
-  "application.conversationNotes": {
-    title: msg({ message: "New conversation notes on an application for {roles}", context: "notice application, title" }),
-    body: msg({ message: "Open the application to read them. They are never shown to the applicant.", context: "notice application, body" }),
+  "application.turnWaiting": {
+    title: msg({ message: "{applicant} is waiting to talk with you for {minutes} minutes", context: "notice application, title" }),
+    body: msg({ message: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" }),
   },
-  "application.arrived": {
-    title: msg({ message: "A proposal arrived for {roles}", context: "notice application, title" }),
-    body: msg({ message: "The circle will be asked once the conversations are written up.", context: "notice application, body" }),
+  "application.turnWaitingAnon": {
+    title: msg({ message: "An applicant is waiting to talk with you for {minutes} minutes", context: "notice application, title" }),
+    body: msg({ message: "Book the conversation from the applicant's ask, then write your scorecard alone, against the role's criteria, before you read anyone else's.", context: "notice application, body" }),
   },
 } as const satisfies Readonly<Record<keyof typeof APPLICATION_NOTICE_KEYS, { title: MessageDescriptor; body?: MessageDescriptor }>>;

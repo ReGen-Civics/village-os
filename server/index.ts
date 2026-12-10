@@ -6291,7 +6291,7 @@ async function startServer() {
       await notify({
         userId: String(row.user_id), type: "payment",
         title: `Receipt #${row.receipt_no}: ${row.product_name}`,
-        link: "/contribute", dedupeKey: `pp:${purchaseId}:notify:${periodKey}`,
+        link: "/contribute", dedupeKey: `pp:${purchaseId}:notify:${periodKey}`, words: { key: "payment.receipt", params: { receiptNo: row.receipt_no, productName: row.product_name } },
       });
     }
   }
@@ -6474,7 +6474,7 @@ async function startServer() {
       await notify({
         userId: String(order.user_id), type: "exchange",
         title: `Receipt #${order.receipt_no}: ${order.quantity} ${order.token_slug} delivered`,
-        link: "/wallet", dedupeKey: `ord:${orderId}:notify`,
+        link: "/wallet", dedupeKey: `ord:${orderId}:notify`, words: { key: "exchange.receipt", params: { receiptNo: order.receipt_no, quantity: order.quantity, tokenSlug: order.token_slug } },
       });
     },
     reversal: async (orderId, event) => {
@@ -9312,7 +9312,7 @@ async function startServer() {
       body: String(thread.title ?? thread.body).slice(0, 100),
       link: `/forum/${thread.id}`,
       actorUserId: user.id,
-      dedupeKey: `gratitude:${outcome.entry.id}`,
+      dedupeKey: `gratitude:${outcome.entry.id}`, words: { key: "thanks.sentHeartPost", params: { name: firstName(user.name) } },
     });
     res.json({ success: true, heartCount: (thread.heartCount ?? 0) + 1, budget: outcome.budget });
   });
@@ -16091,7 +16091,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     await notify({
       userId: user.id, type: "exchange",
       title: `Receipt #${order.receiptNo}: ${quote.payQuantity} ${tokenDef(quote.payToken)?.name ?? quote.payToken} → ${quote.receiveQuantity} ${tokenDef(quote.receiveToken)?.name ?? quote.receiveToken}`,
-      link: "/wallet", dedupeKey: `ord:${order.id}:notify`,
+      link: "/wallet", dedupeKey: `ord:${order.id}:notify`, words: { key: "exchange.swapReceipt", params: { receiptNo: order.receiptNo, payQuantity: quote.payQuantity, payName: tokenDef(quote.payToken)?.name ?? quote.payToken, receiveQuantity: quote.receiveQuantity, receiveName: tokenDef(quote.receiveToken)?.name ?? quote.receiveToken } },
     });
     await moduleActivity("exchange", "exchange", `A swap settled at the posted rates`, {
       actorUserId: user.id, entityType: "order", entityRef: order.id,

@@ -25,4 +25,8 @@ export const QUEST_NOTICE_WORDS = {
   "quest.ideaOnBoard": {
     title: msg({ message: "Your quest idea is on the board", context: "notice quest, title" }),
   },
+  "quest.submittedWork": {
+    title: msg({ message: "{name} submitted work on {questTitle}", context: "notice quest, title" }),
+    body: msg({ message: "Read what they did and consent when you are ready. Value moves when a steward says so.", context: "notice quest, body" }),
+  },
 } as const satisfies Readonly<Record<keyof typeof QUEST_NOTICE_KEYS, { title: MessageDescriptor; body?: MessageDescriptor }>>;

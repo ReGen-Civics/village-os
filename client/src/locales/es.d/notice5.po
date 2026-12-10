@@ -1,0 +1,190 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, body"
+msgid "Nothing is written until you press Yes in Your work."
+msgstr "No se escribe nada hasta que usted presione Sí en Su trabajo."
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/agent.ts
+msgctxt "notice agent, title"
+msgid "Your agent asks for your yes"
+msgstr "Su agente le pide su sí"
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/badge.ts
+msgctxt "notice badge, title"
+msgid "Badge earned: {name}"
+msgstr "Insignia ganada: {name}"
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/badge.ts
+msgctxt "notice badge, title"
+msgid "Your {name} badge grew fuller"
+msgstr "Su insignia {name} se hizo más plena"
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/cash.ts
+msgctxt "notice cash, title"
+msgid "The village marked your cash for {workTitle} as paid"
+msgstr "La aldea marcó como pagado su efectivo por {workTitle}"
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/cash.ts
+msgctxt "notice cash, title"
+msgid "The village paid your cash for {count} pieces of work"
+msgstr "La aldea pagó su efectivo por {count} trabajos"
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/exchange.ts
+msgctxt "notice exchange, title"
+msgid "Receipt #{receiptNo}: {payQuantity} {payName} → {receiveQuantity} {receiveName}"
+msgstr "Recibo n.º {receiptNo}: {payQuantity} {payName} → {receiveQuantity} {receiveName}"
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/exchange.ts
+msgctxt "notice exchange, title"
+msgid "Receipt #{receiptNo}: {quantity} {tokenSlug} delivered"
+msgstr "Recibo n.º {receiptNo}: {quantity} {tokenSlug} entregados"
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/exit.ts
+msgctxt "notice exit, body"
+msgid "The published exit policy describes each step. The stewards will walk it with you."
+msgstr "La política de salida publicada describe cada paso. Los custodios la recorrerán con usted."
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/exit.ts
+msgctxt "notice exit, title"
+msgid "A departure process has been opened with you"
+msgstr "Se abrió con usted un proceso de salida"
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/exit.ts
+msgctxt "notice exit, title"
+msgid "Your departure process has been opened"
+msgstr "Se abrió su proceso de salida"
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/forum.ts
+msgctxt "notice forum, title"
+msgid "{name} mentioned you in \"{title}\""
+msgstr "{name} le mencionó en \"{title}\""
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/forum.ts
+msgctxt "notice forum, title"
+msgid "{name} replied in \"{title}\""
+msgstr "{name} respondió en \"{title}\""
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/forum.ts
+msgctxt "notice forum, title"
+msgid "New activity in \"{title}\""
+msgstr "Hay actividad nueva en \"{title}\""
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/payment.ts
+msgctxt "notice payment, body"
+msgid "The hold on your account has been lifted. Booking and paying work as before."
+msgstr "Se levantó la retención de su cuenta. Reservar y pagar funcionan como antes."
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/payment.ts
+msgctxt "notice payment, title"
+msgid "Receipt #{receiptNo}: {productName}"
+msgstr "Recibo n.º {receiptNo}: {productName}"
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/payment.ts
+msgctxt "notice payment, title"
+msgid "Your payments are open again"
+msgstr "Sus pagos están abiertos de nuevo"
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/quest.ts
+msgctxt "notice quest, body"
+msgid "Read what they did and consent when you are ready. Value moves when a steward says so."
+msgstr "Lea lo que hizo y dé su consentimiento cuando esté listo. El valor se mueve cuando un custodio lo indica."
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/quest.ts
+msgctxt "notice quest, title"
+msgid "{name} submitted work on {questTitle}"
+msgstr "{name} entregó trabajo en {questTitle}"
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/redemption.ts
+msgctxt "notice redemption, body"
+msgid "This says the village voted that you were paid. It does not say the payment arrived. If it has not, tell a steward: the record of what was agreed is still here."
+msgstr "Esto dice que la aldea votó que a usted se le pagó. No dice que el pago llegó. Si no ha llegado, avise a un custodio: el registro de lo acordado sigue aquí."
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/redemption.ts
+msgctxt "notice redemption, title"
+msgid "The village confirmed your redemption, and the {amount} are gone"
+msgstr "La aldea confirmó su canje, y los {amount} ya no existen"
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/rite.ts
+msgctxt "notice rite, body"
+msgid "Write them a first word."
+msgstr "Escríbale una primera palabra."
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/rite.ts
+msgctxt "notice rite, title"
+msgid "You walk beside {name}"
+msgstr "Usted camina junto a {name}"
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/season.ts
+msgctxt "notice season, title"
+msgid "{name} proposes to take part in {season}, and it waits on you."
+msgstr "{name} propone participar en {season}, y está esperando su respuesta."
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/season.ts
+msgctxt "notice season, title"
+msgid "A member proposes to take part in {season}, and it waits on you."
+msgstr "Un miembro propone participar en {season}, y está esperando su respuesta."
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/stays.ts
+msgctxt "notice stays, body"
+msgid "Nights stop posting now. Anything still owed is settled with the village."
+msgstr "Las noches dejan de registrarse ahora. Lo que todavía se deba se salda con la aldea."
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/stays.ts
+msgctxt "notice stays, body"
+msgid "Nothing further will be charged against it. Talk to the village if this is wrong."
+msgstr "No se le cobrará nada más. Hable con la aldea si esto no es correcto."
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/stays.ts
+msgctxt "notice stays, title"
+msgid "Your stay has been cancelled"
+msgstr "Su estadía fue cancelada"
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/stays.ts
+msgctxt "notice stays, title"
+msgid "Your stay has been closed out"
+msgstr "Su estadía fue cerrada"
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/stays.ts
+msgctxt "notice stays, title"
+msgid "Your stay is active, {amount} {tokenName} per night"
+msgstr "Su estadía está activa, {amount} {tokenName} por noche"
+
+# needs-native-review: hard-coded English made translatable (notice5), 7 Dec 2026
+#: client/src/lib/noticeAreas/thanks.ts
+msgctxt "notice thanks, title"
+msgid "{name} sent a heart on your post"
+msgstr "{name} envió un corazón a su publicación"

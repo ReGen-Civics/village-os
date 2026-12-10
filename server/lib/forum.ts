@@ -107,6 +107,7 @@ export async function processMentions(
       link: `/forum/${input.threadId}`,
       actorUserId: input.actor.id,
       dedupeKey: `mention:${input.sourceType}:${input.sourceId}:u${target.id}`,
+      words: { key: "forum.mentionedYou", params: { name: String(input.actor.name ?? "").split(" ")[0], title: input.threadTitle.slice(0, 60) } },
     });
     await subscribe(deps.pool, target.id, input.threadId, "mentioned");
     notified.add(target.id);
@@ -168,6 +169,7 @@ export async function onReplyCreated(
         link: `/forum/${thread.id}`,
         actorUserId: author.id,
         dedupeKey: `reply:${reply.id}:u${targetId}`,
+        words: { key: "forum.repliedIn", params: { name: String(author.name ?? "").split(" ")[0], title: title.slice(0, 60) } },
       });
       alreadyNotified.add(targetId);
     }
@@ -187,6 +189,7 @@ export async function onReplyCreated(
         link: `/forum/${thread.id}`,
         actorUserId: author.id,
         dedupeKey: `thread:${reply.id}:u${uid}`,
+        words: { key: "forum.newActivity", params: { title: title.slice(0, 60) } },
       });
     }
   } catch (e) {

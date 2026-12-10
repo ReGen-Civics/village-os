@@ -10,16 +10,30 @@ import type { NoticeKeyDef } from "../noticeKeyDefs";
 import type { NoticeKeyMessages } from "../noticeKeyMessages";
 
 export const STAYS_NOTICE_KEYS = {
+  "stays.active": { type: "stays", values: { amount: "count", tokenName: "text" } },
   "stays.balancePastGrace": { type: "stays", values: {} },
+  "stays.cancelled": { type: "stays", values: {} },
+  "stays.closedOut": { type: "stays", values: {} },
   "stays.creditAdded": { type: "stays", values: { credits: "count" } },
   "stays.creditArrived": { type: "stays", values: { amount: "count" } },
   "stays.questCredit": { type: "stays", values: { credits: "count", questTitle: "text" } },
 } as const satisfies Record<string, NoticeKeyDef>;
 
 export const STAYS_NOTICE_MESSAGES = {
+  "stays.active": {
+    title: { message: "Your stay is active, {amount} {tokenName} per night", context: "notice stays, title" },
+  },
   "stays.balancePastGrace": {
     title: { message: "Your stay balance is past the grace window", context: "notice stays, title" },
     body: { message: "Nightly credits have stopped posting. Please settle up with the stewards.", context: "notice stays, body" },
+  },
+  "stays.cancelled": {
+    title: { message: "Your stay has been cancelled", context: "notice stays, title" },
+    body: { message: "Nothing further will be charged against it. Talk to the village if this is wrong.", context: "notice stays, body" },
+  },
+  "stays.closedOut": {
+    title: { message: "Your stay has been closed out", context: "notice stays, title" },
+    body: { message: "Nights stop posting now. Anything still owed is settled with the village.", context: "notice stays, body" },
   },
   "stays.creditAdded": {
     title: { message: "{credits} stay credit(s) added to your balance", context: "notice stays, title" },
