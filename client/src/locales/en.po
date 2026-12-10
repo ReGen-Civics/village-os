@@ -28600,6 +28600,12 @@ msgctxt "admin home, one sentence for today, all quiet"
 msgid "Nothing is waiting, and every connection is fine."
 msgstr "Nothing is waiting, and every connection is fine."
 
+#: client/src/components/fireflyPath/ApplySteps.tsx
+#: client/src/components/fireflyPath/StartConversation.tsx
+msgctxt "application form: a role whose places are all taken"
+msgid "Every place in this role is taken for now. You can still send a proposal, and we read it for when a place opens."
+msgstr "Every place in this role is taken for now. You can still send a proposal, and we read it for when a place opens."
+
 #: client/src/components/admin/library/libraryWords.ts
 msgctxt "library find, some reads failed"
 msgid "Some of the village's words didn't load: {names}. Find did not search them. Try again."
@@ -41360,6 +41366,11 @@ msgstr "Portal visitors"
 msgctxt "portal code step: the code is the wrong shape"
 msgid "The code is 6 digits."
 msgstr "The code is 6 digits."
+
+#: client/src/pages/OpenProposal.tsx
+msgctxt "open proposal: the list of the page's parts"
+msgid "Parts of this proposal"
+msgstr "Parts of this proposal"
 
 #: client/src/components/reviewInbox/sourceWords.ts
 msgctxt "review inbox: a row, the door"
@@ -95027,6 +95038,12 @@ msgctxt "server message: comms settings"
 msgid "The address has to end in @{domain}, the domain this village sends from."
 msgstr "The address has to end in @{domain}, the domain this village sends from."
 
+#. placeholder {0}: r.name
+#: client/src/components/fireflyPath/MoreRoles.tsx
+msgctxt "founding application, a role whose places are all taken, to add"
+msgid "{0}: Every place is taken for now"
+msgstr "{0}: Every place is taken for now"
+
 #: client/src/components/admin/fire/FireAsk.tsx
 msgctxt "the Fire, the ask already in the guide's box, for the member to finish"
 msgid "I'd like to do more here. I want to "
@@ -107939,6 +107956,11 @@ msgctxt "sign-in gate, what is behind a module"
 msgid "Private conversations between members, one to one or in a named group."
 msgstr "Private conversations between members, one to one or in a named group."
 
+#: client/src/pages/OpenProposal.tsx
+msgctxt "open proposal: a part of the page"
+msgid "The circle"
+msgstr "The circle"
+
 #: client/src/components/openProposal/RoleCardBridge.tsx
 #~ msgid "This role lists no outcomes yet."
 #~ msgstr "This role lists no outcomes yet."
@@ -115199,6 +115221,11 @@ msgstr "Left this moon"
 msgctxt "module map, benefit 4"
 msgid "The Living Map draws the land the village stands on"
 msgstr "The Living Map draws the land the village stands on"
+
+#: client/src/pages/OpenProposal.tsx
+msgctxt "open proposal: a part of the page"
+msgid "Cards and terms"
+msgstr "Cards and terms"
 
 #: client/src/pages/nestActWords.ts
 msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
@@ -129355,6 +129382,11 @@ msgstr "How Resources Flow"
 msgctxt "the agenda library"
 msgid "Remove this item? The circle won't see it anymore."
 msgstr "Remove this item? The circle won't see it anymore."
+
+#: client/src/pages/OpenProposal.tsx
+msgctxt "open proposal: a part of the page"
+msgid "Their words"
+msgstr "Their words"
 
 #: client/src/components/playerCard/playerCardMessages.ts
 msgctxt "player card, bonus equity"
@@ -146240,6 +146272,11 @@ msgstr "Confirm it works"
 msgctxt "go live package file, limit: three steps nobody can do for you"
 msgid "It does not cover the three steps nobody can do for you: DNS records, Resend sender verification, and creating your own Stripe account. Each one proves you control something outside this platform."
 msgstr "It does not cover the three steps nobody can do for you: DNS records, Resend sender verification, and creating your own Stripe account. Each one proves you control something outside this platform."
+
+#: client/src/pages/OpenProposal.tsx
+msgctxt "open proposal: a part of the page"
+msgid "Decide"
+msgstr "Decide"
 
 #: client/src/pages/VillageHealth.tsx
 msgctxt "village health, the list under the doughnut, a foundation wedge"

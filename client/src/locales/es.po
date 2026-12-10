@@ -33892,6 +33892,13 @@ msgctxt "admin home, one sentence for today, all quiet"
 msgid "Nothing is waiting, and every connection is fine."
 msgstr "Nada está esperando, y todas las conexiones están bien."
 
+# needs-native-review: usted; a role whose seats are full, said on the application form (rehearsal finding 19), 10 Dec 2026
+#: client/src/components/fireflyPath/ApplySteps.tsx
+#: client/src/components/fireflyPath/StartConversation.tsx
+msgctxt "application form: a role whose places are all taken"
+msgid "Every place in this role is taken for now. You can still send a proposal, and we read it for when a place opens."
+msgstr "Todos los lugares de este rol están ocupados por ahora. Aún puede enviar una propuesta, y la leeremos para cuando se abra un lugar."
+
 # needs-native-review: the Library, 29 Nov 2026
 #: client/src/components/admin/library/libraryWords.ts
 msgctxt "library find, some reads failed"
@@ -49004,6 +49011,12 @@ msgstr "Visitantes del portal"
 msgctxt "portal code step: the code is the wrong shape"
 msgid "The code is 6 digits."
 msgstr "El código tiene 6 dígitos."
+
+# needs-native-review: the reviewer's proposal page, its parts by name (rehearsal finding 11), 10 Dec 2026
+#: client/src/pages/OpenProposal.tsx
+msgctxt "open proposal: the list of the page's parts"
+msgid "Parts of this proposal"
+msgstr "Partes de esta propuesta"
 
 # needs-native-review: invitation requests on the review list, 27 Nov 2026
 #: client/src/components/reviewInbox/sourceWords.ts
@@ -112621,6 +112634,13 @@ msgctxt "server message: comms settings"
 msgid "The address has to end in @{domain}, the domain this village sends from."
 msgstr "La dirección debe terminar en @{domain}, el dominio desde el que escribe esta aldea."
 
+# needs-native-review: a role whose seats are full, in the picker that adds a role (rehearsal finding 19), 10 Dec 2026
+#. placeholder {0}: r.name
+#: client/src/components/fireflyPath/MoreRoles.tsx
+msgctxt "founding application, a role whose places are all taken, to add"
+msgid "{0}: Every place is taken for now"
+msgstr "{0}: todos los lugares están ocupados por ahora"
+
 # needs-native-review: the Fire's ask for a power, 2026-12-01
 #: client/src/components/admin/fire/FireAsk.tsx
 msgctxt "the Fire, the ask already in the guide's box, for the member to finish"
@@ -127948,6 +127968,12 @@ msgctxt "sign-in gate, what is behind a module"
 msgid "Private conversations between members, one to one or in a named group."
 msgstr "Conversaciones privadas entre miembros, de uno a uno o en un grupo con nombre."
 
+# needs-native-review: the reviewer's proposal page, its parts by name (rehearsal finding 11), 10 Dec 2026
+#: client/src/pages/OpenProposal.tsx
+msgctxt "open proposal: a part of the page"
+msgid "The circle"
+msgstr "El círculo"
+
 #: client/src/components/openProposal/RoleCardBridge.tsx
 #~ msgid "This role lists no outcomes yet."
 #~ msgstr ""
@@ -136569,6 +136595,12 @@ msgstr "Queda esta luna"
 msgctxt "module map, benefit 4"
 msgid "The Living Map draws the land the village stands on"
 msgstr "El Mapa vivo dibuja la tierra donde está la aldea"
+
+# needs-native-review: the reviewer's proposal page, its parts by name (rehearsal finding 11), 10 Dec 2026
+#: client/src/pages/OpenProposal.tsx
+msgctxt "open proposal: a part of the page"
+msgid "Cards and terms"
+msgstr "Tarjetas y condiciones"
 
 # needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
 #: client/src/pages/nestActWords.ts
@@ -153348,6 +153380,12 @@ msgstr "Cómo fluyen los recursos"
 msgctxt "the agenda library"
 msgid "Remove this item? The circle won't see it anymore."
 msgstr "¿Quitar este punto? El círculo ya no lo verá."
+
+# needs-native-review: the reviewer's proposal page, its parts by name (rehearsal finding 11), 10 Dec 2026
+#: client/src/pages/OpenProposal.tsx
+msgctxt "open proposal: a part of the page"
+msgid "Their words"
+msgstr "Sus palabras"
 
 # needs-native-review: player card, 26 Nov 2026
 #: client/src/components/playerCard/playerCardMessages.ts
@@ -173347,6 +173385,12 @@ msgstr "Confirmar que funciona"
 msgctxt "go live package file, limit: three steps nobody can do for you"
 msgid "It does not cover the three steps nobody can do for you: DNS records, Resend sender verification, and creating your own Stripe account. Each one proves you control something outside this platform."
 msgstr "No cubre los tres pasos que nadie puede hacer por usted: los registros DNS, la verificación del remitente en Resend y la creación de su propia cuenta de Stripe. Cada uno demuestra que usted controla algo fuera de esta plataforma."
+
+# needs-native-review: the reviewer's proposal page, its parts by name (rehearsal finding 11), 10 Dec 2026
+#: client/src/pages/OpenProposal.tsx
+msgctxt "open proposal: a part of the page"
+msgid "Decide"
+msgstr "Decidir"
 
 # needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
 #: client/src/pages/VillageHealth.tsx
