@@ -42,7 +42,7 @@ import { APPLY_EMAIL_WORDS, confirmLetter, safeGreeting } from "../../shared/ope
 import { plainLetterHtml } from "./letterHtml";
 import type { OpenProposalTerm } from "../../shared/openProposalTerm";
 import { languageOf } from "./applicantLanguage";
-import { listOrgRoles } from "./orgChart";
+import { applicationRoleNames } from "./roleWords";
 import { replyMoonsFor } from "./foundingFirst";
 import * as store from "../repos/openProposals";
 
@@ -126,7 +126,6 @@ export async function retryOwedConfirmations(
   const pool = deps.getPool();
   const owed = await store.owedConfirmations(pool, new Date(at.getTime() - KEPT_RETRY_DAYS * 24 * 60 * 60_000));
   if (!owed.length) return { tried: 0, went: 0 };
-  const roleName = new Map((await listOrgRoles(pool)).map((r) => [r.id, r.name]));
   let went = 0;
   for (const p of owed) {
     try {
@@ -136,7 +135,7 @@ export async function retryOwedConfirmations(
       if (!(await store.setKeptConfirmHash(pool, p.id, hash))) continue;
       const email = confirmationEmail(
         deps,
-        { id: p.id, name: p.name ?? "", email: p.email, roleNames: p.body.roles.map((r) => roleName.get(r.roleId) ?? "").filter(Boolean), lang: languageOf(p), term: p.body.term, replyMoons: await replyMoonsFor(pool, p.body.roles.map((r) => r.roleId)) },
+        { id: p.id, name: p.name ?? "", email: p.email, roleNames: await applicationRoleNames(pool, p.body.roles.map((r) => r.roleId), languageOf(p)), lang: languageOf(p), term: p.body.term, replyMoons: await replyMoonsFor(pool, p.body.roles.map((r) => r.roleId)) },
         token,
         // A key per try: the first try's failed row already holds the plain key, and would answer `duplicate`.
         `open-proposal:${p.id}:confirm-again:${hash.slice(0, 16)}`,

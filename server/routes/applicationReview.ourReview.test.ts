@@ -25,6 +25,7 @@ import { loadVariables } from "../lib/variables";
 import { createOrgRole, seatHolder } from "../lib/orgChart";
 import { usersRepo } from "../repos/users";
 import { register } from "./openProposals";
+import { sourceHash, writeTranslation } from "../repos/contentTranslations";
 
 const configured = testDbConfigured();
 if (!configured) console.warn("[applicationReview.ourReview] TEST_DATABASE_URL not set - DB cases SKIPPED. A skip is not a pass.");
@@ -203,12 +204,12 @@ describe.skipIf(!configured)("our review before the conversations, on a real sch
   };
 
   /** Send and confirm an application for the Lead Steward from `email`. Answers the id and what the confirm said. */
-  const confirmed = async (email: string, roles: string[] = [gate]) => {
+  const confirmed = async (email: string, roles: string[] = [gate], extra: Record<string, unknown> = {}) => {
     const before = state.sent.length;
     const r = await call(
       "POST",
       "/api/open-proposals",
-      { name: "Rowan Field", email, roles: roles.map((roleId) => ({ roleId, note: "I keep books for a living." })), why: "I want to hold the money well.", aim: "A clear budget by the next moon." },
+      { name: "Rowan Field", email, roles: roles.map((roleId) => ({ roleId, note: "I keep books for a living." })), why: "I want to hold the money well.", aim: "A clear budget by the next moon.", ...extra },
       null,
     );
     expect(r.status, JSON.stringify(r.body)).toBe(200);
@@ -391,5 +392,38 @@ describe.skipIf(!configured)("our review before the conversations, on a real sch
     await call("POST", `/api/governance/open-proposals/${id}/invite`, {}, FOUNDER.id);
     await reviewClockTick(work);
     expect(state.adminNotices.some((n) => n.key.startsWith(`app:${id}:reply`))).toBe(false);
+  });
+
+  it("REHEARSAL FINDING 5: a Spanish applicant's letters name the roles and the conversations by their accepted Spanish names", async () => {
+    const spanish: Array<[string, string, string]> = [
+      [gate, "Lead Steward", "Custodio Principal"],
+      [roleA, "Channel Role", "Rol de Canal"],
+      [roleB, "Data Role", "Rol de Datos"],
+      [roleC, "Build Role", "Rol de Obra"],
+    ];
+    for (const [refKey, english, text] of spanish) await writeTranslation(pool, { kind: "role_card", refKey, field: "name", locale: "es", text, sourceHash: sourceHash(english), status: "approved", by: FOUNDER.id });
+    try {
+      state.sent.length = 0;
+      const { id } = await confirmed("es-names@example.test", [gate], { locale: "es" });
+      const confirm = state.sent[0];
+      expect(confirm.text).toContain("Custodio Principal");
+      expect(confirm.text).not.toContain("Lead Steward");
+      state.sent.length = 0;
+      expect((await call("POST", `/api/governance/open-proposals/${id}/invite`, {}, FOUNDER.id)).status).toBe(200);
+      const letter = state.sent.find((m) => m.idempotencyKey === `open-proposal:${id}:invited`)!;
+      for (const [, english, text] of spanish) {
+        expect(letter.text).toContain(text);
+        expect(letter.text, `no English name: ${english}`).not.toContain(english);
+      }
+      // A role nobody translated keeps its English name, and an English applicant reads English.
+      const { id: enId } = await confirmed("en-names@example.test", [gate], { locale: "en" });
+      state.sent.length = 0;
+      expect((await call("POST", `/api/governance/open-proposals/${enId}/invite`, {}, FOUNDER.id)).status).toBe(200);
+      const en = state.sent.find((m) => m.idempotencyKey === `open-proposal:${enId}:invited`)!;
+      expect(en.text).toContain("Lead Steward");
+      expect(en.text).not.toContain("Custodio Principal");
+    } finally {
+      await q("DELETE FROM content_translations WHERE kind = 'role_card' AND locale = 'es'");
+    }
   });
 });

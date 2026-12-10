@@ -93,7 +93,7 @@ import { post } from "../lib/comms/postOffice";
 import { effectiveLifecycle } from "../lib/modules";
 import { listOrgRoles } from "../lib/orgChart";
 import { noSharedCache, readerLocale } from "../lib/contentTranslationRead";
-import { offeredInLanguage } from "../lib/roleWords";
+import { applicationRoleNames, offeredInLanguage, roleNamesInLanguage } from "../lib/roleWords";
 import { foundingSetupIn, inWords, journeyWordsFor, seasonGoalWordsFor } from "../lib/journeyWords";
 import { noteApplicantOf, noteVersion, writeApplicantNote, NOT_READ, type NoteRoleCard } from "../lib/applicantNote";
 import { DEFAULT_ASSISTANT_MODEL, resolveKey } from "../lib/assistant";
@@ -902,8 +902,8 @@ export function register(app: Express, deps: Deps): void {
       if (confirmed) return res.json({ sent: true, confirmed: true, email, message: OPEN_WORDS.confirmed, ...(await afterConfirmed(confirmed, at, { reachedAlready: true })) });
     }
 
-    const byId = new Map(roles.map((r) => [r.id, r.name]));
-    const roleNames = proposal.roles.map((r) => byId.get(r.roleId) ?? "").filter(Boolean);
+    // In the applicant's language (rehearsal finding 5).
+    const roleNames = await applicationRoleNames(pool, proposal.roles.map((r) => r.roleId), locale);
     // A mail door that throws is a send that did not go: the application is kept all the same.
     // The moon cycles the village gives itself to first reply (replyMoonsFor, server/lib/foundingFirst.ts): the letter and the "sent" page both say them.
     const replyMoons = await replyMoonsFor(pool, proposal.roles.map((r) => r.roleId));
@@ -1126,8 +1126,9 @@ export function register(app: Express, deps: Deps): void {
     res: Response,
     a: { waiting: store.StoredOpenProposal; email: string; name: string; locale: Parameters<typeof againLetter>[0]["lang"]; roles: Array<{ id: string; name: string }> },
   ) {
-    const byId = new Map(a.roles.map((r) => [r.id, r.name]));
-    const words = againLetter({ firstName: safeGreeting(a.name), roleNames: a.waiting.body.roles.map((r) => byId.get(r.roleId) ?? "").filter(Boolean), lang: a.locale });
+    const named = new Map(a.roles.map((r) => [r.id, r.name]));
+    (await roleNamesInLanguage(getPool(), a.roles, a.locale ?? null)).forEach((name, id) => named.set(id, name));
+    const words = againLetter({ firstName: safeGreeting(a.name), roleNames: a.waiting.body.roles.map((r) => named.get(r.roleId) ?? "").filter(Boolean), lang: a.locale });
     const sent = await postEmail({
       idempotencyKey: `open-proposal:${a.waiting.id}:again:${now().toISOString().slice(0, 10)}`,
       kind: "essential",

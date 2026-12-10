@@ -31,6 +31,7 @@ import { numberVar } from "./variables";
 import { escapeHtml } from "./comms/mailer";
 import { plainLetterHtml } from "./letterHtml";
 import { languageOf } from "./applicantLanguage";
+import { applicationRoleNames } from "./roleWords";
 import { STATUS_LINK_STARTS, wordsIn, type ApplicantLanguage } from "../../shared/applicantWords";
 import { dressLetter } from "./comms/villageLetter";
 import { comeAndPlayWords } from "../../shared/comms/comeAndPlay";
@@ -195,11 +196,11 @@ export async function statusLinkFor(deps: Pick<TellDeps, "siteUrl"> & { getPool?
 }
 
 async function wordsFor(deps: Pick<TellDeps, "getPool" | "projectName" | "siteUrl">, p: proposals.StoredOpenProposal, kind: ApplicantUpdateKind, facts: UpdateFacts) {
-  const names = await review.roleNamesById(deps.getPool(), p.body.roles.map((r) => r.roleId));
   return applicantUpdate(kind, {
     firstName: greetingName(p.name),
     village: deps.projectName(),
-    roleNames: p.body.roles.map((r) => names.get(r.roleId) ?? "").filter(Boolean),
+    // In the applicant's language (rehearsal finding 5).
+    roleNames: await applicationRoleNames(deps.getPool(), p.body.roles.map((r) => r.roleId), languageOf(p)),
     // The "with us" letter tells an application for a role that opens after the founding team that the reply waits (Rye, 14 Nov 2026).
     replyMoons: kind === "confirmed" ? await replyMoonsFor(deps.getPool(), p.body.roles.map((r) => r.roleId)) : replyMoonsNow(),
     withRole: facts.withRole ?? null,

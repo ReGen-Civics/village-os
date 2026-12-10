@@ -199,3 +199,41 @@ export async function roleNamesInLanguage(pool: Pool, roles: ReadonlyArray<{ id:
   }
   return out;
 }
+
+/**
+ * ROLE NAMES AS AN APPLICANT'S LETTER SAYS THEM (rehearsal village, finding 5, 10 Dec 2026). Every letter to an
+ * applicant names roles by the English `org_roles.name`, so a Spanish letter read "aceptó su propuesta... Chef & Cafe
+ * Lead" and named its interviewer "Human Operations & Onboarding Lead Steward" where the approved name is "Custodio
+ * Líder de Operaciones Humanas e Incorporación". This reads each role's English name and lays the accepted name in
+ * `lang` over it, by the same rule `/api/org` uses (`roleNamesInLanguage`): approved, and written against the name the
+ * role carries now. English, or a role nobody translated, keeps its English name. An id with no role is left out.
+ */
+export async function roleNamesForLetter(pool: Pool, ids: readonly string[], lang: string | null): Promise<Map<string, string>> {
+  const wanted = Array.from(new Set(ids.map((id) => String(id ?? "").trim()).filter(Boolean)));
+  if (!wanted.length) return new Map();
+  const [rows] = await pool.query("SELECT id, name FROM org_roles WHERE id IN (?)", [wanted]);
+  const english = (rows as Array<{ id: unknown; name: unknown }>).map((r) => ({ id: String(r.id), name: String(r.name ?? r.id) }));
+  const out = new Map(english.map((r) => [r.id, r.name]));
+  if (!lang || lang === "en") return out;
+  (await roleNamesInLanguage(pool, english, lang)).forEach((name, id) => out.set(id, name));
+  return out;
+}
+
+/** The names of an application's roles in `lang`, in the application's order, for "your application to hold ...". */
+export async function applicationRoleNames(pool: Pool, roleIds: readonly string[], lang: string | null): Promise<string[]> {
+  const names = await roleNamesForLetter(pool, roleIds, lang);
+  return roleIds.map((id) => names.get(id) ?? "").filter(Boolean);
+}
+
+/**
+ * A letter's conversations with each holding role named in `lang`. A translated role takes its accepted name as its
+ * label too: the short labels (`org.role_short_labels`) are written in English only, so "Human Ops" would undo it.
+ */
+export async function conversationsForLetter<C extends { roleId: string; role: string; label: string }>(pool: Pool, list: readonly C[], lang: string | null): Promise<C[]> {
+  if (!lang || lang === "en" || !list.length) return [...list];
+  const names = await roleNamesForLetter(pool, list.map((c) => c.roleId), lang);
+  return list.map((c) => {
+    const name = names.get(c.roleId);
+    return name && name !== c.role ? { ...c, role: name, label: name } : c;
+  });
+}
