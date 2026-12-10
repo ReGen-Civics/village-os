@@ -125,6 +125,8 @@ export interface ApplicantMessages {
     receivedWrite(role: string): string;
     receivedWho(role: string | null): string;
     youBook(role: string): string;
+    /** Who acts next when the first conversation has no booking link yet: the role writes with a time (rehearsal, 10 Dec 2026). */
+    theyWrite(role: string): string;
     /** The invitation's last line: the path after the conversations, in the six stages. */
     inviteAfter(anchor: string | null): string;
     adoptWho: string;
@@ -526,6 +528,7 @@ const en: ApplicantMessages = {
     receivedWrite: (role) => `We'll write to you with times for your first conversation, with ${role}.`,
     receivedWho: (role) => (role ? `${role}. They read your proposal and write to you.` : "The team. They read your proposal and write to you."),
     youBook: (role) => `You book the time. Then ${role} meets with you.`,
+    theyWrite: (role) => `${role}. They write to you with times, and then you meet.`,
     inviteAfter: (anchor) => `Along the way you add your references and keep refining your proposal. Then ${theCircle(anchor)} reviews it.`,
     adoptWho: "You. Make your profile, and it shows what to align with before you start.",
     closedNext: "Nothing more to do. If you'd like to stay close:",
@@ -932,6 +935,7 @@ const es: ApplicantMessages = {
     receivedWrite: (role) => `Le escribiremos con horarios para su primera conversación, con ${role}.`,
     receivedWho: (role) => (role ? `${role}. Lee su propuesta y le escribe.` : "El equipo. Lee su propuesta y le escribe."),
     youBook: (role) => `Usted reserva el horario. Luego ${role} se reúne con usted.`,
+    theyWrite: (role) => `${role}. Le escribe con horarios, y luego se reúnen.`, // needs-native-review: rehearsal, 10 Dec 2026
     inviteAfter: (anchor) => `En el camino agrega sus referencias y sigue mejorando su propuesta. Luego ${anchor ? `el ${anchor}` : "el círculo"} la revisa.`, // needs-native-review: names the anchor circle, 27 Nov 2026
     adoptWho: "Usted. Cree su perfil, y le muestra con qué alinearse antes de empezar.",
     closedNext: "No necesita hacer nada más. Si quiere seguir cerca:",
@@ -1550,7 +1554,9 @@ export function statusView(lang: ApplicantLanguage | null | undefined, s: Status
         }
       : null;
 
-  const references = closed || typeof s.referencesGiven !== "number" ? null : s.referencesGiven === 0 ? w.references.none : w.references.some(s.referencesGiven);
+  // Once the references step has its own count (given by the status link, each reached or not), the form's older count
+  // is not said beside it: the two disagreed on one page ("You gave 3" and "You gave 2"; the rehearsal village, 10 Dec 2026).
+  const references = closed || typeof s.referencesGiven !== "number" || typeof s.referencesAsked?.given === "number" ? null : s.referencesGiven === 0 ? w.references.none : w.references.some(s.referencesGiven);
 
   const stepKey = s.reviewFirst && s.step === "consent" ? "decided" : notInvited ? "not_invited" : s.step;
 
@@ -1569,6 +1575,9 @@ export function statusView(lang: ApplicantLanguage | null | undefined, s: Status
     // A step with no way to book yet (a role's review window not open) offers no booking and no "book below" (QA round 5).
     const bookable = s.bookNow && !decided && (atFinal ? !!s.bookNow.final : !s.bookNow.final) && (s.bookNow.url || (s.bookNow.links?.length ?? 0) > 0) ? s.bookNow : null;
     const role = bookable ? bookable.label || bookable.role : null;
+    // Invited, and the conversation open now has no booking link yet: the role writes with times (the rehearsal village,
+    // 10 Dec 2026, found the page still saying "If we shortlist it" after the invitation had gone).
+    const waitingFor = !bookable && s.bookNow && !decided && !atFinal && !s.bookNow.final ? s.bookNow.label || s.bookNow.role : null;
     const refineOpen = six.refine.open;
     const hasOffer = !!s.offer && (s.offer.rows?.length ?? 0) > 0;
     const refsToDo = !!s.referencesAsked?.mayAdd;
@@ -1582,7 +1591,11 @@ export function statusView(lang: ApplicantLanguage | null | undefined, s: Status
         : six.now === "received"
           ? sw.move.received
           : six.now === "review"
-            ? role ? (six.shortlisted ? sw.move.reviewBook(role) : sw.move.reviewInvited(role)) : sw.move.review
+            ? role
+              ? six.shortlisted ? sw.move.reviewBook(role) : sw.move.reviewInvited(role)
+              : waitingFor
+                ? w.booking.writeNow(waitingFor)
+                : sw.move.review
             : six.now === "references"
               ? refsIn
                 ? role

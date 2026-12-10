@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: "usted" like its neighbours on the same strip (Únase, Invierta, Asóciese); the rehearsal village, 10 Dec 2026
+msgctxt "four ways to build: a venture"
+msgid "Start a venture"
+msgstr "Inicie un emprendimiento"
+
+# needs-native-review: "usted" like its neighbours on the same strip (Únase, Invierta, Asóciese); the rehearsal village, 10 Dec 2026
+msgctxt "four ways to build: a partnership"
+msgid "Become a partner"
+msgstr "Sea nuestro aliado"
+
+# needs-native-review: "usted" like its neighbours on the same strip (Únase, Invierta, Asóciese); the rehearsal village, 10 Dec 2026
+msgctxt "four ways to build: a quest"
+msgid "Propose a quest"
+msgstr "Proponga una misión"
