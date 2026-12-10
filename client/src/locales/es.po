@@ -89096,11 +89096,11 @@ msgstr "Aceptar con este efectivo"
 #~ msgid "Add the final conversation"
 #~ msgstr "Agregar la conversación final"
 
-# needs-native-review: new words, 23 Nov 2026
+# needs-native-review: "usted" like its neighbours on the same strip (Únase, Invierta, Asóciese); the rehearsal village, 10 Dec 2026
 #: client/src/components/ContributorRoutes.tsx
 msgctxt "four ways to build: a quest"
 msgid "Propose a quest"
-msgstr "Propón una misión"
+msgstr "Proponga una misión"
 
 # needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
 #: client/src/components/review/StructureSteps.tsx
@@ -117737,13 +117737,13 @@ msgctxt "canvas workbook, Markdown file: label before the canvas's question"
 msgid "The canvas asks:"
 msgstr "El lienzo pregunta:"
 
-# needs-native-review: new words, 23 Nov 2026
+# needs-native-review: "usted" like its neighbours on the same strip (Únase, Invierta, Asóciese); the rehearsal village, 10 Dec 2026
 #: client/src/components/ContributorRoutes.tsx
 #: client/src/components/FooterJoin.tsx
 #: client/src/pages/WorkWithUs.tsx
 msgctxt "four ways to build: a partnership"
 msgid "Become a partner"
-msgstr "Hazte aliado"
+msgstr "Sea nuestro aliado"
 
 # needs-native-review: browser tab page names, roles Spanish walk follow-up, 10 Dec 2026
 #: client/src/i18n/pageTitleWords.ts
@@ -168170,12 +168170,12 @@ msgctxt "server message: agent accounts"
 msgid "Which account?"
 msgstr "¿Cuál cuenta?"
 
-# needs-native-review: new words, 23 Nov 2026
+# needs-native-review: "usted" like its neighbours on the same strip (Únase, Invierta, Asóciese); the rehearsal village, 10 Dec 2026
 #: client/src/components/ContributorRoutes.tsx
 #: client/src/pages/WorkWithUs.tsx
 msgctxt "four ways to build: a venture"
 msgid "Start a venture"
-msgstr "Inicia un emprendimiento"
+msgstr "Inicie un emprendimiento"
 
 # needs-native-review: new words, 15 Nov 2026
 #: client/src/components/voice/VoiceInvite.tsx
