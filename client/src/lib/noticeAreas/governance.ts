@@ -13,6 +13,7 @@ import type { GOVERNANCE_NOTICE_KEYS } from "@shared/noticeAreas/governance";
 export const GOVERNANCE_NOTICE_WORDS = {
   "governance.acceptedSuggestedChange": {
     title: msg({ message: "{accepter} accepted your suggested change to {label}", context: "notice governance, title" }),
+    body: msg({ message: "Suggested by {suggester}, accepted by {accepter}.", context: "notice governance, body" }),
   },
   "governance.applicationAdopted": {
     title: msg({ message: "Accepted: your proposal for {roles}", context: "notice governance, title" }),
@@ -172,6 +173,11 @@ export const GOVERNANCE_NOTICE_WORDS = {
   },
   "governance.villageAdoptedAgreement": {
     title: msg({ message: "The village adopted this agreement: {title}", context: "notice governance, title" }),
+    body: msg({ message: "It binds from today, exactly as written. Its words name {reviewAt} as the day the village looks at it again, and on that day the village reminds every present member.", context: "notice governance, body" }),
+  },
+  "governance.villageAdoptedAgreementNoReview": {
+    title: msg({ message: "The village adopted this agreement: {title}", context: "notice governance, title" }),
+    body: msg({ message: "It binds from today, exactly as written. No review date is set.", context: "notice governance, body" }),
   },
   "governance.villageCarried": {
     title: msg({ message: "The village carried this: {title}", context: "notice governance, title" }),

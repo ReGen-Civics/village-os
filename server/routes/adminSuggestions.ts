@@ -410,7 +410,7 @@ export function register(app: Express, deps: Deps): void {
       link: "/admin",
       actorUserId: userId,
       dedupeKey: `sugg:${r.s.id}:accepted`,
-      words: { key: "governance.acceptedSuggestedChange", params: { accepter, label: ADMIN_EDIT_CONTROLS[r.s.edit.control].label } },
+      words: { key: "governance.acceptedSuggestedChange", params: { accepter, label: ADMIN_EDIT_CONTROLS[r.s.edit.control].label, suggester } },
     } as any).catch(() => undefined);
     res.json({ success: true, suggestion: view((await store.byId(r.s.id)) ?? r.s) });
   });
