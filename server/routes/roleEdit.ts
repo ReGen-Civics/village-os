@@ -38,9 +38,10 @@
  * accept, and only SAVE writes. A file is held in memory and dropped
  * (server/routes/roleCardImport.ts `wordsOf`).
  */
-import { roleCardSharedFrom, roleCardWordsDoc, sharedWithWords } from "../../shared/roleCardShared";
+import { roleCardSharedFrom, sharedWithWords } from "../../shared/roleCardShared";
 import { overlaySections } from "../../shared/contentTranslationOverlay";
 import { roleCardWordsInLanguage, roleNamesInLanguage } from "../lib/roleWords";
+import { journeyWordsFor, roleJourneyWordsDoc, villagePayIn, wordsByEnglish } from "../lib/journeyWords";
 import { readsAsPlainMember } from "../lib/readAsMember";
 import { registerRoleWaitlistRoutes } from "./roleWaitlist";
 import type { Express } from "express";
@@ -305,7 +306,8 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
       names: Object.fromEntries(featured.map((r) => [r.id, nameIn.get(r.id) ?? r.name])),
       sections: Object.fromEntries(featured.map((r) => [r.id, sectionsForReader(overlaySections(sections.get(r.id) as RoleCardSections, wordsIn.get(r.id) ?? null) as RoleCardSections, pay)])),
       showPayRanges: boolVar("org.show_pay_ranges"),
-      villagePay: villagePay(),
+      // The share names, the at-risk line and the note in the reader's language (server/lib/journeyWords.ts).
+      villagePay: villagePayIn(villagePay(), await journeyWordsFor(g.getPool(), (k) => stringVar(k), locale)),
       // The "Other ways to join" tiles beside the section (QA2-07): village words, sent whether the section is on or off.
       otherWays: otherWaysFrom((k) => stringVar(k)),
       // Land tours and potlucks running (shared/toursPaused.ts): off, the steward page shows only the webinar's first step.
@@ -332,18 +334,19 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
     const locale = readerLocale(req);
     const translation = locale ? await roleCardTranslation(pool, role as unknown as Record<string, unknown> & { id: string }, hasSections(sections) ? held : null, locale) : null;
     noSharedCache(res);
+    // The words every card shares, and the village's pay words, in the reader's language where a person translated
+    // them (the "role-cards" document, server/lib/roleWords.ts and server/lib/journeyWords.ts).
+    const en = roleJourneyWordsDoc((k) => stringVar(k));
+    const mine = locale ? await roleCardWordsInLanguage(pool, en, locale) : en;
     res.json({
       roleId: role.id,
       sections: hasSections(sections) ? sections : null,
       translation,
       lastEdited: await lastEditedOf(pool, role.id, { peopleShown: !!user || boolVar("org.public_people") }),
       showPayRanges: boolVar("org.show_pay_ranges"),
-      villagePay: villagePay(),
-      // The words every card shares (shared/roleCardShared.ts), said once in the village's settings, in the
-      // reader's language where a person translated them (the "role-cards" document, server/lib/roleWords.ts).
-      shared: locale
-        ? sharedWithWords(roleCardSharedFrom((k) => stringVar(k)), await roleCardWordsInLanguage(pool, roleCardWordsDoc((k) => stringVar(k)), locale))
-        : roleCardSharedFrom((k) => stringVar(k)),
+      villagePay: villagePayIn(villagePay(), wordsByEnglish(en, mine)),
+      // The words every card shares (shared/roleCardShared.ts), said once in the village's settings.
+      shared: locale ? sharedWithWords(roleCardSharedFrom((k) => stringVar(k)), mine) : roleCardSharedFrom((k) => stringVar(k)),
       mayEdit: editor,
     });
   });
