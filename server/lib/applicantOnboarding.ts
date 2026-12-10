@@ -701,8 +701,16 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
  * them (`applicationDeciders`). "Operations or Stewards". Null when no role can be named.
  */
 export async function placingRolesWords(pool: Pool, welcome: string | null): Promise<string | null> {
-  const carrying = rolesCarryingCapability(await review.permissionGroups(pool), "org.seat").map((r) => r.name.trim());
-  const names = Array.from(new Set([...carrying, welcome?.trim() ?? ""].filter(Boolean)));
+  return placingWords(rolesCarryingCapability(await review.permissionGroups(pool), "org.seat").map((r) => r.name), welcome);
+}
+
+/**
+ * The "who acts next" line for the roles that place people: the role that welcomes people FIRST, then the groups that
+ * carry the power (rehearsal village, finding 12, 10 Dec 2026). It read "Founders Circle, Steward Circle or Human
+ * Operations & Onboarding Lead Steward", generic circles before the one role that acts.
+ */
+export function placingWords(carrying: readonly string[], welcome: string | null): string | null {
+  const names = Array.from(new Set([welcome?.trim() ?? "", ...carrying.map((n) => n.trim())].filter(Boolean)));
   if (!names.length) return null;
   return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
 }

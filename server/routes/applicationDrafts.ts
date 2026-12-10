@@ -17,6 +17,7 @@
  * outside the uploads volume, the way a sent application keeps its files. A file the page no longer lists
  * is removed. The cleanup job deletes a draft and its folder DRAFT_KEEP_DAYS after its last save.
  */
+import { roleNamesForLetter } from "../lib/roleWords";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -192,7 +193,7 @@ export function registerApplicationDraftRoutes(app: Express, d: DraftDeps): void
           const lang: ApplicantLanguage = isApplicantLanguage(b.locale) ? b.locale : DEFAULT_APPLICANT_LANGUAGE;
           const url = `${d.siteUrl()}${resumePath(token, existing?.link ?? link)}`;
           const name = typeof b.name === "string" ? b.name.slice(0, 120) : "";
-          const sent = await d.postEmail(draftLinkEmail(d, { draftId: id, email, name, roleName: role.name, village: d.projectName(), url, lang, keepDays: DRAFT_KEEP_DAYS })).catch((): PostResult => ({ status: "failed", messageId: null }));
+          const sent = await d.postEmail(draftLinkEmail(d, { draftId: id, email, name, roleName: (await roleNamesForLetter(pool, [role.id], lang)).get(role.id) ?? role.name, village: d.projectName(), url, lang, keepDays: DRAFT_KEEP_DAYS })).catch((): PostResult => ({ status: "failed", messageId: null }));
           if (WENT.has(sent.status)) {
             emailed = "sent";
             emailedTo = email;

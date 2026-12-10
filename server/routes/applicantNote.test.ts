@@ -153,7 +153,7 @@ describe.skipIf(!configured)("the neutral AI note, on a real schema", () => {
   it("ships off: no note and no model call", async () => {
     const id = await applies("Ana Test", 3);
     asReviewer();
-    expect(await get(`/api/admin/open-proposals/${id}/ai-note?role=${gate}`)).toEqual({ status: 404, body: { error: "off" } });
+    expect(await get(`/api/admin/open-proposals/${id}/ai-note?role=${gate}`)).toEqual({ status: 200, body: { off: true } });
     expect(state.asked).toEqual([]);
   });
 

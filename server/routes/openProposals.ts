@@ -92,8 +92,9 @@ import type { AppDeps } from "../lib/appDeps";
 import { post } from "../lib/comms/postOffice";
 import { effectiveLifecycle } from "../lib/modules";
 import { listOrgRoles } from "../lib/orgChart";
+import { rolesFullByCommitment } from "../lib/seatApplicationCloser";
 import { noSharedCache, readerLocale } from "../lib/contentTranslationRead";
-import { offeredInLanguage } from "../lib/roleWords";
+import { applicationRoleNames, offeredInLanguage, roleNamesInLanguage } from "../lib/roleWords";
 import { foundingSetupIn, inWords, journeyWordsFor, seasonGoalWordsFor } from "../lib/journeyWords";
 import { noteApplicantOf, noteVersion, writeApplicantNote, NOT_READ, type NoteRoleCard } from "../lib/applicantNote";
 import { DEFAULT_ASSISTANT_MODEL, resolveKey } from "../lib/assistant";
@@ -117,7 +118,7 @@ import { currentLetter } from "../lib/membershipLetter";
 import { LETTER_WORDS, type LetterSource } from "../../shared/membershipLetter";
 import { inApplicationTransaction, liveSeatingsOf } from "../repos/seatApplications";
 import { OPEN_INVITE_PREFIX, openInviteId, openProposalHref, replyPromise } from "../../shared/openProposalDecide";
-import { confirmationEmail, keepsWhenUnsent, retryOwedConfirmations, WENT } from "../lib/openProposalKept";
+import { allEarly, confirmationEmail, keepsWhenUnsent, retryOwedConfirmations, WENT } from "../lib/openProposalKept";
 import { plainLetterHtml } from "../lib/letterHtml";
 import { inviteById } from "../repos/memberInvites";
 import { dbDocument } from "../repos/store-db";
@@ -437,6 +438,8 @@ export function register(app: Express, deps: Deps): void {
     // A link straight to it still takes an application, adopted only for when a place opens (audit B3).
     const taken = new Map<string, number>();
     for (const s of await liveSeatingsOf(pool, roles.map((r) => r.id))) taken.set(s.orgRoleId, (taken.get(s.orgRoleId) ?? 0) + 1);
+    // Full by its commitment (rehearsal finding 19): its holders already give the role's whole limit.
+    const fullByCommitment = await rolesFullByCommitment(pool, roles.map((r) => r.id)).catch(() => new Set<string>());
     return roles
       // A coming-soon role is offered, even while unlisted and before its card is complete, so the form can send its
       // link to the waitlist (the lead, 19 Nov 2026); an application naming it is kept as an early one (`notYetOpen`, 20 Nov 2026).
@@ -471,6 +474,9 @@ export function register(app: Express, deps: Deps): void {
         ...((taken.get(r.id) ?? 0) >= r.seats && r.recruiting !== true ? { held: true } : {}),
         // Every place taken and still recruiting: offered, marked "More players welcome" (production check of 1.3.24).
         ...((taken.get(r.id) ?? 0) >= r.seats && r.recruiting === true ? { stillRecruiting: true } : {}),
+        // Its holders already give its whole commitment (rehearsal finding 19): offered, and marked so the applicant
+        // knows. Adoption keeps its own limit check and its question to the person who adopts.
+        ...(fullByCommitment.has(r.id) && r.recruiting !== true && !((taken.get(r.id) ?? 0) >= r.seats) ? { full: true } : {}),
         payCeiling: ceilings.get(r.id)?.payCeiling ?? null,
         // The split in force (the card's own shares, else the village's), so the form offers it to adjust (the lead, 17 Nov 2026).
         // Shares only, never an amount: every card shows them already.
@@ -902,12 +908,12 @@ export function register(app: Express, deps: Deps): void {
       if (confirmed) return res.json({ sent: true, confirmed: true, email, message: OPEN_WORDS.confirmed, ...(await afterConfirmed(confirmed, at, { reachedAlready: true })) });
     }
 
-    const byId = new Map(roles.map((r) => [r.id, r.name]));
-    const roleNames = proposal.roles.map((r) => byId.get(r.roleId) ?? "").filter(Boolean);
+    // In the applicant's language (rehearsal finding 5).
+    const roleNames = await applicationRoleNames(pool, proposal.roles.map((r) => r.roleId), locale);
     // A mail door that throws is a send that did not go: the application is kept all the same.
     // The moon cycles the village gives itself to first reply (replyMoonsFor, server/lib/foundingFirst.ts): the letter and the "sent" page both say them.
     const replyMoons = await replyMoonsFor(pool, proposal.roles.map((r) => r.roleId));
-    const sent = await postEmail(confirmationEmail(letters, { id, name, email, roleNames, lang: locale, term: t.term, replyMoons }, token, `open-proposal:${id}:confirm`)).catch((): PostResult => ({ status: "failed", messageId: null }));
+    const sent = await postEmail(confirmationEmail(letters, { id, name, email, roleNames, lang: locale, term: t.term, replyMoons, early: allEarly(proposal.roles) }, token, `open-proposal:${id}:confirm`)).catch((): PostResult => ({ status: "failed", messageId: null }));
     if (!WENT.has(sent.status)) {
       if (keepsWhenUnsent(sent)) return keepUnsent(res, { id, email, token, status: sent.status });
       // The address itself is refused (suppressed, malformed, expired): nobody can confirm it, so nothing is kept.
@@ -1126,8 +1132,9 @@ export function register(app: Express, deps: Deps): void {
     res: Response,
     a: { waiting: store.StoredOpenProposal; email: string; name: string; locale: Parameters<typeof againLetter>[0]["lang"]; roles: Array<{ id: string; name: string }> },
   ) {
-    const byId = new Map(a.roles.map((r) => [r.id, r.name]));
-    const words = againLetter({ firstName: safeGreeting(a.name), roleNames: a.waiting.body.roles.map((r) => byId.get(r.roleId) ?? "").filter(Boolean), lang: a.locale });
+    const named = new Map(a.roles.map((r) => [r.id, r.name]));
+    (await roleNamesInLanguage(getPool(), a.roles, a.locale ?? null)).forEach((name, id) => named.set(id, name));
+    const words = againLetter({ firstName: safeGreeting(a.name), roleNames: a.waiting.body.roles.map((r) => named.get(r.roleId) ?? "").filter(Boolean), lang: a.locale });
     const sent = await postEmail({
       idempotencyKey: `open-proposal:${a.waiting.id}:again:${now().toISOString().slice(0, 10)}`,
       kind: "essential",
@@ -1514,7 +1521,8 @@ confirmedAt: p.confirmedAt,
   });
   app.get("/api/admin/open-proposals/:id/ai-note", async (req, res) => {
     res.setHeader("Cache-Control", "private, no-store");
-    if (deps.boolVar?.("gate.ai_note") !== true) return res.status(404).json({ error: "off" });
+    // Off is an answer, never a refusal: every reviewer's load asked once per role and met a 404 (rehearsal finding 10).
+    if (deps.boolVar?.("gate.ai_note") !== true) return res.json({ off: true });
     if (cameThroughAnAgent(req)) return res.status(404).json({ error: "not_found" });
     const me = await authedUser(req);
     const viewer = await voiceViewerOf(req, getPool(), me);

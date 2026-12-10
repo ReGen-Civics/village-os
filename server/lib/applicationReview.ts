@@ -30,6 +30,7 @@
 import { applicantOffer } from "./counterOffer";
 import crypto from "node:crypto";
 import type { Pool, PoolConnection } from "mysql2/promise";
+import { roleNamesForLetter } from "./roleWords";
 import {
   currentInterview,
   FALLBACK_CRITERIA,
@@ -222,13 +223,20 @@ export async function announceReview(deps: Pick<ReviewDeps, "getPool" | "notify"
   await tellInterviewers(deps, start.ref, 1, first.roleId, first.minutes, applicantFirstName);
 }
 
+/** The language a letter to this application's applicant is written in; null for a member's own application (rehearsal finding 5). */
+export async function applicantLangOfRef(db: Db, ref: string): Promise<string | null> {
+  if (kindOfRef(ref) !== "open") return null;
+  const p = await proposals.readOpenProposal(db as Pool, ref).catch(() => null);
+  return p ? languageOf(p) : null;
+}
+
 /**
  * HOW THE APPLICANT BOOKS ONE STEP: the own links of the people holding its
  * role now, those who stepped out of this application left out; else the
  * role's link; else none. The order is `stepBookingLinks`. The step is named
  * "Role (First, First)" with everyone holding it now (`roleWithHolders`).
  */
-export async function stepBookingOf(db: Db, ref: string, roleId: string): Promise<StepBooking> {
+export async function stepBookingOf(db: Db, ref: string, roleId: string, lang: string | null = null): Promise<StepBooking> {
   const recused = new Set(await repo.recusedUsers(db, ref));
   // The applicant never books with themselves, even when they hold the role (QA round 2).
   const applicant = (await confirmedDetail(db, ref))?.applicantUserId ?? null;
@@ -236,7 +244,9 @@ export async function stepBookingOf(db: Db, ref: string, roleId: string): Promis
   const people = await repo.bookingLinksOfMembers(db, holders);
   const roleUrl = (await repo.bookingUrlsById(db, [roleId])).get(roleId) ?? null;
   const roleName = (await repo.roleNamesById(db, [roleId])).get(roleId) ?? roleId;
-  const label = roleShortLabel(roleId, roleName, stringVar(ROLE_SHORT_LABELS_VARIABLE));
+  // In a letter to a Spanish applicant the role's accepted Spanish name, never the English short label (rehearsal finding 5).
+  const translated = lang && lang !== "en" ? (await roleNamesForLetter(db as Pool, [roleId], lang)).get(roleId) : undefined;
+  const label = translated && translated !== roleName ? translated : roleShortLabel(roleId, roleName, stringVar(ROLE_SHORT_LABELS_VARIABLE));
   // RULING 17 (the lead, 27 Nov 2026): with a role's application deadline, nothing is booked before its review window
   // opens (QA pass 2: an Ops link stood open beside "we review 1 to 2 weeks after"). The step is named, with no link.
   if (!repo.reviewWindowOpen(await repo.applicationDeadline(db, ref).catch(() => null), new Date())) return roleBookingFor(label, [], null);
@@ -265,7 +275,7 @@ export async function tellInterviewers(deps: Pick<ReviewDeps, "getPool" | "notif
     // the stage's letter had already gone, the conversation's own letter says it opened.
     if (!(await deps.tellApplicant.stage?.(ref))) {
       // Booked by the role only: its short label, the role's link first (`stepBookingOf`).
-      const step = await stepBookingOf(pool, ref, roleId);
+      const step = await stepBookingOf(pool, ref, roleId, await applicantLangOfRef(pool, ref));
       await deps.tellApplicant(ref, "conversation", { part: String(position), withRole: step.label, minutes, bookingUrl: step.links[0]?.url ?? null, bookingLinks: step.links });
     }
   }
@@ -486,7 +496,7 @@ export async function tellBookingAfterShortlist(deps: Pick<ReviewDeps, "getPool"
   const pool = deps.getPool();
   const open = (await repo.interviewsOf(pool, ref)).filter((i) => !i.final).find((i) => i.state === "open");
   if (!open) return false;
-  const step = await stepBookingOf(pool, ref, open.roleId);
+  const step = await stepBookingOf(pool, ref, open.roleId, await applicantLangOfRef(pool, ref));
   if (!step.links.length) return false;
   await deps.tellApplicant(ref, "conversation", { part: `shortlisted-${open.position}`, withRole: step.label, minutes: open.minutes, bookingUrl: step.links[0]?.url ?? null, bookingLinks: step.links });
   return true;

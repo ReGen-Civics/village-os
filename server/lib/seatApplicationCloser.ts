@@ -64,7 +64,7 @@ import { applyProposalChanges } from "./roleProposals";
 import { raiseGrantTasks } from "./roleAccess";
 import { agreementWritten, stepHref, stepsBeforeStart, stepsBody, START_WORDS, type StartStep } from "./roleStartAgreements";
 import { revertDraft } from "./orgDrafts";
-import { limitFor, overridden, type LimitRead } from "../../shared/commitmentLimit";
+import { limitFor, overridden, targetOf, type LimitRead } from "../../shared/commitmentLimit";
 import { proposalsForApplications } from "../repos/roleProposals";
 import { keepJoiningWords } from "../repos/joiningWords";
 import { wordsFromProposal } from "../../shared/joiningWords";
@@ -188,6 +188,28 @@ async function holderCommitments(db: Pool | PoolConnection, seatings: ReadonlyAr
   const ids = Array.from(new Set(seatings.map((s) => s.applicationId).filter((x): x is string => !!x)));
   const apps = new Map((await readApplications(db, ids)).map((a) => [a.id, a]));
   return seatings.map((s) => (s.applicationId ? commitmentOf(apps.get(s.applicationId)) : null));
+}
+
+/**
+ * THE ROLES WHOSE COMMITMENT IS ALREADY GIVEN, for the application form's picker (rehearsal village, finding 19, 10 Dec
+ * 2026). An applicant could pick a role whose limit its holders already fill (Build & Project); adoption then stopped
+ * with "This is above the limit set for this role, continue anyway?", and the applicant was never told. Counted by the
+ * rule adoption holds (`limitFor`): what the live holders gave, a holder with no number counting one place's share,
+ * against the role's commitment target. Live holders only: the adopt door still makes its own full check, with the
+ * waiting and promised places, and still asks the person who adopts.
+ */
+export async function rolesFullByCommitment(db: Pool | PoolConnection, roleIds: readonly string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  if (!roleIds.length) return out;
+  const live = await liveSeatingsOf(db, roleIds);
+  if (!live.length) return out;
+  const seats = await seatsForUpdate(db, Array.from(new Set(live.map((l) => l.orgRoleId))));
+  const given = await holderCommitments(db, live);
+  for (const seat of seats) {
+    const holders = live.flatMap((l, i) => (l.orgRoleId === seat.id ? [given[i]] : []));
+    if (holders.length && limitFor(seat, holders, 0).used >= targetOf(seat)) out.add(seat.id);
+  }
+  return out;
 }
 
 /**

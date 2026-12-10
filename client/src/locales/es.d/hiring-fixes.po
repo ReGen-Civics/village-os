@@ -1,0 +1,39 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: usted; a role whose seats are full, said on the application form (rehearsal finding 19), 10 Dec 2026
+msgctxt "application form: a role whose places are all taken"
+msgid "Every place in this role is taken for now. You can still send a proposal, and we read it for when a place opens."
+msgstr "Todos los lugares de este rol están ocupados por ahora. Aún puede enviar una propuesta, y la leeremos para cuando se abra un lugar."
+
+# needs-native-review: a role whose seats are full, in the picker that adds a role (rehearsal finding 19), 10 Dec 2026
+msgctxt "founding application, a role whose places are all taken, to add"
+msgid "{0}: Every place is taken for now"
+msgstr "{0}: todos los lugares están ocupados por ahora"
+
+# needs-native-review: the reviewer's proposal page, its parts by name (rehearsal finding 11), 10 Dec 2026
+msgctxt "open proposal: the list of the page's parts"
+msgid "Parts of this proposal"
+msgstr "Partes de esta propuesta"
+
+# needs-native-review: the reviewer's proposal page, its parts by name (rehearsal finding 11), 10 Dec 2026
+msgctxt "open proposal: a part of the page"
+msgid "Their words"
+msgstr "Sus palabras"
+
+# needs-native-review: the reviewer's proposal page, its parts by name (rehearsal finding 11), 10 Dec 2026
+msgctxt "open proposal: a part of the page"
+msgid "Cards and terms"
+msgstr "Tarjetas y condiciones"
+
+# needs-native-review: the reviewer's proposal page, its parts by name (rehearsal finding 11), 10 Dec 2026
+msgctxt "open proposal: a part of the page"
+msgid "The circle"
+msgstr "El círculo"
+
+# needs-native-review: the reviewer's proposal page, its parts by name (rehearsal finding 11), 10 Dec 2026
+msgctxt "open proposal: a part of the page"
+msgid "Decide"
+msgstr "Decidir"

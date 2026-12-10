@@ -172,7 +172,7 @@ export interface ServedOpenProposal {
   agent?: ServedAgent | null;
   /** Our review (Phase A): where it stands, and the conversations an invitation opens, in order (deciders only). */
   review?: { stage: "review" | "invited" | "not_invited"; conversations: Array<{ role: string; minutes: number }> } | null;
-  you: { mayEditTerms?: boolean; holdsThePower: boolean; own: boolean; mayAdopt: boolean; mayDecline: boolean; mayReview?: boolean; mayReissue: boolean; formerMember?: boolean };
+  you: { mayEditTerms?: boolean; holdsThePower: boolean; own: boolean; mayAdopt: boolean; mayDecline: boolean; mayReview?: boolean; mayReissue: boolean; formerMember?: boolean; readsSavedSplit?: boolean; readsTeamNotes?: boolean };
 }
 
 export interface ServedAgent {
@@ -186,6 +186,27 @@ export interface ServedAgent {
 }
 
 /** The page's heading for an agent's proposal: the agent never proposes itself, its keeper does. */
+/**
+ * ONE PART OF THE REVIEWER'S PAGE, folded or open (rehearsal village, finding 11, 10 Dec 2026). The page was 12,484 px
+ * at 1280: questions, every conversation's notes, both cards, the eight settings and the comments on one scroll. Each
+ * long part folds under its own name; the walkthrough's act stays first, and the decision panel beside it. The
+ * browser's own disclosure, so it costs no script and no icon, and a link to a part opens it.
+ */
+function Part({ id, title, open, children }: { id: string; title: string; open: boolean; children: ReactNode }) {
+  return (
+    <details id={id} open={open} className="scroll-mt-24 rounded-2xl border border-border" data-op-part={id}>
+      <summary className="min-h-11 cursor-pointer px-4 py-3 font-display text-lg font-bold text-foreground">{title}</summary>
+      <div className="grid gap-6 border-t border-border p-4">{children}</div>
+    </details>
+  );
+}
+
+/** Opens the part a jump link names, then lets the browser scroll to it. */
+const openPart = (id: string) => {
+  const el = document.getElementById(id);
+  if (el instanceof HTMLDetailsElement) el.open = true;
+};
+
 function AgentHeading({ name, roles }: { name: string; roles: string }) {
   const { t } = useLingui();
   return <>{t({ message: `${name}, an agent, proposed by its keeper for ${roles}`, context: "open proposal: an agent's proposal heading" })}</>;
@@ -462,6 +483,23 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
               decideOnPage={!!side && p.status === "confirmed" && (p.you.mayAdopt || p.you.mayDecline || (!!p.you.mayReview && !!p.review))}
             />
 
+            {/* The page's parts by name, under the act (rehearsal finding 11): one press reaches each. */}
+            {!p.agent && (
+              <nav aria-label={t({ message: "Parts of this proposal", context: "open proposal: the list of the page's parts" })} className="flex flex-wrap gap-x-4 gap-y-2 text-sm" data-op-parts="">
+                {[
+                  { id: "op-part-words", label: t({ message: "Their words", context: "open proposal: a part of the page" }) },
+                  { id: "op-part-terms", label: t({ message: "Cards and terms", context: "open proposal: a part of the page" }) },
+                  ...(p.status === "confirmed" || p.status === "adopted" ? [{ id: "op-round", label: t({ message: "The circle", context: "open proposal: a part of the page" }) }] : []),
+                  ...(p.you.readsTeamNotes ? [{ id: "op-team-notes", label: t({ message: "The team's notes", context: "open proposal: the Gate card's comments on this page" }) }] : []),
+                  ...(side ? [{ id: "op-decide-panel", label: t({ message: "Decide", context: "open proposal: a part of the page" }) }] : []),
+                ].map((part) => (
+                  <a key={part.id} href={`#${part.id}`} onClick={() => openPart(part.id)} className="font-semibold text-foreground underline underline-offset-4" data-op-part-link={part.id}>
+                    {part.label}
+                  </a>
+                ))}
+              </nav>
+            )}
+
             {p.agent && <AgentView agent={p.agent} />}
 
             <section aria-labelledby="op-roles">
@@ -481,8 +519,10 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                 ))}
               </ul>
             </section>
+            {!p.agent && (
+            <Part id="op-part-terms" title={t({ message: "Cards and terms", context: "open proposal: a part of the page" })} open={!!prefillFromSearch(window.location.search)}>
             {/* The two cards side by side, gaps named (Rye, 9 Nov 2026; components/openProposal/RoleCardBridge.tsx). */}
-            {!p.agent && <section aria-labelledby="op-cards" className="grid gap-3">
+            <section aria-labelledby="op-cards" className="grid gap-3">
               <div>
               <p className={EYEBROW}>{t({ message: "The cards", context: "open proposal: the kicker above the two cards side by side" })}</p>
               <h2 id="op-cards" className={`mt-1 ${H2}`}>
@@ -490,19 +530,22 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
               </h2>
               </div>
               <CardSideBySide roles={p.roles} card={p.card ?? null} membershipAligned={!!p.membership?.aligned} />
-            </section>}
+            </section>
             {/* Beside each piece of the role card, what they would change, find missing or deliver (Rye, 14 Nov 2026). */}
-            {!p.agent && <PieceSuggestionsReview suggestions={p.pieceSuggestions} roles={p.roles} />}
-            {!p.agent && <CommitmentReview data={p.commitment} roles={p.roles} />}
+            <PieceSuggestionsReview suggestions={p.pieceSuggestions} roles={p.roles} />
+            <CommitmentReview data={p.commitment} roles={p.roles} />
             {/* One agreement per role when it names several (the lead, 17 Nov 2026): each priced on its own. */}
-            {!p.agent && (p.contractPrices?.length
+            {p.contractPrices?.length
               ? p.contractPrices.map((c) => <ContractPrice key={c.roleId} data={c.price} role={p.roles.find((r) => r.id === c.roleId)?.name ?? c.roleId} />)
-              : <ContractPrice data={p.contractPrice} />)}
+              : <ContractPrice data={p.contractPrice} />}
 
             {/* An agent is offered no pay, allowance or commitment (verify B153, B8): a person's terms never show for one. */}
-            {!p.agent && <HeldByThem applicationRef={p.id} />}
-            {p.offer && !p.agent && <TermsWeOffer offer={p.offer} mayEdit={!!p.you.mayEditTerms} savePath={`${base(p.id)}/terms`} onSaved={() => void load()} prefill={prefillFromSearch(window.location.search)} />}
+            {p.you.readsSavedSplit && <HeldByThem applicationRef={p.id} />}
+            {p.offer && <TermsWeOffer offer={p.offer} mayEdit={!!p.you.mayEditTerms} savePath={`${base(p.id)}/terms`} onSaved={() => void load()} prefill={prefillFromSearch(window.location.search)} />}
+            </Part>
+            )}
 
+            <Part id="op-part-words" title={t({ message: "Their words", context: "open proposal: a part of the page" })} open>
             <section aria-labelledby="op-words">
               <p className={EYEBROW}>{t({ message: "Why they propose", context: "open proposal: the kicker above why and what they would do" })}</p>
               <h2 id="op-words" className={`mt-1 ${H2}`}>
@@ -550,6 +593,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
             <FacesView faces={p.faces} name={p.proposer ?? ""} />
             <AttachedView attached={p.attached} />
             <AboutYouView about={p.aboutYou} />
+            </Part>
 
             {/* The circle's answer while it waits and once adopted. A declined one has no adoption to record, and its line says so above. */}
             {/* Decider calm: the one lit door, for a holder the circle asked who has not answered.
@@ -583,8 +627,8 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
 
             {/* The team's notes, the Gate card's comments, at every step (4b, the lead's upgrade of 30 Nov 2026): the same
                 readers as the card, and nothing at all for anyone else. Never sent to the applicant. */}
-            {!p.agent && (
-              <div data-op-team-notes="">
+            {!p.agent && p.you.readsTeamNotes && (
+              <div id="op-team-notes" className="scroll-mt-24" data-op-team-notes="">
                 <TeamNotes
                   cls={NOTES}
                   cardRef={p.id}

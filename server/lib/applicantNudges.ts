@@ -19,7 +19,7 @@ import { APPLICATION_CLOSE_DAYS_VARIABLE } from "../../shared/openProposals";
 import * as repo from "../repos/applicationReview";
 import { referencesOf } from "../repos/applicantOnboarding";
 import { numberVar, stringVar } from "./variables";
-import { isApplicant, scorecardHref, stepBookingOf, type ReviewDeps } from "./applicationReview";
+import { isApplicant, scorecardHref, stepBookingOf, applicantLangOfRef, type ReviewDeps } from "./applicationReview";
 
 export const NUDGE_VARIABLES = { book: "org.nudge_book_days", step: "org.nudge_step_days", warn: "org.close_warning_days" } as const;
 
@@ -78,7 +78,7 @@ export async function nudgeTick(deps: ReviewDeps): Promise<{ applicant: number; 
       if (from.getTime() > now.getTime()) continue;
       const age = Math.floor((now.getTime() - from.getTime()) / DAY);
       if (opens && opens.getTime() > iv.openedAt.getTime() && !iv.bookedAt && kindOfRef(r.ref) === "open" && deps.tellApplicant) {
-        const step = await stepBookingOf(pool, r.ref, iv.roleId);
+        const step = await stepBookingOf(pool, r.ref, iv.roleId, await applicantLangOfRef(pool, r.ref));
         if (step.links.length) await deps.tellApplicant(r.ref, "conversation", { part: `window-${iv.position}`, withRole: step.label, minutes: iv.minutes, bookingUrl: step.links[0]?.url ?? null, bookingLinks: step.links });
       }
       // The applicant: once per conversation, while it is still open and nobody has said it is booked ("I've booked

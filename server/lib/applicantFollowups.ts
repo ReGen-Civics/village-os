@@ -32,6 +32,7 @@ import { inviteById } from "../repos/memberInvites";
 import * as store from "../repos/openProposals";
 import * as review from "../repos/applicationReview";
 import { languageOf } from "./applicantLanguage";
+import { roleNamesForLetter } from "./roleWords";
 import { statusLinkFor } from "./applicantUpdates";
 import { wordsIn } from "../../shared/applicantWords";
 import { escapeHtml } from "./comms/mailer";
@@ -126,7 +127,8 @@ export async function closedEmailFor(pool: Pool, deps: ClosingDeps, p: store.Sto
   if (!p.email) return null;
   const roleIds = p.body.roles.map((r) => r.roleId);
   const teamRole = deps.onboardingRole().trim();
-  const names = await review.roleNamesById(pool, teamRole ? [...roleIds, teamRole] : roleIds);
+  // In the applicant's language (rehearsal finding 5).
+  const names = await roleNamesForLetter(pool, teamRole ? [...roleIds, teamRole] : roleIds, languageOf(p));
   const village = deps.projectName();
   const site = deps.siteUrl().replace(/\/+$/, "");
   const firstName = greetingName(p.name);

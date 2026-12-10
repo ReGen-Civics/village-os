@@ -17,6 +17,7 @@
  *
  * Every name and address is fake.
  */
+import { verifyLink } from "../lib/comms/links";
 import http from "node:http";
 import express from "express";
 import type { Pool } from "mysql2/promise";
@@ -215,6 +216,13 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
       [["Gate Keeper"], "confirmed", true],
       [["Gate Keeper"], "confirmed", true],
     ]);
+    // REHEARSAL FINDING 14: an outside proposal that waits carries a one-day status token, so the page's "links, then a
+    // photo" ask reads the applicant's own token door (the members' door refused the visitor with 401).
+    expect(profile.applications.every((a: any) => !("statusToken" in a)), "opp- ids are not outside proposals").toBe(true);
+    await pool.query("INSERT INTO open_role_proposals (id, name, email, email_key, status, body_json, confirm_hash, created_at) VALUES ('op-0123456789abcdef0123', 'Rowan Oak', 'rowan@example.org', 'rowan@example.org', 'confirmed', ?, 'h', NOW())", [JSON.stringify(body)]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    const withOp = (await me(cookie)).profile.applications.find((a: any) => a.id === "op-0123456789abcdef0123");
+    expect(verifyLink("application_status", withOp.statusToken)).toMatchObject({ ref: "op-0123456789abcdef0123" });
+    await pool.query("DELETE FROM open_role_proposals WHERE id = 'op-0123456789abcdef0123'"); // module-review-ok: cleaning the row this case added
 
     // In the reader's language each role reads as the village accepted its name, the way the role pages do (9 Dec 2026).
     await pool.query("INSERT INTO content_translations (kind, ref_key, field, locale, text, source_hash, status) VALUES ('role_card', 'r-gate', 'name', 'es', 'Guardián de la Puerta', ?, 'approved')", [sourceHash("Gate Keeper")]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
