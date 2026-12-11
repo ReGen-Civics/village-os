@@ -5,6 +5,7 @@ import { composeEmail, type EmailVillage } from "../letterHtml";
 import { fieldProblems, kindForTemplate, resolveLocalized, sampleValues, type MergeValues } from "../mergeFields";
 import { voiceLint, voiceLintWords } from "../voiceLint";
 import { ES_GATHERINGS } from "./esGatherings";
+import { ES_PATHS } from "./esPaths";
 import { ES_TEMPLATES, spanishFor, tokensOf, translationProblems } from "./templatesEs";
 import { DEFAULT_TEMPLATES, platformTemplate } from "./templates";
 
@@ -49,20 +50,25 @@ function renderEs(key: string, extra: MergeValues = {}) {
 }
 
 describe("the table of platform Spanish", () => {
-  it("holds the first group: the 11 gathering emails and the 3 time-vote emails, each with an English default", () => {
-    expect(KEYS).toHaveLength(14);
-    expect(KEYS).toEqual(Object.keys(ES_GATHERINGS).sort());
+  it("holds the first two groups: the gathering and time-vote emails (14) and the resident, steward and prosperity paths (15), each with an English default", () => {
+    expect(KEYS).toHaveLength(29);
+    expect(KEYS).toEqual([...Object.keys(ES_GATHERINGS), ...Object.keys(ES_PATHS)].sort());
     expect(KEYS.filter((k) => k.startsWith("gathering."))).toHaveLength(11);
     expect(KEYS.filter((k) => k.startsWith("poll."))).toHaveLength(3);
+    for (const path of ["resident", "steward", "prosperity-creator"]) {
+      expect(KEYS.filter((k) => k.startsWith(`path.${path}.`)).map((k) => k.split(".").pop()), path).toEqual(["check_in", "first_step", "meet_us", "stories", "welcome"]);
+    }
     for (const k of KEYS) expect(platformTemplate(k), k).not.toBeNull();
     expect(DEFAULT_TEMPLATES.length).toBeGreaterThan(KEYS.length);
   });
 
   it("is marked for a native ear, entry by entry, in the file that holds it", () => {
-    const source = fs.readFileSync(path.resolve(process.cwd(), "shared/comms/defaults/esGatherings.ts"), "utf8");
-    const entries = source.split("\n").filter((l) => /^  "[a-z_.]+": t\(/.test(l));
-    expect(entries).toHaveLength(14);
-    for (const l of entries) expect(l, l).toContain("// needs-native-review");
+    for (const [file, count] of [["esGatherings.ts", 14], ["esPaths.ts", 15]] as const) {
+      const source = fs.readFileSync(path.resolve(process.cwd(), "shared/comms/defaults", file), "utf8");
+      const entries = source.split("\n").filter((l) => /^  "[a-z_.-]+": t\(/.test(l));
+      expect(entries, file).toHaveLength(count);
+      for (const l of entries) expect(l, l).toContain("// needs-native-review");
+    }
   });
 });
 
@@ -124,7 +130,9 @@ describe.each(KEYS)("%s in Spanish", (key) => {
     // Words the site never uses for these things, and the English "seat" left in place or turned into a chair.
     expect(all).not.toMatch(/\b(desarrollo|unidades|asiento|silla|proyecto)\b/i);
     const prose = all.replace(/\{\{[^}]+\}\}/g, "").replace(/\]\([^)]*\)/g, "]");
-    expect(prose).not.toMatch(/\b(seat|gathering|waitlist|recap)\b/i);
+    expect(prose).not.toMatch(/\b(seat|gathering|waitlist|recap|steward|stewards|stewarding|role|wall|path|paths|quest|team|proposal|term|credits?|token)\b/i);
+    // A role is "rol", never a post, a position or a seat; a steward is not a "mayordomo" or an "administrador"; a path is a "camino", not a "sendero" or "ruta".
+    expect(all).not.toMatch(/\b(puesto|posición|mayordomo|administrador|administradora|sendero|ruta|tokens?|créditos?)\b/i);
     // "No X sino Y" framing.
     expect(all).not.toMatch(/\bno\b[^.]{1,60}\bsino\b/i);
     // Written for the reader, in usted: no tuteo.

@@ -1,6 +1,6 @@
 {
  "note": "English-only text a recipient reads in an email, held per file as `entry: count`, where an entry is the first 48 characters of a string the email-words reader (scripts/lib/emailWords.mjs) finds in a file that scripts/email-words-scope.json lists as recipient-facing, or a default template key or footer reason line with no Spanish (the two tables). This list only ever shrinks: new email text goes through the recipient's language, and an entry that gets Spanish leaves the list. server/lib/comms/emailWords.gate.test.ts fails on a new English-only literal, on a new email producer on no list, and on an entry that no longer matches the source. scripts/check-ratchet-baselines.mjs fails a number that rises. Written by scripts/email-words-pending.ts --update.",
- "total": 227,
+ "total": 212,
  "files": {
   "(default templates)": {
    "investor.packet": 1,
@@ -24,22 +24,7 @@
    "path.investor.meet_us": 1,
    "path.investor.stories": 1,
    "path.investor.welcome": 1,
-   "path.prosperity-creator.check_in": 1,
-   "path.prosperity-creator.first_step": 1,
-   "path.prosperity-creator.meet_us": 1,
-   "path.prosperity-creator.stories": 1,
-   "path.prosperity-creator.welcome": 1,
-   "path.resident.check_in": 1,
-   "path.resident.first_step": 1,
-   "path.resident.meet_us": 1,
-   "path.resident.stories": 1,
-   "path.resident.welcome": 1,
-   "path.rung": 1,
-   "path.steward.check_in": 1,
-   "path.steward.first_step": 1,
-   "path.steward.meet_us": 1,
-   "path.steward.stories": 1,
-   "path.steward.welcome": 1
+   "path.rung": 1
   },
   "server/lib/comms/actions.ts": {
    "If you did not ask for this, close this page. No": 1,

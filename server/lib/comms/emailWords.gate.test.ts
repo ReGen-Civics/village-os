@@ -48,7 +48,7 @@ describe("the email-words gate holds the tree to the pending list", () => {
     expect(totals[TEMPLATE_PSEUDO_FILE]).toBe(Object.keys(registryEntries()[TEMPLATE_PSEUDO_FILE]).length);
     // 51 default templates (46 and the 5 generic path steps) less those with platform Spanish.
     expect(totals[TEMPLATE_PSEUDO_FILE]).toBe(51 - Object.keys(ES_TEMPLATES).length);
-    expect(totals[TEMPLATE_PSEUDO_FILE]).toBeGreaterThanOrEqual(30);
+    expect(totals[TEMPLATE_PSEUDO_FILE]).toBeGreaterThanOrEqual(10);
     // The twelve reason lines have Spanish in the frame table since PR 2, so none is pending.
     expect(totals[WHY_PSEUDO_FILE] ?? 0).toBe(0);
     expect(registryEntries()[WHY_PSEUDO_FILE]).toEqual([]);

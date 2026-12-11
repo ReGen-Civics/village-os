@@ -79,10 +79,12 @@ describe("the platform's Spanish table, as it stands", () => {
     }
   });
 
-  it("holds only the groups written so far: group 1, the gathering and time-vote emails (14 of 51)", () => {
+  it("holds only the groups written so far: the gathering and time-vote emails (14) and the resident, steward and prosperity paths (15), 29 of 51", () => {
     expect(Object.keys(ES_TEMPLATES).sort()).toEqual(translatedKeys());
-    expect(translatedKeys()).toHaveLength(14);
-    expect(untranslatedKeys()).toHaveLength(37);
+    expect(translatedKeys()).toHaveLength(29);
+    expect(untranslatedKeys()).toHaveLength(22);
+    // What is left: the investor path, a fork's generic path steps, the rung email, the investor packet, new members, joining and letters.
+    expect(untranslatedKeys().filter((k) => /^path\.(resident|steward|prosperity-creator)\./.test(k))).toEqual([]);
   });
 });
 
