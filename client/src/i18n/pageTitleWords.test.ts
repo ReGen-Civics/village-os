@@ -48,8 +48,8 @@ describe("the tab's page names", () => {
     const id = NAMES["Make a proposal"].id;
     appI18n.load({ es: { [id]: "Haga una propuesta" }, fr: { [id]: "Faites une proposition" } });
     appI18n.activate("es");
-    expect(documentTitle("/propose-a-role", "Amora")).toBe("Haga una propuesta · Amora");
+    expect(documentTitle("/propose-a-role", "Test Village")).toBe("Haga una propuesta · Test Village");
     appI18n.activate("fr");
-    expect(document.title).toBe("Faites une proposition · Amora");
+    expect(document.title).toBe("Faites une proposition · Test Village");
   });
 });
