@@ -288,6 +288,11 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
     const who = person(c.by);
     push({ at: iso(c.at), event: "commented", actor: who.actor, by: null }, who.id);
   }
+  // An act a person approved from Scarlet's card (Rye, 11 Dec 2026; server/lib/guideActs.ts): theirs, with her help.
+  for (const h of await reads.guideHelpsFor(pool, ref)) {
+    const who = person(h.by);
+    push({ at: iso(h.at), event: "guide_helped", actor: who.actor, by: null, act: h.act, ...(h.guide ? { guide: h.guide } : {}) }, who.id);
+  }
 
   // First names, once each.
   for (const id of Array.from(people.keys())) people.set(id, firstOf(await deps.nameOf(id).catch(() => null)));

@@ -549,7 +549,7 @@ export interface Walkthrough {
   proposalEdits: ProposalEdit[];
   /** The answers changed since this reader last read the application; empty the first time they read it. */
   changedSinceRead: EditKey[];
-  you: { mayFirstReply: boolean; mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle: boolean; mayStartNow: boolean; startNow: boolean; isFinalCall: boolean; holdsPower: boolean; /** A shortlist "no" this reader may reopen (`reopenShortlist`). */ mayReopenShortlist: boolean };
+  you: { mayFirstReply: boolean; /** A letter to the applicant from this reader, at any step (the write route's rule). */ mayWrite: boolean; mayShortlist: boolean; mayAskReferences: boolean; mayAddFinal: boolean; maySendToCircle: boolean; mayStartNow: boolean; startNow: boolean; isFinalCall: boolean; holdsPower: boolean; /** A shortlist "no" this reader may reopen (`reopenShortlist`). */ mayReopenShortlist: boolean };
 }
 
 /**
@@ -667,6 +667,10 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
       // `org.onboarding_role`, or the power to fill roles, and never the applicant. Offered only while it is the act.
       // Never the community role for deciding beside them (Rye, 29 Nov 2026): the first reply stays the welcoming role's.
       mayFirstReply: !member && track.primary === "first_reply" && !s.isApplicant && ((await deps.liveHoldersOf("org.seat")).includes(viewerId) || (await isOnboardingPerson(pool, viewerId))),
+      // A person's own letter to the applicant, at any step: the write route's own rule, mirrored (server/routes/
+      // applicationReview.ts `write`): the welcoming role or the power to fill roles, never the applicant, an open
+      // proposal only. Read by the guide, so a letter she drafts is offered only to a person who may send it (Rye, 11 Dec 2026).
+      mayWrite: !member && kindOfRef(ref) === "open" && !s.isApplicant && ((await deps.liveHoldersOf("org.seat")).includes(viewerId) || (await isOnboardingPerson(pool, viewerId))),
       mayShortlist: !member && open && s.holdsPower && !s.recused && shortlist === null && reviewStageOf(steps) !== "review" && reviewStageOf(steps) !== "not_invited",
       // The same people, the same rule as `reopenShortlist`: a "no", nothing decided.
       mayReopenShortlist: !member && open && s.holdsPower && !s.recused && !s.isApplicant && shortlist === "no" && !steps.some((x) => x.kind === "decided"),

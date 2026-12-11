@@ -366,9 +366,11 @@ async function hold(row: Row) {
   }
   // The key never comes back.
   expect(JSON.stringify(body), `${row.name}: no key in the answer`).not.toContain(SECRET);
-  // The guide's routes are a read, an ask, and the filing of a drafted change into the review page, where a person
-  // accepts it or does not. None of them changes a setting.
+  // The guide's routes are a read, an ask, the filing of a drafted change into the review page, where a person
+  // accepts it or does not, and the Approve of an act she prepared on an application (Rye, 11 Dec 2026), which runs only
+  // on the person's press, through the Gate route the page uses. None of them changes a setting.
   expect(c.routes.filter((r) => !r.startsWith("GET ")), `${row.name}: the guide's own routes`).toEqual([
+    "POST /api/admin/helper/act",
     "POST /api/admin/helper/ask",
     "POST /api/admin/helper/file",
   ]);

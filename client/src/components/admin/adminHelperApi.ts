@@ -136,6 +136,26 @@ export async function fileForReview(password: string, ticket: string): Promise<{
   }
 }
 
+/**
+ * APPROVE ONE ACT THE GUIDE PREPARED (Rye, 11 Dec 2026; POST /api/admin/helper/act): the ticket the server signed and
+ * the person's own edits to its words, nothing else. The server runs it as the person through the application page's
+ * own route and says back that route's answer.
+ */
+export async function approveAct(password: string, ticket: string, edit?: { text?: string; subject?: string }): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
+  try {
+    const r = await fetch(`${API_BASE}/admin/helper/act`, {
+      method: "POST",
+      headers: authHeaders(password, { "Content-Type": "application/json" }),
+      body: JSON.stringify(edit ? { ticket, edit } : { ticket }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return { ok: false, error: refusal(d, t({ message: "That was not done.", context: "guide dock, an act the person approved was refused with no reason given" })) };
+    return { ok: true, message: typeof d?.message === "string" ? d.message : "" };
+  } catch {
+    return { ok: false, error: t({ message: "That was not done. Check your connection and try again.", context: "guide dock, an approved act did not get through" }) };
+  }
+}
+
 /** What the launch and organizing guides say they read, as their routes send it. */
 export interface GuideConsulted {
   brief?: string[];
