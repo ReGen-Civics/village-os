@@ -199,7 +199,8 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       // "Write down the words" on a kept recording: a stand-in service, no limit hit, the log kept (openProposalVoiceWritten.ts).
       storedTranscribe: {
         providers: async () => [{ id: "local", local: { bin: "x", model: "x", threads: 1 } }],
-        transcribe: async () => ({ ok: true, text: "Cuido la puerta cada mañana.", by: "local" }),
+        // Asked for English (an "In English" press), it answers in English, as whisper's translate mode does.
+        transcribe: async (input: { english?: boolean }) => (input.english ? { ok: true, text: "I look after the gate every morning.", by: "local" } : { ok: true, text: "Cuido la puerta cada mañana.", by: "local" }),
         limitState: async () => "under",
         log: (line: string) => state.writtenLog.push(line),
       },
@@ -910,6 +911,45 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(JSON.stringify((await page(id, MO.id)).body)).not.toContain("Cuido");
       expect(state.writtenLog).toHaveLength(1);
       expect(state.writtenLog[0]).toMatch(/^\[voice-written\] decider proposal=op-[0-9a-f]+ recording=pv-[0-9a-f]+ seconds=42 by=local result=written ms=\d+$/);
+    });
+
+    /*
+     * IN ENGLISH, for the deciders (the lead, 11 Dec 2026: "need to be able to translate the spanish voice notes for me
+     * to be able to read them", on this page's answers). Only who may write a recording down may ask for its English.
+     */
+    it("a decider asks for a written-down recording in English; it is kept beside the Spanish; nobody else may, and no agent", async () => {
+      const id = await withVoice("voice-english@example.test");
+      const href = (await page(id, FOUNDER.id)).body.proposal.voice.notes[0].href as string;
+      const post = async (what: "transcribe" | "english", as: string | null, headers: Record<string, string> = {}) => {
+        state.viewer = as;
+        try {
+          return await fetch(`${base}${href}/${what}`, { method: "POST", headers }); // module-review-ok: a test calling its own local server
+        } finally {
+          state.viewer = null;
+        }
+      };
+      // Not written down yet: nothing to put into English, and said so.
+      const early = await post("english", FOUNDER.id);
+      expect(early.status).toBe(409);
+      expect(((await early.json()) as any).why).toBe("notWritten");
+      expect((await post("transcribe", FOUNDER.id)).status).toBe(200);
+      state.writtenLog.length = 0;
+      expect((await post("english", MO.id)).status).toBe(404);
+      expect((await post("english", null)).status).toBe(401);
+      expect((await post("english", FOUNDER.id, { "x-village-connector": "1" })).status).toBe(403);
+      expect(state.writtenLog).toEqual([]);
+      // CONTROL: the decider who may write it down is answered.
+      const ok = await post("english", FOUNDER.id);
+      expect(ok.status).toBe(200);
+      expect(((await ok.json()) as any).english).toMatchObject({ text: "I look after the gate every morning.", by: "local" });
+      const kept = (await page(id, FOUNDER.id)).body.proposal.voice.written[(await readOpenProposal(pool, id))!.body.voice!.notes[0].id];
+      expect(kept).toMatchObject({ text: "Cuido la puerta cada mañana.", english: { text: "I look after the gate every morning." } });
+      expect(JSON.stringify((await page(id, MO.id)).body)).not.toContain("gate every morning");
+      // The language they applied in goes to the deciders alone: it is what offers their typed answers "In English",
+      // translated on the reader's own device (TypedEnglish.tsx).
+      expect((await page(id, FOUNDER.id)).body.proposal.writtenIn).toMatch(/^(es|en)$/);
+      expect((await page(id, MO.id)).body.proposal?.writtenIn ?? null).toBeNull();
+      expect(state.writtenLog[0]).toMatch(/^\[voice-english\] decider proposal=op-[0-9a-f]+ recording=pv-[0-9a-f]+ seconds=42 by=local result=english ms=\d+$/);
     });
 
     it("a recording changed on disk since it was sent is not played", async () => {
@@ -2143,6 +2183,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect((await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, GUIDE.id)).status).toBe(403);
       expect((await call("POST", `/api/governance/open-proposals/${id}/terms`, { expectedRevision: 0 }, GUIDE.id)).status).toBe(403);
       expect((await call("POST", `${voiceHref}/transcribe`, {}, GUIDE.id)).status).toBe(404);
+      expect((await call("POST", `${voiceHref}/english`, {}, GUIDE.id)).status).toBe(404);
       expect((await call("PUT", "/api/admin/open-proposals/settings", { publicLink: false }, GUIDE.id)).status).toBe(403);
       expect((await call("POST", "/api/admin/open-proposals/links", { label: "x" }, GUIDE.id)).status).toBe(403);
       expect((await call("POST", `/api/governance/applications/${id}/first-reply`, {}, GUIDE.id)).status).toBe(403);

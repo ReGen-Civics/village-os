@@ -119,7 +119,7 @@ export const ABOUT_WORDS = {
   consentChanged: "The words about the background check changed while you read them. Read them again and tick.",
   /** The deciders' page. */
   shownHeading: "About you, references and background check",
-  shownNote: "Only the people who decide this proposal see these. No AI reads them. They are deleted with the proposal.",
+  shownNote: "Only the people who decide this proposal see these. No AI reads them on our side. A decider may translate them on their own device; nothing is sent or saved. They are deleted with the proposal.",
   checkNeededNoReferences: "A background check is needed: no references were given.",
   checkNeededRole: "A background check is needed: a role picked is always background-checked, whatever the references say.",
   checkNotNeeded: "No background check is needed: references were given.",

@@ -60,7 +60,7 @@ import { auditOverLimit, overLimitRefusal, overLimitRoles } from "../lib/commitm
 import { stampOpenProposal } from "../repos/proposalStamps";
 import { playableCopy, wantsMp4 } from "../lib/voicePlayback";
 import { letterAnswered, watchedPost } from "../lib/letterWatch";
-import { writeDownStored, type StoredTranscribeDeps } from "./openProposalVoiceWritten";
+import { englishStored, writeDownStored, type StoredTranscribeDeps } from "./openProposalVoiceWritten";
 import { providersNow } from "../lib/voiceTranscription";
 import { publicTermsOf } from "../../shared/seatTermsOffer";
 import { listOrgRoles } from "../lib/orgChart";
@@ -726,6 +726,9 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         roles,
         why: p.body.why,
         aim: p.body.aim,
+        // The language they applied in, to the people deciding only: the page offers their typed answers "In English",
+        // translated on the reader's own device (the lead, 11 Dec 2026: "On-device browser"). Never sent anywhere else.
+        writtenIn: sees && !agent ? languageOf(p) : null,
         confirmedOn: p.confirmedAt ? civilDateKey(p.confirmedAt, tz()) : null,
         // Kept although our confirmation email failed (Rye, 14 Nov 2026): said to everyone who reads the page.
         addressUnconfirmed: p.addressUnconfirmed ? { words: OPEN_WORDS.addressUnconfirmed, account: !!may.own && !p.body.agent ? OPEN_WORDS.addressUnconfirmedAccount : null } : null,
@@ -891,6 +894,28 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     if (!note || !decidesIt(await deciding(p, viewerId), asks, viewerId)) return res.status(404).json(MISSING);
     if ((await voiceViewerOf(req, getPool(), viewer)).agent) return res.status(404).json(MISSING);
     const out = await writeDownStored({ getPool, proposalFileDir: deps.proposalFileDir, providers: () => providersNow(getPool()), ...(deps.storedTranscribe ?? {}) }, p, note, `user:${viewerId}`, "decider");
+    res.status(out.status).json(out.body);
+  });
+
+  /*
+   * ONE WRITTEN-DOWN RECORDING IN ENGLISH, for the people who decide it (the lead, 11 Dec 2026: "need to be able to
+   * translate the spanish voice notes for me to be able to read them", shown on this page's answers). Exactly the
+   * people and checks of the door above: only who may write a recording down may ask for its English
+   * (openProposalVoiceWritten.ts `englishStored`).
+   */
+  app.post(`${BASE}/:id/voice/:noteId/english`, async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    const viewer = await reader(req, res);
+    if (!viewer) return;
+    const viewerId = String(viewer.id);
+    const p = await found(req, res);
+    if (!p) return;
+    const noteId = String(req.params.noteId ?? "");
+    const note = VOICE_NOTE_ID.test(noteId) ? [...(p.body.voice?.notes ?? []), ...(p.body.voice?.clips ?? [])].find((n) => n.id === noteId) : undefined;
+    const asks = (await asksFor(getPool(), [p.id])).get(p.id) ?? [];
+    if (!note || !decidesIt(await deciding(p, viewerId), asks, viewerId)) return res.status(404).json(MISSING);
+    if ((await voiceViewerOf(req, getPool(), viewer)).agent) return res.status(404).json(MISSING);
+    const out = await englishStored({ getPool, proposalFileDir: deps.proposalFileDir, providers: () => providersNow(getPool()), ...(deps.storedTranscribe ?? {}) }, p, note, `user:${viewerId}`, "decider");
     res.status(out.status).json(out.body);
   });
 

@@ -210,6 +210,24 @@ export interface WrittenWords {
   at: string;
   /** Which service wrote it down (shared/voiceTranscribe.ts TranscriptionProviderId). */
   by: string;
+  /** The language the service heard, two or three letters ("es"), when it said; absent when it did not. */
+  lang?: string;
+  /**
+   * An English version, made from the recording at an admin's press (the lead, 11 Dec 2026: "need to be able to
+   * translate the spanish voice notes for me to be able to read them"; shared/voiceTranscribe.ts STORED_ENGLISH_WORDS).
+   * Always shown as a machine translation. Writing the recording down again drops it, since it was made beside
+   * the words it replaces.
+   */
+  english?: EnglishWords;
+}
+
+/** A machine translation into English of one kept recording. */
+export interface EnglishWords {
+  text: string;
+  /** When it was made, ISO. */
+  at: string;
+  /** Which service made it (TranscriptionProviderId). */
+  by: string;
 }
 
 /** What the proposal keeps: the tick, the recordings and the words the browser heard, as the applicant corrected them. */
@@ -237,9 +255,23 @@ export function writtenWordsOf(raw: unknown, ids: ReadonlySet<string>): Record<s
     const text = typeof one.text === "string" ? one.text.slice(0, VOICE_WRITTEN_MAX) : "";
     const at = typeof one.at === "string" && !Number.isNaN(Date.parse(one.at)) ? one.at : "";
     const by = typeof one.by === "string" && WRITTEN_BY.test(one.by) ? one.by : "";
-    if (text.trim() && at && by) out[id] = { text, at, by };
+    if (!(text.trim() && at && by)) continue;
+    const lang = typeof one.lang === "string" && WRITTEN_LANG.test(one.lang) ? one.lang : "";
+    const english = englishWordsOf(one.english);
+    out[id] = { text, at, by, ...(lang ? { lang } : {}), ...(english ? { english } : {}) };
   }
   return out;
+}
+const WRITTEN_LANG = /^[a-z]{2,3}$/;
+
+/** A kept English version, or null when it is not a whole one. Never throws. */
+export function englishWordsOf(raw: unknown): EnglishWords | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const one = raw as Record<string, unknown>;
+  const text = typeof one.text === "string" ? one.text.slice(0, VOICE_WRITTEN_MAX) : "";
+  const at = typeof one.at === "string" && !Number.isNaN(Date.parse(one.at)) ? one.at : "";
+  const by = typeof one.by === "string" && WRITTEN_BY.test(one.by) ? one.by : "";
+  return text.trim() && at && by ? { text, at, by } : null;
 }
 
 /** One clip as the form describes it beside its bytes. */

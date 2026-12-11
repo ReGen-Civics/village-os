@@ -171,7 +171,7 @@ import { ATTACHMENT_WORDS, PROPOSAL_FILES_MAX, PROPOSAL_FILE_MAX_BYTES } from ".
 import { VOICE_CLIPS_CEILING, VOICE_CLIPS_DEFAULT, VOICE_NOTES_MAX, VOICE_NOTE_ID, VOICE_NOTE_MAX_BYTES, VOICE_NOTE_TYPES, VOICE_WORDS, applicationClipLimits, parseSentVoice, servedClips, voiceNoteHref } from "../../shared/voiceNotes";
 import { registerVoiceDraft } from "./openProposalVoiceDraft";
 import { registerVoiceTranscribe, type VoiceTranscribeDeps } from "./openProposalVoiceTranscribe";
-import { startWaitingRun, writeDownStored, type StoredTranscribeDeps } from "./openProposalVoiceWritten";
+import { englishStored, startWaitingRun, writeDownStored, type StoredTranscribeDeps } from "./openProposalVoiceWritten";
 import { providersNow, readTranscriptionChoice, transcriptionSettings, writeSelfHosted, writeTranscriptionChoice } from "../lib/voiceTranscription";
 import { SELF_HOSTED_WORDS, TRANSCRIPTION_CHOICES, transcriptionChoiceOf } from "../../shared/voiceTranscribe";
 import { countInWindow, limitState } from "../repos/rateHits";
@@ -1433,6 +1433,25 @@ confirmedAt: p.confirmedAt,
     const note = VOICE_NOTE_ID.test(noteId) ? [...(voice?.notes ?? []), ...(voice?.clips ?? [])].find((n) => n.id === noteId) : undefined;
     if (!p || !note) return res.status(404).json({ error: "not_found" });
     const out = await writeDownStored(storedDeps(), p, note, who, "admin");
+    res.status(out.status).json(out.body);
+  });
+  /*
+   * AN ENGLISH VERSION OF A WRITTEN-DOWN RECORDING (the lead, 11 Dec 2026: "need to be able to translate the spanish
+   * voice notes for me to be able to read them"). Exactly the people and the applications the door above serves, in
+   * the same order of checks: only who may write a recording down may ask for its English.
+   */
+  app.post("/api/admin/open-proposals/:id/voice/:noteId/english", async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    if (!(await guardCapability(req, res, "intake.moderate"))) return;
+    const who = await adminHearer(req, res);
+    if (!who) return;
+    const id = String(req.params.id ?? "");
+    const noteId = String(req.params.noteId ?? "");
+    const p = /^op-[0-9a-f]{20}$/.test(id) ? await store.readOpenProposal(getPool(), id) : null;
+    const voice = p && p.status === "confirmed" ? p.body.voice : undefined;
+    const note = VOICE_NOTE_ID.test(noteId) ? [...(voice?.notes ?? []), ...(voice?.clips ?? [])].find((n) => n.id === noteId) : undefined;
+    if (!p || !note) return res.status(404).json({ error: "not_found" });
+    const out = await englishStored(storedDeps(), p, note, who, "admin");
     res.status(out.status).json(out.body);
   });
 
