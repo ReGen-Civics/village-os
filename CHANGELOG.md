@@ -53,7 +53,6 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 - **The not-invited and declined letters are kinder,** with three ways to stay connected: a gathering and events, the next season's roles, and the ventures. Two new settings name the gathering and where the letters point for events. The letter can be sent in English or Spanish, and the note to the applicant may be up to 2000 characters.
 - **Previous and Next on each proposal,** and a way back to all the proposals for the role.
 - **Each role card on the roles page has a Copy link,** and the address bar shows the role's own address while its card is open.
-
 - **A link an applicant pasted with an encoded line break at its end now opens.**
 
 ### What you must do
