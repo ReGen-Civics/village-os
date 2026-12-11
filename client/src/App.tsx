@@ -373,7 +373,9 @@ function NavVisits() {
 const ArrivalHighlight = lazy(() => import("@/hooks/useArrivalHighlight"));
 
 function Router() {
-  const [location] = useLocation();
+  // A role card opened on /roles shows its own address and stays this page (lib/roleInPlace.ts).
+  const [at] = useLocation();
+  const location = at === window.roleInPlace ? "/roles" : at;
   return (
     <>
     <ScrollToTop />
@@ -386,7 +388,7 @@ function Router() {
     <ErrorBoundary key={location}>
     <Suspense fallback={<PageLoading />}>
     <EntranceGate waiting={<PageLoading />}>
-    <Switch>
+    <Switch location={location}>
       <Route path="/" component={LandingRoute} />
       <Route path="/journey-to-launch" component={JourneyToLaunch} />
       <Route path="/setup-game" component={SetupGame} />

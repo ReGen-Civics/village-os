@@ -18,6 +18,7 @@ import NotListedChip from "@/components/NotListedChip";
 import { ComingSoonChip, HeldByAgentLine, VentureChip } from "@/components/ComingSoon";
 import { FourWaysSection, GiftSection, StartVentureButton, useVentureHref } from "@/components/ContributorRoutes";
 import { oldLink, roleForOldLink, ROLES_SECTIONS, useLandOnSection } from "@/lib/sectionAnchor";
+import { leaveRoleInPlace, showRoleInPlace } from "@/lib/roleInPlace";
 export { roleForOldLink };
 import Layout from "@/components/Layout";
 import { Link, useLocation } from "wouter";
@@ -444,8 +445,11 @@ export default function Roles() {
     }
   }, [roles, link, navigate]);
 
+  // An opened row shows its role's own address, and /roles once it closes (lib/roleInPlace.ts; Rye, 11 Dec 2026).
+  useEffect(() => leaveRoleInPlace, []);
   const toggle = (id: string) => {
     setExpandedRole(expandedRole === id ? null : id);
+    showRoleInPlace(expandedRole === id ? null : (roles?.find((r) => r.id === id)?.path ?? null));
     setLinkMissed(false);
   };
   const sheet: SheetSource = {

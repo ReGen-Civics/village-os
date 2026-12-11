@@ -44,7 +44,9 @@ function hashIsAnAddress(path: string): boolean {
 }
 
 export default function ScrollToTop() {
-  const [location] = useLocation();
+  // A role card opened on /roles shows its own address and keeps the reader's place (lib/roleInPlace.ts).
+  const [at] = useLocation();
+  const location = at === window.roleInPlace ? "/roles" : at;
   useEffect(() => {
     // If the URL carries an anchor (e.g. /#choose-path from another page),
     // scroll to it once the new page has rendered instead of forcing the top.
