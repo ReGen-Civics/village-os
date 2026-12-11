@@ -42,7 +42,7 @@ describe("what a Spanish reader gets from every translated template, pinned", ()
   it("is what was recorded: the words, the whole output and the footer of each", async () => {
     expect(spanishWordsDifferences(await spanishWordsHashes(), recorded)).toEqual([]);
     expect(Object.keys(recorded.templates).sort()).toEqual(translatedKeys());
-    expect(translatedKeys()).toHaveLength(29);
+    expect(translatedKeys()).toHaveLength(37);
   });
 
   it("a changed character of the Spanish is caught, by the key and the part (the control)", async () => {
