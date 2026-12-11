@@ -372,13 +372,14 @@ function NavVisits() {
 
 const ArrivalHighlight = lazy(() => import("@/hooks/useArrivalHighlight"));
 
-function Router() {
+/** The routes. Exported for its test (App.roleInPlace.test.tsx); nothing else imports it, so the bundle is the same. */
+export function Router() {
   // A role card opened on /roles shows its own address and stays this page (lib/roleInPlace.ts).
   const [at] = useLocation();
   const location = at === window.roleInPlace ? "/roles" : at;
   return (
     <>
-    <ScrollToTop />
+    <ScrollToTop location={location} />
       <PageTitle />
       <NavVisits />
       {/* A section an address lands on glows briefly, on every page (hooks/useArrivalHighlight.ts). Lazy: the first page pays only the door. */}

@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 /**
  * A role card opened on /roles shows its own address and keeps the page (client/src/lib/roleInPlace.ts), and each
- * founding card copies that address (Rye, 11 Dec 2026: "yes add copy link").
+ * founding card copies that address (Rye, 11 Dec 2026: "yes add copy link"). The router's half, the page that stays
+ * drawn and in place, is App.roleInPlace.test.tsx.
  */
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import FoundingTeam, { type FoundingRole } from "@/components/roleCard/FoundingTeam";
-import ScrollToTop from "@/components/ScrollToTop";
 import { leaveRoleInPlace, showRoleInPlace } from "./roleInPlace";
 
 vi.mock("@/lib/natureArt", () => ({ useRoleArt: () => () => null }));
@@ -93,20 +93,5 @@ describe("a founding card on /roles", () => {
     expect(await screen.findByText("Link to Role A copied.")).toBeTruthy();
     // Copying is not opening: the address bar stays on /roles.
     expect(here()).toBe("/roles");
-  });
-});
-
-describe("the page under a card opened in place", () => {
-  it("keeps its scroll: no jump to the top when the address becomes the role's own page", () => {
-    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-    render(<ScrollToTop />);
-    const arrived = scrollTo.mock.calls.length;
-    act(() => showRoleInPlace("/roles/role-a"));
-    act(() => showRoleInPlace(null));
-    expect(scrollTo.mock.calls.length).toBe(arrived);
-    // A real move to another page still lands at its top.
-    act(() => window.history.pushState(null, "", "/quests"));
-    expect(scrollTo.mock.calls.length).toBe(arrived + 1);
-    scrollTo.mockRestore();
   });
 });
