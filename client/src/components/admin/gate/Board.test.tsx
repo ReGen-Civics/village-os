@@ -13,7 +13,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import Board, { actRequest, movableAct, offlineSkipsOf } from "./Board";
+import Board, { actRequest, movableAct } from "./Board";
+import { offlineSkipsOf } from "./OfflineMove";
 import { offersLetIn } from "./InboundBoard";
 import { TAB_NAMES, TAB_NAMES_CHOSEN } from "./tabNames";
 import { APPLICANT_COUNT_HOME, boardOf, circleIdsOf, mayDropOn, nextStage, noCeilingOf, roleSectionsOf, tabOf } from "./boardModel";

@@ -44,10 +44,10 @@ const BAR_FOR: Record<string, string> = {
   // The Gate board's Decided section: Remove and Bring back wait under the same bar (the lead, 11 Dec 2026).
   "components/admin/gate/DecidedSection.tsx": "pages/Admin.tsx",
   // The board's offline move and its undo (the lead, 11 Dec 2026), on the same bar.
-  "components/admin/gate/Board.tsx": "pages/Admin.tsx",
+  "components/admin/gate/OfflineMove.tsx": "pages/Admin.tsx",
   // An application's decide panel (accept, decline): the member route draws its own bar; inside the Gate (`bare`) the
   // garden's header draws it.
-  "pages/OpenProposal.tsx": "pages/OpenProposal.tsx",
+  "components/openProposal/decideHold.ts": "pages/OpenProposal.tsx",
   // The member's list, on the profile. The card draws its own.
   "components/yourList/YourListCard.tsx": "components/yourList/YourListCard.tsx",
 };
@@ -73,6 +73,9 @@ describe("the Undo bar is drawn wherever holdUndo is used", () => {
       // A garden place's file is never imported by Admin: the place kit loads it lazily into the garden shell, whose
       // header Admin draws with the bar in it (the header prop of AdminGardenShell).
       expect(/header=\{[^\n]*<UndoBar[\s/>]/.test(source), `${mount} draws <UndoBar /> in the garden's header`).toBe(true);
+    } else if (mount !== caller && caller.endsWith(".ts")) {
+      // A hook the page calls (no tag to render): the mount imports it by its path.
+      expect(source.includes(`@/${caller.replace(/\.ts$/, "")}"`), `${mount} imports ${caller}`).toBe(true);
     } else if (mount !== caller) {
       // The mount really renders the caller: it imports it and uses its tag.
       const name = path.basename(caller, ".tsx");

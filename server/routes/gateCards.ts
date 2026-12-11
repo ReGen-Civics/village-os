@@ -292,9 +292,10 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     const who = await reader(req, res);
     if (!who) return;
     if (await deps.overLimit(`gate-cards-archive:${who.id}`, 60, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    // Who first, then what: a person who may not decide is told so before anything about the body.
+    if (!(await mayDecide(who.id))) return res.status(403).json({ error: "not_a_decider", message: GATE_CARD_WORDS.archiveWho });
     const refs = archiveRefsOf(req.body?.refs);
     if (!refs) return res.status(400).json({ error: "refs", message: GATE_CARD_WORDS.archiveRefs });
-    if (!(await mayDecide(who.id))) return res.status(403).json({ error: "not_a_decider", message: GATE_CARD_WORDS.archiveWho });
     const pool = deps.getPool();
     // A write through the connector is refused by the applicant door's guard above, so this is a person's press.
     const decided = await board.decidedAmong(pool, refs);

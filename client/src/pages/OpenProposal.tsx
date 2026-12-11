@@ -77,7 +77,7 @@ import GrowingTextField from "@/components/form/GrowingTextField";
 import TeamNotes, { type TeamNotesClasses } from "@/components/openProposal/TeamNotes";
 import FactualNote, { type FactualNoteClasses } from "@/components/openProposal/FactualNote";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
-import { holdUndo } from "@/lib/undoHold";
+import { useDecideHold } from "@/components/openProposal/decideHold";
 import UndoBar from "@/components/UndoBar";
 
 /** The team's notes in the member look (4b): the same box as the Gate's card, in this page's own classes. */
@@ -336,6 +336,8 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
   const [anyway, setAnyway] = useState(false);
   // The newcomer's buddy, when the adopter picks one (the lead, 27 Nov 2026); empty is the welcoming role's holder.
   const [buddy, setBuddy] = useState("");
+  // Accept and Decline wait for Undo before anything is sent (components/openProposal/decideHold.ts).
+  const decideHeld = useDecideHold(p);
   const [aboveLimit, setAboveLimit] = useState(false);
 
   const load = useCallback(async () => {
@@ -420,24 +422,6 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
   const side = state === "ready" && !!p && (p.status === "confirmed" || p.status === "adopted" || p.status === "declined" || !!said);
   /** A founding application: our review comes before the conversations, and it applies for one role (Phase A). */
   const founding = !!p && (!!p.review || !!p.founding);
-
-  /*
-   * A DECISION WAITS TEN SECONDS, AND UNDO STOPS IT (the lead, 11 Dec 2026: "a few seconds of Undo after a
-   * stamp-producing action"). Accepting or declining sends the decision letter and stamps the Gate's card, so the press
-   * is held (lib/undoHold.ts): nothing is sent until the wait ends, and Undo, or leaving the page, drops it. One subject,
-   * so pressing again replaces the press still waiting.
-   */
-  const decideHeld = (kind: "adopt" | "decline", run: () => void) => {
-    if (!p) return;
-    const who = p.agent ? p.agent.name : (p.proposer ?? t({ message: "this proposal", context: "open proposal: the undo line when the proposer has no name" }));
-    holdUndo(
-      kind === "adopt"
-        ? t({ message: `Accepting ${who}.`, context: "open proposal: the undo line while an accept waits, before its letter goes" })
-        : t({ message: `Declining ${who}.`, context: "open proposal: the undo line while a decline waits, before its letter goes" }),
-      run,
-      `decide:${p.id}`,
-    );
-  };
 
   return (
     <Frame><div className={bare ? undefined : `${WORLD}`}>
