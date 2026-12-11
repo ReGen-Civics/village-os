@@ -333,6 +333,7 @@
     "GET /api/admin/open-proposals/:id/ai-note": [404, 404, 404, 404, 404, 404],
     "GET /api/admin/open-proposals/:id/photo": [401, 401, 404, 401, 404, 404],
     "GET /api/admin/open-proposals/:id/voice/:noteId": [401, 401, 404, 401, 404, 404],
+    "POST /api/admin/open-proposals/:id/voice/:noteId/english": [401, 401, 404, 401, 404, 404],
     "POST /api/admin/open-proposals/:id/voice/:noteId/transcribe": [401, 401, 404, 401, 404, 404],
     "POST /api/admin/open-proposals/links": [401, 401, 400, 401, 400, 400],
     "POST /api/admin/open-proposals/links/:id/revoke": [401, 401, 404, 401, 404, 404],
