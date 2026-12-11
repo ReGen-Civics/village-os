@@ -33,8 +33,10 @@ import { GAME_CONFIG } from "../../../shared/gameConfig";
 import { readConfigDocument } from "../../repos/appConfigDocs";
 import { villagePaths } from "../villagePaths";
 import { tokenDef } from "../ledger";
+import type { MailLanguage } from "../../../shared/mailLanguage";
 import { signLink } from "./links";
 import { readLiveWords, type TemplateWords } from "./templates";
+import { wordsForLanguage, type TranslationLookup } from "./translatedWords";
 
 export type { EmailVillage } from "../../../shared/comms/letterHtml";
 
@@ -58,6 +60,15 @@ export interface RenderContext {
   now?: number;
   /** The come-and-play block as an optional footer (`comeAndPlayFor` in server/lib/comms/villageLetter.ts). */
   comeAndPlay?: { html: string; text: string } | null;
+  /**
+   * The recipient's language (`recipientLanguages` in server/lib/comms/recipientLanguage.ts). Absent means English. A language other
+   * than English changes the words only where they are the platform's unedited default AND the platform has a translation of
+   * that key (server/lib/comms/translatedWords.ts); otherwise the English words are rendered, exactly as without it. No translation
+   * exists yet, so today every language renders the English.
+   */
+  lang?: MailLanguage;
+  /** Where a translation is looked up. The platform's own table by default; a test hands its own. */
+  translations?: TranslationLookup;
 }
 
 export interface RenderedEmail {
@@ -198,8 +209,9 @@ export async function loadEmailVillage(pool: Pool, origin: string): Promise<Emai
  */
 export async function renderTemplate(templateKey: string, vars: MergeValues, ctx: RenderContext): Promise<RenderedEmail> {
   const stored = ctx.words ? null : await readLiveWords(ctx.getPool(), templateKey);
-  const words = ctx.words ?? stored;
-  if (!words) throw new Error(`[comms] there are no words for the template "${templateKey}"`);
+  const english = ctx.words ?? stored;
+  if (!english) throw new Error(`[comms] there are no words for the template "${templateKey}"`);
+  const words = wordsForLanguage({ templateKey, lang: ctx.lang, live: stored, english, ...(ctx.translations ? { lookup: ctx.translations } : {}) });
   const kind = ctx.kind ?? kindForTemplate(templateKey);
   const values: MergeValues = { ...derivedValues(templateKey, ctx.village.url), ...vars };
   if (!values["links.preferences"] && ctx.contactId && ctx.village.url) {
