@@ -1,0 +1,75 @@
+{
+ "note": "SHA-256 of the platform's Spanish words for each translated default email, and of what a Spanish-language reader gets from it through the real render path (the whole output with times in both languages resolved to Spanish, and the footer alone). One entry per translated template; each part of the email-words work adds its group and never moves an earlier entry (a pull request that changes a Spanish word says which and why). The English a reader gets is emailWords.english.hashes.json, unchanged. Written by server/lib/comms/emailWordsProof.ts, read by emailWords.spanishWords.test.ts. Every Spanish word is needs-native-review.",
+ "templates": {
+  "gathering.cancelled": {
+   "words": "11d591c28f6cd09e2533f087baa5b0be77173282bd859a2e8f86b81e183e2f56",
+   "es": "db6bcc02809ecaf5bf2395ae9371ab8c9e5650a786ca252331dcbaffd1c6b5ce",
+   "footer": "010c0b0b820e43f97a31fc92719d6a1f6bcc4ea72eeb16be7b072c02bb87014d"
+  },
+  "gathering.changed": {
+   "words": "34d70e6f660d53962300be2cef22a2683546f744876faa604a4c584283a9d3d0",
+   "es": "42bb1851d72a9c455e660058304a4b65094be878b3709cdf776a642a49801742",
+   "footer": "a475364df6ef7fed3cc9368703fae5c6e69123d4f27b95185ead977c2cb8f5f0"
+  },
+  "gathering.confirm": {
+   "words": "34d52fe12da9106b8c30f8673fcbef69911d22bf89ded055485fed0bc364b278",
+   "es": "969567e65db1b89eb2c0d515635c89ba0c98213ef8f723aa11f200b2e7d2d71e",
+   "footer": "a475364df6ef7fed3cc9368703fae5c6e69123d4f27b95185ead977c2cb8f5f0"
+  },
+  "gathering.guest_confirm": {
+   "words": "fab1c576c2fb2dab8cf50e12c4e6e3a4458aec9bcc356da91fb1b1ed5fa32564",
+   "es": "8b8c779a57f4d9827b292757dbf200671de629b390de2fb4bcc656eaf786b75c",
+   "footer": "a96936c442cfaf1e371120ccf881d63062f516bd38b631c8cd6b3e3238fd6380"
+  },
+  "gathering.host_nudge": {
+   "words": "6c276db7fdb75ecfbb4d75c17f658f0edf67e9b75a82d5932749658e2fdb0a40",
+   "es": "a63d3b43dee6fa0c823c0e90570fa5f771d5824ec02c7f2fca2a4bd33a1e2b5f",
+   "footer": "29b485be5dc7ae767bdf3b14af17d9e9b1ed3c7a8940da14a89c5ee3646f6fed"
+  },
+  "gathering.promoted": {
+   "words": "245763d006e4756c756af21d5cd688ff0ca67dd19ba8efcd1c6a45027ccddb65",
+   "es": "0dc076bc358dee998c2fe42b3c26aebd0932e91fd2d657b6f8e4bf83b202a0e6",
+   "footer": "010c0b0b820e43f97a31fc92719d6a1f6bcc4ea72eeb16be7b072c02bb87014d"
+  },
+  "gathering.recap_came": {
+   "words": "852491afc970c5977f52c77e80f9523b46835fcd2a19481177a6232c2548f33a",
+   "es": "901d2607c7f3fc34cbb1fb2f08cd346d1408d6d2d8774a38e13b047413954de5",
+   "footer": "a475364df6ef7fed3cc9368703fae5c6e69123d4f27b95185ead977c2cb8f5f0"
+  },
+  "gathering.recap_missed": {
+   "words": "506f17ebafc8ba1dacfbbbb581707579724145cb223a4a94c909c943286cce4f",
+   "es": "1bb7a97961e7b52f09d2d04ea72e3762a9b309fad63e2544ff382207b76146db",
+   "footer": "a475364df6ef7fed3cc9368703fae5c6e69123d4f27b95185ead977c2cb8f5f0"
+  },
+  "gathering.reminder_day": {
+   "words": "1da2a35c30e522cb3cb3527c171aa6068ae4d9330ed795f3a0d94c01c93fa84e",
+   "es": "bb6b618fbc4056e207529cb2320dd575e18663efa9d39d93068872a39d58397e",
+   "footer": "a475364df6ef7fed3cc9368703fae5c6e69123d4f27b95185ead977c2cb8f5f0"
+  },
+  "gathering.reminder_soon": {
+   "words": "59d10908e6f1d337e0df11e60dc1a985b86521988e55c1e8fdc0fcdd99d8d4cb",
+   "es": "be4c492853d215148c72474ad899612cac203aad95d85fcf09f66fbeae708081",
+   "footer": "a475364df6ef7fed3cc9368703fae5c6e69123d4f27b95185ead977c2cb8f5f0"
+  },
+  "gathering.waitlisted": {
+   "words": "82bf2103ff4696c6ef8d1b520a10f5372c2a9a1c6510afa09348ab0d8ebd1e43",
+   "es": "2353d95bbccda5d3ec85d53e44968c572c2bc49d5e0133d1512c90fa86683740",
+   "footer": "010c0b0b820e43f97a31fc92719d6a1f6bcc4ea72eeb16be7b072c02bb87014d"
+  },
+  "poll.invite": {
+   "words": "c4010a61aedc3e87343b1881bc147a0de2166c9029d2a2db0c6bb40740dc4ca7",
+   "es": "503ab69665c6fd70a7c633ddb77e723af9c2ed80b302a1cc14880d6c637072b2",
+   "footer": "7d9bb1ef3546b94dbc2a71d9a63b1ddb27e616266efaed4dfc0ad866b0a982e0"
+  },
+  "poll.locked": {
+   "words": "602ff9db9a2b82360265f85ad97788ad3f0d4722d836551725367fc1fe8dc0d8",
+   "es": "7608db21eb6cafdac8c5eda79861a67a9f3f770ffe63907f8ea7685274f52f8f",
+   "footer": "7d9bb1ef3546b94dbc2a71d9a63b1ddb27e616266efaed4dfc0ad866b0a982e0"
+  },
+  "poll.moved": {
+   "words": "c2df15cb3ed3756da5c64907c214d60716b7a28f5a3beef911c52af9bce7dea4",
+   "es": "2b5100431f733c52623ee885e63dd017af5adc93a51416277475e37ee15f6e21",
+   "footer": "7d9bb1ef3546b94dbc2a71d9a63b1ddb27e616266efaed4dfc0ad866b0a982e0"
+  }
+ }
+}

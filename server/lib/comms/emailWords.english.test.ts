@@ -11,6 +11,7 @@ import {
   proofDefault,
   proofKeys,
   renderProof,
+  untranslatedKeys,
   villageRowCases,
   type EnglishHashes,
 } from "./emailWordsProof";
@@ -68,18 +69,23 @@ describe("the English every default email says", () => {
   it("a Spanish reader with no Spanish words written gets the EXACT English: not the footer, the language, the reason line or a date changes", async () => {
     // The email is Spanish only when its body composed in Spanish (server/lib/comms/translatedWords.ts); here none did, so the whole
     // email is English whatever the reader prefers: every key and the village's rows, hash for hash.
-    for (const key of proofKeys()) {
+    // Until a template has platform Spanish (PR 3 onward: shared/comms/defaults/templatesEs.ts), and for any template a village edited.
+    for (const key of untranslatedKeys()) {
       const es = await renderProof(key, {}, PROOF_VILLAGE, { lang: "es" });
       expect(hashOutput(es), `${key} for a Spanish reader`).toBe(recorded.templates[key].en);
       expect(es.html, key).toContain('<html lang="en">');
-    }
-    for (const key of proofKeys()) {
       const bare = await renderProof(key, {}, PROOF_VILLAGE_BARE, { lang: "es" });
       expect(hashOutput(bare), `${key} for a Spanish reader, a village with no logo or address`).toBe(recorded.templates[key].bare);
     }
+    // The four village rows: the edited and the older adopted copy are exactly English for a Spanish reader whatever has Spanish; the
+    // unedited adopted copy is English only while its template has none.
     for (const c of villageRowCases()) {
       const es = await renderProof(c.key, { [c.key]: c.row }, PROOF_VILLAGE, { lang: "es" });
-      expect(hashOutput(es), `${c.key} (${c.label}) for a Spanish reader`).toBe(recorded.villageRows[c.key].en);
+      if (c.label === "adopted-unedited" && !untranslatedKeys().includes(c.key)) {
+        expect(es.html, `${c.key} (${c.label}) has Spanish now`).toContain('<html lang="es">');
+      } else {
+        expect(hashOutput(es), `${c.key} (${c.label}) for a Spanish reader`).toBe(recorded.villageRows[c.key].en);
+      }
     }
   });
 });

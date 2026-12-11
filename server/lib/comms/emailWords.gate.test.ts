@@ -46,7 +46,9 @@ describe("the email-words gate holds the tree to the pending list", () => {
   it("is not vacuous: it reads the tables, every family of the scope, and the producers of the tree", () => {
     const totals = familyTotals(measured);
     expect(totals[TEMPLATE_PSEUDO_FILE]).toBe(Object.keys(registryEntries()[TEMPLATE_PSEUDO_FILE]).length);
-    expect(totals[TEMPLATE_PSEUDO_FILE]).toBeGreaterThanOrEqual(51);
+    // 51 default templates (46 and the 5 generic path steps) less those with platform Spanish.
+    expect(totals[TEMPLATE_PSEUDO_FILE]).toBe(51 - Object.keys(ES_TEMPLATES).length);
+    expect(totals[TEMPLATE_PSEUDO_FILE]).toBeGreaterThanOrEqual(30);
     // The twelve reason lines have Spanish in the frame table since PR 2, so none is pending.
     expect(totals[WHY_PSEUDO_FILE] ?? 0).toBe(0);
     expect(registryEntries()[WHY_PSEUDO_FILE]).toEqual([]);
@@ -182,12 +184,13 @@ describe("controls: the gate fails by name", () => {
     const grown = gateProblems(tree({ "server/lib/send.ts": SEND }, {}, withNew), listed);
     expect(grown).toHaveLength(1);
     expect(grown[0]).toContain(`${TEMPLATE_PSEUDO_FILE}: "gathering.brand_new"`);
-    // Spanish lands for gathering.confirm: the registry no longer lists it, so the list must be lowered by the same pull request.
-    const translated = registryEntries({ ...ES_TEMPLATES, "gathering.confirm": { subject: "s", preheader: null, bodyMd: "b" } });
-    expect(translated[TEMPLATE_PSEUDO_FILE]).not.toContain("gathering.confirm");
+    // Spanish lands for a template that has none yet: the registry no longer lists it, so the list must be lowered by the same pull request.
+    expect(now[TEMPLATE_PSEUDO_FILE]).toContain("member.welcome.day0");
+    const translated = registryEntries({ ...ES_TEMPLATES, "member.welcome.day0": { subject: "s", preheader: null, bodyMd: "b" } });
+    expect(translated[TEMPLATE_PSEUDO_FILE]).not.toContain("member.welcome.day0");
     const stale = gateProblems(tree({ "server/lib/send.ts": SEND }, {}, translated), listed);
     expect(stale).toHaveLength(1);
-    expect(stale[0]).toContain("gathering.confirm");
+    expect(stale[0]).toContain("member.welcome.day0");
     expect(stale[0]).toContain("only shrinks");
   });
 

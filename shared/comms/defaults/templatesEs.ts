@@ -1,14 +1,16 @@
 /**
- * THE PLATFORM'S SPANISH FOR ITS DEFAULT EMAILS (the email-words work, PR 1: the place it will live, still empty).
+ * THE PLATFORM'S SPANISH FOR ITS DEFAULT EMAILS (the email-words work: PR 1 made the place, PR 3 onward fills it, group by group).
  *
  * A default email (`shared/comms/defaults/templates.ts`) is English. A village's own copy of it is its own words, in
  * whatever language the village wrote them. This table holds a platform translation for the DEFAULTS only, keyed by
  * template key, and it is used only where the recipient's language is Spanish AND the words about to be sent are still the
  * unedited default (`isUneditedDefault`, server/lib/comms/uneditedDefault.ts). Edited text always wins over a translation.
  *
- * NOTHING IS TRANSLATED YET. Both tables are empty, so a Spanish-language recipient reads exactly what an English one does,
- * which is what they read today. A later pull request adds entries here (marked `needs-native-review` in its fragment and
- * in the pull request); the English hash fixture (server/lib/comms/emailWords.english.hashes.json) holds the English still.
+ * WHAT IS TRANSLATED. The table is the union of one file per group of templates, each written in the site's own Spanish vocabulary and
+ * marked `needs-native-review`: group 1 (the gathering and time-vote emails) is esGatherings.ts; the paths, the investor packet, the
+ * new-member, joining and letter emails follow in later parts. A template with no entry here is sent in English to every reader, as
+ * before. The English hash fixture (server/lib/comms/emailWords.english.hashes.json) holds the English, and
+ * emailWords.spanish.hashes.json holds what a Spanish reader gets from each translated template.
  *
  * THE RULES a translation answers to, checked by `translationProblems` at run time (the renderer falls back to English on
  * any of them) and by shared/comms/defaults/templatesEs.test.ts for every entry:
@@ -19,6 +21,8 @@
  * Pure and isomorphic.
  */
 
+import { ES_GATHERINGS } from "./esGatherings";
+
 /** The words of one email in Spanish: the same three fields a village edits. */
 export interface TemplateTranslation {
   subject: string;
@@ -27,7 +31,7 @@ export interface TemplateTranslation {
 }
 
 /** A platform translation per template key. A generic path's keys (a fork's own path) have none of their own yet. */
-export const ES_TEMPLATES: Readonly<Record<string, TemplateTranslation>> = {};
+export const ES_TEMPLATES: Readonly<Record<string, TemplateTranslation>> = { ...ES_GATHERINGS };
 
 /** The platform's Spanish for a key, or null when there is none. */
 export function spanishFor(templateKey: string): TemplateTranslation | null {

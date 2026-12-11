@@ -14,6 +14,7 @@ import {
   standInPool,
   stubLookup,
   stubSpanish,
+  untranslatedKeys,
   villageRowCases,
   type SpanishFrameHashes,
 } from "./emailWordsProof";
@@ -76,11 +77,13 @@ describe("one decision per email: the frame, the language and the dates switch t
   const adopted = cases.find((c) => c.label === "adopted-unedited")!;
 
   it("a Spanish reader on a template with no Spanish words gets the exact English: no footer, lang, reason line or date change", async () => {
-    // The platform's real table is empty: nothing has Spanish words yet.
-    const en = hashOutput(await renderProof(key));
-    expect(hashOutput(await renderProof(key, {}, PROOF_VILLAGE, { lang: "es" }))).toBe(en);
-    // And with a stand-in table that has no entry for this key.
-    expect(hashOutput(await renderProof(key, {}, PROOF_VILLAGE, { lang: "es", translations: () => null }))).toBe(en);
+    // The platform's table has no entry for the templates of the later groups, so a Spanish reader gets the exact English from them.
+    for (const noSpanish of untranslatedKeys().slice(0, 6)) {
+      const en = hashOutput(await renderProof(noSpanish));
+      expect(hashOutput(await renderProof(noSpanish, {}, PROOF_VILLAGE, { lang: "es" })), noSpanish).toBe(en);
+      // And with a stand-in table that has no entry for the key.
+      expect(hashOutput(await renderProof(noSpanish, {}, PROOF_VILLAGE, { lang: "es", translations: () => null })), noSpanish).toBe(en);
+    }
   });
 
   it("a Spanish reader on an edited row, an adopted older default or a draft gets the exact English, even with Spanish words present", async () => {
