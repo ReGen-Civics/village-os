@@ -77,8 +77,7 @@ import { decideWords, useDecideWords } from "@/components/openProposal/decideWor
 import GrowingTextField from "@/components/form/GrowingTextField";
 import TeamNotes, { type TeamNotesClasses } from "@/components/openProposal/TeamNotes";
 import FactualNote, { type FactualNoteClasses } from "@/components/openProposal/FactualNote";
-import ConversationOrder, { type OrderRow } from "@/components/openProposal/ConversationOrder";
-import { movableRoles, orderChanged } from "@shared/conversationOrder";
+import OurReview, { type ServedReview } from "@/components/openProposal/OurReview";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
 
 /** The team's notes in the member look (4b): the same box as the Gate's card, in this page's own classes. */
@@ -176,7 +175,7 @@ export interface ServedOpenProposal {
   /** Our review (Phase A): where it stands, and the conversations an invitation opens, in order (deciders only). */
   /** The applicant's own language: where the goodbye letter's language choice starts. */
   letterLanguage?: ApplicantLanguage;
-  review?: { stage: "review" | "invited" | "not_invited"; conversations: Array<{ roleId?: string; role: string; minutes: number; booking?: boolean; final?: boolean }> } | null;
+  review?: ServedReview | null;
   you: { mayEditTerms?: boolean; holdsThePower: boolean; own: boolean; mayAdopt: boolean; mayDecline: boolean; mayReview?: boolean; mayReissue: boolean; formerMember?: boolean; readsSavedSplit?: boolean; readsTeamNotes?: boolean };
 }
 
@@ -855,100 +854,6 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
         )}
       </div>
     </div></Frame>
-  );
-}
-
-/**
- * OUR REVIEW (Phase A), in the founding register: quiet, a gold rule, one
- * primary act. A decider invites the applicant to the conversations, which
- * open in the order the role names them, or sends the not-invited letter,
- * which asks once before it goes. The note rides with either answer.
- */
-function OurReview({ review, note, onNote, busy, asking, onAsk, onInvite, onNotInvite, lang, onLang }: {
-  /** The not-invited letter's language (GoodbyeLanguage). */
-  lang: ApplicantLanguage;
-  onLang: (v: ApplicantLanguage) => void;
-  review: NonNullable<ServedOpenProposal["review"]>;
-  note: string;
-  onNote: (v: string) => void;
-  busy: boolean;
-  asking: boolean;
-  onAsk: (v: boolean) => void;
-  /** The inviter's order of the conversations, by role, when it is not the role card's (shared/conversationOrder.ts). */
-  onInvite: (order: string[] | null) => void;
-  onNotInvite: () => void;
-}) {
-  const DW = useDecideWords();
-  const { t } = useLingui();
-  // The role card's order to begin with; the inviter may put another first for this applicant (ConversationOrder).
-  const rows: OrderRow[] = review.conversations.map((c, i) => ({ ...c, roleId: c.roleId ?? String(i) }));
-  const cardOrder = movableRoles(rows);
-  const [order, setOrder] = useState<OrderRow[]>(rows);
-  const total = review.conversations.reduce((n, c) => n + c.minutes, 0);
-  const mayOrder = review.stage === "review" && review.conversations.every((c) => !!c.roleId);
-  return (
-    <div className="mt-3 space-y-5" data-our-review={review.stage}>
-      <p className="font-display text-xl leading-snug text-foreground">{DW.review.heading}</p>
-      <p className="leading-relaxed text-muted-foreground">{DW.review.line}</p>
-      <div className="border-t border-notice/40 pt-4">
-        <p className="text-sm font-semibold text-foreground">{DW.review.conversations}</p>
-        {review.conversations.length ? (
-          mayOrder ? (
-            <ConversationOrder list={order} cardOrder={cardOrder} onChange={setOrder} busy={busy} />
-          ) : (
-            <ol className="mt-2 grid gap-1.5 text-foreground" data-review-conversations="">
-              {review.conversations.map((c, i) => (
-                <li key={i} className="flex items-baseline justify-between gap-3">
-                  <span>{i + 1}. {c.role}</span>
-                  <span className="shrink-0 text-sm text-muted-foreground">{t({ message: `${c.minutes} minutes`, context: "open proposal: our review, a conversation's length" })}</span>
-                </li>
-              ))}
-              <li className="text-sm text-muted-foreground">{t({ message: `${total} minutes in all`, context: "open proposal: our review, the conversations' total" })}</li>
-            </ol>
-          )
-        ) : (
-          <p className="mt-1 text-sm text-muted-foreground">{DW.review.noConversations}</p>
-        )}
-      </div>
-      <div className="border-t border-notice/40 pt-4" data-applicant-note-field="">
-        <label htmlFor="op-review-note" className="mb-2 block text-sm font-semibold text-card-foreground">
-          {t`A note for the applicant (they will see this)`}
-        </label>
-        <GrowingTextField
-          id="op-review-note"
-          rows={3}
-          maxLength={APPLICANT_NOTE_MAX}
-          value={note}
-          onChange={(e) => onNote(e.target.value)}
-          className="w-full rounded-lg border border-border bg-background px-4 py-3 text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        />
-        <NoteCount length={note.length} max={APPLICANT_NOTE_MAX} />
-      </div>
-      {!asking ? (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={() => onInvite(mayOrder && orderChanged(order, cardOrder) ? movableRoles(order) : null)} className={BTN_PRIMARY} data-review-invite="">
-            <Mail className="h-4 w-4" aria-hidden="true" />
-            {DW.review.invite}
-          </button>
-          <button type="button" disabled={busy} onClick={() => onAsk(true)} className={BTN_SECONDARY} data-review-not-invite="">
-            {DW.review.notInvite}
-          </button>
-        </div>
-      ) : (
-        <div role="group" aria-label={DW.review.notInvite} className="rounded-xl border border-border bg-card p-4">
-          <p className="text-foreground">{DW.review.notInviteAsk}</p>
-          <div className="mt-3"><GoodbyeLanguage name="op-not-invite-lang" value={lang} onChange={onLang} /></div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" disabled={busy} onClick={onNotInvite} className={PRIMARY} data-review-not-invite-yes="">
-              {DW.review.notInviteYes}
-            </button>
-            <button type="button" onClick={() => onAsk(false)} className={SECONDARY}>
-              {DW.review.notInviteNo}
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
   );
 }
 
