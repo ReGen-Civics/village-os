@@ -184,3 +184,8 @@ msgstr "la declinación"
 msgctxt "guide dock, run the act she prepared, as you"
 msgid "Approve"
 msgstr "Aprobar"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "server message: admin helper"
+msgid "The application's page could not be reached just now. Try again in a moment."
+msgstr "No se pudo llegar a la página de la solicitud en este momento. Inténtelo de nuevo en un momento."

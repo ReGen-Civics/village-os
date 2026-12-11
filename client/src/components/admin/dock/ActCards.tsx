@@ -13,6 +13,8 @@ import { useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import type { GuideActKind, HelperActCard } from "@shared/guideActs";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import MicInput from "@/components/form/MicInput";
 import { approveAct } from "../adminHelperApi";
 import { secondaryBtn } from "../helperPieces";
 import { primaryBtn } from "./DockCards";
@@ -95,7 +97,7 @@ export function ActCards({ acts, refused, password }: { acts: readonly HelperAct
               (editing ? (
                 <label className="mt-2 block text-xs text-muted-foreground">
                   {t({ message: "Subject", context: "guide dock, a letter's subject, being edited" })}
-                  <input className="mt-1 w-full rounded-lg border border-border bg-background p-2 text-sm text-foreground" value={words.subject} onChange={(e) => setTexts((all) => all.map((x, j) => (j === i ? { ...x, subject: e.target.value } : x)))} />
+                  <MicInput className="mt-1 w-full rounded-lg border border-border bg-background p-2 text-sm text-foreground" value={words.subject} onChange={(e) => setTexts((all) => all.map((x, j) => (j === i ? { ...x, subject: e.target.value } : x)))} />
                 </label>
               ) : (
                 <p className="mt-2 font-medium text-foreground">{words.subject}</p>
@@ -104,7 +106,7 @@ export function ActCards({ acts, refused, password }: { acts: readonly HelperAct
               (editing ? (
                 <label className="mt-2 block text-xs text-muted-foreground">
                   {t({ message: "The words", context: "guide dock, an act's words, being edited" })}
-                  <textarea rows={5} className="mt-1 w-full rounded-lg border border-border bg-background p-2 text-sm text-foreground" value={words.text} onChange={(e) => setTexts((all) => all.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} />
+                  <GrowingTextField rows={5} className="mt-1 w-full rounded-lg border border-border bg-background p-2 text-sm text-foreground" value={words.text} onChange={(e) => setTexts((all) => all.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} />
                 </label>
               ) : words.text ? (
                 <p className="mt-2 whitespace-pre-wrap break-words text-foreground">{words.text}</p>

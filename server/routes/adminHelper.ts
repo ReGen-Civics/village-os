@@ -833,7 +833,7 @@ export function register(app: Express, deps: AdminHelperDeps): void {
     try {
       out = await runGuideAct(deps.callRoute ? deps.callRoute(req, clientIp(req) ?? "") : routeAs(req, clientIp(req) ?? ""), edited.act);
     } catch {
-      return refuse(res, 502, "admin.reviewPageCouldNotReached", "The application's page could not be reached just now. Try again in a moment.");
+      return refuse(res, 502, "admin.applicationPageCouldNotReached", "The application's page could not be reached just now. Try again in a moment.");
     }
     const body = out.body && typeof out.body === "object" ? out.body : {};
     const said = typeof body.message === "string" ? body.message : "";
