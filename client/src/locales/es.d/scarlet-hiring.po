@@ -1,0 +1,186 @@
+# Spanish for Scarlet reading members' comments and preparing acts on applications (Rye, 11 Dec 2026).
+# Admin and the guide dock speak to the person as "usted".
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: es\n"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "admin gate story, an act approved from the guide's card"
+msgid "an act"
+msgstr "una acción"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, the writer of a comment whose name is not known"
+msgid "a member"
+msgstr "un miembro"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, why a decision card was drawn: a member's comment, quoted"
+msgid "From {who}'s comment on {day}: \"{quote}\""
+msgstr "Del comentario de {who} del {day}: \"{quote}\""
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, an act card's eyebrow: the not-invited letter"
+msgid "Not invited"
+msgstr "Sin invitación"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "admin gate story, an act approved from the guide's card"
+msgid "a note on the card"
+msgstr "una nota en la tarjeta"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, an act card's eyebrow: decline an application"
+msgid "Decline"
+msgstr "Declinar"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, the language a letter goes in"
+msgid "In Spanish"
+msgstr "En español"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, an act card's eyebrow"
+msgid "Ask for references"
+msgstr "Pedir referencias"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, an act's words, being edited"
+msgid "The words"
+msgstr "El texto"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, an act card's eyebrow: a letter to the applicant"
+msgid "Letter"
+msgstr "Carta"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, an act card's eyebrow: a note on the applicant's card"
+msgid "Note for the team"
+msgstr "Nota para el equipo"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "admin gate story, an act approved from the guide's card"
+msgid "asking for references"
+msgstr "la solicitud de referencias"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, under the act cards"
+msgid "Nothing has gone or moved until you press Approve. Each one is done as you, and the applicant's story says so."
+msgstr "Nada se ha enviado ni movido hasta que usted pulse Aprobar. Cada acción se hace en su nombre, y la historia de la persona que postula lo registra."
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "admin gate story, an act a person approved from the guide's prepared card"
+msgid "{by} approved {0}, with {guide}'s help."
+msgstr "{by} aprobó {0}, con la ayuda de {guide}."
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "admin gate story, an act approved from the guide's card"
+msgid "the shortlist"
+msgstr "la preselección"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "conversation notes: who reads them"
+msgid "Private to the people who hold each conversation, the role that makes the final call, and the people who place roles. Never shown to the applicant. The village's guide reads the written notes only for one of these people, when they ask her, and never a recording or a transcript."
+msgstr "Privadas para las personas que llevan cada conversación, el rol que toma la decisión final y las personas que asignan roles. Nunca se muestran a la persona que postula. La guía de la aldea lee las notas escritas solo para una de estas personas, cuando se lo pide, y nunca una grabación ni una transcripción."
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "admin gate story, the village's AI guide when her name is not known"
+msgid "the guide"
+msgstr "la guía"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "admin gate story, an act approved from the guide's card"
+msgid "the not-invited letter"
+msgstr "la carta de no invitación"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, close the act's editor"
+msgid "Done editing"
+msgstr "Terminar de editar"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, an act card's eyebrow: invite an applicant to the conversations"
+msgid "Invite"
+msgstr "Invitar"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, approve every act card still waiting, each in turn"
+msgid "Approve all {0}"
+msgstr "Aprobar todas ({0})"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, an approved act went through"
+msgid "Done, by you."
+msgstr "Hecho, por usted."
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, change the act's words before approving"
+msgid "Edit"
+msgstr "Editar"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, an act card the person skipped"
+msgid "Skipped: {0}"
+msgstr "Omitida: {0}"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, a letter's subject, being edited"
+msgid "Subject"
+msgstr "Asunto"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, an act card's eyebrow: move an application on to references"
+msgid "Shortlist"
+msgstr "Preseleccionar"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, leave the act she prepared undone"
+msgid "Skip"
+msgstr "Omitir"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, an act the person approved was refused with no reason given"
+msgid "That was not done."
+msgstr "Eso no se hizo."
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, why a decision card was drawn: the person's own words"
+msgid "You asked for this."
+msgstr "Usted lo pidió."
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "admin gate story, an act approved from the guide's card"
+msgid "the invitation to the conversations"
+msgstr "la invitación a las conversaciones"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, an approved act did not get through"
+msgid "That was not done. Check your connection and try again."
+msgstr "Eso no se hizo. Revise su conexión e inténtelo de nuevo."
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "admin gate story, an act approved from the guide's card"
+msgid "a letter"
+msgstr "una carta"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, why a decision card was drawn: a member's comment, quoted"
+msgid "From {who}'s comment: \"{quote}\""
+msgstr "Del comentario de {who}: \"{quote}\""
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, the language a letter goes in"
+msgid "In English"
+msgstr "En inglés"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "admin gate story, an act approved from the guide's card"
+msgid "the decline"
+msgstr "la declinación"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+msgctxt "guide dock, run the act she prepared, as you"
+msgid "Approve"
+msgstr "Aprobar"

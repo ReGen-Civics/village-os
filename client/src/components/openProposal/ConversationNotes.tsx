@@ -64,7 +64,7 @@ export default function ConversationNotes({
         line={t({ message: "Never shown to the applicant.", context: "conversation notes: the one line under the heading" })}
         label={t({ message: "Who reads these", context: "conversation notes: opens who reads them" })}
         more={t({
-          message: "Private to the people who hold each conversation, the role that makes the final call, and the people who place roles. Never shown to the applicant. No AI reads them.",
+          message: "Private to the people who hold each conversation, the role that makes the final call, and the people who place roles. Never shown to the applicant. The village's guide reads the written notes only for one of these people, when they ask her, and never a recording or a transcript.",
           context: "conversation notes: who reads them",
         })}
       />

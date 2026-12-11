@@ -68,6 +68,7 @@ export const TIMELINE_EVENTS = [
   "vote_changed",
   "vote_withdrawn",
   "commented",
+  "guide_helped",
   "comment_removed",
   "note_removed",
   "cleared",
@@ -108,6 +109,10 @@ export interface TimelineEntry {
   flag?: CalendarFlag;
   /** An acceptance before every step (the lead, 30 Nov 2026): which were skipped (shared/openProposalDecide.ts). */
   skipped?: SkippableStep[];
+  /** An act a person approved from the guide's card (`guide_helped`): which act (shared/guideActs.ts, `GuideActKind`). */
+  act?: string;
+  /** The guide's name when that act was approved, as the village named her that day. */
+  guide?: string;
   /** The same person's other application, by its ref: the member application an open proposal led to, or the open proposal a member arrived by. */
   other?: string;
 }

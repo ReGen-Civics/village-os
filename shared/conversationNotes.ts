@@ -138,7 +138,7 @@ export interface ConversationNotesView {
 
 export const NOTES_WORDS = {
   heading: "Conversation notes",
-  intro: "Private to the people who hold this conversation, the role that makes the final call, and the people who place roles. Never shown to the applicant. No AI reads them.",
+  intro: "Private to the people who hold this conversation, the role that makes the final call, and the people who place roles. Never shown to the applicant. The village's guide reads the written notes only for one of these people, when they ask her, and never a recording or a transcript.",
   conversation: (role: string, final: boolean) => (final ? `Final conversation with ${role}` : `Conversation with ${role}`),
   none: "No notes yet.",
   write: "Write a note",
