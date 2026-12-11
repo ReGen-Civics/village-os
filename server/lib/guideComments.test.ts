@@ -36,7 +36,7 @@ const walkthrough = {
         list: [{ id: 7, position: 1, name: "Rosa Reference", contact: "rosa@example.test", how: "phone", ally: "x", owner: { roleId: "r", roleName: "Ops", userId: "u-9", userName: "Dee" }, notes: "Dee will call Rosa again Monday.", notesOn: "2026-12-10", followedUp: true, mine: false }],
       },
       guide: { items: [], notes: [{ key: "care", by: "Fen", note: "Ask about the farm schedule next time.", mine: false }] },
-      you: { mayShortlist: true, mayAskReferences: false, mayFirstReply: true },
+      you: { mayShortlist: true, mayAskReferences: false, mayFirstReply: false, mayWrite: true },
     },
   },
 };

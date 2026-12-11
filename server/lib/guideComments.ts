@@ -157,7 +157,7 @@ export function commentsOf(
     mayDecline: dyou.mayDecline === true,
     mayShortlist: you.mayShortlist === true,
     mayAskReferences: you.mayAskReferences === true,
-    mayWrite: you.mayFirstReply === true,
+    mayWrite: you.mayWrite === true,
     // The card's own readers write on it: a person whose comments read answered may write there too.
     mayNote: ok(reads.comments),
   };
