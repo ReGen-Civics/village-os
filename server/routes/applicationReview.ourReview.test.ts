@@ -269,7 +269,14 @@ describe.skipIf(!configured)("our review before the conversations, on a real sch
     expect(st.body.status.booking).toBeNull();
     // The decider page carries the review and the conversations in order; adopt and decline stand aside.
     const page = await call("GET", `/api/governance/open-proposals/${id}`, undefined, FOUNDER.id);
-    expect(page.body.proposal.review).toEqual({ stage: "review", conversations: [{ role: "Channel Role", minutes: 60 }, { role: "Data Role", minutes: 30 }, { role: "Build Role", minutes: 30 }] });
+    expect(page.body.proposal.review).toEqual({
+      stage: "review",
+      conversations: [
+        { roleId: roleA, role: "Channel Role", minutes: 60, booking: false },
+        { roleId: roleB, role: "Data Role", minutes: 30, booking: false },
+        { roleId: roleC, role: "Build Role", minutes: 30, booking: false, final: true },
+      ],
+    });
     // Accept stands at every step, our review included (the lead, 30 Nov 2026); decline waits for the review's answer.
     expect(page.body.proposal.you).toMatchObject({ mayReview: true, mayAdopt: true, mayDecline: false });
     expect(page.body.proposal.beforeAdopt.skipped).toEqual(["review", "conversations", "anchor_circle"]);
@@ -311,6 +318,74 @@ describe.skipIf(!configured)("our review before the conversations, on a real sch
     expect(st.body.status.path.slice(0, 4).map((p: any) => p.state)).toEqual(["done", "done", "done", "now"]);
   });
 
+  // THE INVITER'S ORDER (the lead, 11 Dec 2026: "I should be able to select which one to send them to do the interview
+  // first"). Control: drop the `order` the route passes to inviteToConversations, and every line below that names Data
+  // Role first fails.
+  it("THE INVITER'S ORDER: Data Role first for this applicant opens Data Role, tells its holder, and the letter, status page, review step and timeline all follow it", async () => {
+    // Channel Role has a booking link and Data Role none, so the panel warns and the letter must not offer Channel's link.
+    await q("UPDATE org_roles SET booking_url = ? WHERE id = ?", ["https://cal.example.test/channel", roleA]);
+    try {
+    const { id } = await confirmed("order@example.test");
+    const before = await call("GET", `/api/governance/open-proposals/${id}`, undefined, FOUNDER.id);
+    expect(before.body.proposal.review.conversations.map((c: any) => `${c.role}:${c.booking}`)).toEqual(["Channel Role:true", "Data Role:false", "Build Role:false"]);
+    state.sent.length = 0;
+    const out = await call("POST", `/api/governance/open-proposals/${id}/invite`, { order: [roleB, roleA] }, FOUNDER.id);
+    expect(out.status, JSON.stringify(out.body)).toBe(200);
+    // The application's own rows: Data Role at 1 and open, Channel Role at 2, the final one still last.
+    expect((await interviews(id)).map((i: any) => `${i.position}:${i.interviewer_role_id}:${i.state}`)).toEqual([`1:${roleB}:open`, `2:${roleA}:waiting`, `3:${roleC}:waiting`]);
+    expect(state.notices.filter((n) => n.type === "application_interview_turn").map((n) => n.userId)).toEqual([IB.id]);
+    // The role card keeps its own order.
+    const [card] = await q("SELECT conversations FROM org_roles WHERE id = ?", [gate]);
+    expect((typeof card.conversations === "string" ? JSON.parse(card.conversations) : card.conversations).map((c: any) => c.roleId)).toEqual([roleA, roleB, roleC]);
+    // The letter: Data Role first, and with no booking link on Data Role, the no-link wording, never Channel Role's link.
+    const letter = state.sent.find((m) => m.idempotencyKey === `open-proposal:${id}:invited`)!;
+    const lines = letter.text.split("\n");
+    const at = lines.indexOf("Your conversations, in order:");
+    expect(lines.slice(at + 1, at + 4)).toEqual(["- A conversation with Data Role", "- A conversation with Channel Role", "- A final conversation with Build Role"]);
+    expect(letter.text).not.toContain("cal.example.test/channel");
+    // The review step keeps the order chosen; the status page walks it.
+    const [step] = await q("SELECT detail_json FROM application_steps WHERE application_ref = ? AND kind = 'review'", [id]);
+    expect(typeof step.detail_json === "string" ? JSON.parse(step.detail_json) : step.detail_json).toEqual({ answer: "invited", order: [roleB, roleA] });
+    const st = await statusOf(id);
+    expect(st.body.status.path.map((p: any) => p.label).filter((l: string) => l.startsWith("Conversation"))).toEqual([
+      "Conversation with Data Role (30 minutes)",
+      "Conversation with Channel Role (60 minutes)",
+      "Conversation with Build Role (30 minutes)",
+    ]);
+    // The reviewers' page lists them in the same order, and the timeline names the first.
+    const page = await call("GET", `/api/governance/open-proposals/${id}`, undefined, FOUNDER.id);
+    expect(page.body.proposal.review.conversations.map((c: any) => c.role)).toEqual(["Data Role", "Channel Role", "Build Role"]);
+    const { timelineFor } = await import("../lib/applicantTimeline");
+    const story = (await timelineFor({ getPool: () => pool, nameOf: async () => "Fern" }, id, { withVotes: false }))!.entries as any[];
+    expect(story.find((e) => e.event === "invited")).toMatchObject({ role: "Data Role" });
+    expect(story.find((e) => e.event === "conversation_opened")).toMatchObject({ n: 1, role: "Data Role" });
+    } finally {
+      await q("UPDATE org_roles SET booking_url = NULL WHERE id = ?", [roleA]);
+    }
+  });
+
+  it("THE INVITER'S ORDER is refused unless it names each movable conversation once, and a refusal writes nothing", async () => {
+    const { id } = await confirmed("order-wrong@example.test");
+    for (const order of [[roleB], [roleB, roleB], [roleB, roleA, roleD], [roleC, roleB, roleA], "Data Role first", [roleB, 7]]) {
+      const out = await call("POST", `/api/governance/open-proposals/${id}/invite`, { order }, FOUNDER.id);
+      expect(out.status, JSON.stringify(order)).toBe(400);
+      expect(["The order of the conversations is a list of the roles that hold them.", "The order names each of this application's conversations once, and no other."]).toContain(out.body.error);
+      expect(["open.orderConversationsListRoles", "open.orderNamesEachConversationOnce"]).toContain(out.body.code);
+    }
+    // Nothing was written: the review still waits, and every conversation is where the card put it.
+    expect(await stepKinds(id)).not.toContain("review");
+    expect((await interviews(id)).map((i: any) => `${i.interviewer_role_id}:${i.state}`)).toEqual([`${roleA}:waiting`, `${roleB}:waiting`, `${roleC}:waiting`]);
+    // Only a decider may reorder: anyone else is refused before the order is read.
+    expect((await call("POST", `/api/governance/open-proposals/${id}/invite`, { order: [roleB, roleA] }, OUTSIDER.id)).status).toBe(403);
+    expect((await interviews(id)).map((i: any) => i.interviewer_role_id)).toEqual([roleA, roleB, roleC]);
+    // The card's own order, sent back, or with the final one at its end, is the card's order: nothing is recorded as chosen.
+    const out = await call("POST", `/api/governance/open-proposals/${id}/invite`, { order: [roleA, roleB, roleC] }, FOUNDER.id);
+    expect(out.status, JSON.stringify(out.body)).toBe(200);
+    const [step] = await q("SELECT detail_json FROM application_steps WHERE application_ref = ? AND kind = 'review'", [id]);
+    expect(typeof step.detail_json === "string" ? JSON.parse(step.detail_json) : step.detail_json).toEqual({ answer: "invited" });
+    expect((await interviews(id)).map((i: any) => `${i.interviewer_role_id}:${i.state}`)).toEqual([`${roleA}:open`, `${roleB}:waiting`, `${roleC}:waiting`]);
+  });
+
   it("REVIEWED FIRST (QA round 5): the second conversation opens only on a shortlist yes, so its link never goes out during Our review", async () => {
     const { id } = await confirmed("second-waits@example.test");
     expect((await call("POST", `/api/governance/open-proposals/${id}/invite`, {}, FOUNDER.id)).status).toBe(200);
@@ -328,20 +403,21 @@ describe.skipIf(!configured)("our review before the conversations, on a real sch
     expect(shortlisted.body.letter).toEqual(toThem.length ? { state: "sent" } : { state: "none" });
   });
 
-  it("the not-invited letter is warm, points to the village's way to stay close, quests and events, and closes the application", async () => {
+  it("the not-invited letter is warm, names three ways to stay connected, and closes the application", async () => {
     const { id } = await confirmed("not-invited@example.test");
     const out = await call("POST", `/api/governance/open-proposals/${id}/not-invited`, {}, FOUNDER.id);
     expect(out.status, JSON.stringify(out.body)).toBe(200);
     expect(out.body.letter).toEqual({ state: "sent" });
     const letter = state.sent.find((m) => m.idempotencyKey === `open-proposal:${id}:not-invited`)!;
-    expect(letter.subject).toBe("Thank you for proposing to Test Village");
-    // Ruling 12: "we can't say yes this time", and the roles open again with the next season.
-    expect(letter.text).toContain("We can't say yes this time.");
-    expect(letter.text).not.toContain("more closely matched");
-    expect(letter.text).toContain(`Our roles open again each season. Season of Roots begins 1 January 2037, and you're welcome to make a proposal again: ${ORIGIN}/roles`);
-    expect(letter.text, "the lead cut the paragraph explaining it is not personal (12 Nov 2026)").not.toContain("it is not personal");
-    expect(letter.text).toContain(`Friends of the Village: ${ORIGIN}/resident`);
-    expect(letter.text).toContain(`Take a quest: ${ORIGIN}/quests`);
+    // The lead's words, 11 Dec 2026, in their order (shared/openProposalDecide.ts notInvitedLetter).
+    expect(letter.subject).toBe("Thank you for your proposal to Test Village");
+    expect(letter.text).toContain("Thank you for proposing to hold Lead Steward at Test Village, and for the time and heart you put into it. We read every word.");
+    expect(letter.text).toContain("We're not inviting you to the conversations for this role this time. This isn't a no to you");
+    expect(letter.text).toContain(`- Keep an eye on new roles. Roles open every season; Season of Roots begins 1 January 2037, and you're very welcome to propose again: ${ORIGIN}/roles`);
+    // No gathering set, no events address and the events module off here: "one of our events", with no link.
+    expect(letter.text).toContain("- Come and meet us. Come to one of our events, and get to know the people building Test Village.");
+    expect(letter.text).toContain(`- Explore our ventures. If you'd like to bring your own gifts to Test Village in your own way, a venture may be an even better fit: ${ORIGIN}/roles#open-ventures`);
+    expect(letter.text).toContain("We hope to see you on the land soon.");
     const row = (await q("SELECT status FROM open_role_proposals WHERE id = ?", [id]))[0];
     expect(row.status).toBe("declined");
     // Nothing ever opened, and nobody was asked.
@@ -354,6 +430,36 @@ describe.skipIf(!configured)("our review before the conversations, on a real sch
     expect(st.body.status.path.map((p: any) => p.label)).toEqual(["Received", "Our review"]);
     // CONTROL: an invitation after it is refused.
     expect((await call("POST", `/api/governance/open-proposals/${id}/invite`, {}, FOUNDER.id)).status).toBe(409);
+  });
+
+  // THE GOODBYE, CHOSEN BESIDE THE ACT (the lead, 11 Dec 2026). Control: make goodbyeLanguage ignore `lang`, and the
+  // Spanish lines below fail; drop the gathering or events setting from stayConnected, and their lines fail.
+  it("the decider's language choice, the gathering, the events address and a long note shape the not-invited letter", async () => {
+    await setVar("org.letter_gathering", "our weekly Wednesday potluck");
+    await setVar("org.letter_events_link", "https://events.example.test/calendar");
+    try {
+      const { id } = await confirmed("goodbye-es@example.test");
+      const note = `${"Gracias por su propuesta tan cuidadosa. ".repeat(30)}Fin.`;
+      expect(note.length).toBeGreaterThan(600);
+      const out = await call("POST", `/api/governance/open-proposals/${id}/not-invited`, { lang: "es", note }, FOUNDER.id);
+      expect(out.status, JSON.stringify(out.body)).toBe(200);
+      const letter = state.sent.find((m) => m.idempotencyKey === `open-proposal:${id}:not-invited`)!;
+      expect(letter.subject).toBe("Gracias por su propuesta a Test Village");
+      expect(letter.text).toContain("Acompáñenos en our weekly Wednesday potluck o en uno de nuestros eventos, y conozca a las personas que construyen Test Village: https://events.example.test/calendar");
+      // The whole note, past the old 600, right after the thanks and before the reason.
+      expect(letter.text).toContain("Fin.");
+      expect(letter.text.indexOf("Gracias por su propuesta tan cuidadosa.")).toBeLessThan(letter.text.indexOf("Esta vez no le invitamos"));
+      // A wrong language falls back to the applicant's own (English here).
+      const { id: id2 } = await confirmed("goodbye-xx@example.test");
+      expect((await call("POST", `/api/governance/open-proposals/${id2}/not-invited`, { lang: "fr" }, FOUNDER.id)).status).toBe(200);
+      expect(state.sent.find((m) => m.idempotencyKey === `open-proposal:${id2}:not-invited`)!.subject).toBe("Thank you for your proposal to Test Village");
+      // The decider's page starts the choice on the applicant's language.
+      const { id: id3 } = await confirmed("goodbye-page@example.test");
+      expect((await call("GET", `/api/governance/open-proposals/${id3}`, undefined, FOUNDER.id)).body.proposal.letterLanguage).toBe("en");
+    } finally {
+      await setVar("org.letter_gathering", "");
+      await setVar("org.letter_events_link", "");
+    }
   });
 
   it("only a holder of the power to place people answers our review, and never on their own application", async () => {

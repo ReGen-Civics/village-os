@@ -18,8 +18,8 @@
  * lead, 30 Nov 2026, layout B: "in vote order inside each column"), as its ranked list does.
  */
 import { TRACK, type TrackStage } from "@shared/applicantOnboarding";
-import { byArrival, type Chip, type ComingIn, type MemberChip } from "./comingInModel";
-import { votesForRole, type GateCardsRead } from "@shared/gateCards";
+import { byArrival, comingInOf, type Chip, type ComingIn, type DeskApplication, type MemberChip } from "./comingInModel";
+import { rankedByVotes, votesForRole, type GateCardsRead } from "@shared/gateCards";
 
 /** The one view that may show a count of applicants (Rye, 29 Nov 2026). Named so a guard can find it. */
 export const APPLICANT_COUNT_HOME = "gate.board" as const;
@@ -237,4 +237,46 @@ export function roleIdIn(c: { roles: readonly string[]; roleIds: readonly string
   if (!roleName) return null;
   const i = c.roles.indexOf(roleName);
   return i >= 0 ? (c.roleIds[i] ?? null) : null;
+}
+
+/**
+ * THE PROPOSALS BEFORE AND AFTER THIS ONE (the lead, 11 Dec 2026: "add 'before and next' buttons on the role cards to
+ * easily move to the next [proposals] at the top and bottom of them ... and another button to go back to all the
+ * proposals in the role").
+ *
+ * The order is the board's own, made by the board's own functions from the board's own reads: the desk
+ * (`GET /api/admin/open-proposals`) laid out by `comingInOf` and `boardOf`, then one role's cards ordered by PEOPLE'S
+ * votes for that role, ties in the order they arrived (`rankedByVotes`, as Board.tsx orders a role's section). Nothing
+ * here ranks anyone. So Next is the card below this one in the role's section of the board.
+ *
+ * Only proposals: a member's application for a seat stands in the board's section too, and has no proposal page here,
+ * so it is passed over. Pure. It lives in this file because "3 of 12" is a count of one role's applicants, and this
+ * file is where the Gate counts them (APPLICANT_COUNT_HOME): the application view it serves is the Gate's own.
+ */
+export interface Neighbours {
+  /** The role whose section this is: the one the reader came from when it names this proposal's role, else its first. Null: proposals naming no role. */
+  roleId: string | null;
+  /** The role's name as the board says it (its section's name, the board's `rolecard` address). */
+  roleName: string | null;
+  /** The section's proposals, in the board's order. */
+  refs: string[];
+  /** Where this proposal stands among them, from 0. */
+  index: number;
+  prev: string | null;
+  next: string | null;
+}
+
+/** This proposal's place in its role's section of the board, or null when the board does not show it. */
+export function neighboursOf(desk: readonly DeskApplication[], votes: Pick<GateCardsRead, "cards"> | null, ref: string, cameFrom: string | null = null): Neighbours | null {
+  const board = boardOf(comingInOf(desk));
+  const chips: Chip[] = board.columns.flatMap((c) => c.cards);
+  const me = chips.find((c) => c.ref === ref);
+  if (!me) return null;
+  const roleId = cameFrom && me.roleIds.includes(cameFrom) ? cameFrom : (me.roleIds[0] ?? null);
+  const roleName = roleId ? (me.roles[me.roleIds.indexOf(roleId)] ?? null) : null;
+  const mine = roleId ? chips.filter((c) => c.roleIds.includes(roleId)) : chips.filter((c) => c.roleIds.length === 0);
+  const ranked = rankedByVotes(mine, votes, byArrival, roleId ? () => roleId : undefined);
+  const refs = ranked.map((c) => c.ref);
+  const index = refs.indexOf(ref);
+  return { roleId, roleName, refs, index, prev: index > 0 ? refs[index - 1] : null, next: index < refs.length - 1 ? refs[index + 1] : null };
 }

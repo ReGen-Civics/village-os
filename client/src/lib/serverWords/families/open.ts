@@ -21,6 +21,8 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "open.letterCouldNotReadJust": msg({ message: "The letter could not be read just now, so there is nothing to align with yet. Try again in a moment.", context: "server message: open proposals" }),
   "open.notWebAddressTypeServers": msg({ message: "That is not a web address. Type the server's address, such as https://speech.example.org.", context: "server message: open proposals" }),
   "open.onlyTakesUpMinutesWritten": msg({ message: "Only takes up to 5 minutes can be written down.", context: "server message: open proposal voice transcribe" }),
+  "open.orderConversationsListRoles": msg({ message: "The order of the conversations is a list of the roles that hold them.", context: "server message: open proposal decide" }),
+  "open.orderNamesEachConversationOnce": msg({ message: "The order names each of this application's conversations once, and no other.", context: "server message: open proposal decide" }),
   "open.proposalBeenDecidedThereNothing": msg({ message: "This proposal has been decided, so there is nothing left to decide.", context: "server message: open proposal decide" }),
   "open.proposalsNextSeasonMoon": msg({ message: "Proposals are for next season or this moon.", context: "server message: open proposals" }),
   "open.receivingLotUploadsRightNow": msg({ message: "We're receiving a lot of uploads right now. Please try again in a minute.", context: "server message: open proposals" }),
