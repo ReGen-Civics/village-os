@@ -24,7 +24,9 @@
  */
 import type { Pool } from "mysql2/promise";
 import { contactIdOfGuestKey } from "../../../shared/comms/kinds";
+import { dateLocaleFor } from "../../../shared/comms/frameWords";
 import { gatheringWhen, type MergeValues } from "../../../shared/comms/mergeFields";
+import type { MailLanguage } from "../../../shared/mailLanguage";
 import { contactById } from "../../repos/commsContacts";
 import { expandOccurrences, getCalendarRow, type CalendarRow } from "../calendar";
 import { ensureContact } from "./contacts";
@@ -65,8 +67,8 @@ export async function readEvening(pool: Pool, eventId: string, occurrenceKey: st
 export const firstNameOf = (name: string | null | undefined): string => String(name ?? "").trim().split(/\s+/)[0] ?? "";
 
 /** The gathering's facts as merge values, with the time in village time and in the reader's zone when known. */
-export function eveningValues(e: Evening, zones: { village: string; reader: string | null }): MergeValues {
-  const { when, whenLocal } = gatheringWhen(e.startsAt, zones.village, zones.reader);
+export function eveningValues(e: Evening, zones: { village: string; reader: string | null; lang?: MailLanguage | null }): MergeValues {
+  const { when, whenLocal } = gatheringWhen(e.startsAt, zones.village, zones.reader, dateLocaleFor(zones.lang));
   const description = String(e.row.description ?? "").trim();
   return {
     "gathering.title": e.title,

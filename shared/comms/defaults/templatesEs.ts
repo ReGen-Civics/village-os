@@ -18,7 +18,6 @@
  *
  * Pure and isomorphic.
  */
-import type { WhyKey } from "./templates";
 
 /** The words of one email in Spanish: the same three fields a village edits. */
 export interface TemplateTranslation {
@@ -29,9 +28,6 @@ export interface TemplateTranslation {
 
 /** A platform translation per template key. A generic path's keys (a fork's own path) have none of their own yet. */
 export const ES_TEMPLATES: Readonly<Record<string, TemplateTranslation>> = {};
-
-/** The footer's reason line in Spanish, per reason. Empty: the footer is still English. */
-export const ES_WHY_YOU_GOT_THIS: Readonly<Partial<Record<WhyKey, string>>> = {};
 
 /** The platform's Spanish for a key, or null when there is none. */
 export function spanishFor(templateKey: string): TemplateTranslation | null {

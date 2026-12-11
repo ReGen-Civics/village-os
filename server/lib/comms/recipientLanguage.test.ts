@@ -11,17 +11,23 @@ interface Contact {
   id: string;
   email: string;
   locale: string | null;
+  /** The account behind the address, when there is one, and its saved language. */
+  user?: { id: string; locale: string | null };
 }
 
 /** A pool whose only table is the address book. Counts the statements it is asked. */
 function bookPool(contacts: Contact[], fail = false): { pool: Pool; queries: () => number } {
   let n = 0;
-  const query = async (_sql: string, params: unknown[]) => {
+  const query = async (sql: string, params: unknown[]) => {
     n += 1;
     if (fail) throw new Error("the address book is down");
+    if (/FROM users/.test(sql)) {
+      const owner = contacts.find((c) => c.user?.id === (params as string[])[0]);
+      return [owner?.user ? [{ id: owner.user.id, name: "Member", email: owner.email, prefs: JSON.stringify(owner.user.locale ? { locale: owner.user.locale } : {}) }] : []];
+    }
     const [, by] = params as [string, string];
     const hit = contacts.find((c) => c.id === by || `${c.email.toLowerCase()}` === by);
-    return [hit ? [{ id: hit.id, email_key: hit.email.toLowerCase(), email: hit.email, name: null, user_id: null, first_source: "test", timezone: null, locale: hit.locale }] : []];
+    return [hit ? [{ id: hit.id, email_key: hit.email.toLowerCase(), email: hit.email, name: null, first_source: "test", timezone: null, locale: hit.locale, user_id: hit.user?.id ?? null }] : []];
   };
   return { pool: { query } as unknown as Pool, queries: () => n };
 }
@@ -68,6 +74,18 @@ describe("the language of a comms recipient", () => {
     const after = queries();
     expect(await langs.of({ contactId: "ct_9" })).toBe("es");
     expect(queries()).toBe(after);
+  });
+
+  it("reads the saved language of the account behind a contact id: the member's own choice outranks the address book's", async () => {
+    const { pool } = bookPool([
+      { id: "ct_1", email: "es@example.test", locale: "en", user: { id: "u_1", locale: "es" } },
+      { id: "ct_2", email: "en@example.test", locale: "es", user: { id: "u_2", locale: "en" } },
+      { id: "ct_3", email: "none@example.test", locale: "es", user: { id: "u_3", locale: null } },
+    ]);
+    const langs = recipientLanguages(pool);
+    expect(await langs.of({ contactId: "ct_1" })).toBe("es");
+    expect(await langs.of({ contactId: "ct_2" })).toBe("en");
+    expect(await langs.of({ contactId: "ct_3" })).toBe("es");
   });
 
   it("never throws: an address book that cannot be read answers English with a warning", async () => {

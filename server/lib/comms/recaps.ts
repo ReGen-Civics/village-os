@@ -76,6 +76,8 @@ import { LINK_PERSON_GONE, linkPersonStands } from "./linkPerson";
 import { signLink, type LinkPayload } from "./links";
 import { post } from "./postOffice";
 import { loadEmailVillage, renderTemplate } from "./render";
+import { recipientLanguages } from "./recipientLanguage";
+import { dateLocaleFor } from "../../../shared/comms/frameWords";
 import { readCommsSettings } from "./settings";
 import { refusalWords } from "../refuse";
 
@@ -314,16 +316,18 @@ export async function sendRecap(deps: RecapDeps, eventId: string, occurrenceKey:
 
   let posted = 0;
   let skipped = 0;
+  const languages = recipientLanguages(pool);
   const sendTo = async (personKey: string, version: "came" | "missed") => {
     const who = await addresseeOf(deps, personKey);
     if (!who) {
       skipped += 1;
       return;
     }
+    const lang = await languages.of({ contactId: who.contactId });
     const next = who.guest ? nextFor.guest : nextFor.member;
     const rsvpLink = next ? rsvpNextLink(origin, next, personKey, now) : null;
     const values: MergeValues = {
-      ...eveningValues(evening, { village: zone, reader: who.timezone }),
+      ...eveningValues(evening, { village: zone, reader: who.timezone, lang }),
       ...personValues(who.name),
       ...(host?.name ? { "gathering.hostName": firstNameOf(host.name) } : {}),
       "recap.body": { markdown: recap.bodyMd },
@@ -333,13 +337,13 @@ export async function sendRecap(deps: RecapDeps, eventId: string, occurrenceKey:
       ...(next && rsvpLink
         ? {
             "nextGathering.title": next.title,
-            "nextGathering.when": gatheringWhen(next.startsAt, zone).when,
+            "nextGathering.when": gatheringWhen(next.startsAt, zone, null, dateLocaleFor(lang)).when,
             "nextGathering.rsvpLink": rsvpLink,
           }
         : {}),
     };
     const templateKey = version === "came" ? "gathering.recap_came" : "gathering.recap_missed";
-    const words = await renderTemplate(templateKey, values, { getPool: deps.getPool, village, contactId: who.contactId });
+    const words = await renderTemplate(templateKey, values, { getPool: deps.getPool, village, contactId: who.contactId, lang });
     const result = await post(deps.postOffice, {
       idempotencyKey: `recap:${eventId}:${occ}:${personKey}`,
       kind: "events",

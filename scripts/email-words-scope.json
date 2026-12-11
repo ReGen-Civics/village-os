@@ -16,10 +16,7 @@
    "shared/comms/preferences.ts": null,
    "shared/comms/recap.ts": null
   },
-  "frame labels": {
-   "shared/comms/letterHtml.ts": null
-  },
-  "unlocalized senders": {
+   "unlocalized senders": {
    "server/lib/moonDigest.ts": null,
    "server/lib/invoiceMail.ts": null,
    "server/lib/investorPacketMail.ts": null,

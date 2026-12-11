@@ -34,6 +34,7 @@ import { readConfigDocument } from "../../repos/appConfigDocs";
 import { villagePaths } from "../villagePaths";
 import { tokenDef } from "../ledger";
 import type { MailLanguage } from "../../../shared/mailLanguage";
+import type { RecipientLanguages } from "./recipientLanguage";
 import { signLink } from "./links";
 import { readLiveWords, type TemplateWords } from "./templates";
 import { wordsForLanguage, type TranslationLookup } from "./translatedWords";
@@ -61,12 +62,20 @@ export interface RenderContext {
   /** The come-and-play block as an optional footer (`comeAndPlayFor` in server/lib/comms/villageLetter.ts). */
   comeAndPlay?: { html: string; text: string } | null;
   /**
-   * The recipient's language (`recipientLanguages` in server/lib/comms/recipientLanguage.ts). Absent means English. A language other
-   * than English changes the words only where they are the platform's unedited default AND the platform has a translation of
-   * that key (server/lib/comms/translatedWords.ts); otherwise the English words are rendered, exactly as without it. No translation
-   * exists yet, so today every language renders the English.
+   * The recipient's language (`recipientLanguages` in server/lib/comms/recipientLanguage.ts). Absent means English.
+   *
+   * It reaches two things. The FRAME around the words (the footer's link to the reader's email settings, its reason line and the
+   * document's `lang`, shared/comms/frameWords.ts) is in the recipient's language for every email, whoever wrote the words. The
+   * WORDS change only where they are the platform's unedited default AND the platform has a translation of that key
+   * (server/lib/comms/translatedWords.ts); a village's own words are sent as written. No translation of the words exists yet.
    */
   lang?: MailLanguage;
+  /**
+   * A reader of recipients' languages for the batch this email belongs to. When `lang` is absent and the context carries a
+   * `contactId`, the recipient's language is read once through it. A caller that cannot know the recipient passes neither and the
+   * email is English, as it always was. A reader that fails answers English.
+   */
+  languages?: RecipientLanguages;
   /** Where a translation is looked up. The platform's own table by default; a test hands its own. */
   translations?: TranslationLookup;
 }
@@ -198,6 +207,18 @@ export async function loadEmailVillage(pool: Pool, origin: string): Promise<Emai
   };
 }
 
+/** The language a render is in: the context's own, else the recipient's when the batch can read it, else English. Never throws. */
+async function languageOf(ctx: RenderContext): Promise<MailLanguage | undefined> {
+  if (ctx.lang) return ctx.lang;
+  if (!ctx.languages || !ctx.contactId) return undefined;
+  try {
+    return await ctx.languages.of({ contactId: ctx.contactId });
+  } catch (err) {
+    console.warn("[comms] a recipient's language could not be read; English is used", err);
+    return undefined;
+  }
+}
+
 /**
  * One email from a template: the village's live words for `templateKey` (or
  * the platform's, or `ctx.words` when the editor is previewing a draft), with
@@ -211,7 +232,8 @@ export async function renderTemplate(templateKey: string, vars: MergeValues, ctx
   const stored = ctx.words ? null : await readLiveWords(ctx.getPool(), templateKey);
   const english = ctx.words ?? stored;
   if (!english) throw new Error(`[comms] there are no words for the template "${templateKey}"`);
-  const words = wordsForLanguage({ templateKey, lang: ctx.lang, live: stored, english, ...(ctx.translations ? { lookup: ctx.translations } : {}) });
+  const lang = await languageOf(ctx);
+  const words = wordsForLanguage({ templateKey, lang, live: stored, english, ...(ctx.translations ? { lookup: ctx.translations } : {}) });
   const kind = ctx.kind ?? kindForTemplate(templateKey);
   const values: MergeValues = { ...derivedValues(templateKey, ctx.village.url), ...vars };
   if (!values["links.preferences"] && ctx.contactId && ctx.village.url) {
@@ -224,6 +246,7 @@ export async function renderTemplate(templateKey: string, vars: MergeValues, ctx
     kind,
     templateKey,
     comeAndPlay: ctx.comeAndPlay ?? null,
+    lang,
   });
   return {
     templateKey,

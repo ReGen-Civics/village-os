@@ -85,6 +85,7 @@ import {
 } from "./journeyRegistry";
 import { ledgerKey, post, type PostOfficeDeps } from "./postOffice";
 import { loadEmailVillage, renderTemplate, type EmailVillage } from "./render";
+import { recipientLanguages, type RecipientLanguages } from "./recipientLanguage";
 
 /*
  * THE EXTENSION POINTS, re-exported so a lane can import everything it plugs
@@ -341,6 +342,7 @@ async function renderStep(deps: TickDeps, ctx: JourneyContext, facts: GatheredFa
     village,
     contactId: ctx.contact?.id ?? null,
     kind: ctx.definition.emailKind,
+    ...(ctx.lang ? { lang: ctx.lang } : {}),
   });
   return { email, attachments: content.attachments };
 }
@@ -358,6 +360,8 @@ interface TickCache {
   statuses: Map<string, JourneyStatus | null>;
   village: Promise<EmailVillage> | null;
   zone: string;
+  /** Each recipient's language, read once for the tick, and only for somebody an email is due to. */
+  languages: RecipientLanguages;
 }
 
 /** Look at one enrollment now: stop it, post what is due, and say when to look again. */
@@ -390,11 +394,13 @@ async function advance(deps: TickDeps, row: EnrollmentRow, now: Date, cache: Tic
   const plan = planJourney(planInputOf(deps, ctx, facts, posted));
 
   let fault = false;
+  // Read only when an email is due, and once: the dates it holds and its frame are written in the recipient's language.
+  const lang = plan.due.length ? await cache.languages.of({ contactId: contact.id }) : undefined;
   for (const due of plan.due) {
     try {
       cache.village = cache.village ?? loadEmailVillage(pool, deps.postOffice.origin());
       const village = await cache.village;
-      const { email, attachments } = await renderStep(deps, ctx, facts, due.step, village);
+      const { email, attachments } = await renderStep(deps, lang ? { ...ctx, lang } : ctx, facts, due.step, village);
       const result = await post(deps.postOffice, {
         idempotencyKey: stepKeyOf(definition.key, due.key, row.id),
         kind: definition.emailKind,
@@ -459,7 +465,7 @@ export async function tick(
     atEpoch: opts.anyTime ? FAR_FUTURE_EPOCH : deps.now ? seconds(now) : null,
     ids: opts.enrollmentIds ?? null,
   });
-  const cache: TickCache = { statuses: new Map(), village: null, zone: deps.villageZone?.() || "UTC" };
+  const cache: TickCache = { statuses: new Map(), village: null, zone: deps.villageZone?.() || "UTC", languages: recipientLanguages(pool) };
   for (const row of rows) {
     summary.checked += 1;
     try {

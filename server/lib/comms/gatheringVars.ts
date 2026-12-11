@@ -30,7 +30,9 @@
  */
 import type { Pool } from "mysql2/promise";
 import type { MergeValues } from "../../../shared/comms/mergeFields";
-import { gatheringWhen } from "../../../shared/comms/mergeFields";
+import { gatheringDay, gatheringWhen } from "../../../shared/comms/mergeFields";
+import { dateLocaleFor } from "../../../shared/comms/frameWords";
+import type { MailLanguage } from "../../../shared/mailLanguage";
 import { contactIdOfGuestKey } from "../../../shared/comms/kinds";
 import { recapComposerPath } from "../../../shared/comms/recap";
 import type { AttendanceMode, CalendarKind, CalendarLayer, EventStatus } from "../../../shared/gatherings";
@@ -232,10 +234,16 @@ export function icsGatheringOf(g: GatheringSnapshot, origin: string, timeZone: s
  * gathering, and the day alone for an all-day one, whose clock time means
  * nothing to anybody.
  */
-export function whenValues(g: Pick<GatheringSnapshot, "startsAt" | "allDay">, villageZone: string, readerZone: string | null): { when: string; whenLocal: string } {
-  const w = gatheringWhen(g.startsAt, villageZone, readerZone);
+export function whenValues(
+  g: Pick<GatheringSnapshot, "startsAt" | "allDay">,
+  villageZone: string,
+  readerZone: string | null,
+  lang?: MailLanguage | null,
+): { when: string; whenLocal: string } {
+  const locale = dateLocaleFor(lang);
+  const w = gatheringWhen(g.startsAt, villageZone, readerZone, locale);
   if (!g.allDay) return w;
-  return { when: w.when.split(" at ")[0] ?? w.when, whenLocal: "" };
+  return { when: gatheringDay(g.startsAt, villageZone, locale), whenLocal: "" };
 }
 
 export interface GatheringValuesInput {
@@ -248,11 +256,13 @@ export interface GatheringValuesInput {
   /** The host's name, already read. Undefined reads it. */
   hostName?: string | null;
   now: Date;
+  /** The reader's language: the dates are written in it (Spanish for a Spanish reader). Absent is English. */
+  lang?: MailLanguage | null;
 }
 
 /** Every `gathering.*` field for one evening and one reader. */
 export async function gatheringValues(pool: Pool, g: GatheringSnapshot, input: GatheringValuesInput): Promise<MergeValues> {
-  const { when, whenLocal } = whenValues(g, input.villageZone, input.readerZone);
+  const { when, whenLocal } = whenValues(g, input.villageZone, input.readerZone, input.lang);
   const hostName = input.hostName !== undefined ? input.hostName : await memberName(pool, await hostUserIdOf(pool, g.eventId));
   const page = gatheringUrl(input.origin, g.eventId);
   const values: MergeValues = {

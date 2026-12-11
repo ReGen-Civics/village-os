@@ -47,7 +47,9 @@ describe("the email-words gate holds the tree to the pending list", () => {
     const totals = familyTotals(measured);
     expect(totals[TEMPLATE_PSEUDO_FILE]).toBe(Object.keys(registryEntries()[TEMPLATE_PSEUDO_FILE]).length);
     expect(totals[TEMPLATE_PSEUDO_FILE]).toBeGreaterThanOrEqual(51);
-    expect(totals[WHY_PSEUDO_FILE]).toBeGreaterThanOrEqual(12);
+    // The twelve reason lines have Spanish in the frame table since PR 2, so none is pending.
+    expect(totals[WHY_PSEUDO_FILE] ?? 0).toBe(0);
+    expect(registryEntries()[WHY_PSEUDO_FILE]).toEqual([]);
     for (const family of Object.keys(scope.recipient)) expect(totals[family], `the family "${family}" reads something`).toBeGreaterThan(0);
     expect(baseline.total).toBeGreaterThanOrEqual(200);
     expect(baseline.total).toBe(Object.values(totals).reduce((a, b) => a + b, 0));
@@ -56,6 +58,15 @@ describe("the email-words gate holds the tree to the pending list", () => {
     expect(producers.length).toBeGreaterThanOrEqual(40);
     const listedElsewhere = new Set([...Object.keys(scope.adminOnly ?? {}), ...Object.keys(scope.alreadyBilingual ?? {}), ...Object.keys(scope.notEmailText ?? {}), ...Object.values(scope.recipient).flatMap((l) => Object.keys(l))]);
     expect(producers.filter((f) => !listedElsewhere.has(f) && emailProse(fs.readFileSync(path.join(ROOT, f), "utf8"), f).length > 0)).toEqual([]);
+  });
+
+  it("holds the frame: letterHtml.ts composes every default email and holds no English-only literal, so none can be added to it unseen", () => {
+    const rel = "shared/comms/letterHtml.ts";
+    const source = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    expect(producerSignal(source)).toBe("calls composeEmail");
+    expect(emailProse(source, rel).map((p) => p.text)).toEqual([]);
+    // It is on no list, so the producer rule is what watches it.
+    expect(Object.values(scope.recipient).some((l) => rel in l) || rel in (scope.adminOnly ?? {})).toBe(false);
   });
 
   it("names the three kinds of text the admin and bilingual lists keep out, each with a reason", () => {

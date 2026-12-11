@@ -27,7 +27,9 @@
  * Pure and isomorphic.
  */
 import { deriveTheme } from "../brandTokens";
-import { whyYouGotThis } from "./defaults/templates";
+import type { MailLanguage } from "../mailLanguage";
+import { whyKeyFor } from "./defaults/templates";
+import { frameWords } from "./frameWords";
 import type { EmailKind } from "./kinds";
 import {
   blocksHtml,
@@ -104,6 +106,12 @@ export interface ComposeInput {
   kind: EmailKind;
   /** Decides the footer's "why you got this" line. */
   templateKey?: string | null;
+  /**
+   * The recipient's language, for the frame only: the footer's link to their email settings, its reason line and the document's
+   * `lang` (shared/comms/frameWords.ts). Absent or English, the frame is exactly what it always was. The words of the email are
+   * the village's own and are never touched here.
+   */
+  lang?: MailLanguage | null;
   /**
    * An optional section between the words and the footer: the come-and-play
    * block (`renderComeAndPlay` in shared/comms/comeAndPlay.ts, or
@@ -219,6 +227,7 @@ function documentHtml(p: {
   why: string;
   preferencesUrl: string | null;
   extra?: string | null;
+  lang: MailLanguage;
 }): string {
   const s = p.look.style;
   const name = escapeHtml(p.village.name);
@@ -232,14 +241,14 @@ function documentHtml(p: {
       : "",
     `<p style="margin:0 0 6px 0;font-family:${s.fontBody};font-size:13px;line-height:1.5;color:${s.muted};">${escapeHtml(p.why)}</p>`,
     p.preferencesUrl
-      ? `<p style="margin:0;font-family:${s.fontBody};font-size:13px;line-height:1.5;color:${s.muted};"><a href="${escapeHtml(p.preferencesUrl)}" style="color:${s.muted};text-decoration:underline;">Choose which emails you get</a></p>`
+      ? `<p style="margin:0;font-family:${s.fontBody};font-size:13px;line-height:1.5;color:${s.muted};"><a href="${escapeHtml(p.preferencesUrl)}" style="color:${s.muted};text-decoration:underline;">${escapeHtml(frameWords(p.lang).preferencesLink)}</a></p>`
       : "",
   ]
     .filter(Boolean)
     .join("\n");
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${frameWords(p.lang).htmlLang}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -268,13 +277,13 @@ ${footer}
 </html>`;
 }
 
-function footerText(village: EmailVillage, why: string, preferencesUrl: string | null): string {
+function footerText(village: EmailVillage, why: string, preferencesUrl: string | null, lang: MailLanguage): string {
   return [
     "--",
     village.name,
     village.postalAddress.trim(),
     why,
-    preferencesUrl ? `Choose which emails you get: ${preferencesUrl}` : "",
+    preferencesUrl ? `${frameWords(lang).preferencesLink}: ${preferencesUrl}` : "",
   ]
     .filter((l) => l.trim() !== "")
     .join("\n");
@@ -348,15 +357,16 @@ export function composeEmail(input: ComposeInput): ComposedEmail {
   // The footer's own reads go through a scratch tracker: a template that never
   // names the preferences link is not missing it, the footer carries it.
   const footerTracker = newTracker();
-  const why = oneLine(fill(whyYouGotThis(input.templateKey ?? null, input.kind), values, { mode: "text", tracker: footerTracker }).out, 300);
+  const lang: MailLanguage = input.lang === "es" ? "es" : "en";
+  const why = oneLine(fill(frameWords(lang).why[whyKeyFor(input.templateKey ?? null, input.kind)], values, { mode: "text", tracker: footerTracker }).out, 300);
   const preferences = safeUrl(plainValue("links.preferences", values, footerTracker));
   const extra = input.comeAndPlay && input.comeAndPlay.html ? input.comeAndPlay : null;
 
   return {
     subject,
     preheader,
-    html: documentHtml({ subject, preheader, inner: bodyHtml, village, look, why, preferencesUrl: preferences, extra: extra?.html ?? null }),
-    text: `${bodyText}\n\n${extra ? `${extra.text.trim()}\n\n` : ""}${footerText(village, why, preferences)}\n`,
+    html: documentHtml({ subject, preheader, inner: bodyHtml, village, look, why, preferencesUrl: preferences, extra: extra?.html ?? null, lang }),
+    text: `${bodyText}\n\n${extra ? `${extra.text.trim()}\n\n` : ""}${footerText(village, why, preferences, lang)}\n`,
     missing: Array.from(tracker.missing).sort(),
     omitted: Array.from(tracker.omitted).sort(),
     unknown: Array.from(tracker.unknown).sort(),

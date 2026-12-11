@@ -55,6 +55,7 @@ import type { PostResult } from "../../../shared/comms/contracts";
 import { pathJourneyKey } from "../../../shared/comms/defaults/journeys";
 import { pathTitle } from "../../../shared/comms/defaults/templates";
 import { guestPersonKey } from "../../../shared/comms/kinds";
+import { dateLocaleFor } from "../../../shared/comms/frameWords";
 import { gatheringWhen, type MergeValues } from "../../../shared/comms/mergeFields";
 import { windowZone, nextInWindow } from "../../../shared/comms/quietHours";
 import { nextGatheringOrder, type NextCandidate } from "../../../shared/comms/recap";
@@ -89,6 +90,7 @@ import type { MembersPort } from "./permissions";
 import { post, type PostOfficeDeps } from "./postOffice";
 import { rsvpNextLink, type NextGathering } from "./recaps";
 import { loadEmailVillage, renderTemplate } from "./render";
+import { recipientLanguages } from "./recipientLanguage";
 import { readCommsSettings } from "./settings";
 
 // ── What this file is handed ────────────────────────────────────────────────
@@ -311,7 +313,7 @@ async function nextGatheringValues(deps: PathPartsDeps, ctx: VarsContext): Promi
   const link = rsvpNextLink(deps.postOffice.origin(), next, personKey, at);
   return {
     "nextGathering.title": next.title,
-    "nextGathering.when": gatheringWhen(next.startsAt, ctx.villageZone, ctx.contact?.timezone ?? null).when,
+    "nextGathering.when": gatheringWhen(next.startsAt, ctx.villageZone, ctx.contact?.timezone ?? null, dateLocaleFor(ctx.lang)).when,
     ...(link ? { "nextGathering.rsvpLink": link } : {}),
   };
 }
@@ -425,6 +427,7 @@ export async function runPathRungs(deps: PathPartsDeps): Promise<{ looked: numbe
   if (deps.commsLifecycle() === "off") return out;
   const pool = deps.getPool();
   let village: Awaited<ReturnType<typeof loadEmailVillage>> | null = null;
+  const languages = recipientLanguages(pool);
   for (const pathId of villagePathIds()) {
     if (!hasLadder(pathId)) continue;
     const status = await journeyStatus({ getPool: deps.getPool }, pathJourneyKey(pathId));
@@ -450,7 +453,7 @@ export async function runPathRungs(deps: PathPartsDeps): Promise<{ looked: numbe
         "path.rung": reached?.name ?? "",
         ...(firstNameOf(contact.name) ? { "person.firstName": firstNameOf(contact.name) as string, "person.name": contact.name as string } : {}),
       };
-      const email = await renderTemplate("path.rung", vars, { getPool: deps.getPool, village, contactId: contact.id, kind: "paths" });
+      const email = await renderTemplate("path.rung", vars, { getPool: deps.getPool, village, contactId: contact.id, kind: "paths", languages });
       const quietStart = numberVar("comms.quiet_start_hour");
       const quietEnd = numberVar("comms.quiet_end_hour");
       await post(deps.postOffice, {

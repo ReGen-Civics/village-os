@@ -8,6 +8,9 @@
  * (`comms_contacts.locale`, for a person with no account), the language of the request this mail answers, the village's
  * default, then English. Only `en` and `es` have words. `es-CR` reads as `es`.
  *
+ * A recipient found by contact id who has an account is read with that account's saved language (the member's own choice
+ * outranks the language the address book recorded when the address was first given).
+ *
  * NEVER THROWS. A source that cannot be read answers English with a warning: a letter in English beats no letter. Nothing here
  * writes, and nothing here is wired into a sender in this pull request: no recipient's language is read on any send yet, so no
  * recipient sees any change (a later pull request wires each sender where it already knows the member).
@@ -16,6 +19,7 @@ import type { Pool } from "mysql2/promise";
 import { emailKeyOf } from "../../../shared/comms/address";
 import type { MailLanguage } from "../../../shared/mailLanguage";
 import { contactById } from "../../repos/commsContacts";
+import { usersRepo } from "../../repos/users";
 import { languageForAddress } from "../mailLanguage";
 
 /** What a sender knows about a recipient: any of these, the more the better. */
@@ -47,9 +51,14 @@ function memoKey(h: RecipientHints): string | null {
 async function read(pool: Pool | null, h: RecipientHints): Promise<MailLanguage> {
   try {
     let email = h.email ?? null;
-    if (!email && h.contactId && pool) email = (await contactById(pool, h.contactId))?.email ?? null;
-    if (!email) return await languageForAddress(null, "", { member: h.member ?? null, request: h.request ?? null });
-    return await languageForAddress(pool, email, { member: h.member ?? null, request: h.request ?? null });
+    let member: { prefs?: unknown } | null = h.member ?? null;
+    if (!email && h.contactId && pool) {
+      const contact = await contactById(pool, h.contactId);
+      email = contact?.email ?? null;
+      if (!member && contact?.userId) member = (await usersRepo(pool).byId(contact.userId)) as { prefs?: unknown } | null;
+    }
+    if (!email) return await languageForAddress(null, "", { member, request: h.request ?? null });
+    return await languageForAddress(pool, email, { member, request: h.request ?? null });
   } catch (err) {
     console.warn("[comms] a recipient's language could not be read; English is used", err);
     return "en";

@@ -31,6 +31,7 @@
  * same catalogue.
  */
 import type { EmailKind } from "./kinds";
+import { dayEs, isSpanishLocale, whenEs } from "./frameWords";
 
 // ── Tokens ──────────────────────────────────────────────────────────────────
 
@@ -630,6 +631,10 @@ export function sampleValues(input: {
  *
  * For the lanes that fill `gathering.when` and `gathering.whenLocal`; a zone the
  * runtime does not know reads as unknown.
+ *
+ * `locale` is `en-US` unless a Spanish recipient is being written to (`es`): then the same instant in the same zones is
+ * written in Spanish by `whenEs` (shared/comms/frameWords.ts), whose words are a table and not `Intl`'s, so it reads the same
+ * on any server. English, which is every other locale, is exactly what it was.
  */
 export function gatheringWhen(
   start: Date,
@@ -641,8 +646,10 @@ export function gatheringWhen(
   // better with an ordinary one. Built from code points, so this file carries
   // no invisible characters.
   const oddSpaces = new RegExp(`[${String.fromCharCode(0x202f, 0x00a0)}]`, "g");
+  const spanish = isSpanishLocale(locale);
   const phrase = (zone: string): string | null => {
     try {
+      if (spanish) return whenEs(start, zone);
       const day = new Intl.DateTimeFormat(locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone }).format(start);
       const time = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone: zone }).format(start);
       return `${day} at ${time}`.replace(oddSpaces, " ");
@@ -654,4 +661,20 @@ export function gatheringWhen(
   if (!readerZone || readerZone === villageZone) return { when, whenLocal: "" };
   const local = phrase(readerZone);
   return { when, whenLocal: local && local !== when ? local : "" };
+}
+
+/**
+ * The day alone, for a gathering that lasts all day ("Saturday, October 4"), in the village's zone: what `gatheringWhen` writes
+ * before " at ". Spanish when `locale` reads Spanish ("sábado, 4 de octubre"). A caller that used to cut `when` at " at " asks
+ * for this instead, because a Spanish phrase has no " at " to cut at.
+ */
+export function gatheringDay(start: Date, villageZone: string, locale = "en-US"): string {
+  const day = (zone: string): string | null => {
+    try {
+      return isSpanishLocale(locale) ? dayEs(start, zone) : new Intl.DateTimeFormat(locale, { weekday: "long", month: "long", day: "numeric", timeZone: zone }).format(start);
+    } catch {
+      return null;
+    }
+  };
+  return day(villageZone) ?? day("UTC") ?? "";
 }

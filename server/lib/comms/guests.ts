@@ -91,6 +91,7 @@ import { signLink, type LinkPayload } from "./links";
 import { memberOf, suppressionsPortFor, type MembersPort } from "./permissions";
 import { post, type PostOfficeDeps } from "./postOffice";
 import { loadEmailVillage, renderTemplate } from "./render";
+import { recipientLanguages } from "./recipientLanguage";
 import { refusalWords } from "../refuse";
 
 // ── What this file is handed ────────────────────────────────────────────────
@@ -215,14 +216,15 @@ export async function requestGuestSeat(
 
   const link = actionUrl(site(deps), signLink("guest_confirm", { r: requestId, k: token }, GUEST_LINK_DAYS));
   const village = await loadEmailVillage(pool, site(deps));
+  const lang = await recipientLanguages(pool).of({ contactId: contact.id });
   const words = await renderTemplate(
     "gathering.guest_confirm",
     {
-      ...eveningValues(evening, { village: zoneOf(deps), reader: row?.timezone ?? null }),
+      ...eveningValues(evening, { village: zoneOf(deps), reader: row?.timezone ?? null, lang }),
       ...personValues(name),
       "links.confirm": link,
     },
-    { getPool: deps.getPool, village, contactId: contact.id },
+    { getPool: deps.getPool, village, contactId: contact.id, lang },
   );
   const result = await post(deps.postOffice, {
     idempotencyKey: `guest:${requestId}`,

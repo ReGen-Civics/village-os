@@ -11,6 +11,7 @@ import {
   proofKeys,
   renderProof,
   villageRowCases,
+  withEnglishFrame,
   type EnglishHashes,
 } from "./emailWordsProof";
 import { isUneditedDefault } from "./uneditedDefault";
@@ -64,17 +65,19 @@ describe("the English every default email says", () => {
     }
   });
 
-  it("is the same with Spanish asked for and no Spanish written, for every key and for the village's rows", async () => {
+  it("is the same words with Spanish asked for and no Spanish written: only the FRAME is Spanish, for every key and the village's rows", async () => {
     for (const key of proofKeys()) {
       const en = await renderProof(key);
       const es = await renderProof(key, {}, PROOF_VILLAGE, { lang: "es" });
-      expect(hashOutput(es), `${key} in Spanish falls back to the English`).toBe(hashOutput(en));
-      expect(es.subject.length, key).toBeGreaterThan(0);
-      expect(es.text.length, key).toBeGreaterThan(0);
+      // The subject, the preview line and the words are the English's; put the frame back and the whole email is the English hash.
+      expect(es.subject, key).toBe(en.subject);
+      expect(es.preheader, key).toBe(en.preheader);
+      expect(hashOutput(withEnglishFrame(es, key)), `${key} in Spanish, frame put back`).toBe(recorded.templates[key].en);
+      expect(es.html, `${key}: the frame did change`).not.toBe(en.html);
     }
     for (const c of villageRowCases()) {
       const es = await renderProof(c.key, { [c.key]: c.row }, PROOF_VILLAGE, { lang: "es" });
-      expect(hashOutput(es), `${c.key} (${c.label}) in Spanish`).toBe(recorded.villageRows[c.key].en);
+      expect(hashOutput(withEnglishFrame(es, c.key)), `${c.key} (${c.label}) in Spanish, frame put back: the village's words as written`).toBe(recorded.villageRows[c.key].en);
     }
   });
 });
