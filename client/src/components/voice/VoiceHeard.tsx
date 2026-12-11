@@ -28,7 +28,7 @@ import { VOICE_WORDS, voiceLength, type WrittenWords } from "@shared/voiceNotes"
 
 /** "Write down the words" and the AI transcript, loaded only where a recording is drawn (StoredWords.tsx). */
 const StoredWordsLazy = lazy(() => import("./StoredWords"));
-export function StoredWordsSlot(p: { href: string; written?: WrittenWords | null; on: boolean; poster: (href: string) => Promise<Response> }) {
+export function StoredWordsSlot(p: { href: string; written?: WrittenWords | null; on: boolean; poster: (href: string) => Promise<Response>; /** "In English", where this reader may ask for it (StoredWords.tsx). */ englishPoster?: () => Promise<Response> }) {
   const { t } = useLingui();
   const words = p.on || p.written ? (
     <Suspense fallback={null}>
