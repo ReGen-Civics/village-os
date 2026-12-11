@@ -3405,6 +3405,24 @@ export const VARIABLES: VariableDef[] = [
     default: "",
   },
   {
+    key: "org.letter_gathering",
+    category: "The village's people",
+    label: "A gathering to invite people to",
+    description:
+      "The gathering the not-invited and declined letters invite people to, said after \"Join\", such as \"our weekly Wednesday potluck\". Leave it empty and the letters say \"Come to one of our events\".",
+    type: "text",
+    default: "",
+  },
+  {
+    key: "org.letter_events_link",
+    category: "The village's people",
+    label: "Where the letters point for events",
+    description:
+      "An https address the not-invited and declined letters give for events, such as the village's own events page on another site. Leave it empty and they point to this site's events page while it is public.",
+    type: "text",
+    default: "",
+  },
+  {
     key: "org.sync_starts_unlisted",
     category: "The village's people",
     label: "Roles accepted from a sync start unlisted",

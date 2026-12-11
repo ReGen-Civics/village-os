@@ -87,3 +87,78 @@ msgstr "Este orden es solo para esta persona solicitante. La ficha del rol conse
 msgctxt "open proposal: our review, the final conversation is not moved"
 msgid "The final approval, so it stays last."
 msgstr "Es la aprobación final, así que siempre queda de último."
+
+# needs-native-review: the goodbyes' language, the settings and Previous/Next (interview-order), usted, 11 Dec 2026
+msgctxt "admin gate application, the list of proposals that name no role"
+msgid "proposals naming no role"
+msgstr "las propuestas que no nombran un rol"
+
+# needs-native-review: the goodbyes' language, the settings and Previous/Next (interview-order), usted, 11 Dec 2026
+msgctxt "open proposal: the goodbye letter's language, the name of the language"
+msgid "Español"
+msgstr "Español"
+
+# needs-native-review: the goodbyes' language, the settings and Previous/Next (interview-order), usted, 11 Dec 2026
+msgctxt "open proposal: the goodbye letter's language, the name of the language"
+msgid "English"
+msgstr "English"
+
+# needs-native-review: the goodbyes' language, the settings and Previous/Next (interview-order), usted, 11 Dec 2026
+msgctxt "game variable org.letter_gathering, label"
+msgid "A gathering to invite people to"
+msgstr "Un encuentro al que invitar a las personas"
+
+# needs-native-review: the goodbyes' language, the settings and Previous/Next (interview-order), usted, 11 Dec 2026
+msgctxt "game variable org.letter_events_link, description"
+msgid "An https address the not-invited and declined letters give for events, such as the village's own events page on another site. Leave it empty and they point to this site's events page while it is public."
+msgstr "Una dirección https que las cartas de no invitación y de respuesta negativa dan para los eventos, como la página de eventos de la aldea en otro sitio. Déjela vacía y apuntan a la página de eventos de este sitio mientras sea pública."
+
+# needs-native-review: the goodbyes' language, the settings and Previous/Next (interview-order), usted, 11 Dec 2026
+msgctxt "admin gate application, back to the board on this role's card"
+msgid "All proposals for {shortName}"
+msgstr "Todas las propuestas para {shortName}"
+
+# needs-native-review: the goodbyes' language, the settings and Previous/Next (interview-order), usted, 11 Dec 2026
+msgctxt "admin gate application, open the proposal above this one on the board"
+msgid "← Previous"
+msgstr "← Anterior"
+
+# needs-native-review: the goodbyes' language, the settings and Previous/Next (interview-order), usted, 11 Dec 2026
+msgctxt "admin gate application, back to the board on the card of proposals naming no role"
+msgid "All proposals naming no role"
+msgstr "Todas las propuestas que no nombran un rol"
+
+# needs-native-review: the goodbyes' language, the settings and Previous/Next (interview-order), usted, 11 Dec 2026
+msgctxt "open proposal: the goodbye letter's language, its label"
+msgid "The letter's language"
+msgstr "El idioma de la carta"
+
+# needs-native-review: the goodbyes' language, the settings and Previous/Next (interview-order), usted, 11 Dec 2026
+msgctxt "admin gate application, open the proposal below this one on the board"
+msgid "Next →"
+msgstr "Siguiente →"
+
+# needs-native-review: the goodbyes' language, the settings and Previous/Next (interview-order), usted, 11 Dec 2026
+msgctxt "open proposal: the note for the applicant, its length near the limit"
+msgid "{length} of {max} characters"
+msgstr "{length} de {max} caracteres"
+
+# needs-native-review: the goodbyes' language, the settings and Previous/Next (interview-order), usted, 11 Dec 2026
+msgctxt "admin gate application, where this proposal stands in its role's list"
+msgid "{0} of {1}"
+msgstr "{0} de {1}"
+
+# needs-native-review: the goodbyes' language, the settings and Previous/Next (interview-order), usted, 11 Dec 2026
+msgctxt "game variable org.letter_events_link, label"
+msgid "Where the letters point for events"
+msgstr "A dónde apuntan las cartas para los eventos"
+
+# needs-native-review: the goodbyes' language, the settings and Previous/Next (interview-order), usted, 11 Dec 2026
+msgctxt "game variable org.letter_gathering, description"
+msgid "The gathering the not-invited and declined letters invite people to, said after \"Join\", such as \"our weekly Wednesday potluck\". Leave it empty and the letters say \"Come to one of our events\"."
+msgstr "El encuentro al que las cartas de no invitación y de respuesta negativa invitan a las personas, dicho después de \"Acompáñenos en\", como \"nuestro almuerzo compartido de los miércoles\". Déjelo vacío y las cartas dicen \"Acompáñenos en uno de nuestros eventos\"."
+
+# needs-native-review: the goodbyes' language, the settings and Previous/Next (interview-order), usted, 11 Dec 2026
+msgctxt "admin gate application, the row that moves between one role's proposals"
+msgid "Proposals for {roleName}"
+msgstr "Propuestas para {roleName}"

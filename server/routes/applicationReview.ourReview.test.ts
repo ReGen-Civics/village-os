@@ -403,20 +403,21 @@ describe.skipIf(!configured)("our review before the conversations, on a real sch
     expect(shortlisted.body.letter).toEqual(toThem.length ? { state: "sent" } : { state: "none" });
   });
 
-  it("the not-invited letter is warm, points to the village's way to stay close, quests and events, and closes the application", async () => {
+  it("the not-invited letter is warm, names three ways to stay connected, and closes the application", async () => {
     const { id } = await confirmed("not-invited@example.test");
     const out = await call("POST", `/api/governance/open-proposals/${id}/not-invited`, {}, FOUNDER.id);
     expect(out.status, JSON.stringify(out.body)).toBe(200);
     expect(out.body.letter).toEqual({ state: "sent" });
     const letter = state.sent.find((m) => m.idempotencyKey === `open-proposal:${id}:not-invited`)!;
-    expect(letter.subject).toBe("Thank you for proposing to Test Village");
-    // Ruling 12: "we can't say yes this time", and the roles open again with the next season.
-    expect(letter.text).toContain("We can't say yes this time.");
-    expect(letter.text).not.toContain("more closely matched");
-    expect(letter.text).toContain(`Our roles open again each season. Season of Roots begins 1 January 2037, and you're welcome to make a proposal again: ${ORIGIN}/roles`);
-    expect(letter.text, "the lead cut the paragraph explaining it is not personal (12 Nov 2026)").not.toContain("it is not personal");
-    expect(letter.text).toContain(`Friends of the Village: ${ORIGIN}/resident`);
-    expect(letter.text).toContain(`Take a quest: ${ORIGIN}/quests`);
+    // The lead's words, 11 Dec 2026, in their order (shared/openProposalDecide.ts notInvitedLetter).
+    expect(letter.subject).toBe("Thank you for your proposal to Test Village");
+    expect(letter.text).toContain("Thank you for proposing to hold Lead Steward at Test Village, and for the time and heart you put into it. We read every word.");
+    expect(letter.text).toContain("We're not inviting you to the conversations for this role this time. This isn't a no to you");
+    expect(letter.text).toContain(`- Keep an eye on new roles. Roles open every season; Season of Roots begins 1 January 2037, and you're very welcome to propose again: ${ORIGIN}/roles`);
+    // No gathering set, no events address and the events module off here: "one of our events", with no link.
+    expect(letter.text).toContain("- Come and meet us. Come to one of our events, and get to know the people building Test Village.");
+    expect(letter.text).toContain(`- Explore our ventures. If you'd like to bring your own gifts to Test Village in your own way, a venture may be an even better fit: ${ORIGIN}/roles#open-ventures`);
+    expect(letter.text).toContain("We hope to see you on the land soon.");
     const row = (await q("SELECT status FROM open_role_proposals WHERE id = ?", [id]))[0];
     expect(row.status).toBe("declined");
     // Nothing ever opened, and nobody was asked.
@@ -429,6 +430,36 @@ describe.skipIf(!configured)("our review before the conversations, on a real sch
     expect(st.body.status.path.map((p: any) => p.label)).toEqual(["Received", "Our review"]);
     // CONTROL: an invitation after it is refused.
     expect((await call("POST", `/api/governance/open-proposals/${id}/invite`, {}, FOUNDER.id)).status).toBe(409);
+  });
+
+  // THE GOODBYE, CHOSEN BESIDE THE ACT (the lead, 11 Dec 2026). Control: make goodbyeLanguage ignore `lang`, and the
+  // Spanish lines below fail; drop the gathering or events setting from stayConnected, and their lines fail.
+  it("the decider's language choice, the gathering, the events address and a long note shape the not-invited letter", async () => {
+    await setVar("org.letter_gathering", "our weekly Wednesday potluck");
+    await setVar("org.letter_events_link", "https://events.example.test/calendar");
+    try {
+      const { id } = await confirmed("goodbye-es@example.test");
+      const note = `${"Gracias por su propuesta tan cuidadosa. ".repeat(30)}Fin.`;
+      expect(note.length).toBeGreaterThan(600);
+      const out = await call("POST", `/api/governance/open-proposals/${id}/not-invited`, { lang: "es", note }, FOUNDER.id);
+      expect(out.status, JSON.stringify(out.body)).toBe(200);
+      const letter = state.sent.find((m) => m.idempotencyKey === `open-proposal:${id}:not-invited`)!;
+      expect(letter.subject).toBe("Gracias por su propuesta a Test Village");
+      expect(letter.text).toContain("Acompáñenos en our weekly Wednesday potluck o en uno de nuestros eventos, y conozca a las personas que construyen Test Village: https://events.example.test/calendar");
+      // The whole note, past the old 600, right after the thanks and before the reason.
+      expect(letter.text).toContain("Fin.");
+      expect(letter.text.indexOf("Gracias por su propuesta tan cuidadosa.")).toBeLessThan(letter.text.indexOf("Esta vez no le invitamos"));
+      // A wrong language falls back to the applicant's own (English here).
+      const { id: id2 } = await confirmed("goodbye-xx@example.test");
+      expect((await call("POST", `/api/governance/open-proposals/${id2}/not-invited`, { lang: "fr" }, FOUNDER.id)).status).toBe(200);
+      expect(state.sent.find((m) => m.idempotencyKey === `open-proposal:${id2}:not-invited`)!.subject).toBe("Thank you for your proposal to Test Village");
+      // The decider's page starts the choice on the applicant's language.
+      const { id: id3 } = await confirmed("goodbye-page@example.test");
+      expect((await call("GET", `/api/governance/open-proposals/${id3}`, undefined, FOUNDER.id)).body.proposal.letterLanguage).toBe("en");
+    } finally {
+      await setVar("org.letter_gathering", "");
+      await setVar("org.letter_events_link", "");
+    }
   });
 
   it("only a holder of the power to place people answers our review, and never on their own application", async () => {

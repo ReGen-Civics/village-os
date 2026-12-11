@@ -561,6 +561,34 @@ describe("the founding application, for the decider (design G2, D-08 and D-29)",
     expect(bodies[1] ?? {}).not.toHaveProperty("order");
   });
 
+  // THE GOODBYE'S LANGUAGE AND A LONGER NOTE (the lead, 11 Dec 2026). Control: drop `goodbye` from act's payload, and
+  // the body below loses its `lang`; set NoteCount's threshold to the limit, and the count never shows.
+  it("the not-invited letter's language starts on the applicant's, the other is sent when chosen, and the note counts near 2000", async () => {
+    answer = () => json({ proposal: served({ ...FOUNDING, letterLanguage: "es", you: { ...POWER, mayReview: true } }) });
+    const bodies: unknown[] = [];
+    const real = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
+      if (url === `/api/governance/open-proposals/${ID}/not-invited`) {
+        bodies.push(init?.body ? JSON.parse(init.body) : null);
+        return json({ success: true, stage: "not_invited", emailed: true, message: DECIDE_WORDS.review.notInvitedEmailed });
+      }
+      return real(url, init as RequestInit);
+    }));
+    render(<OpenProposal />);
+    const box = (await screen.findByLabelText("A note for the applicant (they will see this)")) as HTMLTextAreaElement;
+    expect(box.maxLength).toBe(2000);
+    fireEvent.change(box, { target: { value: "x".repeat(1500) } });
+    expect(document.querySelector("[data-note-count]")).toBeNull();
+    fireEvent.change(box, { target: { value: "x".repeat(1700) } });
+    expect(document.querySelector("[data-note-count]")?.textContent).toBe("1700 of 2000 characters");
+    fireEvent.click(screen.getByRole("button", { name: DECIDE_WORDS.review.notInvite }));
+    expect((screen.getByRole("radio", { name: "Español" }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: "English" }));
+    fireEvent.click(screen.getByRole("button", { name: DECIDE_WORDS.review.notInviteYes }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ lang: "en", note: "x".repeat(1700) });
+  });
+
   it("keeps the two columns after adoption, the panel saying what was decided", async () => {
     answer = () => json({ proposal: served({ ...FOUNDING, status: "adopted", statusWords: "Adopted on 2 Nov", decided: "Adopted on 2 Nov", you: { ...POWER, mayAdopt: false, mayDecline: false } }) });
     const { container } = render(<OpenProposal />);

@@ -32,7 +32,8 @@ import { VoiceHeard, type ServedVoice } from "@/components/voice/VoiceHeard";
 import { useLingui, Trans } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import { i18n as appI18n } from "@lingui/core";
-import { APPLICANT_NOTE_MAX } from "@shared/applicantWords";
+import { APPLICANT_NOTE_MAX, type ApplicantLanguage } from "@shared/applicantWords";
+import GoodbyeLanguage, { NoteCount } from "@/components/openProposal/GoodbyeLanguage";
 import { CardSideBySide } from "@/components/openProposal/RoleCardBridge";
 import PieceSuggestionsReview from "@/components/roleCard/PieceSuggestionsReview";
 import CommitmentReview, { type CommitmentReviewData } from "@/components/openProposal/CommitmentReview";
@@ -173,6 +174,8 @@ export interface ServedOpenProposal {
   /** An agent proposed by its keeper (0374): what it is, who keeps it, its reach and how to switch it off. */
   agent?: ServedAgent | null;
   /** Our review (Phase A): where it stands, and the conversations an invitation opens, in order (deciders only). */
+  /** The applicant's own language: where the goodbye letter's language choice starts. */
+  letterLanguage?: ApplicantLanguage;
   review?: { stage: "review" | "invited" | "not_invited"; conversations: Array<{ roleId?: string; role: string; minutes: number; booking?: boolean; final?: boolean }> } | null;
   you: { mayEditTerms?: boolean; holdsThePower: boolean; own: boolean; mayAdopt: boolean; mayDecline: boolean; mayReview?: boolean; mayReissue: boolean; formerMember?: boolean; readsSavedSplit?: boolean; readsTeamNotes?: boolean };
 }
@@ -328,6 +331,8 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
   const [notInviting, setNotInviting] = useState(false);
   // A note for the applicant, sent with an adoption or a decline.
   const [note, setNote] = useState("");
+  /** The goodbye letter's language, when the decider chose one (GoodbyeLanguage); else the applicant's own. */
+  const [goodbyeLang, setGoodbyeLang] = useState<ApplicantLanguage | null>(null);
   // Adopting while a setting is still being talked about asks once more (joining lane PR 4).
   const [knowsOpenTalks, setKnowsOpenTalks] = useState(false);
   // Every seat taken: adopting is for when a seat opens, chosen on purpose (audit B3).
@@ -359,7 +364,9 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
   const act = async (path: string, body?: Record<string, unknown>, withNote = false) => {
     setBusy(true);
     setSaid(null);
-    const payload = { ...(body ?? {}), ...(withNote && note.trim() ? { note: note.trim() } : {}) };
+    // The two goodbyes (decline, not invited) go in the language chosen beside them (GoodbyeLanguage), else the applicant's.
+    const goodbye = /\/(decline|not-invited)$/.test(path) && goodbyeLang ? { lang: goodbyeLang } : {};
+    const payload = { ...(body ?? {}), ...(withNote && note.trim() ? { note: note.trim() } : {}), ...goodbye };
     const answer = await ask<{ message?: string; invitation?: { link: string } | null; link?: string }>(path, "POST", Object.keys(payload).length ? payload : undefined);
     // What really became of the letter, for the Gate's Next act (QA P4-3).
     if (answer.ok) noteLetterAnswer(id, answer.data);
@@ -670,6 +677,8 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                     busy={busy}
                     asking={notInviting}
                     onAsk={setNotInviting}
+                    lang={goodbyeLang ?? p.letterLanguage ?? "en"}
+                    onLang={setGoodbyeLang}
                     onInvite={(order) => void act(`${base(p.id)}/invite`, order ? { order } : undefined, true)}
                     onNotInvite={() => {
                       setNotInviting(false);
@@ -692,6 +701,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                         aria-describedby="op-note-help"
                         className="w-full rounded-lg border border-border bg-background px-4 py-3 text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       />
+                      <NoteCount length={note.length} max={APPLICANT_NOTE_MAX} />
                       <p id="op-note-help" className="mt-1 text-sm text-muted-foreground">
                         {t`Optional. Plain text. They read it on their status page and in our email. It is part of their own proposal, and nobody else sees it.`}
                       </p>
@@ -744,6 +754,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                     ) : (
                       <div role="group" aria-label={DW.decline} className="mt-4 rounded-xl border border-border bg-card p-4">
                         <p className="text-foreground">{DW.declineAsk}</p>
+                        <div className="mt-3"><GoodbyeLanguage name="op-decline-lang" value={goodbyeLang ?? p.letterLanguage ?? "en"} onChange={setGoodbyeLang} /></div>
                         <div className="mt-3 flex flex-wrap gap-2">
                           <button
                             type="button"
@@ -853,7 +864,10 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
  * open in the order the role names them, or sends the not-invited letter,
  * which asks once before it goes. The note rides with either answer.
  */
-function OurReview({ review, note, onNote, busy, asking, onAsk, onInvite, onNotInvite }: {
+function OurReview({ review, note, onNote, busy, asking, onAsk, onInvite, onNotInvite, lang, onLang }: {
+  /** The not-invited letter's language (GoodbyeLanguage). */
+  lang: ApplicantLanguage;
+  onLang: (v: ApplicantLanguage) => void;
   review: NonNullable<ServedOpenProposal["review"]>;
   note: string;
   onNote: (v: string) => void;
@@ -908,6 +922,7 @@ function OurReview({ review, note, onNote, busy, asking, onAsk, onInvite, onNotI
           onChange={(e) => onNote(e.target.value)}
           className="w-full rounded-lg border border-border bg-background px-4 py-3 text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
+        <NoteCount length={note.length} max={APPLICANT_NOTE_MAX} />
       </div>
       {!asking ? (
         <div className="flex flex-wrap gap-2">
@@ -922,6 +937,7 @@ function OurReview({ review, note, onNote, busy, asking, onAsk, onInvite, onNotI
       ) : (
         <div role="group" aria-label={DW.review.notInvite} className="rounded-xl border border-border bg-card p-4">
           <p className="text-foreground">{DW.review.notInviteAsk}</p>
+          <div className="mt-3"><GoodbyeLanguage name="op-not-invite-lang" value={lang} onChange={onLang} /></div>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" disabled={busy} onClick={onNotInvite} className={PRIMARY} data-review-not-invite-yes="">
               {DW.review.notInviteYes}

@@ -79,6 +79,8 @@ import {
   adoptedInviteLetter,
   declinedLetter,
   declinedWords,
+  letterHref,
+  type StayConnected,
   invitedLetter,
   notInvitedLetter,
   notInvitedWords,
@@ -191,6 +193,8 @@ const WINDOW_MS = 10 * 60 * 1000;
 /** A send the provider took, or one already taken under the same key. */
 /** The come-and-play cards the decline letter's next steps already say, so the letter names each way in once. */
 const NEXT_STEP_DOORS: readonly PlayDoor[] = ["quests", "roles", "stayClose"];
+/** The doors the two goodbyes already name in their words (events, roles), so the come-and-play block under them does not repeat them. */
+const LETTER_NAMES_DOORS: readonly PlayDoor[] = ["events", "roles"];
 
 const WENT: ReadonlySet<PostResult["status"]> = new Set<PostResult["status"]>(["sending", "sent", "delivered", "duplicate"]);
 
@@ -284,7 +288,18 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
   const namesOf = (roles: Array<{ id: string; name: string | null }>) => roles.map((r) => r.name ?? r.id);
   // What a letter to the applicant calls the roles: their accepted names in the applicant's language (rehearsal
   // finding 5). `namesOf` stays for words to members (an agent's keeper, a tension), which read English.
-  const letterNames = (p: store.StoredOpenProposal): Promise<string[]> => applicationRoleNames(getPool(), p.body.roles.map((r) => r.roleId), languageOf(p));
+  const letterNames = (p: store.StoredOpenProposal, lang: ApplicantLanguage = languageOf(p)): Promise<string[]> => applicationRoleNames(getPool(), p.body.roles.map((r) => r.roleId), lang);
+  /** The language a goodbye is written in: the decider's choice beside the act (English or Español), else the applicant's own. */
+  const goodbyeLanguage = (p: store.StoredOpenProposal, asked: unknown): ApplicantLanguage => (asked === "en" || asked === "es" ? asked : languageOf(p));
+  /**
+   * WHERE THE TWO GOODBYES POINT (the lead, 11 Dec 2026), all village data: the gathering (`org.letter_gathering`), the
+   * events address (`org.letter_events_link`, https, else this site's /events while it is public), the open ventures.
+   */
+  const stayConnected = (): StayConnected => {
+    const typed = stringVar("org.letter_events_link").trim().slice(0, 300);
+    const eventsUrl = /^https:\/\/[^\s]+$/i.test(typed) ? typed : effectiveLifecycle("events") === "public" ? letterHref(site(), "/events") : null;
+    return { gathering: stringVar("org.letter_gathering").trim().slice(0, 120) || null, eventsUrl, venturesUrl: letterHref(site(), "/roles#open-ventures") };
+  };
   const letterConversations = async (p: store.StoredOpenProposal) => conversationsForLetter(getPool(), await conversationsToName(getPool(), p.id), languageOf(p));
 
   /**
@@ -722,6 +737,8 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         offer,
         beforeAdopt,
         review,
+        // The language the goodbyes are written in unless the decider chooses the other one beside the act.
+        letterLanguage: languageOf(p),
         you: {
           mayEditTerms: open && may.ok && !p.body.agent,
           holdsThePower,
@@ -1223,10 +1240,11 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     }
     const firstName = greetingName(p.name);
     // The kind no's next steps, from the village's own settings (shared/declineNextSteps.ts). The person who pressed decline still sends it.
-    const nextSteps = declineNextStepsLines((k) => stringVar(k), { site: site(), on: boolVar(DECLINE_STEPS_KEYS.on), lang: languageOf(p) });
+    const lang = goodbyeLanguage(p, req.body?.lang);
+    const nextSteps = declineNextStepsLines((k) => stringVar(k), { site: site(), on: boolVar(DECLINE_STEPS_KEYS.on), lang });
     const why = await sent(
       p.email
-        ? await letter(`open-proposal:${p.id}:declined`, "open_proposal.declined", { email: p.email, name: firstName }, declinedLetter({ firstName, statusLink: await statusLinkFor({ siteUrl: site, getPool }, p.id), nextSeason: nextSeasonAfter(civilDateKey(at, tz())), village: projectName(), roleNames: await letterNames(p), site: site(), lang: languageOf(p), note, doorsInBlock: true, nextSteps }), { lang: languageOf(p), comeAndPlay: true, skip: nextSteps.length ? NEXT_STEP_DOORS : undefined })
+        ? await letter(`open-proposal:${p.id}:declined`, "open_proposal.declined", { email: p.email, name: firstName }, declinedLetter({ firstName, statusLink: await statusLinkFor({ siteUrl: site, getPool }, p.id), nextSeason: nextSeasonAfter(civilDateKey(at, tz())), village: projectName(), roleNames: await letterNames(p, lang), site: site(), lang, note, nextSteps, connect: stayConnected() }), { lang, comeAndPlay: true, skip: nextSteps.length ? NEXT_STEP_DOORS : LETTER_NAMES_DOORS })
         : null,
     );
     await tell(p.id, "declined");
@@ -1335,6 +1353,7 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     if (!out.ok) return res.status(out.status).json({ error: out.code === "done" ? "already_answered" : out.code === "gone" ? "decided" : "no_review", message: out.error });
     const note = cleanNote(req.body?.note);
     const decided = notInvitedWords(shortDay(at, tz()));
+    const lang = goodbyeLanguage(p, req.body?.lang);
     // decided_at is set here, so the tidy job takes the name and address off after 90 days, as for any no.
     if (!(await store.decideOpenProposal(pool, p.id, "declined", { words: decided, authority: null }, at, note))) return refuse(res, 409, "open.somebodyElseDecidedProposalMoment", DECIDE_WORDS.raced);
     await stampDecided(work, p.id, "declined", { by: actorId });
@@ -1344,14 +1363,13 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         ? await letter(`open-proposal:${p.id}:not-invited`, "open_proposal.not_invited", { email: p.email, name: firstName }, notInvitedLetter({
             firstName,
             village: projectName(),
-            roleNames: await letterNames(p),
+            roleNames: await letterNames(p, lang),
             site: site(),
-            stayClose: { program: stayCloseProgram(), quests: true, events: effectiveLifecycle("events") === "public" },
-            lang: languageOf(p),
+            lang,
             note,
-            doorsInBlock: true,
             nextSeason: nextSeasonAfter(civilDateKey(at, tz())),
-          }), { lang: languageOf(p), comeAndPlay: true })
+            connect: stayConnected(),
+          }), { lang, comeAndPlay: true, skip: LETTER_NAMES_DOORS })
         : null,
     );
     await tell(p.id, "not_invited");

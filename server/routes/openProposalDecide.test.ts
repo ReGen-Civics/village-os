@@ -1519,7 +1519,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(stored?.decidedAt).toBeInstanceOf(Date);
       const mail = state.sent.find((m) => m.origin === "open_proposal.declined");
       expect(mail).toMatchObject({ kind: "essential", idempotencyKey: `open-proposal:${id}:declined`, to: { email: "nothanks@example.test" } });
-      expect(mail?.text).toContain("We can't say yes this time.");
+      expect(mail?.text).toContain("We're not offering you this role this time.");
       expect(await q("SELECT id FROM member_invites WHERE id = ?", [openInviteId(id)])).toEqual([]);
       expect((await call("POST", `/api/governance/open-proposals/${id}/consent`, { answer: "consent" }, ANA.id)).status).toBe(409);
       expect((await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id)).status).toBe(409);
@@ -1559,7 +1559,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       await call("POST", `/api/governance/open-proposals/${off.id}/decline`, {}, FOUNDER.id);
       const without = state.sent.find((m) => m.idempotencyKey === `open-proposal:${off.id}:declined`)!;
       expect(without.text).not.toContain("Other roles are coming soon");
-      expect(without.text).toContain("We can't say yes this time.");
+      expect(without.text).toContain("We're not offering you this role this time.");
       await q("DELETE FROM game_variables WHERE config_key IN ('org.decline_next_steps_quests', 'org.decline_next_steps_on')");
       await loadVariables(pool);
     });
@@ -1614,7 +1614,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(no[0].text).toContain("Thank you for proposing");
       expect(no[0].text).toContain(`${ORIGIN}/quests`);
       expect(no[0].text).toContain(`${ORIGIN}/roles`);
-      expect(no[0].text).toContain("propose again next season");
+      expect(no[0].text).toMatch(/welcome to propose again/);
       // The retention rule still holds: the address is gone 90 days on.
       await tidyOpenProposals(pool, new Date(Date.now() + 91 * 24 * 60 * 60_000));
       expect(await readOpenProposal(pool, id)).toMatchObject({ status: "declined", name: null, email: null });
@@ -1751,7 +1751,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const r = await call("POST", `/api/governance/open-proposals/${p.id}/decline`, { note }, FOUNDER.id);
       expect(r.status).toBe(200);
       const mail = state.sent.find((m) => m.origin === "open_proposal.declined");
-      expect(mail?.subject).toBe("Su propuesta a Test Village");
+      expect(mail?.subject).toBe("Gracias por su propuesta a Test Village");
       expect(mail?.text).toContain("Gracias por proponerse");
       expect(mail?.text).toContain(note);
       expect(mail?.html).toContain(escapeHtml(note));
@@ -1796,7 +1796,8 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const p = await proposeIn("ana-cap@example.test", { locale: "en" });
       await confirmIt(p.token);
       await call("POST", `/api/governance/open-proposals/${p.id}/decline`, { note: "x".repeat(5000) }, FOUNDER.id);
-      expect((await readOpenProposal(pool, p.id))?.body.note?.length).toBe(600);
+      // 2000 since 11 Dec 2026 (600 cut the lead's Spanish note mid-word).
+      expect((await readOpenProposal(pool, p.id))?.body.note?.length).toBe(2000);
     });
   });
 
