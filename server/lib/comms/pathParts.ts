@@ -55,8 +55,7 @@ import type { PostResult } from "../../../shared/comms/contracts";
 import { pathJourneyKey } from "../../../shared/comms/defaults/journeys";
 import { pathTitle } from "../../../shared/comms/defaults/templates";
 import { guestPersonKey } from "../../../shared/comms/kinds";
-import { dateLocaleFor } from "../../../shared/comms/frameWords";
-import { gatheringWhen, type MergeValues } from "../../../shared/comms/mergeFields";
+import { gatheringWhenBoth, type MergeValues } from "../../../shared/comms/mergeFields";
 import { windowZone, nextInWindow } from "../../../shared/comms/quietHours";
 import { nextGatheringOrder, type NextCandidate } from "../../../shared/comms/recap";
 import { villagePathLabel } from "../villagePaths";
@@ -313,7 +312,7 @@ async function nextGatheringValues(deps: PathPartsDeps, ctx: VarsContext): Promi
   const link = rsvpNextLink(deps.postOffice.origin(), next, personKey, at);
   return {
     "nextGathering.title": next.title,
-    "nextGathering.when": gatheringWhen(next.startsAt, ctx.villageZone, ctx.contact?.timezone ?? null, dateLocaleFor(ctx.lang)).when,
+    "nextGathering.when": gatheringWhenBoth(next.startsAt, ctx.villageZone, ctx.contact?.timezone ?? null).when,
     ...(link ? { "nextGathering.rsvpLink": link } : {}),
   };
 }

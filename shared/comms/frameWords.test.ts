@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { WHY_YOU_GOT_THIS, type WhyKey } from "./defaults/templates";
 import { FRAME_WORDS, civilNumbers, frameWords, isSpanishLocale, whenEs } from "./frameWords";
-import { gatheringDay, gatheringWhen } from "./mergeFields";
+import { gatheringDay, gatheringWhen, gatheringWhenBoth, localizedValue, resolveLocalized } from "./mergeFields";
 import { clockLabel, optionLabel, weeklyLabel, weeklyLabelIn } from "./timePoll";
 import { tokensOf } from "./defaults/templatesEs";
 
@@ -175,5 +175,34 @@ describe("a date and a clock in Spanish: the same instant in the same time zone"
   it("an unknown zone reads as unknown, as in English, and never throws", () => {
     expect(gatheringWhen(at, "Not/AZone", null, "es").when).toBe(whenEs(at, "UTC"));
     expect(gatheringWhen(at, "Not/AZone", null).when).toBe(legacyWhen(at, "UTC"));
+  });
+});
+
+describe("a time in both languages, resolved to the one language a render decides", () => {
+  const at = new Date("2026-10-04T16:00:00Z");
+
+  it("holds the English and the Spanish of the same instant, and resolves to one side", () => {
+    const both = gatheringWhenBoth(at, "America/Costa_Rica", "America/New_York");
+    expect(both.when).toEqual({ localized: { en: "Sunday, October 4 at 10:00 AM", es: "domingo, 4 de octubre a las 10:00 a. m." } });
+    expect(both.whenLocal).toEqual({ localized: { en: "Sunday, October 4 at 12:00 PM", es: "domingo, 4 de octubre a las 12:00 p. m." } });
+    expect(resolveLocalized({ w: both.when, n: "x", z: null }, "es")).toEqual({ w: "domingo, 4 de octubre a las 10:00 a. m.", n: "x", z: null });
+    expect(resolveLocalized({ w: both.when }, "en")).toEqual({ w: "Sunday, October 4 at 10:00 AM" });
+    expect(resolveLocalized({ w: both.when }, undefined)).toEqual({ w: "Sunday, October 4 at 10:00 AM" });
+    expect(resolveLocalized({ w: both.when }, null)).toEqual({ w: "Sunday, October 4 at 10:00 AM" });
+  });
+
+  it("an empty line stays empty in both, a same-zone reader gets no second time, and the input is not changed", () => {
+    const same = gatheringWhenBoth(at, "America/Costa_Rica", "America/Costa_Rica");
+    expect(same.whenLocal).toBe("");
+    const input = { a: localizedValue("x", "y") };
+    resolveLocalized(input, "es");
+    expect(input.a).toEqual({ localized: { en: "x", es: "y" } });
+    expect(localizedValue("same", "same")).toBe("same");
+  });
+
+  it("nests a list of links: each side keeps its own labels", () => {
+    const v = localizedValue({ links: [{ label: "A", href: "https://x.example.test/1" }] }, { links: [{ label: "B", href: "https://x.example.test/1" }] });
+    expect(resolveLocalized({ o: v }, "es").o).toEqual({ links: [{ label: "B", href: "https://x.example.test/1" }] });
+    expect(resolveLocalized({ o: v }, "en").o).toEqual({ links: [{ label: "A", href: "https://x.example.test/1" }] });
   });
 });

@@ -335,14 +335,14 @@ function planInputOf(deps: TickDeps, ctx: JourneyContext, facts: GatheredFacts, 
 // ── Posting one step ────────────────────────────────────────────────────────
 
 /** Render one step for one person with every builder's values, the way it is sent. */
-async function renderStep(deps: TickDeps, ctx: JourneyContext, facts: GatheredFacts, step: JourneyStep, village: EmailVillage) {
+async function renderStep(deps: TickDeps, ctx: JourneyContext, facts: GatheredFacts, step: JourneyStep, village: EmailVillage, languages?: RecipientLanguages) {
   const content = await buildStepContent({ ...ctx, facts, step, village });
   const email = await renderTemplate(step.templateKey, content.vars, {
     getPool: deps.getPool,
     village,
     contactId: ctx.contact?.id ?? null,
     kind: ctx.definition.emailKind,
-    ...(ctx.lang ? { lang: ctx.lang } : {}),
+    ...(languages ? { languages } : {}),
   });
   return { email, attachments: content.attachments };
 }
@@ -360,7 +360,7 @@ interface TickCache {
   statuses: Map<string, JourneyStatus | null>;
   village: Promise<EmailVillage> | null;
   zone: string;
-  /** Each recipient's language, read once for the tick, and only for somebody an email is due to. */
+  /** Each recipient's preferred language, read once for the tick, and only for somebody an email is due to. */
   languages: RecipientLanguages;
 }
 
@@ -394,13 +394,11 @@ async function advance(deps: TickDeps, row: EnrollmentRow, now: Date, cache: Tic
   const plan = planJourney(planInputOf(deps, ctx, facts, posted));
 
   let fault = false;
-  // Read only when an email is due, and once: the dates it holds and its frame are written in the recipient's language.
-  const lang = plan.due.length ? await cache.languages.of({ contactId: contact.id }) : undefined;
   for (const due of plan.due) {
     try {
       cache.village = cache.village ?? loadEmailVillage(pool, deps.postOffice.origin());
       const village = await cache.village;
-      const { email, attachments } = await renderStep(deps, lang ? { ...ctx, lang } : ctx, facts, due.step, village);
+      const { email, attachments } = await renderStep(deps, ctx, facts, due.step, village, cache.languages);
       const result = await post(deps.postOffice, {
         idempotencyKey: stepKeyOf(definition.key, due.key, row.id),
         kind: definition.emailKind,

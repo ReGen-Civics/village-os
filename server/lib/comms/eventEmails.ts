@@ -153,7 +153,7 @@ interface Run {
   now: Date;
   origin: string;
   village: () => Promise<EmailVillage>;
-  /** Each recipient's language, read once for this run. */
+  /** Each recipient's preferred language, read once for this run; the render decides what it means for the email. */
   languages: RecipientLanguages;
 }
 
@@ -318,7 +318,6 @@ async function valuesFor(run: Run, g: GatheringSnapshot, person: Person, withLin
     readerZone: person.timezone,
     personKey: withLink ? person.personKey : null,
     now: run.now,
-    lang: await run.languages.of({ contactId: person.contactId }),
   });
 }
 

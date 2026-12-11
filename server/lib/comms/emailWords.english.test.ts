@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_TEMPLATES_BY_KEY, WHY_YOU_GOT_THIS, platformTemplate } from "../../../shared/comms/defaults/templates";
 import {
   PROOF_VILLAGE,
+  PROOF_VILLAGE_BARE,
   englishHashes,
   hashDifferences,
   hashOutput,
@@ -11,7 +12,6 @@ import {
   proofKeys,
   renderProof,
   villageRowCases,
-  withEnglishFrame,
   type EnglishHashes,
 } from "./emailWordsProof";
 import { isUneditedDefault } from "./uneditedDefault";
@@ -65,19 +65,21 @@ describe("the English every default email says", () => {
     }
   });
 
-  it("is the same words with Spanish asked for and no Spanish written: only the FRAME is Spanish, for every key and the village's rows", async () => {
+  it("a Spanish reader with no Spanish words written gets the EXACT English: not the footer, the language, the reason line or a date changes", async () => {
+    // The email is Spanish only when its body composed in Spanish (server/lib/comms/translatedWords.ts); here none did, so the whole
+    // email is English whatever the reader prefers: every key and the village's rows, hash for hash.
     for (const key of proofKeys()) {
-      const en = await renderProof(key);
       const es = await renderProof(key, {}, PROOF_VILLAGE, { lang: "es" });
-      // The subject, the preview line and the words are the English's; put the frame back and the whole email is the English hash.
-      expect(es.subject, key).toBe(en.subject);
-      expect(es.preheader, key).toBe(en.preheader);
-      expect(hashOutput(withEnglishFrame(es, key)), `${key} in Spanish, frame put back`).toBe(recorded.templates[key].en);
-      expect(es.html, `${key}: the frame did change`).not.toBe(en.html);
+      expect(hashOutput(es), `${key} for a Spanish reader`).toBe(recorded.templates[key].en);
+      expect(es.html, key).toContain('<html lang="en">');
+    }
+    for (const key of proofKeys()) {
+      const bare = await renderProof(key, {}, PROOF_VILLAGE_BARE, { lang: "es" });
+      expect(hashOutput(bare), `${key} for a Spanish reader, a village with no logo or address`).toBe(recorded.templates[key].bare);
     }
     for (const c of villageRowCases()) {
       const es = await renderProof(c.key, { [c.key]: c.row }, PROOF_VILLAGE, { lang: "es" });
-      expect(hashOutput(withEnglishFrame(es, c.key)), `${c.key} (${c.label}) in Spanish, frame put back: the village's words as written`).toBe(recorded.villageRows[c.key].en);
+      expect(hashOutput(es), `${c.key} (${c.label}) for a Spanish reader`).toBe(recorded.villageRows[c.key].en);
     }
   });
 });

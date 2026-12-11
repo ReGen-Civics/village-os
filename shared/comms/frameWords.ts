@@ -6,6 +6,11 @@
  * None of it is village-editable, so it is one typed pair of tables: `Record<MailLanguage, FrameWords>` makes a language with a
  * line left out a compile error, the way shared/passwordMailWords.ts and shared/accountMailWords.ts do.
  *
+ * ONE LANGUAGE PER EMAIL. These words are used only when the renderer decided the email is Spanish, which it does only when the
+ * body composed in Spanish too (server/lib/comms/translatedWords.ts, `decideWords`): a Spanish-preference reader on an email with
+ * no Spanish words, or on a village's edited words, gets this frame in English, so no mail is half translated. Nothing here
+ * reads a recipient's preference.
+ *
  * ENGLISH IS THE SOURCE AND IS EXACTLY WHAT THESE SAID BEFORE. The English reason lines are `WHY_YOU_GOT_THIS` itself
  * (shared/comms/defaults/templates.ts), not a copy of it; the label and `lang="en"` are the strings letterHtml.ts wrote; the
  * English date words are not here at all: English dates still come from `Intl` with `en-US`, byte for byte as before.
@@ -70,9 +75,6 @@ const WEEKDAYS_ES = ["domingo", "lunes", "martes", "miércoles", "jueves", "vier
 const WEEKDAYS_PLURAL_ES = ["los domingos", "los lunes", "los martes", "los miércoles", "los jueves", "los viernes", "los sábados"] as const;
 const MONTHS_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"] as const;
 const SHORT_WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-/** The locale a date is written in for a recipient's language: `es` for Spanish, `en-US` (what it always was) for anything else. */
-export const dateLocaleFor = (lang: MailLanguage | null | undefined): string => (lang === "es" ? "es" : "en-US");
 
 /** True for a locale tag that reads Spanish (`es`, `es-CR`). */
 export const isSpanishLocale = (locale: string | null | undefined): boolean => /^es(-|$)/i.test(String(locale ?? ""));

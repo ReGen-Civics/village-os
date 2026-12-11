@@ -37,7 +37,7 @@
 import { AUTHORED_KINDS } from "../../../shared/gatherings";
 import { GUEST_REFUSAL_WORDS } from "../../../shared/comms/guests";
 import { isGuestKey } from "../../../shared/comms/kinds";
-import { gatheringWhen, safeUrl, type MergeLink, type MergeValues } from "../../../shared/comms/mergeFields";
+import { gatheringWhen, gatheringWhenBoth, safeUrl, type MergeLink, type MergeValues } from "../../../shared/comms/mergeFields";
 import type { ActionDescription } from "../../../shared/comms/preferences";
 import {
   RECAP_ANSWER_MAX,
@@ -70,14 +70,13 @@ import {
 import { listCalendarItems } from "../calendar";
 import { boolVar, numberVar } from "../variables";
 import type { ActionHandler, ActResult } from "./actions";
-import { addresseeOf, eveningValues, firstNameOf, personValues, readEvening, type Evening, type MemberLookup } from "./gatheringEvening";
+import { addresseeOf, eveningEmailValues, firstNameOf, personValues, readEvening, type Evening, type MemberLookup } from "./gatheringEvening";
 import { actionUrl, giveSeatBack, guestDoorFacts, standingOf, takeSeatOrQueue, zoneOf, type GuestDeps } from "./guests";
 import { LINK_PERSON_GONE, linkPersonStands } from "./linkPerson";
 import { signLink, type LinkPayload } from "./links";
 import { post } from "./postOffice";
 import { loadEmailVillage, renderTemplate } from "./render";
 import { recipientLanguages } from "./recipientLanguage";
-import { dateLocaleFor } from "../../../shared/comms/frameWords";
 import { readCommsSettings } from "./settings";
 import { refusalWords } from "../refuse";
 
@@ -323,11 +322,10 @@ export async function sendRecap(deps: RecapDeps, eventId: string, occurrenceKey:
       skipped += 1;
       return;
     }
-    const lang = await languages.of({ contactId: who.contactId });
     const next = who.guest ? nextFor.guest : nextFor.member;
     const rsvpLink = next ? rsvpNextLink(origin, next, personKey, now) : null;
     const values: MergeValues = {
-      ...eveningValues(evening, { village: zone, reader: who.timezone, lang }),
+      ...eveningEmailValues(evening, { village: zone, reader: who.timezone }),
       ...personValues(who.name),
       ...(host?.name ? { "gathering.hostName": firstNameOf(host.name) } : {}),
       "recap.body": { markdown: recap.bodyMd },
@@ -337,13 +335,13 @@ export async function sendRecap(deps: RecapDeps, eventId: string, occurrenceKey:
       ...(next && rsvpLink
         ? {
             "nextGathering.title": next.title,
-            "nextGathering.when": gatheringWhen(next.startsAt, zone, null, dateLocaleFor(lang)).when,
+            "nextGathering.when": gatheringWhenBoth(next.startsAt, zone).when,
             "nextGathering.rsvpLink": rsvpLink,
           }
         : {}),
     };
     const templateKey = version === "came" ? "gathering.recap_came" : "gathering.recap_missed";
-    const words = await renderTemplate(templateKey, values, { getPool: deps.getPool, village, contactId: who.contactId, lang });
+    const words = await renderTemplate(templateKey, values, { getPool: deps.getPool, village, contactId: who.contactId, languages });
     const result = await post(deps.postOffice, {
       idempotencyKey: `recap:${eventId}:${occ}:${personKey}`,
       kind: "events",

@@ -60,7 +60,6 @@ import type { Pool } from "mysql2/promise";
 import type { JourneyDefinition, JourneyKind, JourneyStep, OutgoingEmail, PostResult } from "../../../shared/comms/contracts";
 import type { PlanFacts } from "../../../shared/comms/journeyPlan";
 import { groupsForTemplate, type MergeGroup, type MergeValues } from "../../../shared/comms/mergeFields";
-import type { MailLanguage } from "../../../shared/mailLanguage";
 import type { EmailVillage } from "./render";
 
 // ── What every extension is handed ─────────────────────────────────────────
@@ -104,11 +103,6 @@ export interface JourneyContext {
    * them is in the database, so a provider should answer from `stored` alone.
    */
   madeUp?: boolean;
-  /**
-   * The recipient's language, read once when something is due for them: a builder writes the dates it adds in it. Absent is English,
-   * which is every walk-through and every caller that cannot know the recipient.
-   */
-  lang?: MailLanguage;
 }
 
 /** The `event` provider's answer about a gathering occurrence (./journeyFacts.ts). */

@@ -72,9 +72,28 @@ export interface MergeLink {
  *   string                 text, a link, or markdown, by the field's type
  *   { markdown }           words a person wrote, rendered with the email
  *   { links }              a list of links, one per line in a block
+ *   { localized }          the same words in English and in Spanish (a date, a clock time): the render decides ONE language for
+ *                          the whole email (server/lib/comms/translatedWords.ts) and `resolveLocalized` picks that side before
+ *                          anything else reads the values, so a date never follows the recipient's preference on its own
  */
-export type MergeValue = string | { markdown: string } | { links: MergeLink[] } | null | undefined;
+export interface LocalizedValue {
+  localized: { en: MergeValue; es: MergeValue };
+}
+export type MergeValue = string | { markdown: string } | { links: MergeLink[] } | LocalizedValue | null | undefined;
 export type MergeValues = Record<string, MergeValue>;
+
+/** One value in both languages, or just the text when the two read the same (an empty line, a number). */
+export const localizedValue = (en: MergeValue, es: MergeValue): MergeValue => (typeof en === "string" && en === es ? en : { localized: { en, es } });
+
+/** The values with every `{ localized }` replaced by its side for `lang`. English for anything but `es`. Pure; the input is not changed. */
+export function resolveLocalized(values: MergeValues, lang: "en" | "es" | null | undefined): MergeValues {
+  const side = lang === "es" ? "es" : "en";
+  const out: MergeValues = {};
+  for (const [k, v] of Object.entries(values)) {
+    out[k] = v && typeof v === "object" && "localized" in v ? v.localized[side] : v;
+  }
+  return out;
+}
 
 // ── The catalogue ───────────────────────────────────────────────────────────
 
@@ -661,6 +680,16 @@ export function gatheringWhen(
   if (!readerZone || readerZone === villageZone) return { when, whenLocal: "" };
   const local = phrase(readerZone);
   return { when, whenLocal: local && local !== when ? local : "" };
+}
+
+/**
+ * A gathering's time in both languages, for a value a render will resolve to the ONE language it decides (`resolveLocalized`): what
+ * `gatheringWhen` writes in English, and in Spanish, for the same instant in the same zones.
+ */
+export function gatheringWhenBoth(start: Date, villageZone: string, readerZone?: string | null): { when: MergeValue; whenLocal: MergeValue } {
+  const en = gatheringWhen(start, villageZone, readerZone, "en-US");
+  const es = gatheringWhen(start, villageZone, readerZone, "es");
+  return { when: localizedValue(en.when, es.when), whenLocal: localizedValue(en.whenLocal, es.whenLocal) };
 }
 
 /**

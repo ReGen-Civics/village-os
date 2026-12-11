@@ -46,6 +46,7 @@ import {
   fill,
   newTracker,
   plainValue,
+  resolveLocalized,
   resolveLink,
   safeUrl,
   type FillTracker,
@@ -107,9 +108,10 @@ export interface ComposeInput {
   /** Decides the footer's "why you got this" line. */
   templateKey?: string | null;
   /**
-   * The recipient's language, for the frame only: the footer's link to their email settings, its reason line and the document's
-   * `lang` (shared/comms/frameWords.ts). Absent or English, the frame is exactly what it always was. The words of the email are
-   * the village's own and are never touched here.
+   * The language this WHOLE email is in, as DECIDED once by the renderer (`decideWords`, server/lib/comms/translatedWords.ts): "es"
+   * only when the words are the platform's Spanish. It switches the footer's link, its reason line, the document's `lang` and every
+   * `{ localized }` value (a date or a clock) together (shared/comms/frameWords.ts, `resolveLocalized`); none decides alone. Absent
+   * or English, everything is exactly what it always was.
    */
   lang?: MailLanguage | null;
   /**
@@ -319,8 +321,9 @@ function imageFrom(village: EmailVillage) {
  */
 export function composeEmail(input: ComposeInput): ComposedEmail {
   const village = input.village;
+  const decided: MailLanguage = input.lang === "es" ? "es" : "en";
   const values: MergeValues = {
-    ...input.values,
+    ...resolveLocalized(input.values, decided),
     "village.name": village.name,
     "village.url": village.url,
     "village.tokenName": village.tokenName ?? null,
@@ -357,7 +360,7 @@ export function composeEmail(input: ComposeInput): ComposedEmail {
   // The footer's own reads go through a scratch tracker: a template that never
   // names the preferences link is not missing it, the footer carries it.
   const footerTracker = newTracker();
-  const lang: MailLanguage = input.lang === "es" ? "es" : "en";
+  const lang: MailLanguage = decided;
   const why = oneLine(fill(frameWords(lang).why[whyKeyFor(input.templateKey ?? null, input.kind)], values, { mode: "text", tracker: footerTracker }).out, 300);
   const preferences = safeUrl(plainValue("links.preferences", values, footerTracker));
   const extra = input.comeAndPlay && input.comeAndPlay.html ? input.comeAndPlay : null;

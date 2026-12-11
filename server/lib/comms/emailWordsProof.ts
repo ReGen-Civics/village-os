@@ -32,8 +32,11 @@ import {
   type DefaultTemplate,
 } from "../../../shared/comms/defaults/templates";
 import type { EmailVillage } from "../../../shared/comms/letterHtml";
-import { FRAME_WORDS, frameWords } from "../../../shared/comms/frameWords";
-import { escapeHtml, kindForTemplate, sampleValues, type MergeValues } from "../../../shared/comms/mergeFields";
+import { FRAME_WORDS } from "../../../shared/comms/frameWords";
+import { gatheringWhen, gatheringWhenBoth, kindForTemplate, localizedValue, sampleValues, type MergeValues } from "../../../shared/comms/mergeFields";
+import { weeklyLabel } from "../../../shared/comms/timePoll";
+import type { TemplateTranslation } from "../../../shared/comms/defaults/templatesEs";
+import type { TranslationLookup } from "./translatedWords";
 import { renderTemplate, type RenderContext, type RenderedEmail } from "./render";
 
 /** The village every proof render is for: a seed, a logo, a postal address and a token name, all placeholders. */
@@ -281,51 +284,78 @@ export function hashDifferences(actual: EnglishHashes, recorded: EnglishHashes):
 // ── The Spanish frame (the email-words work, PR 2) ──────────────────────────
 
 /**
- * A Spanish render with its FRAME put back to English: the footer's link words, the reason line and the document's `lang`. What is
- * left is the words of the email, which a Spanish recipient gets exactly as an English one does until a translation of that key
- * exists, so this must equal the English render of the same key, hash for hash. It is how the test proves that ONLY the frame
- * changed for a Spanish recipient, and that a village's own words stayed as written.
+ * A test-only Spanish translation of a default: the English's own words behind a "[es]" marker, with every `{{field}}` kept. It
+ * stands in for the platform's Spanish table (which is empty until a later part writes the defaults' Spanish), so the render has a
+ * Spanish BODY to compose and the frame, `lang` and dates can be seen switching with it. Nothing here is ever sent.
  */
-export function withEnglishFrame(es: RenderedEmail, key: string, village: EmailVillage = PROOF_VILLAGE): RenderedEmail {
-  const why = (lang: "en" | "es") => frameWords(lang).why[whyKeyFor(key, kindForTemplate(key))].replace("{{village.name}}", village.name);
-  const label = (lang: "en" | "es") => frameWords(lang).preferencesLink;
-  const swap = (s: string, from: string, to: string): string => {
-    if (!s.includes(from)) throw new Error(`the Spanish frame is missing "${from}" in ${key}`);
-    return s.split(from).join(to);
+export function stubSpanish(key: string): TemplateTranslation {
+  const en = proofDefault(key);
+  return { subject: `[es] ${en.subject}`, preheader: en.preheader === null ? null : `[es] ${en.preheader}`, bodyMd: `[es] ${en.bodyMd}` };
+}
+
+/** The stub as a lookup for every default key (and the generic path steps). */
+export const stubLookup: TranslationLookup = (key) => (proofKeys().includes(key) ? stubSpanish(key) : null);
+
+/**
+ * The proof values with the times in BOTH languages (`{ localized }`), the way the senders now write them: a fixed instant, seen
+ * in the village's zone and in a reader's. The same values give the English hash fixture nothing (it uses plain strings); here they
+ * show the dates following the ONE decided language.
+ */
+export function spanishProofValues(village: EmailVillage = PROOF_VILLAGE): MergeValues {
+  const at = new Date("2026-10-04T16:00:00Z");
+  const both = gatheringWhenBoth(at, "America/Costa_Rica", "America/New_York");
+  const optionLinks = (locale: string) => ({
+    links: [
+      { label: gatheringWhen(at, "America/Costa_Rica", null, locale).when, href: `${village.url}/vote/1` },
+      { label: weeklyLabel({ weekday: 2, startMinute: 18 * 60 }, locale), href: `${village.url}/vote/2` },
+    ],
+  });
+  return {
+    ...proofValues(village),
+    "gathering.when": both.when,
+    "gathering.whenLocal": both.whenLocal,
+    "nextGathering.when": both.when,
+    "poll.closesAt": both.when,
+    "poll.leading": localizedValue(weeklyLabel({ weekday: 2, startMinute: 18 * 60 }, "en-US"), weeklyLabel({ weekday: 2, startMinute: 18 * 60 }, "es")),
+    "poll.options": localizedValue(optionLinks("en-US"), optionLinks("es")),
   };
-  const escapedWhy = (lang: "en" | "es") => escapeHtml(why(lang));
-  let html = swap(es.html, '<html lang="es">', '<html lang="en">');
-  html = swap(html, `>${escapeHtml(label("es"))}</a>`, `>${escapeHtml(label("en"))}</a>`);
-  html = swap(html, escapedWhy("es"), escapedWhy("en"));
-  let text = swap(es.text, `${label("es")}: `, `${label("en")}: `);
-  text = swap(text, why("es"), why("en"));
-  return { ...es, html, text };
+}
+
+/** Render with the stub Spanish table and the both-language times. `lang` is the recipient's PREFERENCE; the render decides. */
+export async function renderWithStub(
+  key: string,
+  rows: Readonly<Record<string, ProofRow>> = {},
+  lang: "en" | "es" = "es",
+  village: EmailVillage = PROOF_VILLAGE,
+): Promise<RenderedEmail> {
+  const pool = standInPool(rows);
+  return renderTemplate(key, spanishProofValues(village), { getPool: () => pool, village, now: PROOF_NOW, lang, translations: stubLookup });
 }
 
 export interface SpanishFrameHashes {
   note: string;
-  /** Per template key: the whole Spanish-frame output, and the footer alone. */
+  /** Per template key: the whole output of a Spanish render whose BODY is the stub Spanish, and its footer alone. */
   templates: Record<string, { es: string; footer: string }>;
   /** The Spanish frame table itself: label, `lang` and the twelve reason lines. */
   frame: string;
-  /** The same four village rows, rendered for a Spanish recipient: the village's body as written, the frame in Spanish. */
-  villageRows: Record<string, { case: "adopted-unedited" | "edited" | "adopted-older"; es: string }>;
+  /** The four village rows with the stub table in place: only the unedited adopted copy may switch; the rest are English. */
+  villageRows: Record<string, { case: "adopted-unedited" | "edited" | "adopted-older"; out: string }>;
 }
 
-/** Render every default for a Spanish recipient, with no Spanish words of the email written, and reduce each to hashes. */
+/** Render every default through the stub Spanish body and reduce each to hashes. */
 export async function spanishFrameHashes(): Promise<SpanishFrameHashes> {
   const templates: SpanishFrameHashes["templates"] = {};
   for (const key of proofKeys()) {
-    const email = await renderProof(key, {}, PROOF_VILLAGE, { lang: "es" });
+    const email = await renderWithStub(key);
     templates[key] = { es: sha(outputOf(email)), footer: sha(footerOf(email)) };
   }
   const villageRows: SpanishFrameHashes["villageRows"] = {};
   for (const c of villageRowCases()) {
-    villageRows[c.key] = { case: c.label, es: sha(outputOf(await renderProof(c.key, { [c.key]: c.row }, PROOF_VILLAGE, { lang: "es" }))) };
+    villageRows[c.key] = { case: c.label, out: sha(outputOf(await renderWithStub(c.key, { [c.key]: c.row }))) };
   }
   return {
     note:
-      "SHA-256 of what a Spanish-language recipient gets from every default email through the real render path, with no Spanish words of the email written yet: the words as the English, the FRAME in Spanish (the footer's link, its reason line, the document's lang). Recorded in the email-words work, PR 2 (docs/I18N.md, Email words). server/lib/comms/emailWords.english.hashes.json still holds the English, unchanged. Written by server/lib/comms/emailWordsProof.ts, read by emailWords.spanishFrame.test.ts.",
+      "SHA-256 of what a Spanish-language recipient gets when the BODY is Spanish: the one case in which the frame is Spanish (the footer's link, its reason line, the document's lang, and the dates and clocks in merge fields), because the renderer decides one language per email and Spanish only when the body composed in Spanish. Reached ONLY through a test-only Spanish table (stubSpanish in server/lib/comms/emailWordsProof.ts: the English behind a [es] marker), since the platform's own table is empty until the defaults are translated; with no Spanish body, a Spanish reader's email is exactly the English fixture (emailWords.english.hashes.json, unchanged). Recorded in the email-words work, PR 2. Read by emailWords.spanishFrame.test.ts.",
     templates,
     frame: sha(JSON.stringify(FRAME_WORDS.es)),
     villageRows,
@@ -344,7 +374,7 @@ export function spanishFrameDifferences(actual: SpanishFrameHashes, recorded: Sp
   }
   if (actual.frame !== recorded.frame) out.push("the Spanish frame table");
   for (const k of Object.keys({ ...actual.villageRows, ...recorded.villageRows }).sort()) {
-    if (actual.villageRows[k]?.es !== recorded.villageRows[k]?.es) out.push(`village row ${k}: es`);
+    if (actual.villageRows[k]?.out !== recorded.villageRows[k]?.out) out.push(`village row ${k}`);
   }
   return out;
 }

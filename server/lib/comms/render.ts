@@ -37,7 +37,7 @@ import type { MailLanguage } from "../../../shared/mailLanguage";
 import type { RecipientLanguages } from "./recipientLanguage";
 import { signLink } from "./links";
 import { readLiveWords, type TemplateWords } from "./templates";
-import { wordsForLanguage, type TranslationLookup } from "./translatedWords";
+import { decideWords, type TranslationLookup } from "./translatedWords";
 
 export type { EmailVillage } from "../../../shared/comms/letterHtml";
 
@@ -64,10 +64,12 @@ export interface RenderContext {
   /**
    * The recipient's language (`recipientLanguages` in server/lib/comms/recipientLanguage.ts). Absent means English.
    *
-   * It reaches two things. The FRAME around the words (the footer's link to the reader's email settings, its reason line and the
-   * document's `lang`, shared/comms/frameWords.ts) is in the recipient's language for every email, whoever wrote the words. The
-   * WORDS change only where they are the platform's unedited default AND the platform has a translation of that key
-   * (server/lib/comms/translatedWords.ts); a village's own words are sent as written. No translation of the words exists yet.
+   * It is the recipient's PREFERENCE, not the email's language. `decideWords` (server/lib/comms/translatedWords.ts) makes the one
+   * decision per render: the email is Spanish only when the words composed are the platform's Spanish translation of this template
+   * (an unedited default that has Spanish words); then the body, the frame (the footer's link, its reason line, the document's
+   * `lang`, shared/comms/frameWords.ts) and every date and clock in a merge field are Spanish together. Otherwise the whole
+   * email is English, a Spanish-preference reader included, so no email is ever half translated. No translation of the words
+   * exists yet, so today every email is English.
    */
   lang?: MailLanguage;
   /**
@@ -232,8 +234,9 @@ export async function renderTemplate(templateKey: string, vars: MergeValues, ctx
   const stored = ctx.words ? null : await readLiveWords(ctx.getPool(), templateKey);
   const english = ctx.words ?? stored;
   if (!english) throw new Error(`[comms] there are no words for the template "${templateKey}"`);
-  const lang = await languageOf(ctx);
-  const words = wordsForLanguage({ templateKey, lang, live: stored, english, ...(ctx.translations ? { lookup: ctx.translations } : {}) });
+  // THE ONE DECISION: the words and the language of this whole email. Nothing below decides a language again.
+  const decided = decideWords({ templateKey, lang: await languageOf(ctx), live: stored, english, ...(ctx.translations ? { lookup: ctx.translations } : {}) });
+  const words = decided.words;
   const kind = ctx.kind ?? kindForTemplate(templateKey);
   const values: MergeValues = { ...derivedValues(templateKey, ctx.village.url), ...vars };
   if (!values["links.preferences"] && ctx.contactId && ctx.village.url) {
@@ -246,7 +249,7 @@ export async function renderTemplate(templateKey: string, vars: MergeValues, ctx
     kind,
     templateKey,
     comeAndPlay: ctx.comeAndPlay ?? null,
-    lang,
+    lang: decided.lang,
   });
   return {
     templateKey,

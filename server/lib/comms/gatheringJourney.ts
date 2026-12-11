@@ -38,7 +38,6 @@ import {
   type GatheringStepOverride,
 } from "../../../shared/comms/gatheringSettings";
 import type { MergeValues } from "../../../shared/comms/mergeFields";
-import type { MailLanguage } from "../../../shared/mailLanguage";
 import { lockNoticeReached, readEventComms } from "../../repos/eventComms";
 import { gatheringValues, icsGatheringOf, loadGathering } from "./gatheringVars";
 import { buildGatheringIcs, hostOf, icsAttachment } from "./ics";
@@ -55,8 +54,6 @@ export interface JourneyContextLike {
   contact: { id: string; email: string; name: string | null; timezone: string | null } | null;
   definition: Pick<JourneyDefinition, "key" | "steps">;
   madeUp?: boolean;
-  /** The recipient's language, for the dates a builder writes. Absent is English. */
-  lang?: MailLanguage;
 }
 
 export interface VarsContextLike extends JourneyContextLike {
@@ -144,7 +141,6 @@ export function gatheringVarsBuilder(deps: GatheringJourneyDeps) {
       // Only somebody holding a seat can give it back.
       personKey: ctx.enrollment.journeyKey === GATHERING_GOING_JOURNEY ? personKeyOf(ctx) : null,
       now: ctx.now,
-      lang: ctx.lang ?? null,
     });
     if (ctx.step.templateKey !== "gathering.confirm" || !ctx.contact) return { vars };
     const sender = addressOfSender(deps.postOffice.sender());
