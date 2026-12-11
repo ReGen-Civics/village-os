@@ -117,6 +117,7 @@ import { buildGatheringIcs, hostOf, icsAttachment, type IcsMethod } from "./ics"
 import { enroll, stop, touch } from "./journeys";
 import { post, type PostOfficeDeps } from "./postOffice";
 import { loadEmailVillage, renderTemplate, type EmailVillage } from "./render";
+import { recipientLanguages, type RecipientLanguages } from "./recipientLanguage";
 
 export interface EventEmailDeps {
   getPool(): Pool;
@@ -152,6 +153,8 @@ interface Run {
   now: Date;
   origin: string;
   village: () => Promise<EmailVillage>;
+  /** Each recipient's preferred language, read once for this run; the render decides what it means for the email. */
+  languages: RecipientLanguages;
 }
 
 function runOf(deps: EventEmailDeps): Run {
@@ -165,6 +168,7 @@ function runOf(deps: EventEmailDeps): Run {
     now: deps.now ? deps.now() : new Date(),
     origin,
     village: () => (village ??= loadEmailVillage(pool, origin)),
+    languages: recipientLanguages(pool),
   };
 }
 
@@ -273,7 +277,7 @@ async function postLetter(run: Run, person: Person, letter: Letter): Promise<Pos
   const rendered = await renderTemplate(
     letter.templateKey,
     { ...personValues(person.name), ...letter.values },
-    { getPool: () => run.pool, village, contactId: person.contactId, kind: "events" },
+    { getPool: () => run.pool, village, contactId: person.contactId, kind: "events", languages: run.languages },
   );
   let attachments: OutgoingEmail["attachments"];
   if (letter.ics) {

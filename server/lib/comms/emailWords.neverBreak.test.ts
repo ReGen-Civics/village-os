@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { platformTemplate, whyYouGotThis } from "../../../shared/comms/defaults/templates";
-import { ES_TEMPLATES, ES_WHY_YOU_GOT_THIS, tokensOf, translationProblems, type TemplateTranslation } from "../../../shared/comms/defaults/templatesEs";
+import { platformTemplate, whyKeyFor } from "../../../shared/comms/defaults/templates";
+import { frameWords } from "../../../shared/comms/frameWords";
+import { ES_TEMPLATES, tokensOf, translationProblems, type TemplateTranslation } from "../../../shared/comms/defaults/templatesEs";
 import { escapeHtml, kindForTemplate } from "../../../shared/comms/mergeFields";
 import type { MailLanguage } from "../../../shared/mailLanguage";
 import {
@@ -10,6 +11,9 @@ import {
   proofDefault,
   proofKeys,
   renderProof,
+  renderWithStub,
+  stubSpanish,
+  spanishProofValues,
 } from "./emailWordsProof";
 import type { TranslationLookup } from "./translatedWords";
 
@@ -24,15 +28,16 @@ const LANGS: MailLanguage[] = ["en", "es"];
 
 afterEach(() => vi.restoreAllMocks());
 
-describe("every template key, in English and in Spanish, with no Spanish written", () => {
+describe("every template key, in English and in Spanish, with no Spanish words written", () => {
   for (const lang of LANGS) {
-    it(`renders in ${lang}: never empty, never throws, the English default is what is sent`, async () => {
+    it(`renders in ${lang}: never empty, never throws, the English default words are what is sent`, async () => {
       for (const key of proofKeys()) {
         const email = await renderProof(key, {}, PROOF_VILLAGE, { lang });
         const english = await renderProof(key);
         expect(email.subject.trim().length, `${key} (${lang}) subject`).toBeGreaterThan(0);
         expect(email.text.trim().length, `${key} (${lang}) text`).toBeGreaterThan(0);
         expect(email.html.length, `${key} (${lang}) html`).toBeGreaterThan(0);
+        // No Spanish words exist, so the whole email is the English default, whatever the reader prefers.
         expect(hashOutput(email), `${key} (${lang}) is the English default`).toBe(hashOutput(english));
       }
     });
@@ -40,15 +45,18 @@ describe("every template key, in English and in Spanish, with no Spanish written
     it(`carries the postal address, the why line and the preferences link in ${lang}, in text and in HTML`, async () => {
       for (const key of proofKeys()) {
         const email = await renderProof(key, {}, PROOF_VILLAGE, { lang });
-        const why = whyYouGotThis(key, kindForTemplate(key)).replace("{{village.name}}", PROOF_VILLAGE.name);
+        // With no Spanish body the frame is English for both readers (the email is not half translated).
+        const why = frameWords("en").why[whyKeyFor(key, kindForTemplate(key))].replace("{{village.name}}", PROOF_VILLAGE.name);
+        const label = frameWords("en").preferencesLink;
         const link = `${PROOF_VILLAGE.url}/email/preferences?t=PLACEHOLDER`;
         expect(email.text, `${key} postal address`).toContain(PROOF_VILLAGE.postalAddress);
         expect(email.text, `${key} why line`).toContain(why);
-        expect(email.text, `${key} preferences`).toContain(`Choose which emails you get: ${link}`);
+        expect(email.text, `${key} preferences`).toContain(`${label}: ${link}`);
         expect(email.html, `${key} postal address`).toContain(escapeHtml(PROOF_VILLAGE.postalAddress));
         expect(email.html, `${key} why line`).toContain(escapeHtml(why));
         expect(email.html, `${key} preferences`).toContain(`href="${escapeHtml(link)}"`);
-        expect(email.html, `${key} preferences words`).toContain("Choose which emails you get");
+        expect(email.html, `${key} preferences words`).toContain(`>${escapeHtml(label)}</a>`);
+        expect(email.html, `${key} document language`).toContain('<html lang="en">');
       }
     });
   }
@@ -71,16 +79,11 @@ describe("the platform's Spanish table, as it stands", () => {
 
   it("is empty today, so no recipient sees any Spanish yet", () => {
     expect(Object.keys(ES_TEMPLATES)).toEqual([]);
-    expect(Object.keys(ES_WHY_YOU_GOT_THIS)).toEqual([]);
   });
 });
 
 /** A sound Spanish translation of a default: the English's own fields, around Spanish words. */
-const spanishOf = (key: string): TemplateTranslation => {
-  const en = proofDefault(key);
-  const fields = tokensOf(`${en.subject}\n${en.preheader ?? ""}\n${en.bodyMd}`).map((t) => `{{${t}}}`);
-  return { subject: `[es] ${en.subject}`, preheader: en.preheader === null ? null : `[es] ${en.preheader}`, bodyMd: `[es] ${en.bodyMd}\n\n${fields.length ? "" : ""}` };
-};
+const spanishOf = (key: string): TemplateTranslation => stubSpanish(key);
 
 describe("when Spanish words exist (a stand-in table), they are used only where they may be", () => {
   const key = "gathering.reminder_day";
@@ -92,11 +95,12 @@ describe("when Spanish words exist (a stand-in table), they are used only where 
     expect(platform.text).toContain("[es]");
     const adopted = await renderProof(key, { [key]: adoptedRow(proofDefault(key)) }, PROOF_VILLAGE, { lang: "es", translations: table });
     expect(adopted.subject).toContain("[es]");
-    // The frame still carries the postal address, the reason and the preferences link.
+    // The body composed in Spanish, so the frame is Spanish with it, and still carries the postal address and the preferences link.
     for (const e of [platform, adopted]) {
       expect(e.text).toContain(PROOF_VILLAGE.postalAddress);
-      expect(e.text).toContain("You're getting this because");
-      expect(e.text).toContain("Choose which emails you get");
+      expect(e.text).toContain("Usted recibe este correo porque");
+      expect(e.text).toContain("Elija qué correos recibe");
+      expect(e.html).toContain('<html lang="es">');
     }
   });
 
@@ -148,6 +152,27 @@ describe("when Spanish words exist (a stand-in table), they are used only where 
     expect(email.text).toContain(PROOF_VILLAGE.postalAddress);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(hashOutput(await renderProof(key, {}, PROOF_VILLAGE, { lang: "es", translations: () => null }))).toBe(english);
+  });
+});
+
+describe("with a Spanish body stubbed in, every key carries what it must, in Spanish", () => {
+  it("has the postal address, the Spanish reason line, the Spanish preferences link and `lang`, in text and in HTML", async () => {
+    for (const key of proofKeys()) {
+      const email = await renderWithStub(key);
+      const why = frameWords("es").why[whyKeyFor(key, kindForTemplate(key))].replace("{{village.name}}", PROOF_VILLAGE.name);
+      const link = `${PROOF_VILLAGE.url}/email/preferences?t=PLACEHOLDER`;
+      expect(email.subject, key).toContain("[es]");
+      expect(email.text, key).toContain(PROOF_VILLAGE.postalAddress);
+      expect(email.text, key).toContain(why);
+      expect(email.text, key).toContain(`${frameWords("es").preferencesLink}: ${link}`);
+      expect(email.html, key).toContain(escapeHtml(PROOF_VILLAGE.postalAddress));
+      expect(email.html, key).toContain(escapeHtml(why));
+      expect(email.html, key).toContain(`href="${escapeHtml(link)}"`);
+      expect(email.html, key).toContain('<html lang="es">');
+      expect(email.unknown, key).toEqual([]);
+      expect(email.missing, key).toEqual((await renderWithStub(key, {}, "en")).missing);
+    }
+    expect(spanishProofValues()["gathering.when"]).toBeTruthy();
   });
 });
 

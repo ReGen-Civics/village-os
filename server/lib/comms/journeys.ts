@@ -85,6 +85,7 @@ import {
 } from "./journeyRegistry";
 import { ledgerKey, post, type PostOfficeDeps } from "./postOffice";
 import { loadEmailVillage, renderTemplate, type EmailVillage } from "./render";
+import { recipientLanguages, type RecipientLanguages } from "./recipientLanguage";
 
 /*
  * THE EXTENSION POINTS, re-exported so a lane can import everything it plugs
@@ -334,13 +335,14 @@ function planInputOf(deps: TickDeps, ctx: JourneyContext, facts: GatheredFacts, 
 // ── Posting one step ────────────────────────────────────────────────────────
 
 /** Render one step for one person with every builder's values, the way it is sent. */
-async function renderStep(deps: TickDeps, ctx: JourneyContext, facts: GatheredFacts, step: JourneyStep, village: EmailVillage) {
+async function renderStep(deps: TickDeps, ctx: JourneyContext, facts: GatheredFacts, step: JourneyStep, village: EmailVillage, languages?: RecipientLanguages) {
   const content = await buildStepContent({ ...ctx, facts, step, village });
   const email = await renderTemplate(step.templateKey, content.vars, {
     getPool: deps.getPool,
     village,
     contactId: ctx.contact?.id ?? null,
     kind: ctx.definition.emailKind,
+    ...(languages ? { languages } : {}),
   });
   return { email, attachments: content.attachments };
 }
@@ -358,6 +360,8 @@ interface TickCache {
   statuses: Map<string, JourneyStatus | null>;
   village: Promise<EmailVillage> | null;
   zone: string;
+  /** Each recipient's preferred language, read once for the tick, and only for somebody an email is due to. */
+  languages: RecipientLanguages;
 }
 
 /** Look at one enrollment now: stop it, post what is due, and say when to look again. */
@@ -394,7 +398,7 @@ async function advance(deps: TickDeps, row: EnrollmentRow, now: Date, cache: Tic
     try {
       cache.village = cache.village ?? loadEmailVillage(pool, deps.postOffice.origin());
       const village = await cache.village;
-      const { email, attachments } = await renderStep(deps, ctx, facts, due.step, village);
+      const { email, attachments } = await renderStep(deps, ctx, facts, due.step, village, cache.languages);
       const result = await post(deps.postOffice, {
         idempotencyKey: stepKeyOf(definition.key, due.key, row.id),
         kind: definition.emailKind,
@@ -459,7 +463,7 @@ export async function tick(
     atEpoch: opts.anyTime ? FAR_FUTURE_EPOCH : deps.now ? seconds(now) : null,
     ids: opts.enrollmentIds ?? null,
   });
-  const cache: TickCache = { statuses: new Map(), village: null, zone: deps.villageZone?.() || "UTC" };
+  const cache: TickCache = { statuses: new Map(), village: null, zone: deps.villageZone?.() || "UTC", languages: recipientLanguages(pool) };
   for (const row of rows) {
     summary.checked += 1;
     try {

@@ -32,7 +32,11 @@ import {
   type DefaultTemplate,
 } from "../../../shared/comms/defaults/templates";
 import type { EmailVillage } from "../../../shared/comms/letterHtml";
-import { kindForTemplate, sampleValues, type MergeValues } from "../../../shared/comms/mergeFields";
+import { FRAME_WORDS } from "../../../shared/comms/frameWords";
+import { gatheringWhen, gatheringWhenBoth, kindForTemplate, localizedValue, sampleValues, type MergeValues } from "../../../shared/comms/mergeFields";
+import { weeklyLabel } from "../../../shared/comms/timePoll";
+import type { TemplateTranslation } from "../../../shared/comms/defaults/templatesEs";
+import type { TranslationLookup } from "./translatedWords";
 import { renderTemplate, type RenderContext, type RenderedEmail } from "./render";
 
 /** The village every proof render is for: a seed, a logo, a postal address and a token name, all placeholders. */
@@ -273,6 +277,104 @@ export function hashDifferences(actual: EnglishHashes, recorded: EnglishHashes):
     const r = recorded.villageRows[k];
     if (!a || !r) out.push(`village row ${k}: ${a ? "not in the fixture" : "no longer rendered"}`);
     else if (a.en !== r.en) out.push(`village row ${k} (${a.case}): en`);
+  }
+  return out;
+}
+
+// ── The Spanish frame (the email-words work, PR 2) ──────────────────────────
+
+/**
+ * A test-only Spanish translation of a default: the English's own words behind a "[es]" marker, with every `{{field}}` kept. It
+ * stands in for the platform's Spanish table (which is empty until a later part writes the defaults' Spanish), so the render has a
+ * Spanish BODY to compose and the frame, `lang` and dates can be seen switching with it. Nothing here is ever sent.
+ */
+export function stubSpanish(key: string): TemplateTranslation {
+  const en = proofDefault(key);
+  return { subject: `[es] ${en.subject}`, preheader: en.preheader === null ? null : `[es] ${en.preheader}`, bodyMd: `[es] ${en.bodyMd}` };
+}
+
+/** The stub as a lookup for every default key (and the generic path steps). */
+export const stubLookup: TranslationLookup = (key) => (proofKeys().includes(key) ? stubSpanish(key) : null);
+
+/**
+ * The proof values with the times in BOTH languages (`{ localized }`), the way the senders now write them: a fixed instant, seen
+ * in the village's zone and in a reader's. The same values give the English hash fixture nothing (it uses plain strings); here they
+ * show the dates following the ONE decided language.
+ */
+export function spanishProofValues(village: EmailVillage = PROOF_VILLAGE): MergeValues {
+  const at = new Date("2026-10-04T16:00:00Z");
+  const both = gatheringWhenBoth(at, "America/Costa_Rica", "America/New_York");
+  const optionLinks = (locale: string) => ({
+    links: [
+      { label: gatheringWhen(at, "America/Costa_Rica", null, locale).when, href: `${village.url}/vote/1` },
+      { label: weeklyLabel({ weekday: 2, startMinute: 18 * 60 }, locale), href: `${village.url}/vote/2` },
+    ],
+  });
+  return {
+    ...proofValues(village),
+    "gathering.when": both.when,
+    "gathering.whenLocal": both.whenLocal,
+    "nextGathering.when": both.when,
+    "poll.closesAt": both.when,
+    "poll.leading": localizedValue(weeklyLabel({ weekday: 2, startMinute: 18 * 60 }, "en-US"), weeklyLabel({ weekday: 2, startMinute: 18 * 60 }, "es")),
+    "poll.options": localizedValue(optionLinks("en-US"), optionLinks("es")),
+  };
+}
+
+/** Render with the stub Spanish table and the both-language times. `lang` is the recipient's PREFERENCE; the render decides. */
+export async function renderWithStub(
+  key: string,
+  rows: Readonly<Record<string, ProofRow>> = {},
+  lang: "en" | "es" = "es",
+  village: EmailVillage = PROOF_VILLAGE,
+): Promise<RenderedEmail> {
+  const pool = standInPool(rows);
+  return renderTemplate(key, spanishProofValues(village), { getPool: () => pool, village, now: PROOF_NOW, lang, translations: stubLookup });
+}
+
+export interface SpanishFrameHashes {
+  note: string;
+  /** Per template key: the whole output of a Spanish render whose BODY is the stub Spanish, and its footer alone. */
+  templates: Record<string, { es: string; footer: string }>;
+  /** The Spanish frame table itself: label, `lang` and the twelve reason lines. */
+  frame: string;
+  /** The four village rows with the stub table in place: only the unedited adopted copy may switch; the rest are English. */
+  villageRows: Record<string, { case: "adopted-unedited" | "edited" | "adopted-older"; out: string }>;
+}
+
+/** Render every default through the stub Spanish body and reduce each to hashes. */
+export async function spanishFrameHashes(): Promise<SpanishFrameHashes> {
+  const templates: SpanishFrameHashes["templates"] = {};
+  for (const key of proofKeys()) {
+    const email = await renderWithStub(key);
+    templates[key] = { es: sha(outputOf(email)), footer: sha(footerOf(email)) };
+  }
+  const villageRows: SpanishFrameHashes["villageRows"] = {};
+  for (const c of villageRowCases()) {
+    villageRows[c.key] = { case: c.label, out: sha(outputOf(await renderWithStub(c.key, { [c.key]: c.row }))) };
+  }
+  return {
+    note:
+      "SHA-256 of what a Spanish-language recipient gets when the BODY is Spanish: the one case in which the frame is Spanish (the footer's link, its reason line, the document's lang, and the dates and clocks in merge fields), because the renderer decides one language per email and Spanish only when the body composed in Spanish. Reached ONLY through a test-only Spanish table (stubSpanish in server/lib/comms/emailWordsProof.ts: the English behind a [es] marker), since the platform's own table is empty until the defaults are translated; with no Spanish body, a Spanish reader's email is exactly the English fixture (emailWords.english.hashes.json, unchanged). Recorded in the email-words work, PR 2. Read by emailWords.spanishFrame.test.ts.",
+    templates,
+    frame: sha(JSON.stringify(FRAME_WORDS.es)),
+    villageRows,
+  };
+}
+
+/** Every name whose Spanish-frame hash differs from the recorded one. */
+export function spanishFrameDifferences(actual: SpanishFrameHashes, recorded: SpanishFrameHashes): string[] {
+  const out: string[] = [];
+  const keys = new Set([...Object.keys(actual.templates), ...Object.keys(recorded.templates)]);
+  for (const k of Array.from(keys).sort()) {
+    const a = actual.templates[k];
+    const r = recorded.templates[k];
+    if (!a || !r) out.push(`${k}: ${a ? "not in the fixture" : "no longer rendered"}`);
+    else for (const part of ["es", "footer"] as const) if (a[part] !== r[part]) out.push(`${k}: ${part}`);
+  }
+  if (actual.frame !== recorded.frame) out.push("the Spanish frame table");
+  for (const k of Object.keys({ ...actual.villageRows, ...recorded.villageRows }).sort()) {
+    if (actual.villageRows[k]?.out !== recorded.villageRows[k]?.out) out.push(`village row ${k}`);
   }
   return out;
 }

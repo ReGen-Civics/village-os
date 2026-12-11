@@ -53,7 +53,7 @@
 import crypto from "node:crypto";
 import type { Pool } from "mysql2/promise";
 import { contactIdOfGuestKey } from "../../../shared/comms/kinds";
-import { gatheringWhen, type MergeValues } from "../../../shared/comms/mergeFields";
+import { gatheringWhenBoth, localizedValue, type MergeValue, type MergeValues } from "../../../shared/comms/mergeFields";
 import {
   cleanOptions,
   finalOption,
@@ -119,6 +119,7 @@ import { LINK_PERSON_GONE, linkPersonStands } from "./linkPerson";
 import { signLink, type LinkPayload } from "./links";
 import { post, type PostOfficeDeps } from "./postOffice";
 import { loadEmailVillage, renderTemplate, type EmailVillage } from "./render";
+import { recipientLanguages, type RecipientLanguages } from "./recipientLanguage";
 import { toPollOption } from "./timePollSummary";
 import { refusalWords } from "../refuse";
 
@@ -778,13 +779,19 @@ export function timeVoteLink(origin: string, pollId: string, optionId: string, p
 function gatheringVars(deps: TimePollDeps, row: CalendarRow, r: Recipient, when: { start: Date; weekly: WeeklySlot | null }): MergeValues {
   const tz = zoneOf(deps);
   const origin = originOf(deps);
-  let phrase: { when: string; whenLocal: string };
+  // The time in BOTH languages: the render decides the one language of the email and resolves each value to it.
+  let phrase: { when: MergeValue; whenLocal: MergeValue };
   if (when.weekly) {
-    const village = weeklyLabel(when.weekly);
-    const local = r.timezone && r.timezone !== tz ? weeklyLabelIn(when.start, r.timezone) : "";
-    phrase = { when: village, whenLocal: local && local !== village ? local : "" };
+    const both = (locale: string) => {
+      const village = weeklyLabel(when.weekly as WeeklySlot, locale);
+      const local = r.timezone && r.timezone !== tz ? weeklyLabelIn(when.start, r.timezone, locale) : "";
+      return { when: village, whenLocal: local && local !== village ? local : "" };
+    };
+    const en = both("en-US");
+    const es = both("es");
+    phrase = { when: localizedValue(en.when, es.when), whenLocal: localizedValue(en.whenLocal, es.whenLocal) };
   } else {
-    phrase = gatheringWhen(when.start, tz, r.timezone);
+    phrase = gatheringWhenBoth(when.start, tz, r.timezone);
   }
   return {
     "person.firstName": r.name ? firstNameOf(r.name) : null,
@@ -807,10 +814,10 @@ async function sendOne(
    * takes every `idempotencyKey` property that is not on an email object as a
    * ledger posting, and this object is not an email yet.
    */
-  input: { templateKey: "poll.invite" | "poll.locked" | "poll.moved"; recipient: Recipient; vars: MergeValues; messageKey: string; ics?: string | null },
+  input: { templateKey: "poll.invite" | "poll.locked" | "poll.moved"; recipient: Recipient; vars: MergeValues; messageKey: string; ics?: string | null; languages?: RecipientLanguages },
 ): Promise<boolean> {
   try {
-    const email = await renderTemplate(input.templateKey, input.vars, { getPool: deps.getPool, village, contactId: input.recipient.contactId, kind: "events" });
+    const email = await renderTemplate(input.templateKey, input.vars, { getPool: deps.getPool, village, contactId: input.recipient.contactId, kind: "events", ...(input.languages ? { languages: input.languages } : {}) });
     const result = await post(deps.postOffice, {
       idempotencyKey: input.messageKey,
       kind: "events",
@@ -924,11 +931,12 @@ async function sendLocked(deps: TimePollDeps, pollId: string): Promise<number> {
     now: new Date(nowMs),
   });
   let sent = 0;
+  const languages = recipientLanguages(pool);
   for (const key of people) {
     const r = await recipientFor(deps, key);
     if (!r) continue;
     const vars = gatheringVars(deps, row, r, { start, weekly: slot });
-    if (await sendOne(deps, village, { templateKey: "poll.locked", recipient: r, vars, messageKey: `poll:${poll.id}:locked:${poll.lockedAt ?? nowMs}:${key}`, ics })) sent += 1;
+    if (await sendOne(deps, village, { templateKey: "poll.locked", recipient: r, vars, messageKey: `poll:${poll.id}:locked:${poll.lockedAt ?? nowMs}:${key}`, ics, languages })) sent += 1;
   }
   return sent;
 }
@@ -948,11 +956,12 @@ async function sendMoved(
   if (!people.length) return 0;
   const village = await loadEmailVillage(pool, originOf(deps));
   let sent = 0;
+  const languages = recipientLanguages(pool);
   for (const key of people) {
     const r = await recipientFor(deps, key);
     if (!r) continue;
     const vars = gatheringVars(deps, row, r, { start: firstMoved, weekly: slot });
-    if (await sendOne(deps, village, { templateKey: "poll.moved", recipient: r, vars, messageKey: `poll:${poll.id}:moved:${sequence}:${key}` })) sent += 1;
+    if (await sendOne(deps, village, { templateKey: "poll.moved", recipient: r, vars, messageKey: `poll:${poll.id}:moved:${sequence}:${key}`, languages })) sent += 1;
   }
   return sent;
 }
@@ -991,16 +1000,18 @@ export async function invite(deps: TimePollDeps, eventId: string, input: InviteI
         ? expandOccurrences(row, new Date(nowMs), new Date(nowMs + WEEKLY_HORIZON_DAYS * DAY), tz).map((o) => o.occurrenceKey)
         : null;
     const village = await loadEmailVillage(pool, origin);
+    const languages = recipientLanguages(pool);
     for (const key of await answeredKeys(pool, eventId, upcoming)) {
       const r = await recipientFor(deps, key);
       if (!r) continue;
+      const optionLinks = (locale: string) => ({ links: live.map((o) => ({ label: optionLabel(o, tz, locale), href: timeVoteLink(origin, poll.id, o.id, key, r.contactId) })) });
       const vars: MergeValues = {
         ...gatheringVars(deps, row, r, { start: row.startsAt, weekly: null }),
-        "poll.options": { links: live.map((o) => ({ label: optionLabel(o, tz), href: timeVoteLink(origin, poll.id, o.id, key, r.contactId) })) },
-        "poll.closesAt": lock == null ? null : gatheringWhen(new Date(lock), tz, r.timezone).when,
-        "poll.leading": leader ? optionLabel(leader, tz) : null,
+        "poll.options": localizedValue(optionLinks("en-US"), optionLinks("es")),
+        "poll.closesAt": lock == null ? null : gatheringWhenBoth(new Date(lock), tz, r.timezone).when,
+        "poll.leading": leader ? localizedValue(optionLabel(leader, tz, "en-US"), optionLabel(leader, tz, "es")) : null,
       };
-      if (await sendOne(deps, village, { templateKey: "poll.invite", recipient: r, vars, messageKey: `poll:${poll.id}:invite:${key}` })) emailed += 1;
+      if (await sendOne(deps, village, { templateKey: "poll.invite", recipient: r, vars, messageKey: `poll:${poll.id}:invite:${key}`, languages })) emailed += 1;
     }
   }
   let notified = 0;

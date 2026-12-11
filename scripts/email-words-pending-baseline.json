@@ -1,6 +1,6 @@
 {
  "note": "English-only text a recipient reads in an email, held per file as `entry: count`, where an entry is the first 48 characters of a string the email-words reader (scripts/lib/emailWords.mjs) finds in a file that scripts/email-words-scope.json lists as recipient-facing, or a default template key or footer reason line with no Spanish (the two tables). This list only ever shrinks: new email text goes through the recipient's language, and an entry that gets Spanish leaves the list. server/lib/comms/emailWords.gate.test.ts fails on a new English-only literal, on a new email producer on no list, and on an entry that no longer matches the source. scripts/check-ratchet-baselines.mjs fails a number that rises. Written by scripts/email-words-pending.ts --update.",
- "total": 255,
+ "total": 241,
  "files": {
   "(default templates)": {
    "gathering.cancelled": 1,
@@ -54,20 +54,6 @@
    "poll.invite": 1,
    "poll.locked": 1,
    "poll.moved": 1
-  },
-  "(footer reason lines)": {
-   "essential": 1,
-   "gathering": 1,
-   "guest": 1,
-   "host": 1,
-   "joining": 1,
-   "letter": 1,
-   "lettersConfirm": 1,
-   "member": 1,
-   "notices": 1,
-   "path": 1,
-   "poll": 1,
-   "seat": 1
   },
   "server/lib/comms/actions.ts": {
    "If you did not ask for this, close this page. No": 1,
@@ -228,10 +214,6 @@
    "This one has already begun. Pick another on the ": 1,
    "This one is for members. Ask a member to bring y": 2,
    "Write your name here, and your email in the box ": 1
-  },
-  "shared/comms/letterHtml.ts": {
-   "Choose which emails you get": 1,
-   "Choose which emails you get:": 1
   },
   "shared/comms/preferences.ts": {
    "A few emails that walk you along a path you chos": 1,

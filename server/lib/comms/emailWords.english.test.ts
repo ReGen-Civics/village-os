@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_TEMPLATES_BY_KEY, WHY_YOU_GOT_THIS, platformTemplate } from "../../../shared/comms/defaults/templates";
 import {
   PROOF_VILLAGE,
+  PROOF_VILLAGE_BARE,
   englishHashes,
   hashDifferences,
   hashOutput,
@@ -64,17 +65,21 @@ describe("the English every default email says", () => {
     }
   });
 
-  it("is the same with Spanish asked for and no Spanish written, for every key and for the village's rows", async () => {
+  it("a Spanish reader with no Spanish words written gets the EXACT English: not the footer, the language, the reason line or a date changes", async () => {
+    // The email is Spanish only when its body composed in Spanish (server/lib/comms/translatedWords.ts); here none did, so the whole
+    // email is English whatever the reader prefers: every key and the village's rows, hash for hash.
     for (const key of proofKeys()) {
-      const en = await renderProof(key);
       const es = await renderProof(key, {}, PROOF_VILLAGE, { lang: "es" });
-      expect(hashOutput(es), `${key} in Spanish falls back to the English`).toBe(hashOutput(en));
-      expect(es.subject.length, key).toBeGreaterThan(0);
-      expect(es.text.length, key).toBeGreaterThan(0);
+      expect(hashOutput(es), `${key} for a Spanish reader`).toBe(recorded.templates[key].en);
+      expect(es.html, key).toContain('<html lang="en">');
+    }
+    for (const key of proofKeys()) {
+      const bare = await renderProof(key, {}, PROOF_VILLAGE_BARE, { lang: "es" });
+      expect(hashOutput(bare), `${key} for a Spanish reader, a village with no logo or address`).toBe(recorded.templates[key].bare);
     }
     for (const c of villageRowCases()) {
       const es = await renderProof(c.key, { [c.key]: c.row }, PROOF_VILLAGE, { lang: "es" });
-      expect(hashOutput(es), `${c.key} (${c.label}) in Spanish`).toBe(recorded.villageRows[c.key].en);
+      expect(hashOutput(es), `${c.key} (${c.label}) for a Spanish reader`).toBe(recorded.villageRows[c.key].en);
     }
   });
 });
