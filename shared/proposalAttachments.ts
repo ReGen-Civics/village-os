@@ -99,13 +99,25 @@ export const ATTACHMENT_WORDS = {
 function linkOf(raw: unknown): { ok: true; link: ProposalLink } | { ok: false; error: string } {
   const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const label = String(typeof o.label === "string" ? o.label : "").replace(/\s+/g, " ").trim();
-  const url = String(typeof o.url === "string" ? o.url : "").trim();
+  const url = withoutTrailingEncodedSpace(String(typeof o.url === "string" ? o.url : "").trim());
   if (!label) return { ok: false, error: ATTACHMENT_WORDS.linkNeedsLabel };
   if (label.length > PROPOSAL_LINK_LABEL_MAX) return { ok: false, error: ATTACHMENT_WORDS.linkLabelTooLong };
   if (url.length > PROPOSAL_LINK_URL_MAX) return { ok: false, error: ATTACHMENT_WORDS.linkTooLong };
   const safe = safeHttpsUrl(url);
   if (!safe) return { ok: false, error: ATTACHMENT_WORDS.linkNotHttps };
   return { ok: true, link: { label, url: safe } };
+}
+
+/**
+ * AN ADDRESS WITH AN ENCODED LINE BREAK PASTED ON ITS END (the lead, 11 Dec 2026: a decider's link read
+ * `https://drive.google.com/drive/folders/…%0A` and Google answered 400). The paste already held the break as the text
+ * "%0A", so the whitespace and control-character checks below never saw it. Every run of encoded whitespace or control
+ * characters at the very END (%00 to %1F, %20, %7F, any case, repeated) comes off, and nothing anywhere else in the
+ * address: a mid-path %20 is a real part of it. Used on save and on every stored link read back (`linksOf`), so a link
+ * kept before this works without any data change.
+ */
+export function withoutTrailingEncodedSpace(url: string): string {
+  return url.trim().replace(/(?:%(?:[01][0-9a-f]|20|7f))+$/i, "").trim();
 }
 
 /**

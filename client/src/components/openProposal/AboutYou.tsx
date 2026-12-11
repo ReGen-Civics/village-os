@@ -40,6 +40,7 @@ import {
 } from "@shared/proposalAbout";
 import MicInput from "@/components/form/MicInput";
 import PlaceQuestions from "@/components/openProposal/PlaceQuestions";
+import { TypedEnglish } from "@/components/openProposal/TypedEnglish";
 export { placeGaps } from "@/components/openProposal/PlaceQuestions";
 import { isExperienceYears, isLocationChoice, isWouldLive, type LocationChoice, type WouldLive } from "@shared/proposalPlace";
 
@@ -306,7 +307,7 @@ function consentDay(at: string): string {
   return Number.isNaN(t.getTime()) ? "" : `${t.getDate()} ${i18n._(CONSENT_MONTHS[t.getMonth()])} ${t.getFullYear()}`;
 }
 
-export function AboutYouView({ about }: { about: ServedAboutYou | null | undefined }) {
+export function AboutYouView({ about, typedIn }: { about: ServedAboutYou | null | undefined; /** The language they applied in: Spanish facts offer "In English", translated on this device (TypedEnglish.tsx; the lead, 11 Dec 2026: "Yes, include About you too"). References are never offered. */ typedIn?: string | null }) {
   const { t } = useLingui();
   if (!about) return null;
   const { references, backgroundCheck } = about;
@@ -324,13 +325,16 @@ export function AboutYouView({ about }: { about: ServedAboutYou | null | undefin
       <h2 id="op-aboutyou" className="text-lg font-bold text-foreground">
         {t({ message: "About you, references and background check", context: "about you heading" })}
       </h2>
-      <p className="text-sm text-muted-foreground">{t({ message: "Only the people who decide this proposal see these. No AI reads them. They are deleted with the proposal.", context: "about you" })}</p>
+      <p className="text-sm text-muted-foreground">{t({ message: "Only the people who decide this proposal see these. No AI reads them on our side. A decider may translate them on their own device; nothing is sent or saved. They are deleted with the proposal.", context: "about you" })}</p>
       {facts.length > 0 && (
         <dl className="grid gap-1 text-sm">
           {facts.map((f) => (
             <div key={f.label} className="flex flex-wrap gap-x-3">
               <dt className="font-semibold text-foreground">{f.label}</dt>
-              <dd className="min-w-0 break-words text-foreground">{f.text}</dd>
+              <dd className="min-w-0 break-words text-foreground">
+                {f.text}
+                {typedIn === "es" && <TypedEnglish text={f.text} />}
+              </dd>
             </div>
           ))}
         </dl>

@@ -599,7 +599,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
             <VoiceHeard voice={p.voice} typedIn={p.writtenIn} />
             <FacesView faces={p.faces} name={p.proposer ?? ""} />
             <AttachedView attached={p.attached} />
-            <AboutYouView about={p.aboutYou} />
+            <AboutYouView about={p.aboutYou} typedIn={p.writtenIn} />
             </Part>
 
             {/* The circle's answer while it waits and once adopted. A declined one has no adoption to record, and its line says so above. */}
