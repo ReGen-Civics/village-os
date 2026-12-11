@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useLocation } from "wouter";
 import { scrollBehavior } from "@/components/natural/scrollBehavior";
 
 /**
@@ -42,11 +43,8 @@ function hashIsAnAddress(path: string): boolean {
   return path.replace(/\/+$/, "") === "/map";
 }
 
-/**
- * `location` is the page's address as App.tsx `Router` reads it: a role card opened on /roles shows its own address
- * and is still /roles there, so the reader keeps their place (lib/roleInPlace.ts).
- */
-export default function ScrollToTop({ location }: { location: string }) {
+export default function ScrollToTop() {
+  const [location] = useLocation();
   useEffect(() => {
     // If the URL carries an anchor (e.g. /#choose-path from another page),
     // scroll to it once the new page has rendered instead of forcing the top.

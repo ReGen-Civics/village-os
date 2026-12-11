@@ -9,16 +9,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { act, render, waitFor } from "@testing-library/react";
 import { useState } from "react";
-import { Router, useLocation } from "wouter";
+import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 
 import ScrollToTop from "./ScrollToTop";
-
-/** ScrollToTop as App.tsx's Router draws it, handed the address the router reads. */
-function Scroll() {
-  const [location] = useLocation();
-  return <ScrollToTop location={location} />;
-}
 
 function Page({ autofocusField = false }: { autofocusField?: boolean }) {
   // A fresh <main> per page, as each page's own Layout renders one.
@@ -35,7 +29,7 @@ function setup(path = "/one") {
   const mem = memoryLocation({ path, record: true });
   const utils = render(
     <Router hook={mem.hook}>
-      <Scroll />
+      <ScrollToTop />
       <Page />
     </Router>,
   );
@@ -80,7 +74,7 @@ describe("ScrollToTop focus on a new page", () => {
     }
     const { getByRole, getByLabelText } = render(
       <Router hook={mem.hook}>
-        <Scroll />
+        <ScrollToTop />
         <Switcher />
       </Router>,
     );

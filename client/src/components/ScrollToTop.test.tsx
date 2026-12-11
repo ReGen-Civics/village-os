@@ -41,7 +41,7 @@ function plant(id: string): HTMLElement {
 /** Arrive at `url`, let the anchor timer fire, and report whether it threw. */
 function arriveAt(url: string): () => void {
   window.history.replaceState(null, "", url);
-  render(<ScrollToTop location={window.location.pathname} />);
+  render(<ScrollToTop />);
   return () => vi.advanceTimersByTime(250);
 }
 
@@ -143,7 +143,7 @@ describe("ScrollToTop on a plain element anchor", () => {
 
   it("with no hash at all, goes straight to the top", () => {
     window.history.replaceState(null, "", "/quests");
-    render(<ScrollToTop location={window.location.pathname} />);
+    render(<ScrollToTop />);
     expect(scrollTo).toHaveBeenCalledWith(toTop);
   });
 });

@@ -13,8 +13,8 @@ vi.mock("@/lib/natureArt", () => ({ useRoleArt: () => () => null }));
 
 const SECTIONS = { idealBackground: [], qualities: [], aiSupport: "", aiCompanion: "", paid: false, payShape: [], payNote: "", payCeiling: null, paySplitNote: "" };
 const ROLES: FoundingRole[] = [
-  { seat: { id: "a", name: "Role A", state: "open", archetypes: [], card: { track: "volunteer" } }, circleName: "Test Circle", sections: { ...SECTIONS }, path: "/roles/role-a" },
-  { seat: { id: "b", name: "Role B", state: "open", archetypes: [], card: { track: "volunteer" } }, circleName: "Test Circle", sections: { ...SECTIONS }, path: "/roles/role-b" },
+  { seat: { id: "a", name: "Role A", state: "open", archetypes: [], card: { track: "volunteer" } }, circleName: "Test Circle", sections: { ...SECTIONS }, path: "/roles/first" },
+  { seat: { id: "b", name: "Role B", state: "open", archetypes: [], card: { track: "volunteer" } }, circleName: "Test Circle", sections: { ...SECTIONS }, path: "/roles/second" },
 ];
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
 const here = () => `${window.location.pathname}${window.location.search}`;
@@ -34,11 +34,11 @@ afterEach(() => {
 describe("the address a role card opened on /roles shows", () => {
   it("is the role's own page while it is open, and /roles with its query again once it closes", () => {
     window.history.replaceState(null, "", "/roles?view=sheet");
-    showRoleInPlace("/roles/role-a");
-    expect(here()).toBe("/roles/role-a");
-    expect(window.roleInPlace).toBe("/roles/role-a");
-    showRoleInPlace("/roles/role-b");
-    expect(here()).toBe("/roles/role-b");
+    showRoleInPlace("/roles/first");
+    expect(here()).toBe("/roles/first");
+    expect(window.roleInPlace).toBe("/roles/first");
+    showRoleInPlace("/roles/second");
+    expect(here()).toBe("/roles/second");
     showRoleInPlace(null);
     expect(here()).toBe("/roles?view=sheet");
     expect(window.roleInPlace).toBeUndefined();
@@ -46,16 +46,16 @@ describe("the address a role card opened on /roles shows", () => {
 
   it("is never touched on another page: the steward page draws the same team", () => {
     window.history.replaceState(null, "", "/steward");
-    showRoleInPlace("/roles/role-a");
+    showRoleInPlace("/roles/first");
     expect(here()).toBe("/steward");
     expect(window.roleInPlace).toBeUndefined();
   });
 
   it("goes back to /roles when the cards go while the reader stays, and stays put after a link away", () => {
-    showRoleInPlace("/roles/role-a");
+    showRoleInPlace("/roles/first");
     leaveRoleInPlace();
     expect(here()).toBe("/roles");
-    showRoleInPlace("/roles/role-a");
+    showRoleInPlace("/roles/first");
     window.history.pushState(null, "", "/quests");
     leaveRoleInPlace();
     expect(here()).toBe("/quests");
@@ -67,9 +67,9 @@ describe("a founding card on /roles", () => {
   it("puts its own address in the bar when it opens, the next one's when another opens, and /roles when it closes", () => {
     render(<FoundingTeam roles={ROLES} />);
     openCard("a");
-    expect(here()).toBe("/roles/role-a");
+    expect(here()).toBe("/roles/first");
     openCard("b");
-    expect(here()).toBe("/roles/role-b");
+    expect(here()).toBe("/roles/second");
     openCard("b");
     expect(here()).toBe("/roles");
   });
@@ -89,7 +89,7 @@ describe("a founding card on /roles", () => {
     const copy = await screen.findByRole("button", { name: "Copy link to Role A" });
     expect(await screen.findByRole("button", { name: "Copy link to Role B" })).toBeTruthy();
     fireEvent.click(copy);
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith(new URL("/roles/role-a", window.location.origin).toString()));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(new URL("/roles/first", window.location.origin).toString()));
     expect(await screen.findByText("Link to Role A copied.")).toBeTruthy();
     // Copying is not opening: the address bar stays on /roles.
     expect(here()).toBe("/roles");
