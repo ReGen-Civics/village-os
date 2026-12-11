@@ -43,6 +43,29 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.91 (2026-12-11)
+
+### What changed for your village
+
+- **The applicant board is easier to run.** Each card shows where the applicant is in the timeline. A decided proposal gets an Accepted, Declined or Withdrawn stamp once its letter is sent and moves to a Decided section, where cards can be removed (archived, and reversible) one at a time or several at once. A card can be moved to any later step, with the skipped steps recorded as done offline and nothing sent, by its Move to menu or by dragging it to a column. The column cards are compact.
+- **Applicant answers in Spanish can be read in English.** A recording's words go into English on the village's own speech server; typed answers, About you included, are translated by the reader's own browser on their device, and nothing is sent or saved.
+- **The person inviting an applicant chooses the order of the conversations** for that applicant; the letter, the status page and the booking link follow it.
+- **The not-invited and declined letters are kinder,** with three ways to stay connected: a gathering and events, the next season's roles, and the ventures. Two new settings name the gathering and where the letters point for events. The letter can be sent in English or Spanish, and the note to the applicant may be up to 2000 characters.
+- **Previous and Next on each proposal,** and a way back to all the proposals for the role.
+- **Each role card on the roles page has a Copy link,** and the address bar shows the role's own address while its card is open.
+- **Scarlet can read the members' comments on the applications the person asking can see,** list the follow-ups promised, and prepare acts and letters that happen only when the person presses Approve.
+- **A link an applicant pasted with an encoded line break at its end now opens.**
+
+### What you must do
+
+Nothing. Set the two new letter settings if you want the letters to name your gathering or your events page.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
 ## 1.4.90 (2026-12-10)
 
 ### What changed for your village
