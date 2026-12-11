@@ -76,6 +76,8 @@ import { decideWords, useDecideWords } from "@/components/openProposal/decideWor
 import GrowingTextField from "@/components/form/GrowingTextField";
 import TeamNotes, { type TeamNotesClasses } from "@/components/openProposal/TeamNotes";
 import FactualNote, { type FactualNoteClasses } from "@/components/openProposal/FactualNote";
+import ConversationOrder, { type OrderRow } from "@/components/openProposal/ConversationOrder";
+import { movableRoles, orderChanged } from "@shared/conversationOrder";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
 
 /** The team's notes in the member look (4b): the same box as the Gate's card, in this page's own classes. */
@@ -171,7 +173,7 @@ export interface ServedOpenProposal {
   /** An agent proposed by its keeper (0374): what it is, who keeps it, its reach and how to switch it off. */
   agent?: ServedAgent | null;
   /** Our review (Phase A): where it stands, and the conversations an invitation opens, in order (deciders only). */
-  review?: { stage: "review" | "invited" | "not_invited"; conversations: Array<{ role: string; minutes: number }> } | null;
+  review?: { stage: "review" | "invited" | "not_invited"; conversations: Array<{ roleId?: string; role: string; minutes: number; booking?: boolean; final?: boolean }> } | null;
   you: { mayEditTerms?: boolean; holdsThePower: boolean; own: boolean; mayAdopt: boolean; mayDecline: boolean; mayReview?: boolean; mayReissue: boolean; formerMember?: boolean; readsSavedSplit?: boolean; readsTeamNotes?: boolean };
 }
 
@@ -668,7 +670,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                     busy={busy}
                     asking={notInviting}
                     onAsk={setNotInviting}
-                    onInvite={() => void act(`${base(p.id)}/invite`, undefined, true)}
+                    onInvite={(order) => void act(`${base(p.id)}/invite`, order ? { order } : undefined, true)}
                     onNotInvite={() => {
                       setNotInviting(false);
                       void act(`${base(p.id)}/not-invited`, undefined, true);
@@ -858,12 +860,18 @@ function OurReview({ review, note, onNote, busy, asking, onAsk, onInvite, onNotI
   busy: boolean;
   asking: boolean;
   onAsk: (v: boolean) => void;
-  onInvite: () => void;
+  /** The inviter's order of the conversations, by role, when it is not the role card's (shared/conversationOrder.ts). */
+  onInvite: (order: string[] | null) => void;
   onNotInvite: () => void;
 }) {
   const DW = useDecideWords();
   const { t } = useLingui();
+  // The role card's order to begin with; the inviter may put another first for this applicant (ConversationOrder).
+  const rows: OrderRow[] = review.conversations.map((c, i) => ({ ...c, roleId: c.roleId ?? String(i) }));
+  const cardOrder = movableRoles(rows);
+  const [order, setOrder] = useState<OrderRow[]>(rows);
   const total = review.conversations.reduce((n, c) => n + c.minutes, 0);
+  const mayOrder = review.stage === "review" && review.conversations.every((c) => !!c.roleId);
   return (
     <div className="mt-3 space-y-5" data-our-review={review.stage}>
       <p className="font-display text-xl leading-snug text-foreground">{DW.review.heading}</p>
@@ -871,15 +879,19 @@ function OurReview({ review, note, onNote, busy, asking, onAsk, onInvite, onNotI
       <div className="border-t border-notice/40 pt-4">
         <p className="text-sm font-semibold text-foreground">{DW.review.conversations}</p>
         {review.conversations.length ? (
-          <ol className="mt-2 grid gap-1.5 text-foreground" data-review-conversations="">
-            {review.conversations.map((c, i) => (
-              <li key={i} className="flex items-baseline justify-between gap-3">
-                <span>{i + 1}. {c.role}</span>
-                <span className="shrink-0 text-sm text-muted-foreground">{t({ message: `${c.minutes} minutes`, context: "open proposal: our review, a conversation's length" })}</span>
-              </li>
-            ))}
-            <li className="text-sm text-muted-foreground">{t({ message: `${total} minutes in all`, context: "open proposal: our review, the conversations' total" })}</li>
-          </ol>
+          mayOrder ? (
+            <ConversationOrder list={order} cardOrder={cardOrder} onChange={setOrder} busy={busy} />
+          ) : (
+            <ol className="mt-2 grid gap-1.5 text-foreground" data-review-conversations="">
+              {review.conversations.map((c, i) => (
+                <li key={i} className="flex items-baseline justify-between gap-3">
+                  <span>{i + 1}. {c.role}</span>
+                  <span className="shrink-0 text-sm text-muted-foreground">{t({ message: `${c.minutes} minutes`, context: "open proposal: our review, a conversation's length" })}</span>
+                </li>
+              ))}
+              <li className="text-sm text-muted-foreground">{t({ message: `${total} minutes in all`, context: "open proposal: our review, the conversations' total" })}</li>
+            </ol>
+          )
         ) : (
           <p className="mt-1 text-sm text-muted-foreground">{DW.review.noConversations}</p>
         )}
@@ -899,7 +911,7 @@ function OurReview({ review, note, onNote, busy, asking, onAsk, onInvite, onNotI
       </div>
       {!asking ? (
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={onInvite} className={BTN_PRIMARY} data-review-invite="">
+          <button type="button" disabled={busy} onClick={() => onInvite(mayOrder && orderChanged(order, cardOrder) ? movableRoles(order) : null)} className={BTN_PRIMARY} data-review-invite="">
             <Mail className="h-4 w-4" aria-hidden="true" />
             {DW.review.invite}
           </button>

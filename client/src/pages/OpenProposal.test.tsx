@@ -533,6 +533,34 @@ describe("the founding application, for the decider (design G2, D-08 and D-29)",
     expect(document.querySelectorAll("[data-decide-panel] .bg-notice")).toHaveLength(1);
   });
 
+  // THE INVITER'S ORDER (the lead, 11 Dec 2026). Control: send `undefined` from OurReview's invite in place of the order
+  // and the first POST body below loses its `order`.
+  it("CRM made first is sent with the invitation; the card's own order sends none", async () => {
+    const conversations = [
+      { roleId: "ops", role: "Human Operations & Onboarding Lead Steward", minutes: 60, booking: true },
+      { roleId: "crm", role: "CRM & Hiring Coordination Steward", minutes: 30, booking: false },
+      { roleId: "source", role: "Source Steward", minutes: 30, booking: false, final: true },
+    ];
+    answer = () => json({ proposal: served({ ...FOUNDING, review: { stage: "review", conversations }, you: { ...POWER, mayReview: true } }) });
+    const bodies: unknown[] = [];
+    const real = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
+      if (url === `/api/governance/open-proposals/${ID}/invite`) bodies.push(init?.body ? JSON.parse(init.body) : null);
+      return real(url, init as RequestInit);
+    }));
+    render(<OpenProposal />);
+    fireEvent.click(await screen.findByRole("button", { name: "Make CRM & Hiring Coordination Steward the first conversation" }));
+    expect(document.querySelector("[data-order-no-booking]")?.textContent).toContain("CRM & Hiring Coordination Steward has no booking link");
+    fireEvent.click(screen.getByRole("button", { name: DECIDE_WORDS.review.invite }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toEqual({ order: ["crm", "ops"] });
+    cleanup();
+    render(<OpenProposal />);
+    fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.review.invite }));
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[1] ?? {}).not.toHaveProperty("order");
+  });
+
   it("keeps the two columns after adoption, the panel saying what was decided", async () => {
     answer = () => json({ proposal: served({ ...FOUNDING, status: "adopted", statusWords: "Adopted on 2 Nov", decided: "Adopted on 2 Nov", you: { ...POWER, mayAdopt: false, mayDecline: false } }) });
     const { container } = render(<OpenProposal />);
