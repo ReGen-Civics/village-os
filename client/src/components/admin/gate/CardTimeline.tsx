@@ -19,6 +19,8 @@ import { gameFetch } from "@/lib/gameApi";
 import { viewAddress } from "@/components/admin/gardenMount/placeKit";
 import type { ApplicantTimeline, LetterKind, TimelineEntry, TimelineEvent } from "@shared/applicantTimeline";
 import type { CalendarFlag } from "@shared/calendarBooking";
+import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
+import { TRACK, type TrackStage } from "@shared/applicantOnboarding";
 
 type Door = { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void };
 
@@ -30,6 +32,7 @@ const DAY = 86_400_000;
  */
 export default function CardTimeline({ cardRef, first, waitingOn, yours = false, door, decide, form = false }: { cardRef: string; first: string; waitingOn?: string; yours?: boolean; door?: Door; decide?: Door; /** A form's card (shared/gateInbound.ts): its story starts with the form sent. */ form?: boolean }) {
   const { t } = useLingui();
+  const stageWords = useTrackStageWords();
   const [open, setOpen] = useState(false);
   const [read, setRead] = useState<ApplicantTimeline | null | "failed" | "refused">(null);
 
@@ -157,6 +160,15 @@ export default function CardTimeline({ cardRef, first, waitingOn, yours = false,
       comment_removed: () => t({ message: `${by} removed a comment from the card.`, context: "admin gate story" }),
       note_removed: () => t({ message: `${by} removed a conversation note.`, context: "admin gate story" }),
       cleared: () => t({ message: "The review's notes and scorecards were cleared, as the village keeps them only so long.", context: "admin gate story" }),
+      moved_offline: () => {
+        const stage = (TRACK as readonly string[]).includes(e.stage ?? "") ? stageWords[e.stage as TrackStage] : "";
+        const done = (e.stages ?? []).filter((x): x is TrackStage => (TRACK as readonly string[]).includes(x)).map((x) => stageWords[x]);
+        const list = new Intl.ListFormat(undefined, { style: "long", type: "conjunction" }).format(done);
+        return done.length
+          ? t({ message: `${by} moved ${name} to ${stage}, marking ${list} as done offline. Nothing was sent.`, context: "admin gate story, an application moved on because the steps before were done offline" })
+          : t({ message: `${by} moved ${name} to ${stage}, done offline. Nothing was sent.`, context: "admin gate story, an application moved on because the steps before were done offline" });
+      },
+      offline_undone: () => t({ message: `${by} undid the offline move. Nothing was sent.`, context: "admin gate story, an offline move undone" }),
     };
     return SAY[e.event]();
   };

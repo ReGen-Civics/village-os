@@ -187,3 +187,20 @@ export async function setArchived(pool: Pool, refs: readonly string[], archived:
     conn.release();
   }
 }
+
+/**
+ * Take off the mark an offline move left on a stage's letter (`stage_mail`, `<stage>:0`, status "offline"), so the
+ * stage's letter can go again once the application really reaches it. A real attempt is never touched.
+ */
+export async function clearOfflineStageMark(db: Db, ref: string, stage: string): Promise<void> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT id, detail_json FROM application_steps WHERE application_ref = ? AND kind = 'stage_mail' AND subject = ?", [ref, `${stage}:0`]);
+  for (const r of rows) {
+    let d: any = null;
+    try {
+      d = typeof r.detail_json === "string" ? JSON.parse(r.detail_json) : r.detail_json;
+    } catch {
+      d = null;
+    }
+    if (d?.status === "offline") await db.query("DELETE FROM application_steps WHERE id = ?", [r.id]);
+  }
+}

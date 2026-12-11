@@ -215,6 +215,13 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
       case "reissued":
         push({ at, event: "invitation_remade", actor: by.actor, by: null }, by.id);
         break;
+      case "offline_to":
+        // Moved on, done offline: who, to which stage, and which stages it marked done. Nothing was sent.
+        push({ at, event: "moved_offline", actor: by.actor, by: null, ...(typeof d.to === "string" ? { stage: d.to } : {}), ...(Array.isArray(d.skipped) ? { stages: (d.skipped as unknown[]).filter((x): x is string => typeof x === "string") } : {}) }, by.id);
+        break;
+      case "offline_undo":
+        push({ at, event: "offline_undone", actor: by.actor, by: null }, by.id);
+        break;
       default:
         // stage_mail is a letter's attempt: the letter itself comes from the post office's record above.
         break;

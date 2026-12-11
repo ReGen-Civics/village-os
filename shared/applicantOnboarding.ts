@@ -322,6 +322,12 @@ export interface TrackFacts {
    * offered, after the Community write-up).
    */
   finalExpected?: boolean;
+  /**
+   * MOVED ON, DONE OFFLINE (the lead, 11 Dec 2026: "Sam I have already done everything offline ... I want to be able to
+   * move him to the final step"): the stage a decider moved the application to (`jumpedToOf`), or null. Every stage
+   * before it reads done; the decision itself is still its own press.
+   */
+  jumpedTo?: TrackStage | null;
 }
 
 /**
@@ -346,12 +352,37 @@ export function sentToCircleOf(steps: ReadonlyArray<{ kind: string; at: Date | n
  * (a role with no final conversation at all: every conversation written up after a shortlist yes).
  */
 export function mayGoToCircle(f: TrackFacts): boolean {
-  if (f.decided || (f.sentToCircle ?? false)) return false;
+  if (f.decided || (f.sentToCircle ?? false) || f.jumpedTo === "agreement") return false;
   const finals = f.interviews.filter((i) => i.final);
   if (finals.length) return finals.every((i) => done(i.state));
   if (f.finalExpected) return false;
   const talks = f.interviews.filter((i) => !i.final);
   return f.shortlist === "yes" && talks.length > 0 && talks.every((i) => done(i.state));
+}
+
+/** Where an offline move may go: straight to the decision. The stages between open conversations and ask the applicant for things, each by its own act and letter, so the one-step Move to stays for them. */
+export const OFFLINE_TARGETS = ["agreement"] as const satisfies readonly TrackStage[];
+export type OfflineTarget = (typeof OFFLINE_TARGETS)[number];
+
+/**
+ * The stage an application was moved to offline and not moved back from: the latest `offline_to` step whose round no
+ * `offline_undo` step undoes, or null. PURE.
+ */
+export function jumpedToOf(steps: ReadonlyArray<{ kind: string; subject: string; detail?: unknown }>): TrackStage | null {
+  const undone = new Set(steps.filter((s) => s.kind === "offline_undo").map((s) => s.subject));
+  const live = steps.filter((s) => s.kind === "offline_to" && !undone.has(s.subject)).sort((a, b) => Number(b.subject) - Number(a.subject))[0];
+  const to = (live?.detail as { to?: unknown } | undefined)?.to;
+  return typeof to === "string" && (TRACK as readonly string[]).includes(to) ? (to as TrackStage) : null;
+}
+
+/** The next round's number for an offline move (each move and its undo share one). PURE. */
+export const nextOfflineRound = (steps: ReadonlyArray<{ kind: string }>): string => String(steps.filter((s) => s.kind === "offline_to").length + 1);
+
+/** The live offline move's round, the one an undo names, or null. PURE. */
+export function liveOfflineRound(steps: ReadonlyArray<{ kind: string; subject: string }>): string | null {
+  const undone = new Set(steps.filter((s) => s.kind === "offline_undo").map((s) => s.subject));
+  const live = steps.filter((s) => s.kind === "offline_to" && !undone.has(s.subject)).sort((a, b) => Number(b.subject) - Number(a.subject))[0];
+  return live ? live.subject : null;
 }
 
 export interface TrackRoles {
@@ -416,6 +447,17 @@ export function trackStates(f: TrackFacts): { state: Record<TrackStage, TrackSta
     agreement: no ? "skipped" : f.decided === "adopted" ? "done" : sent ? "now" : "later",
     start: f.decided === "adopted" ? "done" : "later",
   };
+  // MOVED ON, DONE OFFLINE: every stage before the one it was moved to reads done, and that one is where it stands,
+  // unless the record already stands further on. A "no" is never moved past: it is decided on its page.
+  if (f.jumpedTo && !no) {
+    const to = TRACK.indexOf(f.jumpedTo);
+    if (to > TRACK.indexOf(TRACK.find((k) => state[k] === "now") ?? "agreement") || !TRACK.some((k) => state[k] === "now")) {
+      TRACK.forEach((k, i) => {
+        if (i < to && (state[k] === "now" || state[k] === "later")) state[k] = "done";
+      });
+      if (state[f.jumpedTo] !== "done") state[f.jumpedTo] = "now";
+    }
+  }
   if (f.decided) {
     // Once decided, a stage that never happened reads as skipped. Adopted: they start. Declined or withdrawn: the
     // stage it ended at reads done, and Start never happened.
@@ -522,6 +564,9 @@ export function trackOf(f: TrackFacts, roles: TrackRoles): Track {
       return { stages, now, who: deciders, next: "Hold the final conversation, a chance for the applicant to connect with the source of this village, then write the notes and the scorecard. The applicant keeps refining their proposal.", primary: "final_conversation" };
     case "agreement":
     default:
+      // Moved here offline: the circle's step was done offline too, so the decision is the deciders' own press.
+      if (f.jumpedTo === "agreement" && !(f.sentToCircle ?? false))
+        return { stages, now: "agreement", who: deciders, next: "The steps before were done offline. Accept or decline the proposal on its page; the decision letter goes as always.", primary: "decide" };
       // The anchor circle reviews the proposal (QA pass 2: the Visionary was named here).
       return {
         stages,

@@ -76,6 +76,16 @@ import CardPortrait from "./CardPortrait";
 import CardBanner from "./CardBanner";
 import DecidedSection from "./DecidedSection";
 import { countLineOf, type DecidedCard, type DecidedRead, type LatestStep } from "@shared/gateBoard";
+import { OFFLINE_TARGETS } from "@shared/applicantOnboarding";
+import { holdUndo } from "@/components/admin/adminUndo";
+
+/** Where an offline move goes: straight to the decision (shared/applicantOnboarding.ts `OFFLINE_TARGETS`). */
+const OFFLINE_TO = OFFLINE_TARGETS[0];
+/** The stages an offline move from `stage` marks done: this one and every one before the decision. PURE. */
+export const offlineSkipsOf = (stage: TrackStage): TrackStage[] => TRACK.filter((k, i) => k !== "received" && i >= TRACK.indexOf(stage) && i < TRACK.indexOf(OFFLINE_TO));
+
+/** An offline move in hand (the lead, 11 Dec 2026): to the decision, or back from it, waiting on its one confirm. */
+type Offline = { chip: Chip; back: boolean };
 
 /** `votes` is people's votes on the cards (server/routes/gateCards.ts), or null when that read failed: the board still works, unranked. */
 /** `decided` is the decided proposals with their stamps (shared/gateBoard.ts), or null when that read failed: the board still works, without its Decided section. */
@@ -186,6 +196,7 @@ export default function Board({
   const [read, setRead] = useState<Read>({ phase: "loading" });
   const [role, setRole] = useState<string | null>(null);
   const [move, setMove] = useState<Move | null>(null);
+  const [offline, setOffline] = useState<Offline | null>(null);
   const [live, setLive] = useState("");
   const [over, setOver] = useState<TrackStage | null>(null);
   const [view, setView] = useState<View>("ranked");
@@ -371,6 +382,42 @@ export default function Board({
     await load();
   }, [move, load, t]);
 
+  /*
+   * MOVE ON, DONE OFFLINE (the lead, 11 Dec 2026), or back: the one press waits ten seconds for Undo (adminUndo.ts), then
+   * runs the proposal's own route. Nothing is sent to the applicant either way; the route says so and the line repeats it.
+   */
+  const confirmOffline = (o: Offline) => {
+    setOffline(null);
+    setLive("");
+    const first = o.chip.firstName;
+    const toWord = stageWords[OFFLINE_TO];
+    holdUndo(
+      o.back
+        ? t({ message: `Moving ${first} back.`, context: "admin gate board, the undo line while moving an application back from an offline move" })
+        : t({ message: `Moving ${first} to ${toWord}, done offline.`, context: "admin gate board, the undo line while an offline move waits" }),
+      () => {
+        void (async () => {
+          let ok = false;
+          try {
+            const res = await gameFetch(`/api/governance/open-proposals/${encodeURIComponent(o.chip.ref)}/move-offline${o.back ? "/undo" : ""}`, { method: "POST", cache: "no-store", body: JSON.stringify(o.back ? {} : { to: OFFLINE_TO }) });
+            ok = res.ok;
+          } catch {
+            ok = false;
+          }
+          setLive(
+            ok
+              ? o.back
+                ? t({ message: `${first} is back where they stood. Nothing was sent.`, context: "admin gate board, said after an offline move was undone" })
+                : t({ message: `${first} is at ${toWord}. The steps before are marked done offline, and nothing was sent. Accept or decline on their page.`, context: "admin gate board, said after an offline move" })
+              : t({ message: `That did not go through, and nothing was sent to ${first}.`, context: "admin gate board, an offline move that failed" }),
+          );
+          await load();
+        })();
+      },
+      `gate-offline:${o.chip.ref}`,
+    );
+  };
+
   const door = (c: AnyChip) => ({
     href: viewAddress("gate", "application", { id: c.ref }),
     onClick: (e: MouseEvent<HTMLAnchorElement>) => {
@@ -471,6 +518,13 @@ export default function Board({
   // The count line (the lead, 11 Dec 2026): "12 in review · 3 your move · 5 decided", for the open tab as a whole.
   const tabWhole = tabOf(everything, deskTab);
   const counts = countLineOf([...tabWhole.columns.flatMap((c) => c.cards), ...tabWhole.members].filter(isActive), decidedAll.filter(inTab));
+  // Whoever may decide may move an application on offline (the decided read's own answer, the decide routes' rule).
+  const mayDecide = !!read.decided?.mayRemove;
+  const offlineOf = (c: Chip) => ({
+    offlineTo: mayDecide && !c.conversation && TRACK.indexOf(c.stage) < TRACK.indexOf(OFFLINE_TO) ? OFFLINE_TO : null,
+    mayBack: mayDecide && c.jumped,
+    onOffline: (back: boolean) => { setMove(null); setOffline({ chip: c, back }); },
+  });
   const latestOf = (ref: string): LatestStep | null => (votes?.latest?.[ref] as LatestStep | undefined) ?? null;
   const faceOf = (ref: string): CardFaceFacts | null => {
     const d = read.desk.get(ref);
@@ -509,7 +563,7 @@ export default function Board({
   };
   const cardOf = (c: Chip | MemberChip, inRole?: string | null, portrait = false) =>
     c.kind === "outside" ? (
-      <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => undefined} onDragEnd={() => undefined} votes={votesOf(c.ref)} face={faceOf(c.ref)} voice={voiceOf(c)} note={noteOn(c, inRole)} still inRole={inRole} portrait={portrait ? portraitOf(c, inRole) : null} latest={latestOf(c.ref)} nowMs={nowMs} />
+      <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => undefined} onDragEnd={() => undefined} votes={votesOf(c.ref)} face={faceOf(c.ref)} voice={voiceOf(c)} note={noteOn(c, inRole)} still inRole={inRole} portrait={portrait ? portraitOf(c, inRole) : null} latest={latestOf(c.ref)} nowMs={nowMs} {...offlineOf(c)} />
     ) : (
       <MemberCard key={c.ref} chip={c} door={door(c)} votes={votesOf(c.ref)} inRole={inRole} portrait={portrait ? portraitOf(c, inRole) : null} />
     );
@@ -624,6 +678,7 @@ export default function Board({
         <p className="gate-note" data-gate-tab-empty=""><Trans context="admin gate inbound, a tab with nothing waiting">Nothing waits here now.</Trans></p>
       ) : null}
 
+      {offline ? <OfflinePanel offline={offline} stageWords={stageWords} onConfirm={() => confirmOffline(offline)} onKeep={() => setOffline(null)} /> : null}
       {pending ? <MovePanel move={pending} stageWords={stageWords} confirmRef={confirmRef} onConfirm={() => void confirm()} onKeep={() => setMove(null)} door={door} /> : null}
 
       {view === "ranked" && current !== "roles" ? (
@@ -695,7 +750,7 @@ export default function Board({
                 </h4>
                 <ul className="gate-cards">
                   {cards.map((c) => (
-                    <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => (dragged.current = c)} onDragEnd={() => { dragged.current = null; setOver(null); }} votes={votesOf(c.ref)} face={faceOf(c.ref)} voice={voiceOf(c)} note={noteOn(c)} latest={latestOf(c.ref)} nowMs={nowMs} />
+                    <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => (dragged.current = c)} onDragEnd={() => { dragged.current = null; setOver(null); }} votes={votesOf(c.ref)} face={faceOf(c.ref)} voice={voiceOf(c)} note={noteOn(c)} latest={latestOf(c.ref)} nowMs={nowMs} {...offlineOf(c)} />
                   ))}
                 </ul>
               </li>
@@ -754,7 +809,7 @@ function RolesLine({ roles, inRole }: { roles: readonly string[]; inRole?: strin
   );
 }
 
-function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, face, still = false, voice = null, note = null, inRole = null, portrait = null, latest = null, nowMs = Date.now() }: { /** The latest step (the status line). */ latest?: LatestStep | null; nowMs?: number; chip: Chip; stageWords: Record<TrackStage, string>; door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; onAsk: (c: Chip, to: TrackStage) => void; onDragStart: () => void; onDragEnd: () => void; votes: VotesProps; face: CardFaceFacts | null; still?: boolean; /** Their voice (CardVoice.tsx), when the desk serves this reader a recording. */ voice?: ReactNode; /** The neutral AI note (CardNote.tsx), where it is on for this reader: drawn inside the comments (CardVotes.tsx). */ note?: ReactNode; /** The role section it stands in, if any. */ inRole?: string | null; /** The big picture inside an opened role (CardPortrait.tsx). */ portrait?: ReactNode }) {
+function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, face, still = false, voice = null, note = null, inRole = null, portrait = null, latest = null, nowMs = Date.now(), offlineTo = null, mayBack = false, onOffline = () => undefined }: { /** The latest step (the status line). */ latest?: LatestStep | null; nowMs?: number; /** Where this reader may move it offline, or null. */ offlineTo?: TrackStage | null; /** Moved offline, and this reader may move it back. */ mayBack?: boolean; onOffline?: (back: boolean) => void; chip: Chip; stageWords: Record<TrackStage, string>; door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; onAsk: (c: Chip, to: TrackStage) => void; onDragStart: () => void; onDragEnd: () => void; votes: VotesProps; face: CardFaceFacts | null; still?: boolean; /** Their voice (CardVoice.tsx), when the desk serves this reader a recording. */ voice?: ReactNode; /** The neutral AI note (CardNote.tsx), where it is on for this reader: drawn inside the comments (CardVotes.tsx). */ note?: ReactNode; /** The role section it stands in, if any. */ inRole?: string | null; /** The big picture inside an opened role (CardPortrait.tsx). */ portrait?: ReactNode }) {
   const { t } = useLingui();
   const next = nextStage(chip.stage);
   const movable = next !== null && mayDropOn(chip, next);
@@ -801,12 +856,25 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, fa
         <WriteLetter cardRef={chip.ref} first={first} />
         <CardTimeline cardRef={chip.ref} first={first} waitingOn={who} yours={chip.yours} door={door} decide={decideDoor(door)} />
         {voice}
-        {movable ? (
+        {movable || offlineTo || mayBack ? (
           <details className="gate-move" data-gate-move="">
             <summary className="gate-open" aria-label={t({ message: `Move ${first} to another step`, context: "admin gate board, the card's move menu" })}><Trans context="admin gate board, the card's move menu, short">Move to</Trans></summary>
-            <button type="button" className="gate-open" data-gate-move-to={next} onClick={(e) => { (e.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open"); onAsk(chip, next!); }}>
-              {nextName}
-            </button>
+            {movable ? (
+              <button type="button" className="gate-open" data-gate-move-to={next} onClick={(e) => { (e.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open"); onAsk(chip, next!); }}>
+                {nextName}
+              </button>
+            ) : null}
+            {/* Straight to the decision, the steps before done offline (the lead, 11 Dec 2026). */}
+            {offlineTo ? (
+              <button type="button" className="gate-open" data-gate-move-offline={offlineTo} onClick={(e) => { (e.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open"); onOffline(false); }}>
+                {t({ message: `${stageWords[offlineTo]}, done offline`, context: "admin gate board, the move menu: straight to a later step because the steps before were done offline" })}
+              </button>
+            ) : null}
+            {mayBack ? (
+              <button type="button" className="gate-open" data-gate-move-back="" onClick={(e) => { (e.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open"); onOffline(true); }}>
+                {t({ message: "Back, undo the offline move", context: "admin gate board, the move menu: undo an offline move" })}
+              </button>
+            ) : null}
           </details>
         ) : null}
       </div>
@@ -898,6 +966,49 @@ function MovePanel({ move, stageWords, confirmRef, onConfirm, onKeep, door }: { 
           )}
         </button>{" "}
         <button type="button" className="gate-retry" disabled={sending} onClick={onKeep} data-gate-keep="">
+          <Trans context="admin gate board, keep the applicant where they are">Keep {first} here</Trans>
+        </button>
+      </p>
+    </div>
+  );
+}
+
+/**
+ * THE ONE QUESTION BEFORE AN OFFLINE MOVE (the lead, 11 Dec 2026): which steps it marks done offline, that nothing is
+ * sent to the applicant, and that the decision stays its own press with its own letter.
+ */
+function OfflinePanel({ offline, stageWords, onConfirm, onKeep }: { offline: Offline; stageWords: Record<TrackStage, string>; onConfirm: () => void; onKeep: () => void }) {
+  const { t } = useLingui();
+  const first = offline.chip.firstName;
+  const to = stageWords[OFFLINE_TO];
+  const done = list(offlineSkipsOf(offline.chip.stage).map((k) => stageWords[k]));
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+  return (
+    <div className="gate-next" role="group" aria-labelledby="gate-offline-title" data-gate-offline-panel={offline.back ? "back" : "to"}>
+      <p className="gate-eyebrow">{t({ message: "Done offline", context: "admin gate board, the offline move's kicker" })}</p>
+      <h4 id="gate-offline-title" className="gate-role">
+        {offline.back
+          ? t({ message: `Move ${first} back?`, context: "admin gate board, the question before undoing an offline move" })
+          : t({ message: `Move ${first} to ${to}?`, context: "admin gate board, the question before an offline move" })}
+      </h4>
+      <p className="gate-lede" data-gate-offline-says="">
+        {offline.back
+          ? t({ message: "The offline move is undone, and the steps read as they really stand. Nothing is sent to the applicant.", context: "admin gate board, what undoing an offline move does" })
+          : t({ message: `Moving to ${to} marks ${done} as done offline. Nothing is sent to the applicant.`, context: "admin gate board, what an offline move does: the steps it marks done, and that nothing is sent" })}
+      </p>
+      {offline.back ? null : (
+        <p className="gate-small" data-gate-offline-decision="">
+          {t({ message: `Accepting or declining stays its own press on ${first}'s page, and its letter goes as always.`, context: "admin gate board, an offline move: the decision is still its own press" })}
+        </p>
+      )}
+      <p className="gate-small">
+        <button ref={ref} type="button" className="gate-retry gate-go" onClick={onConfirm} data-gate-offline-confirm="">
+          {offline.back
+            ? t({ message: `Move ${first} back`, context: "admin gate board, confirm undoing an offline move" })
+            : t({ message: `Move ${first} to ${to}`, context: "admin gate board, confirm an offline move" })}
+        </button>{" "}
+        <button type="button" className="gate-retry" onClick={onKeep} data-gate-offline-keep="">
           <Trans context="admin gate board, keep the applicant where they are">Keep {first} here</Trans>
         </button>
       </p>

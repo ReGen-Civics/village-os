@@ -115,6 +115,15 @@ export const DOOR = {
 export const SKIPPABLE_STEPS = ["review", "conversations", "anchor_circle"] as const;
 export type SkippableStep = (typeof SKIPPABLE_STEPS)[number];
 
+/**
+ * The steps an acceptance would skip now, named for its deliberate tick. None when the proposal was moved to Agreement
+ * offline (the lead, 11 Dec 2026): those steps were done offline and are recorded as such. PURE.
+ */
+export function stepsSkippedNow(f: { reviewWaits: boolean; talksIn: boolean; waitsForSend: boolean; offline: boolean }): SkippableStep[] {
+  if (f.offline) return [];
+  return [...(f.reviewWaits ? (["review"] as const) : []), ...(!f.talksIn ? (["conversations"] as const) : []), ...(f.waitsForSend ? (["anchor_circle"] as const) : [])];
+}
+
 export const DECIDE_WORDS = {
   moonEnded: "The moon this was proposed for has ended. You can accept it for the moon running now; the letter will say so.",
   // The page.

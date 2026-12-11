@@ -233,4 +233,64 @@ describe.skipIf(!configured)("the Gate board's status line, stamps and archive, 
     expect(back.find((c: any) => c.ref === a).archived).toBeNull();
     expect(back.find((c: any) => c.ref === b).archived).not.toBeNull();
   });
+
+  /*
+   * MOVE ON, DONE OFFLINE (the lead, 11 Dec 2026): straight to Agreement, the steps before recorded as done offline, with
+   * who and when, and NOTHING sent. The decision stays its own press and sends its own letter.
+   */
+  const move = (id: string, as: string, to: unknown = "agreement") => call("POST", `/api/governance/open-proposals/${id}/move-offline`, { to }, as);
+  const moveBack = (id: string, as: string) => call("POST", `/api/governance/open-proposals/${id}/move-offline/undo`, {}, as);
+  const deskRow = async (id: string) => (await call("GET", "/api/admin/open-proposals", undefined, FOUNDER.id)).body.proposals.find((p: any) => p.id === id);
+
+  it("moves a proposal straight to Agreement offline: recorded with who, nothing sent, and the decision still its own press", async () => {
+    const id = await confirmed("gb-offline@example.test", "Sam Offline");
+    const before = (await deskRow(id)).stage.key;
+    expect(before).not.toBe("agreement");
+    // Only whoever may decide; only to the decision.
+    expect((await move(id, MOD.id)).status).toBe(403);
+    expect((await move(id, FOUNDER.id, "references")).status).toBe(400);
+    const r = await move(id, FOUNDER.id);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body).toMatchObject({ success: true, to: "agreement", sent: false });
+    expect(r.body.skipped).toContain(before);
+    // NOTHING SENT: no letter, no bell.
+    expect(state.sent).toEqual([]);
+    expect(state.notices).toEqual([]);
+    const [step] = await q("SELECT actor_user_id, detail_json FROM application_steps WHERE application_ref = ? AND kind = 'offline_to'", [id]);
+    expect(step.actor_user_id).toBe(FOUNDER.id);
+    expect(JSON.parse(step.detail_json)).toMatchObject({ to: "agreement", from: before, skipped: r.body.skipped });
+    // The desk: at Agreement, moved, waiting on the team (never the circle).
+    expect((await deskRow(id)).stage).toMatchObject({ key: "agreement", jumped: true, waits: "team", primary: "decide" });
+    expect((await move(id, FOUNDER.id)).status).toBe(409);
+    // The decide panel names no skipped step: they were done offline.
+    const page = await call("GET", `/api/governance/open-proposals/${id}`, undefined, FOUNDER.id);
+    expect(page.body.proposal.beforeAdopt.skipped).toEqual([]);
+    // The decision is its own press, with no "accept anyway" tick, and its letter goes.
+    const adopted = await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id);
+    expect(adopted.status, JSON.stringify(adopted.body)).toBe(200);
+    expect(state.sent.map((m) => m.origin)).toContain("open_proposal.adopted");
+    // Decided: no offline move either way.
+    expect((await moveBack(id, FOUNDER.id)).status).toBe(409);
+  });
+
+  it("Back undoes an offline move, sends nothing, and lets the Agreement letter go again later", async () => {
+    const id = await confirmed("gb-offline-back@example.test", "Bea Back");
+    const before = (await deskRow(id)).stage.key;
+    expect((await moveBack(id, FOUNDER.id)).body.error).toBe("not_moved");
+    expect((await move(id, FOUNDER.id)).status).toBe(200);
+    expect(await q("SELECT subject FROM application_steps WHERE application_ref = ? AND kind = 'stage_mail'", [id])).toEqual([{ subject: "agreement:0" }]);
+    expect((await moveBack(id, MOD.id)).status).toBe(403);
+    const r = await moveBack(id, FOUNDER.id);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body).toMatchObject({ back: true, sent: false });
+    expect(state.sent).toEqual([]);
+    const row = await deskRow(id);
+    expect(row.stage.key).toBe(before);
+    expect(row.stage.jumped).toBeUndefined();
+    expect(await q("SELECT subject FROM application_steps WHERE application_ref = ? AND kind = 'stage_mail'", [id])).toEqual([]);
+    // Both kept on the record, in order.
+    expect((await q("SELECT kind FROM application_steps WHERE application_ref = ? AND kind LIKE 'offline%' ORDER BY id", [id])).map((x: any) => x.kind)).toEqual(["offline_to", "offline_undo"]);
+    const story = await call("GET", `/api/admin/gate-cards/${id}/timeline`, undefined, FOUNDER.id);
+    expect(story.body.timeline.entries.filter((e: any) => e.event === "moved_offline" || e.event === "offline_undone").map((e: any) => [e.event, e.by])).toEqual([["moved_offline", "Fern"], ["offline_undone", "Fern"]]);
+  });
 });

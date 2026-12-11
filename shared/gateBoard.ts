@@ -21,7 +21,9 @@ export type WaitsOn = (typeof WAITS_ON)[number];
  * card). The applicant acts when the track waits on them (`wait_applicant`) or they send their proposal to the circle
  * (`send_to_circle`); the circle when Agreement waits on its decision; the team otherwise. PURE.
  */
-export function waitsOnOf(t: { now: string; primary: PrimaryAction }): WaitsOn {
+export function waitsOnOf(t: { now: string; primary: PrimaryAction; jumped?: boolean }): WaitsOn {
+  // Moved to Agreement offline: the deciders' own press, never the circle's.
+  if (t.jumped) return "team";
   if (t.primary === "wait_applicant" || t.primary === "send_to_circle") return "applicant";
   if (t.now === "agreement" && t.primary === "decide") return "circle";
   return "team";

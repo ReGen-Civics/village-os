@@ -45,6 +45,8 @@ const STEP_DONE: Record<LatestStep["kind"], MessageDescriptor> = {
   reissued: msg({ message: "Invitation made again", context: "admin gate card status line, the latest step" }),
   ref_claimed: msg({ message: "Reference claimed", context: "admin gate card status line, the latest step" }),
   to_village: msg({ message: "Put to the village", context: "admin gate card status line, the latest step" }),
+  offline_to: msg({ message: "Moved on, done offline", context: "admin gate card status line, the latest step: a decider moved it to the decision because the steps before were done offline" }),
+  offline_undo: msg({ message: "Offline move undone", context: "admin gate card status line, the latest step" }),
 };
 
 /** The next act, short, after the name of whoever does it ("Next: Ops Steward, first reply"). Keyed by the union. */

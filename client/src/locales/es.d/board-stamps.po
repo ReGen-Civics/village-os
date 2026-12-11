@@ -416,3 +416,123 @@ msgstr "Conversación registrada"
 msgctxt "admin gate board, the decision stamp"
 msgid "Accepted"
 msgstr "Aceptada"
+
+# needs-native-review: the Gate board's offline move (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step: a decider moved it to the decision because the steps before were done offline"
+msgid "Moved on, done offline"
+msgstr "Avanzada, hecho fuera de línea"
+
+# needs-native-review: the Gate board's offline move (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, confirm undoing an offline move"
+msgid "Move {first} back"
+msgstr "Devolver a {first}"
+
+# needs-native-review: the Gate board's offline move (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, said after an offline move was undone"
+msgid "{first} is back where they stood. Nothing was sent."
+msgstr "{first} volvió a donde estaba. No se envió nada."
+
+# needs-native-review: the Gate board's offline move (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, the question before an offline move"
+msgid "Move {first} to {to}?"
+msgstr "¿Mover a {first} a {to}?"
+
+# needs-native-review: the Gate board's offline move (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, the question before undoing an offline move"
+msgid "Move {first} back?"
+msgstr "¿Devolver a {first}?"
+
+# needs-native-review: the Gate board's offline move (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, what an offline move does: the steps it marks done, and that nothing is sent"
+msgid "Moving to {to} marks {done} as done offline. Nothing is sent to the applicant."
+msgstr "Mover a {to} marca {done} como hecho fuera de línea. No se envía nada a la persona solicitante."
+
+# needs-native-review: the Gate board's offline move (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, the offline move's kicker"
+msgid "Done offline"
+msgstr "Hecho fuera de línea"
+
+# needs-native-review: the Gate board's offline move (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, the move menu: straight to a later step because the steps before were done offline"
+msgid "{0}, done offline"
+msgstr "{0}, hecho fuera de línea"
+
+# needs-native-review: the Gate board's offline move (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, an offline move: the decision is still its own press"
+msgid "Accepting or declining stays its own press on {first}'s page, and its letter goes as always."
+msgstr "Aceptar o declinar sigue siendo su propio paso en la página de {first}, y su carta se envía como siempre."
+
+# needs-native-review: the Gate board's offline move (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, an offline move undone"
+msgid "{by} undid the offline move. Nothing was sent."
+msgstr "{by} deshizo el avance fuera de línea. No se envió nada."
+
+# needs-native-review: the Gate board's offline move (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, an application moved on because the steps before were done offline"
+msgid "{by} moved {name} to {stage}, marking {list} as done offline. Nothing was sent."
+msgstr "{by} movió a {name} a {stage} y marcó {list} como hecho fuera de línea. No se envió nada."
+
+# needs-native-review: the Gate board's offline move (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "Offline move undone"
+msgstr "Avance fuera de línea deshecho"
+
+# needs-native-review: the Gate board's offline move (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, said after an offline move"
+msgid "{first} is at {toWord}. The steps before are marked done offline, and nothing was sent. Accept or decline on their page."
+msgstr "{first} está en {toWord}. Los pasos anteriores quedan marcados como hechos fuera de línea y no se envió nada. Acepte o decline en su página."
+
+# needs-native-review: the Gate board's offline move (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, what undoing an offline move does"
+msgid "The offline move is undone, and the steps read as they really stand. Nothing is sent to the applicant."
+msgstr "El avance fuera de línea se deshace y los pasos muestran cómo están en realidad. No se envía nada a la persona solicitante."
+
+# needs-native-review: the Gate board's offline move (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, confirm an offline move"
+msgid "Move {first} to {to}"
+msgstr "Mover a {first} a {to}"
+
+# needs-native-review: the Gate board's offline move (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, an application moved on because the steps before were done offline"
+msgid "{by} moved {name} to {stage}, done offline. Nothing was sent."
+msgstr "{by} movió a {name} a {stage}, hecho fuera de línea. No se envió nada."
+
+# needs-native-review: the Gate board's offline move (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, the move menu: undo an offline move"
+msgid "Back, undo the offline move"
+msgstr "Volver, deshacer el avance fuera de línea"
+
+# needs-native-review: the Gate board's offline move (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, the undo line while an offline move waits"
+msgid "Moving {first} to {toWord}, done offline."
+msgstr "Moviendo a {first} a {toWord}, hecho fuera de línea."
+
+# needs-native-review: the Gate board's offline move (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, the undo line while moving an application back from an offline move"
+msgid "Moving {first} back."
+msgstr "Devolviendo a {first}."
+
+# needs-native-review: the Gate board's offline move (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, an offline move that failed"
+msgid "That did not go through, and nothing was sent to {first}."
+msgstr "No se pudo hacer, y no se envió nada a {first}."

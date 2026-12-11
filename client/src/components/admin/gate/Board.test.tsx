@@ -13,7 +13,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import Board, { actRequest, movableAct } from "./Board";
+import Board, { actRequest, movableAct, offlineSkipsOf } from "./Board";
 import { offersLetIn } from "./InboundBoard";
 import { TAB_NAMES, TAB_NAMES_CHOSEN } from "./tabNames";
 import { APPLICANT_COUNT_HOME, boardOf, circleIdsOf, mayDropOn, nextStage, noCeilingOf, roleSectionsOf, tabOf } from "./boardModel";
@@ -1933,5 +1933,80 @@ describe("the status line, the decision stamps and Remove", () => {
     expect(foot.querySelector('[data-gate-card="op-d1"] [data-gate-stamp]')).toBeTruthy();
     expect(foot.querySelector("[data-gate-pick]")).toBeNull();
     expect(foot.querySelector("[data-gate-remove-selected]")).toBeNull();
+  });
+});
+
+/*
+ * MOVE ON, DONE OFFLINE (the lead, 11 Dec 2026: "move him to the final step"): the card's own Move to offers the
+ * decision, says which steps it marks done offline and that nothing is sent, and sends nothing before the Undo wait.
+ */
+describe("Move to: straight to the decision, done offline", () => {
+  const OFFLINE_DESK = {
+    proposals: [
+      { id: "op-p3", name: "Sam Offline", confirmedAt: "2026-11-25T12:00:00Z", roles: [{ roleId: "r-ops", name: "Operations Steward" }], stage: { key: "review", who: "Ops", next: "Reply.", primary: "first_reply", waits: "team" } },
+      { id: "op-p5", name: "Mo Moved", confirmedAt: "2026-11-10T12:00:00Z", roles: [{ roleId: "r-ops", name: "Operations Steward" }], stage: { key: "agreement", who: "Ops", next: "Decide.", primary: "decide", waits: "team", jumped: true } },
+    ],
+  };
+  let mayRemove = true;
+  beforeEach(() => {
+    mayRemove = true;
+    answers["/api/admin/open-proposals"] = () => json(OFFLINE_DESK);
+    answers["/api/admin/gate-cards/decided"] = () => json({ cards: [], mayRemove });
+  });
+  afterEach(() => {
+    cancelUndo();
+    setUndoWaitMs(10_000);
+  });
+  const cardEl = (c: HTMLElement, ref: string) => c.querySelector(`[data-gate-ranked] [data-gate-card="${ref}"]`) as HTMLElement;
+  const offlinePosts = () => posts.filter((p) => p.url.includes("/move-offline"));
+
+  it("marks the steps before as done offline, says nothing is sent, and sends nothing until the wait ends", async () => {
+    setUndoWaitMs(40);
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Sam Offline");
+    fireEvent.click(cardEl(container, "op-p3").querySelector('[data-gate-move-offline="agreement"]') as HTMLElement);
+    const panel = container.querySelector("[data-gate-offline-panel]") as HTMLElement;
+    expect(panel.querySelector("[data-gate-offline-says]")?.textContent).toBe("Moving to Agreement marks Our review, References and proposal, and Final conversation as done offline. Nothing is sent to the applicant.");
+    expect(panel.querySelector("[data-gate-offline-decision]")?.textContent).toContain("Accepting or declining stays its own press");
+    fireEvent.click(panel.querySelector("[data-gate-offline-confirm]") as HTMLElement);
+    expect(offlinePosts()).toEqual([]);
+    await waitFor(() => expect(offlinePosts()).toEqual([{ url: "/api/governance/open-proposals/op-p3/move-offline", body: { to: "agreement" } }]));
+  });
+
+  it("Undo stops it: nothing is sent", async () => {
+    setUndoWaitMs(60);
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Sam Offline");
+    fireEvent.click(cardEl(container, "op-p3").querySelector('[data-gate-move-offline="agreement"]') as HTMLElement);
+    fireEvent.click(container.querySelector("[data-gate-offline-confirm]") as HTMLElement);
+    act(() => cancelUndo());
+    await new Promise((r) => setTimeout(r, 120));
+    expect(offlinePosts()).toEqual([]);
+  });
+
+  it("a moved card offers Back, the only way backwards, and a card at the decision offers no move offline", async () => {
+    setUndoWaitMs(1);
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Mo Moved");
+    expect(cardEl(container, "op-p5").querySelector("[data-gate-move-offline]")).toBeNull();
+    expect(cardEl(container, "op-p3").querySelector("[data-gate-move-back]")).toBeNull();
+    fireEvent.click(cardEl(container, "op-p5").querySelector("[data-gate-move-back]") as HTMLElement);
+    expect(container.querySelector("[data-gate-offline-says]")?.textContent).toContain("Nothing is sent to the applicant.");
+    fireEvent.click(container.querySelector("[data-gate-offline-confirm]") as HTMLElement);
+    await waitFor(() => expect(offlinePosts()).toEqual([{ url: "/api/governance/open-proposals/op-p5/move-offline/undo", body: {} }]));
+  });
+
+  it("a reader who may not decide is offered no offline move and no Back", async () => {
+    mayRemove = false;
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Sam Offline");
+    expect(container.querySelector("[data-gate-move-offline]")).toBeNull();
+    expect(container.querySelector("[data-gate-move-back]")).toBeNull();
+  });
+
+  it("the steps it marks: from where the card stands up to the decision", () => {
+    expect(offlineSkipsOf("received")).toEqual(["review", "references", "final_interview"]);
+    expect(offlineSkipsOf("references")).toEqual(["references", "final_interview"]);
+    expect(offlineSkipsOf("agreement")).toEqual([]);
   });
 });
