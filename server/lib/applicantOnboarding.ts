@@ -34,6 +34,7 @@ import {
   trackStates,
   sentToCircleOf,
   jumpedToOf,
+  jumpedFromOf,
   mayGoToCircle,
   readyForFinalOf,
   TRACK,
@@ -716,9 +717,9 @@ export function placingWords(carrying: readonly string[], welcome: string | null
   return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
 }
 
-export async function stagesOf(deps: Pick<ReviewDeps, "getPool">, refs: readonly string[]): Promise<Map<string, Pick<Track, "now" | "who" | "next" | "primary"> & { jumped: boolean }>> {
+export async function stagesOf(deps: Pick<ReviewDeps, "getPool">, refs: readonly string[]): Promise<Map<string, Pick<Track, "now" | "who" | "next" | "primary"> & { jumped: boolean; jumpedFrom: TrackStage | null }>> {
   const pool = deps.getPool();
-  const out = new Map<string, Pick<Track, "now" | "who" | "next" | "primary"> & { jumped: boolean }>();
+  const out = new Map<string, Pick<Track, "now" | "who" | "next" | "primary"> & { jumped: boolean; jumpedFrom: TrackStage | null }>();
   const follow = await repo.followUpsOf(pool, refs);
   const followRole = stringVar(FOLLOWUP_ROLE_VARIABLE).trim();
   const finalRole = stringVar(FINAL_CALL_ROLE_VARIABLE).trim();
@@ -746,7 +747,8 @@ export async function stagesOf(deps: Pick<ReviewDeps, "getPool">, refs: readonly
       roles,
     );
     // `jumped`: moved to Agreement offline and not moved back (the board offers the way back; shared/gateBoard.ts).
-    out.set(ref, { now: t.now, who: t.who, next: t.next, primary: t.primary, jumped: jumpedToOf(steps) !== null && !decidedStep });
+    const jumped = jumpedToOf(steps) !== null && !decidedStep;
+    out.set(ref, { now: t.now, who: t.who, next: t.next, primary: t.primary, jumped, jumpedFrom: jumped ? jumpedFromOf(steps) : null });
   }
   return out;
 }

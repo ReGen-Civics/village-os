@@ -214,9 +214,10 @@ describe("the one board's tabs and the Roles tab's sections (the lead, 30 Nov 20
     const face = card("Operations Steward", "op-p3").querySelector('.gate-card-head [data-kit-face="initials"]');
     expect(face?.textContent).toBe("CL");
     expect(face?.getAttribute("aria-hidden")).toBe("true");
-    // The control: on the kanban, out of any role's section, the card says every role it names.
+    // The control: on the kanban, out of any role's section, the card names every role it applies for, each once as a
+    // chip (the lead, 11 Dec 2026: the compact column card).
     fireEvent.click(container.querySelector('[data-gate-board-view="kanban"]')!);
-    expect(container.querySelector('[data-gate-board] [data-gate-card="op-p1"] [data-gate-card-roles]')?.textContent).toBe("Operations Steward and Community Steward");
+    expect(Array.from(container.querySelectorAll('[data-gate-board] [data-gate-card="op-p1"] [data-gate-card-roles] [data-gate-role-chip]')).map((x) => x.textContent)).toEqual(["Operations Steward", "Community Steward"]);
   });
 });
 
@@ -492,6 +493,8 @@ describe("the board", () => {
   });
 
   it("sends nothing on a drop until the one confirm, then runs the path's route once", async () => {
+    // Dragging is for whoever may decide (the lead, 11 Dec 2026); the decided read says this reader may.
+    answers["/api/admin/gate-cards/decided"] = () => json({ cards: [], mayRemove: true });
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");
     kanban(container);
@@ -2008,5 +2011,119 @@ describe("Move to: straight to the decision, done offline", () => {
     expect(offlineSkipsOf("received")).toEqual(["review", "references", "final_interview"]);
     expect(offlineSkipsOf("references")).toEqual(["references", "final_interview"]);
     expect(offlineSkipsOf("agreement")).toEqual([]);
+  });
+});
+
+/*
+ * THE KANBAN'S COMPACT CARD AND DRAG TO ANY COLUMN (the lead, 11 Dec 2026: "These cards need a better design in kanban
+ * and I should be able to move them to any spot by dragging"). The drop runs the card's own Move to flows; a column's
+ * order stays people's votes.
+ */
+describe("the kanban: compact cards, and dragging to any column", () => {
+  const KDESK = {
+    proposals: [
+      { id: "op-k1", name: "Sam Larson", confirmedAt: "2026-11-19T12:00:00Z", roles: [{ roleId: "r-law", name: "Legal Steward (Anchor Circle)" }, { roleId: "r-land", name: "Land Steward (Anchor Circle)" }], stage: { key: "review", who: "Ops", next: "Reply.", primary: "first_reply", waits: "team" } },
+      { id: "op-k2", name: "Mo Moved", confirmedAt: "2026-11-12T12:00:00Z", roles: [{ roleId: "r-law", name: "Legal Steward (Anchor Circle)" }], stage: { key: "agreement", who: "Ops", next: "Decide.", primary: "decide", waits: "team", jumped: true, jumpedFrom: "references" } },
+    ],
+  };
+  let mayRemove = true;
+  beforeEach(() => {
+    mayRemove = true;
+    answers["/api/admin/open-proposals"] = () => json(KDESK);
+    answers["/api/admin/gate-cards/decided"] = () => json({ cards: [], mayRemove });
+  });
+  afterEach(() => cancelUndo());
+  const open = async () => {
+    const r = render(<Board token="t" />);
+    await screen.findAllByText("Sam Larson");
+    kanban(r.container);
+    return r.container;
+  };
+  const card = (c: HTMLElement, ref: string) => c.querySelector(`[data-gate-board] [data-gate-card="${ref}"]`) as HTMLElement;
+  const drag = (c: HTMLElement, ref: string, to: string) => {
+    const col = c.querySelector(`[data-gate-col="${to}"]`) as HTMLElement;
+    fireEvent.dragStart(card(c, ref), { dataTransfer: { setData: () => {} } });
+    fireEvent.dragOver(col);
+    const over = col.getAttribute("data-over");
+    fireEvent.drop(col);
+    return over;
+  };
+
+  it("a column card is compact: face and name on one row as its door, roles once as short chips, the rest folded", async () => {
+    const c = await open();
+    const sam = card(c, "op-k1");
+    expect(sam.classList.contains("gate-card-compact")).toBe(true);
+    const head = sam.querySelector(".gate-compact-head") as HTMLElement;
+    expect(head.querySelector(".gate-face-mark")).toBeTruthy();
+    expect(within(head).getByRole("link", { name: "Open Sam's proposal" }).textContent).toBe("Sam Larson");
+    // No big Open button in the column.
+    expect(sam.querySelector(".gate-door")).toBeNull();
+    // The roles once, short, the circle in the title.
+    const chips = Array.from(sam.querySelectorAll("[data-gate-role-chip]"));
+    expect(chips.map((x) => x.textContent)).toEqual(["Legal Steward", "Land Steward"]);
+    expect(chips[0].getAttribute("title")).toBe("Legal Steward (Anchor Circle)");
+    // Once where the eye reads it: the per-role vote rows stand inside the folded "Votes and more".
+    const outsideFolds = sam.cloneNode(true) as HTMLElement;
+    outsideFolds.querySelectorAll("details").forEach((d) => d.remove());
+    expect((outsideFolds.textContent ?? "").match(/Legal Steward/g)).toHaveLength(1);
+    // What it does not say, folded into one marker (the desk sent no answers to the three questions).
+    expect(sam.querySelector("[data-gate-missing]")?.getAttribute("data-gate-missing")).toBe("3");
+    expect(sam.querySelector("[data-gate-missing] summary")?.textContent).toBe("3 missing");
+    expect((sam.querySelector("[data-gate-missing]") as HTMLDetailsElement).open).toBe(false);
+    // Votes and the rest are one press away, folded.
+    expect((sam.querySelector("[data-gate-more]") as HTMLDetailsElement).open).toBe(false);
+    expect(sam.querySelector("[data-gate-more] [data-gate-vote-role]")).toBeTruthy();
+    // The status line stands on the card.
+    expect(sam.querySelector("[data-gate-banner]")).toBeTruthy();
+    // The list view keeps the full card.
+    fireEvent.click(c.querySelector('[data-gate-board-view="ranked"]') as HTMLElement);
+    expect(c.querySelector('[data-gate-ranked] [data-gate-card="op-k1"] .gate-door')).toBeTruthy();
+  });
+
+  it("control: a reader who may not decide sees no grip and cannot drag; a drop says why and sends nothing", async () => {
+    mayRemove = false;
+    const c = await open();
+    expect(card(c, "op-k1").getAttribute("draggable")).toBe("false");
+    expect(card(c, "op-k1").querySelector("[data-gate-grip]")).toBeNull();
+    expect(drag(c, "op-k1", "agreement")).toBe("no");
+    expect(c.querySelector("[data-gate-live]")?.textContent).toContain("Only the people who accept or decline proposals move cards by dragging");
+    expect(c.querySelector("[data-gate-offline-panel]")).toBeNull();
+    expect(posts).toEqual([]);
+  });
+
+  it("dropping on the decision runs the offline move's question, with its words; nothing is sent by the drop", async () => {
+    const c = await open();
+    expect(card(c, "op-k1").getAttribute("draggable")).toBe("true");
+    expect(card(c, "op-k1").querySelector("[data-gate-grip]")).toBeTruthy();
+    expect(drag(c, "op-k1", "agreement")).toBe("");
+    const panel = c.querySelector('[data-gate-offline-panel="to"]') as HTMLElement;
+    expect(panel.querySelector("[data-gate-offline-says]")?.textContent).toBe("Moving to Agreement marks Our review, References and proposal, and Final conversation as done offline. Nothing is sent to the applicant.");
+    expect(posts).toEqual([]);
+  });
+
+  it("dropping on a step between is refused, and says why", async () => {
+    const c = await open();
+    expect(drag(c, "op-k1", "final_interview")).toBe("no");
+    expect(c.querySelector("[data-gate-live]")?.textContent).toContain("Sam moves one step at a time, or straight to Agreement");
+    expect(c.querySelector("[data-gate-offline-panel], [data-gate-move-panel]")).toBeNull();
+    expect(posts).toEqual([]);
+  });
+
+  it("backwards only onto the column it was moved from offline, which undoes that move", async () => {
+    const c = await open();
+    expect(drag(c, "op-k2", "review")).toBe("no");
+    expect(c.querySelector("[data-gate-live]")?.textContent).toBe("A card moves back only to undo an offline move, onto the column it came from.");
+    expect(drag(c, "op-k1", "received")).toBe("no");
+    expect(drag(c, "op-k2", "references")).toBe("");
+    expect(c.querySelector('[data-gate-offline-panel="back"]')).toBeTruthy();
+    expect(posts).toEqual([]);
+  });
+
+  it("a drop changes the step, never the rank: on its own column nothing happens", async () => {
+    const c = await open();
+    const before = Array.from(c.querySelectorAll('[data-gate-col="review"] .gate-card-name')).map((n) => n.textContent);
+    expect(drag(c, "op-k1", "review")).toBeNull();
+    expect(Array.from(c.querySelectorAll('[data-gate-col="review"] .gate-card-name')).map((n) => n.textContent)).toEqual(before);
+    expect(c.querySelector("[data-gate-offline-panel], [data-gate-move-panel]")).toBeNull();
   });
 });

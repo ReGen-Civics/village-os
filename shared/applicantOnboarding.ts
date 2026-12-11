@@ -375,6 +375,13 @@ export function jumpedToOf(steps: ReadonlyArray<{ kind: string; subject: string;
   return typeof to === "string" && (TRACK as readonly string[]).includes(to) ? (to as TrackStage) : null;
 }
 
+/** Where the live offline move took the application from (its `from`), or null: the only column a drag back may land on. PURE. */
+export function jumpedFromOf(steps: ReadonlyArray<{ kind: string; subject: string; detail?: unknown }>): TrackStage | null {
+  const round = liveOfflineRound(steps);
+  const from = (steps.find((s) => s.kind === "offline_to" && s.subject === round)?.detail as { from?: unknown } | undefined)?.from;
+  return typeof from === "string" && (TRACK as readonly string[]).includes(from) ? (from as TrackStage) : null;
+}
+
 /** The next round's number for an offline move (each move and its undo share one). PURE. */
 export const nextOfflineRound = (steps: ReadonlyArray<{ kind: string }>): string => String(steps.filter((s) => s.kind === "offline_to").length + 1);
 

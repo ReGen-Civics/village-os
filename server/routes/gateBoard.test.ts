@@ -260,7 +260,8 @@ describe.skipIf(!configured)("the Gate board's status line, stamps and archive, 
     expect(step.actor_user_id).toBe(FOUNDER.id);
     expect(JSON.parse(step.detail_json)).toMatchObject({ to: "agreement", from: before, skipped: r.body.skipped });
     // The desk: at Agreement, moved, waiting on the team (never the circle).
-    expect((await deskRow(id)).stage).toMatchObject({ key: "agreement", jumped: true, waits: "team", primary: "decide" });
+    // `jumpedFrom`: the one column a drag back may land on (the lead, 11 Dec 2026: drag to any column).
+    expect((await deskRow(id)).stage).toMatchObject({ key: "agreement", jumped: true, jumpedFrom: before, waits: "team", primary: "decide" });
     expect((await move(id, FOUNDER.id)).status).toBe(409);
     // The decide panel names no skipped step: they were done offline.
     const page = await call("GET", `/api/governance/open-proposals/${id}`, undefined, FOUNDER.id);

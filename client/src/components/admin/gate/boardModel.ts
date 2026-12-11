@@ -121,6 +121,50 @@ export function mayDropOn(card: Pick<Chip, "kind" | "stage">, stage: TrackStage)
   return next !== null && next === stage && stage !== "start";
 }
 
+/** What a drop of a card on a column does (the lead, 11 Dec 2026: "I should be able to move them to any spot by dragging"). */
+export type Drop =
+  /** The same column: nothing. Order inside a column is people's votes, so a card is never placed by hand. */
+  | "same"
+  /** The very next step: the path's own act, as the Move to menu runs it (it may send that step's letter, and asks first). */
+  | "next"
+  /** Straight to the decision, the steps before done offline: nothing is sent (shared/applicantOnboarding.ts OFFLINE_TARGETS). */
+  | "offline"
+  /** Back to where it stood: the undo of an offline move, the only way backwards. */
+  | "back"
+  /** Refused, each with its reason said on the board. */
+  | "no-power"
+  | "no-middle"
+  | "no-back"
+  | "no-start";
+
+/** Where an offline move goes: straight to the decision. */
+const DECISION: TrackStage = "agreement";
+
+/**
+ * WHAT A DROP DOES. Forward: the next step runs its own act; Agreement is the offline move; a step between is refused
+ * (its doors refuse an application that skipped the steps before). Backward: only onto the column it was moved from
+ * offline, which undoes that move. Start is never a drop: accepting is its own press. Only whoever may decide moves a
+ * card by dragging. PURE.
+ */
+export function dropOf(card: Pick<Chip, "kind" | "stage" | "jumped" | "jumpedFrom">, to: TrackStage, mayDecide: boolean): Drop {
+  if (card.stage === to) return "same";
+  if (to === "start") return "no-start";
+  if (!mayDecide || card.kind !== "outside") return "no-power";
+  const from = TRACK.indexOf(card.stage);
+  const at = TRACK.indexOf(to);
+  if (at > from) {
+    if (nextStage(card.stage) === to && mayDropOn(card, to)) return "next";
+    if (to === DECISION) return "offline";
+    return "no-middle";
+  }
+  return card.jumped && card.jumpedFrom === to ? "back" : "no-back";
+}
+
+/** Whether a card can be dragged at all: for whoever may decide, while it can still go somewhere. PURE. */
+export function draggableCard(card: Pick<Chip, "kind" | "stage" | "jumped">, mayDecide: boolean): boolean {
+  return mayDecide && card.kind === "outside" && (TRACK.indexOf(card.stage) < TRACK.indexOf(DECISION) || card.jumped);
+}
+
 /**
  * The desk's "No pay ceiling set yet" (the lead, 1 Dec 2026): each open paid role whose card sets no ceiling, by the
  * name the desk gives it ("Name (Circle)", the Roles tab's section name), to its role id. The desk sends the list to an

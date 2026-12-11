@@ -1348,7 +1348,7 @@ export function register(app: Express, deps: Deps): void {
         ...(p.status === "adopted" ? { adopted: true } : {}),
         // `primary` and `waits` (the lead, 11 Dec 2026): the board's status line names the next act and colours by who acts
         // (shared/gateBoard.ts `waitsOnOf`), read from the track's own act, never its words.
-        stage: stages.get(p.id) ? { key: stages.get(p.id)!.now, label: TRACK_WORDS[stages.get(p.id)!.now], who: stages.get(p.id)!.who, next: stages.get(p.id)!.next, primary: stages.get(p.id)!.primary, waits: waitsOnOf(stages.get(p.id)!), ...(stages.get(p.id)!.jumped ? { jumped: true } : {}) } : null,
+        stage: stages.get(p.id) ? { key: stages.get(p.id)!.now, label: TRACK_WORDS[stages.get(p.id)!.now], who: stages.get(p.id)!.who, next: stages.get(p.id)!.next, primary: stages.get(p.id)!.primary, waits: waitsOnOf(stages.get(p.id)!), ...(stages.get(p.id)!.jumped ? { jumped: true, jumpedFrom: stages.get(p.id)!.jumpedFrom } : {}) } : null,
         name: p.name,
         email: p.email,
         seasonId: p.targetSeasonId,
