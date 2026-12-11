@@ -1,19 +1,11 @@
 {
  "note": "English-only text a recipient reads in an email, held per file as `entry: count`, where an entry is the first 48 characters of a string the email-words reader (scripts/lib/emailWords.mjs) finds in a file that scripts/email-words-scope.json lists as recipient-facing, or a default template key or footer reason line with no Spanish (the two tables). This list only ever shrinks: new email text goes through the recipient's language, and an entry that gets Spanish leaves the list. server/lib/comms/emailWords.gate.test.ts fails on a new English-only literal, on a new email producer on no list, and on an entry that no longer matches the source. scripts/check-ratchet-baselines.mjs fails a number that rises. Written by scripts/email-words-pending.ts --update.",
- "total": 212,
+ "total": 204,
  "files": {
   "(default templates)": {
    "investor.packet": 1,
    "investor.thanks": 1,
-   "joining.check_in": 1,
-   "joining.meet_us": 1,
-   "joining.received": 1,
    "letter.layout": 1,
-   "letters.confirm": 1,
-   "member.welcome.check_in": 1,
-   "member.welcome.day0": 1,
-   "member.welcome.first_quest": 1,
-   "member.welcome.meet_us": 1,
    "path.<custom>.check_in": 1,
    "path.<custom>.first_step": 1,
    "path.<custom>.meet_us": 1,

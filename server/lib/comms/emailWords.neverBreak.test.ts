@@ -79,12 +79,18 @@ describe("the platform's Spanish table, as it stands", () => {
     }
   });
 
-  it("holds only the groups written so far: the gathering and time-vote emails (14) and the resident, steward and prosperity paths (15), 29 of 51", () => {
+  it("holds only the groups written so far: gatherings and time votes (14), the resident, steward and prosperity paths (15), new members, joining and the letters confirmation (8), 37 of 51", () => {
     expect(Object.keys(ES_TEMPLATES).sort()).toEqual(translatedKeys());
-    expect(translatedKeys()).toHaveLength(29);
-    expect(untranslatedKeys()).toHaveLength(22);
-    // What is left: the investor path, a fork's generic path steps, the rung email, the investor packet, new members, joining and letters.
-    expect(untranslatedKeys().filter((k) => /^path\.(resident|steward|prosperity-creator)\./.test(k))).toEqual([]);
+    expect(translatedKeys()).toHaveLength(37);
+    expect(untranslatedKeys()).toHaveLength(14);
+    // What is left: the investor path, a fork's generic path steps, the rung email, the investor packet, and letter.layout (no words of the platform's).
+    expect(untranslatedKeys().sort()).toEqual(
+      [
+        "investor.packet", "investor.thanks", "letter.layout", "path.beekeeper.check_in", "path.beekeeper.first_step", "path.beekeeper.meet_us",
+        "path.beekeeper.stories", "path.beekeeper.welcome", "path.investor.check_in", "path.investor.first_step", "path.investor.meet_us",
+        "path.investor.stories", "path.investor.welcome", "path.rung",
+      ].sort(),
+    );
   });
 });
 

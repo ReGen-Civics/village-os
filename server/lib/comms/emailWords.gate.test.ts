@@ -185,12 +185,12 @@ describe("controls: the gate fails by name", () => {
     expect(grown).toHaveLength(1);
     expect(grown[0]).toContain(`${TEMPLATE_PSEUDO_FILE}: "gathering.brand_new"`);
     // Spanish lands for a template that has none yet: the registry no longer lists it, so the list must be lowered by the same pull request.
-    expect(now[TEMPLATE_PSEUDO_FILE]).toContain("member.welcome.day0");
-    const translated = registryEntries({ ...ES_TEMPLATES, "member.welcome.day0": { subject: "s", preheader: null, bodyMd: "b" } });
-    expect(translated[TEMPLATE_PSEUDO_FILE]).not.toContain("member.welcome.day0");
+    expect(now[TEMPLATE_PSEUDO_FILE]).toContain("investor.packet");
+    const translated = registryEntries({ ...ES_TEMPLATES, "investor.packet": { subject: "s", preheader: null, bodyMd: "b" } });
+    expect(translated[TEMPLATE_PSEUDO_FILE]).not.toContain("investor.packet");
     const stale = gateProblems(tree({ "server/lib/send.ts": SEND }, {}, translated), listed);
     expect(stale).toHaveLength(1);
-    expect(stale[0]).toContain("member.welcome.day0");
+    expect(stale[0]).toContain("investor.packet");
     expect(stale[0]).toContain("only shrinks");
   });
 

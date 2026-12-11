@@ -56,6 +56,46 @@
    "es": "2353d95bbccda5d3ec85d53e44968c572c2bc49d5e0133d1512c90fa86683740",
    "footer": "010c0b0b820e43f97a31fc92719d6a1f6bcc4ea72eeb16be7b072c02bb87014d"
   },
+  "joining.check_in": {
+   "words": "8a347142522593761098491dc138951397251073a671fba316e95a00b87ae76a",
+   "es": "8f42df0dcf727e68f259fda2c9e7c520a17d880363e2d10a18f17156cf542a6d",
+   "footer": "a5e19906c62318ab2b0c25949725535900a3e188d81fd0e8c9880383f42bbffc"
+  },
+  "joining.meet_us": {
+   "words": "ba80438ec10644c9dd08d76a586872a4901e3512da1abb82a9cb53d6acf73a5a",
+   "es": "bbd9070f35fdfbe2fefbe56abff8c9e3a120789db4c16e9c57fc98a77e1cd76a",
+   "footer": "a5e19906c62318ab2b0c25949725535900a3e188d81fd0e8c9880383f42bbffc"
+  },
+  "joining.received": {
+   "words": "db3f659ed5bc3882074cc6f77578f84b3643fb9d8e5b20d9afb44e8e0afee782",
+   "es": "aca6d70ad51d76acead1eaf9f760802c9d1423881c6a432152504a2a773d76a9",
+   "footer": "a5e19906c62318ab2b0c25949725535900a3e188d81fd0e8c9880383f42bbffc"
+  },
+  "letters.confirm": {
+   "words": "9a97588e9c47a50e1810a07cd7fb8c4097bfa8b417c48112f7cda606bf199510",
+   "es": "b52fdd3dbed0917d1ef5d63c32b87d4b2e7960d5aae0f2b162c45f12c8d4ccce",
+   "footer": "9936439f338f2efc43904a9376b1bde5b237dbc40ed14957f7bf067716a353cd"
+  },
+  "member.welcome.check_in": {
+   "words": "6aed12261cdcce8a72df3919175970bafed7072533fbdd64906c2d6c90d3e37d",
+   "es": "cddf8e131179fdb60aaf76a2de8dbe1d8a9c00fd48a1985a967dfd174a155275",
+   "footer": "b03131e6da0e7992b45cdc0decaaa1cbd464be3c8e2403d7f24ff91015e397da"
+  },
+  "member.welcome.day0": {
+   "words": "b84d8da9b47098d7538c7c93fb4509039e2c89489f42f1520927fea6760fed8c",
+   "es": "4f08ef765cd375586d73c9814e520ae6b7e61c2ae97607d84a2d30e0866f197d",
+   "footer": "b03131e6da0e7992b45cdc0decaaa1cbd464be3c8e2403d7f24ff91015e397da"
+  },
+  "member.welcome.first_quest": {
+   "words": "5c6164f849c0dfb71067539a6e5c77983915e45dcc238dce688089bb9de954c6",
+   "es": "8ffa52ef98cec86f87687b59967bdc575064370d5baff6b333de9202e2b18b7b",
+   "footer": "b03131e6da0e7992b45cdc0decaaa1cbd464be3c8e2403d7f24ff91015e397da"
+  },
+  "member.welcome.meet_us": {
+   "words": "f05aa1bffc7cce5add262f63b025d8524d7bf6247c56feb1bcbf99a52847bd89",
+   "es": "1c0e28f63dd32a410deac4260ac7058a6c1cdade18f9f725b9ecab092c2879a4",
+   "footer": "b03131e6da0e7992b45cdc0decaaa1cbd464be3c8e2403d7f24ff91015e397da"
+  },
   "path.prosperity-creator.check_in": {
    "words": "4280e6962c52c2f6453a2b5566f69f7cf95c78e59994f32d9b821186664c3a1c",
    "es": "7b8d061df9736b108ec9dc09667786fd492bd83f0c1adf4699f279a3e308e141",

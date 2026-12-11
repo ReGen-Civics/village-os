@@ -5,6 +5,7 @@ import { composeEmail, type EmailVillage } from "../letterHtml";
 import { fieldProblems, kindForTemplate, resolveLocalized, sampleValues, type MergeValues } from "../mergeFields";
 import { voiceLint, voiceLintWords } from "../voiceLint";
 import { ES_GATHERINGS } from "./esGatherings";
+import { ES_MEMBERS } from "./esMembers";
 import { ES_PATHS } from "./esPaths";
 import { ES_TEMPLATES, spanishFor, tokensOf, translationProblems } from "./templatesEs";
 import { DEFAULT_TEMPLATES, platformTemplate } from "./templates";
@@ -50,9 +51,12 @@ function renderEs(key: string, extra: MergeValues = {}) {
 }
 
 describe("the table of platform Spanish", () => {
-  it("holds the first two groups: the gathering and time-vote emails (14) and the resident, steward and prosperity paths (15), each with an English default", () => {
-    expect(KEYS).toHaveLength(29);
-    expect(KEYS).toEqual([...Object.keys(ES_GATHERINGS), ...Object.keys(ES_PATHS)].sort());
+  it("holds three groups: gatherings and time votes (14), the resident, steward and prosperity paths (15), new members, joining and the letters confirmation (8), each with an English default", () => {
+    expect(KEYS).toHaveLength(37);
+    expect(KEYS).toEqual([...Object.keys(ES_GATHERINGS), ...Object.keys(ES_PATHS), ...Object.keys(ES_MEMBERS)].sort());
+    expect(KEYS.filter((k) => k.startsWith("member.welcome."))).toHaveLength(4);
+    expect(KEYS.filter((k) => k.startsWith("joining."))).toHaveLength(3);
+    expect(KEYS).toContain("letters.confirm");
     expect(KEYS.filter((k) => k.startsWith("gathering."))).toHaveLength(11);
     expect(KEYS.filter((k) => k.startsWith("poll."))).toHaveLength(3);
     for (const path of ["resident", "steward", "prosperity-creator"]) {
@@ -63,9 +67,9 @@ describe("the table of platform Spanish", () => {
   });
 
   it("is marked for a native ear, entry by entry, in the file that holds it", () => {
-    for (const [file, count] of [["esGatherings.ts", 14], ["esPaths.ts", 15]] as const) {
+    for (const [file, count] of [["esGatherings.ts", 14], ["esPaths.ts", 15], ["esMembers.ts", 8]] as const) {
       const source = fs.readFileSync(path.resolve(process.cwd(), "shared/comms/defaults", file), "utf8");
-      const entries = source.split("\n").filter((l) => /^  "[a-z_.-]+": t\(/.test(l));
+      const entries = source.split("\n").filter((l) => /^  "[a-z0-9_.-]+": t\(/.test(l));
       expect(entries, file).toHaveLength(count);
       for (const l of entries) expect(l, l).toContain("// needs-native-review");
     }
@@ -130,7 +134,7 @@ describe.each(KEYS)("%s in Spanish", (key) => {
     // Words the site never uses for these things, and the English "seat" left in place or turned into a chair.
     expect(all).not.toMatch(/\b(desarrollo|unidades|asiento|silla|proyecto)\b/i);
     const prose = all.replace(/\{\{[^}]+\}\}/g, "").replace(/\]\([^)]*\)/g, "]");
-    expect(prose).not.toMatch(/\b(seat|gathering|waitlist|recap|steward|stewards|stewarding|role|wall|path|paths|quest|team|proposal|term|credits?|token)\b/i);
+    expect(prose).not.toMatch(/\b(seat|gathering|waitlist|recap|steward|stewards|stewarding|role|wall|path|paths|quest|team|proposal|term|credits?|token|request|profile|letters?|news|welcome|check-?in)\b/i);
     // A role is "rol", never a post, a position or a seat; a steward is not a "mayordomo" or an "administrador"; a path is a "camino", not a "sendero" or "ruta".
     expect(all).not.toMatch(/\b(puesto|posición|mayordomo|administrador|administradora|sendero|ruta|tokens?|créditos?)\b/i);
     // "No X sino Y" framing.
@@ -142,6 +146,26 @@ describe.each(KEYS)("%s in Spanish", (key) => {
   it("differs from the English: it is Spanish, not the English left in place", () => {
     expect(es.subject).not.toBe(en.subject);
     expect(es.bodyMd).not.toBe(en.bodyMd);
+  });
+});
+
+describe("what is left in English on purpose", () => {
+  it("leaves letter.layout alone: it is three fields and no words of the platform's, so a translation would only put a Spanish frame round a letter's own words", () => {
+    expect(KEYS).not.toContain("letter.layout");
+    expect(spanishFor("letter.layout")).toBeNull();
+    const layout = platformTemplate("letter.layout")!;
+    expect(layout.subject).toBe("{{letter.subject}}");
+    expect(layout.preheader).toBe("{{letter.preheader}}");
+    expect(layout.bodyMd).toBe("{{letter.body}}");
+    // Nothing of the platform's own is in it: remove the fields and no word is left.
+    expect(`${layout.subject}${layout.preheader}${layout.bodyMd}`.replace(/\{\{[^}]+\}\}/g, "").trim()).toBe("");
+  });
+
+  it("translates only what the platform wrote: the letters confirmation, not a letter", () => {
+    expect(spanishFor("letters.confirm")).not.toBeNull();
+    expect(renderEs("letters.confirm", { "links.lettersConfirm": "https://sample.example/email/a?t=letters-token" }).text).toContain(
+      "Sí, quiero las noticias de la aldea: https://sample.example/email/a?t=letters-token",
+    );
   });
 });
 
