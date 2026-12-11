@@ -43,6 +43,24 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.90 (2026-12-10)
+
+### What changed for your village
+
+- **The browser tab names each page in the reader's language.**
+- **A visitor's characters page no longer makes a read it cannot use,** so a visitor who has not signed in sees no failed requests there.
+- **More notices read in the member's language** (bell, email and digest): appreciation and thanks, credits sent to you, a seat you were voted into or appointed to, a member who wants to connect, the library's loans, reservations, returns and weekly digest, refunded or disputed stays and exchange orders, a vote that took a role back, an adopted agreement, an accepted suggestion, the review clock's reminders, how a badge or database-export vote ended, a change request's notes, and the alert that a product payment was reversed.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
 ## 1.4.89 (2026-12-10)
 
 ### What changed for your village

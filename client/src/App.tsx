@@ -134,8 +134,9 @@ function PageTitle() {
     // already waits on config, the server has written the same title into the
     // HTML (server/lib/pageMeta.ts), and every route's first view is at its
     // budget (scripts/route-first-view.json). A failed fetch keeps that title.
+    // In the reader's language (client/src/i18n/pageTitleWords.ts; Rye, 10 Dec 2026).
     let live = true;
-    import("@shared/pageTitles").then(
+    import("@/i18n/pageTitleWords").then(
       ({ documentTitle }) => {
         if (live) document.title = documentTitle(storyPageShown(switches, location) ? location : "/", village, { commitment, names });
       },
