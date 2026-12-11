@@ -693,6 +693,9 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
         roles,
         why: p.body.why,
         aim: p.body.aim,
+        // The language they applied in, to the people deciding only: the page offers their typed answers "In English",
+        // translated on the reader's own device (the lead, 11 Dec 2026: "On-device browser"). Never sent anywhere else.
+        writtenIn: sees && !agent ? languageOf(p) : null,
         confirmedOn: p.confirmedAt ? civilDateKey(p.confirmedAt, tz()) : null,
         // Kept although our confirmation email failed (Rye, 14 Nov 2026): said to everyone who reads the page.
         addressUnconfirmed: p.addressUnconfirmed ? { words: OPEN_WORDS.addressUnconfirmed, account: !!may.own && !p.body.agent ? OPEN_WORDS.addressUnconfirmedAccount : null } : null,

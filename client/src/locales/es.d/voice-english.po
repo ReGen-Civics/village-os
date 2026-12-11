@@ -58,3 +58,33 @@ msgstr "En inglés"
 msgctxt "machine translation of a voice note"
 msgid "Putting the recording into English. A five-minute recording can take a few minutes."
 msgstr "Pasando la grabación al inglés. Una grabación de cinco minutos puede tardar unos minutos."
+
+# needs-native-review: In English for typed answers, translated on the reader's device (voice-english), 11 Dec 2026
+#: client/src/components/openProposal/TypedEnglish.tsx
+msgctxt "a typed answer translated on the reader's device, label"
+msgid "Translated into English by your browser, on this device. Not saved."
+msgstr "Traducido al inglés por su navegador, en este dispositivo. No se guarda."
+
+# needs-native-review: In English for typed answers, translated on the reader's device (voice-english), 11 Dec 2026
+#: client/src/components/openProposal/TypedEnglish.tsx
+msgctxt "a typed answer translated on the reader's device"
+msgid "Translating on this device…"
+msgstr "Traduciendo en este dispositivo…"
+
+# needs-native-review: In English for typed answers, translated on the reader's device (voice-english), 11 Dec 2026
+#: client/src/components/openProposal/TypedEnglish.tsx
+msgctxt "a typed answer translated on the reader's device, refusal"
+msgid "This browser can't translate Spanish on this device."
+msgstr "Este navegador no puede traducir del español en este dispositivo."
+
+# needs-native-review: In English for typed answers, translated on the reader's device (voice-english), 11 Dec 2026
+#: client/src/components/openProposal/TypedEnglish.tsx
+msgctxt "a typed answer translated on the reader's device, refusal"
+msgid "Your browser couldn't translate this just now. Try again in a moment."
+msgstr "Su navegador no pudo traducir esto ahora mismo. Intente de nuevo en un momento."
+
+# needs-native-review: In English for typed answers, translated on the reader's device (voice-english), 11 Dec 2026
+#: client/src/components/openProposal/TypedEnglish.tsx
+msgctxt "a typed answer translated on the reader's device, where it works"
+msgid "English for typed answers works in desktop Chrome or Edge, translated on your own device."
+msgstr "El inglés de las respuestas escritas funciona en Chrome o Edge de escritorio, traducido en su propio dispositivo."

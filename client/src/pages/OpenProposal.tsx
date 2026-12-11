@@ -76,6 +76,7 @@ import { decideWords, useDecideWords } from "@/components/openProposal/decideWor
 import GrowingTextField from "@/components/form/GrowingTextField";
 import TeamNotes, { type TeamNotesClasses } from "@/components/openProposal/TeamNotes";
 import FactualNote, { type FactualNoteClasses } from "@/components/openProposal/FactualNote";
+import { TypedEnglish, TypedEnglishWhere } from "@/components/openProposal/TypedEnglish";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
 
 /** The team's notes in the member look (4b): the same box as the Gate's card, in this page's own classes. */
@@ -151,6 +152,8 @@ export interface ServedOpenProposal {
   faces?: ServedFaces | null;
   /** Their voice note, kept with their tick, for the people who decide it (shared/voiceNotes.ts). */
   voice?: ServedVoice | null;
+  /** The language they applied in ("es", "en"), for the people deciding only: Spanish answers offer "In English" on this device. */
+  writtenIn?: string | null;
   /** About you: references, facts and the check, for the deciders only. */
   aboutYou?: ServedAboutYou | null;
   /** The founding application's own answers, for the deciders only: the ways they got to know us, and a ramp-up asked for. */
@@ -515,6 +518,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                       {r.circle && <span className="font-normal text-muted-foreground"> · {r.circle}</span>}
                     </p>
                     {r.note && <p className="mt-1 whitespace-pre-wrap break-words text-foreground">{r.note}</p>}
+                    {r.note && p.writtenIn === "es" && <TypedEnglish text={r.note} />}
                   </li>
                 ))}
               </ul>
@@ -551,15 +555,18 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
               <h2 id="op-words" className={`mt-1 ${H2}`}>
                 {DW.wordsHeading}
               </h2>
+              {p.writtenIn === "es" && <TypedEnglishWhere />}
               <dl className="mt-3 space-y-4">
                 <div>
                   <dt className="text-sm font-semibold text-foreground">{p.agent ? t({ message: "Why this agent, in its keeper's words", context: "open proposal: an agent's proposal" }) : DW.why}</dt>
                   <dd className="mt-1 whitespace-pre-wrap break-words text-foreground">{p.why}</dd>
+                  {p.writtenIn === "es" && <TypedEnglish text={p.why} />}
                 </div>
                 {p.aim && (
                   <div>
                     <dt className="text-sm font-semibold text-foreground">{DW.aim}</dt>
                     <dd className="mt-1 whitespace-pre-wrap break-words text-foreground">{p.aim}</dd>
+                    {p.writtenIn === "es" && <TypedEnglish text={p.aim} />}
                   </div>
                 )}
                 {p.founding && (
@@ -589,7 +596,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
               </dl>
             </section>
 
-            <VoiceHeard voice={p.voice} />
+            <VoiceHeard voice={p.voice} typedIn={p.writtenIn} />
             <FacesView faces={p.faces} name={p.proposer ?? ""} />
             <AttachedView attached={p.attached} />
             <AboutYouView about={p.aboutYou} />

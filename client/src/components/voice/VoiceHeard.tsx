@@ -25,6 +25,7 @@ import { gameFetch } from "@/lib/gameApi";
 import { appleEngine } from "./useVoiceRecorder";
 import { learnLength } from "./learnLength";
 import { VOICE_WORDS, voiceLength, type WrittenWords } from "@shared/voiceNotes";
+import { TypedEnglish } from "@/components/openProposal/TypedEnglish";
 
 /** "Write down the words" and the AI transcript, loaded only where a recording is drawn (StoredWords.tsx). */
 const StoredWordsLazy = lazy(() => import("./StoredWords"));
@@ -143,7 +144,7 @@ export function PlayVoice({ href, seconds, label, fetcher = gameFetch }: { href:
   );
 }
 
-export function VoiceHeard({ voice }: { voice: ServedVoice | null | undefined }) {
+export function VoiceHeard({ voice, typedIn }: { voice: ServedVoice | null | undefined; /** The language they applied in: Spanish words under a clip offer "In English" on this device (TypedEnglish.tsx). */ typedIn?: string | null }) {
   const { t } = useLingui();
   const clips = voice?.clips ?? [];
   if (!voice || (!voice.notes.length && !voice.transcript.trim() && !clips.length)) return null;
@@ -178,6 +179,7 @@ export function VoiceHeard({ voice }: { voice: ServedVoice | null | undefined })
               <span className="text-sm font-semibold text-foreground">{c.label}</span>
               <PlayVoice href={c.href} seconds={c.seconds} label={c.label} />
               {c.words && <p className="whitespace-pre-line break-words text-sm text-muted-foreground">{c.words}</p>}
+              {c.words && typedIn === "es" && <TypedEnglish text={c.words} />}
               <StoredWordsSlot href={`${c.href}/transcribe`} written={voice.written?.[c.id]} on={!!voice.transcribeOn} poster={postAsMember} englishPoster={voice.transcribeOn ? () => postAsMember(`${c.href}/english`) : undefined} />
             </li>
           ))}

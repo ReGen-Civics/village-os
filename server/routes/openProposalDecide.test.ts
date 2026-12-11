@@ -945,6 +945,10 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const kept = (await page(id, FOUNDER.id)).body.proposal.voice.written[(await readOpenProposal(pool, id))!.body.voice!.notes[0].id];
       expect(kept).toMatchObject({ text: "Cuido la puerta cada mañana.", english: { text: "I look after the gate every morning." } });
       expect(JSON.stringify((await page(id, MO.id)).body)).not.toContain("gate every morning");
+      // The language they applied in goes to the deciders alone: it is what offers their typed answers "In English",
+      // translated on the reader's own device (TypedEnglish.tsx).
+      expect((await page(id, FOUNDER.id)).body.proposal.writtenIn).toMatch(/^(es|en)$/);
+      expect((await page(id, MO.id)).body.proposal?.writtenIn ?? null).toBeNull();
       expect(state.writtenLog[0]).toMatch(/^\[voice-english\] decider proposal=op-[0-9a-f]+ recording=pv-[0-9a-f]+ seconds=42 by=local result=english ms=\d+$/);
     });
 
