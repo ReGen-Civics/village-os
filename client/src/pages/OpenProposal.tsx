@@ -77,6 +77,8 @@ import GrowingTextField from "@/components/form/GrowingTextField";
 import TeamNotes, { type TeamNotesClasses } from "@/components/openProposal/TeamNotes";
 import FactualNote, { type FactualNoteClasses } from "@/components/openProposal/FactualNote";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
+import { useDecideHold } from "@/components/openProposal/decideHold";
+import UndoBar from "@/components/UndoBar";
 
 /** The team's notes in the member look (4b): the same box as the Gate's card, in this page's own classes. */
 const NOTES: TeamNotesClasses = {
@@ -334,6 +336,8 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
   const [anyway, setAnyway] = useState(false);
   // The newcomer's buddy, when the adopter picks one (the lead, 27 Nov 2026); empty is the welcoming role's holder.
   const [buddy, setBuddy] = useState("");
+  // Accept and Decline wait for Undo before anything is sent (components/openProposal/decideHold.ts).
+  const decideHeld = useDecideHold(p);
   const [aboveLimit, setAboveLimit] = useState(false);
 
   const load = useCallback(async () => {
@@ -421,6 +425,8 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
 
   return (
     <Frame><div className={bare ? undefined : `${WORLD}`}>
+      {/* The page's own Undo bar; inside the Gate the garden's header draws it (Admin.tsx). */}
+      {bare ? null : <UndoBar world="sheet-night" />}
       <div className={`container max-w-3xl px-4 py-8${side ? " lg:max-w-6xl" : ""}`}>
         {back}
         {state === "loading" && (
@@ -712,7 +718,10 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                             type="button"
                             disabled={busy || adoptWaits}
                             aria-describedby={p.beforeAdopt && (p.beforeAdopt.conversations.length || p.beforeAdopt.seatsFull.length) ? "op-before-adopt" : undefined}
-                            onClick={() => void act(`${base(p.id)}/adopt`, { ...(knowsOpenTalks ? { confirmOpenTalks: true } : {}), ...(forASeat ? { whenASeatOpens: true } : {}), ...(anyway ? { confirmSkipped: true } : {}), ...(aboveLimit ? { confirmOverLimit: true } : {}), ...(buddy ? { buddyUserId: buddy } : {}) }, true)}
+                            onClick={() => {
+                              const body = { ...(knowsOpenTalks ? { confirmOpenTalks: true } : {}), ...(forASeat ? { whenASeatOpens: true } : {}), ...(anyway ? { confirmSkipped: true } : {}), ...(aboveLimit ? { confirmOverLimit: true } : {}), ...(buddy ? { buddyUserId: buddy } : {}) };
+                              decideHeld("adopt", () => void act(`${base(p.id)}/adopt`, body, true));
+                            }}
                             // One gold act on the page (QA round 2): before Agreement, adopting is not the act, so it stays plain.
                             className={stage === null || stage === "agreement" ? PRIMARY : SECONDARY}
                             data-adopt-gold={stage === null || stage === "agreement" ? "" : undefined}
@@ -748,7 +757,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                             disabled={busy}
                             onClick={() => {
                               setDeclining(false);
-                              void act(`${base(p.id)}/decline`, undefined, true);
+                              decideHeld("decline", () => void act(`${base(p.id)}/decline`, undefined, true));
                             }}
                             className="inline-flex min-h-[44px] items-center rounded-lg bg-destructive px-4 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                           >

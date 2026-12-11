@@ -14,13 +14,15 @@
  */
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { PLACING_POWER_WORDS, TRACK, type TrackStage } from "@shared/applicantOnboarding";
+import { PLACING_POWER_WORDS, PRIMARY_ACTIONS, TRACK, type PrimaryAction, type TrackStage } from "@shared/applicantOnboarding";
+import { WAITS_ON, type WaitsOn } from "@shared/gateBoard";
 import { OPEN_STATUSES } from "@shared/seatApplications";
 
 /** The part of a desk row this page reads. */
 export interface DeskApplication {
   id: string;
-  stage?: { key: TrackStage; label?: string; who: string; next: string } | null;
+  /** `primary` and `waits` (the lead, 11 Dec 2026): the track's next act and who it waits on, for the card's status line. */
+  stage?: { key: TrackStage; label?: string; who: string; next: string; primary?: PrimaryAction; waits?: WaitsOn; jumped?: boolean; jumpedFrom?: TrackStage | null } | null;
   name: string | null;
   roles?: Array<{ roleId: string; name: string | null; futureVenture?: boolean }> | null;
   kind?: "conversation" | null;
@@ -102,6 +104,14 @@ export interface Chip {
   whoShort: string;
   /** The walkthrough's next sentence. */
   next: string;
+  /** The track's next act, when the desk said it (the card's status line), else null. */
+  primary: PrimaryAction | null;
+  /** Who the next act waits on (shared/gateBoard.ts `waitsOnOf`): the team when the desk did not say. */
+  waits: WaitsOn;
+  /** Moved to Agreement because the steps before were done offline (the lead, 11 Dec 2026): it may be moved back. */
+  jumped: boolean;
+  /** Where it stood before that move: the one column a drag back may land on. */
+  jumpedFrom: TrackStage | null;
   /** Whether the next act is this reader's. */
   yours: boolean;
   /** "Start a conversation": a person proposing a talk rather than a role (GATE.md D3). */
@@ -271,6 +281,10 @@ export function comingInOf(
       who: p.stage?.who ?? "",
       whoShort: shortWho(p.stage?.who ?? ""),
       next: p.stage?.next ?? "",
+      primary: (PRIMARY_ACTIONS as readonly string[]).includes(p.stage?.primary ?? "") ? (p.stage!.primary as PrimaryAction) : null,
+      waits: (WAITS_ON as readonly string[]).includes(p.stage?.waits ?? "") ? (p.stage!.waits as WaitsOn) : "team",
+      jumped: p.stage?.jumped === true,
+      jumpedFrom: p.stage?.jumped === true && TRACK.includes(p.stage?.jumpedFrom as TrackStage) ? (p.stage!.jumpedFrom as TrackStage) : null,
       yours: yours.has(p.id),
       conversation: p.kind === "conversation",
       // A pitch for a future venture (any role it names is one): the board's Ventures tab (the lead, 30 Nov 2026).

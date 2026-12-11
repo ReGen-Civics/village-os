@@ -48,6 +48,7 @@ vi.mock("wouter", async (orig) => ({
 }));
 
 import OpenProposal from "./OpenProposal";
+import { cancelUndo, setUndoWaitMs } from "@/lib/undoHold";
 
 const READER = { holdsThePower: false, own: false, mayAdopt: false, mayDecline: false, mayReissue: false, readsTeamNotes: true };
 const POWER = { holdsThePower: true, own: false, mayAdopt: true, mayDecline: true, mayReissue: false, readsTeamNotes: true };
@@ -84,6 +85,9 @@ let aiNote: () => Response;
 const asked: string[] = [];
 
 beforeEach(() => {
+  // An accept or a decline waits for Undo (lib/undoHold.ts); the suites below read what it sends, so the wait is nothing
+  // here. The Undo itself is held by its own describe at the foot of this file.
+  setUndoWaitMs(0);
   signedIn = { id: "u-ben" };
   asked.length = 0;
   answer = () => json({ proposal: served() });
@@ -107,6 +111,8 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
+  cancelUndo();
+  setUndoWaitMs(10_000);
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -607,5 +613,46 @@ describe("the two cards side by side (Rye, 9 Nov 2026)", () => {
   it("says when a proposal predates the applicant's card", async () => {
     render(<OpenProposal />);
     expect(await screen.findByText(/sent before applicants wrote their own role card/)).toBeTruthy();
+  });
+});
+
+/*
+ * A DECISION WAITS, AND UNDO STOPS IT (the lead, 11 Dec 2026: "a few seconds of Undo after a stamp-producing action").
+ * Accept and Decline send the decision letter and stamp the Gate's card, so the press waits for Undo before anything
+ * goes. The control is the same press with no Undo: it is sent once the wait ends.
+ */
+describe("accept and decline wait for Undo before anything is sent", () => {
+  const posted = (what: "adopt" | "decline") => asked.filter((a) => a === `POST /api/governance/open-proposals/${ID}/${what}`).length;
+  beforeEach(() => setUndoWaitMs(60));
+
+  it("Accept sends nothing while the bar shows, and Undo drops it", async () => {
+    answer = () => json({ proposal: served({ you: POWER }) });
+    render(<OpenProposal />);
+    fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.adopt }));
+    expect(await screen.findByText(/Accepting .+\. You have 10 seconds\./)).toBeTruthy();
+    expect(posted("adopt")).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await new Promise((r) => setTimeout(r, 120));
+    expect(posted("adopt")).toBe(0);
+  });
+
+  it("control: with no Undo, the accept is sent once the wait ends", async () => {
+    answer = () => json({ proposal: served({ you: POWER }) });
+    render(<OpenProposal />);
+    fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.adopt }));
+    expect(posted("adopt")).toBe(0);
+    await waitFor(() => expect(posted("adopt")).toBe(1));
+  });
+
+  it("Decline, after its one question, waits the same way and Undo drops it", async () => {
+    answer = () => json({ proposal: served({ you: POWER }) });
+    render(<OpenProposal />);
+    fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.decline }));
+    fireEvent.click(await screen.findByRole("button", { name: DECIDE_WORDS.declineYes }));
+    expect(await screen.findByText(/Declining .+\. You have 10 seconds\./)).toBeTruthy();
+    expect(posted("decline")).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await new Promise((r) => setTimeout(r, 120));
+    expect(posted("decline")).toBe(0);
   });
 });
