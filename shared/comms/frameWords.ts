@@ -68,6 +68,39 @@ export const FRAME_WORDS: Record<MailLanguage, FrameWords> = { en, es };
 /** The frame words for a language; English for none or one we have no words for. */
 export const frameWords = (lang: MailLanguage | null | undefined): FrameWords => FRAME_WORDS[lang ?? "en"] ?? en;
 
+// ── What a missing value reads in Spanish ───────────────────────────────────
+
+/**
+ * What a field says when the sender had no value for it, in Spanish (the English is `MergeField.fallback` in mergeFields.ts). A Spanish
+ * email must not say "Hola there," or "el the host" when a name is missing, so the one language the render decided picks the fallback as
+ * well as the words. Only fields that have a non-link fallback appear; a link fallback (`{{village.url}}/events`) is language-neutral.
+ * Terms are the site's own: "amiga o amigo" is es.po's "Hi friend:" = "Hola, amiga o amigo:"; "Gratitud" is es.po's "Gratitude"; "persona
+ * custodia" is es.po's "steward"; "miembro", "rol", "aldea", "encuentro", "resumen" as everywhere else.
+ */
+// needs-native-review: the Spanish fallbacks of the merge fields, 11 Dec 2026
+export const FALLBACKS_ES: Readonly<Record<string, string>> = {
+  "village.name": "nuestra aldea",
+  "village.tokenName": "Gratitud",
+  "village.member": "miembro",
+  "village.catalyst": "persona custodia",
+  "village.role": "rol",
+  "village.commitment": "acuerdo de membresía",
+  "person.firstName": "amiga o amigo",
+  "person.name": "amiga o amigo",
+  "gathering.title": "el encuentro",
+  "gathering.when": "la hora que aparece en la página del encuentro",
+  "gathering.hostName": "quien anfitrionó",
+  "recap.body": "Las notas de quien anfitrionó están en la página del encuentro.",
+  "path.name": "elegido",
+  "path.nextStep": "lea la página del camino y elija por dónde empezar",
+  "path.contactName": "alguien de nuestro equipo",
+  "path.rung": "un nuevo paso",
+  "letter.subject": "Noticias de {{village.name}}",
+};
+
+/** The word that joins the last two items of a list a sentence reads ("a, b or c"). */
+export const LIST_OR: Record<MailLanguage, string> = { en: "or", es: "o" };
+
 // ── Dates and clocks in Spanish ─────────────────────────────────────────────
 
 // needs-native-review: the weekday and month names and the clock words, 10 Dec 2026

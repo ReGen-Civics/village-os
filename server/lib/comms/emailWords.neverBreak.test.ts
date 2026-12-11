@@ -72,25 +72,19 @@ describe("every template key, in English and in Spanish, with no Spanish words w
 describe("the platform's Spanish table, as it stands", () => {
   it("names only keys the platform has a default for, and every entry keeps the English's fields", () => {
     for (const [key, es] of Object.entries(ES_TEMPLATES)) {
-      const en = platformTemplate(key);
+      const en = platformTemplate(key.replace("<custom>", "beekeeper"));
       expect(en, `${key} has an English default`).not.toBeNull();
       expect(translationProblems(en!, es), key).toEqual([]);
       expect(tokensOf(`${es.subject}\n${es.preheader ?? ""}\n${es.bodyMd}`), `${key} {{tokens}}`).toEqual(tokensOf(`${en!.subject}\n${en!.preheader ?? ""}\n${en!.bodyMd}`));
     }
   });
 
-  it("holds only the groups written so far: gatherings and time votes (14), the resident, steward and prosperity paths (15), new members, joining and the letters confirmation (8), 37 of 51", () => {
-    expect(Object.keys(ES_TEMPLATES).sort()).toEqual(translatedKeys());
-    expect(translatedKeys()).toHaveLength(37);
-    expect(untranslatedKeys()).toHaveLength(14);
-    // What is left: the investor path, a fork's generic path steps, the rung email, the investor packet, and letter.layout (no words of the platform's).
-    expect(untranslatedKeys().sort()).toEqual(
-      [
-        "investor.packet", "investor.thanks", "letter.layout", "path.beekeeper.check_in", "path.beekeeper.first_step", "path.beekeeper.meet_us",
-        "path.beekeeper.stories", "path.beekeeper.welcome", "path.investor.check_in", "path.investor.first_step", "path.investor.meet_us",
-        "path.investor.stories", "path.investor.welcome", "path.rung",
-      ].sort(),
-    );
+  it("holds every group: gatherings and time votes (14), the resident, steward and prosperity paths (15), new members, joining and the letters confirmation (8), the investor path, a fork's generic steps, the step-up email and the packet receipts (13): 50 of 51", () => {
+    // The table holds 50 entries (a fork's five generic steps under path.<custom>.<step>); the 51 proof keys are 46 defaults and five generic samples.
+    expect(Object.keys(ES_TEMPLATES)).toHaveLength(50);
+    expect(translatedKeys()).toHaveLength(50);
+    // What is left is letter.layout alone: three fields and no words of the platform's.
+    expect(untranslatedKeys()).toEqual(["letter.layout"]);
   });
 });
 

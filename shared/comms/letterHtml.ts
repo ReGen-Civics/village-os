@@ -333,7 +333,7 @@ export function composeEmail(input: ComposeInput): ComposedEmail {
     "village.commitment": village.words?.commitment ?? null,
     "footer.address": village.postalAddress,
   };
-  const tracker: FillTracker = newTracker();
+  const tracker: FillTracker = newTracker(decided);
   const look = emailLook(village.seed, village.character);
   const base = village.url || null;
   const image = imageFrom(village);
@@ -359,7 +359,7 @@ export function composeEmail(input: ComposeInput): ComposedEmail {
 
   // The footer's own reads go through a scratch tracker: a template that never
   // names the preferences link is not missing it, the footer carries it.
-  const footerTracker = newTracker();
+  const footerTracker = newTracker(decided);
   const lang: MailLanguage = decided;
   const why = oneLine(fill(frameWords(lang).why[whyKeyFor(input.templateKey ?? null, input.kind)], values, { mode: "text", tracker: footerTracker }).out, 300);
   const preferences = safeUrl(plainValue("links.preferences", values, footerTracker));

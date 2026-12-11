@@ -31,7 +31,7 @@
  * same catalogue.
  */
 import type { EmailKind } from "./kinds";
-import { dayEs, isSpanishLocale, whenEs } from "./frameWords";
+import { FALLBACKS_ES, LIST_OR, dayEs, isSpanishLocale, whenEs } from "./frameWords";
 
 // ── Tokens ──────────────────────────────────────────────────────────────────
 
@@ -369,9 +369,14 @@ export interface FillTracker {
   omitted: Set<string>;
   /** Tokens that name no field at all. */
   unknown: Set<string>;
+  /**
+   * The language the render DECIDED (server/lib/comms/translatedWords.ts): a fallback and the "or" of a list are written in it. Absent
+   * is English, exactly as before.
+   */
+  lang?: "en" | "es";
 }
 
-export const newTracker = (): FillTracker => ({ missing: new Set(), omitted: new Set(), unknown: new Set() });
+export const newTracker = (lang?: "en" | "es" | null): FillTracker => ({ missing: new Set(), omitted: new Set(), unknown: new Set(), ...(lang === "es" ? { lang: "es" as const } : {}) });
 
 /** True when a field has no usable value in `values`. */
 export function isMissing(key: string, values: MergeValues): boolean {
@@ -397,8 +402,9 @@ function resolve(key: string, values: MergeValues, tracker: FillTracker, depth =
   if (field.optional) tracker.omitted.add(key);
   else tracker.missing.add(key);
   if (depth >= MAX_FALLBACK_DEPTH) return { kind: "text", value: "" };
-  const fallback = field.fallback.replace(mergeTokenPattern(), (_m, inner: string) =>
-    plainOf(resolve(inner, values, tracker, depth + 1)),
+  const fallbackWords = tracker.lang === "es" ? FALLBACKS_ES[key] ?? field.fallback : field.fallback;
+  const fallback = fallbackWords.replace(mergeTokenPattern(), (_m, inner: string) =>
+    plainOf(resolve(inner, values, tracker, depth + 1), tracker.lang),
   );
   if (field.type === "url") {
     const url = safeUrl(fallback);
@@ -408,9 +414,9 @@ function resolve(key: string, values: MergeValues, tracker: FillTracker, depth =
 }
 
 /** Items joined the way a sentence would join them: "a, b or c". */
-function sentenceList(items: string[]): string {
+function sentenceList(items: string[], lang?: "en" | "es"): string {
   if (items.length <= 1) return items.join("");
-  return `${items.slice(0, -1).join(", ")} or ${items[items.length - 1]}`;
+  return `${items.slice(0, -1).join(", ")} ${LIST_OR[lang === "es" ? "es" : "en"]} ${items[items.length - 1]}`;
 }
 
 /**
@@ -438,8 +444,8 @@ export function plainFromMarkdown(md: string): string {
     .trim();
 }
 
-function plainOf(r: Resolved): string {
-  if (r.kind === "links") return sentenceList(r.value.map((l) => l.label));
+function plainOf(r: Resolved, lang?: "en" | "es"): string {
+  if (r.kind === "links") return sentenceList(r.value.map((l) => l.label), lang);
   if (r.kind === "markdown") return plainFromMarkdown(r.value);
   return r.value;
 }
@@ -464,18 +470,18 @@ export interface FillResult {
   unknown: string[];
 }
 
-function inlineHtml(r: Resolved, linkStyle: string): string {
+function inlineHtml(r: Resolved, linkStyle: string, lang?: "en" | "es"): string {
   const style = linkStyle ? ` style="${escapeHtml(linkStyle)}"` : "";
   if (r.kind === "url") return `<a href="${escapeHtml(r.value)}"${style}>${escapeHtml(r.value)}</a>`;
   if (r.kind === "links") {
-    return sentenceList(r.value.map((l) => `<a href="${escapeHtml(l.href)}"${style}>${escapeHtml(l.label)}</a>`));
+    return sentenceList(r.value.map((l) => `<a href="${escapeHtml(l.href)}"${style}>${escapeHtml(l.label)}</a>`), lang);
   }
-  return escapeHtml(plainOf(r));
+  return escapeHtml(plainOf(r, lang));
 }
 
-function inlineText(r: Resolved): string {
-  if (r.kind === "links") return sentenceList(r.value.map((l) => `${l.label} (${l.href})`));
-  return plainOf(r);
+function inlineText(r: Resolved, lang?: "en" | "es"): string {
+  if (r.kind === "links") return sentenceList(r.value.map((l) => `${l.label} (${l.href})`), lang);
+  return plainOf(r, lang);
 }
 
 /**
@@ -491,7 +497,7 @@ export function fill(template: string, values: MergeValues, opts: FillOptions): 
   const tracker = opts.tracker ?? newTracker();
   const out = String(template ?? "").replace(mergeTokenPattern(), (_m, key: string) => {
     const r = resolve(key, values, tracker);
-    return opts.mode === "html" ? inlineHtml(r, opts.linkStyle ?? "") : inlineText(r);
+    return opts.mode === "html" ? inlineHtml(r, opts.linkStyle ?? "", tracker.lang) : inlineText(r, tracker.lang);
   });
   return { out, missing: Array.from(tracker.missing), omitted: Array.from(tracker.omitted), unknown: Array.from(tracker.unknown) };
 }
@@ -508,7 +514,7 @@ export function resolveLink(raw: string, values: MergeValues, base: string | nul
   const s = String(raw ?? "").trim();
   const mailto = /^mailto:/i.test(s);
   const filled = s.replace(mergeTokenPattern(), (_m, key: string, offset: number) => {
-    const plain = plainOf(resolve(key, values, tracker));
+    const plain = plainOf(resolve(key, values, tracker), tracker.lang);
     return offset === 0 || mailto ? plain.trim() : encodeURIComponent(plain);
   });
   return safeUrl(filled, base);
@@ -516,7 +522,7 @@ export function resolveLink(raw: string, values: MergeValues, base: string | nul
 
 /** One field's value as plain words, its fallback when it has none. For attributes and subject lines. */
 export function plainValue(key: string, values: MergeValues, tracker: FillTracker): string {
-  return plainOf(resolve(key, values, tracker));
+  return plainOf(resolve(key, values, tracker), tracker.lang);
 }
 
 /**
