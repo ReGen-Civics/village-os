@@ -35,7 +35,7 @@ import type { EmailVillage } from "../../../shared/comms/letterHtml";
 import { FRAME_WORDS } from "../../../shared/comms/frameWords";
 import { gatheringWhen, gatheringWhenBoth, kindForTemplate, localizedValue, sampleValues, type MergeValues } from "../../../shared/comms/mergeFields";
 import { weeklyLabel } from "../../../shared/comms/timePoll";
-import type { TemplateTranslation } from "../../../shared/comms/defaults/templatesEs";
+import { ES_TEMPLATES, type TemplateTranslation } from "../../../shared/comms/defaults/templatesEs";
 import type { TranslationLookup } from "./translatedWords";
 import { renderTemplate, type RenderContext, type RenderedEmail } from "./render";
 
@@ -375,6 +375,58 @@ export function spanishFrameDifferences(actual: SpanishFrameHashes, recorded: Sp
   if (actual.frame !== recorded.frame) out.push("the Spanish frame table");
   for (const k of Object.keys({ ...actual.villageRows, ...recorded.villageRows }).sort()) {
     if (actual.villageRows[k]?.out !== recorded.villageRows[k]?.out) out.push(`village row ${k}`);
+  }
+  return out;
+}
+
+// ── The platform's real Spanish (the email-words work, PR 3) ────────────────
+
+/** The template keys that have platform Spanish today, sorted: the ones a Spanish reader gets in Spanish. */
+export const translatedKeys = (): string[] => Object.keys(ES_TEMPLATES).sort();
+
+/** The keys with no platform Spanish yet. */
+export const untranslatedKeys = (): string[] => proofKeys().filter((k) => !Object.prototype.hasOwnProperty.call(ES_TEMPLATES, k));
+
+/** Render for a Spanish reader through the platform's OWN table (no stub), with the times in both languages. */
+export async function renderSpanish(
+  key: string,
+  rows: Readonly<Record<string, ProofRow>> = {},
+  village: EmailVillage = PROOF_VILLAGE,
+  lang: "en" | "es" = "es",
+): Promise<RenderedEmail> {
+  const pool = standInPool(rows);
+  return renderTemplate(key, spanishProofValues(village), { getPool: () => pool, village, now: PROOF_NOW, lang });
+}
+
+export interface SpanishWordsHashes {
+  note: string;
+  /** Per translated template: the Spanish words themselves, and what a Spanish reader gets (the whole output, and the footer alone). */
+  templates: Record<string, { words: string; es: string; footer: string }>;
+}
+
+/** What a Spanish reader gets from every template that has platform Spanish. Grows by a group in each part of the work; earlier entries never move. */
+export async function spanishWordsHashes(): Promise<SpanishWordsHashes> {
+  const templates: SpanishWordsHashes["templates"] = {};
+  for (const key of translatedKeys()) {
+    const email = await renderSpanish(key);
+    templates[key] = { words: sha(JSON.stringify(ES_TEMPLATES[key])), es: sha(outputOf(email)), footer: sha(footerOf(email)) };
+  }
+  return {
+    note:
+      "SHA-256 of the platform's Spanish words for each translated default email, and of what a Spanish-language reader gets from it through the real render path (the whole output with times in both languages resolved to Spanish, and the footer alone). One entry per translated template; each part of the email-words work adds its group and never moves an earlier entry (a pull request that changes a Spanish word says which and why). The English a reader gets is emailWords.english.hashes.json, unchanged. Written by server/lib/comms/emailWordsProof.ts, read by emailWords.spanishWords.test.ts. Every Spanish word is needs-native-review.",
+    templates,
+  };
+}
+
+/** Every name whose Spanish hash differs from the recorded one, or is missing from either side. */
+export function spanishWordsDifferences(actual: SpanishWordsHashes, recorded: SpanishWordsHashes): string[] {
+  const out: string[] = [];
+  const keys = new Set([...Object.keys(actual.templates), ...Object.keys(recorded.templates)]);
+  for (const k of Array.from(keys).sort()) {
+    const a = actual.templates[k];
+    const r = recorded.templates[k];
+    if (!a || !r) out.push(`${k}: ${a ? "not in the fixture" : "no longer translated"}`);
+    else for (const part of ["words", "es", "footer"] as const) if (a[part] !== r[part]) out.push(`${k}: ${part}`);
   }
   return out;
 }

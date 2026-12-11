@@ -14,6 +14,8 @@ import {
   renderWithStub,
   stubSpanish,
   spanishProofValues,
+  translatedKeys,
+  untranslatedKeys,
 } from "./emailWordsProof";
 import type { TranslationLookup } from "./translatedWords";
 
@@ -30,8 +32,8 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("every template key, in English and in Spanish, with no Spanish words written", () => {
   for (const lang of LANGS) {
-    it(`renders in ${lang}: never empty, never throws, the English default words are what is sent`, async () => {
-      for (const key of proofKeys()) {
+    it(`renders in ${lang}: never empty, never throws, the English default words are what is sent where there is no Spanish`, async () => {
+      for (const key of lang === "es" ? untranslatedKeys() : proofKeys()) {
         const email = await renderProof(key, {}, PROOF_VILLAGE, { lang });
         const english = await renderProof(key);
         expect(email.subject.trim().length, `${key} (${lang}) subject`).toBeGreaterThan(0);
@@ -43,7 +45,7 @@ describe("every template key, in English and in Spanish, with no Spanish words w
     });
 
     it(`carries the postal address, the why line and the preferences link in ${lang}, in text and in HTML`, async () => {
-      for (const key of proofKeys()) {
+      for (const key of lang === "es" ? untranslatedKeys() : proofKeys()) {
         const email = await renderProof(key, {}, PROOF_VILLAGE, { lang });
         // With no Spanish body the frame is English for both readers (the email is not half translated).
         const why = frameWords("en").why[whyKeyFor(key, kindForTemplate(key))].replace("{{village.name}}", PROOF_VILLAGE.name);
@@ -77,8 +79,10 @@ describe("the platform's Spanish table, as it stands", () => {
     }
   });
 
-  it("is empty today, so no recipient sees any Spanish yet", () => {
-    expect(Object.keys(ES_TEMPLATES)).toEqual([]);
+  it("holds only the groups written so far: group 1, the gathering and time-vote emails (14 of 51)", () => {
+    expect(Object.keys(ES_TEMPLATES).sort()).toEqual(translatedKeys());
+    expect(translatedKeys()).toHaveLength(14);
+    expect(untranslatedKeys()).toHaveLength(37);
   });
 });
 

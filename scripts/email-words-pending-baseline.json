@@ -1,19 +1,8 @@
 {
  "note": "English-only text a recipient reads in an email, held per file as `entry: count`, where an entry is the first 48 characters of a string the email-words reader (scripts/lib/emailWords.mjs) finds in a file that scripts/email-words-scope.json lists as recipient-facing, or a default template key or footer reason line with no Spanish (the two tables). This list only ever shrinks: new email text goes through the recipient's language, and an entry that gets Spanish leaves the list. server/lib/comms/emailWords.gate.test.ts fails on a new English-only literal, on a new email producer on no list, and on an entry that no longer matches the source. scripts/check-ratchet-baselines.mjs fails a number that rises. Written by scripts/email-words-pending.ts --update.",
- "total": 241,
+ "total": 227,
  "files": {
   "(default templates)": {
-   "gathering.cancelled": 1,
-   "gathering.changed": 1,
-   "gathering.confirm": 1,
-   "gathering.guest_confirm": 1,
-   "gathering.host_nudge": 1,
-   "gathering.promoted": 1,
-   "gathering.recap_came": 1,
-   "gathering.recap_missed": 1,
-   "gathering.reminder_day": 1,
-   "gathering.reminder_soon": 1,
-   "gathering.waitlisted": 1,
    "investor.packet": 1,
    "investor.thanks": 1,
    "joining.check_in": 1,
@@ -50,10 +39,7 @@
    "path.steward.first_step": 1,
    "path.steward.meet_us": 1,
    "path.steward.stories": 1,
-   "path.steward.welcome": 1,
-   "poll.invite": 1,
-   "poll.locked": 1,
-   "poll.moved": 1
+   "path.steward.welcome": 1
   },
   "server/lib/comms/actions.ts": {
    "If you did not ask for this, close this page. No": 1,
