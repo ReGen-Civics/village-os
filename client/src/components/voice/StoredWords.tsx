@@ -72,11 +72,13 @@ export interface StoredWordsProps {
   on: boolean;
   /** How to post: the member sign-in on the deciders' page, the desk's own on Admin. */
   poster: (href: string) => Promise<Response>;
-  /** "In English": present only where this reader may ask for an English version (the gate's card, an admin's). */
+  /** "In English": present only where this reader may ask for an English version (the gate's card, the deciders' page). */
   englishPoster?: () => Promise<Response>;
+  /** Told when words are written down here, so the slot stops saying they are not. */
+  onWritten?: () => void;
 }
 
-export default function StoredWords({ href, written: first, on, poster, englishPoster }: StoredWordsProps) {
+export default function StoredWords({ href, written: first, on, poster, englishPoster, onWritten }: StoredWordsProps) {
   const { t, i18n } = useLingui();
   const [written, setWritten] = useState<WrittenWords | null>(first ?? null);
   const [busy, setBusy] = useState(false);
@@ -112,7 +114,10 @@ export default function StoredWords({ href, written: first, on, poster, englishP
       const res = await poster(href);
       const data = await res.json().catch(() => ({}));
       if (!res.ok) return setSaid(refusalWords(typeof data?.error === "string" ? data.error : STORED_TRANSCRIBE_WORDS.unavailable, i18n));
-      if (data?.written && typeof data.written.text === "string") setWritten(data.written as WrittenWords);
+      if (data?.written && typeof data.written.text === "string") {
+        setWritten(data.written as WrittenWords);
+        onWritten?.();
+      }
       else setSaid(refusalWords(STORED_TRANSCRIBE_WORDS.heardNothing, i18n));
     } catch {
       setSaid(refusalWords(STORED_TRANSCRIBE_WORDS.unavailable, i18n));

@@ -30,20 +30,25 @@ import { VOICE_WORDS, voiceLength, type WrittenWords } from "@shared/voiceNotes"
 const StoredWordsLazy = lazy(() => import("./StoredWords"));
 export function StoredWordsSlot(p: { href: string; written?: WrittenWords | null; on: boolean; poster: (href: string) => Promise<Response>; /** "In English", where this reader may ask for it (StoredWords.tsx). */ englishPoster?: () => Promise<Response> }) {
   const { t } = useLingui();
+  // Written down here, by a press on this page: the line below no longer holds (Rye's screenshot, 11 Dec 2026, showed
+  // "not written down" above the transcript the press had just written).
+  const [writtenHere, setWrittenHere] = useState(false);
   const words = p.on || p.written ? (
     <Suspense fallback={null}>
-      <StoredWordsLazy {...p} />
+      <StoredWordsLazy {...p} onWritten={() => setWrittenHere(true)} />
     </Suspense>
   ) : null;
-  if (p.written) return words;
   // A recording with no written words says so, once and plainly, under its player, whatever the reason (writing down is
   // off, nobody has pressed it, or it failed): so a person reading the application is never left wondering whether
   // something is missing. People listen to a note themselves (the founder, 28 Nov); a note without words is not an error.
+  // One shape whatever is written: a different shape would mount the words anew and lose what a press just wrote.
   return (
     <>
-      <p className="text-sm text-muted-foreground" data-voice-no-words="">
-        {t({ message: "The words of this recording are not written down. You can listen to it here.", context: "voice note without written words, said under its player" })}
-      </p>
+      {p.written || writtenHere ? null : (
+        <p className="text-sm text-muted-foreground" data-voice-no-words="">
+          {t({ message: "The words of this recording are not written down. You can listen to it here.", context: "voice note without written words, said under its player" })}
+        </p>
+      )}
       {words}
     </>
   );
@@ -155,7 +160,7 @@ export function VoiceHeard({ voice }: { voice: ServedVoice | null | undefined })
             <li key={note.id} className="grid gap-2 rounded-xl border border-border bg-muted p-3" data-voice-note={note.id}>
               <span className="text-sm font-semibold text-foreground">{t({ message: `Recording ${i + 1}`, context: "voice note, deciders" })}</span>
               <PlayVoice href={note.href} seconds={note.seconds} label={t({ message: `Recording ${i + 1}`, context: "voice note, deciders" })} />
-              <StoredWordsSlot href={`${note.href}/transcribe`} written={voice.written?.[note.id]} on={!!voice.transcribeOn} poster={postAsMember} />
+              <StoredWordsSlot href={`${note.href}/transcribe`} written={voice.written?.[note.id]} on={!!voice.transcribeOn} poster={postAsMember} englishPoster={voice.transcribeOn ? () => postAsMember(`${note.href}/english`) : undefined} />
             </li>
           ))}
         </ul>
@@ -173,7 +178,7 @@ export function VoiceHeard({ voice }: { voice: ServedVoice | null | undefined })
               <span className="text-sm font-semibold text-foreground">{c.label}</span>
               <PlayVoice href={c.href} seconds={c.seconds} label={c.label} />
               {c.words && <p className="whitespace-pre-line break-words text-sm text-muted-foreground">{c.words}</p>}
-              <StoredWordsSlot href={`${c.href}/transcribe`} written={voice.written?.[c.id]} on={!!voice.transcribeOn} poster={postAsMember} />
+              <StoredWordsSlot href={`${c.href}/transcribe`} written={voice.written?.[c.id]} on={!!voice.transcribeOn} poster={postAsMember} englishPoster={voice.transcribeOn ? () => postAsMember(`${c.href}/english`) : undefined} />
             </li>
           ))}
         </ul>
