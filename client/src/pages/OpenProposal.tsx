@@ -77,6 +77,8 @@ import GrowingTextField from "@/components/form/GrowingTextField";
 import TeamNotes, { type TeamNotesClasses } from "@/components/openProposal/TeamNotes";
 import FactualNote, { type FactualNoteClasses } from "@/components/openProposal/FactualNote";
 import { noteLetterAnswer } from "@/lib/letterAnswers";
+import { holdUndo } from "@/lib/undoHold";
+import UndoBar from "@/components/UndoBar";
 
 /** The team's notes in the member look (4b): the same box as the Gate's card, in this page's own classes. */
 const NOTES: TeamNotesClasses = {
@@ -419,8 +421,28 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
   /** A founding application: our review comes before the conversations, and it applies for one role (Phase A). */
   const founding = !!p && (!!p.review || !!p.founding);
 
+  /*
+   * A DECISION WAITS TEN SECONDS, AND UNDO STOPS IT (the lead, 11 Dec 2026: "a few seconds of Undo after a
+   * stamp-producing action"). Accepting or declining sends the decision letter and stamps the Gate's card, so the press
+   * is held (lib/undoHold.ts): nothing is sent until the wait ends, and Undo, or leaving the page, drops it. One subject,
+   * so pressing again replaces the press still waiting.
+   */
+  const decideHeld = (kind: "adopt" | "decline", run: () => void) => {
+    if (!p) return;
+    const who = p.agent ? p.agent.name : (p.proposer ?? t({ message: "this proposal", context: "open proposal: the undo line when the proposer has no name" }));
+    holdUndo(
+      kind === "adopt"
+        ? t({ message: `Accepting ${who}.`, context: "open proposal: the undo line while an accept waits, before its letter goes" })
+        : t({ message: `Declining ${who}.`, context: "open proposal: the undo line while a decline waits, before its letter goes" }),
+      run,
+      `decide:${p.id}`,
+    );
+  };
+
   return (
     <Frame><div className={bare ? undefined : `${WORLD}`}>
+      {/* The page's own Undo bar; inside the Gate the garden's header draws it (Admin.tsx). */}
+      {bare ? null : <UndoBar world="sheet-night" />}
       <div className={`container max-w-3xl px-4 py-8${side ? " lg:max-w-6xl" : ""}`}>
         {back}
         {state === "loading" && (
@@ -712,7 +734,10 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                             type="button"
                             disabled={busy || adoptWaits}
                             aria-describedby={p.beforeAdopt && (p.beforeAdopt.conversations.length || p.beforeAdopt.seatsFull.length) ? "op-before-adopt" : undefined}
-                            onClick={() => void act(`${base(p.id)}/adopt`, { ...(knowsOpenTalks ? { confirmOpenTalks: true } : {}), ...(forASeat ? { whenASeatOpens: true } : {}), ...(anyway ? { confirmSkipped: true } : {}), ...(aboveLimit ? { confirmOverLimit: true } : {}), ...(buddy ? { buddyUserId: buddy } : {}) }, true)}
+                            onClick={() => {
+                              const body = { ...(knowsOpenTalks ? { confirmOpenTalks: true } : {}), ...(forASeat ? { whenASeatOpens: true } : {}), ...(anyway ? { confirmSkipped: true } : {}), ...(aboveLimit ? { confirmOverLimit: true } : {}), ...(buddy ? { buddyUserId: buddy } : {}) };
+                              decideHeld("adopt", () => void act(`${base(p.id)}/adopt`, body, true));
+                            }}
                             // One gold act on the page (QA round 2): before Agreement, adopting is not the act, so it stays plain.
                             className={stage === null || stage === "agreement" ? PRIMARY : SECONDARY}
                             data-adopt-gold={stage === null || stage === "agreement" ? "" : undefined}
@@ -748,7 +773,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                             disabled={busy}
                             onClick={() => {
                               setDeclining(false);
-                              void act(`${base(p.id)}/decline`, undefined, true);
+                              decideHeld("decline", () => void act(`${base(p.id)}/decline`, undefined, true));
                             }}
                             className="inline-flex min-h-[44px] items-center rounded-lg bg-destructive px-4 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                           >

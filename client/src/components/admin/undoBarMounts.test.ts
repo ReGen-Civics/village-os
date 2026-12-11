@@ -41,13 +41,18 @@ const BAR_FOR: Record<string, string> = {
   "components/admin/hall/HallFormCard.tsx": "pages/Admin.tsx",
   // The Gate's board is a garden place too, drawn in the same shell (FormActs.tsx: the forms desk's acts on a card).
   "components/admin/gate/FormActs.tsx": "pages/Admin.tsx",
+  // The Gate board's Decided section: Remove and Bring back wait under the same bar (the lead, 11 Dec 2026).
+  "components/admin/gate/DecidedSection.tsx": "pages/Admin.tsx",
+  // An application's decide panel (accept, decline): the member route draws its own bar; inside the Gate (`bare`) the
+  // garden's header draws it.
+  "pages/OpenProposal.tsx": "pages/OpenProposal.tsx",
   // The member's list, on the profile. The card draws its own.
   "components/yourList/YourListCard.tsx": "components/yourList/YourListCard.tsx",
 };
 
 const callers = shipped(SRC)
   .map(rel)
-  .filter((file) => file !== "components/admin/adminUndo.ts" && /\bholdUndo\(/.test(code(read(file))));
+  .filter((file) => file !== "components/admin/adminUndo.ts" && file !== "lib/undoHold.ts" && /\bholdUndo\(/.test(code(read(file))));
 
 describe("the Undo bar is drawn wherever holdUndo is used", () => {
   it("finds the callers (a scan that found none would pass everything)", () => {

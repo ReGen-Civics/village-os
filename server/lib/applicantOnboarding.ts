@@ -715,9 +715,9 @@ export function placingWords(carrying: readonly string[], welcome: string | null
   return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
 }
 
-export async function stagesOf(deps: Pick<ReviewDeps, "getPool">, refs: readonly string[]): Promise<Map<string, Pick<Track, "now" | "who" | "next">>> {
+export async function stagesOf(deps: Pick<ReviewDeps, "getPool">, refs: readonly string[]): Promise<Map<string, Pick<Track, "now" | "who" | "next" | "primary">>> {
   const pool = deps.getPool();
-  const out = new Map<string, Pick<Track, "now" | "who" | "next">>();
+  const out = new Map<string, Pick<Track, "now" | "who" | "next" | "primary">>();
   const follow = await repo.followUpsOf(pool, refs);
   const followRole = stringVar(FOLLOWUP_ROLE_VARIABLE).trim();
   const finalRole = stringVar(FINAL_CALL_ROLE_VARIABLE).trim();
@@ -744,7 +744,7 @@ export async function stagesOf(deps: Pick<ReviewDeps, "getPool">, refs: readonly
       },
       roles,
     );
-    out.set(ref, { now: t.now, who: t.who, next: t.next });
+    out.set(ref, { now: t.now, who: t.who, next: t.next, primary: t.primary });
   }
   return out;
 }

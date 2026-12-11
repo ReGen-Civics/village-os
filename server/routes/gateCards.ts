@@ -7,6 +7,8 @@
  *   POST   /api/admin/gate-cards/:ref/comments            { body }
  *   DELETE /api/admin/gate-cards/:ref/comments/:id        the writer removes their own
  *   GET    /api/admin/gate-cards/inbound                  the forms on the Questions, Joining and Investors tabs
+ *   GET    /api/admin/gate-cards/decided                  the decided proposals: stamp, who decided, the letter, archived
+ *   POST   /api/admin/gate-cards/archive                  { refs, archived }: put decided cards away from the board, or back
  *
  * A FORM'S CARD (the lead, 30 Nov 2026; shared/gateInbound.ts) is `sub-<id>` and has the same tools: votes, comments
  * and the story. Questions and Joining are read by the board's own readers; Investors by admins and founders only, so
@@ -39,6 +41,10 @@ import { seraTaskIdFrom } from "../../shared/submissionHandling";
 import { listInbound, readInbound, type InboundRow } from "../repos/gateInbound";
 import { submissionStatusNotice } from "../lib/submissionNotices";
 import { voiceViewerOf } from "../lib/voiceForViewer";
+import * as board from "../repos/gateBoard";
+import { archiveRefsOf, letterStateOf, type DecidedCard, type DecidedRead, type LatestStep } from "../../shared/gateBoard";
+import { decideRule } from "../lib/openProposalDecide";
+import { adoptRefusal } from "../../shared/seatApplications";
 
 export interface GateCardsDeps {
   getPool(): Pool;
@@ -50,6 +56,8 @@ export interface GateCardsDeps {
   isApplicant(ref: string, userId: string): Promise<boolean>;
   /** A member's name, for the first name a comment is signed with. */
   nameOf(userId: string): Promise<string | null>;
+  /** The roles on offer, as the desk names them (`Name (Circle)`), for a decided card's roles. */
+  roleFacts?: () => Promise<Array<{ id: string; name: string; circle: string; futureVenture?: boolean }>>;
   now?: () => Date;
 }
 
@@ -62,6 +70,9 @@ export const GATE_CARD_WORDS = {
   vote: "Say up, down or none.",
   role: "Say which of the roles this application is for the vote is about.",
   comment: "Write a comment of up to 2000 characters.",
+  archiveRefs: "Say which decided cards, up to 100.",
+  archiveWho: "Removing a card from the board is for the people who accept or decline proposals.",
+  archiveOpen: "Only a decided card can be removed from the board. This one is still in review.",
 } as const;
 
 export function registerGateCards(app: Express, deps: GateCardsDeps): void {
@@ -141,7 +152,7 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     const pool = deps.getPool();
     const onTeam = who.welcomer || (await applicationDeciders(deps)).includes(who.id);
     const totals = seesVoteTotals(onTeam);
-    const [kept, comments, steps, flagged] = await Promise.all([repo.keptVotes(pool), repo.commentCounts(pool), repo.lastStepTimes(pool), repo.calendarFlags(pool)]);
+    const [kept, comments, steps, flagged, latestRows] = await Promise.all([repo.keptVotes(pool), repo.commentCounts(pool), repo.lastStepTimes(pool), repo.calendarFlags(pool), board.latestSteps(pool)]);
     // A VOTE IS FOR ONE ROLE APPLICATION (0464): each role someone voted on by role has its own votes; every other role,
     // and a card that names none, counts the votes from before (shared/gateCards.ts `roleVotesOf`).
     const byRole = roleVotesOf(kept.before, kept.byRole);
@@ -188,7 +199,10 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
       const known = list.filter((f): f is CalendarFlag => (CALENDAR_FLAGS as readonly string[]).includes(f));
       if (known.length) calendarFlags[ref] = known;
     }
-    const body: GateCardsRead = { totals, cards, lastStep, calendarFlags };
+    // Each card's latest step by kind (the lead, 11 Dec 2026): the status line's "First reply sent · 2 days ago".
+    const latest: Record<string, LatestStep> = {};
+    for (const [ref, l] of Array.from(latestRows)) latest[ref] = { kind: l.kind, at: l.at.toISOString() };
+    const body: GateCardsRead = { totals, cards, lastStep, calendarFlags, latest };
     res.set("Cache-Control", "private, no-store").json(body);
   });
 
@@ -231,6 +245,63 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
     const mayMove = await deps.guardCapability(req, quiet, "intake.moderate");
     // Whether the form's own page (the forms desk, an admin's today) opens for this reader: an admin or a founder.
     res.set("Cache-Control", "private, no-store").json({ tabs, mayMove, mayOpen: who.admin });
+  });
+
+  /** Whether this person may decide applications (the decide routes' own rule), so may remove decided cards. */
+  async function mayDecide(userId: string): Promise<boolean> {
+    return adoptRefusal(await decideRule(deps), userId, "") === null;
+  }
+
+  /*
+   * THE DECIDED CARDS (the lead, 11 Dec 2026): every proposal that was on the board and is decided, with its stamp
+   * (Accepted, Declined, Withdrawn), when and who decided, whether the decision letter has gone, and whether it is
+   * archived from the board view. The board's own readers; a name the 90-day removal took stays absent.
+   */
+  app.get(`${BASE}/decided`, async (req, res) => {
+    const who = await reader(req, res);
+    if (!who) return;
+    const pool = deps.getPool();
+    const [rows, archive, roles, mayRemove] = await Promise.all([board.decidedProposals(pool), board.readArchive(pool), deps.roleFacts ? deps.roleFacts().catch(() => []) : Promise.resolve([]), mayDecide(who.id)]);
+    const letters = await board.decisionLetterStatuses(pool, rows);
+    const roleOf = new Map(roles.map((r) => [r.id, r]));
+    const firstNames = new Map<string, string | null>();
+    for (const id of Array.from(new Set(rows.map((r) => r.actorUserId).filter((x): x is string => !!x)))) firstNames.set(id, String((await deps.nameOf(id)) ?? "").trim().split(/\s+/)[0] || null);
+    const cards: DecidedCard[] = rows.map((r) => ({
+      ref: r.ref,
+      name: r.name,
+      roles: r.roleIds.map((id) => {
+        const f = roleOf.get(id);
+        return { roleId: id, name: f ? `${f.name} (${f.circle})` : null, ...(f?.futureVenture ? { futureVenture: true as const } : {}) };
+      }),
+      outcome: r.outcome,
+      decidedAt: r.decidedAt ? r.decidedAt.toISOString() : null,
+      decidedBy: r.byApplicant ? "applicant" : r.actorUserId ? (firstNames.get(r.actorUserId) ?? null) : null,
+      letter: letterStateOf(letters.get(r.ref) ?? [], r.hasAddress),
+      archived: archive[r.ref] ?? null,
+    }));
+    const body: DecidedRead = { cards, mayRemove };
+    res.set("Cache-Control", "private, no-store").json(body);
+  });
+
+  /*
+   * REMOVE FROM THE BOARD, one or many (the lead, 11 Dec 2026). It ARCHIVES: the card leaves the board view and the
+   * record stays whole (no proposal, step, vote, comment or letter is touched; erasure has its own rules and the 90-day
+   * name removal). `archived: false` brings cards back. Decided cards only, and only for whoever may decide.
+   */
+  app.post(`${BASE}/archive`, async (req, res) => {
+    const who = await reader(req, res);
+    if (!who) return;
+    if (await deps.overLimit(`gate-cards-archive:${who.id}`, 60, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    const refs = archiveRefsOf(req.body?.refs);
+    if (!refs) return res.status(400).json({ error: "refs", message: GATE_CARD_WORDS.archiveRefs });
+    if (!(await mayDecide(who.id))) return res.status(403).json({ error: "not_a_decider", message: GATE_CARD_WORDS.archiveWho });
+    const pool = deps.getPool();
+    // A write through the connector is refused by the applicant door's guard above, so this is a person's press.
+    const decided = await board.decidedAmong(pool, refs);
+    if (refs.some((r) => !decided.has(r))) return res.status(409).json({ error: "not_decided", message: GATE_CARD_WORDS.archiveOpen });
+    const archived = req.body?.archived !== false;
+    const changed = await board.setArchived(pool, refs, archived, who.id, now());
+    res.json({ success: true, archived, changed });
   });
 
   app.post(`${BASE}/:ref/vote`, async (req, res) => {

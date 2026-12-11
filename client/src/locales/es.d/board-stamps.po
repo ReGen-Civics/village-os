@@ -1,0 +1,418 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, Decided: nothing archived"
+msgid "Nothing is archived."
+msgstr "No hay nada archivado."
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the next act after who does it"
+msgid "the conversation"
+msgstr "la conversación"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, Decided: confirm bringing cards back"
+msgid "Bring back {n}"
+msgstr "Devolver {n}"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "Letter sent"
+msgstr "Carta enviada"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, Decided: the filter that shows the cards removed from the board"
+msgid "Archived ({archivedCount})"
+msgstr "Archivadas ({archivedCount})"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, Decided: keep the cards where they are"
+msgid "Keep them"
+msgstr "Dejarlas"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, the decision stamp"
+msgid "Withdrawn"
+msgstr "Retirada"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, Decided: a card whose name the 90-day removal took"
+msgid "Name removed"
+msgstr "Nombre borrado"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "Booking cancelled"
+msgstr "Reserva cancelada"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, Decided: the one question before a remove, naming the count"
+msgid "Remove {n} decided from the board? Their records stay whole, and Archived brings them back."
+msgstr "¿Quitar {n} decididas del tablero? Sus registros se conservan completos, y Archivadas las trae de vuelta."
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "Reference claimed"
+msgstr "Referencia asignada"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/pages/OpenProposal.tsx
+msgctxt "open proposal: the undo line while a decline waits, before its letter goes"
+msgid "Declining {who}."
+msgstr "Declinando a {who}."
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "Put to the village"
+msgstr "Llevada a la votación de la aldea"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "Review started"
+msgstr "Revisión iniciada"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, the count line: cards still in review"
+msgid "{0} in review"
+msgstr "{0} en revisión"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the next act after who does it"
+msgid "follow up the references"
+msgstr "seguir las referencias"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "Conversations done"
+msgstr "Conversaciones hechas"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, Decided: the one question before bringing cards back"
+msgid "Bring {n} back to the board?"
+msgstr "¿Devolver {n} al tablero?"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "First reply sent"
+msgstr "Primera respuesta enviada"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "Invitation sent"
+msgstr "Invitación enviada"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the next act after who does it"
+msgid "accept or decline"
+msgstr "aceptar o declinar"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "Conversation booked"
+msgstr "Conversación agendada"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line: the card has waited on the village longer than a week"
+msgid "Waiting {days} days, more than {LATE_AFTER_DAYS}"
+msgstr "Esperando {days} días, más de {LATE_AFTER_DAYS}"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, Decided: confirm the remove"
+msgid "Remove {n}"
+msgstr "Quitar {n}"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/pages/OpenProposal.tsx
+msgctxt "open proposal: the undo line when the proposer has no name"
+msgid "this proposal"
+msgstr "esta propuesta"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the next act after who does it"
+msgid "add the final conversation"
+msgstr "añadir la conversación final"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the next act after who does it"
+msgid "first reply"
+msgstr "primera respuesta"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step: the application arrived"
+msgid "Received"
+msgstr "Recibida"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line: who acts next, then what they do"
+msgid "Next: {actor}, {what}"
+msgstr "Sigue: {actor}, {what}"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "Decided"
+msgstr "Decidida"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "Invitation made again"
+msgstr "Invitación hecha de nuevo"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, Decided: a decision whose letter has not gone yet, so the card is not stamped"
+msgid "{0}. Letter not sent yet."
+msgstr "{0}. La carta aún no se ha enviado."
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, Decided: the undo line while a bring back waits"
+msgid "Bringing {count} back to the board."
+msgstr "Devolviendo {count} al tablero."
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "First cycle"
+msgstr "Primer ciclo"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, the decision stamp: who decided, for a withdrawal"
+msgid "by the applicant"
+msgstr "por la persona solicitante"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step: the circle's consent round opened"
+msgid "The circle was asked"
+msgstr "Se consultó al círculo"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, the count line: cards whose next act is the reader's"
+msgid "{0} your move"
+msgstr "{0} le tocan a usted"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, Decided: a remove or bring back that failed"
+msgid "That did not go through. The cards are where they were."
+msgstr "No se pudo hacer. Las tarjetas siguen donde estaban."
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "Shortlist answered"
+msgstr "Preselección respondida"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, Decided: archive the chosen decided cards from the board"
+msgid "Remove selected ({n})"
+msgstr "Quitar seleccionadas ({n})"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, the decision stamp"
+msgid "Declined"
+msgstr "Declinada"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the next act after who does it"
+msgid "shortlist or not"
+msgstr "preseleccionar o no"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "References given"
+msgstr "Referencias entregadas"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, the count line: decided cards still on the board"
+msgid "{0} decided"
+msgstr "{0} decididas"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, Decided: every decided card is archived"
+msgid "Every decided card is archived."
+msgstr "Todas las tarjetas decididas están archivadas."
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "References asked for"
+msgstr "Referencias solicitadas"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the next act after who does it"
+msgid "welcome them"
+msgstr "darle la bienvenida"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, Decided: the undo line while a remove waits"
+msgid "Removing {count} from the board."
+msgstr "Quitando {count} del tablero."
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "Shortlist reopened"
+msgstr "Preselección reabierta"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the next act after who does it"
+msgid "read the application"
+msgstr "leer la solicitud"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "Sent to the circle"
+msgstr "Enviada al círculo"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "Wrote to them"
+msgstr "Se le escribió"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the next act after who does it: the applicant's part"
+msgid "references and a time to talk"
+msgstr "referencias y una hora para conversar"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the next act after who does it"
+msgid "the final conversation"
+msgstr "la conversación final"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, Decided: the box that chooses a card to remove or bring back"
+msgid "Choose {first}'s card"
+msgstr "Elegir la tarjeta de {first}"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the reader acts next"
+msgid "you"
+msgstr "usted"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line: who acts next"
+msgid "Next: {actor}"
+msgstr "Sigue: {actor}"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/pages/OpenProposal.tsx
+msgctxt "open proposal: the undo line while an accept waits, before its letter goes"
+msgid "Accepting {who}."
+msgstr "Aceptando a {who}."
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, Decided: a card removed from the board view"
+msgid "Archived. The record is kept."
+msgstr "Archivada. El registro se conserva."
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "Cleared"
+msgstr "Borrada"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "Start now"
+msgstr "Empezar ya"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "Not invited"
+msgstr "No invitada"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, the decision stamp: who decided, a first name"
+msgid "by {0}"
+msgstr "por {0}"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the next act after who does it"
+msgid "ask for references"
+msgstr "pedir referencias"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the next act after who does it: the applicant's part"
+msgid "send it to the circle"
+msgstr "enviarla al círculo"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, Decided: bring archived cards back to the board"
+msgid "Bring back selected ({n})"
+msgstr "Devolver seleccionadas ({n})"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, the section of decided proposals at the foot of the board"
+msgid "Decided"
+msgstr "Decididas"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/CardBanner.tsx
+msgctxt "admin gate card status line, the latest step"
+msgid "Conversation written up"
+msgstr "Conversación registrada"
+
+# needs-native-review: the Gate board's status line, stamps and Remove (board-stamps), usted, 11 Dec 2026
+#: client/src/components/admin/gate/DecidedSection.tsx
+msgctxt "admin gate board, the decision stamp"
+msgid "Accepted"
+msgstr "Aceptada"

@@ -19,6 +19,7 @@
  *   - Comments are people's notes. They are never sent to the applicant.
  */
 import type { CalendarFlag } from "./calendarBooking";
+import type { StepKind } from "./applicationReview";
 
 /**
  * WHO SEES HOW MANY VOTES A CARD HAS (Rye, 30 Nov 2026): only the onboarding team, the people who take an application
@@ -167,6 +168,8 @@ export interface GateCardsRead {
   lastStep?: Record<string, string>;
   /** Per proposal ref, why a booking from the village's calendar was flagged (shared/calendarBooking.ts); absent when none was. */
   calendarFlags?: Record<string, CalendarFlag[]>;
+  /** Per application ref, its latest step by kind and time (shared/gateBoard.ts): the card's status line. */
+  latest?: Record<string, { kind: StepKind; at: string }>;
 }
 
 /** The waiting filter's choices of days, and the one it starts at. */
