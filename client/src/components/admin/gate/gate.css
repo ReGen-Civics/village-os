@@ -287,3 +287,68 @@ textarea.gate-input { min-height: 5rem; }
 .gate-portrait { position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 0.75rem; border: 1px solid var(--garden-line, var(--color-border)); background-color: var(--garden-surface, var(--color-card)); }
 .gate-portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .gate-portrait-seed { display: flex; align-items: center; justify-content: center; }
+
+/* THE COUNT LINE AND THE CARD'S STATUS LINE (the lead, 11 Dec 2026; CardBanner.tsx). The banner's colour says who acts:
+   the reader's move and the team's in the warm "your move" gold, the applicant's neutral, the circle's in the garden's
+   living green, amber once the card has waited on the village more than a week. Only the edge and a faint wash carry
+   the colour; the words stay in the garden's ink, so the contrast never rests on the tone, and the words say who acts. */
+.gate-count-line { margin: 0.25rem 0 0; font-size: 0.9375rem; font-weight: 500; color: var(--garden-ink, var(--color-foreground)); }
+.gate-banner { --gate-tone: var(--garden-line, var(--color-border)); display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; margin: 0; padding: 0.25rem 0.5rem; border-radius: 0.5rem; border-left: 3px solid var(--gate-tone); background-color: color-mix(in srgb, var(--gate-tone) 12%, transparent); font-size: 0.8125rem; line-height: 1.4; color: var(--garden-ink, var(--color-foreground)); overflow-wrap: anywhere; }
+.gate-banner[data-gate-banner="yours"] { --gate-tone: var(--garden-gold, var(--color-notice)); font-weight: 600; }
+.gate-banner[data-gate-banner="team"] { --gate-tone: var(--garden-gold, var(--color-notice)); }
+.gate-banner[data-gate-banner="applicant"] { --gate-tone: var(--garden-line, var(--color-border)); }
+.gate-banner[data-gate-banner="circle"] { --gate-tone: var(--garden-living, var(--color-open, var(--color-border))); }
+.gate-banner[data-gate-banner="late"] { --gate-tone: var(--color-amber, var(--garden-warn)); }
+.gate-banner-late { font-weight: 600; }
+
+/* DECIDED, at the foot of the board (DecidedSection.tsx): the stamp lies over the whole card, a rubber stamp's frame in
+   the outcome's colour on a wash of the card's own ground, so its words read on any theme. The card keeps its lower
+   part for it, so it covers neither the name nor the door (the rehearsal walk, 11 Dec 2026), and it catches no press. */
+.gate-decided-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.gate-decided-bar > .gate-retry { margin-top: 0; }
+.gate-decided-bar > .gate-retry[aria-pressed="true"] { border-color: var(--garden-gold, var(--color-notice)); font-weight: 600; }
+.gate-decided-bar > .gate-retry:disabled { opacity: 0.6; cursor: default; }
+.gate-decided-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+.gate-card-decided { position: relative; padding-bottom: 5rem; }
+.gate-card-decided:not([data-gate-stamped]) { padding-bottom: 0.75rem; }
+.gate-card-decided[data-gate-archived] { opacity: 0.85; }
+.gate-pick { flex: none; width: 1.375rem; height: 1.375rem; margin: 0.6875rem; accent-color: var(--garden-gold, var(--color-notice)); cursor: pointer; }
+.gate-stamp { --gate-stamp: var(--garden-ink-soft, var(--color-muted-foreground)); position: absolute; inset: auto 0.75rem 0.75rem; height: 4rem; display: grid; place-content: center; justify-items: center; gap: 0.125rem; pointer-events: none; }
+.gate-stamp-word, .gate-stamp-when { transform: rotate(-6deg); background-color: color-mix(in srgb, var(--garden-raised, var(--color-muted)) 88%, transparent); }
+.gate-stamp-word { padding: 0.125rem 0.75rem; border: 3px solid var(--gate-stamp); border-radius: 0.5rem; font-family: var(--font-display, inherit); font-size: 1.375rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--garden-ink, var(--color-foreground)); }
+.gate-stamp-when { padding: 0 0.375rem; border-radius: 0.25rem; font-size: 0.8125rem; color: var(--garden-ink, var(--color-foreground)); }
+.gate-stamp[data-gate-stamp="accepted"] { --gate-stamp: var(--garden-living, var(--color-open, var(--color-border))); }
+.gate-stamp[data-gate-stamp="declined"] { --gate-stamp: var(--garden-warn, var(--color-destructive)); }
+.gate-stamp[data-gate-stamp="withdrawn"] { --gate-stamp: var(--garden-ink-soft, var(--color-muted-foreground)); }
+@media (prefers-reduced-motion: no-preference) {
+  .gate-card-decided { transition: opacity 0.2s ease; }
+}
+
+/* THE KANBAN'S COMPACT CARD (the lead, 11 Dec 2026; CompactCard.tsx): face and name on one row, the status line, the
+   roles once as short chips, and everything else folded, so a column holds several cards on one screen. */
+.gate-card-compact { gap: 0.375rem; padding: 0.5rem 0.625rem; }
+.gate-card-compact[draggable="true"] { cursor: grab; }
+.gate-card-compact[draggable="true"]:active { cursor: grabbing; }
+.gate-compact-head { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.gate-face-small { flex: none; width: 1.75rem; height: 1.75rem; }
+.gate-compact-name { flex: 1 1 auto; min-width: 0; min-height: 2.75rem; display: inline-flex; align-items: center; font-weight: 600; line-height: 1.25; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.gate-compact-name:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.gate-compact-name:focus-visible { outline: 2px solid var(--color-ring, var(--garden-gold, var(--color-notice))); outline-offset: 2px; border-radius: 0.25rem; }
+.gate-grip { flex: none; width: 0.625rem; height: 1.25rem; background-image: radial-gradient(currentColor 1.5px, transparent 1.6px); background-size: 0.3125rem 0.3125rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); opacity: 0.8; }
+.gate-role-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin: 0; }
+.gate-role-chips > .gate-fold[open] { flex-basis: 100%; }
+.gate-role-chips > .gate-chip { max-width: 100%; }
+.gate-fold > summary { cursor: pointer; list-style: none; }
+.gate-fold > summary::-webkit-details-marker { display: none; }
+.gate-fold-summary { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.5rem; border-radius: 999px; border: 1px solid var(--garden-line, var(--color-border)); font-size: 0.8125rem; white-space: nowrap; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
+.gate-fold[open] > .gate-fold-summary { color: var(--garden-ink, var(--color-foreground)); border-color: var(--garden-gold, var(--color-notice)); }
+.gate-fold > .gate-face, .gate-fold > .gate-card-row { margin-top: 0.375rem; }
+.gate-compact-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.375rem; }
+.gate-compact-row > .gate-fold[open] { flex-basis: 100%; }
+.gate-compact-row .gate-move > summary { min-height: 2.75rem; padding: 0 0.5rem; font-size: 0.8125rem; white-space: nowrap; }
+/* A column under a dragged card: gold when it takes the card, the garden's warning edge when it refuses (said on drop). */
+.gate-col[data-over="no"] { border-color: var(--garden-warn, var(--color-destructive)); border-style: dashed; }
+/* A touch screen does not drag here: no grip, and the card's Move to menu is the way (the lead, 11 Dec 2026). */
+@media (pointer: coarse) {
+  .gate-grip { display: none; }
+}

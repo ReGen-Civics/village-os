@@ -127,6 +127,11 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
   /** Conversations whose booking was stamped as a step: their saying is in the story, so the row's time is not added again. */
   const bookedSaid = new Set<number>();
   const interviews = await reads.interviewsFor(pool, ref);
+  const roleNames = await review.roleNamesById(pool, Array.from(new Set(interviews.map((i) => i.roleId))));
+  // Who the applicant talks with first, as the invitation went (the inviter may have put another first,
+  // shared/conversationOrder.ts): the first conversation that is not the final one.
+  const firstTalk = [...interviews].sort((a, b) => a.position - b.position).find((i) => !i.final);
+  const firstRole = firstTalk ? roleNames.get(firstTalk.roleId) ?? undefined : undefined;
   for (const s of await review.stepsOf(pool, ref)) {
     const d = (s.detail ?? {}) as Record<string, unknown>;
     const at = iso(s.at);
@@ -139,7 +144,7 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
         push({ at, event: "first_reply", actor: by.actor, by: null }, by.id);
         break;
       case "review":
-        push({ at, event: d.answer === "not_invited" ? "not_invited" : "invited", actor: by.actor, by: null }, by.id);
+        push({ at, event: d.answer === "not_invited" ? "not_invited" : "invited", actor: by.actor, by: null, ...(d.answer !== "not_invited" && firstRole ? { role: firstRole } : {}) }, by.id);
         break;
       case "interview":
         if (d.skipped) push({ at, event: "conversation_skipped", actor: "system", by: null, n: Number(s.subject) || undefined });
@@ -215,6 +220,13 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
       case "reissued":
         push({ at, event: "invitation_remade", actor: by.actor, by: null }, by.id);
         break;
+      case "offline_to":
+        // Moved on, done offline: who, to which stage, and which stages it marked done. Nothing was sent.
+        push({ at, event: "moved_offline", actor: by.actor, by: null, ...(typeof d.to === "string" ? { stage: d.to } : {}), ...(Array.isArray(d.skipped) ? { stages: (d.skipped as unknown[]).filter((x): x is string => typeof x === "string") } : {}) }, by.id);
+        break;
+      case "offline_undo":
+        push({ at, event: "offline_undone", actor: by.actor, by: null }, by.id);
+        break;
       default:
         // stage_mail is a letter's attempt: the letter itself comes from the post office's record above.
         break;
@@ -222,7 +234,6 @@ export async function timelineFor(deps: TimelineDeps, ref: string, opts: { withV
   }
 
   // ── The conversations, the notes, the follow-ups, the step-outs ───────────
-  const roleNames = await review.roleNamesById(pool, Array.from(new Set(interviews.map((i) => i.roleId))));
   for (const i of interviews) {
     const role = roleNames.get(i.roleId) ?? undefined;
     if (i.openedAt) push({ at: iso(i.openedAt), event: "conversation_opened", actor: "system", by: null, n: i.position, ...(role ? { role } : {}) });

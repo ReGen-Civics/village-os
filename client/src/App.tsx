@@ -9,7 +9,8 @@ import NotFound from "@/pages/NotFound";
 import QuietLoading from "@/components/natural/QuietLoading";
 import Layout from "@/components/Layout";
 import { useLingui } from "@lingui/react/macro";
-import { Redirect, Route, Switch, useLocation } from "wouter";
+import { Redirect, Route, Router as Wouter, Switch, useLocation } from "wouter";
+import { usePageLocation } from "@/lib/pageLocation";
 import { LazyMotion, MotionConfig } from "framer-motion";
 import { LucideProvider } from "lucide-react";
 import { LIVING_STROKE } from "@/components/sacred/livingCore";
@@ -372,6 +373,19 @@ function NavVisits() {
 
 const ArrivalHighlight = lazy(() => import("@/hooks/useArrivalHighlight"));
 
+/**
+ * The routes, with every page and its shell reading the address through usePageLocation: a role card opened on /roles
+ * shows its own address and is still the roles page (lib/pageLocation.ts, lib/roleInPlace.ts; Rye, 11 Dec 2026).
+ * Exported for its test (App.roleInPlace.test.tsx); nothing else imports it.
+ */
+export function Routes() {
+  return (
+    <Wouter hook={usePageLocation}>
+      <Router />
+    </Wouter>
+  );
+}
+
 function Router() {
   const [location] = useLocation();
   return (
@@ -691,7 +705,7 @@ function App() {
             <FixDeskRoot />
             {/* Edit words' root (components/words/EditWordsRoot.tsx): nothing until the switch is on; every screen is one lazy chunk. */}
             <EditWordsRoot />
-            <Router />
+            <Routes />
           </TooltipProvider>
 
         </ModuleProvider>

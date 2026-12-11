@@ -89,11 +89,18 @@ export interface HttpProviderDef {
    * (whisperArgs, below). Kept as a field so a provider with a hint that does not force can take one.
    */
   sendsLanguage: boolean;
+  /**
+   * Where an English version is asked for (shared/voiceTranscribe.ts STORED_ENGLISH_WORDS), and with which model: the
+   * OpenAI-shaped translations endpoint, which hears the recording and writes English whatever was spoken. Groq serves
+   * it only on Whisper large-v3 (not turbo); OpenAI only on whisper-1, the one model its translations take.
+   */
+  translateUrl: string;
+  translateModel: string;
 }
 
 export const HTTP_PROVIDERS: Readonly<Record<Exclude<HttpProviderId, "selfhosted">, HttpProviderDef>> = {
-  groq: { id: "groq", name: "Groq", slot: "voice_transcription_groq_key", url: "https://api.groq.com/openai/v1/audio/transcriptions", model: "whisper-large-v3-turbo", sendsLanguage: false },
-  openai: { id: "openai", name: "OpenAI", slot: "voice_transcription_key", url: "https://api.openai.com/v1/audio/transcriptions", model: "gpt-transcribe", sendsLanguage: false },
+  groq: { id: "groq", name: "Groq", slot: "voice_transcription_groq_key", url: "https://api.groq.com/openai/v1/audio/transcriptions", model: "whisper-large-v3-turbo", sendsLanguage: false, translateUrl: "https://api.groq.com/openai/v1/audio/translations", translateModel: "whisper-large-v3" },
+  openai: { id: "openai", name: "OpenAI", slot: "voice_transcription_key", url: "https://api.openai.com/v1/audio/transcriptions", model: "gpt-transcribe", sendsLanguage: false, translateUrl: "https://api.openai.com/v1/audio/translations", translateModel: "whisper-1" },
 };
 
 /**
@@ -106,7 +113,7 @@ export interface SelfHosted {
   model: string;
 }
 export function selfHostedDef(sh: SelfHosted): HttpProviderDef {
-  return { id: "selfhosted", name: "the village's speech server", slot: "voice_transcription_selfhosted_key", url: `${sh.url}/v1/audio/transcriptions`, model: sh.model, sendsLanguage: false };
+  return { id: "selfhosted", name: "the village's speech server", slot: "voice_transcription_selfhosted_key", url: `${sh.url}/v1/audio/transcriptions`, model: sh.model, sendsLanguage: false, translateUrl: `${sh.url}/v1/audio/translations`, translateModel: sh.model };
 }
 
 /** Where this server's own Whisper lives. The image ships both (Dockerfile, `whisper` stage); a host may point elsewhere. */
@@ -298,6 +305,8 @@ export type TranscribeInput = ({ bytes: Buffer; path?: undefined } | { path: str
   lang?: string;
   /** Aborted when the asker goes away or turns writing down off: the call stops. */
   signal?: AbortSignal;
+  /** An English version, not the words as spoken: the provider's translate mode (shared/voiceTranscribe.ts STORED_ENGLISH_WORDS). */
+  english?: boolean;
 }
 
 /**
@@ -336,7 +345,7 @@ export type TranscribeResult =
    * `silent`: the recording held no sound at all (silenceGate, below), so no service was asked and `text` is empty;
    * `by` is then the service that would have been asked first.
    */
-  | { ok: true; text: string; by: TranscriptionProviderId; silent?: true }
+  | { ok: true; text: string; by: TranscriptionProviderId; silent?: true; /** The language heard, when the service said ("es"). */ lang?: string }
   | { ok: false; reason: "off" | "refused" | "failed" | "cancelled"; tried?: TranscribeAttempt[] };
 
 /** A code as it may be logged: a short run of letters, digits and `_.:-`, nothing else. */
@@ -425,7 +434,7 @@ export function cleanWords(text: string): string {
 export async function transcribeWithHttp(input: TranscribeInput, provider: { def: HttpProviderDef; key: string }, fetchImpl?: TranscribeFetch): Promise<TranscribeResult> {
   const doFetch: TranscribeFetch = fetchImpl ?? ((url, init) => guardedFetch(url, init as RequestInit));
   const hint = provider.def.sendsLanguage ? languageHint(input.lang) : null;
-  const fields: Record<string, string> = { model: provider.def.model, ...(provider.def.id === "groq" || provider.def.id === "selfhosted" ? { response_format: "json" } : {}), ...(hint ? { language: hint } : {}) };
+  const fields: Record<string, string> = { model: input.english ? provider.def.translateModel : provider.def.model, ...(provider.def.id === "groq" || provider.def.id === "selfhosted" ? { response_format: "json" } : {}), ...(hint ? { language: hint } : {}) };
   // The village's own server runs on the village's CPU, as this server's Whisper does, so it gets that one's time.
   const timeout = AbortSignal.timeout(provider.def.id === "selfhosted" ? LOCAL_TIMEOUT_MS : TRANSCRIBE_TIMEOUT_MS);
   const signal = input.signal ? AbortSignal.any([timeout, input.signal]) : timeout;
@@ -443,7 +452,7 @@ export async function transcribeWithHttp(input: TranscribeInput, provider: { def
   }
   try {
     const { body, contentType } = multipartBody(fields, { name: `take.${input.kind}`, type: VOICE_NOTE_TYPES[input.kind], bytes });
-    const res = await doFetch(provider.def.url, {
+    const res = await doFetch(input.english ? provider.def.translateUrl : provider.def.url, {
       method: "POST",
       // A key only when one is set: the village's own server may run without one.
       headers: { ...(provider.key ? { Authorization: `Bearer ${provider.key}` } : {}), "Content-Type": contentType, Accept: "application/json" },
@@ -563,8 +572,20 @@ function run(bin: string, args: string[], timeoutMs: number, signal?: AbortSigna
  * forced to Spanish came back "Y así, mis amiguitos de americanos…"; auto wrote it word for word, and wrote Spanish
  * speech in Spanish). A starting prompt in the page's language changed nothing, so none is given.
  */
-export function whisperArgs(local: LocalWhisper, wav: string, out: string): string[] {
-  return ["-m", local.model, "-f", wav, "-l", "auto", "-t", String(local.threads), "-nt", "-np", "-otxt", "-of", out];
+export function whisperArgs(local: LocalWhisper, wav: string, out: string, english = false): string[] {
+  // -oj leaves a JSON beside the text whose `result.language` names the language heard (whisperLanguageOf, below).
+  // -tr is whisper.cpp's translate mode: it hears the recording and writes English, whatever was spoken.
+  return ["-m", local.model, "-f", wav, "-l", "auto", ...(english ? ["-tr"] : []), "-t", String(local.threads), "-nt", "-np", "-otxt", "-oj", "-of", out];
+}
+
+/** The language whisper.cpp's JSON says it heard ("es"), or undefined when it says none or cannot be read. Never throws. */
+export function whisperLanguageOf(json: string | null): string | undefined {
+  try {
+    const lang = (JSON.parse(json ?? "") as { result?: { language?: unknown } })?.result?.language;
+    return typeof lang === "string" && /^[a-z]{2,3}$/.test(lang) ? lang : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -600,11 +621,13 @@ export async function transcribeLocally(input: TranscribeInput, local: LocalWhis
     );
     if (decoded.exit !== 0) return failed("decode", decoded.code);
     const left = Math.max(10_000, LOCAL_TIMEOUT_MS - (Date.now() - started));
-    const wrote = await run(local.bin, whisperArgs(local, wav, out), left, input.signal);
+    const wrote = await run(local.bin, whisperArgs(local, wav, out, !!input.english), left, input.signal);
     if (wrote.exit !== 0) return failed("whisper", wrote.code);
     const text = await fs.promises.readFile(`${out}.txt`, "utf8").catch(() => null);
     if (text === null) return failed("output");
-    return { ok: true, text: cleanWords(text), by: "local" };
+    // The language heard, for the words as spoken; an English version's JSON names the source, which it does not need.
+    const lang = input.english ? undefined : whisperLanguageOf(await fs.promises.readFile(`${out}.json`, "utf8").catch(() => null));
+    return { ok: true, text: cleanWords(text), by: "local", ...(lang ? { lang } : {}) };
   } catch (e) {
     return failed("files", errorCodeOf(e));
   } finally {

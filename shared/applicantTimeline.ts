@@ -71,6 +71,9 @@ export const TIMELINE_EVENTS = [
   "comment_removed",
   "note_removed",
   "cleared",
+  // Moved on, done offline (the lead, 11 Dec 2026): who moved it to which stage, and the stages marked done offline.
+  "moved_offline",
+  "offline_undone",
 ] as const;
 export type TimelineEvent = (typeof TIMELINE_EVENTS)[number];
 
@@ -108,6 +111,8 @@ export interface TimelineEntry {
   flag?: CalendarFlag;
   /** An acceptance before every step (the lead, 30 Nov 2026): which were skipped (shared/openProposalDecide.ts). */
   skipped?: SkippableStep[];
+  /** An offline move: the stages it marked done offline, in order (TRACK keys). */
+  stages?: string[];
   /** The same person's other application, by its ref: the member application an open proposal led to, or the open proposal a member arrived by. */
   other?: string;
 }

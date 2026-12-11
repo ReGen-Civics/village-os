@@ -21,7 +21,7 @@
  * The team's timeline moved to the page too, below the upcoming roles.
  */
 import GlossaryTip from "@/components/GlossaryTip";
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { useLingui, Trans } from "@lingui/react/macro";
 import type { RoleCardSections, VillagePay } from "@shared/roleCardSections";
 import type { RoleFill } from "@shared/commitmentRange";
@@ -30,6 +30,7 @@ import type { FilledRole, LineupView } from "./RosterCards";
 import FullRoleCard from "./FullRoleCard";
 import LeadBuilds, { type BuiltRole } from "./LeadBuilds";
 import { useWide } from "./useWide";
+import { leaveRoleInPlace, showRoleInPlace } from "@/lib/roleInPlace";
 
 export interface FoundingRole {
   seat: Record<string, any>;
@@ -140,6 +141,8 @@ export default function FoundingTeam({
   const setView = onView ?? setOwnView;
   // `open` is null until a reader chooses, and "" once a reader closes the open row.
   const shown = open || null;
+  // An opened card's own address goes back with the section (lib/roleInPlace.ts).
+  useEffect(() => leaveRoleInPlace, []);
   if (roles.length === 0) return null;
   const current = roles.find((r) => String(r.seat.id) === shown) ?? null;
 
@@ -207,6 +210,8 @@ export default function FoundingTeam({
           onOpen={(id) => {
             const closing = shown === id;
             setOpen(closing ? "" : id);
+            // On /roles the address bar shows the opened role's own page, and /roles again once it closes (Rye, 11 Dec 2026).
+            showRoleInPlace(closing ? null : (roles.find((r) => String(r.seat.id) === id)?.path ?? null));
             if (closing) return;
             // QA P1-01: the opened card is brought into view. The scroll is skipped only when the card's top is
             // already in the upper half of the screen.

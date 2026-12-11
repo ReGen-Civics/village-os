@@ -199,7 +199,8 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       // "Write down the words" on a kept recording: a stand-in service, no limit hit, the log kept (openProposalVoiceWritten.ts).
       storedTranscribe: {
         providers: async () => [{ id: "local", local: { bin: "x", model: "x", threads: 1 } }],
-        transcribe: async () => ({ ok: true, text: "Cuido la puerta cada mañana.", by: "local" }),
+        // Asked for English (an "In English" press), it answers in English, as whisper's translate mode does.
+        transcribe: async (input: { english?: boolean }) => (input.english ? { ok: true, text: "I look after the gate every morning.", by: "local" } : { ok: true, text: "Cuido la puerta cada mañana.", by: "local" }),
         limitState: async () => "under",
         log: (line: string) => state.writtenLog.push(line),
       },
@@ -912,6 +913,45 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(state.writtenLog[0]).toMatch(/^\[voice-written\] decider proposal=op-[0-9a-f]+ recording=pv-[0-9a-f]+ seconds=42 by=local result=written ms=\d+$/);
     });
 
+    /*
+     * IN ENGLISH, for the deciders (the lead, 11 Dec 2026: "need to be able to translate the spanish voice notes for me
+     * to be able to read them", on this page's answers). Only who may write a recording down may ask for its English.
+     */
+    it("a decider asks for a written-down recording in English; it is kept beside the Spanish; nobody else may, and no agent", async () => {
+      const id = await withVoice("voice-english@example.test");
+      const href = (await page(id, FOUNDER.id)).body.proposal.voice.notes[0].href as string;
+      const post = async (what: "transcribe" | "english", as: string | null, headers: Record<string, string> = {}) => {
+        state.viewer = as;
+        try {
+          return await fetch(`${base}${href}/${what}`, { method: "POST", headers }); // module-review-ok: a test calling its own local server
+        } finally {
+          state.viewer = null;
+        }
+      };
+      // Not written down yet: nothing to put into English, and said so.
+      const early = await post("english", FOUNDER.id);
+      expect(early.status).toBe(409);
+      expect(((await early.json()) as any).why).toBe("notWritten");
+      expect((await post("transcribe", FOUNDER.id)).status).toBe(200);
+      state.writtenLog.length = 0;
+      expect((await post("english", MO.id)).status).toBe(404);
+      expect((await post("english", null)).status).toBe(401);
+      expect((await post("english", FOUNDER.id, { "x-village-connector": "1" })).status).toBe(403);
+      expect(state.writtenLog).toEqual([]);
+      // CONTROL: the decider who may write it down is answered.
+      const ok = await post("english", FOUNDER.id);
+      expect(ok.status).toBe(200);
+      expect(((await ok.json()) as any).english).toMatchObject({ text: "I look after the gate every morning.", by: "local" });
+      const kept = (await page(id, FOUNDER.id)).body.proposal.voice.written[(await readOpenProposal(pool, id))!.body.voice!.notes[0].id];
+      expect(kept).toMatchObject({ text: "Cuido la puerta cada mañana.", english: { text: "I look after the gate every morning." } });
+      expect(JSON.stringify((await page(id, MO.id)).body)).not.toContain("gate every morning");
+      // The language they applied in goes to the deciders alone: it is what offers their typed answers "In English",
+      // translated on the reader's own device (TypedEnglish.tsx).
+      expect((await page(id, FOUNDER.id)).body.proposal.writtenIn).toMatch(/^(es|en)$/);
+      expect((await page(id, MO.id)).body.proposal?.writtenIn ?? null).toBeNull();
+      expect(state.writtenLog[0]).toMatch(/^\[voice-english\] decider proposal=op-[0-9a-f]+ recording=pv-[0-9a-f]+ seconds=42 by=local result=english ms=\d+$/);
+    });
+
     it("a recording changed on disk since it was sent is not played", async () => {
       const id = await withVoice("voice3@example.test");
       const n = (await readOpenProposal(pool, id))!.body.voice!.notes[0];
@@ -1519,7 +1559,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(stored?.decidedAt).toBeInstanceOf(Date);
       const mail = state.sent.find((m) => m.origin === "open_proposal.declined");
       expect(mail).toMatchObject({ kind: "essential", idempotencyKey: `open-proposal:${id}:declined`, to: { email: "nothanks@example.test" } });
-      expect(mail?.text).toContain("We can't say yes this time.");
+      expect(mail?.text).toContain("We're not offering you this role this time.");
       expect(await q("SELECT id FROM member_invites WHERE id = ?", [openInviteId(id)])).toEqual([]);
       expect((await call("POST", `/api/governance/open-proposals/${id}/consent`, { answer: "consent" }, ANA.id)).status).toBe(409);
       expect((await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, FOUNDER.id)).status).toBe(409);
@@ -1529,15 +1569,24 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(await readOpenProposal(pool, id)).toMatchObject({ status: "declined", name: null, email: null });
     });
 
-    it("the kind no offers next steps as links from data: the waitlist, quests and the seeder path, still sent by the person who declined", async () => {
+    // THE THREE LINES WIN (the lead, 11 Dec 2026, over the 20 Nov ruling, idea 20). Control: let the extra lines replace
+    // the three again in declinedLetter, and "Come and meet us" below fails.
+    it("the kind no always says the three ways to stay connected, then only the village's next steps they do not name: quests and the seeder path", async () => {
       const { id } = await confirmed("nextsteps@example.test");
       // Nothing goes until a person declines.
       expect(state.sent.filter((m) => m.origin === "open_proposal.declined")).toEqual([]);
       const r = await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, FOUNDER.id);
       expect(r.status).toBe(200);
       const mail = state.sent.find((m) => m.origin === "open_proposal.declined")!;
-      expect(mail.text).toContain("Other roles are coming soon. Ask to hear when one opens:");
-      expect(mail.text).toContain(`${ORIGIN}/roles`);
+      expect(mail.text).toContain("We'd truly love to stay connected:");
+      expect(mail.text).toContain("- Come and meet us.");
+      expect(mail.text).toContain("- Keep an eye on new roles.");
+      expect(mail.text).toContain("- Explore our ventures.");
+      // The waitlist line and its intro would repeat the roles line: left out.
+      expect(mail.text).not.toContain("Other roles are coming soon");
+      expect(mail.text).not.toContain("here are three ways in");
+      // The extra lines come after the three, in the same list.
+      expect(mail.text.indexOf("Become a Founding Seeder")).toBeGreaterThan(mail.text.indexOf("- Explore our ventures."));
       expect(mail.text).toContain(`${ORIGIN}/quests`);
       expect(mail.text).toContain("Become a Founding Seeder");
       expect(mail.text).toContain(`${ORIGIN}/resident`);
@@ -1558,8 +1607,9 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const off = await confirmed("blockoff@example.test");
       await call("POST", `/api/governance/open-proposals/${off.id}/decline`, {}, FOUNDER.id);
       const without = state.sent.find((m) => m.idempotencyKey === `open-proposal:${off.id}:declined`)!;
-      expect(without.text).not.toContain("Other roles are coming soon");
-      expect(without.text).toContain("We can't say yes this time.");
+      expect(without.text).not.toContain("Become a Founding Seeder");
+      expect(without.text).toContain("- Come and meet us.");
+      expect(without.text).toContain("We're not offering you this role this time.");
       await q("DELETE FROM game_variables WHERE config_key IN ('org.decline_next_steps_quests', 'org.decline_next_steps_on')");
       await loadVariables(pool);
     });
@@ -1614,7 +1664,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(no[0].text).toContain("Thank you for proposing");
       expect(no[0].text).toContain(`${ORIGIN}/quests`);
       expect(no[0].text).toContain(`${ORIGIN}/roles`);
-      expect(no[0].text).toContain("propose again next season");
+      expect(no[0].text).toMatch(/welcome to propose again/);
       // The retention rule still holds: the address is gone 90 days on.
       await tidyOpenProposals(pool, new Date(Date.now() + 91 * 24 * 60 * 60_000));
       expect(await readOpenProposal(pool, id)).toMatchObject({ status: "declined", name: null, email: null });
@@ -1751,7 +1801,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const r = await call("POST", `/api/governance/open-proposals/${p.id}/decline`, { note }, FOUNDER.id);
       expect(r.status).toBe(200);
       const mail = state.sent.find((m) => m.origin === "open_proposal.declined");
-      expect(mail?.subject).toBe("Su propuesta a Test Village");
+      expect(mail?.subject).toBe("Gracias por su propuesta a Test Village");
       expect(mail?.text).toContain("Gracias por proponerse");
       expect(mail?.text).toContain(note);
       expect(mail?.html).toContain(escapeHtml(note));
@@ -1796,7 +1846,8 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const p = await proposeIn("ana-cap@example.test", { locale: "en" });
       await confirmIt(p.token);
       await call("POST", `/api/governance/open-proposals/${p.id}/decline`, { note: "x".repeat(5000) }, FOUNDER.id);
-      expect((await readOpenProposal(pool, p.id))?.body.note?.length).toBe(600);
+      // 2000 since 11 Dec 2026 (600 cut the lead's Spanish note mid-word).
+      expect((await readOpenProposal(pool, p.id))?.body.note?.length).toBe(2000);
     });
   });
 
@@ -2132,6 +2183,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect((await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, GUIDE.id)).status).toBe(403);
       expect((await call("POST", `/api/governance/open-proposals/${id}/terms`, { expectedRevision: 0 }, GUIDE.id)).status).toBe(403);
       expect((await call("POST", `${voiceHref}/transcribe`, {}, GUIDE.id)).status).toBe(404);
+      expect((await call("POST", `${voiceHref}/english`, {}, GUIDE.id)).status).toBe(404);
       expect((await call("PUT", "/api/admin/open-proposals/settings", { publicLink: false }, GUIDE.id)).status).toBe(403);
       expect((await call("POST", "/api/admin/open-proposals/links", { label: "x" }, GUIDE.id)).status).toBe(403);
       expect((await call("POST", `/api/governance/applications/${id}/first-reply`, {}, GUIDE.id)).status).toBe(403);

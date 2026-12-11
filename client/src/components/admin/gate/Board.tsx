@@ -35,7 +35,7 @@ import { gardenRead, readyData } from "@/components/admin/gardenMount/gardenRead
 import { KitTells } from "@/components/kit/KitAct";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 import { gameFetch, useGameConfig } from "@/lib/gameApi";
-import { bestRoleOf, boardOf, circleIdsOf, mayDropOn, nextStage, noCeilingOf, roleIdIn, roleSectionsOf, tabOf, voteRolesOf, type DeskTab } from "./boardModel";
+import { bestRoleOf, boardOf, circleIdsOf, draggableCard, dropOf, mayDropOn, nextStage, noCeilingOf, roleIdIn, roleSectionsOf, tabOf, voteRolesOf, type DeskTab } from "./boardModel";
 import ProgressPanel from "./ProgressPanel";
 import LinksPanel from "./LinksPanel";
 import { CardVoice, TranscribeWaiting } from "./CardVoice";
@@ -73,9 +73,15 @@ import { readLetterAnswer, readMailReadiness, type MailReadiness } from "@shared
 import { actForPrimary, letterLine, mayPress, toldFor, type ActFacts, type ActPower, type GateAct } from "./gateActs";
 import { ALL_ROLE_CARDS, RoleCardGrid, RoleOpened, roleCardOf, withRoleCard } from "./RoleCards";
 import CardPortrait from "./CardPortrait";
+import CardBanner from "./CardBanner";
+import CompactCard from "./CompactCard";
+import DecidedSection from "./DecidedSection";
+import { OFFLINE_TO, OfflinePanel, useDropSaid, useOfflineMove } from "./OfflineMove";
+import { countLineOf, type DecidedCard, type DecidedRead, type LatestStep } from "@shared/gateBoard";
 
 /** `votes` is people's votes on the cards (server/routes/gateCards.ts), or null when that read failed: the board still works, unranked. */
-type Read = { phase: "loading" } | { phase: "failed" } | { phase: "refused" } | { phase: "ready"; model: ComingIn; membersOk: boolean; votes: GateCardsRead | null; desk: ReadonlyMap<string, DeskFacts>; inbound: InboundRead | null; noCeiling: ReadonlyMap<string, string>; circleIds: ReadonlyMap<string, string>; tools: DeskTools };
+/** `decided` is the decided proposals with their stamps (shared/gateBoard.ts), or null when that read failed: the board still works, without its Decided section. */
+type Read = { phase: "loading" } | { phase: "failed" } | { phase: "refused" } | { phase: "ready"; model: ComingIn; membersOk: boolean; votes: GateCardsRead | null; desk: ReadonlyMap<string, DeskFacts>; inbound: InboundRead | null; noCeiling: ReadonlyMap<string, string>; circleIds: ReadonlyMap<string, string>; tools: DeskTools; decided: DecidedRead | null };
 
 /** What the desk says of one proposal for the filters (shared/gateFilters.ts). Anything it does not say stays null. */
 type DeskFacts = Omit<GateCardFacts, "stage" | "arrived" | "votedByMe" | "comments"> & { place: string; faces: ServedFaces | null };
@@ -184,6 +190,8 @@ export default function Board({
   const [move, setMove] = useState<Move | null>(null);
   const [live, setLive] = useState("");
   const [over, setOver] = useState<TrackStage | null>(null);
+  /** Whether the column under a dragged card would take it (gold) or refuse it (said on drop). */
+  const [overOk, setOverOk] = useState(true);
   const [view, setView] = useState<View>("ranked");
   /** The open role card on the Roles tab (RoleCards.tsx): undefined shows every role card, a name (or null, no role) shows one. Kept in the address. */
   const [roleCard, setRoleCard] = useState<string | null | undefined>(() => (typeof window === "undefined" ? undefined : roleCardOf(window.location.search)));
@@ -252,7 +260,7 @@ export default function Board({
     // The open paid roles with no pay ceiling, sent to an admin only (`noCeilingOf`); empty for anyone else.
     let noCeiling: ReadonlyMap<string, string> = new Map();
     let tools: DeskTools = { links: null, voices: new Map(), transcribeOn: false, aiNote: false };
-    const [desk, mine, members, votes, inbound] = await Promise.all([
+    const [desk, mine, members, votes, inbound, decided] = await Promise.all([
       gardenRead(`${API_BASE}/admin/open-proposals`, h, (b) => {
         noCeiling = noCeilingOf(b);
         // The desk's link and voice tools, from the same answer (deskTools.ts).
@@ -267,6 +275,11 @@ export default function Board({
         const body = (b ?? {}) as Partial<InboundBody>;
         const tabs = body.tabs;
         return tabs && typeof tabs === "object" && !Array.isArray(tabs) ? ({ tabs, mayMove: body.mayMove === true, mayOpen: body.mayOpen === true } as InboundRead) : null;
+      }),
+      // The decided proposals with their stamps, letters and archive (the lead, 11 Dec 2026; shared/gateBoard.ts).
+      gardenRead(`${API_BASE}/admin/gate-cards/decided`, h, (b) => {
+        const body = (b ?? {}) as Partial<DecidedRead>;
+        return Array.isArray(body.cards) ? ({ cards: body.cards, mayRemove: body.mayRemove === true } as DecidedRead) : null;
       }),
     ]);
     if (desk.phase === "failed") return setRead({ phase: "failed" });
@@ -284,11 +297,15 @@ export default function Board({
       noCeiling,
       tools,
       circleIds: circleIdsOf((readyData(desk) ?? []) as unknown[]),
+      decided: decided.phase === "ready" ? (decided.data as DecidedRead) : null,
     });
   }, [token]);
   useEffect(() => {
     void load();
   }, [load]);
+  // The offline move and its undo (OfflineMove.tsx), and what a refused drop says.
+  const { offline, setOffline, confirmOffline } = useOfflineMove({ setLive, load });
+  const dropSaid = useDropSaid();
   useEffect(() => {
     if (move?.phase === "confirm") confirmRef.current?.focus();
   }, [move?.phase]);
@@ -449,6 +466,26 @@ export default function Board({
   const total = openInbound ? openInbound.length : board.total;
   const pending = move;
   const votes = read.votes;
+  // DECIDED CARDS STAND APART (the lead, 11 Dec 2026): a decided proposal leaves the ranked lists for the Decided section
+  // at the foot of the board; the cards in review keep people's vote order untouched. The kanban keeps its Start column,
+  // which is the process's own first week (the desk shows an adoption there until that week is done).
+  const decidedAll: readonly DecidedCard[] = read.decided?.cards ?? [];
+  const decidedRefs = new Set(decidedAll.map((d) => d.ref));
+  const isActive = (c: Chip | MemberChip) => !decidedRefs.has(c.ref);
+  const inTab = (d: DecidedCard) => d.roles.some((r) => r.futureVenture === true) === (deskTab === "ventures");
+  const inRoleFilter = (d: DecidedCard, name: string | null | undefined) => !name || d.roles.some((r) => r.name === name);
+  const decidedHere = decidedAll.filter((d) => inTab(d) && inRoleFilter(d, role) && (roleCard === undefined || roleCard === ALL_ROLE_CARDS ? true : roleCard === null ? d.roles.length === 0 : inRoleFilter(d, roleCard)));
+  // The count line (the lead, 11 Dec 2026): "12 in review · 3 your move · 5 decided", for the open tab as a whole.
+  const tabWhole = tabOf(everything, deskTab);
+  const counts = countLineOf([...tabWhole.columns.flatMap((c) => c.cards), ...tabWhole.members].filter(isActive), decidedAll.filter(inTab));
+  // Whoever may decide may move an application on offline (the decided read's own answer, the decide routes' rule).
+  const mayDecide = !!read.decided?.mayRemove;
+  const offlineOf = (c: Chip) => ({
+    offlineTo: mayDecide && !c.conversation && TRACK.indexOf(c.stage) < TRACK.indexOf(OFFLINE_TO) ? OFFLINE_TO : null,
+    mayBack: mayDecide && c.jumped,
+    onOffline: (back: boolean) => { setMove(null); setOffline({ chip: c, back }); },
+  });
+  const latestOf = (ref: string): LatestStep | null => (votes?.latest?.[ref] as LatestStep | undefined) ?? null;
   const faceOf = (ref: string): CardFaceFacts | null => {
     const d = read.desk.get(ref);
     return d ? { location: d.location, place: d.place, experienceYears: d.experienceYears, wouldLive: d.wouldLive, faces: d.faces ? { ...d.faces, headers: authHeaders(token) } : null } : null;
@@ -463,7 +500,7 @@ export default function Board({
   // Every card once, outside and members' alike, ranked by people's votes; within a rank, the order they arrived (shared/gateCards.ts).
   // A VOTE IS FOR ONE ROLE APPLICATION (the lead, 8 Dec 2026): where a card stands once, it ranks by its best role.
   const best = (c: Chip | MemberChip) => bestRoleOf(c, votes);
-  const ranked: Array<Chip | MemberChip> = rankedByVotes<Chip | MemberChip>([...board.columns.flatMap((c) => c.cards), ...board.members], votes, byArrival, best);
+  const ranked: Array<Chip | MemberChip> = rankedByVotes<Chip | MemberChip>([...board.columns.flatMap((c) => c.cards), ...board.members].filter(isActive), votes, byArrival, best);
   // The Roles tab's sections (layout C), each in that role's own vote order; a proposal for two roles stands in both.
   const sections = roleSectionsOf(ranked, board.roles).map((sec) => ({ ...sec, cards: rankedByVotes(sec.cards, votes, byArrival, (c) => roleIdIn(c, sec.role)) }));
   // Kanban (layout B): each column, and the members' row, in people's vote order too, ties in arrival order.
@@ -486,24 +523,48 @@ export default function Board({
   };
   const cardOf = (c: Chip | MemberChip, inRole?: string | null, portrait = false) =>
     c.kind === "outside" ? (
-      <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => undefined} onDragEnd={() => undefined} votes={votesOf(c.ref)} face={faceOf(c.ref)} voice={voiceOf(c)} note={noteOn(c, inRole)} still inRole={inRole} portrait={portrait ? portraitOf(c, inRole) : null} />
+      <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => undefined} onDragEnd={() => undefined} votes={votesOf(c.ref)} face={faceOf(c.ref)} voice={voiceOf(c)} note={noteOn(c, inRole)} still inRole={inRole} portrait={portrait ? portraitOf(c, inRole) : null} latest={latestOf(c.ref)} nowMs={nowMs} {...offlineOf(c)} />
     ) : (
       <MemberCard key={c.ref} chip={c} door={door(c)} votes={votesOf(c.ref)} inRole={inRole} portrait={portrait ? portraitOf(c, inRole) : null} />
     );
 
+  /*
+   * DRAG A CARD TO ANY COLUMN (the lead, 11 Dec 2026: "I should be able to move them to any spot by dragging"). The drop
+   * runs the same flows as the card's Move to menu (boardModel.ts `dropOf`): the next step's own act, or straight to the
+   * decision done offline, or back to undo that move; anything else is refused and the board says why. A drop changes
+   * the step, never the rank: inside a column the order stays people's votes.
+   */
   const onDrop = (stage: TrackStage) => (e: DragEvent<HTMLElement>) => {
     e.preventDefault();
     setOver(null);
     const chip = dragged.current;
     dragged.current = null;
-    if (chip && mayDropOn(chip, stage)) void ask(chip, stage);
+    if (!chip) return;
+    const d = dropOf(chip, stage, mayDecide);
+    switch (d) {
+      case "same":
+        return;
+      case "next":
+        return void ask(chip, stage);
+      case "offline":
+        setMove(null);
+        return setOffline({ chip, back: false });
+      case "back":
+        setMove(null);
+        return setOffline({ chip, back: true });
+      default:
+        return setLive(dropSaid(d, chip.firstName));
+    }
   };
   const onDragOver = (stage: TrackStage) => (e: DragEvent<HTMLElement>) => {
     const chip = dragged.current;
-    if (chip && mayDropOn(chip, stage)) {
-      e.preventDefault();
-      if (over !== stage) setOver(stage);
-    }
+    if (!chip) return;
+    const d = dropOf(chip, stage, mayDecide);
+    if (d === "same") return;
+    // Every other column takes the drop, so a refusal is said, never silent.
+    e.preventDefault();
+    if (over !== stage) setOver(stage);
+    setOverOk(d === "next" || d === "offline" || d === "back");
   };
 
   return (
@@ -513,13 +574,26 @@ export default function Board({
           <Trans context="admin gate board, the title">Everyone proposing</Trans>{" "}
           <span className="gate-total" data-gate-total={total}>{t({ message: `${total} in all`, context: "admin gate board, the total of applicants beside the title" })}</span>
         </h3>
+        {isDeskTab(current) ? (
+          <p className="gate-count-line" data-gate-count-line="">
+            <span data-gate-count-review={counts.review}>{t({ message: `${counts.review} in review`, context: "admin gate board, the count line: cards still in review" })}</span>
+            {" · "}
+            <span data-gate-count-yours={counts.yours}>{t({ message: `${counts.yours} your move`, context: "admin gate board, the count line: cards whose next act is the reader's" })}</span>
+            {read.decided ? (
+              <>
+                {" · "}
+                <span data-gate-count-decided={counts.decided}>{t({ message: `${counts.decided} decided`, context: "admin gate board, the count line: decided cards still on the board" })}</span>
+              </>
+            ) : null}
+          </p>
+        ) : null}
         {/* The board's explanation folds away after its first read (the lead, 30 Nov 2026): open the first time, then
             folded under its summary; the choice is this browser's alone, and a page with no storage simply opens it.
             On a phone it starts folded every time, so the tabs and filters come first. */}
         <details className="gate-explain" open={!explained && !phoneFirst} onToggle={(e) => { if (!(e.currentTarget as HTMLDetailsElement).open) markExplained(); }} data-gate-explain="">
           <summary className="gate-open"><Trans context="admin gate board, the folded explanation's summary">How the board works</Trans></summary>
         <p className="gate-lede"><Trans context="admin gate board, the lede: the order is people's votes, and no software scores anyone">Cards are ordered by people's votes: anyone who sees them can vote a card up or down, so the team knows which to look at first. A vote only sorts; it moves nobody and sends nothing. Cards with the same votes stand in the order they arrived. No software scores, ranks or votes on anyone.</Trans></p>
-        <p className="gate-lede"><Trans context="admin gate board, the second lede: how to move a card">The kanban shows every card in the column of its step. Drag a card to the next step, or use its Move to menu. A move asks once before any letter goes.</Trans></p>
+        <p className="gate-lede"><Trans context="admin gate board, the second lede: how to move a card, with the offline move">The kanban shows every card in the column of its step. Drag a card to the next step, or straight to Agreement when the steps before were done offline, or use its Move to menu. Every move asks once before anything happens, and dragging never changes a card's place in the votes' order.</Trans></p>
         </details>
         <ApplicantsDownload token={token} />
       </div>
@@ -588,6 +662,7 @@ export default function Board({
         <p className="gate-note" data-gate-tab-empty=""><Trans context="admin gate inbound, a tab with nothing waiting">Nothing waits here now.</Trans></p>
       ) : null}
 
+      {offline ? <OfflinePanel offline={offline} stageWords={stageWords} onConfirm={() => confirmOffline(offline)} onKeep={() => setOffline(null)} /> : null}
       {pending ? <MovePanel move={pending} stageWords={stageWords} confirmRef={confirmRef} onConfirm={() => void confirm()} onKeep={() => setMove(null)} door={door} /> : null}
 
       {view === "ranked" && current !== "roles" ? (
@@ -653,13 +728,13 @@ export default function Board({
             const n = cards.length;
             const name = stageWords[stage];
             return (
-              <li key={stage} className="gate-col" data-gate-col={stage} data-phone-shown={phoneCol === stage ? "" : undefined} data-over={over === stage ? "" : undefined} onDragOver={onDragOver(stage)} onDragLeave={() => over === stage && setOver(null)} onDrop={onDrop(stage)} aria-labelledby={`gate-col-${stage}`}>
+              <li key={stage} className="gate-col" data-gate-col={stage} data-phone-shown={phoneCol === stage ? "" : undefined} data-over={over === stage ? (overOk ? "" : "no") : undefined} onDragOver={onDragOver(stage)} onDragLeave={() => over === stage && setOver(null)} onDrop={onDrop(stage)} aria-labelledby={`gate-col-${stage}`}>
                 <h4 id={`gate-col-${stage}`} className="gate-col-head">
                   <span>{name}</span> <span className="gate-col-count" data-gate-col-count={n}>{n}</span>
                 </h4>
                 <ul className="gate-cards">
                   {cards.map((c) => (
-                    <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => (dragged.current = c)} onDragEnd={() => { dragged.current = null; setOver(null); }} votes={votesOf(c.ref)} face={faceOf(c.ref)} voice={voiceOf(c)} note={noteOn(c)} />
+                    <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => (dragged.current = c)} onDragEnd={() => { dragged.current = null; setOver(null); }} votes={votesOf(c.ref)} face={faceOf(c.ref)} voice={voiceOf(c)} note={noteOn(c)} latest={latestOf(c.ref)} nowMs={nowMs} {...offlineOf(c)} compact dragOK={draggableCard(c, mayDecide)} />
                   ))}
                 </ul>
               </li>
@@ -684,6 +759,9 @@ export default function Board({
         ) : null}
         </>
       )}
+
+      {/* DECIDED, at the foot (the lead, 11 Dec 2026): stamped cards, Remove (archive) and the Archived filter. */}
+      <DecidedSection cards={decidedHere} mayRemove={!!read.decided?.mayRemove} onChanged={() => void load()} door={(ref) => door({ ref } as AnyChip)} />
 
       {read.membersOk ? null : (
         <div className="gate-note" role="alert" data-gate-members-failed="">
@@ -715,7 +793,7 @@ function RolesLine({ roles, inRole }: { roles: readonly string[]; inRole?: strin
   );
 }
 
-function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, face, still = false, voice = null, note = null, inRole = null, portrait = null }: { chip: Chip; stageWords: Record<TrackStage, string>; door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; onAsk: (c: Chip, to: TrackStage) => void; onDragStart: () => void; onDragEnd: () => void; votes: VotesProps; face: CardFaceFacts | null; still?: boolean; /** Their voice (CardVoice.tsx), when the desk serves this reader a recording. */ voice?: ReactNode; /** The neutral AI note (CardNote.tsx), where it is on for this reader: drawn inside the comments (CardVotes.tsx). */ note?: ReactNode; /** The role section it stands in, if any. */ inRole?: string | null; /** The big picture inside an opened role (CardPortrait.tsx). */ portrait?: ReactNode }) {
+function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, face, still = false, voice = null, note = null, inRole = null, portrait = null, latest = null, nowMs = Date.now(), offlineTo = null, mayBack = false, onOffline = () => undefined, compact = false, dragOK }: { /** The kanban's compact card (the lead, 11 Dec 2026). */ compact?: boolean; /** Whether this reader may drag it (boardModel.ts `draggableCard`); left out, the one-step move as before. */ dragOK?: boolean; /** The latest step (the status line). */ latest?: LatestStep | null; nowMs?: number; /** Where this reader may move it offline, or null. */ offlineTo?: TrackStage | null; /** Moved offline, and this reader may move it back. */ mayBack?: boolean; onOffline?: (back: boolean) => void; chip: Chip; stageWords: Record<TrackStage, string>; door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; onAsk: (c: Chip, to: TrackStage) => void; onDragStart: () => void; onDragEnd: () => void; votes: VotesProps; face: CardFaceFacts | null; still?: boolean; /** Their voice (CardVoice.tsx), when the desk serves this reader a recording. */ voice?: ReactNode; /** The neutral AI note (CardNote.tsx), where it is on for this reader: drawn inside the comments (CardVotes.tsx). */ note?: ReactNode; /** The role section it stands in, if any. */ inRole?: string | null; /** The big picture inside an opened role (CardPortrait.tsx). */ portrait?: ReactNode }) {
   const { t } = useLingui();
   const next = nextStage(chip.stage);
   const movable = next !== null && mayDropOn(chip, next);
@@ -724,13 +802,47 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, fa
   // Said whole on the card, so it wraps on a phone; the short form stays for the story's own line.
   const who = whoOnCard(chip.who) || chip.whoShort;
   const nextName = next ? stageWords[next] : "";
+  const banner = <CardBanner facts={{ firstName: first, who: chip.who, yours: chip.yours, primary: chip.primary, waits: chip.waits, latest, arrived: chip.arrived }} nowMs={nowMs} />;
+  const actions = (
+    <>
+        <CardVotes cardRef={chip.ref} first={first} tag={stageWords[chip.stage]} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} roles={voteRolesOf(chip, inRole)} note={note} />
+        <WriteLetter cardRef={chip.ref} first={first} />
+        <CardTimeline cardRef={chip.ref} first={first} waitingOn={who} yours={chip.yours} door={door} decide={decideDoor(door)} />
+        {voice}
+    </>
+  );
+  const moveMenu = (
+    <>
+        {movable || offlineTo || mayBack ? (
+          <details className="gate-move" data-gate-move="">
+            <summary className="gate-open" aria-label={t({ message: `Move ${first} to another step`, context: "admin gate board, the card's move menu" })}><Trans context="admin gate board, the card's move menu, short">Move to</Trans></summary>
+            {movable ? (
+              <button type="button" className="gate-open" data-gate-move-to={next} onClick={(e) => { (e.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open"); onAsk(chip, next!); }}>
+                {nextName}
+              </button>
+            ) : null}
+            {/* Straight to the decision, the steps before done offline (the lead, 11 Dec 2026). */}
+            {offlineTo ? (
+              <button type="button" className="gate-open" data-gate-move-offline={offlineTo} onClick={(e) => { (e.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open"); onOffline(false); }}>
+                {t({ message: `${stageWords[offlineTo]}, done offline`, context: "admin gate board, the move menu: straight to a later step because the steps before were done offline" })}
+              </button>
+            ) : null}
+            {mayBack ? (
+              <button type="button" className="gate-open" data-gate-move-back="" onClick={(e) => { (e.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open"); onOffline(true); }}>
+                {t({ message: "Back, undo the offline move", context: "admin gate board, the move menu: undo an offline move" })}
+              </button>
+            ) : null}
+          </details>
+        ) : null}
+    </>
+  );
   return (
     <li
-      className="gate-card"
+      className={compact ? "gate-card gate-card-compact" : "gate-card"}
       data-gate-card={chip.ref}
       data-yours={chip.yours ? "" : undefined}
       data-gate-opens=""
-      draggable={movable && !still}
+      draggable={(dragOK ?? movable) && !still}
       onDragStart={(e) => {
         e.dataTransfer?.setData("text/plain", chip.ref);
         onDragStart();
@@ -738,9 +850,15 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, fa
       onDragEnd={onDragEnd}
       onClick={openFromBlank}
     >
+      {compact ? (
+        <CompactCard chip={chip} door={door} face={face} draggable={(dragOK ?? movable) && !still} banner={banner} calendarFlagged={!!votes.calendarFlagged} actions={actions} moveMenu={moveMenu} />
+      ) : (
+      <>
       {portrait}
       <CardHead name={chip.name} door={door} first={first} photo={face?.faces ?? null} />
       <RolesLine roles={chip.roles} inRole={inRole} />
+      {/* THE STATUS LINE (the lead, 11 Dec 2026): the latest step, when, and who acts next, coloured by who acts. */}
+      {banner}
       <p className="gate-card-line">
         {chip.arrived ? <Trans context="admin gate board, a card's arrival">Arrived {when}</Trans> : null}
         {chip.arrived ? " · " : null}
@@ -756,19 +874,11 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, fa
       {/* THE COMPACT CARD (the lead, 30 Nov 2026): every action in one row, which wraps to two on a phone; an opened box
           takes the full width below it (gate.css). */}
       <div className="gate-card-row" role="group" aria-label={t({ message: `What you can do with ${first}'s card`, context: "admin gate board, a card's row of actions" })}>
-        <CardVotes cardRef={chip.ref} first={first} tag={stageWords[chip.stage]} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} roles={voteRolesOf(chip, inRole)} note={note} />
-        <WriteLetter cardRef={chip.ref} first={first} />
-        <CardTimeline cardRef={chip.ref} first={first} waitingOn={who} yours={chip.yours} door={door} decide={decideDoor(door)} />
-        {voice}
-        {movable ? (
-          <details className="gate-move" data-gate-move="">
-            <summary className="gate-open" aria-label={t({ message: `Move ${first} to another step`, context: "admin gate board, the card's move menu" })}><Trans context="admin gate board, the card's move menu, short">Move to</Trans></summary>
-            <button type="button" className="gate-open" data-gate-move-to={next} onClick={(e) => { (e.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open"); onAsk(chip, next!); }}>
-              {nextName}
-            </button>
-          </details>
-        ) : null}
+        {actions}
+        {moveMenu}
       </div>
+      </>
+      )}
     </li>
   );
 }

@@ -1,0 +1,96 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: In English beside a written-down voice note (voice-english), 11 Dec 2026
+#: client/src/components/voice/StoredWords.tsx
+msgctxt "machine translation of a voice note, who made it"
+msgid "the village's own transcriber"
+msgstr "el transcriptor propio de la aldea"
+
+# needs-native-review: In English beside a written-down voice note (voice-english), 11 Dec 2026
+#: client/src/components/voice/StoredWords.tsx
+msgctxt "machine translation of a voice note, refusal"
+msgid "Write the recording down first, then ask for it in English."
+msgstr "Primero transcriba la grabación y luego pídala en inglés."
+
+# needs-native-review: In English beside a written-down voice note (voice-english), 11 Dec 2026
+#: client/src/components/voice/StoredWords.tsx
+msgctxt "machine translation of a voice note, refusal"
+msgid "This recording took too long to put into English. The recording and its words are still kept."
+msgstr "Pasar esta grabación al inglés tardó demasiado. La grabación y su transcripción siguen guardadas."
+
+# needs-native-review: In English beside a written-down voice note (voice-english), 11 Dec 2026
+#: client/src/components/voice/StoredWords.tsx
+msgctxt "machine translation of a voice note, refusal"
+msgid "The village's transcriber is busy with other recordings. Try again in a few minutes."
+msgstr "El transcriptor de la aldea está ocupado con otras grabaciones. Intente de nuevo en unos minutos."
+
+# needs-native-review: In English beside a written-down voice note (voice-english), 11 Dec 2026
+#: client/src/components/voice/StoredWords.tsx
+msgctxt "machine translation of a voice note, refusal"
+msgid "We couldn't put this recording into English just now. The recording and its words are still kept. Try again in a moment."
+msgstr "No pudimos pasar esta grabación al inglés ahora mismo. La grabación y su transcripción siguen guardadas. Intente de nuevo en un momento."
+
+# needs-native-review: In English beside a written-down voice note (voice-english), 11 Dec 2026
+#. placeholder {0}: englishByWords(english.by, i18n)
+#: client/src/components/voice/StoredWords.tsx
+msgctxt "machine translation of a voice note, label"
+msgid "Machine translation from Spanish (by {0})"
+msgstr "Traducción automática del español (por {0})"
+
+# needs-native-review: In English beside a written-down voice note (voice-english), 11 Dec 2026
+#. placeholder {0}: englishByWords(english.by, i18n)
+#: client/src/components/voice/StoredWords.tsx
+msgctxt "machine translation of a voice note, label"
+msgid "Machine translation into English (by {0})"
+msgstr "Traducción automática al inglés (por {0})"
+
+# needs-native-review: In English beside a written-down voice note (voice-english), 11 Dec 2026
+#: client/src/components/voice/StoredWords.tsx
+msgctxt "machine translation of a voice note, the button"
+msgid "In English"
+msgstr "En inglés"
+
+# needs-native-review: In English beside a written-down voice note (voice-english), 11 Dec 2026
+#: client/src/components/voice/StoredWords.tsx
+msgctxt "machine translation of a voice note"
+msgid "Putting the recording into English. A five-minute recording can take a few minutes."
+msgstr "Pasando la grabación al inglés. Una grabación de cinco minutos puede tardar unos minutos."
+
+# needs-native-review: In English for typed answers, translated on the reader's device (voice-english), 11 Dec 2026
+#: client/src/components/openProposal/TypedEnglish.tsx
+msgctxt "a typed answer translated on the reader's device, label"
+msgid "Translated into English by your browser, on this device. Not saved."
+msgstr "Traducido al inglés por su navegador, en este dispositivo. No se guarda."
+
+# needs-native-review: In English for typed answers, translated on the reader's device (voice-english), 11 Dec 2026
+#: client/src/components/openProposal/TypedEnglish.tsx
+msgctxt "a typed answer translated on the reader's device"
+msgid "Translating on this device…"
+msgstr "Traduciendo en este dispositivo…"
+
+# needs-native-review: In English for typed answers, translated on the reader's device (voice-english), 11 Dec 2026
+#: client/src/components/openProposal/TypedEnglish.tsx
+msgctxt "a typed answer translated on the reader's device, refusal"
+msgid "This browser can't translate Spanish on this device."
+msgstr "Este navegador no puede traducir del español en este dispositivo."
+
+# needs-native-review: In English for typed answers, translated on the reader's device (voice-english), 11 Dec 2026
+#: client/src/components/openProposal/TypedEnglish.tsx
+msgctxt "a typed answer translated on the reader's device, refusal"
+msgid "Your browser couldn't translate this just now. Try again in a moment."
+msgstr "Su navegador no pudo traducir esto ahora mismo. Intente de nuevo en un momento."
+
+# needs-native-review: In English for typed answers, translated on the reader's device (voice-english), 11 Dec 2026
+#: client/src/components/openProposal/TypedEnglish.tsx
+msgctxt "a typed answer translated on the reader's device, where it works"
+msgid "English for typed answers works in desktop Chrome or Edge, translated on your own device."
+msgstr "El inglés de las respuestas escritas funciona en Chrome o Edge de escritorio, traducido en su propio dispositivo."
+
+# needs-native-review: About you promise, a decider may translate on their own device (voice-english), 11 Dec 2026
+#: client/src/components/openProposal/AboutYou.tsx
+msgctxt "about you"
+msgid "Only the people who decide this proposal see these. No AI reads them on our side. A decider may translate them on their own device; nothing is sent or saved. They are deleted with the proposal."
+msgstr "Solo las personas que deciden esta propuesta ven esto. Ninguna IA lo lee de nuestro lado. Quien decide puede traducirlo en su propio dispositivo; no se envía ni se guarda nada. Se borra junto con la propuesta."
