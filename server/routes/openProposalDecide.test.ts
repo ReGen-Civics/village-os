@@ -1529,15 +1529,24 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       expect(await readOpenProposal(pool, id)).toMatchObject({ status: "declined", name: null, email: null });
     });
 
-    it("the kind no offers next steps as links from data: the waitlist, quests and the seeder path, still sent by the person who declined", async () => {
+    // THE THREE LINES WIN (the lead, 11 Dec 2026, over the 20 Nov ruling, idea 20). Control: let the extra lines replace
+    // the three again in declinedLetter, and "Come and meet us" below fails.
+    it("the kind no always says the three ways to stay connected, then only the village's next steps they do not name: quests and the seeder path", async () => {
       const { id } = await confirmed("nextsteps@example.test");
       // Nothing goes until a person declines.
       expect(state.sent.filter((m) => m.origin === "open_proposal.declined")).toEqual([]);
       const r = await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, FOUNDER.id);
       expect(r.status).toBe(200);
       const mail = state.sent.find((m) => m.origin === "open_proposal.declined")!;
-      expect(mail.text).toContain("Other roles are coming soon. Ask to hear when one opens:");
-      expect(mail.text).toContain(`${ORIGIN}/roles`);
+      expect(mail.text).toContain("We'd truly love to stay connected:");
+      expect(mail.text).toContain("- Come and meet us.");
+      expect(mail.text).toContain("- Keep an eye on new roles.");
+      expect(mail.text).toContain("- Explore our ventures.");
+      // The waitlist line and its intro would repeat the roles line: left out.
+      expect(mail.text).not.toContain("Other roles are coming soon");
+      expect(mail.text).not.toContain("here are three ways in");
+      // The extra lines come after the three, in the same list.
+      expect(mail.text.indexOf("Become a Founding Seeder")).toBeGreaterThan(mail.text.indexOf("- Explore our ventures."));
       expect(mail.text).toContain(`${ORIGIN}/quests`);
       expect(mail.text).toContain("Become a Founding Seeder");
       expect(mail.text).toContain(`${ORIGIN}/resident`);
@@ -1558,7 +1567,8 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
       const off = await confirmed("blockoff@example.test");
       await call("POST", `/api/governance/open-proposals/${off.id}/decline`, {}, FOUNDER.id);
       const without = state.sent.find((m) => m.idempotencyKey === `open-proposal:${off.id}:declined`)!;
-      expect(without.text).not.toContain("Other roles are coming soon");
+      expect(without.text).not.toContain("Become a Founding Seeder");
+      expect(without.text).toContain("- Come and meet us.");
       expect(without.text).toContain("We're not offering you this role this time.");
       await q("DELETE FROM game_variables WHERE config_key IN ('org.decline_next_steps_quests', 'org.decline_next_steps_on')");
       await loadVariables(pool);

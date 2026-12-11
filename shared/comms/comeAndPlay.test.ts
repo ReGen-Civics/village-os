@@ -141,10 +141,9 @@ describe("the letters that carry it", () => {
       expect(l.text).toContain(`${SITE}/roles`);
       expect(l.text).toContain(`${SITE}/roles#open-ventures`);
     }
-    // A village's own next steps on the decline take the place of the three ways.
-    const own = declinedLetter({ ...base, nextSteps: ["- Our own step: https://x.test"] }).text;
-    expect(own).toContain("Our own step");
-    expect(own).not.toContain("Explore our ventures");
+    // A village's own extra lines come after the three ways, never in their place (the lead, 11 Dec 2026).
+    const own = declinedLetter({ ...base, extraLines: ["- Our own step: https://x.test"] }).text;
+    expect(own.indexOf("Our own step")).toBeGreaterThan(own.indexOf("Explore our ventures"));
   });
 
   it("is an optional footer on a member email, between the words and the footer", () => {

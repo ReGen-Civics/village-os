@@ -137,7 +137,7 @@ import { seatAdoptedAgent } from "../lib/agentRoleProposals";
 import { agentsWithReach, isAgentAccount } from "../repos/agentAccounts";
 import { voiceForViewer, voiceViewerOf } from "../lib/voiceForViewer";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
-import { declineNextStepsLines, DECLINE_STEPS_KEYS } from "../../shared/declineNextSteps";
+import { declineExtraLines, DECLINE_STEPS_KEYS } from "../../shared/declineNextSteps";
 import type { PlayDoor } from "../../shared/comms/comeAndPlay";
 import { boolVar, stringVar } from "../lib/variables";
 import { ALL_HANDS_VARIABLES, weekdayName, weekdayOfIso, zoneLabel } from "../../shared/startDay";
@@ -192,7 +192,8 @@ const WINDOW_MS = 10 * 60 * 1000;
 
 /** A send the provider took, or one already taken under the same key. */
 /** The come-and-play cards the decline letter's next steps already say, so the letter names each way in once. */
-const NEXT_STEP_DOORS: readonly PlayDoor[] = ["quests", "roles", "stayClose"];
+/** With the village's extra lines (quests, the Founding Seeder path) the block leaves those doors out too. */
+const EXTRA_LINE_DOORS: readonly PlayDoor[] = ["events", "roles", "quests", "stayClose"];
 /** The doors the two goodbyes already name in their words (events, roles), so the come-and-play block under them does not repeat them. */
 const LETTER_NAMES_DOORS: readonly PlayDoor[] = ["events", "roles"];
 
@@ -1241,10 +1242,11 @@ export function registerOpenProposalDecide(app: Express, deps: DecideRouteDeps):
     const firstName = greetingName(p.name);
     // The kind no's next steps, from the village's own settings (shared/declineNextSteps.ts). The person who pressed decline still sends it.
     const lang = goodbyeLanguage(p, req.body?.lang);
-    const nextSteps = declineNextStepsLines((k) => stringVar(k), { site: site(), on: boolVar(DECLINE_STEPS_KEYS.on), lang });
+    // The three lines always show; the village's next steps add only the doors they do not name (the lead, 11 Dec 2026: "Let the three lines win").
+    const extraLines = declineExtraLines((k) => stringVar(k), { site: site(), on: boolVar(DECLINE_STEPS_KEYS.on), lang });
     const why = await sent(
       p.email
-        ? await letter(`open-proposal:${p.id}:declined`, "open_proposal.declined", { email: p.email, name: firstName }, declinedLetter({ firstName, statusLink: await statusLinkFor({ siteUrl: site, getPool }, p.id), nextSeason: nextSeasonAfter(civilDateKey(at, tz())), village: projectName(), roleNames: await letterNames(p, lang), site: site(), lang, note, nextSteps, connect: stayConnected() }), { lang, comeAndPlay: true, skip: nextSteps.length ? NEXT_STEP_DOORS : LETTER_NAMES_DOORS })
+        ? await letter(`open-proposal:${p.id}:declined`, "open_proposal.declined", { email: p.email, name: firstName }, declinedLetter({ firstName, statusLink: await statusLinkFor({ siteUrl: site, getPool }, p.id), nextSeason: nextSeasonAfter(civilDateKey(at, tz())), village: projectName(), roleNames: await letterNames(p, lang), site: site(), lang, note, extraLines, connect: stayConnected() }), { lang, comeAndPlay: true, skip: extraLines.length ? EXTRA_LINE_DOORS : LETTER_NAMES_DOORS })
         : null,
     );
     await tell(p.id, "declined");

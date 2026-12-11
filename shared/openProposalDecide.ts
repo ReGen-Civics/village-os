@@ -588,8 +588,8 @@ function stayConnectedLines(i: { village: string; site: string; lang?: Applicant
 
 /**
  * The kind no after the conversations, softened to match the not-invited letter (the lead, 11 Dec 2026): the thanks,
- * the decider's note, a reason that is never personal, then the same three ways to stay connected. A village that
- * turned its own next steps on (shared/declineNextSteps.ts) has those in their place.
+ * the decider's note, a reason that is never personal, then the same three ways to stay connected, always, and after
+ * them only those of the village's own next steps the three do not name ("Let the three lines win", 11 Dec 2026).
  */
 export function declinedLetter(i: {
   firstName: string | null;
@@ -598,8 +598,12 @@ export function declinedLetter(i: {
   site: string;
   lang?: ApplicantLanguage;
   note?: string | null;
-  /** The next steps, as lines with their links (shared/declineNextSteps.ts). Given: they replace the three ways to stay connected. */
-  nextSteps?: readonly string[];
+  /**
+   * The village's own next steps that the three lines do not name (shared/declineNextSteps.ts `declineExtraLines`),
+   * said after them in the same list. The three always show (the lead, 11 Dec 2026: "Let the three lines win", over
+   * the 20 Nov ruling, idea 20, that let the village's next steps replace them).
+   */
+  extraLines?: readonly string[];
   /** Ruling 12, in every mode (QA round 5): the next season, when they may apply again. */
   nextSeason?: { name: string | null; startsOn: string } | null;
   /** Where the ways to stay connected point. */
@@ -608,7 +612,7 @@ export function declinedLetter(i: {
   statusLink?: string | null;
 }): { subject: string; text: string } {
   const w = wordsIn(i.lang);
-  const doors = i.nextSteps?.length ? [...i.nextSteps, "", w.declined.againOwn] : stayConnectedLines(i);
+  const doors = [...stayConnectedLines(i), ...(i.extraLines ?? [])];
   return {
     subject: w.declined.subject(i.village),
     text: [
