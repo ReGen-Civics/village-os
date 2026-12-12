@@ -421,18 +421,24 @@ export async function signOffDelivery(deps: DeliveryDeps, input: { deliveryId: s
   });
 }
 
-export type IssueResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: false; code: "NOT_FOUND" | "NOT_CONFIRMED" };
+export type IssueResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: false; code: "NOT_FOUND" | "NOT_CONFIRMED" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" };
 
 /**
  * Settle what a confirmed delivery still owes, on a steward's press: after the village writes its rate, after launch,
  * once the person has an account, or once `money_in` is wired. Safe to press any number of times (L1).
+ *
+ * L5 on a later press: a cash delivery whose arrival day the store does not hold (ENGINE's table has no `received_on`
+ * column yet, asked for) must be handed the day again. It is never dated by its confirmation instead.
  */
-export async function issueConfirmedDelivery(deps: DeliveryDeps, deliveryId: string, channel = "other"): Promise<IssueResult> {
+export async function issueConfirmedDelivery(deps: DeliveryDeps, deliveryId: string, opts: { channel?: string | null; receivedOn?: string | null } = {}): Promise<IssueResult> {
   return inTransaction<IssueResult>(deps.pool, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
     if (!f.confirmedAt) return { rollback: { ok: false, code: "NOT_CONFIRMED" } };
-    return { ok: true, outcome: await settleOn(conn, deps, f, channel) };
+    const receivedOn = f.receivedOn ?? opts.receivedOn ?? null;
+    if (receivedOn !== null && (!isDay(receivedOn) || receivedOn > deps.today())) return { rollback: { ok: false, code: "RECEIVED_ON_INVALID" } };
+    if (f.kind === "cash" && receivedOn === null && !f.issuedAt && !f.moneyInId) return { rollback: { ok: false, code: "RECEIVED_ON_REQUIRED" } };
+    return { ok: true, outcome: await settleOn(conn, deps, { ...f, receivedOn }, opts.channel || "other") };
   });
 }
 

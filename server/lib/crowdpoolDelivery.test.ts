@@ -353,6 +353,17 @@ describe.skipIf(!configured)("a delivery against a real ledger", () => {
     expect(mi.calls.record).toBe(1);
   });
 
+  it("L5: a later press on cash whose arrival day the store lost must be given it, and money_in is dated by it", async () => {
+    const u = await member("cp-cash-later");
+    const store = memoryStore([facts({ id: "dl-cash-later", partId: "pc", offerId: "of-cash-later", kind: "cash", recipientUserId: u, confirmedBy: "u-a", confirmedAt: new Date("2027-02-09T10:00:00Z"), receivedOn: null })]);
+    const mi = fakeMoneyIn();
+    expect(await issueConfirmedDelivery(deps(store, mi.seam), "dl-cash-later")).toEqual({ ok: false, code: "RECEIVED_ON_REQUIRED" });
+    expect(await issueConfirmedDelivery(deps(store, mi.seam), "dl-cash-later", { receivedOn: "2027-03-01" })).toEqual({ ok: false, code: "RECEIVED_ON_INVALID" });
+    expect(mi.calls.record).toBe(0);
+    expect(await issueConfirmedDelivery(deps(store, mi.seam), "dl-cash-later", { receivedOn: "2027-01-28", channel: "bank" })).toMatchObject({ ok: true, outcome: { moneyInId: "mi-1", countsFrom: "2027-01-28" } });
+    expect(mi.records.get("mi-1")).toMatchObject({ receivedOn: "2027-01-28", channel: "bank" });
+  });
+
   it("L8: a blank rate leaves a confirmed delivery owed, and the issue press posts it once the village writes the rate", async () => {
     const u = await member("cp-rate-later");
     const store = memoryStore([facts({ id: "dl-rate", partId: "pt-rate", offerId: "of-rate", kind: "knowledge", recipientUserId: u })]);
