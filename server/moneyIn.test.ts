@@ -42,14 +42,19 @@ import {
   MINT_FAUCET,
   contributionTokens,
   hasBeenPaidByVillage,
+  lockShortfall,
+  postGraceNightBurn,
+  postPaymentReversalLeg,
 } from "./lib/ledger";
 import { LEDGER_SOURCE_PAYS_A_CONTRIBUTION } from "./lib/contributionPay";
 import { MONEY_IN_SOURCES } from "../shared/moneyIn";
-import { CREDITS, EARNED_EQUITY, EQUITY_BRIDGE, EQUITY_MINT, keys, villageId } from "./lib/economy";
+import { CREDITS, EARNED_EQUITY, EQUITY_BRIDGE, EQUITY_MINT, keys, reverse, villageId } from "./lib/economy";
 import {
   confirmMoneyIn,
   declineMoneyIn,
   disownMoneyIn,
+  openDueSignoffNotices,
+  stopMoneyInByVote,
   equityProvenance,
   issueMoneyIn,
   issuePendingMoneyIn,
@@ -243,10 +248,43 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       expect(await rowsUnder(rec.postingKey)).toEqual([]);
     });
 
-    it("lets the recorder sign when no other holder can", async () => {
+    it("opens a seven-day member notice when the recorder is the only holder, and issues once it ends", async () => {
       const rec = await confirmed({ recordedBy: RECORDER });
-      const r = await signOffMoneyIn(pool, { id: rec.id, signerId: RECORDER, signoffHolders: [RECORDER] });
-      expect(r.ok && r.issued).toBe(true);
+      const signedAt = new Date("2026-12-02T10:00:00Z");
+      const r = await signOffMoneyIn(pool, { id: rec.id, signerId: RECORDER, signoffHolders: [RECORDER], now: signedAt });
+      expect(r).toMatchObject({ ok: true, issued: false, notice: true });
+      expect((await moneyInRecord(pool, rec.id))?.status).toBe("in_notice");
+      expect(await issueMoneyIn(pool, rec.id)).toMatchObject({ ok: false, code: "wrong_state" });
+      const early = await issuePendingMoneyIn(pool, new Date("2026-12-08T10:00:00Z"));
+      expect(early.noticeEnded).not.toContain(rec.id);
+      expect(await rowsUnder(rec.postingKey)).toEqual([]);
+      const later = await issuePendingMoneyIn(pool, new Date("2026-12-09T10:00:01Z"));
+      expect(later.noticeEnded).toContain(rec.id);
+      expect(later.issued).toContain(rec.id);
+      expect(await rowsUnder(rec.postingKey)).toHaveLength(1);
+      await conserves();
+    });
+
+    it("lets a village vote stop a record in its notice, and then nothing issues", async () => {
+      const rec = await confirmed({ recordedBy: RECORDER });
+      await signOffMoneyIn(pool, { id: rec.id, signerId: RECORDER, signoffHolders: [RECORDER], now: new Date("2026-12-02T10:00:00Z") });
+      expect(await stopMoneyInByVote(pool, { id: rec.id, ballotId: "ballot-1" })).toMatchObject({ ok: true, duplicate: false });
+      expect((await moneyInRecord(pool, rec.id))?.status).toBe("declined");
+      const out = await issuePendingMoneyIn(pool, new Date("2027-01-01T00:00:00Z"));
+      expect(out.issued).not.toContain(rec.id);
+      expect(await rowsUnder(rec.postingKey)).toEqual([]);
+    });
+
+    it("opens the notice when nobody signs in seven days, or nobody can", async () => {
+      const rec = await confirmed();
+      const confirmedAt = new Date((await moneyInRecord(pool, rec.id))?.confirmedAt ?? Date.now());
+      const soon = await openDueSignoffNotices(pool, { signoffHolders: HOLDERS, now: new Date(confirmedAt.getTime() + 6 * 86_400_000) });
+      expect(soon).not.toContain(rec.id);
+      const late = await openDueSignoffNotices(pool, { signoffHolders: HOLDERS, now: new Date(confirmedAt.getTime() + 7 * 86_400_000 + 1000) });
+      expect(late).toContain(rec.id);
+      const nobody = await confirmed();
+      expect(await openDueSignoffNotices(pool, { signoffHolders: [nobody.userId] })).toContain(nobody.id);
+      expect(await rowsUnder(rec.postingKey)).toEqual([]);
     });
 
     it("refuses a signer who holds no sign-off power", async () => {
@@ -428,6 +466,12 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       await conserves();
     });
 
+    it("refuses a campaign earmark in any spelling but the canonical one (lead L-3)", async () => {
+      for (const earmark of ["Campaign:c-case", "CAMPAIGN:c-case", "campaign: c-case"]) {
+        expect(await recordMoneyIn(pool, input({ kind: "investment", earmark })), earmark).toMatchObject({ ok: false, code: "invalid" });
+      }
+    });
+
     it("holds campaign cash recorded as an investment", async () => {
       const rec = await confirmed({ kind: "investment", earmark: "campaign:c-dodge" });
       const signed = await signOffMoneyIn(pool, { id: rec.id, signerId: SIGNER, signoffHolders: HOLDERS });
@@ -589,6 +633,35 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       expect((await reverseMoneyIn(pool, { id: rec.id, by: SIGNER, reason: "bank returned it" })).ok).toBe(true);
       expect(await equityOf(rec.userId)).toBe(0);
       await conserves();
+    });
+
+    it("refuses a payment reversal, a grace night and the clawback of a member's send that would cut into a lock (K6)", async () => {
+      const a = person();
+      const b = person();
+      expect((await postTransfer(pool, { from: MINT_FAUCET, to: memberAccount(a), tokenType: CREDITS, amount: 500, source: "test_seed", idempotencyKey: `seed:${randomUUID()}` })).ok).toBe(true);
+      const sendKey = `transfer:local:${randomUUID()}`;
+      expect((await postTransfer(pool, { from: memberAccount(a), to: memberAccount(b), tokenType: CREDITS, amount: 300, source: "transfer", idempotencyKey: sendKey })).ok).toBe(true);
+      await lockUnits(pool, { account: memberAccount(b), tokenType: CREDITS, units: 300, lockRef: `hold:${randomUUID()}`, reason: "t", lockedBy: "steward" });
+      const refund = await postPaymentReversalLeg(pool, { from: memberAccount(b), to: TREASURY, tokenType: CREDITS, amount: 10, idempotencyKey: `pr:${randomUUID()}` });
+      expect(refund.ok).toBe(false);
+      expect(refund.error).toMatch(/locked/);
+      const night = await postGraceNightBurn(pool, { from: memberAccount(b), to: TREASURY, tokenType: CREDITS, amount: 10, idempotencyKey: `night:${randomUUID()}` });
+      expect(night.ok).toBe(false);
+      expect(night.error).toMatch(/locked/);
+      const undoSend = await reverse(pool, sendKey);
+      expect(undoSend.ok).toBe(false);
+      expect(await balanceOf(pool, memberAccount(b), CREDITS)).toBe(300);
+      expect(await lockShortfall(pool, memberAccount(b), CREDITS)).toBe(0);
+    });
+
+    it("shows the shortfall a reversed issue leaves under a lock", async () => {
+      const rec = await confirmed({ amountMinor: 80_00 });
+      await signOffMoneyIn(pool, { id: rec.id, signerId: SIGNER, signoffHolders: HOLDERS });
+      const account = memberAccount(rec.userId);
+      await lockUnits(pool, { account, tokenType: EARNED_EQUITY, units: 80, lockRef: `lease:${randomUUID()}`, reason: "t", lockedBy: "steward" });
+      expect(await lockShortfall(pool, account, EARNED_EQUITY)).toBe(0);
+      await reverseMoneyIn(pool, { id: rec.id, by: SIGNER, reason: "never arrived" });
+      expect(await lockShortfall(pool, account, EARNED_EQUITY)).toBe(80);
     });
 
     it("is idempotent on its reference and refuses to re-use a released one", async () => {

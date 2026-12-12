@@ -1122,14 +1122,19 @@ async function moneyInRefusal(
  * not four checks in four modules, any of which could be the one forgotten:
  * after the debit, the sender must still hold at least what its locks hold.
  *
- * WHAT PASSES A LOCK, and why. A posting carrying a debt proof (a clawback
- * mirror, a payment reversal, a grace night) may already take an account below
- * zero, which is the ledger's honest statement that a payment was undone. A
- * lock is a raised floor, and a debt proof is permission to go under the floor
- * there is; refusing it here would leave the ledger asserting a payment both
- * parties know was undone. What a lock never stops is anything that ADDS to an
- * account, and nothing about Voice or any right the units carry: the units are
- * still the member's, they only cannot leave.
+ * WHAT PASSES A LOCK, and only this (coordinator ruling K6, from the adversary
+ * lane's Q-ADV-5): a clawback mirror that returns units to the FAUCET that
+ * issued them, which is an issue being undone because the money never arrived.
+ * Refusing that would leave the ledger asserting a payment both parties know
+ * was undone; the lease it leaves short is the steward's to see
+ * (`lockShortfall`). Every other debit of locked units is refused, debt proof
+ * or not: a payment reversal, a grace night, the clawback of a member's own
+ * send (whose mirror goes to another member, not a faucet). A lock is a sum,
+ * not a set of marked units, so "the record that issued them" is read as "an
+ * issue": with one token there is no telling one unit from another. What a lock
+ * never stops is anything that ADDS to an account, and nothing about Voice or
+ * any right the units carry: the units are still the member's, they only
+ * cannot leave.
  *
  * `locking` says whether the read must lock: in a transaction this file opened
  * the account locks came first and the snapshot after them, so every committed
@@ -1150,6 +1155,15 @@ async function unitLockRefusal(
     `${locked} ${tokenType} in "${account}" are locked (a lease or another hold the village recorded), and this posting ` +
     `would leave ${balanceAfter}. Locked units stay in the account until the lock is released`
   );
+}
+
+/**
+ * The one debit a lock lets through: a clawback mirror (source `reversal`, holding
+ * the ledger's own debt proof, already checked by `clawbackRefusal` to mirror a
+ * posting that exists) whose credit side is a faucet, so it undoes an ISSUE.
+ */
+function undoesAnIssue(input: TransferInput, negativeAllowed: boolean, toIsFaucet: boolean): boolean {
+  return negativeAllowed && input.source === "reversal" && toIsFaucet;
 }
 
 export type TransferGuard = (conn: PoolConnection) => Promise<string | null>;
@@ -1383,8 +1397,9 @@ async function postTransferInside(
     };
   }
 
-  // The unit-lock law: what a lock holds does not leave, whatever the door.
-  if (!fromAcct.faucet && !negativeAllowed) {
+  // The unit-lock law: what a lock holds does not leave, whatever the door. The one posting that passes is a
+  // clawback mirror returning units to the faucet that issued them (see `undoesAnIssue`).
+  if (!fromAcct.faucet && !undoesAnIssue(input, negativeAllowed, accounts.get(input.to)?.faucet === true)) {
     const refusal = await unitLockRefusal(conn, input.from, tokenType, fromBalance, snapshot === "caller");
     if (refusal) return { ok: false, duplicate: false, toBalance: 0, error: refusal };
   }
@@ -2016,6 +2031,18 @@ export async function releaseUnits(
 /** The units every standing lock holds in one account, for one token. A reader's figure: the law reads its own. */
 export async function lockedUnits(pool: Pool, account: string, tokenType: string): Promise<number> {
   return lockedUnitsNow(pool, account, tokenType);
+}
+
+/**
+ * How far an account's standing locks exceed what it holds: 0 while every lock
+ * is covered. Only the reversal of an issue can open this gap (the one debit a
+ * lock lets through), and a lease left short is the steward's to see and act on
+ * (coordinator ruling K6), never something that happens in silence.
+ */
+export async function lockShortfall(pool: Pool, account: string, tokenType: string): Promise<number> {
+  const locked = await lockedUnitsNow(pool, account, tokenType);
+  if (locked <= 0) return 0;
+  return Math.max(0, locked - (await balanceOf(pool, account, tokenType)));
 }
 
 // ── Reads ───────────────────────────────────────────────────────────────────

@@ -51,10 +51,12 @@ import {
   MAX_DEDUPE_KEY,
   MAX_POSTABLE_UNITS,
   MONEY_IN_TOKEN,
+  NOTICE_DAYS,
   canMove,
   fingerprintInput,
   holdsFor,
   isCampaignEarmark,
+  isCanonicalCampaignEarmark,
   isChannel,
   isForm,
   isKind,
@@ -145,6 +147,8 @@ export interface MoneyInRecord {
   signedBy: string | null;
   signedAt: string | null;
   postingKey: string;
+  /** When a record in its member notice may go on; null when no notice runs. */
+  noticeEndsAt: string | null;
   issuedAt: string | null;
   endedAt: string | null;
   endReason: string | null;
@@ -179,6 +183,7 @@ function toRecord(r: MoneyInRow): MoneyInRecord {
     signedBy: r.signedBy,
     signedAt: iso(r.signedAt),
     postingKey: r.postingKey,
+    noticeEndsAt: iso(r.noticeEndsAt),
     issuedAt: iso(r.issuedAt),
     endedAt: iso(r.endedAt),
     endReason: r.endReason,
@@ -285,6 +290,9 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
   }
   if (input.kind === "contribution" && !isCampaignEarmark(earmark)) {
     return refuse("invalid", "a crowdpool contribution names its campaign as campaign:<id>");
+  }
+  if (isCampaignEarmark(earmark) && !isCanonicalCampaignEarmark(earmark)) {
+    return refuse("invalid", "a campaign earmark is written campaign:<id>, in lowercase and with no spaces");
   }
   if (userId === "" || userId.length > 64) return refuse("invalid", "a money-in record names the person who brought it");
   if (recordedBy === "" || recordedBy.length > 64) return refuse("invalid", "a money-in record names who recorded it");
@@ -414,7 +422,7 @@ export interface SignOffInput {
 }
 
 export type SignOffOutcome =
-  | { ok: true; duplicate: boolean; record: MoneyInRecord; holds: MoneyInHold[]; issued: boolean; issueError?: string }
+  | { ok: true; duplicate: boolean; record: MoneyInRecord; holds: MoneyInHold[]; issued: boolean; notice?: true; issueError?: string }
   | MoneyInRefusal;
 
 function signerRefusal(row: MoneyInRow, signerId: string, holders: readonly string[]): MoneyInRefusal | null {
@@ -429,6 +437,13 @@ function signerRefusal(row: MoneyInRow, signerId: string, holders: readonly stri
  * Sign a confirmed record off. It then waits `held` while a hold stands, or
  * issues at once. A ledger refusal at issue (the village's Game has not
  * started, say) leaves it `signed_off` for `issuePendingMoneyIn` to issue later.
+ *
+ * THE RECORDER AS THE ONLY HOLDER opens a seven-day member notice instead
+ * (investor path R2 as written; coordinator ruling K6, from the adversary
+ * lane's Q-ADV-1). `signerRefusal` lets the recorder sign only when no other
+ * holder can, and then the record waits `in_notice`: a village vote can stop it
+ * (`stopMoneyInByVote`), and `issuePendingMoneyIn` lets it go on once the notice
+ * ends. One person never records and releases value alone.
  */
 export async function signOffMoneyIn(pool: Pool, input: SignOffInput): Promise<SignOffOutcome> {
   const row = await moneyInRowById(pool, input.id);
@@ -439,17 +454,28 @@ export async function signOffMoneyIn(pool: Pool, input: SignOffInput): Promise<S
   const broken = intact(row);
   if (broken) return broken;
   if (row.status !== "awaiting_signoff") {
-    if (row.signedBy === signerId && ["held", "signed_off", "issued"].includes(row.status)) {
-      return { ok: true, duplicate: true, record: toRecord(row), holds: [], issued: row.status === "issued" };
+    if (row.signedBy === signerId && ["in_notice", "held", "signed_off", "issued"].includes(row.status)) {
+      return { ok: true, duplicate: true, record: toRecord(row), holds: [], issued: row.status === "issued", ...(row.status === "in_notice" ? { notice: true as const } : {}) };
     }
     return refuse("wrong_state", `money-in record ${row.id} is ${row.status}: a sign-off follows the person's own yes`);
   }
+  const signedAt = input.now ?? new Date();
+  if (signerId === row.recordedBy) {
+    const opened = await moveMoneyIn(pool, row.id, "awaiting_signoff", "in_notice", {
+      signedBy: signerId,
+      signedAt,
+      noticeEndsAt: new Date(signedAt.getTime() + NOTICE_DAYS * 86_400_000),
+    });
+    const after = (await moneyInRowById(pool, row.id)) as MoneyInRow;
+    if (!opened) return refuse("wrong_state", `money-in record ${row.id} moved to ${after.status} while it was being signed off`);
+    return { ok: true, duplicate: false, record: toRecord(after), holds: [], issued: false, notice: true };
+  }
   const holds = holdsFor({ kind: row.kind as MoneyInKind, form: row.form as MoneyInForm, earmark: row.earmark }, { cashTokensOn: cashTokensOn() });
   const to: MoneyInStatus = holds.length > 0 ? "held" : "signed_off";
-  const moved = await moveMoneyIn(pool, row.id, "awaiting_signoff", to, { signedBy: signerId, signedAt: input.now ?? new Date() });
+  const moved = await moveMoneyIn(pool, row.id, "awaiting_signoff", to, { signedBy: signerId, signedAt });
   if (!moved) {
-    const now = (await moneyInRowById(pool, row.id)) as MoneyInRow;
-    return refuse("wrong_state", `money-in record ${row.id} moved to ${now.status} while it was being signed off`);
+    const current = (await moneyInRowById(pool, row.id)) as MoneyInRow;
+    return refuse("wrong_state", `money-in record ${row.id} moved to ${current.status} while it was being signed off`);
   }
   if (to === "held") {
     return { ok: true, duplicate: false, record: toRecord((await moneyInRowById(pool, row.id)) as MoneyInRow), holds, issued: false };
@@ -476,12 +502,9 @@ export async function declineMoneyIn(pool: Pool, input: SignOffInput & { reason:
   if (row.status === "declined") return { ok: true, duplicate: true, record: toRecord(row) };
   const reason = String(input.reason ?? "").trim();
   if (reason === "") return refuse("invalid", "a decline says why, for the person and the record");
-  const moved = await moveMoneyIn(pool, row.id, "awaiting_signoff", "declined", {
-    endedAt: input.now ?? new Date(),
-    endedBy: signerId,
-    endReason: reason.slice(0, 2000),
-    dedupeKey: `ended:${row.id}`,
-  });
+  const ending = { endedAt: input.now ?? new Date(), endedBy: signerId, endReason: reason.slice(0, 2000), dedupeKey: `ended:${row.id}` };
+  // A holder may decline it while it waits for a sign-off, or while its member notice runs.
+  const moved = (await moveMoneyIn(pool, row.id, "awaiting_signoff", "declined", ending)) || (await moveMoneyIn(pool, row.id, "in_notice", "declined", ending));
   const after = (await moneyInRowById(pool, row.id)) as MoneyInRow;
   if (moved) return { ok: true, duplicate: false, record: toRecord(after) };
   return refuse("wrong_state", `money-in record ${row.id} is ${after.status} and cannot be declined`);
@@ -501,6 +524,51 @@ export async function signoffStateFor(
   if (row.status !== "awaiting_signoff") return refuse("wrong_state", `money-in record ${row.id} is ${row.status}`);
   const route = signoffRoute({ investorId: row.userId, signoffHolders: input.signoffHolders, recordedAt: row.confirmedAt ?? row.recordedAt, now: input.now ?? new Date() });
   return route;
+}
+
+/**
+ * Open the member notice on every confirmed record nobody has signed off in
+ * seven days, or that no eligible holder can sign at all (investor path R2:
+ * no sign-off in seven days opens a seven-day notice a village vote can stop).
+ * Safe to run from a job any number of times. Returns the ids it opened.
+ */
+export async function openDueSignoffNotices(
+  pool: Pool,
+  input: { signoffHolders: readonly string[]; now?: Date },
+): Promise<string[]> {
+  const now = input.now ?? new Date();
+  const opened: string[] = [];
+  for (const id of await moneyInIdsInStatus(pool, ["awaiting_signoff"])) {
+    const row = await moneyInRowById(pool, id);
+    if (!row) continue;
+    const route = signoffRoute({ investorId: row.userId, signoffHolders: input.signoffHolders, recordedAt: row.confirmedAt ?? row.recordedAt, now });
+    if (route.state !== "notice") continue;
+    if (await moveMoneyIn(pool, id, "awaiting_signoff", "in_notice", { noticeEndsAt: new Date(now.getTime() + NOTICE_DAYS * 86_400_000) })) opened.push(id);
+  }
+  return opened;
+}
+
+/**
+ * The vote path out of a member notice (Article 0.4): a village vote that
+ * passed stops the record. It ends declined, nothing issues, and its receipt is
+ * free again. The caller is the ballot's own closer, which has already checked
+ * the vote passed; this records which ballot did it.
+ */
+export async function stopMoneyInByVote(pool: Pool, input: { id: string; ballotId: string; now?: Date }): Promise<MoveOutcome> {
+  const row = await moneyInRowById(pool, input.id);
+  if (!row) return refuse("not_found", "no such money-in record");
+  const ballotId = String(input.ballotId ?? "").trim();
+  if (ballotId === "") return refuse("invalid", "a stop names the ballot that carried it");
+  if (row.status === "declined" && row.endedBy === `ballot:${ballotId}`) return { ok: true, duplicate: true, record: toRecord(row) };
+  const moved = await moveMoneyIn(pool, row.id, "in_notice", "declined", {
+    endedAt: input.now ?? new Date(),
+    endedBy: `ballot:${ballotId}`.slice(0, 64),
+    endReason: `stopped by village vote ${ballotId}`.slice(0, 2000),
+    dedupeKey: `ended:${row.id}`,
+  });
+  const after = (await moneyInRowById(pool, row.id)) as MoneyInRow;
+  if (moved) return { ok: true, duplicate: false, record: toRecord(after) };
+  return refuse("wrong_state", `money-in record ${row.id} is ${after.status}: a vote stops a record only while its member notice runs`);
 }
 
 // ── Issue ───────────────────────────────────────────────────────────────────
@@ -582,6 +650,8 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
 }
 
 export interface PendingOutcome {
+  /** Records whose member notice ended unstopped and went on. */
+  noticeEnded: string[];
   /** Records whose hold lifted and moved to `signed_off`. */
   released: string[];
   /** Records a standing hold moved back to `held` before they issued. */
@@ -595,9 +665,16 @@ export interface PendingOutcome {
  * issue everything signed off, oldest arrival first. Safe to run any number of
  * times: every move is a compare-and-set and every issue is keyed.
  */
-export async function issuePendingMoneyIn(pool: Pool, at?: Date): Promise<PendingOutcome> {
-  const out: PendingOutcome = { released: [], reheld: [], issued: [], refused: [] };
+export async function issuePendingMoneyIn(pool: Pool, now: Date = new Date()): Promise<PendingOutcome> {
+  const out: PendingOutcome = { noticeEnded: [], released: [], reheld: [], issued: [], refused: [] };
   const switchOn = cashTokensOn();
+  // A member notice that ran its seven days with no vote stopping it goes on, into a hold or to issue.
+  for (const id of await moneyInIdsInStatus(pool, ["in_notice"])) {
+    const row = await moneyInRowById(pool, id);
+    if (!row || !row.noticeEndsAt || row.noticeEndsAt.getTime() > now.getTime()) continue;
+    const holds = holdsFor({ kind: row.kind as MoneyInKind, form: row.form as MoneyInForm, earmark: row.earmark }, { cashTokensOn: switchOn });
+    if (await moveMoneyIn(pool, id, "in_notice", holds.length > 0 ? "held" : "signed_off")) out.noticeEnded.push(id);
+  }
   for (const id of await moneyInIdsInStatus(pool, ["held", "signed_off"])) {
     const row = await moneyInRowById(pool, id);
     if (!row) continue;
@@ -610,7 +687,7 @@ export async function issuePendingMoneyIn(pool: Pool, at?: Date): Promise<Pendin
     }
     const current = await moneyInRowById(pool, id);
     if (current?.status !== "signed_off") continue;
-    const issued = await issueMoneyIn(pool, id, at);
+    const issued = await issueMoneyIn(pool, id, now);
     if (issued.ok) out.issued.push(id);
     else out.refused.push({ id, error: issued.error });
   }

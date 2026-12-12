@@ -36,6 +36,7 @@ export interface MoneyInRow {
   signedBy: string | null;
   signedAt: Date | null;
   postingKey: string;
+  noticeEndsAt: Date | null;
   issuedAt: Date | null;
   endedAt: Date | null;
   endedBy: string | null;
@@ -45,7 +46,7 @@ export interface MoneyInRow {
 const COLUMNS =
   "id, kind, form, user_id, amount_minor, currency, channel, receipt_ref, dedupe_key, agreement_ref, earmark, " +
   "commitment_id, DATE_FORMAT(received_on, '%Y-%m-%d') AS received_on, token_slug, units, rate_snapshot, fingerprint, " +
-  "status, recorded_by, recorded_at, confirmed_at, signed_by, signed_at, posting_key, issued_at, ended_at, ended_by, end_reason";
+  "status, recorded_by, recorded_at, confirmed_at, signed_by, signed_at, posting_key, notice_ends_at, issued_at, ended_at, ended_by, end_reason";
 
 const date = (v: unknown): Date | null => (v == null ? null : v instanceof Date ? v : new Date(String(v)));
 
@@ -75,6 +76,7 @@ function toRow(r: RowDataPacket): MoneyInRow {
     signedBy: r.signed_by == null ? null : String(r.signed_by),
     signedAt: date(r.signed_at),
     postingKey: String(r.posting_key),
+    noticeEndsAt: date(r.notice_ends_at),
     issuedAt: date(r.issued_at),
     endedAt: date(r.ended_at),
     endedBy: r.ended_by == null ? null : String(r.ended_by),
@@ -185,6 +187,7 @@ export interface MoneyInStatusPatch {
   confirmedAt?: Date;
   signedBy?: string;
   signedAt?: Date;
+  noticeEndsAt?: Date;
   issuedAt?: Date;
   endedAt?: Date;
   endedBy?: string;
@@ -208,6 +211,7 @@ export async function moveMoneyIn(db: Db, id: string, from: string, to: string, 
   if (patch.confirmedAt !== undefined) put("confirmed_at", patch.confirmedAt);
   if (patch.signedBy !== undefined) put("signed_by", patch.signedBy);
   if (patch.signedAt !== undefined) put("signed_at", patch.signedAt);
+  if (patch.noticeEndsAt !== undefined) put("notice_ends_at", patch.noticeEndsAt);
   if (patch.issuedAt !== undefined) put("issued_at", patch.issuedAt);
   if (patch.endedAt !== undefined) put("ended_at", patch.endedAt);
   if (patch.endedBy !== undefined) put("ended_by", patch.endedBy);

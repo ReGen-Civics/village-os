@@ -73,6 +73,9 @@ export function moneyInSource(kind: MoneyInKind, form: MoneyInForm): string {
  *
  *   awaiting_holder_yes  recorded; the person has not confirmed it (E1)
  *   awaiting_signoff     the person confirmed it; no sign-off yet (E2)
+ *   in_notice            a seven-day member notice runs and a village vote can stop it (investor path R2,
+ *                        coordinator ruling K6): the recorder signed it off as the only holder, or nobody
+ *                        signed it within seven days
  *   held                 signed off; a hold stands (cash for a campaign while the legal switch is off)
  *   signed_off           signed off and free to issue; the ledger posts only from here
  *   issued               the units posted, once
@@ -83,6 +86,7 @@ export function moneyInSource(kind: MoneyInKind, form: MoneyInForm): string {
 export const MONEY_IN_STATUSES = [
   "awaiting_holder_yes",
   "awaiting_signoff",
+  "in_notice",
   "held",
   "signed_off",
   "issued",
@@ -94,7 +98,8 @@ export type MoneyInStatus = (typeof MONEY_IN_STATUSES)[number];
 
 const MOVES: Readonly<Record<MoneyInStatus, readonly MoneyInStatus[]>> = {
   awaiting_holder_yes: ["awaiting_signoff", "disowned"],
-  awaiting_signoff: ["held", "signed_off", "declined"],
+  awaiting_signoff: ["in_notice", "held", "signed_off", "declined"],
+  in_notice: ["held", "signed_off", "declined"],
   held: ["signed_off"],
   signed_off: ["issued", "held"],
   issued: ["reversed"],
@@ -108,14 +113,30 @@ export function canMove(from: MoneyInStatus, to: MoneyInStatus): boolean {
   return MOVES[from]?.includes(to) ?? false;
 }
 
+/** How long the member notice runs before a record in it may go on (investor path R2: seven days). */
+export const NOTICE_DAYS = 7;
+
 /** Statuses after which the record no longer backs anything, so its receipt is free again. */
 export const ENDED_STATUSES: readonly MoneyInStatus[] = ["reversed", "disowned", "declined"];
 
 export type MoneyInHold = "legal-ruling";
 
-/** A campaign earmark, as the investor path writes it (`inKindRoute`, `campaign:<id>`). */
+/**
+ * A campaign earmark, as the investor path writes it (`inKindRoute`, `campaign:<id>`).
+ *
+ * CASE-INSENSITIVE ON PURPOSE (adversary lead L-3). The hold reads this, and a
+ * byte-exact test let `Campaign:<id>` cash recorded as an investment walk past
+ * the legal switch. A spelling that only collates as a campaign is still a
+ * campaign here, and `recordMoneyIn` refuses to store it in any spelling but
+ * the canonical lowercase one, so the two never disagree about a stored row.
+ */
 export function isCampaignEarmark(earmark: string): boolean {
-  return /^campaign:\S/.test(earmark.trim());
+  return /^campaign:\s*\S/i.test(earmark.trim());
+}
+
+/** Whether an earmark that reads as a campaign is written the one canonical way. */
+export function isCanonicalCampaignEarmark(earmark: string): boolean {
+  return /^campaign:\S+$/.test(earmark);
 }
 
 /**

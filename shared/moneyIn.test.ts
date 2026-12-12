@@ -9,6 +9,7 @@ import {
   fingerprintInput,
   holdsFor,
   isCampaignEarmark,
+  isCanonicalCampaignEarmark,
   moneyInDedupeKey,
   moneyInSource,
   moneyInUnits,
@@ -62,11 +63,21 @@ describe("money in: the hold (R5) reads the earmark as well as the kind", () => 
     expect(holdsFor({ kind: "investment", form: "cash", earmark: "" }, off)).toEqual([]);
   });
 
+  it("holds campaign cash under any spelling of the earmark (lead L-3)", () => {
+    for (const earmark of ["Campaign:c1", "CAMPAIGN:c1", " campaign: c1"]) {
+      expect(holdsFor({ kind: "investment", form: "cash", earmark }, off), earmark).toEqual(["legal-ruling"]);
+    }
+  });
+
   it("reads a campaign earmark only when it names one", () => {
     expect(isCampaignEarmark("campaign:x")).toBe(true);
     expect(isCampaignEarmark(" campaign:x ")).toBe(true);
     expect(isCampaignEarmark("campaign:")).toBe(false);
     expect(isCampaignEarmark("campaigns:x")).toBe(false);
+    expect(isCampaignEarmark("Campaign:x")).toBe(true);
+    expect(isCanonicalCampaignEarmark("campaign:x")).toBe(true);
+    expect(isCanonicalCampaignEarmark("Campaign:x")).toBe(false);
+    expect(isCanonicalCampaignEarmark("campaign: x")).toBe(false);
     expect(isCampaignEarmark("")).toBe(false);
   });
 });
@@ -76,7 +87,8 @@ describe("money in: the life of a record", () => {
     for (const from of MONEY_IN_STATUSES) {
       expect(canMove(from, "issued")).toBe(from === "signed_off");
       expect(canMove(from, "awaiting_signoff")).toBe(from === "awaiting_holder_yes");
-      expect(canMove(from, "signed_off")).toBe(from === "awaiting_signoff" || from === "held");
+      expect(canMove(from, "signed_off")).toBe(from === "awaiting_signoff" || from === "held" || from === "in_notice");
+      expect(canMove(from, "in_notice")).toBe(from === "awaiting_signoff");
     }
   });
 

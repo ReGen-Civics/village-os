@@ -30,8 +30,11 @@
 --                   number and the posting must equal it
 --   rate_snapshot   the rate and scales the units were computed at, as text
 --   fingerprint     sha-256 of the issuing fields: the person confirms THIS
---   status          awaiting_holder_yes, awaiting_signoff, signed_off, issued,
---                   reversed, disowned, declined
+--   status          awaiting_holder_yes, awaiting_signoff, in_notice, held,
+--                   signed_off, issued, reversed, disowned, declined
+--   notice_ends_at  when a record in its seven-day member notice may go on
+--                   (the recorder signed it off as the only holder, or nobody
+--                   signed in seven days); a village vote can stop it first
 --   posting_key     the one ledger idempotency key the record issues under,
 --                   fixed when it is recorded. The ledger finds the record by
 --                   this key and refuses an issuing posting under any other
@@ -73,6 +76,7 @@ CREATE TABLE IF NOT EXISTS `money_in` (
   `signed_by` varchar(64) NULL,
   `signed_at` datetime NULL,
   `posting_key` varchar(191) NOT NULL,
+  `notice_ends_at` datetime NULL,
   `issued_at` datetime NULL,
   `ended_at` datetime NULL,
   `ended_by` varchar(64) NULL,
