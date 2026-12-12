@@ -2623,6 +2623,12 @@ msgctxt "tooltip on the credits token's name"
 msgid "{credits} are usage tokens: you spend them on things in the village."
 msgstr "Los {credits} son tokens de uso: se gastan en cosas de la aldea."
 
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, an act approved from the guide's card"
+msgid "an act"
+msgstr "una acción"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable governance.consent_window_days, label"
@@ -8732,6 +8738,12 @@ msgctxt "game variable hiddenmap.unlock_pins, label"
 msgid "Vouched pins that open the whole map"
 msgstr "Puntos avalados que abren el mapa completo"
 
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, the writer of a comment whose name is not known"
+msgid "a member"
+msgstr "un miembro"
+
 # needs-native-review: in the garden the night look is not a switch, 28 Nov 2026
 #: client/src/components/admin/AdminHeader.tsx
 msgctxt "admin header, the garden has no light look yet"
@@ -9593,6 +9605,12 @@ msgstr "Cambiar<0> {0}</0>"
 #~ msgctxt "applicant's application status, terms"
 #~ msgid "What you answered"
 #~ msgstr "Lo que respondiste"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, why a decision card was drawn: a member's comment, quoted"
+msgid "From {who}'s comment on {day}: \"{quote}\""
+msgstr "Del comentario de {who} del {day}: \"{quote}\""
 
 # needs-native-review: hard-coded English made translatable (m10), 7 Dec 2026
 #: client/src/lib/sound.ts
@@ -22163,6 +22181,12 @@ msgctxt "game variable redemption.holds_on_propose, description"
 msgid "When this is on, asking to redeem moves the tokens into a holding account straight away. They stay the member's, they stop being spendable, and they come back in full if the redemption is refused, withdrawn, or left to expire. Turning it off leaves them spendable until the moment a steward confirms, which means a member can be paid off the platform on Tuesday, spend the same tokens on Wednesday, and leave the confirmation with nothing to destroy on Thursday. The village has then paid for tokens it never received, and no part of this software notices. Founder held for that reason."
 msgstr "Encendido, pedir un canje pasa las fichas de inmediato a una cuenta de retención. Siguen siendo del miembro, dejan de poder gastarse y vuelven completas si el canje se rechaza, se retira o se deja vencer. Apagarlo las deja disponibles para gastar hasta el momento en que una persona custodia confirma, lo que significa que a un miembro se le puede pagar fuera de la plataforma el martes, puede gastar las mismas fichas el miércoles y dejar la confirmación sin nada que destruir el jueves. La aldea entonces pagó por fichas que nunca recibió, y ninguna parte de este software lo nota. Lo sostienen las personas fundadoras por esa razón."
 
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, an act card's eyebrow: the not-invited letter"
+msgid "Not invited"
+msgstr "Sin invitación"
+
 # needs-native-review: village health metrics, 26 Nov 2026
 #: client/src/components/health/healthWords.ts
 msgctxt "health metric library_utilization_pct, label"
@@ -22511,6 +22535,12 @@ msgstr "diciembre"
 msgctxt "open work: the goal thread, one"
 msgid "1 open quest grows {goalName}"
 msgstr "1 misión abierta hace crecer {goalName}"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, an act approved from the guide's card"
+msgid "a note on the card"
+msgstr "una nota en la tarjeta"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/ContentEditorTab.tsx
@@ -33242,6 +33272,12 @@ msgctxt "road to launch, where a stone is on the road"
 msgid "Stone {0} of {1}"
 msgstr "Piedra {0} de {1}"
 
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, an act card's eyebrow: decline an application"
+msgid "Decline"
+msgstr "Declinar"
+
 # needs-native-review: circle consent on a role proposal, usted, 2026-11-26
 #: client/src/components/roleProposal/consentWords.ts
 msgctxt "circle consent: consented"
@@ -39191,6 +39227,12 @@ msgstr "Rondas"
 msgid "Add a contact outside the village"
 msgstr "Agregar un contacto fuera de la aldea"
 
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/lib/serverWords/families/admin.ts
+msgctxt "server message: admin helper"
+msgid "The application's page could not be reached just now. Try again in a moment."
+msgstr "No se pudo llegar a la página de la solicitud en este momento. Inténtelo de nuevo en un momento."
+
 # needs-native-review: hard-coded English made translatable (p2b-s3), 7 Dec 2026
 #: client/src/lib/serverWords/families/companion.ts
 msgctxt "server message: companion sera"
@@ -43377,6 +43419,12 @@ msgstr "No se guardó ninguna"
 msgctxt "cycle clock: the clock has not answered yet"
 msgid "Reading when allowances refill"
 msgstr "Leyendo cuándo se renuevan las asignaciones"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, the language a letter goes in"
+msgid "In Spanish"
+msgstr "En español"
 
 # needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
 #: client/src/lib/serverWords/families/housing.ts
@@ -47612,6 +47660,12 @@ msgstr "Usted podría ofrecer"
 msgctxt "terms commitment"
 msgid "Your commitment"
 msgstr "Su compromiso"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, an act card's eyebrow"
+msgid "Ask for references"
+msgstr "Pedir referencias"
 
 # needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
 #. placeholder {0}: day(c.startsAt)
@@ -53029,6 +53083,12 @@ msgctxt "Spring plot packet, the key step: how to undo it"
 msgid "Delete the key at resend.com/api-keys, and clear it under Integrations. Email stops at once."
 msgstr "Borre la clave en resend.com/api-keys y quítela en Integraciones. El correo se detiene de inmediato."
 
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, an act's words, being edited"
+msgid "The words"
+msgstr "El texto"
+
 # needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
 #: client/src/components/admin/LandTab.tsx
 msgctxt "LandTab, the way the pasted coordinates were read"
@@ -54081,6 +54141,12 @@ msgstr "Acordaríamos {0}%"
 msgctxt "open proposal: the split table"
 msgid "Proposed"
 msgstr "Propuesto"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, an act card's eyebrow: a letter to the applicant"
+msgid "Letter"
+msgstr "Carta"
 
 # needs-native-review: the live sessions pages and the meeting rhythm, 26 Nov 2026
 #: client/src/components/sessions/sessionWords.ts
@@ -59939,6 +60005,12 @@ msgctxt "pay board"
 msgid "New amount, at most {ceiling}"
 msgstr "Nueva cantidad, como máximo {ceiling}"
 
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, an act card's eyebrow: a note on the applicant's card"
+msgid "Note for the team"
+msgstr "Nota para el equipo"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable season_places.who, description"
@@ -62115,6 +62187,12 @@ msgstr "Cuida"
 msgctxt "an amount for each year"
 msgid "{money} a year"
 msgstr "{money} al año"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, an act approved from the guide's card"
+msgid "asking for references"
+msgstr "la solicitud de referencias"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -77827,6 +77905,12 @@ msgctxt "proposal card, note: the question is open again after too few voted"
 msgid "Too few of the village voted, so the question is open again for as long as before, and this time half as many voices are enough."
 msgstr "Muy pocas personas de la aldea votaron, así que la pregunta vuelve a estar abierta por el mismo tiempo de antes, y esta vez bastan la mitad de las voces."
 
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, under the act cards"
+msgid "Nothing has gone or moved until you press Approve. Each one is done as you, and the applicant's story says so."
+msgstr "Nada se ha enviado ni movido hasta que usted pulse Aprobar. Cada acción se hace en su nombre, y la historia de la persona que postula lo registra."
+
 # needs-native-review: hard-coded English made translatable (m01), 7 Dec 2026
 #: client/src/components/NeedCard.tsx
 msgctxt "needs card, after an answer is taken back"
@@ -80641,6 +80725,13 @@ msgstr "Emprendimientos en la tierra"
 msgctxt "player card, moon line"
 msgid "{moon}, {from} to {to}"
 msgstr "{moon}, del {from} al {to}"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#. placeholder {0}: guideActWord(e.act)
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, an act a person approved from the guide's prepared card"
+msgid "{by} approved {0}, with {guide}'s help."
+msgstr "{by} aprobó {0}, con la ayuda de {guide}."
 
 # needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
 #: client/src/components/geneKeys/GeneKeysPrompt.tsx
@@ -96434,6 +96525,12 @@ msgctxt "founding application confirm"
 msgid "Your proposal is with us now. We read every word, and we write to you by email."
 msgstr "Su propuesta ya está con nosotros. Leemos cada palabra y le escribimos por correo."
 
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, an act approved from the guide's card"
+msgid "the shortlist"
+msgstr "la preselección"
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #. placeholder {0}: option.best
 #: client/src/pages/HowWeCreate.tsx
@@ -97410,6 +97507,12 @@ msgctxt "admin gate, who is told: the applicant, by email, with the letter's sub
 msgid "{first}, by email: “{subject}”"
 msgstr "{first}, por correo: “{subject}”"
 
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/openProposal/ConversationNotes.tsx
+msgctxt "conversation notes: who reads them"
+msgid "Private to the people who hold each conversation, the role that makes the final call, and the people who place roles. Never shown to the applicant. The village's guide reads the written notes only for one of these people, when they ask her, and never a recording or a transcript."
+msgstr "Privadas para las personas que llevan cada conversación, el rol que toma la decisión final y las personas que asignan roles. Nunca se muestran a la persona que postula. La guía de la aldea lee las notas escritas solo para una de estas personas, cuando se lo pide, y nunca una grabación ni una transcripción."
+
 # needs-native-review: the guide's dock in Admin and on the road to launch, 28 Nov 2026
 #: client/src/components/admin/dock/dockSuggestions.ts
 msgctxt "guide dock, a suggested question"
@@ -97828,6 +97931,12 @@ msgstr "Contraste"
 msgctxt "module hypha, for whom"
 msgid "Villages whose equity and governance already live on a Hypha DAO on Base."
 msgstr "Aldeas cuya participación y gobernanza ya viven en una DAO de Hypha en Base."
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, the village's AI guide when her name is not known"
+msgid "the guide"
+msgstr "la guía"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: show(granted)
@@ -99009,6 +99118,12 @@ msgstr "{n} de {of} señales en buen camino"
 #~ msgctxt "CommsOverview, p"
 #~ msgid "{0} email{1} waiting{2}."
 #~ msgstr "{0} correo{1} en espera{2}."
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, an act approved from the guide's card"
+msgid "the not-invited letter"
+msgstr "la carta de no invitación"
 
 # needs-native-review: the Store's vitals on the Sun Watchtower, 2026-11-30
 #: client/src/components/admin/watchtower/VitalsView.tsx
@@ -100968,6 +101083,12 @@ msgctxt "server message: org drafts"
 msgid "There are already {openCap} proposed reorganisations waiting. Decide on some before more arrive."
 msgstr "Ya hay {openCap} reorganizaciones propuestas en espera. Decida sobre algunas antes de que lleguen más."
 
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, close the act's editor"
+msgid "Done editing"
+msgstr "Terminar de editar"
+
 # needs-native-review: the road to launch, 28 Nov 2026
 #. placeholder {0}: words.name(after.id)
 #: client/src/components/road/StonePage.tsx
@@ -101878,6 +101999,12 @@ msgstr "Abrir la ventana"
 msgctxt "carry step, how many people still hold an old role"
 msgid "{holders, plural, one {# person} other {# people}}"
 msgstr "{holders, plural, one {# persona} other {# personas}}"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, an act card's eyebrow: invite an applicant to the conversations"
+msgid "Invite"
+msgstr "Invitar"
 
 # needs-native-review: hard-coded English made translatable (a03), 7 Dec 2026
 #: client/src/components/admin/RelationsEditor.tsx
@@ -108471,6 +108598,13 @@ msgstr "Adoptar escribe esto como la declaración de propósito que gobierna."
 msgctxt "review inbox: section"
 msgid "Tensions raised with your role"
 msgstr "Tensiones planteadas a su rol"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#. placeholder {0}: waiting.length
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, approve every act card still waiting, each in turn"
+msgid "Approve all {0}"
+msgstr "Aprobar todas ({0})"
 
 # needs-native-review: the stage floor shown, 30 Nov 2026
 #: client/src/components/admin/powerGroups/powerGroupsWords.ts
@@ -116407,6 +116541,12 @@ msgctxt "next step box"
 msgid "Your crew has {size} so far."
 msgstr "Su cuadrilla tiene {size} por ahora."
 
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, an approved act went through"
+msgid "Done, by you."
+msgstr "Hecho, por usted."
+
 # needs-native-review: the site menu, 26 Nov 2026
 #: client/src/config/navWords.ts
 msgctxt "site menu"
@@ -118883,6 +119023,12 @@ msgstr "Para la primera persona fundadora de una aldea nueva, y para una persona
 msgctxt "today's card: after keeping it"
 msgid "Kept in your journal"
 msgstr "Guardada en su diario"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, change the act's words before approving"
+msgid "Edit"
+msgstr "Editar"
 
 # needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
 #: client/src/components/admin/SaberraOutboxPanel.tsx
@@ -123102,6 +123248,13 @@ msgstr "Trayendo..."
 msgctxt "mail settings, rehearsal inbox: none named, the admins get the rehearsals"
 msgid "With none named, rehearsals go to the admins."
 msgstr "Si no se nombra a nadie, los ensayos van a las personas administradoras."
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#. placeholder {0}: a.what
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, an act card the person skipped"
+msgid "Skipped: {0}"
+msgstr "Omitida: {0}"
 
 #: client/src/components/mobile/MoreSheet.tsx
 #~ msgctxt "the phone's More sheet: under the tile for the member's most visited page"
@@ -140713,6 +140866,12 @@ msgctxt "Command Centre, the arrow that opens a row's notes: close them"
 msgid "Collapse"
 msgstr "Cerrar"
 
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, a letter's subject, being edited"
+msgid "Subject"
+msgstr "Asunto"
+
 # needs-native-review: hard-coded English made translatable (m09), 7 Dec 2026
 #: client/src/lib/canvasFramesCopy.ts
 msgctxt "governance canvas, suggestion box: the care door needs a vote after the Game starts"
@@ -143936,6 +144095,12 @@ msgctxt "the Spring, Now: a fact's name"
 msgid "The signing key"
 msgstr ""
 
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, an act card's eyebrow: move an application on to references"
+msgid "Shortlist"
+msgstr "Preseleccionar"
+
 # needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
 #: client/src/lib/serverWords/families/conflict.ts
 msgctxt "server message: conflict agreement"
@@ -145164,6 +145329,12 @@ msgctxt "friday harvest, a priority not started, carried to monday"
 msgid "Seed kept"
 msgstr "Semilla guardada"
 
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, leave the act she prepared undone"
+msgid "Skip"
+msgstr "Omitir"
+
 # needs-native-review: hard-coded English made translatable (p2b-s3), 7 Dec 2026
 #: client/src/lib/serverWords/families/map.ts
 msgctxt "server message: map"
@@ -145545,6 +145716,12 @@ msgstr "Si la deja sin marcar, no queda instalado. En cambio puede decir que no 
 msgctxt "module stays, benefit 3"
 msgid "Autopay posts each night and warns before a balance runs low"
 msgstr "El pago automático registra cada noche y avisa antes de que el saldo se acabe"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/adminHelperApi.ts
+msgctxt "guide dock, an act the person approved was refused with no reason given"
+msgid "That was not done."
+msgstr "Eso no se hizo."
 
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
 #: client/src/pages/ProposeQuest.tsx
@@ -152161,6 +152338,12 @@ msgctxt "server message: auth google"
 msgid "Could not start sign-in."
 msgstr "No se pudo iniciar el inicio de sesión."
 
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, why a decision card was drawn: the person's own words"
+msgid "You asked for this."
+msgstr "Usted lo pidió."
+
 #: client/src/components/admin/RoleCharacterTags.tsx
 #~ msgid "Shown on the draft board, the character page and the map's party filter. Saving makes it the village's choice, so a later guess never replaces it."
 #~ msgstr ""
@@ -152392,6 +152575,12 @@ msgstr "Indique el punto (itemId) y lo que cambia (fields)."
 msgctxt "companion welcome"
 msgid "Done"
 msgstr "Listo"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, an act approved from the guide's card"
+msgid "the invitation to the conversations"
+msgstr "la invitación a las conversaciones"
 
 # needs-native-review: hard-coded English made translatable (a06), 7 Dec 2026
 #: client/src/components/admin/goLivePlan.ts
@@ -165956,6 +166145,12 @@ msgctxt "TimePollEditor, button"
 msgid "Save settings"
 msgstr "Guardar ajustes"
 
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/adminHelperApi.ts
+msgctxt "guide dock, an approved act did not get through"
+msgid "That was not done. Check your connection and try again."
+msgstr "Eso no se hizo. Revise su conexión e inténtelo de nuevo."
+
 # needs-native-review: the profile as B+ (shell, plate, tabs, search), 8 Dec 2026
 #: client/src/components/profileSheet/sheetIndex.ts
 msgctxt "sheet search: a place on the profile"
@@ -170458,9 +170653,9 @@ msgstr "Sus datos"
 
 # needs-native-review: conversation notes, 27 Nov 2026
 #: client/src/components/openProposal/ConversationNotes.tsx
-msgctxt "conversation notes: who reads them"
-msgid "Private to the people who hold each conversation, the role that makes the final call, and the people who place roles. Never shown to the applicant. No AI reads them."
-msgstr "Privadas para quienes tienen cada conversación, el rol que toma la decisión final y quienes asignan los roles. Nunca se muestran a la persona que postula. Ninguna IA las lee."
+#~ msgctxt "conversation notes: who reads them"
+#~ msgid "Private to the people who hold each conversation, the role that makes the final call, and the people who place roles. Never shown to the applicant. No AI reads them."
+#~ msgstr "Privadas para quienes tienen cada conversación, el rol que toma la decisión final y quienes asignan los roles. Nunca se muestran a la persona que postula. Ninguna IA las lee."
 
 # needs-native-review: tooltips on the word, 27 Nov 2026
 #: client/src/pages/Roles.tsx
@@ -171936,6 +172131,12 @@ msgstr "Miembros (con sesión iniciada)"
 msgctxt "TokenMeaningField, refused"
 msgid "Could not save that"
 msgstr "No se pudo guardar"
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, an act approved from the guide's card"
+msgid "a letter"
+msgstr "una carta"
 
 # needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
 #: client/src/components/review/StructureSteps.tsx
@@ -177582,6 +177783,12 @@ msgctxt "Admin, stays, confirm before holding credits back for a refund"
 msgid "Hold the credits back for a refund? You then refund the money where it was paid."
 msgstr "¿Retener los créditos para un reembolso? Después usted devuelve el dinero donde se pagó."
 
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, why a decision card was drawn: a member's comment, quoted"
+msgid "From {who}'s comment: \"{quote}\""
+msgstr "Del comentario de {who}: \"{quote}\""
+
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
 #: client/src/pages/OAuthAuthorize.tsx
 msgctxt "agent sign-in page, what a tool may do, one line per permission"
@@ -178278,6 +178485,12 @@ msgstr "Va ganando: {leading}."
 msgid "How this was worked out"
 msgstr "Cómo se calculó esto"
 
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, the language a letter goes in"
+msgid "In English"
+msgstr "En inglés"
+
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: PAY_ROUTE_SHORT_WORDS: visitor"
@@ -178687,6 +178900,12 @@ msgstr "Eliminar este documento"
 msgctxt "guide dock, her first words when the host says nothing waits"
 msgid "Nothing needs you this morning. The Game is running without you, which is the point."
 msgstr "Nada le necesita esta mañana. El Juego sigue en marcha sin usted, y de eso se trata."
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, an act approved from the guide's card"
+msgid "the decline"
+msgstr "la declinación"
 
 #: client/src/components/openProposal/ProposalAttachments.tsx
 msgctxt "open proposal attachments"
@@ -179951,6 +180170,12 @@ msgstr "Ver la tarjeta de {name}"
 msgctxt "CarryAcross, p"
 msgid "These old roles stay until their people have a role on the new chart."
 msgstr "Estos roles antiguos se quedan hasta que sus personas tengan un rol en el nuevo mapa."
+
+# needs-native-review: scarlet-hiring, 11 Dec 2026
+#: client/src/components/admin/dock/ActCards.tsx
+msgctxt "guide dock, run the act she prepared, as you"
+msgid "Approve"
+msgstr "Aprobar"
 
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
