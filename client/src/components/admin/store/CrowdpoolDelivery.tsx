@@ -1,0 +1,302 @@
+/**
+ * THE CROWDPOOL ROOM AFTER CONFIRMATION: deliveries over the years (ROOM-7), updates and the share switch (ROOM-8).
+ *
+ * DELIVERIES. Each scheduled delivery shows its state (`deliveryState`, the contract's), what holds its tokens
+ * (`routeFor`'s holds, sent with the row), and who recorded it. Confirming is drawn as the kit's slip, because a
+ * confirmed delivery can issue tokens (tokens on delivery, never on pledge, R0). Cash and land take a second key from
+ * someone other than the recorder (research REC-38): the room refuses the recorder's own second key before the press,
+ * names both people, and the server refuses it again.
+ *
+ * SHARING (C2). "Share on the hub" publishes the campaign's signed public document; the hub shows it with a button to
+ * this village's own page, and never takes an offer itself.
+ */
+import { useState } from "react";
+import { KitAct } from "@/components/kit/KitAct";
+import { KitTextBox } from "@/components/kit/textBox";
+import type { KitSlipProps, SlipRecord } from "@/components/kit/KitSlip";
+import MicInput from "@/components/form/MicInput";
+import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, LABEL } from "@/components/journey/look";
+import { CROWDPOOL_ROUTES, getJson, isBoard, postUpdate, pressDelivery, setShared, type DeliveryAct, type DeliveryRow } from "./CrowdpoolApi";
+import { SECOND_KEY_KINDS, type DeliveryFigure } from "./CrowdpoolFigures";
+import { whenText } from "./CrowdpoolWords";
+import { namesOf } from "./CrowdpoolBoard";
+import type { PartProps } from "./CrowdpoolRoom";
+
+type Said = { text: string; alert?: boolean } | null;
+const SaidLine = ({ said }: { said: Said }) =>
+  said ? (
+    <p role={said.alert ? "alert" : "status"} className={said.alert ? "text-sm text-destructive" : "text-sm text-foreground"}>
+      {said.text}
+    </p>
+  ) : null;
+
+/** Days between two ISO moments, whole, for the update rhythm. PURE. */
+export const daysSince = (iso: string, today: string): number => Math.floor((Date.parse(`${today}T00:00:00Z`) - Date.parse(iso)) / 86_400_000);
+
+/** Co-founders hear from the village at least twice a year (research REC-37, Wefunder's floor). */
+export const UPDATE_RHYTHM_DAYS = 183;
+
+// ── Deliveries (ROOM-7) ─────────────────────────────────────────────────────
+
+export function DeliveriesPart(props: PartProps) {
+  const { board, fig, w } = props;
+  const { t } = w;
+  const byOffer = new Map<string, DeliveryFigure[]>();
+  for (const d of fig.deliveries) byOffer.set(d.offerId, [...(byOffer.get(d.offerId) ?? []), d]);
+  byOffer.forEach((list) => list.sort((a, b) => a.row.dueOn.localeCompare(b.row.dueOn)));
+  return (
+    <section className="space-y-4" aria-labelledby="cp-deliveries-h" data-crowdpool-deliveries="">
+      <h3 id="cp-deliveries-h" className="font-display text-xl text-card-foreground">{t({ message: "Deliveries", context: "the Store, Crowdpool: a section" })}</h3>
+      <p className={HINT}>
+        {t({ message: "Each part's schedule over the years. The person can say a part is delivered; a steward confirms it, and only a confirmed delivery counts or issues tokens. Cash and land take a second key from someone else.", context: "the Store, Crowdpool: under deliveries" })}
+      </p>
+      {byOffer.size === 0 ? (
+        <p className="text-sm text-foreground" data-crowdpool-deliveries-empty="">{t({ message: "No delivery is scheduled yet. Schedules start when a person confirms.", context: "the Store, Crowdpool: no deliveries" })}</p>
+      ) : (
+        Array.from(byOffer.entries()).map(([offerId, list]) => (
+          <div key={offerId} className={`${CARD} space-y-3`} data-crowdpool-delivery-offer={offerId}>
+            <h4 className="font-semibold text-foreground">{namesOf(board, offerId, w)}</h4>
+            <ul className="space-y-3">
+              {list.map((d) => (
+                <li key={d.row.id}>
+                  <DeliveryLine {...props} d={d} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      )}
+    </section>
+  );
+}
+
+function DeliveryLine({ token, board, w, reload, d }: PartProps & { d: DeliveryFigure }) {
+  const { t } = w;
+  const row = d.row;
+  const zone = board.campaign.timeZone;
+  const [open, setOpen] = useState<DeliveryAct | null>(null);
+  const [said, setSaid] = useState<Said>(null);
+  const [busy, setBusy] = useState(false);
+  const kindWord = d.partKind && d.partKind in w.part ? w.part[d.partKind as keyof typeof w.part] : t({ message: "A part", context: "the Store, Crowdpool: a part of unknown kind" });
+  const needsSecond = d.partKind !== null && SECOND_KEY_KINDS.includes(d.partKind);
+  const isRecorder = !!row.confirmedBy && row.confirmedBy.id === board.you.id;
+  const names = namesOf(board, d.offerId, w);
+  const canConfirm = !row.confirmedAt && !row.pausedAt;
+  const canSecond = needsSecond && !!row.confirmedAt && !row.secondKeyBy;
+  const canPause = !row.confirmedAt && !row.pausedAt;
+
+  /** Read the board again and find this delivery: the slip's read-back, never "done" from the press alone. */
+  const readBack = async (): Promise<SlipRecord> => {
+    const g = await getJson(CROWDPOOL_ROUTES.board(board.campaign.id), token, isBoard);
+    reload();
+    const again: DeliveryRow | undefined = g.phase === "ready" ? g.body.deliveries.find((x) => x.id === row.id) : undefined;
+    if (!again) return { rows: [{ label: t({ message: "The press went through, and the record did not show yet. Read again.", context: "the Store, Crowdpool: a read-back that found nothing" }) }] };
+    return {
+      rows: [
+        ...(again.confirmedBy ? [{ label: t({ message: `Recorded by ${again.confirmedBy.name}`, context: "the Store, Crowdpool: who recorded a delivery" }), amount: again.confirmedAt ? whenText(again.confirmedAt, zone, w.locale) : undefined }] : []),
+        ...(again.secondKeyBy ? [{ label: t({ message: `Second key by ${again.secondKeyBy.name}`, context: "the Store, Crowdpool: who gave the second key" }) }] : []),
+      ],
+    };
+  };
+
+  const slipFor = (act: "confirm" | "second-key"): KitSlipProps => {
+    const issuesNow = row.holds.length === 0 && row.tokenUnits !== null && row.tokenUnits > 0 && (act === "second-key" || !needsSecond);
+    const holdsWords = row.holds.map((h) => w.hold[h]).join(". ");
+    return {
+      title: act === "confirm" ? t({ message: `${kindWord} from ${names}, due ${w.day(row.dueOn)}`, context: "the Store, Crowdpool: the slip's heading" }) : t({ message: `Second key: ${kindWord} from ${names}`, context: "the Store, Crowdpool: the slip's heading" }),
+      moves: issuesNow
+        ? { lines: [{ from: { kind: "account", name: t({ message: "Minted new", context: "the Store, Crowdpool: where new tokens come from" }) }, to: { kind: "person", name: names }, amount: row.tokenUnits!, unit: { kind: "token", name: t({ message: "Earned Equity", context: "the Store, Crowdpool: the token a delivery earns" }), decimals: 2 }, what: w.money(row.valueMinor) }] }
+        : {
+            none: row.tokenUnits === null
+              ? t({ message: "No tokens move now: the village has not set its token rate, so this delivery's tokens wait as owed.", context: "the Store, Crowdpool: a delivery with no rate" })
+              : act === "confirm" && needsSecond
+                ? t({ message: "No tokens move yet: a second key from someone else confirms it first.", context: "the Store, Crowdpool: a delivery waiting for its second key" })
+                : t({ message: `No tokens move now. It is recorded, and its tokens wait: ${holdsWords}.`, context: "the Store, Crowdpool: a delivery whose tokens are held" }),
+          },
+      told: { nobody: true },
+      undo: { kind: "no", confirm: act === "confirm" ? t({ message: `Confirm ${w.money(row.valueMinor)} delivered. It cannot be undone here.`, context: "the Store, Crowdpool: the slip's second confirmation" }) : t({ message: `Give the second key for ${w.money(row.valueMinor)}. It cannot be undone here.`, context: "the Store, Crowdpool: the slip's second confirmation" }) },
+      power: {
+        power: t({ message: "As holder of the power to run the crowdpool", context: "the Store, Crowdpool: the power a press uses" }),
+        second: needsSecond && act === "confirm" ? t({ message: "Someone other than you gives the second key.", context: "the Store, Crowdpool: the second key" }) : undefined,
+      },
+      actLabel: act === "confirm" ? t({ message: `Confirm ${w.money(row.valueMinor)} delivered`, context: "the Store, Crowdpool: the slip's press" }) : t({ message: `Give the second key for ${w.money(row.valueMinor)}`, context: "the Store, Crowdpool: the slip's press" }),
+      onAct: async () => {
+        const r = await pressDelivery(token, row.id, act);
+        return r.ok ? { ok: true } : { ok: false, said: r.message || t({ message: "It did not go through. Nothing changed.", context: "the Store, Crowdpool: a delivery press failed" }) };
+      },
+      readBack,
+      onClose: () => setOpen(null),
+    };
+  };
+
+  const pause = async () => {
+    setBusy(true);
+    setSaid(null);
+    const r = await pressDelivery(token, row.id, "pause");
+    setBusy(false);
+    if (r.ok) {
+      setSaid({ text: t({ message: "Paused.", context: "the Store, Crowdpool: a delivery paused" }) });
+      reload();
+    } else setSaid({ text: r.message || t({ message: "It was not paused. Nothing changed.", context: "the Store, Crowdpool: pausing failed" }), alert: true });
+  };
+
+  return (
+    <div id={`cp-delivery-${row.id}`} tabIndex={-1} className="space-y-2" data-crowdpool-delivery={row.id} data-state={d.state}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-foreground">
+          {kindWord}: {w.money(row.valueMinor)}, {t({ message: `due ${w.day(row.dueOn)}`, context: "the Store, Crowdpool: a delivery's date" })}
+        </p>
+        <span className={CHIP_SOFT}>{d.waitingSecondKey ? t({ message: "Waiting for a second key", context: "the Store, Crowdpool: a delivery recorded once" }) : w.delivery[d.state]}</span>
+      </div>
+      {row.confirmedBy || row.secondKeyBy ? (
+        <p className={HINT} data-crowdpool-delivery-keys="">
+          {row.confirmedBy ? t({ message: `Recorded by ${row.confirmedBy.name}`, context: "the Store, Crowdpool: who recorded a delivery" }) : null}
+          {row.secondKeyBy ? ` · ${t({ message: `second key by ${row.secondKeyBy.name}`, context: "the Store, Crowdpool: who gave the second key" })}` : null}
+        </p>
+      ) : null}
+      {row.holds.length ? (
+        <ul className="space-y-1">
+          {row.holds.map((h) => (
+            <li key={h} className={HINT} data-crowdpool-hold={h}>{w.hold[h]}</li>
+          ))}
+        </ul>
+      ) : null}
+      {row.tokenUnits === null ? <p className={HINT}>{t({ message: "Its tokens wait as owed until the village sets its token rate.", context: "the Store, Crowdpool: a delivery with no rate" })}</p> : null}
+
+      <div className="flex flex-wrap gap-2">
+        {canConfirm ? (
+          <button type="button" className={BTN_SECONDARY} aria-expanded={open === "confirm"} onClick={() => setOpen(open === "confirm" ? null : "confirm")} data-crowdpool-delivery-open="confirm">
+            {t({ message: "Confirm it arrived", context: "the Store, Crowdpool: a button" })}
+          </button>
+        ) : null}
+        {canSecond && !isRecorder ? (
+          <button type="button" className={BTN_SECONDARY} aria-expanded={open === "second-key"} onClick={() => setOpen(open === "second-key" ? null : "second-key")} data-crowdpool-delivery-open="second-key">
+            {t({ message: "Give the second key", context: "the Store, Crowdpool: a button" })}
+          </button>
+        ) : null}
+        {canPause ? (
+          <KitAct
+            kind="everyday"
+            does={t({ message: "Pauses this delivery, agreed with the person: it stops reading as behind until it has new dates. What was already delivered keeps what it earned.", context: "the Store, Crowdpool: what pausing does" })}
+            told={t({ message: "Nobody is told by this press.", context: "the Store, Crowdpool: who is told" })}
+            line={t({ message: "Pauses it. Nobody is told.", context: "the Store, Crowdpool: pausing, one line" })}
+          >
+            <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void pause()} data-crowdpool-delivery-pause={row.id}>
+              {t({ message: "Pause", context: "the Store, Crowdpool: a button" })}
+            </button>
+          </KitAct>
+        ) : null}
+      </div>
+      {canSecond && isRecorder ? (
+        <p className="text-sm text-foreground" data-crowdpool-second-key-refused="">
+          {t({ message: `You recorded this, so someone other than you gives the second key. Recorded by ${row.confirmedBy!.name}; second key: nobody yet.`, context: "the Store, Crowdpool: the recorder cannot give the second key" })}
+        </p>
+      ) : null}
+      {open === "confirm" || open === "second-key" ? <KitAct kind="moves-value" does={open === "confirm" ? t({ message: "Records that this part arrived as promised.", context: "the Store, Crowdpool: what confirming a delivery does" }) : t({ message: "Confirms someone else's record of this delivery, as the second key.", context: "the Store, Crowdpool: what the second key does" })} slip={slipFor(open)} /> : null}
+      <SaidLine said={said} />
+    </div>
+  );
+}
+
+// ── Updates and the share switch (ROOM-8) ──────────────────────────────────
+
+export function SharePart({ token, board, w, reload }: PartProps) {
+  const { t } = w;
+  const zone = board.campaign.timeZone;
+  const updates = [...board.updates].sort((a, b) => b.postedAt.localeCompare(a.postedAt));
+  const last = updates[0] ?? null;
+  const late = last === null || daysSince(last.postedAt, board.today) > UPDATE_RHYTHM_DAYS;
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<Said>(null);
+  const [shareSaid, setShareSaid] = useState<Said>(null);
+  const post = async () => {
+    setBusy(true);
+    setSaid(null);
+    const r = await postUpdate(token, board.campaign.id, { title: title.trim(), body: body.trim() });
+    setBusy(false);
+    if (r.ok) {
+      setTitle("");
+      setBody("");
+      setSaid({ text: t({ message: "Posted. It shows on the campaign page with today's date.", context: "the Store, Crowdpool: an update posted" }) });
+      reload();
+    } else setSaid({ text: r.message || t({ message: "The update was not posted. Nothing changed.", context: "the Store, Crowdpool: posting failed" }), alert: true });
+  };
+  const shared = board.campaign.shared;
+  const flip = async () => {
+    setBusy(true);
+    setShareSaid(null);
+    const r = await setShared(token, board.campaign.id, !shared);
+    setBusy(false);
+    if (r.ok) reload();
+    else setShareSaid({ text: r.message || t({ message: "The switch did not move. Nothing changed.", context: "the Store, Crowdpool: the share switch failed" }), alert: true });
+  };
+  return (
+    <section className="space-y-6" aria-labelledby="cp-share-h" data-crowdpool-share="">
+      <h3 id="cp-share-h" className="font-display text-xl text-card-foreground">{t({ message: "Updates and sharing", context: "the Store, Crowdpool: a section" })}</h3>
+
+      <div className={`${CARD} space-y-3`} data-crowdpool-updates={updates.length} data-late={late ? "yes" : "no"}>
+        <h4 className="font-semibold text-foreground">{t({ message: "Updates to the co-founders", context: "the Store, Crowdpool: a group" })}</h4>
+        <p className={late ? "text-sm text-destructive" : "text-sm text-foreground"} data-crowdpool-update-rhythm="">
+          {last === null
+            ? t({ message: "No update posted yet. Co-founders hear from the village at least twice a year.", context: "the Store, Crowdpool: no update yet" })
+            : late
+              ? t({ message: `The last update was ${whenText(last.postedAt, zone, w.locale)}, over six months ago. Co-founders hear from the village at least twice a year.`, context: "the Store, Crowdpool: the rhythm missed" })
+              : t({ message: `The last update was ${whenText(last.postedAt, zone, w.locale)}.`, context: "the Store, Crowdpool: the last update" })}
+        </p>
+        {updates.length ? (
+          <ul className="space-y-2">
+            {updates.map((u) => (
+              <li key={u.id} className="space-y-1">
+                <p className="text-sm font-semibold text-foreground">{u.title}</p>
+                <p className={HINT}>{whenText(u.postedAt, zone, w.locale)} · {u.postedBy}</p>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <label className="block space-y-1">
+          <span className={LABEL}>{t({ message: "Its title", context: "the Store, Crowdpool: an update's title" })}</span>
+          <MicInput className={FIELD} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
+        </label>
+        <label className="block space-y-1">
+          <span className={LABEL}>{t({ message: "What happened", context: "the Store, Crowdpool: an update's body" })}</span>
+          <KitTextBox className={FIELD} value={body} onChange={(e) => setBody(e.target.value)} maxLength={4000} />
+        </label>
+        <KitAct
+          kind="sends"
+          does={t({ message: "Posts the update on the campaign page, with its date. It stays there for everyone who reads the page.", context: "the Store, Crowdpool: what posting an update does" })}
+          told={[t({ message: "Everyone who opens the campaign page reads it. Nobody is emailed by this press.", context: "the Store, Crowdpool: who an update reaches" })]}
+        >
+          <button type="button" className={BTN_PRIMARY} disabled={busy || !title.trim() || !body.trim()} onClick={() => void post()} data-crowdpool-post-update="">
+            {t({ message: "Post the update", context: "the Store, Crowdpool: a button" })}
+          </button>
+        </KitAct>
+        <SaidLine said={said} />
+      </div>
+
+      <div className={`${CARD} space-y-3`} data-crowdpool-share-switch={shared ? "on" : "off"}>
+        <h4 className="font-semibold text-foreground">{t({ message: "Share on the hub", context: "the Store, Crowdpool: the share switch" })}</h4>
+        <p className="text-sm text-foreground">
+          {shared
+            ? t({ message: "On. The hub shows this campaign from the village's signed public document, with a button that opens the village's own campaign page.", context: "the Store, Crowdpool: sharing is on" })
+            : t({ message: "Off. The campaign shows only on the village's own site.", context: "the Store, Crowdpool: sharing is off" })}
+        </p>
+        <KitAct
+          kind="sends"
+          does={
+            shared
+              ? t({ message: "Withdraws the public document. The hub takes the campaign down on its next read.", context: "the Store, Crowdpool: what turning sharing off does" })
+              : t({ message: "Publishes the campaign's signed public document: the totals the village shows in public, the lots and needs, the co-founder line, and names only of people who ticked to show them. The hub never takes an offer: its button opens the village's own page.", context: "the Store, Crowdpool: what turning sharing on does" })
+          }
+          told={[t({ message: "Nobody is emailed. Anyone reading the hub sees the change.", context: "the Store, Crowdpool: who the share switch reaches" })]}
+        >
+          <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void flip()} data-crowdpool-share-press={shared ? "off" : "on"}>
+            {shared ? t({ message: "Stop sharing on the hub", context: "the Store, Crowdpool: a button" }) : t({ message: "Share on the hub", context: "the Store, Crowdpool: a button" })}
+          </button>
+        </KitAct>
+        <SaidLine said={shareSaid} />
+      </div>
+    </section>
+  );
+}
