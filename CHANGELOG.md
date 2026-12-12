@@ -43,6 +43,23 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.92 (2026-12-12)
+
+### What changed for your village
+
+- **Scarlet, the admin guide, can read your team's comments on applications and prepare the follow-ups for your press.** With the guide's dock on, she reads the card notes, written conversation notes, reference follow-up notes and the conversation guide's notes on applications the person asking may open, and lists what was promised and who owns it. She can prepare an invitation, a not-invited or declined letter, a shortlist, a request for references, a letter to the applicant in their language, or a note on the card. Nothing happens until that person presses Approve, and each card can be edited or skipped first. A decision she prepares must come from the person's own words or quote a member's comment. She never sees recordings, transcripts, files, scores, votes or pay, and the applicant's story records that the act was approved with her help (Rye, 11 Dec 2026).
+- **A test that never finished is fixed:** the scan that lists which routes move value no longer grows without end.
+
+### What you must do
+
+Nothing. With the guide's dock off, nothing changes.
+
+### Does it touch your data
+
+No migration. Going back one release is safe.
+
+---
+
 ## 1.4.91 (2026-12-11)
 
 ### What changed for your village
