@@ -27,6 +27,7 @@ import {
   type CampaignNeed,
   type CampaignSettings,
   type CampaignStatus,
+  type CofounderAcknowledgement,
   type Offer,
   type OfferCheck,
   type OfferPart,
@@ -102,6 +103,17 @@ export interface EngineOffer {
   statusToken?: string;
   /** Asked of FLOW; used when present. */
   deliveries?: DeliveryRecord[];
+}
+
+/**
+ * The crowdpool's own gate (R32), as asked of ENGINE: the village's words with their version, who is asking, and
+ * that person's acknowledgement if any. `text` null means the platform's words (words.ts `gateWords`).
+ */
+export interface GateRead {
+  text: string | null;
+  textVersion: string;
+  personRef: string;
+  acknowledgement: CofounderAcknowledgement | null;
 }
 
 export interface EngineAgreement {
@@ -444,6 +456,9 @@ export const crowdpoolApi = {
   confirmOffer: async (id: string, agreement: { id: string; hash: string }) =>
     offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}/confirm`, { method: "POST", body: { agreementId: agreement.id, agreementHash: agreement.hash } })),
   showName: async (id: string, show: boolean, displayName: string) => offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}/show-name`, { method: "PUT", body: { show, displayName } })),
+  /** The crowdpool's gate (R32): the words, their version and this person's acknowledgement (asked of ENGINE). */
+  gate: (slug: string) => call<GateRead>(`/village/${enc(slug)}/acknowledgement`),
+  acknowledge: (slug: string, textVersion: string) => call<{ acknowledgement: CofounderAcknowledgement }>(`/village/${enc(slug)}/acknowledgement`, { method: "POST", body: { textVersion } }),
   /** Lane FLOW's route for "I've delivered this". */
   saidDelivered: (deliveryId: string) => call<{ id: string }>(`/deliveries/${enc(deliveryId)}/said`, { method: "POST", body: {} }),
   offer: async (id: string): Promise<ApiResult<OfferRead>> => {

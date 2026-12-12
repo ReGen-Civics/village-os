@@ -24,6 +24,7 @@ import { EYEBROW, H1, LEDE, LINK, LINK_DOOR, NOTE, WORLD } from "@/components/jo
 import { crowdpoolApi, type CampaignRead, type CrowdpoolRole, type OfferDraft, type RouteCode } from "@/components/crowdpool/api";
 import { routeCodeOf, routeCodeWords } from "@/components/crowdpool/words";
 import Builder from "@/components/crowdpool/Builder";
+import { CofounderGate } from "@/components/crowdpool/Cofounder";
 import { draftPointerKey, emptyDraft } from "@/components/crowdpool/offerDraft";
 
 function readPointer(slug: string): string | null {
@@ -204,6 +205,7 @@ export default function CrowdpoolOffer() {
             </p>
           )}
           {read && draft && !sentAlready && (
+            <CofounderGate slug={read.campaign.slug} disclaimer={read.campaign.disclaimer}>
             <Builder
               read={read}
               roles={roles}
@@ -218,6 +220,7 @@ export default function CrowdpoolOffer() {
               seasons={season?.seasons ?? []}
               today={season?.today ?? null}
             />
+            </CofounderGate>
           )}
         </div>
       </div>

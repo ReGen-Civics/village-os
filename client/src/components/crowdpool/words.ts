@@ -254,6 +254,26 @@ export function cofounderLine(i18n: I18n): { heading: string; lead: string; body
 }
 
 /**
+ * The crowdpool's gate (R32), the platform's words when the village has written none. Rye, 12 Dec 2026: "acknowledge
+ * that this isn't an investment vehicle with passive upside but rather a co-founder opportunity where you're going to
+ * be part of the mission of making it succeed and sharing in the benefits of our success", said here without the
+ * contrast framing the house voice forbids. Counsel's question 9 asks about "sharing in the benefits"; a village
+ * writes its own words, versioned, and those win.
+ */
+export function gateWords(i18n: I18n): { heading: string; text: string; acknowledge: string } {
+  return {
+    heading: i18n._(msg({ message: "Before you go in", context: "crowdpool gate: heading, R32" })),
+    text: i18n._(
+      msg({
+        message: "Crowdpooling is a co-founder opportunity. You join the mission of making the village succeed, through your own time in a role and everything else you bring, and you share in the benefits of its success. It is no investment with passive upside: if you want to invest, please use the investor route.",
+        context: "crowdpool gate: the platform's words to acknowledge, R32",
+      }),
+    ),
+    acknowledge: i18n._(msg({ message: "I understand, and I'm joining as a co-founder", context: "crowdpool gate: the acknowledgement button, R32" })),
+  };
+}
+
+/**
  * The rule for who gets which lot, shown before the picker (R27, R29 item 2): first come, first served by default; a
  * village may give lots out by its stewards' published criteria instead (the campaign's `lotAssignment`).
  */

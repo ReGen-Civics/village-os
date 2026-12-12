@@ -16,13 +16,14 @@
  * (words.ts `cofounderLine`).
  */
 import { useEffect, useState, type ReactNode } from "react";
+import { needsAcknowledgement } from "@shared/crowdpool";
 import { Link } from "wouter";
 import { ArrowRight, Users } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { EYEBROW, NOTE } from "@/components/journey/look";
-import { INVESTOR_ROUTE } from "./api";
-import { cofounderLine } from "./words";
+import { CARD_FEATURED, EYEBROW, NOTE, STATEMENT } from "@/components/journey/look";
+import { INVESTOR_ROUTE, crowdpoolApi, type GateRead } from "./api";
+import { cofounderLine, gateWords, routeCodeOf, routeCodeWords } from "./words";
 
 /**
  * The two doors' shared size. Both buttons take exactly these classes for their box and type, and differ only in
@@ -126,5 +127,87 @@ export function CofounderPopup({ slug, text, investorUrl }: { slug: string; text
         </DoorPair>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * THE CROWDPOOL'S OWN GATE (R32, replacing R29 item 8's pop-up): before the campaign or the builder opens, the person
+ * acknowledges, in the village's words, that this is a co-founder opportunity and no investment with passive upside.
+ * The server records who, when and which version of the words; a new version asks again (`needsAcknowledgement`,
+ * contract checks.ts). The village's visitor gate stays in front of it for the whole Game.
+ *
+ * While the server has no gate to answer with (asked of ENGINE), the page opens with the once-per-visit pop-up, so the
+ * line is never missing.
+ */
+export function CofounderGate({ slug, disclaimer, children }: { slug: string; disclaimer: { text: string | null; investorUrl: string | null }; children: ReactNode }) {
+  const { t, i18n } = useLingui();
+  const [gate, setGate] = useState<GateRead | "none" | null>(null);
+  const [passed, setPassed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    crowdpoolApi
+      .gate(slug)
+      .then((r) => live && setGate(r.ok ? r.data : "none"))
+      .catch(() => live && setGate("none"));
+    return () => {
+      live = false;
+    };
+  }, [slug]);
+
+  if (gate === null) return null;
+  if (gate === "none") {
+    return (
+      <>
+        <CofounderPopup slug={slug} text={disclaimer.text} investorUrl={disclaimer.investorUrl} />
+        {children}
+      </>
+    );
+  }
+  if (passed || !needsAcknowledgement({ ref: gate.personRef, acknowledgement: gate.acknowledgement }, gate.textVersion)) return <>{children}</>;
+
+  const words = gateWords(i18n);
+  const own = cofounderLine(i18n);
+  const acknowledge = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await crowdpoolApi.acknowledge(slug, gate.textVersion);
+      if (r.ok) setPassed(true);
+      else {
+        const code = routeCodeOf(r.refusal?.error);
+        setError(code ? routeCodeWords(i18n, code) : t({ message: "That did not go through. Try again in a moment.", context: "crowdpool status: an act failed" }));
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className={CARD_FEATURED} aria-labelledby="cp-gate-heading" data-cofounder-gate={gate.textVersion}>
+      <p className={EYEBROW}>{t({ message: "Crowdpooling", context: "crowdpool campaign: eyebrow" })}</p>
+      <h2 id="cp-gate-heading" className={`${STATEMENT} mt-2`}>
+        {words.heading}
+      </h2>
+      <p className={`${NOTE} mt-3 text-card-foreground`} data-cofounder-lead="">
+        {own.lead}
+      </p>
+      <p className={`${NOTE} mt-3`} data-gate-text="">
+        {gate.text && gate.text.trim() ? gate.text.trim() : words.text}
+      </p>
+      <div className="mt-6">
+        <DoorPair>
+          <button type="button" className={DOOR_FILLED} disabled={busy} onClick={() => void acknowledge()} data-gate-acknowledge="">
+            {words.acknowledge}
+          </button>
+          <InvestorDoor url={disclaimer.investorUrl} />
+        </DoorPair>
+      </div>
+      {error && (
+        <p className={`${NOTE} mt-3`} role="alert">
+          {error}
+        </p>
+      )}
+    </section>
   );
 }

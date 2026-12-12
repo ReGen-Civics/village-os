@@ -21,7 +21,7 @@ import BreathingLoader from "@/components/natural/BreathingLoader";
 import { useModule, useModules } from "@/modules/ModuleProvider";
 import { CHIP_SOFT, EYEBROW, H1, HINT, LEDE, LINK, LINK_DOOR, NOTE, QUIET, WORLD } from "@/components/journey/look";
 import { crowdpoolApi, type CampaignRead } from "@/components/crowdpool/api";
-import { CofounderLine, CofounderPopup } from "@/components/crowdpool/Cofounder";
+import { CofounderGate, CofounderLine } from "@/components/crowdpool/Cofounder";
 import { AskPanel, CashLine, LotTable, NeedsList, TallyPanel } from "@/components/crowdpool/CampaignPieces";
 import { campaignStatusWord } from "@/components/crowdpool/words";
 import { villageMoment, zonePlace } from "@/components/crowdpool/format";
@@ -93,8 +93,7 @@ export default function CrowdpoolVillage() {
           )}
 
           {read && (
-            <>
-              <CofounderPopup slug={read.campaign.slug} text={read.campaign.disclaimer.text} investorUrl={read.campaign.disclaimer.investorUrl} />
+            <CofounderGate slug={read.campaign.slug} disclaimer={read.campaign.disclaimer}>
               <header className="flex flex-col gap-3">
                 <p className={EYEBROW}>{t({ message: "Crowdpooling", context: "crowdpool campaign: eyebrow" })}</p>
                 <h1 className={H1}>{read.campaign.title}</h1>
@@ -125,7 +124,7 @@ export default function CrowdpoolVillage() {
                   {t({ message: `Last update from the stewards: ${villageMoment(read.campaign.lastUpdateAt, read.campaign.timezone) ?? ""}, ${zonePlace(read.campaign.timezone)} time.`, context: "crowdpool campaign: when the stewards last posted an update, research REC-37" })}
                 </p>
               )}
-            </>
+            </CofounderGate>
           )}
         </div>
       </div>

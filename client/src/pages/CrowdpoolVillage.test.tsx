@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { effectiveTargets } from "@shared/crowdpool";
 import { cash, lotOffer, role } from "@shared/crowdpool/__fixtures__/campaign";
 import { CAT_A, fixtureEngineCampaign, fixtureEngineOffer } from "@/components/crowdpool/api.fixtures";
-import { toCampaignRead, type CampaignRead, type EngineCampaign, type EngineOffer } from "@/components/crowdpool/api";
+import { toCampaignRead, type CampaignRead, type EngineCampaign, type EngineOffer, type GateRead } from "@/components/crowdpool/api";
 import { DOOR_SIZE } from "@/components/crowdpool/Cofounder";
 import { moneyMinor } from "@/components/crowdpool/format";
 
@@ -37,6 +37,9 @@ import CrowdpoolVillage from "./CrowdpoolVillage";
 let raw: EngineCampaign;
 let payload: CampaignRead;
 let mine: EngineOffer[] = [];
+/** The gate ENGINE will answer with (R32); null: the route is not there yet, so the page falls back to the pop-up. */
+let gate: GateRead | null = null;
+const acknowledged: string[] = [];
 const seasonZone = "Pacific/Auckland";
 const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { "Content-Type": "application/json" } });
 
@@ -48,10 +51,20 @@ function serve(r: EngineCampaign) {
 beforeEach(() => {
   serve(fixtureEngineCampaign());
   mine = [];
+  gate = null;
+  acknowledged.length = 0;
   window.sessionStorage.clear();
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string) => {
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/crowdpool/village/test-campaign/acknowledgement") {
+        if (!gate) return new Response(JSON.stringify({ error: "NO_CAMPAIGN" }), { status: 404 });
+        if (init?.method === "POST") {
+          acknowledged.push(String(init.body));
+          return json({ acknowledgement: { personRef: gate.personRef, at: "2026-12-12T20:00:00Z", textVersion: gate.textVersion } });
+        }
+        return json(gate);
+      }
       if (url === "/api/crowdpool/village/test-campaign") return json(raw);
       if (url === "/api/crowdpool/village/test-campaign/mine") return json({ offers: mine });
       if (url === "/api/season") return json({ timezone: seasonZone });
@@ -218,5 +231,44 @@ describe("the reader's own offer (research REC-19)", () => {
     mine = [fixtureEngineOffer("submitted")];
     await open();
     await waitFor(() => expect(q("[data-my-offer] a")?.getAttribute("href")).toBe("/crowdpool/offer/offer-1"));
+  });
+});
+
+describe("the crowdpool's own gate (R32)", () => {
+  it("asks for the acknowledgement before the page opens, records it by version, then opens the page", async () => {
+    gate = { text: null, textVersion: "v2", personRef: "u7", acknowledgement: null };
+    render(<CrowdpoolVillage />);
+    const g = await waitFor(() => {
+      const el = q("[data-cofounder-gate]");
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    expect(q("[data-ask-panel]")).toBeNull();
+    expect(q("[data-cofounder-popup]")).toBeNull();
+    expect(g.querySelector("[data-gate-text]")?.textContent).toContain("It is no investment with passive upside");
+    expect(g.querySelector("[data-cofounder-lead]")?.textContent).toContain("each one gives some of their own time through a role");
+    for (const cls of DOOR_SIZE.split(" ")) {
+      expect((g.querySelector("[data-gate-acknowledge]") as HTMLElement).className.split(" ")).toContain(cls);
+      expect((g.querySelector("[data-investor-door]") as HTMLElement).className.split(" ")).toContain(cls);
+    }
+    fireEvent.click(g.querySelector("[data-gate-acknowledge]") as HTMLElement);
+    await waitFor(() => expect(q("[data-ask-panel]")).not.toBeNull());
+    expect(acknowledged).toEqual(['{"textVersion":"v2"}']);
+  });
+
+  it("opens straight away for a person who acknowledged these words", async () => {
+    gate = { text: "The village's own words.", textVersion: "v2", personRef: "u7", acknowledgement: { personRef: "u7", at: "2026-12-01T00:00:00Z", textVersion: "v2" } };
+    await open();
+    await waitFor(() => expect(q("[data-ask-panel]")).not.toBeNull());
+    expect(q("[data-cofounder-gate]")).toBeNull();
+    expect(q("[data-cofounder-popup]")).toBeNull();
+  });
+
+  it("asks again when the words changed, and shows the village's own words", async () => {
+    gate = { text: "The village's own words.", textVersion: "v3", personRef: "u7", acknowledgement: { personRef: "u7", at: "2026-12-01T00:00:00Z", textVersion: "v2" } };
+    render(<CrowdpoolVillage />);
+    await waitFor(() => expect(q("[data-cofounder-gate]")?.dataset.cofounderGate).toBe("v3"));
+    expect(q("[data-gate-text]")?.textContent).toBe("The village's own words.");
+    expect(q("[data-ask-panel]")).toBeNull();
   });
 });
