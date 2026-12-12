@@ -45,13 +45,13 @@ describe("one village equity token, the source on the row (R18, ECON #2493; R31)
     expect(routeFor("land", { ...ctx, moneyInBuilt: true })).toMatchObject({ holds: [] });
   });
 
-  it("only a partner with no role routes as an investment, in the same one token (Q15)", () => {
-    expect(routeFor("cash", partner)).toEqual({
-      kind: "investment", part: "cash", token: "village-equity", ledgerToken: "earned-equity", source: "invested",
-      ledgerSource: "investment", via: "money_in", moneyIn: { kind: "investment", form: "cash" }, earmark: "campaign:camp-1", voicePct: 10,
-      holds: ["money-in-unbuilt", "legal-ruling"],
+  it("a supporter with no role brings goods as an investment, in the same one token, and never cash (Q15, K7) [SPEC-C53]", () => {
+    expect(routeFor("cash", partner)).toEqual({ ok: false, code: "CASH_NEEDS_ROLE" });
+    expect(routeFor("land", partner)).toEqual({
+      kind: "investment", part: "goods", token: "village-equity", ledgerToken: "earned-equity", source: "invested",
+      ledgerSource: "investment", via: "money_in", moneyIn: { kind: "investment", form: "goods" }, earmark: "campaign:camp-1", voicePct: 0,
+      holds: ["money-in-unbuilt"],
     });
-    expect(routeFor("land", partner)).toMatchObject({ kind: "investment", part: "goods", moneyIn: { kind: "investment", form: "goods" } });
     expect(routeFor("equipment", { ...partner, campaignId: " " })).toEqual({ ok: false, code: "NO_CAMPAIGN" });
   });
 
@@ -64,7 +64,8 @@ describe("one village equity token, the source on the row (R18, ECON #2493; R31)
   });
 
   it("every kind has a route, and every route issues the one token", () => {
-    for (const kind of PART_KINDS) for (const c of [ctx, partner]) expect(routeFor(kind, c)).toMatchObject({ ledgerToken: "earned-equity" });
+    for (const kind of PART_KINDS) expect(routeFor(kind, ctx)).toMatchObject({ ledgerToken: "earned-equity" });
+    for (const kind of PART_KINDS.filter((k) => k !== "cash")) expect(routeFor(kind, partner)).toMatchObject({ ledgerToken: "earned-equity" });
   });
 
   it("no crowdpool ledger source earns Voice until a ruling names it (S3, R30; ECON: no Voice from money in yet)", () => {
