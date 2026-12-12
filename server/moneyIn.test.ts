@@ -40,7 +40,11 @@ import {
   balanceOf,
   TREASURY,
   MINT_FAUCET,
+  contributionTokens,
+  hasBeenPaidByVillage,
 } from "./lib/ledger";
+import { LEDGER_SOURCE_PAYS_A_CONTRIBUTION } from "./lib/contributionPay";
+import { MONEY_IN_SOURCES } from "../shared/moneyIn";
 import { CREDITS, EARNED_EQUITY, EQUITY_BRIDGE, EQUITY_MINT, keys, villageId } from "./lib/economy";
 import {
   confirmMoneyIn,
@@ -291,6 +295,14 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       expect(await rowsUnder(rec.postingKey)).toHaveLength(1);
       expect(await equityOf(rec.userId)).toBe(1_000);
       await conserves();
+    });
+
+    it("makes the person a Contributor: money and goods count the same as work (Rye, 2026-09-08)", async () => {
+      for (const s of MONEY_IN_SOURCES) expect(LEDGER_SOURCE_PAYS_A_CONTRIBUTION[s], s).toBe(true);
+      const rec = await confirmed();
+      expect(await hasBeenPaidByVillage(pool, rec.userId, contributionTokens())).toBe(false);
+      await signOffMoneyIn(pool, { id: rec.id, signerId: SIGNER, signoffHolders: HOLDERS });
+      expect(await hasBeenPaidByVillage(pool, rec.userId, contributionTokens())).toBe(true);
     });
 
     it("issues one person's two records as two postings, each under its own key", async () => {
