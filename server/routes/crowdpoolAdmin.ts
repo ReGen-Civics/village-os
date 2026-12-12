@@ -319,7 +319,7 @@ async function stewardOffer(pool: Pool, campaign: CampaignRecord, rec: OfferReco
 export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   const pool = () => deps.getPool();
   const no = (res: Response, status: number, code: CrowdpoolAdminCode, extra: Record<string, unknown> = {}) => res.status(status).json({ error: code, ...extra });
-  const gate = (req: Request, res: Response) => deps.guardCapability(req, res, MANAGE);
+  const { guardCapability } = deps;
   const actorId = async (req: Request): Promise<string | null> => {
     const u = await deps.authedUser(req);
     return u?.id ? String(u.id) : null;
@@ -365,12 +365,12 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   }
 
   app.get("/api/admin/crowdpool/campaigns", async (req, res) => {
-    if (!(await gate(req, res))) return;
+    if (!(await guardCapability(req, res, MANAGE))) return;
     res.json({ campaigns: (await listCampaigns(pool())).map(campaignSummary) });
   });
 
   app.post("/api/admin/crowdpool/campaigns", async (req, res) => {
-    if (!(await gate(req, res))) return;
+    if (!(await guardCapability(req, res, MANAGE))) return;
     const read = readCampaignBody(req.body, "draft", false);
     if (!read.ok) return no(res, 400, "BAD_BODY", { field: read.field });
     if (await slugTaken(pool(), read.write.slug)) return no(res, 409, "SLUG_TAKEN");
@@ -380,7 +380,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   });
 
   app.get("/api/admin/crowdpool/campaigns/:id", async (req, res) => {
-    if (!(await gate(req, res))) return;
+    if (!(await guardCapability(req, res, MANAGE))) return;
     const c = await campaignOf(req, res);
     if (!c) return;
     res.json({
@@ -396,7 +396,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   // Written whole. Once an offer has been sent, the mode and the currency hold: changing either would
   // change what every sent offer is measured against.
   app.put("/api/admin/crowdpool/campaigns/:id", async (req, res) => {
-    if (!(await gate(req, res))) return;
+    if (!(await guardCapability(req, res, MANAGE))) return;
     const c = await campaignOf(req, res);
     if (!c) return;
     const read = readCampaignBody(req.body, c.status, c.shared);
@@ -412,7 +412,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   // The categories and the lots a steward types by hand (confirmed as they land). A lot an offer
   // holds in the shortlisted tier cannot be taken out from under it.
   app.put("/api/admin/crowdpool/campaigns/:id/lots", async (req, res) => {
-    if (!(await gate(req, res))) return;
+    if (!(await guardCapability(req, res, MANAGE))) return;
     const c = await campaignOf(req, res);
     if (!c) return;
     const rawCats = Array.isArray(req.body?.categories) ? req.body.categories : null;
@@ -446,7 +446,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   });
 
   app.put("/api/admin/crowdpool/campaigns/:id/needs", async (req, res) => {
-    if (!(await gate(req, res))) return;
+    if (!(await guardCapability(req, res, MANAGE))) return;
     const c = await campaignOf(req, res);
     if (!c) return;
     const raw = Array.isArray(req.body?.needs) ? req.body.needs : null;
@@ -467,7 +467,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   });
 
   app.put("/api/admin/crowdpool/campaigns/:id/guides", async (req, res) => {
-    if (!(await gate(req, res))) return;
+    if (!(await guardCapability(req, res, MANAGE))) return;
     const c = await campaignOf(req, res);
     if (!c) return;
     const raw = req.body?.guides && typeof req.body.guides === "object" ? req.body.guides : null;
@@ -484,7 +484,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
 
   // Opening needs whole settings: a campaign with a blank figure takes no offers (fails closed).
   app.post("/api/admin/crowdpool/campaigns/:id/status", async (req, res) => {
-    if (!(await gate(req, res))) return;
+    if (!(await guardCapability(req, res, MANAGE))) return;
     const c = await campaignOf(req, res);
     if (!c) return;
     const to = req.body?.to as CampaignRowStatus;
@@ -500,7 +500,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   });
 
   app.post("/api/admin/crowdpool/campaigns/:id/agreement", async (req, res) => {
-    if (!(await gate(req, res))) return;
+    if (!(await guardCapability(req, res, MANAGE))) return;
     const c = await campaignOf(req, res);
     if (!c) return;
     const title = words(req.body?.title, 200);
@@ -512,7 +512,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   });
 
   app.post("/api/admin/crowdpool/campaigns/:id/updates", async (req, res) => {
-    if (!(await gate(req, res))) return;
+    if (!(await guardCapability(req, res, MANAGE))) return;
     const c = await campaignOf(req, res);
     if (!c) return;
     const title = words(req.body?.title, 200);
@@ -523,7 +523,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   });
 
   app.put("/api/admin/crowdpool/campaigns/:id/share", async (req, res) => {
-    if (!(await gate(req, res))) return;
+    if (!(await guardCapability(req, res, MANAGE))) return;
     const c = await campaignOf(req, res);
     if (!c) return;
     if (typeof req.body?.shared !== "boolean") return no(res, 400, "BAD_BODY", { field: "shared" });
@@ -534,7 +534,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   // The shortlist board: every sent offer with its value and checks, the full tally (private here),
   // what the public reads beside it, lot conflicts and queues, the waitlist and accept all's preview.
   app.get("/api/admin/crowdpool/campaigns/:id/board", async (req, res) => {
-    if (!(await gate(req, res))) return;
+    if (!(await guardCapability(req, res, MANAGE))) return;
     const c = await campaignOf(req, res);
     if (!c) return;
     const offers = await offersOfCampaign(pool(), c.id, { withDrafts: false });
@@ -568,7 +568,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   });
 
   app.get("/api/admin/crowdpool/offers/:id", async (req, res) => {
-    if (!(await gate(req, res))) return;
+    if (!(await guardCapability(req, res, MANAGE))) return;
     const o = await offerOf(req, res, { ownAllowed: true });
     if (!o) return;
     res.json({ ...(await stewardOffer(pool(), o.campaign, o.rec)), log: await offerEvents(pool(), o.rec.offer.id) });
@@ -577,7 +577,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   // A steward's answer. `canMove` decides who may press it and whether it needs a reason. A move to
   // `accepted` goes only through accept all or a place offered in waitlist order.
   app.post("/api/admin/crowdpool/offers/:id/move", async (req, res) => {
-    if (!(await gate(req, res))) return;
+    if (!(await guardCapability(req, res, MANAGE))) return;
     const o = await offerOf(req, res);
     if (!o) return;
     const { rec, campaign } = o;
@@ -613,7 +613,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   });
 
   app.post("/api/admin/crowdpool/offers/:id/lot", async (req, res) => {
-    if (!(await gate(req, res))) return;
+    if (!(await guardCapability(req, res, MANAGE))) return;
     const o = await offerOf(req, res);
     if (!o) return;
     const { rec, campaign } = o;
@@ -632,7 +632,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   // An agreed value for an appraised or role part (cash counts at face and is never agreed), or the
   // answer to an add-on (REC-18).
   app.post("/api/admin/crowdpool/offers/:id/parts/:partId/agree", async (req, res) => {
-    if (!(await gate(req, res))) return;
+    if (!(await guardCapability(req, res, MANAGE))) return;
     const o = await offerOf(req, res);
     if (!o) return;
     const { rec, campaign } = o;
@@ -656,7 +656,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   // R4, R11, C7: accept all, by the contract's own verdict. The press carries the list its preview
   // showed; a list that changed since is refused, so nobody is emailed whom the steward did not see.
   app.post("/api/admin/crowdpool/campaigns/:id/accept-all", async (req, res) => {
-    if (!(await gate(req, res))) return;
+    if (!(await guardCapability(req, res, MANAGE))) return;
     const c = await campaignOf(req, res);
     if (!c) return;
     const offers = await offersOfCampaign(pool(), c.id, { withDrafts: false });
@@ -688,7 +688,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   // R12: a freed place goes to the waitlist IN ORDER. Only the first waiting offer may be offered it,
   // it must meet its minimum on the place it gets, and the place must be free.
   app.post("/api/admin/crowdpool/offers/:id/offer-place", async (req, res) => {
-    if (!(await gate(req, res))) return;
+    if (!(await guardCapability(req, res, MANAGE))) return;
     const o = await offerOf(req, res);
     if (!o) return;
     const { rec, campaign } = o;
@@ -720,7 +720,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
 
   // R23: drafted lots (CSV or the founder's own agent) take no offer until a steward confirms them.
   app.post("/api/admin/crowdpool/lots/confirm", async (req, res) => {
-    if (!(await gate(req, res))) return;
+    if (!(await guardCapability(req, res, MANAGE))) return;
     const c = await campaignOf(req, res, "campaignId");
     if (!c) return;
     const ids = Array.isArray(req.body?.lotIds) ? req.body.lotIds.filter((x: unknown) => typeof x === "string" && REF.test(x)) : [];

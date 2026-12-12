@@ -27,7 +27,7 @@ import { apiBehindEntrance } from "../../shared/entrance";
 import { acceptAll, checkOffer, type CampaignSettings, type Offer, type OfferPart } from "../../shared/crowdpool";
 import { lotSettings, settings as seatSettings } from "../../shared/crowdpool/__fixtures__/campaign";
 import { addAgreementVersion, campaignById, DEFAULT_PUBLIC_TALLIES, insertCampaign, replaceLotTable, updateCampaign, type CampaignWrite } from "../repos/crowdpool";
-import { offerById } from "../repos/crowdpoolOffers";
+import { offerById, offersOfCampaign } from "../repos/crowdpoolOffers";
 import { register as registerVillage, roleCardsFrom, type RoleCardTerms } from "./crowdpoolVillage";
 import { register as registerAdmin } from "./crowdpoolAdmin";
 import { onCrowdpoolEvent, type CrowdpoolEvent } from "./crowdpoolEvents";
@@ -91,6 +91,7 @@ const CARDS: Record<string, RoleCardTerms> = {
   "role-b": { band: null, commitmentMin: null },
 };
 const tagged: Array<{ offerId: string; partId: string }> = [];
+const failTagging = new Set<string>();
 
 // What a co-founder's browser sends.
 const roleIn = (over: Record<string, unknown> = {}) => ({ id: "r1", kind: "role", roleId: "role-a", holderRef: "self", commitmentPct: 50, years: 5, ...over });
@@ -155,6 +156,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
       origin: () => "https://village.example.test",
       roleCards: async (roleIds) => new Map(roleIds.filter((r) => CARDS[r]).map((r) => [r, CARDS[r]])),
       createTaggedApplication: async ({ offer, part }) => {
+        if (failTagging.has(part.id)) throw new Error("the roles seam is down");
         tagged.push({ offerId: offer.offer.id, partId: part.id });
         return { applicationId: `sa-${part.id}` };
       },
@@ -183,6 +185,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     holders = new Set(["u-steward", "u-other"]);
     clock = new Date("2026-12-12T15:00:00.000Z");
     tagged.length = 0;
+    failTagging.clear();
     events.length = 0;
     await campaign("seats", seatSettings());
     await campaign("lots", lotSettings());
@@ -379,7 +382,9 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     await updateCampaign(pool, c.id, writeOf({ ...c.settings, acceptFloors: { valueMinor: value, cashMinor: 30_000_00 } }, "seats"));
     const after = (await campaignById(pool, ids.seats))!;
     const preview = await call("POST", `/api/admin/crowdpool/campaigns/${ids.seats}/accept-all`, { user: "u-steward", query: { preview: "1" } });
-    const direct = acceptAll([(await offerById(pool, a))!.offer, (await offerById(pool, b))!.offer], after.settings, after.table);
+    // The same offers in the same order the route reads them: both share the test's fixed clock.
+    const direct = acceptAll((await offersOfCampaign(pool, ids.seats, { withDrafts: false })).map((o) => o.offer), after.settings, after.table);
+    expect([...direct.toAccept].sort()).toEqual([a, b].sort());
     expect(preview.body.preview).toEqual(JSON.parse(JSON.stringify(direct)));
     expect(direct.ok).toBe(true);
     // One more shortlisted after the preview: the press that carries the old list is stale.
@@ -441,6 +446,21 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     const w = await call("POST", `/api/crowdpool/offers/${id}/withdraw`, { user: "u-wren" });
     expect(w.status).toBe(409);
     expect(w.body.code).toBe("NOT_YOURS");
+  });
+
+  it("a role whose application could not be made is made on the next press, and a made one never twice", async () => {
+    const id = await acceptedOffer({ user: "u-bo" }, bodyOf([roleIn({ id: "r1" }), roleIn({ id: "r2", holderRef: "h2", commitmentPct: 30, years: 2 })], { seatKind: "household", holders: [{ ref: "self" }, { ref: "h2" }] }));
+    const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
+    failTagging.add("r2");
+    const first = await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-bo", body: { agreementId: v1.id, agreementHash: v1.contentHash } });
+    expect(first.status).toBe(200);
+    expect(tagged).toEqual([{ offerId: id, partId: "r1" }]);
+    expect(first.body.log.map((e: any) => e.kind)).toContain("role-application-waiting");
+    failTagging.clear();
+    const second = await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-bo", body: {} });
+    expect(second.body.already).toBe(true);
+    expect(tagged).toEqual([{ offerId: id, partId: "r1" }, { offerId: id, partId: "r2" }]);
+    expect((await offerById(pool, id))!.partLinks.r2.applicationId).toBe("sa-r2");
   });
 
   it("a confirmation after the window is refused", async () => {

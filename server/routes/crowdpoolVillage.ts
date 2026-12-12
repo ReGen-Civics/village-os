@@ -370,14 +370,17 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
   /** The maker, or the refusal is sent and null comes back. */
   async function needMaker(req: Request, res: Response): Promise<Maker | null> {
     const m = await makerOf(deps, req);
-    if (!m) no(res, 401, "SIGN_IN_FIRST");
+    if (!m) res.status(401).json({ error: "SIGN_IN_FIRST" satisfies CrowdpoolRouteCode });
     return m;
   }
 
   /** The maker's own offer and its campaign, or the refusal is sent. The same answer for absent and not yours. */
   async function ownOffer(req: Request, res: Response): Promise<{ maker: Maker; rec: OfferRecord; campaign: CampaignRecord } | null> {
-    const maker = await needMaker(req, res);
-    if (!maker) return null;
+    const maker = await makerOf(deps, req);
+    if (!maker) {
+      res.status(401).json({ error: "SIGN_IN_FIRST" satisfies CrowdpoolRouteCode });
+      return null;
+    }
     const rec = await offerById(pool(), String(req.params.id ?? ""));
     if (!rec || !owns(maker, rec)) {
       no(res, 404, "NO_OFFER");
@@ -550,15 +553,46 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     res.status(201).json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!));
   });
 
+  /**
+   * Each counted role of a confirmed offer becomes an application tagged crowdpooling (R3), ONCE: a
+   * role already linked to its application or open proposal is skipped. A role whose application
+   * could not be made (ROLES' seam not wired yet, or it threw) is logged as waiting and is made on
+   * the next confirm press, which is how a waiting role catches up.
+   */
+  async function tagRoles(campaign: CampaignRecord, offerId: string, now: Date): Promise<void> {
+    const confirmed = await offerById(pool(), offerId);
+    if (!confirmed) return;
+    for (const part of confirmed.offer.parts) {
+      if (part.kind !== "role" || !partCounts(part)) continue;
+      const link = confirmed.partLinks[part.id];
+      if (link?.applicationId || link?.openProposalId) continue;
+      if (!deps.createTaggedApplication) {
+        await appendOfferEvent(pool(), { offerId, partId: part.id, kind: "role-application-waiting", actorRole: "the village" }, now);
+        continue;
+      }
+      try {
+        const made = await deps.createTaggedApplication({ campaign, offer: confirmed, part });
+        if (made && (made.applicationId || made.openProposalId)) {
+          await linkPartApplication(pool(), offerId, part.id, made);
+          await appendOfferEvent(pool(), { offerId, partId: part.id, kind: "role-application", actorRole: "the village" }, now);
+        }
+      } catch (e) {
+        console.error(`[crowdpool] tagged application for ${offerId}/${part.id} failed: ${e instanceof Error ? e.message : String(e)}`);
+        await appendOfferEvent(pool(), { offerId, partId: part.id, kind: "role-application-waiting", actorRole: "the village" }, now);
+      }
+    }
+  }
+
   // ENGINE-6b: confirming is accepting the co-founder agreement by version (Q20), inside the window
-  // (R12). Each counted role becomes a seat application tagged crowdpooling, once (R3). A second
-  // confirm is a no-op.
+  // (R12). Each counted role becomes an application tagged crowdpooling, once (R3). A second confirm
+  // moves nothing; it only makes the applications of roles still waiting.
   app.post("/api/crowdpool/offers/:id/confirm", async (req, res) => {
     const own = await ownOffer(req, res);
     if (!own) return;
     const { rec, campaign } = own;
     if (rec.offer.state === "confirmed" || rec.offer.state === "delivering" || rec.offer.state === "complete") {
-      return res.json({ ...(await makerView(pool(), campaign, rec)), already: true });
+      await tagRoles(campaign, rec.offer.id, deps.now());
+      return res.json({ ...(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!)), already: true });
     }
     const move = canMove(rec.offer.state, "confirmed", "person");
     if (!move.ok) return no(res, 409, "NOT_A_MOVE", { code: move.code, state: rec.offer.state });
@@ -576,26 +610,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
       return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
     }
     await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "moved", fromState: "accepted", toState: "confirmed", actorRole: "the person", note: `agreement ${agreement.id}` }, now);
-    const confirmed = (await offerById(pool(), rec.offer.id))!;
-    for (const part of confirmed.offer.parts) {
-      if (part.kind !== "role" || !partCounts(part)) continue;
-      const link = confirmed.partLinks[part.id];
-      if (link?.applicationId || link?.openProposalId) continue;
-      if (!deps.createTaggedApplication) {
-        await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "role-application-waiting", actorRole: "the village" }, now);
-        continue;
-      }
-      try {
-        const made = await deps.createTaggedApplication({ campaign, offer: confirmed, part });
-        if (made && (made.applicationId || made.openProposalId)) {
-          await linkPartApplication(pool(), rec.offer.id, part.id, made);
-          await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "role-application", actorRole: "the village" }, now);
-        }
-      } catch (e) {
-        console.error(`[crowdpool] tagged application for ${rec.offer.id}/${part.id} failed: ${e instanceof Error ? e.message : String(e)}`);
-        await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "role-application-waiting", actorRole: "the village" }, now);
-      }
-    }
+    await tagRoles(campaign, rec.offer.id, now);
     await emitCrowdpoolEvent({ kind: "offer-confirmed", campaignId: campaign.id, offerId: rec.offer.id });
     res.json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!));
   });
