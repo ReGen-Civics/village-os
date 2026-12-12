@@ -88,6 +88,18 @@ test("the lot CSV is written in the contract's pinned columns and survives a rou
   for (const r of back) for (const f of ["category_minimum", "lot_minimum"]) assert.match(r[f], /^\d*$/, `${f} is whole digits with no thousands separator (the contract refuses one)`);
 });
 
+test("a pack in the contract's pinned lot columns reads the same as the first draft's", () => {
+  const pinned = "lot,category,category_minimum,lot_minimum,place_ref\n\"Small, one\",Small lots,200000,,\nSmall two,Small lots,200000,250000,\n\"Big \"\"three\"\"\",Big lots,500000,,\n";
+  const a = readPack(packDir({ "settings.json": JSON.stringify(SETTINGS), "lots.csv": pinned, "roles.csv": "role_id\n" }));
+  const b = readPack(packDir({ "settings.json": JSON.stringify(SETTINGS), "lots.csv": LOTS, "roles.csv": "role_id\n" }));
+  assert.deepEqual(a.problems, []);
+  assert.deepEqual(lotCounts(a), lotCounts(b));
+  assert.equal(derivedValueTargetMinor(a), derivedValueTargetMinor(b));
+  assert.deepEqual(a.lots.map((l) => l.category_id), ["small", "small", "big"], "categories matched to settings by label");
+  assert.equal(a.lots[0].lot_id, "small-one");
+  assert.equal(lotCsv(a.lots), lotCsv(b.lots), "the same CSV goes to the import either way");
+});
+
 test("a pack with a stray category, a twice-used id or a disagreeing minimum is refused line by line", () => {
   const lots = csvObjects(`${LOTS}nope,Nope,1,lot-1,Small two,,,4,\nbig,Big lots,400000,lot-9,Nine,,,5,\n`);
   const problems = lotProblems(lots, SETTINGS);
@@ -209,4 +221,11 @@ test("an offer body is the contract's shape, and refusal codes are read wherever
   assert.deepEqual(b.holders, [{ ref: "self" }]);
   assert.equal(b.parts[0].holderRef, "self");
   assert.deepEqual(codesOf({ json: { error: "OFFER_REFUSED", codes: ["CASH_ONLY"], check: { refusals: [{ code: "NO_ROLE" }] } } }).sort(), ["CASH_ONLY", "NO_ROLE", "OFFER_REFUSED"]);
+});
+
+test("the account's own address confirmation is never read as a crowdpool letter (a false pass, 12 Dec)", async () => {
+  const { isCrowdpoolMail } = await import("./crowdpool-walk.mjs");
+  assert.equal(isCrowdpoolMail({ subject: "Confirm your email address", text: "Confirm your email address to finish joining.", html: "" }), false);
+  assert.equal(isCrowdpoolMail({ subject: "Please confirm your place as a co-founder", text: "Confirm by 26 Dec.", html: "" }), true);
+  assert.equal(isCrowdpoolMail({ subject: "Your offer is with the stewards", text: "", html: "<a href='http://127.0.0.1/crowdpool/offer/x'>see</a>" }), true);
 });

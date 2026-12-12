@@ -182,6 +182,11 @@ async function readConditionsNow(ctx, v) {
   const list = modules.json?.modules ?? modules.json ?? [];
   const cp = Array.isArray(list) ? list.find((m) => m.id === "crowdpool") : null;
   const vars = await readVariables(call, admin.token);
+  // The variables list serves values as text ("true", "10"); read them as the values they mean.
+  const val = (k) => {
+    const x = vars.get(k);
+    return x === "true" ? true : x === "false" ? false : x !== null && x !== undefined && x !== "" && !Number.isNaN(Number(x)) ? Number(x) : x;
+  };
   const camp = v.campaign?.id ? await call("GET", R.admin.campaign(encodeURIComponent(v.campaign.id)), undefined, admin.token) : null;
   const c = camp?.json?.campaign ?? null;
   const lots = Array.isArray(c?.allLots) ? c.allLots : c?.settings?.lots ?? [];
@@ -189,10 +194,10 @@ async function readConditionsNow(ctx, v) {
     readAt: new Date().toISOString(),
     base: v.base,
     module: cp?.lifecycle ?? cp?.state ?? null,
-    entranceRequired: vars.get("entrance.required") ?? null,
-    legalSwitch: vars.has("crowdpool.cash_tokens_on") ? vars.get("crowdpool.cash_tokens_on") : "absent",
-    cashVoice: v.cashVoiceKey && vars.has(v.cashVoiceKey) ? vars.get(v.cashVoiceKey) : "absent",
-    roleRequired: vars.has("crowdpool.role_required") ? vars.get("crowdpool.role_required") : "absent",
+    entranceRequired: val("entrance.required") ?? null,
+    legalSwitch: vars.has("crowdpool.cash_tokens_on") ? val("crowdpool.cash_tokens_on") : "absent",
+    cashVoice: v.cashVoiceKey && vars.has(v.cashVoiceKey) ? val(v.cashVoiceKey) : "absent",
+    roleRequired: vars.has("crowdpool.role_required") ? val("crowdpool.role_required") : "absent",
     campaign: c ? { status: c.status ?? null, approvals: c.settings?.approvals ?? c.approvals ?? null, lots: lots.length, confirmedLots: lots.filter((l) => l.confirmed !== false).length, publicTallies: c.publicTallies ?? null, lotAssignment: c.lotAssignment ?? null, shared: c.shared ?? null } : null,
   };
 }
@@ -266,6 +271,24 @@ async function move(ctx, offerId, to, extra = {}, who = ctx.v.people.steward, v 
 async function stateOf(ctx, who, id, v = ctx.v) {
   const r = await caller(v.base, 210)("GET", R.offer(encodeURIComponent(id)), undefined, who.token);
   return r.json?.offer?.state ?? r.json?.state ?? null;
+}
+
+/**
+ * A letter about the crowdpool, never the account's own letters ("Confirm your email address" once passed a check
+ * for the accept-all letter, a false pass caught on ENGINE's tree, 12 Dec): it must speak of the offer, the
+ * co-founder agreement or the campaign, and must not be the address confirmation.
+ */
+export function isCrowdpoolMail(m) {
+  const all = `${m.subject}\n${m.text}\n${m.html}`;
+  return /co-?found|crowdpool|your offer|your place|shortlist|waitlist/i.test(all) && !/confirm your email address/i.test(m.subject);
+}
+
+/** A member's ledger account and balance (server/lib/ledger.ts memberAccount; table token_ledger, time column `at`). */
+const memberAccount = (id) => `mem:${id}`;
+async function balanceOf(ctx, userId, token, pool = ctx.pool) {
+  const acct = memberAccount(userId);
+  const rows = await q(ctx, "SELECT COALESCE(SUM(CASE WHEN to_account = ? THEN amount ELSE 0 END),0) - COALESCE(SUM(CASE WHEN from_account = ? THEN amount ELSE 0 END),0) AS n FROM token_ledger WHERE token_type = ?", [acct, acct, token], pool);
+  return Number(rows[0].n);
 }
 
 /** A read-only query on the scratch schema, for evidence the routes do not serve (the ledger, events). */
@@ -520,7 +543,7 @@ async function journeyBOffer(ctx) {
     await j.step("a receipt email with a private status link arrives (REC-25)", { expected: "an email to the maker with a loopback status link and the disclaimer", surface: "mail receipt" , independent: true}, async () => {
       await new Promise((r) => setTimeout(r, 1500));
       const mails = mailTo(ctx.v.outbox, who.email);
-      const receipt = mails.reverse().find((m) => linksIn(m).some((u) => /status|crowdpool/.test(u)));
+      const receipt = mails.reverse().find((m) => isCrowdpoolMail(m) && linksIn(m).some((u) => /status|crowdpool/.test(u)));
       expect(receipt, "no receipt email with a status link", mails.map((m) => m.subject));
       return { evidence: { subject: receipt.subject, file: receipt.file } };
     });
@@ -838,7 +861,7 @@ async function journeyD(ctx) {
       const state = await stateOf(ctx, ctx.people.mixed, ctx.offers.mixed);
       const mails = mailTo(ctx.v.outbox, ctx.people.mixed.email);
       expect(state === "accepted", "the mixed offer was not accepted", state);
-      expect(mails.some((m) => /confirm/i.test(m.subject + m.text + m.html)), "no confirm email to the mixed account", mails.map((m) => m.subject));
+      expect(mails.some((m) => isCrowdpoolMail(m) && /confirm/i.test(m.subject + m.text + m.html)), "no crowdpool confirm email to the mixed account", mails.map((m) => m.subject));
       return { evidence: { state, mails: mails.length } };
     });
 
@@ -868,8 +891,8 @@ async function journeyBAfter(ctx) {
 
     let agreement;
     await j.step("the confirm email opens the confirm step with the agreement, its version and the deadline in the village's zone", { expected: "an email link to the offer; the page shows the agreement version and the date with its zone", surface: "mail confirm; page /crowdpool/offer status", shot: true , independent: true}, async (page) => {
-      const mails = mailTo(ctx.v.outbox, who.email).filter((m) => /confirm/i.test(m.subject + m.text + m.html));
-      expect(mails.length, "no confirm email");
+      const mails = mailTo(ctx.v.outbox, who.email).filter((m) => isCrowdpoolMail(m) && /confirm/i.test(m.subject + m.text + m.html));
+      expect(mails.length, "no crowdpool confirm email", mailTo(ctx.v.outbox, who.email).map((m) => m.subject));
       const link = linksIn(mails[mails.length - 1]).map((u) => u.replace(ctx.v.publicOrigin ?? ctx.v.base, ctx.v.base)).find((u) => /crowdpool|offer|status/.test(u));
       expect(link, "the confirm email has no link back to the offer", mails[mails.length - 1].subject);
       await page.goto(link, { waitUntil: "domcontentloaded" });
@@ -888,6 +911,7 @@ async function journeyBAfter(ctx) {
     });
 
     await j.step("confirming records the agreement by id and hash and makes the tagged role application (R3, Q20)", { expected: "confirmed; a seat application tagged crowdpooling", route: "POST /api/crowdpool/offers/:id/confirm" }, async () => {
+      agreement = agreement ?? (await call("GET", R.agreement(ctx.slug), undefined, who.token)).json?.agreement;
       const r = await call("POST", R.confirm(encodeURIComponent(ctx.offers.mixed)), { agreementId: agreement?.id, agreementHash: agreement?.hash }, who.token);
       expect(r.status < 300, "the confirm was refused", { status: r.status, codes: codesOf(r) });
       const state = await stateOf(ctx, who, ctx.offers.mixed);
@@ -896,6 +920,7 @@ async function journeyBAfter(ctx) {
     });
 
     await j.step("a second confirm writes nothing (E9)", { expected: "the same answer, already: true; no new event", route: "POST /api/crowdpool/offers/:id/confirm" , independent: true}, async () => {
+      agreement = agreement ?? (await call("GET", R.agreement(ctx.slug), undefined, who.token)).json?.agreement;
       const events = async () => (await q(ctx, "SELECT COUNT(*) AS n FROM crowdpool_offer_events WHERE offer_id = ?", [ctx.offers.mixed]).catch(() => [{ n: null }]))[0].n;
       const before = await events();
       const r = await call("POST", R.confirm(encodeURIComponent(ctx.offers.mixed)), { agreementId: agreement?.id, agreementHash: agreement?.hash }, who.token);
@@ -906,7 +931,7 @@ async function journeyBAfter(ctx) {
     });
 
     // Deliveries: the delivery routes are plan.md section 4's; FLOW's crowdpoolDelivery.ts records them.
-    const unitsOf = async () => (await q(ctx, "SELECT COALESCE(SUM(amount),0) AS n FROM ledger_entries WHERE account = ? AND token_type = 'earned-equity'", [`user:${who.id}`]).catch(() => [{ n: null }]))[0].n;
+    const unitsOf = async () => balanceOf(ctx, who.id, "earned-equity").catch(() => null);
     const startUnits = await unitsOf();
     await j.step("the maker says a cash instalment arrived; the steward confirms the receipt; the same steward cannot give the second key", { expected: "said; confirmed; the recorder's own second key refused (REC-38)", route: "POST /api/crowdpool/deliveries/:id/said; POST /api/admin/crowdpool/deliveries/:id/{confirm,second-key}" }, async () => {
       const off = (await call("GET", R.offer(encodeURIComponent(ctx.offers.mixed)), undefined, who.token)).json;
@@ -928,18 +953,19 @@ async function journeyBAfter(ctx) {
       const now = await unitsOf();
       const want = (ctx.b.cashMinor / 2 / 100) * (ctx.v.settings?.tokensPerUnit ?? 1);
       expect(Number(now) - Number(startUnits) === want, "the units issued do not equal the cash at the rate", { before: startUnits, after: now, want });
-      const src = await q(ctx, "SELECT source, created_at FROM ledger_entries WHERE account = ? AND token_type = 'earned-equity' ORDER BY id DESC LIMIT 1", [`user:${who.id}`]).catch((e) => [{ error: e.message }]);
+      const src = await q(ctx, "SELECT source, `at` FROM token_ledger WHERE to_account = ? AND token_type = 'earned-equity' ORDER BY `at` DESC LIMIT 1", [memberAccount(who.id)]).catch((e) => [{ error: e.message }]);
       return { evidence: { before: startUnits, after: now, last: src[0] } };
     });
 
     await j.step("cash Voice at the village's percent issues with the cash's units, under a money source (R36)", { expected: `Voice for the cash at ${ctx.v.conditions?.dials?.[ctx.v.cashVoiceKey] ?? "10"}% of the work scale`, route: "ledger village-voice" , independent: true}, async () => {
-      const rows = await q(ctx, "SELECT source, SUM(amount) AS n FROM ledger_entries WHERE account = ? AND token_type = 'village-voice' GROUP BY source", [`user:${who.id}`]).catch((e) => [{ error: e.message }]);
+      const rows = await q(ctx, "SELECT source, SUM(amount) AS n FROM token_ledger WHERE to_account = ? AND token_type = 'village-voice' GROUP BY source", [memberAccount(who.id)]).catch((e) => [{ error: e.message }]);
       expect(rows.some((r) => /money|cash|invest|contribution/i.test(String(r.source)) && Number(r.n) > 0), "no money Voice for the cash", rows);
       return { evidence: rows };
     });
 
     await j.step("the lease lock: units backing the lot cannot be sent, while Voice and the balance stay (R19)", { expected: "a send that cuts into the locked units refused; the balance unchanged", route: "ledger lock (ECON unitLocks)" , independent: true}, async () => {
-      const locks = await q(ctx, "SELECT * FROM unit_locks WHERE account = ? AND released_at IS NULL", [`user:${who.id}`]).catch((e) => [{ error: e.message }]);
+      const all = await q(ctx, "SELECT * FROM unit_locks WHERE account = ?", [memberAccount(who.id)]).catch((e) => [{ error: e.message }]);
+      const locks = all.filter((l) => l.error || !(l.released_at ?? l.releasedAt));
       expect(locks.length && !locks[0].error, "no lease lock on the person's units", locks);
       return { evidence: locks.slice(0, 2) };
     });
@@ -962,7 +988,7 @@ async function journeyEAfter(ctx) {
       expect(!upd.error && upd.affectedRows === 1, "the accepted time could not be moved (is the offer accepted?)", upd);
       return { evidence: { movedBackDays: days } };
     });
-    await j.step("the village's own lapse job lapses it on its next tick (R12; the only timer)", { expected: "lapsed within one scheduler tick (five minutes); nothing else moves", route: "job crowdpool-lapse", independent: true }, async () => {
+    await j.step("the village's own lapse job lapses it on its next tick (R12; the only timer)", { expected: "lapsed within one scheduler tick (five minutes); nothing else moves", route: "job crowdpool-lapse" }, async () => {
       expect(ctx.v.scheduler === "on", "the rehearsal village runs with its scheduler off; stand it up with --scheduler on to watch the job", { scheduler: ctx.v.scheduler ?? "off" });
       const state = await waitForState(ctx, ctx.people.lapser, ctx.offers.lapser, "lapsed");
       expect(state === "lapsed", "the offer did not lapse within a tick", { state });
@@ -1046,19 +1072,19 @@ async function journeyEOff(ctx) {
       expect(cash, "no cash delivery to record");
       await call("POST", R.admin.delivery(encodeURIComponent(cash.id), "confirm"), { receivedOn: civil(Date.now() - 3 * DAY), amountMinor: 1_000_000 }, v.people.steward.token);
       const k = await call("POST", R.admin.delivery(encodeURIComponent(cash.id), "second-key"), {}, v.people.signer.token);
-      const held = await q(offCtx, "SELECT state FROM money_in WHERE earmark LIKE ? ORDER BY created_at DESC LIMIT 1", [`campaign:%`]).catch((e) => [{ error: e.message }]);
-      const units = (await q(offCtx, "SELECT COALESCE(SUM(amount),0) AS n FROM ledger_entries WHERE account = ? AND token_type = 'earned-equity' AND source = 'crowdpool_cash'", [`user:${who.id}`]).catch(() => [{ n: null }]))[0].n;
-      expect(k.status < 300 && /held/.test(String(held[0]?.state)) && Number(units) === 0, "the cash was not held", { secondKey: k.status, held, units });
+      const held = await q(offCtx, "SELECT * FROM money_in WHERE earmark LIKE ?", [`campaign:%`], offPool).catch((e) => [{ error: e.message }]);
+      const units = (await q(offCtx, "SELECT COALESCE(SUM(amount),0) AS n FROM token_ledger WHERE to_account = ? AND token_type = 'earned-equity' AND source = 'crowdpool_cash'", [memberAccount(who.id)], offPool).catch(() => [{ n: null }]))[0].n;
+      expect(k.status < 300 && held.some((h) => /held/.test(JSON.stringify(h))) && Number(units) === 0, "the cash was not held", { secondKey: k.status, held: held.slice(0, 2), units });
       return { evidence: { held: held[0], units } };
     });
     await j.step("switching ON issues every held record once, dated to the day the cash arrived; a second switch issues nothing", { expected: "units equal the cash at the rate, dated three days ago; unchanged on a second pass", route: "PUT /api/admin/variables/crowdpool.cash_tokens_on; issuePendingMoneyIn" }, async () => {
       await call("PUT", "/api/admin/variables/crowdpool.cash_tokens_on", { value: true }, v.people.admin.token);
       await new Promise((r) => setTimeout(r, 1500));
-      const one = (await q(offCtx, "SELECT COALESCE(SUM(amount),0) AS n, MIN(created_at) AS at FROM ledger_entries WHERE account = ? AND token_type = 'earned-equity' AND source = 'crowdpool_cash'", [`user:${who.id}`]).catch(() => [{ n: null }]))[0];
+      const one = (await q(offCtx, "SELECT COALESCE(SUM(amount),0) AS n, MIN(`at`) AS at FROM token_ledger WHERE to_account = ? AND token_type = 'earned-equity' AND source = 'crowdpool_cash'", [memberAccount(who.id)], offPool).catch(() => [{ n: null }]))[0];
       await call("PUT", "/api/admin/variables/crowdpool.cash_tokens_on", { value: false }, v.people.admin.token);
       await call("PUT", "/api/admin/variables/crowdpool.cash_tokens_on", { value: true }, v.people.admin.token);
       await new Promise((r) => setTimeout(r, 1500));
-      const two = (await q(offCtx, "SELECT COALESCE(SUM(amount),0) AS n FROM ledger_entries WHERE account = ? AND token_type = 'earned-equity' AND source = 'crowdpool_cash'", [`user:${who.id}`]).catch(() => [{ n: null }]))[0];
+      const two = (await q(offCtx, "SELECT COALESCE(SUM(amount),0) AS n FROM token_ledger WHERE to_account = ? AND token_type = 'earned-equity' AND source = 'crowdpool_cash'", [memberAccount(who.id)], offPool).catch(() => [{ n: null }]))[0];
       expect(Number(one.n) === 10_000 && Number(two.n) === 10_000, "held cash did not issue exactly once", { first: one, second: two });
       return { evidence: { first: one, second: two } };
     });

@@ -116,11 +116,40 @@ export function readPack(dir) {
       problems.push(`settings.json does not parse: ${e.message}`);
     }
   }
-  const lots = lotsText === null ? [] : csvObjects(lotsText);
+  const lots = lotsText === null ? [] : normaliseLots(csvObjects(lotsText), settings);
   const roles = rolesText === null ? [] : csvObjects(rolesText);
   if (settings && !settings.campaign) problems.push("settings.json has no campaign");
   problems.push(...lotProblems(lots, settings));
   return { dir, settings, lots, roles, problems };
+}
+
+/** A label as an id: lower case, runs of anything else as one hyphen ("Studio home S01" -> "studio-home-s01"). */
+export function slugOf(label) {
+  return String(label ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 64);
+}
+
+/**
+ * The pack's lots in one shape, whichever the pack was written in: the contract's pinned columns (lot, category,
+ * category_minimum, lot_minimum, place_ref; contract v1.2, the pack since ops de56c3b) or the pack's first draft
+ * (category_id, category_label, category_minimum_usd, lot_id, lot_label, lot_minimum_usd, place_ref). In the pinned
+ * shape a lot's id is its name as a slug, and its category is matched to settings.json by label.
+ */
+export function normaliseLots(rows, settings) {
+  const cats = settings?.campaign?.categories ?? [];
+  const byLabel = new Map(cats.map((c) => [String(c.label).toLowerCase(), c]));
+  return rows.map((r) => {
+    if (r.lot_id !== undefined || r.category_id !== undefined) return r;
+    const cat = byLabel.get(String(r.category ?? "").toLowerCase());
+    return {
+      lot_id: slugOf(r.lot),
+      lot_label: r.lot,
+      category_id: cat?.id ?? slugOf(r.category),
+      category_label: r.category,
+      category_minimum_usd: r.category_minimum,
+      lot_minimum_usd: r.lot_minimum ?? "",
+      place_ref: r.place_ref ?? "",
+    };
+  });
 }
 
 /** The pack's lots checked against its own categories: unique ids and labels, a known category, one minimum each. */

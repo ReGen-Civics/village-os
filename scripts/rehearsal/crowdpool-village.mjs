@@ -318,7 +318,7 @@ export async function readConditions({ call, admin, campaign, dialKeys }) {
           maxYears: c.settings?.maxYears ?? null,
           confirmWindowDays: c.settings?.confirmWindowDays ?? null,
           publicTallies: c.settings?.publicTallies ?? null,
-          tokensPerUnit: c.settings?.tokensPerUnit ?? null,
+          tokensPerUnit: c.table?.tokensPerUnit ?? c.settings?.tokensPerUnit ?? null,
         }
       : null,
   };
