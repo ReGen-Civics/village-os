@@ -272,10 +272,12 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
 
   it("erasure takes the person's name and address out, keeps the figures, and spares a bystander", async () => {
     const campaignId = await lotCampaign(pool);
-    const mk = (userId: string, email: string, name: string) =>
-      insertOffer(pool, { campaignId, userId, emailKey: email, body: { seatKind: "person", holders: [{ ref: "h1", userId, name }], place: { kind: "none" }, parts: [goods(10, { id: "g1" })] } });
-    const leaver = await mk("u-leaver", "leaver@example.test", "Leaver");
-    const bystander = await mk("u-stay", "stay@example.test", "Stays");
+    const mk = (userId: string, email: string, holders: OfferBody["holders"]) =>
+      insertOffer(pool, { campaignId, userId, emailKey: email, body: { seatKind: "household", holders, place: { kind: "none" }, parts: [goods(10, { id: "g1" })] } });
+    // The leaver's own offer names a partner with no account, whose name only the offer reaches.
+    const leaver = await mk("u-leaver", "leaver@example.test", [{ ref: "h1", userId: "u-leaver", name: "Leaver" }, { ref: "h2", userId: null, name: "Partner" }]);
+    // The bystander's household names the leaver as a member: only that one holder goes.
+    const bystander = await mk("u-stay", "stay@example.test", [{ ref: "h1", userId: "u-stay", name: "Stays" }, { ref: "h2", userId: "u-leaver", name: "Leaver" }]);
     await setShowName(pool, leaver, true, "Leaver L.");
     await setShowName(pool, bystander, true, "Stays S.");
     await appendOfferEvent(pool, { offerId: leaver, kind: "note", actorRole: "steward", note: "called Leaver" });
@@ -292,12 +294,13 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
     expect(gone.emailKey).toBeNull();
     expect(gone.displayName).toBeNull();
     expect(gone.showName).toBe(false);
-    expect(gone.holders).toEqual([{ ref: "h1", userId: null, name: null }]);
+    expect(gone.holders).toEqual([{ ref: "h1", userId: null, name: null }, { ref: "h2", userId: null, name: null }]);
     expect(gone.offer.parts[0]).toMatchObject({ statedValueMinor: 1000 });
     expect((await offerEvents(pool, leaver)).map((e) => e.note)).toEqual([null]);
 
     const stays = (await offerById(pool, bystander))!;
-    expect(stays.holders[0].name).toBe("Stays");
+    expect(stays.holders).toEqual([{ ref: "h1", userId: "u-stay", name: "Stays" }, { ref: "h2", userId: null, name: null }]);
+    expect(stays.userId).toBe("u-stay");
     expect(stays.displayName).toBe("Stays S.");
     expect((await offerEvents(pool, bystander)).map((e) => e.note)).toEqual(["called Stays"]);
     const [rows]: any = await pool.query("SELECT `email_key` FROM `crowdpool_interest` ORDER BY `email_key`"); // module-review-ok: fixture SQL reads what is left
