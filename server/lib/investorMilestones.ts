@@ -23,6 +23,7 @@ import {
   type WayKey,
 } from "../../shared/investorPath";
 import { awardFirstTierNow } from "./badges";
+import { crowdpoolPlaceRefusal } from "./crowdpoolLots";
 import {
   closeInvitationRow,
   handCounts,
@@ -41,7 +42,8 @@ export const NEIGHBOUR_BADGE = "neighbour";
 export type RecordProblem =
   | { ok: false; code: "ALREADY_RECORDED"; message: string }
   | { ok: false; code: "NOT_A_PARCEL"; message: string }
-  | { ok: false; code: "INVITATION_CLOSED"; message: string };
+  | { ok: false; code: "INVITATION_CLOSED"; message: string }
+  | { ok: false; code: "PLACE_HELD_BY_CROWDPOOL"; message: string };
 
 // ── Raised hands ────────────────────────────────────────────────────────────
 
@@ -110,6 +112,9 @@ export type HandOverResult = { ok: true; handoverId: string; badgeAwarded: boole
 export async function handOverHome(pool: Pool, input: HandOverInput): Promise<HandOverResult> {
   const lease = homeLeaseCheck({ minShares: input.minShares, investedUnits: input.investedUnits, earnedUnits: input.earnedUnits });
   if (!lease.ok) return lease;
+  // A place a confirmed crowdpool offer holds for somebody else is not this door's to give (server/lib/crowdpoolLots.ts).
+  const held = await crowdpoolPlaceRefusal(pool, input.homeRef, input.userId);
+  if (held) return { ok: false, code: "PLACE_HELD_BY_CROWDPOOL", message: held.message };
   const handoverId = await insertHomeHandover(pool, {
     homeRef: input.homeRef,
     reservationId: input.reservationId,
@@ -143,6 +148,8 @@ export async function sellParcel(pool: Pool, input: SellParcelInput): Promise<Se
   if (inv.status !== "open") {
     return { ok: false, code: "INVITATION_CLOSED", message: "That parcel is no longer offered." };
   }
+  const held = inv.placeRef ? await crowdpoolPlaceRefusal(pool, inv.placeRef, input.userId) : null;
+  if (held) return { ok: false, code: "PLACE_HELD_BY_CROWDPOOL", message: held.message };
   const saleId = await insertParcelSale(pool, { invitationId: inv.id, userId: input.userId, recordedBy: input.recordedBy });
   if (saleId === null) return { ok: false, code: "ALREADY_RECORDED", message: "This parcel has already been sold." };
   if (await closeInvitationRow(pool, inv.id, "sold")) {

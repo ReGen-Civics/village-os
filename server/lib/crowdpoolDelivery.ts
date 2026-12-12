@@ -301,12 +301,12 @@ async function settleOn(conn: PoolConnection, deps: DeliveryDeps, f: DeliveryFac
     case "post": {
       assertPostable(plan.posting);
       // L9: a refusal rolls back to here, so the confirmation stays and the value waits as owed.
-      await conn.query("SAVEPOINT crowdpool_issue");
+      await conn.query("SAVEPOINT crowdpool_issue"); // module-review-ok: transaction control on the caller's connection, no table read or written
       const r = await postOwedOn(conn, plan.posting);
       if (r.outcome === "posted" || r.outcome === "duplicate") {
         outcome = { tokenSlug: EARNED_EQUITY_TOKEN, tokenUnits: plan.posting.units, holds: [], postingKey: plan.posting.idempotencyKey, moneyInId: null, issuedAt: now, countsFrom: countsFromOf(f), refusal: null };
       } else {
-        await conn.query("ROLLBACK TO SAVEPOINT crowdpool_issue");
+        await conn.query("ROLLBACK TO SAVEPOINT crowdpool_issue"); // module-review-ok: transaction control on the caller's connection, no table read or written
         outcome = {
           tokenSlug: EARNED_EQUITY_TOKEN, tokenUnits: plan.posting.units, holds: [r.reason === "not_launched" ? "not-launched" : "refused"], postingKey: null, moneyInId: null,
           issuedAt: null, countsFrom: countsFromOf(f), refusal: r.message,
