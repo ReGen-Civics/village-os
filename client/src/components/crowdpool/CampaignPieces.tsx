@@ -143,16 +143,17 @@ function tierWords(i18n: I18n, tier: ShownTier): { title: string; line: string }
 }
 
 /**
- * The tiers the contract makes public, read straight off `publicTally`. Contract v1 (5411e450) publishes
- * shortlisted, confirmed and delivered; the program's v1.2 adds offered and a per-tier public switch (R29 item 7),
- * and this function is the one place that changes when it is vendored.
+ * The four tallies (R29 item 7), each shown only when the village made it public: `publicTally` reads a private one
+ * as null, and a null tier is left out here, never drawn as a zero. Offered and confirmed are public by default.
  */
 export function publicTierRows(tally: PublicTally): TierRow[] {
-  return [
-    { tier: "shortlisted", offers: tally.shortlisted.offers, places: tally.shortlisted.places, valueMinor: tally.shortlisted.valueMinor, cashMinor: tally.shortlisted.cashMinor },
-    { tier: "confirmed", offers: tally.confirmed.offers, places: tally.confirmed.places, valueMinor: tally.confirmed.valueMinor, cashMinor: tally.confirmed.cashMinor },
-    { tier: "delivered", offers: tally.delivered.offers, places: null, valueMinor: tally.delivered.valueMinor, cashMinor: tally.delivered.cashMinor },
-  ];
+  const rows: TierRow[] = [];
+  for (const tier of ["offered", "shortlisted", "confirmed"] as const) {
+    const t = tally[tier];
+    if (t !== null) rows.push({ tier, offers: t.offers, places: t.places, valueMinor: t.valueMinor, cashMinor: t.cashMinor });
+  }
+  if (tally.delivered !== null) rows.push({ tier: "delivered", offers: tally.delivered.offers, places: null, valueMinor: tally.delivered.valueMinor, cashMinor: tally.delivered.cashMinor });
+  return rows;
 }
 
 /** A linear bar: its width is the figure over the target, and nothing else (research REC-42). */
@@ -181,7 +182,7 @@ export function TallyPanel({ read }: { read: CampaignRead }) {
       <p className={`${HINT} mt-1`}>
         {t({ message: "Each number counts something different, so they are never added together.", context: "crowdpool campaign: why the tallies are shown apart" })}
       </p>
-      <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
         {rows.map((r) => {
           const w = tierWords(i18n, r.tier);
           return (
@@ -207,7 +208,7 @@ export function TallyPanel({ read }: { read: CampaignRead }) {
           );
         })}
       </ul>
-      {tally.waitingOnPerson > 0 && (
+      {tally.waitingOnPerson !== null && tally.waitingOnPerson > 0 && (
         <p className={`${NOTE} mt-4`} data-waiting-on-person="">
           {t({ message: `${plural(tally.waitingOnPerson, { one: "# accepted place is waiting for its co-founder to confirm.", other: "# accepted places are waiting for their co-founders to confirm." })}`, context: "crowdpool tally: waiting on the person, research REC-39" })}
         </p>
@@ -249,7 +250,8 @@ export function LotTable({ read }: { read: CampaignRead }) {
         {s.categories.map((c) => {
           const lots = s.lots.filter((l) => l.categoryId === c.id);
           const openHere = lots.filter((l) => (lotStates[l.id] ?? null) === null).length;
-          const confirmedHere = tally.confirmed.placesByCategory[c.id] ?? 0;
+          // Null when the village keeps the confirmed tally in admin: then the line says no confirmed count at all.
+          const confirmedHere = tally.confirmed === null ? null : (tally.confirmed.placesByCategory[c.id] ?? 0);
           const share = cash.perLot.find((l) => l.categoryId === c.id && l.minimumMinor === c.minimumMinor) ?? cash.perLot.find((l) => l.categoryId === c.id) ?? null;
           return (
             <li key={c.id} className={TILE} data-lot-category={c.id}>
@@ -258,7 +260,9 @@ export function LotTable({ read }: { read: CampaignRead }) {
                 <p className="font-display text-lg text-notice">{moneyMinor(c.minimumMinor, cur)}</p>
               </div>
               <p className="mt-1 text-sm text-foreground" data-lot-counts="">
-                {t({ message: `${plural(lots.length, { one: "# lot", other: "# lots" })}: ${openHere} open, ${confirmedHere} confirmed`, context: "crowdpool lot table: lots in a category, open and confirmed" })}
+                {confirmedHere !== null
+                  ? t({ message: `${plural(lots.length, { one: "# lot", other: "# lots" })}: ${openHere} open, ${confirmedHere} confirmed`, context: "crowdpool lot table: lots in a category, open and confirmed" })
+                  : t({ message: `${plural(lots.length, { one: "# lot", other: "# lots" })}: ${openHere} open`, context: "crowdpool lot table: lots in a category and open, the confirmed tally private" })}
               </p>
               {share && (
                 <p className={`${HINT} mt-1`} data-lot-cash-share="">
@@ -362,7 +366,7 @@ export function CashLine({ settings: s, cash }: { settings: CampaignSettings; ca
 
 // ── What each need has so far (research REC-11, REC-12) ──────────────────────
 
-export function NeedsList({ needs, basis, currency }: { needs: NeedView[]; basis: PublicBasis; currency: string }) {
+export function NeedsList({ needs, basis, currency }: { needs: NeedView[]; basis: PublicBasis | null; currency: string }) {
   const { t } = useLingui();
   if (needs.length === 0) return null;
   return (
@@ -373,14 +377,19 @@ export function NeedsList({ needs, basis, currency }: { needs: NeedView[]; basis
       <ul className="mt-4 grid gap-2">
         {needs.map((n) => {
           const amount = (x: number) => (n.kind === "cash" ? moneyMinor(x, currency) : String(x));
-          const have = basis === "confirmed" ? n.confirmed : n.shortlisted;
+          // The count of the tally the village reads its public figures against (R30: confirmed), else the offered one.
+          const which: "confirmed" | "shortlisted" | "offered" = basis ?? "offered";
+          const have = n[which];
+          if (have === null) return null;
           return (
             <li key={n.id} className={`${QUIET} flex flex-wrap items-baseline justify-between gap-2`} data-need={n.id} data-need-have={have}>
               <span className="font-medium text-foreground">{n.label}</span>
               <span className="text-sm text-muted-foreground">
-                {basis === "confirmed"
+                {which === "confirmed"
                   ? t({ message: `${amount(have)} of ${amount(n.wanted)} confirmed`, context: "crowdpool need: how much is confirmed against what is wanted" })
-                  : t({ message: `${amount(have)} of ${amount(n.wanted)} shortlisted`, context: "crowdpool need: how much is shortlisted against what is wanted" })}
+                  : which === "shortlisted"
+                    ? t({ message: `${amount(have)} of ${amount(n.wanted)} shortlisted`, context: "crowdpool need: how much is shortlisted against what is wanted" })
+                    : t({ message: `${amount(have)} of ${amount(n.wanted)} offered`, context: "crowdpool need: how much is offered against what is wanted" })}
               </span>
             </li>
           );

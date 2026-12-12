@@ -62,7 +62,7 @@ describe("the place comes first (research REC-07, REC-15, REC-16; R27)", () => {
   });
 
   it("ranks up to three lots and then locks the picker, saying why", () => {
-    const big = fixtureCampaign({ offers: [], settings: { lots: [...read.settings.lots, { id: "a4", label: "A4", categoryId: CAT_A, minimumMinor: null, placeRef: null }] } });
+    const big = fixtureCampaign({ offers: [], settings: { lots: [...read.settings.lots, { id: "a4", label: "A4", categoryId: CAT_A, minimumMinor: null, placeRef: null, source: "hand", confirmed: true }] } });
     render(<Harness read={big} />);
     chooseCategory(CAT_A);
     for (const id of ["a1", "a2", "a3"]) fireEvent.click(q(`[data-pick-lot="${id}"] button`) as HTMLElement);

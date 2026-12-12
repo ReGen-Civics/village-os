@@ -41,6 +41,10 @@ export interface RefusalWords {
 export function refusalWords(code: RefusalCode, f: RefusalFacts): RefusalWords {
   const lots = f.mode === "lots";
   const table: Record<RefusalCode, RefusalWords> = {
+    APPROVALS_MISSING: {
+      says: msg({ message: "The village has not yet recorded the approvals this campaign needs, so it cannot take offers yet.", context: "crowdpool offer: refusal, approvals not recorded, R33" }),
+      next: msg({ message: "Your offer stays saved here. Send it once the campaign opens.", context: "crowdpool offer: next step, the campaign's settings are blank" }),
+    },
     SETTINGS_INCOMPLETE: {
       says: msg({ message: "The village is still setting up this campaign, so it cannot take offers yet.", context: "crowdpool offer: refusal, the campaign's settings are blank" }),
       next: msg({ message: "Your offer stays saved here. Send it once the campaign opens.", context: "crowdpool offer: next step, the campaign's settings are blank" }),
@@ -205,6 +209,7 @@ export function deliveryStateWord(i18n: I18n, state: DeliveryState): string {
     behind: msg({ message: "Time to check in", context: "crowdpool delivery state: past the behind point, research REC-35" }),
     delivered: msg({ message: "You said it is delivered", context: "crowdpool delivery state" }),
     confirmed: msg({ message: "Delivered and confirmed", context: "crowdpool delivery state" }),
+    held: msg({ message: "Delivered and confirmed; its tokens wait for the village's switch", context: "crowdpool delivery state: confirmed, its units held while the village's legal switch for cash is off, R35" }),
     paused: msg({ message: "Paused", context: "crowdpool delivery state" }),
   };
   return i18n._(words[state]);

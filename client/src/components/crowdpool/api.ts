@@ -38,6 +38,7 @@ import {
   type RefusalCode,
   type SeatKind,
   type ShareCategory,
+  type ShareDocShared,
   type ShareLot,
   type ShareNeed,
   type ValueTable,
@@ -63,11 +64,11 @@ export interface EngineCampaign {
   };
   targets: { valueMinor: number; cashMinor: number; places: number };
   tally: PublicTally;
-  cashPerOpenPlace: { perSeatMinor: number | null; openPlaces: number; basis: PublicBasis };
+  cashPerOpenPlace: ShareDocShared["cashPerOpenPlace"];
   categories: ShareCategory[];
   lots: ShareLot[];
   needs: ShareNeed[];
-  cofounders: { confirmed: number; named: Array<{ displayName: string; seatKind: SeatKind }> };
+  cofounders: ShareDocShared["cofounders"];
   disclaimer: { text: string; investorUrl: string | null };
   lotAssignment: { rule: string; criteria: string | null };
   generatedAt: string;
@@ -120,7 +121,8 @@ export interface CampaignListItem {
 
 /** The cash line's figures: the server's per-lot shares and per-place figure. The cash still needed is not public (S7). */
 export interface CashView {
-  basis: PublicBasis;
+  /** The public tally the figures were read against, or null when worked from the cash target alone. */
+  basis: PublicBasis | null;
   openPlaces: number;
   perSeatMinor: number | null;
   /** Each open lot's share of the cash still needed, in proportion to its minimum (C6), as the server worked it. */
@@ -129,14 +131,16 @@ export interface CashView {
   cashStillNeededMinor: number | null;
 }
 
+/** A need and its counts per tally; null for a tally the village keeps in admin (R29 item 7). */
 export interface NeedView {
   id: string;
   kind: PartKind;
   label: string;
   wanted: number;
-  shortlisted: number;
-  confirmed: number;
-  delivered: number;
+  offered: number | null;
+  shortlisted: number | null;
+  confirmed: number | null;
+  delivered: number | null;
 }
 
 /** The campaign as a person past the Portal reads it. The village keeps its visitor gate (R29 item 6). */
@@ -254,14 +258,21 @@ export function settingsFromRead(r: EngineCampaign): CampaignSettings {
     categories: r.categories.map((c) => ({ id: c.id, label: c.label, minimumMinor: c.minimumMinor })),
     lots: r.lots.map((l) => {
       const cat = r.categories.find((c) => c.id === l.categoryId);
-      return { id: l.id, label: l.label, categoryId: l.categoryId, minimumMinor: cat && cat.minimumMinor === l.minimumMinor ? null : l.minimumMinor, placeRef: null };
+      // The read lists live lots only: a draft lot never appears in public (R23).
+      return { id: l.id, label: l.label, categoryId: l.categoryId, minimumMinor: cat && cat.minimumMinor === l.minimumMinor ? null : l.minimumMinor, placeRef: null, source: "hand" as const, confirmed: true };
     }),
     minCashPerPlaceMinor: r.terms.minCashPerPlaceMinor,
     maxYears: r.terms.maxYears,
     minRoleYears: r.terms.minRoleYears,
     confirmWindowDays: r.terms.confirmWindowDays,
     targets: { valueMinor: r.targets.valueMinor, cashMinor: r.targets.cashMinor, seats: r.campaign.mode === "seats" ? r.targets.places : 0 },
-    publicBasis: r.cashPerOpenPlace.basis,
+    publicBasis: r.cashPerOpenPlace.basis ?? base.publicBasis,
+    publicTallies: { offered: r.tally.offered !== null, shortlisted: r.tally.shortlisted !== null, confirmed: r.tally.confirmed !== null, delivered: r.tally.delivered !== null },
+    lotAssignment: r.lotAssignment.rule === "steward" ? "steward" : "first-come",
+    assignmentCriteria: r.lotAssignment.criteria,
+    // A campaign takes offers only once its approvals are recorded (R33), so a read that takes offers stands for that
+    // record here; `checkOffer` refuses APPROVALS_MISSING on a campaign that does not take them.
+    approvals: r.takesOffers ? { recordedBy: "", recordedAt: r.generatedAt, note: "" } : null,
     closesOn: null,
     extendedTo: null,
   };
@@ -286,7 +297,7 @@ export function toCampaignRead(r: EngineCampaign, zone: string): CampaignRead {
     settings: r.settings ?? settingsFromRead(r),
     table: r.table ?? emptyValueTable(),
     settingsWhole: r.settings !== undefined,
-    needs: r.needs.map((n) => ({ id: n.id, kind: n.kind, label: n.label, wanted: n.wanted, shortlisted: n.shortlisted, confirmed: n.confirmed, delivered: n.delivered })),
+    needs: r.needs.map((n) => ({ id: n.id, kind: n.kind, label: n.label, wanted: n.wanted, offered: n.offered, shortlisted: n.shortlisted, confirmed: n.confirmed, delivered: n.delivered })),
     tally: r.tally,
     cash: {
       basis: r.cashPerOpenPlace.basis,

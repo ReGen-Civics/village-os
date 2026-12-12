@@ -139,14 +139,22 @@ describe("the ask (research REC-04, REC-05)", () => {
 });
 
 describe("the tallies (R29 item 7; research REC-39, REC-42)", () => {
-  it("shows each tier apart, with its own figures, and never their sum", async () => {
+  it("shows the public tallies, offered and confirmed by default, apart and never summed; the private two not at all", async () => {
     await open();
     const t = payload.tally;
-    expect(q('[data-tier="confirmed"] [data-tier-value]')?.textContent).toContain(moneyMinor(t.confirmed.valueMinor as number, "EUR"));
+    expect(Array.from(document.querySelectorAll("[data-tier]")).map((e) => (e as HTMLElement).dataset.tier)).toEqual(["offered", "confirmed"]);
+    expect(t.shortlisted).toBeNull();
+    expect(t.delivered).toBeNull();
+    expect(q('[data-tier="offered"] [data-tier-value]')?.textContent).toContain(moneyMinor(t.offered!.valueMinor as number, "EUR"));
+    expect(q('[data-tier="confirmed"] [data-tier-value]')?.textContent).toContain(moneyMinor(t.confirmed!.valueMinor as number, "EUR"));
     const panel = (q("[data-tally-panel]") as HTMLElement).textContent ?? "";
-    const summed = (t.shortlisted.valueMinor ?? 0) + (t.confirmed.valueMinor ?? 0) + (t.delivered.valueMinor ?? 0);
-    expect(panel).not.toContain(moneyMinor(summed, "EUR"));
-    expect(panel).not.toContain(moneyMinor((t.shortlisted.valueMinor ?? 0) + (t.confirmed.valueMinor ?? 0), "EUR"));
+    expect(panel).not.toContain(moneyMinor((t.offered!.valueMinor ?? 0) + (t.confirmed!.valueMinor ?? 0), "EUR"));
+  });
+
+  it("shows the shortlisted and delivered tallies when the village makes them public", async () => {
+    serve(fixtureEngineCampaign({ settings: { publicTallies: { offered: true, shortlisted: true, confirmed: true, delivered: true } } }));
+    await open();
+    expect(Array.from(document.querySelectorAll("[data-tier]")).map((e) => (e as HTMLElement).dataset.tier)).toEqual(["offered", "shortlisted", "confirmed", "delivered"]);
   });
 
   it("below the public floor shows the count and no totals", async () => {
@@ -154,6 +162,7 @@ describe("the tallies (R29 item 7; research REC-39, REC-42)", () => {
     serve(fixtureEngineCampaign({ offers: one }));
     await open();
     expect(q('[data-tier="confirmed"] [data-tier-offers]')?.textContent).toBe("1 offer");
+    expect(payload.tally.confirmed!.valueMinor).toBeNull();
     expect(q('[data-tier="confirmed"] [data-tier-value]')).toBeNull();
     expect(q('[data-tier="confirmed"] [data-tier-below-floor]')).not.toBeNull();
   });
@@ -162,7 +171,7 @@ describe("the tallies (R29 item 7; research REC-39, REC-42)", () => {
     await open();
     const bar = q('[data-tier="confirmed"] [data-bar-width]') as HTMLElement;
     expect(effectiveTargets(payload.settings).valueMinor).toBe(raw.targets.valueMinor);
-    const expected = ((payload.tally.confirmed.valueMinor as number) / raw.targets.valueMinor) * 100;
+    const expected = ((payload.tally.confirmed!.valueMinor as number) / raw.targets.valueMinor) * 100;
     expect(Number(bar.dataset.barWidth)).toBeCloseTo(expected, 3);
     expect((q("[data-tally-panel]") as HTMLElement).textContent).not.toMatch(/%/);
   });
@@ -190,6 +199,8 @@ describe("the cash line and the lots (R2, C6; research REC-08, REC-09, REC-10)",
   });
 
   it("says each lot's state in words: open, held for someone, confirmed", async () => {
+    // A lot held on a private shortlist reads open in public (the contract's ShareLot.taken); here the shortlist is public.
+    serve(fixtureEngineCampaign({ settings: { publicTallies: { offered: true, shortlisted: true, confirmed: true, delivered: false } } }));
     await open();
     fireEvent.click(screen.getByText("See each lot"));
     for (const l of raw.lots) {
