@@ -108,13 +108,15 @@ export interface OfferValue {
 }
 
 /**
- * Held Amora in the campaign's minor units: units at the token's decimals, divided by the tokens per whole unit
- * of currency, floored. Null when the rate is blank (R13): nothing is valued until the village writes it.
+ * Held Amora in the campaign's minor units: units at the token's own decimals (passed in, from the registry; never
+ * assumed), divided by the tokens per whole unit of currency, floored. Null when the rate is blank (R13): nothing
+ * is valued until the village writes it. Null too for a scale that is not a whole number of decimals.
  */
-export function heldValueMinor(units: number, currency: string, table: Pick<ValueTable, "tokensPerUnit" | "tokenDecimals">): number | null {
-  if (table.tokensPerUnit === null || !Number.isFinite(table.tokensPerUnit) || table.tokensPerUnit <= 0) return null;
+export function heldValueMinor(units: number, tokenDecimals: number, currency: string, tokensPerUnit: number | null): number | null {
+  if (tokensPerUnit === null || !Number.isFinite(tokensPerUnit) || tokensPerUnit <= 0) return null;
+  if (!Number.isInteger(tokenDecimals) || tokenDecimals < 0) return null;
   if (!isWhole(units) || units === 0) return 0;
-  const whole = units / 10 ** table.tokenDecimals / table.tokensPerUnit;
+  const whole = units / 10 ** tokenDecimals / tokensPerUnit;
   return Math.floor(whole * 10 ** minorDigits(currency) + 1e-7);
 }
 
@@ -126,7 +128,7 @@ export function partCounts(part: OfferPart): boolean {
 export function offerValue(offer: Pick<Offer, "parts" | "heldUnits">, settings: Pick<CampaignSettings, "currency">, table: ValueTable): OfferValue {
   const out: OfferValue = { valueMinor: 0, cashMinor: 0, deliveredMinor: 0, deliveredCashMinor: 0, unpriced: [], unagreed: [], setAside: [], heldMinor: 0, heldUnpriced: false };
   for (const h of offer.heldUnits ?? []) {
-    const v = heldValueMinor(h.units, settings.currency, table);
+    const v = heldValueMinor(h.units, h.decimals, settings.currency, table.tokensPerUnit);
     if (v === null) out.heldUnpriced = out.heldUnpriced || (isWhole(h.units) && h.units > 0);
     else out.heldMinor += v;
   }

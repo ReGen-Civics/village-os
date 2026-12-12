@@ -131,17 +131,21 @@ describe("the targets (clarify Q12) [SPEC-C4]", () => {
 });
 
 describe("Amora already held (R25)", () => {
-  it("is valued at the village's rate and the token's decimals, floored", () => {
-    expect(heldValueMinor(6_000_00, "EUR", { tokensPerUnit: 1, tokenDecimals: 2 })).toBe(EUR(6_000));
-    expect(heldValueMinor(6_000_00, "EUR", { tokensPerUnit: 2, tokenDecimals: 2 })).toBe(EUR(3_000));
-    expect(heldValueMinor(1, "EUR", { tokensPerUnit: 3, tokenDecimals: 2 })).toBe(0);
-    expect(heldValueMinor(6_000_00, "EUR", { tokensPerUnit: null, tokenDecimals: 2 })).toBeNull();
+  it("is valued at the village's rate and the token's own scale, passed in, floored", () => {
+    // Earned Equity is whole units (decimals 0).
+    expect(heldValueMinor(6_000, 0, "EUR", 1)).toBe(EUR(6_000));
+    expect(heldValueMinor(6_000, 0, "EUR", 2)).toBe(EUR(3_000));
+    expect(heldValueMinor(1, 0, "EUR", 3)).toBe(33);
+    // A token at two decimals reads 6,000.00 as the same 6,000 tokens: the scale decides, never an assumption.
+    expect(heldValueMinor(6_000_00, 2, "EUR", 1)).toBe(EUR(6_000));
+    expect(heldValueMinor(6_000, 0, "EUR", null)).toBeNull();
+    expect(heldValueMinor(6_000, 1.5, "EUR", 1)).toBeNull();
   });
 
   it("counts toward the minimum and never toward the offer's value in a tally", () => {
-    const v = offerValue({ ...offer([role()]), heldUnits: [{ holderRef: "h1", units: 1_000_00 }] }, settings(), table({ tokensPerUnit: 1 }));
+    const v = offerValue({ ...offer([role()]), heldUnits: [{ holderRef: "h1", units: 1_000, decimals: 0 }] }, settings(), table({ tokensPerUnit: 1 }));
     expect(v.valueMinor).toBe(EUR(90_000));
     expect(v.heldMinor).toBe(EUR(1_000));
-    expect(offerValue({ ...offer([role()]), heldUnits: [{ holderRef: "h1", units: 1 }] }, settings(), table()).heldUnpriced).toBe(true);
+    expect(offerValue({ ...offer([role()]), heldUnits: [{ holderRef: "h1", units: 1, decimals: 0 }] }, settings(), table()).heldUnpriced).toBe(true);
   });
 });

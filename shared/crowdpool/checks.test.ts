@@ -246,10 +246,11 @@ describe("every refusal names a vote that can change it (constitution 0.4) [SPEC
 describe("Amora already held counts toward the minimum (R25) [SPEC-C33]", () => {
   // 3,000 a month at 30% for 5 years is 54,000; lot A3 asks 60,000.
   const short = () => lotOffer([role({ commitmentPct: 30 })], "cat-a", "a3");
-  const rate = { tokensPerUnit: 1, tokenDecimals: 2 };
+  // One token per whole unit, Earned Equity's real scale: whole units (decimals 0).
+  const rate = { tokensPerUnit: 1 };
 
   it("fills the gap at the village's rate", () => {
-    const o = { ...short(), heldUnits: [{ holderRef: "h1", units: 6_000_00 }] };
+    const o = { ...short(), heldUnits: [{ holderRef: "h1", units: 6_000, decimals: 0 }] };
     const c = checkOffer(o, lotSettings(), table(rate));
     expect(c.refusals).toEqual([]);
     expect(c.heldMinor).toBe(EUR(6_000));
@@ -258,17 +259,17 @@ describe("Amora already held counts toward the minimum (R25) [SPEC-C33]", () => 
   });
 
   it("counts nothing while the rate is blank (R13)", () => {
-    const o = { ...short(), heldUnits: [{ holderRef: "h1", units: 6_000_00 }] };
+    const o = { ...short(), heldUnits: [{ holderRef: "h1", units: 6_000, decimals: 0 }] };
     expect(codes(checkOffer(o, lotSettings(), table()))).toContain("VALUE_BELOW_MINIMUM");
   });
 
   it("never counts toward the cash minimum", () => {
-    const o = { ...offer([fullRole()]), heldUnits: [{ holderRef: "h1", units: 50_000_00 }] };
+    const o = { ...offer([fullRole()]), heldUnits: [{ holderRef: "h1", units: 50_000, decimals: 0 }] };
     expect(codes(checkOffer(o, settings({ minCashPerPlaceMinor: EUR(1_000) }), table(rate)))).toContain("CASH_BELOW_MINIMUM");
   });
 
   it("refuses Amora held by someone not on the offer", () => {
-    const o = { ...short(), heldUnits: [{ holderRef: "stranger", units: 6_000_00 }] };
+    const o = { ...short(), heldUnits: [{ holderRef: "stranger", units: 6_000, decimals: 0 }] };
     expect(checkOffer(o, lotSettings(), table(rate)).refusals.find((r) => r.code === "BAD_PART")?.ref).toBe("stranger");
   });
 });

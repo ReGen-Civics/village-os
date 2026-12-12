@@ -2,7 +2,7 @@
  * Tokens on delivery, by route. Controls in tasks.md (SPEC-C21, C22).
  */
 import { describe, expect, it } from "vitest";
-import { AMORA_LEDGER_TOKENS, CONTRIBUTION_SOURCE, DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, INVESTED_EQUITY_TOKEN, availableHeldUnits, deliveryKey, displayedAmoraUnits, engineMayPost, freeUnits, leaseUnitsForLot, lockAllows, lockedUnits, routeFor, tokenUnitsFor } from "./tokens";
+import { AMORA_LEDGER_TOKENS, CONTRIBUTION_SOURCE, DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, INVESTED_EQUITY_TOKEN, availableHeldUnits, deliveryKey, tokensWithCarry, displayedAmoraUnits, engineMayPost, freeUnits, leaseUnitsForLot, lockAllows, lockedUnits, routeFor, tokenUnitsFor } from "./tokens";
 import { EARNED_EQUITY } from "../../server/lib/economy";
 import { voiceSourceKind } from "../voiceFromMoney";
 import { PART_KINDS } from "./model";
@@ -113,35 +113,81 @@ describe("one Amora as members see it (R18) [SPEC-C36]", () => {
   it("adds the Amora ledger tokens into one balance, and nothing else", () => {
     expect(AMORA_LEDGER_TOKENS).toEqual(["earned-equity", "invested-equity"]);
     expect(displayedAmoraUnits([
-      { slug: "earned-equity", units: 1_50, decimals: 2 },
-      { slug: "invested-equity", units: 2_25, decimals: 2 },
+      { slug: "earned-equity", units: 150, decimals: 0 },
+      { slug: "invested-equity", units: 225, decimals: 0 },
       { slug: "credits", units: 9_99, decimals: 2 },
-    ])).toEqual({ units: 3_75, decimals: 2 });
+    ], 0)).toEqual({ units: 375, decimals: 0 });
+    expect(displayedAmoraUnits([], 0)).toEqual({ units: 0, decimals: 0 });
   });
 
   it("never adds two scales", () => {
-    expect(displayedAmoraUnits([{ slug: "earned-equity", units: 1, decimals: 2 }, { slug: "invested-equity", units: 1, decimals: 0 }])).toBeNull();
+    expect(displayedAmoraUnits([{ slug: "earned-equity", units: 1, decimals: 0 }, { slug: "invested-equity", units: 1, decimals: 2 }], 0)).toBeNull();
+    expect(displayedAmoraUnits([{ slug: "earned-equity", units: 1, decimals: 0 }], 2)).toBeNull();
   });
 });
 
 describe("a lease locks its units (R19) [SPEC-C37]", () => {
+  // Earned Equity is whole units (decimals 0); the scale is always passed in.
   const leases = [{ lotId: "a1", units: 50_000, holds: true }, { lotId: "old", units: 10_000, holds: false }];
 
   it("locks the units of every lease that holds, and none of an ended one", () => {
+    expect(lockedUnits(leases, 0)).toBe(50_000);
+    expect(freeUnits(60_000, leases, 0)).toBe(10_000);
+    expect(freeUnits(40_000, leases, 0)).toBe(0);
     expect(lockedUnits(leases, 2)).toBe(50_000_00);
-    expect(freeUnits(60_000_00, leases, 2)).toBe(10_000_00);
-    expect(freeUnits(40_000_00, leases, 2)).toBe(0);
   });
 
   it("refuses a claim, redemption, send or exit sweep that reaches into the lock, with a vote path", () => {
     for (const action of ["claim-to-hypha", "redeem", "send", "exit-sweep"] as const) {
-      expect(lockAllows(action, 10_000_00, 60_000_00, leases, 2)).toEqual({ ok: true });
-      expect(lockAllows(action, 10_000_01, 60_000_00, leases, 2)).toMatchObject({ ok: false, code: "UNITS_LOCKED_BY_LEASE", freeMinor: 10_000_00 });
+      expect(lockAllows(action, 10_000, 60_000, leases, 0)).toEqual({ ok: true });
+      expect(lockAllows(action, 10_001, 60_000, leases, 0)).toMatchObject({ ok: false, code: "UNITS_LOCKED_BY_LEASE", freeMinor: 10_000 });
     }
   });
 
   it("Amora counted toward a new offer is what is free, less what another offer already counts (R25)", () => {
-    expect(availableHeldUnits(60_000_00, leases, 4_000_00, 2)).toBe(6_000_00);
-    expect(availableHeldUnits(60_000_00, leases, 20_000_00, 2)).toBe(0);
+    expect(availableHeldUnits(60_000, leases, 4_000, 0)).toBe(6_000);
+    expect(availableHeldUnits(60_000, leases, 20_000, 0)).toBe(0);
+  });
+});
+
+describe("whole units, the remainder carried to the same person's next posting [SPEC-C45]", () => {
+  // One token per whole unit of a two-decimal currency, into Earned Equity's whole units.
+  it("floors to whole tokens and carries the cents", () => {
+    expect(tokensWithCarry(1_234_56, 0, 2, 1, 0)).toEqual({ units: 1_234, carryOutMinor: 56 });
+  });
+
+  it("counts the carry on the next posting, so nothing is lost", () => {
+    const first = tokensWithCarry(1_234_56, 0, 2, 1, 0)!;
+    const second = tokensWithCarry(1_234_56, first.carryOutMinor, 2, 1, 0)!;
+    expect(second).toEqual({ units: 1_235, carryOutMinor: 12 });
+    // Two postings of 1,234.56 are 2,469.12 in all: 2,469 tokens, 12 cents carried.
+    expect(first.units + second.units).toBe(2_469);
+  });
+
+  it("never issues more than the value, at any rate a village writes", () => {
+    for (const rate of [1, 2, 10, 0.5, 0.01, 3]) {
+      let carry = 0;
+      let issued = 0;
+      let paid = 0;
+      for (const v of [1_99, 50_01, 333_33, 7, 1_000_00]) {
+        const r = tokensWithCarry(v, carry, 2, rate, 0)!;
+        issued += r.units;
+        carry = r.carryOutMinor;
+        paid += v;
+        expect(carry).toBeGreaterThanOrEqual(0);
+        expect(issued).toBeLessThanOrEqual(Math.floor((paid * rate) / 100 + 1e-9));
+      }
+    }
+  });
+
+  it("is exact at a whole rate or a whole reciprocal: the carry plus what was issued is all the value", () => {
+    for (const rate of [1, 2, 0.5, 0.01]) {
+      const r = tokensWithCarry(12_345, 0, 2, rate, 0)!;
+      expect(Math.round((r.units * 100) / rate) + r.carryOutMinor).toBe(12_345);
+    }
+  });
+
+  it("issues nothing while the rate is blank", () => {
+    expect(tokensWithCarry(1_00, 0, 2, null, 0)).toBeNull();
   });
 });

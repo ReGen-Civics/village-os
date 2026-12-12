@@ -138,6 +138,35 @@ export function tokenUnitsFor(valueMinor: number, currencyDigits: number, tokens
 }
 
 /**
+ * WHOLE UNITS, NOTHING LOST, NOTHING TWICE. Earned Equity is whole units (decimals 0), so at one token per $1 a
+ * role period or a cash receipt in cents leaves a fraction. The rule: floor what the member receives, and carry the
+ * value not yet turned into tokens to the SAME person's next posting in the same campaign, where it counts again.
+ *
+ * The carry is kept in the campaign's currency minor units (an integer), so it never drifts. At a rate that is a
+ * whole number of tokens per unit, or a whole number of units per token (every rate a village has written), it is
+ * exact. At any other rate the carry is rounded down, so a cent may stay with the village; a token is never
+ * issued twice.
+ */
+export interface CarryResult {
+  /** Token minor units to post now, at `tokenDecimals`. */
+  units: number;
+  /** Value not yet turned into tokens, campaign minor units, to carry to this person's next posting. */
+  carryOutMinor: number;
+}
+
+export function tokensWithCarry(valueMinor: number, carryInMinor: number, currencyDigits: number, tokensPerUnit: number | null, tokenDecimals: number): CarryResult | null {
+  if (tokensPerUnit === null || !Number.isFinite(tokensPerUnit) || tokensPerUnit <= 0) return null;
+  if (!Number.isInteger(currencyDigits) || currencyDigits < 0 || !Number.isInteger(tokenDecimals) || tokenDecimals < 0) return null;
+  const value = Number.isSafeInteger(valueMinor) && valueMinor > 0 ? valueMinor : 0;
+  const carry = Number.isSafeInteger(carryInMinor) && carryInMinor > 0 ? carryInMinor : 0;
+  const total = value + carry;
+  const units = tokenUnitsFor(total, currencyDigits, tokensPerUnit, tokenDecimals) ?? 0;
+  // The value those units stand for, rounded UP, so what carries is never more than what was not issued.
+  const consumed = Math.min(total, Math.ceil((units * 10 ** currencyDigits) / (tokensPerUnit * 10 ** tokenDecimals) - 1e-7));
+  return { units, carryOutMinor: total - consumed };
+}
+
+/**
  * The whole equity units a lot's lease needs (clarify Q16): the lot's minimum at the village's rate, rounded up so
  * a lease is never granted short. It is the N `homeLeaseCheck` (shared/investorPath.ts) reads, per lot instead of
  * one village figure. Null when the rate is blank: the lease check then fails closed, as its own blank does.
@@ -149,13 +178,12 @@ export function leaseUnitsForLot(lotMinimumMinor: number, currencyDigits: number
 }
 
 /**
- * The one Amora balance a member sees (R18): their units in every Amora ledger token, added. Null when the tokens
- * do not share one scale, so two scales are never added (the Store's rule: two units are never summed).
+ * The one Amora balance a member sees (R18): their units in every Amora ledger token, added, at `decimals` (the
+ * registry's scale for Amora, passed in, never assumed). Null when any Amora ledger token is at another scale, so
+ * two scales are never added (the Store's rule: two units are never summed).
  */
-export function displayedAmoraUnits(balances: ReadonlyArray<{ slug: string; units: number; decimals: number }>): { units: number; decimals: number } | null {
+export function displayedAmoraUnits(balances: ReadonlyArray<{ slug: string; units: number; decimals: number }>, decimals: number): { units: number; decimals: number } | null {
   const amora = balances.filter((b) => AMORA_LEDGER_TOKENS.includes(b.slug));
-  if (amora.length === 0) return { units: 0, decimals: 2 };
-  const decimals = amora[0]!.decimals;
   if (amora.some((b) => b.decimals !== decimals || !Number.isSafeInteger(b.units))) return null;
   return { units: amora.reduce((a, b) => a + b.units, 0), decimals };
 }

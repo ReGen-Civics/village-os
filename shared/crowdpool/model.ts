@@ -248,7 +248,13 @@ export type OfferState = (typeof OFFER_STATES)[number];
  */
 export interface HeldTokens {
   holderRef: string;
+  /** In the token's own minor units, at `decimals`. */
   units: number;
+  /**
+   * The token's scale, read from the token registry (`decimalsFor`, server/lib/economy.ts) when the snapshot is
+   * taken. Never assumed: Earned Equity is whole units (decimals 0: drizzle 0006's column default, 0266 sets none).
+   */
+  decimals: number;
 }
 
 export interface Offer {
@@ -403,8 +409,6 @@ export interface ValueTable {
    * nothing issues until then, as with Earned Equity's own blank rule (server/lib/earnedEquityRules.ts).
    */
   tokensPerUnit: number | null;
-  /** The Amora token's decimals: Earned Equity's 2 (drizzle 0266). Held tokens are read at this scale (R25). */
-  tokenDecimals: number;
 }
 
 /** The neutral defaults a fresh campaign starts from: every village figure blank, every ruled default as ruled. */
@@ -435,5 +439,5 @@ export function defaultCampaignSettings(): CampaignSettings {
 }
 
 export function emptyValueTable(): ValueTable {
-  return { guides: {}, tokensPerUnit: null, tokenDecimals: 2 };
+  return { guides: {}, tokensPerUnit: null };
 }
