@@ -141,6 +141,9 @@ describe("the running total and the rules (research REC-13, REC-20, REC-22)", ()
     fireEvent.change(q('[data-part-kind="cash"] input') as HTMLInputElement, { target: { value: "60000" } });
     const door = q("[data-cash-only-door]") as HTMLElement;
     expect(door.textContent).toContain("Every co-founder brings a role.");
+    // Above the lot's minimum, and still not sendable: the welcome line waits for an offer that can be sent.
+    expect(checkOffer(last!, read.settings, read.table).gapMinor).toBe(0);
+    expect(q("[data-over-minimum]")).toBeNull();
     const add = door.querySelector("[data-cash-only-add-role]") as HTMLElement;
     const invest = door.querySelector("[data-investor-door]") as HTMLElement;
     for (const cls of DOOR_SIZE.split(" ")) {

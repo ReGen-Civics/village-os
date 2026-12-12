@@ -163,11 +163,11 @@ function PlaceSection({ read, draft, onChange, check }: { read: CampaignRead; dr
             const on = place.kind === "lot" && place.categoryId === c.id;
             return (
               <label key={c.id} className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${on ? "border-notice bg-muted" : "border-border"}`} data-category-option={c.id}>
-                <span className="inline-flex items-center gap-3">
+                <span className="inline-flex min-w-0 flex-1 items-center gap-3">
                   <input type="radio" name={`${ids}-category`} className={TICK} checked={on} onChange={() => onChange(chooseCategory(draft, c.id))} />
                   <span className="font-medium text-foreground">{c.label}</span>
                 </span>
-                <span className="font-display text-lg text-notice" data-category-minimum="">{t({ message: `minimum ${moneyMinor(c.minimumMinor, cur)}`, context: "crowdpool builder: a category's minimum" })}</span>
+                <span className="shrink-0 whitespace-nowrap text-right font-display text-lg text-notice" data-category-minimum="">{t({ message: `minimum ${moneyMinor(c.minimumMinor, cur)}`, context: "crowdpool builder: a category's minimum" })}</span>
               </label>
             );
           })}
@@ -652,9 +652,12 @@ function TotalPanel({ read, draft, check, onAddRole }: { read: CampaignRead; dra
               : t({ message: `Still needed to reach a place's minimum: ${moneyMinor(check.gapMinor, cur)}`, context: "crowdpool builder: the gap in money, by places" })}
           </p>
         )}
-        {takesPlace && categoryChosen(draft.place) && check.gapMinor === 0 && check.valueMinor > check.needValueMinor && (
+        {/* Said once, and only for an offer that can be sent: a cash-only offer above the minimum gets the door below instead. */}
+        {takesPlace && check.ok && check.valueMinor > check.needValueMinor && (
           <p className={NOTE} data-over-minimum="">
-            {t({ message: "Your offer is above the minimum. All of it is recorded, each part counts when you deliver it, and it still takes one place.", context: "crowdpool builder: over the minimum, said once, research REC-20" })}
+            {s.mode === "lots"
+              ? t({ message: "Your offer is above your lot's minimum. All of it is recorded, each part counts when you deliver it, and it still takes one lot.", context: "crowdpool builder: over the minimum, said once, research REC-20" })
+              : t({ message: "Your offer is above a place's minimum. All of it is recorded, each part counts when you deliver it, and it still takes one place.", context: "crowdpool builder: over the minimum, said once, by places" })}
           </p>
         )}
       </div>

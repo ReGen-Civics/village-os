@@ -37,48 +37,36 @@ export function AskPanel({ read, href }: { read: CampaignRead; href: string }) {
       <p className={EYEBROW}>{t({ message: "The ask", context: "crowdpool campaign: eyebrow over the ask panel" })}</p>
       <h2 id="cp-ask-heading" className={`${STATEMENT} mt-2`}>
         {s.mode === "lots"
-          ? t({ message: "Each lot asks a minimum value. Choose a category, rank the lots you'd like most, and build your offer from a role plus anything else you can bring.", context: "crowdpool campaign: the ask, by lots, research section 13" })
-          : t({ message: `Each place in the village asks ${moneyMinor(s.valuePerSeatMinor, cur)} of value, delivered within ${s.maxYears} years. Build it from a role plus anything else you can bring.`, context: "crowdpool campaign: the ask, by places, research section 13" })}
+          ? t({ message: "Each lot asks a minimum value.", context: "crowdpool campaign: the ask, by lots, research section 13" })
+          : t({ message: `Each place in the village asks ${moneyMinor(s.valuePerSeatMinor, cur)} of value.`, context: "crowdpool campaign: the ask, by places, research section 13" })}
       </h2>
 
       {s.mode === "lots" && s.categories.length > 0 && (
-        <ul className="mt-4 grid gap-2 sm:grid-cols-2" data-ask-categories="">
+        <ul className="mt-4 grid grid-cols-2 gap-2" data-ask-categories="">
           {s.categories.map((c) => (
-            <li key={c.id} className="flex items-baseline justify-between gap-3 rounded-xl border border-border bg-muted px-4 py-2" data-ask-category={c.id}>
-              <span className="font-medium text-foreground">{c.label}</span>
-              <span className="font-display text-lg text-notice">{moneyMinor(c.minimumMinor, cur)}</span>
+            <li key={c.id} className="rounded-xl border border-border bg-muted px-3 py-2" data-ask-category={c.id}>
+              <span className="block text-sm font-medium text-foreground">{c.label}</span>
+              <span className="block font-display text-lg text-notice">{moneyMinor(c.minimumMinor, cur)}</span>
             </li>
           ))}
         </ul>
       )}
 
       <ul className={`${NOTE} mt-4 grid gap-2`}>
+        <li data-ask-offer-parts="">
+          {s.mode === "lots"
+            ? t({ message: "Choose a category, rank the lots you'd like most, and build your offer from a role plus anything else you can bring: cash, equipment, land, materials, connections and know-how.", context: "crowdpool campaign: how to build an offer, by lots" })
+            : t({ message: "Build your offer from a role plus anything else you can bring: cash, equipment, land, materials, connections and know-how.", context: "crowdpool campaign: how to build an offer, by places" })}
+        </li>
         <li data-ask-role="">
           {t({ message: `Every co-founder takes a role. It counts toward your place at the role's pay, for the years you offer, up to ${s.maxYears}.`, context: "crowdpool campaign: the role-required line, research section 13" })}
         </li>
-        <li data-ask-offer-parts="">
-          {t({ message: "Beside your role you can bring cash, equipment, land, materials, connections and know-how.", context: "crowdpool campaign: what an offer can be made of" })}
-        </li>
-        {s.minCashPerPlaceMinor > 0 && (
-          <li data-ask-min-cash="">{t({ message: `Each place brings at least ${moneyMinor(s.minCashPerPlaceMinor, cur)} in cash.`, context: "crowdpool campaign: the minimum cash per place, R2" })}</li>
-        )}
         <li data-ask-close="">
           {close
             ? t({ message: `Offers close on ${close}, ${zone} time.`, context: "crowdpool campaign: the close date with the village's zone" })
             : t({ message: "The village has not set a closing date yet.", context: "crowdpool campaign: no close date" })}
           {extended && ` ${t({ message: `Extended once, to ${extended}.`, context: "crowdpool campaign: the one announced extension" })}`}
         </li>
-        <li data-ask-floors="">
-          {t({
-            message: "If the shortlist has not reached the village's minimums by the closing date, the stewards may extend it once and tell everyone. If it still falls short, every offer is released and nothing is asked of anyone.",
-            context: "crowdpool campaign: what happens if the minimums are not reached, research REC-05",
-          })}
-        </li>
-        {campaign.answerWithinDays !== null && (
-          <li data-ask-answer-time="">
-            {t({ message: `${plural(campaign.answerWithinDays, { one: "The stewards answer each offer within # day.", other: "The stewards answer each offer within # days." })}`, context: "crowdpool campaign: how long an answer takes, research REC-29" })}
-          </li>
-        )}
       </ul>
 
       <div className="mt-6">
@@ -96,6 +84,23 @@ export function AskPanel({ read, href }: { read: CampaignRead; href: string }) {
           <InvestorDoor url={campaign.disclaimer.investorUrl} />
         </DoorPair>
       </div>
+
+      <ul className={`${HINT} mt-4 grid gap-2`}>
+        {s.minCashPerPlaceMinor > 0 && (
+          <li data-ask-min-cash="">{t({ message: `Each place brings at least ${moneyMinor(s.minCashPerPlaceMinor, cur)} in cash.`, context: "crowdpool campaign: the minimum cash per place, R2" })}</li>
+        )}
+        <li data-ask-floors="">
+          {t({
+            message: "If the shortlist has not reached the village's minimums by the closing date, the stewards may extend it once and tell everyone. If it still falls short, every offer is released and nothing is asked of anyone.",
+            context: "crowdpool campaign: what happens if the minimums are not reached, research REC-05",
+          })}
+        </li>
+        {campaign.answerWithinDays !== null && (
+          <li data-ask-answer-time="">
+            {t({ message: `${plural(campaign.answerWithinDays, { one: "The stewards answer each offer within # day.", other: "The stewards answer each offer within # days." })}`, context: "crowdpool campaign: how long an answer takes, research REC-29" })}
+          </li>
+        )}
+      </ul>
     </section>
   );
 }

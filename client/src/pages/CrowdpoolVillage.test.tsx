@@ -90,6 +90,8 @@ describe("the ask (research REC-04, REC-05)", () => {
     const ask = q("[data-ask-panel]") as HTMLElement;
     const tally = q("[data-tally-panel]") as HTMLElement;
     expect(ask.compareDocumentPosition(tally) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The ask comes before the co-founder line and the village's story, so a phone opens on it (screenshots at 390).
+    expect(ask.compareDocumentPosition(q('[data-cofounder-line="page"]') as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     for (const c of payload.settings.categories) {
       expect(q(`[data-ask-category="${c.id}"]`)?.textContent).toContain(moneyMinor(c.minimumMinor, "EUR"));
     }

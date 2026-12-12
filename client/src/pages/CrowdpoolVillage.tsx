@@ -94,8 +94,6 @@ export default function CrowdpoolVillage() {
                 <span className={`${CHIP_SOFT} self-start`} data-campaign-status={read.campaign.status}>
                   {campaignStatusWord(i18n, read.campaign.status)}
                 </span>
-                {read.campaign.story && <p className={LEDE}>{read.campaign.story}</p>}
-                <CofounderLine text={read.campaign.disclaimer.text} investorUrl={read.campaign.disclaimer.investorUrl} />
               </header>
 
               {mine && (
@@ -106,7 +104,10 @@ export default function CrowdpoolVillage() {
                   </Link>
                 </p>
               )}
+              {/* The ask first on a phone's first screen (research REC-04); the co-founder line right under it, and in the pop-up. */}
               <AskPanel read={read} href={`/crowdpool/${encodeURIComponent(read.campaign.slug)}/offer`} />
+              <CofounderLine text={read.campaign.disclaimer.text} investorUrl={read.campaign.disclaimer.investorUrl} />
+              {read.campaign.story && <p className={LEDE}>{read.campaign.story}</p>}
               <CashLine settings={read.settings} cash={read.cash} />
               <TallyPanel read={read} />
               <LotTable read={read} />
