@@ -287,9 +287,10 @@ export interface PreferenceEntry {
 }
 
 /**
- * The offers wanting one lot, in the order the board shows beside it. First come (the default): by when each
- * committed, then rank. By a steward: by rank, then first come as the tie-break (R27: "Tie breakers are first
- * come first served"). Never by arrival of an offer that had not yet passed its checks.
+ * The offers wanting one lot, in the order the board shows beside it. First come (the default, R27 and R29 item
+ * 2): by when each committed, then rank. By a steward's criteria: by rank, then first come as the tie-break (R27:
+ * "Tie breakers are first come first served"). An offer's place in line is the moment it was first sent passing
+ * its checks (`Offer.committedAt`); one that never committed comes last.
  */
 export function preferenceQueue(entries: readonly PreferenceEntry[], mode: CampaignSettings["lotAssignment"]): string[] {
   return [...entries]

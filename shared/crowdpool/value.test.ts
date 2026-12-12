@@ -139,9 +139,9 @@ describe("Amora already held (R25)", () => {
   });
 
   it("counts toward the minimum and never toward the offer's value in a tally", () => {
-    const v = offerValue({ ...offer([role()]), held: [{ holderRef: "h1", units: 1_000_00 }] }, settings(), table({ tokensPerUnit: 1 }));
+    const v = offerValue({ ...offer([role()]), heldUnits: [{ holderRef: "h1", units: 1_000_00 }] }, settings(), table({ tokensPerUnit: 1 }));
     expect(v.valueMinor).toBe(EUR(90_000));
     expect(v.heldMinor).toBe(EUR(1_000));
-    expect(offerValue({ ...offer([role()]), held: [{ holderRef: "h1", units: 1 }] }, settings(), table()).heldUnpriced).toBe(true);
+    expect(offerValue({ ...offer([role()]), heldUnits: [{ holderRef: "h1", units: 1 }] }, settings(), table()).heldUnpriced).toBe(true);
   });
 });

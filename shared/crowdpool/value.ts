@@ -123,9 +123,9 @@ export function partCounts(part: OfferPart): boolean {
   return part.addOn === undefined || part.addOn === "accepted";
 }
 
-export function offerValue(offer: Pick<Offer, "parts" | "held">, settings: Pick<CampaignSettings, "currency">, table: ValueTable): OfferValue {
+export function offerValue(offer: Pick<Offer, "parts" | "heldUnits">, settings: Pick<CampaignSettings, "currency">, table: ValueTable): OfferValue {
   const out: OfferValue = { valueMinor: 0, cashMinor: 0, deliveredMinor: 0, deliveredCashMinor: 0, unpriced: [], unagreed: [], setAside: [], heldMinor: 0, heldUnpriced: false };
-  for (const h of offer.held ?? []) {
+  for (const h of offer.heldUnits ?? []) {
     const v = heldValueMinor(h.units, settings.currency, table);
     if (v === null) out.heldUnpriced = out.heldUnpriced || (isWhole(h.units) && h.units > 0);
     else out.heldMinor += v;

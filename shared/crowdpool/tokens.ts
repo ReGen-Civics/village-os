@@ -22,10 +22,17 @@
  * CASH FROM THE DAY IT ARRIVES (R24). A cash part earns from its receipt and never from the pledge; the legal hold
  * (R5) sits on top, and when it lifts the tokens issue dated to the receipt (X2).
  *
- * WHAT HOLDS A ROUTE. Cash tokens are owed and held until the legal ruling switches them on (R5). Every
- * `money_in` route is also held while `money_in` does not exist: measured at origin/main 67f644c3 on 2026-12-12,
- * no migration creates it and no ledger row seeds `invested-equity` (economics lane tasks E1, E2, E10). The value
- * is recorded as owed meanwhile and issues dated to its delivery once both holds lift.
+ * A CO-FOUNDER CONTRIBUTES, AN INVESTOR INVESTS (R31: "Investors are "passive" and follow the "on the work of
+ * others" while everyone else is providing their own work as well"). In an offer that carries a role, cash and
+ * goods are a co-founder contribution: source `cofounder-contribution`, posted as Earned Equity by the crowdpool's
+ * own confirmed delivery, never recorded as an investment and never called investing on any screen. Only an offer
+ * with no role (a partner, clarify Q15) routes its cash and goods as an investment, through the investor path's
+ * `money_in` and `inKindRoute`. Every route mints the same one Amora (R18).
+ *
+ * WHAT HOLDS A ROUTE. Cash tokens are owed and held until the legal ruling switches them on (R5). An investment
+ * route is also held while `money_in` does not exist: measured at origin/main 67f644c3 on 2026-12-12, no migration
+ * creates it and no ledger row seeds `invested-equity` (economics lane tasks E1, E2, E10). The value is recorded
+ * as owed meanwhile and issues dated to its delivery once its holds lift.
  *
  * HOW MANY. `tokensPerUnit` tokens per one whole unit of the campaign's currency (R13). Blank issues nothing, as
  * Earned Equity's own rule is seeded blank (server/lib/earnedEquityRules.ts). Floored to the token's decimals,
@@ -54,25 +61,32 @@ export const GOODS_INVESTMENT_KINDS: readonly PartKind[] = ["equipment", "land",
 
 export type Hold = "legal-ruling" | "money-in-unbuilt";
 
-/** How a unit of Amora was got, recorded behind the scenes (R18). */
-export const AMORA_SOURCES = ["invested", "earned-work", "earned-delivery"] as const;
+/** How a unit of Amora was got, recorded behind the scenes (R18, R31). */
+export const AMORA_SOURCES = ["invested", "earned-work", "earned-delivery", "cofounder-contribution"] as const;
 export type AmoraSource = (typeof AMORA_SOURCES)[number];
+
+/** The ledger `source` each crowdpool posting carries, so the distinction lives on the row (R18). */
+export const CONTRIBUTION_SOURCE = "crowdpool_contribution" as const;
 
 /** The ledger tokens that together make the one Amora balance members see (R18), until ECON says otherwise. */
 export const AMORA_LEDGER_TOKENS: readonly string[] = [EARNED_EQUITY_TOKEN, INVESTED_EQUITY_TOKEN];
 
 /**
  * Every route names the one token members see (`token: "amora"`), the ledger token the unit is posted in today,
- * and the source.
+ * the source, and the ledger `source` string the posting carries. `signOff`: a second key confirms the delivery
+ * (cash and land: research REC-38; the investor path's R2 sign-off for anything through `money_in`).
  */
 export type Route =
   | { kind: "role"; token: "amora"; ledgerToken: typeof EARNED_EQUITY_TOKEN; source: "earned-work"; via: "role-pay"; holds: Hold[] }
-  | { kind: "work"; token: "amora"; ledgerToken: typeof EARNED_EQUITY_TOKEN; source: "earned-delivery"; via: "crowdpool-delivery"; holds: Hold[] }
-  | { kind: "cash"; token: "amora"; ledgerToken: typeof INVESTED_EQUITY_TOKEN; source: "invested"; via: "money_in"; earmark: string; holds: Hold[] }
-  | { kind: "goods"; token: "amora"; ledgerToken: typeof INVESTED_EQUITY_TOKEN; source: "invested"; route: Extract<InKindRoute, { via: "money_in" }>; holds: Hold[] };
+  | { kind: "work"; token: "amora"; ledgerToken: typeof EARNED_EQUITY_TOKEN; source: "earned-delivery"; ledgerSource: typeof DELIVERY_SOURCE; via: "crowdpool-delivery"; holds: Hold[] }
+  | { kind: "contribution"; part: "cash" | "goods"; token: "amora"; ledgerToken: typeof EARNED_EQUITY_TOKEN; source: "cofounder-contribution"; ledgerSource: typeof CONTRIBUTION_SOURCE; via: "crowdpool-delivery"; signOff: boolean; holds: Hold[] }
+  | { kind: "investment-cash"; token: "amora"; ledgerToken: typeof INVESTED_EQUITY_TOKEN; source: "invested"; via: "money_in"; earmark: string; holds: Hold[] }
+  | { kind: "investment-goods"; token: "amora"; ledgerToken: typeof INVESTED_EQUITY_TOKEN; source: "invested"; route: Extract<InKindRoute, { via: "money_in" }>; holds: Hold[] };
 
 export interface RouteContext {
   campaignId: string;
+  /** Whether the offer carries a role (R5, R31): with one, cash and goods are a co-founder's contribution. */
+  offerHasRole: boolean;
   /** The legal switch for cash tokens (R5). Off until counsel rules. */
   cashTokensOn: boolean;
   /** Whether the economics lane's `money_in` record exists on this deployment. */
@@ -80,23 +94,37 @@ export interface RouteContext {
 }
 
 /**
- * How a delivered part earns, and what holds it. A refusal comes back only for goods with no campaign id, the
- * investor path's own `INKIND_NO_CAMPAIGN`.
+ * How a delivered part earns, and what holds it. A refusal comes back only for a no-role partner's goods with no
+ * campaign id, the investor path's own `INKIND_NO_CAMPAIGN`.
  */
 export function routeFor(kind: PartKind, ctx: RouteContext): Route | InvestorRefusal {
+  const legalHold: Hold[] = ctx.cashTokensOn ? [] : ["legal-ruling"];
   const moneyInHold: Hold[] = ctx.moneyInBuilt ? [] : ["money-in-unbuilt"];
   if (kind === "role") return { kind: "role", token: "amora", ledgerToken: EARNED_EQUITY_TOKEN, source: "earned-work", via: "role-pay", holds: [] };
-  if (kind === "cash") {
-    const holds: Hold[] = [...(ctx.cashTokensOn ? [] : (["legal-ruling"] as Hold[])), ...moneyInHold];
-    return { kind: "cash", token: "amora", ledgerToken: INVESTED_EQUITY_TOKEN, source: "invested", via: "money_in", earmark: `campaign:${ctx.campaignId.trim()}`, holds };
+  const goods = GOODS_INVESTMENT_KINDS.includes(kind);
+  if ((kind === "cash" || goods) && ctx.offerHasRole) {
+    return {
+      kind: "contribution",
+      part: kind === "cash" ? "cash" : "goods",
+      token: "amora",
+      ledgerToken: EARNED_EQUITY_TOKEN,
+      source: "cofounder-contribution",
+      ledgerSource: CONTRIBUTION_SOURCE,
+      via: "crowdpool-delivery",
+      signOff: kind === "cash" || kind === "land",
+      holds: kind === "cash" ? legalHold : [],
+    };
   }
-  if (GOODS_INVESTMENT_KINDS.includes(kind)) {
+  if (kind === "cash") {
+    return { kind: "investment-cash", token: "amora", ledgerToken: INVESTED_EQUITY_TOKEN, source: "invested", via: "money_in", earmark: `campaign:${ctx.campaignId.trim()}`, holds: [...legalHold, ...moneyInHold] };
+  }
+  if (goods) {
     const r = inKindRoute({ destination: "campaign", campaignId: ctx.campaignId });
     if ("ok" in r) return r;
     if (r.via !== "money_in") throw new Error("a campaign's goods route through money_in");
-    return { kind: "goods", token: "amora", ledgerToken: INVESTED_EQUITY_TOKEN, source: "invested", route: r, holds: moneyInHold };
+    return { kind: "investment-goods", token: "amora", ledgerToken: INVESTED_EQUITY_TOKEN, source: "invested", route: r, holds: moneyInHold };
   }
-  return { kind: "work", token: "amora", ledgerToken: EARNED_EQUITY_TOKEN, source: "earned-delivery", via: "crowdpool-delivery", holds: [] };
+  return { kind: "work", token: "amora", ledgerToken: EARNED_EQUITY_TOKEN, source: "earned-delivery", ledgerSource: DELIVERY_SOURCE, via: "crowdpool-delivery", holds: [] };
 }
 
 /**
@@ -174,7 +202,7 @@ export function lockAllows(action: LeaseLockedAction, amountMinor: number, balan
 
 /**
  * Amora a person may count toward a new offer's minimum (R25): what they hold, less what their leases lock, less
- * what already counts toward another live offer, never below 0. The server snapshots it into `Offer.held` when
+ * what already counts toward another live offer, never below 0. The server snapshots it into `Offer.heldUnits` when
  * the offer is sent.
  */
 export function availableHeldUnits(balanceMinor: number, leases: readonly LeaseHolding[], countedElsewhereMinor: number, tokenDecimals: number): number {
@@ -197,5 +225,9 @@ export function deliveryKey(offerId: string, partId: string, deliveryId: string)
   return key;
 }
 
-/** The ledger `source` a crowdpool delivery posts with. New, so it is in no Voice allow-list (shared/voiceFromMoney.ts). */
+/**
+ * The ledger `source` a crowdpool delivery of knowledge, connections or other help posts with. New, like
+ * `CONTRIBUTION_SOURCE`, so neither is in a Voice allow-list (shared/voiceFromMoney.ts): neither earns Voice until a
+ * ruling names it (S3, accepted by R30).
+ */
 export const DELIVERY_SOURCE = "crowdpool_delivery" as const;

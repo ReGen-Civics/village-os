@@ -133,7 +133,7 @@ export function settingsProblems(s: CampaignSettings): SettingsProblem[] {
   return out;
 }
 
-export function checkOffer(offer: Pick<Offer, "seatKind" | "holders" | "place" | "parts" | "held">, settings: CampaignSettings, table: ValueTable): OfferCheck {
+export function checkOffer(offer: Pick<Offer, "seatKind" | "holders" | "place" | "parts" | "heldUnits">, settings: CampaignSettings, table: ValueTable): OfferCheck {
   const refusals: Refusal[] = [];
   const value = offerValue(offer, settings, table);
   const place = offer.place;
@@ -192,7 +192,7 @@ export function checkOffer(offer: Pick<Offer, "seatKind" | "holders" | "place" |
   else if (takesPlace && roles.length === 0 && counted.length > 0) refusals.push(refusal("NO_ROLE"));
   const holderRefs = new Set(offer.holders.map((h) => h.ref).filter((r) => typeof r === "string" && r.trim() !== ""));
   if (takesPlace && holderRefs.size === 0) refusals.push(refusal("NO_HOLDERS"));
-  for (const h of offer.held ?? []) {
+  for (const h of offer.heldUnits ?? []) {
     if (!holderRefs.has(h.holderRef) || !Number.isSafeInteger(h.units) || h.units < 0) refusals.push(refusal("BAD_PART", { ref: h.holderRef }));
   }
   for (const role of roles) {

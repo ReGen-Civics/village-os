@@ -249,7 +249,7 @@ describe("Amora already held counts toward the minimum (R25) [SPEC-C33]", () => 
   const rate = { tokensPerUnit: 1, tokenDecimals: 2 };
 
   it("fills the gap at the village's rate", () => {
-    const o = { ...short(), held: [{ holderRef: "h1", units: 6_000_00 }] };
+    const o = { ...short(), heldUnits: [{ holderRef: "h1", units: 6_000_00 }] };
     const c = checkOffer(o, lotSettings(), table(rate));
     expect(c.refusals).toEqual([]);
     expect(c.heldMinor).toBe(EUR(6_000));
@@ -258,17 +258,17 @@ describe("Amora already held counts toward the minimum (R25) [SPEC-C33]", () => 
   });
 
   it("counts nothing while the rate is blank (R13)", () => {
-    const o = { ...short(), held: [{ holderRef: "h1", units: 6_000_00 }] };
+    const o = { ...short(), heldUnits: [{ holderRef: "h1", units: 6_000_00 }] };
     expect(codes(checkOffer(o, lotSettings(), table()))).toContain("VALUE_BELOW_MINIMUM");
   });
 
   it("never counts toward the cash minimum", () => {
-    const o = { ...offer([fullRole()]), held: [{ holderRef: "h1", units: 50_000_00 }] };
+    const o = { ...offer([fullRole()]), heldUnits: [{ holderRef: "h1", units: 50_000_00 }] };
     expect(codes(checkOffer(o, settings({ minCashPerPlaceMinor: EUR(1_000) }), table(rate)))).toContain("CASH_BELOW_MINIMUM");
   });
 
   it("refuses Amora held by someone not on the offer", () => {
-    const o = { ...short(), held: [{ holderRef: "stranger", units: 6_000_00 }] };
+    const o = { ...short(), heldUnits: [{ holderRef: "stranger", units: 6_000_00 }] };
     expect(checkOffer(o, lotSettings(), table(rate)).refusals.find((r) => r.code === "BAD_PART")?.ref).toBe("stranger");
   });
 });

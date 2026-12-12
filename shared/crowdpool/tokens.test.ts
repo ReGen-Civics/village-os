@@ -2,14 +2,15 @@
  * Tokens on delivery, by route. Controls in tasks.md (SPEC-C21, C22).
  */
 import { describe, expect, it } from "vitest";
-import { AMORA_LEDGER_TOKENS, DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, INVESTED_EQUITY_TOKEN, availableHeldUnits, deliveryKey, displayedAmoraUnits, engineMayPost, freeUnits, leaseUnitsForLot, lockAllows, lockedUnits, routeFor, tokenUnitsFor } from "./tokens";
+import { AMORA_LEDGER_TOKENS, CONTRIBUTION_SOURCE, DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, INVESTED_EQUITY_TOKEN, availableHeldUnits, deliveryKey, displayedAmoraUnits, engineMayPost, freeUnits, leaseUnitsForLot, lockAllows, lockedUnits, routeFor, tokenUnitsFor } from "./tokens";
 import { EARNED_EQUITY } from "../../server/lib/economy";
 import { voiceSourceKind } from "../voiceFromMoney";
 import { PART_KINDS } from "./model";
 
-const ctx = { campaignId: "camp-1", cashTokensOn: false, moneyInBuilt: false };
+const ctx = { campaignId: "camp-1", cashTokensOn: false, moneyInBuilt: false, offerHasRole: true };
+const partner = { ...ctx, offerHasRole: false };
 
-describe("which token, by which route (C8 as corrected) [SPEC-C21]", () => {
+describe("which token, by which route (C8 as corrected; R18, R31) [SPEC-C21]", () => {
   it("the engine's own token is the server's Earned Equity slug", () => {
     expect(EARNED_EQUITY_TOKEN).toBe(EARNED_EQUITY);
   });
@@ -23,15 +24,28 @@ describe("which token, by which route (C8 as corrected) [SPEC-C21]", () => {
     expect(routeFor("role", ctx)).toEqual({ kind: "role", token: "amora", ledgerToken: "earned-equity", source: "earned-work", via: "role-pay", holds: [] });
   });
 
-  it("cash routes to invested equity through money_in, held by the legal ruling (R5) and by money_in being unbuilt", () => {
-    expect(routeFor("cash", ctx)).toEqual({ kind: "cash", token: "amora", ledgerToken: "invested-equity", source: "invested", via: "money_in", earmark: "campaign:camp-1", holds: ["legal-ruling", "money-in-unbuilt"] });
-    expect(routeFor("cash", { ...ctx, cashTokensOn: true, moneyInBuilt: true })).toMatchObject({ holds: [] });
+  it("a co-founder's cash is a contribution, never an investment, held only by the legal ruling (R31, R5)", () => {
+    expect(routeFor("cash", ctx)).toEqual({
+      kind: "contribution", part: "cash", token: "amora", ledgerToken: "earned-equity", source: "cofounder-contribution",
+      ledgerSource: CONTRIBUTION_SOURCE, via: "crowdpool-delivery", signOff: true, holds: ["legal-ruling"],
+    });
+    expect(routeFor("cash", { ...ctx, cashTokensOn: true })).toMatchObject({ holds: [] });
   });
 
-  it("a campaign's goods reuse the investor path's in-kind route (investor path R4)", () => {
+  it("a co-founder's goods are a contribution too, with a second key for land (R31, REC-38)", () => {
+    expect(routeFor("equipment", ctx)).toEqual({
+      kind: "contribution", part: "goods", token: "amora", ledgerToken: "earned-equity", source: "cofounder-contribution",
+      ledgerSource: CONTRIBUTION_SOURCE, via: "crowdpool-delivery", signOff: false, holds: [],
+    });
+    expect(routeFor("land", ctx)).toMatchObject({ kind: "contribution", signOff: true });
+    expect(routeFor("materials", ctx)).toMatchObject({ kind: "contribution", source: "cofounder-contribution" });
+  });
+
+  it("only a partner with no role routes as an investment, reusing the investor path (Q15, investor path R4)", () => {
+    expect(routeFor("cash", partner)).toEqual({ kind: "investment-cash", token: "amora", ledgerToken: "invested-equity", source: "invested", via: "money_in", earmark: "campaign:camp-1", holds: ["legal-ruling", "money-in-unbuilt"] });
     for (const kind of ["equipment", "land", "materials"] as const) {
-      expect(routeFor(kind, ctx)).toEqual({
-        kind: "goods",
+      expect(routeFor(kind, partner)).toEqual({
+        kind: "investment-goods",
         token: "amora",
         ledgerToken: "invested-equity",
         source: "invested",
@@ -39,21 +53,24 @@ describe("which token, by which route (C8 as corrected) [SPEC-C21]", () => {
         holds: ["money-in-unbuilt"],
       });
     }
-    expect(routeFor("equipment", { ...ctx, campaignId: " " })).toMatchObject({ ok: false, code: "INKIND_NO_CAMPAIGN" });
+    expect(routeFor("equipment", { ...partner, campaignId: " " })).toMatchObject({ ok: false, code: "INKIND_NO_CAMPAIGN" });
   });
 
   it("knowledge, connections and other help earn Earned Equity on a confirmed delivery", () => {
     for (const kind of ["knowledge", "connections", "other"] as const) {
-      expect(routeFor(kind, ctx)).toEqual({ kind: "work", token: "amora", ledgerToken: "earned-equity", source: "earned-delivery", via: "crowdpool-delivery", holds: [] });
+      for (const c of [ctx, partner]) {
+        expect(routeFor(kind, c)).toEqual({ kind: "work", token: "amora", ledgerToken: "earned-equity", source: "earned-delivery", ledgerSource: DELIVERY_SOURCE, via: "crowdpool-delivery", holds: [] });
+      }
     }
   });
 
-  it("every kind has a route", () => {
-    for (const kind of PART_KINDS) expect(routeFor(kind, ctx)).toBeTruthy();
+  it("every kind has a route, and every route mints the one Amora (R18)", () => {
+    for (const kind of PART_KINDS) for (const c of [ctx, partner]) expect(routeFor(kind, c)).toMatchObject({ token: "amora" });
   });
 
-  it("the delivery source earns no Voice until a ruling names it (shared/voiceFromMoney.ts)", () => {
+  it("neither crowdpool ledger source earns Voice until a ruling names it (S3, R30)", () => {
     expect(voiceSourceKind(DELIVERY_SOURCE)).toBe("unclassified");
+    expect(voiceSourceKind(CONTRIBUTION_SOURCE)).toBe("unclassified");
   });
 });
 
