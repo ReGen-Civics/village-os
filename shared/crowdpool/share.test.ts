@@ -1,0 +1,151 @@
+/**
+ * The share document: what it carries, what it never carries, and that the server's own signer covers exactly the
+ * bytes `signingBody` rebuilds. Controls in tasks.md (SPEC-C23 to C25).
+ */
+import { generateKeyPairSync } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import { buildShareDoc, readShareDoc, signingBody, withdrawnShareDoc, type CofounderEntry, type ShareInput } from "./share";
+import { needFill, tallyOf, toTallyRow } from "./tally";
+import { canonicalJson } from "../canonicalJson";
+import { signDocument, verifyDocument } from "../../server/lib/villageExport";
+import { EUR, cash, lotOffer, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
+import type { CampaignNeed, Offer } from "./model";
+
+const full = () => role({ commitmentPct: 100 });
+const DISCLAIMER = { text: "Crowdpooling is for people joining as co-founders. Anyone investing goes through the investor route.", investorUrl: "https://village.example/invest" };
+
+function input(offers: Offer[], cofounders: CofounderEntry[], over: Partial<ShareInput> = {}): ShareInput {
+  const s = over.settings ?? settings();
+  const needs: CampaignNeed[] = [
+    { id: "n-role", kind: "role", label: "Gardener", wanted: 2 },
+    { id: "n-cash", kind: "cash", label: "Cash", wanted: EUR(900_000) },
+  ];
+  const tally = tallyOf(offers.map((o) => toTallyRow(o, s, table())));
+  return {
+    instanceId: "inst-1",
+    village: { name: "Test Village", origin: "https://village.example/" },
+    campaign: { id: "camp-1", slug: "founding", title: "Founding", summary: "Join us", status: "open" },
+    settings: s,
+    tally,
+    needs,
+    fills: needFill(needs, offers, s.publicBasis),
+    cofounders,
+    disclaimer: DISCLAIMER,
+    generatedAt: "2027-01-01T00:00:00.000Z",
+    ...over,
+  };
+}
+
+const offers = [
+  offer([role({ commitmentPct: 100, needId: "n-role" }), cash(70_000)], { id: "a", state: "confirmed" }),
+  offer([full(), cash(30_000)], { id: "b", state: "confirmed" }),
+];
+const people: CofounderEntry[] = [
+  { displayName: "Zed  Person", seatKind: "person", showName: true, confirmed: true },
+  { displayName: "Ana", seatKind: "household", showName: true, confirmed: true },
+  { displayName: "Hidden", seatKind: "person", showName: false, confirmed: true },
+  { displayName: "Waiting", seatKind: "person", showName: true, confirmed: false },
+  { displayName: "someone@mail.example", seatKind: "person", showName: true, confirmed: true },
+];
+
+describe("names only with the person's tick (R15) [SPEC-C23]", () => {
+  const doc = buildShareDoc(input(offers, people));
+
+  it("names the confirmed who ticked, in name order, and nobody else", () => {
+    expect(doc.cofounders.named).toEqual([
+      { displayName: "Ana", seatKind: "household" },
+      { displayName: "Zed Person", seatKind: "person" },
+    ]);
+    expect(doc.cofounders.confirmed).toBe(2);
+  });
+
+  it("a named entry carries a name and a kind, never a role, a lot or an amount", () => {
+    for (const n of doc.cofounders.named) expect(Object.keys(n).sort()).toEqual(["displayName", "seatKind"]);
+  });
+});
+
+describe("totals, cash and needs in public [SPEC-C24]", () => {
+  const doc = buildShareDoc(input(offers, people));
+
+  it("below the floor no tier total appears", () => {
+    expect(doc.tally.confirmed.valueMinor).toBeNull();
+    expect(doc.tally.confirmed.cashMinor).toBeNull();
+    expect(doc.tally.confirmed.offers).toBe(2);
+  });
+
+  it("the cash per open seat is worked from the target alone below the floor", () => {
+    expect(doc.cashPerOpenPlace).toEqual({ perSeatMinor: Math.ceil(EUR(900_000) / 38), openPlaces: 38, basis: "shortlisted" });
+  });
+
+  it("a cash need never appears; other needs carry the hub's word", () => {
+    expect(doc.needs.map((n) => n.id)).toEqual(["n-role"]);
+    expect(doc.needs[0]).toMatchObject({ hubResource: "role", confirmed: 1 });
+  });
+
+  it("carries the disclaimer and joins on the village's own origin (R16)", () => {
+    expect(doc.disclaimer).toEqual(DISCLAIMER);
+    expect(doc.joinUrl).toBe("https://village.example/crowdpool/founding?from=hub");
+    expect(doc.terms.roleRequired).toBe(true);
+  });
+
+  it("by lots: categories and lots, taken lots, and each open lot's share", () => {
+    const s = lotSettings();
+    const lotOffers = [lotOffer([full()], "cat-c", "c1", { id: "x", state: "confirmed" })];
+    const d = buildShareDoc(input(lotOffers, [], { settings: s }));
+    expect(d.campaign.mode).toBe("lots");
+    expect(d.terms.valuePerSeatMinor).toBeNull();
+    expect(d.categories.find((c) => c.id === "cat-c")).toEqual({ id: "cat-c", label: "Category C", minimumMinor: EUR(250_000), lots: 1, shortlisted: 1, confirmed: 1 });
+    expect(d.lots.find((l) => l.id === "c1")).toMatchObject({ taken: "confirmed", cashShareMinor: null });
+    expect(d.lots.find((l) => l.id === "a3")).toMatchObject({ taken: null, minimumMinor: EUR(60_000) });
+    expect(d.targets).toEqual({ valueMinor: EUR(850_000), cashMinor: EUR(300_000), places: 8 });
+  });
+});
+
+describe("the hub's reader refuses what breaks the rules [SPEC-C25]", () => {
+  const doc = buildShareDoc(input(offers, people));
+
+  it("accepts what the village builds, and the withdrawn form", () => {
+    expect(readShareDoc(JSON.parse(JSON.stringify(doc)))).toMatchObject({ ok: true });
+    expect(readShareDoc(withdrawnShareDoc({ instanceId: "inst-1", campaign: { id: "camp-1", slug: "founding" }, generatedAt: doc.generatedAt }))).toMatchObject({ ok: true });
+  });
+
+  it("refuses an amount beside a name", () => {
+    const bad = JSON.parse(JSON.stringify(doc));
+    bad.cofounders.named[0].cashMinor = 100;
+    expect(readShareDoc(bad)).toEqual({ ok: false, problem: "NAMED_ENTRY_CARRIES_MORE" });
+  });
+
+  it("refuses totals below the floor, a cash need, a join link off the village, a missing disclaimer, an unknown version", () => {
+    const t = JSON.parse(JSON.stringify(doc));
+    t.tally.confirmed.cashMinor = 100;
+    expect(readShareDoc(t)).toEqual({ ok: false, problem: "TOTAL_BELOW_FLOOR" });
+    const n = JSON.parse(JSON.stringify(doc));
+    n.needs.push({ id: "x", kind: "cash" });
+    expect(readShareDoc(n)).toEqual({ ok: false, problem: "CASH_NEED_PRESENT" });
+    const j = JSON.parse(JSON.stringify(doc));
+    j.joinUrl = "https://elsewhere.example/crowdpool/founding";
+    expect(readShareDoc(j)).toEqual({ ok: false, problem: "JOIN_OFF_ORIGIN" });
+    const d = JSON.parse(JSON.stringify(doc));
+    d.disclaimer.text = " ";
+    expect(readShareDoc(d)).toEqual({ ok: false, problem: "NO_DISCLAIMER" });
+    expect(readShareDoc({ ...doc, v: 2 })).toEqual({ ok: false, problem: "UNKNOWN_VERSION" });
+  });
+});
+
+describe("signing with the village's own signer", () => {
+  it("signingBody is the exact text the server's signer covers, and the signature verifies", () => {
+    const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+    const key = {
+      kid: "k1",
+      publicKeyPem: publicKey.export({ type: "spki", format: "pem" }).toString(),
+      privateKeyPem: privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
+      createdAt: "2027-01-01T00:00:00.000Z",
+    };
+    const doc = buildShareDoc(input(offers, people));
+    const signed = signDocument(doc as unknown as Record<string, unknown>, key, "2027-01-01T00:00:01.000Z");
+    expect(verifyDocument(signed, key.publicKeyPem)).toBe(true);
+    expect(signingBody(signed)).toBe(canonicalJson({ ...doc, signedAt: "2027-01-01T00:00:01.000Z" }));
+    const tampered = { ...signed, targets: { ...(signed.targets as Record<string, unknown>), cashMinor: 1 } };
+    expect(verifyDocument(tampered, key.publicKeyPem)).toBe(false);
+  });
+});

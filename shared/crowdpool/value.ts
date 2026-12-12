@@ -1,0 +1,179 @@
+/**
+ * WHAT A PART IS WORTH, WHAT A PLACE ASKS, AND THE TARGETS. One copy for every lane.
+ *
+ * A part's value, in order:
+ *   1. a steward's agreed value, when one is written (it wins for every kind, cash aside);
+ *   2. the kind's own basis (`VALUE_BASIS`, model.ts): cash at face; a role from its card's band at the offered
+ *      commitment over the offered years (R3, "setting the pay for roles");
+ *   3. for an appraised kind, the offerer's stated value until a steward agrees one.
+ * A part that cannot be priced values at null and carries a reason. Totals count it as 0 and list it, so a
+ * missing figure is visible and never a silent zero.
+ *
+ * A ROLE'S VALUE reuses the role system's own arithmetic, never a second copy: `ceilingAt` (the band at a
+ * commitment, shared/commitmentRange.ts) per period, times the periods in a year, times the years. A band in
+ * another currency than the campaign's is not converted here (II.27 flags an unconvertible currency and never
+ * blocks): it waits for a steward's agreed value.
+ *
+ * Pure: no clock, no database.
+ */
+import { ceilingAt } from "../commitmentRange";
+import { minorDigits } from "../seatSettings";
+import type { CampaignSettings, Lot, LotCategory, Offer, OfferPart, OfferPlace, RolePart, ValueTable } from "./model";
+
+/** Synodic months in a year: the village's moons (shared/lunar.ts SYNODIC_MONTH_DAYS = 29.53058867). */
+export const MOONS_PER_YEAR = 365.25 / 29.53058867;
+
+/** Periods a role band's `per` holds in one year. */
+export const PERIODS_PER_YEAR = { month: 12, moon: MOONS_PER_YEAR, year: 1 } as const;
+
+export type UnpricedReason = "ROLE_UNPRICED" | "ROLE_OTHER_CURRENCY" | "BAD_AMOUNT";
+
+export interface PartValue {
+  /** Minor units, or null when the part cannot be priced yet. */
+  valueMinor: number | null;
+  /** Whether a steward wrote the figure. A stated value is not agreed. */
+  agreed: boolean;
+  reason?: UnpricedReason;
+}
+
+const isWhole = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
+const isPositive = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
+
+/**
+ * One period of a role at the offered commitment, in the CAMPAIGN's minor units: what one delivered moon or
+ * month is worth. The engine values a delivered period with this same figure, so delivered value and offered
+ * value never drift. Null when the band is missing or in another currency.
+ */
+export function rolePeriodValueMinor(part: Pick<RolePart, "band" | "commitmentPct">, currency: string): number | null {
+  const band = part.band;
+  if (!band || !isPositive(band.amount)) return null;
+  if (!currency || band.currency.toUpperCase() !== currency.toUpperCase()) return null;
+  const perPeriodWhole = ceilingAt(band.amount, part.commitmentPct);
+  if (perPeriodWhole <= 0) return null;
+  return perPeriodWhole * 10 ** minorDigits(currency);
+}
+
+/** A role over its years, in minor units, floored once at the end. */
+export function roleValueMinor(part: Pick<RolePart, "band" | "commitmentPct" | "years">, currency: string): number | null {
+  const period = rolePeriodValueMinor(part, currency);
+  if (period === null || !part.band) return null;
+  if (!isPositive(part.years)) return null;
+  return Math.floor(period * PERIODS_PER_YEAR[part.band.per] * part.years + 1e-7);
+}
+
+export function partValue(part: OfferPart, settings: Pick<CampaignSettings, "currency">, table: ValueTable): PartValue {
+  if (part.kind !== "cash" && part.agreedValueMinor !== null && part.agreedValueMinor !== undefined) {
+    if (!isWhole(part.agreedValueMinor)) return { valueMinor: null, agreed: false, reason: "BAD_AMOUNT" };
+    return { valueMinor: part.agreedValueMinor, agreed: true };
+  }
+  switch (part.kind) {
+    case "cash":
+      return isWhole(part.amountMinor) ? { valueMinor: part.amountMinor, agreed: true } : { valueMinor: null, agreed: false, reason: "BAD_AMOUNT" };
+    case "role": {
+      if (part.band && settings.currency && part.band.currency.toUpperCase() !== settings.currency.toUpperCase()) {
+        return { valueMinor: null, agreed: false, reason: "ROLE_OTHER_CURRENCY" };
+      }
+      const v = roleValueMinor(part, settings.currency);
+      return v === null ? { valueMinor: null, agreed: false, reason: "ROLE_UNPRICED" } : { valueMinor: v, agreed: true };
+    }
+    default:
+      return isWhole(part.statedValueMinor) ? { valueMinor: part.statedValueMinor, agreed: false } : { valueMinor: null, agreed: false, reason: "BAD_AMOUNT" };
+  }
+}
+
+export interface OfferValue {
+  /** Every priced part, minor units. */
+  valueMinor: number;
+  /** The cash parts alone, minor units. A subset of `valueMinor`: never add the two. */
+  cashMinor: number;
+  /** Delivered so far across every part, minor units. */
+  deliveredMinor: number;
+  /** Delivered cash, minor units. A subset of `deliveredMinor`. */
+  deliveredCashMinor: number;
+  /** Parts that could not be priced, with the reason. */
+  unpriced: Array<{ partId: string; reason: UnpricedReason }>;
+  /** Appraised parts still at the offerer's own figure. */
+  unagreed: string[];
+  /** Add-ons still waiting for a steward's answer, or declined: counted toward nothing. */
+  setAside: string[];
+}
+
+/** Whether a part counts: every core part, and an add-on once a steward accepted it (research REC-18). */
+export function partCounts(part: OfferPart): boolean {
+  return part.addOn === undefined || part.addOn === "accepted";
+}
+
+export function offerValue(offer: Pick<Offer, "parts">, settings: Pick<CampaignSettings, "currency">, table: ValueTable): OfferValue {
+  const out: OfferValue = { valueMinor: 0, cashMinor: 0, deliveredMinor: 0, deliveredCashMinor: 0, unpriced: [], unagreed: [], setAside: [] };
+  for (const part of offer.parts) {
+    if (!partCounts(part)) {
+      out.setAside.push(part.id);
+      continue;
+    }
+    const v = partValue(part, settings, table);
+    if (v.valueMinor === null) out.unpriced.push({ partId: part.id, reason: v.reason ?? "BAD_AMOUNT" });
+    else {
+      out.valueMinor += v.valueMinor;
+      if (part.kind === "cash") out.cashMinor += v.valueMinor;
+      if (!v.agreed) out.unagreed.push(part.id);
+    }
+    const delivered = isWhole(part.deliveredMinor) ? part.deliveredMinor : 0;
+    out.deliveredMinor += delivered;
+    if (part.kind === "cash") out.deliveredCashMinor += delivered;
+  }
+  return out;
+}
+
+// ── Places: lots and seats (R9, R10, R14) ───────────────────────────────────
+
+/**
+ * Places an offer takes: one lot or seat, or none (clarify Q15). Whoever offers, a person, a household or an
+ * organisation, takes one place at most; a household meets its place's minimum as a whole (R9).
+ */
+export function placesFor(offer: Pick<Offer, "place">): 0 | 1 {
+  return offer.place.kind === "none" ? 0 : 1;
+}
+
+/** A lot's own minimum, else its category's. Null when the lot or its category is unknown. */
+export function lotMinimumMinor(lot: Lot, categories: readonly LotCategory[]): number | null {
+  if (lot.minimumMinor !== null && lot.minimumMinor !== undefined) return lot.minimumMinor;
+  const cat = categories.find((c) => c.id === lot.categoryId);
+  return cat ? cat.minimumMinor : null;
+}
+
+/**
+ * The least value an offer's place asks. A lot asks the assigned lot's minimum once a steward assigned one, and
+ * its category's until then. A seat asks the value per seat. No place asks nothing (clarify Q15). Null when the
+ * place names a lot or category the campaign does not have.
+ */
+export function placeMinimumMinor(place: OfferPlace, settings: Pick<CampaignSettings, "valuePerSeatMinor" | "categories" | "lots">): number | null {
+  if (place.kind === "none") return 0;
+  if (place.kind === "seat") return settings.valuePerSeatMinor;
+  if (place.assignedLotId) {
+    const lot = settings.lots.find((l) => l.id === place.assignedLotId);
+    return lot ? lotMinimumMinor(lot, settings.categories) : null;
+  }
+  const cat = settings.categories.find((c) => c.id === place.categoryId);
+  return cat ? cat.minimumMinor : null;
+}
+
+export interface EffectiveTargets {
+  valueMinor: number;
+  cashMinor: number;
+  /** Lots counted, or the seat target. */
+  places: number;
+}
+
+/**
+ * The targets as the campaign runs on them. By lots, the places are the lots and a blank value target is the sum
+ * of their minimums (clarify Q12). By seats, a blank value target is the seats times the value per seat.
+ */
+export function effectiveTargets(settings: Pick<CampaignSettings, "mode" | "valuePerSeatMinor" | "categories" | "lots" | "targets">): EffectiveTargets {
+  if (settings.mode === "lots") {
+    let sum = 0;
+    for (const lot of settings.lots) sum += lotMinimumMinor(lot, settings.categories) ?? 0;
+    return { valueMinor: settings.targets.valueMinor ?? sum, cashMinor: settings.targets.cashMinor, places: settings.lots.length };
+  }
+  const seats = settings.targets.seats;
+  return { valueMinor: settings.targets.valueMinor ?? seats * settings.valuePerSeatMinor, cashMinor: settings.targets.cashMinor, places: seats };
+}

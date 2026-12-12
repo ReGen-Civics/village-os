@@ -1,0 +1,275 @@
+/**
+ * THE SHARE DOCUMENT: what a village publishes when "Share on the hub" is on (the coordinator's reading C2, kept).
+ *
+ * The village is the record. The hub fetches this document, verifies the village's signature against the key it
+ * pinned from the village's `/.well-known/village.json`, and shows the campaign; its join button opens the
+ * village's own page (`joinUrl`). The hub never records a village's offers. The human contract for the hub's
+ * side is share-contract.md in the crowdpool program folder.
+ *
+ * PRIVACY BY CONSTRUCTION. The document's type has no field that could hold one person's amount. Totals obey the
+ * public floor (`publicTally`, tally.ts). A person's name appears only when that person ticked to show it (R15),
+ * only once their offer is confirmed, never beside a role, a lot, a part or an amount, and in name order so the
+ * list carries no rank. Needs of kind `cash` never appear: cash shows only as the floored tier totals and the cash
+ * still needed per open place, which are worked from the target alone below the floor.
+ *
+ * THE DISCLAIMER TRAVELS WITH IT (R16). Every crowdpool surface and this document carry the village's
+ * co-founder disclaimer: crowdpooling is for people joining as founders to make the village happen, and anyone
+ * investing goes through the investor route. The village writes the words (constitution IV.5); the hub shows them
+ * as sent, beside a link to the village's investor route when it has one, and adds no legal claim of its own.
+ *
+ * SIGNING. The server signs with the village's existing ed25519 key (`signDocument`, server/lib/villageExport.ts):
+ * the signature is over `canonicalJson({ ...docWithoutProof, signedAt })`. `signingBody` rebuilds those exact
+ * bytes so a verifier never re-derives them by hand.
+ *
+ * Pure: no clock (the caller hands `generatedAt`), no database, no key.
+ */
+import { canonicalJson } from "../canonicalJson";
+import { CAMPAIGN_MODES, CROWDPOOL_CONTRACT_VERSION, HUB_RESOURCE, PART_KINDS, SEAT_KINDS, type CampaignMode, type CampaignNeed, type CampaignSettings, type PartKind, type SeatKind } from "./model";
+import { floorOf, publicCashPerOpenPlace, publicTally, type NeedFill, type PublicTally, type Tally } from "./tally";
+import { effectiveTargets, lotMinimumMinor } from "./value";
+
+/** The document's own version. The hub reads it and refuses a version it does not know. */
+export const SHARE_DOC_VERSION = 1 as const;
+export const SHARE_DOC_TYPE = "crowdpool-campaign" as const;
+
+/** How often the hub may fetch, at most: the village's hint, in seconds. */
+export const SHARE_REFRESH_SECONDS = 900;
+
+/** The longest display name the document carries. */
+export const NAME_MAX = 60;
+/** The longest disclaimer the document carries. */
+export const DISCLAIMER_MAX = 600;
+
+export const CAMPAIGN_STATUSES = ["open", "accepting", "closed"] as const;
+export type CampaignStatus = (typeof CAMPAIGN_STATUSES)[number];
+
+export interface ShareNeed {
+  id: string;
+  kind: PartKind;
+  /** The hub's own resource word, or null where it has none. */
+  hubResource: string | null;
+  label: string;
+  wanted: number;
+  shortlisted: number;
+  confirmed: number;
+  delivered: number;
+}
+
+export interface ShareCategory {
+  id: string;
+  label: string;
+  minimumMinor: number;
+  lots: number;
+  shortlisted: number;
+  confirmed: number;
+}
+
+export interface ShareLot {
+  id: string;
+  label: string;
+  categoryId: string;
+  minimumMinor: number;
+  /** The furthest tier an offer holding this lot has reached, or null while it is open. */
+  taken: "shortlisted" | "confirmed" | null;
+  /** While open: its share of the cash still needed (C6). Null once taken. */
+  cashShareMinor: number | null;
+}
+
+export interface ShareDocShared {
+  type: typeof SHARE_DOC_TYPE;
+  v: typeof SHARE_DOC_VERSION;
+  contract: typeof CROWDPOOL_CONTRACT_VERSION;
+  shared: true;
+  instanceId: string;
+  village: { name: string; origin: string };
+  campaign: { id: string; slug: string; title: string; summary: string; currency: string; status: CampaignStatus; mode: CampaignMode; closesOn: string | null };
+  terms: { valuePerSeatMinor: number | null; minCashPerPlaceMinor: number; maxYears: number; roleRequired: true };
+  targets: { valueMinor: number; cashMinor: number; places: number };
+  tally: PublicTally;
+  /** By seats: one figure per open seat. By lots: read each open lot's `cashShareMinor`. */
+  cashPerOpenPlace: { perSeatMinor: number | null; openPlaces: number; basis: "shortlisted" | "confirmed" };
+  /** By lots: the categories and every lot. Empty by seats. */
+  categories: ShareCategory[];
+  lots: ShareLot[];
+  needs: ShareNeed[];
+  cofounders: { confirmed: number; named: Array<{ displayName: string; seatKind: SeatKind }> };
+  disclaimer: { text: string; investorUrl: string | null };
+  joinUrl: string;
+  generatedAt: string;
+  refreshSeconds: number;
+}
+
+/** What a village serves after the switch goes off: the hub hides the campaign at once, outage and unshare told apart. */
+export interface ShareDocWithdrawn {
+  type: typeof SHARE_DOC_TYPE;
+  v: typeof SHARE_DOC_VERSION;
+  contract: typeof CROWDPOOL_CONTRACT_VERSION;
+  shared: false;
+  instanceId: string;
+  campaign: { id: string; slug: string };
+  generatedAt: string;
+}
+
+export type ShareDoc = ShareDocShared | ShareDocWithdrawn;
+
+export interface CofounderEntry {
+  displayName: string;
+  seatKind: SeatKind;
+  /** The person's own tick to show their name (R15). Absent or false: never named. */
+  showName: boolean;
+  /** Whether their offer is in the confirmed tier. */
+  confirmed: boolean;
+}
+
+export interface ShareInput {
+  instanceId: string;
+  village: { name: string; origin: string };
+  campaign: { id: string; slug: string; title: string; summary: string; status: CampaignStatus };
+  settings: CampaignSettings;
+  tally: Tally;
+  needs: readonly CampaignNeed[];
+  fills: readonly NeedFill[];
+  cofounders: readonly CofounderEntry[];
+  disclaimer: { text: string; investorUrl: string | null };
+  generatedAt: string;
+}
+
+/** A name fit to publish: one line, trimmed, short, and nothing shaped like an address. Null when it is not. */
+export function publishableName(raw: string): string | null {
+  const one = String(raw ?? "").replace(/\s+/g, " ").trim();
+  if (one === "" || one.includes("@") || /\d{6,}/.test(one)) return null;
+  return one.length > NAME_MAX ? one.slice(0, NAME_MAX).trim() : one;
+}
+
+/** The village's own page a hub visitor lands on. Always on the village's origin. */
+export function joinUrlFor(origin: string, slug: string): string {
+  return `${origin.replace(/\/+$/, "")}/crowdpool/${encodeURIComponent(slug)}?from=hub`;
+}
+
+export function buildShareDoc(input: ShareInput): ShareDocShared {
+  const s = input.settings;
+  const fillById = new Map(input.fills.map((f) => [f.needId, f]));
+  const needs: ShareNeed[] = input.needs
+    .filter((n) => n.kind !== "cash")
+    .map((n) => {
+      const f = fillById.get(n.id);
+      return { id: n.id, kind: n.kind, hubResource: HUB_RESOURCE[n.kind], label: n.label, wanted: n.wanted, shortlisted: f?.shortlisted ?? 0, confirmed: f?.confirmed ?? 0, delivered: f?.delivered ?? 0 };
+    });
+  const named = input.cofounders
+    .filter((c) => c.showName === true && c.confirmed === true)
+    .map((c) => ({ displayName: publishableName(c.displayName), seatKind: c.seatKind }))
+    .filter((c): c is { displayName: string; seatKind: SeatKind } => c.displayName !== null)
+    .sort((a, b) => a.displayName.localeCompare(b.displayName, "en"));
+  const cash = publicCashPerOpenPlace(s, input.tally);
+  const shareByLot = new Map(cash.perLot.map((l) => [l.lotId, l.shareMinor]));
+  const confirmedLots = new Set(input.tally.takenLots.confirmed);
+  const shortlistedLots = new Set(input.tally.takenLots.shortlisted);
+  const byLots = s.mode === "lots";
+  const lots: ShareLot[] = byLots
+    ? s.lots.map((l) => {
+        const taken = confirmedLots.has(l.id) ? "confirmed" : shortlistedLots.has(l.id) ? "shortlisted" : null;
+        return { id: l.id, label: l.label, categoryId: l.categoryId, minimumMinor: lotMinimumMinor(l, s.categories) ?? 0, taken, cashShareMinor: shareByLot.get(l.id) ?? null };
+      })
+    : [];
+  const categories: ShareCategory[] = byLots
+    ? s.categories.map((c) => ({
+        id: c.id,
+        label: c.label,
+        minimumMinor: c.minimumMinor,
+        lots: s.lots.filter((l) => l.categoryId === c.id).length,
+        shortlisted: input.tally.shortlisted.placesByCategory[c.id] ?? 0,
+        confirmed: input.tally.confirmed.placesByCategory[c.id] ?? 0,
+      }))
+    : [];
+  const targets = effectiveTargets(s);
+  return {
+    type: SHARE_DOC_TYPE,
+    v: SHARE_DOC_VERSION,
+    contract: CROWDPOOL_CONTRACT_VERSION,
+    shared: true,
+    instanceId: input.instanceId,
+    village: { name: input.village.name, origin: input.village.origin.replace(/\/+$/, "") },
+    campaign: { ...input.campaign, currency: s.currency, mode: s.mode, closesOn: s.extendedTo ?? s.closesOn },
+    terms: { valuePerSeatMinor: byLots ? null : s.valuePerSeatMinor, minCashPerPlaceMinor: s.minCashPerPlaceMinor, maxYears: s.maxYears, roleRequired: true },
+    targets: { valueMinor: targets.valueMinor, cashMinor: targets.cashMinor, places: targets.places },
+    tally: publicTally(input.tally, s),
+    cashPerOpenPlace: { perSeatMinor: cash.perSeatMinor, openPlaces: cash.openPlaces, basis: s.publicBasis },
+    categories,
+    lots,
+    needs,
+    cofounders: { confirmed: input.tally.confirmed.offers, named },
+    disclaimer: { text: input.disclaimer.text.trim().slice(0, DISCLAIMER_MAX), investorUrl: input.disclaimer.investorUrl },
+    joinUrl: joinUrlFor(input.village.origin, input.campaign.slug),
+    generatedAt: input.generatedAt,
+    refreshSeconds: SHARE_REFRESH_SECONDS,
+  };
+}
+
+export function withdrawnShareDoc(input: { instanceId: string; campaign: { id: string; slug: string }; generatedAt: string }): ShareDocWithdrawn {
+  return { type: SHARE_DOC_TYPE, v: SHARE_DOC_VERSION, contract: CROWDPOOL_CONTRACT_VERSION, shared: false, instanceId: input.instanceId, campaign: { ...input.campaign }, generatedAt: input.generatedAt };
+}
+
+/** The exact bytes a signature covers: the document without `proof`, with `signedAt` from the proof. */
+export function signingBody(signed: Record<string, unknown> & { proof?: { signedAt?: unknown } }): string {
+  const { proof, ...doc } = signed;
+  return canonicalJson({ ...doc, signedAt: proof?.signedAt });
+}
+
+export type ShareProblem =
+  | "NOT_AN_OBJECT"
+  | "WRONG_TYPE"
+  | "UNKNOWN_VERSION"
+  | "MISSING_FIELD"
+  | "JOIN_OFF_ORIGIN"
+  | "NAMED_ENTRY_CARRIES_MORE"
+  | "CASH_NEED_PRESENT"
+  | "TOTAL_BELOW_FLOOR"
+  | "NO_DISCLAIMER";
+
+const NAMED_KEYS = ["displayName", "seatKind"];
+
+/**
+ * Read a document a village served, as the hub must: refuse what it does not know, and refuse anything that
+ * breaks the privacy rules or drops the disclaimer even when the signature is good (a village running old or
+ * altered code). The signature itself is checked by the caller against its pinned key, before this.
+ */
+export function readShareDoc(raw: unknown): { ok: true; doc: ShareDoc } | { ok: false; problem: ShareProblem } {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, problem: "NOT_AN_OBJECT" };
+  const d = raw as Record<string, any>;
+  if (d.type !== SHARE_DOC_TYPE) return { ok: false, problem: "WRONG_TYPE" };
+  if (d.v !== SHARE_DOC_VERSION) return { ok: false, problem: "UNKNOWN_VERSION" };
+  if (typeof d.instanceId !== "string" || !d.campaign || typeof d.campaign.slug !== "string" || typeof d.generatedAt !== "string") return { ok: false, problem: "MISSING_FIELD" };
+  if (d.shared === false) return { ok: true, doc: d as ShareDocWithdrawn };
+  if (
+    d.shared !== true || !d.village || typeof d.village.origin !== "string" || !d.tally || !Array.isArray(d.needs) || !Array.isArray(d.lots) || !Array.isArray(d.categories) ||
+    !d.cofounders || !Array.isArray(d.cofounders.named) || typeof d.joinUrl !== "string" || !(CAMPAIGN_MODES as readonly string[]).includes(d.campaign.mode)
+  ) {
+    return { ok: false, problem: "MISSING_FIELD" };
+  }
+  if (!d.disclaimer || typeof d.disclaimer.text !== "string" || d.disclaimer.text.trim() === "") return { ok: false, problem: "NO_DISCLAIMER" };
+  let join: URL;
+  let origin: URL;
+  try {
+    join = new URL(d.joinUrl);
+    origin = new URL(d.village.origin);
+  } catch {
+    return { ok: false, problem: "JOIN_OFF_ORIGIN" };
+  }
+  if (join.origin !== origin.origin || join.protocol !== "https:") return { ok: false, problem: "JOIN_OFF_ORIGIN" };
+  for (const n of d.cofounders.named) {
+    if (!n || typeof n !== "object" || Object.keys(n).some((k) => !NAMED_KEYS.includes(k)) || !(SEAT_KINDS as readonly string[]).includes(n.seatKind)) {
+      return { ok: false, problem: "NAMED_ENTRY_CARRIES_MORE" };
+    }
+  }
+  for (const n of d.needs) {
+    if (!n || !(PART_KINDS as readonly string[]).includes(n.kind)) return { ok: false, problem: "MISSING_FIELD" };
+    if (n.kind === "cash") return { ok: false, problem: "CASH_NEED_PRESENT" };
+  }
+  const floor = floorOf({ publicFloor: Number(d.tally.floor) });
+  for (const key of ["shortlisted", "confirmed", "delivered"] as const) {
+    const t = d.tally[key];
+    if (!t || typeof t.offers !== "number") return { ok: false, problem: "MISSING_FIELD" };
+    if (t.offers < floor && (t.valueMinor !== null || t.cashMinor !== null)) return { ok: false, problem: "TOTAL_BELOW_FLOOR" };
+  }
+  return { ok: true, doc: d as ShareDocShared };
+}
