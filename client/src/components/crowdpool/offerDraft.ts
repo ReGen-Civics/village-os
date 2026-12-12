@@ -1,0 +1,145 @@
+/**
+ * THE OFFER BUILDER'S STATE (MEMBER-2 to MEMBER-6): pure moves on an `OfferDraft`, so every rule about what the
+ * person may do next is testable without a page. Figures are never computed here; the builder asks the contract
+ * (`checkOffer`, `partValue`, `offerValue`) for every number it shows.
+ */
+import { PREFERRED_LOTS_MAX, type AppraisedKind, type CampaignSettings, type CashPart, type GoodsPart, type OfferPart, type OfferPlace, type RolePart } from "@shared/crowdpool";
+import type { CrowdpoolRole, OfferDraft } from "./api";
+
+/** The maker's own holder ref on every offer. Household and organisation members get `h2`, `h3`... */
+export const MAKER_REF = "h1";
+
+let seq = 0;
+/** A part or holder id unique within this page. */
+export function localId(prefix: string): string {
+  seq += 1;
+  return `${prefix}-${Date.now().toString(36)}-${seq}`;
+}
+
+export function emptyDraft(settings: Pick<CampaignSettings, "mode">): OfferDraft {
+  const place: OfferPlace = settings.mode === "lots" ? { kind: "lot", categoryId: "", preferredLotIds: [], assignedLotId: null } : { kind: "seat" };
+  return { seatKind: "person", holders: [{ ref: MAKER_REF }], place, parts: [], holderLabels: {}, showName: false };
+}
+
+/** Whether the person has chosen a lot category yet. Until then the builder asks for one before anything else. */
+export function categoryChosen(place: OfferPlace): boolean {
+  return place.kind !== "lot" || place.categoryId !== "";
+}
+
+export function chooseCategory(d: OfferDraft, categoryId: string): OfferDraft {
+  if (d.place.kind === "lot" && d.place.categoryId === categoryId) return d;
+  // A new category clears the ranked lots: a lot is ranked inside its own category only.
+  return { ...d, place: { kind: "lot", categoryId, preferredLotIds: [], assignedLotId: null } };
+}
+
+export function choosePlaceKind(d: OfferDraft, settings: Pick<CampaignSettings, "mode">, kind: "place" | "none"): OfferDraft {
+  if (kind === "none") return d.place.kind === "none" ? d : { ...d, place: { kind: "none" } };
+  if (d.place.kind !== "none") return d;
+  return { ...d, place: emptyDraft(settings).place };
+}
+
+/** Whether one more lot can be ranked: at most `PREFERRED_LOTS_MAX` (research REC-16). */
+export function canRankMore(place: OfferPlace): boolean {
+  return place.kind === "lot" && place.preferredLotIds.length < PREFERRED_LOTS_MAX;
+}
+
+/** Ranks a lot last. A fourth lot, or a lot already ranked, changes nothing. */
+export function rankLot(d: OfferDraft, lotId: string): OfferDraft {
+  const p = d.place;
+  if (p.kind !== "lot" || !canRankMore(p) || p.preferredLotIds.includes(lotId)) return d;
+  return { ...d, place: { ...p, preferredLotIds: [...p.preferredLotIds, lotId] } };
+}
+
+export function unrankLot(d: OfferDraft, lotId: string): OfferDraft {
+  const p = d.place;
+  if (p.kind !== "lot") return d;
+  return { ...d, place: { ...p, preferredLotIds: p.preferredLotIds.filter((id) => id !== lotId) } };
+}
+
+/** Moves a ranked lot one step up (-1) or down (+1). */
+export function moveLot(d: OfferDraft, lotId: string, by: -1 | 1): OfferDraft {
+  const p = d.place;
+  if (p.kind !== "lot") return d;
+  const i = p.preferredLotIds.indexOf(lotId);
+  const j = i + by;
+  if (i < 0 || j < 0 || j >= p.preferredLotIds.length) return d;
+  const ids = [...p.preferredLotIds];
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  return { ...d, place: { ...p, preferredLotIds: ids } };
+}
+
+export function setSeatKind(d: OfferDraft, seatKind: OfferDraft["seatKind"]): OfferDraft {
+  if (seatKind === d.seatKind) return d;
+  // A person offers alone: other people and their roles leave with the choice.
+  if (seatKind === "person") {
+    const parts = d.parts.filter((p) => p.kind !== "role" || p.holderRef === MAKER_REF);
+    return { ...d, seatKind, holders: [{ ref: MAKER_REF }], holderLabels: {}, parts };
+  }
+  return { ...d, seatKind };
+}
+
+export function addHolder(d: OfferDraft, label: string): OfferDraft {
+  let n = d.holders.length + 1;
+  while (d.holders.some((h) => h.ref === `h${n}`)) n += 1;
+  const ref = `h${n}`;
+  return { ...d, holders: [...d.holders, { ref }], holderLabels: { ...d.holderLabels, [ref]: label } };
+}
+
+export function renameHolder(d: OfferDraft, ref: string, label: string): OfferDraft {
+  return { ...d, holderLabels: { ...d.holderLabels, [ref]: label } };
+}
+
+/** Removes a person and the roles they hold. The maker stays. */
+export function removeHolder(d: OfferDraft, ref: string): OfferDraft {
+  if (ref === MAKER_REF) return d;
+  const { [ref]: _gone, ...labels } = d.holderLabels;
+  return { ...d, holders: d.holders.filter((h) => h.ref !== ref), holderLabels: labels, parts: d.parts.filter((p) => p.kind !== "role" || p.holderRef !== ref) };
+}
+
+/**
+ * A role part copied off the role card, so a later edit to the card never changes an offer on the table (contract
+ * `RolePart`). It starts at the card's least commitment (or half a person when the card sets none) and at the
+ * campaign's most years, which a person can lower.
+ */
+export function newRolePart(role: CrowdpoolRole, holderRef: string, settings: Pick<CampaignSettings, "maxYears">): RolePart {
+  const min = role.commitmentMin;
+  return {
+    id: localId("role"),
+    kind: "role",
+    roleId: role.id,
+    holderRef,
+    commitmentPct: min !== null && Number.isFinite(min) ? Math.min(100, Math.max(10, Math.ceil(min / 10) * 10)) : 50,
+    years: Math.max(1, Math.floor(settings.maxYears)),
+    band: role.band,
+    commitmentMin: min,
+  };
+}
+
+/** The same role part moved to another role card: the band and minimum come with the new card. */
+export function switchRole(part: RolePart, role: CrowdpoolRole): RolePart {
+  const fresh = newRolePart(role, part.holderRef, { maxYears: part.years });
+  return { ...part, roleId: role.id, band: role.band, commitmentMin: role.commitmentMin, commitmentPct: Math.max(part.commitmentPct, fresh.commitmentPct) };
+}
+
+export function newCashPart(): CashPart {
+  return { id: localId("cash"), kind: "cash", amountMinor: 0, years: 1 };
+}
+
+export function newGoodsPart(kind: AppraisedKind): GoodsPart {
+  return { id: localId(kind), kind, mode: "give", quantity: 1, unit: "", statedValueMinor: 0, years: 1 };
+}
+
+export function addPart(d: OfferDraft, part: OfferPart): OfferDraft {
+  return { ...d, parts: [...d.parts, part] };
+}
+
+export function updatePart(d: OfferDraft, id: string, change: (p: OfferPart) => OfferPart): OfferDraft {
+  return { ...d, parts: d.parts.map((p) => (p.id === id ? change(p) : p)) };
+}
+
+export function removePart(d: OfferDraft, id: string): OfferDraft {
+  return { ...d, parts: d.parts.filter((p) => p.id !== id) };
+}
+
+/** Where this browser remembers the offer it is building for a campaign, so a return finds it (research REC-19). */
+export const draftPointerKey = (slug: string) => `crowdpool-offer:${slug}`;

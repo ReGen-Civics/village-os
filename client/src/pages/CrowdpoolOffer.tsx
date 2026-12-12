@@ -1,0 +1,191 @@
+/**
+ * THE OFFER BUILDER at /crowdpool/:slug/offer (crowdpool program, lane MEMBER, MEMBER-2 to MEMBER-7).
+ *
+ * The page loads the campaign and its role library, finds the offer this browser was building (a pointer kept per
+ * campaign, research REC-19), and saves every change as the person pauses, through the role proposals' own
+ * `useAutosave` (one save at a time, a failed save says so and is sent again). Send flushes the last change, asks the
+ * server to submit, and opens the offer's status page, which is the receipt (REC-25).
+ *
+ * The builder itself is `components/crowdpool/Builder.tsx`; this page only loads, saves and sends.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useRoute } from "wouter";
+import { ArrowLeft } from "lucide-react";
+import { useLingui } from "@lingui/react/macro";
+import { canEditCore, type RefusalCode } from "@shared/crowdpool";
+import Layout from "@/components/Layout";
+import LoadFailed from "@/components/LoadFailed";
+import ModuleGate from "@/components/modules/ModuleGate";
+import BreathingLoader from "@/components/natural/BreathingLoader";
+import { useModule, useModules } from "@/modules/ModuleProvider";
+import { useAutosave, type SaveResult } from "@/components/roleProposal/useAutosave";
+import { EYEBROW, H1, LEDE, LINK, LINK_DOOR, NOTE, WORLD } from "@/components/journey/look";
+import { crowdpoolApi, type CampaignRead, type CrowdpoolRole, type OfferDraft } from "@/components/crowdpool/api";
+import Builder from "@/components/crowdpool/Builder";
+import { draftPointerKey, emptyDraft } from "@/components/crowdpool/offerDraft";
+
+function readPointer(slug: string): string | null {
+  try {
+    return window.localStorage.getItem(draftPointerKey(slug));
+  } catch {
+    return null;
+  }
+}
+
+function writePointer(slug: string, id: string | null) {
+  try {
+    if (id) window.localStorage.setItem(draftPointerKey(slug), id);
+    else window.localStorage.removeItem(draftPointerKey(slug));
+  } catch {
+    /* private mode: the offer is still saved on the server, and its email link finds it */
+  }
+}
+
+export default function CrowdpoolOffer() {
+  const { t } = useLingui();
+  const [, params] = useRoute("/crowdpool/:slug/offer");
+  const slug = params?.slug ?? "";
+  const [, navigate] = useLocation();
+  const modules = useModules();
+  const crowdpool = useModule("crowdpool");
+  const [read, setRead] = useState<CampaignRead | null>(null);
+  const [roles, setRoles] = useState<CrowdpoolRole[]>([]);
+  const [draft, setDraft] = useState<OfferDraft | null>(null);
+  const [sentAlready, setSentAlready] = useState<string | null>(null);
+  const [failed, setFailed] = useState<"missing" | "error" | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [sending, setSending] = useState(false);
+  const [serverRefusals, setServerRefusals] = useState<RefusalCode[]>([]);
+  const idRef = useRef<string | null>(null);
+  const draftRef = useRef<OfferDraft | null>(null);
+
+  useEffect(() => {
+    if (!crowdpool || !slug) return;
+    let live = true;
+    setFailed(null);
+    (async () => {
+      const [c, r] = await Promise.all([crowdpoolApi.campaign(slug), crowdpoolApi.roles(slug)]);
+      if (!live) return;
+      if (!c.ok) {
+        setFailed(c.status === 404 ? "missing" : "error");
+        return;
+      }
+      setRead(c.data);
+      setRoles(r.ok ? r.data.roles : []);
+      const pointer = readPointer(slug);
+      let start = emptyDraft(c.data.settings);
+      if (pointer) {
+        const o = await crowdpoolApi.offer(pointer);
+        if (!live) return;
+        if (o.ok && canEditCore(o.data.offer.state)) {
+          idRef.current = pointer;
+          const { seatKind, holders, place, parts } = o.data.offer;
+          start = { seatKind, holders, place, parts, holderLabels: o.data.draft.holderLabels, showName: o.data.draft.showName };
+        } else if (o.ok) {
+          setSentAlready(pointer);
+        } else if (o.status === 404) {
+          writePointer(slug, null);
+        }
+      }
+      draftRef.current = start;
+      setDraft(start);
+    })().catch(() => live && setFailed("error"));
+    return () => {
+      live = false;
+    };
+  }, [crowdpool?.id, slug, attempt]);
+
+  const send = useCallback(async (): Promise<SaveResult> => {
+    const d = draftRef.current;
+    if (!d) return { ok: true };
+    const r = idRef.current ? await crowdpoolApi.saveOffer(idRef.current, d) : await crowdpoolApi.createOffer(slug, d);
+    if (!r.ok) return { ok: false, error: r.refusal?.error ?? "" };
+    if (!idRef.current) {
+      idRef.current = r.data.id;
+      writePointer(slug, r.data.id);
+    }
+    return { ok: true };
+  }, [slug]);
+
+  // One group: the whole offer is saved together. `useAutosave` keeps the role proposals' four groups; this page
+  // borrows one of their names and sends the whole draft whichever it is.
+  const autosave = useAutosave(send);
+
+  const onChange = (d: OfferDraft) => {
+    draftRef.current = d;
+    setDraft(d);
+    setServerRefusals([]);
+    autosave.touch("settings");
+  };
+
+  const onSend = async () => {
+    setSending(true);
+    setServerRefusals([]);
+    try {
+      autosave.touch("settings");
+      const saved = await autosave.flush();
+      if (!saved || !idRef.current) return;
+      const r = await crowdpoolApi.submitOffer(idRef.current);
+      if (r.ok) {
+        navigate(`/crowdpool/offer/${encodeURIComponent(r.data.id)}?sent=1`);
+        return;
+      }
+      setServerRefusals(r.refusal?.codes ?? []);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  if (modules.loaded && !crowdpool) return <ModuleGate moduleId="crowdpool" name="Crowdpool" />;
+
+  return (
+    <Layout>
+      <div className={WORLD}>
+        <div className="container flex max-w-3xl flex-col gap-6 py-8 sm:py-12">
+          <Link href={`/crowdpool/${encodeURIComponent(slug)}`} className={`${LINK_DOOR} gap-2 self-start`}>
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            {t({ message: "Back to the campaign", context: "crowdpool builder: back link" })}
+          </Link>
+          <header className="flex flex-col gap-2">
+            <p className={EYEBROW}>{read?.campaign.title ?? t({ message: "Crowdpooling", context: "crowdpool campaign: eyebrow" })}</p>
+            <h1 className={H1}>{t({ message: "Build your offer", context: "crowdpool builder: heading" })}</h1>
+            <p className={LEDE}>
+              {t({ message: "Start with your place, then the role you take, then anything else you bring. Your offer saves itself as you go.", context: "crowdpool builder: lede" })}
+            </p>
+          </header>
+
+          {(read === null || draft === null) && failed === null && sentAlready === null && (
+            <div className="flex flex-col items-center gap-2 py-12">
+              <BreathingLoader label={t({ message: "Opening your offer", context: "crowdpool builder: loading" })} size={48} />
+            </div>
+          )}
+          {failed === "error" && <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />}
+          {failed === "missing" && (
+            <p className={NOTE}>{t({ message: "We could not find this campaign. It may have closed, or the link may be wrong.", context: "crowdpool campaign: not found" })}</p>
+          )}
+          {sentAlready && (
+            <p className={NOTE} data-sent-already="">
+              {t({ message: "You already have an offer in this campaign, and it can no longer be changed here.", context: "crowdpool builder: the offer moved past editing" })}{" "}
+              <Link href={`/crowdpool/offer/${encodeURIComponent(sentAlready)}`} className={LINK}>
+                {t({ message: "See where it stands", context: "crowdpool builder: link to the status page" })}
+              </Link>
+            </p>
+          )}
+          {read && draft && !sentAlready && (
+            <Builder
+              read={read}
+              roles={roles}
+              draft={draft}
+              onChange={onChange}
+              saveState={autosave.status}
+              onRetrySave={() => void autosave.flush()}
+              onSend={() => void onSend()}
+              sending={sending}
+              serverRefusals={serverRefusals}
+            />
+          )}
+        </div>
+      </div>
+    </Layout>
+  );
+}

@@ -1,0 +1,126 @@
+/**
+ * ONE OFFER, SUMMED UP (research REC-24): the place and its ranked lots, each part with its value, the total against
+ * the minimum, the delivery plan with any proposed cash dates, and the one withdrawal rule. The builder shows it
+ * above Send, and the status page shows the same component, so what a person sent and what they read back match.
+ *
+ * Every figure: `partValue`, `checkOffer` (contract). The values are the contract's; a part nobody can price yet
+ * says so in words and never shows as a zero.
+ */
+import { useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
+import { checkOffer, lotMinimumMinor, partValue, type CampaignSettings, type OfferPart, type ValueTable } from "@shared/crowdpool";
+import { EYEBROW, HINT, NOTE, QUIET } from "@/components/journey/look";
+import type { OfferDraft } from "./api";
+import { moneyMinor, villageDay } from "./format";
+import { partKindWord, rankWord, withdrawRule } from "./words";
+
+export function partTitle(i18n: Parameters<typeof partKindWord>[0], part: OfferPart, roleTitles: Record<string, string>): string {
+  if (part.kind === "role") return roleTitles[part.roleId] ?? partKindWord(i18n, "role");
+  if (part.kind === "cash") return partKindWord(i18n, "cash");
+  return part.unit.trim() ? `${partKindWord(i18n, part.kind)}: ${part.quantity} ${part.unit.trim()}` : partKindWord(i18n, part.kind);
+}
+
+export default function OfferSummary({
+  draft,
+  settings,
+  table,
+  roleTitles,
+  showRule = true,
+}: {
+  draft: Pick<OfferDraft, "seatKind" | "holders" | "place" | "parts" | "holderLabels">;
+  settings: CampaignSettings;
+  table: ValueTable;
+  roleTitles: Record<string, string>;
+  showRule?: boolean;
+}) {
+  const { t, i18n } = useLingui();
+  const cur = settings.currency;
+  const check = checkOffer(draft, settings, table);
+  const place = draft.place;
+  const category = place.kind === "lot" ? settings.categories.find((c) => c.id === place.categoryId) ?? null : null;
+  const holderName = (ref: string) => draft.holderLabels[ref] || (ref === "h1" ? t({ message: "You", context: "crowdpool offer: the maker, in a household's list" }) : ref);
+  return (
+    <div className="grid gap-4" data-offer-summary="">
+      <div>
+        <p className={EYEBROW}>{t({ message: "Your place", context: "crowdpool summary: the place" })}</p>
+        {place.kind === "lot" && (
+          <>
+            <p className="mt-1 text-foreground" data-summary-category="">
+              {category
+                ? t({ message: `${category.label}, minimum ${moneyMinor(category.minimumMinor, cur)}`, context: "crowdpool summary: the lot category and its minimum" })
+                : t({ message: "No category chosen yet", context: "crowdpool summary: no category" })}
+            </p>
+            {place.preferredLotIds.length > 0 && (
+              <ol className="mt-1 grid gap-1" data-summary-lots="">
+                {place.preferredLotIds.map((id, i) => {
+                  const lot = settings.lots.find((l) => l.id === id);
+                  const own = lot && lot.minimumMinor !== null ? lotMinimumMinor(lot, settings.categories) : null;
+                  return (
+                    <li key={id} className={HINT} data-summary-lot={id}>
+                      {rankWord(i18n, i + 1)}: {lot?.label ?? id}
+                      {own !== null && `, ${t({ message: `its own minimum ${moneyMinor(own, cur)}`, context: "crowdpool summary: a lot priced apart" })}`}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </>
+        )}
+        {place.kind === "seat" && <p className="mt-1 text-foreground">{t({ message: `One place in the village, minimum ${moneyMinor(settings.valuePerSeatMinor, cur)}`, context: "crowdpool summary: a place by places" })}</p>}
+        {place.kind === "none" && <p className="mt-1 text-foreground">{t({ message: "No place: you are a partner bringing what you can", context: "crowdpool summary: a partner taking no place, clarify Q15" })}</p>}
+      </div>
+
+      <div>
+        <p className={EYEBROW}>{t({ message: "What you bring", context: "crowdpool summary: the parts" })}</p>
+        {draft.parts.length === 0 ? (
+          <p className={`${HINT} mt-1`}>{t({ message: "Nothing yet", context: "crowdpool summary: no parts" })}</p>
+        ) : (
+          <ul className="mt-1 grid gap-1">
+            {draft.parts.map((p) => {
+              const v = partValue(p, settings, table);
+              return (
+                <li key={p.id} className={`${QUIET} grid gap-1`} data-summary-part={p.id}>
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="font-medium text-foreground">
+                      {partTitle(i18n, p, roleTitles)}
+                      {p.kind === "role" && draft.holders.length > 1 && ` (${holderName(p.holderRef)})`}
+                    </span>
+                    <span className="text-foreground" data-summary-part-value={v.valueMinor === null ? "unpriced" : v.valueMinor}>
+                      {v.valueMinor === null ? t({ message: "Value agreed with a steward", context: "crowdpool summary: a part nobody can price yet" }) : moneyMinor(v.valueMinor, cur)}
+                    </span>
+                  </div>
+                  <p className={HINT}>
+                    {p.kind === "role"
+                      ? t({ message: `${p.commitmentPct}% for ${plural(p.years, { one: "# year", other: "# years" })}`, context: "crowdpool summary: a role's commitment and years" })
+                      : t({ message: `Delivered within ${plural(p.years, { one: "# year", other: "# years" })}`, context: "crowdpool summary: when a part is delivered" })}
+                    {p.kind !== "role" && p.kind !== "cash" && ` · ${p.mode === "lend" ? t({ message: "lent", context: "crowdpool summary: goods lent" }) : t({ message: "given", context: "crowdpool summary: goods given" })}`}
+                  </p>
+                  {p.kind === "cash" && p.instalments && p.instalments.length > 0 && (
+                    <ul className="grid gap-0.5" data-summary-instalments="">
+                      {p.instalments.map((i, n) => (
+                        <li key={n} className={HINT}>
+                          {villageDay(i.dueOn) ?? i.dueOn}: {moneyMinor(i.amountMinor, cur)}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl border border-border bg-muted px-4 py-3" data-summary-total="">
+        <span className="font-semibold text-foreground">{t({ message: "Total", context: "crowdpool summary: the offer's total" })}</span>
+        <span className="font-display text-xl text-notice">
+          {place.kind === "none"
+            ? moneyMinor(check.valueMinor, cur)
+            : t({ message: `${moneyMinor(check.valueMinor, cur)} against a minimum of ${moneyMinor(check.needValueMinor, cur)}`, context: "crowdpool summary: total against the minimum" })}
+        </span>
+      </div>
+
+      {showRule && <p className={NOTE} data-withdraw-rule="">{withdrawRule(i18n)}</p>}
+    </div>
+  );
+}

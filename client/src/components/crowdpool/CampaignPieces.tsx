@@ -1,0 +1,379 @@
+/**
+ * THE CAMPAIGN PAGE'S PIECES (MEMBER-1): the ask in one panel, the public tallies, the lot table by category, the
+ * cash line with its worked example, and what each need still lacks.
+ *
+ * Every figure is a contract function's output: the server sends `publicTally`, `publicCashPerOpenPlace` and
+ * `needFill` (api.ts `CampaignRead`), and this file reads `effectiveTargets` and `lotMinimumMinor` itself. It
+ * groups and labels those figures; it never adds two tiers together (the tiers nest, so a sum counts an offer
+ * twice) and never works out a figure the contract does not give.
+ *
+ * The bar is linear with no percentage headline and no countdown colour (research REC-42); every date names the
+ * village's zone (REC-41).
+ */
+import { useId, useState } from "react";
+import { Link } from "wouter";
+import { ArrowRight, ChevronDown } from "lucide-react";
+import { useLingui } from "@lingui/react/macro";
+import type { I18n, MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { effectiveTargets, lotMinimumMinor, type CampaignSettings, type NeedFill, type CampaignNeed, type OpenPlaceCash, type PublicTally } from "@shared/crowdpool";
+import { CARD, CARD_FEATURED, EYEBROW, H2, HINT, LINK, NOTE, QUIET, STATEMENT, TILE } from "@/components/journey/look";
+import type { CampaignRead } from "./api";
+import { DOOR_FILLED, DoorPair, InvestorDoor } from "./Cofounder";
+import { moneyMinor, villageDay, villageMoment, zonePlace } from "./format";
+
+// ── The ask (research REC-04, REC-05, REC-29) ────────────────────────────────
+
+export function AskPanel({ read, offerHref }: { read: CampaignRead; offerHref: string }) {
+  const { t } = useLingui();
+  const { settings: s, campaign } = read;
+  const cur = s.currency;
+  const zone = zonePlace(campaign.timezone);
+  const close = villageDay(s.closesOn);
+  const extended = villageDay(s.extendedTo);
+  const takesOffers = campaign.status === "open";
+  return (
+    <section className={CARD_FEATURED} aria-labelledby="cp-ask-heading" data-ask-panel="">
+      <p className={EYEBROW}>{t({ message: "The ask", context: "crowdpool campaign: eyebrow over the ask panel" })}</p>
+      <h2 id="cp-ask-heading" className={`${STATEMENT} mt-2`}>
+        {s.mode === "lots"
+          ? t({ message: "Each lot asks a minimum value. Choose a category, rank the lots you'd like most, and build your offer from a role plus anything else you can bring.", context: "crowdpool campaign: the ask, by lots, research section 13" })
+          : t({ message: `Each place in the village asks ${moneyMinor(s.valuePerSeatMinor, cur)} of value, delivered within ${s.maxYears} years. Build it from a role plus anything else you can bring.`, context: "crowdpool campaign: the ask, by places, research section 13" })}
+      </h2>
+
+      {s.mode === "lots" && s.categories.length > 0 && (
+        <ul className="mt-4 grid gap-2 sm:grid-cols-2" data-ask-categories="">
+          {s.categories.map((c) => (
+            <li key={c.id} className="flex items-baseline justify-between gap-3 rounded-xl border border-border bg-muted px-4 py-2" data-ask-category={c.id}>
+              <span className="font-medium text-foreground">{c.label}</span>
+              <span className="font-display text-lg text-notice">{moneyMinor(c.minimumMinor, cur)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <ul className={`${NOTE} mt-4 grid gap-2`}>
+        <li data-ask-role="">
+          {t({ message: `Every co-founder takes a role. It counts toward your place at the role's pay, for the years you offer, up to ${s.maxYears}.`, context: "crowdpool campaign: the role-required line, research section 13" })}
+        </li>
+        <li data-ask-offer-parts="">
+          {t({ message: "Beside your role you can bring cash, equipment, land, materials, connections and know-how.", context: "crowdpool campaign: what an offer can be made of" })}
+        </li>
+        {s.minCashPerPlaceMinor > 0 && (
+          <li data-ask-min-cash="">{t({ message: `Each place brings at least ${moneyMinor(s.minCashPerPlaceMinor, cur)} in cash.`, context: "crowdpool campaign: the minimum cash per place, R2" })}</li>
+        )}
+        <li data-ask-close="">
+          {close
+            ? t({ message: `Offers close on ${close}, ${zone} time.`, context: "crowdpool campaign: the close date with the village's zone" })
+            : t({ message: "The village has not set a closing date yet.", context: "crowdpool campaign: no close date" })}
+          {extended && ` ${t({ message: `Extended once, to ${extended}.`, context: "crowdpool campaign: the one announced extension" })}`}
+        </li>
+        <li data-ask-floors="">
+          {t({
+            message: "If the shortlist has not reached the village's minimums by the closing date, the stewards may extend it once and tell everyone. If it still falls short, every offer is released and nothing is asked of anyone.",
+            context: "crowdpool campaign: what happens if the minimums are not reached, research REC-05",
+          })}
+        </li>
+        {campaign.answerWithinDays !== null && (
+          <li data-ask-answer-time="">
+            {t({ message: `${plural(campaign.answerWithinDays, { one: "The stewards answer each offer within # day.", other: "The stewards answer each offer within # days." })}`, context: "crowdpool campaign: how long an answer takes, research REC-29" })}
+          </li>
+        )}
+      </ul>
+
+      <div className="mt-6">
+        <DoorPair>
+          {takesOffers ? (
+            <Link href={offerHref} className={DOOR_FILLED} data-start-offer="">
+              {t({ message: "Start my offer", context: "crowdpool campaign: the co-founder door" })}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          ) : (
+            <span className={`${DOOR_FILLED} opacity-50`} aria-disabled="true" data-start-offer="closed">
+              {t({ message: "Not taking offers now", context: "crowdpool campaign: the co-founder door while offers are closed" })}
+            </span>
+          )}
+          <InvestorDoor url={campaign.disclaimer.investorUrl} />
+        </DoorPair>
+      </div>
+    </section>
+  );
+}
+
+// ── The tallies (R29 item 7; research REC-39, REC-42) ────────────────────────
+
+/** The tiers this page draws, in the order it draws them. */
+export type ShownTier = "offered" | "shortlisted" | "confirmed" | "delivered";
+
+export interface TierRow {
+  tier: ShownTier;
+  offers: number;
+  places: number | null;
+  /** Null below the public floor: the count shows and the totals do not. */
+  valueMinor: number | null;
+  cashMinor: number | null;
+}
+
+function tierWords(i18n: I18n, tier: ShownTier): { title: string; line: string } {
+  const words: Record<ShownTier, { title: MessageDescriptor; line: MessageDescriptor }> = {
+    offered: {
+      title: msg({ message: "Offered", context: "crowdpool tally: tier name" }),
+      line: msg({ message: "Offers sent and still live.", context: "crowdpool tally: what the offered tier counts" }),
+    },
+    shortlisted: {
+      title: msg({ message: "Shortlisted", context: "crowdpool tally: tier name" }),
+      line: msg({ message: "Offers the stewards are holding for a place.", context: "crowdpool tally: what the shortlisted tier counts" }),
+    },
+    confirmed: {
+      title: msg({ message: "Confirmed", context: "crowdpool tally: tier name" }),
+      line: msg({ message: "Co-founders who confirmed their place.", context: "crowdpool tally: what the confirmed tier counts" }),
+    },
+    delivered: {
+      title: msg({ message: "Delivered", context: "crowdpool tally: tier name" }),
+      line: msg({ message: "Value already handed over and confirmed by a steward.", context: "crowdpool tally: what the delivered tier counts" }),
+    },
+  };
+  return { title: i18n._(words[tier].title), line: i18n._(words[tier].line) };
+}
+
+/**
+ * The tiers the contract makes public, read straight off `publicTally`. Contract v1 (5411e450) publishes
+ * shortlisted, confirmed and delivered; the program's v1.2 adds offered and a per-tier public switch (R29 item 7),
+ * and this function is the one place that changes when it is vendored.
+ */
+export function publicTierRows(tally: PublicTally): TierRow[] {
+  return [
+    { tier: "shortlisted", offers: tally.shortlisted.offers, places: tally.shortlisted.places, valueMinor: tally.shortlisted.valueMinor, cashMinor: tally.shortlisted.cashMinor },
+    { tier: "confirmed", offers: tally.confirmed.offers, places: tally.confirmed.places, valueMinor: tally.confirmed.valueMinor, cashMinor: tally.confirmed.cashMinor },
+    { tier: "delivered", offers: tally.delivered.offers, places: null, valueMinor: tally.delivered.valueMinor, cashMinor: tally.delivered.cashMinor },
+  ];
+}
+
+/** A linear bar: its width is the figure over the target, and nothing else (research REC-42). */
+function Bar({ value, of, label }: { value: number; of: number; label: string }) {
+  const width = of > 0 ? Math.min(100, (value / of) * 100) : 0;
+  return (
+    <div className="h-2 w-full overflow-hidden rounded-full bg-muted" role="img" aria-label={label} data-bar-width={width.toFixed(4)}>
+      <div className="h-full rounded-full bg-notice" style={{ width: `${width}%` }} />
+    </div>
+  );
+}
+
+export function TallyPanel({ read }: { read: CampaignRead }) {
+  const { t, i18n } = useLingui();
+  const { settings: s, tally, campaign } = read;
+  const cur = s.currency;
+  const targets = effectiveTargets(s);
+  const rows = publicTierRows(tally);
+  const zone = zonePlace(campaign.timezone);
+  const asOf = villageMoment(read.updatedAt, campaign.timezone);
+  return (
+    <section className={CARD} aria-labelledby="cp-tally-heading" data-tally-panel="">
+      <h2 id="cp-tally-heading" className={H2}>
+        {t({ message: "Where the village stands", context: "crowdpool campaign: the tallies' heading" })}
+      </h2>
+      <p className={`${HINT} mt-1`}>
+        {t({ message: "Each number counts something different, so they are never added together.", context: "crowdpool campaign: why the tallies are shown apart" })}
+      </p>
+      <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+        {rows.map((r) => {
+          const w = tierWords(i18n, r.tier);
+          return (
+            <li key={r.tier} className={TILE} data-tier={r.tier}>
+              <p className={EYEBROW}>{w.title}</p>
+              <p className="mt-1 font-display text-2xl text-card-foreground" data-tier-offers="">
+                {t({ message: `${plural(r.offers, { one: "# offer", other: "# offers" })}`, context: "crowdpool tally: how many offers in a tier" })}
+              </p>
+              {r.valueMinor !== null && r.cashMinor !== null ? (
+                <div className="mt-2 grid gap-2">
+                  <p className="text-sm text-foreground" data-tier-value="">
+                    {t({ message: `${moneyMinor(r.valueMinor, cur)} of value, ${moneyMinor(r.cashMinor, cur)} of it cash`, context: "crowdpool tally: a tier's value, with the cash inside it" })}
+                  </p>
+                  <Bar value={r.valueMinor} of={targets.valueMinor} label={t({ message: `${moneyMinor(r.valueMinor, cur)} of the ${moneyMinor(targets.valueMinor, cur)} the village needs`, context: "crowdpool tally: the value bar, read aloud" })} />
+                </div>
+              ) : (
+                <p className={`${HINT} mt-2`} data-tier-below-floor="">
+                  {t({ message: `The totals show once ${tally.floor} offers are here, so nobody's own figures can be read off them.`, context: "crowdpool tally: below the public floor" })}
+                </p>
+              )}
+              <p className={`${HINT} mt-2`}>{w.line}</p>
+            </li>
+          );
+        })}
+      </ul>
+      {tally.waitingOnPerson > 0 && (
+        <p className={`${NOTE} mt-4`} data-waiting-on-person="">
+          {t({ message: `${plural(tally.waitingOnPerson, { one: "# accepted place is waiting for its co-founder to confirm.", other: "# accepted places are waiting for their co-founders to confirm." })}`, context: "crowdpool tally: waiting on the person, research REC-39" })}
+        </p>
+      )}
+      <p className={`${HINT} mt-4`} data-tally-target="">
+        {t({ message: `The village needs ${moneyMinor(targets.valueMinor, cur)} of value, ${moneyMinor(targets.cashMinor, cur)} of it in cash.`, context: "crowdpool tally: the targets" })}
+      </p>
+      {asOf && (
+        <p className={`${HINT} mt-1`} data-updated="">
+          {t({ message: `Figures as of ${asOf}, ${zone} time.`, context: "crowdpool tally: when the figures were read, with the village's zone" })}
+        </p>
+      )}
+    </section>
+  );
+}
+
+// ── Lots by category (research REC-08, REC-09) ───────────────────────────────
+
+export function LotTable({ read }: { read: CampaignRead }) {
+  const { t } = useLingui();
+  const listId = useId();
+  const [open, setOpen] = useState(false);
+  const { settings: s, cash, tally } = read;
+  if (s.mode !== "lots") return null;
+  const cur = s.currency;
+  const openIds = new Set(cash.perLot.map((l) => l.lotId));
+  return (
+    <section className={CARD} aria-labelledby="cp-lots-heading" data-lot-table="">
+      <h2 id="cp-lots-heading" className={H2}>
+        {t({ message: "The lots", context: "crowdpool campaign: the lot table's heading" })}
+      </h2>
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+        {s.categories.map((c) => {
+          const lots = s.lots.filter((l) => l.categoryId === c.id);
+          const openHere = cash.perLot.filter((l) => l.categoryId === c.id);
+          const confirmedHere = tally.confirmed.placesByCategory[c.id] ?? 0;
+          const share = openHere.find((l) => l.minimumMinor === c.minimumMinor) ?? openHere[0] ?? null;
+          return (
+            <li key={c.id} className={TILE} data-lot-category={c.id}>
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="font-semibold text-foreground">{c.label}</p>
+                <p className="font-display text-lg text-notice">{moneyMinor(c.minimumMinor, cur)}</p>
+              </div>
+              <p className="mt-1 text-sm text-foreground" data-lot-counts="">
+                {t({ message: `${plural(lots.length, { one: "# lot", other: "# lots" })}: ${openHere.length} open, ${confirmedHere} confirmed`, context: "crowdpool lot table: lots in a category, open and confirmed" })}
+              </p>
+              {share && (
+                <p className={`${HINT} mt-1`} data-lot-cash-share="">
+                  {t({ message: `Cash share of an open lot at this minimum: ${moneyMinor(share.shareMinor, cur)}`, context: "crowdpool lot table: one open lot's share of the cash still needed, research REC-10" })}
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" className={`mt-4 inline-flex min-h-11 items-center gap-2 ${LINK}`} aria-expanded={open} aria-controls={listId} onClick={() => setOpen((o) => !o)} data-lot-list-toggle="">
+        {open ? t({ message: "Hide each lot", context: "crowdpool lot table: close the list of lots" }) : t({ message: "See each lot", context: "crowdpool lot table: open the list of lots" })}
+        <ChevronDown className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <ul id={listId} className="mt-2 grid gap-1" data-lot-list="">
+          {s.lots.map((l) => {
+            const isOpen = openIds.has(l.id);
+            const own = l.minimumMinor !== null ? lotMinimumMinor(l, s.categories) : null;
+            const share = cash.perLot.find((p) => p.lotId === l.id);
+            return (
+              <li key={l.id} className={`${QUIET} flex flex-wrap items-baseline justify-between gap-2`} data-lot={l.id} data-lot-state={isOpen ? "open" : "taken"}>
+                <span className="font-medium text-foreground">{l.label}</span>
+                <span className="text-sm text-muted-foreground">
+                  {isOpen ? t({ message: "Open", context: "crowdpool lot state: nobody holds it" }) : t({ message: "Taken", context: "crowdpool lot state: an offer holds it" })}
+                  {own !== null && ` · ${t({ message: `its own minimum ${moneyMinor(own, cur)}`, context: "crowdpool lot: a lot priced apart from its category, R9" })}`}
+                  {share && ` · ${t({ message: `cash share ${moneyMinor(share.shareMinor, cur)}`, context: "crowdpool lot: this open lot's share of the cash still needed" })}`}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+// ── The cash line (R2, C6; research REC-10, REC-23) ──────────────────────────
+
+export function CashLine({ settings: s, cash }: { settings: CampaignSettings; cash: OpenPlaceCash }) {
+  const { t } = useLingui();
+  const howId = useId();
+  const [how, setHow] = useState(false);
+  const cur = s.currency;
+  if (effectiveTargets(s).cashMinor <= 0) return null;
+  const love = t({
+    message: "We love and value people whose wealth is in other gifts: roles, tools, land, skills and connections.",
+    context: "crowdpool cash line: the R2 line, research section 13",
+  });
+  if (cash.cashStillNeededMinor === 0) {
+    return (
+      <p className={NOTE} data-cash-line="met">
+        {t({ message: "The village's cash need is met for now.", context: "crowdpool cash line: nothing still needed" })} {love}
+      </p>
+    );
+  }
+  if (s.mode === "seats") {
+    return (
+      <div className={QUIET} data-cash-line="seats">
+        <p className={NOTE}>
+          {cash.perSeatMinor !== null
+            ? t({ message: `The village still needs ${moneyMinor(cash.cashStillNeededMinor, cur)} in cash, about ${moneyMinor(cash.perSeatMinor, cur)} for each open place. Offers that bring at least that much cash are more likely to be accepted.`, context: "crowdpool cash line: by places, research section 13" })
+            : t({ message: `The village still needs ${moneyMinor(cash.cashStillNeededMinor, cur)} in cash.`, context: "crowdpool cash line: by places, no open place" })}{" "}
+          {love}
+        </p>
+      </div>
+    );
+  }
+  const sorted = [...cash.perLot].sort((a, b) => a.minimumMinor - b.minimumMinor);
+  const small = sorted[0] ?? null;
+  const large = sorted.length > 1 && sorted[sorted.length - 1].minimumMinor !== small?.minimumMinor ? sorted[sorted.length - 1] : null;
+  return (
+    <div className={QUIET} data-cash-line="lots">
+      <p className={NOTE}>
+        {t({ message: `The village still needs ${moneyMinor(cash.cashStillNeededMinor, cur)} in cash. Each open lot carries a share of it, and offers that bring at least their lot's share are more likely to be accepted.`, context: "crowdpool cash line: by lots, research section 13" })}{" "}
+        {love}
+      </p>
+      <button type="button" className={`mt-2 inline-flex min-h-11 items-center gap-2 ${LINK}`} aria-expanded={how} aria-controls={howId} onClick={() => setHow((o) => !o)} data-cash-how="">
+        {t({ message: "How this is worked out", context: "crowdpool cash line: opens the rule, research REC-10" })}
+        <ChevronDown className={`size-4 transition-transform ${how ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      {how && (
+        <div id={howId} className={`${NOTE} mt-2 grid gap-2`} data-cash-how-panel="">
+          <p>
+            {t({ message: "The cash still needed is shared across the open lots in proportion to their minimums, rounded up to the next whole amount.", context: "crowdpool cash line: the rule" })}
+          </p>
+          {small && (
+            <p data-cash-example="">
+              {large
+                ? t({ message: `For example, an open lot with a minimum of ${moneyMinor(small.minimumMinor, cur)} carries ${moneyMinor(small.shareMinor, cur)}, and one with a minimum of ${moneyMinor(large.minimumMinor, cur)} carries ${moneyMinor(large.shareMinor, cur)}.`, context: "crowdpool cash line: a worked example with two real lots" })
+                : t({ message: `For example, an open lot with a minimum of ${moneyMinor(small.minimumMinor, cur)} carries ${moneyMinor(small.shareMinor, cur)}.`, context: "crowdpool cash line: a worked example with one real lot" })}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── What each need still lacks (research REC-11, REC-12) ─────────────────────
+
+export function NeedsList({ needs, fill, currency }: { needs: CampaignNeed[]; fill: NeedFill[]; currency: string }) {
+  const { t } = useLingui();
+  if (needs.length === 0) return null;
+  const byId = new Map(fill.map((f) => [f.needId, f]));
+  return (
+    <section className={CARD} aria-labelledby="cp-needs-heading" data-needs="">
+      <h2 id="cp-needs-heading" className={H2}>
+        {t({ message: "What the village still needs", context: "crowdpool campaign: the needs' heading" })}
+      </h2>
+      <ul className="mt-4 grid gap-2">
+        {needs.map((n) => {
+          const f = byId.get(n.id);
+          const lacking = f ? f.lacking : n.wanted;
+          const amount = (x: number) => (n.kind === "cash" ? moneyMinor(x, currency) : String(x));
+          return (
+            <li key={n.id} className={`${QUIET} flex flex-wrap items-baseline justify-between gap-2`} data-need={n.id}>
+              <span className="font-medium text-foreground">{n.label}</span>
+              <span className="text-sm text-muted-foreground" data-need-lacking={lacking}>
+                {lacking === 0
+                  ? t({ message: "Met", context: "crowdpool need: nothing still needed" })
+                  : t({ message: `${amount(lacking)} of ${amount(n.wanted)} still needed`, context: "crowdpool need: how much is still needed" })}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

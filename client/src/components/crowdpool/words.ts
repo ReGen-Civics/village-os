@@ -1,0 +1,293 @@
+/**
+ * THE CO-FOUNDER'S WORDS (lane MEMBER): every sentence the crowdpool pages say about a rule, a state or a door,
+ * keyed by the contract's own unions, so a code the contract adds fails the compiler here until it has words
+ * (plan.md section 8; CLAUDE.md "a hand-kept map typed Record<string, T> is a promise nobody checks").
+ *
+ * Copy follows research.md section 13 in the platform's neutral voice: no village's name, figure or currency. A
+ * village's own disclaimer, when it wrote one, arrives with the campaign and wins over the default here.
+ *
+ * "Seat" is never a noun in member copy (check-voice's SEAT_RULE, Rye 2026-10-21: a seat is a role). A campaign
+ * run by seats (`mode: "seats"`) is therefore worded as PLACES in the village, and a lot keeps its own word.
+ */
+import type { I18n, MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import type { CeilingPeriod } from "@shared/roleCardSections";
+import type { CampaignMode, CampaignStatus, DeliveryState, OfferState, PartKind, RefusalCode, SeatKind } from "@shared/crowdpool";
+
+/** The figures a refusal's sentence may name, already formatted for the reader. */
+export interface RefusalFacts {
+  mode: CampaignMode;
+  /** The value the offer still lacks, formatted. */
+  gap: string;
+  /** The place's minimum, formatted. */
+  minimum: string;
+  /** The least cash with a place, and how much more is needed, formatted. */
+  minCash: string;
+  cashGap: string;
+  maxYears: number;
+  minRoleYears: number;
+  /** The role's least commitment in percent, when the refusal is about one role. */
+  roleMin: number | null;
+}
+
+export interface RefusalWords {
+  /** What is wrong, said once. */
+  says: MessageDescriptor;
+  /** What to do about it. */
+  next: MessageDescriptor;
+}
+
+export function refusalWords(code: RefusalCode, f: RefusalFacts): RefusalWords {
+  const lots = f.mode === "lots";
+  const table: Record<RefusalCode, RefusalWords> = {
+    SETTINGS_INCOMPLETE: {
+      says: msg({ message: "The village is still setting up this campaign, so it cannot take offers yet.", context: "crowdpool offer: refusal, the campaign's settings are blank" }),
+      next: msg({ message: "Your offer stays saved here. Send it once the campaign opens.", context: "crowdpool offer: next step, the campaign's settings are blank" }),
+    },
+    PLACE_WRONG_MODE: {
+      says: lots
+        ? msg({ message: "This campaign gives out lots, and your offer asks for another kind of place.", context: "crowdpool offer: refusal, wrong kind of place, campaign by lots" })
+        : msg({ message: "This campaign gives out places in the village, and your offer asks for a lot.", context: "crowdpool offer: refusal, wrong kind of place, campaign by places" }),
+      next: msg({ message: "Choose your place again from this campaign's list.", context: "crowdpool offer: next step, wrong kind of place" }),
+    },
+    UNKNOWN_CATEGORY: {
+      says: msg({ message: "The category you chose is no longer in this campaign.", context: "crowdpool offer: refusal, unknown lot category" }),
+      next: msg({ message: "Choose a category from the list.", context: "crowdpool offer: next step, unknown lot category" }),
+    },
+    UNKNOWN_LOT: {
+      says: msg({ message: "One of the lots you ranked is outside your category.", context: "crowdpool offer: refusal, a ranked lot is not in the category" }),
+      next: msg({ message: "Take it off your list, or choose lots from your category.", context: "crowdpool offer: next step, a ranked lot is not in the category" }),
+    },
+    TOO_MANY_PREFERENCES: {
+      says: msg({ message: "You can rank up to three lots, each one once.", context: "crowdpool offer: refusal, too many ranked lots" }),
+      next: msg({ message: "Take a lot off your list.", context: "crowdpool offer: next step, too many ranked lots" }),
+    },
+    CASH_ONLY: {
+      says: msg({ message: "Every co-founder brings a role. Add one to send this offer. To put in cash alone, use the investor route.", context: "crowdpool offer: the cash-only door, research section 13" }),
+      next: msg({ message: "Add a role, or go to the investor route.", context: "crowdpool offer: next step, cash only" }),
+    },
+    NO_ROLE: {
+      says: msg({ message: "Every co-founder takes a role. It is how you help build the village.", context: "crowdpool offer: refusal, no role" }),
+      next: msg({ message: "Add a role to your offer.", context: "crowdpool offer: next step, no role" }),
+    },
+    EMPTY_OFFER: {
+      says: msg({ message: "Your offer has nothing in it yet.", context: "crowdpool offer: refusal, empty offer" }),
+      next: msg({ message: "Start with a role, then add anything else you can bring.", context: "crowdpool offer: next step, empty offer" }),
+    },
+    NO_HOLDERS: {
+      says: msg({ message: "Your offer names nobody to hold its role.", context: "crowdpool offer: refusal, nobody holds the role" }),
+      next: msg({ message: "Add yourself, or a member of your household or organisation.", context: "crowdpool offer: next step, nobody holds the role" }),
+    },
+    ROLE_HOLDER_UNKNOWN: {
+      says: msg({ message: "A role is held by someone who is no longer on this offer.", context: "crowdpool offer: refusal, the role's holder is not on the offer" }),
+      next: msg({ message: "Choose who holds it from the people on this offer.", context: "crowdpool offer: next step, the role's holder is not on the offer" }),
+    },
+    ROLE_TOO_SHORT: {
+      says: msg({ message: `${plural(f.minRoleYears, { one: "A role runs for at least # year.", other: "A role runs for at least # years." })}`, context: "crowdpool offer: refusal, the role is offered for too few years" }),
+      next: msg({ message: "Add years to the role.", context: "crowdpool offer: next step, the role is offered for too few years" }),
+    },
+    ROLE_BELOW_CARD_MINIMUM: {
+      says: msg({ message: `This role asks at least ${f.roleMin ?? 0}% of your time and attention.`, context: "crowdpool offer: refusal, commitment under the role card's minimum" }),
+      next: msg({ message: `Move your commitment up to ${f.roleMin ?? 0}% or more.`, context: "crowdpool offer: next step, commitment under the role card's minimum" }),
+    },
+    PART_TOO_LONG: {
+      says: msg({ message: `Everything you bring arrives within ${f.maxYears} years.`, context: "crowdpool offer: refusal, a part takes longer than the most years" }),
+      next: msg({ message: `Set this part to ${f.maxYears} years or fewer.`, context: "crowdpool offer: next step, a part takes longer than the most years" }),
+    },
+    VALUE_BELOW_MINIMUM: {
+      says: lots
+        ? msg({ message: `Your offer is ${f.gap} short of your lot's minimum of ${f.minimum}.`, context: "crowdpool offer: refusal, under the lot's minimum" })
+        : msg({ message: `Your offer is ${f.gap} short of the minimum of ${f.minimum} for a place.`, context: "crowdpool offer: refusal, under the place's minimum" }),
+      next: msg({ message: "Add years to your role, raise your commitment, or add another part.", context: "crowdpool offer: next step, under the minimum" }),
+    },
+    CASH_BELOW_MINIMUM: {
+      says: msg({ message: `This campaign asks at least ${f.minCash} in cash with each place.`, context: "crowdpool offer: refusal, under the minimum cash" }),
+      next: msg({ message: `Add ${f.cashGap} more cash.`, context: "crowdpool offer: next step, under the minimum cash" }),
+    },
+    BAD_PART: {
+      says: msg({ message: "One of the amounts or dates in your offer is not one we can read.", context: "crowdpool offer: refusal, a malformed amount or date" }),
+      next: msg({ message: "Check each part's amount, and that the payment dates add up to the cash.", context: "crowdpool offer: next step, a malformed amount or date" }),
+    },
+  };
+  return table[code];
+}
+
+export function partKindWord(i18n: I18n, kind: PartKind): string {
+  const words: Record<PartKind, MessageDescriptor> = {
+    role: msg({ message: "Role", context: "crowdpool offer: a part's kind" }),
+    cash: msg({ message: "Cash", context: "crowdpool offer: a part's kind" }),
+    equipment: msg({ message: "Equipment", context: "crowdpool offer: a part's kind" }),
+    land: msg({ message: "Land", context: "crowdpool offer: a part's kind" }),
+    materials: msg({ message: "Materials", context: "crowdpool offer: a part's kind" }),
+    connections: msg({ message: "Connections", context: "crowdpool offer: a part's kind" }),
+    knowledge: msg({ message: "Know-how", context: "crowdpool offer: a part's kind" }),
+    other: msg({ message: "Something else", context: "crowdpool offer: a part's kind" }),
+  };
+  return i18n._(words[kind]);
+}
+
+export function seatKindWord(i18n: I18n, kind: SeatKind): { title: string; line: string } {
+  const words: Record<SeatKind, { title: MessageDescriptor; line: MessageDescriptor }> = {
+    person: {
+      title: msg({ message: "Just me", context: "crowdpool offer: who offers, a person" }),
+      line: msg({ message: "You hold the role and bring the rest yourself.", context: "crowdpool offer: who offers, a person" }),
+    },
+    household: {
+      title: msg({ message: "My household", context: "crowdpool offer: who offers, a household" }),
+      line: msg({ message: "You meet the minimum together. At least one of you takes a role, and anyone may.", context: "crowdpool offer: who offers, a household" }),
+    },
+    organisation: {
+      title: msg({ message: "An organisation", context: "crowdpool offer: who offers, an organisation" }),
+      line: msg({ message: "A named person from the organisation holds the role.", context: "crowdpool offer: who offers, an organisation" }),
+    },
+  };
+  const w = words[kind];
+  return { title: i18n._(w.title), line: i18n._(w.line) };
+}
+
+/** Where an offer stands and what happens next, in the person's words (research REC-27). */
+export function offerStateWords(i18n: I18n, state: OfferState): { title: string; next: string } {
+  const words: Record<OfferState, { title: MessageDescriptor; next: MessageDescriptor }> = {
+    draft: {
+      title: msg({ message: "Not sent yet", context: "crowdpool offer state: draft" }),
+      next: msg({ message: "Your offer saves itself as you build it. Send it when it is ready.", context: "crowdpool offer state: draft, what next" }),
+    },
+    submitted: {
+      title: msg({ message: "Sent, waiting for the stewards", context: "crowdpool offer state: submitted" }),
+      next: msg({ message: "You can still change or withdraw it until the stewards shortlist it.", context: "crowdpool offer state: submitted, what next" }),
+    },
+    shortlisted: {
+      title: msg({ message: "Shortlisted", context: "crowdpool offer state: shortlisted" }),
+      next: msg({ message: "Your offer is held while the village gathers the rest. When the shortlist reaches the village's minimums, the stewards accept every shortlisted offer together and we email you to confirm. Nothing is asked of you before then.", context: "crowdpool offer state: shortlisted, what next" }),
+    },
+    waitlisted: {
+      title: msg({ message: "On the waitlist", context: "crowdpool offer state: waitlisted" }),
+      next: msg({ message: "If a place opens, we email you and you have time to confirm. You can withdraw at any time.", context: "crowdpool offer state: waitlisted, what next" }),
+    },
+    declined: {
+      title: msg({ message: "Not accepted this round", context: "crowdpool offer state: declined" }),
+      next: msg({ message: "Nothing you offered has been taken or recorded. Reply to the stewards' email to talk it through.", context: "crowdpool offer state: declined, what next" }),
+    },
+    accepted: {
+      title: msg({ message: "Accepted: please confirm", context: "crowdpool offer state: accepted" }),
+      next: msg({ message: "Confirm your place by the date below. If we do not hear from you by then, the place goes to the next person on the waitlist.", context: "crowdpool offer state: accepted, what next" }),
+    },
+    confirmed: {
+      title: msg({ message: "Confirmed: you are a co-founder", context: "crowdpool offer state: confirmed" }),
+      next: msg({ message: "Your delivery plan starts now. Each part counts when it is delivered and a steward confirms it.", context: "crowdpool offer state: confirmed, what next" }),
+    },
+    delivering: {
+      title: msg({ message: "Delivering", context: "crowdpool offer state: delivering" }),
+      next: msg({ message: "Each part counts when it is delivered and a steward confirms it.", context: "crowdpool offer state: delivering, what next" }),
+    },
+    complete: {
+      title: msg({ message: "Complete", context: "crowdpool offer state: complete" }),
+      next: msg({ message: "Everything you offered has been delivered. Thank you.", context: "crowdpool offer state: complete, what next" }),
+    },
+    withdrawn: {
+      title: msg({ message: "Withdrawn", context: "crowdpool offer state: withdrawn" }),
+      next: msg({ message: "Anything you already delivered keeps what it earned.", context: "crowdpool offer state: withdrawn, what next" }),
+    },
+    lapsed: {
+      title: msg({ message: "Not confirmed in time", context: "crowdpool offer state: lapsed" }),
+      next: msg({ message: "The place went to the next person on the waitlist. Your offer is still saved, and you can make a new offer from it.", context: "crowdpool offer state: lapsed, what next" }),
+    },
+  };
+  const w = words[state];
+  return { title: i18n._(w.title), next: i18n._(w.next) };
+}
+
+export function deliveryStateWord(i18n: I18n, state: DeliveryState): string {
+  const words: Record<DeliveryState, MessageDescriptor> = {
+    upcoming: msg({ message: "Upcoming", context: "crowdpool delivery state" }),
+    due: msg({ message: "Due", context: "crowdpool delivery state" }),
+    behind: msg({ message: "Time to check in", context: "crowdpool delivery state: past the behind point, research REC-35" }),
+    delivered: msg({ message: "You said it is delivered", context: "crowdpool delivery state" }),
+    confirmed: msg({ message: "Delivered and confirmed", context: "crowdpool delivery state" }),
+    paused: msg({ message: "Paused", context: "crowdpool delivery state" }),
+  };
+  return i18n._(words[state]);
+}
+
+export function campaignStatusWord(i18n: I18n, status: CampaignStatus): string {
+  const words: Record<CampaignStatus, MessageDescriptor> = {
+    open: msg({ message: "Taking offers", context: "crowdpool campaign status" }),
+    accepting: msg({ message: "Confirming co-founders", context: "crowdpool campaign status" }),
+    closed: msg({ message: "Closed", context: "crowdpool campaign status" }),
+  };
+  return i18n._(words[status]);
+}
+
+/**
+ * The co-founder line (R16, R28, R29 item 8), the platform's default; a village's own words replace it. Shown in the
+ * pop-up when someone opens crowdpooling, on every crowdpool page, and again at Send.
+ */
+export function cofounderLine(i18n: I18n): { heading: string; body: string; atSend: string } {
+  return {
+    heading: i18n._(msg({ message: "This is for co-founders", context: "crowdpool co-founder pop-up: heading" })),
+    body: i18n._(
+      msg({
+        message: "Crowdpooling is for people joining as co-founders, to help make the village happen. You bring all kinds of value, and every co-founder gives some of their own time through a role. If you want to invest, please use the investor route.",
+        context: "crowdpool co-founder line: the platform's default, R16 and R28",
+      }),
+    ),
+    atSend: i18n._(
+      msg({
+        message: "You are joining as a co-founder. If you meant to invest, the investor route is the place for that.",
+        context: "crowdpool co-founder line at Send, research section 13",
+      }),
+    ),
+  };
+}
+
+/** The rule for who gets which lot, shown before the picker (R27, R29 item 2: first come, first served). */
+export function lotRuleWords(i18n: I18n): { rule: string; promise: string } {
+  return {
+    rule: i18n._(
+      msg({
+        message: "Lots go first come, first served. When offers close, the earliest offer to reach its minimum gets its highest choice still free, then the next, and so on.",
+        context: "crowdpool offer: how lots are given out, before the lot picker",
+      }),
+    ),
+    promise: i18n._(
+      msg({
+        message: "Your choices are read in the order you rank them. They are wishes, and the lot you get is confirmed when the stewards shortlist your offer.",
+        context: "crowdpool offer: what ranking a lot promises",
+      }),
+    ),
+  };
+}
+
+/**
+ * The one withdrawal rule (research REC-26), word for word on the summary, the receipt and the status page: change
+ * until shortlisted (`canEditCore`), withdraw alone until confirmed, after that through a steward (`MOVES`).
+ */
+export function withdrawRule(i18n: I18n): string {
+  return i18n._(
+    msg({
+      message: "You can change your offer until the stewards shortlist it, and withdraw it yourself until you confirm. After you confirm, a steward records a withdrawal with you once you have talked it through. Anything already delivered keeps what it earned.",
+      context: "crowdpool: the one withdrawal rule, research REC-26 and REC-36",
+    }),
+  );
+}
+
+/** "First choice", "Second choice", "Third choice": the rank of a preferred lot (research REC-28). */
+export function rankWord(i18n: I18n, rank: number): string {
+  const words: MessageDescriptor[] = [
+    msg({ message: "First choice", context: "crowdpool: a ranked lot" }),
+    msg({ message: "Second choice", context: "crowdpool: a ranked lot" }),
+    msg({ message: "Third choice", context: "crowdpool: a ranked lot" }),
+  ];
+  const w = words[rank - 1];
+  return w ? i18n._(w) : i18n._(msg({ message: `Choice ${rank}`, context: "crowdpool: a ranked lot past the third" }));
+}
+
+/** A role band's period: "a month", "a moon", "a year". */
+export function perWord(i18n: I18n, per: CeilingPeriod): string {
+  const words: Record<CeilingPeriod, MessageDescriptor> = {
+    month: msg({ message: "a month", context: "crowdpool: a role's pay period" }),
+    moon: msg({ message: "a moon", context: "crowdpool: a role's pay period" }),
+    year: msg({ message: "a year", context: "crowdpool: a role's pay period" }),
+  };
+  return i18n._(words[per]);
+}
