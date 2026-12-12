@@ -137,9 +137,10 @@ describe("the adapter to ENGINE's routes (api.ts)", () => {
     const { settingsFromRead } = await import("./api");
     const { fixtureEngineCampaign, fixtureSettings, fixtureOffers } = await import("./api.fixtures");
     const { role: r, cash: c, goods: g, offer: seatOffer, lotOffer: lo } = await import("@shared/crowdpool/__fixtures__/campaign");
-    for (const seats of [false, true]) {
-      const real = fixtureSettings({ seats });
-      const rebuilt = settingsFromRead(fixtureEngineCampaign({ seats }));
+    const strict = { minRoleYears: 2, minCashPerPlaceMinor: 500_000 };
+    for (const [seats, settings] of [[false, {}], [true, {}], [false, strict], [true, strict]] as const) {
+      const real = fixtureSettings({ seats, settings });
+      const rebuilt = settingsFromRead(fixtureEngineCampaign({ seats, settings }));
       expect(settingsProblems(rebuilt), `seats=${seats}`).toEqual([]);
       const bodies = seats
         ? [seatOffer([r({ years: 1, commitmentPct: 30 })]), seatOffer([c(60_000)]), seatOffer([r({ years: 9 }), g(10_000)]), seatOffer([r(), c(10_000)])]
