@@ -1,0 +1,101 @@
+-- 9999 (number taken at landing): money in, recorded once, and units a lease can lock.
+--
+-- WHY. Cash and goods a person brings to the village earn the village's equity
+-- token once the person has confirmed the exact record and a sign-off holder
+-- who is neither the person nor the recorder has signed it off (voice-from-money
+-- E1, E2; investor path R2). Nothing in this file issues anything: it adds the
+-- record that issuance reads, and the ledger refuses an issuing posting that no
+-- signed-off record backs (server/lib/ledger.ts, the money-in law).
+--
+-- ONE TOKEN (crowdpool ruling R18, 2026-12-12). There is no second equity
+-- token. A record issues the village's own equity token (`earned-equity`,
+-- 0266, renamed per village in Admin then Tokens), and HOW the units were got
+-- is the ledger row's `source`: `investment` for the investor path,
+-- `crowdpool_cash` and `crowdpool_goods` for a co-founder's crowdpool gifts.
+-- `token_slug` is stored so the record says what it issues in words a reader
+-- can check against the posting; the server writes only `earned-equity`.
+--
+-- money_in, one row per contribution received:
+--   kind            'investment' (investor path) or 'contribution' (crowdpool)
+--   form            'cash' or 'goods'. Cash on the crowdpool path is HELD while
+--                   the village's legal switch is off (R5), counted from
+--                   `received_on` (R24)
+--   dedupe_key      `<channel>:<receipt>`: one receipt backs one record (E3,
+--                   E5). NOT NULL because MySQL unique keys exempt NULLs. A
+--                   record that ends without standing (disowned, declined,
+--                   reversed) has its key rewritten to `ended:<id>`, which
+--                   frees the receipt for a corrected record
+--   units           the equity units the record issues, in the token's minor
+--                   units, frozen when it is recorded; the person confirms this
+--                   number and the posting must equal it
+--   rate_snapshot   the rate and scales the units were computed at, as text
+--   fingerprint     sha-256 of the issuing fields: the person confirms THIS
+--   status          awaiting_holder_yes, awaiting_signoff, signed_off, issued,
+--                   reversed, disowned, declined
+--   posting_key     the one ledger idempotency key the record issues under,
+--                   fixed when it is recorded. The ledger finds the record by
+--                   this key and refuses an issuing posting under any other
+--
+-- unit_locks, units a member holds that may not leave their account while the
+-- lock stands (R19: the units backing a lease are not claimed across, redeemed,
+-- sent or taken at exit). The ledger reads the active sum on every debit of a
+-- non-faucet account and refuses one that would cut into it. A lock is
+-- released by stamping `released_at`; the row stays as the record.
+--   lock_ref        the caller's occurrence (for a lease, `lease:<id>`); UNIQUE,
+--                   so a retried lock is the same lock
+--
+-- EXPAND, NEVER CONTRACT. Two new tables, no change to any existing one, no
+-- function call, no backfill. Both statements are IF NOT EXISTS, so a second
+-- run is a no-op (server/moneyIn.migration.test.ts runs it twice).
+
+CREATE TABLE IF NOT EXISTS `money_in` (
+  `id` varchar(36) NOT NULL,
+  `kind` varchar(24) NOT NULL,
+  `form` varchar(16) NOT NULL,
+  `user_id` varchar(64) NOT NULL,
+  `amount_minor` bigint NOT NULL,
+  `currency` char(3) NOT NULL,
+  `channel` varchar(16) NOT NULL,
+  `receipt_ref` varchar(120) NOT NULL,
+  `dedupe_key` varchar(160) NOT NULL,
+  `agreement_ref` varchar(200) NULL,
+  `earmark` varchar(128) NOT NULL DEFAULT '',
+  `commitment_id` varchar(64) NULL,
+  `received_on` date NOT NULL,
+  `token_slug` varchar(32) NOT NULL,
+  `units` bigint NOT NULL,
+  `rate_snapshot` text NOT NULL,
+  `fingerprint` char(64) NOT NULL,
+  `status` varchar(24) NOT NULL,
+  `recorded_by` varchar(64) NOT NULL,
+  `recorded_at` datetime NOT NULL,
+  `confirmed_at` datetime NULL,
+  `signed_by` varchar(64) NULL,
+  `signed_at` datetime NULL,
+  `posting_key` varchar(191) NOT NULL,
+  `issued_at` datetime NULL,
+  `ended_at` datetime NULL,
+  `ended_by` varchar(64) NULL,
+  `end_reason` text NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `money_in_dedupe` (`dedupe_key`),
+  UNIQUE KEY `money_in_posting` (`posting_key`),
+  KEY `money_in_user` (`user_id`),
+  KEY `money_in_status` (`status`)
+);
+
+CREATE TABLE IF NOT EXISTS `unit_locks` (
+  `id` varchar(36) NOT NULL,
+  `lock_ref` varchar(160) NOT NULL,
+  `account_id` varchar(80) NOT NULL,
+  `token_type` varchar(32) NOT NULL,
+  `units` bigint NOT NULL,
+  `reason` varchar(200) NOT NULL DEFAULT '',
+  `locked_by` varchar(64) NOT NULL,
+  `locked_at` datetime NOT NULL,
+  `released_at` datetime NULL,
+  `released_by` varchar(64) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `unit_locks_ref` (`lock_ref`),
+  KEY `unit_locks_account` (`account_id`, `token_type`)
+);

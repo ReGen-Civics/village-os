@@ -424,6 +424,14 @@ export const keys = {
    */
   reversal: (v: string, eventKey: string) => `reversal:${esc(v)}:${eventKey}`,
   voiceClaim: (v: string, claimRowId: string) => `voice-claim:${esc(v)}:${esc(claimRowId)}`,
+  /**
+   * The ONE posting a money-in record issues under (server/lib/moneyIn.ts).
+   * Fixed on the record when it is recorded, and the ledger finds the record
+   * by it: a posting with a money-in source under any other key is refused
+   * (`moneyInRefusal` in server/lib/ledger.ts). The record id is the
+   * occurrence, so a retry is the duplicate and never a second issue.
+   */
+  moneyIn: (v: string, recordId: string) => `money-in:${esc(v)}:${esc(recordId)}`,
   /** The intent an earned equity claim is dispatched under. Same row, same rule, its own prefix. */
   equityClaim: (v: string, claimRowId: string) => `equity-claim:${esc(v)}:${esc(claimRowId)}`,
   /**

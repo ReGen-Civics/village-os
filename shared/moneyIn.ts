@@ -1,0 +1,214 @@
+/**
+ * MONEY IN: THE PURE RULES OF ONE CONTRIBUTION OF CASH OR GOODS.
+ *
+ * A person brings cash or goods. It is recorded ONCE (one receipt, one record),
+ * the person confirms THAT exact record (voice-from-money E1), a sign-off
+ * holder who is neither the person nor the recorder signs it off (E2, investor
+ * path R2), and only then do equity units issue, under one idempotency key.
+ *
+ * ONE TOKEN (crowdpool ruling R18, 2026-12-12, Rye: "Invested equity and earned
+ * equity both give the same Amora tokens in Amora, right? They should just have
+ * this behind the scenes distinction for how they got it."). Every record issues
+ * the village's own equity token, `earned-equity` (drizzle 0266), which a
+ * village renames in Admin then Tokens. How the units were got is the ledger
+ * row's `source`, and nothing else: there is no second equity token.
+ *
+ *   investor path cash or goods        source `investment`
+ *   a co-founder's crowdpool cash      source `crowdpool_cash`
+ *   a co-founder's crowdpool goods     source `crowdpool_goods`
+ *
+ * The crowdpool's two are NOT `investment` on purpose: crowdpooling is for
+ * people co-founding the village, and anyone investing takes the investor route
+ * (R5, R16, R28). The record says which door the value came through.
+ *
+ * THE HOLD (R5, R24). Cash given toward a crowdpool campaign issues nothing
+ * while the village's legal switch for cash tokens is off. It is recorded on
+ * receipt, with the day it arrived, confirmed and signed off like anything
+ * else, and then waits `held`. When the switch goes on it issues the units it
+ * was recorded with. The hold reads the EARMARK as well as the kind, so cash
+ * for a campaign recorded under the investor path's kind is held all the same.
+ *
+ * Pure: no pool, no clock, no ledger. The server is `server/lib/moneyIn.ts`.
+ */
+import { canonicalJson } from "./canonicalJson";
+import { INVESTMENT_EQUITY_SOURCE } from "./voiceFromMoney";
+
+/** The one token a record issues (R18). The server asserts it equals `EARNED_EQUITY` in server/lib/economy.ts. */
+export const MONEY_IN_TOKEN = "earned-equity" as const;
+
+export const MONEY_IN_KINDS = ["investment", "contribution"] as const;
+export type MoneyInKind = (typeof MONEY_IN_KINDS)[number];
+
+export const MONEY_IN_FORMS = ["cash", "goods"] as const;
+export type MoneyInForm = (typeof MONEY_IN_FORMS)[number];
+
+export const MONEY_IN_CHANNELS = ["zeffy", "bank", "cash", "card", "other"] as const;
+export type MoneyInChannel = (typeof MONEY_IN_CHANNELS)[number];
+
+/** Ledger source of units a co-founder's crowdpool cash earned. */
+export const CROWDPOOL_CASH_SOURCE = "crowdpool_cash" as const;
+/** Ledger source of units a co-founder's crowdpool goods earned. */
+export const CROWDPOOL_GOODS_SOURCE = "crowdpool_goods" as const;
+
+/**
+ * Every source a money-in record issues under. The ledger binds these to the
+ * `money-in:` key namespace both ways (server/lib/ledger.ts), so a posting
+ * carrying one of them must name a signed-off record, and a posting in the
+ * namespace must carry one of them.
+ */
+export const MONEY_IN_SOURCES: readonly string[] = Object.freeze([
+  INVESTMENT_EQUITY_SOURCE,
+  CROWDPOOL_CASH_SOURCE,
+  CROWDPOOL_GOODS_SOURCE,
+]);
+
+/** The ledger source for a record: the door the value came through, then what it was. */
+export function moneyInSource(kind: MoneyInKind, form: MoneyInForm): string {
+  if (kind === "investment") return INVESTMENT_EQUITY_SOURCE;
+  return form === "cash" ? CROWDPOOL_CASH_SOURCE : CROWDPOOL_GOODS_SOURCE;
+}
+
+/**
+ * The life of a record.
+ *
+ *   awaiting_holder_yes  recorded; the person has not confirmed it (E1)
+ *   awaiting_signoff     the person confirmed it; no sign-off yet (E2)
+ *   held                 signed off; a hold stands (cash for a campaign while the legal switch is off)
+ *   signed_off           signed off and free to issue; the ledger posts only from here
+ *   issued               the units posted, once
+ *   reversed             the units were taken back through the ledger's `reversal` source
+ *   disowned             the person said "not mine"; nothing issued
+ *   declined             a sign-off holder refused it; nothing issued
+ */
+export const MONEY_IN_STATUSES = [
+  "awaiting_holder_yes",
+  "awaiting_signoff",
+  "held",
+  "signed_off",
+  "issued",
+  "reversed",
+  "disowned",
+  "declined",
+] as const;
+export type MoneyInStatus = (typeof MONEY_IN_STATUSES)[number];
+
+const MOVES: Readonly<Record<MoneyInStatus, readonly MoneyInStatus[]>> = {
+  awaiting_holder_yes: ["awaiting_signoff", "disowned"],
+  awaiting_signoff: ["held", "signed_off", "declined"],
+  held: ["signed_off"],
+  signed_off: ["issued", "held"],
+  issued: ["reversed"],
+  reversed: [],
+  disowned: [],
+  declined: [],
+};
+
+/** Whether a record may move from one status to another. Every other move is refused. */
+export function canMove(from: MoneyInStatus, to: MoneyInStatus): boolean {
+  return MOVES[from]?.includes(to) ?? false;
+}
+
+/** Statuses after which the record no longer backs anything, so its receipt is free again. */
+export const ENDED_STATUSES: readonly MoneyInStatus[] = ["reversed", "disowned", "declined"];
+
+export type MoneyInHold = "legal-ruling";
+
+/** A campaign earmark, as the investor path writes it (`inKindRoute`, `campaign:<id>`). */
+export function isCampaignEarmark(earmark: string): boolean {
+  return /^campaign:\S/.test(earmark.trim());
+}
+
+/**
+ * What holds a signed-off record from issuing. Cash for a crowdpool campaign
+ * waits on the legal switch (R5), whichever kind it was recorded under: the
+ * earmark is read as well, so the hold cannot be stepped around by recording
+ * a co-founder's cash as an investment. Goods are never held by it.
+ */
+export function holdsFor(record: { kind: MoneyInKind; form: MoneyInForm; earmark: string }, ctx: { cashTokensOn: boolean }): MoneyInHold[] {
+  const campaignCash = record.form === "cash" && (record.kind === "contribution" || isCampaignEarmark(record.earmark));
+  return campaignCash && !ctx.cashTokensOn ? ["legal-ruling"] : [];
+}
+
+/** The ledger's `amount` column is a signed INT. A record that cannot post is refused when it is recorded. */
+export const MAX_POSTABLE_UNITS = 2147483647;
+
+/**
+ * Units for a value: `tokensPerUnit` tokens per one whole unit of the
+ * currency, in the token's minor units, floored (the payments rule: floor what
+ * the member receives). Null when the rate is blank or not positive: nothing
+ * can be recorded until the village writes one (R13). The same arithmetic as
+ * the crowdpool contract's `tokenUnitsFor`.
+ */
+export function moneyInUnits(valueMinor: number, currencyDigits: number, tokensPerUnit: number | null, tokenDecimals: number): number | null {
+  if (tokensPerUnit === null || !Number.isFinite(tokensPerUnit) || tokensPerUnit <= 0) return null;
+  if (!Number.isSafeInteger(valueMinor) || valueMinor <= 0) return 0;
+  if (!Number.isInteger(currencyDigits) || currencyDigits < 0 || !Number.isInteger(tokenDecimals) || tokenDecimals < 0) return null;
+  const units = (valueMinor * tokensPerUnit * 10 ** tokenDecimals) / 10 ** currencyDigits;
+  return Math.floor(units + 1e-7);
+}
+
+/** The dedupe key: one receipt, on one channel, backs one record (E3, E5). */
+export function moneyInDedupeKey(channel: MoneyInChannel, receiptRef: string): string {
+  return `${channel}:${receiptRef.trim()}`;
+}
+
+export const MAX_DEDUPE_KEY = 160;
+
+/** What a record issues and on what grounds: the fields the person confirms and the fingerprint covers. */
+export interface MoneyInIssuingFields {
+  id: string;
+  kind: MoneyInKind;
+  form: MoneyInForm;
+  userId: string;
+  amountMinor: number;
+  currency: string;
+  channel: MoneyInChannel;
+  receiptRef: string;
+  agreementRef: string | null;
+  earmark: string;
+  commitmentId: string | null;
+  /** YYYY-MM-DD, the day the cash or goods arrived (R24). */
+  receivedOn: string;
+  tokenSlug: string;
+  units: number;
+  rateSnapshot: string;
+}
+
+/**
+ * The exact text the fingerprint hashes. Canonical JSON, keys sorted, so the
+ * server that records and the server that confirms compute the same string.
+ * The person's confirm carries the fingerprint they were shown, and a record
+ * whose fingerprint differs is not the record they confirmed.
+ */
+export function fingerprintInput(f: MoneyInIssuingFields): string {
+  return canonicalJson({
+    agreementRef: f.agreementRef,
+    amountMinor: f.amountMinor,
+    channel: f.channel,
+    commitmentId: f.commitmentId,
+    currency: f.currency,
+    earmark: f.earmark,
+    form: f.form,
+    id: f.id,
+    kind: f.kind,
+    rateSnapshot: f.rateSnapshot,
+    receiptRef: f.receiptRef,
+    receivedOn: f.receivedOn,
+    tokenSlug: f.tokenSlug,
+    units: f.units,
+    userId: f.userId,
+  });
+}
+
+export function isKind(v: unknown): v is MoneyInKind {
+  return typeof v === "string" && (MONEY_IN_KINDS as readonly string[]).includes(v);
+}
+export function isForm(v: unknown): v is MoneyInForm {
+  return typeof v === "string" && (MONEY_IN_FORMS as readonly string[]).includes(v);
+}
+export function isChannel(v: unknown): v is MoneyInChannel {
+  return typeof v === "string" && (MONEY_IN_CHANNELS as readonly string[]).includes(v);
+}
+export function isStatus(v: unknown): v is MoneyInStatus {
+  return typeof v === "string" && (MONEY_IN_STATUSES as readonly string[]).includes(v);
+}

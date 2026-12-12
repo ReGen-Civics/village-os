@@ -1,0 +1,218 @@
+/**
+ * The statements behind `money_in` (server/lib/moneyIn.ts) and the ledger's
+ * money-in law (server/lib/ledger.ts). SQL lives here so `server/lib` stays off
+ * the raw-SQL burn-down register.
+ *
+ * Every read a transaction decides on is a LOCKING read: a caller-owned
+ * transaction may have taken its snapshot long before, and a plain read would
+ * answer from it (the same reason `keyClashRows` locks).
+ */
+import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
+
+type Db = Pool | PoolConnection;
+
+export interface MoneyInRow {
+  id: string;
+  kind: string;
+  form: string;
+  userId: string;
+  amountMinor: number;
+  currency: string;
+  channel: string;
+  receiptRef: string;
+  dedupeKey: string;
+  agreementRef: string | null;
+  earmark: string;
+  commitmentId: string | null;
+  receivedOn: string;
+  tokenSlug: string;
+  units: number;
+  rateSnapshot: string;
+  fingerprint: string;
+  status: string;
+  recordedBy: string;
+  recordedAt: Date;
+  confirmedAt: Date | null;
+  signedBy: string | null;
+  signedAt: Date | null;
+  postingKey: string;
+  issuedAt: Date | null;
+  endedAt: Date | null;
+  endedBy: string | null;
+  endReason: string | null;
+}
+
+const COLUMNS =
+  "id, kind, form, user_id, amount_minor, currency, channel, receipt_ref, dedupe_key, agreement_ref, earmark, " +
+  "commitment_id, DATE_FORMAT(received_on, '%Y-%m-%d') AS received_on, token_slug, units, rate_snapshot, fingerprint, " +
+  "status, recorded_by, recorded_at, confirmed_at, signed_by, signed_at, posting_key, issued_at, ended_at, ended_by, end_reason";
+
+const date = (v: unknown): Date | null => (v == null ? null : v instanceof Date ? v : new Date(String(v)));
+
+function toRow(r: RowDataPacket): MoneyInRow {
+  return {
+    id: String(r.id),
+    kind: String(r.kind),
+    form: String(r.form),
+    userId: String(r.user_id),
+    amountMinor: Number(r.amount_minor),
+    currency: String(r.currency),
+    channel: String(r.channel),
+    receiptRef: String(r.receipt_ref),
+    dedupeKey: String(r.dedupe_key),
+    agreementRef: r.agreement_ref == null ? null : String(r.agreement_ref),
+    earmark: String(r.earmark ?? ""),
+    commitmentId: r.commitment_id == null ? null : String(r.commitment_id),
+    receivedOn: String(r.received_on),
+    tokenSlug: String(r.token_slug),
+    units: Number(r.units),
+    rateSnapshot: String(r.rate_snapshot),
+    fingerprint: String(r.fingerprint),
+    status: String(r.status),
+    recordedBy: String(r.recorded_by),
+    recordedAt: date(r.recorded_at) as Date,
+    confirmedAt: date(r.confirmed_at),
+    signedBy: r.signed_by == null ? null : String(r.signed_by),
+    signedAt: date(r.signed_at),
+    postingKey: String(r.posting_key),
+    issuedAt: date(r.issued_at),
+    endedAt: date(r.ended_at),
+    endedBy: r.ended_by == null ? null : String(r.ended_by),
+    endReason: r.end_reason == null ? null : String(r.end_reason),
+  };
+}
+
+export interface NewMoneyInRow {
+  id: string;
+  kind: string;
+  form: string;
+  userId: string;
+  amountMinor: number;
+  currency: string;
+  channel: string;
+  receiptRef: string;
+  dedupeKey: string;
+  agreementRef: string | null;
+  earmark: string;
+  commitmentId: string | null;
+  receivedOn: string;
+  tokenSlug: string;
+  units: number;
+  rateSnapshot: string;
+  fingerprint: string;
+  status: string;
+  recordedBy: string;
+  recordedAt: Date;
+  postingKey: string;
+}
+
+/** Insert one record. Throws ER_DUP_ENTRY when the receipt or the posting key is taken. */
+export async function insertMoneyIn(db: Db, r: NewMoneyInRow): Promise<void> {
+  await db.query(
+    "INSERT INTO money_in (id, kind, form, user_id, amount_minor, currency, channel, receipt_ref, dedupe_key, agreement_ref, " +
+      "earmark, commitment_id, received_on, token_slug, units, rate_snapshot, fingerprint, status, recorded_by, recorded_at, posting_key) " +
+      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+    [
+      r.id,
+      r.kind,
+      r.form,
+      r.userId,
+      r.amountMinor,
+      r.currency,
+      r.channel,
+      r.receiptRef,
+      r.dedupeKey,
+      r.agreementRef,
+      r.earmark,
+      r.commitmentId,
+      r.receivedOn,
+      r.tokenSlug,
+      r.units,
+      r.rateSnapshot,
+      r.fingerprint,
+      r.status,
+      r.recordedBy,
+      r.recordedAt,
+      r.postingKey,
+    ],
+  );
+}
+
+export async function moneyInRowById(db: Db, id: string): Promise<MoneyInRow | null> {
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT ${COLUMNS} FROM money_in WHERE id = ?`, [id]);
+  return rows[0] ? toRow(rows[0]) : null;
+}
+
+/** The record, locked for this transaction. */
+export async function lockedMoneyInRowById(conn: PoolConnection, id: string): Promise<MoneyInRow | null> {
+  const [rows] = await conn.query<RowDataPacket[]>(`SELECT ${COLUMNS} FROM money_in WHERE id = ? FOR UPDATE`, [id]);
+  return rows[0] ? toRow(rows[0]) : null;
+}
+
+/**
+ * The record a ledger posting key names, locked. Compared BYTE for byte by the
+ * caller, because the column collates case-insensitively.
+ */
+export async function lockedMoneyInRowByPostingKey(conn: PoolConnection, postingKey: string): Promise<MoneyInRow | null> {
+  const [rows] = await conn.query<RowDataPacket[]>(`SELECT ${COLUMNS} FROM money_in WHERE posting_key = ? FOR UPDATE`, [postingKey]);
+  return rows[0] ? toRow(rows[0]) : null;
+}
+
+export async function moneyInRowByDedupeKey(db: Db, dedupeKey: string): Promise<MoneyInRow | null> {
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT ${COLUMNS} FROM money_in WHERE dedupe_key = ?`, [dedupeKey]);
+  return rows[0] ? toRow(rows[0]) : null;
+}
+
+export async function moneyInRowsForUser(db: Db, userId: string): Promise<MoneyInRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT ${COLUMNS} FROM money_in WHERE user_id = ? ORDER BY recorded_at DESC, id`,
+    [userId],
+  );
+  return rows.map(toRow);
+}
+
+/** Ids of records in any of `statuses`, oldest first, so a release issues in the order things arrived. */
+export async function moneyInIdsInStatus(db: Db, statuses: readonly string[]): Promise<string[]> {
+  if (statuses.length === 0) return [];
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT id FROM money_in WHERE status IN (${statuses.map(() => "?").join(",")}) ORDER BY received_on, recorded_at, id`,
+    [...statuses],
+  );
+  return rows.map((r) => String(r.id));
+}
+
+export interface MoneyInStatusPatch {
+  confirmedAt?: Date;
+  signedBy?: string;
+  signedAt?: Date;
+  issuedAt?: Date;
+  endedAt?: Date;
+  endedBy?: string;
+  endReason?: string;
+  /** Rewrite the dedupe key (an ended record frees its receipt as `ended:<id>`). */
+  dedupeKey?: string;
+}
+
+/**
+ * Move a record from `from` to `to`, and only from `from`: the WHERE on the
+ * old status is the compare-and-set, so two racing moves cannot both win.
+ * Returns whether this call moved it.
+ */
+export async function moveMoneyIn(db: Db, id: string, from: string, to: string, patch: MoneyInStatusPatch = {}): Promise<boolean> {
+  const sets: string[] = ["status = ?"];
+  const args: unknown[] = [to];
+  const put = (column: string, value: unknown) => {
+    sets.push(`${column} = ?`);
+    args.push(value);
+  };
+  if (patch.confirmedAt !== undefined) put("confirmed_at", patch.confirmedAt);
+  if (patch.signedBy !== undefined) put("signed_by", patch.signedBy);
+  if (patch.signedAt !== undefined) put("signed_at", patch.signedAt);
+  if (patch.issuedAt !== undefined) put("issued_at", patch.issuedAt);
+  if (patch.endedAt !== undefined) put("ended_at", patch.endedAt);
+  if (patch.endedBy !== undefined) put("ended_by", patch.endedBy);
+  if (patch.endReason !== undefined) put("end_reason", patch.endReason);
+  if (patch.dedupeKey !== undefined) put("dedupe_key", patch.dedupeKey);
+  const [res] = await db.query<ResultSetHeader>(`UPDATE money_in SET ${sets.join(", ")} WHERE id = ? AND status = ?`, [...args, id, from]);
+  return res.affectedRows === 1;
+}

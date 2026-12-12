@@ -1,0 +1,98 @@
+/**
+ * The statements behind the ledger's unit locks (server/lib/ledger.ts,
+ * `lockUnits`, `releaseUnits`, and the lock law inside every posting).
+ *
+ * The sum a posting checks is a LOCKING read, for the reason
+ * `server/repos/moneyIn.ts` gives: inside a transaction somebody else opened,
+ * a plain read can answer from a snapshot older than the lock it must see.
+ */
+import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
+
+type Db = Pool | PoolConnection;
+
+export interface UnitLockRow {
+  id: string;
+  lockRef: string;
+  accountId: string;
+  tokenType: string;
+  units: number;
+  reason: string;
+  lockedBy: string;
+  lockedAt: Date;
+  releasedAt: Date | null;
+  releasedBy: string | null;
+}
+
+const COLUMNS = "id, lock_ref, account_id, token_type, units, reason, locked_by, locked_at, released_at, released_by";
+
+function toRow(r: RowDataPacket): UnitLockRow {
+  return {
+    id: String(r.id),
+    lockRef: String(r.lock_ref),
+    accountId: String(r.account_id),
+    tokenType: String(r.token_type),
+    units: Number(r.units),
+    reason: String(r.reason ?? ""),
+    lockedBy: String(r.locked_by),
+    lockedAt: r.locked_at instanceof Date ? r.locked_at : new Date(String(r.locked_at)),
+    releasedAt: r.released_at == null ? null : r.released_at instanceof Date ? r.released_at : new Date(String(r.released_at)),
+    releasedBy: r.released_by == null ? null : String(r.released_by),
+  };
+}
+
+/** The units held in place in one account, for one token, by every lock not yet released. Locking read. */
+export async function activeLockedUnits(conn: PoolConnection, accountId: string, tokenType: string): Promise<number> {
+  const [rows] = await conn.query<RowDataPacket[]>(
+    "SELECT COALESCE(SUM(units), 0) AS locked FROM unit_locks WHERE account_id = ? AND token_type = ? AND released_at IS NULL LOCK IN SHARE MODE",
+    [accountId, tokenType],
+  );
+  return Number(rows[0]?.locked ?? 0);
+}
+
+/** The same sum, outside any transaction, for a reader (the exit sweep, a page). */
+export async function lockedUnitsNow(db: Db, accountId: string, tokenType: string): Promise<number> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT COALESCE(SUM(units), 0) AS locked FROM unit_locks WHERE account_id = ? AND token_type = ? AND released_at IS NULL",
+    [accountId, tokenType],
+  );
+  return Number(rows[0]?.locked ?? 0);
+}
+
+/** One lock by its caller's reference, locked for this transaction. Compared byte for byte by the caller. */
+export async function lockedUnitLockByRef(conn: PoolConnection, lockRef: string): Promise<UnitLockRow | null> {
+  const [rows] = await conn.query<RowDataPacket[]>(`SELECT ${COLUMNS} FROM unit_locks WHERE lock_ref = ? FOR UPDATE`, [lockRef]);
+  return rows[0] ? toRow(rows[0]) : null;
+}
+
+export async function unitLockByRef(db: Db, lockRef: string): Promise<UnitLockRow | null> {
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT ${COLUMNS} FROM unit_locks WHERE lock_ref = ?`, [lockRef]);
+  return rows[0] ? toRow(rows[0]) : null;
+}
+
+export async function insertUnitLock(
+  conn: PoolConnection,
+  r: { id: string; lockRef: string; accountId: string; tokenType: string; units: number; reason: string; lockedBy: string; lockedAt: Date },
+): Promise<void> {
+  await conn.query(
+    "INSERT INTO unit_locks (id, lock_ref, account_id, token_type, units, reason, locked_by, locked_at) VALUES (?,?,?,?,?,?,?,?)",
+    [r.id, r.lockRef, r.accountId, r.tokenType, r.units, r.reason, r.lockedBy, r.lockedAt],
+  );
+}
+
+/** Stamp a lock released, once. Returns whether this call released it. */
+export async function markUnitLockReleased(conn: PoolConnection, id: string, by: string, at: Date): Promise<boolean> {
+  const [res] = await conn.query<ResultSetHeader>(
+    "UPDATE unit_locks SET released_at = ?, released_by = ? WHERE id = ? AND released_at IS NULL",
+    [at, by, id],
+  );
+  return res.affectedRows === 1;
+}
+
+/** Every lock on an account, newest first, released ones included. */
+export async function unitLocksForAccount(db: Db, accountId: string): Promise<UnitLockRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT ${COLUMNS} FROM unit_locks WHERE account_id = ? ORDER BY locked_at DESC, id`,
+    [accountId],
+  );
+  return rows.map(toRow);
+}
