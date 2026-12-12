@@ -1,15 +1,16 @@
 /**
- * Payloads in exactly the shapes `api.ts` reads, for the tests and the local preview. NEVER imported by a page.
+ * Payloads in exactly the shapes lane ENGINE's routes send (api.ts `EngineCampaign`, `EngineOffer`), for the tests
+ * and the local preview. NEVER imported by a page.
  *
- * Built from the contract's own fixture (`shared/crowdpool/__fixtures__/campaign.ts`: neutral categories, a made-up
- * currency use, made-up counts) and run through the contract's own functions (`toTallyRow`, `tallyOf`,
- * `publicTally`, `publicCashPerOpenPlace`, `needFill`), so a figure in a test or a screenshot is the figure the
- * server will compute for the same offers. No village's name, figure or currency: TEST DATA (clarify Q11).
+ * Built from the contract's own fixture (`shared/crowdpool/__fixtures__/campaign.ts`: neutral categories, made-up
+ * counts) and run through the contract's own functions, as ENGINE does: `tallyOf`, `needFill`, `buildShareDoc` for the
+ * campaign read and `checkOffer` for an offer. So a figure in a test or a screenshot is the one the server computes for
+ * the same offers. No village's name, figure or currency: TEST DATA (clarify Q11).
  */
 import {
+  buildShareDoc,
+  checkOffer,
   needFill,
-  publicCashPerOpenPlace,
-  publicTally,
   tallyOf,
   toTallyRow,
   type CampaignNeed,
@@ -18,14 +19,18 @@ import {
   type OfferPart,
   type ValueTable,
 } from "@shared/crowdpool";
-import { EUR, cash, goods, lotOffer, lotSettings, offer, role, settings as seatSettings, table as valueTable } from "@shared/crowdpool/__fixtures__/campaign";
-import type { CampaignRead, CrowdpoolRole, OfferRead } from "./api";
+import { EUR, cash, goods, lotOffer, lotSettings, role, settings as seatSettings, table as valueTable } from "@shared/crowdpool/__fixtures__/campaign";
+import { toCampaignRead, type CampaignRead, type CrowdpoolRole, type EngineAgreement, type EngineCampaign, type EngineOffer } from "./api";
 
 export const FIXTURE_SLUG = "test-campaign";
+export const FIXTURE_ZONE = "Europe/Lisbon";
 
 /** The contract fixture's first category and first role, read off it so no id is typed twice. */
 export const CAT_A = lotSettings().categories[0].id;
 export const ROLE_A = role().roleId;
+
+/** ENGINE's words when a village wrote none (server/routes/crowdpoolVillage.ts PLATFORM_DISCLAIMER). */
+export const ENGINE_DISCLAIMER = "Crowdpooling is for people joining as co-founders, to help make the village happen. If you want to invest, please use the investor route."; // i18n-ok: test data mirroring the server's default
 
 export const FIXTURE_ROLES: CrowdpoolRole[] = [
   { id: ROLE_A, title: "Garden lead", summary: "Plans and tends the food gardens with the team.", band: { amount: 3000, currency: "EUR", per: "month" }, commitmentMin: 30 }, // i18n-ok: test data for the tests and the preview, never shipped to a page
@@ -52,52 +57,87 @@ export function fixtureOffers(): Offer[] {
   ];
 }
 
-export function fixtureCampaign(over: { settings?: Partial<CampaignSettings>; offers?: Offer[]; table?: Partial<ValueTable>; seats?: boolean } = {}): CampaignRead {
+export interface FixtureOver {
+  settings?: Partial<CampaignSettings>;
+  offers?: Offer[];
+  table?: Partial<ValueTable>;
+  seats?: boolean;
+  /** Leave the zone out, as ENGINE does today, so the page reads it from /api/season. */
+  noZone?: boolean;
+  answerWithinDays?: number | null;
+}
+
+/** The village settings and table a fixture campaign runs on, for tests that need the whole settings. */
+export function fixtureSettings(over: FixtureOver = {}): { settings: CampaignSettings; table: ValueTable } {
   const base = over.seats ? seatSettings({ closesOn: "2027-03-20" }) : lotSettings({ closesOn: "2027-03-20" });
-  const settings: CampaignSettings = { ...base, ...over.settings };
-  const table = valueTable(over.table);
+  return { settings: { ...base, ...over.settings }, table: valueTable(over.table) };
+}
+
+/** `GET /api/crowdpool/village/:slug` as ENGINE answers it. */
+export function fixtureEngineCampaign(over: FixtureOver = {}): EngineCampaign {
+  const { settings, table } = fixtureSettings(over);
   const offers = over.offers ?? (over.seats ? fixtureOffers().map((o) => ({ ...o, place: { kind: "seat" as const } })) : fixtureOffers());
   const tally = tallyOf(offers.map((o) => toTallyRow(o, settings, table)));
-  return {
-    campaign: {
-      id: "camp",
-      slug: FIXTURE_SLUG,
-      title: "Co-found the village", // i18n-ok: test data for the tests and the preview, never shipped to a page
-      story: "We are pooling what the village needs to begin: roles, cash, tools, land and know-how.", // i18n-ok: test data for the tests and the preview, never shipped to a page
-      status: "open",
-      timezone: "Europe/Lisbon",
-      answerWithinDays: 10,
-      lastUpdateAt: "2026-12-01T15:00:00Z",
-      disclaimer: { text: null, investorUrl: null },
-    },
+  const share = buildShareDoc({
+    instanceId: "test-instance",
+    village: { name: "Test village", origin: "https://village.test" }, // i18n-ok: test data
+    campaign: { id: "camp", slug: FIXTURE_SLUG, title: "Co-found the village", summary: "We are pooling what the village needs to begin: roles, cash, tools, land and know-how.", status: "open" }, // i18n-ok: test data for the tests and the preview, never shipped to a page
     settings,
-    table,
+    tally,
     needs: FIXTURE_NEEDS,
-    tally: publicTally(tally, settings),
-    cash: publicCashPerOpenPlace(settings, tally),
-    needFill: needFill(FIXTURE_NEEDS, offers, settings.publicBasis),
-    updatedAt: "2026-12-12T18:00:00Z",
+    fills: needFill(FIXTURE_NEEDS, offers, settings.publicBasis),
+    cofounders: [],
+    disclaimer: { text: ENGINE_DISCLAIMER, investorUrl: null },
+    generatedAt: "2026-12-12T18:00:00Z",
+  });
+  return {
+    campaign: share.campaign,
+    takesOffers: true,
+    terms: { ...share.terms, minRoleYears: settings.minRoleYears, confirmWindowDays: settings.confirmWindowDays, answerWithinDays: over.answerWithinDays === undefined ? 10 : over.answerWithinDays, extendedTo: settings.extendedTo },
+    targets: share.targets,
+    tally: share.tally,
+    cashPerOpenPlace: share.cashPerOpenPlace,
+    categories: share.categories,
+    lots: share.lots,
+    needs: share.needs,
+    cofounders: share.cofounders,
+    disclaimer: share.disclaimer,
+    lotAssignment: { rule: "first-come", criteria: null },
+    generatedAt: share.generatedAt,
+    ...(over.noZone ? {} : { timezone: FIXTURE_ZONE }),
   };
 }
 
-export function fixtureOfferRead(state: Offer["state"], over: Partial<OfferRead> = {}): OfferRead {
-  const camp = fixtureCampaign();
-  const o = lotOffer([role({ id: "r1", years: 5, commitmentPct: 60 }), cash(20_000, { id: "c1" })], CAT_A, state === "submitted" ? null : "a2", { id: "offer-1", state });
+/** The same campaign as the pages read it, through api.ts's own adapter. */
+export function fixtureCampaign(over: FixtureOver = {}): CampaignRead {
+  return toCampaignRead(fixtureEngineCampaign(over), FIXTURE_ZONE);
+}
+
+export const FIXTURE_AGREEMENT: EngineAgreement = { agreement: { id: "agr-3", version: "3", title: "Co-founder agreement", body: "Test text.", hash: "h-agr-3" } }; // i18n-ok: test data
+
+/** An offer as ENGINE's `makerView` answers it. */
+export function fixtureEngineOffer(state: Offer["state"], over: Partial<EngineOffer> = {}): EngineOffer {
+  const { settings, table } = fixtureSettings();
+  const o = lotOffer([role({ id: "r1", years: 5, commitmentPct: 60 }), cash(20_000, { id: "c1" })], CAT_A, state === "submitted" ? null : "a2", { id: "offer-1", state, holders: [{ ref: "self" }] });
+  if (o.place.kind === "lot") o.place.preferredLotIds = ["a1", "a2"];
   return {
     offer: o,
-    draft: { holderLabels: {}, showName: false },
-    campaign: camp.campaign,
-    settings: camp.settings,
-    table: camp.table,
-    acceptedAt: state === "accepted" ? "2026-12-10T15:00:00Z" : null,
-    agreement: { version: "3", url: null },
-    waitlistPosition: state === "waitlisted" ? 4 : null,
-    reason: null,
-    preferenceRank: state === "shortlisted" ? 2 : null,
-    deliveries: [],
-    statusToken: "tok-1",
+    holders: [{ ref: "self", name: null, self: true }],
+    campaign: { id: "camp", slug: FIXTURE_SLUG, title: "Co-found the village" }, // i18n-ok: test data
+    check: checkOffer(o, settings, table),
+    state: {
+      reason: null,
+      alternative: null,
+      waitlistPosition: state === "waitlisted" ? 4 : null,
+      submittedAt: "2026-12-01T10:00:00Z",
+      acceptedAt: state === "accepted" ? "2026-12-10T15:00:00Z" : null,
+      confirmedAt: null,
+      confirmWindowDays: settings.confirmWindowDays,
+      editable: state === "draft" || state === "submitted",
+    },
+    showName: false,
+    displayName: null,
+    agreement: null,
     ...over,
   };
 }
-
-export { offer as fixtureSeatOffer, EUR };

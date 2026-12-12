@@ -1,15 +1,18 @@
 // @vitest-environment jsdom
 /**
- * WHERE MY OFFER STANDS (MEMBER-7, MEMBER-8): the receipt, which choice a shortlisted person got, the confirmation
- * deadline from `confirmBy` in the village's zone with the agreement's version, only the acts `canMove` and
- * `canEditCore` open, the one withdrawal rule, and each delivery's state from `deliveryState`.
+ * WHERE MY OFFER STANDS (MEMBER-7, MEMBER-8): the answer in words, which choice a shortlisted person got, the stewards'
+ * reason and alternative, the confirmation deadline from `confirmBy` in the village's zone with the agreement's version
+ * (confirmed by its id and hash, as ENGINE takes it), only the acts `canMove` and `canEditCore` open, the one
+ * withdrawal rule, and each delivery's state from `deliveryState`.
+ *
+ * Driven through `fetch` of ENGINE's own answers (makerView, the campaign read, the agreement).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { confirmBy, deliveryState } from "@shared/crowdpool";
-import { fixtureOfferRead, ROLE_A } from "@/components/crowdpool/api.fixtures";
-import type { OfferRead } from "@/components/crowdpool/api";
+import { FIXTURE_AGREEMENT, FIXTURE_ZONE, ROLE_A, fixtureEngineCampaign, fixtureEngineOffer, fixtureSettings } from "@/components/crowdpool/api.fixtures";
+import type { EngineOffer } from "@/components/crowdpool/api";
 import { villageMoment, villageToday } from "@/components/crowdpool/format";
 
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
@@ -27,16 +30,23 @@ vi.mock("@/lib/gameApi", () => ({ authToken: () => null, useGameConfig: () => nu
 
 import CrowdpoolOfferStatus from "./CrowdpoolOfferStatus";
 
-let payload: OfferRead;
+let offer: EngineOffer;
 const posted: string[] = [];
+const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { "Content-Type": "application/json" } });
 beforeEach(() => {
   posted.length = 0;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
-      if ((init?.method ?? "GET") !== "GET") posted.push(`${init?.method} ${url} ${init?.body ?? ""}`);
-      const body = url.endsWith("/roles") ? { roles: [{ id: ROLE_A, title: "Garden lead", summary: null, band: null, commitmentMin: null }] } : payload;
-      return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+      if ((init?.method ?? "GET") !== "GET") {
+        posted.push(`${init?.method} ${url} ${init?.body ?? ""}`);
+        return json(offer);
+      }
+      if (url === "/api/crowdpool/offers/offer-1") return json(offer);
+      if (url === "/api/crowdpool/village/test-campaign") return json(fixtureEngineCampaign());
+      if (url === "/api/crowdpool/village/test-campaign/agreement") return json(FIXTURE_AGREEMENT);
+      if (url === "/api/crowdpool/village/test-campaign/roles") return json({ roles: [{ id: ROLE_A, title: "Garden lead", summary: null, band: null, commitmentMin: null }] });
+      return new Response("{}", { status: 404 });
     }),
   );
 });
@@ -46,8 +56,8 @@ afterEach(() => {
 });
 
 const q = (sel: string) => document.querySelector(sel) as HTMLElement | null;
-async function open(state: OfferRead["offer"]["state"], over: Partial<OfferRead> = {}) {
-  payload = fixtureOfferRead(state, over);
+async function open(state: EngineOffer["offer"]["state"], over: Partial<EngineOffer> = {}) {
+  offer = fixtureEngineOffer(state, over);
   render(<CrowdpoolOfferStatus />);
   await waitFor(() => expect(q("[data-offer-state]")).not.toBeNull());
 }
@@ -59,20 +69,29 @@ describe("the answers (research REC-27, REC-28)", () => {
   });
 
   it("a waitlisted offer gives its place in line and the stewards' reason", async () => {
-    await open("waitlisted", { reason: "Every lot in this category is held for now." });
+    const base = fixtureEngineOffer("waitlisted");
+    await open("waitlisted", { state: { ...base.state, reason: "Every lot in this category is held for now." } });
     expect(q("[data-waitlist-position]")?.textContent).toContain("number 4");
     expect(q("[data-reason]")?.textContent).toContain("Every lot in this category is held for now.");
+  });
+
+  it("a declined offer gives the reason and the one real alternative", async () => {
+    const base = fixtureEngineOffer("declined");
+    await open("declined", { state: { ...base.state, reason: "The lots are all held.", alternative: "A role on the garden team is open." } });
+    expect(q("[data-reason]")?.textContent).toContain("The lots are all held.");
+    expect(q("[data-alternative]")?.textContent).toContain("A role on the garden team is open.");
   });
 });
 
 describe("confirming (R12, Q20; research REC-30)", () => {
-  it("shows the deadline from confirmBy in the village's zone, the agreement version, and one button that sends it", async () => {
+  it("shows the deadline from confirmBy in the village's zone, the agreement version, and confirms by its id and hash", async () => {
     await open("accepted");
-    const deadline = confirmBy(new Date(payload.acceptedAt as string), payload.settings.confirmWindowDays) as Date;
-    expect(q("[data-confirm-by]")?.textContent).toBe(`Please confirm by ${villageMoment(deadline, payload.campaign.timezone)}, Lisbon time.`);
+    const { settings } = fixtureSettings();
+    const deadline = confirmBy(new Date(offer.state.acceptedAt as string), settings.confirmWindowDays) as Date;
+    expect(q("[data-confirm-by]")?.textContent).toBe(`Please confirm by ${villageMoment(deadline, FIXTURE_ZONE)}, Lisbon time.`);
     expect(q("[data-agreement-version]")?.textContent).toContain("version 3");
     fireEvent.click(q("[data-confirm-button]") as HTMLElement);
-    await waitFor(() => expect(posted).toContain('POST /api/crowdpool/offers/offer-1/confirm {"agreementVersion":"3"}'));
+    await waitFor(() => expect(posted).toContain('POST /api/crowdpool/offers/offer-1/confirm {"agreementId":"agr-3","agreementHash":"h-agr-3"}'));
   });
 });
 
@@ -92,11 +111,21 @@ describe("the acts open to the person (research REC-18, REC-26)", () => {
     expect(q("[data-withdraw]")).toBeNull();
     expect(q("[data-withdraw-rule]")?.textContent).toContain("After you confirm, a steward records a withdrawal with you");
   });
+
+  it("the name tick waits for a name, then sends it with the name (R15)", async () => {
+    await open("submitted");
+    const tick = q("[data-show-name] input") as HTMLInputElement;
+    expect(tick.checked).toBe(false);
+    expect(tick.disabled).toBe(true);
+    fireEvent.change(q("[data-display-name] input") as HTMLInputElement, { target: { value: "Wren" } });
+    fireEvent.click(tick);
+    await waitFor(() => expect(posted).toContain('PUT /api/crowdpool/offers/offer-1/show-name {"show":true,"displayName":"Wren"}'));
+  });
 });
 
 describe("delivery over years (research REC-34, REC-35)", () => {
   it("reads each delivery's state off deliveryState, and offers 'I've delivered this' only when due or behind", async () => {
-    const today = villageToday("Europe/Lisbon");
+    const today = villageToday(FIXTURE_ZONE);
     const past = new Date(Date.parse(`${today}T00:00:00Z`) - 60 * 86_400_000).toISOString().slice(0, 10);
     const future = new Date(Date.parse(`${today}T00:00:00Z`) + 60 * 86_400_000).toISOString().slice(0, 10);
     const deliveries = [
@@ -105,9 +134,9 @@ describe("delivery over years (research REC-34, REC-35)", () => {
       { id: "d3", partId: "c1", dueOn: past, saidDelivered: false, confirmed: true, paused: false },
     ];
     await open("delivering", { deliveries });
+    const { settings } = fixtureSettings();
     for (const d of deliveries) {
-      const want = deliveryState(d, today, payload.settings.behindAfterDays);
-      expect(q(`[data-delivery="${d.id}"]`)?.dataset.deliveryState, d.id).toBe(want);
+      expect(q(`[data-delivery="${d.id}"]`)?.dataset.deliveryState, d.id).toBe(deliveryState(d, today, settings.behindAfterDays));
     }
     expect(q('[data-delivery="d1"]')?.dataset.deliveryState).toBe("behind");
     expect(q('[data-delivery="d1"] button')).not.toBeNull();

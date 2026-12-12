@@ -112,7 +112,10 @@ export function CofounderPopup({ slug, text, investorUrl }: { slug: string; text
             {t({ message: "Before you start", context: "crowdpool co-founder pop-up: eyebrow" })}
           </p>
           <DialogTitle className="font-display text-2xl text-card-foreground">{own.heading}</DialogTitle>
-          <DialogDescription className="text-base leading-relaxed text-muted-foreground">{body}</DialogDescription>
+          <DialogDescription className="text-base leading-relaxed text-card-foreground" data-cofounder-lead="">
+            {own.lead}
+          </DialogDescription>
+          <p className="text-base leading-relaxed text-muted-foreground">{body}</p>
         </DialogHeader>
         <DoorPair>
           <button type="button" className={DOOR_FILLED} onClick={close} data-cofounder-continue="">

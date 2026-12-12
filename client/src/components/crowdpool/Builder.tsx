@@ -36,7 +36,7 @@ import CommitmentSlider from "@/components/roleCard/CommitmentSlider";
 import MicInput from "@/components/form/MicInput";
 import ValueCallout from "@/components/roleCard/ValueCallout";
 import { BTN_NOTICE, BTN_SECONDARY, CARD, EYEBROW, FIELD, H2, HINT, LABEL, LINK, NOTE, QUIET, TICK, TILE } from "@/components/journey/look";
-import type { CampaignRead, CrowdpoolRole, OfferDraft } from "./api";
+import type { CampaignRead, CrowdpoolRole, OfferDraft, RouteCode } from "./api";
 import { CofounderLine, DOOR_FILLED, DoorPair, InvestorDoor } from "./Cofounder";
 import { minorFromTyped, moneyMinor, typedFromMinor, villageDay, zonePlace } from "./format";
 import OfferSummary from "./OfferSummary";
@@ -61,7 +61,7 @@ import {
   unrankLot,
   updatePart,
 } from "./offerDraft";
-import { lotRuleWords, partKindWord, perWord, rankWord, refusalWords, seatKindWord, type RefusalFacts } from "./words";
+import { lotRuleWords, partKindWord, perWord, rankWord, refusalWords, routeCodeWords, seatKindWord, type RefusalFacts } from "./words";
 
 export type SaveState = "idle" | "saving" | "saved" | "failed";
 
@@ -76,6 +76,8 @@ export interface BuilderProps {
   sending: boolean;
   /** Codes the server refused the send with, worded by the same table. */
   serverRefusals: RefusalCode[];
+  /** ENGINE's own answer when it is not a refusal of the offer's rules (a closed campaign, a slow-down, ...). */
+  serverRoute: RouteCode | null;
 }
 
 /** The facts each refusal's sentence may name, formatted for the reader. */
@@ -148,7 +150,7 @@ function PlaceSection({ read, draft, onChange, check }: { read: CampaignRead; dr
   const ids = useId();
   const place = draft.place;
   const openLots = new Set(read.cash.perLot.map((l) => l.lotId));
-  const rule = lotRuleWords(i18n);
+  const rule = lotRuleWords(i18n, read.lotRule);
   const partner = place.kind === "none";
   return (
     <section className={CARD} aria-labelledby={`${ids}-h`} data-builder-place="">
@@ -705,7 +707,7 @@ function TotalPanel({ read, draft, check, onAddRole }: { read: CampaignRead; dra
 
 function SendSection({ props, check }: { props: BuilderProps; check: OfferCheck }) {
   const { t, i18n } = useLingui();
-  const { read, draft, onChange, onSend, sending, serverRefusals, roles } = props;
+  const { read, draft, onChange, onSend, sending, serverRefusals, serverRoute, roles } = props;
   const s = read.settings;
   const lockId = useId();
   const roleTitles = useMemo(() => Object.fromEntries(roles.map((r) => [r.id, r.title])), [roles]);
@@ -715,7 +717,7 @@ function SendSection({ props, check }: { props: BuilderProps; check: OfferCheck 
     : first
       ? i18n._(refusalWords(first.code, refusalFacts(check, read, null)).says)
       : null;
-  const close = villageDay(s.extendedTo ?? s.closesOn);
+  const close = villageDay(read.campaign.closesOn);
   return (
     <section className={CARD} aria-labelledby="cp-send-h" data-builder-send="">
       <h2 id="cp-send-h" className={H2}>{t({ message: "5. Check and send", context: "crowdpool builder: step heading" })}</h2>
@@ -734,6 +736,12 @@ function SendSection({ props, check }: { props: BuilderProps; check: OfferCheck 
         <input type="checkbox" className={`${TICK} mt-0.5`} checked={draft.showName} onChange={(e) => onChange({ ...draft, showName: e.target.checked })} />
         <span className={NOTE}>{t({ message: "Show my name on the public list of co-founders once I confirm. Amounts are never shown beside a name.", context: "crowdpool builder: the name tick, R15, starts unticked" })}</span>
       </label>
+      {draft.showName && (
+        <div className="mt-2 grid gap-1" data-display-name="">
+          <label htmlFor={`${lockId}-name`} className={LABEL}>{t({ message: "The name to show", context: "crowdpool builder: the public name, R15" })}</label>
+          <MicInput id={`${lockId}-name`} className={FIELD} maxLength={60} value={draft.displayName} onChange={(e) => onChange({ ...draft, displayName: e.target.value })} />
+        </div>
+      )}
 
       {/* The co-founder line again, above Send and outside anything folded (R29 item 8, research REC-24). */}
       <div className="mt-6 grid gap-3" data-at-send="">
@@ -747,6 +755,11 @@ function SendSection({ props, check }: { props: BuilderProps; check: OfferCheck 
         {lockedBy && !check.ok && (
           <p id={lockId} className={HINT} data-send-locked="">
             {t({ message: `Send opens once this is done: ${lockedBy}`, context: "crowdpool builder: why Send is locked, research REC-22" })}
+          </p>
+        )}
+        {serverRoute !== null && serverRoute !== "OFFER_REFUSED" && (
+          <p className={`${QUIET} text-foreground`} role="alert" data-server-route={serverRoute}>
+            {routeCodeWords(i18n, serverRoute)}
           </p>
         )}
         {serverRefusals.length > 0 && (

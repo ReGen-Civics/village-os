@@ -12,6 +12,7 @@
 import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import type { CeilingPeriod } from "@shared/roleCardSections";
+import { ROUTE_CODES, type RouteCode } from "./routeCodes";
 import type { CampaignMode, CampaignStatus, DeliveryState, OfferState, PartKind, RefusalCode, SeatKind } from "@shared/crowdpool";
 
 /** The figures a refusal's sentence may name, already formatted for the reader. */
@@ -219,16 +220,23 @@ export function campaignStatusWord(i18n: I18n, status: CampaignStatus): string {
 }
 
 /**
- * The co-founder line (R16, R28, R29 item 8), the platform's default; a village's own words replace it. Shown in the
- * pop-up when someone opens crowdpooling, on every crowdpool page, and again at Send.
+ * The co-founder line (R16, R28, R29 item 8). `body` is the disclaimer's platform default, the same words ENGINE sends
+ * when the village wrote none; a village's own words replace it. `lead` is R28's own point, that every co-founder
+ * gives time through a role, and it opens the pop-up whatever the disclaimer says. `atSend` repeats the line at Send.
  */
-export function cofounderLine(i18n: I18n): { heading: string; body: string; atSend: string } {
+export function cofounderLine(i18n: I18n): { heading: string; lead: string; body: string; atSend: string } {
   return {
     heading: i18n._(msg({ message: "This is for co-founders", context: "crowdpool co-founder pop-up: heading" })),
+    lead: i18n._(
+      msg({
+        message: "Co-founders bring value of every kind, and each one gives some of their own time through a role, so everyone helps make the village happen.",
+        context: "crowdpool co-founder pop-up: R28, a minimum of one's own time through a role",
+      }),
+    ),
     body: i18n._(
       msg({
-        message: "Crowdpooling is for people joining as co-founders, to help make the village happen. You bring all kinds of value, and every co-founder gives some of their own time through a role. If you want to invest, please use the investor route.",
-        context: "crowdpool co-founder line: the platform's default, R16 and R28",
+        message: "Crowdpooling is for people joining as co-founders, to help make the village happen. If you want to invest, please use the investor route.",
+        context: "crowdpool co-founder line: the platform's default, R16",
       }),
     ),
     atSend: i18n._(
@@ -240,15 +248,25 @@ export function cofounderLine(i18n: I18n): { heading: string; body: string; atSe
   };
 }
 
-/** The rule for who gets which lot, shown before the picker (R27, R29 item 2: first come, first served). */
-export function lotRuleWords(i18n: I18n): { rule: string; promise: string } {
+/**
+ * The rule for who gets which lot, shown before the picker (R27, R29 item 2): first come, first served by default; a
+ * village may give lots out by its stewards' published criteria instead (the campaign's `lotAssignment`).
+ */
+export function lotRuleWords(i18n: I18n, how: { rule: string; criteria: string | null } = { rule: "first-come", criteria: null }): { rule: string; promise: string } {
+  const criteria = how.criteria?.trim() ?? "";
+  const rule =
+    how.rule === "steward"
+      ? criteria
+        ? i18n._(msg({ message: `The stewards give out lots by the village's published criteria: ${criteria}`, context: "crowdpool offer: how lots are given out, by the stewards' criteria" }))
+        : i18n._(msg({ message: "The stewards give out lots by criteria the village publishes.", context: "crowdpool offer: how lots are given out, by the stewards, no criteria written yet" }))
+      : i18n._(
+          msg({
+            message: "Lots go first come, first served. When offers close, the earliest offer to reach its minimum gets its highest choice still free, then the next, and so on.",
+            context: "crowdpool offer: how lots are given out, before the lot picker",
+          }),
+        );
   return {
-    rule: i18n._(
-      msg({
-        message: "Lots go first come, first served. When offers close, the earliest offer to reach its minimum gets its highest choice still free, then the next, and so on.",
-        context: "crowdpool offer: how lots are given out, before the lot picker",
-      }),
-    ),
+    rule,
     promise: i18n._(
       msg({
         message: "Your choices are read in the order you rank them. They are wishes, and the lot you get is confirmed when the stewards shortlist your offer.",
@@ -256,6 +274,34 @@ export function lotRuleWords(i18n: I18n): { rule: string; promise: string } {
       }),
     ),
   };
+}
+
+/** ENGINE's own answers beside the contract's refusal codes, each a sentence with what to do. */
+export function routeCodeWords(i18n: I18n, code: RouteCode): string {
+  const words: Record<RouteCode, MessageDescriptor> = {
+    SIGN_IN_FIRST: msg({ message: "Come in through the Portal or sign in first, so the offer is yours.", context: "crowdpool: server answer, nobody known is asking" }),
+    NO_CAMPAIGN: msg({ message: "This campaign is not open here. Go back to the campaigns and choose one.", context: "crowdpool: server answer, no such campaign" }),
+    NOT_TAKING_OFFERS: msg({ message: "This campaign is not taking offers now. Your offer stays saved.", context: "crowdpool: server answer, offers closed" }),
+    NOT_YOURS: msg({ message: "This offer belongs to someone else.", context: "crowdpool: server answer, not the maker" }),
+    NO_OFFER: msg({ message: "We could not find this offer. The link may be wrong or out of date.", context: "crowdpool status: not found" }),
+    BAD_BODY: msg({ message: "Part of your offer could not be read. Check each part and try again.", context: "crowdpool: server answer, a malformed offer" }),
+    UNKNOWN_ROLE: msg({ message: "One of the roles you chose is no longer open. Choose another role.", context: "crowdpool: server answer, a role that is not listed" }),
+    NOT_EDITABLE: msg({ message: "This offer can no longer be changed here, because the stewards have shortlisted it.", context: "crowdpool: server answer, past editing" }),
+    OFFER_REFUSED: msg({ message: "The offer does not meet every rule yet. The sentences above say what to change.", context: "crowdpool: server answer, checkOffer refused" }),
+    NOT_A_MOVE: msg({ message: "That step is not open for this offer now. Reload to see where it stands.", context: "crowdpool: server answer, a move that is not allowed" }),
+    TOO_MANY_OFFERS: msg({ message: "You already have as many live offers here as one person may keep. Withdraw one to make another.", context: "crowdpool: server answer, too many live offers" }),
+    SLOW_DOWN: msg({ message: "That was a lot at once. Wait a minute and try again.", context: "crowdpool: server answer, rate limited" }),
+    NO_AGREEMENT: msg({ message: "The village has not published its co-founder agreement yet, so confirming waits for it.", context: "crowdpool: server answer, no agreement" }),
+    AGREEMENT_CHANGED: msg({ message: "The co-founder agreement changed since this page opened. Reload to read the new version, then confirm.", context: "crowdpool: server answer, the agreement changed" }),
+    WINDOW_PASSED: msg({ message: "The time to confirm has passed, so the place goes to the next person on the waitlist.", context: "crowdpool: server answer, confirm window passed" }),
+    NAME_NOT_PUBLISHABLE: msg({ message: "That name cannot be shown publicly. Try a shorter name with letters and spaces.", context: "crowdpool: server answer, a name that cannot be published" }),
+  };
+  return i18n._(words[code]);
+}
+
+/** The route code in a server answer, when it is one of ENGINE's. */
+export function routeCodeOf(error: unknown): RouteCode | null {
+  return typeof error === "string" && (ROUTE_CODES as readonly string[]).includes(error) ? (error as RouteCode) : null;
 }
 
 /**

@@ -20,7 +20,8 @@ import BreathingLoader from "@/components/natural/BreathingLoader";
 import { useModule, useModules } from "@/modules/ModuleProvider";
 import { useAutosave, type SaveResult } from "@/components/roleProposal/useAutosave";
 import { EYEBROW, H1, LEDE, LINK, LINK_DOOR, NOTE, WORLD } from "@/components/journey/look";
-import { crowdpoolApi, type CampaignRead, type CrowdpoolRole, type OfferDraft } from "@/components/crowdpool/api";
+import { crowdpoolApi, type CampaignRead, type CrowdpoolRole, type OfferDraft, type RouteCode } from "@/components/crowdpool/api";
+import { routeCodeOf, routeCodeWords } from "@/components/crowdpool/words";
 import Builder from "@/components/crowdpool/Builder";
 import { draftPointerKey, emptyDraft } from "@/components/crowdpool/offerDraft";
 
@@ -42,7 +43,7 @@ function writePointer(slug: string, id: string | null) {
 }
 
 export default function CrowdpoolOffer() {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const [, params] = useRoute("/crowdpool/:slug/offer");
   const slug = params?.slug ?? "";
   const [, navigate] = useLocation();
@@ -56,6 +57,7 @@ export default function CrowdpoolOffer() {
   const [attempt, setAttempt] = useState(0);
   const [sending, setSending] = useState(false);
   const [serverRefusals, setServerRefusals] = useState<RefusalCode[]>([]);
+  const [serverRoute, setServerRoute] = useState<RouteCode | null>(null);
   const idRef = useRef<string | null>(null);
   const draftRef = useRef<OfferDraft | null>(null);
 
@@ -80,11 +82,21 @@ export default function CrowdpoolOffer() {
         if (o.ok && canEditCore(o.data.offer.state)) {
           idRef.current = pointer;
           const { seatKind, holders, place, parts } = o.data.offer;
-          start = { seatKind, holders, place, parts, holderLabels: o.data.draft.holderLabels, showName: o.data.draft.showName };
+          start = { seatKind, holders, place, parts, ...o.data.draft };
         } else if (o.ok) {
           setSentAlready(pointer);
         } else if (o.status === 404) {
           writePointer(slug, null);
+        }
+      } else {
+        // No pointer in this browser: the server knows the reader's own offers here (ENGINE's /mine).
+        const own = (await crowdpoolApi.mine(slug)).find((r) => r.ok && canEditCore(r.data.state));
+        if (!live) return;
+        if (own && own.ok) {
+          idRef.current = own.data.id;
+          writePointer(slug, own.data.id);
+          const { id: _id, state: _state, ...d } = own.data;
+          start = d;
         }
       }
       draftRef.current = start;
@@ -99,13 +111,13 @@ export default function CrowdpoolOffer() {
     const d = draftRef.current;
     if (!d) return { ok: true };
     const r = idRef.current ? await crowdpoolApi.saveOffer(idRef.current, d) : await crowdpoolApi.createOffer(slug, d);
-    if (!r.ok) return { ok: false, error: r.refusal?.error ?? "" };
+    if (!r.ok) return { ok: false, error: routeCodeOf(r.refusal?.error) ? routeCodeWords(i18n, routeCodeOf(r.refusal?.error)!) : "" };
     if (!idRef.current) {
       idRef.current = r.data.id;
       writePointer(slug, r.data.id);
     }
     return { ok: true };
-  }, [slug]);
+  }, [slug, i18n]);
 
   // One group: the whole offer is saved together. `useAutosave` keeps the role proposals' four groups; this page
   // borrows one of their names and sends the whole draft whichever it is.
@@ -115,6 +127,7 @@ export default function CrowdpoolOffer() {
     draftRef.current = d;
     setDraft(d);
     setServerRefusals([]);
+    setServerRoute(null);
     autosave.touch("settings");
   };
 
@@ -127,10 +140,20 @@ export default function CrowdpoolOffer() {
       if (!saved || !idRef.current) return;
       const r = await crowdpoolApi.submitOffer(idRef.current);
       if (r.ok) {
+        const d = draftRef.current;
+        // The name tick is its own act on the server (R15): sent once the offer is, with the name to show.
+        if (d && d.showName && d.displayName.trim()) await crowdpoolApi.showName(r.data.id, true, d.displayName.trim());
+        // The private link's token is handed back once: kept for this tab so the receipt can show it (REC-25).
+        try {
+          if (r.data.statusToken) window.sessionStorage.setItem(`crowdpool-status:${r.data.id}`, r.data.statusToken);
+        } catch {
+          /* the receipt email carries the link all the same */
+        }
         navigate(`/crowdpool/offer/${encodeURIComponent(r.data.id)}?sent=1`);
         return;
       }
       setServerRefusals(r.refusal?.codes ?? []);
+      setServerRoute(routeCodeOf(r.refusal?.error));
     } finally {
       setSending(false);
     }
@@ -182,6 +205,7 @@ export default function CrowdpoolOffer() {
               onSend={() => void onSend()}
               sending={sending}
               serverRefusals={serverRefusals}
+              serverRoute={serverRoute}
             />
           )}
         </div>

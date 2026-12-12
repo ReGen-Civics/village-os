@@ -6,8 +6,8 @@
 import { PREFERRED_LOTS_MAX, type AppraisedKind, type CampaignSettings, type CashPart, type GoodsPart, type OfferPart, type OfferPlace, type RolePart } from "@shared/crowdpool";
 import type { CrowdpoolRole, OfferDraft } from "./api";
 
-/** The maker's own holder ref on every offer. Household and organisation members get `h2`, `h3`... */
-export const MAKER_REF = "h1";
+/** The maker's own holder ref on every offer, as ENGINE reads it (`self`). Household and organisation members get `h2`, `h3`... */
+export const MAKER_REF = "self";
 
 let seq = 0;
 /** A part or holder id unique within this page. */
@@ -18,7 +18,7 @@ export function localId(prefix: string): string {
 
 export function emptyDraft(settings: Pick<CampaignSettings, "mode">): OfferDraft {
   const place: OfferPlace = settings.mode === "lots" ? { kind: "lot", categoryId: "", preferredLotIds: [], assignedLotId: null } : { kind: "seat" };
-  return { seatKind: "person", holders: [{ ref: MAKER_REF }], place, parts: [], holderLabels: {}, showName: false };
+  return { seatKind: "person", holders: [{ ref: MAKER_REF }], place, parts: [], holderLabels: {}, showName: false, displayName: "" };
 }
 
 /** Whether the person has chosen a lot category yet. Until then the builder asks for one before anything else. */
@@ -79,7 +79,7 @@ export function setSeatKind(d: OfferDraft, seatKind: OfferDraft["seatKind"]): Of
 }
 
 export function addHolder(d: OfferDraft, label: string): OfferDraft {
-  let n = d.holders.length + 1;
+  let n = 2;
   while (d.holders.some((h) => h.ref === `h${n}`)) n += 1;
   const ref = `h${n}`;
   return { ...d, holders: [...d.holders, { ref }], holderLabels: { ...d.holderLabels, [ref]: label } };

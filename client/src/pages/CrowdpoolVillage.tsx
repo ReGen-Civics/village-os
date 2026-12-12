@@ -24,7 +24,6 @@ import { crowdpoolApi, type CampaignRead } from "@/components/crowdpool/api";
 import { CofounderLine, CofounderPopup } from "@/components/crowdpool/Cofounder";
 import { AskPanel, CashLine, LotTable, NeedsList, TallyPanel } from "@/components/crowdpool/CampaignPieces";
 import { campaignStatusWord } from "@/components/crowdpool/words";
-import { draftPointerKey } from "@/components/crowdpool/offerDraft";
 import { villageMoment, zonePlace } from "@/components/crowdpool/format";
 
 export default function CrowdpoolVillage() {
@@ -36,14 +35,22 @@ export default function CrowdpoolVillage() {
   const [read, setRead] = useState<CampaignRead | null>(null);
   const [failed, setFailed] = useState<"missing" | "error" | null>(null);
   const [attempt, setAttempt] = useState(0);
-  // The offer this browser made here, if any (the builder keeps the pointer, research REC-19).
-  const mine = (() => {
-    try {
-      return slug ? window.localStorage.getItem(draftPointerKey(slug)) : null;
-    } catch {
-      return null;
-    }
-  })();
+  // The reader's own live offer here, if any (ENGINE's /mine), so they can find it again (research REC-19).
+  const [mine, setMine] = useState<string | null>(null);
+  useEffect(() => {
+    if (!crowdpool || !slug) return;
+    let live = true;
+    crowdpoolApi
+      .mine(slug)
+      .then((list) => {
+        const own = list.find((r) => r.ok && !["withdrawn", "declined", "lapsed"].includes(r.data.state));
+        if (live && own && own.ok) setMine(own.data.id);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [crowdpool?.id, slug]);
 
   useEffect(() => {
     if (!crowdpool || !slug) return;
@@ -111,7 +118,7 @@ export default function CrowdpoolVillage() {
               <CashLine settings={read.settings} cash={read.cash} />
               <TallyPanel read={read} />
               <LotTable read={read} />
-              <NeedsList needs={read.needs} fill={read.needFill} currency={read.settings.currency} />
+              <NeedsList needs={read.needs} basis={read.cash.basis} currency={read.settings.currency} />
 
               {read.campaign.lastUpdateAt && (
                 <p className={HINT} data-last-update="">

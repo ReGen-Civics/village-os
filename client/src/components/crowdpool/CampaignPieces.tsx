@@ -16,9 +16,9 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import type { I18n, MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
-import { effectiveTargets, lotMinimumMinor, type CampaignSettings, type NeedFill, type CampaignNeed, type OpenPlaceCash, type PublicTally } from "@shared/crowdpool";
+import { effectiveTargets, lotMinimumMinor, type CampaignSettings, type PublicBasis, type PublicTally } from "@shared/crowdpool";
 import { CARD, CARD_FEATURED, EYEBROW, H2, HINT, LINK, NOTE, QUIET, STATEMENT, TILE } from "@/components/journey/look";
-import type { CampaignRead } from "./api";
+import type { CampaignRead, CashView, NeedView } from "./api";
 import { DOOR_FILLED, DoorPair, InvestorDoor } from "./Cofounder";
 import { moneyMinor, villageDay, villageMoment, zonePlace } from "./format";
 
@@ -29,9 +29,9 @@ export function AskPanel({ read, href }: { read: CampaignRead; href: string }) {
   const { settings: s, campaign } = read;
   const cur = s.currency;
   const zone = zonePlace(campaign.timezone);
-  const close = villageDay(s.closesOn);
-  const extended = villageDay(s.extendedTo);
-  const takesOffers = campaign.status === "open";
+  const close = villageDay(campaign.closesOn);
+  const extended = campaign.extendedTo !== null;
+  const takesOffers = campaign.takesOffers;
   return (
     <section className={CARD_FEATURED} aria-labelledby="cp-ask-heading" data-ask-panel="">
       <p className={EYEBROW}>{t({ message: "The ask", context: "crowdpool campaign: eyebrow over the ask panel" })}</p>
@@ -63,9 +63,10 @@ export function AskPanel({ read, href }: { read: CampaignRead; href: string }) {
         </li>
         <li data-ask-close="">
           {close
-            ? t({ message: `Offers close on ${close}, ${zone} time.`, context: "crowdpool campaign: the close date with the village's zone" })
+            ? extended
+              ? t({ message: `Offers close on ${close}, ${zone} time, after the one extension.`, context: "crowdpool campaign: the extended close date with the village's zone, Q22" })
+              : t({ message: `Offers close on ${close}, ${zone} time.`, context: "crowdpool campaign: the close date with the village's zone" })
             : t({ message: "The village has not set a closing date yet.", context: "crowdpool campaign: no close date" })}
-          {extended && ` ${t({ message: `Extended once, to ${extended}.`, context: "crowdpool campaign: the one announced extension" })}`}
         </li>
       </ul>
 
@@ -229,10 +230,16 @@ export function LotTable({ read }: { read: CampaignRead }) {
   const { t } = useLingui();
   const listId = useId();
   const [open, setOpen] = useState(false);
-  const { settings: s, cash, tally } = read;
+  const { settings: s, cash, tally, lotStates } = read;
   if (s.mode !== "lots") return null;
   const cur = s.currency;
-  const openIds = new Set(cash.perLot.map((l) => l.lotId));
+  // A lot's state in words, never colour alone (REC-09): open, held for someone on the shortlist, or confirmed.
+  const stateWord = (state: "shortlisted" | "confirmed" | null) =>
+    state === "confirmed"
+      ? t({ message: "Confirmed", context: "crowdpool lot state: a co-founder confirmed it" })
+      : state === "shortlisted"
+        ? t({ message: "Held for someone", context: "crowdpool lot state: a shortlisted offer holds it" })
+        : t({ message: "Open", context: "crowdpool lot state: nobody holds it" });
   return (
     <section className={CARD} aria-labelledby="cp-lots-heading" data-lot-table="">
       <h2 id="cp-lots-heading" className={H2}>
@@ -241,9 +248,9 @@ export function LotTable({ read }: { read: CampaignRead }) {
       <ul className="mt-4 grid gap-3 sm:grid-cols-2">
         {s.categories.map((c) => {
           const lots = s.lots.filter((l) => l.categoryId === c.id);
-          const openHere = cash.perLot.filter((l) => l.categoryId === c.id);
+          const openHere = lots.filter((l) => (lotStates[l.id] ?? null) === null).length;
           const confirmedHere = tally.confirmed.placesByCategory[c.id] ?? 0;
-          const share = openHere.find((l) => l.minimumMinor === c.minimumMinor) ?? openHere[0] ?? null;
+          const share = cash.perLot.find((l) => l.categoryId === c.id && l.minimumMinor === c.minimumMinor) ?? cash.perLot.find((l) => l.categoryId === c.id) ?? null;
           return (
             <li key={c.id} className={TILE} data-lot-category={c.id}>
               <div className="flex items-baseline justify-between gap-3">
@@ -251,7 +258,7 @@ export function LotTable({ read }: { read: CampaignRead }) {
                 <p className="font-display text-lg text-notice">{moneyMinor(c.minimumMinor, cur)}</p>
               </div>
               <p className="mt-1 text-sm text-foreground" data-lot-counts="">
-                {t({ message: `${plural(lots.length, { one: "# lot", other: "# lots" })}: ${openHere.length} open, ${confirmedHere} confirmed`, context: "crowdpool lot table: lots in a category, open and confirmed" })}
+                {t({ message: `${plural(lots.length, { one: "# lot", other: "# lots" })}: ${openHere} open, ${confirmedHere} confirmed`, context: "crowdpool lot table: lots in a category, open and confirmed" })}
               </p>
               {share && (
                 <p className={`${HINT} mt-1`} data-lot-cash-share="">
@@ -269,14 +276,14 @@ export function LotTable({ read }: { read: CampaignRead }) {
       {open && (
         <ul id={listId} className="mt-2 grid gap-1" data-lot-list="">
           {s.lots.map((l) => {
-            const isOpen = openIds.has(l.id);
+            const state = lotStates[l.id] ?? null;
             const own = l.minimumMinor !== null ? lotMinimumMinor(l, s.categories) : null;
             const share = cash.perLot.find((p) => p.lotId === l.id);
             return (
-              <li key={l.id} className={`${QUIET} flex flex-wrap items-baseline justify-between gap-2`} data-lot={l.id} data-lot-state={isOpen ? "open" : "taken"}>
+              <li key={l.id} className={`${QUIET} flex flex-wrap items-baseline justify-between gap-2`} data-lot={l.id} data-lot-state={state ?? "open"}>
                 <span className="font-medium text-foreground">{l.label}</span>
                 <span className="text-sm text-muted-foreground">
-                  {isOpen ? t({ message: "Open", context: "crowdpool lot state: nobody holds it" }) : t({ message: "Taken", context: "crowdpool lot state: an offer holds it" })}
+                  {stateWord(state)}
                   {own !== null && ` · ${t({ message: `its own minimum ${moneyMinor(own, cur)}`, context: "crowdpool lot: a lot priced apart from its category, R9" })}`}
                   {share && ` · ${t({ message: `cash share ${moneyMinor(share.shareMinor, cur)}`, context: "crowdpool lot: this open lot's share of the cash still needed" })}`}
                 </span>
@@ -291,7 +298,7 @@ export function LotTable({ read }: { read: CampaignRead }) {
 
 // ── The cash line (R2, C6; research REC-10, REC-23) ──────────────────────────
 
-export function CashLine({ settings: s, cash }: { settings: CampaignSettings; cash: OpenPlaceCash }) {
+export function CashLine({ settings: s, cash }: { settings: CampaignSettings; cash: CashView }) {
   const { t } = useLingui();
   const howId = useId();
   const [how, setHow] = useState(false);
@@ -313,8 +320,8 @@ export function CashLine({ settings: s, cash }: { settings: CampaignSettings; ca
       <div className={QUIET} data-cash-line="seats">
         <p className={NOTE}>
           {cash.perSeatMinor !== null
-            ? t({ message: `The village still needs ${moneyMinor(cash.cashStillNeededMinor, cur)} in cash, about ${moneyMinor(cash.perSeatMinor, cur)} for each open place. Offers that bring at least that much cash are more likely to be accepted.`, context: "crowdpool cash line: by places, research section 13" })
-            : t({ message: `The village still needs ${moneyMinor(cash.cashStillNeededMinor, cur)} in cash.`, context: "crowdpool cash line: by places, no open place" })}{" "}
+            ? t({ message: `Each open place carries about ${moneyMinor(cash.perSeatMinor, cur)} of the cash the village still needs. Offers that bring at least that much cash are more likely to be accepted.`, context: "crowdpool cash line: by places, research section 13" })
+            : t({ message: "Offers that bring cash are welcome beside the role every co-founder takes.", context: "crowdpool cash line: by places, no open place" })}{" "}
           {love}
         </p>
       </div>
@@ -326,7 +333,9 @@ export function CashLine({ settings: s, cash }: { settings: CampaignSettings; ca
   return (
     <div className={QUIET} data-cash-line="lots">
       <p className={NOTE}>
-        {t({ message: `The village still needs ${moneyMinor(cash.cashStillNeededMinor, cur)} in cash. Each open lot carries a share of it, and offers that bring at least their lot's share are more likely to be accepted.`, context: "crowdpool cash line: by lots, research section 13" })}{" "}
+        {cash.cashStillNeededMinor !== null
+          ? t({ message: `The village still needs ${moneyMinor(cash.cashStillNeededMinor, cur)} in cash. Each open lot carries a share of it, and offers that bring at least their lot's share are more likely to be accepted.`, context: "crowdpool cash line: by lots, research section 13" })
+          : t({ message: "Each open lot carries a share of the cash the village still needs, and offers that bring at least their lot's share are more likely to be accepted.", context: "crowdpool cash line: by lots, without the public total (S7)" })}{" "}
         {love}
       </p>
       <button type="button" className={`mt-2 inline-flex min-h-11 items-center gap-2 ${LINK}`} aria-expanded={how} aria-controls={howId} onClick={() => setHow((o) => !o)} data-cash-how="">
@@ -351,12 +360,11 @@ export function CashLine({ settings: s, cash }: { settings: CampaignSettings; ca
   );
 }
 
-// ── What each need still lacks (research REC-11, REC-12) ─────────────────────
+// ── What each need has so far (research REC-11, REC-12) ──────────────────────
 
-export function NeedsList({ needs, fill, currency }: { needs: CampaignNeed[]; fill: NeedFill[]; currency: string }) {
+export function NeedsList({ needs, basis, currency }: { needs: NeedView[]; basis: PublicBasis; currency: string }) {
   const { t } = useLingui();
   if (needs.length === 0) return null;
-  const byId = new Map(fill.map((f) => [f.needId, f]));
   return (
     <section className={CARD} aria-labelledby="cp-needs-heading" data-needs="">
       <h2 id="cp-needs-heading" className={H2}>
@@ -364,16 +372,15 @@ export function NeedsList({ needs, fill, currency }: { needs: CampaignNeed[]; fi
       </h2>
       <ul className="mt-4 grid gap-2">
         {needs.map((n) => {
-          const f = byId.get(n.id);
-          const lacking = f ? f.lacking : n.wanted;
           const amount = (x: number) => (n.kind === "cash" ? moneyMinor(x, currency) : String(x));
+          const have = basis === "confirmed" ? n.confirmed : n.shortlisted;
           return (
-            <li key={n.id} className={`${QUIET} flex flex-wrap items-baseline justify-between gap-2`} data-need={n.id}>
+            <li key={n.id} className={`${QUIET} flex flex-wrap items-baseline justify-between gap-2`} data-need={n.id} data-need-have={have}>
               <span className="font-medium text-foreground">{n.label}</span>
-              <span className="text-sm text-muted-foreground" data-need-lacking={lacking}>
-                {lacking === 0
-                  ? t({ message: "Met", context: "crowdpool need: nothing still needed" })
-                  : t({ message: `${amount(lacking)} of ${amount(n.wanted)} still needed`, context: "crowdpool need: how much is still needed" })}
+              <span className="text-sm text-muted-foreground">
+                {basis === "confirmed"
+                  ? t({ message: `${amount(have)} of ${amount(n.wanted)} confirmed`, context: "crowdpool need: how much is confirmed against what is wanted" })
+                  : t({ message: `${amount(have)} of ${amount(n.wanted)} shortlisted`, context: "crowdpool need: how much is shortlisted against what is wanted" })}
               </span>
             </li>
           );

@@ -130,3 +130,49 @@ describe("formats", () => {
     expect(villageToday("Pacific/Pago_Pago", new Date("2026-12-12T08:00:00Z"))).toBe("2026-12-11");
   });
 });
+
+describe("the adapter to ENGINE's routes (api.ts)", () => {
+  it("checkOffer on the settings rebuilt from the read answers exactly as on the village's own settings", async () => {
+    const { checkOffer, settingsProblems } = await import("@shared/crowdpool");
+    const { settingsFromRead } = await import("./api");
+    const { fixtureEngineCampaign, fixtureSettings, fixtureOffers } = await import("./api.fixtures");
+    const { role: r, cash: c, goods: g, offer: seatOffer, lotOffer: lo } = await import("@shared/crowdpool/__fixtures__/campaign");
+    for (const seats of [false, true]) {
+      const real = fixtureSettings({ seats });
+      const rebuilt = settingsFromRead(fixtureEngineCampaign({ seats }));
+      expect(settingsProblems(rebuilt), `seats=${seats}`).toEqual([]);
+      const bodies = seats
+        ? [seatOffer([r({ years: 1, commitmentPct: 30 })]), seatOffer([c(60_000)]), seatOffer([r({ years: 9 }), g(10_000)]), seatOffer([r(), c(10_000)])]
+        : [
+            ...fixtureOffers(),
+            lo([r({ years: 1, commitmentPct: 30 })], CAT_A, null),
+            lo([c(90_000)], "cat-b", null),
+            lo([r(), c(5_000)], CAT_A, "a3"),
+            lo([r({ years: 5, commitmentPct: 100 })], CAT_A, null, { place: { kind: "lot", categoryId: CAT_A, preferredLotIds: ["a1", "a2", "a3", "b1"], assignedLotId: null } }),
+          ];
+      for (const o of bodies) {
+        const want = checkOffer(o, real.settings, real.table);
+        const got = checkOffer(o, rebuilt, real.table);
+        expect({ ok: got.ok, codes: got.refusals.map((x) => x.code), gap: got.gapMinor, need: got.needValueMinor, value: got.valueMinor }, o.id).toEqual({
+          ok: want.ok,
+          codes: want.refusals.map((x) => x.code),
+          gap: want.gapMinor,
+          need: want.needValueMinor,
+          value: want.valueMinor,
+        });
+      }
+    }
+  });
+
+  it("reads a blank disclaimer as the platform's words, and the preference a lot was given", async () => {
+    const { toCampaignRead, preferenceRankOf, offerBody } = await import("./api");
+    const { fixtureEngineCampaign } = await import("./api.fixtures");
+    const raw = fixtureEngineCampaign();
+    expect(toCampaignRead({ ...raw, disclaimer: { text: "  ", investorUrl: null } }, "UTC").campaign.disclaimer.text).toBeNull();
+    expect(toCampaignRead({ ...raw, timezone: undefined }, "Pacific/Auckland").campaign.timezone).toBe("Pacific/Auckland");
+    expect(preferenceRankOf({ kind: "lot", categoryId: CAT_A, preferredLotIds: ["a1", "a2"], assignedLotId: "a2" })).toBe(2);
+    expect(preferenceRankOf({ kind: "lot", categoryId: CAT_A, preferredLotIds: ["a1"], assignedLotId: "a3" })).toBeNull();
+    const d = addHolder(setSeatKind(emptyDraft(lots), "household"), "Sam");
+    expect(offerBody(d).holders).toEqual([{ ref: "self", name: null }, { ref: "h2", name: "Sam" }]);
+  });
+});

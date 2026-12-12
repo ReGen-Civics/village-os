@@ -32,7 +32,7 @@ let last: OfferDraft | null = null;
 function Harness({ read, start }: { read: CampaignRead; start?: OfferDraft }) {
   const [draft, setDraft] = useState<OfferDraft>(start ?? emptyDraft(read.settings));
   last = draft;
-  return <Builder read={read} roles={FIXTURE_ROLES} draft={draft} onChange={setDraft} saveState="idle" onRetrySave={() => undefined} onSend={() => undefined} sending={false} serverRefusals={[]} />;
+  return <Builder read={read} roles={FIXTURE_ROLES} draft={draft} onChange={setDraft} saveState="idle" onRetrySave={() => undefined} onSend={() => undefined} sending={false} serverRefusals={[]} serverRoute={null} />;
 }
 
 const q = (sel: string) => document.querySelector(sel) as HTMLElement | null;
@@ -169,7 +169,7 @@ describe("a household (R9, research REC-17)", () => {
     expect(q('[data-refusal="NO_ROLE"]')).not.toBeNull();
     expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(q("[data-add-role]") as HTMLElement);
-    expect(qa("[data-member-subtotal]").map((e) => e.dataset.memberSubtotal)).toEqual(["h1", "h2"]);
+    expect(qa("[data-member-subtotal]").map((e) => e.dataset.memberSubtotal)).toEqual(["self", "h2"]);
     expect(q('[data-refusal="NO_ROLE"]')).toBeNull();
   });
 });

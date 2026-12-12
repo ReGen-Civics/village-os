@@ -1,16 +1,18 @@
 // @vitest-environment jsdom
 /**
  * SAVE TO FINISH LATER (MEMBER-6, research REC-19): an offer in progress saves itself through the role proposals'
- * `useAutosave`, and closing the page halfway and coming back restores every part. And Send flushes the last change,
- * submits, and opens the status page; a refusal from the server comes back as the same sentences.
+ * `useAutosave`, and closing the page halfway and coming back restores every part. Send flushes the last change,
+ * submits, sends the name tick when it is ticked, and opens the status page; a refusal from the server comes back in
+ * the builder's own sentences.
  *
- * The server here is an in-memory stand-in that answers in api.ts's shapes.
+ * The server here is an in-memory stand-in answering exactly as lane ENGINE's routes do (bodies with `self` and holder
+ * names in, `makerView` out, `{ error, codes }` on a refusal).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { fixtureCampaign, FIXTURE_ROLES, fixtureOfferRead, CAT_A } from "@/components/crowdpool/api.fixtures";
-import type { OfferDraft } from "@/components/crowdpool/api";
+import { checkOffer, type Offer } from "@shared/crowdpool";
+import { CAT_A, FIXTURE_ROLES, fixtureEngineCampaign, fixtureEngineOffer, fixtureSettings } from "@/components/crowdpool/api.fixtures";
 import { AUTOSAVE } from "@/components/roleProposal/useAutosave";
 
 const navigate = vi.fn();
@@ -30,43 +32,72 @@ vi.mock("@/components/roleCard/ValueCallout", () => ({ default: () => null }));
 
 import CrowdpoolOffer from "./CrowdpoolOffer";
 
-/** The stand-in server: one stored draft, and what the last submit answered. */
-let stored: { id: string; draft: OfferDraft } | null = null;
-let submitAnswer: { status: number; body: unknown } = { status: 200, body: { id: "o-9", state: "submitted", statusToken: "tok" } };
+/** The stand-in server: one stored body and its state, and what the next submit answers. */
+interface Body {
+  seatKind: Offer["seatKind"];
+  holders: Array<{ ref: string; name: string | null }>;
+  place: Offer["place"];
+  parts: Offer["parts"];
+}
+let stored: { body: Body; state: Offer["state"] } | null = null;
+let submitAnswer: { status: number; body: unknown } | null = null;
+let shown: unknown = null;
 const calls: string[] = [];
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
+/** ENGINE's makerView of the stored body, its check run by the contract on the village's settings. */
+function view(statusToken?: string) {
+  const { settings, table } = fixtureSettings();
+  const base = fixtureEngineOffer("draft");
+  const b = stored!.body;
+  const offer: Offer = { ...base.offer, id: "o-9", state: stored!.state, seatKind: b.seatKind, holders: b.holders.map((h) => ({ ref: h.ref })), place: b.place, parts: b.parts };
+  return {
+    ...base,
+    offer,
+    holders: b.holders.map((h) => ({ ref: h.ref, name: h.name, self: h.ref === "self" })),
+    check: checkOffer(offer, settings, table),
+    ...(statusToken ? { statusToken } : {}),
+  };
+}
 
 beforeEach(() => {
   AUTOSAVE.delayMs = 0;
   stored = null;
+  submitAnswer = null;
+  shown = null;
   calls.length = 0;
   navigate.mockReset();
   window.localStorage.clear();
+  window.sessionStorage.clear();
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? "GET";
       calls.push(`${method} ${url}`);
-      if (url === "/api/crowdpool/village/test-campaign") return json(fixtureCampaign());
+      if (url === "/api/crowdpool/village/test-campaign") return json(fixtureEngineCampaign());
       if (url === "/api/crowdpool/village/test-campaign/roles") return json({ roles: FIXTURE_ROLES });
+      if (url === "/api/crowdpool/village/test-campaign/mine") return json({ offers: stored ? [view()] : [] });
       if (url === "/api/crowdpool/village/test-campaign/offers" && method === "POST") {
-        stored = { id: "o-9", draft: JSON.parse(String(init?.body)) };
-        return json({ id: "o-9", state: "draft" });
+        stored = { body: JSON.parse(String(init?.body)), state: "draft" };
+        return json(view(), 201);
       }
       if (url === "/api/crowdpool/offers/o-9" && method === "PUT") {
-        stored = { id: "o-9", draft: JSON.parse(String(init?.body)) };
-        return json({ id: "o-9", state: "draft" });
+        stored = { body: JSON.parse(String(init?.body)), state: stored?.state ?? "draft" };
+        return json(view());
       }
-      if (url === "/api/crowdpool/offers/o-9" && method === "GET" && stored) {
-        const base = fixtureOfferRead("draft");
-        const d = stored.draft;
-        return json({ ...base, offer: { ...base.offer, id: "o-9", state: "draft", seatKind: d.seatKind, holders: d.holders, place: d.place, parts: d.parts }, draft: { holderLabels: d.holderLabels, showName: d.showName } });
+      if (url === "/api/crowdpool/offers/o-9" && method === "GET" && stored) return json(view());
+      if (url === "/api/crowdpool/offers/o-9/submit") {
+        if (submitAnswer) return json(submitAnswer.body, submitAnswer.status);
+        stored!.state = "submitted";
+        return json(view("tok-abcdefghijklmnopqrstuvwxyz"));
       }
-      if (url === "/api/crowdpool/offers/o-9/submit") return json(submitAnswer.body, submitAnswer.status);
-      return json({ error: "not found" }, 404);
+      if (url === "/api/crowdpool/offers/o-9/show-name") {
+        shown = JSON.parse(String(init?.body));
+        return json(view());
+      }
+      return json({ error: "NO_OFFER" }, 404);
     }),
   );
 });
@@ -88,10 +119,11 @@ async function build(years = "4") {
 }
 
 describe("save to finish later (research REC-19)", () => {
-  it("saves as the person builds, and a return restores every part", async () => {
+  it("saves as the person builds, in ENGINE's body, and a return restores every part", async () => {
     await build();
     expect(calls).toContain("POST /api/crowdpool/village/test-campaign/offers");
-    expect(stored?.draft.parts).toHaveLength(1);
+    expect(stored?.body.holders).toEqual([{ ref: "self", name: null }]);
+    expect(stored?.body.parts).toHaveLength(1);
     cleanup();
 
     render(<CrowdpoolOffer />);
@@ -101,23 +133,51 @@ describe("save to finish later (research REC-19)", () => {
     expect((q("[data-role-years]") as HTMLSelectElement).value).toBe("4");
     expect(calls.filter((c) => c === "POST /api/crowdpool/village/test-campaign/offers")).toHaveLength(1);
   });
+
+  it("finds the offer from the server when this browser kept no pointer", async () => {
+    await build();
+    cleanup();
+    window.localStorage.clear();
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-role-block]")).not.toBeNull());
+    expect(calls).toContain("GET /api/crowdpool/village/test-campaign/mine");
+    expect(calls.filter((c) => c === "POST /api/crowdpool/village/test-campaign/offers")).toHaveLength(1);
+  });
 });
 
-describe("send (research REC-24, REC-25)", () => {
-  it("submits the saved offer and opens its status page", async () => {
+describe("send (research REC-24, REC-25; R15)", () => {
+  it("submits the saved offer, keeps the private link for the receipt, and opens the status page", async () => {
     // 30% of the role for 5 years reaches the category's minimum, so Send opens.
     await build("5");
     fireEvent.click(q("[data-send]") as HTMLElement);
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/crowdpool/offer/o-9?sent=1"));
     expect(calls).toContain("POST /api/crowdpool/offers/o-9/submit");
+    expect(window.sessionStorage.getItem("crowdpool-status:o-9")).toBe("tok-abcdefghijklmnopqrstuvwxyz");
+    expect(shown).toBeNull();
   });
 
-  it("a refusal from the server comes back in the builder's own sentences", async () => {
-    submitAnswer = { status: 422, body: { error: "refused", codes: ["SETTINGS_INCOMPLETE"] } };
+  it("sends the name tick with the name to show, once the offer is sent", async () => {
+    await build("5");
+    fireEvent.click(q("[data-show-name] input") as HTMLElement);
+    fireEvent.change(q("[data-display-name] input") as HTMLInputElement, { target: { value: "Wren" } });
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(shown).toEqual({ show: true, displayName: "Wren" });
+  });
+
+  it("a refusal of the offer's rules comes back in the builder's own sentences", async () => {
+    submitAnswer = { status: 422, body: { error: "OFFER_REFUSED", codes: ["SETTINGS_INCOMPLETE"] } };
     await build("5");
     fireEvent.click(q("[data-send]") as HTMLElement);
     await waitFor(() => expect(q("[data-server-refusals]")?.textContent).toContain("The village is still setting up this campaign"));
     expect(navigate).not.toHaveBeenCalled();
-    submitAnswer = { status: 200, body: { id: "o-9", state: "submitted", statusToken: "tok" } };
+  });
+
+  it("any other answer from the server is a sentence too", async () => {
+    submitAnswer = { status: 409, body: { error: "NOT_TAKING_OFFERS" } };
+    await build("5");
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(q('[data-server-route="NOT_TAKING_OFFERS"]')?.textContent).toContain("This campaign is not taking offers now."));
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

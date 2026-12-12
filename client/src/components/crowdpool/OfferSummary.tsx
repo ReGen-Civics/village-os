@@ -12,6 +12,7 @@ import { checkOffer, lotMinimumMinor, partValue, type CampaignSettings, type Off
 import { EYEBROW, HINT, NOTE, QUIET } from "@/components/journey/look";
 import type { OfferDraft } from "./api";
 import { moneyMinor, villageDay } from "./format";
+import { MAKER_REF } from "./offerDraft";
 import { partKindWord, rankWord, withdrawRule } from "./words";
 
 export function partTitle(i18n: Parameters<typeof partKindWord>[0], part: OfferPart, roleTitles: Record<string, string>): string {
@@ -38,7 +39,7 @@ export default function OfferSummary({
   const check = checkOffer(draft, settings, table);
   const place = draft.place;
   const category = place.kind === "lot" ? settings.categories.find((c) => c.id === place.categoryId) ?? null : null;
-  const holderName = (ref: string) => draft.holderLabels[ref] || (ref === "h1" ? t({ message: "You", context: "crowdpool offer: the maker, in a household's list" }) : ref);
+  const holderName = (ref: string) => draft.holderLabels[ref] || (ref === MAKER_REF ? t({ message: "You", context: "crowdpool offer: the maker, in a household's list" }) : ref);
   return (
     <div className="grid gap-4" data-offer-summary="">
       <div>

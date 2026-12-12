@@ -19,13 +19,23 @@ import LoadFailed from "@/components/LoadFailed";
 import ModuleGate from "@/components/modules/ModuleGate";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { useModule, useModules } from "@/modules/ModuleProvider";
-import { BTN_NOTICE, BTN_SECONDARY, CARD, CARD_FEATURED, EYEBROW, H1, H2, HINT, LINK, LINK_DOOR, NOTE, QUIET, STATEMENT, TICK, WORLD } from "@/components/journey/look";
+import { BTN_NOTICE, BTN_SECONDARY, CARD, CARD_FEATURED, EYEBROW, FIELD, H1, H2, HINT, LABEL, LINK, LINK_DOOR, NOTE, QUIET, STATEMENT, TICK, WORLD } from "@/components/journey/look";
 import { crowdpoolApi, type ApiResult, type OfferRead } from "@/components/crowdpool/api";
 import { CofounderLine, DOOR_EDGED, DOOR_FILLED, DoorPair } from "@/components/crowdpool/Cofounder";
 import OfferSummary, { partTitle } from "@/components/crowdpool/OfferSummary";
 import { villageDay, villageMoment, villageToday, zonePlace } from "@/components/crowdpool/format";
 import { draftPointerKey } from "@/components/crowdpool/offerDraft";
-import { deliveryStateWord, offerStateWords, rankWord } from "@/components/crowdpool/words";
+import { deliveryStateWord, offerStateWords, rankWord, routeCodeOf, routeCodeWords } from "@/components/crowdpool/words";
+import MicInput from "@/components/form/MicInput";
+
+/** The private link's token the submit handed back, kept for this tab (CrowdpoolOffer.tsx). */
+function sessionToken(id: string): string | null {
+  try {
+    return window.sessionStorage.getItem(`crowdpool-status:${id}`);
+  } catch {
+    return null;
+  }
+}
 
 export default function CrowdpoolOfferStatus() {
   const { t, i18n } = useLingui();
@@ -40,6 +50,7 @@ export default function CrowdpoolOfferStatus() {
   const [busy, setBusy] = useState(false);
   const [askWithdraw, setAskWithdraw] = useState(false);
   const [actError, setActError] = useState<string | null>(null);
+  const [name, setName] = useState<string | null>(null);
   const justSent = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("sent") === "1";
   const key = byId ? `id:${idParams?.id ?? ""}` : `token:${tokenParams?.token ?? ""}`;
 
@@ -83,7 +94,10 @@ export default function CrowdpoolOfferStatus() {
     try {
       const r = await run();
       if (r.ok) setAttempt((n) => n + 1);
-      else setActError(r.refusal?.error || t({ message: "That did not go through. Try again in a moment.", context: "crowdpool status: an act failed" }));
+      else {
+        const code = routeCodeOf(r.refusal?.error);
+        setActError(code ? routeCodeWords(i18n, code) : t({ message: "That did not go through. Try again in a moment.", context: "crowdpool status: an act failed" }));
+      }
     } finally {
       setBusy(false);
       setAskWithdraw(false);
@@ -100,7 +114,8 @@ export default function CrowdpoolOfferStatus() {
     const canConfirm = canMove(offer.state, "confirmed", "person").ok && read.agreement !== null;
     const today = villageToday(campaign.timezone);
     const heldLot = offer.place.kind === "lot" && offer.place.assignedLotId ? settings.lots.find((l) => l.id === (offer.place.kind === "lot" ? offer.place.assignedLotId : "")) ?? null : null;
-    const statusUrl = read.statusToken ? `${window.location.origin}/crowdpool/status/${encodeURIComponent(read.statusToken)}` : null;
+    const token = read.statusToken ?? sessionToken(offer.id);
+    const statusUrl = token ? `${window.location.origin}/crowdpool/status/${encodeURIComponent(token)}` : null;
     return (
       <>
         {justSent && (
@@ -131,6 +146,11 @@ export default function CrowdpoolOfferStatus() {
               {t({ message: `The stewards' reason: ${read.reason}`, context: "crowdpool status: the reason for a waitlist or a decline" })}
             </p>
           )}
+          {read.alternative && offer.state === "declined" && (
+            <p className={`${NOTE} mt-2`} data-alternative="">
+              {t({ message: `Another way in: ${read.alternative}`, context: "crowdpool status: the stewards' one real alternative with a decline, research REC-27" })}
+            </p>
+          )}
           <p className={`${NOTE} mt-2`}>{state.next}</p>
 
           {offer.state === "accepted" && deadline && (
@@ -149,7 +169,7 @@ export default function CrowdpoolOfferStatus() {
                 </p>
               )}
               {canConfirm && read.agreement && (
-                <button type="button" className={DOOR_FILLED} disabled={busy} onClick={() => void act(() => crowdpoolApi.confirmOffer(offer.id, read.agreement!.version))} data-confirm-button="">
+                <button type="button" className={DOOR_FILLED} disabled={busy} onClick={() => void act(() => crowdpoolApi.confirmOffer(offer.id, read.agreement!))} data-confirm-button="">
                   {t({ message: "Confirm my place", context: "crowdpool status: confirm, research section 13" })}
                 </button>
               )}
@@ -233,8 +253,18 @@ export default function CrowdpoolOfferStatus() {
           <div className="mt-4">
             <OfferSummary draft={{ ...offer, holderLabels: read.draft.holderLabels }} settings={settings} table={read.table} roleTitles={roleTitles} />
           </div>
-          <label className="mt-4 flex min-h-11 cursor-pointer items-start gap-3" data-show-name="">
-            <input type="checkbox" className={`${TICK} mt-0.5`} checked={read.draft.showName} disabled={busy} onChange={(e) => void act(() => crowdpoolApi.showName(offer.id, e.target.checked))} />
+          <div className="mt-4 grid gap-1" data-display-name="">
+            <label htmlFor="cp-status-name" className={LABEL}>{t({ message: "The name to show", context: "crowdpool builder: the public name, R15" })}</label>
+            <MicInput id="cp-status-name" className={FIELD} maxLength={60} value={name ?? read.draft.displayName} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <label className="mt-2 flex min-h-11 cursor-pointer items-start gap-3" data-show-name="">
+            <input
+              type="checkbox"
+              className={`${TICK} mt-0.5`}
+              checked={read.draft.showName}
+              disabled={busy || (!read.draft.showName && (name ?? read.draft.displayName).trim() === "")}
+              onChange={(e) => void act(() => crowdpoolApi.showName(offer.id, e.target.checked, (name ?? read.draft.displayName).trim()))}
+            />
             <span className={NOTE}>{t({ message: "Show my name on the public list of co-founders once I confirm. Amounts are never shown beside a name.", context: "crowdpool builder: the name tick, R15, starts unticked" })}</span>
           </label>
           {statusUrl && (

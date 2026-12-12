@@ -1,51 +1,145 @@
 /**
  * THE ONE DOOR between the co-founder's pages and the server (lane MEMBER, crowdpool program).
  *
- * Every crowdpool page reads and writes through this file and nowhere else, so when lane ENGINE pushes its routes
- * (plan.md section 4) the swap is this file alone. Until then the shapes below are the ones this lane builds to;
- * `api.fixtures.ts` holds payloads in exactly these shapes, built from the contract (`shared/crowdpool/`), for the
- * tests and the local preview. Nothing in production imports the fixtures.
+ * Every crowdpool page reads and writes through this file and nowhere else. It speaks lane ENGINE's routes
+ * (server/routes/crowdpoolVillage.ts on `wt/crowdpool-engine` 697efbc0) and turns their answers into the shapes the
+ * pages read (`CampaignRead`, `OfferRead`), so a change on the server's side is a change here alone.
  *
- * THE FIGURES. Every amount a page shows is either a contract function's output computed here in the browser
- * (`checkOffer`, `roleValueMinor`, `offerValue`, `placeMinimumMinor`, `confirmBy`, `deliveryState`), or a contract
- * function's output the server computed and sent (`publicTally`, `publicCashPerOpenPlace`, `needFill`). That is why
- * the campaign read carries the whole `CampaignSettings` and `ValueTable`: the builder runs the same `checkOffer`
- * the server runs on submit, so the red line on the page and the server's refusal are one rule.
+ * THE FIGURES. Every amount a page shows is a contract function's output: the server sends the share projection
+ * (`buildShareDoc`: `publicTally`, `publicCashPerOpenPlace` per lot, the need counts) and its own `checkOffer` on each
+ * saved offer; the pages run `checkOffer`, `partValue`, `rolePeriodValueMinor`, `confirmBy` and `deliveryState`
+ * themselves. Nothing here adds or splits a figure.
+ *
+ * WHAT THE SERVER DOES NOT SEND YET (asked of ENGINE through the coordinator, 12 Dec 2026), and what stands in:
+ *   - `settings` and `table` beside the campaign read, so the builder's live `checkOffer` runs on the village's own
+ *     settings. Until then `settingsFromRead` rebuilds them from the read's terms, categories, lots and targets,
+ *     and the server's own `check` on each save is what Send waits on.
+ *   - `timezone`: until it is sent, the village's zone comes from /api/season, the same zone ENGINE's "today" uses.
+ *   - the list of campaigns (`GET /api/crowdpool/village`) and the role library (`GET .../roles`, ROLES-3).
+ *   - deliveries on the maker's view (lane FLOW).
  *
  * Money is whole minor units of the campaign's currency, as the contract says.
  */
-import type {
-  CampaignNeed,
-  CampaignSettings,
-  NeedFill,
-  Offer,
-  OfferPart,
-  OfferPlace,
-  OfferState,
-  OpenPlaceCash,
-  PublicTally,
-  RefusalCode,
-  SeatKind,
-  ValueTable,
+import {
+  defaultCampaignSettings,
+  emptyValueTable,
+  type CampaignMode,
+  type CampaignNeed,
+  type CampaignSettings,
+  type CampaignStatus,
+  type Offer,
+  type OfferCheck,
+  type OfferPart,
+  type OfferPlace,
+  type OfferState,
+  type PartKind,
+  type PublicBasis,
+  type PublicTally,
+  type RefusalCode,
+  type SeatKind,
+  type ShareCategory,
+  type ShareLot,
+  type ShareNeed,
+  type ValueTable,
 } from "@shared/crowdpool";
-import type { CampaignStatus } from "@shared/crowdpool";
 import type { PayCeiling } from "@shared/roleCardSections";
 import { authToken } from "@/lib/gameApi";
 
-// ── What the server sends ────────────────────────────────────────────────────
+// ── What ENGINE sends (server/routes/crowdpoolVillage.ts) ────────────────────
 
-/** One village campaign in the list at `/crowdpool`. */
+/** `GET /api/crowdpool/village/:slug`: the share projection with the village's own words beside it. */
+export interface EngineCampaign {
+  campaign: { id: string; slug: string; title: string; summary: string; currency: string; status: CampaignStatus; mode: CampaignMode; closesOn: string | null };
+  takesOffers: boolean;
+  terms: {
+    valuePerSeatMinor: number | null;
+    minCashPerPlaceMinor: number;
+    maxYears: number;
+    roleRequired: true;
+    minRoleYears: number;
+    confirmWindowDays: number | null;
+    answerWithinDays: number | null;
+    extendedTo: string | null;
+  };
+  targets: { valueMinor: number; cashMinor: number; places: number };
+  tally: PublicTally;
+  cashPerOpenPlace: { perSeatMinor: number | null; openPlaces: number; basis: PublicBasis };
+  categories: ShareCategory[];
+  lots: ShareLot[];
+  needs: ShareNeed[];
+  cofounders: { confirmed: number; named: Array<{ displayName: string; seatKind: SeatKind }> };
+  disclaimer: { text: string; investorUrl: string | null };
+  lotAssignment: { rule: string; criteria: string | null };
+  generatedAt: string;
+  /** Asked of ENGINE; used when present. */
+  settings?: CampaignSettings;
+  table?: ValueTable;
+  timezone?: string;
+  lastUpdateAt?: string | null;
+}
+
+/** An offer as its maker reads it (ENGINE's `makerView`). */
+export interface EngineOffer {
+  offer: Offer;
+  holders: Array<{ ref: string; name: string | null; self: boolean }>;
+  campaign: { id: string; slug: string; title: string };
+  check: OfferCheck;
+  state: {
+    reason: string | null;
+    alternative: string | null;
+    waitlistPosition: number | null;
+    submittedAt: string | null;
+    acceptedAt: string | null;
+    confirmedAt: string | null;
+    confirmWindowDays: number | null;
+    editable: boolean;
+  };
+  showName: boolean;
+  displayName: string | null;
+  agreement: { id: string; hash: string } | null;
+  /** Only on the submit answer: the private status link's token, handed back once. */
+  statusToken?: string;
+  /** Asked of FLOW; used when present. */
+  deliveries?: DeliveryRecord[];
+}
+
+export interface EngineAgreement {
+  agreement: { id: string; version: string; title: string; body: string; hash: string };
+}
+
+import { type RouteCode } from "./routeCodes";
+export { ROUTE_CODES, type RouteCode } from "./routeCodes";
+
+// ── What the pages read ──────────────────────────────────────────────────────
+
 export interface CampaignListItem {
   slug: string;
   title: string;
   status: CampaignStatus;
 }
 
-/**
- * The campaign as a person past the Portal reads it: `GET /api/crowdpool/village/:slug`. The village keeps its
- * visitor gate (R29 item 6), so this read is for people who came in; strangers read the ask on the hub through the
- * share switch.
- */
+/** The cash line's figures: the server's per-lot shares and per-place figure. The cash still needed is not public (S7). */
+export interface CashView {
+  basis: PublicBasis;
+  openPlaces: number;
+  perSeatMinor: number | null;
+  /** Each open lot's share of the cash still needed, in proportion to its minimum (C6), as the server worked it. */
+  perLot: Array<{ lotId: string; categoryId: string; minimumMinor: number; shareMinor: number }>;
+  /** Null while the server does not publish it. */
+  cashStillNeededMinor: number | null;
+}
+
+export interface NeedView {
+  id: string;
+  kind: PartKind;
+  label: string;
+  wanted: number;
+  shortlisted: number;
+  confirmed: number;
+  delivered: number;
+}
+
+/** The campaign as a person past the Portal reads it. The village keeps its visitor gate (R29 item 6). */
 export interface CampaignRead {
   campaign: {
     id: string;
@@ -54,48 +148,42 @@ export interface CampaignRead {
     /** The village's own words about the campaign, or null. */
     story: string | null;
     status: CampaignStatus;
+    /** Whether Send can go through today: open, and before the close date or its extension. */
+    takesOffers: boolean;
+    /** The last day offers are taken, YYYY-MM-DD in the village's zone: the one extension when there is one (Q22). */
+    closesOn: string | null;
+    /** The one announced extension, when there is one: the same day as `closesOn`. */
+    extendedTo: string | null;
     /** The village's IANA zone: every date on these pages is read and labelled in it (research REC-41). */
     timezone: string;
-    /** How many days the stewards take to answer an offer (research REC-29), or null when the village set none. */
     answerWithinDays: number | null;
-    /** When the stewards last posted an update (research REC-37), ISO, or null. */
     lastUpdateAt: string | null;
-    /**
-     * The co-founder line (R16, R28). `text` null means the platform's own words (`words.ts`); the investor route's
-     * address null means the platform's own door (`INVESTOR_ROUTE`).
-     */
     disclaimer: { text: string | null; investorUrl: string | null };
   };
-  /** The whole settings, so the builder runs `checkOffer` exactly as the server does. */
   settings: CampaignSettings;
   table: ValueTable;
-  needs: CampaignNeed[];
-  /** `publicTally(tallyOf(rows), settings)`, computed by the server. */
+  /** Whether `settings` came from the server whole, or was rebuilt from the read (see the header). */
+  settingsWhole: boolean;
+  needs: NeedView[];
   tally: PublicTally;
-  /** `publicCashPerOpenPlace(settings, tally)`, computed by the server. */
-  cash: OpenPlaceCash;
-  /** `needFill(needs, offers, settings.publicBasis)`, computed by the server. */
-  needFill: NeedFill[];
-  /** When the figures above were read, ISO. */
+  cash: CashView;
+  /** By lots: how far each lot is taken, from the share projection (research REC-09). */
+  lotStates: Record<string, "shortlisted" | "confirmed" | null>;
+  /** How lots are given out (R27): `first-come` by default, or a steward's published criteria. */
+  lotRule: { rule: string; criteria: string | null };
   updatedAt: string;
 }
 
-/** A role a co-founder may take, from the village's role library (lane ROLES' read, `GET .../roles`). */
+/** A role a co-founder may take, from the village's role library (lane ROLES' read). */
 export interface CrowdpoolRole {
   id: string;
   title: string;
-  /** One line about the role, the village's words, or null. */
   summary: string | null;
-  /** The role card's listed band at 100%, or null when it lists no price. */
   band: PayCeiling | null;
-  /** The role card's least commitment (drizzle 0385), or null when it sets none. */
   commitmentMin: number | null;
 }
 
-/**
- * The offer as its maker edits it. The contract's `Offer` holds no names; the names a household or an organisation
- * gives its members live beside it, private to the maker and the stewards, keyed by the holder's ref.
- */
+/** The offer as its maker edits it. Names live beside the contract's `Offer`, private to the maker and stewards. */
 export interface OfferDraft {
   seatKind: SeatKind;
   holders: Offer["holders"];
@@ -105,9 +193,10 @@ export interface OfferDraft {
   holderLabels: Record<string, string>;
   /** Show my name on the public list of co-founders once I confirm (R15). Starts false. */
   showName: boolean;
+  /** The name to show when `showName` is ticked. */
+  displayName: string;
 }
 
-/** One scheduled delivery of a part, as the server records it. */
 export interface DeliveryRecord {
   id: string;
   partId: string;
@@ -118,37 +207,125 @@ export interface DeliveryRecord {
   paused: boolean;
 }
 
-/** An offer as its maker reads it: `GET /api/crowdpool/offers/:id`, or by the private status link. */
+/** An offer as its maker reads it, with what the page needs from its campaign beside it. */
 export interface OfferRead {
   offer: Offer;
-  draft: Pick<OfferDraft, "holderLabels" | "showName">;
+  draft: Pick<OfferDraft, "holderLabels" | "showName" | "displayName">;
   campaign: CampaignRead["campaign"];
   settings: CampaignSettings;
   table: ValueTable;
-  /** When "accept all" accepted it, ISO, or null. `confirmBy` works the deadline from it. */
+  /** The server's own `checkOffer` on the stored offer. */
+  check: OfferCheck | null;
   acceptedAt: string | null;
-  /** The co-founder agreement a confirmation accepts (Q20), by version. */
-  agreement: { version: string; url: string | null } | null;
-  /** For a waitlisted offer, its place in line. */
+  /** The co-founder agreement a confirmation accepts (Q20), by version, id and hash. */
+  agreement: { id: string; version: string; hash: string; url: string | null } | null;
   waitlistPosition: number | null;
-  /** For a waitlisted or declined offer, the stewards' reason. */
   reason: string | null;
-  /** For a shortlisted lot offer, which of the person's choices it holds (1 to 3), or null. */
+  /** The stewards' one real alternative, with a decline (research REC-27). */
+  alternative: string | null;
+  /** For an offer holding a lot it ranked, which of its choices (1 to 3), or null. */
   preferenceRank: number | null;
   deliveries: DeliveryRecord[];
-  /** The private status link's token, so the page can show the link to keep. */
   statusToken: string | null;
 }
 
-/** A refusal from the server: the contract's own codes, so the page words them with the same table. */
 export interface ServerRefusal {
-  error: string;
+  error: RouteCode | string;
   codes?: RefusalCode[];
+  field?: string;
 }
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; refusal: ServerRefusal | null };
 
-// ── The routes (plan.md section 4) ───────────────────────────────────────────
+// ── Turning ENGINE's answers into the pages' shapes ──────────────────────────
+
+/**
+ * CampaignSettings rebuilt from the campaign read, for the builder's live `checkOffer` while the server does not send
+ * its settings. Every figure here is one the server sent; the defaults fill only what `checkOffer` does not read.
+ * The close dates are left out: `checkOffer` does not read them, and the page reads them off `campaign`.
+ */
+export function settingsFromRead(r: EngineCampaign): CampaignSettings {
+  const base = defaultCampaignSettings();
+  return {
+    ...base,
+    mode: r.campaign.mode,
+    currency: r.campaign.currency,
+    valuePerSeatMinor: r.terms.valuePerSeatMinor ?? 0,
+    categories: r.categories.map((c) => ({ id: c.id, label: c.label, minimumMinor: c.minimumMinor })),
+    lots: r.lots.map((l) => {
+      const cat = r.categories.find((c) => c.id === l.categoryId);
+      return { id: l.id, label: l.label, categoryId: l.categoryId, minimumMinor: cat && cat.minimumMinor === l.minimumMinor ? null : l.minimumMinor, placeRef: null };
+    }),
+    minCashPerPlaceMinor: r.terms.minCashPerPlaceMinor,
+    maxYears: r.terms.maxYears,
+    minRoleYears: r.terms.minRoleYears,
+    confirmWindowDays: r.terms.confirmWindowDays,
+    targets: { valueMinor: r.targets.valueMinor, cashMinor: r.targets.cashMinor, seats: r.campaign.mode === "seats" ? r.targets.places : 0 },
+    publicBasis: r.cashPerOpenPlace.basis,
+    closesOn: null,
+    extendedTo: null,
+  };
+}
+
+export function toCampaignRead(r: EngineCampaign, zone: string): CampaignRead {
+  return {
+    campaign: {
+      id: r.campaign.id,
+      slug: r.campaign.slug,
+      title: r.campaign.title,
+      story: r.campaign.summary && r.campaign.summary.trim() ? r.campaign.summary : null,
+      status: r.campaign.status,
+      takesOffers: r.takesOffers,
+      closesOn: r.campaign.closesOn,
+      extendedTo: r.terms.extendedTo,
+      timezone: r.timezone ?? zone,
+      answerWithinDays: r.terms.answerWithinDays,
+      lastUpdateAt: r.lastUpdateAt ?? null,
+      disclaimer: { text: r.disclaimer.text && r.disclaimer.text.trim() ? r.disclaimer.text : null, investorUrl: r.disclaimer.investorUrl },
+    },
+    settings: r.settings ?? settingsFromRead(r),
+    table: r.table ?? emptyValueTable(),
+    settingsWhole: r.settings !== undefined,
+    needs: r.needs.map((n) => ({ id: n.id, kind: n.kind, label: n.label, wanted: n.wanted, shortlisted: n.shortlisted, confirmed: n.confirmed, delivered: n.delivered })),
+    tally: r.tally,
+    cash: {
+      basis: r.cashPerOpenPlace.basis,
+      openPlaces: r.cashPerOpenPlace.openPlaces,
+      perSeatMinor: r.cashPerOpenPlace.perSeatMinor,
+      perLot: r.lots.filter((l) => l.cashShareMinor !== null).map((l) => ({ lotId: l.id, categoryId: l.categoryId, minimumMinor: l.minimumMinor, shareMinor: l.cashShareMinor as number })),
+      cashStillNeededMinor: null,
+    },
+    lotStates: Object.fromEntries(r.lots.map((l) => [l.id, l.taken])),
+    lotRule: r.lotAssignment,
+    updatedAt: r.generatedAt,
+  };
+}
+
+/** The body ENGINE's `readOfferBody` takes: holders carry their names, the maker is `self`. */
+export function offerBody(d: OfferDraft) {
+  return {
+    seatKind: d.seatKind,
+    holders: d.holders.map((h) => ({ ref: h.ref, name: d.holderLabels[h.ref]?.trim() || null })),
+    place: d.place,
+    parts: d.parts,
+  };
+}
+
+export function draftFromEngine(v: EngineOffer): OfferDraft {
+  const { seatKind, holders, place, parts } = v.offer;
+  const labels: Record<string, string> = {};
+  for (const h of v.holders) if (!h.self && h.name) labels[h.ref] = h.name;
+  return { seatKind, holders, place, parts, holderLabels: labels, showName: v.showName, displayName: v.displayName ?? "" };
+}
+
+/** Which of the person's ranked lots they hold, 1 to 3, read off the offer itself; null when none of them. */
+export function preferenceRankOf(place: OfferPlace): number | null {
+  if (place.kind !== "lot" || !place.assignedLotId) return null;
+  const i = place.preferredLotIds.indexOf(place.assignedLotId);
+  return i >= 0 ? i + 1 : null;
+}
+
+// ── The routes ───────────────────────────────────────────────────────────────
 
 const BASE = "/api/crowdpool";
 
@@ -164,7 +341,7 @@ function headers(json: boolean): Record<string, string> {
 }
 
 async function call<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<ApiResult<T>> {
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await fetch(path.startsWith("/api/") ? path : `${BASE}${path}`, {
     method: init.method ?? "GET",
     headers: headers(init.body !== undefined),
     credentials: "same-origin",
@@ -177,21 +354,82 @@ async function call<T>(path: string, init: { method?: string; body?: unknown } =
 
 const enc = encodeURIComponent;
 
+/** The village's zone, from the season config, while the campaign read does not carry one. */
+async function villageZone(): Promise<string> {
+  const r = await call<{ timezone?: string }>("/api/season");
+  return r.ok && typeof r.data?.timezone === "string" && r.data.timezone ? r.data.timezone : "UTC";
+}
+
+async function campaignRead(slug: string): Promise<ApiResult<CampaignRead>> {
+  const r = await call<EngineCampaign>(`/village/${enc(slug)}`);
+  if (!r.ok) return r;
+  const zone = r.data.timezone ?? (await villageZone());
+  return { ok: true, data: toCampaignRead(r.data, zone) };
+}
+
+/** The maker's offer with its campaign and, once accepted, the agreement it confirms. */
+async function offerRead(v: EngineOffer): Promise<ApiResult<OfferRead>> {
+  const c = await campaignRead(v.campaign.slug);
+  if (!c.ok) return c;
+  let agreement: OfferRead["agreement"] = null;
+  if (v.offer.state === "accepted") {
+    const a = await call<EngineAgreement>(`/village/${enc(v.campaign.slug)}/agreement`);
+    if (a.ok) agreement = { id: a.data.agreement.id, version: a.data.agreement.version, hash: a.data.agreement.hash, url: null };
+  }
+  const d = draftFromEngine(v);
+  return {
+    ok: true,
+    data: {
+      offer: v.offer,
+      draft: { holderLabels: d.holderLabels, showName: d.showName, displayName: d.displayName },
+      campaign: c.data.campaign,
+      settings: c.data.settings,
+      table: c.data.table,
+      check: v.check ?? null,
+      acceptedAt: v.state.acceptedAt,
+      agreement,
+      waitlistPosition: v.state.waitlistPosition,
+      reason: v.state.reason,
+      alternative: v.state.alternative,
+      preferenceRank: preferenceRankOf(v.offer.place),
+      deliveries: v.deliveries ?? [],
+      statusToken: v.statusToken ?? null,
+    },
+  };
+}
+
+const offerIdOf = (r: ApiResult<EngineOffer>): ApiResult<{ id: string; state: OfferState; check: OfferCheck | null; statusToken: string | null }> =>
+  r.ok ? { ok: true, data: { id: r.data.offer.id, state: r.data.offer.state, check: r.data.check ?? null, statusToken: r.data.statusToken ?? null } } : r;
+
 export const crowdpoolApi = {
-  /** `GET /api/crowdpool/village`: the village's own campaigns. */
+  /** `GET /api/crowdpool/village`: the village's own campaigns (asked of ENGINE). */
   campaigns: () => call<{ campaigns: CampaignListItem[] }>(`/village`),
-  campaign: (slug: string) => call<CampaignRead>(`/village/${enc(slug)}`),
+  campaign: campaignRead,
+  /** The crowdpool role library (lane ROLES, ROLES-3). */
   roles: (slug: string) => call<{ roles: CrowdpoolRole[] }>(`/village/${enc(slug)}/roles`),
-  /** `POST`: the first save makes the offer as a draft; `checkOffer` may still fail on a draft. */
-  createOffer: (slug: string, draft: OfferDraft) => call<{ id: string; state: OfferState }>(`/village/${enc(slug)}/offers`, { method: "POST", body: draft }),
-  saveOffer: (id: string, draft: OfferDraft) => call<{ id: string; state: OfferState }>(`/offers/${enc(id)}`, { method: "PUT", body: draft }),
-  submitOffer: (id: string) => call<{ id: string; state: OfferState; statusToken: string | null }>(`/offers/${enc(id)}/submit`, { method: "POST", body: {} }),
-  withdrawOffer: (id: string) => call<{ id: string; state: OfferState }>(`/offers/${enc(id)}/withdraw`, { method: "POST", body: {} }),
-  confirmOffer: (id: string, agreementVersion: string) => call<{ id: string; state: OfferState }>(`/offers/${enc(id)}/confirm`, { method: "POST", body: { agreementVersion } }),
-  showName: (id: string, show: boolean) => call<{ showName: boolean }>(`/offers/${enc(id)}/show-name`, { method: "PUT", body: { show } }),
+  /** The reader's own offers in this campaign. */
+  mine: async (slug: string): Promise<ApiResult<OfferDraft & { id: string; state: OfferState }>[]> => {
+    const r = await call<{ offers: EngineOffer[] }>(`/village/${enc(slug)}/mine`);
+    return r.ok ? r.data.offers.map((v) => ({ ok: true as const, data: { ...draftFromEngine(v), id: v.offer.id, state: v.offer.state } })) : [];
+  },
+  /** The first save makes the offer as a draft; `checkOffer` may still fail on a draft. */
+  createOffer: async (slug: string, draft: OfferDraft) => offerIdOf(await call<EngineOffer>(`/village/${enc(slug)}/offers`, { method: "POST", body: offerBody(draft) })),
+  saveOffer: async (id: string, draft: OfferDraft) => offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}`, { method: "PUT", body: offerBody(draft) })),
+  submitOffer: async (id: string) => offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}/submit`, { method: "POST", body: {} })),
+  withdrawOffer: async (id: string) => offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}/withdraw`, { method: "POST", body: {} })),
+  confirmOffer: async (id: string, agreement: { id: string; hash: string }) =>
+    offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}/confirm`, { method: "POST", body: { agreementId: agreement.id, agreementHash: agreement.hash } })),
+  showName: async (id: string, show: boolean, displayName: string) => offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}/show-name`, { method: "PUT", body: { show, displayName } })),
+  /** Lane FLOW's route for "I've delivered this". */
   saidDelivered: (deliveryId: string) => call<{ id: string }>(`/deliveries/${enc(deliveryId)}/said`, { method: "POST", body: {} }),
-  offer: (id: string) => call<OfferRead>(`/offers/${enc(id)}`),
-  offerByToken: (token: string) => call<OfferRead>(`/status/${enc(token)}`),
+  offer: async (id: string): Promise<ApiResult<OfferRead>> => {
+    const r = await call<EngineOffer>(`/offers/${enc(id)}`);
+    return r.ok ? offerRead(r.data) : r;
+  },
+  offerByToken: async (token: string): Promise<ApiResult<OfferRead>> => {
+    const r = await call<EngineOffer>(`/status/${enc(token)}`);
+    return r.ok ? offerRead({ ...r.data, statusToken: token }) : r;
+  },
 };
 
 export type CrowdpoolApi = typeof crowdpoolApi;
