@@ -15,6 +15,7 @@
  */
 import { useState } from "react";
 import { useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 import { KitAct } from "@/components/kit/KitAct";
 import { KitTextBox } from "@/components/kit/textBox";
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, LABEL } from "@/components/journey/look";
@@ -178,7 +179,7 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
       {facts?.alternative ? <p className="text-sm text-foreground">{t({ message: `The alternative offered: ${facts.alternative}`, context: "the Store, Crowdpool: the alternative given with a decline" })}</p> : null}
 
       <details className="space-y-2" data-crowdpool-offer-log="">
-        <summary className="cursor-pointer text-sm font-semibold text-foreground">{t({ message: `Its log: ${events.length} entries`, context: "the Store, Crowdpool: an offer's log" })}</summary>
+        <summary className="cursor-pointer text-sm font-semibold text-foreground">{t({ message: plural(events.length, { one: "Its log: # entry", other: "Its log: # entries" }), context: "the Store, Crowdpool: an offer's log" })}</summary>
         {events.length === 0 ? (
           <p className={HINT}>{t({ message: "Nothing logged yet.", context: "the Store, Crowdpool: an empty log" })}</p>
         ) : (
@@ -324,7 +325,7 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
     const r = await acceptAllNow(token, board.campaign.id, accept.toAccept);
     setBusy(false);
     if (r.ok) {
-      setSaid({ text: t({ message: `Done. ${accept.toAccept.length} people were emailed to confirm.`, context: "the Store, Crowdpool: accept all went through" }) });
+      setSaid({ text: t({ message: plural(accept.toAccept.length, { one: "Done. # person was emailed to confirm.", other: "Done. # people were emailed to confirm." }), context: "the Store, Crowdpool: accept all went through" }) });
       reload();
     } else setSaid({ text: r.message || t({ message: "Accept all did not go through. Nobody was emailed.", context: "the Store, Crowdpool: accept all failed" }), alert: true });
   };
@@ -339,8 +340,8 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
           <>
             <p className="text-sm text-foreground">
               {days !== null
-                ? t({ message: `This emails these ${accept.toAccept.length} people to confirm their place within ${days} days:`, context: "the Store, Crowdpool: accept all's preview" })
-                : t({ message: `This emails these ${accept.toAccept.length} people to confirm their place:`, context: "the Store, Crowdpool: accept all's preview, no window" })}
+                ? t({ message: plural(accept.toAccept.length, { one: `This emails this # person to confirm their place within ${days} days:`, other: `This emails these # people to confirm their place within ${days} days:` }), context: "the Store, Crowdpool: accept all's preview" })
+                : t({ message: plural(accept.toAccept.length, { one: "This emails this # person to confirm their place:", other: "This emails these # people to confirm their place:" }), context: "the Store, Crowdpool: accept all's preview, no window" })}
             </p>
             <ul className="space-y-1" data-crowdpool-to-accept="">
               {accept.toAccept.map((id) => {
@@ -359,10 +360,10 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
             <KitAct
               kind="sends"
               does={t({ message: "Accepts every shortlisted offer together and opens each person's window to confirm. A place nobody confirms in time goes to the waitlist, in order.", context: "the Store, Crowdpool: what accept all does" })}
-              told={[t({ message: `${accept.toAccept.length} people, by email, each with their lot, their offer, the deadline in the village's zone, and the co-founder agreement.`, context: "the Store, Crowdpool: who accept all tells" })]}
+              told={[t({ message: plural(accept.toAccept.length, { one: "# person, by email, with their lot, their offer, the deadline in the village's zone, and the co-founder agreement.", other: "# people, by email, each with their lot, their offer, the deadline in the village's zone, and the co-founder agreement." }), context: "the Store, Crowdpool: who accept all tells" })]}
             >
               <button type="button" className={BTN_NOTICE} disabled={busy} onClick={() => void press()} data-crowdpool-accept-press="">
-                {t({ message: `Accept all ${accept.toAccept.length} shortlisted offers`, context: "the Store, Crowdpool: the accept all button" })}
+                {t({ message: plural(accept.toAccept.length, { one: "Accept the # shortlisted offer", other: "Accept all # shortlisted offers" }), context: "the Store, Crowdpool: the accept all button" })}
               </button>
             </KitAct>
           </>
@@ -397,7 +398,7 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
           <ul className="space-y-1">
             {fig.conflicts.map((c) => (
               <li key={c.lotId} className="text-sm text-foreground" data-crowdpool-conflict={c.lotId}>
-                {t({ message: `${lotLabel(board, c.lotId)} is the first choice of ${c.offerIds.map((id) => namesOf(board, id, w)).join(", ")}.`, context: "the Store, Crowdpool: a lot ranked first by two offers" })}
+                {t({ message: `${lotLabel(board, c.lotId)} is the first choice of ${c.offerIds.map((id) => namesOf(board, id, w)).join("; ")}.`, context: "the Store, Crowdpool: a lot ranked first by two offers" })}
               </li>
             ))}
           </ul>
@@ -409,7 +410,7 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
           <div key={c.id} className={`${CARD} space-y-3`} data-crowdpool-board-category={c.id}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h4 className="font-semibold text-foreground">{c.label}</h4>
-              <span className={HINT}>{t({ message: `${sl.placesByCategory[c.id] ?? 0} shortlisted of ${fig.lots.filter((l) => l.lot.categoryId === c.id).length} lots`, context: "the Store, Crowdpool: a category's places on the shortlist" })}</span>
+              <span className={HINT}>{t({ message: plural(fig.lots.filter((l) => l.lot.categoryId === c.id).length, { one: `${sl.placesByCategory[c.id] ?? 0} shortlisted of # lot`, other: `${sl.placesByCategory[c.id] ?? 0} shortlisted of # lots` }), context: "the Store, Crowdpool: a category's places on the shortlist" })}</span>
             </div>
             <ul className="space-y-2">
               {fig.lots
@@ -426,7 +427,7 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
                       </p>
                       {l.queue.length ? (
                         <p className={HINT} data-crowdpool-lot-queue={l.queue.join(",")}>
-                          {t({ message: `Wanted by, in order: ${l.queue.map((id) => namesOf(board, id, w)).join(", ")}`, context: "the Store, Crowdpool: a lot's queue" })}
+                          {t({ message: `Wanted by, in order: ${l.queue.map((id) => namesOf(board, id, w)).join("; ")}`, context: "the Store, Crowdpool: a lot's queue" })}
                         </p>
                       ) : null}
                     </li>

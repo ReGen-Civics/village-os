@@ -51,6 +51,14 @@ export function DeliveriesPart(props: PartProps) {
       <p className={HINT}>
         {t({ message: "Each part's schedule over the years. The person can say a part is delivered; a steward confirms it, and only a confirmed delivery counts or issues tokens. Cash and land take a second key from someone else.", context: "the Store, Crowdpool: under deliveries" })}
       </p>
+      {board.table.tokensPerUnit === null ? (
+        <div className={`${CARD} flex flex-wrap items-center justify-between gap-3`} data-crowdpool-rate-blank="">
+          <p className="text-sm text-foreground">{t({ message: "No tokens issue yet: the village has not set its token rate. Each confirmed delivery's tokens wait as owed until it does.", context: "the Store, Crowdpool: deliveries before the token rate is set" })}</p>
+          <button type="button" className={BTN_SECONDARY} onClick={() => props.go("settings", "cp-field-rate")}>
+            {t({ message: "Set the token rate", context: "the Store, Crowdpool: the door to the token rate" })}
+          </button>
+        </div>
+      ) : null}
       {byOffer.size === 0 ? (
         <p className="text-sm text-foreground" data-crowdpool-deliveries-empty="">{t({ message: "No delivery is scheduled yet. Schedules start when a person confirms.", context: "the Store, Crowdpool: no deliveries" })}</p>
       ) : (
@@ -85,6 +93,8 @@ function DeliveryLine({ token, board, w, reload, d }: PartProps & { d: DeliveryF
   const canConfirm = !row.confirmedAt && !row.pausedAt;
   const canSecond = needsSecond && !!row.confirmedAt && !row.secondKeyBy;
   const canPause = !row.confirmedAt && !row.pausedAt;
+  /** Earned Equity carries 2 decimals (drizzle 0266): token minor units written as the token. */
+  const tokens = (units: number) => (units / 100).toLocaleString(w.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   /** Read the board again and find this delivery: the slip's read-back, never "done" from the press alone. */
   const readBack = async (): Promise<SlipRecord> => {
@@ -101,18 +111,21 @@ function DeliveryLine({ token, board, w, reload, d }: PartProps & { d: DeliveryF
   };
 
   const slipFor = (act: "confirm" | "second-key"): KitSlipProps => {
-    const issuesNow = row.holds.length === 0 && row.tokenUnits !== null && row.tokenUnits > 0 && (act === "second-key" || !needsSecond);
+    const rateBlank = board.table.tokensPerUnit === null;
+    const issuesNow = !rateBlank && row.holds.length === 0 && row.tokenUnits !== null && row.tokenUnits > 0 && (act === "second-key" || !needsSecond);
     const holdsWords = row.holds.map((h) => w.hold[h]).join(". ");
     return {
       title: act === "confirm" ? t({ message: `${kindWord} from ${names}, due ${w.day(row.dueOn)}`, context: "the Store, Crowdpool: the slip's heading" }) : t({ message: `Second key: ${kindWord} from ${names}`, context: "the Store, Crowdpool: the slip's heading" }),
       moves: issuesNow
         ? { lines: [{ from: { kind: "account", name: t({ message: "Minted new", context: "the Store, Crowdpool: where new tokens come from" }) }, to: { kind: "person", name: names }, amount: row.tokenUnits!, unit: { kind: "token", name: t({ message: "Earned Equity", context: "the Store, Crowdpool: the token a delivery earns" }), decimals: 2 }, what: w.money(row.valueMinor) }] }
         : {
-            none: row.tokenUnits === null
+            none: rateBlank
               ? t({ message: "No tokens move now: the village has not set its token rate, so this delivery's tokens wait as owed.", context: "the Store, Crowdpool: a delivery with no rate" })
               : act === "confirm" && needsSecond
                 ? t({ message: "No tokens move yet: a second key from someone else confirms it first.", context: "the Store, Crowdpool: a delivery waiting for its second key" })
-                : t({ message: `No tokens move now. It is recorded, and its tokens wait: ${holdsWords}.`, context: "the Store, Crowdpool: a delivery whose tokens are held" }),
+                : row.holds.length
+                  ? t({ message: `No tokens move now. It is recorded, and its tokens wait: ${holdsWords}.`, context: "the Store, Crowdpool: a delivery whose tokens are held" })
+                  : t({ message: "No tokens move with this press: what it earns is worked out when it is recorded.", context: "the Store, Crowdpool: a delivery whose tokens are not yet worked out" }),
           },
       told: { nobody: true },
       undo: { kind: "no", confirm: act === "confirm" ? t({ message: `Confirm ${w.money(row.valueMinor)} delivered. It cannot be undone here.`, context: "the Store, Crowdpool: the slip's second confirmation" }) : t({ message: `Give the second key for ${w.money(row.valueMinor)}. It cannot be undone here.`, context: "the Store, Crowdpool: the slip's second confirmation" }) },
@@ -162,9 +175,15 @@ function DeliveryLine({ token, board, w, reload, d }: PartProps & { d: DeliveryF
           ))}
         </ul>
       ) : null}
-      {row.tokenUnits === null ? <p className={HINT}>{t({ message: "Its tokens wait as owed until the village sets its token rate.", context: "the Store, Crowdpool: a delivery with no rate" })}</p> : null}
+      {row.tokenUnits !== null && row.tokenUnits > 0 ? (
+        <p className={HINT} data-crowdpool-delivery-tokens="">
+          {row.issuedAt
+            ? t({ message: `${tokens(row.tokenUnits)} Earned Equity issued ${whenText(row.issuedAt, zone, w.locale)}`, context: "the Store, Crowdpool: tokens a delivery issued" })
+            : t({ message: `${tokens(row.tokenUnits)} Earned Equity owed`, context: "the Store, Crowdpool: tokens a delivery has earned and not yet issued" })}
+        </p>
+      ) : null}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-start gap-2">
         {canConfirm ? (
           <button type="button" className={BTN_SECONDARY} aria-expanded={open === "confirm"} onClick={() => setOpen(open === "confirm" ? null : "confirm")} data-crowdpool-delivery-open="confirm">
             {t({ message: "Confirm it arrived", context: "the Store, Crowdpool: a button" })}

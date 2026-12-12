@@ -14,6 +14,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 import { KitAct } from "@/components/kit/KitAct";
 import { KitTextBox } from "@/components/kit/textBox";
 import MicInput from "@/components/form/MicInput";
@@ -318,7 +319,7 @@ export function SettingsPart({ token, board, fig, w, reload, go }: PartProps) {
       <div className="space-y-2">
         {liveProblems.length ? (
           <p className={HINT} data-crowdpool-live-problems={liveProblems.length}>
-            {t({ message: `As typed, ${liveProblems.length} settings are still blank or unreadable. Saving keeps them so; the campaign stays closed to offers until they are set.`, context: "the Store, Crowdpool: blank settings while typing" })}
+            {t({ message: plural(liveProblems.length, { one: "As typed, # setting is still blank or unreadable. Saving keeps it so; the campaign stays closed to offers until it is set.", other: "As typed, # settings are still blank or unreadable. Saving keeps them so; the campaign stays closed to offers until they are set." }), context: "the Store, Crowdpool: blank settings while typing" })}
           </p>
         ) : null}
         <KitAct
@@ -399,7 +400,7 @@ export function LotsPart({ token, board, fig, w, reload }: PartProps) {
                 <div key={c.id} className={`${CARD} space-y-3`} data-crowdpool-category={c.id}>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h4 className="font-semibold text-foreground">{c.label}</h4>
-                    <span className={HINT}>{t({ message: `Minimum ${w.money(c.minimumMinor)} · ${lots.length} lots`, context: "the Store, Crowdpool: a lot category's line" })}</span>
+                    <span className={HINT}>{t({ message: plural(lots.length, { one: `Minimum ${w.money(c.minimumMinor)} · # lot`, other: `Minimum ${w.money(c.minimumMinor)} · # lots` }), context: "the Store, Crowdpool: a lot category's line" })}</span>
                   </div>
                   <ul className="space-y-2">
                     {lots.map((l) => (

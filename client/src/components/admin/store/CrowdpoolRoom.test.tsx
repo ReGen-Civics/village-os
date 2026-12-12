@@ -178,6 +178,22 @@ describe("ROOM-3: the room's numbers are tallyOf's, and the member page's are pu
   });
 });
 
+describe("a blank figure is said once, never drawn as zeros", () => {
+  it("no currency: one line with its door, and no tally tile", () => {
+    const b: BoardRead = { ...fixtureBoard(), settings: { ...fixtureBoard().settings, currency: "" } };
+    room(b, "shortlist");
+    expect(document.querySelector("[data-crowdpool-no-currency]")).toBeTruthy();
+    expect(document.querySelector("[data-crowdpool-tally-value]")).toBeNull();
+  });
+  it("no token rate: one line for the deliveries, never one per row", () => {
+    const b: BoardRead = { ...fixtureBoard(), table: { ...fixtureBoard().table, tokensPerUnit: null } };
+    room(b, "deliveries");
+    expect(document.querySelectorAll("[data-crowdpool-rate-blank]").length).toBe(1);
+    room(fixtureBoard(), "deliveries");
+    expect(document.querySelectorAll("[data-crowdpool-rate-blank]").length).toBe(1);
+  });
+});
+
 describe("ROOM-4: answers carry a reason, a decline one alternative, and the log names roles", () => {
   const openCard = (id: string) => {
     room(fixtureBoard(), "offers");

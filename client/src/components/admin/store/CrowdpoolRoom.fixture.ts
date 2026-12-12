@@ -120,10 +120,10 @@ const YOU = { id: "u-you", name: "You Reading" }; // i18n-ok: test fixture data,
 
 export function fixtureDeliveries(): DeliveryRow[] {
   return [
-    delivery("d1", "o7", "o7-role", "2026-11-01", 3_000, { saidAt: at("2026-11-02"), confirmedAt: at("2026-11-03"), confirmedBy: STEWARD }),
+    delivery("d1", "o7", "o7-role", "2026-11-01", 3_000, { saidAt: at("2026-11-02"), confirmedAt: at("2026-11-03"), confirmedBy: STEWARD, tokenUnits: 300_000, issuedAt: at("2026-11-03") }),
     delivery("d2", "o7", "o7-role", "2026-12-01", 3_000, { saidAt: at("2026-12-02") }),
-    delivery("d3", "o7", "o7-cash", "2026-11-15", 40_000, { confirmedAt: at("2026-11-16"), confirmedBy: YOU, holds: ["legal-ruling", "money-in-unbuilt"] }),
-    delivery("d4", "o9", "o9-role", "2026-11-01", 1_500, { saidAt: at("2026-11-01"), confirmedAt: at("2026-11-02"), confirmedBy: STEWARD }),
+    delivery("d3", "o7", "o7-cash", "2026-11-15", 40_000, { confirmedAt: at("2026-11-16"), confirmedBy: YOU, holds: ["legal-ruling", "money-in-unbuilt"], tokenUnits: 4_000_000 }),
+    delivery("d4", "o9", "o9-role", "2026-11-01", 1_500, { saidAt: at("2026-11-01"), confirmedAt: at("2026-11-02"), confirmedBy: STEWARD, tokenUnits: 150_000, issuedAt: at("2026-11-02") }),
     delivery("d5", "o9", "o9-role", "2026-12-01", 1_500),
     delivery("d6", "o9", "o9-materials", "2026-10-01", 20_000, { holds: ["money-in-unbuilt"] }),
     delivery("d7", "o9", "o9-role", "2027-01-01", 1_500),

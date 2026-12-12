@@ -24,6 +24,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 import { KitRooms } from "@/components/kit/KitRooms";
 import { KitTile, KitTiles } from "@/components/kit/KitTile";
 import { BTN_SECONDARY, CARD, CHIP_SOFT, H2, HINT, LABEL, LEDE, LINK_DOOR } from "@/components/journey/look";
@@ -36,6 +37,7 @@ import { useCrowdpoolWords, whenText, type CrowdpoolWords } from "./CrowdpoolWor
 import { LotsPart, SettingsPart, StartCampaign } from "./CrowdpoolSetup";
 import { ConfirmPart, OffersPart, ShortlistPart } from "./CrowdpoolBoard";
 import { DeliveriesPart, SharePart } from "./CrowdpoolDelivery";
+import "./CrowdpoolRoom.css";
 
 /** The room's parts, in the order the work goes. */
 export const PARTS = ["settings", "lots", "offers", "shortlist", "confirm", "deliveries", "chase", "share"] as const;
@@ -198,6 +200,7 @@ export function BoardReady({ token, board, reload, firstPart = null }: { token: 
         rooms={PARTS.map((key) => ({ key, label: partWords[key], href: `/admin?place=store&view=crowdpool&part=${key}`, redrawn: true }))}
         current={part}
         onOpen={(room) => go(room.key as PartKey)}
+        className="cp-parts"
       />
 
       <div data-crowdpool-part={part}>
@@ -218,16 +221,30 @@ function Tallies({ board, fig, w, go }: PartProps) {
   const floors = fig.accept.floors;
   const sl = fig.tally.shortlisted;
   const shown = fig.shown;
-  const shownLine = (offers: number, value: number | null) =>
-    value === null
-      ? t({ message: `${offers} offers, totals hidden below the public floor of ${shown.floor}`, context: "the Store, Crowdpool: a tier the member page shows as a count only" })
-      : t({ message: `${offers} offers, ${w.money(value)}`, context: "the Store, Crowdpool: a tier the member page shows in full" });
+  const floor = shown.floor;
+  const shownLine = (offers: number, value: number | null) => {
+    if (value === null) return t({ message: plural(offers, { one: `# offer, totals hidden below the public floor of ${floor}`, other: `# offers, totals hidden below the public floor of ${floor}` }), context: "the Store, Crowdpool: a tier the member page shows as a count only" });
+    const total = w.money(value);
+    return t({ message: plural(offers, { one: `# offer, ${total}`, other: `# offers, ${total}` }), context: "the Store, Crowdpool: a tier the member page shows in full" });
+  };
+  if (!board.settings.currency.trim()) {
+    // design/STORE.md 2.16, "No currency set": one line and its door, never a row of zeros.
+    return (
+      <div className={`${CARD} flex flex-wrap items-center justify-between gap-3`} data-crowdpool-no-currency="">
+        <p className="text-sm text-foreground">{t({ message: "The campaign has no currency set yet, so there is no figure to work out.", context: "the Store, Crowdpool: the tallies before a currency is set" })}</p>
+        <button type="button" className={BTN_SECONDARY} onClick={() => go("settings", "cp-field-currency")}>
+          {t({ message: "Set the currency", context: "the Store, Crowdpool: the door to a blank setting" })}
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       <KitTiles label={t({ message: "The tallies", context: "the Store, Crowdpool: the tallies' heading" })} id="cp-tallies">
         {fig.tiers.map((tier) => {
           const pub = publicOf?.[tier.key];
-          const places = tier.places === null ? null : t({ message: `${tier.places} places`, context: "the Store, Crowdpool: the places a tally holds" });
+          const places = tier.places === null ? null : t({ message: plural(tier.places, { one: "# place", other: "# places" }), context: "the Store, Crowdpool: the places a tally holds" });
+          const cash = w.money(tier.cashMinor);
           return (
             <KitTile
               key={tier.key}
@@ -236,7 +253,7 @@ function Tallies({ board, fig, w, go }: PartProps) {
               value={<span data-crowdpool-tally-value={tier.key}>{w.money(tier.valueMinor)}</span>}
               line={
                 <span data-crowdpool-tally-line={tier.key}>
-                  {t({ message: `${tier.offers} offers, ${w.money(tier.cashMinor)} of it cash`, context: "the Store, Crowdpool: a tally's line" })}
+                  {t({ message: plural(tier.offers, { one: `# offer, ${cash} of it cash`, other: `# offers, ${cash} of it cash` }), context: "the Store, Crowdpool: a tally's line" })}
                   {places ? `. ${places}` : ""}
                   {pub === undefined ? null : pub ? ` · ${t({ message: "Public", context: "the Store, Crowdpool: a tally shown in public" })}` : ` · ${t({ message: "Admin only", context: "the Store, Crowdpool: a tally kept to the admin side" })}`}
                 </span>
