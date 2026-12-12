@@ -1544,6 +1544,8 @@ Now an agent account never reaches a route that moves value unless that route si
 
 The lists are kept honest by a scan of the handlers, not by hand (`server/testkit/valueRoutes.ts`, held by `server/valueRoutes.test.ts`). It starts from every posting function `server/lib/ledger.ts` exports, follows each handler's calls to a fixed point, and puts every route that can reach a posting on exactly one list. A new one fails the test until a person places it, and a call the scan cannot follow fails it too until a person reads it. The rules compare a route's words without regard to case, as Express matches routes, so `/api/admin/LIBRARY/adjust` is the same closed route as the lowercase path.
 
+The scan keeps each function's argument count once for each name it tracks (11 Dec 2026). A shorthand such as `{ act }`, where `act` is a plain value, used to append the name's whole list to itself, doubling it at every such place, until the scan stopped finishing. A repeated count gives the same answer as a single one, so every list above holds the same routes as before, and nothing this section says has changed.
+
 ### What a refusal carries (7 Dec 2026)
 
 A refusal from the spend side, the exit path or a circle's treasury now carries a `code` beside its English `error` (`refuse` and `refusalWords`, `server/lib/refuse.ts`), so the page can say it in the reader's language. The English, the status and the rule that refuses are unchanged; no posting, amount or gate moved.

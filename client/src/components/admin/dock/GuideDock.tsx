@@ -81,6 +81,7 @@ import { dayPartOf, useGuideSpeaking } from "../garden/speaking";
 import type { NavGroup } from "../adminNavGroups";
 import { askGuide, askHelper, fetchHelperStatus, fileForReview, tabsFromGroups, type GuideConsulted, type HelperLine } from "../adminHelperApi";
 import { ConnectSteps, OpenLabel, proposalMarkOf, readPicked, rememberPicked, secondaryBtn, SwitchedOff, type ProposalState } from "../helperPieces";
+import { ActCards } from "./ActCards";
 import { AdviceCard, ConsultedLine, FilingCard, GuideChoice, GuideFace, PreparedCard, PressCard, type FilingState } from "./DockCards";
 import { dockDraftKey, dockSaidKey, personTag, readDockShape, rememberDockShape, type DockShape } from "./dockState";
 import { useDockWords, type OneThing } from "./dockWords";
@@ -778,6 +779,8 @@ export default function GuideDock({
                         ))}
                       {/* Her advice prepares nothing, so it never joins the list of what waits on a yes: it stays with her words, in both shapes. */}
                       {turn.answer?.advice && <AdviceCard advice={turn.answer.advice} words={words.advice} card={words.card} />}
+                      {/* Acts on applications (Rye, 11 Dec 2026) stay with her words, in both shapes: each waits on its own Approve. */}
+                      {turn.answer?.acts?.length || turn.answer?.actsRefused?.length ? <ActCards acts={turn.answer?.acts ?? []} refused={turn.answer?.actsRefused ?? []} password={password} /> : null}
                       {/* A press that is the person's alone prepares nothing either: what it would move is read before the press, with her words, in both shapes. */}
                       {turn.answer?.press && <PressCard press={turn.answer.press} words={words.press} card={words.card} />}
                     </div>
