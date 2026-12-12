@@ -1,0 +1,306 @@
+/**
+ * The crowdpool store against a real schema (crowdpool lane ENGINE, tasks ENGINE-1 and ENGINE-2).
+ *
+ *   - the migration runs twice: the second run on a schema that already has it changes nothing;
+ *   - a campaign written through the repository reads back as the SAME contract settings, by lots
+ *     and by seats, so a route's `checkOffer` runs on exactly what was stored;
+ *   - a lot from a CSV or an agent's draft is no lot until a steward confirms it (R23);
+ *   - an offer reads back as the contract's `Offer`, and `checkOffer` answers the same for the
+ *     stored offer as for the body that was written;
+ *   - an edit after shortlisting cannot land, and two moves from one state land once;
+ *   - delivered is the sum of CONFIRMED delivery rows only;
+ *   - one interest row per address; agreement versions append and never change;
+ *   - erasure takes the person's name and address out and leaves the figures, and a bystander's
+ *     rows of the same shape come through untouched.
+ *
+ * Runs against the S5 harness. No TEST_DATABASE_URL: the suite skips (harness rule).
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type mysql from "mysql2/promise";
+import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
+import { splitStatements } from "../db/migrate";
+import { checkOffer, settingsProblems, type CampaignSettings, type Lot } from "../../shared/crowdpool";
+import { cash, goods, lotSettings, role, settings as seatSettings, table } from "../../shared/crowdpool/__fixtures__/campaign";
+import {
+  addAgreementVersion,
+  addDraftLots,
+  addInterest,
+  agreementHash,
+  campaignById,
+  campaignBySlug,
+  confirmLots,
+  currentAgreement,
+  DEFAULT_PUBLIC_TALLIES,
+  insertCampaign,
+  replaceLotTable,
+  replaceValueGuides,
+  updateCampaign,
+  type CampaignWrite,
+} from "./crowdpool";
+import {
+  appendOfferEvent,
+  forgetCrowdpoolPerson,
+  insertOffer,
+  moveOffer,
+  offerById,
+  offerEvents,
+  offersByMaker,
+  replaceOfferBody,
+  setShowName,
+  type OfferBody,
+} from "./crowdpoolOffers";
+
+const MIGRATION = path.join(__dirname, "..", "..", "drizzle", "9999_crowdpool_village_campaigns.sql");
+const TABLES = [
+  "crowdpool_campaigns", "crowdpool_lot_categories", "crowdpool_lots", "crowdpool_lot_leases", "crowdpool_value_guides",
+  "crowdpool_needs", "crowdpool_interest", "crowdpool_offers", "crowdpool_offer_holders", "crowdpool_offer_parts",
+  "crowdpool_deliveries", "crowdpool_offer_events", "crowdpool_agreements", "crowdpool_updates",
+];
+
+function writeOf(s: CampaignSettings, over: Partial<CampaignWrite> = {}): CampaignWrite {
+  const { categories: _c, lots: _l, ...rest } = s;
+  return {
+    slug: "test-campaign",
+    title: "A test campaign",
+    summary: null,
+    status: "open",
+    shared: false,
+    disclaimer: null,
+    investorUrl: null,
+    answerWithinDays: 21,
+    publicTallies: DEFAULT_PUBLIC_TALLIES,
+    lotAssignment: "first-come",
+    assignmentCriteria: null,
+    tokenDecimals: 2,
+    settings: rest,
+    tokensPerUnit: 1,
+    ...over,
+  };
+}
+
+/** Writes a lots campaign whose categories and hand lots are the fixture's. */
+async function lotCampaign(pool: mysql.Pool, slug = "lots-campaign"): Promise<string> {
+  const s = lotSettings();
+  const id = await insertCampaign(pool, writeOf(s, { slug }), "u-steward");
+  await replaceLotTable(pool, id, s.categories, s.lots, "u-steward");
+  return id;
+}
+
+describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema", () => {
+  let db: TestDb;
+  let pool: mysql.Pool;
+  beforeAll(async () => {
+    db = await provisionTestDb();
+    pool = testPool(db, { connectionLimit: 3 });
+  }, 180_000);
+  afterAll(async () => {
+    await pool?.end();
+    await db?.drop();
+  });
+  beforeEach(async () => {
+    for (const t of TABLES) await pool.query(`DELETE FROM \`${t}\``); // module-review-ok: fixture SQL empties the scratch schema's crowdpool tables
+  });
+
+  it("runs twice: every statement again on a schema that has it changes no table", async () => {
+    const show = async () => {
+      const out: string[] = [];
+      for (const t of TABLES) {
+        const [[row]]: any = await pool.query(`SHOW CREATE TABLE \`${t}\``); // module-review-ok: fixture SQL reads the schema back
+        out.push(String(row["Create Table"]));
+      }
+      return out;
+    };
+    const before = await show();
+    expect(before).toHaveLength(14);
+    const statements = splitStatements(fs.readFileSync(MIGRATION, "utf8"));
+    expect(statements.length).toBe(14);
+    for (const s of statements) await pool.query(s); // module-review-ok: the migration's own statements, the second run
+    expect(await show()).toEqual(before);
+  });
+
+  it("a lots campaign reads back as the same contract settings, and they take offers", async () => {
+    const s = lotSettings({ minCashPerPlaceMinor: 1_000_00, acceptFloors: { valueMinor: 500_000_00, cashMinor: null }, closesOn: "2027-03-01" });
+    const id = await insertCampaign(pool, writeOf(s), "u-steward");
+    await replaceLotTable(pool, id, s.categories, s.lots, "u-steward");
+    await replaceValueGuides(pool, id, { land: { unit: "hectare", valuePerUnitMinor: 2_500_000 } });
+    const back = await campaignById(pool, id);
+    expect(back).not.toBeNull();
+    expect(back!.settings).toEqual(s);
+    expect(settingsProblems(back!.settings)).toEqual([]);
+    expect(back!.table).toEqual(table({ tokensPerUnit: 1, guides: { land: { unit: "hectare", valuePerUnitMinor: 2_500_000 } } }));
+    expect(back!.answerWithinDays).toBe(21);
+    expect((await campaignBySlug(pool, "test-campaign"))?.id).toBe(id);
+  });
+
+  it("a seats campaign reads back as the same contract settings, and a rewrite keeps its id", async () => {
+    const s = seatSettings({ confirmWindowDays: null, behindAfterDays: null });
+    const id = await insertCampaign(pool, writeOf(s, { slug: "seats" }), null);
+    expect((await campaignById(pool, id))!.settings).toEqual(s);
+    const changed = seatSettings({ maxYears: 7, valuePerSeatMinor: 60_000_00 });
+    expect(await updateCampaign(pool, id, writeOf(changed, { slug: "seats", title: "Renamed" }))).toBe(true);
+    const back = await campaignById(pool, id);
+    expect(back!.settings).toEqual(changed);
+    expect(back!.title).toBe("Renamed");
+  });
+
+  it("a blank campaign reads as blank, and blank fails closed", async () => {
+    const blank = writeOf({ ...seatSettings(), currency: "", valuePerSeatMinor: 0, targets: { valueMinor: null, cashMinor: 0, seats: 0 } }, { slug: "blank", tokensPerUnit: null });
+    const id = await insertCampaign(pool, blank, null);
+    const back = await campaignById(pool, id);
+    expect(back!.table.tokensPerUnit).toBeNull();
+    expect(settingsProblems(back!.settings)).toEqual(expect.arrayContaining(["currency", "valuePerSeat", "seats"]));
+  });
+
+  it("a drafted lot is no lot until a steward confirms it (R23)", async () => {
+    const id = await lotCampaign(pool);
+    const draft: Lot = { id: "a9", label: "A9", categoryId: "cat-a", minimumMinor: null, placeRef: null };
+    expect(await addDraftLots(pool, id, [draft, { ...draft, id: "a1" }], "csv")).toEqual({ added: ["a9"], skipped: ["a1"] });
+    let back = await campaignById(pool, id);
+    expect(back!.settings.lots.map((l) => l.id)).not.toContain("a9");
+    expect(back!.allLots.find((l) => l.id === "a9")).toMatchObject({ source: "csv", confirmed: false });
+    const offerOnDraft = checkOffer(
+      { seatKind: "person", holders: [{ ref: "h1" }], place: { kind: "lot", categoryId: "cat-a", preferredLotIds: ["a9"], assignedLotId: null }, parts: [role({ years: 5, commitmentPct: 100 })] },
+      back!.settings,
+      back!.table,
+    );
+    expect(offerOnDraft.refusals.map((r) => r.code)).toContain("UNKNOWN_LOT");
+    expect(await confirmLots(pool, id, ["a9"], "u-steward")).toBe(1);
+    back = await campaignById(pool, id);
+    expect(back!.settings.lots.map((l) => l.id)).toContain("a9");
+    // A hand-typed table rewrite keeps the confirmed CSV lot: only hand lots are rewritten.
+    await replaceLotTable(pool, id, back!.settings.categories, lotSettings().lots, "u-steward");
+    expect((await campaignById(pool, id))!.settings.lots.map((l) => l.id)).toContain("a9");
+  });
+
+  it("an offer reads back as the contract's Offer, and checkOffer answers the same for both", async () => {
+    const campaignId = await lotCampaign(pool);
+    const campaign = (await campaignById(pool, campaignId))!;
+    const body: OfferBody = {
+      seatKind: "household",
+      holders: [{ ref: "h1", userId: "u-wren", name: "Wren" }, { ref: "h2", userId: null, name: "Ash" }],
+      place: { kind: "lot", categoryId: "cat-b", preferredLotIds: ["b2", "b1"], assignedLotId: null },
+      parts: [
+        role({ id: "r1", holderRef: "h1", commitmentPct: 50, years: 5, commitmentMin: 30, needId: "need-1" }),
+        cash(20_000, { id: "c1", years: 2, instalments: [{ dueOn: "2027-01-01", amountMinor: 10_000_00 }, { dueOn: "2028-01-01", amountMinor: 10_000_00 }] }),
+        goods(15_000, { id: "g1", kind: "land", mode: "lend", quantity: 2.5, unit: "hectares" }),
+      ],
+    };
+    const id = await insertOffer(pool, { campaignId, userId: "u-wren", emailKey: "wren@example.test", body });
+    const rec = (await offerById(pool, id))!;
+    expect(rec.offer).toEqual({
+      id,
+      campaignId,
+      seatKind: "household",
+      holders: [{ ref: "h1" }, { ref: "h2" }],
+      place: body.place,
+      parts: body.parts.map((p) => ({ ...p, needId: p.needId ?? null, agreedValueMinor: null, deliveredMinor: 0 })),
+      state: "draft",
+    });
+    expect(rec.holders).toEqual(body.holders);
+    const direct = checkOffer({ ...body, holders: [{ ref: "h1" }, { ref: "h2" }] }, campaign.settings, campaign.table);
+    const stored = checkOffer(rec.offer, campaign.settings, campaign.table);
+    expect(stored).toEqual(direct);
+    expect(stored.ok).toBe(true);
+    expect((await offersByMaker(pool, { userId: null, emailKey: "wren@example.test" })).map((o) => o.offer.id)).toEqual([id]);
+  });
+
+  it("an edit lands while the offer may change, and not once a steward has shortlisted it", async () => {
+    const campaignId = await lotCampaign(pool);
+    const body: OfferBody = { seatKind: "person", holders: [{ ref: "h1", userId: "u-wren", name: null }], place: { kind: "lot", categoryId: "cat-a", preferredLotIds: [], assignedLotId: null }, parts: [role()] };
+    const id = await insertOffer(pool, { campaignId, userId: "u-wren", emailKey: null, body });
+    expect(await replaceOfferBody(pool, id, { ...body, parts: [role({ years: 4 })] })).toBe(true);
+    expect((await offerById(pool, id))!.offer.parts[0].years).toBe(4);
+    expect(await moveOffer(pool, id, "draft", "submitted", { submittedAt: new Date() })).toBe(true);
+    expect(await moveOffer(pool, id, "submitted", "shortlisted", { assignedLotId: "a1" })).toBe(true);
+    expect(await replaceOfferBody(pool, id, { ...body, parts: [role({ years: 1 })] })).toBe(false);
+    const rec = (await offerById(pool, id))!;
+    expect(rec.offer.parts[0].years).toBe(4);
+    expect(rec.offer.place).toMatchObject({ kind: "lot", assignedLotId: "a1" });
+  });
+
+  it("two moves from one state land once, and a set-once stamp never moves", async () => {
+    const campaignId = await lotCampaign(pool);
+    const id = await insertOffer(pool, { campaignId, userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [{ ref: "h1", userId: "u-wren", name: null }], place: { kind: "none" }, parts: [goods(10)] } });
+    const first = new Date("2026-12-01T10:00:00.000Z");
+    expect(await moveOffer(pool, id, "draft", "submitted", { submittedAt: first, committedAt: first })).toBe(true);
+    expect(await moveOffer(pool, id, "draft", "submitted", { submittedAt: new Date() })).toBe(false);
+    const [a, b] = await Promise.all([
+      moveOffer(pool, id, "submitted", "declined", { reason: "not this round" }),
+      moveOffer(pool, id, "submitted", "shortlisted", {}),
+    ]);
+    expect([a, b].filter(Boolean)).toHaveLength(1);
+    // A later move that names the set-once stamp again does not move it.
+    const now = a ? "declined" : "shortlisted";
+    expect(await moveOffer(pool, id, now, now, { committedAt: new Date("2027-06-01T00:00:00.000Z") })).toBe(true);
+    const rec = (await offerById(pool, id))!;
+    expect(rec.committedAt).toBe(first.toISOString());
+  });
+
+  it("delivered is the sum of confirmed delivery rows only", async () => {
+    const campaignId = await lotCampaign(pool);
+    const id = await insertOffer(pool, { campaignId, userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [{ ref: "h1", userId: "u-wren", name: null }], place: { kind: "none" }, parts: [goods(10, { id: "g1" }), cash(5, { id: "c1" })] } });
+    const ins = "INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`, `confirmed_at`) VALUES (?, ?, ?, ?, ?, ?)";
+    await pool.query(ins, ["d1", id, "g1", "2027-01-01", 400, new Date()]); // module-review-ok: fixture SQL, FLOW writes deliveries
+    await pool.query(ins, ["d2", id, "g1", "2027-02-01", 300, new Date()]); // module-review-ok: fixture SQL
+    await pool.query(ins, ["d3", id, "g1", "2027-03-01", 999, null]); // module-review-ok: fixture SQL, said but not confirmed
+    const rec = (await offerById(pool, id))!;
+    expect(rec.offer.parts.find((p) => p.id === "g1")?.deliveredMinor).toBe(700);
+    expect(rec.offer.parts.find((p) => p.id === "c1")?.deliveredMinor).toBe(0);
+  });
+
+  it("one interest row per address per campaign", async () => {
+    const campaignId = await lotCampaign(pool);
+    expect(await addInterest(pool, { campaignId, emailKey: "wren@example.test", userId: null, categoryId: "cat-a" })).toBe(true);
+    expect(await addInterest(pool, { campaignId, emailKey: "wren@example.test", userId: "u-wren", categoryId: null })).toBe(false);
+    const [[n]]: any = await pool.query("SELECT COUNT(*) AS n FROM `crowdpool_interest`"); // module-review-ok: fixture SQL counts rows
+    expect(Number(n.n)).toBe(1);
+  });
+
+  it("agreement versions append, each with the hash of its own words", async () => {
+    const campaignId = await lotCampaign(pool);
+    const v1 = await addAgreementVersion(pool, campaignId, "Co-founder agreement", "First words.", "u-steward");
+    const v2 = await addAgreementVersion(pool, campaignId, "Co-founder agreement", "Second words.", "u-steward");
+    expect([v1.version, v2.version]).toEqual([1, 2]);
+    expect(v1.contentHash).toBe(agreementHash(campaignId, 1, "Co-founder agreement", "First words."));
+    expect(v1.contentHash).not.toBe(v2.contentHash);
+    expect((await currentAgreement(pool, campaignId))?.id).toBe(v2.id);
+    const [[first]]: any = await pool.query("SELECT `body` FROM `crowdpool_agreements` WHERE `id` = ?", [v1.id]); // module-review-ok: fixture SQL reads the first version back
+    expect(first.body).toBe("First words.");
+  });
+
+  it("erasure takes the person's name and address out, keeps the figures, and spares a bystander", async () => {
+    const campaignId = await lotCampaign(pool);
+    const mk = (userId: string, email: string, name: string) =>
+      insertOffer(pool, { campaignId, userId, emailKey: email, body: { seatKind: "person", holders: [{ ref: "h1", userId, name }], place: { kind: "none" }, parts: [goods(10, { id: "g1" })] } });
+    const leaver = await mk("u-leaver", "leaver@example.test", "Leaver");
+    const bystander = await mk("u-stay", "stay@example.test", "Stays");
+    await setShowName(pool, leaver, true, "Leaver L.");
+    await setShowName(pool, bystander, true, "Stays S.");
+    await appendOfferEvent(pool, { offerId: leaver, kind: "note", actorRole: "steward", note: "called Leaver" });
+    await appendOfferEvent(pool, { offerId: bystander, kind: "note", actorRole: "steward", note: "called Stays" });
+    await addInterest(pool, { campaignId, emailKey: "leaver@example.test", userId: null, categoryId: null });
+    await addInterest(pool, { campaignId, emailKey: "stay@example.test", userId: null, categoryId: null });
+
+    // The leftovers are there to be found before the sweep.
+    expect((await offerById(pool, leaver))!.holders[0].name).toBe("Leaver");
+    expect(await forgetCrowdpoolPerson(pool, { userId: "u-leaver", emailKeys: ["leaver@example.test"] })).toBeGreaterThan(0);
+
+    const gone = (await offerById(pool, leaver))!;
+    expect(gone.userId).toBeNull();
+    expect(gone.emailKey).toBeNull();
+    expect(gone.displayName).toBeNull();
+    expect(gone.showName).toBe(false);
+    expect(gone.holders).toEqual([{ ref: "h1", userId: null, name: null }]);
+    expect(gone.offer.parts[0]).toMatchObject({ statedValueMinor: 1000 });
+    expect((await offerEvents(pool, leaver)).map((e) => e.note)).toEqual([null]);
+
+    const stays = (await offerById(pool, bystander))!;
+    expect(stays.holders[0].name).toBe("Stays");
+    expect(stays.displayName).toBe("Stays S.");
+    expect((await offerEvents(pool, bystander)).map((e) => e.note)).toEqual(["called Stays"]);
+    const [rows]: any = await pool.query("SELECT `email_key` FROM `crowdpool_interest` ORDER BY `email_key`"); // module-review-ok: fixture SQL reads what is left
+    expect(rows.map((r: any) => r.email_key)).toEqual(["stay@example.test"]);
+  });
+});
