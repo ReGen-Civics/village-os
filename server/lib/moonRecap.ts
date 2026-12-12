@@ -55,6 +55,7 @@ import * as gatherStore from "../repos/moonGather";
 import type { BoardPress, BoardTask, RoleCardWords, SeatingRow } from "../repos/moonGather";
 import { planVersions, moonLoadOf } from "../repos/seasonPlans";
 import { readApplications } from "../repos/seatApplications";
+import { crowdpoolTaggedAmong } from "../repos/crowdpoolRoles";
 import { dbDocument } from "../repos/store-db";
 import { heldTermsFor } from "./heldTerms";
 import { splitForPay, splitPeriodsForPay } from "./splitForPay";
@@ -392,6 +393,9 @@ export async function loadFrame(pool: Pool, userId: string, moon: Moon, deps: Fr
   const cards = await gatherStore.roleCardsFor(pool, Array.from(new Set(held.map((a) => a.roleId))));
   const appIds = Array.from(new Set(held.map((a) => a.applicationId).filter((x): x is string => !!x)));
   const apps = await readApplications(pool, appIds);
+  // K5, one period, one posting: a crowdpool role is paid only as the co-founder's contribution, by the crowdpool's
+  // own delivery postings, so End of Moon writes its seat no pay line (server/lib/crowdpoolRoles.ts, S2).
+  const crowdpool = await crowdpoolTaggedAmong(pool, appIds);
   const roles = rolesHeldFrom(held, cards, (id) => apps.find((a) => a.id === id)?.deliverables ?? null, moon.days);
 
   // Terms IN FORCE only: an alignment in force, or an adopted application
@@ -417,7 +421,7 @@ export async function loadFrame(pool: Pool, userId: string, moon: Moon, deps: Fr
   return {
     roles,
     seatings: held,
-    terms: termsFrom(held, roles, apps, inForce, moon.days),
+    terms: termsFrom(held, roles, apps.filter((a) => !crowdpool.has(a.id)), inForce, moon.days),
     seasonId: season?.id ?? null,
     seasonGoals,
     ownGoals,
