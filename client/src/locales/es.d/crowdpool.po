@@ -25,8 +25,13 @@ msgstr "Agregar otro rol"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool builder: a household member's subtotal"
-msgid "Roles held by {0}"
-msgstr "Roles de {0}"
+msgid "Brought by {0}"
+msgstr "Lo trae {0}"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
+msgctxt "crowdpool builder: a household's shared parts subtotal"
+msgid "Brought by all of you together"
+msgstr "Lo traen todos juntos"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool builder: a lot another offer holds"
@@ -42,6 +47,11 @@ msgstr "Nombre"
 msgctxt "crowdpool builder: a number of years"
 msgid "{y, plural, one {# year} other {# years}}"
 msgstr "{y, plural, one {# año} other {# años}}"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
+msgctxt "crowdpool builder: a part the household brings as a whole"
+msgid "All of us together"
+msgstr "Todos juntos"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool builder: a partner taking no place, by places"
@@ -169,6 +179,21 @@ msgid "Build your offer"
 msgstr "Arme su oferta"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
+msgctxt "crowdpool builder: held tokens before the server's snapshot, R25"
+msgid "{tokens} you already hold count toward your minimum: the village adds them when your offer is saved."
+msgstr "Los {tokens} que ya tiene cuentan para su mínimo: la aldea los suma cuando se guarda su oferta."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
+msgctxt "crowdpool builder: held tokens toward the minimum, R25"
+msgid "{tokens} you already hold count {0} toward your minimum."
+msgstr "Los {tokens} que ya tiene suman {0} para su mínimo."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
+msgctxt "crowdpool builder: held tokens with no rate set yet, R13 and R25"
+msgid "{tokens} you already hold will count toward your minimum once the village sets what one token is worth."
+msgstr "Los {tokens} que ya tiene contarán para su mínimo cuando la aldea fije cuánto vale cada uno."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool builder: household or organisation members"
 msgid "The people on this offer"
 msgstr "Las personas en esta oferta"
@@ -197,6 +222,11 @@ msgstr "Los nombres quedan entre usted y los custodios."
 msgctxt "crowdpool builder: no category yet"
 msgid "Choose a lot category to begin."
 msgstr "Elija una categoría de lote para empezar."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
+msgctxt "crowdpool builder: no first season chosen"
+msgid "The first season after I confirm"
+msgstr "La primera temporada después de que confirme"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool builder: no more lots can be ranked"
@@ -414,6 +444,11 @@ msgid "Role"
 msgstr "Rol"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
+msgctxt "crowdpool builder: the role's first season, research REC-06"
+msgid "Starting in"
+msgstr "Empieza en"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool builder: the role's holder"
 msgid "Who holds it"
 msgstr "Quién lo ocupa"
@@ -452,6 +487,11 @@ msgstr "Lo que sigue: los custodios responden en {0, plural, one {# día} other 
 msgctxt "crowdpool builder: what proposed dates mean, clarify Q21"
 msgid "Propose when you would pay. Nothing falls due before the village accepts the offers, and the dates add up to the cash above."
 msgstr "Proponga cuándo pagaría. Nada vence antes de que la aldea acepte las ofertas, y las fechas suman el efectivo de arriba."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
+msgctxt "crowdpool builder: which member brings a part"
+msgid "Brought by"
+msgstr "Lo trae"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool builder: who offers, for screen readers"
@@ -719,9 +759,29 @@ msgid "You said it is delivered"
 msgstr "Usted dijo que lo entregó"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
+msgctxt "crowdpool delivery state: confirmed, its units held while the village's legal switch for cash is off, R35"
+msgid "Delivered and confirmed; its tokens wait for the village's switch"
+msgstr "Entregado y confirmado; sus tokens esperan el interruptor de la aldea"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool delivery state: past the behind point, research REC-35"
 msgid "Time to check in"
 msgstr "Momento de conversar"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
+msgctxt "crowdpool gate: heading, R32"
+msgid "Before you go in"
+msgstr "Antes de entrar"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
+msgctxt "crowdpool gate: the acknowledgement button, R32"
+msgid "I understand, and I'm joining as a co-founder"
+msgstr "Entiendo, y me uno como persona cofundadora"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
+msgctxt "crowdpool gate: the platform's words to acknowledge, R32"
+msgid "Crowdpooling is a co-founder opportunity. You join the mission of making the village succeed, through your own time in a role and everything else you bring, and you share in the benefits of its success. It is no investment with passive upside: if you want to invest, please use the investor route."
+msgstr "El fondo colectivo es una oportunidad para cofundar. Usted se une a la misión de que la aldea prospere, con su propio tiempo en un rol y todo lo demás que trae, y comparte los beneficios de su éxito. No es una inversión con ganancias pasivas: si quiere invertir, use la ruta para inversionistas."
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool list: heading"
@@ -774,6 +834,11 @@ msgid "Hide each lot"
 msgstr "Ocultar cada lote"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
+msgctxt "crowdpool lot table: lots in a category and open, the confirmed tally private"
+msgid "{0, plural, one {# lot} other {# lots}}: {openHere} open"
+msgstr "{0, plural, one {# lote} other {# lotes}}: {openHere} abiertos"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool lot table: lots in a category, open and confirmed"
 msgid "{0, plural, one {# lot} other {# lots}}: {openHere} open, {confirmedHere} confirmed"
 msgstr "{0, plural, one {# lote} other {# lotes}}: {openHere} abiertos, {confirmedHere} confirmados"
@@ -802,6 +867,11 @@ msgstr "parte del efectivo {0}"
 msgctxt "crowdpool need: how much is confirmed against what is wanted"
 msgid "{0} of {1} confirmed"
 msgstr "{0} de {1} confirmados"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
+msgctxt "crowdpool need: how much is offered against what is wanted"
+msgid "{0} of {1} offered"
+msgstr "{0} de {1} ofrecidos"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool need: how much is shortlisted against what is wanted"
@@ -1067,6 +1137,11 @@ msgstr "Todo lo que trae llega dentro de {0} años."
 msgctxt "crowdpool offer: refusal, a ranked lot is not in the category"
 msgid "One of the lots you ranked is outside your category."
 msgstr "Uno de los lotes que ordenó está fuera de su categoría."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
+msgctxt "crowdpool offer: refusal, approvals not recorded, R33"
+msgid "The village has not yet recorded the approvals this campaign needs, so it cannot take offers yet."
+msgstr "La aldea todavía no ha registrado las aprobaciones que esta campaña necesita, así que aún no puede recibir ofertas."
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool offer: refusal, commitment under the role card's minimum"
