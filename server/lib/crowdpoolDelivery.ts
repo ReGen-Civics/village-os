@@ -35,8 +35,11 @@
  *       the person and never the recorder while another holder exists. `signOffDelivery` is that press: it calls
  *       the sign-off and mirrors who gave it. A role and other work need one key.
  *   L7  Nobody gives a key on their own offer (the check-in rule, server/lib/economy.ts `checkIn`; the coordinator's K6):
- *       not the part's holder, not the offer's maker, not anybody else the offer names. K6's fallback for a village
- *       with no other holder (a 7-day member notice) is not built here: the press is refused and says why.
+ *       not the part's holder, not the offer's maker, not anybody else the offer names. K6's fallback: when EVERY live
+ *       holder of the power is named on the offer (a small village whose one steward is a co-founder), the answer is
+ *       `NOTICE_REQUIRED`, never a refusal for ever: the act goes through the 7-day member notice a vote can stop.
+ *       That notice is not built on main (the investor path's R2 notice is only a state `signoffRoute` returns), so
+ *       the route says so and the act waits for it.
  *   L13 Tokens only for an offer that was confirmed (R0, spec section 9): a delivery on an offer that never reached
  *       confirmation (declined, lapsed, withdrawn before confirming) is refused, whatever its schedule says.
  *   L8  A blank rate issues nothing (R13): the delivery is recorded and its value waits as owed, `rate-unset`.
@@ -121,7 +124,18 @@ export interface DeliveryFacts {
   moneyInId: string | null;
 }
 
-export type KeyRefusal = "ALREADY_CONFIRMED" | "OWN_DELIVERY" | "OFFER_NOT_CONFIRMED" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" | "PAUSED" | "NO_ACTOR";
+export type KeyRefusal = "ALREADY_CONFIRMED" | "OWN_DELIVERY" | "NOTICE_REQUIRED" | "OFFER_NOT_CONFIRMED" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" | "PAUSED" | "NO_ACTOR";
+
+/**
+ * K6: what a press by somebody named on the offer gets. With another live holder who is not on the offer, that holder
+ * acts (`OWN_DELIVERY`). With none, the act takes the member notice (`NOTICE_REQUIRED`). Without the holders list, the
+ * press is refused: the safe answer when the caller did not say who else could act.
+ */
+export function ownOfferAnswer(f: Pick<DeliveryFacts, "recipientUserId" | "offerPeople">, by: string, holders: readonly string[] | undefined): "OWN_DELIVERY" | "NOTICE_REQUIRED" {
+  if (!holders) return "OWN_DELIVERY";
+  const others = holders.filter((h) => h !== by && !ownOffer(f, h));
+  return others.length === 0 ? "NOTICE_REQUIRED" : "OWN_DELIVERY";
+}
 
 /** Whether `by` is anybody the offer names (L7, K6). */
 export function ownOffer(f: Pick<DeliveryFacts, "recipientUserId" | "offerPeople">, by: string): boolean {
@@ -136,10 +150,10 @@ const isDay = (s: unknown): s is string =>
 export function confirmStep(
   f: Pick<DeliveryFacts, "kind" | "recipientUserId" | "offerPeople" | "offerConfirmed" | "confirmedAt" | "pausedAt">,
   by: string,
-  input: { receivedOn?: string | null; today: string },
+  input: { receivedOn?: string | null; today: string; holders?: readonly string[] },
 ): { ok: true } | { ok: false; code: KeyRefusal } {
   if (!by) return { ok: false, code: "NO_ACTOR" };
-  if (ownOffer(f, by)) return { ok: false, code: "OWN_DELIVERY" };
+  if (ownOffer(f, by)) return { ok: false, code: ownOfferAnswer(f, by, input.holders) };
   if (!f.offerConfirmed) return { ok: false, code: "OFFER_NOT_CONFIRMED" };
   if (f.confirmedAt) return { ok: false, code: "ALREADY_CONFIRMED" };
   if (f.pausedAt) return { ok: false, code: "PAUSED" };
@@ -434,11 +448,11 @@ export type PressResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: 
  * transaction: work posts Earned Equity once under its key; cash and goods are recorded into `money_in` (or owed
  * while it is not wired); anything a blank rate, a missing account or an unlaunched village holds is owed.
  */
-export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: string; by: string; receivedOn?: string | null; channel?: string | null }): Promise<PressResult> {
+export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: string; by: string; receivedOn?: string | null; channel?: string | null; holders?: readonly string[] }): Promise<PressResult> {
   return inTransaction<PressResult>(deps.pool, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, input.deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
-    const step = confirmStep(f, input.by, { receivedOn: input.receivedOn ?? null, today: deps.today() });
+    const step = confirmStep(f, input.by, { receivedOn: input.receivedOn ?? null, today: deps.today(), holders: input.holders });
     if (!step.ok) return { rollback: { ok: false, code: step.code } };
     const now = deps.now();
     const receivedOn = input.receivedOn ?? null;
@@ -450,7 +464,7 @@ export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: 
 
 export type SignOffResult =
   | { ok: true; issued: boolean }
-  | { ok: false; code: "NOT_FOUND" | "NOT_THROUGH_MONEY_IN" | "NOT_RECORDED_IN_MONEY_IN" | "ALREADY_SIGNED_OFF" | "OWN_DELIVERY"; error?: string }
+  | { ok: false; code: "NOT_FOUND" | "NOT_THROUGH_MONEY_IN" | "NOT_RECORDED_IN_MONEY_IN" | "ALREADY_SIGNED_OFF" | "OWN_DELIVERY" | "NOTICE_REQUIRED"; error?: string }
   | { ok: false; code: "MONEY_IN_REFUSED"; moneyInCode: string; error: string };
 
 /**
@@ -464,7 +478,7 @@ export async function signOffDelivery(deps: DeliveryDeps, input: { deliveryId: s
     const f = await deps.store.lockForUpdate(conn, input.deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
     if (!throughMoneyIn(f.kind)) return { rollback: { ok: false, code: "NOT_THROUGH_MONEY_IN" } };
-    if (ownOffer(f, input.by)) return { rollback: { ok: false, code: "OWN_DELIVERY" } };
+    if (ownOffer(f, input.by)) return { rollback: { ok: false, code: ownOfferAnswer(f, input.by, input.signoffHolders) } };
     if (f.secondKeyBy) return { rollback: { ok: false, code: "ALREADY_SIGNED_OFF" } };
     if (!f.moneyInId || !deps.moneyIn) return { rollback: { ok: false, code: "NOT_RECORDED_IN_MONEY_IN" } };
     const r = await deps.moneyIn.signOff({ moneyInId: f.moneyInId, signerId: input.by, signoffHolders: input.signoffHolders });

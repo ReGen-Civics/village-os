@@ -113,8 +113,8 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     // The maker's own view reads the same row back: confirmed, issued, nothing holding it.
     await delivery("fd-1b", offerId, "p1", "2027-02-28", 100_000);
     expect(await deliveriesOfOffer(pool, offerId)).toEqual([
-      { id: "fd-1", partId: "p1", kind: "role", dueOn: "2027-01-31", valueMinor: 100_000, saidDelivered: false, confirmed: true, paused: false, tokenUnits: 1000 * 10 ** dec, holds: [], issued: true, held: false },
-      { id: "fd-1b", partId: "p1", kind: "role", dueOn: "2027-02-28", valueMinor: 100_000, saidDelivered: false, confirmed: false, paused: false, tokenUnits: null, holds: [], issued: false, held: false },
+      { id: "fd-1", partId: "p1", kind: "role", dueOn: "2027-01-31", valueMinor: 100_000, saidDelivered: false, confirmed: true, paused: false, tokenUnits: 1000 * 10 ** dec, holds: [], issued: true, held: false, receivedOn: null, issuedAt: "2027-02-10T15:00:00.000Z" },
+      { id: "fd-1b", partId: "p1", kind: "role", dueOn: "2027-02-28", valueMinor: 100_000, saidDelivered: false, confirmed: false, paused: false, tokenUnits: null, holds: [], issued: false, held: false, receivedOn: null, issuedAt: null },
     ]);
     // Held reads money_in's own status for the record a delivery points at, and nothing else.
     await q("UPDATE `crowdpool_deliveries` SET `money_in_id` = 'mi-held' WHERE `id` = 'fd-1b'");

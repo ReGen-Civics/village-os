@@ -88,6 +88,18 @@ describe("the first key (L5, L7, L11)", () => {
     expect(confirmStep(cash, "u-a", { today: TODAY, receivedOn: TODAY })).toEqual({ ok: true });
   });
 
+  it("K6's fallback: with no other holder off the offer, the act takes the member notice, never a refusal for ever", () => {
+    const household = facts({ recipientUserId: "u-holder", offerPeople: ["u-maker", "u-holder"] });
+    // The village's only steward is the maker: the notice.
+    expect(confirmStep(household, "u-maker", { today: TODAY, holders: ["u-maker"] })).toEqual({ ok: false, code: "NOTICE_REQUIRED" });
+    // Every holder is on the offer: still the notice.
+    expect(confirmStep(household, "u-maker", { today: TODAY, holders: ["u-maker", "u-holder"] })).toEqual({ ok: false, code: "NOTICE_REQUIRED" });
+    // Another holder exists off the offer: they act, so this press is refused.
+    expect(confirmStep(household, "u-maker", { today: TODAY, holders: ["u-maker", "u-steward"] })).toEqual({ ok: false, code: "OWN_DELIVERY" });
+    // Nobody said who else could act: refused, the safe answer.
+    expect(confirmStep(household, "u-maker", { today: TODAY })).toEqual({ ok: false, code: "OWN_DELIVERY" });
+  });
+
   it("L13: tokens only for an offer its person confirmed", () => {
     expect(confirmStep(facts({ offerConfirmed: false }), "u-steward", { today: TODAY })).toEqual({ ok: false, code: "OFFER_NOT_CONFIRMED" });
   });

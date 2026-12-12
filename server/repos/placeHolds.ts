@@ -154,6 +154,25 @@ export async function insertLease(db: Db, l: Omit<CrowdpoolLease, "holds">, star
   }
 }
 
+/** Every lease row an offer has had, holding, short or ended: how many generations its lot's lease has run. */
+export async function leasesOfOffer(db: Db, offerId: string): Promise<CrowdpoolLease[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT id, campaign_id, lot_id, offer_id, user_id, units, holds FROM crowdpool_lot_leases WHERE offer_id = ? ORDER BY started_at, id",
+    [offerId],
+  );
+  return rows.map(toLease);
+}
+
+/**
+ * Mark a holding lease SHORT: it stops counting as held, and it has not ended (its `ended_at` stays null, which is how
+ * a short lease reads apart from an ended one until ENGINE gives the table a column of its own). Once, true when this
+ * call marked it.
+ */
+export async function markLeaseShortRow(db: Db, id: string): Promise<boolean> {
+  const [r]: any = await db.query("UPDATE crowdpool_lot_leases SET holds = 0 WHERE id = ? AND holds = 1 AND ended_at IS NULL", [id]);
+  return Number(r?.affectedRows ?? 0) === 1;
+}
+
 /** End a holding lease, once. True when this call ended it. */
 export async function endLease(db: Db, id: string, endedAt: Date): Promise<boolean> {
   const [r]: any = await db.query("UPDATE crowdpool_lot_leases SET holds = 0, ended_at = ? WHERE id = ? AND holds = 1", [endedAt, id]);

@@ -41,6 +41,8 @@ import {
   endLease,
   holdingLeasesOf,
   insertLease,
+  leasesOfOffer,
+  markLeaseShortRow,
   investorHoldsOn,
   offerHoldsLotFor,
   releaseNamedLock,
@@ -158,10 +160,15 @@ export function leaseLockRef(leaseId: string): string {
   return `lease:${leaseId}`;
 }
 
-/** A lease's id, from the offer that holds the lot: one offer holds one lot, so one lease (R14). */
-export function leaseIdFor(offerId: string): string {
-  const id = `lease-${offerId}`;
-  return id.length <= 40 ? id : `lease-${crypto.createHash("sha256").update(offerId).digest("hex").slice(0, 34)}`;
+/**
+ * A lease's id, from the offer that holds the lot (one offer holds one lot, R14) and its generation: 0 for the first
+ * lease, then 1, 2 and on for each lease recorded again after one went short. A new generation is a new lock reference,
+ * because the ledger never re-locks a released one.
+ */
+export function leaseIdFor(offerId: string, generation = 0): string {
+  const tail = generation > 0 ? `-${generation}` : "";
+  const id = `lease-${offerId}${tail}`;
+  return id.length <= 40 ? id : `lease-${crypto.createHash("sha256").update(offerId).digest("hex").slice(0, 30)}${tail}`.slice(0, 40);
 }
 
 /** The economics lane's `lockUnits` (server/lib/ledger.ts on wt/crowdpool-econ), injected once relayed. */
@@ -186,6 +193,45 @@ export async function endLotLease(
   const r = await deps.releaseUnits({ lockRef: leaseLockRef(input.leaseId), releasedBy: input.endedBy });
   if (!r.ok) return { ok: false, code: "LEDGER_RELEASE_REFUSED", message: r.error ?? "The ledger refused to release the lease's units." };
   return { ok: true, ended, released: !r.duplicate };
+}
+
+/** A steward notice, the notification spine's shape (server/lib/notify.ts). */
+export interface LeaseNotice {
+  userId: string;
+  type: string;
+  title: string;
+  body: string;
+  link: string;
+  dedupeKey: string;
+}
+
+/**
+ * THE SHORT-LEASE HOOK the economics lane calls when it reverses the record that backed a lease's units (bounced cash)
+ * and releases or shrinks that lease's lock (ADV's ECON finding 7; the coordinator's K6). The lease stops counting as
+ * held until its N is met again and recorded as a new generation (`recordLotLease`); each steward hears once per
+ * reversal. Calling it again for the same reversal changes nothing.
+ */
+export async function markLeaseShort(
+  pool: Pool,
+  input: { lockRef: string; reversalRef: string; reason: string },
+  deps: { notify(n: LeaseNotice): Promise<{ fresh: boolean }>; stewards(): Promise<string[]> },
+): Promise<{ ok: true; marked: boolean } | { ok: false; code: "NOT_A_LEASE_LOCK" }> {
+  const m = /^lease:(lease-[A-Za-z0-9_-]{1,34})$/.exec(String(input.lockRef ?? ""));
+  if (!m) return { ok: false, code: "NOT_A_LEASE_LOCK" };
+  const leaseId = m[1];
+  const marked = await markLeaseShortRow(pool, leaseId);
+  const ref = String(input.reversalRef ?? "").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 64) || "reversal";
+  for (const s of await deps.stewards()) {
+    await deps.notify({
+      userId: s,
+      type: "crowdpool.lease_short",
+      title: "A lot's lease is short",
+      body: `${String(input.reason ?? "").trim() || "The record that backed this lease was reversed."} The lease no longer counts as held until its units are met again.`,
+      link: "/admin/store?view=crowdpool",
+      dedupeKey: `cp:lease-short:${leaseId}:${ref}:${s}`,
+    });
+  }
+  return { ok: true, marked };
 }
 
 export type LeaseResult =
@@ -217,11 +263,14 @@ export async function recordLotLease(
 ): Promise<LeaseResult> {
   const n = leaseUnitsForLot(input.lotMinimumMinor, minorDigits(input.currency || undefined), input.tokensPerUnit);
   if (n === null) return { ok: false, code: "LEASE_RATE_UNSET", message: "The campaign has no rate yet, so the lease's units cannot be worked out." };
-  const leaseId = leaseIdFor(input.offerId);
   return withPlaceLock(pool, input.placeRef ?? `lot:${input.campaignId}:${input.lotId}`, async (conn) => {
     if (!(await offerHoldsLotFor(conn, input))) {
       return { ok: false, code: "LOT_NOT_HELD_FOR_PERSON", message: "No confirmed offer holds this lot for this person." };
     }
+    // A lease that went short (its backing was reversed) is recorded again as the next generation, never reused.
+    const generations = await leasesOfOffer(conn, input.offerId);
+    const current = generations.find((l) => l.holds);
+    const leaseId = current ? current.id : leaseIdFor(input.offerId, generations.length);
     const standing = await holdingLeaseOn(conn, input.campaignId, input.lotId);
     if (standing && standing.id !== leaseId) return { ok: false, code: "LOT_ALREADY_LEASED", message: "Another lease already holds this lot." };
     if (standing) return { ok: true, leaseId, units: standing.units, duplicate: true, ledgerLocked: deps.lockUnits !== null };

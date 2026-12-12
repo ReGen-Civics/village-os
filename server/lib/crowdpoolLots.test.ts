@@ -19,6 +19,7 @@ import {
   investorHoldsRefuse,
   endLotLease,
   leaseIdFor,
+  markLeaseShort,
   leaseLockRef,
   leaseLockedUnits,
   lotReservationRefusal,
@@ -60,6 +61,8 @@ describe("the two doors, as rules (pure)", () => {
   it("one lease per offer, its id inside the table's 40 characters", () => {
     expect(leaseIdFor("off-0123456789abcdef")).toBe("lease-off-0123456789abcdef");
     expect(leaseIdFor("x".repeat(40)).length).toBeLessThanOrEqual(40);
+    expect(leaseIdFor("off-1", 2)).toBe("lease-off-1-2");
+    expect(leaseIdFor("x".repeat(40), 3).endsWith("-3")).toBe(true);
     expect(leaseIdFor("x".repeat(40))).toBe(leaseIdFor("x".repeat(40)));
   });
 
@@ -235,8 +238,20 @@ describe.skipIf(!configured)("the two doors on a real schema", () => {
     expect(await endLotLease(pool, { leaseId: "lease-off-l1", endedBy: "u-steward" }, endDeps)).toEqual({ ok: true, ended: false, released: false });
     expect(released).toEqual(["lease:lease-off-l1"]);
     expect(await leaseLockedUnits(pool, u)).toEqual({ units: 100_000, leases: [{ leaseId: "lease-off-l2", lotId: "lot-l2", units: 100_000 }] });
+    // ECON reverses the cash behind lease-off-l2: the hook marks it short, the stewards hear once, it stops counting.
+    const notices: string[] = [];
+    const hookDeps = { notify: async (n: { dedupeKey: string }) => { const fresh = !notices.includes(n.dedupeKey); if (fresh) notices.push(n.dedupeKey); return { fresh }; }, stewards: async () => ["st-1", "st-2"] };
+    expect(await markLeaseShort(pool, { lockRef: "lease:lease-off-l2", reversalRef: "rev-1", reason: "The payment bounced." }, hookDeps)).toEqual({ ok: true, marked: true });
+    expect(await markLeaseShort(pool, { lockRef: "lease:lease-off-l2", reversalRef: "rev-1", reason: "The payment bounced." }, hookDeps)).toEqual({ ok: true, marked: false });
+    expect(notices).toEqual(["cp:lease-short:lease-off-l2:rev-1:st-1", "cp:lease-short:lease-off-l2:rev-1:st-2"]);
+    expect((await leaseLockedUnits(pool, u)).units).toBe(0);
+    expect(await markLeaseShort(pool, { lockRef: "crowdpool:anything", reversalRef: "r", reason: "" }, hookDeps)).toEqual({ ok: false, code: "NOT_A_LEASE_LOCK" });
+    // N met again: the lease is recorded as the next generation, under a new lock reference.
+    expect(await recordLotLease(pool, args("off-l2", "lot-l2", null, 10_000_000, 300_000), deps)).toMatchObject({ ok: true, leaseId: "lease-off-l2-1", units: 100_000, duplicate: false });
+    expect(locks.map((l) => l.lockRef)).toContain("lease:lease-off-l2-1");
+    expect((await leaseLockedUnits(pool, u)).units).toBe(100_000);
     // The ledger refusing the release says so, and the row has ended: the units stay locked until a second press frees them.
-    expect(await endLotLease(pool, { leaseId: "lease-off-l2", endedBy: "u-steward" }, { releaseUnits: async () => ({ ok: false, error: "no" }), now: () => new Date() })).toMatchObject({ ok: false, code: "LEDGER_RELEASE_REFUSED" });
+    expect(await endLotLease(pool, { leaseId: "lease-off-l2-1", endedBy: "u-steward" }, { releaseUnits: async () => ({ ok: false, error: "no" }), now: () => new Date() })).toMatchObject({ ok: false, code: "LEDGER_RELEASE_REFUSED" });
   });
 
   it("Q16: never a lease for a lot no confirmed offer holds for the person, never two on one lot, never with a blank rate", async () => {

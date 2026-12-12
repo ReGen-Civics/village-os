@@ -117,6 +117,12 @@ export interface MakerDelivery {
   issued: boolean;
   /** Delivered and signed off, waiting on the village's legal switch for cash (R35): `money_in` holds its units. */
   held: boolean;
+  /**
+   * K8's two dates: the day it arrived (`received_on`, what every rule about arrival reads) and the moment its units
+   * issued. The arrival is null until ENGINE adds the column.
+   */
+  receivedOn: string | null;
+  issuedAt: string | null;
 }
 
 /**
@@ -153,6 +159,8 @@ export async function deliveriesOfOffer(db: Db, offerId: string, opts: { moneyIn
       holds,
       issued: r.issued_at != null,
       held: r.money_in_id != null && status.get(String(r.money_in_id)) === "held",
+      receivedOn: null,
+      issuedAt: r.issued_at == null ? null : (at(r.issued_at) as Date).toISOString(),
     };
   });
 }
