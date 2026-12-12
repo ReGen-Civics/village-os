@@ -137,17 +137,21 @@ export interface ApplicantMessages {
     closedWho: string;
   };
 
-  /** THE NOT-INVITED LETTER (build list 6.6): warm, clear, never personal, with open ways to stay close. */
+  /**
+   * THE NOT-INVITED LETTER (build list 6.6; rewritten with the lead, 11 Dec 2026): warm, clear, never personal. The
+   * thanks, the decider's note, why (more strong proposals than places), then three ways to stay connected: come and
+   * meet us, keep an eye on new roles, explore the ventures. The frame signs it ("With love", the team).
+   */
   notInvited: {
     subject(village: string): string;
     thanks(roles: string, village: string): string;
     matched: string;
     stayClose: string;
-    program(name: string, url: string): string;
-    quest(url: string): string;
-    events(url: string): string;
-    /** Ruling 12: the roles open again each season; the next one's start, and the roles page. */
-    nextSeason(name: string | null, day: string, url: string): string;
+    /** Come and meet us: the village's gathering (`org.letter_gathering`) when it names one, else its events; the link when there is one. */
+    meet(gathering: string | null, village: string, url: string | null): string;
+    /** Ruling 12: the roles open again each season; the next one's start when known, and the roles page. */
+    roles(next: { name: string | null; day: string } | null, url: string): string;
+    ventures(village: string, url: string): string;
     closing: string;
   };
 
@@ -209,9 +213,12 @@ export interface ApplicantMessages {
     allHandsTitle: string;
   };
 
+  /** THE DECLINED LETTER, softened to match the not-invited one (the lead, 11 Dec 2026). Its ways to stay connected are the not-invited letter's. */
   declined: {
     subject(village: string): string;
     thanks(roles: string, village: string): string;
+    /** Why, never personal, said after the decider's note. */
+    notThisTime: string;
     stayClose: string;
     quest(url: string): string;
     roles(url: string): string;
@@ -540,15 +547,14 @@ const en: ApplicantMessages = {
   },
 
   notInvited: {
-    subject: (v) => `Thank you for proposing to ${v}`,
-    thanks: (roles, v) => `Thank you for proposing to hold ${roles} in ${v}, and for the care you put into it.`,
-    matched: "We can't say yes this time. Thank you for your time.",
-    stayClose: "We would love to stay in touch, and there are open ways to be part of the village:",
-    program: (name, url) => `${name}: ${url}`,
-    quest: (url) => `Take a quest: ${url}`,
-    events: (url) => `Come to an event: ${url}`,
-    nextSeason: (name, day, url) => `Our roles open again each season. ${name ? `${name} begins` : "The next season begins"} ${day}, and you're welcome to make a proposal again: ${url}`,
-    closing: "We hope to meet you soon.",
+    subject: (v) => `Thank you for your proposal to ${v}`,
+    thanks: (roles, v) => `Thank you for proposing to hold ${roles} at ${v}, and for the time and heart you put into it. We read every word.`,
+    matched: "We're not inviting you to the conversations for this role this time. This isn't a no to you: we had more strong proposals than places, and we chose the people most closely matched to what this role needs right now.",
+    stayClose: "We'd truly love to stay connected:",
+    meet: (gathering, v, url) => `- Come and meet us. ${gathering ? `Join ${gathering} or one of our events` : "Come to one of our events"}, and get to know the people building ${v}${url ? `: ${url}` : "."}`,
+    roles: (next, url) => `- Keep an eye on new roles. Roles open every season; ${next ? `${next.name ? `${next.name} begins` : "the next begins"} ${next.day}, and ` : ""}you're very welcome to propose again: ${url}`,
+    ventures: (v, url) => `- Explore our ventures. If you'd like to bring your own gifts to ${v} in your own way, a venture may be an even better fit: ${url}`,
+    closing: "Thank you again for wanting to build this with us. We hope to see you on the land soon.",
   },
 
   closed: {
@@ -592,8 +598,9 @@ const en: ApplicantMessages = {
   },
 
   declined: {
-    subject: (v) => `Your proposal to ${v}`,
-    thanks: (roles, v) => `Thank you for proposing to hold ${roles} in ${v}. We can't say yes this time.`,
+    subject: (v) => `Thank you for your proposal to ${v}`,
+    thanks: (roles, v) => `Thank you for proposing to hold ${roles} at ${v}, and for the time and heart you put into it.`,
+    notThisTime: "We're not offering you this role this time. This isn't a no to you: we chose the person most closely matched to what this role needs right now.",
     stayClose: "We're glad you found us. If you'd like to stay close, here are three ways in:",
     quest: (url) => `Take a quest: ${url}`,
     roles: (url) => `Look at other open roles: ${url}`,
@@ -948,16 +955,16 @@ const es: ApplicantMessages = {
     closedWho: "Usted, si decide hacer una propuesta de nuevo.",
   },
 
+  // needs-native-review: the not-invited letter rewritten with the lead, usted, 11 Dec 2026
   notInvited: {
     subject: (v) => `Gracias por su propuesta a ${v}`,
-    thanks: (roles, v) => `Gracias por su propuesta para ocupar ${roles} en ${v}, y por el cuidado que puso en ello.`,
-    matched: "Esta vez no podemos decir que sí. Gracias por su tiempo.", // needs-native-review: ruling 12, 27 Nov 2026
-    stayClose: "Nos encantaría seguir en contacto, y hay caminos abiertos para ser parte de la aldea:",
-    program: (name, url) => `${name}: ${url}`,
-    quest: (url) => `Tome una misión: ${url}`,
-    events: (url) => `Venga a un evento: ${url}`,
-    nextSeason: (name, day, url) => `Nuestros roles se abren de nuevo cada temporada. ${name ? `${name} empieza` : "La próxima temporada empieza"} el ${day}, y puede hacer una propuesta de nuevo: ${url}`, // needs-native-review: ruling 12, 27 Nov 2026
-    closing: "Esperamos conocerle pronto.",
+    thanks: (roles, v) => `Gracias por proponerse para ocupar ${roles} en ${v}, y por el tiempo y el corazón que puso en ello. Leímos cada palabra.`,
+    matched: "Esta vez no le invitamos a las conversaciones para este rol. No es un no a usted: recibimos más propuestas fuertes que lugares, y elegimos a las personas que encajan más de cerca con lo que este rol necesita ahora.",
+    stayClose: "De verdad nos encantaría seguir en contacto:",
+    meet: (gathering, v, url) => `- Venga a conocernos. ${gathering ? `Acompáñenos en ${gathering} o en uno de nuestros eventos` : "Acompáñenos en uno de nuestros eventos"}, y conozca a las personas que construyen ${v}${url ? `: ${url}` : "."}`,
+    roles: (next, url) => `- Esté atento a los nuevos roles. Los roles se abren cada temporada; ${next ? `${next.name ? `${next.name} empieza` : "la próxima empieza"} el ${next.day}, y ` : ""}será muy bienvenido si vuelve a proponerse: ${url}`,
+    ventures: (v, url) => `- Explore nuestros emprendimientos. Si quiere traer sus propios dones a ${v} a su manera, un emprendimiento puede encajar aún mejor: ${url}`,
+    closing: "Gracias de nuevo por querer construir esto con nosotros. Esperamos verle pronto en la tierra.",
   },
 
   // needs-native-review: the closed letter, new words, 15 Nov 2026
@@ -1002,8 +1009,9 @@ const es: ApplicantMessages = {
   },
 
   declined: {
-    subject: (v) => `Su propuesta a ${v}`,
-    thanks: (roles, v) => `Gracias por proponerse para ocupar ${roles} en ${v}. Esta vez no podemos decir que sí.`,
+    subject: (v) => `Gracias por su propuesta a ${v}`, // needs-native-review: the declined letter softened, 11 Dec 2026
+    thanks: (roles, v) => `Gracias por proponerse para ocupar ${roles} en ${v}, y por el tiempo y el corazón que puso en ello.`, // needs-native-review: 11 Dec 2026
+    notThisTime: "Esta vez no le ofrecemos este rol. No es un no a usted: elegimos a la persona que encaja más de cerca con lo que este rol necesita ahora.", // needs-native-review: 11 Dec 2026
     stayClose: "Nos alegra que nos haya encontrado. Si quiere seguir cerca, aquí hay tres maneras de entrar:",
     quest: (url) => `Tome una misión: ${url}`,
     roles: (url) => `Mire otros roles abiertos: ${url}`,
@@ -1368,7 +1376,8 @@ export function sayOnProfile(lang: ApplicantLanguage | null | undefined, line: s
 export const STATUS_LINK_STARTS: readonly string[] = APPLICANT_LANGUAGES.flatMap((l) => [LANGUAGES[l].keepStatusLink.slice(0, 21), LANGUAGES[l].statusLinkLine("").slice(0, 21)]);
 
 /** A decider's note for an applicant: plain text, trimmed, one blank line at most, capped. Null when empty. */
-export const APPLICANT_NOTE_MAX = 600;
+// 2000 since 11 Dec 2026: 600 cut the lead's Spanish note mid-word. The note rides in the proposal's JSON, so no column limits it.
+export const APPLICANT_NOTE_MAX = 2000;
 export function cleanNote(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const lines = raw.replace(/\r/g, "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").split("\n").map((l) => l.trim());

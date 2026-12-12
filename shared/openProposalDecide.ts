@@ -115,6 +115,15 @@ export const DOOR = {
 export const SKIPPABLE_STEPS = ["review", "conversations", "anchor_circle"] as const;
 export type SkippableStep = (typeof SKIPPABLE_STEPS)[number];
 
+/**
+ * The steps an acceptance would skip now, named for its deliberate tick. None when the proposal was moved to Agreement
+ * offline (the lead, 11 Dec 2026): those steps were done offline and are recorded as such. PURE.
+ */
+export function stepsSkippedNow(f: { reviewWaits: boolean; talksIn: boolean; waitsForSend: boolean; offline: boolean }): SkippableStep[] {
+  if (f.offline) return [];
+  return [...(f.reviewWaits ? (["review"] as const) : []), ...(!f.talksIn ? (["conversations"] as const) : []), ...(f.waitsForSend ? (["anchor_circle"] as const) : [])];
+}
+
 export const DECIDE_WORDS = {
   moonEnded: "The moon this was proposed for has ended. You can accept it for the moon running now; the letter will say so.",
   // The page.
@@ -562,9 +571,34 @@ export function adoptedAccountLetter(i: AdoptLetterIn & { signIn: string }): { s
 }
 
 /**
- * The kind no. It thanks, gives no reasons of its own (a decider's note is the
- * only reason, and only when they write one), and points to three ways to stay
- * close: a quest, the other open roles, the next season.
+ * WHERE THE TWO GOODBYES POINT (the lead, 11 Dec 2026): come and meet us, keep an eye on new roles, explore the
+ * ventures. All village data or the village's own pages, so the words name no village.
+ */
+export interface StayConnected {
+  /** `org.letter_gathering`, such as "our weekly potluck", or null: the line then says "one of our events". */
+  gathering: string | null;
+  /** `org.letter_events_link` when set (https), else the village's own /events while that page is public, else null. */
+  eventsUrl: string | null;
+  /** The open ventures on the roles page. */
+  venturesUrl: string | null;
+}
+
+/** The three lines under "We'd truly love to stay connected:". */
+function stayConnectedLines(i: { village: string; site: string; lang?: ApplicantLanguage; nextSeason?: { name: string | null; startsOn: string } | null; connect?: StayConnected | null }): string[] {
+  const w = wordsIn(i.lang);
+  const c = i.connect ?? null;
+  return [
+    w.notInvited.stayClose,
+    w.notInvited.meet(c?.gathering?.trim() || null, i.village, c?.eventsUrl ?? null),
+    w.notInvited.roles(i.nextSeason ? { name: i.nextSeason.name, day: w.day(i.nextSeason.startsOn) } : null, letterHref(i.site, "/roles")),
+    ...(c?.venturesUrl ? [w.notInvited.ventures(i.village, c.venturesUrl)] : []),
+  ];
+}
+
+/**
+ * The kind no after the conversations, softened to match the not-invited letter (the lead, 11 Dec 2026): the thanks,
+ * the decider's note, a reason that is never personal, then the same three ways to stay connected, always, and after
+ * them only those of the village's own next steps the three do not name ("Let the three lines win", 11 Dec 2026).
  */
 export function declinedLetter(i: {
   firstName: string | null;
@@ -573,26 +607,37 @@ export function declinedLetter(i: {
   site: string;
   lang?: ApplicantLanguage;
   note?: string | null;
-  /** The ways in ride in the come-and-play block under the letter (shared/comms/comeAndPlay.ts), so the words leave them out. */
-  doorsInBlock?: boolean;
-  /** The next steps, as lines with their links (shared/declineNextSteps.ts). Given: they replace the pointers to quests and roles. */
-  nextSteps?: readonly string[];
+  /**
+   * The village's own next steps that the three lines do not name (shared/declineNextSteps.ts `declineExtraLines`),
+   * said after them in the same list. The three always show (the lead, 11 Dec 2026: "Let the three lines win", over
+   * the 20 Nov ruling, idea 20, that let the village's next steps replace them).
+   */
+  extraLines?: readonly string[];
   /** Ruling 12, in every mode (QA round 5): the next season, when they may apply again. */
   nextSeason?: { name: string | null; startsOn: string } | null;
+  /** Where the ways to stay connected point. */
+  connect?: StayConnected | null;
   /** Their page, shown as "See your page". */
   statusLink?: string | null;
 }): { subject: string; text: string } {
   const w = wordsIn(i.lang);
-  const season = i.nextSeason ? [w.notInvited.nextSeason(i.nextSeason.name, w.day(i.nextSeason.startsOn), `${i.site}/roles`), ""] : [];
-  const steps = [...season, ...(i.nextSteps?.length ? [...i.nextSteps, ""] : [])];
-  const doors = i.doorsInBlock
-    ? [...steps, w.declined.againOwn]
-    : steps.length
-      ? [...steps, w.declined.again]
-      : [w.declined.stayClose, w.declined.quest(`${i.site}/quests`), w.declined.roles(`${i.site}/roles`), w.declined.again];
+  const doors = [...stayConnectedLines(i), ...(i.extraLines ?? [])];
   return {
     subject: w.declined.subject(i.village),
-    text: [w.hello(i.firstName), "", w.declined.thanks(w.list(i.roleNames) || w.aRole, i.village), ...noteLines(i.lang, i.note), "", ...doors, ...(i.statusLink ? ["", w.statusLinkLine(i.statusLink)] : []), ""].join("\n"),
+    text: [
+      w.hello(i.firstName),
+      "",
+      w.declined.thanks(w.list(i.roleNames) || w.aRole, i.village),
+      ...noteLines(i.lang, i.note),
+      "",
+      w.declined.notThisTime,
+      "",
+      ...doors,
+      ...(i.statusLink ? ["", w.statusLinkLine(i.statusLink)] : []),
+      "",
+      w.notInvited.closing,
+      "",
+    ].join("\n"),
   };
 }
 
@@ -669,17 +714,6 @@ export function invitedLetter(i: {
   };
 }
 
-/**
- * Where the not-invited letter points: the village's own way to stay close (its
- * name and link are village data, `org.stay_close_name` and `org.stay_close_link`),
- * then quests and events where the village runs them.
- */
-export interface StayClose {
-  program: { name: string; href: string } | null;
-  quests: boolean;
-  events: boolean;
-}
-
 /** A link a letter can carry: a path is made the site's own; an https address stands as it is. */
 export function letterHref(site: string, href: string): string {
   const h = href.trim();
@@ -688,41 +722,34 @@ export function letterHref(site: string, href: string): string {
 }
 
 /**
- * THE NOT-INVITED LETTER (build list 6.6): thanks them, says we found someone
- * more closely matched to this role, invites them to stay in touch, and points
- * to the village's own way to stay close, quests and events. Never personal: it
- * gives no reason of its own, and a decider's note is the only other line.
+ * THE NOT-INVITED LETTER (build list 6.6; rewritten with the lead, 11 Dec 2026). In order: the thanks ("We read every
+ * word"), the decider's note when they wrote one, why (more strong proposals than places, never personal), the three
+ * ways to stay connected, and the thanks again. The frame signs it ("With love", the team).
  */
 export function notInvitedLetter(i: {
   firstName: string | null;
   village: string;
   roleNames: readonly string[];
   site: string;
-  stayClose: StayClose;
   lang?: ApplicantLanguage;
   note?: string | null;
-  /** The ways in ride in the come-and-play block under the letter (shared/comms/comeAndPlay.ts), so the words leave them out. */
-  doorsInBlock?: boolean;
   /** Ruling 12: the next season, so they can apply again then. */
   nextSeason?: { name: string | null; startsOn: string } | null;
+  /** Where the ways to stay connected point. */
+  connect?: StayConnected | null;
 }): { subject: string; text: string } {
   const w = wordsIn(i.lang);
-  const doors = i.doorsInBlock ? [] : [
-    ...(i.stayClose.program ? [w.notInvited.program(i.stayClose.program.name, letterHref(i.site, i.stayClose.program.href))] : []),
-    ...(i.stayClose.quests ? [w.notInvited.quest(letterHref(i.site, "/quests"))] : []),
-    ...(i.stayClose.events ? [w.notInvited.events(letterHref(i.site, "/events"))] : []),
-  ];
   return {
     subject: w.notInvited.subject(i.village),
     text: [
       w.hello(i.firstName),
       "",
       w.notInvited.thanks(w.list(i.roleNames) || w.aRole, i.village),
+      ...noteLines(i.lang, i.note),
       "",
       w.notInvited.matched,
-      ...noteLines(i.lang, i.note),
-      ...(i.nextSeason ? ["", w.notInvited.nextSeason(i.nextSeason.name, w.day(i.nextSeason.startsOn), letterHref(i.site, "/roles"))] : []),
-      ...(doors.length ? ["", w.notInvited.stayClose, ...doors] : []),
+      "",
+      ...stayConnectedLines(i),
       "",
       w.notInvited.closing,
       "",

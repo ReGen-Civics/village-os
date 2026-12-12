@@ -15,7 +15,7 @@
  *     of its buttons).
  *   - b1: the related roles as wrapping chips (lineupParts.tsx).
  */
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { ArrowRight, Clock} from "lucide-react";
 import { MushroomNetwork, SeedPin } from "@/components/sacred/living";
 import { useLingui } from "@lingui/react/macro";
@@ -28,6 +28,9 @@ import { comingSoonSeat, filledSeat, pillKind, type ApplyByParts, type FrontKind
 import { ApplyByRibbon, ApplyByStamp } from "./ApplyByStamp";
 import PaySplitMini from "./PaySplitMini";
 import NoCeilingNote from "@/components/roleEdit/NoCeilingNote";
+
+// The role page's own "Copy link" (Rye, 11 Dec 2026: "yes add copy link"), its own chunk as on the page and the opened row.
+const SeatLinkCopy = lazy(() => import("./SeatLinkCopy"));
 
 export interface FoundingRowProps {
   id: string;
@@ -59,6 +62,8 @@ export interface FoundingRowProps {
   cardSlot: ReactNode;
   onOpen: () => void;
   cardId: string;
+  /** Its own page, `/roles/<slug>`, which the card's "Copy link" copies; none, no link. */
+  path?: string;
   /** This paid role's card sets no pay ceiling: true only from the list an ADMIN is sent (the lead, 1 Dec 2026). */
   noCeiling?: boolean;
   /** After the ceiling is saved from that note, so the page reads the team again. */
@@ -133,6 +138,7 @@ export default function FoundingRow(p: FoundingRowProps) {
             <ToBeAdded roles={p.toBeAdded} onOpen={p.onOpenAdded} />
           </div>
           <div className="grid gap-10 lg:justify-items-center">
+          <div className="grid gap-2 lg:justify-items-center">
           <button
             type="button"
             onClick={p.onOpen}
@@ -145,6 +151,16 @@ export default function FoundingRow(p: FoundingRowProps) {
             <span className="sr-only">{`: ${p.name}`}</span>
             <ArrowRight className="size-4" aria-hidden="true" />
           </button>
+          {/* The role's own page as a link, the same one its page and its opened card copy, with its "copied" line. From
+              1024px a fixed width, so the line wraps and never moves the button beside it. */}
+          {p.path && (
+            <Suspense fallback={null}>
+              <div className="lg:w-56 lg:text-center" data-front-copy-link={p.id}>
+                <SeatLinkCopy path={p.path} seatName={p.name} bare />
+              </div>
+            </Suspense>
+          )}
+          </div>
           {/* From 1024px the card's right column is empty under the button: the last day to apply, as plain text, stands there. */}
           {applyBy && <ApplyByStamp parts={applyBy} className="hidden lg:block" />}
           </div>

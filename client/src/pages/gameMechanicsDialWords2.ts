@@ -329,6 +329,14 @@ export const DIAL_WORDS_2: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "Where the way to stay close is", context: "game variable org.stay_close_link, label" }),
     description: msg({ message: "A page of this site, such as /resident, or an https address. Used only when the way to stay close has a name.", context: "game variable org.stay_close_link, description" }),
   },
+  "org.letter_gathering": {
+    label: msg({ message: "A gathering to invite people to", context: "game variable org.letter_gathering, label" }),
+    description: msg({ message: "The gathering the not-invited and declined letters invite people to, said after \"Join\", such as \"our weekly Wednesday potluck\". Leave it empty and the letters say \"Come to one of our events\".", context: "game variable org.letter_gathering, description" }),
+  },
+  "org.letter_events_link": {
+    label: msg({ message: "Where the letters point for events", context: "game variable org.letter_events_link, label" }),
+    description: msg({ message: "An https address the not-invited and declined letters give for events, such as the village's own events page on another site. Leave it empty and they point to this site's events page while it is public.", context: "game variable org.letter_events_link, description" }),
+  },
   "org.sync_starts_unlisted": {
     label: msg({ message: "Roles accepted from a sync start unlisted", context: "game variable org.sync_starts_unlisted, label" }),
     description: msg({ message: "On, a role that arrives from a sync and is accepted starts unlisted: holders, stewards and admins see it, and no visitor or member browsing the village does. A steward lists it once its card is ready. Off, an accepted role is listed at once.", context: "game variable org.sync_starts_unlisted, description" }),
