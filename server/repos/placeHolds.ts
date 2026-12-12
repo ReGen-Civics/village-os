@@ -60,7 +60,8 @@ export async function crowdpoolHoldsOn(db: Db, placeRef: string): Promise<Crowdp
   try {
     const [rows] = await db.query<RowDataPacket[]>(
       "SELECT o.id AS offer_id, l.id AS lot_id, o.state AS state, o.user_id AS maker, h.user_id AS holder " +
-        "FROM crowdpool_lots l JOIN crowdpool_offers o ON o.assigned_lot_id = l.id " +
+        // A lot id is unique only inside its campaign (ENGINE's key is campaign_id, id).
+        "FROM crowdpool_lots l JOIN crowdpool_offers o ON o.campaign_id = l.campaign_id AND o.assigned_lot_id = l.id " +
         "LEFT JOIN crowdpool_offer_holders h ON h.offer_id = o.id " +
         `WHERE l.place_ref = ? AND o.state IN (${RESERVING_STATES.map(() => "?").join(",")}) ORDER BY o.id`,
       [placeRef, ...RESERVING_STATES],
@@ -79,44 +80,84 @@ export async function crowdpoolHoldsOn(db: Db, placeRef: string): Promise<Crowdp
   }
 }
 
-export interface CrowdpoolLease {
-  handoverId: string;
-  homeRef: string;
-  lotId: string;
-  /** The lot's own minimum, else its category's, campaign minor units. */
-  lotMinimumMinor: number | null;
-  currency: string | null;
-  /** The campaign's rate (R13), or null while blank. */
-  tokensPerUnit: number | null;
-}
-
-/**
- * The leases this person holds on crowdpool lots: a home handed over (the home way, Q16) on a place a crowdpool lot
- * names. R19 locks the units each one needs for as long as it holds.
- */
-export async function crowdpoolLeasesOf(db: Db, userId: string): Promise<CrowdpoolLease[]> {
+/** Whether a confirmed-tier offer holds this lot for this person (its maker or a holder it names). */
+export async function offerHoldsLotFor(db: Db, input: { offerId: string; campaignId: string; lotId: string; userId: string }): Promise<boolean> {
   try {
     const [rows] = await db.query<RowDataPacket[]>(
-      "SELECT h.id AS handover_id, h.home_ref, l.id AS lot_id, COALESCE(l.minimum_minor, c.minimum_minor) AS minimum_minor, " +
-        "k.currency, k.tokens_per_unit FROM investor_home_handovers h " +
-        "JOIN crowdpool_lots l ON l.place_ref = h.home_ref " +
-        "LEFT JOIN crowdpool_lot_categories c ON c.id = l.category_id " +
-        "JOIN crowdpool_campaigns k ON k.id = l.campaign_id " +
-        "WHERE h.village_id = ? AND h.user_id = ? ORDER BY h.id, l.id",
-      [VILLAGE, userId],
+      "SELECT o.id FROM crowdpool_offers o LEFT JOIN crowdpool_offer_holders h ON h.offer_id = o.id AND h.user_id = ? " +
+        `WHERE o.id = ? AND o.campaign_id = ? AND o.assigned_lot_id = ? AND o.state IN (${RESERVING_STATES.map(() => "?").join(",")}) ` +
+        "AND (o.user_id = ? OR h.user_id IS NOT NULL) LIMIT 1",
+      [input.userId, input.offerId, input.campaignId, input.lotId, ...RESERVING_STATES, input.userId],
     );
-    return rows.map((r) => ({
-      handoverId: String(r.handover_id),
-      homeRef: String(r.home_ref),
-      lotId: String(r.lot_id),
-      lotMinimumMinor: r.minimum_minor == null ? null : Number(r.minimum_minor),
-      currency: r.currency == null ? null : String(r.currency),
-      tokensPerUnit: r.tokens_per_unit == null ? null : Number(r.tokens_per_unit),
-    }));
+    return rows.length > 0;
+  } catch (e) {
+    if (noTable(e)) return false;
+    throw e;
+  }
+}
+
+export interface CrowdpoolLease {
+  id: string;
+  campaignId: string;
+  lotId: string;
+  offerId: string;
+  userId: string;
+  /** Whole token units the lease locks (`leaseUnitsForLot`), fixed when it was recorded. */
+  units: number;
+  holds: boolean;
+}
+
+const toLease = (r: RowDataPacket): CrowdpoolLease => ({
+  id: String(r.id),
+  campaignId: String(r.campaign_id),
+  lotId: String(r.lot_id),
+  offerId: String(r.offer_id),
+  userId: String(r.user_id),
+  units: Number(r.units),
+  holds: Number(r.holds) === 1,
+});
+
+/** Every lease this person holds now (`crowdpool_lot_leases`, ENGINE's table): what R19 locks. */
+export async function holdingLeasesOf(db: Db, userId: string): Promise<CrowdpoolLease[]> {
+  try {
+    const [rows] = await db.query<RowDataPacket[]>(
+      "SELECT id, campaign_id, lot_id, offer_id, user_id, units, holds FROM crowdpool_lot_leases WHERE user_id = ? AND holds = 1 ORDER BY started_at, id",
+      [userId],
+    );
+    return rows.map(toLease);
   } catch (e) {
     if (noTable(e)) return [];
     throw e;
   }
+}
+
+/** The lease that holds one lot now, if any. */
+export async function holdingLeaseOn(db: Db, campaignId: string, lotId: string): Promise<CrowdpoolLease | null> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT id, campaign_id, lot_id, offer_id, user_id, units, holds FROM crowdpool_lot_leases WHERE campaign_id = ? AND lot_id = ? AND holds = 1 ORDER BY started_at, id LIMIT 1",
+    [campaignId, lotId],
+  );
+  return rows[0] ? toLease(rows[0]) : null;
+}
+
+/** Record a lease. False when one with this id already stands (a retry): the id is the lease's occurrence. */
+export async function insertLease(db: Db, l: Omit<CrowdpoolLease, "holds">, startedAt: Date): Promise<boolean> {
+  try {
+    await db.query(
+      "INSERT INTO crowdpool_lot_leases (id, campaign_id, lot_id, offer_id, user_id, units, holds, started_at) VALUES (?,?,?,?,?,?,1,?)",
+      [l.id, l.campaignId, l.lotId, l.offerId, l.userId, l.units, startedAt],
+    );
+    return true;
+  } catch (e) {
+    if ((e as { code?: string })?.code === "ER_DUP_ENTRY") return false;
+    throw e;
+  }
+}
+
+/** End a holding lease, once. True when this call ended it. */
+export async function endLease(db: Db, id: string, endedAt: Date): Promise<boolean> {
+  const [r]: any = await db.query("UPDATE crowdpool_lot_leases SET holds = 0, ended_at = ? WHERE id = ? AND holds = 1", [endedAt, id]);
+  return Number(r?.affectedRows ?? 0) === 1;
 }
 
 /** The database this connection works in, for a lock name that two villages on one server never share. */

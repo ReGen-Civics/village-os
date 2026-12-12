@@ -188,6 +188,9 @@ export function issuePlan(f: DeliveryFacts, ctx: IssueContext, tokenDecimals: nu
     if (route.holds.includes("money-in-unbuilt") || !ctx.moneyInBuilt) {
       return { kind: "owe", token: INVESTED_EQUITY_TOKEN, units, holds: route.holds, reasons: units === null ? ["rate-unset"] : [], countsFrom };
     }
+    // money_in records only with a rate (its own rule: a blank rate records nothing) and a person with an account.
+    const missing: OweReason[] = [...(units === null ? (["rate-unset"] as OweReason[]) : []), ...(f.recipientUserId === null ? (["no-account"] as OweReason[]) : [])];
+    if (missing.length) return { kind: "owe", token: INVESTED_EQUITY_TOKEN, units, holds: route.holds, reasons: missing, countsFrom };
     return { kind: "money-in", token: INVESTED_EQUITY_TOKEN, units, holds: route.holds, earmark, countsFrom };
   }
   // A role or other work: Earned Equity, posted by this file under the delivery's one key (L1).
@@ -388,12 +391,14 @@ export async function issueConfirmedDelivery(deps: DeliveryDeps, deliveryId: str
 }
 
 /** Pause or resume a delivery's chase (L11). A confirmed delivery has nothing left to chase. */
-export async function setDeliveryPaused(deps: DeliveryDeps, input: { deliveryId: string; paused: boolean }): Promise<{ ok: true } | { ok: false; code: "NOT_FOUND" | "ALREADY_CONFIRMED" }> {
-  return inTransaction(deps.pool, async (conn) => {
+export type PauseResult = { ok: true } | { ok: false; code: "NOT_FOUND" | "ALREADY_CONFIRMED" };
+
+export async function setDeliveryPaused(deps: DeliveryDeps, input: { deliveryId: string; paused: boolean }): Promise<PauseResult> {
+  return inTransaction<PauseResult>(deps.pool, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, input.deliveryId);
-    if (!f) return { rollback: { ok: false as const, code: "NOT_FOUND" as const } };
-    if (f.confirmedAt) return { rollback: { ok: false as const, code: "ALREADY_CONFIRMED" as const } };
+    if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
+    if (f.confirmedAt) return { rollback: { ok: false, code: "ALREADY_CONFIRMED" } };
     await deps.store.setPaused(conn, f.id, input.paused ? deps.now() : null);
-    return { ok: true as const };
+    return { ok: true };
   });
 }

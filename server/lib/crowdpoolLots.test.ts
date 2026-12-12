@@ -17,13 +17,14 @@ import {
   crowdpoolHoldsRefuse,
   crowdpoolPlaceRefusal,
   investorHoldsRefuse,
+  leaseIdFor,
   leaseLockedUnits,
   lotReservationRefusal,
   movableUnits,
   placeLockName,
   recordLotLease,
-  unitsFreeForALease,
   withPlaceLock,
+  type LockUnits,
 } from "./crowdpoolLots";
 
 describe("the two doors, as rules (pure)", () => {
@@ -43,13 +44,17 @@ describe("the two doors, as rules (pure)", () => {
     expect(crowdpoolHoldsRefuse(holds, null)?.code).toBe("PLACE_HELD_BY_CROWDPOOL");
   });
 
-  it("R19: a door moves only what no lease locks, and nothing while a lock cannot be sized", () => {
-    expect(movableUnits(250, { units: 200, locksAll: false })).toBe(50);
-    expect(movableUnits(150, { units: 200, locksAll: false })).toBe(0);
-    expect(movableUnits(250, { units: 0, locksAll: true })).toBe(0);
-    expect(movableUnits(Number.NaN, { units: 0, locksAll: false })).toBe(0);
-    expect(unitsFreeForALease(250, { units: 200, locksAll: false })).toBe(50);
-    expect(unitsFreeForALease(250, { units: 0, locksAll: true })).toBeNull();
+  it("R19: a door moves only what no lease locks, never a negative, and nothing when the lock is not a number", () => {
+    expect(movableUnits(250, 200)).toBe(50);
+    expect(movableUnits(150, 200)).toBe(0);
+    expect(movableUnits(Number.NaN, 0)).toBe(0);
+    expect(movableUnits(250, Number.NaN)).toBe(0);
+  });
+
+  it("one lease per offer, its id inside the table's 40 characters", () => {
+    expect(leaseIdFor("off-0123456789abcdef")).toBe("lease-off-0123456789abcdef");
+    expect(leaseIdFor("x".repeat(40)).length).toBeLessThanOrEqual(40);
+    expect(leaseIdFor("x".repeat(40))).toBe(leaseIdFor("x".repeat(40)));
   });
 
   it("names its lock per database and per place, inside MySQL's 64 characters", () => {
@@ -72,21 +77,26 @@ async function member(id: string): Promise<string> {
   return id;
 }
 
-/** ENGINE's five tables as plan.md section 3 names them, only the columns read here. No-ops once ENGINE's exist. */
+/**
+ * ENGINE's tables as its migration (`9999_crowdpool_village_campaigns.sql` on wt/crowdpool-engine 5e910b48) makes
+ * them, only the columns read or required here, with ENGINE's keys (a lot id is unique inside its campaign). No-ops
+ * once ENGINE's migration is vendored and runs at provisioning.
+ */
 async function crowdpoolTables(): Promise<void> {
-  await q("CREATE TABLE IF NOT EXISTS `crowdpool_campaigns` (`id` varchar(40) NOT NULL, `currency` char(3) NULL, `tokens_per_unit` decimal(18,6) NULL, PRIMARY KEY (`id`))");
-  await q("CREATE TABLE IF NOT EXISTS `crowdpool_lot_categories` (`id` varchar(40) NOT NULL, `campaign_id` varchar(40) NOT NULL, `minimum_minor` bigint NOT NULL, PRIMARY KEY (`id`))");
-  await q("CREATE TABLE IF NOT EXISTS `crowdpool_lots` (`id` varchar(40) NOT NULL, `campaign_id` varchar(40) NOT NULL, `category_id` varchar(40) NOT NULL, `minimum_minor` bigint NULL, `place_ref` varchar(64) NULL, PRIMARY KEY (`id`))");
-  await q("CREATE TABLE IF NOT EXISTS `crowdpool_offers` (`id` varchar(40) NOT NULL, `campaign_id` varchar(40) NOT NULL, `user_id` varchar(64) NULL, `assigned_lot_id` varchar(40) NULL, `state` varchar(16) NOT NULL, PRIMARY KEY (`id`))");
-  await q("CREATE TABLE IF NOT EXISTS `crowdpool_offer_holders` (`offer_id` varchar(40) NOT NULL, `ref` varchar(64) NOT NULL, `user_id` varchar(64) NULL)");
+  await q("CREATE TABLE IF NOT EXISTS `crowdpool_campaigns` (`id` varchar(40) NOT NULL, `slug` varchar(80) NOT NULL, `title` varchar(200) NOT NULL, `currency` char(3) NULL, `tokens_per_unit` decimal(18,6) NULL, PRIMARY KEY (`id`))");
+  await q("CREATE TABLE IF NOT EXISTS `crowdpool_lot_categories` (`campaign_id` varchar(40) NOT NULL, `id` varchar(80) NOT NULL, `label` varchar(120) NOT NULL, `minimum_minor` bigint NOT NULL, PRIMARY KEY (`campaign_id`, `id`))");
+  await q("CREATE TABLE IF NOT EXISTS `crowdpool_lots` (`campaign_id` varchar(40) NOT NULL, `id` varchar(80) NOT NULL, `category_id` varchar(80) NOT NULL, `label` varchar(120) NOT NULL, `minimum_minor` bigint NULL, `place_ref` varchar(64) NULL, PRIMARY KEY (`campaign_id`, `id`))");
+  await q("CREATE TABLE IF NOT EXISTS `crowdpool_lot_leases` (`id` varchar(40) NOT NULL, `campaign_id` varchar(40) NOT NULL, `lot_id` varchar(80) NOT NULL, `offer_id` varchar(40) NOT NULL, `user_id` varchar(64) NOT NULL, `units` bigint NOT NULL, `holds` tinyint NOT NULL DEFAULT 1, `started_at` timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), `ended_at` timestamp(3) NULL, PRIMARY KEY (`id`))");
+  await q("CREATE TABLE IF NOT EXISTS `crowdpool_offers` (`id` varchar(40) NOT NULL, `campaign_id` varchar(40) NOT NULL, `user_id` varchar(64) NULL, `seat_kind` varchar(16) NOT NULL, `place_kind` varchar(8) NOT NULL, `assigned_lot_id` varchar(80) NULL, `state` varchar(16) NOT NULL DEFAULT 'draft', PRIMARY KEY (`id`))");
+  await q("CREATE TABLE IF NOT EXISTS `crowdpool_offer_holders` (`offer_id` varchar(40) NOT NULL, `ref` varchar(64) NOT NULL, `user_id` varchar(64) NULL, PRIMARY KEY (`offer_id`, `ref`))");
 }
 
-async function lot(id: string, placeRef: string, minimumMinor: number | null, campaign = "camp-l", category = "cat-l"): Promise<void> {
-  await q("INSERT INTO `crowdpool_lots` (`id`, `campaign_id`, `category_id`, `minimum_minor`, `place_ref`) VALUES (?,?,?,?,?)", [id, campaign, category, minimumMinor, placeRef]);
+async function lot(id: string, placeRef: string | null, minimumMinor: number | null, campaign = "camp-l", category = "cat-l"): Promise<void> {
+  await q("INSERT INTO `crowdpool_lots` (`campaign_id`, `id`, `category_id`, `label`, `minimum_minor`, `place_ref`) VALUES (?,?,?,?,?,?)", [campaign, id, category, id.toUpperCase(), minimumMinor, placeRef]);
 }
 
-async function offer(id: string, lotId: string | null, state: string, userId: string | null, holders: string[] = []): Promise<void> {
-  await q("INSERT INTO `crowdpool_offers` (`id`, `campaign_id`, `user_id`, `assigned_lot_id`, `state`) VALUES (?,?,?,?,?)", [id, "camp-l", userId, lotId, state]);
+async function offer(id: string, lotId: string | null, state: string, userId: string | null, holders: string[] = [], campaign = "camp-l"): Promise<void> {
+  await q("INSERT INTO `crowdpool_offers` (`id`, `campaign_id`, `user_id`, `seat_kind`, `place_kind`, `assigned_lot_id`, `state`) VALUES (?,?,?,?,?,?,?)", [id, campaign, userId, "person", "lot", lotId, state]);
   for (const h of holders) await q("INSERT INTO `crowdpool_offer_holders` (`offer_id`, `ref`, `user_id`) VALUES (?,?,?)", [id, h, h]);
 }
 
@@ -109,7 +119,7 @@ describe.skipIf(!configured)("the two doors on a real schema", () => {
   it("before ENGINE's tables exist, no crowdpool lot holds anything, and the investor door is unchanged", async () => {
     expect(await crowdpoolHoldsOn(pool, "place-early")).toEqual([]);
     expect(await crowdpoolPlaceRefusal(pool, "place-early", "u-a")).toBeNull();
-    expect(await leaseLockedUnits(pool, "u-a")).toEqual({ units: 0, leases: [], locksAll: false });
+    expect(await leaseLockedUnits(pool, "u-a")).toEqual({ units: 0, leases: [] });
     expect((await handOverHome(pool, home("place-early", "u-a"))).ok).toBe(true);
   });
 
@@ -174,42 +184,57 @@ describe.skipIf(!configured)("the two doors on a real schema", () => {
     expect(await waiting).toBe("second");
   });
 
-  it("R19: a lease on a crowdpool lot locks the lot's N units; a blank rate locks everything", async () => {
-    await q("INSERT INTO `crowdpool_campaigns` (`id`, `currency`, `tokens_per_unit`) VALUES ('camp-l', 'USD', 1), ('camp-blank', 'USD', NULL)");
-    await q("INSERT INTO `crowdpool_lot_categories` (`id`, `campaign_id`, `minimum_minor`) VALUES ('cat-l', 'camp-l', 20000000)");
-    // u-b's lease on place-r (handed over above): $200,000 at 1 per $1 is 200000 whole units.
-    expect(await leaseLockedUnits(pool, "u-b")).toMatchObject({ units: 200_000, locksAll: false, leases: [{ lotId: "lot-r", units: 200_000 }] });
-    // A lot with no price of its own reads its category's.
-    await lot("lot-cat", "place-cat", null);
-    await offer("off-cat", "lot-cat", "confirmed", "u-c");
-    expect((await handOverHome(pool, home("place-cat", "u-c"))).ok).toBe(true);
-    expect((await leaseLockedUnits(pool, "u-c")).units).toBe(200_000);
-    // A campaign with no rate yet: the lock cannot be sized, so it locks everything.
-    await lot("lot-blank", "place-blank", 5_000_000, "camp-blank");
-    await offer("off-blank", "lot-blank", "confirmed", "u-c");
-    expect((await handOverHome(pool, home("place-blank", "u-c"))).ok).toBe(true);
-    const lock = await leaseLockedUnits(pool, "u-c");
-    expect(lock.locksAll).toBe(true);
-    expect(movableUnits(10_000_000, lock)).toBe(0);
-  });
-
-  it("Q16, R19: a lot's lease is recorded once its N is held, never counting units another lease already locks", async () => {
+  it("Q16, R19: a lease is recorded once N is held beyond what other leases lock, and its N is locked in the ledger under the lease's reference", async () => {
+    await q("INSERT INTO `crowdpool_campaigns` (`id`, `slug`, `title`, `currency`, `tokens_per_unit`) VALUES ('camp-l', 'founding', 'Founding', 'USD', 1)");
     const u = await member("u-lease");
     await lot("lot-l1", "place-l1", 20_000_000);
-    await lot("lot-l2", "place-l2", 10_000_000);
+    await lot("lot-l2", null, 10_000_000);
     await offer("off-l1", "lot-l1", "confirmed", u);
-    await offer("off-l2", "lot-l2", "confirmed", u);
-    const lotOf = (placeRef: string, minimumMinor: number) => ({ placeRef, minimumMinor, currency: "USD", tokensPerUnit: 1 });
-    const args = (placeRef: string, min: number, earned: number) => ({ userId: u, lot: lotOf(placeRef, min), earnedWholeUnits: earned, investedWholeUnits: 0, recordedBy: "u-steward", badgesOn: false });
+    await offer("off-l2", "lot-l2", "delivering", u);
+    const locks: Array<Parameters<LockUnits>[0]> = [];
+    let refuse = false;
+    const lockUnits: LockUnits = async (input) => {
+      if (refuse) return { ok: false, duplicate: false, error: "the ledger said no" };
+      const dup = locks.some((l) => l.lockRef === input.lockRef);
+      if (!dup) locks.push(input);
+      return { ok: true, duplicate: dup };
+    };
+    const deps = { lockUnits, earnedEquityDecimals: 0, account: (id: string) => `mem:${id}`, token: "earned-equity", now: () => new Date("2027-02-01T00:00:00Z") };
+    const args = (offerId: string, lotId: string, placeRef: string | null, min: number, held: number) => ({
+      campaignId: "camp-l", lotId, lotLabel: lotId.toUpperCase(), offerId, userId: u, placeRef, lotMinimumMinor: min, currency: "USD", tokensPerUnit: 1, heldWholeUnits: held, recordedBy: "u-steward",
+    });
 
-    expect(await recordLotLease(pool, args("place-l1", 20_000_000, 199_999), handOverHome)).toMatchObject({ ok: false, code: "LEASE_UNITS_SHORT" });
-    expect(await recordLotLease(pool, args("place-l1", 20_000_000, 250_000), handOverHome)).toMatchObject({ ok: true, units: 200_000 });
+    expect(await recordLotLease(pool, args("off-l1", "lot-l1", "place-l1", 20_000_000, 199_999), deps)).toMatchObject({ ok: false, code: "LEASE_UNITS_SHORT" });
+    expect(locks).toEqual([]);
+    expect(await recordLotLease(pool, args("off-l1", "lot-l1", "place-l1", 20_000_000, 250_000), deps)).toEqual({ ok: true, leaseId: "lease-off-l1", units: 200_000, duplicate: false, ledgerLocked: true });
+    expect(locks).toEqual([{ account: `mem:${u}`, tokenType: "earned-equity", units: 200_000, lockRef: "crowdpool:lease:lease-off-l1", reason: "Lease on lot LOT-L1", lockedBy: "u-steward" }]);
+    // Pressed again: the same lease and the same lock, never a second of either.
+    expect(await recordLotLease(pool, args("off-l1", "lot-l1", "place-l1", 20_000_000, 250_000), deps)).toMatchObject({ ok: true, duplicate: true });
+    expect(locks).toHaveLength(1);
+    expect(await leaseLockedUnits(pool, u)).toEqual({ units: 200_000, leases: [{ leaseId: "lease-off-l1", lotId: "lot-l1", units: 200_000 }] });
     // 250000 held, 200000 locked by the first lease: 50000 free, under the second lot's 100000.
-    expect(await recordLotLease(pool, args("place-l2", 10_000_000, 250_000), handOverHome)).toMatchObject({ ok: false, code: "LEASE_UNITS_SHORT" });
-    expect(await recordLotLease(pool, args("place-l2", 10_000_000, 300_000), handOverHome)).toMatchObject({ ok: true, units: 100_000 });
+    expect(await recordLotLease(pool, args("off-l2", "lot-l2", null, 10_000_000, 250_000), deps)).toMatchObject({ ok: false, code: "LEASE_UNITS_SHORT" });
+    // The ledger refuses the lock: no lease row stands without it.
+    refuse = true;
+    expect(await recordLotLease(pool, args("off-l2", "lot-l2", null, 10_000_000, 300_000), deps)).toMatchObject({ ok: false, code: "LEDGER_LOCK_REFUSED" });
+    expect((await leaseLockedUnits(pool, u)).units).toBe(200_000);
+    refuse = false;
+    expect(await recordLotLease(pool, args("off-l2", "lot-l2", null, 10_000_000, 300_000), deps)).toMatchObject({ ok: true, units: 100_000 });
     expect((await leaseLockedUnits(pool, u)).units).toBe(300_000);
-    // Never for a lot no confirmed offer holds for them, and never with a blank rate.
-    expect(await recordLotLease(pool, { ...args("place-s", 20_000_000, 1_000_000), userId: "u-a" }, handOverHome)).toMatchObject({ ok: false, code: "LOT_NOT_HELD_FOR_PERSON" });
-    expect(await recordLotLease(pool, { ...args("place-l1", 20_000_000, 1_000_000), lot: { ...lotOf("place-l1", 20_000_000), tokensPerUnit: null } }, handOverHome)).toMatchObject({ ok: false, code: "LEASE_RATE_UNSET" });
+  });
+
+  it("Q16: never a lease for a lot no confirmed offer holds for the person, never two on one lot, never with a blank rate", async () => {
+    const deps = { lockUnits: null, earnedEquityDecimals: 0, account: (id: string) => `mem:${id}`, token: "earned-equity", now: () => new Date() };
+    const base = { campaignId: "camp-l", lotLabel: "X", currency: "USD", tokensPerUnit: 1, heldWholeUnits: 10_000_000, recordedBy: "u-steward", lotMinimumMinor: 20_000_000 };
+    // off-s1 is shortlisted only: it holds nothing yet.
+    expect(await recordLotLease(pool, { ...base, lotId: "lot-s", offerId: "off-s1", userId: "u-a", placeRef: "place-s" }, deps)).toMatchObject({ ok: false, code: "LOT_NOT_HELD_FOR_PERSON" });
+    // u-c is not on off-r.
+    expect(await recordLotLease(pool, { ...base, lotId: "lot-r", offerId: "off-r", userId: "u-c", placeRef: "place-r" }, deps)).toMatchObject({ ok: false, code: "LOT_NOT_HELD_FOR_PERSON" });
+    // u-b is a holder on off-r: their lease is recorded, unlocked in the ledger while the lock door is unwired, and says so.
+    expect(await recordLotLease(pool, { ...base, lotId: "lot-r", offerId: "off-r", userId: "u-b", placeRef: "place-r" }, deps)).toMatchObject({ ok: true, ledgerLocked: false });
+    // A second confirmed offer on the same lot (a defect elsewhere) cannot lease it again.
+    await offer("off-r2", "lot-r", "confirmed", "u-c");
+    expect(await recordLotLease(pool, { ...base, lotId: "lot-r", offerId: "off-r2", userId: "u-c", placeRef: "place-r" }, deps)).toMatchObject({ ok: false, code: "LOT_ALREADY_LEASED" });
+    expect(await recordLotLease(pool, { ...base, lotId: "lot-r", offerId: "off-r", userId: "u-b", placeRef: "place-r", tokensPerUnit: null }, deps)).toMatchObject({ ok: false, code: "LEASE_RATE_UNSET" });
   });
 });

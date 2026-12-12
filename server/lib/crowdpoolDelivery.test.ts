@@ -129,6 +129,9 @@ describe("what a delivery earns (L2, L3, L4, L5, L8, L10)", () => {
     // Once money_in exists, cash goes to it still carrying the legal hold (L4), and goods carry none.
     expect(issuePlan(facts({ kind: "cash", receivedOn: "2027-02-03" }), { ...CTX, moneyInBuilt: true }, 2)).toMatchObject({ kind: "money-in", holds: ["legal-ruling"], earmark: "campaign:camp-1", countsFrom: "2027-02-03" });
     expect(issuePlan(facts({ kind: "land" }), { ...CTX, moneyInBuilt: true }, 2)).toMatchObject({ kind: "money-in", holds: [] });
+    // money_in records nothing with a blank rate or for someone with no account: owed, and says which.
+    expect(issuePlan(facts({ kind: "land" }), { ...CTX, moneyInBuilt: true, tokensPerUnit: null }, 2)).toMatchObject({ kind: "owe", reasons: ["rate-unset"] });
+    expect(issuePlan(facts({ kind: "land", recipientUserId: null }), { ...CTX, moneyInBuilt: true }, 2)).toMatchObject({ kind: "owe", reasons: ["no-account"] });
   });
 
   it("L5: cash counts from the day it arrived, never from the day it was recorded", () => {

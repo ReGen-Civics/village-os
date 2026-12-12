@@ -8,8 +8,9 @@
  *     sold already holds (`lotReservationRefusal`, for ENGINE's confirm route);
  *   - the investor path refuses to hand a home over, or sell a parcel, on a place a confirmed crowdpool offer holds
  *     for somebody else (`crowdpoolPlaceRefusal`, called from server/lib/investorMilestones.ts).
- * The one place both doors meet is the co-founder's own lease: their lot's lease IS recorded through the home way
- * (Q16), so a handover to the person the crowdpool holds the lot for is the lease, never a second holder.
+ * A co-founder's own lot lease is a crowdpool record (`crowdpool_lot_leases`, ENGINE's table), never a home handed
+ * over on the investor path: R21 keeps the outer parcels separate, and the investor path's handover is its own act.
+ * So the only investor record a crowdpool holder may make on their own lot is a home handed over to them.
  *
  * ONE PLACE, ONE WRITER AT A TIME. A check and its write are two statements, and two doors pressing together could
  * each read "free" and both write. `withPlaceLock` serializes every check-then-write on one place with a named
@@ -17,12 +18,14 @@
  * for the check and the write.
  *
  * THE LEASE LOCK (R19). While a lease holds, the N units backing it are locked from claim to Hypha, redemption,
- * sending and exit, and keep every right they carry (Voice among them). `leaseLockedUnits` is the one answer to
- * "how many of this person's units are locked", N per lease (`leaseUnitsForLot`, the contract). Measured on
- * 67f644c3 where those four doors are: sending is already closed for equity (only credit tokens may be
- * transferable, a ledger boot invariant) and redemption is credit-only (server/lib/redemption.ts). The claim
- * (server/lib/voiceClaim.ts `requestClaim`, equity lane) and the exit sweep (server/lib/exit.ts) are not this lane's
- * files: each must ask `leaseLockedUnits` before it moves equity. That wiring is reported, not done here.
+ * sending and exit, and keep every right they carry (Voice among them). N is fixed when the lease is recorded
+ * (`leaseUnitsForLot`, the contract) and stored on the lease, so `leaseLockedUnits` is a sum of recorded facts, never
+ * a figure re-derived from a rate that may since have changed. The lock that BINDS is the ledger's: the economics
+ * lane's unit-lock law (`lockUnits` in its server/lib/ledger.ts, on `wt/crowdpool-econ`) refuses every posting that
+ * would take a member below their locked sum, whichever module posts it. `recordLotLease` takes that function as
+ * `deps.lockUnits`; until the coordinator relays ECON's seam it is null, the lease is recorded unlocked in the ledger,
+ * and the result says so (`ledgerLocked: false`). Measured on 67f644c3: sending equity is already closed (only credit
+ * tokens may be transferable, a boot invariant) and redemption is credit-only (server/lib/redemption.ts).
  *
  * FIRST COME, FIRST SERVED (R27, R29 item 2) is the contract's `assignLotsFirstCome` in v1.2; this file applies it
  * once v1.2 is vendored, and never computes a second order of its own.
@@ -33,9 +36,12 @@ import { leaseUnitsForLot } from "../../shared/crowdpool";
 import { minorDigits } from "../../shared/seatSettings";
 import {
   crowdpoolHoldsOn,
-  crowdpoolLeasesOf,
   currentDatabase,
+  holdingLeaseOn,
+  holdingLeasesOf,
+  insertLease,
   investorHoldsOn,
+  offerHoldsLotFor,
   releaseNamedLock,
   takeNamedLock,
   type CrowdpoolHold,
@@ -128,85 +134,87 @@ export async function crowdpoolPlaceRefusal(db: Db, placeRef: string, forUserId:
 // ── The lease and its lock (Q16, R19, R21) ──────────────────────────────────
 
 export interface LeaseLock {
-  /** Whole units locked across every lease this person holds. */
+  /** Whole units locked across every lease this person holds now. */
   units: number;
-  /** One line per lease. `units` null: the campaign's rate is blank, and the lock fails closed (see `locksAll`). */
-  leases: Array<{ handoverId: string; lotId: string; units: number | null }>;
-  /**
-   * True when a lease's N cannot be worked out (a blank rate or a lot with no minimum). A door that moves equity
-   * then moves none of it: a lock that cannot be sized locks everything, never nothing.
-   */
-  locksAll: boolean;
+  leases: Array<{ leaseId: string; lotId: string; units: number }>;
 }
 
-/**
- * How many of this person's equity units are locked by the leases they hold (R19). Whole units of the village's
- * equity (invested plus Earned), the scale `homeLeaseCheck` reads.
- */
+/** How many of this person's whole equity units their holding leases lock (R19): the sum of what each recorded. */
 export async function leaseLockedUnits(db: Db, userId: string): Promise<LeaseLock> {
-  const out: LeaseLock = { units: 0, leases: [], locksAll: false };
-  for (const l of await crowdpoolLeasesOf(db, userId)) {
-    const n = l.lotMinimumMinor === null ? null : leaseUnitsForLot(l.lotMinimumMinor, minorDigits(l.currency ?? undefined), l.tokensPerUnit);
-    out.leases.push({ handoverId: l.handoverId, lotId: l.lotId, units: n });
-    if (n === null) out.locksAll = true;
-    else out.units += n;
-  }
-  return out;
+  const leases = await holdingLeasesOf(db, userId);
+  return { units: leases.reduce((a, l) => a + l.units, 0), leases: leases.map((l) => ({ leaseId: l.id, lotId: l.lotId, units: l.units })) };
 }
 
-/**
- * Pure: how many whole units a door may move out of a holding, given the locks. Never negative, and nothing at all
- * while a lock cannot be sized.
- */
-export function movableUnits(heldWholeUnits: number, lock: Pick<LeaseLock, "units" | "locksAll">): number {
-  if (lock.locksAll) return 0;
+/** Pure: how many whole units a door may move out of a holding, given the locks. Never negative. */
+export function movableUnits(heldWholeUnits: number, lockedUnits: number): number {
   const held = Number.isFinite(heldWholeUnits) ? Math.floor(Math.max(0, heldWholeUnits)) : 0;
-  return Math.max(0, held - lock.units);
+  const locked = Number.isFinite(lockedUnits) ? Math.max(0, lockedUnits) : held;
+  return Math.max(0, held - locked);
 }
 
-/**
- * The units a NEW lease may count: what the person holds less what their existing leases already lock, so one
- * holding never backs two leases (R19 with Q16). Null while a lock cannot be sized.
- */
-export function unitsFreeForALease(heldWholeUnits: number, lock: Pick<LeaseLock, "units" | "locksAll">): number | null {
-  if (lock.locksAll) return null;
-  return movableUnits(heldWholeUnits, lock);
+/** A lease's id, from the offer that holds the lot: one offer holds one lot, so one lease (R14). */
+export function leaseIdFor(offerId: string): string {
+  const id = `lease-${offerId}`;
+  return id.length <= 40 ? id : `lease-${crypto.createHash("sha256").update(offerId).digest("hex").slice(0, 34)}`;
 }
+
+/** The economics lane's `lockUnits` (server/lib/ledger.ts on wt/crowdpool-econ), injected once relayed. */
+export type LockUnits = (input: { account: string; tokenType: string; units: number; lockRef: string; reason: string; lockedBy: string }) => Promise<{ ok: boolean; duplicate: boolean; error?: string }>;
 
 export type LeaseResult =
-  | { ok: true; handoverId: string; units: number }
-  | { ok: false; code: "LEASE_RATE_UNSET" | "LEASE_UNITS_SHORT" | "LOT_NOT_HELD_FOR_PERSON" | "LOT_HAS_NO_PLACE" | "LOCK_UNSIZED" | string; message: string };
+  | { ok: true; leaseId: string; units: number; duplicate: boolean; ledgerLocked: boolean }
+  | { ok: false; code: "LEASE_RATE_UNSET" | "LEASE_UNITS_SHORT" | "LOT_NOT_HELD_FOR_PERSON" | "LOT_ALREADY_LEASED" | "LEDGER_LOCK_REFUSED"; message: string };
 
 /**
- * Record a co-founder's lot lease through the home way (Q16) once they hold the lot's N units, counting only units
- * no other lease of theirs already locks (R19). The lot must be one a confirmed crowdpool offer holds for them.
- * `investedWholeUnits` is 0 until `money_in` exists (K1); Earned Equity is read from the ledger by the caller.
+ * Record a co-founder's lot lease (Q16) once they hold the lot's N units beyond what their other leases already lock
+ * (R19), and lock those N units in the ledger when the lock door is wired. Only for a lot a confirmed offer holds for
+ * them. Safe to press again: the lease's id and the lock's reference are the offer's, so a retry is a duplicate.
  */
 export async function recordLotLease(
   pool: Pool,
   input: {
+    campaignId: string;
+    lotId: string;
+    lotLabel: string;
+    offerId: string;
     userId: string;
-    lot: { placeRef: string | null; minimumMinor: number; currency: string; tokensPerUnit: number | null };
-    earnedWholeUnits: number;
-    investedWholeUnits: number;
+    placeRef: string | null;
+    lotMinimumMinor: number;
+    currency: string;
+    tokensPerUnit: number | null;
+    /** Whole units of the village's equity the person holds now (Earned Equity, plus invested once money_in exists). */
+    heldWholeUnits: number;
     recordedBy: string;
-    badgesOn: boolean;
   },
-  handOver: (pool: Pool, h: { homeRef: string; reservationId: string | null; userId: string; recordedBy: string; minShares: number | null; investedUnits: number; earnedUnits: number; badgesOn: boolean }) => Promise<{ ok: true; handoverId: string } | { ok: false; code: string; message?: string }>,
+  deps: { lockUnits: LockUnits | null; earnedEquityDecimals: number; account(userId: string): string; token: string; now(): Date },
 ): Promise<LeaseResult> {
-  const placeRef = input.lot.placeRef;
-  if (!placeRef) return { ok: false, code: "LOT_HAS_NO_PLACE", message: "This lot names no place in the registry, so its lease has nowhere to be recorded." };
-  const n = leaseUnitsForLot(input.lot.minimumMinor, minorDigits(input.lot.currency || undefined), input.lot.tokensPerUnit);
+  const n = leaseUnitsForLot(input.lotMinimumMinor, minorDigits(input.currency || undefined), input.tokensPerUnit);
   if (n === null) return { ok: false, code: "LEASE_RATE_UNSET", message: "The campaign has no rate yet, so the lease's units cannot be worked out." };
-  const holds = await crowdpoolHoldsOn(pool, placeRef);
-  if (!holds.some((h) => h.userIds.includes(input.userId))) {
-    return { ok: false, code: "LOT_NOT_HELD_FOR_PERSON", message: "No confirmed offer holds this lot for this person." };
-  }
-  const lock = await leaseLockedUnits(pool, input.userId);
-  const free = unitsFreeForALease(Math.floor(Math.max(0, input.earnedWholeUnits)) + Math.floor(Math.max(0, input.investedWholeUnits)), lock);
-  if (free === null) return { ok: false, code: "LOCK_UNSIZED", message: "Another lease of theirs cannot be sized, so no units are counted free." };
-  if (free < n) return { ok: false, code: "LEASE_UNITS_SHORT", message: "They do not yet hold the units this lot's lease needs, beyond what their other leases lock." };
-  const r = await handOver(pool, { homeRef: placeRef, reservationId: null, userId: input.userId, recordedBy: input.recordedBy, minShares: n, investedUnits: 0, earnedUnits: free, badgesOn: input.badgesOn });
-  if (!r.ok) return { ok: false, code: r.code, message: r.message ?? "The home way refused the lease." };
-  return { ok: true, handoverId: r.handoverId, units: n };
+  const leaseId = leaseIdFor(input.offerId);
+  return withPlaceLock(pool, input.placeRef ?? `lot:${input.campaignId}:${input.lotId}`, async (conn) => {
+    if (!(await offerHoldsLotFor(conn, input))) {
+      return { ok: false, code: "LOT_NOT_HELD_FOR_PERSON", message: "No confirmed offer holds this lot for this person." };
+    }
+    const standing = await holdingLeaseOn(conn, input.campaignId, input.lotId);
+    if (standing && standing.id !== leaseId) return { ok: false, code: "LOT_ALREADY_LEASED", message: "Another lease already holds this lot." };
+    if (standing) return { ok: true, leaseId, units: standing.units, duplicate: true, ledgerLocked: deps.lockUnits !== null };
+    const lock = await leaseLockedUnits(conn, input.userId);
+    if (movableUnits(input.heldWholeUnits, lock.units) < n) {
+      return { ok: false, code: "LEASE_UNITS_SHORT", message: "They do not yet hold the units this lot's lease needs, beyond what their other leases lock." };
+    }
+    // The ledger's lock first, under the lease's own reference, so a lease row never stands without its lock.
+    if (deps.lockUnits) {
+      const r = await deps.lockUnits({
+        account: deps.account(input.userId),
+        tokenType: deps.token,
+        units: n * 10 ** deps.earnedEquityDecimals,
+        lockRef: `crowdpool:lease:${leaseId}`,
+        reason: `Lease on lot ${input.lotLabel}`.slice(0, 200),
+        lockedBy: input.recordedBy,
+      });
+      if (!r.ok) return { ok: false, code: "LEDGER_LOCK_REFUSED", message: r.error ?? "The ledger refused to lock the lease's units." };
+    }
+    const fresh = await insertLease(conn, { id: leaseId, campaignId: input.campaignId, lotId: input.lotId, offerId: input.offerId, userId: input.userId, units: n }, deps.now());
+    return { ok: true, leaseId, units: n, duplicate: !fresh, ledgerLocked: deps.lockUnits !== null };
+  });
 }
