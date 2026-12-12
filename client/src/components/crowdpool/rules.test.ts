@@ -1,0 +1,132 @@
+/**
+ * THE MEMBER LANE'S PURE RULES: the builder's moves, the doors, the words and the formats. Each `it` names the rule
+ * it holds; MEMBER-controls.mjs (the lane's notes) breaks each rule and watches its test here turn red.
+ */
+import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
+import { PREFERRED_LOTS_MAX, REFUSALS, type RefusalCode } from "@shared/crowdpool";
+import { lotSettings } from "@shared/crowdpool/__fixtures__/campaign";
+import { addHolder, emptyDraft, moveLot, newRolePart, rankLot, removeHolder, chooseCategory, addPart, setSeatKind, MAKER_REF } from "./offerDraft";
+import { crowdpoolIsOn, portalDestination } from "./doors";
+import { refusalWords, offerStateWords, rankWord, type RefusalFacts } from "./words";
+import { minorFromTyped, moneyMinor, villageToday, zonePlace } from "./format";
+import { FIXTURE_ROLES } from "./api.fixtures";
+import { OFFER_STATES } from "@shared/crowdpool";
+
+const lots = lotSettings();
+
+describe("ranked lots (research REC-16)", () => {
+  it(`ranks at most ${PREFERRED_LOTS_MAX} lots: a fourth changes nothing`, () => {
+    let d = chooseCategory(emptyDraft(lots), "cat-a");
+    for (const id of ["a1", "a2", "a3", "a4"]) d = rankLot(d, id);
+    expect(d.place.kind === "lot" && d.place.preferredLotIds).toEqual(["a1", "a2", "a3"]);
+  });
+
+  it("ranks a lot once", () => {
+    let d = chooseCategory(emptyDraft(lots), "cat-a");
+    d = rankLot(rankLot(d, "a1"), "a1");
+    expect(d.place.kind === "lot" && d.place.preferredLotIds).toEqual(["a1"]);
+  });
+
+  it("moves a ranked lot up and down", () => {
+    let d = chooseCategory(emptyDraft(lots), "cat-a");
+    d = rankLot(rankLot(rankLot(d, "a1"), "a2"), "a3");
+    d = moveLot(d, "a3", -1);
+    expect(d.place.kind === "lot" && d.place.preferredLotIds).toEqual(["a1", "a3", "a2"]);
+  });
+
+  it("a new category clears the ranked lots: a lot is ranked inside its own category", () => {
+    let d = rankLot(chooseCategory(emptyDraft(lots), "cat-a"), "a1");
+    d = chooseCategory(d, "cat-b");
+    expect(d.place.kind === "lot" && d.place.preferredLotIds).toEqual([]);
+  });
+});
+
+describe("the offer's people (R1, R9)", () => {
+  it("removing a person removes the roles they hold, never the maker", () => {
+    let d = setSeatKind(emptyDraft(lots), "household");
+    d = addHolder(d, "Sam");
+    const other = d.holders[1].ref;
+    d = addPart(d, newRolePart(FIXTURE_ROLES[0], other, lots));
+    d = addPart(d, newRolePart(FIXTURE_ROLES[1], MAKER_REF, lots));
+    d = removeHolder(d, other);
+    expect(d.holders.map((h) => h.ref)).toEqual([MAKER_REF]);
+    expect(d.parts.map((p) => p.kind === "role" && p.holderRef)).toEqual([MAKER_REF]);
+    expect(removeHolder(d, MAKER_REF)).toBe(d);
+  });
+
+  it("the name tick starts unticked (R15, research REC-40)", () => {
+    expect(emptyDraft(lots).showName).toBe(false);
+  });
+});
+
+describe("a new role part (R8, R20)", () => {
+  it("starts at the card's least commitment and the campaign's most years, copying the band", () => {
+    const p = newRolePart(FIXTURE_ROLES[0], MAKER_REF, { maxYears: 7 });
+    expect(p.commitmentPct).toBe(30);
+    expect(p.years).toBe(7);
+    expect(p.band).toEqual(FIXTURE_ROLES[0].band);
+    expect(p.commitmentMin).toBe(30);
+  });
+});
+
+describe("the doors (MEMBER-9, Q25)", () => {
+  it("a living-here reason at the front door leads to crowdpooling while it is on", () => {
+    expect(portalDestination("/", "seeder", true)).toBe("/crowdpool");
+    expect(portalDestination("/", "home", true)).toBe("/crowdpool");
+  });
+  it("with the module off, or another reason, or a page asked for, nothing changes", () => {
+    expect(portalDestination("/", "seeder", false)).toBe("/");
+    expect(portalDestination("/", "visit", true)).toBe("/");
+    expect(portalDestination("/", null, true)).toBe("/");
+    expect(portalDestination("/roles", "home", true)).toBe("/roles");
+  });
+  it("on means present and not off", () => {
+    expect(crowdpoolIsOn(undefined)).toBe(false);
+    expect(crowdpoolIsOn({ lifecycle: "off" })).toBe(false);
+    expect(crowdpoolIsOn({ lifecycle: "members" })).toBe(true);
+  });
+});
+
+describe("the words (plan.md section 8: a code with no words fails)", () => {
+  const facts: RefusalFacts = { mode: "lots", gap: "€1", minimum: "€2", minCash: "€3", cashGap: "€4", maxYears: 7, minRoleYears: 1, roleMin: 30 };
+  it("every refusal code has a sentence and a next step", () => {
+    for (const code of Object.keys(REFUSALS) as RefusalCode[]) {
+      const w = refusalWords(code, facts);
+      expect(i18n._(w.says).trim().length, code).toBeGreaterThan(10);
+      expect(i18n._(w.next).trim().length, code).toBeGreaterThan(5);
+    }
+  });
+  it("the gap sentence names the gap and the minimum in money", () => {
+    expect(i18n._(refusalWords("VALUE_BELOW_MINIMUM", facts).says)).toBe("Your offer is €1 short of your lot's minimum of €2.");
+  });
+  it("every offer state has a title and a next step (research REC-27)", () => {
+    for (const s of OFFER_STATES) {
+      const w = offerStateWords(i18n, s);
+      expect(w.title.length, s).toBeGreaterThan(3);
+      expect(w.next.length, s).toBeGreaterThan(10);
+    }
+  });
+  it("names which choice a person got (research REC-28)", () => {
+    expect(rankWord(i18n, 1)).toBe("First choice");
+    expect(rankWord(i18n, 2)).toBe("Second choice");
+    expect(rankWord(i18n, 3)).toBe("Third choice");
+  });
+});
+
+describe("formats", () => {
+  it("writes minor units as money, with cents only when there are cents", () => {
+    expect(moneyMinor(5_000_000, "EUR")).toMatch(/50,000(?!\.)/);
+    expect(moneyMinor(5_000_050, "EUR")).toMatch(/50,000\.50/);
+  });
+  it("reads typed whole units into minor units, refusing what is not an amount", () => {
+    expect(minorFromTyped("1,200.5", "EUR")).toBe(120_050);
+    expect(minorFromTyped("12.345", "EUR")).toBeNull();
+    expect(minorFromTyped("abc", "EUR")).toBeNull();
+  });
+  it("names a zone by its place, and reads today in it", () => {
+    expect(zonePlace("America/Costa_Rica")).toBe("Costa Rica");
+    expect(villageToday("Pacific/Kiritimati", new Date("2026-12-12T12:00:00Z"))).toBe("2026-12-13");
+    expect(villageToday("Pacific/Pago_Pago", new Date("2026-12-12T08:00:00Z"))).toBe("2026-12-11");
+  });
+});

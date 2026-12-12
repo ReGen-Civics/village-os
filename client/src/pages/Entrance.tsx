@@ -42,6 +42,8 @@ import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import { suggestEmail } from "@shared/emailCheck";
 import { INTERESTS, safeNext, type EntranceProblem, type Interest, type UpdatesAnswer } from "@shared/entrance";
 import MicInput from "@/components/form/MicInput";
+import { useModule } from "@/modules/ModuleProvider";
+import { crowdpoolIsOn, portalDestination } from "@/components/crowdpool/doors";
 
 declare global {
   interface Window {
@@ -125,6 +127,9 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [suggestion, setSuggestion] = useState<string | null>(null);
   const [interest, setInterest] = useState<Interest | null>(null);
+  // With crowdpooling on, a living-here reason leads to it once inside (MEMBER-9, Q25). `/api/modules` is open
+  // before the Portal, so this knows; off, or unknown, every destination is what it was.
+  const crowdpoolOn = crowdpoolIsOn(useModule("crowdpool"));
   const [website, setWebsite] = useState("");
   const [token, setToken] = useState("");
   const [sending, setSending] = useState(false);
@@ -175,7 +180,7 @@ export default function Entrance({ next, siteKey, privacyContact = "", codes = f
       }
       // The entry is kept and the cookie set; the keep-in-touch question is the next step.
       setSentTo(body?.code?.sentTo ?? null);
-      setGoTo(safeNext(body?.next) ?? safeNext(next) ?? "/");
+      setGoTo(portalDestination(safeNext(body?.next) ?? safeNext(next) ?? "/", interest, crowdpoolOn));
     } catch {
       setError({ field: null, message: t({ message: "That did not go through. Check your connection and try again.", context: "portal entrance: the network failed" }) });
     } finally {

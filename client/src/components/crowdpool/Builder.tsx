@@ -787,7 +787,7 @@ export default function Builder(props: BuilderProps) {
   const check = useMemo(() => checkOffer(draft, read.settings, read.table), [draft, read.settings, read.table]);
   const addRole = () => {
     if (roles.length > 0) onChange(addPart(draft, newRolePart(roles[0], MAKER_REF, read.settings)));
-    document.querySelector("[data-builder-roles]")?.scrollIntoView({ block: "start" });
+    (document.querySelector("[data-builder-roles]") as HTMLElement | null)?.scrollIntoView?.({ block: "start" });
   };
   return (
     <div className="grid gap-6" data-builder="">
