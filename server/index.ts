@@ -292,6 +292,9 @@ import { register as registerAgentMapRoutes } from "./routes/agentMap";
 import { register as registerAgentMcpRoutes } from "./routes/agentMcp";
 import { register as registerAgentConfirmationRoutes } from "./routes/agentConfirmations";
 import { register as registerAgentNestRoutes } from "./routes/agentNest";
+import { register as registerCrowdpoolShareRoutes, crowdpoolShareDiscovery } from "./routes/crowdpoolShare"; // crowdpool lane FLOW: the signed share document
+import { registerCrowdpoolJobs } from "./lib/crowdpoolJobs"; // crowdpool lane FLOW: lapse, reminders, behind, digest
+import { jobStore as crowdpoolJobStore, shareSource as crowdpoolShareSource } from "./repos/flowStore"; // crowdpool lane FLOW
 import { register as registerAgentProposalsRoutes } from "./routes/agentProposals";
 import { register as registerLetterDraftsRoutes } from "./routes/letterDrafts";
 import { register as registerApprovalInboxRoutes } from "./routes/approvalInbox";
@@ -5228,6 +5231,9 @@ async function startServer() {
     return `${r.users} member(s), ${r.rows} notification(s)`;
   });
   registerJob("retention-sweep", 24 * 60 * 60 * 1000, async () => runRetentionSweep());
+  // crowdpool lane FLOW (server/lib/crowdpoolJobs.ts): the lapse is the only timer, and no job releases value.
+  const crowdpoolJobs = crowdpoolJobStore(getPool());
+  registerCrowdpoolJobs(registerJob, { store: crowdpoolJobs, submittedCount: (id) => crowdpoolJobs.submittedCount(id), mail: { postEmail: (e) => postToOffice(commsPostOffice, e) }, notify: (n) => notify(n), stewards: async () => Array.from(new Set([...(await liveHoldersOf("crowdpool.manage")), ...(await accountsWithAdminReach()).map((u: any) => String(u.id))])), moduleOn: () => ["members", "public"].includes(effectiveLifecycle("crowdpool")), villageName: () => mergedConfig().project.name, timeZone: () => villageTimezone(), origin: deploymentOrigin, now: () => new Date() });
   // The hidden map keeps who-looked rows for a dial's worth of days and lets stale export asks lapse.
   registerJob("hidden-map-sweep", 24 * 60 * 60 * 1000, async () => sweepHiddenMap(getPool()));
   // Sera's agent, B7: once a day the people who approve moons (live holders of moon.approve or
@@ -7100,7 +7106,8 @@ async function startServer() {
     registerAgentMapRoutes(app, { resolveAgent, capabilityCtx, getPool, confirmSecret: AUTH_TOKEN_SECRET });
     registerAgentMcpRoutes(app, { resolveAgent, getPool, notify, confirmSecret: AUTH_TOKEN_SECRET, villageName: () => mergedConfig().project.name, port: () => parseInt(String(process.env.PORT || 3000), 10), listDefault: () => boolVar("memberTasks.listDefault"), today: () => villageDayKey(new Date(), getSeasonConfig().timezone), clientIp, isAdmin, notifyAdmins, powerGroups: () => rolesRepo.all() });
     registerAgentConfirmationRoutes(app, { authedUser, getPool, overLimit }); // a person's yes, pressed in the app, for an agent's approved write (shared/agentWriteConfirm.ts)
-    registerAgentNestRoutes(app, { authedUser, getPool }); // the Macaw Nest for every member: your own agents' acts, and the profile door's summary (server/routes/agentNest.ts)
+    registerAgentNestRoutes(app, { authedUser, getPool });
+    registerCrowdpoolShareRoutes(app, { lifecycle: () => effectiveLifecycle("crowdpool"), ...crowdpoolShareSource(getPool()), instanceId: () => instanceIdentity().instanceId, villageName: () => mergedConfig().project.name, origin: deploymentOrigin, canSign, sign: (doc, signedAt) => signDocument(doc, signingKey(), signedAt), now: () => new Date() }); // crowdpool lane FLOW: the signed share document (server/routes/crowdpoolShare.ts) // the Macaw Nest for every member: your own agents' acts, and the profile door's summary (server/routes/agentNest.ts)
     registerAgentProposalsRoutes(app, { authedUser, getPool, isAdmin, overLimit, members, liveHoldersOf, capabilityCtx }); // role journey L13: what the connector proposes waits for a person (server/routes/agentProposals.ts)
     registerAgentAccountRoutes(app, { authedUser, getPool, isAdmin, notify, circlesRepo, members, endAgentReach: async (id) => (await endAgentReach(getPool(), id, { notify })).agentTokens }); // notify and circlesRepo: the full-access switch tells the Anchor Circle (server/lib/agentFullAccess.ts)
     registerAgentOAuthRoutes(app, {
@@ -25240,7 +25247,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
    *
    * `/api/platform/info` keeps answering forever as the v0 fallback.
    */
-  app.get("/.well-known/village.json", (_req, res) => {
+  app.get("/.well-known/village.json", async (_req, res) => {
     publicDoc(res);
     // Discovery is the document peers pin a key from, so an unsigned one is
     // the worst possible thing to serve. See `ensureSigningKey`: this is only
@@ -25248,6 +25255,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
     if (!canSign()) return refuse(res, 503, "common.villageCannotSignPublishedDocuments", NO_SIGNING_KEY_SENTENCE);
     const cfg = mergedConfig();
     const live = orgExportLive();
+    // crowdpool lane FLOW: `crowdpool-share/1` only while a campaign is shared; a fault here never costs discovery.
+    const crowdpoolShares = await crowdpoolShareDiscovery({ lifecycle: () => effectiveLifecycle("crowdpool"), sharedSlugs: () => crowdpoolShareSource(getPool()).sharedSlugs() }).catch(() => ({ supports: [] as string[], links: {} as Record<string, string> }));
     const doc = {
       protocol: EXPORT_PROTOCOL,
       kind: "village",
@@ -25273,12 +25282,13 @@ Send an empty drafts array when you are still listening. A role payload is {name
        * report, and learns both the numbers and who built each module without
        * holding a list of its own.
        */
-      supports: [...(live ? ["org/1"] : []), MODULE_USAGE_PROTOCOL],
+      supports: [...(live ? ["org/1"] : []), MODULE_USAGE_PROTOCOL, ...crowdpoolShares.supports],
       links: {
         humanHome: "/",
         platformInfo: "/api/platform/info",
         moduleUsage: "/api/platform/module-usage",
         ...(live ? { org: "/api/public/org.json", orgMarkdown: "/org/index.md" } : {}),
+        ...crowdpoolShares.links,
       },
       // Same lifecycle floor as /api/platform/info: a module in `preview` is
       // one a founder is still looking at, and announcing it to the open
