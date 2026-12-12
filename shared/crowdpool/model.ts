@@ -35,6 +35,9 @@
  */
 import type { PayCeiling } from "../roleCardSections";
 
+/** R36's platform default: II.18's 1/10 for money in (`INVESTMENT_RATE_PCT_DEFAULT`, shared/voiceFromMoney.ts). */
+export const CASH_VOICE_PCT_DEFAULT = 10;
+
 /** The contract's own version. Raised when a field a lane already reads changes meaning; an added field is not a bump. */
 export const CROWDPOOL_CONTRACT_VERSION = 1 as const;
 
@@ -418,6 +421,12 @@ export interface ValueTable {
    * nothing issues until then, as with Earned Equity's own blank rule (server/lib/earnedEquityRules.ts).
    */
   tokensPerUnit: number | null;
+  /**
+   * The percent of the village's work-Voice scale (`voicePerUnit`) one unit of CASH earns (R36: "a switch to set at
+   * what % voice is issued for cash"). Default 10, constitution II.18's own "investment and dues 1/10". Goods and
+   * other help earn none. A village dial; ECON registers and reads it.
+   */
+  cashVoicePct: number;
 }
 
 /** The neutral defaults a fresh campaign starts from: every village figure blank, every ruled default as ruled. */
@@ -448,5 +457,5 @@ export function defaultCampaignSettings(): CampaignSettings {
 }
 
 export function emptyValueTable(): ValueTable {
-  return { guides: {}, tokensPerUnit: null };
+  return { guides: {}, tokensPerUnit: null, cashVoicePct: CASH_VOICE_PCT_DEFAULT };
 }

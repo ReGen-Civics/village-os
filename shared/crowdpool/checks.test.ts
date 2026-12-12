@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { REFUSALS, checkOffer, needsAcknowledgement, settingsProblems } from "./checks";
-import { defaultCampaignSettings } from "./model";
+import { defaultCampaignSettings, emptyValueTable } from "./model";
 import { EUR, cash, goods, lotOffer, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
 
 const codes = (c: ReturnType<typeof checkOffer>) => c.refusals.map((r) => r.code);
@@ -45,6 +45,7 @@ describe("a campaign's settings [SPEC-C5]", () => {
     expect(d.minRoleYears).toBe(1);
     expect(d.confirmWindowDays).toBe(14);
     expect(d.acceptFloors).toEqual({ valueMinor: null, cashMinor: null });
+    expect(emptyValueTable().cashVoicePct).toBe(10);
   });
 });
 

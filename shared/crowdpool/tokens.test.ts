@@ -2,13 +2,13 @@
  * Tokens on delivery, by route. Controls in tasks.md (SPEC-C21, C22).
  */
 import { describe, expect, it } from "vitest";
-import { AMORA_LEDGER_TOKENS, CROWDPOOL_CASH_SOURCE, CROWDPOOL_GOODS_SOURCE, DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, INVESTMENT_SOURCE, availableHeldUnits, deliveryKey, tokensWithCarry, displayedAmoraUnits, engineMayPost, freeUnits, leaseLockRef, leaseUnitsForLot, lockAllows, lockedUnits, routeFor, tokenUnitsFor } from "./tokens";
+import { AMORA_LEDGER_TOKENS, CROWDPOOL_CASH_SOURCE, cashVoiceFor, CROWDPOOL_GOODS_SOURCE, DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, INVESTMENT_SOURCE, availableHeldUnits, deliveryKey, tokensWithCarry, displayedAmoraUnits, engineMayPost, freeUnits, leaseLockRef, leaseUnitsForLot, lockAllows, lockedUnits, routeFor, tokenUnitsFor } from "./tokens";
 import { INVESTMENT_EQUITY_SOURCE } from "../voiceFromMoney";
 import { EARNED_EQUITY } from "../../server/lib/economy";
 import { voiceSourceKind } from "../voiceFromMoney";
 import { PART_KINDS } from "./model";
 
-const ctx = { campaignId: "camp-1", moneyInBuilt: false, offerHasRole: true };
+const ctx = { campaignId: "camp-1", moneyInBuilt: false, offerHasRole: true, cashTokensOn: false, cashVoicePct: 10 };
 const partner = { ...ctx, offerHasRole: false };
 
 describe("one Amora token, the source on the row (R18, ECON #2493; R31) [SPEC-C42]", () => {
@@ -29,23 +29,27 @@ describe("one Amora token, the source on the row (R18, ECON #2493; R31) [SPEC-C4
   it("a co-founder's cash and goods go through money_in as a contribution, never an investment (R31)", () => {
     expect(routeFor("cash", ctx)).toEqual({
       kind: "contribution", part: "cash", token: "amora", ledgerToken: "earned-equity", source: "cofounder-contribution",
-      ledgerSource: CROWDPOOL_CASH_SOURCE, via: "money_in", moneyIn: { kind: "contribution", form: "cash" }, earmark: "campaign:camp-1", holds: ["money-in-unbuilt"],
+      ledgerSource: CROWDPOOL_CASH_SOURCE, via: "money_in", moneyIn: { kind: "contribution", form: "cash" }, earmark: "campaign:camp-1", voicePct: 10,
+      holds: ["money-in-unbuilt", "legal-ruling"],
     });
     for (const kind of ["equipment", "land", "materials"] as const) {
-      expect(routeFor(kind, ctx)).toMatchObject({ kind: "contribution", part: "goods", ledgerSource: CROWDPOOL_GOODS_SOURCE, moneyIn: { kind: "contribution", form: "goods" } });
+      expect(routeFor(kind, ctx)).toMatchObject({ kind: "contribution", part: "goods", ledgerSource: CROWDPOOL_GOODS_SOURCE, moneyIn: { kind: "contribution", form: "goods" }, voicePct: 0, holds: ["money-in-unbuilt"] });
     }
     expect(CROWDPOOL_CASH_SOURCE).toBe("crowdpool_cash");
     expect(CROWDPOOL_GOODS_SOURCE).toBe("crowdpool_goods");
   });
 
-  it("no legal hold on cash (R33); only money_in's absence holds, and it lifts once money_in exists", () => {
-    expect(routeFor("cash", { ...ctx, moneyInBuilt: true })).toMatchObject({ holds: [] });
+  it("cash waits on the village's legal switch (R35) and on money_in; both lift, and goods never wait on the switch", () => {
+    expect(routeFor("cash", { ...ctx, moneyInBuilt: true })).toMatchObject({ holds: ["legal-ruling"] });
+    expect(routeFor("cash", { ...ctx, moneyInBuilt: true, cashTokensOn: true })).toMatchObject({ holds: [] });
+    expect(routeFor("land", { ...ctx, moneyInBuilt: true })).toMatchObject({ holds: [] });
   });
 
   it("only a partner with no role routes as an investment, in the same one token (Q15)", () => {
     expect(routeFor("cash", partner)).toEqual({
       kind: "investment", part: "cash", token: "amora", ledgerToken: "earned-equity", source: "invested",
-      ledgerSource: "investment", via: "money_in", moneyIn: { kind: "investment", form: "cash" }, earmark: "campaign:camp-1", holds: ["money-in-unbuilt"],
+      ledgerSource: "investment", via: "money_in", moneyIn: { kind: "investment", form: "cash" }, earmark: "campaign:camp-1", voicePct: 10,
+      holds: ["money-in-unbuilt", "legal-ruling"],
     });
     expect(routeFor("land", partner)).toMatchObject({ kind: "investment", part: "goods", moneyIn: { kind: "investment", form: "goods" } });
     expect(routeFor("equipment", { ...partner, campaignId: " " })).toEqual({ ok: false, code: "NO_CAMPAIGN" });
@@ -186,5 +190,22 @@ describe("whole units, the remainder carried to the same person's next posting [
 
   it("issues nothing while the rate is blank", () => {
     expect(tokensWithCarry(1_00, 0, 2, null, 0)).toBeNull();
+  });
+});
+
+describe("cash earns Voice at the village's percent, goods none (R36) [SPEC-C49]", () => {
+  it("Rye's own figure: 10,000 at 1 Voice per unit, at 10%, is 1,000 Voice", () => {
+    expect(cashVoiceFor(10_000_00, 2, 1, 10)).toBe(1_000);
+  });
+
+  it("follows the village's percent, and earns nothing at 0 or for no cash", () => {
+    expect(cashVoiceFor(10_000_00, 2, 1, 25)).toBe(2_500);
+    expect(cashVoiceFor(10_000_00, 2, 1, 0)).toBe(0);
+    expect(cashVoiceFor(0, 2, 1, 10)).toBe(0);
+  });
+
+  it("the route carries the percent for cash and 0 for goods", () => {
+    expect(routeFor("cash", { ...ctx, cashVoicePct: 15 })).toMatchObject({ voicePct: 15 });
+    expect(routeFor("equipment", { ...ctx, cashVoicePct: 15 })).toMatchObject({ voicePct: 0 });
   });
 });

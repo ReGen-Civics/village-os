@@ -24,9 +24,16 @@
  * screen. They reuse `money_in`'s plumbing: one receipt, the person's confirmation, a sign-off holder who is
  * neither the person nor the recorder (investor path R2; research REC-38's two keys).
  *
- * CASH FROM THE DAY IT ARRIVES (R24, R33). A cash part earns from its receipt and never from the pledge, like every
- * other part. R33 ("issue them!") supersedes R5's hold: a village runs its approvals before a campaign opens
- * (`CampaignSettings.approvals`, `offersOpen`), so no legal hold sits on cash.
+ * CASH FROM THE DAY IT ARRIVES, BEHIND THE VILLAGE'S LEGAL SWITCH (R24, R33, R35). A cash part earns from its
+ * receipt and never from the pledge. R35 ("Build the legal switch and ship it off for other villages and on for
+ * Amora") restores a hold as a per-village dial, `crowdpool.cash_tokens_on` (ECON registers and reads it): while it
+ * is off, cash is still recorded, confirmed and signed off, and its units and its Voice wait `legal-ruling`;
+ * switching it on issues every held record once, dated to the day the cash arrived. R33's approvals record before a
+ * campaign opens stays as well. The hold reads the campaign earmark, so a partner's cash for a campaign waits too.
+ *
+ * CASH EARNS VOICE, GOODS DO NOT (R36). Cash earns Voice at `cashVoicePct` of the village's work-Voice scale (default
+ * 10, II.18's 1/10), under a money Voice source, issued with its units and held with them. Goods and other help earn
+ * none (S3). Only a member who signed the membership agreement earns Voice (II.18); ECON builds that gate.
  *
  * WHAT HOLDS A ROUTE. Every `money_in` route waits while `money_in` does not exist on the deployment: it is not on
  * origin/main 67f644c3 and arrives with PR #2493. The value is recorded as owed meanwhile and issues dated to its
@@ -41,6 +48,7 @@
  * `postOwedOn` (server/lib/economy.ts), under the key `deliveryKey` builds.
  */
 import type { PartKind } from "./model";
+import { voiceForUnits } from "../voiceFromMoney";
 
 /** The one Amora token every route issues (R18). The engine asserts it equals `EARNED_EQUITY` in server/lib/economy.ts. */
 export const EARNED_EQUITY_TOKEN = "earned-equity" as const;
@@ -56,7 +64,8 @@ export function engineMayPost(slug: string): boolean {
 /** The kinds that are goods a campaign needs: a contribution with a role, an investment without one. */
 export const GOODS_KINDS: readonly PartKind[] = ["equipment", "land", "materials"];
 
-export type Hold = "money-in-unbuilt";
+/** `legal-ruling`: the village's legal switch for cash is off (R35; ECON's own name for the hold). */
+export type Hold = "money-in-unbuilt" | "legal-ruling";
 
 /** How a unit of Amora was got, recorded behind the scenes (R18, R31). */
 export const AMORA_SOURCES = ["invested", "earned-work", "earned-delivery", "cofounder-contribution"] as const;
@@ -89,6 +98,8 @@ export type Route =
       via: "money_in";
       moneyIn: { kind: "contribution"; form: "cash" | "goods" };
       earmark: string;
+      /** Percent of the work-Voice scale this part earns: the village's cash percent for cash, 0 for goods (R36). */
+      voicePct: number;
       holds: Hold[];
     }
   | {
@@ -101,6 +112,7 @@ export type Route =
       via: "money_in";
       moneyIn: { kind: "investment"; form: "cash" | "goods" };
       earmark: string;
+      voicePct: number;
       holds: Hold[];
     };
 
@@ -110,6 +122,10 @@ export interface RouteContext {
   offerHasRole: boolean;
   /** Whether `money_in` exists on this deployment (it arrives with PR #2493). */
   moneyInBuilt: boolean;
+  /** The village's legal switch for cash tokens, `crowdpool.cash_tokens_on` (R35): off on the platform, on for Amora. */
+  cashTokensOn: boolean;
+  /** The village's cash Voice percent (R36), `ValueTable.cashVoicePct`. */
+  cashVoicePct: number;
 }
 
 export type RouteRefusal = { ok: false; code: "NO_CAMPAIGN" };
@@ -122,20 +138,31 @@ export function routeFor(kind: PartKind, ctx: RouteContext): Route | RouteRefusa
     const campaignId = ctx.campaignId.trim();
     if (campaignId === "") return { ok: false, code: "NO_CAMPAIGN" };
     const form: "cash" | "goods" = kind === "cash" ? "cash" : "goods";
-    const holds: Hold[] = ctx.moneyInBuilt ? [] : ["money-in-unbuilt"];
+    const holds: Hold[] = [...(ctx.moneyInBuilt ? [] : (["money-in-unbuilt"] as Hold[])), ...(form === "cash" && !ctx.cashTokensOn ? (["legal-ruling"] as Hold[]) : [])];
     const earmark = `campaign:${campaignId}`;
+    const voicePct = form === "cash" && Number.isFinite(ctx.cashVoicePct) && ctx.cashVoicePct > 0 ? ctx.cashVoicePct : 0;
     if (ctx.offerHasRole) {
       return {
         kind: "contribution", part: form, token: "amora", ledgerToken: EARNED_EQUITY_TOKEN, source: "cofounder-contribution",
-        ledgerSource: form === "cash" ? CROWDPOOL_CASH_SOURCE : CROWDPOOL_GOODS_SOURCE, via: "money_in", moneyIn: { kind: "contribution", form }, earmark, holds,
+        ledgerSource: form === "cash" ? CROWDPOOL_CASH_SOURCE : CROWDPOOL_GOODS_SOURCE, via: "money_in", moneyIn: { kind: "contribution", form }, earmark, voicePct, holds,
       };
     }
     return {
       kind: "investment", part: form, token: "amora", ledgerToken: EARNED_EQUITY_TOKEN, source: "invested",
-      ledgerSource: INVESTMENT_SOURCE, via: "money_in", moneyIn: { kind: "investment", form }, earmark, holds,
+      ledgerSource: INVESTMENT_SOURCE, via: "money_in", moneyIn: { kind: "investment", form }, earmark, voicePct, holds,
     };
   }
   return { kind: "work", token: "amora", ledgerToken: EARNED_EQUITY_TOKEN, source: "earned-delivery", ledgerSource: DELIVERY_SOURCE, via: "crowdpool-delivery", holds: [] };
+}
+
+/**
+ * Voice one cash part earns (R36): its whole currency units at `voicePct` of the village's work-Voice scale, with
+ * `voicePerUnit` given per unit of the CAMPAIGN's currency (the caller converts when the village's model runs in
+ * another), floored to Voice's own decimals by `voiceForUnits`. 0 for a non-positive amount, scale or percent.
+ */
+export function cashVoiceFor(cashMinor: number, currencyDigits: number, voicePerUnit: number, voicePct: number): number {
+  if (!Number.isSafeInteger(cashMinor) || cashMinor <= 0 || !Number.isInteger(currencyDigits) || currencyDigits < 0) return 0;
+  return voiceForUnits(cashMinor / 10 ** currencyDigits, voicePerUnit, voicePct);
 }
 
 /** The ledger's lock reference for a lot's lease (R19): `lockUnits` / `releaseUnits` key on it (ECON, #2493). */

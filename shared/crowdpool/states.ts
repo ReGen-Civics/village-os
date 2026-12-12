@@ -111,10 +111,11 @@ export type ReconfirmChange = (typeof RECONFIRM_CHANGES)[number];
 
 /**
  * Where one scheduled delivery of a part stands. The person may say it is delivered; a steward (or the team that
- * received it) confirms it, and only a confirmed delivery issues anything. Behind starts a conversation and
+ * received it) confirms it, and only a confirmed delivery issues anything; one whose units wait on a hold reads
+ * `held` (R35). Behind starts a conversation and
  * changes nothing else: no seat, token or lot moves because of it.
  */
-export type DeliveryState = "upcoming" | "due" | "behind" | "delivered" | "confirmed" | "paused";
+export type DeliveryState = "upcoming" | "due" | "behind" | "delivered" | "confirmed" | "held" | "paused";
 
 export interface DeliveryFacts {
   /** YYYY-MM-DD the delivery falls due, in the village's zone. */
@@ -122,6 +123,8 @@ export interface DeliveryFacts {
   saidDelivered: boolean;
   confirmed: boolean;
   paused: boolean;
+  /** Confirmed, and its units wait on a hold (R35: the village's legal switch for cash is off). */
+  issueHeld?: boolean;
 }
 
 /** Whole days from one calendar day to another (UTC arithmetic on the dates alone). */
@@ -130,7 +133,7 @@ export function daysBetween(fromDay: string, toDay: string): number {
 }
 
 export function deliveryState(d: DeliveryFacts, today: string, behindAfterDays: number | null): DeliveryState {
-  if (d.confirmed) return "confirmed";
+  if (d.confirmed) return d.issueHeld === true ? "held" : "confirmed";
   if (d.saidDelivered) return "delivered";
   if (d.paused) return "paused";
   const late = daysBetween(d.dueOn, today);

@@ -122,3 +122,11 @@ describe("offers open only with approvals, until the close (R33, Q22) [SPEC-C44]
     for (const code of ["APPROVALS_MISSING", "CAMPAIGN_CLOSED"] as const) expect(OPEN_REFUSAL_WORDS[code].length).toBeGreaterThan(10);
   });
 });
+
+describe("a confirmed delivery held by the legal switch reads held (R35) [SPEC-C50]", () => {
+  it("held while its units wait, confirmed once they issue", () => {
+    const d = { dueOn: "2027-03-01", saidDelivered: true, confirmed: true, paused: false };
+    expect(deliveryState({ ...d, issueHeld: true }, "2027-03-02", 30)).toBe("held");
+    expect(deliveryState(d, "2027-03-02", 30)).toBe("confirmed");
+  });
+});
