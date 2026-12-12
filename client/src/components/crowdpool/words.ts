@@ -9,7 +9,7 @@
  * "Seat" is never a noun in member copy (check-voice's SEAT_RULE, Rye 2026-10-21: a seat is a role). A campaign
  * run by seats (`mode: "seats"`) is therefore worded as PLACES in the village, and a lot keeps its own word.
  */
-import type { I18n, MessageDescriptor } from "@lingui/core";
+import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import type { CeilingPeriod } from "@shared/roleCardSections";
 import type { CampaignMode, CampaignStatus, DeliveryState, OfferState, PartKind, RefusalCode, SeatKind } from "@shared/crowdpool";
@@ -262,7 +262,10 @@ export function lotRuleWords(i18n: I18n): { rule: string; promise: string } {
  * The one withdrawal rule (research REC-26), word for word on the summary, the receipt and the status page: change
  * until shortlisted (`canEditCore`), withdraw alone until confirmed, after that through a steward (`MOVES`).
  */
-export function withdrawRule(i18n: I18n): string {
+// The production build compiles a file's English only when it imports @lingui/core as a VALUE
+// (client/src/i18n/precompileEnglish.ts); `msg` alone leaves none, and the build then fails on
+// "English message(s) reached the bundle uncompiled". This default is that import, used.
+export function withdrawRule(i18n: I18n = appI18n): string {
   return i18n._(
     msg({
       message: "You can change your offer until the stewards shortlist it, and withdraw it yourself until you confirm. After you confirm, a steward records a withdrawal with you once you have talked it through. Anything already delivered keeps what it earned.",
