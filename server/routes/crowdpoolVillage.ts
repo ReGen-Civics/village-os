@@ -424,7 +424,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
       needs: share.needs,
       cofounders: share.cofounders,
       disclaimer: share.disclaimer,
-      lotAssignment: { rule: campaign.lotAssignment, criteria: campaign.assignmentCriteria },
+      lotAssignment: { rule: campaign.settings.lotAssignment, criteria: campaign.settings.assignmentCriteria },
       generatedAt: share.generatedAt,
     });
   });

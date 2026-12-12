@@ -26,7 +26,7 @@ import { adminGateWasConsulted, markAdminGate } from "../lib/adminGate";
 import { apiBehindEntrance } from "../../shared/entrance";
 import { acceptAll, checkOffer, type CampaignSettings, type Offer, type OfferPart } from "../../shared/crowdpool";
 import { lotSettings, settings as seatSettings } from "../../shared/crowdpool/__fixtures__/campaign";
-import { addAgreementVersion, campaignById, DEFAULT_PUBLIC_TALLIES, insertCampaign, replaceLotTable, updateCampaign, type CampaignWrite } from "../repos/crowdpool";
+import { addAgreementVersion, campaignById, insertCampaign, recordApprovals, replaceLotTable, updateCampaign, type CampaignWrite } from "../repos/crowdpool";
 import { offerById, offersOfCampaign } from "../repos/crowdpoolOffers";
 import { register as registerVillage, roleCardsFrom, type RoleCardTerms } from "./crowdpoolVillage";
 import { register as registerAdmin } from "./crowdpoolAdmin";
@@ -107,10 +107,10 @@ function asOffer(body: any): Pick<Offer, "seatKind" | "holders" | "place" | "par
 }
 
 function writeOf(s: CampaignSettings, slug: string, over: Partial<CampaignWrite> = {}): CampaignWrite {
-  const { categories: _c, lots: _l, ...rest } = s;
+  const { categories: _c, lots: _l, approvals: _a, ...rest } = s;
   return {
-    slug, title: `Campaign ${slug}`, summary: null, status: "open", shared: false, disclaimer: null, investorUrl: null, answerWithinDays: null,
-    publicTallies: DEFAULT_PUBLIC_TALLIES, lotAssignment: "steward", assignmentCriteria: null, tokenDecimals: 2, settings: rest, tokensPerUnit: 1, ...over,
+    slug, title: `Campaign ${slug}`, summary: null, status: "open", shared: false, disclaimer: null, ackText: null, investorUrl: null, answerWithinDays: null,
+    settings: { ...rest, lotAssignment: "steward" }, tokensPerUnit: 1, ...over,
   };
 }
 
@@ -122,7 +122,8 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
 
   async function campaign(slug: string, s: CampaignSettings, over: Partial<CampaignWrite> = {}) {
     const id = await insertCampaign(pool, writeOf(s, slug, over), "u-steward");
-    if (s.mode === "lots") await replaceLotTable(pool, id, s.categories, s.lots, "u-steward");
+    if (s.mode === "lots") await replaceLotTable(pool, id, s.categories, s.lots.map((l) => ({ ...l, source: "hand" as const, confirmed: true })), "u-steward");
+    if (s.approvals) await recordApprovals(pool, id, s.approvals.recordedBy, s.approvals.note, new Date(s.approvals.recordedAt));
     ids[slug] = id;
     return id;
   }
@@ -179,7 +180,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     await db?.drop();
   });
   beforeEach(async () => {
-    for (const t of ["crowdpool_campaigns", "crowdpool_lot_categories", "crowdpool_lots", "crowdpool_interest", "crowdpool_offers", "crowdpool_offer_holders", "crowdpool_offer_parts", "crowdpool_offer_events", "crowdpool_agreements", "crowdpool_needs"]) {
+    for (const t of ["crowdpool_campaigns", "crowdpool_lot_categories", "crowdpool_lots", "crowdpool_interest", "crowdpool_offers", "crowdpool_offer_holders", "crowdpool_offer_parts", "crowdpool_offer_events", "crowdpool_agreements", "crowdpool_needs", "crowdpool_approvals", "crowdpool_acknowledgements"]) {
       await pool.query(`DELETE FROM \`${t}\``); // module-review-ok: fixture SQL empties the scratch schema's crowdpool tables
     }
     holders = new Set(["u-steward", "u-other"]);
@@ -207,7 +208,9 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     const read = await call("GET", "/api/crowdpool/village/seats");
     expect(read.status).toBe(200);
     const text = JSON.stringify(read.body);
-    expect(read.body.tally.shortlisted).toMatchObject({ offers: 1, valueMinor: null, cashMinor: null });
+    // Offered is public by default and below the floor shows its count only; shortlisted is the stewards' own (R29 item 7).
+    expect(read.body.tally.offered).toMatchObject({ offers: 1, valueMinor: null, cashMinor: null });
+    expect(read.body.tally.shortlisted).toBeNull();
     for (const leak of ["Wren", "Partner", "example.test", id, String(UNIQUE)]) expect(text, leak).not.toContain(leak);
     // Not yet confirmed, so the tick names nobody.
     expect(read.body.cofounders.named).toEqual([]);
@@ -222,8 +225,9 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
       await steward("shortlisted", id);
     }
     const read = await call("GET", "/api/crowdpool/village/seats");
-    expect(read.body.tally.shortlisted.offers).toBe(3);
-    expect(read.body.tally.shortlisted.cashMinor).toBe(amounts.reduce((a, b) => a + b, 0));
+    expect(read.body.tally.offered.offers).toBe(3);
+    expect(read.body.tally.offered.cashMinor).toBe(amounts.reduce((a, b) => a + b, 0));
+    expect(read.body.tally.shortlisted).toBeNull();
     const text = JSON.stringify(read.body);
     for (const a of amounts) expect(text).not.toContain(String(a));
   });
@@ -242,7 +246,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     const [rows]: any = await pool.query("SELECT `email_key` FROM `crowdpool_interest`"); // module-review-ok: fixture SQL reads what was kept
     expect(rows.map((r: any) => r.email_key)).toEqual(["wren@example.test"]);
     const read = await call("GET", "/api/crowdpool/village/seats");
-    expect(read.body.tally.shortlisted.offers + read.body.tally.confirmed.offers).toBe(0);
+    expect(read.body.tally.offered.offers + read.body.tally.confirmed.offers).toBe(0);
   });
 
   // ── ENGINE-5 ──────────────────────────────────────────────────────────────

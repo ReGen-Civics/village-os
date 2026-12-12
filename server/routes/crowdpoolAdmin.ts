@@ -49,8 +49,10 @@ import {
   canMove,
   cashPerOpenPlace,
   checkOffer,
+  defaultCampaignSettings,
   effectiveTargets,
   inTier,
+  LOT_ASSIGNMENTS,
   lotConflicts,
   needFill,
   OFFER_STATES,
@@ -78,11 +80,9 @@ import {
   confirmLots,
   currentAgreement,
   DEFAULT_MAX_YEARS,
-  DEFAULT_PUBLIC_TALLIES,
   insertCampaign,
   interestCount,
   listCampaigns,
-  LOT_ASSIGNMENT_RULES,
   moveCampaignStatus,
   needsOf,
   replaceLotTable,
@@ -205,35 +205,36 @@ export function readCampaignBody(raw: unknown, status: CampaignRowStatus, shared
   const closesOn = field<string>(b, "closesOn", (v) => typeof v === "string" && DAY.test(v), null);
   const extendedTo = field<string>(b, "extendedTo", (v) => typeof v === "string" && DAY.test(v), null);
   const rate = field<number>(b, "tokensPerUnit", (v) => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= 1_000_000, null);
-  const tokenDecimals = field<number>(b, "tokenDecimals", (v) => intIn(v, 0, 8), 2);
   const checks: Array<[string, unknown]> = [
     ["valuePerSeatMinor", valuePerSeat], ["minCashPerPlaceMinor", minCash], ["maxYears", maxYears], ["minRoleYears", minRoleYears],
     ["targets.valueMinor", targetValue], ["targets.cashMinor", targetCash], ["targets.seats", seats], ["acceptFloors.valueMinor", floorValue],
     ["acceptFloors.cashMinor", floorCash], ["confirmWindowDays", confirmWindow], ["answerWithinDays", answerWithin], ["publicFloor", publicFloor],
-    ["behindAfterDays", behind], ["commentWindowDays", commentWindow], ["closesOn", closesOn], ["extendedTo", extendedTo], ["tokensPerUnit", rate], ["tokenDecimals", tokenDecimals],
+    ["behindAfterDays", behind], ["commentWindowDays", commentWindow], ["closesOn", closesOn], ["extendedTo", extendedTo], ["tokensPerUnit", rate],
   ];
   for (const [name, v] of checks) if (v === false) return fail(name);
   // Fields that cannot be blank: blank reads as their ruled default.
-  for (const [name, v] of [["minCashPerPlaceMinor", minCash], ["maxYears", maxYears], ["minRoleYears", minRoleYears], ["publicFloor", publicFloor], ["tokenDecimals", tokenDecimals]] as const) {
+  for (const [name, v] of [["minCashPerPlaceMinor", minCash], ["maxYears", maxYears], ["minRoleYears", minRoleYears], ["publicFloor", publicFloor]] as const) {
     if (v === null) return fail(name);
   }
   const publicBasis = b.publicBasis === undefined ? "confirmed" : b.publicBasis;
   if (publicBasis !== "shortlisted" && publicBasis !== "confirmed") return fail("publicBasis");
-  const pt = b.publicTallies === undefined ? DEFAULT_PUBLIC_TALLIES : b.publicTallies;
+  const pt = b.publicTallies === undefined ? defaultCampaignSettings().publicTallies : b.publicTallies;
   if (!pt || typeof pt !== "object" || !(["offered", "shortlisted", "confirmed", "delivered"] as const).every((k) => typeof pt[k] === "boolean")) return fail("publicTallies");
   const lotAssignment = b.lotAssignment === undefined ? "first-come" : b.lotAssignment;
-  if (!(LOT_ASSIGNMENT_RULES as readonly string[]).includes(lotAssignment)) return fail("lotAssignment");
+  if (!(LOT_ASSIGNMENTS as readonly string[]).includes(lotAssignment)) return fail("lotAssignment");
   const criteria = words(b.assignmentCriteria, 2000);
   if (criteria === false) return fail("assignmentCriteria");
   const disclaimer = words(b.disclaimer, 600);
   if (disclaimer === false) return fail("disclaimer");
+  const ackText = words(b.ackText, 2000);
+  if (ackText === false) return fail("ackText");
   const investorUrl = words(b.investorUrl, 300);
   if (investorUrl === false || (investorUrl !== null && !/^https:\/\/\S+$/.test(investorUrl))) return fail("investorUrl");
 
   // Every field passed the checks above, so none is `false` from here on.
   const n = (v: number | null | false): number | null => (v === false ? null : v);
   const d = (v: string | null | false): string | null => (v === false ? null : v);
-  const settings: Omit<CampaignSettings, "categories" | "lots"> = {
+  const settings: Omit<CampaignSettings, "categories" | "lots" | "approvals"> = {
     mode: b.mode,
     currency,
     valuePerSeatMinor: n(valuePerSeat) ?? 0,
@@ -244,8 +245,10 @@ export function readCampaignBody(raw: unknown, status: CampaignRowStatus, shared
     minRoleYears: n(minRoleYears) ?? 1,
     confirmWindowDays: n(confirmWindow),
     publicBasis,
+    publicTallies: { offered: pt.offered, shortlisted: pt.shortlisted, confirmed: pt.confirmed, delivered: pt.delivered },
+    lotAssignment,
+    assignmentCriteria: criteria,
     behindAfterDays: n(behind),
-    completionTieBreak: true,
     commentWindowDays: n(commentWindow),
     closesOn: d(closesOn),
     extendedTo: d(extendedTo),
@@ -260,12 +263,9 @@ export function readCampaignBody(raw: unknown, status: CampaignRowStatus, shared
       status,
       shared,
       disclaimer,
+      ackText,
       investorUrl,
       answerWithinDays: n(answerWithin),
-      publicTallies: { offered: pt.offered, shortlisted: pt.shortlisted, confirmed: pt.confirmed, delivered: pt.delivered },
-      lotAssignment,
-      assignmentCriteria: criteria,
-      tokenDecimals: n(tokenDecimals) ?? 2,
       settings,
       tokensPerUnit: n(rate),
     },
@@ -432,12 +432,12 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       const minimum = x?.minimumMinor === null || x?.minimumMinor === undefined ? null : isWhole(x.minimumMinor) ? x.minimumMinor : false;
       const placeRef = x?.placeRef === null || x?.placeRef === undefined || x?.placeRef === "" ? null : typeof x.placeRef === "string" && x.placeRef.length <= 64 ? x.placeRef : false;
       if (!label || !id || minimum === false || placeRef === false || !categories.some((k) => k.id === x?.categoryId) || lots.some((l) => l.id === id)) return no(res, 400, "BAD_BODY", { field: "lots" });
-      if (c.allLots.some((l) => l.id === id && l.source !== "hand")) return no(res, 400, "BAD_BODY", { field: "lots", lot: id });
-      lots.push({ id, label, categoryId: x.categoryId, minimumMinor: minimum, placeRef });
+      if (c.settings.lots.some((l) => l.id === id && l.source !== "hand")) return no(res, 400, "BAD_BODY", { field: "lots", lot: id });
+      lots.push({ id, label, categoryId: x.categoryId, minimumMinor: minimum, placeRef, source: "hand", confirmed: true });
     }
     const offers = await offersOfCampaign(pool(), c.id, { withDrafts: false });
     const held = heldLots(offers, "");
-    const kept = new Set([...lots.map((l) => l.id), ...c.allLots.filter((l) => l.source !== "hand").map((l) => l.id)]);
+    const kept = new Set([...lots.map((l) => l.id), ...c.settings.lots.filter((l) => l.source !== "hand").map((l) => l.id)]);
     const gone = Array.from(held).filter((id) => !kept.has(id));
     if (gone.length > 0) return no(res, 409, "LOT_HELD", { lots: gone });
     await replaceLotTable(pool(), c.id, categories, lots, await actorId(req), deps.now());
@@ -546,9 +546,9 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       const entries = offers.flatMap((o) => {
         if (o.offer.place.kind !== "lot" || !["submitted", "shortlisted", "waitlisted"].includes(o.offer.state)) return [];
         const rank = o.offer.place.preferredLotIds.indexOf(lot.id);
-        return rank < 0 ? [] : [{ offerId: o.offer.id, rank: rank + 1, completedAt: o.committedAt ?? o.completedAt }];
+        return rank < 0 ? [] : [{ offerId: o.offer.id, rank: rank + 1, committedAt: o.committedAt }];
       });
-      if (entries.length > 0) queues[lot.id] = preferenceQueue(entries, c.settings.completionTieBreak);
+      if (entries.length > 0) queues[lot.id] = preferenceQueue(entries, c.settings.lotAssignment);
     }
     const waitlist = waitlistOrder(offers.filter((o) => o.offer.state === "waitlisted").map((o) => ({ offerId: o.offer.id, position: o.waitlistPosition ?? Number.MAX_SAFE_INTEGER, waitlistedAt: o.waitlistedAt ?? o.updatedAt })));
     res.json({
@@ -556,7 +556,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       offers: await Promise.all(offers.map((o) => stewardOffer(pool(), c, o))),
       tally,
       publicTally: publicTally(tally, c.settings),
-      publicTallies: c.publicTallies,
+      publicTallies: c.settings.publicTallies,
       targets: effectiveTargets(c.settings),
       cashPerOpenPlace: cashPerOpenPlace(c.settings, tally, c.settings.publicBasis),
       needs: needFill(needs, offers.map((o) => o.offer), c.settings.publicBasis),
