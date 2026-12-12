@@ -547,6 +547,12 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
         await conn.rollback();
         return broken;
       }
+      // The key is BUILT here, by the one builder, and must be the key the record was given: a record whose
+      // stored key is not its own would be refused by the ledger anyway, and this says so in words.
+      if (keys.moneyIn(villageId(), row.id) !== row.postingKey) {
+        await conn.rollback();
+        return refuse("not_the_record", `money-in record ${id} carries a posting key that is not its own`);
+      }
       const posted = await postTransferOn(conn, {
         from: faucet,
         to,
@@ -555,7 +561,7 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
         source: moneyInSource(row.kind as MoneyInKind, row.form as MoneyInForm),
         sourceRef: row.id,
         description: `${row.form === "cash" ? "Cash" : "Goods"} received ${row.receivedOn}`,
-        idempotencyKey: row.postingKey,
+        idempotencyKey: keys.moneyIn(villageId(), row.id),
       });
       if (!posted.ok) {
         await conn.rollback();
