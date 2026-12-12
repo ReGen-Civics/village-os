@@ -677,12 +677,6 @@ msgid "Wanted by, in order: {0}"
 msgstr "Lo quieren, en orden: {0}"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
-#: client/src/components/admin/store/CrowdpoolDelivery.tsx
-msgctxt "the Store, Crowdpool: tokens a delivery issued"
-msgid "{0} Earned Equity issued {1}"
-msgstr "{0} de Earned Equity emitidos el {1}"
-
-# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
 msgctxt "the Store, Crowdpool: the map module is off"
 msgid "The masterplan is kept by the map, and the map is off."
@@ -825,12 +819,6 @@ msgstr "Ahora no hay ninguna oferta en esta lista."
 msgctxt "the Store, Crowdpool: a kind of part"
 msgid "Materials"
 msgstr "Materiales"
-
-# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
-#: client/src/components/admin/store/CrowdpoolDelivery.tsx
-msgctxt "the Store, Crowdpool: tokens a delivery has earned and not yet issued"
-msgid "{0} Earned Equity owed"
-msgstr "{0} de Earned Equity adeudados"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
@@ -1176,6 +1164,12 @@ msgid "Delivered: {0}"
 msgstr "Entregado: {0}"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: the token cash and goods earn"
+msgid "invested equity"
+msgstr "patrimonio invertido"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
 msgctxt "the Store, Crowdpool: a setting"
 msgid "Fewest offers before a tally shows its totals in public"
@@ -1252,6 +1246,12 @@ msgstr "Atrasada: hora de conversar"
 msgctxt "the Store, Crowdpool: an offer's check"
 msgid "It asks for a kind of place this campaign does not run."
 msgstr "Pide un tipo de lugar que esta campaña no maneja."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: tokens a delivery has earned and not yet issued"
+msgid "{0} {tokenName} owed"
+msgstr "{0} de {tokenName} adeudados"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
@@ -1402,6 +1402,12 @@ msgstr "Listo. Se ofreció el lugar."
 msgctxt "the Store, Crowdpool: no deliveries"
 msgid "No delivery is scheduled yet. Schedules start when a person confirms."
 msgstr "Todavía no hay entregas programadas. Los calendarios empiezan cuando una persona confirma."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolDelivery.tsx
+msgctxt "the Store, Crowdpool: tokens a delivery issued"
+msgid "{0} {tokenName} issued {1}"
+msgstr "{0} de {tokenName} emitidos el {1}"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx

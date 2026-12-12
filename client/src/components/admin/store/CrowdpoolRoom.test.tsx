@@ -310,6 +310,12 @@ describe("ROOM-7: the second key", () => {
     expect(d3.querySelector('[data-crowdpool-delivery-open="second-key"]')).toBeTruthy();
     expect(d3.querySelector("[data-crowdpool-delivery-keys]")!.textContent).toContain("Recorded by Lia Brandt");
   });
+  it("names the token the contract routes each part to", () => {
+    room(fixtureBoard(), "deliveries");
+    const tokensOf = (id: string) => document.querySelector(`[data-crowdpool-delivery="${id}"] [data-crowdpool-delivery-tokens]`)!.textContent!;
+    expect(tokensOf("d1")).toContain("3,000.00 Earned Equity issued");
+    expect(tokensOf("d3")).toBe("40,000.00 invested equity owed");
+  });
   it("each delivery's state is the contract's deliveryState", () => {
     room(fixtureBoard(), "deliveries");
     const state = (id: string) => document.querySelector(`[data-crowdpool-delivery="${id}"]`)!.getAttribute("data-state");

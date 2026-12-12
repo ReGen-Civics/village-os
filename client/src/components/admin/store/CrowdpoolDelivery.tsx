@@ -17,6 +17,8 @@ import { KitTextBox } from "@/components/kit/textBox";
 import type { KitSlipProps, SlipRecord } from "@/components/kit/KitSlip";
 import MicInput from "@/components/form/MicInput";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, LABEL } from "@/components/journey/look";
+import type { PartKind } from "@shared/crowdpool/model";
+import { routeFor } from "@shared/crowdpool/tokens";
 import { CROWDPOOL_ROUTES, getJson, isBoard, postUpdate, pressDelivery, setShared, type DeliveryAct, type DeliveryRow } from "./CrowdpoolApi";
 import { SECOND_KEY_KINDS, type DeliveryFigure } from "./CrowdpoolFigures";
 import { whenText } from "./CrowdpoolWords";
@@ -93,7 +95,12 @@ function DeliveryLine({ token, board, w, reload, d }: PartProps & { d: DeliveryF
   const canConfirm = !row.confirmedAt && !row.pausedAt;
   const canSecond = needsSecond && !!row.confirmedAt && !row.secondKeyBy;
   const canPause = !row.confirmedAt && !row.pausedAt;
-  /** Earned Equity carries 2 decimals (drizzle 0266): token minor units written as the token. */
+  // Which token the part earns is the contract's route (`routeFor`): a role and other work earn Earned Equity; cash and
+  // goods go to invested equity through money_in (C8 as corrected). The holds come with the row; only the token is read here.
+  const route = d.partKind ? routeFor(d.partKind as PartKind, { campaignId: board.campaign.id, cashTokensOn: true, moneyInBuilt: true }) : null;
+  const earnsWork = !!route && "kind" in route && (route.kind === "role" || route.kind === "work");
+  const tokenName = earnsWork ? t({ message: "Earned Equity", context: "the Store, Crowdpool: the token a delivery earns" }) : t({ message: "invested equity", context: "the Store, Crowdpool: the token cash and goods earn" });
+  /** Both tokens carry 2 decimals (drizzle 0266; investor path): token minor units written as the token. */
   const tokens = (units: number) => (units / 100).toLocaleString(w.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   /** Read the board again and find this delivery: the slip's read-back, never "done" from the press alone. */
@@ -117,7 +124,7 @@ function DeliveryLine({ token, board, w, reload, d }: PartProps & { d: DeliveryF
     return {
       title: act === "confirm" ? t({ message: `${kindWord} from ${names}, due ${w.day(row.dueOn)}`, context: "the Store, Crowdpool: the slip's heading" }) : t({ message: `Second key: ${kindWord} from ${names}`, context: "the Store, Crowdpool: the slip's heading" }),
       moves: issuesNow
-        ? { lines: [{ from: { kind: "account", name: t({ message: "Minted new", context: "the Store, Crowdpool: where new tokens come from" }) }, to: { kind: "person", name: names }, amount: row.tokenUnits!, unit: { kind: "token", name: t({ message: "Earned Equity", context: "the Store, Crowdpool: the token a delivery earns" }), decimals: 2 }, what: w.money(row.valueMinor) }] }
+        ? { lines: [{ from: { kind: "account", name: t({ message: "Minted new", context: "the Store, Crowdpool: where new tokens come from" }) }, to: { kind: "person", name: names }, amount: row.tokenUnits!, unit: { kind: "token", name: tokenName, decimals: 2 }, what: w.money(row.valueMinor) }] }
         : {
             none: rateBlank
               ? t({ message: "No tokens move now: the village has not set its token rate, so this delivery's tokens wait as owed.", context: "the Store, Crowdpool: a delivery with no rate" })
@@ -178,8 +185,8 @@ function DeliveryLine({ token, board, w, reload, d }: PartProps & { d: DeliveryF
       {row.tokenUnits !== null && row.tokenUnits > 0 ? (
         <p className={HINT} data-crowdpool-delivery-tokens="">
           {row.issuedAt
-            ? t({ message: `${tokens(row.tokenUnits)} Earned Equity issued ${whenText(row.issuedAt, zone, w.locale)}`, context: "the Store, Crowdpool: tokens a delivery issued" })
-            : t({ message: `${tokens(row.tokenUnits)} Earned Equity owed`, context: "the Store, Crowdpool: tokens a delivery has earned and not yet issued" })}
+            ? t({ message: `${tokens(row.tokenUnits)} ${tokenName} issued ${whenText(row.issuedAt, zone, w.locale)}`, context: "the Store, Crowdpool: tokens a delivery issued" })
+            : t({ message: `${tokens(row.tokenUnits)} ${tokenName} owed`, context: "the Store, Crowdpool: tokens a delivery has earned and not yet issued" })}
         </p>
       ) : null}
 
