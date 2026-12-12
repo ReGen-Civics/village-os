@@ -1,0 +1,234 @@
+/**
+ * LANE FLOW'S READS AND WRITES ON ENGINE'S CROWDPOOL TABLES (drizzle/9999_crowdpool_village_campaigns.sql, vendored
+ * from wt/crowdpool-engine 5e910b48). SQL only: the rules live in server/lib/crowdpoolDelivery.ts,
+ * server/lib/crowdpoolJobs.ts and server/routes/crowdpoolShare.ts, which name what they need as interfaces and are
+ * handed these.
+ *
+ * Reuses ENGINE's own repo wherever it already answers (`campaignBySlug`, `listCampaigns`, `offersOfCampaign`,
+ * `needsOf`, `moveOffer`, `appendOfferEvent`), so a campaign or an offer is read one way.
+ *
+ * TWO COLUMNS ENGINE WAS ASKED FOR AND DOES NOT HAVE YET, and what stands in:
+ *   `crowdpool_deliveries.received_on`  read as null; a later issue press on cash is handed the arrival day again
+ *                                       (crowdpoolDelivery.ts `issueConfirmedDelivery`), never dated by its confirmation.
+ *   `crowdpool_campaigns.first_shared_at`  a campaign counts as ever shared only while it is shared now, so a
+ *                                       switched-off campaign answers 404 instead of a withdrawn document. The hub
+ *                                       hides a campaign after three 404s over a day (share-contract section 7), so
+ *                                       the cost is a delay, and nothing is published that should not be.
+ */
+import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
+import { inTier, type CampaignStatus, type CofounderEntry, type Offer, type PartKind } from "../../shared/crowdpool";
+import { campaignBySlug, inTransaction, listCampaigns, needsOf } from "./crowdpool";
+import { appendOfferEvent, moveOffer, offersOfCampaign } from "./crowdpoolOffers";
+import type { DeliveryFacts, DeliveryOutcome, DeliveryStore } from "../lib/crowdpoolDelivery";
+import type { AcceptedOffer, Addressee, CrowdpoolJobStore, JobCampaign, LapsedOffer, OpenDelivery } from "../lib/crowdpoolJobs";
+import type { ShareSourceCampaign } from "../routes/crowdpoolShare";
+
+type Db = Pool | PoolConnection;
+
+const at = (v: unknown): Date | null => {
+  if (v === null || v === undefined) return null;
+  const d = v instanceof Date ? v : new Date(String(v));
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+/** A DATE column: the pool runs at `timezone: 'Z'` (server/db/pool.ts), so a Date here is UTC midnight of that day. */
+const day = (v: unknown): string => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v ?? "").slice(0, 10));
+
+// ── Deliveries (crowdpoolDelivery.ts) ───────────────────────────────────────
+
+/** ENGINE's `crowdpool_deliveries`, as `DeliveryStore`. Every call runs on the caller's transaction. */
+export const deliveryStore: DeliveryStore = {
+  async lockForUpdate(conn, deliveryId) {
+    const [rows] = await conn.query<RowDataPacket[]>(
+      "SELECT d.id, d.offer_id, d.part_id, d.due_on, d.value_minor, d.confirmed_at, d.confirmed_by, d.second_key_by, d.paused_at, d.issued_at, d.money_in_id, " +
+        "p.kind, p.holder_ref, o.campaign_id, o.user_id AS maker, h.user_id AS holder_user " +
+        "FROM crowdpool_deliveries d " +
+        "JOIN crowdpool_offer_parts p ON p.offer_id = d.offer_id AND p.id = d.part_id " +
+        "JOIN crowdpool_offers o ON o.id = d.offer_id " +
+        "LEFT JOIN crowdpool_offer_holders h ON h.offer_id = p.offer_id AND h.ref = p.holder_ref " +
+        "WHERE d.id = ? FOR UPDATE",
+      [deliveryId],
+    );
+    const r = rows[0];
+    if (!r) return null;
+    // A part named under a holder earns for that holder, and for nobody while they have no account (L10).
+    const recipient = r.holder_ref != null ? (r.holder_user == null ? null : String(r.holder_user)) : r.maker == null ? null : String(r.maker);
+    const f: DeliveryFacts = {
+      id: String(r.id),
+      partId: String(r.part_id),
+      offerId: String(r.offer_id),
+      campaignId: String(r.campaign_id),
+      kind: String(r.kind) as PartKind,
+      dueOn: day(r.due_on),
+      valueMinor: Number(r.value_minor),
+      recipientUserId: recipient,
+      confirmedBy: r.confirmed_by == null ? null : String(r.confirmed_by),
+      confirmedAt: at(r.confirmed_at),
+      secondKeyBy: r.second_key_by == null ? null : String(r.second_key_by),
+      receivedOn: null,
+      pausedAt: at(r.paused_at),
+      issuedAt: at(r.issued_at),
+      moneyInId: r.money_in_id == null ? null : String(r.money_in_id),
+    };
+    return f;
+  },
+  async recordConfirm(conn, deliveryId, c) {
+    await conn.query("UPDATE crowdpool_deliveries SET confirmed_at = ?, confirmed_by = ? WHERE id = ? AND confirmed_at IS NULL", [c.confirmedAt, c.confirmedBy, deliveryId]);
+  },
+  async recordSignOff(conn, deliveryId, c) {
+    await conn.query("UPDATE crowdpool_deliveries SET second_key_by = ?, issued_at = COALESCE(issued_at, ?) WHERE id = ? AND second_key_by IS NULL", [c.secondKeyBy, c.issuedAt, deliveryId]);
+  },
+  async recordOutcome(conn, deliveryId, o: DeliveryOutcome) {
+    await conn.query(
+      "UPDATE crowdpool_deliveries SET token_slug = ?, token_units = ?, holds_json = ?, posting_key = ?, money_in_id = ?, issued_at = ? WHERE id = ?",
+      [o.tokenSlug, o.tokenUnits, JSON.stringify(o.holds), o.postingKey, o.moneyInId, o.issuedAt, deliveryId],
+    );
+  },
+  async setPaused(conn, deliveryId, pausedAt) {
+    await conn.query("UPDATE crowdpool_deliveries SET paused_at = ? WHERE id = ? AND confirmed_at IS NULL", [pausedAt, deliveryId]);
+  },
+};
+
+/** The campaign's currency and rate, on the caller's transaction. */
+export async function campaignRate(conn: PoolConnection, campaignId: string): Promise<{ currency: string; tokensPerUnit: number | null }> {
+  const [rows] = await conn.query<RowDataPacket[]>("SELECT currency, tokens_per_unit FROM crowdpool_campaigns WHERE id = ?", [campaignId]);
+  const r = rows[0];
+  return { currency: r?.currency == null ? "" : String(r.currency), tokensPerUnit: r?.tokens_per_unit == null ? null : Number(r.tokens_per_unit) };
+}
+
+// ── The jobs (crowdpoolJobs.ts) ─────────────────────────────────────────────
+
+/** A person's address: their account's, else the address their offer was made with. */
+const addressee = (r: RowDataPacket): Addressee | null => {
+  const email = String(r.email ?? r.email_key ?? "").trim();
+  if (!email) return null;
+  return { email, name: r.name == null ? null : String(r.name), userId: r.user_id == null ? null : String(r.user_id) };
+};
+
+/** What a part is called in a note to the person, in their own terms. */
+export function partLabel(kind: string, unit: string | null): string {
+  const u = String(unit ?? "").trim();
+  if (u && kind !== "role" && kind !== "cash") return `The ${u}`;
+  if (kind === "role") return "Your role";
+  if (kind === "cash") return "A payment";
+  return `Your ${kind}`;
+}
+
+const LIVE_CAMPAIGN = new Set(["open", "accepting", "closed"]);
+
+export function jobStore(pool: Pool): CrowdpoolJobStore & { submittedCount(campaignId: string): Promise<number> } {
+  return {
+    async campaigns(): Promise<JobCampaign[]> {
+      return (await listCampaigns(pool))
+        .filter((c) => LIVE_CAMPAIGN.has(c.status))
+        .map((c) => ({
+          id: c.id,
+          slug: c.slug,
+          title: c.title,
+          confirmWindowDays: c.settings.confirmWindowDays,
+          behindAfterDays: c.settings.behindAfterDays,
+          disclaimer: c.disclaimer,
+          investorUrl: c.investorUrl,
+        }));
+    },
+    async acceptedOffers(campaignId): Promise<AcceptedOffer[]> {
+      const [rows] = await pool.query<RowDataPacket[]>(
+        "SELECT o.id, o.accepted_at, o.user_id, o.email_key, u.email, u.name FROM crowdpool_offers o LEFT JOIN users u ON u.id = o.user_id " +
+          "WHERE o.campaign_id = ? AND o.state = 'accepted' AND o.accepted_at IS NOT NULL ORDER BY o.accepted_at, o.id",
+        [campaignId],
+      );
+      return rows.map((r) => ({ id: String(r.id), acceptedAt: at(r.accepted_at) as Date, to: addressee(r) }));
+    },
+    async lapse(offerId, when) {
+      return inTransaction(pool, async (conn) => {
+        if (!(await moveOffer(conn, offerId, "accepted", "lapsed", {}, when))) return false;
+        await appendOfferEvent(conn, { offerId, kind: "lapsed", fromState: "accepted", toState: "lapsed", actorRole: "the village", note: "The window to confirm closed." }, when);
+        return true;
+      });
+    },
+    async lapsedSince(campaignId, since): Promise<LapsedOffer[]> {
+      const [rows] = await pool.query<RowDataPacket[]>(
+        "SELECT o.id, o.accepted_at, e.at AS lapsed_at, o.user_id, o.email_key, u.email, u.name FROM crowdpool_offers o " +
+          "JOIN crowdpool_offer_events e ON e.offer_id = o.id AND e.to_state = 'lapsed' LEFT JOIN users u ON u.id = o.user_id " +
+          "WHERE o.campaign_id = ? AND o.state = 'lapsed' AND o.accepted_at IS NOT NULL AND e.at >= ? ORDER BY e.at, o.id",
+        [campaignId, since],
+      );
+      return rows.map((r) => ({ id: String(r.id), acceptedAt: at(r.accepted_at) as Date, lapsedAt: at(r.lapsed_at) as Date, to: addressee(r) }));
+    },
+    async openDeliveries(campaignId): Promise<OpenDelivery[]> {
+      const [rows] = await pool.query<RowDataPacket[]>(
+        "SELECT d.id, d.offer_id, d.due_on, d.said_at, d.confirmed_at, d.paused_at, p.kind, p.unit, o.user_id, o.email_key, u.email, u.name " +
+          "FROM crowdpool_deliveries d JOIN crowdpool_offers o ON o.id = d.offer_id " +
+          "JOIN crowdpool_offer_parts p ON p.offer_id = d.offer_id AND p.id = d.part_id LEFT JOIN users u ON u.id = o.user_id " +
+          "WHERE o.campaign_id = ? AND d.confirmed_at IS NULL AND o.state IN ('confirmed', 'delivering') ORDER BY d.due_on, d.id",
+        [campaignId],
+      );
+      return rows.map((r) => ({
+        id: String(r.id),
+        offerId: String(r.offer_id),
+        partLabel: partLabel(String(r.kind), r.unit == null ? null : String(r.unit)),
+        dueOn: day(r.due_on),
+        saidDelivered: r.said_at != null,
+        confirmed: r.confirmed_at != null,
+        paused: r.paused_at != null,
+        to: addressee(r),
+      }));
+    },
+    async submittedCount(campaignId) {
+      const [[r]] = await pool.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM crowdpool_offers WHERE campaign_id = ? AND state = 'submitted'", [campaignId]);
+      return Number(r?.n ?? 0);
+    },
+  };
+}
+
+// ── The share publisher (crowdpoolShare.ts) ─────────────────────────────────
+
+/** Delivered value per part, from confirmed deliveries: what the tally's delivered tier reads (L12, never a balance). */
+async function deliveredByPart(db: Db, campaignId: string): Promise<Map<string, number>> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT d.offer_id, d.part_id, SUM(d.value_minor) AS delivered FROM crowdpool_deliveries d JOIN crowdpool_offers o ON o.id = d.offer_id " +
+      "WHERE o.campaign_id = ? AND d.confirmed_at IS NOT NULL GROUP BY d.offer_id, d.part_id",
+    [campaignId],
+  );
+  return new Map(rows.map((r) => [`${r.offer_id}\u0000${r.part_id}`, Number(r.delivered)]));
+}
+
+export function shareSource(pool: Pool): { campaignBySlug(slug: string): Promise<ShareSourceCampaign | null>; sharedSlugs(): Promise<string[]> } {
+  return {
+    async campaignBySlug(slug) {
+      const c = await campaignBySlug(pool, slug);
+      // A draft is not a campaign anybody can be told about.
+      if (!c || c.status === "draft") return null;
+      const records = await offersOfCampaign(pool, c.id);
+      const delivered = await deliveredByPart(pool, c.id);
+      const offers: Offer[] = records.map((r) => ({
+        ...r.offer,
+        parts: r.offer.parts.map((p) => ({ ...p, deliveredMinor: delivered.get(`${r.offer.id}\u0000${p.id}`) ?? 0 })),
+      }));
+      const cofounders: CofounderEntry[] = records.map((r) => ({
+        displayName: r.displayName ?? "",
+        seatKind: r.offer.seatKind,
+        showName: r.showName,
+        confirmed: inTier(r.offer.state, "confirmed"),
+      }));
+      return {
+        id: c.id,
+        slug: c.slug,
+        title: c.title,
+        summary: c.summary ?? "",
+        status: c.status as CampaignStatus,
+        shared: c.shared,
+        everShared: c.shared,
+        settings: c.settings,
+        table: c.table,
+        needs: await needsOf(pool, c.id),
+        offers,
+        cofounders,
+        disclaimer: c.disclaimer,
+        investorUrl: c.investorUrl,
+      };
+    },
+    async sharedSlugs() {
+      return (await listCampaigns(pool)).filter((c) => c.shared && c.status !== "draft").map((c) => c.slug);
+    },
+  };
+}

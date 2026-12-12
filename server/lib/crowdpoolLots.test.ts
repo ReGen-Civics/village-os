@@ -116,7 +116,7 @@ describe.skipIf(!configured)("the two doors on a real schema", () => {
     await db?.drop();
   });
 
-  it("before ENGINE's tables exist, no crowdpool lot holds anything, and the investor door is unchanged", async () => {
+  it("with no crowdpool rows yet, no crowdpool lot holds anything, and the investor door is unchanged", async () => {
     expect(await crowdpoolHoldsOn(pool, "place-early")).toEqual([]);
     expect(await crowdpoolPlaceRefusal(pool, "place-early", "u-a")).toBeNull();
     expect(await leaseLockedUnits(pool, "u-a")).toEqual({ units: 0, leases: [] });
