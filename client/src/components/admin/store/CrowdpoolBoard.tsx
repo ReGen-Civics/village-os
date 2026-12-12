@@ -14,6 +14,7 @@
  * THE LOG names a role, never a stranger's name (REC-46).
  */
 import { useState } from "react";
+import { useLingui } from "@lingui/react/macro";
 import { KitAct } from "@/components/kit/KitAct";
 import { KitTextBox } from "@/components/kit/textBox";
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, LABEL } from "@/components/journey/look";
@@ -37,7 +38,7 @@ const SaidLine = ({ said }: { said: Said }) =>
 /** The names on an offer, or the room's words for an offer with none on record. */
 export function namesOf(board: BoardRead, offerId: string, w: CrowdpoolWords): string {
   const names = board.facts.find((f) => f.offerId === offerId)?.names ?? [];
-  return names.length ? names.join(w.t({ message: " and ", context: "the Store, Crowdpool: joining two names on one offer" })) : w.t({ message: "An offer with no name on record", context: "the Store, Crowdpool: an offer whose people have no name" });
+  return names.length ? names.join(w.nameJoin) : w.noName;
 }
 
 const lotLabel = (board: BoardRead, id: string | null) => (id ? board.settings.lots.find((l) => l.id === id)?.label ?? id : null);
@@ -56,7 +57,7 @@ type QueueFilter = (typeof QUEUE_FILTERS)[number];
 
 export function OffersPart(props: PartProps) {
   const { board, fig, w } = props;
-  const { t } = w;
+  const { t } = useLingui();
   const [filter, setFilter] = useState<QueueFilter>("submitted");
   const queue = queueOf(board.offers, fig.facts);
   const shown = filter === "all" ? queue : queue.filter((o) => o.state === filter);
@@ -92,21 +93,24 @@ export function OffersPart(props: PartProps) {
   );
 }
 
-function partLine(p: OfferPart, board: BoardRead, w: CrowdpoolWords): string {
-  const { t } = w;
-  const v = partValue(p, board.settings, board.table);
-  const value = v.valueMinor === null ? t({ message: "value not set yet: a steward agrees it", context: "the Store, Crowdpool: a part nobody can price yet" }) : w.money(v.valueMinor);
-  if (p.kind === "role") return t({ message: `${w.part.role} at ${p.commitmentPct}% for ${p.years} years: ${value}`, context: "the Store, Crowdpool: a role part" });
-  if (p.kind === "cash") {
-    const plan = p.instalments?.length ? t({ message: `, in ${p.instalments.length} payments the person proposed`, context: "the Store, Crowdpool: a cash part's instalments" }) : "";
-    return t({ message: `${w.part.cash}: ${value}${plan}`, context: "the Store, Crowdpool: a cash part" });
-  }
-  const agreed = v.agreed ? t({ message: "agreed", context: "the Store, Crowdpool: a value a steward agreed" }) : t({ message: "as the person states it", context: "the Store, Crowdpool: a value not yet agreed" });
-  return t({ message: `${w.part[p.kind]}: ${p.quantity} ${p.unit}, ${value}, ${agreed}`, context: "the Store, Crowdpool: a goods part" });
+function PartLine({ p, board, w }: { p: OfferPart; board: BoardRead; w: CrowdpoolWords }) {
+  const { t } = useLingui();
+  const text = ((): string => {
+    const v = partValue(p, board.settings, board.table);
+    const value = v.valueMinor === null ? t({ message: "value not set yet: a steward agrees it", context: "the Store, Crowdpool: a part nobody can price yet" }) : w.money(v.valueMinor);
+    if (p.kind === "role") return t({ message: `${w.part.role} at ${p.commitmentPct}% for ${p.years} years: ${value}`, context: "the Store, Crowdpool: a role part" });
+    if (p.kind === "cash") {
+      const plan = p.instalments?.length ? t({ message: `, in ${p.instalments.length} payments the person proposed`, context: "the Store, Crowdpool: a cash part's instalments" }) : "";
+      return t({ message: `${w.part.cash}: ${value}${plan}`, context: "the Store, Crowdpool: a cash part" });
+    }
+    const agreed = v.agreed ? t({ message: "agreed", context: "the Store, Crowdpool: a value a steward agreed" }) : t({ message: "as the person states it", context: "the Store, Crowdpool: a value not yet agreed" });
+    return t({ message: `${w.part[p.kind]}: ${p.quantity} ${p.unit}, ${value}, ${agreed}`, context: "the Store, Crowdpool: a goods part" });
+  })();
+  return <>{text}</>;
 }
 
 function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer: Offer }) {
-  const { t } = w;
+  const { t } = useLingui();
   const check = fig.checks.get(offer.id)!;
   const facts = fig.facts.get(offer.id);
   const events = board.events.filter((e) => e.offerId === offer.id).sort((a, b) => a.at.localeCompare(b.at));
@@ -142,7 +146,7 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
       <ul className="space-y-1" data-crowdpool-offer-parts="">
         {offer.parts.map((p) => (
           <li key={p.id} className="text-sm text-foreground">
-            {partLine(p, board, w)}
+            <PartLine p={p} board={board} w={w} />
             {p.addOn ? ` · ${p.addOn === "pending" ? t({ message: "an add-on waiting for an answer", context: "the Store, Crowdpool: an add-on part" }) : p.addOn === "accepted" ? t({ message: "an accepted add-on", context: "the Store, Crowdpool: an add-on part" }) : t({ message: "a declined add-on, counted nowhere", context: "the Store, Crowdpool: an add-on part" })}` : ""}
           </li>
         ))}
@@ -199,7 +203,7 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
  * alternative. The press stays shut until `canMove` says yes, so a waitlist or decline with no reason never leaves.
  */
 export function AnswerBox({ token, board, w, reload, offer }: { token: string; board: BoardRead; w: CrowdpoolWords; reload: () => void; offer: Offer }) {
-  const { t } = w;
+  const { t } = useLingui();
   const answers = stewardAnswers(offer.state);
   const [to, setTo] = useState<OfferState | null>(null);
   const [reason, setReason] = useState("");
@@ -307,7 +311,7 @@ export function AnswerBox({ token, board, w, reload, offer }: { token: string; b
 // ── The shortlist board and accept all (ROOM-5) ─────────────────────────────
 
 export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
-  const { t } = w;
+  const { t } = useLingui();
   const accept = fig.accept;
   const sl = fig.tally.shortlisted;
   const [busy, setBusy] = useState(false);
@@ -442,7 +446,7 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
 // ── Confirmations and the waitlist (R12) ────────────────────────────────────
 
 export function ConfirmPart({ token, board, fig, w, reload }: PartProps) {
-  const { t } = w;
+  const { t } = useLingui();
   const zone = board.campaign.timeZone;
   const waiting = board.offers.filter((o) => o.state === "accepted");
   const lapsed = board.offers.filter((o) => o.state === "lapsed");

@@ -198,7 +198,10 @@ export function useCrowdpoolWords(currency: string) {
     organisation: t({ message: "An organisation", context: "the Store, Crowdpool: who makes an offer" }),
   };
 
-  return { t, locale, money, count, day, refusal, acceptCode, problem, state, part, delivery, hold, tier, phase, chase, mode, seatKind };
+  const noName = t({ message: "An offer with no name on record", context: "the Store, Crowdpool: an offer whose people have no name" });
+  const nameJoin = t({ message: " and ", context: "the Store, Crowdpool: joining two names on one offer" });
+
+  return { locale, money, count, day, noName, nameJoin, refusal, acceptCode, problem, state, part, delivery, hold, tier, phase, chase, mode, seatKind };
 }
 
 export type CrowdpoolWords = ReturnType<typeof useCrowdpoolWords>;

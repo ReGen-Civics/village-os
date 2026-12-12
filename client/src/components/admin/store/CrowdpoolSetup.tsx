@@ -60,7 +60,7 @@ export function StartCampaign({ token, onStarted }: { token: string; onStarted: 
     <section className={`${CARD} space-y-4`} aria-labelledby="cp-start-h" data-crowdpool-start="">
       <h3 id="cp-start-h" className="font-display text-xl text-card-foreground">{t({ message: "No campaign yet", context: "the Store, Crowdpool: the room with no campaign" })}</h3>
       <p className="text-sm text-foreground">
-        {t({ message: "Start the village's crowdpool here. It starts blank and takes no offers until its settings are whole: the currency, lots or seats, the minimums and the targets.", context: "the Store, Crowdpool: starting a campaign" })}
+        {t({ message: "Start the village's crowdpool here. It starts blank and takes no offers until its settings are whole: the currency, how it runs, the minimums and the targets.", context: "the Store, Crowdpool: starting a campaign" })}
       </p>
       <label className="block space-y-1">
         <span className={LABEL}>{t({ message: "Its name", context: "the Store, Crowdpool: a campaign's title" })}</span>
@@ -179,7 +179,7 @@ export function settingsOf(d: Draft, base: CampaignSettings): CampaignSettings {
 }
 
 export function SettingsPart({ token, board, fig, w, reload, go }: PartProps) {
-  const { t } = w;
+  const { t } = useLingui();
   const [d, setD] = useState<Draft>(() => draftOf(board.campaign.title, board.settings, board.table, board.campaign.disclaimer));
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>(null);
@@ -259,8 +259,8 @@ export function SettingsPart({ token, board, fig, w, reload, go }: PartProps) {
         </label>
         {d.mode === "seats" ? (
           <>
-            {money("valuePerSeat", "cp-field-value-per-seat", t({ message: "The value each seat brings", context: "the Store, Crowdpool: a setting" }))}
-            {whole("seats", "cp-field-seats", t({ message: "How many seats", context: "the Store, Crowdpool: a setting" }))}
+            {money("valuePerSeat", "cp-field-value-per-seat", t({ message: "The value each seat brings", context: "the Store, Crowdpool: a setting" }) /* voice-ok: R10, a seat is a place in the village, never a role */)}
+            {whole("seats", "cp-field-seats", t({ message: "How many seats", context: "the Store, Crowdpool: a setting" }) /* voice-ok: R10, a seat is a place in the village, never a role */)}
           </>
         ) : (
           <p className={HINT}>{t({ message: "By lots, each lot's minimum comes from its category or its own price, set in Lots.", context: "the Store, Crowdpool: where lot minimums are set" })}</p>
@@ -340,7 +340,7 @@ export function SettingsPart({ token, board, fig, w, reload, go }: PartProps) {
 // ── Lots (ROOM-3, R23, Q19) ─────────────────────────────────────────────────
 
 export function LotsPart({ token, board, fig, w, reload }: PartProps) {
-  const { t } = w;
+  const { t } = useLingui();
   const s = board.settings;
   const [plan, setPlan] = useState<Got<{ masterplan: MasterplanSeen | null }>>({ phase: "loading" });
   useEffect(() => {
@@ -428,7 +428,7 @@ export function LotsPart({ token, board, fig, w, reload }: PartProps) {
 }
 
 function LotImportBox({ token, campaignId, w, reload }: { token: string; campaignId: string; w: PartProps["w"]; reload: () => void }) {
-  const { t } = w;
+  const { t } = useLingui();
   const [csv, setCsv] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [dry, setDry] = useState<LotImport | null>(null);

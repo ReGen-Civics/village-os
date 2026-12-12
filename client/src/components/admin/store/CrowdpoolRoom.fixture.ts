@@ -12,6 +12,10 @@ import { cash, goods, lotOffer, lotSettings, role, table, EUR } from "@shared/cr
 import type { Offer, OfferPart, RolePart } from "@shared/crowdpool/model";
 import type { BoardRead, DeliveryRow, OfferEvent, OfferFacts } from "./CrowdpoolApi";
 
+/** The contract fixture's own ids, read from it so this file never retypes them. */
+const [CAT_A, CAT_B, CAT_C, CAT_D] = lotSettings().categories.map((c) => c.id) as [string, string, string, string];
+const ROLE_ID = role().roleId;
+
 const at = (day: string, hour = "15:00") => `${day}T${hour}:00.000Z`;
 
 /** A role part with an id of its own, so part ids never repeat across offers. */
@@ -26,16 +30,16 @@ function offerOf(id: string, state: Offer["state"], categoryId: string, preferre
 
 export function fixtureOffers(): Offer[] {
   return [
-    offerOf("o1", "shortlisted", "cat-a", ["a1"], "a1", [roleOf("o1", 50), cashOf("o1", 20_000)]),
-    offerOf("o2", "shortlisted", "cat-b", ["b1", "b2"], "b1", [roleOf("o2", 100), cashOf("o2", 60_000)]),
-    offerOf("o3", "submitted", "cat-a", ["a1", "a2"], null, [roleOf("o3", 50), goods(15_000, { id: "o3-goods", unit: "tractor" })]),
-    offerOf("o4", "submitted", "cat-a", ["a2"], null, [cashOf("o4", 70_000)]),
-    offerOf("o5", "waitlisted", "cat-c", ["c1"], null, [roleOf("o5", 100), goods(100_000, { id: "o5-land", kind: "land", unit: "hectares", quantity: 2 })]),
-    offerOf("o6", "accepted", "cat-d", ["d1"], "d1", [roleOf("o6", 50), cashOf("o6", 30_000)]),
-    offerOf("o7", "confirmed", "cat-b", ["b2"], "b2", [roleOf("o7", 100, { deliveredMinor: EUR(3_000) }), cashOf("o7", 40_000)]),
-    offerOf("o8", "declined", "cat-a", ["a3"], null, [roleOf("o8", 20)]),
-    offerOf("o9", "delivering", "cat-d", ["d2"], "d2", [roleOf("o9", 50, { deliveredMinor: EUR(1_500), needId: "n-role" }), goods(20_000, { id: "o9-materials", kind: "materials", unit: "cubic metres of timber", quantity: 12 })]),
-    offerOf("o10", "submitted", "cat-c", ["c1"], null, [roleOf("o10", 100), roleOf("o10", 60, { id: "o10-role-2", holderRef: "h2" }), cashOf("o10", 50_000)], {
+    offerOf("o1", "shortlisted", CAT_A, ["a1"], "a1", [roleOf("o1", 50), cashOf("o1", 20_000)]),
+    offerOf("o2", "shortlisted", CAT_B, ["b1", "b2"], "b1", [roleOf("o2", 100), cashOf("o2", 60_000)]),
+    offerOf("o3", "submitted", CAT_A, ["a1", "a2"], null, [roleOf("o3", 50), goods(15_000, { id: "o3-goods", unit: "tractor" })]),
+    offerOf("o4", "submitted", CAT_A, ["a2"], null, [cashOf("o4", 70_000)]),
+    offerOf("o5", "waitlisted", CAT_C, ["c1"], null, [roleOf("o5", 100), goods(100_000, { id: "o5-land", kind: "land", unit: "hectares", quantity: 2 })]),
+    offerOf("o6", "accepted", CAT_D, ["d1"], "d1", [roleOf("o6", 50), cashOf("o6", 30_000)]),
+    offerOf("o7", "confirmed", CAT_B, ["b2"], "b2", [roleOf("o7", 100, { deliveredMinor: EUR(3_000) }), cashOf("o7", 40_000)]),
+    offerOf("o8", "declined", CAT_A, ["a3"], null, [roleOf("o8", 20)]),
+    offerOf("o9", "delivering", CAT_D, ["d2"], "d2", [roleOf("o9", 50, { deliveredMinor: EUR(1_500), needId: "n-role" }), goods(20_000, { id: "o9-materials", kind: "materials", unit: "cubic metres of timber", quantity: 12 })]),
+    offerOf("o10", "submitted", CAT_C, ["c1"], null, [roleOf("o10", 100), roleOf("o10", 60, { id: "o10-role-2", holderRef: "h2" }), cashOf("o10", 50_000)], {
       seatKind: "household",
       holders: [{ ref: "h1" }, { ref: "h2" }],
     }),
@@ -133,7 +137,7 @@ export function fixtureBoard(over: Partial<BoardRead> = {}): BoardRead {
     settings: lotSettings({ publicFloor: 3, behindAfterDays: 30, confirmWindowDays: 14 }),
     table: table({ tokensPerUnit: 1 }),
     needs: [
-      { id: "n-role", kind: "role", label: "Kitchen lead", wanted: 2, roleId: "role-a" }, // i18n-ok: test fixture data, only imported by tests
+      { id: "n-role", kind: "role", label: "Kitchen lead", wanted: 2, roleId: ROLE_ID }, // i18n-ok: test fixture data, only imported by tests
       { id: "n-tractor", kind: "equipment", label: "A tractor", wanted: 1 }, // i18n-ok: test fixture data, only imported by tests
     ],
     offers: fixtureOffers(),

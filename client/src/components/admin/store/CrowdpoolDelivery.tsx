@@ -11,6 +11,7 @@
  * this village's own page, and never takes an offer itself.
  */
 import { useState } from "react";
+import { useLingui } from "@lingui/react/macro";
 import { KitAct } from "@/components/kit/KitAct";
 import { KitTextBox } from "@/components/kit/textBox";
 import type { KitSlipProps, SlipRecord } from "@/components/kit/KitSlip";
@@ -40,7 +41,7 @@ export const UPDATE_RHYTHM_DAYS = 183;
 
 export function DeliveriesPart(props: PartProps) {
   const { board, fig, w } = props;
-  const { t } = w;
+  const { t } = useLingui();
   const byOffer = new Map<string, DeliveryFigure[]>();
   for (const d of fig.deliveries) byOffer.set(d.offerId, [...(byOffer.get(d.offerId) ?? []), d]);
   byOffer.forEach((list) => list.sort((a, b) => a.row.dueOn.localeCompare(b.row.dueOn)));
@@ -71,7 +72,7 @@ export function DeliveriesPart(props: PartProps) {
 }
 
 function DeliveryLine({ token, board, w, reload, d }: PartProps & { d: DeliveryFigure }) {
-  const { t } = w;
+  const { t } = useLingui();
   const row = d.row;
   const zone = board.campaign.timeZone;
   const [open, setOpen] = useState<DeliveryAct | null>(null);
@@ -201,7 +202,7 @@ function DeliveryLine({ token, board, w, reload, d }: PartProps & { d: DeliveryF
 // ── Updates and the share switch (ROOM-8) ──────────────────────────────────
 
 export function SharePart({ token, board, w, reload }: PartProps) {
-  const { t } = w;
+  const { t } = useLingui();
   const zone = board.campaign.timeZone;
   const updates = [...board.updates].sort((a, b) => b.postedAt.localeCompare(a.postedAt));
   const last = updates[0] ?? null;

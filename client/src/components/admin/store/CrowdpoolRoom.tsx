@@ -151,7 +151,7 @@ function Board({ token, campaignId, firstPart }: { token: string; campaignId: st
 export function BoardReady({ token, board, reload, firstPart = null }: { token: string; board: BoardRead; reload: () => void; firstPart?: PartKey | null }) {
   const fig = useMemo(() => boardFigures(board), [board]);
   const w = useCrowdpoolWords(board.settings.currency);
-  const { t } = w;
+  const { t } = useLingui();
   const [part, setPart] = useState<PartKey>(firstPart ?? (fig.problems.length ? "settings" : "shortlist"));
   const go = useCallback((next: PartKey, anchor?: string) => {
     setPart(next);
@@ -203,7 +203,7 @@ export function BoardReady({ token, board, reload, firstPart = null }: { token: 
  * against their floors (R11), then one line on what the member page shows for the same moment (`publicTally`).
  */
 function Tallies({ board, fig, w, go }: PartProps) {
-  const { t } = w;
+  const { t } = useLingui();
   const open = (part: PartKey) => () => go(part);
   const publicOf = publicTalliesOf(board.settings);
   const floors = fig.accept.floors;
@@ -218,7 +218,7 @@ function Tallies({ board, fig, w, go }: PartProps) {
       <KitTiles label={t({ message: "The tallies", context: "the Store, Crowdpool: the tallies' heading" })} id="cp-tallies">
         {fig.tiers.map((tier) => {
           const pub = publicOf?.[tier.key];
-          const places = tier.places === null ? null : t({ message: `${tier.places} places`, context: "the Store, Crowdpool: lots or seats a tally holds" });
+          const places = tier.places === null ? null : t({ message: `${tier.places} places`, context: "the Store, Crowdpool: the places a tally holds" });
           return (
             <KitTile
               key={tier.key}
@@ -275,7 +275,7 @@ function Tallies({ board, fig, w, go }: PartProps) {
 
 /** The saved filters (research REC-44): each count is the board's own list, read once (CrowdpoolFigures `chase`). */
 function ChasePart({ board, fig, w, go }: PartProps) {
-  const { t } = w;
+  const { t } = useLingui();
   const [open, setOpen] = useState<ChaseKey>("answer");
   const facts = fig.facts;
   const nameOf = (offerId: string) => facts.get(offerId)?.names.join(", ") || t({ message: "An offer with no name on record", context: "the Store, Crowdpool: an offer whose people have no name" });
