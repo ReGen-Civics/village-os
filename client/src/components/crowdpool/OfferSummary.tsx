@@ -84,7 +84,7 @@ export default function OfferSummary({
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="font-medium text-foreground">
                       {partTitle(i18n, p, roleTitles)}
-                      {p.kind === "role" && draft.holders.length > 1 && ` (${holderName(p.holderRef)})`}
+                      {p.holderRef && draft.holders.length > 1 && ` (${holderName(p.holderRef)})`}
                     </span>
                     <span className="text-foreground" data-summary-part-value={v.valueMinor === null ? "unpriced" : v.valueMinor}>
                       {v.valueMinor === null ? t({ message: "Value agreed with a steward", context: "crowdpool summary: a part nobody can price yet" }) : moneyMinor(v.valueMinor, cur)}

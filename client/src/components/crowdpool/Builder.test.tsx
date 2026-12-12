@@ -8,13 +8,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { checkOffer, roleValueMinor, type RolePart } from "@shared/crowdpool";
+import { checkOffer, offerValue, roleValueMinor, type RolePart } from "@shared/crowdpool";
 import { fixtureCampaign, FIXTURE_ROLES, CAT_A } from "./api.fixtures";
 import type { CampaignRead, OfferDraft } from "./api";
 import Builder from "./Builder";
 import { DOOR_SIZE } from "./Cofounder";
 import { moneyMinor } from "./format";
 import { emptyDraft } from "./offerDraft";
+import { role } from "@shared/crowdpool/__fixtures__/campaign";
 
 vi.mock("@/components/roleCard/ValueCallout", () => ({ default: () => <div data-testid="value-callout" /> }));
 vi.mock("wouter", () => ({
@@ -169,7 +170,48 @@ describe("a household (R9, research REC-17)", () => {
     expect(q('[data-refusal="NO_ROLE"]')).not.toBeNull();
     expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(q("[data-add-role]") as HTMLElement);
-    expect(qa("[data-member-subtotal]").map((e) => e.dataset.memberSubtotal)).toEqual(["self", "h2"]);
+    expect(qa("[data-member-subtotal]").map((e) => e.dataset.memberSubtotal)).toEqual(["self", "h2", "together"]);
     expect(q('[data-refusal="NO_ROLE"]')).toBeNull();
+  });
+});
+
+describe("a household's parts under each member (research REC-17, contract v1.2)", () => {
+  it("puts each part under the member who brings it, and the rest under all of them together", () => {
+    render(<Harness read={read} />);
+    chooseCategory(CAT_A);
+    fireEvent.click(q('[data-seat-kind="household"] input') as HTMLElement);
+    fireEvent.change(screen.getByLabelText("Add a person"), { target: { value: "Sam" } });
+    fireEvent.click(screen.getByText("Add"));
+    fireEvent.click(q("[data-add-role]") as HTMLElement);
+    fireEvent.click(q('[data-add-part="cash"]') as HTMLElement);
+    fireEvent.change(q('[data-part-kind="cash"] input[inputmode="decimal"]') as HTMLInputElement, { target: { value: "20000" } });
+    fireEvent.change(q('[data-part-kind="cash"] [data-brought-by] select') as HTMLSelectElement, { target: { value: "h2" } });
+    fireEvent.click(q('[data-add-part="equipment"]') as HTMLElement);
+    fireEvent.change(q('[data-part-kind="equipment"] input[inputmode="decimal"]') as HTMLInputElement, { target: { value: "5000" } });
+    const d = last!;
+    const sam = d.parts.filter((p) => p.holderRef === "h2");
+    expect(sam.map((p) => p.kind)).toEqual(["cash"]);
+    const value = (parts: typeof d.parts) => moneyMinor(offerValue({ parts }, read.settings, read.table).valueMinor, "EUR");
+    expect(q('[data-member-subtotal="h2"] dd')?.textContent).toBe(value(sam));
+    expect(q('[data-member-subtotal="self"] dd')?.textContent).toBe(value(d.parts.filter((p) => p.holderRef === "self")));
+    expect(q('[data-member-subtotal="together"] dd')?.textContent).toBe(value(d.parts.filter((p) => p.kind !== "role" && !p.holderRef)));
+  });
+});
+
+describe("the village's token already held (R25)", () => {
+  it("counts toward the minimum by the contract's own figure, and can lift an offer over it", () => {
+    const withRate = fixtureCampaign({ settings: { maxYears: 7 }, table: { tokensPerUnit: 1 }, withSettings: true });
+    const base = emptyDraft(withRate.settings);
+    const start = { ...base, place: { kind: "lot" as const, categoryId: CAT_A, preferredLotIds: [], assignedLotId: null }, parts: [role({ id: "r9", years: 1, commitmentPct: 30 })] };
+    const short = checkOffer(start, withRate.settings, withRate.table);
+    expect(short.gapMinor).toBeGreaterThan(0);
+    // Whole tokens (decimals 0), one per whole euro at this rate: enough to cover the gap.
+    const units = Math.ceil(short.gapMinor / 100);
+    render(<Harness read={withRate} start={{ ...start, heldUnits: [{ holderRef: "self", units, decimals: 0 }] }} />);
+    const c = checkOffer(last!, withRate.settings, withRate.table);
+    expect(c.heldMinor).toBeGreaterThanOrEqual(short.gapMinor);
+    expect(q("[data-held]")?.dataset.held).toBe(String(c.heldMinor));
+    expect(q("[data-held]")?.textContent).toContain(moneyMinor(c.heldMinor, "EUR"));
+    expect(q('[data-refusal="VALUE_BELOW_MINIMUM"]')).toBeNull();
   });
 });

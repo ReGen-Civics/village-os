@@ -65,6 +65,8 @@ export interface FixtureOver {
   /** Leave the zone out, as ENGINE does today, so the page reads it from /api/season. */
   noZone?: boolean;
   answerWithinDays?: number | null;
+  /** Send the whole settings and table beside the projection, as asked of ENGINE. */
+  withSettings?: boolean;
 }
 
 /** The village settings and table a fixture campaign runs on, for tests that need the whole settings. */
@@ -105,6 +107,7 @@ export function fixtureEngineCampaign(over: FixtureOver = {}): EngineCampaign {
     lotAssignment: { rule: "first-come", criteria: null },
     generatedAt: share.generatedAt,
     ...(over.noZone ? {} : { timezone: FIXTURE_ZONE }),
+    ...(over.withSettings ? { settings, table } : {}),
   };
 }
 

@@ -199,6 +199,12 @@ export interface OfferDraft {
   showName: boolean;
   /** The name to show when `showName` is ticked. */
   displayName: string;
+  /**
+   * The village's token the people on this offer already hold, counted toward its minimum (R25). The server's to
+   * write (`availableHeldUnits`, a snapshot): the builder takes it from the maker's view after each save and never
+   * sends it.
+   */
+  heldUnits?: Offer["heldUnits"];
 }
 
 export interface DeliveryRecord {
@@ -326,7 +332,7 @@ export function draftFromEngine(v: EngineOffer): OfferDraft {
   const { seatKind, holders, place, parts } = v.offer;
   const labels: Record<string, string> = {};
   for (const h of v.holders) if (!h.self && h.name) labels[h.ref] = h.name;
-  return { seatKind, holders, place, parts, holderLabels: labels, showName: v.showName, displayName: v.displayName ?? "" };
+  return { seatKind, holders, place, parts, holderLabels: labels, showName: v.showName, displayName: v.displayName ?? "", ...(v.offer.heldUnits ? { heldUnits: v.offer.heldUnits } : {}) };
 }
 
 /** Which of the person's ranked lots they hold, 1 to 3, read off the offer itself; null when none of them. */
@@ -409,8 +415,15 @@ async function offerRead(v: EngineOffer): Promise<ApiResult<OfferRead>> {
   };
 }
 
-const offerIdOf = (r: ApiResult<EngineOffer>): ApiResult<{ id: string; state: OfferState; check: OfferCheck | null; statusToken: string | null }> =>
-  r.ok ? { ok: true, data: { id: r.data.offer.id, state: r.data.offer.state, check: r.data.check ?? null, statusToken: r.data.statusToken ?? null } } : r;
+export interface SavedOffer {
+  id: string;
+  state: OfferState;
+  check: OfferCheck | null;
+  statusToken: string | null;
+  heldUnits: NonNullable<Offer["heldUnits"]>;
+}
+const offerIdOf = (r: ApiResult<EngineOffer>): ApiResult<SavedOffer> =>
+  r.ok ? { ok: true, data: { id: r.data.offer.id, state: r.data.offer.state, check: r.data.check ?? null, statusToken: r.data.statusToken ?? null, heldUnits: r.data.offer.heldUnits ?? [] } } : r;
 
 export const crowdpoolApi = {
   /** `GET /api/crowdpool/village`: the village's own campaigns (asked of ENGINE). */

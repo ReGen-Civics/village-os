@@ -27,7 +27,7 @@ vi.mock("wouter", () => ({
   ),
 }));
 vi.mock("@/modules/ModuleProvider", () => ({ useModule: () => ({ id: "crowdpool", lifecycle: "members" }), useModules: () => ({ loaded: true }) }));
-vi.mock("@/lib/gameApi", () => ({ authToken: () => null, useGameConfig: () => null }));
+vi.mock("@/lib/gameApi", () => ({ authToken: () => null, useGameConfig: () => null, useSeason: () => ({ today: "2026-12-12", seasons: [{ id: "s-old", name: "Last season", startsOn: "2026-06-01", endsOn: "2026-11-30" }, { id: "s-next", name: "Next season", startsOn: "2027-01-01", endsOn: "2027-03-31" }] }) }));
 vi.mock("@/components/roleCard/ValueCallout", () => ({ default: () => null }));
 
 import CrowdpoolOffer from "./CrowdpoolOffer";
@@ -179,5 +179,15 @@ describe("send (research REC-24, REC-25; R15)", () => {
     fireEvent.click(q("[data-send]") as HTMLElement);
     await waitFor(() => expect(q('[data-server-route="NOT_TAKING_OFFERS"]')?.textContent).toContain("This campaign is not taking offers now."));
     expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("a role's first season (research REC-06)", () => {
+  it("offers the seasons not yet over, and saves the one chosen", async () => {
+    await build();
+    const select = q("[data-role-season] select") as HTMLSelectElement;
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(["The first season after I confirm", "Next season"]);
+    fireEvent.change(select, { target: { value: "s-next" } });
+    await waitFor(() => expect((stored?.body.parts[0] as { startSeasonId?: string }).startSeasonId).toBe("s-next"));
   });
 });

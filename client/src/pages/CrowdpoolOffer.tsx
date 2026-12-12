@@ -19,6 +19,7 @@ import ModuleGate from "@/components/modules/ModuleGate";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { useModule, useModules } from "@/modules/ModuleProvider";
 import { useAutosave, type SaveResult } from "@/components/roleProposal/useAutosave";
+import { useSeason } from "@/lib/gameApi";
 import { EYEBROW, H1, LEDE, LINK, LINK_DOOR, NOTE, WORLD } from "@/components/journey/look";
 import { crowdpoolApi, type CampaignRead, type CrowdpoolRole, type OfferDraft, type RouteCode } from "@/components/crowdpool/api";
 import { routeCodeOf, routeCodeWords } from "@/components/crowdpool/words";
@@ -49,6 +50,7 @@ export default function CrowdpoolOffer() {
   const [, navigate] = useLocation();
   const modules = useModules();
   const crowdpool = useModule("crowdpool");
+  const season = useSeason();
   const [read, setRead] = useState<CampaignRead | null>(null);
   const [roles, setRoles] = useState<CrowdpoolRole[]>([]);
   const [draft, setDraft] = useState<OfferDraft | null>(null);
@@ -115,6 +117,13 @@ export default function CrowdpoolOffer() {
     if (!idRef.current) {
       idRef.current = r.data.id;
       writePointer(slug, r.data.id);
+    }
+    // What the people on the offer already hold is the server's snapshot (R25): taken back, never sent, no new save.
+    const heldUnits = r.data.heldUnits;
+    const before = draftRef.current;
+    if (before && JSON.stringify(before.heldUnits ?? []) !== JSON.stringify(heldUnits)) {
+      draftRef.current = { ...before, heldUnits };
+      setDraft(draftRef.current);
     }
     return { ok: true };
   }, [slug, i18n]);
@@ -206,6 +215,8 @@ export default function CrowdpoolOffer() {
               sending={sending}
               serverRefusals={serverRefusals}
               serverRoute={serverRoute}
+              seasons={season?.seasons ?? []}
+              today={season?.today ?? null}
             />
           )}
         </div>

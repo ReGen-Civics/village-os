@@ -38,6 +38,8 @@ import ValueCallout from "@/components/roleCard/ValueCallout";
 import { BTN_NOTICE, BTN_SECONDARY, CARD, EYEBROW, FIELD, H2, HINT, LABEL, LINK, NOTE, QUIET, TICK, TILE } from "@/components/journey/look";
 import type { CampaignRead, CrowdpoolRole, OfferDraft, RouteCode } from "./api";
 import { CofounderLine, DOOR_FILLED, DoorPair, InvestorDoor } from "./Cofounder";
+import { useShareNames } from "@/components/ContributionWord";
+import { tokensNoun } from "@shared/contributionToken";
 import { minorFromTyped, moneyMinor, typedFromMinor, villageDay, zonePlace } from "./format";
 import OfferSummary from "./OfferSummary";
 import {
@@ -78,6 +80,36 @@ export interface BuilderProps {
   serverRefusals: RefusalCode[];
   /** ENGINE's own answer when it is not a refusal of the offer's rules (a closed campaign, a slow-down, ...). */
   serverRoute: RouteCode | null;
+  /** The village's seasons, for a role's first season (research REC-06); empty hides the choice. */
+  seasons?: Array<{ id: string; name: string; startsOn: string; endsOn: string }>;
+  /** Today in the village's zone, YYYY-MM-DD: seasons already over are not offered. */
+  today?: string | null;
+}
+
+/** Who brings a cash or goods part in a household (research REC-17): one member, or the household together. */
+function BroughtBy({ part, draft, onChange }: { part: CashPart | GoodsPart; draft: OfferDraft; onChange: (d: OfferDraft) => void }) {
+  const { t } = useLingui();
+  const ids = useId();
+  if (draft.holders.length < 2) return null;
+  const name = (ref: string) => (ref === MAKER_REF ? t({ message: "You", context: "crowdpool offer: the maker, in a household's list" }) : draft.holderLabels[ref] || ref);
+  return (
+    <div className="grid gap-1" data-brought-by="">
+      <label htmlFor={`${ids}-by`} className={LABEL}>{t({ message: "Brought by", context: "crowdpool builder: which member brings a part" })}</label>
+      <select
+        id={`${ids}-by`}
+        className={FIELD}
+        value={part.holderRef ?? ""}
+        onChange={(e) => onChange(updatePart(draft, part.id, (p) => ({ ...(p as CashPart | GoodsPart), holderRef: e.target.value || null })))}
+      >
+        <option value="">{t({ message: "All of us together", context: "crowdpool builder: a part the household brings as a whole" })}</option>
+        {draft.holders.map((h) => (
+          <option key={h.ref} value={h.ref}>
+            {name(h.ref)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
 }
 
 /** The facts each refusal's sentence may name, formatted for the reader. */
@@ -320,7 +352,7 @@ function WhoSection({ draft, onChange }: { draft: OfferDraft; onChange: (d: Offe
 
 // ── 3. The role (R5, R8, R20; research REC-06, REC-14) ───────────────────────
 
-function RoleBlock({ part, read, roles, draft, onChange }: { part: RolePart; read: CampaignRead; roles: CrowdpoolRole[]; draft: OfferDraft; onChange: (d: OfferDraft) => void }) {
+function RoleBlock({ part, read, roles, draft, onChange, seasons }: { part: RolePart; read: CampaignRead; roles: CrowdpoolRole[]; draft: OfferDraft; onChange: (d: OfferDraft) => void; seasons: NonNullable<BuilderProps["seasons"]> }) {
   const { t, i18n } = useLingui();
   const ids = useId();
   const s = read.settings;
@@ -390,6 +422,20 @@ function RoleBlock({ part, read, roles, draft, onChange }: { part: RolePart; rea
         <p className={HINT}>{t({ message: `Up to ${s.maxYears} years, counted from when you confirm.`, context: "crowdpool builder: the most years, R20" })}</p>
       </div>
 
+      {seasons.length > 0 && (
+        <div className="grid gap-1" data-role-season="">
+          <label htmlFor={`${ids}-season`} className={LABEL}>{t({ message: "Starting in", context: "crowdpool builder: the role's first season, research REC-06" })}</label>
+          <select id={`${ids}-season`} className={FIELD} value={part.startSeasonId ?? ""} onChange={(e) => set({ startSeasonId: e.target.value || null })}>
+            <option value="">{t({ message: "The first season after I confirm", context: "crowdpool builder: no first season chosen" })}</option>
+            {seasons.map((se) => (
+              <option key={se.id} value={se.id}>
+                {se.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <div className="grid gap-1" data-role-value={value.valueMinor === null ? "unpriced" : value.valueMinor}>
         <p className="font-display text-xl text-notice">
           {value.valueMinor !== null
@@ -414,7 +460,7 @@ function RoleBlock({ part, read, roles, draft, onChange }: { part: RolePart; rea
   );
 }
 
-function RoleSection({ read, roles, draft, onChange }: { read: CampaignRead; roles: CrowdpoolRole[]; draft: OfferDraft; onChange: (d: OfferDraft) => void }) {
+function RoleSection({ read, roles, draft, onChange, seasons }: { read: CampaignRead; roles: CrowdpoolRole[]; draft: OfferDraft; onChange: (d: OfferDraft) => void; seasons: NonNullable<BuilderProps["seasons"]> }) {
   const { t } = useLingui();
   const ids = useId();
   const roleParts = draft.parts.filter((p): p is RolePart => p.kind === "role");
@@ -428,7 +474,7 @@ function RoleSection({ read, roles, draft, onChange }: { read: CampaignRead; rol
       {roles.length === 0 && <p className={`${HINT} mt-2`}>{t({ message: "The village has not listed roles for this campaign yet.", context: "crowdpool builder: no roles in the library" })}</p>}
       <div className="mt-4 grid gap-3">
         {roleParts.map((p) => (
-          <RoleBlock key={p.id} part={p} read={read} roles={roles} draft={draft} onChange={onChange} />
+          <RoleBlock key={p.id} part={p} read={read} roles={roles} draft={draft} onChange={onChange} seasons={seasons} />
         ))}
       </div>
       {canAdd && (
@@ -463,6 +509,7 @@ function CashBlock({ part, read, draft, onChange }: { part: CashPart; read: Camp
   return (
     <div className={`${TILE} grid gap-3`} data-part-block={part.id} data-part-kind="cash">
       <MoneyField id={`${ids}-amount`} minor={part.amountMinor} currency={cur} onChange={(m) => set({ amountMinor: m })} label={t({ message: "Cash", context: "crowdpool builder: the cash amount" })} />
+      <BroughtBy part={part} draft={draft} onChange={onChange} />
       {share !== null && share > 0 && (
         <p className={HINT} data-cash-guidance="">
           {t({ message: `This place's share of the cash still needed is ${moneyMinor(share, cur)}. Offers that bring at least that are more likely to be accepted.`, context: "crowdpool builder: cash guidance beside the cash part, R2 and REC-23" })}
@@ -516,6 +563,7 @@ function GoodsBlock({ part, read, draft, onChange }: { part: GoodsPart; read: Ca
   return (
     <div className={`${TILE} grid gap-3`} data-part-block={part.id} data-part-kind={part.kind}>
       <p className="font-semibold text-foreground">{partKindWord(i18n, part.kind)}</p>
+      <BroughtBy part={part} draft={draft} onChange={onChange} />
       <fieldset className="flex flex-wrap gap-4">
         <legend className="sr-only">{t({ message: "Give or lend", context: "crowdpool builder: goods mode, for screen readers" })}</legend>
         {(["give", "lend"] as const).map((m) => (
@@ -591,6 +639,7 @@ function PartsSection({ read, draft, onChange }: { read: CampaignRead; draft: Of
 
 function TotalPanel({ read, draft, check, onAddRole }: { read: CampaignRead; draft: OfferDraft; check: OfferCheck; onAddRole: () => void }) {
   const { t, i18n } = useLingui();
+  const tokens = tokensNoun(useShareNames().equity);
   const s = read.settings;
   const cur = s.currency;
   const takesPlace = draft.place.kind !== "none";
@@ -628,18 +677,25 @@ function TotalPanel({ read, draft, check, onAddRole }: { read: CampaignRead; dra
             <dd className="text-foreground">{moneyMinor(sub(things), cur)}</dd>
           </div>
         )}
+        {/* A household: what each member brings, and what all of them bring together (research REC-17). */}
         {draft.holders.length > 1 &&
           draft.holders.map((h) => {
-            const mine = roles.filter((p) => p.kind === "role" && p.holderRef === h.ref);
+            const mine = draft.parts.filter((p) => p.holderRef === h.ref);
             return (
               <div key={h.ref} className="flex justify-between gap-3" data-member-subtotal={h.ref}>
                 <dt className="text-muted-foreground">
-                  {t({ message: `Roles held by ${h.ref === MAKER_REF ? t({ message: "you", context: "crowdpool builder: the maker, lower case" }) : draft.holderLabels[h.ref] || h.ref}`, context: "crowdpool builder: a household member's subtotal" })}
+                  {t({ message: `Brought by ${h.ref === MAKER_REF ? t({ message: "you", context: "crowdpool builder: the maker, lower case" }) : draft.holderLabels[h.ref] || h.ref}`, context: "crowdpool builder: a household member's subtotal" })}
                 </dt>
                 <dd className="text-foreground">{moneyMinor(sub(mine), cur)}</dd>
               </div>
             );
           })}
+        {draft.holders.length > 1 && draft.parts.some((p) => p.kind !== "role" && !p.holderRef) && (
+          <div className="flex justify-between gap-3" data-member-subtotal="together">
+            <dt className="text-muted-foreground">{t({ message: "Brought by all of you together", context: "crowdpool builder: a household's shared parts subtotal" })}</dt>
+            <dd className="text-foreground">{moneyMinor(sub(draft.parts.filter((p) => p.kind !== "role" && !p.holderRef)), cur)}</dd>
+          </div>
+        )}
       </dl>
       {/* A screen reader hears the new total as it changes (research REC-13). */}
       <div aria-live="polite" className="mt-3 grid gap-1">
@@ -663,6 +719,16 @@ function TotalPanel({ read, draft, check, onAddRole }: { read: CampaignRead; dra
           </p>
         )}
       </div>
+      {/* The village's token already held counts toward the minimum and nowhere else (R25). */}
+      {takesPlace && (
+        <p className={`${HINT} mt-2`} data-held={check.heldMinor}>
+          {check.heldMinor > 0
+            ? t({ message: `${tokens} you already hold count ${moneyMinor(check.heldMinor, cur)} toward your minimum.`, context: "crowdpool builder: held tokens toward the minimum, R25" })
+            : offerValue(draft, s, read.table).heldUnpriced
+              ? t({ message: `${tokens} you already hold will count toward your minimum once the village sets what one token is worth.`, context: "crowdpool builder: held tokens with no rate set yet, R13 and R25" })
+              : t({ message: `${tokens} you already hold count toward your minimum: the village adds them when your offer is saved.`, context: "crowdpool builder: held tokens before the server's snapshot, R25" })}
+        </p>
+      )}
       {check.unpriced.length > 0 && (
         <p className={`${HINT} mt-2`} data-unpriced="">
           {t({ message: `${plural(check.unpriced.length, { one: "# part has", other: "# parts have" })} no value yet. A steward agrees it with you, and it is left out of the total until then.`, context: "crowdpool builder: parts nobody can price yet" })}
@@ -801,6 +867,8 @@ function SaveLine({ state, onRetry }: { state: SaveState; onRetry: () => void })
 
 export default function Builder(props: BuilderProps) {
   const { read, roles, draft, onChange, saveState, onRetrySave } = props;
+  // Seasons not yet over, in the village's zone: a role can start in one of them.
+  const seasonsAhead = (props.seasons ?? []).filter((se) => !props.today || se.endsOn >= props.today);
   const check = useMemo(() => checkOffer(draft, read.settings, read.table), [draft, read.settings, read.table]);
   const addRole = () => {
     if (roles.length > 0) onChange(addPart(draft, newRolePart(roles[0], MAKER_REF, read.settings)));
@@ -811,7 +879,7 @@ export default function Builder(props: BuilderProps) {
       <SaveLine state={saveState} onRetry={onRetrySave} />
       <PlaceSection read={read} draft={draft} onChange={onChange} check={check} />
       <WhoSection draft={draft} onChange={onChange} />
-      <RoleSection read={read} roles={roles} draft={draft} onChange={onChange} />
+      <RoleSection read={read} roles={roles} draft={draft} onChange={onChange} seasons={seasonsAhead} />
       <PartsSection read={read} draft={draft} onChange={onChange} />
       <TotalPanel read={read} draft={draft} check={check} onAddRole={addRole} />
       <SendSection props={props} check={check} />
