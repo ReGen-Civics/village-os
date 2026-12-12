@@ -2243,6 +2243,12 @@ msgid "Offers the people have confirmed"
 msgstr "Ofertas que las personas confirmaron"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolRoom.tsx
+msgctxt "the Store, Crowdpool: the door to the module's hub-reading page"
+msgid "Campaigns on the hub this village reads"
+msgstr "Campañas del hub que lee esta aldea"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
 msgctxt "the Store, Crowdpool: an offer's log"
 msgid "Its log: {0} entries"

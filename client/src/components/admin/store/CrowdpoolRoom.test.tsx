@@ -92,6 +92,24 @@ describe("ROOM-1: the view in the Store, and the module switch", () => {
   });
 });
 
+describe("the old Crowdpool page, which the Store's row drops by name", () => {
+  it("stays one press away through the room's door, with the module off", () => {
+    modules.state = { modules: [], loaded: true, failed: false };
+    const onOpenTab = vi.fn();
+    render(<CrowdpoolRoom token="tok" onOpenTab={onOpenTab} />);
+    fireEvent.click(screen.getByRole("button", { name: "Campaigns on the hub this village reads" }));
+    expect(onOpenTab).toHaveBeenCalledWith("crowdpool-admin");
+  });
+  it("and when the room's own read failed", async () => {
+    vi.mocked(fetch).mockImplementation(async () => new Response("{}", { status: 500 }));
+    const onOpenTab = vi.fn();
+    render(<CrowdpoolRoom token="tok" onOpenTab={onOpenTab} />);
+    await waitFor(() => expect(document.querySelector("[data-crowdpool-failed]")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Campaigns on the hub this village reads" }));
+    expect(onOpenTab).toHaveBeenCalledWith("crowdpool-admin");
+  });
+});
+
 describe("ROOM-2: every blank setting is named in words, with a door to its field", () => {
   const blank = (): BoardRead => ({ ...fixtureBoard(), settings: { ...defaultCampaignSettings(), mode: "lots" }, offers: [], facts: [], deliveries: [] });
   it("says each of the contract's problems, once each", () => {

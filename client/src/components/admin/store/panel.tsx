@@ -40,7 +40,7 @@ export function View({ view, token, params, onOpenView, onOpenTab }: PlaceViewPr
   if (v === "now") return <StoreFrame rail={null}><CommandCentre token={token} onOpenView={onOpenView} onOpenTab={onOpenTab} /></StoreFrame>;
   return (
     <StoreFrame rail={<Rail onOpenView={onOpenView} />}>
-      {v === "record" ? <RecordView token={token} params={params} onOpenView={onOpenView} /> : v === "person" ? <PersonView token={token} params={params} /> : v === "pay" ? <PayView token={token} params={params} /> : v === "investors" ? <InvestorsRoom token={token} /> : v === "plans" ? <CapitalPlansView token={token} /> : v === "fix-thanks" ? <FixThanksView token={token} /> : v === "crowdpool" ? <CrowdpoolRoom token={token} params={params} /> : <NowView token={token} onOpenView={onOpenView} />}
+      {v === "record" ? <RecordView token={token} params={params} onOpenView={onOpenView} /> : v === "person" ? <PersonView token={token} params={params} /> : v === "pay" ? <PayView token={token} params={params} /> : v === "investors" ? <InvestorsRoom token={token} /> : v === "plans" ? <CapitalPlansView token={token} /> : v === "fix-thanks" ? <FixThanksView token={token} /> : v === "crowdpool" ? <CrowdpoolRoom token={token} params={params} onOpenTab={onOpenTab} /> : <NowView token={token} onOpenView={onOpenView} />}
     </StoreFrame>
   );
 }

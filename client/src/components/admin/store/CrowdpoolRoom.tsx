@@ -26,9 +26,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { KitRooms } from "@/components/kit/KitRooms";
 import { KitTile, KitTiles } from "@/components/kit/KitTile";
-import { BTN_SECONDARY, CARD, CHIP_SOFT, H2, HINT, LABEL, LEDE } from "@/components/journey/look";
+import { BTN_SECONDARY, CARD, CHIP_SOFT, H2, HINT, LABEL, LEDE, LINK_DOOR } from "@/components/journey/look";
 import { moduleIsOn, useModules } from "@/modules/ModuleProvider";
 import { ModuleOff } from "./ModuleOffNote";
+import { openAddress } from "./openAddress";
 import { CROWDPOOL_ROUTES, getJson, isBoard, isCampaignList, type BoardRead, type CampaignHead, type Got } from "./CrowdpoolApi";
 import { boardFigures, CHASE_KEYS, publicTalliesOf, type BoardFigures, type ChaseKey } from "./CrowdpoolFigures";
 import { useCrowdpoolWords, whenText, type CrowdpoolWords } from "./CrowdpoolWords";
@@ -53,7 +54,10 @@ export interface PartProps {
   go: (part: PartKey, anchor?: string) => void;
 }
 
-export default function CrowdpoolRoom({ token, params = {} }: { token: string; params?: Readonly<Record<string, string>> }) {
+/** The old admin page for the module's second mode: the hub campaigns this village reads (C1). */
+export const HUB_CAMPAIGNS_TAB = "crowdpool-admin";
+
+export default function CrowdpoolRoom({ token, params = {}, onOpenTab }: { token: string; params?: Readonly<Record<string, string>>; onOpenTab?: (tab: string) => void }) {
   const { t } = useLingui();
   const modules = useModules();
   const phase = !modules.loaded ? "loading" : moduleIsOn(modules, "crowdpool") ? "on" : "off";
@@ -64,6 +68,11 @@ export default function CrowdpoolRoom({ token, params = {} }: { token: string; p
         <p className={LEDE}>
           {t({ message: "The village's crowdpool, from its settings to the last delivery: the offers, the shortlist, accepting them together, confirmations, deliveries over the years, and sharing it on the hub.", context: "the Store, Crowdpool: the lede" })}
         </p>
+        {/* The Store's row drops the old Crowdpool page because this view carries its name (sameNameDrops.test.ts), so
+            this door is that page's way in from the Store: drawn in every state, the module off and every read failed. */}
+        <button type="button" className={LINK_DOOR} onClick={() => (onOpenTab ? onOpenTab(HUB_CAMPAIGNS_TAB) : openAddress(`/admin?tab=${HUB_CAMPAIGNS_TAB}`))} data-crowdpool-hub-door="">
+          {t({ message: "Campaigns on the hub this village reads", context: "the Store, Crowdpool: the door to the module's hub-reading page" })}
+        </button>
       </header>
       {phase === "loading" ? (
         <p className={HINT} role="status">{t({ message: "Reading which modules are on.", context: "the Store, Crowdpool: while the module list loads" })}</p>
