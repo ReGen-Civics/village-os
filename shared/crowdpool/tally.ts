@@ -377,7 +377,7 @@ export function acceptAll(
   }
 
   const refused: AcceptAllVerdict["refused"] = [];
-  for (const o of withLots.values()) {
+  for (const o of Array.from(withLots.values())) {
     const c = checkOffer(o, settings, table);
     if (!c.ok) refused.push({ offerId: o.id, codes: c.refusals.map((r) => r.code) });
   }
