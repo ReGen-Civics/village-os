@@ -319,6 +319,18 @@ describe("ROOM-8: chase lists", () => {
     fireEvent.click(document.querySelector('[data-crowdpool-chase-filter="answer"]')!);
     expect(document.querySelectorAll('[data-crowdpool-chase-list="answer"] li').length).toBe(count("answer"));
   });
+  it("each list holds exactly the board's own offers and deliveries", () => {
+    const b = fixtureBoard();
+    room(b, "chase");
+    const listed = (k: string) => {
+      fireEvent.click(document.querySelector(`[data-crowdpool-chase-filter="${k}"]`)!);
+      return Array.from(document.querySelectorAll(`[data-crowdpool-chase-list="${k}"] [data-crowdpool-chase-item]`)).map((e) => e.getAttribute("data-crowdpool-chase-item"));
+    };
+    expect(listed("answer")).toEqual(b.offers.filter((o) => o.state === "submitted").map((o) => o.id));
+    expect(listed("person")).toEqual(b.offers.filter((o) => o.state === "accepted").map((o) => o.id));
+    expect(listed("behind")).toEqual(["d6"]);
+    expect(listed("due")).toEqual(["d5"]);
+  });
 });
 
 describe("R23: the masterplan is the map's own", () => {

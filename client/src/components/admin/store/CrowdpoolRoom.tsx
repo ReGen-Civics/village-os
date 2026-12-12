@@ -312,7 +312,7 @@ function ChasePart({ board, fig, w, go }: PartProps) {
             if (isOffers) {
               const by = fig.confirmByOf.get(id);
               return (
-                <li key={id} className={`${CARD} flex flex-wrap items-center justify-between gap-3`}>
+                <li key={id} className={`${CARD} flex flex-wrap items-center justify-between gap-3`} data-crowdpool-chase-item={id}>
                   <span className="text-sm text-foreground">{nameOf(id)}</span>
                   {by ? <span className={HINT}>{t({ message: `Confirms by ${whenText(by, board.campaign.timeZone, w.locale)}`, context: "the Store, Crowdpool: an accepted offer's deadline" })}</span> : null}
                   <button type="button" className={BTN_SECONDARY} onClick={() => go(open === "answer" ? "offers" : "confirm", `cp-offer-${id}`)}>
@@ -323,7 +323,7 @@ function ChasePart({ board, fig, w, go }: PartProps) {
             }
             const d = fig.deliveries.find((x) => x.row.id === id)!;
             return (
-              <li key={id} className={`${CARD} flex flex-wrap items-center justify-between gap-3`}>
+              <li key={id} className={`${CARD} flex flex-wrap items-center justify-between gap-3`} data-crowdpool-chase-item={id}>
                 <span className="text-sm text-foreground">{nameOf(d.offerId)}: {d.partKind ? w.part[d.partKind as keyof typeof w.part] ?? d.partKind : ""}, {w.money(d.row.valueMinor)}</span>
                 <span className={HINT}>{t({ message: `Due ${w.day(d.row.dueOn)}`, context: "the Store, Crowdpool: a delivery's date" })}</span>
                 <button type="button" className={BTN_SECONDARY} onClick={() => go("deliveries", `cp-delivery-${id}`)}>
