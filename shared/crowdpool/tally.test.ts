@@ -1,0 +1,203 @@
+/**
+ * The tally, the cash per open place, accept all and the public view. Controls in tasks.md (SPEC-C15 to C20).
+ */
+import { describe, expect, it } from "vitest";
+import { acceptAll, cashPerOpenPlace, lotConflicts, needFill, preferenceQueue, publicCashPerOpenPlace, publicTally, tallyOf, tallyReconciles, toTallyRow, waitlistOrder, type TallyRow } from "./tally";
+import type { Offer } from "./model";
+import { EUR, cash, goods, lotOffer, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
+
+const full = () => role({ commitmentPct: 100 }); // 180,000
+
+function rows(offers: Offer[], s = settings()): TallyRow[] {
+  return offers.map((o) => toTallyRow(o, s, table()));
+}
+
+describe("three numbers, never summed (C6) [SPEC-C15]", () => {
+  const offers = [
+    offer([full(), cash(20_000)], { id: "a", state: "shortlisted" }),
+    offer([full(), cash(10_000, { deliveredMinor: EUR(10_000) })], { id: "b", state: "confirmed" }),
+    offer([full()], { id: "c", state: "submitted" }),
+    offer([full(), cash(5_000, { deliveredMinor: EUR(5_000) })], { id: "d", state: "withdrawn" }),
+  ];
+  const t = tallyOf(rows(offers));
+
+  it("shortlisted holds every offer that reached it and has not ended; confirmed nests inside it", () => {
+    expect(t.shortlisted).toMatchObject({ offers: 2, places: 2, valueMinor: EUR(390_000), cashMinor: EUR(30_000) });
+    expect(t.confirmed).toMatchObject({ offers: 1, places: 1, valueMinor: EUR(190_000), cashMinor: EUR(10_000) });
+  });
+
+  it("delivered reads delivery records whatever the state, so a withdrawal keeps what it delivered", () => {
+    expect(t.delivered).toEqual({ offers: 2, valueMinor: EUR(15_000), cashMinor: EUR(15_000) });
+  });
+
+  it("returns the tiers apart and no total across them", () => {
+    expect(Object.keys(t).sort()).toEqual(["confirmed", "delivered", "shortlisted", "takenLots", "waitingOnPerson"]);
+  });
+
+  it("counts the places waiting on the person, and reconciles (research REC-39)", () => {
+    const withAccepted = tallyOf(rows([...offers, offer([full()], { id: "e", state: "accepted" })]));
+    expect(withAccepted.waitingOnPerson).toBe(1);
+    // An accepted place is shortlisted and not yet confirmed: it moves the first number and never the second.
+    expect(withAccepted.shortlisted.offers).toBe(3);
+    expect(withAccepted.confirmed).toMatchObject({ offers: 1, valueMinor: EUR(190_000) });
+    expect(tallyReconciles(withAccepted)).toBe(true);
+    expect(tallyReconciles({ ...withAccepted, confirmed: { ...withAccepted.confirmed, valueMinor: withAccepted.shortlisted.valueMinor + 1 } })).toBe(false);
+  });
+});
+
+describe("cash per open place (R2, C6) [SPEC-C16]", () => {
+  it("by seats: the cash still needed over the open seats, rounded up", () => {
+    const t = tallyOf(rows([offer([full(), cash(100_000)], { state: "shortlisted" })]));
+    const c = cashPerOpenPlace(settings(), t, "shortlisted");
+    expect(c.openPlaces).toBe(39);
+    expect(c.cashStillNeededMinor).toBe(EUR(800_000));
+    expect(c.perSeatMinor).toBe(Math.ceil(EUR(800_000) / 39));
+    expect(c.perLot).toEqual([]);
+  });
+
+  it("by lots: each open lot's share is in proportion to its minimum", () => {
+    const s = lotSettings();
+    const t = tallyOf(rows([lotOffer([full(), cash(45_000)], "cat-c", "c1", { state: "shortlisted" })], s));
+    const c = cashPerOpenPlace(s, t, "shortlisted");
+    // Still needed 255,000 across open minimums 50+50+60+120+120+100+100 = 600 thousand.
+    expect(c.cashStillNeededMinor).toBe(EUR(255_000));
+    expect(c.openPlaces).toBe(7);
+    expect(c.perLot.find((l) => l.lotId === "c1")).toBeUndefined();
+    expect(c.perLot.find((l) => l.lotId === "a1")?.shareMinor).toBe(Math.ceil((EUR(255_000) * EUR(50_000)) / EUR(600_000)));
+    expect(c.perLot.find((l) => l.lotId === "b1")?.shareMinor).toBe(EUR(51_000));
+    expect(c.perLot.find((l) => l.lotId === "a3")?.shareMinor).toBe(EUR(25_500));
+  });
+
+  it("no open seat: no figure; enough cash: nothing still needed", () => {
+    const s = settings({ targets: { valueMinor: null, cashMinor: EUR(10), seats: 1 } });
+    const c = cashPerOpenPlace(s, tallyOf(rows([offer([full(), cash(50)], { state: "shortlisted" })], s)), "shortlisted");
+    expect(c).toMatchObject({ openPlaces: 0, cashStillNeededMinor: 0, perSeatMinor: null });
+  });
+});
+
+describe("what each need lacks [SPEC-C17]", () => {
+  it("counts places, hours and quantities by tier and the lack against the basis", () => {
+    const needs = [
+      { id: "n-role", kind: "role" as const, label: "Gardener", wanted: 3 },
+      { id: "n-tractor", kind: "equipment" as const, label: "Tractor", wanted: 1 },
+    ];
+    const offers = [
+      offer([role({ needId: "n-role" }), goods(10_000, { needId: "n-tractor", deliveredMinor: EUR(10_000) })], { state: "confirmed" }),
+      offer([role({ needId: "n-role" })], { state: "shortlisted" }),
+      offer([role({ needId: "n-role" })], { state: "declined" }),
+    ];
+    expect(needFill(needs, offers, "shortlisted")).toEqual([
+      { needId: "n-role", wanted: 3, shortlisted: 2, confirmed: 1, delivered: 0, lacking: 1 },
+      { needId: "n-tractor", wanted: 1, shortlisted: 1, confirmed: 1, delivered: 1, lacking: 0 },
+    ]);
+    expect(needFill(needs, offers, "confirmed")[0]!.lacking).toBe(2);
+  });
+});
+
+describe("accept all (R4, R11, C7) [SPEC-C18]", () => {
+  const s = settings({ targets: { valueMinor: null, cashMinor: EUR(40_000), seats: 2 } });
+  // Value target: 2 seats x 50,000 = 100,000.
+
+  it("opens when shortlisted value and cash each reach their floor", () => {
+    const offers = [offer([full(), cash(25_000)], { id: "a", state: "shortlisted" }), offer([full(), cash(15_000)], { id: "b", state: "shortlisted" })];
+    const v = acceptAll(offers, s, table());
+    expect(v.codes).toEqual([]);
+    expect(v.ok).toBe(true);
+    expect(v.toAccept).toEqual(["a", "b"]);
+    expect(v.ifAllConfirm).toMatchObject({ offers: 2, places: 2, cashMinor: EUR(40_000) });
+  });
+
+  it("stays shut below the cash floor, and opens once the village sets a lower floor", () => {
+    const offers = [offer([full(), cash(10_000)], { id: "a", state: "shortlisted" })];
+    expect(acceptAll(offers, s, table()).codes).toEqual(["CASH_FLOOR_NOT_MET"]);
+    expect(acceptAll(offers, { ...s, acceptFloors: { valueMinor: null, cashMinor: EUR(10_000) } }, table()).ok).toBe(true);
+  });
+
+  it("stays shut below the value floor", () => {
+    const low = role({ commitmentPct: 30 }); // 54,000
+    const offers = [offer([low, cash(40_000)], { id: "a", state: "shortlisted" })];
+    expect(acceptAll(offers, s, table()).codes).toContain("VALUE_FLOOR_NOT_MET");
+  });
+
+  it("stays shut with nothing shortlisted, or with a shortlisted offer that fails its own checks", () => {
+    expect(acceptAll([], s, table()).codes).toContain("NOTHING_SHORTLISTED");
+    const bad = [offer([full(), cash(40_000)], { id: "a", state: "shortlisted" }), offer([cash(60_000)], { id: "b", state: "shortlisted" })];
+    const v = acceptAll(bad, s, table());
+    expect(v.codes).toContain("SHORTLISTED_OFFER_REFUSED");
+    expect(v.refused).toEqual([{ offerId: "b", codes: ["CASH_ONLY"] }]);
+  });
+
+  it("waits while the village's comment window is open (research REC-45)", () => {
+    const offers = [offer([full(), cash(25_000)], { id: "a", state: "shortlisted" }), offer([full(), cash(15_000)], { id: "b", state: "shortlisted" })];
+    expect(acceptAll(offers, s, table(), { commentWindowOpen: true }).codes).toEqual(["COMMENT_WINDOW_OPEN"]);
+  });
+
+  it("by lots, every shortlisted offer holds its own lot (clarify Q13)", () => {
+    const ls = lotSettings({ targets: { valueMinor: EUR(100_000), cashMinor: 0, seats: 0 } });
+    const unassigned = [lotOffer([full()], "cat-a", null, { id: "a", state: "shortlisted" })];
+    expect(acceptAll(unassigned, ls, table()).codes).toContain("LOT_UNASSIGNED");
+    const twice = [lotOffer([full()], "cat-a", "a1", { id: "a", state: "shortlisted" }), lotOffer([full()], "cat-a", "a1", { id: "b", state: "confirmed" })];
+    const v = acceptAll(twice, ls, table());
+    expect(v.codes).toContain("LOT_TWICE");
+    expect(v.doubled).toEqual(["a1"]);
+  });
+});
+
+describe("lot preferences (research REC-16, REC-43; clarify Q13, Q26) [SPEC-C27]", () => {
+  const ranked = (id: string, lots: string[], state: Offer["state"] = "submitted") => {
+    const o = lotOffer([full()], "cat-a", null, { id, state });
+    if (o.place.kind === "lot") o.place.preferredLotIds = lots;
+    return o;
+  };
+
+  it("shows a conflict where two live offers rank one lot first", () => {
+    const offers = [ranked("x", ["a1", "a2"]), ranked("y", ["a1"], "shortlisted"), ranked("z", ["a2", "a1"]), ranked("w", ["a1"], "declined")];
+    expect(lotConflicts(offers)).toEqual([{ lotId: "a1", offerIds: ["x", "y"] }]);
+  });
+
+  it("orders a lot's wanters by rank, then by when the offer became complete, never by arrival alone", () => {
+    // The ids sort against the dates on purpose, so only the dates can put "z-early" first.
+    const entries = [
+      { offerId: "a-late", rank: 1, completedAt: "2027-02-01T00:00:00Z" },
+      { offerId: "second", rank: 2, completedAt: "2027-01-01T00:00:00Z" },
+      { offerId: "z-early", rank: 1, completedAt: "2027-01-15T00:00:00Z" },
+      { offerId: "m-incomplete", rank: 1, completedAt: null },
+    ];
+    expect(preferenceQueue(entries, true)).toEqual(["z-early", "a-late", "m-incomplete", "second"]);
+    expect(preferenceQueue(entries, false)).toEqual(["a-late", "m-incomplete", "z-early", "second"]);
+  });
+});
+
+describe("the waitlist order (R12)", () => {
+  it("by position, then by when, then by id", () => {
+    expect(
+      waitlistOrder([
+        { offerId: "c", position: 2, waitlistedAt: "2027-01-01T00:00:00Z" },
+        { offerId: "b", position: 1, waitlistedAt: "2027-01-03T00:00:00Z" },
+        { offerId: "a", position: 1, waitlistedAt: "2027-01-02T00:00:00Z" },
+      ]),
+    ).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("the public view holds a floor (R15) [SPEC-C19]", () => {
+  const two = [offer([full(), cash(7_000)], { id: "a", state: "confirmed" }), offer([full(), cash(3_000)], { id: "b", state: "confirmed" })];
+
+  it("below the floor a tier shows its count and places, never its totals", () => {
+    const p = publicTally(tallyOf(rows(two)), settings());
+    expect(p.confirmed).toEqual({ offers: 2, places: 2, placesByCategory: {}, valueMinor: null, cashMinor: null });
+    expect(p.floor).toBe(3);
+  });
+
+  it("from the floor up the totals show", () => {
+    const three = [...two, offer([full()], { id: "c", state: "confirmed" })];
+    expect(publicTally(tallyOf(rows(three)), settings()).confirmed.cashMinor).toBe(EUR(10_000));
+  });
+
+  it("below the floor the public cash per place is worked from the target alone [SPEC-C20]", () => {
+    const one = [offer([full(), cash(123_000)], { id: "a", state: "shortlisted" })];
+    const c = publicCashPerOpenPlace(settings(), tallyOf(rows(one)));
+    expect(c.cashStillNeededMinor).toBe(EUR(900_000));
+    expect(c.perSeatMinor).toBe(Math.ceil(EUR(900_000) / 39));
+  });
+});
