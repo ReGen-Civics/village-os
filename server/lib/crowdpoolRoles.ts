@@ -66,7 +66,7 @@ import { inApplicationTransaction } from "../repos/seatApplications";
 import { dbDocument } from "../repos/store-db";
 import { usersRepo } from "../repos/users";
 import { joinPath, resolvePerson, type PathDeps } from "./comms/paths";
-import { seatTermsWords } from "./alignmentSubjects";
+import { seatTermsWords, viewText } from "./alignmentSubjects";
 import { activeClock } from "./gratitude-cycles";
 import { confirmAndAsk, tellTheCircle } from "./openProposalDecide";
 import { sectionsForMany } from "./roleCardSections";
@@ -129,7 +129,9 @@ export function taggedApplicationBody(input: { roleId: string; settings: SeatSet
   return {
     seatIds: [input.roleId],
     seatSettings: input.settings,
-    answers: { aim: null, servesGoal: null, timeZone: null, windows: [], earliestStart: null, terms: { choice: "accept", note: "", commitmentPct: input.commitmentPct }, goals: [] },
+    // The terms answer alone. A goals list, even an empty one, asks the door for a first-moon goal: the crowdpool's
+    // role carries none, so the key is left out and the door reads the default.
+    answers: { terms: { choice: "accept", note: "", commitmentPct: input.commitmentPct } },
     ...(input.supersedesId ? { supersedesId: input.supersedesId } : {}),
     ...(input.seasonId ? { seasonId: input.seasonId } : {}),
   };
@@ -449,6 +451,10 @@ export async function openCrowdpoolRenewals(deps: RenewalDeps): Promise<{ opened
     const due = renewalDue(a, calendar, now);
     if (!due.due || !a.terms) continue;
     if (!(await repo.liveSeatingOfApplication(pool, a.id))) continue;
+    // The door renews only terms in force. Terms the candidate never aligned with are not, and asking would be refused
+    // every hour: they are skipped until the candidate aligns from the application's page.
+    const view = a.textId ? await viewText(pool, a.textId, civilDateKey(new Date(), calendar.timezone || "UTC"), calendar.timezone || "UTC") : null;
+    if (view?.derived.state !== "in-force") continue;
     if (!(await live(a.terms))) continue;
     const member = await memberById(a.candidateUserId);
     if (!member) continue;
@@ -489,12 +495,32 @@ function parsedOrEmpty(p: ReturnType<typeof parseSeatSettings>): SeatSettings {
  * pauses the commitment and keeps what was delivered.
  */
 export async function crowdpoolSeatOf(pool: Pool, candidateUserId: string, partId: string): Promise<{ applications: Array<{ id: string; status: string; termEndsAt: string | null }>; refusedRenewal: boolean }> {
-  const rows = await repo.taggedApplicationsOfPart(pool, candidateUserId, partId);
+  const rows = chainOrder(await repo.taggedApplicationsOfPart(pool, candidateUserId, partId));
   const last = rows[rows.length - 1];
   return {
     applications: rows.map((r) => ({ id: r.id, status: r.status, termEndsAt: r.termEndsAt ? r.termEndsAt.toISOString() : null })),
     refusedRenewal: !!last && !!last.supersedesId && last.status === "not-adopted",
   };
+}
+
+/**
+ * The applications of one part in the order the chain runs: the first, then the one that supersedes it, and so on.
+ * Never by the clock alone: an application and its renewal can be written in the same second. Anything off the chain
+ * follows, oldest first.
+ */
+export function chainOrder<T extends { id: string; supersedesId: string | null }>(rows: readonly T[]): T[] {
+  const ids = new Set(rows.map((r) => r.id));
+  const out: T[] = [];
+  const seen = new Set<string>();
+  let at = rows.find((r) => !r.supersedesId || !ids.has(r.supersedesId)) ?? null;
+  while (at && !seen.has(at.id)) {
+    out.push(at);
+    seen.add(at.id);
+    const from: string = at.id;
+    at = rows.find((r) => r.supersedesId === from && !seen.has(r.id)) ?? null;
+  }
+  for (const r of rows) if (!seen.has(r.id)) out.push(r);
+  return out;
 }
 
 // ── ROLES-5: the Founding Seeder on the resident path ───────────────────────

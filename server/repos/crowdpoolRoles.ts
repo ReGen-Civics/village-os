@@ -175,6 +175,20 @@ export async function adoptedTaggedWithoutSuccessor(db: Db, limit = 500): Promis
   return rows.map(taggedRow);
 }
 
+/**
+ * K5, ONE PERIOD, ONE POSTING: which of these applications carry the crowdpooling tag. A crowdpool role is paid only
+ * as the co-founder's contribution, by the crowdpool's own delivery postings, so End of Moon writes it no pay line
+ * (`loadFrame`, server/lib/moonRecap.ts). One read.
+ */
+export async function crowdpoolTaggedAmong(db: Db, applicationIds: readonly string[]): Promise<Set<string>> {
+  if (applicationIds.length === 0) return new Set();
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT id FROM seat_applications WHERE tag = ? AND id IN (${applicationIds.map(() => "?").join(",")})`,
+    [CROWDPOOL_TAG, ...applicationIds],
+  );
+  return new Set(rows.map((r) => String(r.id)));
+}
+
 /** Whether a live seating holds this application's terms: the seat is in force now. */
 export async function liveSeatingOfApplication(db: Db, applicationId: string): Promise<boolean> {
   const [rows] = await db.query<RowDataPacket[]>(
@@ -276,7 +290,10 @@ export async function rolesMarkedForCrowdpool(db: Db): Promise<CrowdpoolRoleRow[
 /** Mark or unmark one role for the crowdpool's library. True when the role exists. */
 export async function setCrowdpoolListed(db: Db, roleId: string, listed: boolean): Promise<boolean> {
   const [r] = await db.query<ResultSetHeader>("UPDATE org_roles SET crowdpool_listed = ? WHERE id = ?", [listed ? 1 : 0, roleId]);
-  return Number(r.affectedRows ?? 0) === 1;
+  if (Number(r.affectedRows ?? 0) > 0) return true;
+  // A mark already as asked changes no row on a connection that counts changed rows only: ask whether the role exists.
+  const [rows] = await db.query<RowDataPacket[]>("SELECT 1 FROM org_roles WHERE id = ? LIMIT 1", [roleId]);
+  return rows.length > 0;
 }
 
 /** One role's name, or null when there is no such role. */
