@@ -30,7 +30,13 @@
  *
  * English only for now: the Spanish letters wait for the words lane (reported, not guessed).
  */
+import crypto from "node:crypto";
+import type { Pool } from "mysql2/promise";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
+import { confirmBy, type OfferState } from "../../shared/crowdpool";
+import { campaignById, interestToTell, markInterestTold, type CampaignRecord } from "../repos/crowdpool";
+import { offerById, type OfferRecord } from "../repos/crowdpoolOffers";
+import { crowdpoolMakerAccount } from "../repos/flowStore";
 import { plainLetterHtml } from "./letterHtml";
 
 /** The platform's neutral disclaimer (spec.md section 10, research section 13 neutralised). A village writes its own. */
@@ -90,14 +96,14 @@ export function villageDay(day: string): string {
 
 /** What each event needs to say what happened. Every field is a fact the caller has already committed. */
 export type LetterDetails =
-  | { event: "receipt"; editableUntil: string }
+  | { event: "receipt"; editableUntil: string | null }
   | { event: "shortlisted"; lotLabel: string | null; preferenceRank: number | null }
   | { event: "waitlisted"; position: number | null; reason: string }
   | { event: "declined"; reason: string; alternative: string }
-  | { event: "accepted"; confirmBy: Date }
+  | { event: "accepted"; confirmBy: Date | null }
   | { event: "reminder"; mark: ReminderMark; confirmBy: Date }
   | { event: "lapsed"; closedAt: Date }
-  | { event: "place-offered"; confirmBy: Date }
+  | { event: "place-offered"; confirmBy: Date | null }
   | { event: "reconfirm"; changes: string[] }
   | { event: "behind"; deliveryId: string; partLabel: string; dueOn: string }
   | { event: "offers-open"; emailKey: string };
@@ -141,7 +147,12 @@ function wordsFor(i: CrowdpoolLetterInput): { subject: string; body: string[]; a
     case "receipt":
       return {
         subject: `We have your offer: ${t}`,
-        body: [`Thank you. Your offer to ${t} has reached ${i.villageName}.`, `You can change it until ${villageDay(d.editableUntil)} or until it is shortlisted, whichever comes first. Your status page shows where it stands:`],
+        body: [
+          `Thank you. Your offer to ${t} has reached ${i.villageName}.`,
+          d.editableUntil
+            ? `You can change it until ${villageDay(d.editableUntil)} or until it is shortlisted, whichever comes first. Your status page shows where it stands:`
+            : "You can change it until it is shortlisted. Your status page shows where it stands:",
+        ],
         action: "See my offer",
       };
     case "shortlisted": {
@@ -171,7 +182,10 @@ function wordsFor(i: CrowdpoolLetterInput): { subject: string; body: string[]; a
     case "accepted":
       return {
         subject: `Please confirm your place: ${t}`,
-        body: [`Your offer to ${t} has been accepted.`, `Please confirm by ${villageMoment(d.confirmBy, i.timeZone)}. Confirming means accepting the co-founder agreement shown on your status page.`],
+        body: [
+          `Your offer to ${t} has been accepted.`,
+          `${d.confirmBy ? `Please confirm by ${villageMoment(d.confirmBy, i.timeZone)}.` : "Please confirm on your status page."} Confirming means accepting the co-founder agreement shown there.`,
+        ],
         action: "Confirm my place",
       };
     case "reminder": {
@@ -191,7 +205,7 @@ function wordsFor(i: CrowdpoolLetterInput): { subject: string; body: string[]; a
     case "place-offered":
       return {
         subject: `A place is free for you: ${t}`,
-        body: [`A place in ${t} has come free, and it is yours if you want it.`, `Please confirm by ${villageMoment(d.confirmBy, i.timeZone)}.`],
+        body: [`A place in ${t} has come free, and it is yours if you want it.`, d.confirmBy ? `Please confirm by ${villageMoment(d.confirmBy, i.timeZone)}.` : "Please confirm on your status page."],
         action: "Confirm my place",
       };
     case "reconfirm":
@@ -262,4 +276,106 @@ export async function sendCrowdpoolLetter(deps: CrowdpoolMailDeps, input: Crowdp
   const address = String(input.to.email ?? "").trim();
   if (!address) return { status: "skipped", messageId: null, reason: "no_address" };
   return deps.postEmail(crowdpoolLetter({ ...input, to: { ...input.to, email: address } }));
+}
+
+// ── Listening to the campaign's acts (ENGINE's `onCrowdpoolEvent`) ─────────
+
+/**
+ * The acts ENGINE's routes announce after they are written (server/routes/crowdpoolEvents.ts on wt/crowdpool-engine,
+ * `CrowdpoolEvent`), by shape, so this file imports nothing of a lane not yet on main. The server subscribes with one
+ * line: `onCrowdpoolEvent(crowdpoolLetterListener(deps))`.
+ */
+export type CrowdpoolActEvent =
+  | { kind: "campaign-opened"; campaignId: string }
+  | { kind: "offer-submitted"; campaignId: string; offerId: string; statusToken: string }
+  | { kind: "offer-moved"; campaignId: string; offerId: string; from: OfferState; to: OfferState }
+  | { kind: "offers-accepted"; campaignId: string; offerIds: string[] }
+  | { kind: "place-offered"; campaignId: string; offerId: string }
+  | { kind: string; campaignId: string; [k: string]: unknown };
+
+export interface LetterListenerDeps extends CrowdpoolMailDeps {
+  pool: Pool;
+  villageName(): string;
+  timeZone(): string;
+  /** The village's public origin, for the links. */
+  origin(): string;
+}
+
+/** Who a letter about this offer goes to: the maker's account address, else the address the offer was made with. */
+async function makerOf(pool: Pool, rec: OfferRecord): Promise<{ email: string; name: string | null; userId: string | null } | null> {
+  if (rec.userId) {
+    const u = await crowdpoolMakerAccount(pool, rec.userId);
+    if (u?.email) return { email: u.email, name: u.name, userId: rec.userId };
+  }
+  return rec.emailKey ? { email: rec.emailKey, name: null, userId: rec.userId } : null;
+}
+
+/**
+ * One listener for every act that has a letter (plan.md section 7). It re-reads the offer and writes only when the
+ * state the act reported still holds: an offer withdrawn a moment after it was shortlisted gets no shortlist letter.
+ */
+export function crowdpoolLetterListener(deps: LetterListenerDeps): (e: CrowdpoolActEvent) => Promise<void> {
+  const base = (c: CampaignRecord) => ({ villageName: deps.villageName(), campaignTitle: c.title, timeZone: deps.timeZone(), disclaimer: { text: c.disclaimer, investorUrl: c.investorUrl } });
+  const root = () => deps.origin().replace(/\/+$/, "");
+  const offerLink = (id: string) => `${root()}/crowdpool/offer/${encodeURIComponent(id)}`;
+
+  async function about(offerId: string, campaignId: string): Promise<{ rec: OfferRecord; c: CampaignRecord; to: NonNullable<Awaited<ReturnType<typeof makerOf>>> } | null> {
+    const rec = await offerById(deps.pool, offerId);
+    if (!rec || rec.offer.campaignId !== campaignId) return null;
+    const c = await campaignById(deps.pool, campaignId);
+    if (!c) return null;
+    const to = await makerOf(deps.pool, rec);
+    return to ? { rec, c, to } : null;
+  }
+
+  const windowEnd = (rec: OfferRecord, c: CampaignRecord): Date | null => (rec.acceptedAt ? confirmBy(new Date(rec.acceptedAt), c.settings.confirmWindowDays) : null);
+
+  return async (e) => {
+    if (e.kind === "offer-submitted" && typeof e.offerId === "string" && typeof e.statusToken === "string") {
+      const a = await about(e.offerId, e.campaignId);
+      if (!a || a.rec.offer.state !== "submitted") return;
+      const editableUntil = a.c.settings.extendedTo ?? a.c.settings.closesOn;
+      await sendCrowdpoolLetter(deps, { ...base(a.c), scope: e.offerId, details: { event: "receipt", editableUntil }, to: a.to, link: `${root()}/crowdpool/status/${encodeURIComponent(e.statusToken)}` });
+      return;
+    }
+    if (e.kind === "offer-moved" && typeof e.offerId === "string") {
+      const a = await about(e.offerId, e.campaignId);
+      if (!a || a.rec.offer.state !== e.to) return;
+      const { rec, c, to } = a;
+      if (e.to === "shortlisted") {
+        const place = rec.offer.place;
+        const lotId = place.kind === "lot" ? place.assignedLotId : null;
+        const rank = place.kind === "lot" && lotId ? place.preferredLotIds.indexOf(lotId) + 1 : 0;
+        const lotLabel = lotId ? (c.settings.lots.find((l) => l.id === lotId)?.label ?? null) : null;
+        await sendCrowdpoolLetter(deps, { ...base(c), scope: rec.offer.id, details: { event: "shortlisted", lotLabel, preferenceRank: rank > 0 ? rank : null }, to, link: offerLink(rec.offer.id) });
+      } else if (e.to === "waitlisted" && rec.stateReason) {
+        await sendCrowdpoolLetter(deps, { ...base(c), scope: rec.offer.id, details: { event: "waitlisted", position: rec.waitlistPosition, reason: rec.stateReason }, to, link: offerLink(rec.offer.id) });
+      } else if (e.to === "declined" && rec.stateReason) {
+        await sendCrowdpoolLetter(deps, { ...base(c), scope: rec.offer.id, details: { event: "declined", reason: rec.stateReason, alternative: rec.stateAlternative ?? "" }, to, link: offerLink(rec.offer.id) });
+      }
+      return;
+    }
+    if (e.kind === "offers-accepted" && Array.isArray(e.offerIds)) {
+      for (const id of e.offerIds as string[]) {
+        const a = await about(id, e.campaignId);
+        if (!a || a.rec.offer.state !== "accepted") continue;
+        await sendCrowdpoolLetter(deps, { ...base(a.c), scope: id, details: { event: "accepted", confirmBy: windowEnd(a.rec, a.c) }, to: a.to, link: offerLink(id) });
+      }
+      return;
+    }
+    if (e.kind === "place-offered" && typeof e.offerId === "string") {
+      const a = await about(e.offerId, e.campaignId);
+      if (!a || a.rec.offer.state !== "accepted") return;
+      await sendCrowdpoolLetter(deps, { ...base(a.c), scope: e.offerId, details: { event: "place-offered", confirmBy: windowEnd(a.rec, a.c) }, to: a.to, link: offerLink(e.offerId) });
+      return;
+    }
+    if (e.kind === "campaign-opened") {
+      const c = await campaignById(deps.pool, e.campaignId);
+      if (!c || c.status !== "open") return;
+      for (const who of await interestToTell(deps.pool, c.id)) {
+        const r = await sendCrowdpoolLetter(deps, { ...base(c), scope: `open-${c.id}`, details: { event: "offers-open", emailKey: crypto.createHash("sha256").update(who.emailKey).digest("hex").slice(0, 40) }, to: { email: who.emailKey, name: null, userId: who.userId }, link: `${root()}/crowdpool/${encodeURIComponent(c.slug)}` });
+        if (r.status !== "failed" && r.status !== "skipped") await markInterestTold(deps.pool, who.id);
+      }
+    }
+  };
 }

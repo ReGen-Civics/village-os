@@ -95,6 +95,15 @@ export async function campaignRate(conn: PoolConnection, campaignId: string): Pr
   return { currency: r?.currency == null ? "" : String(r.currency), tokensPerUnit: r?.tokens_per_unit == null ? null : Number(r.tokens_per_unit) };
 }
 
+// ── Who a letter goes to (crowdpoolMail.ts) ─────────────────────────────────
+
+/** An offer maker's account address and name, for a letter about their own offer. Null when there is no such account. */
+export async function crowdpoolMakerAccount(db: Db, userId: string): Promise<{ email: string; name: string | null } | null> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT email, name FROM users WHERE id = ? LIMIT 1", [userId]);
+  const r = rows[0];
+  return r && r.email ? { email: String(r.email), name: r.name == null ? null : String(r.name) } : null;
+}
+
 // ── The jobs (crowdpoolJobs.ts) ─────────────────────────────────────────────
 
 /** A person's address: their account's, else the address their offer was made with. */

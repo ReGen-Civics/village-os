@@ -6,11 +6,17 @@
  * it already holds answers `duplicate` and sends nothing (server/lib/comms/postOffice.ts, `ledgerKey` and the
  * unique index on `comms_messages`). Everything else about the post office is its own suite's.
  */
-import { describe, expect, it } from "vitest";
+import mysql from "mysql2/promise";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
+import { DEFAULT_PUBLIC_TALLIES, addInterest, insertCampaign } from "../repos/crowdpool";
+import { insertOffer, moveOffer, type OfferBody } from "../repos/crowdpoolOffers";
+import { defaultCampaignSettings } from "../../shared/crowdpool";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import {
   CROWDPOOL_LETTERS,
   DEFAULT_CROWDPOOL_DISCLAIMER,
+  crowdpoolLetterListener,
   crowdpoolLetter,
   crowdpoolMailKey,
   sendCrowdpoolLetter,
@@ -176,5 +182,95 @@ describe("what a letter says", () => {
 
   it("says place, never seat, in every letter (constitution III.1)", () => {
     for (const d of EVERY) expect(crowdpoolLetter(base(d)).text.toLowerCase(), d.event).not.toMatch(/\bseats?\b/);
+  });
+});
+
+// ── The listener on ENGINE's acts, against ENGINE's real tables ─────────────
+
+const configured = testDbConfigured();
+let db: TestDb | undefined;
+let pool: mysql.Pool;
+const q = (sql: string, args: unknown[] = []) => pool.query(sql, args); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+
+const body = (userId: string | null): OfferBody => ({
+  seatKind: "person",
+  holders: [{ ref: "h1", userId, name: null }],
+  place: { kind: "seat" },
+  parts: [{ id: "p1", kind: "role", roleId: "role-a", holderRef: "h1", commitmentPct: 50, years: 2, band: { amount: 1000, currency: "USD", per: "month" }, commitmentMin: null }],
+});
+
+describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
+  let campaignId = "";
+  const po = fakePostOffice();
+  let listen: ReturnType<typeof crowdpoolLetterListener>;
+
+  beforeAll(async () => {
+    db = await provisionTestDb();
+    pool = testPool(db, { connectionLimit: 10 }); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES ('ml-u', 'Mel Member', 'mel@examples.invalid', 'x')");
+    const { categories: _c, lots: _l, ...settings } = { ...defaultCampaignSettings(), mode: "seats" as const, currency: "USD", valuePerSeatMinor: 100_000, targets: { valueMinor: null, cashMinor: 0, seats: 10 }, confirmWindowDays: 14 };
+    campaignId = await insertCampaign(pool, {
+      slug: "letters", title: "Founding", summary: null, status: "open", shared: false, disclaimer: "Co-founders only here.", investorUrl: "https://village.example/invest", answerWithinDays: null,
+      publicTallies: DEFAULT_PUBLIC_TALLIES, lotAssignment: "first-come", assignmentCriteria: null, tokenDecimals: 0, settings, tokensPerUnit: 1,
+    }, null);
+    listen = crowdpoolLetterListener({ pool, postEmail: po.postEmail, villageName: () => "Test Village", timeZone: () => "UTC", origin: () => "https://village.example/" });
+  });
+
+  afterAll(async () => {
+    await pool?.end();
+    await db?.drop();
+  });
+
+  it("a receipt with the private status link to the member's own address, once however often the act is told", async () => {
+    const id = await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: "typed@examples.invalid", body: body("ml-u") });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'submitted' WHERE `id` = ?", [id]);
+    await listen({ kind: "offer-submitted", campaignId, offerId: id, statusToken: "tok123" });
+    await listen({ kind: "offer-submitted", campaignId, offerId: id, statusToken: "tok123" });
+    const mine = po.sent.filter((e) => e.idempotencyKey === `cp:${id}:receipt`);
+    expect(mine).toHaveLength(1);
+    expect(mine[0].to.email).toBe("mel@examples.invalid");
+    expect(mine[0].text).toContain("https://village.example/crowdpool/status/tok123");
+    expect(mine[0].text).toContain("until it is shortlisted");
+    expect(mine[0].text).toContain("Co-founders only here.");
+  });
+
+  it("writes to the address the offer was made with when there is no account, and tells nobody about an act the offer has moved past", async () => {
+    const id = await insertOffer(pool, { campaignId, userId: null, emailKey: "guest@examples.invalid", body: body(null) });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'submitted' WHERE `id` = ?", [id]);
+    expect(await moveOffer(pool, id, "submitted", "waitlisted", { reason: "The places are full.", waitlistPosition: 2 })).toBe(true);
+    await listen({ kind: "offer-moved", campaignId, offerId: id, from: "submitted", to: "waitlisted" });
+    const w = po.sent.find((e) => e.idempotencyKey === `cp:${id}:waitlisted`);
+    expect(w?.to.email).toBe("guest@examples.invalid");
+    expect(w?.text).toContain("number 2 in line");
+    expect(w?.text).toContain("The places are full.");
+    // The steward moved it on before the listener ran: no shortlist letter for a state it is no longer in.
+    await listen({ kind: "offer-moved", campaignId, offerId: id, from: "waitlisted", to: "shortlisted" });
+    expect(po.sent.some((e) => e.idempotencyKey === `cp:${id}:shortlisted`)).toBe(false);
+    // An act naming another campaign's offer sends nothing.
+    await listen({ kind: "offer-moved", campaignId: "someone-else", offerId: id, from: "submitted", to: "waitlisted" });
+    expect(po.sent.filter((e) => e.idempotencyKey === `cp:${id}:waitlisted`)).toHaveLength(1);
+  });
+
+  it("an acceptance names the confirm-by moment from the offer's own accepted time and the campaign's window", async () => {
+    const id = await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: null, body: body("ml-u") });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'shortlisted' WHERE `id` = ?", [id]);
+    expect(await moveOffer(pool, id, "shortlisted", "accepted", { acceptedAt: new Date("2027-03-01T12:00:00Z") })).toBe(true);
+    await listen({ kind: "offers-accepted", campaignId, offerIds: [id] });
+    const a = po.sent.find((e) => e.idempotencyKey === `cp:${id}:accepted`);
+    // The joiner between day and time differs across ICU versions ("," or "at"), so the parts are checked apart.
+    expect(a?.text).toContain("Please confirm by 15 March 2027");
+    expect(a?.text).toContain("12:00 (UTC).");
+  });
+
+  it("tells the interest list once offers open, and marks each address told", async () => {
+    await addInterest(pool, { campaignId, emailKey: "early@examples.invalid", userId: null, categoryId: null });
+    await listen({ kind: "campaign-opened", campaignId });
+    await listen({ kind: "campaign-opened", campaignId });
+    const opened = po.sent.filter((e) => e.origin === "crowdpool.offers-open");
+    expect(opened).toHaveLength(1);
+    expect(opened[0].to.email).toBe("early@examples.invalid");
+    expect(opened[0].text).toContain("https://village.example/crowdpool/letters");
+    const [[r]] = (await q("SELECT `notified_at` FROM `crowdpool_interest` WHERE `email_key` = 'early@examples.invalid'")) as any;
+    expect(r.notified_at).not.toBeNull();
   });
 });
