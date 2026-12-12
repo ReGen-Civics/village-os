@@ -6,8 +6,10 @@
  * village's own page (`joinUrl`). The hub never records a village's offers. The human contract for the hub's
  * side is share-contract.md in the crowdpool program folder.
  *
- * PRIVACY BY CONSTRUCTION. The document's type has no field that could hold one person's amount. Totals obey the
- * public floor (`publicTally`, tally.ts). A person's name appears only when that person ticked to show it (R15),
+ * PRIVACY BY CONSTRUCTION. The document's type has no field that could hold one person's amount. It carries only
+ * the tallies the village made public (R29 item 7: offered and confirmed by default; shortlisted and delivered
+ * read null unless made public), and totals obey the public floor (`publicTally`, tally.ts). Draft lots never
+ * appear (R23). A person's name appears only when that person ticked to show it (R15),
  * only once their offer is confirmed, never beside a role, a lot, a part or an amount, and in name order so the
  * list carries no rank. Needs of kind `cash` never appear: cash shows only as the floored tier totals and the cash
  * still needed per open place, which are worked from the target alone below the floor.
@@ -25,8 +27,8 @@
  */
 import { canonicalJson } from "../canonicalJson";
 import { CAMPAIGN_MODES, CROWDPOOL_CONTRACT_VERSION, HUB_RESOURCE, PART_KINDS, SEAT_KINDS, type CampaignMode, type CampaignNeed, type CampaignSettings, type PartKind, type SeatKind } from "./model";
-import { floorOf, publicCashPerOpenPlace, publicTally, type NeedFill, type PublicTally, type Tally } from "./tally";
-import { effectiveTargets, lotMinimumMinor } from "./value";
+import { floorOf, isPublicTally, publicCashPerOpenPlace, publicTally, type NeedFill, type PublicTally, type Tally } from "./tally";
+import { effectiveTargets, liveLots, lotMinimumMinor } from "./value";
 
 /** The document's own version. The hub reads it and refuses a version it does not know. */
 export const SHARE_DOC_VERSION = 1 as const;
@@ -50,9 +52,11 @@ export interface ShareNeed {
   hubResource: string | null;
   label: string;
   wanted: number;
-  shortlisted: number;
-  confirmed: number;
-  delivered: number;
+  /** Null for a tally the village keeps in admin. */
+  offered: number | null;
+  shortlisted: number | null;
+  confirmed: number | null;
+  delivered: number | null;
 }
 
 export interface ShareCategory {
@@ -60,8 +64,10 @@ export interface ShareCategory {
   label: string;
   minimumMinor: number;
   lots: number;
-  shortlisted: number;
-  confirmed: number;
+  /** Places taken per tally; null for a tally the village keeps in admin. */
+  offered: number | null;
+  shortlisted: number | null;
+  confirmed: number | null;
 }
 
 export interface ShareLot {
@@ -69,7 +75,7 @@ export interface ShareLot {
   label: string;
   categoryId: string;
   minimumMinor: number;
-  /** The furthest tier an offer holding this lot has reached, or null while it is open. */
+  /** The furthest PUBLIC tier an offer holding this lot has reached, or null while it is open or held privately. */
   taken: "shortlisted" | "confirmed" | null;
   /** While open: its share of the cash still needed (C6). Null once taken. */
   cashShareMinor: number | null;
@@ -87,12 +93,13 @@ export interface ShareDocShared {
   targets: { valueMinor: number; cashMinor: number; places: number };
   tally: PublicTally;
   /** By seats: one figure per open seat. By lots: read each open lot's `cashShareMinor`. */
-  cashPerOpenPlace: { perSeatMinor: number | null; openPlaces: number; basis: "shortlisted" | "confirmed" };
+  /** `basis` is the public tally the figures were read against, or null when worked from the cash target alone. */
+  cashPerOpenPlace: { perSeatMinor: number | null; openPlaces: number; basis: "shortlisted" | "confirmed" | null };
   /** By lots: the categories and every lot. Empty by seats. */
   categories: ShareCategory[];
   lots: ShareLot[];
   needs: ShareNeed[];
-  cofounders: { confirmed: number; named: Array<{ displayName: string; seatKind: SeatKind }> };
+  cofounders: { confirmed: number | null; named: Array<{ displayName: string; seatKind: SeatKind }> };
   disclaimer: { text: string; investorUrl: string | null };
   joinUrl: string;
   generatedAt: string;
@@ -153,7 +160,8 @@ export function buildShareDoc(input: ShareInput): ShareDocShared {
     .filter((n) => n.kind !== "cash")
     .map((n) => {
       const f = fillById.get(n.id);
-      return { id: n.id, kind: n.kind, hubResource: HUB_RESOURCE[n.kind], label: n.label, wanted: n.wanted, shortlisted: f?.shortlisted ?? 0, confirmed: f?.confirmed ?? 0, delivered: f?.delivered ?? 0 };
+      const show = (tier: "offered" | "shortlisted" | "confirmed" | "delivered") => (isPublicTally(s, tier) ? (f?.[tier] ?? 0) : null);
+      return { id: n.id, kind: n.kind, hubResource: HUB_RESOURCE[n.kind], label: n.label, wanted: n.wanted, offered: show("offered"), shortlisted: show("shortlisted"), confirmed: show("confirmed"), delivered: show("delivered") };
     });
   const named = input.cofounders
     .filter((c) => c.showName === true && c.confirmed === true)
@@ -161,12 +169,14 @@ export function buildShareDoc(input: ShareInput): ShareDocShared {
     .filter((c): c is { displayName: string; seatKind: SeatKind } => c.displayName !== null)
     .sort((a, b) => a.displayName.localeCompare(b.displayName, "en"));
   const cash = publicCashPerOpenPlace(s, input.tally);
+  const basisShown = isPublicTally(s, s.publicBasis) ? s.publicBasis : isPublicTally(s, "confirmed") ? "confirmed" : null;
+  const cashBasis = basisShown !== null && input.tally[basisShown].offers >= floorOf(s) ? basisShown : null;
   const shareByLot = new Map(cash.perLot.map((l) => [l.lotId, l.shareMinor]));
-  const confirmedLots = new Set(input.tally.takenLots.confirmed);
-  const shortlistedLots = new Set(input.tally.takenLots.shortlisted);
+  const confirmedLots = new Set(isPublicTally(s, "confirmed") ? input.tally.takenLots.confirmed : []);
+  const shortlistedLots = new Set(isPublicTally(s, "shortlisted") ? input.tally.takenLots.shortlisted : []);
   const byLots = s.mode === "lots";
   const lots: ShareLot[] = byLots
-    ? s.lots.map((l) => {
+    ? liveLots(s).map((l) => {
         const taken = confirmedLots.has(l.id) ? "confirmed" : shortlistedLots.has(l.id) ? "shortlisted" : null;
         return { id: l.id, label: l.label, categoryId: l.categoryId, minimumMinor: lotMinimumMinor(l, s.categories) ?? 0, taken, cashShareMinor: shareByLot.get(l.id) ?? null };
       })
@@ -176,9 +186,10 @@ export function buildShareDoc(input: ShareInput): ShareDocShared {
         id: c.id,
         label: c.label,
         minimumMinor: c.minimumMinor,
-        lots: s.lots.filter((l) => l.categoryId === c.id).length,
-        shortlisted: input.tally.shortlisted.placesByCategory[c.id] ?? 0,
-        confirmed: input.tally.confirmed.placesByCategory[c.id] ?? 0,
+        lots: liveLots(s).filter((l) => l.categoryId === c.id).length,
+        offered: isPublicTally(s, "offered") ? (input.tally.offered.placesByCategory[c.id] ?? 0) : null,
+        shortlisted: isPublicTally(s, "shortlisted") ? (input.tally.shortlisted.placesByCategory[c.id] ?? 0) : null,
+        confirmed: isPublicTally(s, "confirmed") ? (input.tally.confirmed.placesByCategory[c.id] ?? 0) : null,
       }))
     : [];
   const targets = effectiveTargets(s);
@@ -193,11 +204,11 @@ export function buildShareDoc(input: ShareInput): ShareDocShared {
     terms: { valuePerSeatMinor: byLots ? null : s.valuePerSeatMinor, minCashPerPlaceMinor: s.minCashPerPlaceMinor, maxYears: s.maxYears, roleRequired: true },
     targets: { valueMinor: targets.valueMinor, cashMinor: targets.cashMinor, places: targets.places },
     tally: publicTally(input.tally, s),
-    cashPerOpenPlace: { perSeatMinor: cash.perSeatMinor, openPlaces: cash.openPlaces, basis: s.publicBasis },
+    cashPerOpenPlace: { perSeatMinor: cash.perSeatMinor, openPlaces: cash.openPlaces, basis: cashBasis },
     categories,
     lots,
     needs,
-    cofounders: { confirmed: input.tally.confirmed.offers, named },
+    cofounders: { confirmed: isPublicTally(s, "confirmed") ? input.tally.confirmed.offers : null, named },
     disclaimer: { text: input.disclaimer.text.trim().slice(0, DISCLAIMER_MAX), investorUrl: input.disclaimer.investorUrl },
     joinUrl: joinUrlFor(input.village.origin, input.campaign.slug),
     generatedAt: input.generatedAt,
@@ -266,9 +277,11 @@ export function readShareDoc(raw: unknown): { ok: true; doc: ShareDoc } | { ok: 
     if (n.kind === "cash") return { ok: false, problem: "CASH_NEED_PRESENT" };
   }
   const floor = floorOf({ publicFloor: Number(d.tally.floor) });
-  for (const key of ["shortlisted", "confirmed", "delivered"] as const) {
+  for (const key of ["offered", "shortlisted", "confirmed", "delivered"] as const) {
+    if (!(key in d.tally)) return { ok: false, problem: "MISSING_FIELD" };
     const t = d.tally[key];
-    if (!t || typeof t.offers !== "number") return { ok: false, problem: "MISSING_FIELD" };
+    if (t === null) continue;
+    if (typeof t !== "object" || typeof t.offers !== "number") return { ok: false, problem: "MISSING_FIELD" };
     if (t.offers < floor && (t.valueMinor !== null || t.cashMinor !== null)) return { ok: false, problem: "TOTAL_BELOW_FLOOR" };
   }
   return { ok: true, doc: d as ShareDocShared };

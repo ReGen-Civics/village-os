@@ -56,11 +56,14 @@ export function canMove(from: OfferState, to: OfferState, mover: Mover, reason?:
 }
 
 /**
- * THE TIERS the tally counts (C6): each holds the offers that reached it and have not ended. They nest
- * (confirmed offers were shortlisted), which is why the three numbers are shown apart and NEVER SUMMED.
+ * THE TIERS the tally counts (R29 item 7, superseding C6): each holds the offers that reached it and have not ended.
+ * They nest (confirmed offers were shortlisted, shortlisted ones were offered), which is why the numbers are shown
+ * apart and NEVER SUMMED.
  * Delivered is not a tier of states: it is the sum of delivery records, whatever state the offer is in now.
  */
 export const TIER_STATES = {
+  /** Every offer sent and not ended (R29 item 7), the waitlist included. */
+  offered: ["submitted", "shortlisted", "waitlisted", "accepted", "confirmed", "delivering", "complete"],
   shortlisted: ["shortlisted", "accepted", "confirmed", "delivering", "complete"],
   confirmed: ["confirmed", "delivering", "complete"],
 } as const satisfies Record<string, readonly OfferState[]>;
@@ -108,10 +111,11 @@ export type ReconfirmChange = (typeof RECONFIRM_CHANGES)[number];
 
 /**
  * Where one scheduled delivery of a part stands. The person may say it is delivered; a steward (or the team that
- * received it) confirms it, and only a confirmed delivery issues anything. Behind starts a conversation and
+ * received it) confirms it, and only a confirmed delivery issues anything; one whose units wait on a hold reads
+ * `held` (R35). Behind starts a conversation and
  * changes nothing else: no seat, token or lot moves because of it.
  */
-export type DeliveryState = "upcoming" | "due" | "behind" | "delivered" | "confirmed" | "paused";
+export type DeliveryState = "upcoming" | "due" | "behind" | "delivered" | "confirmed" | "held" | "paused";
 
 export interface DeliveryFacts {
   /** YYYY-MM-DD the delivery falls due, in the village's zone. */
@@ -119,6 +123,8 @@ export interface DeliveryFacts {
   saidDelivered: boolean;
   confirmed: boolean;
   paused: boolean;
+  /** Confirmed, and its units wait on a hold (R35: the village's legal switch for cash is off). */
+  issueHeld?: boolean;
 }
 
 /** Whole days from one calendar day to another (UTC arithmetic on the dates alone). */
@@ -127,11 +133,29 @@ export function daysBetween(fromDay: string, toDay: string): number {
 }
 
 export function deliveryState(d: DeliveryFacts, today: string, behindAfterDays: number | null): DeliveryState {
-  if (d.confirmed) return "confirmed";
+  if (d.confirmed) return d.issueHeld === true ? "held" : "confirmed";
   if (d.saidDelivered) return "delivered";
   if (d.paused) return "paused";
   const late = daysBetween(d.dueOn, today);
   if (late < 0) return "upcoming";
   if (behindAfterDays !== null && Number.isFinite(behindAfterDays) && behindAfterDays >= 0 && late > behindAfterDays) return "behind";
   return "due";
+}
+
+export type OpenVerdict = { ok: true } | { ok: false; code: "APPROVALS_MISSING" | "CAMPAIGN_CLOSED" };
+
+/** The plain words for each, which the client also says in the reader's language. */
+export const OPEN_REFUSAL_WORDS: Record<"APPROVALS_MISSING" | "CAMPAIGN_CLOSED", string> = {
+  APPROVALS_MISSING: "Offers open once the village has recorded that its approvals are in place.",
+  CAMPAIGN_CLOSED: "This campaign has closed to new offers.",
+};
+
+/**
+ * Whether the campaign takes offers on `today`: only once its approvals are recorded (R33), and through its
+ * close date or its one extension (clarify Q22).
+ */
+export function offersOpen(settings: { approvals: unknown; closesOn: string | null; extendedTo: string | null }, today: string): OpenVerdict {
+  if (!settings.approvals) return { ok: false, code: "APPROVALS_MISSING" };
+  if (!takesOffersOn(settings, today)) return { ok: false, code: "CAMPAIGN_CLOSED" };
+  return { ok: true };
 }

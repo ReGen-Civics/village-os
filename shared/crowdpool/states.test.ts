@@ -2,7 +2,7 @@
  * The offer's states and who may move it. Controls in tasks.md (SPEC-C13, C14).
  */
 import { describe, expect, it } from "vitest";
-import { ENDINGS, MOVES, RECONFIRM_CHANGES, canEditCore, canMove, confirmBy, daysBetween, deliveryState, inTier, lapseDue, takesOffersOn } from "./states";
+import { ENDINGS, MOVES, OPEN_REFUSAL_WORDS, RECONFIRM_CHANGES, canEditCore, canMove, confirmBy, daysBetween, deliveryState, inTier, lapseDue, offersOpen, takesOffersOn } from "./states";
 import { OFFER_STATES } from "./model";
 
 describe("who may move an offer [SPEC-C13]", () => {
@@ -103,5 +103,30 @@ describe("delivery over years (research REC-34, REC-35) [SPEC-C26]", () => {
     expect(deliveryState({ ...due, saidDelivered: true }, "2030-01-01", 30)).toBe("delivered");
     expect(deliveryState({ ...due, saidDelivered: true, confirmed: true }, "2030-01-01", 30)).toBe("confirmed");
     expect(deliveryState({ ...due, paused: true }, "2030-01-01", 30)).toBe("paused");
+  });
+});
+
+describe("offers open only with approvals, until the close (R33, Q22) [SPEC-C44]", () => {
+  const approvals = { recordedBy: "s1", recordedAt: "2027-01-01T00:00:00.000Z", note: "counsel" };
+
+  it("refuses with no approvals, whatever the date", () => {
+    expect(offersOpen({ approvals: null, closesOn: null, extendedTo: null }, "2027-01-01")).toEqual({ ok: false, code: "APPROVALS_MISSING" });
+  });
+
+  it("opens with approvals, and closes after the close day", () => {
+    expect(offersOpen({ approvals, closesOn: "2027-06-30", extendedTo: null }, "2027-06-30")).toEqual({ ok: true });
+    expect(offersOpen({ approvals, closesOn: "2027-06-30", extendedTo: null }, "2027-07-01")).toEqual({ ok: false, code: "CAMPAIGN_CLOSED" });
+  });
+
+  it("each refusal has its words", () => {
+    for (const code of ["APPROVALS_MISSING", "CAMPAIGN_CLOSED"] as const) expect(OPEN_REFUSAL_WORDS[code].length).toBeGreaterThan(10);
+  });
+});
+
+describe("a confirmed delivery held by the legal switch reads held (R35) [SPEC-C50]", () => {
+  it("held while its units wait, confirmed once they issue", () => {
+    const d = { dueOn: "2027-03-01", saidDelivered: true, confirmed: true, paused: false };
+    expect(deliveryState({ ...d, issueHeld: true }, "2027-03-02", 30)).toBe("held");
+    expect(deliveryState(d, "2027-03-02", 30)).toBe("confirmed");
   });
 });
