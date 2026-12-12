@@ -1,0 +1,72 @@
+/**
+ * Lots from the masterplan (R23): the pinned CSV and the one validator both doors use. Controls SPEC-C39, C40.
+ */
+import { describe, expect, it } from "vitest";
+import { amountToMinor, parseLotCsv, slugOf, splitCsv, validateLotRows } from "./lots";
+
+const CSV = [
+  "Lot,Category,Category_Minimum,Lot_Minimum,Place_Ref",
+  "A1,Category A,50000,,",
+  '"A2, by the stream",Category A,50000.00,60000,place-a2',
+  "B1,Category B,120000,,",
+].join("\r\n");
+
+describe("the pinned CSV [SPEC-C39]", () => {
+  it("reads categories and lots, every lot a draft until a steward confirms it", () => {
+    const r = parseLotCsv(`﻿${CSV}\r\n`, "EUR");
+    expect(r.problems).toEqual([]);
+    expect(r.categories).toEqual([
+      { id: "category-a", label: "Category A", minimumMinor: 5_000_000 },
+      { id: "category-b", label: "Category B", minimumMinor: 12_000_000 },
+    ]);
+    expect(r.lots[1]).toEqual({ id: "a2-by-the-stream", label: "A2, by the stream", categoryId: "category-a", minimumMinor: 6_000_000, placeRef: "place-a2", source: "csv", confirmed: false });
+    expect(r.lots.every((l) => l.confirmed === false)).toBe(true);
+  });
+
+  it("names a missing required column and imports nothing", () => {
+    expect(parseLotCsv("lot,category\nA1,Category A", "EUR")).toEqual({ categories: [], lots: [], problems: [{ line: 1, code: "MISSING_COLUMN", column: "category_minimum" }] });
+  });
+
+  it("refuses a thousands separator, a category whose minimum differs, and a lot named twice, by line", () => {
+    const bad = ["lot,category,category_minimum", 'A1,Cat,"50,000"', "A2,Cat,50000", "B1,Cat,60000", "A2,Cat,50000"].join("\n");
+    expect(parseLotCsv(bad, "EUR").problems).toEqual([
+      { line: 2, code: "BAD_AMOUNT", column: "category_minimum" },
+      { line: 4, code: "CATEGORY_MINIMUM_DIFFERS", column: "category_minimum" },
+      { line: 5, code: "DUPLICATE_LOT", column: "lot" },
+    ]);
+  });
+
+  it("an empty file imports nothing", () => {
+    expect(parseLotCsv("", "EUR").problems).toEqual([{ line: 1, code: "EMPTY_FILE" }]);
+    expect(parseLotCsv("lot,category,category_minimum\n", "EUR").problems).toEqual([{ line: 2, code: "EMPTY_FILE" }]);
+  });
+});
+
+describe("the agent-draft door goes through the same validator [SPEC-C40]", () => {
+  it("marks its lots as drafted by the agent, unconfirmed", () => {
+    const r = validateLotRows([{ lot: "R1", category: "Ridge", categoryMinimum: "250000" }], "EUR", "agent-draft");
+    expect(r.lots).toEqual([{ id: "r1", label: "R1", categoryId: "ridge", minimumMinor: null, placeRef: null, source: "agent-draft", confirmed: false }]);
+    expect(r.categories).toEqual([{ id: "ridge", label: "Ridge", minimumMinor: 25_000_000 }]);
+  });
+
+  it("refuses a row with no lot or no category", () => {
+    expect(validateLotRows([{ lot: " ", category: "Ridge", categoryMinimum: "1" }], "EUR", "agent-draft").problems).toEqual([{ line: 1, code: "MISSING_LOT", column: "lot" }]);
+    expect(validateLotRows([{ lot: "R1", category: "", categoryMinimum: "1" }], "EUR", "agent-draft").problems).toEqual([{ line: 1, code: "MISSING_CATEGORY", column: "category" }]);
+  });
+});
+
+describe("the pieces", () => {
+  it("amounts are whole units with at most the currency's decimals, never zero", () => {
+    expect(amountToMinor("200000", "EUR")).toBe(20_000_000);
+    expect(amountToMinor("200000.5", "EUR")).toBe(20_000_050);
+    expect(amountToMinor("200000.555", "EUR")).toBeNull();
+    expect(amountToMinor("0", "EUR")).toBeNull();
+    expect(amountToMinor("1.5", "JPY")).toBeNull();
+    expect(amountToMinor("15", "JPY")).toBe(15);
+  });
+
+  it("splits quoted fields and doubled quotes", () => {
+    expect(splitCsv('a,"b ""c"", d"\nx,y')).toEqual([["a", 'b "c", d'], ["x", "y"]]);
+    expect(slugOf("Océano Vista 3")).toBe("oceano-vista-3");
+  });
+});

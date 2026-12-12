@@ -2,7 +2,7 @@
  * Tokens on delivery, by route. Controls in tasks.md (SPEC-C21, C22).
  */
 import { describe, expect, it } from "vitest";
-import { DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, INVESTED_EQUITY_TOKEN, deliveryKey, engineMayPost, leaseUnitsForLot, routeFor, tokenUnitsFor } from "./tokens";
+import { AMORA_LEDGER_TOKENS, DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, INVESTED_EQUITY_TOKEN, availableHeldUnits, deliveryKey, displayedAmoraUnits, engineMayPost, freeUnits, leaseUnitsForLot, lockAllows, lockedUnits, routeFor, tokenUnitsFor } from "./tokens";
 import { EARNED_EQUITY } from "../../server/lib/economy";
 import { voiceSourceKind } from "../voiceFromMoney";
 import { PART_KINDS } from "./model";
@@ -20,11 +20,11 @@ describe("which token, by which route (C8 as corrected) [SPEC-C21]", () => {
   });
 
   it("a role earns Earned Equity through the role system's own pay", () => {
-    expect(routeFor("role", ctx)).toEqual({ kind: "role", token: "earned-equity", via: "role-pay", holds: [] });
+    expect(routeFor("role", ctx)).toEqual({ kind: "role", token: "amora", ledgerToken: "earned-equity", source: "earned-work", via: "role-pay", holds: [] });
   });
 
   it("cash routes to invested equity through money_in, held by the legal ruling (R5) and by money_in being unbuilt", () => {
-    expect(routeFor("cash", ctx)).toEqual({ kind: "cash", token: "invested-equity", via: "money_in", earmark: "campaign:camp-1", holds: ["legal-ruling", "money-in-unbuilt"] });
+    expect(routeFor("cash", ctx)).toEqual({ kind: "cash", token: "amora", ledgerToken: "invested-equity", source: "invested", via: "money_in", earmark: "campaign:camp-1", holds: ["legal-ruling", "money-in-unbuilt"] });
     expect(routeFor("cash", { ...ctx, cashTokensOn: true, moneyInBuilt: true })).toMatchObject({ holds: [] });
   });
 
@@ -32,6 +32,9 @@ describe("which token, by which route (C8 as corrected) [SPEC-C21]", () => {
     for (const kind of ["equipment", "land", "materials"] as const) {
       expect(routeFor(kind, ctx)).toEqual({
         kind: "goods",
+        token: "amora",
+        ledgerToken: "invested-equity",
+        source: "invested",
         route: { token: "invested-equity", via: "money_in", channel: "other", earmark: "campaign:camp-1", equity: true, voice: true },
         holds: ["money-in-unbuilt"],
       });
@@ -41,7 +44,7 @@ describe("which token, by which route (C8 as corrected) [SPEC-C21]", () => {
 
   it("knowledge, connections and other help earn Earned Equity on a confirmed delivery", () => {
     for (const kind of ["knowledge", "connections", "other"] as const) {
-      expect(routeFor(kind, ctx)).toEqual({ kind: "work", token: "earned-equity", via: "crowdpool-delivery", holds: [] });
+      expect(routeFor(kind, ctx)).toEqual({ kind: "work", token: "amora", ledgerToken: "earned-equity", source: "earned-delivery", via: "crowdpool-delivery", holds: [] });
     }
   });
 
@@ -86,5 +89,42 @@ describe("the delivery key", () => {
   it("refuses ids with colons, and a key past the ledger's limit", () => {
     expect(() => deliveryKey("o:1", "p1", "d1")).toThrow();
     expect(() => deliveryKey("o".repeat(100), "p".repeat(100), "d1")).toThrow();
+  });
+});
+
+describe("one Amora as members see it (R18) [SPEC-C36]", () => {
+  it("adds the Amora ledger tokens into one balance, and nothing else", () => {
+    expect(AMORA_LEDGER_TOKENS).toEqual(["earned-equity", "invested-equity"]);
+    expect(displayedAmoraUnits([
+      { slug: "earned-equity", units: 1_50, decimals: 2 },
+      { slug: "invested-equity", units: 2_25, decimals: 2 },
+      { slug: "credits", units: 9_99, decimals: 2 },
+    ])).toEqual({ units: 3_75, decimals: 2 });
+  });
+
+  it("never adds two scales", () => {
+    expect(displayedAmoraUnits([{ slug: "earned-equity", units: 1, decimals: 2 }, { slug: "invested-equity", units: 1, decimals: 0 }])).toBeNull();
+  });
+});
+
+describe("a lease locks its units (R19) [SPEC-C37]", () => {
+  const leases = [{ lotId: "a1", units: 50_000, holds: true }, { lotId: "old", units: 10_000, holds: false }];
+
+  it("locks the units of every lease that holds, and none of an ended one", () => {
+    expect(lockedUnits(leases, 2)).toBe(50_000_00);
+    expect(freeUnits(60_000_00, leases, 2)).toBe(10_000_00);
+    expect(freeUnits(40_000_00, leases, 2)).toBe(0);
+  });
+
+  it("refuses a claim, redemption, send or exit sweep that reaches into the lock, with a vote path", () => {
+    for (const action of ["claim-to-hypha", "redeem", "send", "exit-sweep"] as const) {
+      expect(lockAllows(action, 10_000_00, 60_000_00, leases, 2)).toEqual({ ok: true });
+      expect(lockAllows(action, 10_000_01, 60_000_00, leases, 2)).toMatchObject({ ok: false, code: "UNITS_LOCKED_BY_LEASE", freeMinor: 10_000_00 });
+    }
+  });
+
+  it("Amora counted toward a new offer is what is free, less what another offer already counts (R25)", () => {
+    expect(availableHeldUnits(60_000_00, leases, 4_000_00, 2)).toBe(6_000_00);
+    expect(availableHeldUnits(60_000_00, leases, 20_000_00, 2)).toBe(0);
   });
 });

@@ -12,15 +12,16 @@
  *
  * WHAT AN OFFER MUST BRING.
  *   It takes a place (a lot or a seat): at least one role (R5), each role at least its card's minimum commitment
- *   for at least a year (R8), and at least the place's minimum in value and the minimum cash (R2, R9). A
+ *   for at least a year (R8), and at least the place's minimum in value (Amora already held counts, R25) and the
+ *   minimum cash (R2, R9). A
  *   household meets one place's minimum as a whole and needs one role in total (R9, clarify Q14).
  *   It takes no place (clarify Q15): no minimum and no role required, and still never cash alone.
- *   Every part delivers within the most years (default 3, R7).
+ *   Every part delivers within the most years (default 7, R20).
  *
  * Pure: no clock, no database.
  */
 import { CAMPAIGN_MODES, PART_KINDS, PREFERRED_LOTS_MAX, SEAT_KINDS, type CampaignSettings, type Offer, type RolePart, type ValueTable } from "./model";
-import { lotMinimumMinor, offerValue, partCounts, placeMinimumMinor, type UnpricedReason } from "./value";
+import { liveLots, lotMinimumMinor, offerValue, partCounts, placeMinimumMinor, type UnpricedReason } from "./value";
 
 export interface VotePath {
   /** `highest`: the village's highest-tier vote. `village`: an ordinary village vote. */
@@ -59,7 +60,7 @@ export const REFUSALS = {
   ROLE_TOO_SHORT: { tier: "village", subject: "crowdpool.min_role_years", where: ROOM },
   /** A role below its card's own minimum commitment (R8; drizzle 0385 `commitment_min`). */
   ROLE_BELOW_CARD_MINIMUM: { tier: "village", subject: "the role card's minimum commitment", where: "Admin, Roles, the role's card" },
-  /** A part that takes longer than the most years (R7). */
+  /** A part that takes longer than the most years (default 7, R20). */
   PART_TOO_LONG: { tier: "village", subject: "crowdpool.max_years", where: ROOM },
   /** The offer's value is under its place's minimum (R9, R10). */
   VALUE_BELOW_MINIMUM: { tier: "village", subject: "the place's minimum", where: LOTS },
@@ -91,6 +92,8 @@ export interface OfferCheck {
   investorDoor: boolean;
   valueMinor: number;
   cashMinor: number;
+  /** Amora already held, valued at the village's rate, counted toward the minimum alone (R25). */
+  heldMinor: number;
   /** The least value and cash this offer had to bring. */
   needValueMinor: number;
   needCashMinor: number;
@@ -121,7 +124,7 @@ export function settingsProblems(s: CampaignSettings): SettingsProblem[] {
     const lotIds = new Set(s.lots.map((l) => l.id));
     const lotBroken = (l: CampaignSettings["lots"][number]) =>
       !ids.has(l.categoryId) || (l.minimumMinor !== null && !wholePositive(l.minimumMinor)) || !wholePositive(lotMinimumMinor(l, s.categories));
-    if (s.lots.length === 0 || lotIds.size !== s.lots.length || s.lots.some(lotBroken)) out.push("lots");
+    if (liveLots(s).length === 0 || lotIds.size !== s.lots.length || s.lots.some(lotBroken)) out.push("lots");
   }
   if (!wholeOrZero(s.targets.cashMinor)) out.push("cashTarget");
   if (s.targets.valueMinor !== null && !wholePositive(s.targets.valueMinor)) out.push("valueTarget");
@@ -130,7 +133,7 @@ export function settingsProblems(s: CampaignSettings): SettingsProblem[] {
   return out;
 }
 
-export function checkOffer(offer: Pick<Offer, "seatKind" | "holders" | "place" | "parts">, settings: CampaignSettings, table: ValueTable): OfferCheck {
+export function checkOffer(offer: Pick<Offer, "seatKind" | "holders" | "place" | "parts" | "held">, settings: CampaignSettings, table: ValueTable): OfferCheck {
   const refusals: Refusal[] = [];
   const value = offerValue(offer, settings, table);
   const place = offer.place;
@@ -149,14 +152,15 @@ export function checkOffer(offer: Pick<Offer, "seatKind" | "holders" | "place" |
       refusals.push(refusal("TOO_MANY_PREFERENCES"));
     }
     const named = [...place.preferredLotIds, ...(place.assignedLotId ? [place.assignedLotId] : [])];
+    const lots = liveLots(settings);
     for (const id of named) {
-      const lot = settings.lots.find((l) => l.id === id);
+      const lot = lots.find((l) => l.id === id);
       if (!lot || lot.categoryId !== place.categoryId) refusals.push(refusal("UNKNOWN_LOT", { ref: id }));
     }
     for (const id of place.preferredLotIds) {
-      const lot = settings.lots.find((l) => l.id === id);
+      const lot = lots.find((l) => l.id === id);
       const min = lot ? lotMinimumMinor(lot, settings.categories) : null;
-      if (min !== null && value.valueMinor < min) preferredLotsOutOfReach.push(id);
+      if (min !== null && value.valueMinor + value.heldMinor < min) preferredLotsOutOfReach.push(id);
     }
   }
 
@@ -188,6 +192,9 @@ export function checkOffer(offer: Pick<Offer, "seatKind" | "holders" | "place" |
   else if (takesPlace && roles.length === 0 && counted.length > 0) refusals.push(refusal("NO_ROLE"));
   const holderRefs = new Set(offer.holders.map((h) => h.ref).filter((r) => typeof r === "string" && r.trim() !== ""));
   if (takesPlace && holderRefs.size === 0) refusals.push(refusal("NO_HOLDERS"));
+  for (const h of offer.held ?? []) {
+    if (!holderRefs.has(h.holderRef) || !Number.isSafeInteger(h.units) || h.units < 0) refusals.push(refusal("BAD_PART", { ref: h.holderRef }));
+  }
   for (const role of roles) {
     if (!holderRefs.has(role.holderRef)) refusals.push(refusal("ROLE_HOLDER_UNKNOWN", { partId: role.id, ref: role.holderRef }));
     if (Number.isFinite(role.years) && role.years > 0 && role.years < settings.minRoleYears) refusals.push(refusal("ROLE_TOO_SHORT", { partId: role.id }));
@@ -196,10 +203,12 @@ export function checkOffer(offer: Pick<Offer, "seatKind" | "holders" | "place" |
     }
   }
 
-  // The minimums: one place's, whoever offers (R9, R14), and none without a place (clarify Q15).
+  // The minimums: one place's, whoever offers (R9, R14), and none without a place (clarify Q15). Amora already
+  // held counts toward the value minimum (R25), never toward the cash minimum.
   const needValueMinor = placeMinimumMinor(place, settings) ?? 0;
   const needCashMinor = takesPlace ? Math.max(0, settings.minCashPerPlaceMinor) : 0;
-  if (value.valueMinor < needValueMinor) refusals.push(refusal("VALUE_BELOW_MINIMUM"));
+  const towardMinimum = value.valueMinor + value.heldMinor;
+  if (towardMinimum < needValueMinor) refusals.push(refusal("VALUE_BELOW_MINIMUM"));
   if (value.cashMinor < needCashMinor) refusals.push(refusal("CASH_BELOW_MINIMUM"));
 
   return {
@@ -210,9 +219,10 @@ export function checkOffer(offer: Pick<Offer, "seatKind" | "holders" | "place" |
     investorDoor: cashOnly,
     valueMinor: value.valueMinor,
     cashMinor: value.cashMinor,
+    heldMinor: value.heldMinor,
     needValueMinor,
     needCashMinor,
-    gapMinor: Math.max(0, needValueMinor - value.valueMinor),
+    gapMinor: Math.max(0, needValueMinor - towardMinimum),
     cashGapMinor: Math.max(0, needCashMinor - value.cashMinor),
   };
 }

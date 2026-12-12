@@ -35,9 +35,12 @@ describe("a campaign's settings [SPEC-C5]", () => {
     expect(settingsProblems(settings({ closesOn: null, extendedTo: "2027-06-01" }))).toContain("closeDate");
   });
 
-  it("the ruled defaults: 3 years (R7), minimum cash 0 (R2), one year least (R8), 14 days to confirm (R12)", () => {
+  it("the ruled defaults: 7 years (R20), minimum cash 0 (R2), one year least (R8), 14 days (R12), first come (R27), two public tallies (R29)", () => {
     const d = defaultCampaignSettings();
-    expect(d.maxYears).toBe(3);
+    expect(d.maxYears).toBe(7);
+    expect(d.lotAssignment).toBe("first-come");
+    expect(d.publicTallies).toEqual({ offered: true, shortlisted: false, confirmed: true, delivered: false });
+    expect(d.publicBasis).toBe("confirmed");
     expect(d.minCashPerPlaceMinor).toBe(0);
     expect(d.minRoleYears).toBe(1);
     expect(d.confirmWindowDays).toBe(14);
@@ -148,11 +151,18 @@ describe("lots (R9, R10, clarify Q13) [SPEC-C9]", () => {
     if (o.place.kind === "lot") o.place.preferredLotIds = ["a1", "a2", "a3"];
     expect(codes(checkOffer(o, lotSettings(), table()))).not.toContain("TOO_MANY_PREFERENCES");
     const four = lotSettings();
-    four.lots.push({ id: "a4", label: "A4", categoryId: "cat-a", minimumMinor: null, placeRef: null });
+    four.lots.push({ id: "a4", label: "A4", categoryId: "cat-a", minimumMinor: null, placeRef: null, source: "csv", confirmed: true });
     if (o.place.kind === "lot") o.place.preferredLotIds = ["a1", "a2", "a3", "a4"];
     expect(codes(checkOffer(o, four, table()))).toEqual(["TOO_MANY_PREFERENCES"]);
     if (o.place.kind === "lot") o.place.preferredLotIds = ["a1", "a1"];
     expect(codes(checkOffer(o, lotSettings(), table()))).toContain("TOO_MANY_PREFERENCES");
+  });
+
+  it("a draft lot takes no offer until a steward confirms it (R23) [SPEC-C32]", () => {
+    const s = lotSettings();
+    s.lots = s.lots.map((l) => (l.id === "a2" ? { ...l, confirmed: false } : l));
+    expect(codes(checkOffer(lotOffer([role({ commitmentPct: 100 })], "cat-a", "a2"), s, table()))).toContain("UNKNOWN_LOT");
+    expect(settingsProblems(lotSettings({ lots: lotSettings().lots.map((l) => ({ ...l, confirmed: false })) }))).toContain("lots");
   });
 
   it("refuses an unknown category, a lot outside the category, and a place of the wrong mode", () => {
@@ -230,5 +240,35 @@ describe("every refusal names a vote that can change it (constitution 0.4) [SPEC
 
   it("every refusal returned carries its vote path", () => {
     for (const r of checkOffer(offer([cash(1)]), defaultCampaignSettings(), table()).refusals) expect(r.votePath).toEqual(REFUSALS[r.code]);
+  });
+});
+
+describe("Amora already held counts toward the minimum (R25) [SPEC-C33]", () => {
+  // 3,000 a month at 30% for 5 years is 54,000; lot A3 asks 60,000.
+  const short = () => lotOffer([role({ commitmentPct: 30 })], "cat-a", "a3");
+  const rate = { tokensPerUnit: 1, tokenDecimals: 2 };
+
+  it("fills the gap at the village's rate", () => {
+    const o = { ...short(), held: [{ holderRef: "h1", units: 6_000_00 }] };
+    const c = checkOffer(o, lotSettings(), table(rate));
+    expect(c.refusals).toEqual([]);
+    expect(c.heldMinor).toBe(EUR(6_000));
+    expect(c.valueMinor).toBe(EUR(54_000));
+    expect(c.gapMinor).toBe(0);
+  });
+
+  it("counts nothing while the rate is blank (R13)", () => {
+    const o = { ...short(), held: [{ holderRef: "h1", units: 6_000_00 }] };
+    expect(codes(checkOffer(o, lotSettings(), table()))).toContain("VALUE_BELOW_MINIMUM");
+  });
+
+  it("never counts toward the cash minimum", () => {
+    const o = { ...offer([fullRole()]), held: [{ holderRef: "h1", units: 50_000_00 }] };
+    expect(codes(checkOffer(o, settings({ minCashPerPlaceMinor: EUR(1_000) }), table(rate)))).toContain("CASH_BELOW_MINIMUM");
+  });
+
+  it("refuses Amora held by someone not on the offer", () => {
+    const o = { ...short(), held: [{ holderRef: "stranger", units: 6_000_00 }] };
+    expect(checkOffer(o, lotSettings(), table(rate)).refusals.find((r) => r.code === "BAD_PART")?.ref).toBe("stranger");
   });
 });

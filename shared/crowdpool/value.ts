@@ -6,6 +6,8 @@
  *   2. the kind's own basis (`VALUE_BASIS`, model.ts): cash at face; a role from its card's band at the offered
  *      commitment over the offered years (R3, "setting the pay for roles");
  *   3. for an appraised kind, the offerer's stated value until a steward agrees one.
+ * Amora a holder already has counts toward the offer's MINIMUM only (R25; `heldMinor`), never toward its value in a
+ * tally: it is standing the person brings, and the campaign's totals count what is newly pooled.
  * A part that cannot be priced values at null and carries a reason. Totals count it as 0 and list it, so a
  * missing figure is visible and never a silent zero.
  *
@@ -96,6 +98,24 @@ export interface OfferValue {
   unagreed: string[];
   /** Add-ons still waiting for a steward's answer, or declined: counted toward nothing. */
   setAside: string[];
+  /**
+   * Amora already held, valued at the village's rate (R25), minor units. It counts toward the offer's minimum and
+   * nowhere else: never in `valueMinor`, so never in a tally. 0 when nothing is held or the rate is blank.
+   */
+  heldMinor: number;
+  /** True when Amora is held and the rate is blank, so it cannot be valued yet. */
+  heldUnpriced: boolean;
+}
+
+/**
+ * Held Amora in the campaign's minor units: units at the token's decimals, divided by the tokens per whole unit
+ * of currency, floored. Null when the rate is blank (R13): nothing is valued until the village writes it.
+ */
+export function heldValueMinor(units: number, currency: string, table: Pick<ValueTable, "tokensPerUnit" | "tokenDecimals">): number | null {
+  if (table.tokensPerUnit === null || !Number.isFinite(table.tokensPerUnit) || table.tokensPerUnit <= 0) return null;
+  if (!isWhole(units) || units === 0) return 0;
+  const whole = units / 10 ** table.tokenDecimals / table.tokensPerUnit;
+  return Math.floor(whole * 10 ** minorDigits(currency) + 1e-7);
 }
 
 /** Whether a part counts: every core part, and an add-on once a steward accepted it (research REC-18). */
@@ -103,8 +123,13 @@ export function partCounts(part: OfferPart): boolean {
   return part.addOn === undefined || part.addOn === "accepted";
 }
 
-export function offerValue(offer: Pick<Offer, "parts">, settings: Pick<CampaignSettings, "currency">, table: ValueTable): OfferValue {
-  const out: OfferValue = { valueMinor: 0, cashMinor: 0, deliveredMinor: 0, deliveredCashMinor: 0, unpriced: [], unagreed: [], setAside: [] };
+export function offerValue(offer: Pick<Offer, "parts" | "held">, settings: Pick<CampaignSettings, "currency">, table: ValueTable): OfferValue {
+  const out: OfferValue = { valueMinor: 0, cashMinor: 0, deliveredMinor: 0, deliveredCashMinor: 0, unpriced: [], unagreed: [], setAside: [], heldMinor: 0, heldUnpriced: false };
+  for (const h of offer.held ?? []) {
+    const v = heldValueMinor(h.units, settings.currency, table);
+    if (v === null) out.heldUnpriced = out.heldUnpriced || (isWhole(h.units) && h.units > 0);
+    else out.heldMinor += v;
+  }
   for (const part of offer.parts) {
     if (!partCounts(part)) {
       out.setAside.push(part.id);
@@ -134,6 +159,11 @@ export function placesFor(offer: Pick<Offer, "place">): 0 | 1 {
   return offer.place.kind === "none" ? 0 : 1;
 }
 
+/** The lots a campaign runs on: those a steward confirmed (R23). A draft lot takes no offer and counts for nothing. */
+export function liveLots(settings: Pick<CampaignSettings, "lots">): Lot[] {
+  return settings.lots.filter((l) => l.confirmed === true);
+}
+
 /** A lot's own minimum, else its category's. Null when the lot or its category is unknown. */
 export function lotMinimumMinor(lot: Lot, categories: readonly LotCategory[]): number | null {
   if (lot.minimumMinor !== null && lot.minimumMinor !== undefined) return lot.minimumMinor;
@@ -150,7 +180,7 @@ export function placeMinimumMinor(place: OfferPlace, settings: Pick<CampaignSett
   if (place.kind === "none") return 0;
   if (place.kind === "seat") return settings.valuePerSeatMinor;
   if (place.assignedLotId) {
-    const lot = settings.lots.find((l) => l.id === place.assignedLotId);
+    const lot = liveLots(settings).find((l) => l.id === place.assignedLotId);
     return lot ? lotMinimumMinor(lot, settings.categories) : null;
   }
   const cat = settings.categories.find((c) => c.id === place.categoryId);
@@ -170,9 +200,10 @@ export interface EffectiveTargets {
  */
 export function effectiveTargets(settings: Pick<CampaignSettings, "mode" | "valuePerSeatMinor" | "categories" | "lots" | "targets">): EffectiveTargets {
   if (settings.mode === "lots") {
+    const lots = liveLots(settings);
     let sum = 0;
-    for (const lot of settings.lots) sum += lotMinimumMinor(lot, settings.categories) ?? 0;
-    return { valueMinor: settings.targets.valueMinor ?? sum, cashMinor: settings.targets.cashMinor, places: settings.lots.length };
+    for (const lot of lots) sum += lotMinimumMinor(lot, settings.categories) ?? 0;
+    return { valueMinor: settings.targets.valueMinor ?? sum, cashMinor: settings.targets.cashMinor, places: lots.length };
   }
   const seats = settings.targets.seats;
   return { valueMinor: settings.targets.valueMinor ?? seats * settings.valuePerSeatMinor, cashMinor: settings.targets.cashMinor, places: seats };

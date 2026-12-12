@@ -3,7 +3,7 @@
  * run by controls.mjs in the program folder: the control breaks one guarded line and this test must turn red.
  */
 import { describe, expect, it } from "vitest";
-import { MOONS_PER_YEAR, effectiveTargets, lotMinimumMinor, offerValue, partCounts, partValue, placeMinimumMinor, placesFor, roleValueMinor, rolePeriodValueMinor } from "./value";
+import { MOONS_PER_YEAR, effectiveTargets, heldValueMinor, lotMinimumMinor, offerValue, partCounts, partValue, placeMinimumMinor, placesFor, roleValueMinor, rolePeriodValueMinor } from "./value";
 import { PART_KINDS } from "./model";
 import { EUR, cash, goods, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
 
@@ -119,7 +119,29 @@ describe("the targets (clarify Q12) [SPEC-C4]", () => {
     expect(effectiveTargets(settings())).toEqual({ valueMinor: EUR(2_000_000), cashMinor: EUR(900_000), places: 40 });
   });
 
+  it("a draft lot counts toward no target (R23)", () => {
+    const s = lotSettings();
+    s.lots = s.lots.map((l) => (l.id === "c1" ? { ...l, confirmed: false } : l));
+    expect(effectiveTargets(s)).toEqual({ valueMinor: EUR(600_000), cashMinor: EUR(300_000), places: 7 });
+  });
+
   it("a value target the steward wrote wins over the derived one", () => {
     expect(effectiveTargets(lotSettings({ targets: { valueMinor: EUR(1_000_000), cashMinor: EUR(300_000), seats: 0 } })).valueMinor).toBe(EUR(1_000_000));
+  });
+});
+
+describe("Amora already held (R25)", () => {
+  it("is valued at the village's rate and the token's decimals, floored", () => {
+    expect(heldValueMinor(6_000_00, "EUR", { tokensPerUnit: 1, tokenDecimals: 2 })).toBe(EUR(6_000));
+    expect(heldValueMinor(6_000_00, "EUR", { tokensPerUnit: 2, tokenDecimals: 2 })).toBe(EUR(3_000));
+    expect(heldValueMinor(1, "EUR", { tokensPerUnit: 3, tokenDecimals: 2 })).toBe(0);
+    expect(heldValueMinor(6_000_00, "EUR", { tokensPerUnit: null, tokenDecimals: 2 })).toBeNull();
+  });
+
+  it("counts toward the minimum and never toward the offer's value in a tally", () => {
+    const v = offerValue({ ...offer([role()]), held: [{ holderRef: "h1", units: 1_000_00 }] }, settings(), table({ tokensPerUnit: 1 }));
+    expect(v.valueMinor).toBe(EUR(90_000));
+    expect(v.heldMinor).toBe(EUR(1_000));
+    expect(offerValue({ ...offer([role()]), held: [{ holderRef: "h1", units: 1 }] }, settings(), table()).heldUnpriced).toBe(true);
   });
 });

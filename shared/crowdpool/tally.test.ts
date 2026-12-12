@@ -2,7 +2,7 @@
  * The tally, the cash per open place, accept all and the public view. Controls in tasks.md (SPEC-C15 to C20).
  */
 import { describe, expect, it } from "vitest";
-import { acceptAll, cashPerOpenPlace, lotConflicts, needFill, preferenceQueue, publicCashPerOpenPlace, publicTally, tallyOf, tallyReconciles, toTallyRow, waitlistOrder, type TallyRow } from "./tally";
+import { acceptAll, assignLotsFirstCome, cashPerOpenPlace, lotConflicts, needFill, preferenceQueue, publicCashPerOpenPlace, publicTally, tallyOf, tallyReconciles, toTallyRow, waitlistOrder, type TallyRow } from "./tally";
 import type { Offer } from "./model";
 import { EUR, cash, goods, lotOffer, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
 
@@ -12,7 +12,7 @@ function rows(offers: Offer[], s = settings()): TallyRow[] {
   return offers.map((o) => toTallyRow(o, s, table()));
 }
 
-describe("three numbers, never summed (C6) [SPEC-C15]", () => {
+describe("four numbers, never summed (R29 item 7) [SPEC-C15]", () => {
   const offers = [
     offer([full(), cash(20_000)], { id: "a", state: "shortlisted" }),
     offer([full(), cash(10_000, { deliveredMinor: EUR(10_000) })], { id: "b", state: "confirmed" }),
@@ -31,7 +31,13 @@ describe("three numbers, never summed (C6) [SPEC-C15]", () => {
   });
 
   it("returns the tiers apart and no total across them", () => {
-    expect(Object.keys(t).sort()).toEqual(["confirmed", "delivered", "shortlisted", "takenLots", "waitingOnPerson"]);
+    expect(Object.keys(t).sort()).toEqual(["confirmed", "delivered", "offered", "shortlisted", "takenLots", "waitingOnPerson"]);
+  });
+
+  it("offered holds every live offer sent, the waitlist too, and never a draft or an ending", () => {
+    const more = tallyOf(rows([...offers, offer([full()], { id: "w", state: "waitlisted" }), offer([full()], { id: "dr", state: "draft" }), offer([full()], { id: "x", state: "declined" })]));
+    expect(more.offered.offers).toBe(4);
+    expect(more.offered.offers).toBeGreaterThanOrEqual(more.shortlisted.offers);
   });
 
   it("counts the places waiting on the person, and reconciles (research REC-39)", () => {
@@ -87,8 +93,8 @@ describe("what each need lacks [SPEC-C17]", () => {
       offer([role({ needId: "n-role" })], { state: "declined" }),
     ];
     expect(needFill(needs, offers, "shortlisted")).toEqual([
-      { needId: "n-role", wanted: 3, shortlisted: 2, confirmed: 1, delivered: 0, lacking: 1 },
-      { needId: "n-tractor", wanted: 1, shortlisted: 1, confirmed: 1, delivered: 1, lacking: 0 },
+      { needId: "n-role", wanted: 3, offered: 2, shortlisted: 2, confirmed: 1, delivered: 0, lacking: 1 },
+      { needId: "n-tractor", wanted: 1, offered: 1, shortlisted: 1, confirmed: 1, delivered: 1, lacking: 0 },
     ]);
     expect(needFill(needs, offers, "confirmed")[0]!.lacking).toBe(2);
   });
@@ -132,6 +138,18 @@ describe("accept all (R4, R11, C7) [SPEC-C18]", () => {
     expect(acceptAll(offers, s, table(), { commentWindowOpen: true }).codes).toEqual(["COMMENT_WINDOW_OPEN"]);
   });
 
+  it("by lots, first come: the press gives each shortlisted offer its highest free lot in reach, earliest first (R27)", () => {
+    const ls = lotSettings({ targets: { valueMinor: EUR(100_000), cashMinor: 0, seats: 0 } });
+    const want = (id: string, at: string, lots: string[], o = full()) => {
+      const x = lotOffer([o], "cat-a", null, { id, state: "shortlisted", committedAt: at });
+      if (x.place.kind === "lot") x.place.preferredLotIds = lots;
+      return x;
+    };
+    const v = acceptAll([want("late", "2027-02-01T00:00:00Z", ["a1", "a2"]), want("early", "2027-01-01T00:00:00Z", ["a1"])], ls, table());
+    expect(v.plannedLots).toEqual([{ offerId: "early", lotId: "a1", rank: 1 }, { offerId: "late", lotId: "a2", rank: 2 }]);
+    expect(v.codes).toEqual([]);
+  });
+
   it("by lots, every shortlisted offer holds its own lot (clarify Q13)", () => {
     const ls = lotSettings({ targets: { valueMinor: EUR(100_000), cashMinor: 0, seats: 0 } });
     const unassigned = [lotOffer([full()], "cat-a", null, { id: "a", state: "shortlisted" })];
@@ -155,16 +173,16 @@ describe("lot preferences (research REC-16, REC-43; clarify Q13, Q26) [SPEC-C27]
     expect(lotConflicts(offers)).toEqual([{ lotId: "a1", offerIds: ["x", "y"] }]);
   });
 
-  it("orders a lot's wanters by rank, then by when the offer became complete, never by arrival alone", () => {
+  it("orders a lot's wanters first come by default, and by rank then first come under a steward (R27)", () => {
     // The ids sort against the dates on purpose, so only the dates can put "z-early" first.
     const entries = [
-      { offerId: "a-late", rank: 1, completedAt: "2027-02-01T00:00:00Z" },
-      { offerId: "second", rank: 2, completedAt: "2027-01-01T00:00:00Z" },
-      { offerId: "z-early", rank: 1, completedAt: "2027-01-15T00:00:00Z" },
-      { offerId: "m-incomplete", rank: 1, completedAt: null },
+      { offerId: "a-late", rank: 1, committedAt: "2027-02-01T00:00:00Z" },
+      { offerId: "second", rank: 2, committedAt: "2027-01-01T00:00:00Z" },
+      { offerId: "z-early", rank: 1, committedAt: "2027-01-15T00:00:00Z" },
+      { offerId: "m-uncommitted", rank: 1, committedAt: null },
     ];
-    expect(preferenceQueue(entries, true)).toEqual(["z-early", "a-late", "m-incomplete", "second"]);
-    expect(preferenceQueue(entries, false)).toEqual(["a-late", "m-incomplete", "z-early", "second"]);
+    expect(preferenceQueue(entries, "first-come")).toEqual(["second", "z-early", "a-late", "m-uncommitted"]);
+    expect(preferenceQueue(entries, "steward")).toEqual(["z-early", "a-late", "m-uncommitted", "second"]);
   });
 });
 
@@ -191,13 +209,63 @@ describe("the public view holds a floor (R15) [SPEC-C19]", () => {
 
   it("from the floor up the totals show", () => {
     const three = [...two, offer([full()], { id: "c", state: "confirmed" })];
-    expect(publicTally(tallyOf(rows(three)), settings()).confirmed.cashMinor).toBe(EUR(10_000));
+    expect(publicTally(tallyOf(rows(three)), settings()).confirmed?.cashMinor).toBe(EUR(10_000));
   });
 
   it("below the floor the public cash per place is worked from the target alone [SPEC-C20]", () => {
+    const s = settings({ publicBasis: "shortlisted", publicTallies: { offered: true, shortlisted: true, confirmed: true, delivered: false } });
     const one = [offer([full(), cash(123_000)], { id: "a", state: "shortlisted" })];
-    const c = publicCashPerOpenPlace(settings(), tallyOf(rows(one)));
+    const c = publicCashPerOpenPlace(s, tallyOf(rows(one, s)));
     expect(c.cashStillNeededMinor).toBe(EUR(900_000));
     expect(c.perSeatMinor).toBe(Math.ceil(EUR(900_000) / 39));
+  });
+});
+
+describe("two tallies public, two in admin, by default (R29 item 7) [SPEC-C34]", () => {
+  const five = ["a", "b", "c", "d", "e"].map((id) => offer([full(), cash(10_000)], { id, state: "shortlisted" }));
+
+  it("offered and confirmed show; shortlisted, delivered and the waiting count read null", () => {
+    const p = publicTally(tallyOf(rows(five)), settings());
+    expect(p.offered?.offers).toBe(5);
+    expect(p.confirmed?.offers).toBe(0);
+    expect(p.shortlisted).toBeNull();
+    expect(p.delivered).toBeNull();
+    expect(p.waitingOnPerson).toBeNull();
+  });
+
+  it("a village may make shortlisted and delivered public, one setting each", () => {
+    const s = settings({ publicTallies: { offered: true, shortlisted: true, confirmed: true, delivered: true } });
+    const p = publicTally(tallyOf(rows(five, s)), s);
+    expect(p.shortlisted?.cashMinor).toBe(EUR(50_000));
+    expect(p.delivered).toEqual({ offers: 0, valueMinor: null, cashMinor: null });
+    expect(p.waitingOnPerson).toBe(0);
+  });
+
+  it("a private shortlist never shows through the public cash figures", () => {
+    const c = publicCashPerOpenPlace(settings({ publicBasis: "shortlisted" }), tallyOf(rows(five)));
+    expect(c.cashStillNeededMinor).toBe(EUR(900_000));
+    expect(c.openPlaces).toBe(40);
+  });
+});
+
+describe("first come, first served (R27, R29 item 2) [SPEC-C35]", () => {
+  const s = lotSettings();
+  const c = (offerId: string, committedAt: string | null, preferredLotIds: string[], reachWhole = 180_000) =>
+    ({ offerId, categoryId: "cat-a", preferredLotIds, committedAt, reachMinor: EUR(reachWhole) });
+
+  it("the earliest to commit gets its highest preference still free", () => {
+    const plan = assignLotsFirstCome([c("b", "2027-01-02T00:00:00Z", ["a1", "a2"]), c("a", "2027-01-01T00:00:00Z", ["a1"])], s, []);
+    expect(plan.assigned).toEqual([{ offerId: "a", lotId: "a1", rank: 1 }, { offerId: "b", lotId: "a2", rank: 2 }]);
+  });
+
+  it("passes over a lot held elsewhere or out of reach, and leaves an offer with nothing free to the steward", () => {
+    const plan = assignLotsFirstCome([c("a", "2027-01-01T00:00:00Z", ["a3", "a1"], 55_000), c("b", "2027-01-02T00:00:00Z", ["a1"])], s, ["a2"]);
+    expect(plan.assigned).toEqual([{ offerId: "a", lotId: "a1", rank: 2 }]);
+    expect(plan.unassigned).toEqual(["b"]);
+  });
+
+  it("an offer that never committed comes after every one that did", () => {
+    const plan = assignLotsFirstCome([c("a", null, ["a1"]), c("z", "2027-03-01T00:00:00Z", ["a1"])], s, []);
+    expect(plan.assigned).toEqual([{ offerId: "z", lotId: "a1", rank: 1 }]);
   });
 });

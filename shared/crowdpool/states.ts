@@ -56,11 +56,14 @@ export function canMove(from: OfferState, to: OfferState, mover: Mover, reason?:
 }
 
 /**
- * THE TIERS the tally counts (C6): each holds the offers that reached it and have not ended. They nest
- * (confirmed offers were shortlisted), which is why the three numbers are shown apart and NEVER SUMMED.
+ * THE TIERS the tally counts (R29 item 7, superseding C6): each holds the offers that reached it and have not ended.
+ * They nest (confirmed offers were shortlisted, shortlisted ones were offered), which is why the numbers are shown
+ * apart and NEVER SUMMED.
  * Delivered is not a tier of states: it is the sum of delivery records, whatever state the offer is in now.
  */
 export const TIER_STATES = {
+  /** Every offer sent and not ended (R29 item 7), the waitlist included. */
+  offered: ["submitted", "shortlisted", "waitlisted", "accepted", "confirmed", "delivering", "complete"],
   shortlisted: ["shortlisted", "accepted", "confirmed", "delivering", "complete"],
   confirmed: ["confirmed", "delivering", "complete"],
 } as const satisfies Record<string, readonly OfferState[]>;

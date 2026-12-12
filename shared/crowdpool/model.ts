@@ -15,7 +15,10 @@
  * default 0 with the average shown, R3 one role system with a crowdpooling tag, R4 accept all then email to
  * confirm, R5 a role is mandatory and cash tokens are held, R7 roles default to 3 years, R8 the role's size, R9
  * lots and households, R10 lots or seats, R11 two floors, R12 14 days to confirm, R13 tokens per unit blank until
- * set, R14 more than the minimum is still one place, R15 names only with a tick, R16 the co-founder disclaimer.
+ * set, R14 more than the minimum is still one place, R15 names only with a tick, R16 the co-founder disclaimer,
+ * R18 one Amora token with its source behind the scenes, R19 a lease locks its units, R20 roles default to 7 years
+ * (supersedes R7), R23 lots from the masterplan, R24 cash tokens from the day it arrives, R25 tokens held count
+ * toward a minimum, R27 and R29 first come first served and four tallies, two public.
  * Clarify questions carry the default this file builds to (spec.md, Clarify).
  *
  * MONEY IS WHOLE MINOR UNITS of the campaign's currency (cents for a two-decimal currency), as integers. A role
@@ -75,7 +78,17 @@ export interface Lot {
    * lot inventory serves both doors and a lot is never held on both at once.
    */
   placeRef: string | null;
+  /** Where the lot came from (R23): typed by hand, imported from CSV, or drafted by the founder's own agent. */
+  source: LotSource;
+  /**
+   * Whether a steward confirmed it (R23). An unconfirmed lot is a draft: it takes no offer, counts toward no
+   * target and never appears in public.
+   */
+  confirmed: boolean;
 }
+
+export const LOT_SOURCES = ["hand", "csv", "agent-draft"] as const;
+export type LotSource = (typeof LOT_SOURCES)[number];
 
 /**
  * The place an offer takes. One lot or one seat at most (R14: more than the minimum is still one place), or none
@@ -225,6 +238,17 @@ export const OFFER_STATES = [
 ] as const;
 export type OfferState = (typeof OFFER_STATES)[number];
 
+/**
+ * Amora a holder already has, counted toward the offer's minimum (R25): a snapshot taken when the offer is sent,
+ * in the token's MINOR units, already less what backs another lease or another live offer
+ * (`availableHeldUnits`, tokens.ts). It counts toward the person's own minimum only, never toward the campaign's
+ * value totals, and earns nothing new: it is standing, not a new contribution.
+ */
+export interface HeldTokens {
+  holderRef: string;
+  units: number;
+}
+
 export interface Offer {
   id: string;
   campaignId: string;
@@ -233,12 +257,31 @@ export interface Offer {
   place: OfferPlace;
   parts: OfferPart[];
   state: OfferState;
+  /**
+   * When the offer was first sent while passing `checkOffer`: its place in line for lots (R27, R29 item 2: first
+   * come, first served). Set once by the server and never moved. Null or absent until then.
+   */
+  committedAt?: string | null;
+  /** Amora already held, counted toward the minimum (R25). */
+  held?: HeldTokens[];
 }
 
 // ── The campaign ────────────────────────────────────────────────────────────
 
 /** Which tier the public figures ("cash per open place", "still lacks") are read against. */
 export type PublicBasis = "shortlisted" | "confirmed";
+
+/**
+ * The four tallies (R29 item 7, superseding C6's three public numbers): offered, shortlisted, confirmed and
+ * delivered. Offered and confirmed are public by default; shortlisted and delivered show in admin only unless the
+ * village makes each public.
+ */
+export const TALLY_TIERS = ["offered", "shortlisted", "confirmed", "delivered"] as const;
+export type TallyTier = (typeof TALLY_TIERS)[number];
+
+/** How lots are given out: first come, first served (the default, R27 and R29 item 2), or by a steward's criteria. */
+export const LOT_ASSIGNMENTS = ["first-come", "steward"] as const;
+export type LotAssignment = (typeof LOT_ASSIGNMENTS)[number];
 
 export interface CampaignTargets {
   /**
@@ -263,7 +306,7 @@ export interface CampaignSettings {
   lots: Lot[];
   /** The least cash one lot or seat brings, minor units. Default 0 (R2). */
   minCashPerPlaceMinor: number;
-  /** The most years any part may take to deliver. Default 3 (R7), a village setting. */
+  /** The most years any part may take to deliver. Default 7 (R20, superseding R7's 3), a village setting. */
   maxYears: number;
   targets: CampaignTargets;
   /**
@@ -275,15 +318,22 @@ export interface CampaignSettings {
   minRoleYears: number;
   /** Days a person has to confirm after "accept all" (R12, default 14). Null: no window, nothing lapses. */
   confirmWindowDays: number | null;
-  /** The tier the public figures read (default shortlisted, spec clarify). */
+  /**
+   * The tier the public cash figures read. Default confirmed (shortlisted is admin only by default, R29 item 7).
+   * A basis tier that is not public reads as the target alone in public.
+   */
   publicBasis: PublicBasis;
+  /** Which tallies anyone may see (R29 item 7). */
+  publicTallies: Record<TallyTier, boolean>;
   /**
    * Days past a part's due date before it reads as behind (research REC-35). Behind starts a conversation: a
    * steward task and one note to the person, and changes nothing else. Null: nothing is ever behind.
    */
   behindAfterDays: number | null;
-  /** Whether the date an offer became complete breaks a tie between offers ranking one lot alike (clarify Q26). */
-  completionTieBreak: boolean;
+  /** First come, first served by default (R27, R29 item 2). */
+  lotAssignment: LotAssignment;
+  /** The steward's published criteria, in the village's words, when lots are assigned by a steward. */
+  assignmentCriteria: string | null;
   /** Days members may comment on the shortlist before "accept all" opens (research REC-45). Null: no window. */
   commentWindowDays: number | null;
   /** The day offers close, YYYY-MM-DD in the village's zone, or null for no date yet (clarify Q22). */
@@ -321,6 +371,8 @@ export interface ValueTable {
    * nothing issues until then, as with Earned Equity's own blank rule (server/lib/earnedEquityRules.ts).
    */
   tokensPerUnit: number | null;
+  /** The Amora token's decimals: Earned Equity's 2 (drizzle 0266). Held tokens are read at this scale (R25). */
+  tokenDecimals: number;
 }
 
 /** The neutral defaults a fresh campaign starts from: every village figure blank, every ruled default as ruled. */
@@ -332,15 +384,17 @@ export function defaultCampaignSettings(): CampaignSettings {
     categories: [],
     lots: [],
     minCashPerPlaceMinor: 0,
-    maxYears: 3,
+    maxYears: 7,
     targets: { valueMinor: null, cashMinor: 0, seats: 0 },
     acceptFloors: { valueMinor: null, cashMinor: null },
     minRoleYears: 1,
     confirmWindowDays: 14,
-    publicBasis: "shortlisted",
+    publicBasis: "confirmed",
+    publicTallies: { offered: true, shortlisted: false, confirmed: true, delivered: false },
     publicFloor: 3,
     behindAfterDays: 30,
-    completionTieBreak: true,
+    lotAssignment: "first-come",
+    assignmentCriteria: null,
     commentWindowDays: null,
     closesOn: null,
     extendedTo: null,
@@ -348,5 +402,5 @@ export function defaultCampaignSettings(): CampaignSettings {
 }
 
 export function emptyValueTable(): ValueTable {
-  return { guides: {}, tokensPerUnit: null };
+  return { guides: {}, tokensPerUnit: null, tokenDecimals: 2 };
 }

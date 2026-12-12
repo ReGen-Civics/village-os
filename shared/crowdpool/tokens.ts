@@ -13,6 +13,15 @@
  * NEVER the `equity` Hypha mirror: `validateLeg` refuses to move it and a boot invariant requires it to hold no
  * ledger rows. Never Gratitude (II.4) and never Voice directly.
  *
+ * ONE TOKEN AS MEMBERS SEE IT (R18). Members see one Amora balance; how each unit was got is recorded behind the
+ * scenes as its `source`: invested, earned by work, or earned by a crowdpool delivery. Until the economics work
+ * (lane ECON) reports whether the code allows one ledger token with a source on each row, every route names its
+ * ledger token too, and `displayedAmoraUnits` adds the ledger tokens into the one balance members see. If ECON lands
+ * one token, every route's `ledgerToken` becomes that one and nothing else here changes.
+ *
+ * CASH FROM THE DAY IT ARRIVES (R24). A cash part earns from its receipt and never from the pledge; the legal hold
+ * (R5) sits on top, and when it lifts the tokens issue dated to the receipt (X2).
+ *
  * WHAT HOLDS A ROUTE. Cash tokens are owed and held until the legal ruling switches them on (R5). Every
  * `money_in` route is also held while `money_in` does not exist: measured at origin/main 67f644c3 on 2026-12-12,
  * no migration creates it and no ledger row seeds `invested-equity` (economics lane tasks E1, E2, E10). The value
@@ -45,11 +54,22 @@ export const GOODS_INVESTMENT_KINDS: readonly PartKind[] = ["equipment", "land",
 
 export type Hold = "legal-ruling" | "money-in-unbuilt";
 
+/** How a unit of Amora was got, recorded behind the scenes (R18). */
+export const AMORA_SOURCES = ["invested", "earned-work", "earned-delivery"] as const;
+export type AmoraSource = (typeof AMORA_SOURCES)[number];
+
+/** The ledger tokens that together make the one Amora balance members see (R18), until ECON says otherwise. */
+export const AMORA_LEDGER_TOKENS: readonly string[] = [EARNED_EQUITY_TOKEN, INVESTED_EQUITY_TOKEN];
+
+/**
+ * Every route names the one token members see (`token: "amora"`), the ledger token the unit is posted in today,
+ * and the source.
+ */
 export type Route =
-  | { kind: "role"; token: typeof EARNED_EQUITY_TOKEN; via: "role-pay"; holds: Hold[] }
-  | { kind: "work"; token: typeof EARNED_EQUITY_TOKEN; via: "crowdpool-delivery"; holds: Hold[] }
-  | { kind: "cash"; token: typeof INVESTED_EQUITY_TOKEN; via: "money_in"; earmark: string; holds: Hold[] }
-  | { kind: "goods"; route: Extract<InKindRoute, { via: "money_in" }>; holds: Hold[] };
+  | { kind: "role"; token: "amora"; ledgerToken: typeof EARNED_EQUITY_TOKEN; source: "earned-work"; via: "role-pay"; holds: Hold[] }
+  | { kind: "work"; token: "amora"; ledgerToken: typeof EARNED_EQUITY_TOKEN; source: "earned-delivery"; via: "crowdpool-delivery"; holds: Hold[] }
+  | { kind: "cash"; token: "amora"; ledgerToken: typeof INVESTED_EQUITY_TOKEN; source: "invested"; via: "money_in"; earmark: string; holds: Hold[] }
+  | { kind: "goods"; token: "amora"; ledgerToken: typeof INVESTED_EQUITY_TOKEN; source: "invested"; route: Extract<InKindRoute, { via: "money_in" }>; holds: Hold[] };
 
 export interface RouteContext {
   campaignId: string;
@@ -65,18 +85,18 @@ export interface RouteContext {
  */
 export function routeFor(kind: PartKind, ctx: RouteContext): Route | InvestorRefusal {
   const moneyInHold: Hold[] = ctx.moneyInBuilt ? [] : ["money-in-unbuilt"];
-  if (kind === "role") return { kind: "role", token: EARNED_EQUITY_TOKEN, via: "role-pay", holds: [] };
+  if (kind === "role") return { kind: "role", token: "amora", ledgerToken: EARNED_EQUITY_TOKEN, source: "earned-work", via: "role-pay", holds: [] };
   if (kind === "cash") {
     const holds: Hold[] = [...(ctx.cashTokensOn ? [] : (["legal-ruling"] as Hold[])), ...moneyInHold];
-    return { kind: "cash", token: INVESTED_EQUITY_TOKEN, via: "money_in", earmark: `campaign:${ctx.campaignId.trim()}`, holds };
+    return { kind: "cash", token: "amora", ledgerToken: INVESTED_EQUITY_TOKEN, source: "invested", via: "money_in", earmark: `campaign:${ctx.campaignId.trim()}`, holds };
   }
   if (GOODS_INVESTMENT_KINDS.includes(kind)) {
     const r = inKindRoute({ destination: "campaign", campaignId: ctx.campaignId });
     if ("ok" in r) return r;
     if (r.via !== "money_in") throw new Error("a campaign's goods route through money_in");
-    return { kind: "goods", route: r, holds: moneyInHold };
+    return { kind: "goods", token: "amora", ledgerToken: INVESTED_EQUITY_TOKEN, source: "invested", route: r, holds: moneyInHold };
   }
-  return { kind: "work", token: EARNED_EQUITY_TOKEN, via: "crowdpool-delivery", holds: [] };
+  return { kind: "work", token: "amora", ledgerToken: EARNED_EQUITY_TOKEN, source: "earned-delivery", via: "crowdpool-delivery", holds: [] };
 }
 
 /**
@@ -100,6 +120,65 @@ export function leaseUnitsForLot(lotMinimumMinor: number, currencyDigits: number
   if (tokensPerUnit === null || !Number.isFinite(tokensPerUnit) || tokensPerUnit <= 0) return null;
   if (!Number.isSafeInteger(lotMinimumMinor) || lotMinimumMinor <= 0) return null;
   return Math.ceil((lotMinimumMinor * tokensPerUnit) / 10 ** currencyDigits - 1e-7);
+}
+
+/**
+ * The one Amora balance a member sees (R18): their units in every Amora ledger token, added. Null when the tokens
+ * do not share one scale, so two scales are never added (the Store's rule: two units are never summed).
+ */
+export function displayedAmoraUnits(balances: ReadonlyArray<{ slug: string; units: number; decimals: number }>): { units: number; decimals: number } | null {
+  const amora = balances.filter((b) => AMORA_LEDGER_TOKENS.includes(b.slug));
+  if (amora.length === 0) return { units: 0, decimals: 2 };
+  const decimals = amora[0]!.decimals;
+  if (amora.some((b) => b.decimals !== decimals || !Number.isSafeInteger(b.units))) return null;
+  return { units: amora.reduce((a, b) => a + b.units, 0), decimals };
+}
+
+// ── A lease locks its units (R19) ───────────────────────────────────────────
+
+/** What a lease's lock refuses while the lease holds. Voice and every other right the units carry stay. */
+export const LEASE_LOCKED_ACTIONS = ["claim-to-hypha", "redeem", "send", "exit-sweep"] as const;
+export type LeaseLockedAction = (typeof LEASE_LOCKED_ACTIONS)[number];
+
+export interface LeaseHolding {
+  lotId: string;
+  /** Whole Amora units the lease needs (`leaseUnitsForLot`). */
+  units: number;
+  /** Whether the lease holds now. An ended lease locks nothing. */
+  holds: boolean;
+}
+
+/** Amora minor units locked by a person's leases that hold now. */
+export function lockedUnits(leases: readonly LeaseHolding[], tokenDecimals: number): number {
+  let locked = 0;
+  for (const l of leases) if (l.holds && Number.isSafeInteger(l.units) && l.units > 0) locked += l.units * 10 ** tokenDecimals;
+  return locked;
+}
+
+/** What a person may move: their Amora balance less what their leases lock, never below 0. */
+export function freeUnits(balanceMinor: number, leases: readonly LeaseHolding[], tokenDecimals: number): number {
+  return Math.max(0, balanceMinor - lockedUnits(leases, tokenDecimals));
+}
+
+export type LockVerdict = { ok: true } | { ok: false; code: "UNITS_LOCKED_BY_LEASE"; freeMinor: number; votePath: { tier: "village"; subject: string; where: string } };
+
+/**
+ * Whether claiming to Hypha, redeeming, sending or an exit sweep may take `amountMinor` (R19). Refused for the part
+ * a holding lease locks; the vote path is ending or moving the lease, never the lock itself.
+ */
+export function lockAllows(action: LeaseLockedAction, amountMinor: number, balanceMinor: number, leases: readonly LeaseHolding[], tokenDecimals: number): LockVerdict {
+  const free = freeUnits(balanceMinor, leases, tokenDecimals);
+  if (!(LEASE_LOCKED_ACTIONS as readonly string[]).includes(action) || amountMinor <= free) return { ok: true };
+  return { ok: false, code: "UNITS_LOCKED_BY_LEASE", freeMinor: free, votePath: { tier: "village", subject: "the lease on the lot", where: "Admin, Store, Crowdpool room, Lots" } };
+}
+
+/**
+ * Amora a person may count toward a new offer's minimum (R25): what they hold, less what their leases lock, less
+ * what already counts toward another live offer, never below 0. The server snapshots it into `Offer.held` when
+ * the offer is sent.
+ */
+export function availableHeldUnits(balanceMinor: number, leases: readonly LeaseHolding[], countedElsewhereMinor: number, tokenDecimals: number): number {
+  return Math.max(0, freeUnits(balanceMinor, leases, tokenDecimals) - Math.max(0, countedElsewhereMinor));
 }
 
 /** The ledger's key limit (`MAX_KEY` in server/lib/economy.ts). */
