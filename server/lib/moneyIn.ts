@@ -1,0 +1,700 @@
+/**
+ * MONEY IN: CASH AND GOODS, RECORDED ONCE, CONFIRMED, SIGNED OFF, THEN ISSUED.
+ *
+ * The seam the crowdpool's delivery code (lane FLOW) and the investor path
+ * call. The pure rules are `shared/moneyIn.ts`; the ledger's own law about an
+ * issuing posting is `moneyInRefusal` in server/lib/ledger.ts, which checks
+ * everything below a second time, under the locks, so this file is the
+ * convenient door and never the only one standing.
+ *
+ *   recordMoneyIn       a recorder writes what arrived: once per receipt.
+ *                       Waits `awaiting_holder_yes`.
+ *   confirmMoneyIn      the person confirms THAT record, by its fingerprint (E1).
+ *   disownMoneyIn       the person says "not mine": it ends, nothing issued.
+ *   signOffMoneyIn      a sign-off holder who is neither the person nor (while
+ *                       another holder exists) the recorder signs it off (E2).
+ *                       Then it is `held` (crowdpool cash while the legal switch
+ *                       is off, R5) or `signed_off`, and issues at once.
+ *   declineMoneyIn      a sign-off holder refuses it: it ends, nothing issued.
+ *   issueMoneyIn        posts the record's units, once, under its own key.
+ *   issuePendingMoneyIn releases what no hold holds any more and issues it, in
+ *                       the order things arrived. Call it when the cash switch
+ *                       turns on, or from a job.
+ *   reverseMoneyIn      takes back exactly what an issued record issued,
+ *                       through the ledger's `reversal` source.
+ *   equityProvenance    how each member's units were got, by source (R18's
+ *                       "behind the scenes distinction").
+ *
+ * ONE TOKEN (R18). Every record issues `earned-equity`, the village's own
+ * equity token, out of its faucet `sys:equity-mint`, never the `equity` Hypha
+ * mirror (which `validateLeg` refuses to move). The door the value came through
+ * is the ledger row's source: `investment`, `crowdpool_cash`, `crowdpool_goods`.
+ *
+ * VOICE IS NOT ISSUED HERE, and that is a stop, not an oversight. Constitution
+ * II.18 as amended 2026-11-09: only a member who has signed the membership
+ * agreement earns Voice, and the signing gate that every Voice mint must ask
+ * first (`hasSignedMembership`, voice-from-money US10) is not built. Minting
+ * investment Voice without it would break the article, so the units issue and
+ * the Voice waits for that slice.
+ *
+ * WHO SIGNS OFF. The investor path's sign-off roles (`investor.signoff_roles`,
+ * its R2) are not built either. The caller passes the live holders of the
+ * power the village gives its finance role, the way `cashKeyHolders` is wired
+ * in server/index.ts (`() => liveHoldersOf("cash.pay")`); the rule about who
+ * among them may sign is `signoffVerdict` (shared/investorPath.ts).
+ */
+import { createHash, randomUUID } from "node:crypto";
+import type { Pool } from "mysql2/promise";
+import { canonicalJson } from "../../shared/canonicalJson";
+import { signoffRoute, signoffVerdict } from "../../shared/investorPath";
+import {
+  MAX_DEDUPE_KEY,
+  MAX_POSTABLE_UNITS,
+  MONEY_IN_TOKEN,
+  canMove,
+  fingerprintInput,
+  holdsFor,
+  isCampaignEarmark,
+  isChannel,
+  isForm,
+  isKind,
+  isStatus,
+  moneyInDedupeKey,
+  moneyInSource,
+  moneyInUnits,
+  type MoneyInChannel,
+  type MoneyInForm,
+  type MoneyInHold,
+  type MoneyInKind,
+  type MoneyInStatus,
+} from "../../shared/moneyIn";
+import { minorDigits } from "../../shared/seatSettings";
+import { lostConcurrencyRace } from "../db/concurrency";
+import {
+  insertMoneyIn,
+  lockedMoneyInRowById,
+  moneyInIdsInStatus,
+  moneyInRowByDedupeKey,
+  moneyInRowById,
+  moneyInRowsForUser,
+  moveMoneyIn,
+  type MoneyInRow,
+} from "../repos/moneyIn";
+import { clawbacksToFaucet, mintedBySource, sourcesOfKeys } from "../repos/voiceLedger";
+import { EARNED_EQUITY, EQUITY_MINT, decimalsFor, faucetFor, keyTooLong, keys, reverse, villageId } from "./economy";
+import { lockLedgerAccounts, memberAccount, originalKeyOf, postTransferOn, tokenDef } from "./ledger";
+import { boolVar } from "./variables";
+
+/**
+ * The village's legal switch for cash tokens (R5), registered by lane ENGINE
+ * (crowdpool tasks ENGINE-11, `shared/gameVariables.ts`). Read fail-closed: a
+ * deployment that does not know the dial yet holds every campaign's cash.
+ */
+export const CASH_TOKENS_DIAL = "crowdpool.cash_tokens_on";
+
+export function cashTokensOn(): boolean {
+  try {
+    return boolVar(CASH_TOKENS_DIAL);
+  } catch {
+    return false;
+  }
+}
+
+export type MoneyInRefusalCode =
+  | "invalid"
+  | "rate_unset"
+  | "too_small"
+  | "too_large"
+  | "duplicate_receipt"
+  | "not_found"
+  | "not_yours"
+  | "not_the_record"
+  | "wrong_state"
+  | "signoff_self"
+  | "signoff_not_role"
+  | "signoff_recorder"
+  | "held"
+  | "ledger_refused";
+
+export type MoneyInRefusal = { ok: false; code: MoneyInRefusalCode; error: string };
+
+/** What a reader sees of a record. Amounts in minor units; `units` in the token's minor units. */
+export interface MoneyInRecord {
+  id: string;
+  kind: MoneyInKind;
+  form: MoneyInForm;
+  userId: string;
+  amountMinor: number;
+  currency: string;
+  channel: MoneyInChannel;
+  receiptRef: string;
+  agreementRef: string | null;
+  earmark: string;
+  commitmentId: string | null;
+  receivedOn: string;
+  tokenSlug: string;
+  units: number;
+  /** The ledger source the units issue under: the door the value came through. */
+  source: string;
+  status: MoneyInStatus;
+  /** What the person confirms (E1). */
+  fingerprint: string;
+  recordedBy: string;
+  recordedAt: string;
+  confirmedAt: string | null;
+  signedBy: string | null;
+  signedAt: string | null;
+  postingKey: string;
+  issuedAt: string | null;
+  endedAt: string | null;
+  endReason: string | null;
+}
+
+const iso = (d: Date | null): string | null => (d ? d.toISOString() : null);
+
+function toRecord(r: MoneyInRow): MoneyInRecord {
+  const kind = r.kind as MoneyInKind;
+  const form = r.form as MoneyInForm;
+  return {
+    id: r.id,
+    kind,
+    form,
+    userId: r.userId,
+    amountMinor: r.amountMinor,
+    currency: r.currency,
+    channel: r.channel as MoneyInChannel,
+    receiptRef: r.receiptRef,
+    agreementRef: r.agreementRef,
+    earmark: r.earmark,
+    commitmentId: r.commitmentId,
+    receivedOn: r.receivedOn,
+    tokenSlug: r.tokenSlug,
+    units: r.units,
+    source: isKind(kind) && isForm(form) ? moneyInSource(kind, form) : "",
+    status: (isStatus(r.status) ? r.status : "awaiting_holder_yes") as MoneyInStatus,
+    fingerprint: r.fingerprint,
+    recordedBy: r.recordedBy,
+    recordedAt: r.recordedAt.toISOString(),
+    confirmedAt: iso(r.confirmedAt),
+    signedBy: r.signedBy,
+    signedAt: iso(r.signedAt),
+    postingKey: r.postingKey,
+    issuedAt: iso(r.issuedAt),
+    endedAt: iso(r.endedAt),
+    endReason: r.endReason,
+  };
+}
+
+const refuse = (code: MoneyInRefusalCode, error: string): MoneyInRefusal => ({ ok: false, code, error });
+
+const sha256 = (text: string): string => createHash("sha256").update(text, "utf8").digest("hex");
+
+/** The fingerprint a row's own fields give. A stored fingerprint that differs means the row moved under it. */
+function fingerprintOf(r: MoneyInRow): string {
+  return sha256(
+    fingerprintInput({
+      id: r.id,
+      kind: r.kind as MoneyInKind,
+      form: r.form as MoneyInForm,
+      userId: r.userId,
+      amountMinor: r.amountMinor,
+      currency: r.currency,
+      channel: r.channel as MoneyInChannel,
+      receiptRef: r.receiptRef,
+      agreementRef: r.agreementRef,
+      earmark: r.earmark,
+      commitmentId: r.commitmentId,
+      receivedOn: r.receivedOn,
+      tokenSlug: r.tokenSlug,
+      units: r.units,
+      rateSnapshot: r.rateSnapshot,
+    }),
+  );
+}
+
+function intact(r: MoneyInRow): MoneyInRefusal | null {
+  return fingerprintOf(r) === r.fingerprint
+    ? null
+    : refuse("not_the_record", `money-in record ${r.id} no longer matches the fingerprint it was recorded with, so nobody can confirm or sign what it now says`);
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+function validDay(day: string, now: Date): boolean {
+  if (!DAY.test(day)) return false;
+  const d = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== day) return false;
+  // A day in the future cannot be the day something arrived. One day of slack for the village's own timezone.
+  return d.getTime() <= now.getTime() + 86_400_000;
+}
+
+// ── Record ──────────────────────────────────────────────────────────────────
+
+export interface RecordMoneyInInput {
+  /** `investment` (the investor path) or `contribution` (a crowdpool campaign: needs a `campaign:<id>` earmark). */
+  kind: MoneyInKind;
+  form: MoneyInForm;
+  /** The person who brought it. They confirm the record; the units are theirs. */
+  userId: string;
+  /** The value, in the currency's minor units: cash received, or the agreed value of goods. */
+  amountMinor: number;
+  currency: string;
+  /** Goods are channel `other` with the valuation or handover receipt as `receiptRef` (E3). */
+  channel: MoneyInChannel;
+  /** The receipt: one receipt on one channel backs one record. */
+  receiptRef: string;
+  agreementRef?: string | null;
+  earmark?: string;
+  commitmentId?: string | null;
+  /** YYYY-MM-DD: the day it arrived. Cash is counted from it (R24). */
+  receivedOn: string;
+  /**
+   * Tokens per one whole unit of the currency: the campaign's rate (R13), or 1
+   * for the investor path's face value. Blank refuses: nothing is recorded
+   * until the village writes a rate.
+   */
+  tokensPerUnit: number | null;
+  recordedBy: string;
+  now?: Date;
+}
+
+export type RecordOutcome = { ok: true; duplicate: boolean; record: MoneyInRecord } | MoneyInRefusal;
+
+/**
+ * Record one contribution. Idempotent on its receipt: recording the same
+ * receipt again with the same facts returns the first record as a duplicate,
+ * and with different facts is refused.
+ */
+export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Promise<RecordOutcome> {
+  const now = input.now ?? new Date();
+  const userId = String(input.userId ?? "").trim();
+  const recordedBy = String(input.recordedBy ?? "").trim();
+  const receiptRef = String(input.receiptRef ?? "").trim();
+  const earmark = String(input.earmark ?? "").trim();
+  const currency = String(input.currency ?? "").trim().toUpperCase();
+  const amountMinor = Number(input.amountMinor);
+
+  if (!isKind(input.kind)) return refuse("invalid", "a money-in record is an investment or a contribution");
+  if (!isForm(input.form)) return refuse("invalid", "a money-in record is cash or goods");
+  if (!isChannel(input.channel)) return refuse("invalid", "the channel is zeffy, bank, cash, card or other");
+  if (input.form === "goods" && input.channel !== "other") {
+    return refuse("invalid", "goods are recorded on channel other, with their valuation or handover receipt");
+  }
+  if (input.form === "cash" && input.channel === "other") {
+    return refuse("invalid", "cash is recorded on the channel it arrived by");
+  }
+  if (input.kind === "contribution" && !isCampaignEarmark(earmark)) {
+    return refuse("invalid", "a crowdpool contribution names its campaign as campaign:<id>");
+  }
+  if (userId === "" || userId.length > 64) return refuse("invalid", "a money-in record names the person who brought it");
+  if (recordedBy === "" || recordedBy.length > 64) return refuse("invalid", "a money-in record names who recorded it");
+  if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) return refuse("invalid", "the amount is a positive whole number of minor units");
+  if (!/^[A-Z]{3}$/.test(currency)) return refuse("invalid", "the currency is a three-letter code");
+  if (receiptRef === "" || receiptRef.length > 120) return refuse("invalid", "a money-in record carries its receipt (up to 120 characters)");
+  if (earmark.length > 128) return refuse("invalid", "the earmark is up to 128 characters");
+  if (!validDay(String(input.receivedOn ?? ""), now)) return refuse("invalid", "the day it arrived is a real date, YYYY-MM-DD, and not in the future");
+
+  const def = tokenDef(MONEY_IN_TOKEN);
+  if (MONEY_IN_TOKEN !== EARNED_EQUITY || !def || def.governance !== "platform" || def.kind !== "equity") {
+    return refuse("invalid", "the village's equity token is not registered here, so nothing can be recorded against it");
+  }
+  const currencyDigits = minorDigits(currency);
+  const tokenDecimals = decimalsFor(MONEY_IN_TOKEN);
+  const units = moneyInUnits(amountMinor, currencyDigits, input.tokensPerUnit, tokenDecimals);
+  if (units === null) return refuse("rate_unset", "the village has not written how many tokens a unit of value earns, so nothing is recorded yet");
+  if (units <= 0) return refuse("too_small", "at this rate the amount earns less than one unit");
+  if (units > MAX_POSTABLE_UNITS) return refuse("too_large", "one record can issue at most 2,147,483,647 units; record it as more than one receipt");
+
+  const dedupeKey = moneyInDedupeKey(input.channel, receiptRef);
+  if (dedupeKey.length > MAX_DEDUPE_KEY) return refuse("invalid", "the receipt is too long for this channel");
+
+  const id = randomUUID();
+  const postingKey = keys.moneyIn(villageId(), id);
+  const tooLong = keyTooLong(postingKey);
+  if (tooLong) return refuse("invalid", tooLong);
+
+  const rateSnapshot = canonicalJson({ currencyDigits, tokenDecimals, tokensPerUnit: input.tokensPerUnit });
+  const fields = {
+    id,
+    kind: input.kind,
+    form: input.form,
+    userId,
+    amountMinor,
+    currency,
+    channel: input.channel,
+    receiptRef,
+    agreementRef: input.agreementRef ? String(input.agreementRef).slice(0, 200) : null,
+    earmark,
+    commitmentId: input.commitmentId ? String(input.commitmentId).slice(0, 64) : null,
+    receivedOn: input.receivedOn,
+    tokenSlug: MONEY_IN_TOKEN,
+    units,
+    rateSnapshot,
+  };
+  const fingerprint = sha256(fingerprintInput(fields));
+
+  try {
+    await insertMoneyIn(pool, { ...fields, dedupeKey, fingerprint, status: "awaiting_holder_yes", recordedBy, recordedAt: now, postingKey });
+  } catch (e: any) {
+    if (e?.code !== "ER_DUP_ENTRY") throw e;
+    const existing = await moneyInRowByDedupeKey(pool, dedupeKey);
+    if (
+      existing &&
+      existing.dedupeKey === dedupeKey &&
+      existing.kind === input.kind &&
+      existing.form === input.form &&
+      existing.userId === userId &&
+      existing.amountMinor === amountMinor &&
+      existing.currency === currency &&
+      existing.earmark === earmark &&
+      existing.receivedOn === input.receivedOn &&
+      existing.units === units
+    ) {
+      return { ok: true, duplicate: true, record: toRecord(existing) };
+    }
+    return refuse("duplicate_receipt", `receipt ${JSON.stringify(receiptRef)} on ${input.channel} already backs another record: one receipt, one record`);
+  }
+  const row = await moneyInRowById(pool, id);
+  return { ok: true, duplicate: false, record: toRecord(row as MoneyInRow) };
+}
+
+// ── The person's yes (E1) ───────────────────────────────────────────────────
+
+export type MoveOutcome = { ok: true; duplicate: boolean; record: MoneyInRecord } | MoneyInRefusal;
+
+/**
+ * The person confirms the record they were shown. `fingerprint` is the one the
+ * record carried when they read it: a different one is a different record, or
+ * this one changed under them, and either way it is not what they said yes to.
+ */
+export async function confirmMoneyIn(pool: Pool, input: { id: string; userId: string; fingerprint: string; now?: Date }): Promise<MoveOutcome> {
+  const row = await moneyInRowById(pool, input.id);
+  if (!row) return refuse("not_found", "no such money-in record");
+  if (row.userId !== String(input.userId ?? "")) return refuse("not_yours", "only the person who brought it confirms a money-in record");
+  const broken = intact(row);
+  if (broken) return broken;
+  if (String(input.fingerprint ?? "") !== row.fingerprint) {
+    return refuse("not_the_record", "this is not the record you were shown: read it again before confirming");
+  }
+  const moved = await moveMoneyIn(pool, row.id, "awaiting_holder_yes", "awaiting_signoff", { confirmedAt: input.now ?? new Date() });
+  const after = (await moneyInRowById(pool, row.id)) as MoneyInRow;
+  if (moved) return { ok: true, duplicate: false, record: toRecord(after) };
+  if (after.confirmedAt && after.status !== "disowned") return { ok: true, duplicate: true, record: toRecord(after) };
+  return refuse("wrong_state", `money-in record ${row.id} is ${after.status} and cannot be confirmed`);
+}
+
+/** The person says it is not theirs. It ends; its receipt is free for a corrected record. */
+export async function disownMoneyIn(pool: Pool, input: { id: string; userId: string; reason?: string; now?: Date }): Promise<MoveOutcome> {
+  const row = await moneyInRowById(pool, input.id);
+  if (!row) return refuse("not_found", "no such money-in record");
+  if (row.userId !== String(input.userId ?? "")) return refuse("not_yours", "only the person it names can say a money-in record is not theirs");
+  if (row.status === "disowned") return { ok: true, duplicate: true, record: toRecord(row) };
+  const moved = await moveMoneyIn(pool, row.id, "awaiting_holder_yes", "disowned", {
+    endedAt: input.now ?? new Date(),
+    endedBy: row.userId,
+    endReason: String(input.reason ?? "not mine").slice(0, 2000),
+    dedupeKey: `ended:${row.id}`,
+  });
+  const after = (await moneyInRowById(pool, row.id)) as MoneyInRow;
+  if (moved) return { ok: true, duplicate: false, record: toRecord(after) };
+  return refuse("wrong_state", `money-in record ${row.id} is ${after.status}: once confirmed, only a sign-off holder can decline it`);
+}
+
+// ── The sign-off (E2) ───────────────────────────────────────────────────────
+
+export interface SignOffInput {
+  id: string;
+  signerId: string;
+  /**
+   * The live holders of the sign-off power, from the server's own gate (wired
+   * like `cashKeyHolders`). Never from a request body.
+   */
+  signoffHolders: readonly string[];
+  now?: Date;
+}
+
+export type SignOffOutcome =
+  | { ok: true; duplicate: boolean; record: MoneyInRecord; holds: MoneyInHold[]; issued: boolean; issueError?: string }
+  | MoneyInRefusal;
+
+function signerRefusal(row: MoneyInRow, signerId: string, holders: readonly string[]): MoneyInRefusal | null {
+  const verdict = signoffVerdict({ investorId: row.userId, recorderId: row.recordedBy, signerId, signoffHolders: holders });
+  if (verdict.ok) return null;
+  if (verdict.code === "SIGNOFF_SELF") return refuse("signoff_self", "the person a record pays never signs it off");
+  if (verdict.code === "SIGNOFF_RECORDER") return refuse("signoff_recorder", "whoever recorded it does not sign it off while another sign-off holder can");
+  return refuse("signoff_not_role", "only a holder of the sign-off power signs a money-in record off");
+}
+
+/**
+ * Sign a confirmed record off. It then waits `held` while a hold stands, or
+ * issues at once. A ledger refusal at issue (the village's Game has not
+ * started, say) leaves it `signed_off` for `issuePendingMoneyIn` to issue later.
+ */
+export async function signOffMoneyIn(pool: Pool, input: SignOffInput): Promise<SignOffOutcome> {
+  const row = await moneyInRowById(pool, input.id);
+  if (!row) return refuse("not_found", "no such money-in record");
+  const signerId = String(input.signerId ?? "");
+  const who = signerRefusal(row, signerId, input.signoffHolders);
+  if (who) return who;
+  const broken = intact(row);
+  if (broken) return broken;
+  if (row.status !== "awaiting_signoff") {
+    if (row.signedBy === signerId && ["held", "signed_off", "issued"].includes(row.status)) {
+      return { ok: true, duplicate: true, record: toRecord(row), holds: [], issued: row.status === "issued" };
+    }
+    return refuse("wrong_state", `money-in record ${row.id} is ${row.status}: a sign-off follows the person's own yes`);
+  }
+  const holds = holdsFor({ kind: row.kind as MoneyInKind, form: row.form as MoneyInForm, earmark: row.earmark }, { cashTokensOn: cashTokensOn() });
+  const to: MoneyInStatus = holds.length > 0 ? "held" : "signed_off";
+  const moved = await moveMoneyIn(pool, row.id, "awaiting_signoff", to, { signedBy: signerId, signedAt: input.now ?? new Date() });
+  if (!moved) {
+    const now = (await moneyInRowById(pool, row.id)) as MoneyInRow;
+    return refuse("wrong_state", `money-in record ${row.id} moved to ${now.status} while it was being signed off`);
+  }
+  if (to === "held") {
+    return { ok: true, duplicate: false, record: toRecord((await moneyInRowById(pool, row.id)) as MoneyInRow), holds, issued: false };
+  }
+  const issue = await issueMoneyIn(pool, row.id, input.now);
+  const after = (await moneyInRowById(pool, row.id)) as MoneyInRow;
+  return {
+    ok: true,
+    duplicate: false,
+    record: toRecord(after),
+    holds: [],
+    issued: issue.ok,
+    issueError: issue.ok ? undefined : issue.error,
+  };
+}
+
+/** A sign-off holder refuses a confirmed record. It ends; nothing issues; its receipt is free again. */
+export async function declineMoneyIn(pool: Pool, input: SignOffInput & { reason: string }): Promise<MoveOutcome> {
+  const row = await moneyInRowById(pool, input.id);
+  if (!row) return refuse("not_found", "no such money-in record");
+  const signerId = String(input.signerId ?? "");
+  const who = signerRefusal(row, signerId, input.signoffHolders);
+  if (who) return who;
+  if (row.status === "declined") return { ok: true, duplicate: true, record: toRecord(row) };
+  const reason = String(input.reason ?? "").trim();
+  if (reason === "") return refuse("invalid", "a decline says why, for the person and the record");
+  const moved = await moveMoneyIn(pool, row.id, "awaiting_signoff", "declined", {
+    endedAt: input.now ?? new Date(),
+    endedBy: signerId,
+    endReason: reason.slice(0, 2000),
+    dedupeKey: `ended:${row.id}`,
+  });
+  const after = (await moneyInRowById(pool, row.id)) as MoneyInRow;
+  if (moved) return { ok: true, duplicate: false, record: toRecord(after) };
+  return refuse("wrong_state", `money-in record ${row.id} is ${after.status} and cannot be declined`);
+}
+
+/**
+ * Where the sign-off stands: who may sign now, or `notice` once nobody
+ * eligible exists or seven days have passed, when a member notice opens and a
+ * village vote can stop the record (Article 0.4, investor path R2).
+ */
+export async function signoffStateFor(
+  pool: Pool,
+  input: { id: string; signoffHolders: readonly string[]; now?: Date },
+): Promise<{ state: "awaiting_signoff" | "notice"; eligible: string[] } | MoneyInRefusal> {
+  const row = await moneyInRowById(pool, input.id);
+  if (!row) return refuse("not_found", "no such money-in record");
+  if (row.status !== "awaiting_signoff") return refuse("wrong_state", `money-in record ${row.id} is ${row.status}`);
+  const route = signoffRoute({ investorId: row.userId, signoffHolders: input.signoffHolders, recordedAt: row.confirmedAt ?? row.recordedAt, now: input.now ?? new Date() });
+  return route;
+}
+
+// ── Issue ───────────────────────────────────────────────────────────────────
+
+export type IssueOutcome = { ok: true; duplicate: boolean; record: MoneyInRecord } | MoneyInRefusal;
+
+/**
+ * Post a signed-off record's units, once, under its own posting key, and mark
+ * it issued in the same transaction. Both or neither.
+ */
+export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<IssueOutcome> {
+  const first = await moneyInRowById(pool, id);
+  if (!first) return refuse("not_found", "no such money-in record");
+  if (first.status === "issued") return { ok: true, duplicate: true, record: toRecord(first) };
+  if (first.status === "held") return refuse("held", `money-in record ${id} is held: cash for a campaign waits for the village's legal switch`);
+  if (first.status !== "signed_off") return refuse("wrong_state", `money-in record ${id} is ${first.status}: it issues once it is signed off`);
+  const faucet = faucetFor(first.tokenSlug);
+  if (!faucet || first.tokenSlug !== EARNED_EQUITY || faucet !== EQUITY_MINT) {
+    return refuse("invalid", `money-in record ${id} names ${first.tokenSlug}, and money in issues only the village's equity token`);
+  }
+  const to = memberAccount(first.userId);
+
+  for (let attempt = 1; ; attempt++) {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      // The account locks FIRST, as the ledger takes them, then the record: one lock order for every issue.
+      await lockLedgerAccounts(conn, faucet, to);
+      const row = await lockedMoneyInRowById(conn, id);
+      if (!row) {
+        await conn.rollback();
+        return refuse("not_found", "no such money-in record");
+      }
+      if (row.status === "issued") {
+        await conn.rollback();
+        return { ok: true, duplicate: true, record: toRecord(row) };
+      }
+      if (row.status !== "signed_off") {
+        await conn.rollback();
+        return refuse(row.status === "held" ? "held" : "wrong_state", `money-in record ${id} is ${row.status}`);
+      }
+      const broken = intact(row);
+      if (broken) {
+        await conn.rollback();
+        return broken;
+      }
+      const posted = await postTransferOn(conn, {
+        from: faucet,
+        to,
+        tokenType: row.tokenSlug,
+        amount: row.units,
+        source: moneyInSource(row.kind as MoneyInKind, row.form as MoneyInForm),
+        sourceRef: row.id,
+        description: `${row.form === "cash" ? "Cash" : "Goods"} received ${row.receivedOn}`,
+        idempotencyKey: row.postingKey,
+      });
+      if (!posted.ok) {
+        await conn.rollback();
+        return refuse("ledger_refused", posted.error ?? "the ledger refused the issue");
+      }
+      await moveMoneyIn(conn, id, "signed_off", "issued", { issuedAt: at ?? new Date() });
+      await conn.commit();
+      const after = (await moneyInRowById(pool, id)) as MoneyInRow;
+      return { ok: true, duplicate: posted.duplicate, record: toRecord(after) };
+    } catch (e) {
+      try { await conn.rollback(); } catch { /* already rolled back */ }
+      if (!lostConcurrencyRace(e) || attempt >= 3) throw e;
+      await new Promise((r) => setTimeout(r, 25 * attempt + Math.floor(Math.random() * 25)));
+    } finally {
+      conn.release();
+    }
+  }
+}
+
+export interface PendingOutcome {
+  /** Records whose hold lifted and moved to `signed_off`. */
+  released: string[];
+  /** Records a standing hold moved back to `held` before they issued. */
+  reheld: string[];
+  issued: string[];
+  refused: Array<{ id: string; error: string }>;
+}
+
+/**
+ * Release what no hold holds any more, hold again what a hold now covers, and
+ * issue everything signed off, oldest arrival first. Safe to run any number of
+ * times: every move is a compare-and-set and every issue is keyed.
+ */
+export async function issuePendingMoneyIn(pool: Pool, at?: Date): Promise<PendingOutcome> {
+  const out: PendingOutcome = { released: [], reheld: [], issued: [], refused: [] };
+  const switchOn = cashTokensOn();
+  for (const id of await moneyInIdsInStatus(pool, ["held", "signed_off"])) {
+    const row = await moneyInRowById(pool, id);
+    if (!row) continue;
+    const holds = holdsFor({ kind: row.kind as MoneyInKind, form: row.form as MoneyInForm, earmark: row.earmark }, { cashTokensOn: switchOn });
+    if (row.status === "held" && holds.length === 0 && canMove("held", "signed_off")) {
+      if (await moveMoneyIn(pool, id, "held", "signed_off")) out.released.push(id);
+    } else if (row.status === "signed_off" && holds.length > 0) {
+      if (await moveMoneyIn(pool, id, "signed_off", "held")) out.reheld.push(id);
+      continue;
+    }
+    const current = await moneyInRowById(pool, id);
+    if (current?.status !== "signed_off") continue;
+    const issued = await issueMoneyIn(pool, id, at);
+    if (issued.ok) out.issued.push(id);
+    else out.refused.push({ id, error: issued.error });
+  }
+  return out;
+}
+
+// ── Reverse ─────────────────────────────────────────────────────────────────
+
+/**
+ * Take back exactly what an issued record issued, through the ledger's
+ * `reversal` source (`reverse()` derives the mirror from the posting, so it
+ * cannot take more or less). Never twice. The record's amounts are never
+ * edited: it moves to `reversed` and its receipt is free for a corrected one.
+ */
+export async function reverseMoneyIn(pool: Pool, input: { id: string; by: string; reason: string; now?: Date }): Promise<MoveOutcome> {
+  const row = await moneyInRowById(pool, input.id);
+  if (!row) return refuse("not_found", "no such money-in record");
+  if (row.status === "reversed") return { ok: true, duplicate: true, record: toRecord(row) };
+  if (row.status !== "issued") {
+    return refuse("wrong_state", `money-in record ${row.id} is ${row.status}: only issued units are reversed; before that the person disowns it or a sign-off holder declines it`);
+  }
+  const reason = String(input.reason ?? "").trim();
+  if (reason === "") return refuse("invalid", "a reversal says why");
+  const undone = await reverse(pool, row.postingKey, {
+    from: memberAccount(row.userId),
+    to: EQUITY_MINT,
+    tokenSlug: row.tokenSlug,
+    amount: row.units,
+    note: reason.slice(0, 200),
+  });
+  if (!undone.ok) return refuse("ledger_refused", undone.error);
+  await moveMoneyIn(pool, row.id, "issued", "reversed", {
+    endedAt: input.now ?? new Date(),
+    endedBy: String(input.by ?? ""),
+    endReason: reason.slice(0, 2000),
+    dedupeKey: `ended:${row.id}`,
+  });
+  return { ok: true, duplicate: undone.duplicate, record: toRecord((await moneyInRowById(pool, row.id)) as MoneyInRow) };
+}
+
+// ── Reads ───────────────────────────────────────────────────────────────────
+
+export async function moneyInRecord(pool: Pool, id: string): Promise<MoneyInRecord | null> {
+  const row = await moneyInRowById(pool, id);
+  return row ? toRecord(row) : null;
+}
+
+/** One person's records, newest first. Theirs to read; a members-wide surface shows none of it (E6). */
+export async function moneyInFor(pool: Pool, userId: string): Promise<MoneyInRecord[]> {
+  return (await moneyInRowsForUser(pool, userId)).map(toRecord);
+}
+
+/**
+ * HOW EACH MEMBER'S EQUITY UNITS WERE GOT: R18's behind-the-scenes distinction.
+ *
+ * One token, so one balance; the source on each row is the provenance. This is
+ * the same read `workEarnedVoice` makes for Voice (server/lib/voiceProvenance.ts),
+ * over the same three generic statements: every posting out of the equity
+ * faucet to the member, summed by source, net of the clawback mirrors that
+ * undid them (each attributed to the source of the posting its key names).
+ * A mirror whose original cannot be found is reported as `unattributed`.
+ *
+ * Units issued, not units held: a claim across to Hypha or an exit sweep takes
+ * from the balance as a whole and is not a change in how the units were got.
+ */
+export async function equityProvenance(
+  pool: Pool,
+  userIds: readonly string[],
+): Promise<Map<string, { bySource: Record<string, number>; unattributed: number }>> {
+  const ids = Array.from(new Set(userIds.map(String)));
+  const out = new Map<string, { bySource: Record<string, number>; unattributed: number }>();
+  if (ids.length === 0) return out;
+  const accounts = ids.map((id) => memberAccount(id));
+  const byAccount = new Map<string, { bySource: Record<string, number>; unattributed: number }>();
+  accounts.forEach((a) => byAccount.set(a, { bySource: {}, unattributed: 0 }));
+  for (const m of await mintedBySource(pool, EARNED_EQUITY, EQUITY_MINT, accounts)) {
+    const entry = byAccount.get(m.account);
+    if (entry) entry.bySource[m.source] = (entry.bySource[m.source] ?? 0) + m.total;
+  }
+  const mirrors = await clawbacksToFaucet(pool, EARNED_EQUITY, EQUITY_MINT, accounts);
+  const originals = Array.from(new Set(mirrors.map((r) => originalKeyOf(r.key)).filter((k): k is string => k !== null)));
+  const sourceOf = await sourcesOfKeys(pool, EARNED_EQUITY, originals);
+  for (const r of mirrors) {
+    const entry = byAccount.get(r.account);
+    if (!entry) continue;
+    const original = originalKeyOf(r.key);
+    const source = original === null ? undefined : sourceOf.get(original);
+    if (source === undefined) entry.unattributed += r.amount;
+    else entry.bySource[source] = (entry.bySource[source] ?? 0) - r.amount;
+  }
+  ids.forEach((id, i) => out.set(id, byAccount.get(accounts[i]) as { bySource: Record<string, number>; unattributed: number }));
+  return out;
+}

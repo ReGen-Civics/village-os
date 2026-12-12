@@ -64,6 +64,12 @@ export const LEDGER_SOURCE_PAYS_A_CONTRIBUTION: Readonly<Record<string, boolean>
   // not count below: like a member's thanks, it reaches pay only through the moon's split (`gratitude_pool`).
   fix_thanks: true,
   circle_treasury_spend: true,
+  // Equity units a money-in record issued (server/lib/moneyIn.ts, crowdpool ruling R18): cash or goods the person
+  // brought, confirmed by them and signed off by a sign-off holder. Money and resources count the same as work
+  // (Rye, 2026-09-08), whichever door they came through: the investor path, or a co-founder's crowdpool gift.
+  investment: true,
+  crowdpool_cash: true,
+  crowdpool_goods: true,
 
   // Buying something for yourself.
   stay_purchase: false,

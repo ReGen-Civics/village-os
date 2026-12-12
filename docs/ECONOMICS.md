@@ -876,6 +876,51 @@ member holds on Base, read from the `onchain_balances` cache and never dialled.
 Gratitude appears there as giving left and thanks received, with no price and no
 claim. A token shows a money figure only when the exchange posted one.
 
+### Money in issues the same equity token, and says how it was got (R18, 12 Dec 2026)
+
+Rye, 2026-12-12: "Invested equity and earned equity both give the same Amora tokens in
+Amora, right? They should just have this behind the scenes distinction for how they got
+it." So there is **no second equity token**. Cash and goods a person brings are a
+`money_in` record (`server/lib/moneyIn.ts`), and the units it issues are `earned-equity`
+out of `sys:equity-mint`, the token and faucet the role and quest rules pay. How the
+units were got is the ledger row's `source`, exactly as work Voice and money Voice share
+`village-voice` and differ only by source:
+
+| How it was got | Ledger `source` | Key |
+|---|---|---|
+| The investor path (cash or goods) | `investment` | `money-in:<village>:<record>` |
+| A co-founder's crowdpool cash | `crowdpool_cash` | the same |
+| A co-founder's crowdpool goods | `crowdpool_goods` | the same |
+| Work (roles, quests, a crowdpool delivery) | `role_cycle`, `quest_consent`, `crowdpool_delivery`, ... | the rule's own |
+
+`equityProvenance` reads it back per member, net of reversals, over the same three
+statements `workEarnedVoice` uses. One balance means the lease check, the exit sweep, the
+claim lane above and the closing distribution need no second token to add up.
+
+**A record issues once, and only after two people said yes.** It is recorded once per
+receipt (`<channel>:<receipt>`, UNIQUE), the person confirms that exact record by its
+fingerprint (voice-from-money E1), and a holder of the sign-off power who is neither the
+person nor, while another holder exists, the recorder signs it off (E2). Then it issues
+under the one posting key fixed when it was recorded. **The ledger checks this again
+itself** (`moneyInRefusal` in `server/lib/ledger.ts`): a posting carrying a money-in
+source must be keyed in the `money-in:` namespace, anything keyed there must carry one,
+and the record it names must be `signed_off`, pay its own person exactly its own units in
+its own token under its own door's source, out of a faucet. A money-in source is never a
+pair leg. Cash given toward a crowdpool campaign waits `held` while
+`crowdpool.cash_tokens_on` is off (R5), whichever kind it was recorded under, and issues
+the units it was recorded with, dated on the record to the day it arrived (R24), when the
+switch goes on. No Voice issues from money in yet: II.18 says only a member who has
+signed earns Voice, and the signing gate is not built.
+
+**Units a lease backs are locked (R19).** `lockUnits` holds N units of a member's token in
+place under a reference (`lease:<id>`), and the unit-lock law in `postTransfer` and
+`postTransferPair` refuses any debit of a non-faucet account that would leave it holding
+less than its standing locks: a claim to the bridge, a redemption hold, a send, an exit
+sweep. The units stay the member's, in every balance and every right. A posting carrying
+a debt proof (a clawback, a payment reversal) passes, because an undone payment is the
+truth. The exit sweep leaves locked units out of the split and counts them as kept.
+`releaseUnits` ends a lock; the row stays as the record.
+
 ### Caps on what a ballot counts, by source, and resting Voice (0407)
 
 A village weighing votes by a token can cap how much of one member's balance a
