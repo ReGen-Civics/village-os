@@ -1,0 +1,212 @@
+/**
+ * The crowdpool rehearsal's own self-test: the pack reader, the lot CSV it writes, the settings corrections it
+ * says out loud, and the guards that keep the stand-up and the walk off anything real.
+ *
+ *   node --test scripts/rehearsal/crowdpool.test.mjs
+ *
+ * With CROWDPOOL_PACK set to a real pack folder it also reads that pack and checks it whole (the pack lives in the
+ * maintainers' private operations repository, so CI never has one and those tests skip by name).
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {
+  bandedRoles,
+  campaignSettings,
+  commitmentToReach,
+  csvObjects,
+  derivedValueTargetMinor,
+  emailOf,
+  fillerPeople,
+  lotCounts,
+  lotCsv,
+  LOT_CSV_COLUMNS,
+  lotProblems,
+  parseCsv,
+  PEOPLE,
+  readPack,
+  roleValueMinorEstimate,
+} from "./crowdpool-pack.mjs";
+import { assertRehearsalTarget, CROWDPOOL_SCHEMA_PREFIX } from "./crowdpool-village.mjs";
+
+const SETTINGS = {
+  village: { timezone: "America/Costa_Rica" },
+  campaign: {
+    mode: "lots",
+    currency: "USD",
+    maxYears: 7,
+    minRoleYears: 1,
+    targets: { valueMinor: null, cashMinor: 500000, seats: 0 },
+    acceptFloors: { valueMinor: null, cashMinor: null },
+    confirmWindowDays: 14,
+    publicBasis: "shortlisted",
+    completionTieBreak: true,
+    publicFloor: 3,
+    tokensPerUnit: 1,
+    categories: [
+      { id: "small", label: "Small lots", minimumMinor: 20000000 },
+      { id: "big", label: "Big lots", minimumMinor: 50000000 },
+    ],
+  },
+  moneyDials: { "crowdpool.cash_tokens_on": true, "crowdpool.cash_voice_pct (PROVISIONAL key name)": 10, tokensPerDollarOfValue: 1 },
+  lotAssignment: "first_come_first_served",
+  publicTallies: { offered: "public", confirmed: "public", shortlisted: "admin_only", delivered: "admin_only" },
+};
+
+const LOTS = `category_id,category_label,category_minimum_usd,lot_id,lot_label,lot_minimum_usd,place_ref,sort,note
+small,Small lots,200000,lot-1,"Small, one",,,1,"a note, with a comma"
+small,Small lots,200000,lot-2,Small two,250000,,2,
+big,Big lots,500000,lot-3,"Big ""three""",,,3,
+`;
+
+function packDir(files) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cp-pack-"));
+  for (const [f, body] of Object.entries(files)) fs.writeFileSync(path.join(dir, f), body);
+  return dir;
+}
+
+test("CSV: quoted fields, doubled quotes and CRLF all read back", () => {
+  const rows = parseCsv('a,b\r\n"x, y","he said ""hi"""\r\n\r\nlast,\n');
+  assert.deepEqual(rows, [["a", "b"], ["x, y", 'he said "hi"'], ["last", ""]]);
+});
+
+test("the lot CSV is written in the contract's pinned columns and survives a round trip", () => {
+  const lots = csvObjects(LOTS);
+  const text = lotCsv(lots);
+  const back = csvObjects(text);
+  assert.deepEqual(Object.keys(back[0]), LOT_CSV_COLUMNS);
+  assert.deepEqual(
+    back.map((r) => [r.lot, r.category, r.category_minimum, r.lot_minimum]),
+    [
+      ["Small, one", "Small lots", "200000", ""],
+      ["Small two", "Small lots", "200000", "250000"],
+      ['Big "three"', "Big lots", "500000", ""],
+    ],
+  );
+  for (const r of back) for (const f of ["category_minimum", "lot_minimum"]) assert.match(r[f], /^\d*$/, `${f} is whole digits with no thousands separator (the contract refuses one)`);
+});
+
+test("a pack with a stray category, a twice-used id or a disagreeing minimum is refused line by line", () => {
+  const lots = csvObjects(`${LOTS}nope,Nope,1,lot-1,Small two,,,4,\nbig,Big lots,400000,lot-9,Nine,,,5,\n`);
+  const problems = lotProblems(lots, SETTINGS);
+  assert.ok(problems.some((p) => /line 5: lot_id lot-1 twice/.test(p)), problems.join("\n"));
+  assert.ok(problems.some((p) => /line 5: lot_label Small two twice/.test(p)));
+  assert.ok(problems.some((p) => /line 5: category nope is not in settings.json/.test(p)));
+  assert.ok(problems.some((p) => /line 6: category minimum 400000 differs/.test(p)));
+});
+
+test("settings: later rulings correct the pack, and every correction is said", () => {
+  const dir = packDir({ "settings.json": JSON.stringify(SETTINGS), "lots.csv": LOTS, "roles.csv": "role_id,role_name\n" });
+  const pack = readPack(dir);
+  assert.deepEqual(pack.problems, []);
+  const { settings, dials, provisional } = campaignSettings(pack, { closesOn: "2027-03-01", approvals: { recordedBy: "s", recordedAt: "2026-12-12T00:00:00Z", note: "rehearsal" } });
+  assert.equal(settings.publicBasis, "confirmed", "R30: the public basis reads confirmed");
+  assert.deepEqual(settings.publicTallies, { offered: true, shortlisted: false, confirmed: true, delivered: false }, "R29 item 7");
+  assert.equal(settings.lotAssignment, "first_come", "R27, R29 item 2");
+  assert.equal(settings.maxYears, 7, "R20");
+  assert.equal(settings.confirmWindowDays, 14, "R12");
+  assert.equal(settings.minCashPerPlaceMinor, 0, "R2");
+  assert.deepEqual(settings.lots, [], "lots come in through the import, as drafts (R23)");
+  assert.equal(dials.cashTokensOn, true, "R35: on for the rehearsal village");
+  assert.equal(dials.cashVoicePct, 10, "R36");
+  for (const f of ["publicBasis", "closesOn", "approvals", "cashVoicePct key"]) assert.ok(provisional.some((p) => p.field === f), `${f} is said`);
+  assert.equal(campaignSettings(pack, { legalSwitchOn: false }).dials.cashTokensOn, false, "the OFF village");
+});
+
+test("the derived value target is the sum of the lots' minimums, a lot's own minimum first (Q12, R9)", () => {
+  const dir = packDir({ "settings.json": JSON.stringify(SETTINGS), "lots.csv": LOTS, "roles.csv": "role_id\n" });
+  const pack = readPack(dir);
+  assert.equal(derivedValueTargetMinor(pack), (200000 + 250000 + 500000) * 100);
+  assert.deepEqual(lotCounts(pack), { small: 2, big: 1 });
+});
+
+test("a role's value: a third less from 3 years to 2, and the commitment that reaches a minimum", () => {
+  const three = roleValueMinorEstimate(12029, 30, 3);
+  const two = roleValueMinorEstimate(12029, 30, 2);
+  assert.ok(Math.abs(two - (three * 2) / 3) <= 1);
+  // A $200,000 lot in 7 years on a $12,029-a-moon band: 20% reaches it ($208k), 10% does not ($104k).
+  assert.equal(commitmentToReach(12029, 20000000, 7), 20);
+  assert.ok(roleValueMinorEstimate(12029, 10, 7) < 20000000);
+  assert.equal(commitmentToReach(1000, 100000000, 7), null, "a small band never reaches a big lot");
+});
+
+test("banded roles carry the band's top as the ceiling, by the moon", () => {
+  const roles = csvObjects("role_id,role_name,band_low_usd_per_moon,band_high_usd_per_moon,band_source,commitment_min_pct\na,Alpha,9623,12029,memo,30\nb,Beta,,,,\n");
+  assert.deepEqual(bandedRoles(roles), [{ id: "a", name: "Alpha", ceiling: { amount: 12029, currency: "USD", per: "moon" }, bandLow: 9623, commitmentMin: 30, source: "memo" }]);
+});
+
+test("every test person is on example.test, each address once", () => {
+  const all = [...PEOPLE, ...fillerPeople(120)];
+  const emails = all.map(emailOf);
+  assert.equal(new Set(emails).size, emails.length);
+  for (const e of emails) assert.match(e, /^[a-z0-9.]+@example\.test$/);
+  for (const p of PEOPLE) assert.match(p.journey, /^[A-F]$/);
+});
+
+test("the stand-up refuses anything that is not a loopback scratch schema with its own prefix", () => {
+  assert.doesNotThrow(() => assertRehearsalTarget({ base: "http://127.0.0.1:7801", server: "mysql://root:pw@127.0.0.1:3307", schema: `${CROWDPOOL_SCHEMA_PREFIX}` }));
+  assert.doesNotThrow(() => assertRehearsalTarget({ base: "http://127.0.0.1:7801", server: "mysql://root:pw@localhost:3307", schema: `${CROWDPOOL_SCHEMA_PREFIX}_off` }));
+  assert.throws(() => assertRehearsalTarget({ base: "http://127.0.0.1:7801", server: "mysql://root:pw@db.example.org:3306", schema: CROWDPOOL_SCHEMA_PREFIX }), /this machine/);
+  assert.throws(() => assertRehearsalTarget({ base: "https://village.example.org", server: "mysql://root:pw@127.0.0.1:3307", schema: CROWDPOOL_SCHEMA_PREFIX }), /localhost/);
+  assert.throws(() => assertRehearsalTarget({ base: "http://127.0.0.1:7801", server: "mysql://root:pw@127.0.0.1:3307", schema: "village_rehearsal_roles" }), /crowdpool/);
+  assert.throws(() => assertRehearsalTarget({ base: "http://127.0.0.1:7801", server: "mysql://root:pw@127.0.0.1:3307", schema: "railway" }), /village_rehearsal/);
+});
+
+test("the real pack, when one is named, reads whole and lands every lot in a known category", { skip: !process.env.CROWDPOOL_PACK && "set CROWDPOOL_PACK to a pack folder" }, () => {
+  const pack = readPack(process.env.CROWDPOOL_PACK);
+  assert.deepEqual(pack.problems, []);
+  const counts = lotCounts(pack);
+  assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), pack.lots.length);
+  const csv = csvObjects(lotCsv(pack.lots));
+  assert.equal(csv.length, pack.lots.length);
+  const { settings } = campaignSettings(pack, { closesOn: "2027-03-01" });
+  assert.equal(settings.categories.length, Object.keys(counts).length);
+  assert.ok(bandedRoles(pack.roles).length >= 1, "at least one role carries a recorded band");
+});
+
+// ── The walk's machinery (crowdpool-e2e.mjs) ─────────────────────────────────────────────────────────────────────
+
+import { findingsOf, laneFor, linksIn, markdownReport, stepRecord } from "./crowdpool-e2e.mjs";
+import { codesOf, offerBody, lotPlace, rolePart, cashPart } from "./crowdpool-walk.mjs";
+
+test("a failed step becomes a finding with its repro, its lane and its screenshot; passes, skips and not-runs do not", () => {
+  const steps = [
+    stepRecord({ journey: "B", account: "mixed", name: "gate", ok: true }),
+    stepRecord({ journey: "B", account: "mixed", name: "send the offer", ok: true }),
+    stepRecord({ journey: "A", account: "cashOnly", name: "unrelated", ok: true }),
+    stepRecord({ journey: "B", account: "mixed", name: "second key issues units", ok: false, expected: "units up by 75000", actual: "404", shot: "C:/shots/b.png", route: "POST /api/admin/crowdpool/deliveries/:id/second-key" }),
+    stepRecord({ journey: "B", account: "mixed", name: "after it", ok: false, skipped: true }),
+    stepRecord({ journey: "E", account: "mixed", name: "precondition", ok: false, notRun: true }),
+  ];
+  const f = findingsOf(steps);
+  assert.equal(f.length, 1);
+  assert.deepEqual(f[0].repro, ["gate", "send the offer", "second key issues units"]);
+  assert.equal(f[0].screenshot, "C:/shots/b.png");
+  assert.equal(f[0].lane, "FLOW", "a delivery route belongs to FLOW");
+  assert.equal(f[0].severity, "high", "units are money");
+  const md = markdownReport({ meta: { startedAt: "s", finishedAt: "f", base: "http://127.0.0.1:1", schema: "x", conditions: {} }, steps, findings: f });
+  assert.match(md, /\| B \| 2 \| 1 \| 1 \| 0 \|/);
+  assert.match(md, /### B-01 \(high\) second key issues units/);
+});
+
+test("lanes: a step that names its lane keeps it; others route by surface", () => {
+  assert.equal(laneFor({ lane: "ENGINE", name: "x" }).lane, "ENGINE");
+  assert.equal(laneFor({ name: "the room draws", surface: "room /admin store crowdpool" }).lane, "ROOM");
+  assert.equal(laneFor({ name: "x", route: "GET /api/public/crowdpool/:slug/share.json" }).lane, "FLOW");
+  assert.equal(laneFor({ name: "the builder", surface: "page /crowdpool/offer builder" }).lane, "MEMBER");
+  assert.equal(laneFor({ name: "x", route: "POST /api/crowdpool/offers/:id/submit" }).lane, "ENGINE");
+});
+
+test("only loopback links are followed out of an email", () => {
+  const links = linksIn({ html: '<a href="http://127.0.0.1:5874/crowdpool/offer/x?t=1&amp;u=2">see</a> <a href="https://evil.example.org/">no</a>', text: "or http://localhost:5874/a" });
+  assert.deepEqual(links.sort(), ["http://127.0.0.1:5874/crowdpool/offer/x?t=1&u=2", "http://localhost:5874/a"].sort());
+});
+
+test("an offer body is the contract's shape, and refusal codes are read wherever the route puts them", () => {
+  const b = offerBody({ place: lotPlace("village-lots", ["a"]), parts: [rolePart("r1", "role-x", 30, 7), cashPart("c1", 100)] });
+  assert.deepEqual(b.holders, [{ ref: "self" }]);
+  assert.equal(b.parts[0].holderRef, "self");
+  assert.deepEqual(codesOf({ json: { error: "OFFER_REFUSED", codes: ["CASH_ONLY"], check: { refusals: [{ code: "NO_ROLE" }] } } }).sort(), ["CASH_ONLY", "NO_ROLE", "OFFER_REFUSED"]);
+});
