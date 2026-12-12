@@ -38,6 +38,7 @@ import {
   crowdpoolHoldsOn,
   currentDatabase,
   holdingLeaseOn,
+  endLease,
   holdingLeasesOf,
   insertLease,
   investorHoldsOn,
@@ -152,6 +153,11 @@ export function movableUnits(heldWholeUnits: number, lockedUnits: number): numbe
   return Math.max(0, held - locked);
 }
 
+/** The ledger lock's reference for a lease: `lease:<id>`, as the economics lane's `lockUnits` and contract v1.2's `leaseLockRef` spell it. */
+export function leaseLockRef(leaseId: string): string {
+  return `lease:${leaseId}`;
+}
+
 /** A lease's id, from the offer that holds the lot: one offer holds one lot, so one lease (R14). */
 export function leaseIdFor(offerId: string): string {
   const id = `lease-${offerId}`;
@@ -160,6 +166,27 @@ export function leaseIdFor(offerId: string): string {
 
 /** The economics lane's `lockUnits` (server/lib/ledger.ts on wt/crowdpool-econ), injected once relayed. */
 export type LockUnits = (input: { account: string; tokenType: string; units: number; lockRef: string; reason: string; lockedBy: string }) => Promise<{ ok: boolean; duplicate: boolean; error?: string }>;
+
+/** The economics lane's `releaseUnits` (server/lib/ledger.ts on wt/crowdpool-econ), injected once wired. */
+export type ReleaseUnits = (input: { lockRef: string; releasedBy: string }) => Promise<{ ok: boolean; duplicate?: boolean; error?: string }>;
+
+/**
+ * End a lease (the offer withdrawn, lapsed or complete, the person leaving, the lot reassigned) and free exactly its
+ * units (R19; ADV K-9). The row ends first and the lock is released after, so units are never free while the lease
+ * still reads as holding; a release that fails leaves the units locked and a second press releases them. Safe to
+ * press again: an ended lease and a released lock are each the same fact arriving twice.
+ */
+export async function endLotLease(
+  pool: Pool,
+  input: { leaseId: string; endedBy: string },
+  deps: { releaseUnits: ReleaseUnits | null; now(): Date },
+): Promise<{ ok: true; ended: boolean; released: boolean } | { ok: false; code: "LEDGER_RELEASE_REFUSED"; message: string }> {
+  const ended = await endLease(pool, input.leaseId, deps.now());
+  if (!deps.releaseUnits) return { ok: true, ended, released: false };
+  const r = await deps.releaseUnits({ lockRef: leaseLockRef(input.leaseId), releasedBy: input.endedBy });
+  if (!r.ok) return { ok: false, code: "LEDGER_RELEASE_REFUSED", message: r.error ?? "The ledger refused to release the lease's units." };
+  return { ok: true, ended, released: !r.duplicate };
+}
 
 export type LeaseResult =
   | { ok: true; leaseId: string; units: number; duplicate: boolean; ledgerLocked: boolean }
@@ -208,7 +235,7 @@ export async function recordLotLease(
         account: deps.account(input.userId),
         tokenType: deps.token,
         units: n * 10 ** deps.earnedEquityDecimals,
-        lockRef: `crowdpool:lease:${leaseId}`,
+        lockRef: leaseLockRef(leaseId),
         reason: `Lease on lot ${input.lotLabel}`.slice(0, 200),
         lockedBy: input.recordedBy,
       });

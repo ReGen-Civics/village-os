@@ -14,7 +14,7 @@ import { runLapse, type CrowdpoolJobDeps } from "../lib/crowdpoolJobs";
 import { shareDocFor } from "../routes/crowdpoolShare";
 import { DEFAULT_PUBLIC_TALLIES, insertCampaign } from "./crowdpool";
 import { insertOffer, moveOffer, setShowName, type OfferBody } from "./crowdpoolOffers";
-import { campaignRate, deliveryStore, jobStore, partLabel, shareSource } from "./flowStore";
+import { campaignRate, deliveriesOfOffer, deliveryStore, jobStore, partLabel, shareSource } from "./flowStore";
 import { EARNED_EQUITY_TOKEN, deliveryKey, defaultCampaignSettings, readShareDoc, type CampaignSettings } from "../../shared/crowdpool";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 
@@ -79,7 +79,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     const u = await member("fs-holder", "holder@examples.invalid");
     const camp = await campaign("fs-deliver", false);
     const offerId = await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody(u) });
-    await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed' WHERE `id` = ?", [offerId]);
+    await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [offerId]);
     await delivery("fd-1", offerId, "p1", "2027-01-31", 100_000);
     const deps: DeliveryDeps = { pool, store: deliveryStore, context: campaignRate, moneyIn: null, now: () => new Date("2027-02-10T15:00:00Z"), today: () => "2027-02-10" };
     const r = await pressDeliveryKey(deps, { deliveryId: "fd-1", by: "fs-steward" });
@@ -103,16 +103,41 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
       conn.release();
     }
     expect(await pressDeliveryKey(deps, { deliveryId: "fd-1", by: "fs-steward" })).toEqual({ ok: false, code: "ALREADY_CONFIRMED" });
+    // The store names the offer's maker among its people: the maker may not confirm a part their holder delivers (K6).
+    const c2 = await pool.getConnection();
+    try {
+      expect((await deliveryStore.lockForUpdate(c2, "fd-1"))?.offerPeople.sort()).toEqual(["fs-maker", u].sort());
+    } finally {
+      c2.release();
+    }
+    // The maker's own view reads the same row back: confirmed, issued, nothing holding it.
+    await delivery("fd-1b", offerId, "p1", "2027-02-28", 100_000);
+    expect(await deliveriesOfOffer(pool, offerId)).toEqual([
+      { id: "fd-1", partId: "p1", kind: "role", dueOn: "2027-01-31", valueMinor: 100_000, saidDelivered: false, confirmed: true, paused: false, tokenUnits: 1000 * 10 ** dec, holds: [], issued: true, held: false },
+      { id: "fd-1b", partId: "p1", kind: "role", dueOn: "2027-02-28", valueMinor: 100_000, saidDelivered: false, confirmed: false, paused: false, tokenUnits: null, holds: [], issued: false, held: false },
+    ]);
+    // Held reads money_in's own status for the record a delivery points at, and nothing else.
+    await q("UPDATE `crowdpool_deliveries` SET `money_in_id` = 'mi-held' WHERE `id` = 'fd-1b'");
+    const seen: string[][] = [];
+    const view = await deliveriesOfOffer(pool, offerId, { moneyInStatusOf: async (ids) => { seen.push(ids); return new Map([["mi-held", "held"]]); } });
+    expect(seen).toEqual([["mi-held"]]);
+    expect(view.map((d) => [d.id, d.held])).toEqual([["fd-1", false], ["fd-1b", true]]);
   });
 
   it("a part named under a holder with no account earns for nobody yet, never for the offer's maker", async () => {
     const maker = await member("fs-maker2", "maker2@examples.invalid");
     const camp = await campaign("fs-noacct", false);
     const offerId = await insertOffer(pool, { campaignId: camp, userId: maker, emailKey: null, body: roleBody(null) });
-    await q("UPDATE `crowdpool_offers` SET `state` = 'delivering' WHERE `id` = ?", [offerId]);
+    await q("UPDATE `crowdpool_offers` SET `state` = 'delivering', `confirmed_at` = NOW(3) WHERE `id` = ?", [offerId]);
     await delivery("fd-2", offerId, "p1", "2027-01-31", 100_000);
     const deps: DeliveryDeps = { pool, store: deliveryStore, context: campaignRate, moneyIn: null, now: () => new Date("2027-02-10T15:00:00Z"), today: () => "2027-02-10" };
+    expect(await pressDeliveryKey(deps, { deliveryId: "fd-2", by: maker })).toEqual({ ok: false, code: "OWN_DELIVERY" });
     expect(await pressDeliveryKey(deps, { deliveryId: "fd-2", by: "fs-steward" })).toMatchObject({ ok: true, outcome: { holds: ["no-account"], issuedAt: null } });
+    // L13: an offer that never reached confirmation earns nothing, whatever its schedule says.
+    const never = await insertOffer(pool, { campaignId: camp, userId: maker, emailKey: null, body: roleBody(null) });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'lapsed' WHERE `id` = ?", [never]);
+    await delivery("fd-never", never, "p1", "2027-01-31", 100_000);
+    expect(await pressDeliveryKey(deps, { deliveryId: "fd-never", by: "fs-steward" })).toEqual({ ok: false, code: "OFFER_NOT_CONFIRMED" });
     const [[led]] = await q("SELECT COUNT(*) AS n FROM `token_ledger` WHERE `to_account` = ?", [`mem:${maker}`]) as any;
     expect(Number(led.n)).toBe(0);
   });

@@ -22,8 +22,11 @@
  *       wired here (K1) they are recorded as OWED under `money-in-unbuilt` and nothing posts to any stand-in token.
  *       `deps.moneyIn` is the one seam; `moneyInSeamFrom` adapts the economics lane's functions to it, so switching
  *       is the one line where the server builds the deps.
- *   L4  No legal hold (R33 supersedes R5's): cash earns from the day it arrives like every other part. What stands in
- *       for the hold is ENGINE's: a campaign takes no offers until a steward records its approvals.
+ *   L4  This file holds nothing itself (R33, then R35): the legal switch for cash (`crowdpool.cash_tokens_on`, off by
+ *       default, on for Amora) is `money_in`'s. Cash is recorded, confirmed by the person (E1) and signed off (E2)
+ *       whatever the switch says, and `money_in` keeps its units `held` while it is off and issues them, dated to the
+ *       day the cash arrived, when it goes on. A campaign takes no offers until a steward records its approvals
+ *       (ENGINE's gate).
  *   L5  Cash counts from the day it arrives (R24): a cash delivery cannot be confirmed without that day, never a day
  *       after the village's today, and the day goes to `money_in` as `receivedOn`, which dates the tokens.
  *   L6  Two keys for anything through `money_in`, and ONE sign-off, not two (the coordinator, mapping FLOW's second
@@ -31,7 +34,11 @@
  *       confirms that record (E1, their own yes); the second key is `money_in`'s sign-off, by a holder who is never
  *       the person and never the recorder while another holder exists. `signOffDelivery` is that press: it calls
  *       the sign-off and mirrors who gave it. A role and other work need one key.
- *   L7  Nobody confirms their own delivery (the check-in rule, server/lib/economy.ts `checkIn`).
+ *   L7  Nobody gives a key on their own offer (the check-in rule, server/lib/economy.ts `checkIn`; the coordinator's K6):
+ *       not the part's holder, not the offer's maker, not anybody else the offer names. K6's fallback for a village
+ *       with no other holder (a 7-day member notice) is not built here: the press is refused and says why.
+ *   L13 Tokens only for an offer that was confirmed (R0, spec section 9): a delivery on an offer that never reached
+ *       confirmation (declined, lapsed, withdrawn before confirming) is refused, whatever its schedule says.
  *   L8  A blank rate issues nothing (R13): the delivery is recorded and its value waits as owed, `rate-unset`.
  *   L9  A village that has not launched issues nothing (VIII.13): the ledger's own refusal (`not_launched`) leaves
  *       the delivery confirmed and owed, and the posting rolls back to a savepoint so the confirmation is kept.
@@ -66,6 +73,16 @@ import {
 } from "../../shared/crowdpool";
 import { minorDigits } from "../../shared/seatSettings";
 
+/**
+ * K5: a confirmed role period is WORK, posted under its own ledger source so the Voice rules can count it as work
+ * (the economics lane adds it to `WORK_VOICE_SOURCES`, shared/voiceFromMoney.ts). Knowledge, connections and other
+ * help keep the contract's `DELIVERY_SOURCE`, which earns no Voice until the founder names it (S3).
+ */
+export const ROLE_PERIOD_SOURCE = "crowdpool_role" as const;
+
+/** The two sources this file ever posts under. */
+export const CROWDPOOL_POSTING_SOURCES: readonly string[] = [ROLE_PERIOD_SOURCE, DELIVERY_SOURCE];
+
 // ── Which kinds go through money_in (L3, L6) ────────────────────────────────
 
 /** Cash and the goods a campaign needs: recorded through `money_in`, signed off there (L3, L6). */
@@ -88,6 +105,10 @@ export interface DeliveryFacts {
   valueMinor: number;
   /** Who earns: the part's holder, or the offer's maker. Null for someone with no account yet (L10). */
   recipientUserId: string | null;
+  /** Everyone with an account the offer names: its maker and every holder (L7, K6). */
+  offerPeople: string[];
+  /** Whether the offer was ever confirmed by its person (L13). */
+  offerConfirmed: boolean;
   confirmedBy: string | null;
   confirmedAt: Date | null;
   /** Who gave `money_in`'s sign-off, mirrored here once it accepted (L6). */
@@ -100,7 +121,12 @@ export interface DeliveryFacts {
   moneyInId: string | null;
 }
 
-export type KeyRefusal = "ALREADY_CONFIRMED" | "OWN_DELIVERY" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" | "PAUSED" | "NO_ACTOR";
+export type KeyRefusal = "ALREADY_CONFIRMED" | "OWN_DELIVERY" | "OFFER_NOT_CONFIRMED" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" | "PAUSED" | "NO_ACTOR";
+
+/** Whether `by` is anybody the offer names (L7, K6). */
+export function ownOffer(f: Pick<DeliveryFacts, "recipientUserId" | "offerPeople">, by: string): boolean {
+  return (f.recipientUserId !== null && by === f.recipientUserId) || f.offerPeople.includes(by);
+}
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const isDay = (s: unknown): s is string =>
@@ -108,12 +134,13 @@ const isDay = (s: unknown): s is string =>
 
 /** Whether a steward may give the first key now. Pure. `today` is the village's calendar day. */
 export function confirmStep(
-  f: Pick<DeliveryFacts, "kind" | "recipientUserId" | "confirmedAt" | "pausedAt">,
+  f: Pick<DeliveryFacts, "kind" | "recipientUserId" | "offerPeople" | "offerConfirmed" | "confirmedAt" | "pausedAt">,
   by: string,
   input: { receivedOn?: string | null; today: string },
 ): { ok: true } | { ok: false; code: KeyRefusal } {
   if (!by) return { ok: false, code: "NO_ACTOR" };
-  if (f.recipientUserId !== null && by === f.recipientUserId) return { ok: false, code: "OWN_DELIVERY" };
+  if (ownOffer(f, by)) return { ok: false, code: "OWN_DELIVERY" };
+  if (!f.offerConfirmed) return { ok: false, code: "OFFER_NOT_CONFIRMED" };
   if (f.confirmedAt) return { ok: false, code: "ALREADY_CONFIRMED" };
   if (f.pausedAt) return { ok: false, code: "PAUSED" };
   const day = input.receivedOn ?? null;
@@ -192,7 +219,7 @@ export function issuePlan(f: DeliveryFacts, ctx: IssueContext, tokenDecimals: nu
       units: units as number,
       decimals: tokenDecimals,
       from: faucetFor(EARNED_EQUITY) as string,
-      source: DELIVERY_SOURCE,
+      source: route.kind === "role" ? ROLE_PERIOD_SOURCE : DELIVERY_SOURCE,
       sourceRef: f.id,
       description: route.kind === "role" ? `Crowdpool role delivered, due ${f.dueOn}` : `Crowdpool delivery confirmed, due ${f.dueOn}`,
       idempotencyKey: postingKeyFor(f),
@@ -207,7 +234,7 @@ export function assertPostable(p: OwedPosting): void {
     throw new Error(`the crowdpool never posts "${p.tokenSlug}"`);
   }
   if (p.from !== faucetFor(EARNED_EQUITY)) throw new Error("a crowdpool delivery issues only from Earned Equity's own faucet");
-  if (p.source !== DELIVERY_SOURCE || !p.idempotencyKey.startsWith("crowdpool:delivery:")) throw new Error("a crowdpool posting carries the delivery's own source and key");
+  if (!CROWDPOOL_POSTING_SOURCES.includes(p.source) || !p.idempotencyKey.startsWith("crowdpool:delivery:")) throw new Error("a crowdpool posting carries the delivery's own source and key");
   if (!Number.isSafeInteger(p.units) || p.units <= 0) throw new Error("a crowdpool posting is a whole, positive number of minor units");
 }
 
@@ -240,6 +267,12 @@ export interface DeliveryStore {
 
 /** What `money_in` is told about one delivery (L3, L5). */
 export interface MoneyInRecordInput {
+  /**
+   * REQUIRED, never defaulted (R31): a co-founder's cash or goods are a `contribution`, and `money_in` names the ledger
+   * source from it (`crowdpool_cash`, `crowdpool_goods`). Contract v1.2's route decides it per offer (K7); until FLOW
+   * moves to v1.2 with ENGINE, every crowdpool delivery is a contribution.
+   */
+  kind: "contribution" | "investment";
   deliveryId: string;
   offerId: string;
   campaignId: string;
@@ -259,6 +292,8 @@ export interface MoneyInRecordInput {
 /** The economics lane's `money_in`, once wired (L3, L6). Two functions, so switching is one line. */
 export interface MoneyInSeam {
   record(input: MoneyInRecordInput): Promise<{ ok: true; moneyInId: string } | { ok: false; error: string }>;
+  /** The person's own yes to that record, by the fingerprint they were shown (E1). */
+  personYes(input: { moneyInId: string; userId: string; fingerprint: string }): Promise<{ ok: true } | { ok: false; code: string; error: string }>;
   signOff(input: { moneyInId: string; signerId: string; signoffHolders: readonly string[] }): Promise<{ ok: true; issued: boolean } | { ok: false; code: string; error: string }>;
 }
 
@@ -272,13 +307,14 @@ export function moneyInSeamFrom(
   pool: Pool,
   econ: {
     recordMoneyIn(pool: Pool, input: any): Promise<{ ok: true; record: { id: string } } | { ok: false; code: string; error: string }>;
+    confirmMoneyIn(pool: Pool, input: { id: string; userId: string; fingerprint: string }): Promise<{ ok: true } | { ok: false; code: string; error: string }>;
     signOffMoneyIn(pool: Pool, input: { id: string; signerId: string; signoffHolders: readonly string[] }): Promise<{ ok: true; issued: boolean } | { ok: false; code: string; error: string }>;
   },
 ): MoneyInSeam {
   return {
     async record(i) {
       const r = await econ.recordMoneyIn(pool, {
-        kind: "contribution",
+        kind: i.kind,
         form: i.form,
         userId: i.userId,
         amountMinor: i.amountMinor,
@@ -291,6 +327,10 @@ export function moneyInSeamFrom(
         recordedBy: i.recordedBy,
       });
       return r.ok ? { ok: true, moneyInId: r.record.id } : { ok: false, error: r.error };
+    },
+    async personYes(i) {
+      const r = await econ.confirmMoneyIn(pool, { id: i.moneyInId, userId: i.userId, fingerprint: i.fingerprint });
+      return r.ok ? { ok: true } : { ok: false, code: r.code, error: r.error };
     },
     async signOff(i) {
       const r = await econ.signOffMoneyIn(pool, { id: i.moneyInId, signerId: i.signerId, signoffHolders: i.signoffHolders });
@@ -337,6 +377,7 @@ async function settleOn(conn: PoolConnection, deps: DeliveryDeps, f: DeliveryFac
         break;
       case "money-in": {
         const r = await (deps.moneyIn as MoneyInSeam).record({
+          kind: "contribution",
           deliveryId: f.id, offerId: f.offerId, campaignId: f.campaignId, earmark: plan.earmark, form: plan.form, amountMinor: f.valueMinor,
           currency: c.currency, channel: plan.form === "goods" ? "other" : channel, receivedOn: plan.countsFrom, tokensPerUnit: c.tokensPerUnit as number,
           userId: f.recipientUserId as string, recordedBy: f.confirmedBy as string,
@@ -423,13 +464,32 @@ export async function signOffDelivery(deps: DeliveryDeps, input: { deliveryId: s
     const f = await deps.store.lockForUpdate(conn, input.deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
     if (!throughMoneyIn(f.kind)) return { rollback: { ok: false, code: "NOT_THROUGH_MONEY_IN" } };
-    if (f.recipientUserId !== null && input.by === f.recipientUserId) return { rollback: { ok: false, code: "OWN_DELIVERY" } };
+    if (ownOffer(f, input.by)) return { rollback: { ok: false, code: "OWN_DELIVERY" } };
     if (f.secondKeyBy) return { rollback: { ok: false, code: "ALREADY_SIGNED_OFF" } };
     if (!f.moneyInId || !deps.moneyIn) return { rollback: { ok: false, code: "NOT_RECORDED_IN_MONEY_IN" } };
     const r = await deps.moneyIn.signOff({ moneyInId: f.moneyInId, signerId: input.by, signoffHolders: input.signoffHolders });
     if (!r.ok) return { rollback: { ok: false, code: "MONEY_IN_REFUSED", moneyInCode: r.code, error: r.error } };
     await deps.store.recordSignOff(conn, f.id, { secondKeyBy: input.by, issuedAt: r.issued ? deps.now() : null });
     return { ok: true, issued: r.issued };
+  });
+}
+
+export type PersonYesResult = { ok: true } | { ok: false; code: "NOT_FOUND" | "NOT_YOURS" | "NOT_RECORDED_IN_MONEY_IN"; error?: string } | { ok: false; code: "MONEY_IN_REFUSED"; moneyInCode: string; error: string };
+
+/**
+ * The person's own yes to the money_in record their cash or goods made (E1), by the fingerprint their status page
+ * showed them. Only the person the delivery pays may give it. ENGINE's route for it (named in FLOW's report):
+ * `POST /api/crowdpool/deliveries/:id/yes` with `{ fingerprint }`, the maker signed in.
+ */
+export async function personSaysYes(deps: DeliveryDeps, input: { deliveryId: string; userId: string; fingerprint: string }): Promise<PersonYesResult> {
+  return inTransaction<PersonYesResult>(deps.pool, async (conn) => {
+    const f = await deps.store.lockForUpdate(conn, input.deliveryId);
+    if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
+    if (f.recipientUserId === null || f.recipientUserId !== input.userId) return { rollback: { ok: false, code: "NOT_YOURS" } };
+    if (!f.moneyInId || !deps.moneyIn) return { rollback: { ok: false, code: "NOT_RECORDED_IN_MONEY_IN" } };
+    const r = await deps.moneyIn.personYes({ moneyInId: f.moneyInId, userId: input.userId, fingerprint: input.fingerprint });
+    if (!r.ok) return { rollback: { ok: false, code: "MONEY_IN_REFUSED", moneyInCode: r.code, error: r.error } };
+    return { ok: true };
   });
 }
 

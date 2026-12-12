@@ -40,7 +40,7 @@ export const deliveryStore: DeliveryStore = {
   async lockForUpdate(conn, deliveryId) {
     const [rows] = await conn.query<RowDataPacket[]>(
       "SELECT d.id, d.offer_id, d.part_id, d.due_on, d.value_minor, d.confirmed_at, d.confirmed_by, d.second_key_by, d.paused_at, d.issued_at, d.money_in_id, " +
-        "p.kind, p.holder_ref, o.campaign_id, o.user_id AS maker, h.user_id AS holder_user " +
+        "p.kind, p.holder_ref, o.campaign_id, o.user_id AS maker, o.confirmed_at AS offer_confirmed_at, h.user_id AS holder_user " +
         "FROM crowdpool_deliveries d " +
         "JOIN crowdpool_offer_parts p ON p.offer_id = d.offer_id AND p.id = d.part_id " +
         "JOIN crowdpool_offers o ON o.id = d.offer_id " +
@@ -50,6 +50,8 @@ export const deliveryStore: DeliveryStore = {
     );
     const r = rows[0];
     if (!r) return null;
+    const [named] = await conn.query<RowDataPacket[]>("SELECT user_id FROM crowdpool_offer_holders WHERE offer_id = ? AND user_id IS NOT NULL", [r.offer_id]);
+    const people = Array.from(new Set([...(r.maker == null ? [] : [String(r.maker)]), ...named.map((n) => String(n.user_id))]));
     // A part named under a holder earns for that holder, and for nobody while they have no account (L10).
     const recipient = r.holder_ref != null ? (r.holder_user == null ? null : String(r.holder_user)) : r.maker == null ? null : String(r.maker);
     const f: DeliveryFacts = {
@@ -61,6 +63,8 @@ export const deliveryStore: DeliveryStore = {
       dueOn: day(r.due_on),
       valueMinor: Number(r.value_minor),
       recipientUserId: recipient,
+      offerPeople: people,
+      offerConfirmed: r.offer_confirmed_at != null,
       confirmedBy: r.confirmed_by == null ? null : String(r.confirmed_by),
       confirmedAt: at(r.confirmed_at),
       secondKeyBy: r.second_key_by == null ? null : String(r.second_key_by),
@@ -93,6 +97,64 @@ export async function campaignRate(conn: PoolConnection, campaignId: string): Pr
   const [rows] = await conn.query<RowDataPacket[]>("SELECT currency, tokens_per_unit FROM crowdpool_campaigns WHERE id = ?", [campaignId]);
   const r = rows[0];
   return { currency: r?.currency == null ? "" : String(r.currency), tokensPerUnit: r?.tokens_per_unit == null ? null : Number(r.tokens_per_unit) };
+}
+
+// ── Deliveries in the maker's own view (MEMBER-8) ───────────────────────────
+
+export interface MakerDelivery {
+  id: string;
+  partId: string;
+  kind: PartKind;
+  dueOn: string;
+  valueMinor: number;
+  saidDelivered: boolean;
+  confirmed: boolean;
+  paused: boolean;
+  /** What is owed or was issued, in the token's units; null while a blank rate holds it. Never a balance. */
+  tokenUnits: number | null;
+  /** What keeps it from issuing now (owe reasons, or `awaiting-money-in`). Empty once issued. */
+  holds: string[];
+  issued: boolean;
+  /** Delivered and signed off, waiting on the village's legal switch for cash (R35): `money_in` holds its units. */
+  held: boolean;
+}
+
+/**
+ * One offer's deliveries for its maker's own page (ENGINE's maker view): the schedule and where each stands. `held`
+ * reads `money_in`'s own status through `moneyInStatusOf` (the economics lane's record), so it is never guessed here;
+ * without that reader nothing reads as held.
+ */
+export async function deliveriesOfOffer(db: Db, offerId: string, opts: { moneyInStatusOf?(ids: string[]): Promise<Map<string, string>> } = {}): Promise<MakerDelivery[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT d.id, d.part_id, d.due_on, d.value_minor, d.said_at, d.confirmed_at, d.paused_at, d.token_units, d.holds_json, d.issued_at, d.money_in_id, p.kind " +
+      "FROM crowdpool_deliveries d JOIN crowdpool_offer_parts p ON p.offer_id = d.offer_id AND p.id = d.part_id WHERE d.offer_id = ? ORDER BY d.due_on, d.id",
+    [offerId],
+  );
+  const ids = rows.map((r) => r.money_in_id).filter((v): v is string => v != null).map(String);
+  const status = ids.length && opts.moneyInStatusOf ? await opts.moneyInStatusOf(ids) : new Map<string, string>();
+  return rows.map((r) => {
+    let holds: string[] = [];
+    try {
+      const raw = typeof r.holds_json === "string" ? JSON.parse(r.holds_json) : r.holds_json;
+      holds = Array.isArray(raw) ? raw.map(String) : [];
+    } catch {
+      holds = [];
+    }
+    return {
+      id: String(r.id),
+      partId: String(r.part_id),
+      kind: String(r.kind) as PartKind,
+      dueOn: day(r.due_on),
+      valueMinor: Number(r.value_minor),
+      saidDelivered: r.said_at != null,
+      confirmed: r.confirmed_at != null,
+      paused: r.paused_at != null,
+      tokenUnits: r.token_units == null ? null : Number(r.token_units),
+      holds,
+      issued: r.issued_at != null,
+      held: r.money_in_id != null && status.get(String(r.money_in_id)) === "held",
+    };
+  });
 }
 
 // ── Who a letter goes to (crowdpoolMail.ts) ─────────────────────────────────

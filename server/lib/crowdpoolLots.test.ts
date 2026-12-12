@@ -17,7 +17,9 @@ import {
   crowdpoolHoldsRefuse,
   crowdpoolPlaceRefusal,
   investorHoldsRefuse,
+  endLotLease,
   leaseIdFor,
+  leaseLockRef,
   leaseLockedUnits,
   lotReservationRefusal,
   movableUnits,
@@ -49,6 +51,10 @@ describe("the two doors, as rules (pure)", () => {
     expect(movableUnits(150, 200)).toBe(0);
     expect(movableUnits(Number.NaN, 0)).toBe(0);
     expect(movableUnits(250, Number.NaN)).toBe(0);
+  });
+
+  it("a lease's ledger lock is named lease:<id>, as the economics lane and contract v1.2 spell it", () => {
+    expect(leaseLockRef("lease-off-1")).toBe("lease:lease-off-1");
   });
 
   it("one lease per offer, its id inside the table's 40 characters", () => {
@@ -207,7 +213,7 @@ describe.skipIf(!configured)("the two doors on a real schema", () => {
     expect(await recordLotLease(pool, args("off-l1", "lot-l1", "place-l1", 20_000_000, 199_999), deps)).toMatchObject({ ok: false, code: "LEASE_UNITS_SHORT" });
     expect(locks).toEqual([]);
     expect(await recordLotLease(pool, args("off-l1", "lot-l1", "place-l1", 20_000_000, 250_000), deps)).toEqual({ ok: true, leaseId: "lease-off-l1", units: 200_000, duplicate: false, ledgerLocked: true });
-    expect(locks).toEqual([{ account: `mem:${u}`, tokenType: "earned-equity", units: 200_000, lockRef: "crowdpool:lease:lease-off-l1", reason: "Lease on lot LOT-L1", lockedBy: "u-steward" }]);
+    expect(locks).toEqual([{ account: `mem:${u}`, tokenType: "earned-equity", units: 200_000, lockRef: "lease:lease-off-l1", reason: "Lease on lot LOT-L1", lockedBy: "u-steward" }]);
     // Pressed again: the same lease and the same lock, never a second of either.
     expect(await recordLotLease(pool, args("off-l1", "lot-l1", "place-l1", 20_000_000, 250_000), deps)).toMatchObject({ ok: true, duplicate: true });
     expect(locks).toHaveLength(1);
@@ -221,6 +227,16 @@ describe.skipIf(!configured)("the two doors on a real schema", () => {
     refuse = false;
     expect(await recordLotLease(pool, args("off-l2", "lot-l2", null, 10_000_000, 300_000), deps)).toMatchObject({ ok: true, units: 100_000 });
     expect((await leaseLockedUnits(pool, u)).units).toBe(300_000);
+
+    // A lease ends: its row stops holding, exactly its lock is released, and pressing again changes nothing.
+    const released: string[] = [];
+    const endDeps = { releaseUnits: async (i: { lockRef: string; releasedBy: string }) => { const dup = released.includes(i.lockRef); if (!dup) released.push(i.lockRef); return { ok: true, duplicate: dup }; }, now: () => new Date("2027-03-01T00:00:00Z") };
+    expect(await endLotLease(pool, { leaseId: "lease-off-l1", endedBy: "u-steward" }, endDeps)).toEqual({ ok: true, ended: true, released: true });
+    expect(await endLotLease(pool, { leaseId: "lease-off-l1", endedBy: "u-steward" }, endDeps)).toEqual({ ok: true, ended: false, released: false });
+    expect(released).toEqual(["lease:lease-off-l1"]);
+    expect(await leaseLockedUnits(pool, u)).toEqual({ units: 100_000, leases: [{ leaseId: "lease-off-l2", lotId: "lot-l2", units: 100_000 }] });
+    // The ledger refusing the release says so, and the row has ended: the units stay locked until a second press frees them.
+    expect(await endLotLease(pool, { leaseId: "lease-off-l2", endedBy: "u-steward" }, { releaseUnits: async () => ({ ok: false, error: "no" }), now: () => new Date() })).toMatchObject({ ok: false, code: "LEDGER_RELEASE_REFUSED" });
   });
 
   it("Q16: never a lease for a lot no confirmed offer holds for the person, never two on one lot, never with a blank rate", async () => {

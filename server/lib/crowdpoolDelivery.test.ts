@@ -16,11 +16,13 @@ import { EARNED_EQUITY, faucetFor, villageId } from "./economy";
 import { seedEconomy } from "./economySeed";
 import {
   MONEY_IN_KINDS,
+  ROLE_PERIOD_SOURCE,
   assertPostable,
   confirmStep,
   issueConfirmedDelivery,
   issuePlan,
   moneyInSeamFrom,
+  personSaysYes,
   pressDeliveryKey,
   setDeliveryPaused,
   signOffDelivery,
@@ -44,6 +46,8 @@ const facts = (over: Partial<DeliveryFacts> = {}): DeliveryFacts => ({
   dueOn: "2027-01-31",
   valueMinor: 150_000,
   recipientUserId: "u-maker",
+  offerPeople: ["u-maker"],
+  offerConfirmed: true,
   confirmedBy: null,
   confirmedAt: null,
   secondKeyBy: null,
@@ -67,8 +71,12 @@ describe("the first key (L5, L7, L11)", () => {
     }
   });
 
-  it("L7: nobody confirms their own delivery, and a press names who pressed", () => {
+  it("L7: nobody gives a key on their own offer, holder, maker or anybody it names, and a press names who pressed", () => {
     expect(confirmStep(facts(), "u-maker", { today: TODAY })).toEqual({ ok: false, code: "OWN_DELIVERY" });
+    // A household: the part is held by one member; the maker and the other member are refused too (K6).
+    const household = facts({ recipientUserId: "u-holder", offerPeople: ["u-maker", "u-holder", "u-partner"] });
+    for (const who of ["u-holder", "u-maker", "u-partner"]) expect(confirmStep(household, who, { today: TODAY }), who).toEqual({ ok: false, code: "OWN_DELIVERY" });
+    expect(confirmStep(household, "u-steward", { today: TODAY })).toEqual({ ok: true });
     expect(confirmStep(facts(), "", { today: TODAY })).toEqual({ ok: false, code: "NO_ACTOR" });
   });
 
@@ -78,6 +86,10 @@ describe("the first key (L5, L7, L11)", () => {
     expect(confirmStep(cash, "u-a", { today: TODAY, receivedOn: "2027-02-11" })).toEqual({ ok: false, code: "RECEIVED_ON_INVALID" });
     expect(confirmStep(cash, "u-a", { today: TODAY, receivedOn: "2027-02-30" })).toEqual({ ok: false, code: "RECEIVED_ON_INVALID" });
     expect(confirmStep(cash, "u-a", { today: TODAY, receivedOn: TODAY })).toEqual({ ok: true });
+  });
+
+  it("L13: tokens only for an offer its person confirmed", () => {
+    expect(confirmStep(facts({ offerConfirmed: false }), "u-steward", { today: TODAY })).toEqual({ ok: false, code: "OFFER_NOT_CONFIRMED" });
   });
 
   it("L11: a confirmed delivery cannot be confirmed again, and a paused one waits until it is resumed", () => {
@@ -96,7 +108,8 @@ describe("what a confirmed delivery earns (L1 to L4, L8, L10)", () => {
       if (plan.kind !== "post") continue;
       expect(plan.posting.tokenSlug).toBe(EARNED_EQUITY_TOKEN);
       expect(plan.posting.idempotencyKey).toBe(deliveryKey("of-1", "pt-1", "dl-1"));
-      expect(plan.posting.source).toBe(DELIVERY_SOURCE);
+      // K5: a role period is work under its own source; other help keeps the contract's delivery source.
+      expect(plan.posting.source).toBe(kind === "role" ? ROLE_PERIOD_SOURCE : DELIVERY_SOURCE);
       // $1,500.00 at 1 token per $1, at two decimals here: 150000 minor units.
       expect(plan.posting.units).toBe(150_000);
       expect(() => assertPostable(plan.posting)).not.toThrow();
@@ -149,13 +162,19 @@ describe("what a confirmed delivery earns (L1 to L4, L8, L10)", () => {
     const seen: any[] = [];
     const seam = moneyInSeamFrom({} as any, {
       async recordMoneyIn(_p, input) { seen.push(input); return { ok: true, record: { id: "mi-1" } }; },
+      async confirmMoneyIn(_p, input) { seen.push(input); return { ok: true }; },
       async signOffMoneyIn(_p, input) { seen.push(input); return { ok: true, issued: true }; },
     });
-    const input: MoneyInRecordInput = { deliveryId: "dl-9", offerId: "of-9", campaignId: "camp-1", earmark: "campaign:camp-1", form: "cash", amountMinor: 500, currency: "USD", channel: "bank", receivedOn: "2027-02-01", tokensPerUnit: 1, userId: "u-1", recordedBy: "u-a" };
+    const input: MoneyInRecordInput = { kind: "contribution", deliveryId: "dl-9", offerId: "of-9", campaignId: "camp-1", earmark: "campaign:camp-1", form: "cash", amountMinor: 500, currency: "USD", channel: "bank", receivedOn: "2027-02-01", tokensPerUnit: 1, userId: "u-1", recordedBy: "u-a" };
     expect(await seam.record(input)).toEqual({ ok: true, moneyInId: "mi-1" });
     expect(seen[0]).toMatchObject({ kind: "contribution", form: "cash", receiptRef: "crowdpool:delivery:dl-9", earmark: "campaign:camp-1", receivedOn: "2027-02-01", recordedBy: "u-a" });
     expect(await seam.signOff({ moneyInId: "mi-1", signerId: "u-b", signoffHolders: ["u-a", "u-b"] })).toEqual({ ok: true, issued: true });
     expect(seen[1]).toEqual({ id: "mi-1", signerId: "u-b", signoffHolders: ["u-a", "u-b"] });
+    // The kind is passed through, never defaulted: an investment would arrive as one, and nothing makes one up.
+    await seam.record({ ...input, kind: "investment" });
+    expect(seen[2]).toMatchObject({ kind: "investment" });
+    expect(await seam.personYes({ moneyInId: "mi-1", userId: "u-1", fingerprint: "fp" })).toEqual({ ok: true });
+    expect(seen[3]).toEqual({ id: "mi-1", userId: "u-1", fingerprint: "fp" });
   });
 });
 
@@ -223,6 +242,12 @@ function fakeMoneyIn() {
       if (signerId === r.recordedBy && signoffHolders.some((h) => h !== signerId && h !== r.userId)) return { ok: false, code: "signoff_recorder", error: "the recorder does not sign it off while another holder can" };
       return { ok: true, issued: true };
     },
+    async personYes({ moneyInId, userId, fingerprint }) {
+      const r = records.get(moneyInId);
+      if (!r) return { ok: false, code: "not_found", error: "no such money-in record" };
+      if (userId !== r.userId) return { ok: false, code: "not_yours", error: "only the person a record pays confirms it" };
+      return fingerprint === `fp-${moneyInId}` ? { ok: true } : { ok: false, code: "fingerprint_mismatch", error: "the record changed since it was shown" };
+    },
   };
   return { seam, records, calls };
 }
@@ -259,7 +284,7 @@ async function rowsOf(token: string): Promise<number> {
 }
 
 async function crowdpoolRows(): Promise<number> {
-  const [[r]] = await pool.query<any[]>("SELECT COUNT(*) AS n FROM `token_ledger` WHERE `source` = ?", [DELIVERY_SOURCE]); // module-review-ok: fixture SQL against the S5 scratch schema
+  const [[r]] = await pool.query<any[]>("SELECT COUNT(*) AS n FROM `token_ledger` WHERE `source` IN (?, ?)", [DELIVERY_SOURCE, ROLE_PERIOD_SOURCE]); // module-review-ok: fixture SQL against the S5 scratch schema
   return Number(r?.n ?? 0);
 }
 
@@ -287,7 +312,7 @@ describe.skipIf(!configured)("a delivery against a real ledger", () => {
     const r = await pressDeliveryKey(deps(store), { deliveryId: "dl-role", by: "u-steward" });
     expect(r).toMatchObject({ ok: true, outcome: { tokenUnits: units(1500), holds: [] } });
     const key = deliveryKey("of-role", "pt-role", "dl-role");
-    expect(await rowsUnder(key)).toEqual([{ amount: units(1500), token: EARNED_EQUITY_TOKEN, source: DELIVERY_SOURCE }]);
+    expect(await rowsUnder(key)).toEqual([{ amount: units(1500), token: EARNED_EQUITY_TOKEN, source: ROLE_PERIOD_SOURCE }]);
     expect(await balanceOf(pool, memberAccount(u), EARNED_EQUITY_TOKEN)).toBe(units(1500));
 
     // The same press again is refused, the issue press finds it issued, and a stale copy of the facts posting
@@ -327,11 +352,19 @@ describe.skipIf(!configured)("a delivery against a real ledger", () => {
     // Pressed again, nothing is recorded twice.
     expect(await issueConfirmedDelivery(d, "dl-mi-cash")).toEqual({ ok: true, outcome: null });
     expect(mi.calls.record).toBe(2);
-    expect(mi.records.get("mi-1")).toMatchObject({ form: "cash", channel: "bank", receivedOn: "2027-02-05", earmark: "campaign:camp-1", recordedBy: "u-a", userId: u, amountMinor: 150_000 });
+    expect(mi.records.get("mi-1")).toMatchObject({ kind: "contribution", form: "cash", channel: "bank", receivedOn: "2027-02-05", earmark: "campaign:camp-1", recordedBy: "u-a", userId: u, amountMinor: 150_000 });
+    // E1: the person's own yes, by the fingerprint they were shown; nobody else's.
+    expect(await personSaysYes(d, { deliveryId: "dl-mi-cash", userId: "u-a", fingerprint: "fp-mi-1" })).toEqual({ ok: false, code: "NOT_YOURS" });
+    expect(await personSaysYes(d, { deliveryId: "dl-mi-cash", userId: u, fingerprint: "stale" })).toMatchObject({ ok: false, code: "MONEY_IN_REFUSED", moneyInCode: "fingerprint_mismatch" });
+    expect(await personSaysYes(d, { deliveryId: "dl-mi-cash", userId: u, fingerprint: "fp-mi-1" })).toEqual({ ok: true });
+    expect(await personSaysYes(d, { deliveryId: "dl-mi-role", userId: u, fingerprint: "x" })).toEqual({ ok: false, code: "NOT_RECORDED_IN_MONEY_IN" });
     expect(mi.records.get("mi-2")).toMatchObject({ form: "goods", channel: "other" });
 
     // The sign-off: the person never; the recorder not while another holder exists; then once.
     expect(await signOffDelivery(d, { deliveryId: "dl-mi-cash", by: u, signoffHolders: ["u-a", "u-b"] })).toEqual({ ok: false, code: "OWN_DELIVERY" });
+    // The offer's maker, when another member holds the part, may not sign it off either (K6).
+    store.rows.get("dl-mi-cash")!.offerPeople = [u, "u-maker-of-it"];
+    expect(await signOffDelivery(d, { deliveryId: "dl-mi-cash", by: "u-maker-of-it", signoffHolders: ["u-a", "u-b", "u-maker-of-it"] })).toEqual({ ok: false, code: "OWN_DELIVERY" });
     expect(await signOffDelivery(d, { deliveryId: "dl-mi-cash", by: "u-a", signoffHolders: ["u-a", "u-b"] })).toMatchObject({ ok: false, code: "MONEY_IN_REFUSED", moneyInCode: "signoff_recorder" });
     expect(store.rows.get("dl-mi-cash")?.secondKeyBy).toBeNull();
     expect(await signOffDelivery(d, { deliveryId: "dl-mi-cash", by: "u-b", signoffHolders: ["u-a", "u-b"] })).toEqual({ ok: true, issued: true });
@@ -414,7 +447,7 @@ describe.skipIf(!configured)("a delivery against a real ledger", () => {
 
   it("L2: after every case above, the equity mirror holds no ledger row and every crowdpool row is Earned Equity from its faucet", async () => {
     expect(await rowsOf("equity")).toBe(0);
-    const [rows] = await pool.query<any[]>("SELECT DISTINCT `token_type`, `from_account` FROM `token_ledger` WHERE `source` = ?", [DELIVERY_SOURCE]); // module-review-ok: fixture SQL against the S5 scratch schema
+    const [rows] = await pool.query<any[]>("SELECT DISTINCT `token_type`, `from_account` FROM `token_ledger` WHERE `source` IN (?, ?)", [DELIVERY_SOURCE, ROLE_PERIOD_SOURCE]); // module-review-ok: fixture SQL against the S5 scratch schema
     expect(rows.length).toBeGreaterThan(0);
     for (const r of rows) {
       expect(String(r.token_type)).toBe(EARNED_EQUITY_TOKEN);
