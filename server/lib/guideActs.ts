@@ -60,8 +60,8 @@ const same = (a: string, b: string) => {
 export const GUIDE_ACT_TTL_MS = 60 * 60 * 1000;
 
 /** The act exactly as it was read, signed for the person who asked. `id` is what makes it good once. */
-export function signGuideAct(actor: string, act: GuideAct, now: number = Date.now()): string {
-  const payload = Buffer.from(JSON.stringify({ a: actor, e: now + GUIDE_ACT_TTL_MS, i: randomBytes(9).toString("base64url"), x: act }), "utf8").toString("base64url");
+export function signGuideAct(actor: string, prepared: GuideAct, now: number = Date.now()): string {
+  const payload = Buffer.from(JSON.stringify({ a: actor, e: now + GUIDE_ACT_TTL_MS, i: randomBytes(9).toString("base64url"), x: prepared }), "utf8").toString("base64url");
   return `${payload}.${sign(`act:${payload}`)}`;
 }
 
