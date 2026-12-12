@@ -1,0 +1,137 @@
+/**
+ * THE OFFER'S STATES AND WHO MAY MOVE IT (the coordinator's reading C5, kept, with the moves made explicit).
+ *
+ *   draft -> submitted -> shortlisted | waitlisted | declined
+ *   shortlisted -> accepted  (only through "accept all shortlisted offers", R4)
+ *   waitlisted  -> accepted  (a steward offers a freed place, in waitlist order)
+ *   accepted    -> confirmed (the person, through the email, R4) | lapsed (their window passed)
+ *   confirmed   -> delivering (the first delivery is recorded) -> complete
+ *   withdrawn, declined, lapsed and complete are endings.
+ *
+ * NOTHING MOVES ON A TIMER except `accepted -> lapsed`, and only when the village set a confirmation window
+ * (clarify Q5). A lapsed place is refilled by a steward's press, never by a job.
+ *
+ * A waitlisted or declined offer carries a reason (C5; spec "shortlist, waitlist and decline with reasons").
+ * Value delivered before a withdrawal stays delivered: tallies read delivery records, never the state alone.
+ *
+ * ONE WITHDRAWAL RULE (research REC-26): the person withdraws on their own until they confirm; after confirming,
+ * a withdrawal is recorded by a steward after a conversation with them.
+ *
+ * Pure: no clock but the one handed in, no database.
+ */
+import { OFFER_STATES, type OfferState } from "./model";
+
+/** Who is pressing. `system` is the lapse check alone. */
+export type Mover = "person" | "steward" | "system";
+
+/** The moves, by who may make them. Anything absent is refused. */
+export const MOVES: Readonly<Record<OfferState, Readonly<Partial<Record<OfferState, readonly Mover[]>>>>> = {
+  draft: { submitted: ["person"], withdrawn: ["person"] },
+  submitted: { shortlisted: ["steward"], waitlisted: ["steward"], declined: ["steward"], withdrawn: ["person"] },
+  shortlisted: { submitted: ["steward"], waitlisted: ["steward"], declined: ["steward"], accepted: ["steward"], withdrawn: ["person"] },
+  waitlisted: { shortlisted: ["steward"], declined: ["steward"], accepted: ["steward"], withdrawn: ["person"] },
+  declined: {},
+  accepted: { confirmed: ["person"], lapsed: ["system"], withdrawn: ["person"] },
+  confirmed: { delivering: ["steward", "system"], withdrawn: ["steward"] },
+  delivering: { complete: ["steward"], withdrawn: ["steward"] },
+  complete: {},
+  withdrawn: {},
+  lapsed: {},
+};
+
+export const ENDINGS: readonly OfferState[] = ["declined", "complete", "withdrawn", "lapsed"];
+
+/** A move to one of these states must carry a reason. */
+export const REASON_REQUIRED: readonly OfferState[] = ["waitlisted", "declined"];
+
+export type MoveVerdict = { ok: true } | { ok: false; code: "UNKNOWN_STATE" | "NOT_A_MOVE" | "NOT_YOURS" | "REASON_REQUIRED" };
+
+export function canMove(from: OfferState, to: OfferState, mover: Mover, reason?: string | null): MoveVerdict {
+  if (!(OFFER_STATES as readonly string[]).includes(from) || !(OFFER_STATES as readonly string[]).includes(to)) return { ok: false, code: "UNKNOWN_STATE" };
+  const who = MOVES[from][to];
+  if (!who) return { ok: false, code: "NOT_A_MOVE" };
+  if (!who.includes(mover)) return { ok: false, code: "NOT_YOURS" };
+  if (REASON_REQUIRED.includes(to) && !(typeof reason === "string" && reason.trim() !== "")) return { ok: false, code: "REASON_REQUIRED" };
+  return { ok: true };
+}
+
+/**
+ * THE TIERS the tally counts (C6): each holds the offers that reached it and have not ended. They nest
+ * (confirmed offers were shortlisted), which is why the three numbers are shown apart and NEVER SUMMED.
+ * Delivered is not a tier of states: it is the sum of delivery records, whatever state the offer is in now.
+ */
+export const TIER_STATES = {
+  shortlisted: ["shortlisted", "accepted", "confirmed", "delivering", "complete"],
+  confirmed: ["confirmed", "delivering", "complete"],
+} as const satisfies Record<string, readonly OfferState[]>;
+
+export type Tier = keyof typeof TIER_STATES;
+
+export function inTier(state: OfferState, tier: Tier): boolean {
+  return (TIER_STATES[tier] as readonly OfferState[]).includes(state);
+}
+
+/** Whether an accepted offer's window has passed. Null window: never. */
+export function lapseDue(acceptedAt: Date, windowDays: number | null, now: Date): boolean {
+  if (windowDays === null || !Number.isFinite(windowDays) || windowDays <= 0) return false;
+  return now.getTime() - acceptedAt.getTime() >= windowDays * 86_400_000;
+}
+
+/** When a window closes, for the email and the room. Null window: never. */
+export function confirmBy(acceptedAt: Date, windowDays: number | null): Date | null {
+  if (windowDays === null || !Number.isFinite(windowDays) || windowDays <= 0) return null;
+  return new Date(acceptedAt.getTime() + windowDays * 86_400_000);
+}
+
+/**
+ * Whether the campaign still takes offers on `today` (YYYY-MM-DD in the village's zone): until its close date,
+ * or its one announced extension (clarify Q22). No date set: open. Offers already in take their course.
+ */
+export function takesOffersOn(settings: { closesOn: string | null; extendedTo: string | null }, today: string): boolean {
+  const last = settings.extendedTo ?? settings.closesOn;
+  return last === null || today <= last;
+}
+
+/** Whether the person may still change the offer itself in place (research REC-18): until it is shortlisted. */
+export function canEditCore(state: OfferState): boolean {
+  return state === "draft" || state === "submitted";
+}
+
+/**
+ * The changes a steward may make after acceptance that need the person's yes again, shown old and new with "keep
+ * my offer" and "withdraw" (research REC-32). Anything else, a date extension or the campaign's story, asks nothing.
+ */
+export const RECONFIRM_CHANGES = ["lot-minimum", "lot-category", "role-terms", "delivery-dates"] as const;
+export type ReconfirmChange = (typeof RECONFIRM_CHANGES)[number];
+
+// ── Delivery over years (research REC-34, REC-35, REC-36) ───────────────────
+
+/**
+ * Where one scheduled delivery of a part stands. The person may say it is delivered; a steward (or the team that
+ * received it) confirms it, and only a confirmed delivery issues anything. Behind starts a conversation and
+ * changes nothing else: no seat, token or lot moves because of it.
+ */
+export type DeliveryState = "upcoming" | "due" | "behind" | "delivered" | "confirmed" | "paused";
+
+export interface DeliveryFacts {
+  /** YYYY-MM-DD the delivery falls due, in the village's zone. */
+  dueOn: string;
+  saidDelivered: boolean;
+  confirmed: boolean;
+  paused: boolean;
+}
+
+/** Whole days from one calendar day to another (UTC arithmetic on the dates alone). */
+export function daysBetween(fromDay: string, toDay: string): number {
+  return Math.round((Date.parse(`${toDay}T00:00:00Z`) - Date.parse(`${fromDay}T00:00:00Z`)) / 86_400_000);
+}
+
+export function deliveryState(d: DeliveryFacts, today: string, behindAfterDays: number | null): DeliveryState {
+  if (d.confirmed) return "confirmed";
+  if (d.saidDelivered) return "delivered";
+  if (d.paused) return "paused";
+  const late = daysBetween(d.dueOn, today);
+  if (late < 0) return "upcoming";
+  if (behindAfterDays !== null && Number.isFinite(behindAfterDays) && behindAfterDays >= 0 && late > behindAfterDays) return "behind";
+  return "due";
+}
