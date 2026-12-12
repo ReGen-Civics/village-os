@@ -31,14 +31,21 @@ import {
   APPRAISED_KINDS,
   defaultCampaignSettings,
   emptyValueTable,
+  LOT_ASSIGNMENTS,
+  LOT_SOURCES,
   type AppraisedKind,
+  type CampaignApprovals,
   type CampaignMode,
   type CampaignNeed,
   type CampaignSettings,
+  type CofounderAcknowledgement,
   type Lot,
+  type LotAssignment,
   type LotCategory,
+  type LotSource,
   type PartKind,
   type PublicBasis,
+  type TallyTier,
   type ValueTable,
 } from "../../shared/crowdpool";
 import { canonicalJson } from "../../shared/canonicalJson";
@@ -48,26 +55,8 @@ export type Db = Pool | PoolConnection;
 export const CAMPAIGN_STATUSES = ["draft", "open", "accepting", "closed"] as const;
 export type CampaignRowStatus = (typeof CAMPAIGN_STATUSES)[number];
 
-/** The four tallies (R29 item 7). Offered and confirmed are public by default. */
-export const TALLY_NAMES = ["offered", "shortlisted", "confirmed", "delivered"] as const;
-export type TallyName = (typeof TALLY_NAMES)[number];
-export type PublicTallies = Record<TallyName, boolean>;
-export const DEFAULT_PUBLIC_TALLIES: PublicTallies = { offered: true, shortlisted: false, confirmed: true, delivered: false };
-
-/** How lots are given out (R27, R29 item 2). */
-export const LOT_ASSIGNMENT_RULES = ["first-come", "steward"] as const;
-export type LotAssignmentRule = (typeof LOT_ASSIGNMENT_RULES)[number];
-
-export const LOT_SOURCE_KINDS = ["hand", "csv", "agent-draft"] as const;
-export type LotSourceKind = (typeof LOT_SOURCE_KINDS)[number];
-
 /** The most years a part may take when the village has written nothing (R20, superseding R7). */
 export const DEFAULT_MAX_YEARS = 7;
-
-export interface StoredLot extends Lot {
-  source: LotSourceKind;
-  confirmed: boolean;
-}
 
 export interface CampaignRecord {
   id: string;
@@ -76,27 +65,28 @@ export interface CampaignRecord {
   summary: string | null;
   status: CampaignRowStatus;
   shared: boolean;
+  /** When it was first shared, or null if it never was: a withdrawn document is told from a slug never shared. */
+  firstSharedAt: string | null;
   /** The village's own co-founder words (R16), or null for the platform's neutral default. */
   disclaimer: string | null;
+  /** The village's own acknowledgement words (R32), or null for the platform's. */
+  ackText: string | null;
   investorUrl: string | null;
   /** REC-29: the days the village promises to answer in. */
   answerWithinDays: number | null;
-  publicTallies: PublicTallies;
-  lotAssignment: LotAssignmentRule;
-  assignmentCriteria: string | null;
-  /** The token's decimals, for reading held tokens (R25). */
-  tokenDecimals: number;
-  /** The contract's settings, with the confirmed lots only. */
+  /**
+   * The contract's settings. `lots` holds EVERY lot with its `source` and `confirmed` flag: the
+   * contract reads only the confirmed ones (`campaignLots`), so a drafted lot takes no offer (R23).
+   * `approvals` is the latest record in `crowdpool_approvals`, or null (R33).
+   */
   settings: CampaignSettings;
   table: ValueTable;
-  /** Every lot, drafts included, with where it came from. For the room. */
-  allLots: StoredLot[];
   createdBy: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
-/** What a campaign write carries. Child rows (categories, lots, guides) are written apart. */
+/** What a campaign write carries. Child rows (categories, lots, guides, approvals) are written apart. */
 export interface CampaignWrite {
   slug: string;
   title: string;
@@ -104,14 +94,11 @@ export interface CampaignWrite {
   status: CampaignRowStatus;
   shared: boolean;
   disclaimer: string | null;
+  ackText: string | null;
   investorUrl: string | null;
   answerWithinDays: number | null;
-  publicTallies: PublicTallies;
-  lotAssignment: LotAssignmentRule;
-  assignmentCriteria: string | null;
-  tokenDecimals: number;
-  /** The settings fields that live on the row: categories and lots are ignored here. */
-  settings: Omit<CampaignSettings, "categories" | "lots">;
+  /** The settings fields that live on the row: categories, lots and approvals are ignored here. */
+  settings: Omit<CampaignSettings, "categories" | "lots" | "approvals">;
   tokensPerUnit: number | null;
 }
 
@@ -156,10 +143,11 @@ const CAMPAIGN_COLUMNS = [
   "max_years", "target_value_minor", "target_cash_minor", "target_seats", "floor_value_minor", "floor_cash_minor",
   "min_role_years", "confirm_window_days", "answer_within_days", "public_basis", "public_floor", "public_offered",
   "public_shortlisted", "public_confirmed", "public_delivered", "behind_after_days", "lot_assignment",
-  "assignment_criteria", "comment_window_days", "closes_on", "extended_to", "tokens_per_unit", "token_decimals",
-  "disclaimer", "investor_url", "shared", "created_by", "created_at", "updated_at",
+  "assignment_criteria", "comment_window_days", "closes_on", "extended_to", "tokens_per_unit",
+  "disclaimer", "ack_text", "investor_url", "shared", "created_by", "created_at", "updated_at",
 ] as const;
-const CAMPAIGN_SELECT = CAMPAIGN_COLUMNS.map((c) => `\`${c}\``).join(", ");
+/** Read with every written column, and `first_shared_at`, which only the share switch writes. */
+const CAMPAIGN_SELECT = [...CAMPAIGN_COLUMNS, "first_shared_at"].map((c) => `\`${c}\``).join(", ");
 
 /** The row's values in `CAMPAIGN_COLUMNS` order, from id to updated_at. */
 function campaignValues(id: string, w: CampaignWrite, createdBy: string | null, createdAt: Date, updatedAt: Date): unknown[] {
@@ -171,9 +159,9 @@ function campaignValues(id: string, w: CampaignWrite, createdBy: string | null, 
     s.targets.valueMinor, s.targets.cashMinor,
     s.mode === "seats" ? blankZero(s.targets.seats) : null, s.acceptFloors.valueMinor, s.acceptFloors.cashMinor,
     s.minRoleYears, s.confirmWindowDays, w.answerWithinDays, s.publicBasis, s.publicFloor,
-    w.publicTallies.offered ? 1 : 0, w.publicTallies.shortlisted ? 1 : 0, w.publicTallies.confirmed ? 1 : 0, w.publicTallies.delivered ? 1 : 0,
-    s.behindAfterDays, w.lotAssignment, w.assignmentCriteria, s.commentWindowDays, s.closesOn, s.extendedTo,
-    w.tokensPerUnit, w.tokenDecimals, w.disclaimer, w.investorUrl, w.shared ? 1 : 0, createdBy, createdAt, updatedAt,
+    s.publicTallies.offered ? 1 : 0, s.publicTallies.shortlisted ? 1 : 0, s.publicTallies.confirmed ? 1 : 0, s.publicTallies.delivered ? 1 : 0,
+    s.behindAfterDays, s.lotAssignment, s.assignmentCriteria, s.commentWindowDays, s.closesOn, s.extendedTo,
+    w.tokensPerUnit, w.disclaimer, w.ackText, w.investorUrl, w.shared ? 1 : 0, createdBy, createdAt, updatedAt,
   ];
 }
 
@@ -181,7 +169,7 @@ export async function insertCampaign(db: Db, w: CampaignWrite, createdBy: string
   const id = newCrowdpoolId("cp");
   const values = campaignValues(id, w, createdBy, now, now);
   await db.query(
-    `INSERT INTO \`crowdpool_campaigns\` (${CAMPAIGN_SELECT}) VALUES (${CAMPAIGN_COLUMNS.map(() => "?").join(", ")})`,
+    `INSERT INTO \`crowdpool_campaigns\` (${CAMPAIGN_COLUMNS.map((c) => `\`${c}\``).join(", ")}, \`first_shared_at\`) VALUES (${CAMPAIGN_COLUMNS.map(() => "?").join(", ")}, NULL)`,
     values,
   );
   return id;
@@ -198,11 +186,14 @@ export async function updateCampaign(db: Db, id: string, w: CampaignWrite, now: 
   return r.affectedRows > 0;
 }
 
-/** One switch, for the share route and the room. */
+/**
+ * The share switch. Turning it on stamps `first_shared_at` the first time and never again, so the
+ * share route can tell a campaign that was shared and withdrawn from a slug that never was.
+ */
 export async function setCampaignShared(db: Db, id: string, shared: boolean, now: Date = new Date()): Promise<boolean> {
   const [r] = await db.query<ResultSetHeader>(
-    "UPDATE `crowdpool_campaigns` SET `shared` = ?, `updated_at` = ? WHERE `id` = ?",
-    [shared ? 1 : 0, now, id],
+    "UPDATE `crowdpool_campaigns` SET `shared` = ?, `first_shared_at` = IF(? = 1, COALESCE(`first_shared_at`, ?), `first_shared_at`), `updated_at` = ? WHERE `id` = ?",
+    [shared ? 1 : 0, shared ? 1 : 0, now, now, id],
   );
   return r.affectedRows > 0;
 }
@@ -216,7 +207,7 @@ export async function moveCampaignStatus(db: Db, id: string, from: CampaignRowSt
   return r.affectedRows > 0;
 }
 
-function settingsOf(r: RowDataPacket, categories: LotCategory[], lots: Lot[]): CampaignSettings {
+function settingsOf(r: RowDataPacket, categories: LotCategory[], lots: Lot[], approvals: CampaignApprovals | null): CampaignSettings {
   const d = defaultCampaignSettings();
   const mode = pick<CampaignMode>(r.mode, ["lots", "seats"], "seats");
   return {
@@ -237,6 +228,15 @@ function settingsOf(r: RowDataPacket, categories: LotCategory[], lots: Lot[]): C
     minRoleYears: num(r.min_role_years) ?? 1,
     confirmWindowDays: num(r.confirm_window_days),
     publicBasis: pick<PublicBasis>(r.public_basis, ["shortlisted", "confirmed"], "confirmed"),
+    publicTallies: {
+      offered: Number(r.public_offered) === 1,
+      shortlisted: Number(r.public_shortlisted) === 1,
+      confirmed: Number(r.public_confirmed) === 1,
+      delivered: Number(r.public_delivered) === 1,
+    } satisfies Record<TallyTier, boolean>,
+    lotAssignment: pick<LotAssignment>(r.lot_assignment, LOT_ASSIGNMENTS, "first-come"),
+    assignmentCriteria: r.assignment_criteria == null ? null : String(r.assignment_criteria),
+    approvals,
     behindAfterDays: num(r.behind_after_days),
     commentWindowDays: num(r.comment_window_days),
     closesOn: day(r.closes_on),
@@ -259,13 +259,13 @@ async function childRows(db: Db, campaignId: string) {
     [campaignId],
   );
   const categories: LotCategory[] = cats.map((c) => ({ id: String(c.id), label: String(c.label), minimumMinor: num(c.minimum_minor) ?? 0 }));
-  const allLots: StoredLot[] = lots.map((l) => ({
+  const allLots: Lot[] = lots.map((l) => ({
     id: String(l.id),
     label: String(l.label),
     categoryId: String(l.category_id),
     minimumMinor: num(l.minimum_minor),
     placeRef: l.place_ref == null ? null : String(l.place_ref),
-    source: pick<LotSourceKind>(l.source, LOT_SOURCE_KINDS, "hand"),
+    source: pick<LotSource>(l.source, LOT_SOURCES, "hand"),
     confirmed: Number(l.confirmed) === 1,
   }));
   const table: ValueTable = emptyValueTable();
@@ -280,7 +280,6 @@ async function childRows(db: Db, campaignId: string) {
 async function recordOf(db: Db, r: RowDataPacket): Promise<CampaignRecord> {
   const id = String(r.id);
   const { categories, allLots, table } = await childRows(db, id);
-  const lots: Lot[] = allLots.filter((l) => l.confirmed).map(({ source: _s, confirmed: _c, ...lot }) => lot);
   table.tokensPerUnit = num(r.tokens_per_unit);
   return {
     id,
@@ -289,21 +288,13 @@ async function recordOf(db: Db, r: RowDataPacket): Promise<CampaignRecord> {
     summary: r.summary == null ? null : String(r.summary),
     status: pick<CampaignRowStatus>(r.status, CAMPAIGN_STATUSES, "draft"),
     shared: Number(r.shared) === 1,
+    firstSharedAt: iso(r.first_shared_at),
     disclaimer: r.disclaimer == null ? null : String(r.disclaimer),
+    ackText: r.ack_text == null ? null : String(r.ack_text),
     investorUrl: r.investor_url == null ? null : String(r.investor_url),
     answerWithinDays: num(r.answer_within_days),
-    publicTallies: {
-      offered: Number(r.public_offered) === 1,
-      shortlisted: Number(r.public_shortlisted) === 1,
-      confirmed: Number(r.public_confirmed) === 1,
-      delivered: Number(r.public_delivered) === 1,
-    },
-    lotAssignment: pick<LotAssignmentRule>(r.lot_assignment, LOT_ASSIGNMENT_RULES, "first-come"),
-    assignmentCriteria: r.assignment_criteria == null ? null : String(r.assignment_criteria),
-    tokenDecimals: num(r.token_decimals) ?? 2,
-    settings: settingsOf(r, categories, lots),
+    settings: settingsOf(r, categories, allLots, await approvalsOf(db, id)),
     table,
-    allLots,
     createdBy: r.created_by == null ? null : String(r.created_by),
     createdAt: iso(r.created_at) ?? "",
     updatedAt: iso(r.updated_at) ?? "",
@@ -356,7 +347,7 @@ export async function inTransaction<T>(pool: Pool, fn: (conn: PoolConnection) =>
 
 /**
  * Replaces a campaign's categories and the lots typed by hand. Lots that came from a CSV or an
- * agent's draft are kept as they are: they are written by their own import (R23). A hand-typed
+ * agent's draft are kept as they are, since the import that brought them writes them (R23). A hand-typed
  * lot is confirmed as it lands, since the steward who typed it is the one who confirms.
  */
 export async function replaceLotTable(
@@ -392,7 +383,7 @@ export async function replaceLotTable(
  * Adds lots that came from a CSV or an agent's draft, every one UNCONFIRMED (R23). A lot whose id
  * the campaign already has is left alone and reported, never overwritten. Returns the ids added.
  */
-export async function addDraftLots(db: Db, campaignId: string, lots: readonly Lot[], source: Exclude<LotSourceKind, "hand">): Promise<{ added: string[]; skipped: string[] }> {
+export async function addDraftLots(db: Db, campaignId: string, lots: readonly Lot[], source: Exclude<LotSource, "hand">): Promise<{ added: string[]; skipped: string[] }> {
   const added: string[] = [];
   const skipped: string[] = [];
   let sort = 1000;
@@ -565,6 +556,80 @@ export async function addAgreementVersion(db: Db, campaignId: string, title: str
     [id, campaignId, version, title, body, contentHash, by, now],
   );
   return { id, campaignId, version, title, body, contentHash, createdAt: now.toISOString() };
+}
+
+// ── Approvals (R33), append only ────────────────────────────────────────────
+
+/** The approvals record in force: the latest one written, or null. A campaign with none takes no offers. */
+export async function approvalsOf(db: Db, campaignId: string): Promise<CampaignApprovals | null> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT `recorded_by`, `recorded_at`, `note` FROM `crowdpool_approvals` WHERE `campaign_id` = ? ORDER BY `recorded_at` DESC, `id` DESC LIMIT 1",
+    [campaignId],
+  );
+  const r = rows[0];
+  return r ? { recordedBy: String(r.recorded_by), recordedAt: iso(r.recorded_at) ?? "", note: String(r.note) } : null;
+}
+
+/** Every approvals record a campaign has had, newest first: the log. */
+export async function approvalsLog(db: Db, campaignId: string): Promise<CampaignApprovals[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT `recorded_by`, `recorded_at`, `note` FROM `crowdpool_approvals` WHERE `campaign_id` = ? ORDER BY `recorded_at` DESC, `id` DESC",
+    [campaignId],
+  );
+  return rows.map((r) => ({ recordedBy: String(r.recorded_by), recordedAt: iso(r.recorded_at) ?? "", note: String(r.note) }));
+}
+
+/** Records that the village's approvals are in place (R33). Only a `crowdpool.manage` holder's route calls it. */
+export async function recordApprovals(db: Db, campaignId: string, by: string, note: string, now: Date = new Date()): Promise<CampaignApprovals> {
+  await db.query(
+    "INSERT INTO `crowdpool_approvals` (`id`, `campaign_id`, `recorded_by`, `recorded_at`, `note`) VALUES (?, ?, ?, ?, ?)",
+    [newCrowdpoolId("cap"), campaignId, by, now, note],
+  );
+  return { recordedBy: by, recordedAt: now.toISOString(), note };
+}
+
+// ── The co-founder acknowledgement (R32) ────────────────────────────────────
+
+/** The version of a set of acknowledgement words: a digest of the words themselves, so it can never be typed wrong. */
+export function ackVersionOf(words: string): string {
+  return `ack-${crypto.createHash("sha256").update(words.trim(), "utf8").digest("hex").slice(0, 16)}`;
+}
+
+/** The ref a person acknowledges under: `user:<id>` for a member, `addr:<email key>` for a proved visitor. */
+export function personRefOf(who: { userId: string | null; emailKey: string | null }): string | null {
+  if (who.userId) return `user:${who.userId}`;
+  if (who.emailKey) return `addr:${who.emailKey}`;
+  return null;
+}
+
+/**
+ * The person's acknowledgement of this version, by their account or by the address they proved,
+ * whichever they acknowledged under, handed back under the ref they ask with now. Null when they
+ * have not acknowledged these words.
+ */
+export async function acknowledgementOf(db: Db, who: { userId: string | null; emailKey: string | null }, textVersion: string): Promise<CofounderAcknowledgement | null> {
+  const ref = personRefOf(who);
+  if (!ref) return null;
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT `at` FROM `crowdpool_acknowledgements` WHERE `text_version` = ? AND ((? IS NOT NULL AND `user_id` = ?) OR (? IS NOT NULL AND `email_key` = ?) OR `person_ref` = ?) ORDER BY `at` LIMIT 1",
+    [textVersion, who.userId, who.userId, who.emailKey, who.emailKey, ref],
+  );
+  return rows[0] ? { personRef: ref, at: iso(rows[0].at) ?? "", textVersion } : null;
+}
+
+/** Records the acknowledgement once per person per version; a second press is a no-op. */
+export async function recordAcknowledgement(
+  db: Db,
+  a: { userId: string | null; emailKey: string | null; textVersion: string; campaignId: string | null },
+  now: Date = new Date(),
+): Promise<boolean> {
+  const ref = personRefOf(a);
+  if (!ref) return false;
+  const [r] = await db.query<ResultSetHeader>(
+    "INSERT IGNORE INTO `crowdpool_acknowledgements` (`id`, `person_ref`, `user_id`, `email_key`, `text_version`, `campaign_id`, `at`) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    [newCrowdpoolId("cak"), ref, a.userId, a.emailKey, a.textVersion, a.campaignId, now],
+  );
+  return r.affectedRows > 0;
 }
 
 // ── Updates (REC-37) ────────────────────────────────────────────────────────

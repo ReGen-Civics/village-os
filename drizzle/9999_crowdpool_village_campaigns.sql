@@ -23,7 +23,7 @@
 -- DEDUPE KEYS ARE NOT NULL. MySQL unique indexes exempt NULLs, so every column inside a UNIQUE
 -- key that exists to stop a repeat is NOT NULL (interest per address, a delivery per due date).
 --
--- EXPAND ONLY. Fourteen new tables and no change to any existing one, so the previous release
+-- EXPAND ONLY. Sixteen new tables and no change to any existing one, so the previous release
 -- never reads or writes anything here. No function is called but CURRENT_TIMESTAMP. Every
 -- statement is `CREATE TABLE IF NOT EXISTS`, so a second run, or a renumber at landing that
 -- replays the file under its new name, is a no-op.
@@ -85,13 +85,16 @@ CREATE TABLE IF NOT EXISTS `crowdpool_campaigns` (
   `extended_to` date NULL,
   -- R13: tokens per one whole unit of the currency, blank until the village writes it.
   `tokens_per_unit` decimal(18,6) NULL,
-  -- The token's decimals (Earned Equity's 2, drizzle 0266): held tokens are read at this scale (R25).
-  `token_decimals` tinyint NOT NULL DEFAULT 2,
   -- R16: the village's own co-founder words. NULL: the platform's neutral default.
   `disclaimer` text NULL,
+  -- R32: the words a person acknowledges before the crowdpool opens to them. NULL: the platform's
+  -- own. Their version is a digest of the words, worked out by the server, never typed.
+  `ack_text` text NULL,
   `investor_url` varchar(300) NULL,
   -- C2: "Share on the hub".
   `shared` tinyint NOT NULL DEFAULT 0,
+  -- The first time it was shared, set once: a withdrawn document is told from a slug never shared.
+  `first_shared_at` timestamp(3) NULL,
   `created_by` varchar(64) NULL,
   `created_at` timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `updated_at` timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -228,7 +231,8 @@ CREATE TABLE IF NOT EXISTS `crowdpool_offers` (
   -- Clarify Q20: the co-founder agreement the person accepted, by version.
   `agreement_text_id` varchar(64) NULL,
   `agreement_text_hash` char(64) NULL,
-  -- R25: tokens already held, counted toward the minimum, as a snapshot taken when sent.
+  -- R25: tokens already held, counted toward the minimum, as a snapshot taken when sent:
+  -- [{holderRef, units, decimals}], each at its token's own scale.
   `held_json` json NULL,
   -- R15: the person's own tick, unticked by default.
   `show_name` tinyint NOT NULL DEFAULT 0,
@@ -266,8 +270,11 @@ CREATE TABLE IF NOT EXISTS `crowdpool_offer_parts` (
   `kind` varchar(16) NOT NULL,
   `need_id` varchar(40) NULL,
   `years` decimal(5,2) NOT NULL,
+  -- The season a role's commitment starts in, when the person chose one.
+  `start_season_id` varchar(64) NULL,
   -- NULL for a core part; pending, accepted or declined for one added after acceptance.
   `add_on` varchar(10) NULL,
+  -- The holder who holds a role, or in a household the member bringing any other part (REC-17).
   `holder_ref` varchar(64) NULL,
   `role_id` varchar(64) NULL,
   `commitment_pct` tinyint NULL,
@@ -302,6 +309,9 @@ CREATE TABLE IF NOT EXISTS `crowdpool_deliveries` (
   `part_id` varchar(40) NOT NULL,
   `due_on` date NOT NULL,
   `value_minor` bigint NOT NULL,
+  -- The day the cash (or the thing) actually arrived, which a steward may record later (R24: tokens
+  -- count from the day the cash arrived, never the day it was written down).
+  `received_on` date NULL,
   `said_at` timestamp(3) NULL,
   `confirmed_at` timestamp(3) NULL,
   `confirmed_by` varchar(64) NULL,
@@ -351,6 +361,39 @@ CREATE TABLE IF NOT EXISTS `crowdpool_agreements` (
   `created_at` timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   PRIMARY KEY (`id`),
   UNIQUE KEY `crowdpool_agreements_version_uq` (`campaign_id`, `version`)
+);
+
+-- ── crowdpool_acknowledgements ──────────────────────────────────────────────
+-- R32: a person acknowledged that the crowdpool is a co-founder opportunity, never an investment with
+-- passive upside, before it opened to them. One row per person per version of the words: `person_ref`
+-- is `user:<id>` for a member or `addr:<email key>` for a Portal visitor known by a proved address,
+-- and it is NOT NULL because it is half of the key that makes a second press a no-op.
+CREATE TABLE IF NOT EXISTS `crowdpool_acknowledgements` (
+  `id` varchar(40) NOT NULL,
+  `person_ref` varchar(191) NOT NULL,
+  `user_id` varchar(64) NULL,
+  `email_key` varchar(191) NULL,
+  `text_version` varchar(64) NOT NULL,
+  `campaign_id` varchar(40) NULL,
+  `at` timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `crowdpool_acknowledgements_once_uq` (`person_ref`, `text_version`),
+  KEY `crowdpool_acknowledgements_user` (`user_id`),
+  KEY `crowdpool_acknowledgements_email` (`email_key`)
+);
+
+-- ── crowdpool_approvals ──────────────────────────────────────────────────────
+-- R33: the village records that its approvals are in place before a campaign opens for offers. APPEND
+-- ONLY: the latest row is the record in force, and the rows before it are its log. Recorded only by
+-- whoever holds `crowdpool.manage`.
+CREATE TABLE IF NOT EXISTS `crowdpool_approvals` (
+  `id` varchar(40) NOT NULL,
+  `campaign_id` varchar(40) NOT NULL,
+  `recorded_by` varchar(64) NOT NULL,
+  `recorded_at` timestamp(3) NOT NULL,
+  `note` text NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `crowdpool_approvals_campaign` (`campaign_id`, `recorded_at`)
 );
 
 -- ── crowdpool_updates ────────────────────────────────────────────────────────

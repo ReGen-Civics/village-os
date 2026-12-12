@@ -31,6 +31,7 @@ import {
   type AppraisedKind,
   type CashPart,
   type GoodsMode,
+  type HeldTokens,
   type GoodsPart,
   type Offer,
   type OfferPart,
@@ -57,11 +58,8 @@ export interface OfferBody {
   parts: OfferPart[];
 }
 
-/** Amora already held, counted toward the minimum (R25): a snapshot taken when the offer is sent. */
-export interface HeldSnapshot {
-  holderRef: string;
-  units: number;
-}
+/** Village equity already held, counted toward the minimum (R25): the contract's own shape, snapshot when sent. */
+export type HeldSnapshot = HeldTokens;
 
 export interface PartLink {
   applicationId: string | null;
@@ -118,7 +116,7 @@ function placeColumns(place: OfferPlace): { placeKind: string; categoryId: strin
 }
 
 const PART_COLUMNS = [
-  "offer_id", "id", "kind", "need_id", "years", "add_on", "holder_ref", "role_id", "commitment_pct", "band_json",
+  "offer_id", "id", "kind", "need_id", "years", "start_season_id", "add_on", "holder_ref", "role_id", "commitment_pct", "band_json",
   "commitment_min", "amount_minor", "instalments_json", "goods_mode", "quantity", "unit", "stated_value_minor",
   "agreed_value_minor", "agreed_by", "agreed_at", "application_id", "open_proposal_id", "sort", "created_at",
 ] as const;
@@ -129,8 +127,8 @@ function partValues(offerId: string, p: OfferPart, sort: number, now: Date): unk
   const cash = p.kind === "cash" ? (p as CashPart) : null;
   const goods = !role && !cash ? (p as GoodsPart) : null;
   return [
-    offerId, p.id, p.kind, p.needId ?? null, p.years, p.addOn ?? null,
-    role?.holderRef ?? null, role?.roleId ?? null, role?.commitmentPct ?? null, role?.band ? JSON.stringify(role.band) : null, role?.commitmentMin ?? null,
+    offerId, p.id, p.kind, p.needId ?? null, p.years, role?.startSeasonId ?? null, p.addOn ?? null,
+    role ? role.holderRef : ((cash ?? goods)?.holderRef ?? null), role?.roleId ?? null, role?.commitmentPct ?? null, role?.band ? JSON.stringify(role.band) : null, role?.commitmentMin ?? null,
     cash?.amountMinor ?? null, cash?.instalments ? JSON.stringify(cash.instalments) : null,
     goods?.mode ?? null, goods?.quantity ?? null, goods?.unit ?? null, goods?.statedValueMinor ?? null,
     // A body the maker writes never carries an agreed value: only a steward's press writes one.
@@ -392,11 +390,12 @@ function partOf(r: RowDataPacket, delivered: number): OfferPart {
       commitmentPct: num(r.commitment_pct) ?? 0,
       band: jsonOf<PayCeiling | null>(r.band_json, null),
       commitmentMin: num(r.commitment_min),
+      ...(r.start_season_id == null ? {} : { startSeasonId: String(r.start_season_id) }),
     } satisfies RolePart;
   }
   if (kind === "cash") {
     const instalments = jsonOf<CashPart["instalments"] | null>(r.instalments_json, null);
-    return { ...base, kind: "cash", amountMinor: num(r.amount_minor) ?? 0, ...(instalments ? { instalments } : {}) } satisfies CashPart;
+    return { ...base, kind: "cash", amountMinor: num(r.amount_minor) ?? 0, ...(instalments ? { instalments } : {}), ...(r.holder_ref == null ? {} : { holderRef: String(r.holder_ref) }) } satisfies CashPart;
   }
   return {
     ...base,
@@ -405,6 +404,7 @@ function partOf(r: RowDataPacket, delivered: number): OfferPart {
     quantity: num(r.quantity) ?? 0,
     unit: String(r.unit ?? ""),
     statedValueMinor: num(r.stated_value_minor) ?? 0,
+    ...(r.holder_ref == null ? {} : { holderRef: String(r.holder_ref) }),
   } satisfies GoodsPart;
 }
 
@@ -455,7 +455,17 @@ async function hydrate(db: Db, rows: RowDataPacket[]): Promise<OfferRecord[]> {
     const state = (OFFER_STATES as readonly string[]).includes(String(r.state)) ? (String(r.state) as OfferState) : "draft";
     const seatKind = (SEAT_KINDS as readonly string[]).includes(String(r.seat_kind)) ? (String(r.seat_kind) as SeatKind) : "person";
     return {
-      offer: { id, campaignId: String(r.campaign_id), seatKind, holders: h.map((x) => ({ ref: x.ref })), place, parts: partsOf.get(id) ?? [], state },
+      offer: {
+        id,
+        campaignId: String(r.campaign_id),
+        seatKind,
+        holders: h.map((x) => ({ ref: x.ref })),
+        place,
+        parts: partsOf.get(id) ?? [],
+        state,
+        committedAt: iso(r.committed_at),
+        heldUnits: jsonOf<HeldTokens[]>(r.held_json, []),
+      },
       userId: str(r.user_id),
       emailKey: str(r.email_key),
       holders: h,
@@ -544,7 +554,12 @@ export async function forgetCrowdpoolPerson(db: Db, who: { userId: string | null
   }
   if (keys.length > 0) {
     const [f] = await db.query<ResultSetHeader>("DELETE FROM `crowdpool_interest` WHERE `email_key` IN (?)", [keys]);
-    changed += f.affectedRows;
+    const [g] = await db.query<ResultSetHeader>("DELETE FROM `crowdpool_acknowledgements` WHERE `email_key` IN (?)", [keys]);
+    changed += f.affectedRows + g.affectedRows;
+  }
+  if (who.userId) {
+    const [h] = await db.query<ResultSetHeader>("DELETE FROM `crowdpool_acknowledgements` WHERE `user_id` = ?", [who.userId]);
+    changed += h.affectedRows;
   }
   return changed;
 }
