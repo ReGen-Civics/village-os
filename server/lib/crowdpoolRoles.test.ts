@@ -90,9 +90,13 @@ const offer = (state: any = "confirmed") => ({ id: "offer-1", campaignId: "camp-
 
 describe("the tag's terms: ids and numbers, a commitment in tens, never hours", () => {
   it("round-trips good terms and refuses anything off", () => {
-    const good = { v: 1, campaignId: "c1", offerId: "o1", partId: "p1", roleId: "r1", commitmentPct: 30, years: 7, from: "2026-12-12" };
+    const good = { v: 1, campaignId: "c1", offerId: "o1", partId: "p1", roleId: "r1", commitmentPct: 30, years: 7, from: "2026-12-12", startSeasonId: "s-2" };
     expect(tagTermsOf(good)).toEqual(good);
     expect(tagTermsOf(JSON.stringify(good))).toEqual(good);
+    // Terms written before the start season existed read it as not chosen.
+    const { startSeasonId: _s, ...older } = good;
+    expect(tagTermsOf(older)).toEqual({ ...good, startSeasonId: null });
+    expect(tagTermsOf({ ...good, startSeasonId: "has space" })).toBeNull();
     expect(tagTermsOf({ ...good, commitmentPct: 35 })).toBeNull();
     expect(tagTermsOf({ ...good, commitmentPct: 0 })).toBeNull();
     expect(tagTermsOf({ ...good, years: 0 })).toBeNull();
@@ -161,7 +165,7 @@ describe("S2: a crowdpool role's seat terms carry no money", () => {
 });
 
 describe("ROLES-4: when a ready renewal is due", () => {
-  const terms: CrowdpoolTagTerms = { v: 1, campaignId: "c", offerId: "o", partId: "p", roleId: "r", commitmentPct: 30, years: 7, from: dayKey(NOW) };
+  const terms: CrowdpoolTagTerms = { v: 1, campaignId: "c", offerId: "o", partId: "p", roleId: "r", commitmentPct: 30, years: 7, from: dayKey(NOW), startSeasonId: null };
   const endsAt = (days: number) => new Date(`${dayKey(new Date(NOW.getTime() + days * DAY))}T00:00:00Z`);
 
   it("is due inside the lead, for the season that starts when the term ends", () => {
@@ -190,6 +194,22 @@ describe("ROLES-4: when a ready renewal is due", () => {
     const short = { ...terms, years: 0.01 };
     expect(renewalDue({ termEndsAt: endsAt(20), terms: short }, CAL, NOW)).toEqual({ due: false, why: "commitment-done" });
     expect(commitmentEndsOn({ from: "2026-01-01", years: 7 }, "UTC")).toBe("2033-01-01");
+  });
+
+  it("counts a role's years from the season it starts in, when that is later than the confirm (contract v1.2)", () => {
+    expect(commitmentEndsOn({ from: "2026-01-01", years: 1 }, "UTC", "2026-06-01")).toBe("2027-06-01");
+    expect(commitmentEndsOn({ from: "2026-06-01", years: 1 }, "UTC", "2026-01-01")).toBe("2027-06-01");
+    // 18 days from today ends before the next season; started 5 days later, it reaches into it.
+    const cal: SeatCalendar = {
+      ...CAL,
+      seasons: [
+        { id: "s-soon", startsOn: dayKey(new Date(NOW.getTime() + 5 * DAY)), endsOn: dayKey(new Date(NOW.getTime() + 20 * DAY)) },
+        { id: "s-next", startsOn: dayKey(new Date(NOW.getTime() + 20 * DAY)), endsOn: dayKey(new Date(NOW.getTime() + 120 * DAY)) },
+      ],
+    };
+    const short = { ...terms, years: 0.05 };
+    expect(renewalDue({ termEndsAt: endsAt(20), terms: short }, cal, NOW)).toEqual({ due: false, why: "commitment-done" });
+    expect(renewalDue({ termEndsAt: endsAt(20), terms: { ...short, startSeasonId: "s-soon" } }, cal, NOW)).toEqual({ due: true, seasonId: "s-next" });
   });
 });
 
@@ -348,7 +368,7 @@ describe.skipIf(!configured)("one role system, tagged crowdpooling, over a scrat
     const made = await tagged(r, "part-once");
     expect(made.ok).toBe(true);
     if (!made.ok) return;
-    const other: CrowdpoolTagTerms = { v: 1, campaignId: "c-other", offerId: "o-other", partId: "p-other", roleId: r, commitmentPct: 100, years: 1, from: "2026-01-01" };
+    const other: CrowdpoolTagTerms = { v: 1, campaignId: "c-other", offerId: "o-other", partId: "p-other", roleId: r, commitmentPct: 100, years: 1, from: "2026-01-01", startSeasonId: null };
     expect(await tagApplication(pool, made.id, other)).toBe(false);
     const row = (await q("SELECT tag, tag_terms FROM seat_applications WHERE id = ?", [made.id]))[0];
     expect(tagTermsOf(row.tag_terms)?.partId).toBe("part-once");
@@ -385,6 +405,20 @@ describe.skipIf(!configured)("one role system, tagged crowdpooling, over a scrat
     expect((await h.call("POST", `/api/governance/role-applications/${made.id}/adopt`)).status).toBe(200);
     expect((await readApplication(pool, made.id))!.status).toBe("adopted");
     expect(Number((await q("SELECT COUNT(*) AS c FROM org_role_assignments WHERE application_id = ? AND ended_at IS NULL", [made.id]))[0].c)).toBe(1);
+  });
+
+  it("ROLES-2: a role that starts in a chosen season is applied for in that season (contract v1.2)", async () => {
+    const r = await role("Starts next season");
+    const made = await tagged(r, "part-next-season", { startSeasonId: "s-next" });
+    if (!made.ok) throw new Error(JSON.stringify(made));
+    const a = (await readApplication(pool, made.id))!;
+    expect(a.startsAt ? dayKey(a.startsAt) : null).toBe(CAL.seasons[1].startsOn);
+    expect(tagTermsOf((await q("SELECT tag_terms FROM seat_applications WHERE id = ?", [made.id]))[0].tag_terms)?.startSeasonId).toBe("s-next");
+    // A season the calendar does not have is the door's own refusal, and nothing is written.
+    const r2 = await role("No such season");
+    const none = await tagged(r2, "part-no-season", { startSeasonId: "s-nowhere" });
+    expect(none).toMatchObject({ ok: false, status: 400, body: { field: "seasonId" } });
+    expect(Number((await q("SELECT COUNT(*) AS c FROM seat_applications WHERE seat_ids LIKE ?", [`%"${r2}"%`]))[0].c)).toBe(0);
   });
 
   it("ROLES-2: with nobody holding the power, it goes to the village's vote", async () => {
@@ -480,6 +514,25 @@ describe.skipIf(!configured)("one role system, tagged crowdpooling, over a scrat
       confirmedOn: dayKey(NOW),
     });
     expect(again).toMatchObject({ ok: true, existing: true, id: made.id });
+  });
+
+  it("ROLES-2: an open proposal is for the season the role starts in, when one was chosen (contract v1.2)", async () => {
+    const r = await role("Open, later season");
+    const made = await createTaggedOpenProposal({ decide: decide() }, {
+      offer: offer(),
+      part: rolePart({ id: "part-open-later", roleId: r, holderRef: "guest-5", startSeasonId: "s-after" }),
+      holder: { name: "Lark Test", email: "lark@example.test", addressProved: true },
+      confirmedOn: dayKey(NOW),
+    });
+    if (!made.ok) throw new Error(JSON.stringify(made));
+    expect((await readOpenProposal(pool, made.id))!.targetSeasonId).toBe("s-after");
+    const gone = await createTaggedOpenProposal({ decide: decide() }, {
+      offer: offer(),
+      part: rolePart({ id: "part-open-gone", roleId: r, holderRef: "guest-6", startSeasonId: "s-nowhere" }),
+      holder: { name: "Gone Test", email: "gone@example.test", addressProved: true },
+      confirmedOn: dayKey(NOW),
+    });
+    expect(gone).toMatchObject({ ok: false, body: { error: "start_season" } });
   });
 
   it("ROLES-2: an address nobody proved is refused and nothing is written", async () => {
@@ -706,7 +759,7 @@ describe.skipIf(!configured)("one role system, tagged crowdpooling, over a scrat
       );
       await q("INSERT INTO org_role_assignments (id, org_role_id, holder_kind, user_id, holder_key, application_id, started_at) VALUES (?,?,?,?,?,?,?)", [`as-${id}`, roleId, "member", "u-moon", "u-moon", id, "2026-09-01 00:00:00"]);
     }
-    expect(await tagApplication(pool, "sa-k5tagged0000001", { v: 1, campaignId: "camp-1", offerId: "offer-k5", partId: "part-k5", roleId: rTagged, commitmentPct: 50, years: 7, from: "2026-09-01" })).toBe(true);
+    expect(await tagApplication(pool, "sa-k5tagged0000001", { v: 1, campaignId: "camp-1", offerId: "offer-k5", partId: "part-k5", roleId: rTagged, commitmentPct: 50, years: 7, from: "2026-09-01", startSeasonId: null })).toBe(true);
     const frame = await loadFrame(pool, "u-moon", moon, { timeZone: "UTC", seasons: [] });
     const lines = linesFromTerms(frame.terms, moon.days);
     // The untagged seat is paid as it always was, pay and allowance; the crowdpool seat has no line of any kind.

@@ -40,6 +40,8 @@ export interface CrowdpoolTagTerms {
   commitmentPct: number;
   years: number;
   from: string;
+  /** The season the role starts (contract v1.2 `RolePart.startSeasonId`), or null when none was chosen. */
+  startSeasonId: string | null;
 }
 
 const ID = /^[A-Za-z0-9_.:-]{1,80}$/;
@@ -64,6 +66,8 @@ export function tagTermsOf(raw: unknown): CrowdpoolTagTerms | null {
   const years = t.years;
   if (typeof years !== "number" || !Number.isFinite(years) || years <= 0 || years > 100) return null;
   if (typeof t.from !== "string" || !DAY.test(t.from)) return null;
+  const season = t.startSeasonId;
+  if (season !== undefined && season !== null && !(typeof season === "string" && ID.test(season))) return null;
   return {
     v: 1,
     campaignId: t.campaignId as string,
@@ -73,6 +77,7 @@ export function tagTermsOf(raw: unknown): CrowdpoolTagTerms | null {
     commitmentPct: pct,
     years,
     from: t.from,
+    startSeasonId: typeof season === "string" ? season : null,
   };
 }
 

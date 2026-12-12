@@ -105,7 +105,17 @@ export function tagTermsFor(offer: Pick<Offer, "id" | "campaignId" | "state">, p
     return { ok: false, answer: refused(400, "years", "A role in the crowdpool runs for at least part of a year.") };
   }
   if (!DAY.test(from)) return { ok: false, answer: refused(400, "from", "The day the commitment runs from is a date like 2027-03-21.") };
-  const terms = repo.tagTermsOf({ v: 1, campaignId: offer.campaignId, offerId: offer.id, partId: part.id, roleId: part.roleId, commitmentPct: part.commitmentPct, years: part.years, from });
+  const terms = repo.tagTermsOf({
+    v: 1,
+    campaignId: offer.campaignId,
+    offerId: offer.id,
+    partId: part.id,
+    roleId: part.roleId,
+    commitmentPct: part.commitmentPct,
+    years: part.years,
+    from,
+    startSeasonId: part.startSeasonId ?? null,
+  });
   if (!terms) return { ok: false, answer: refused(400, "ids", "The offer, the part or the role has an id this village cannot keep.") };
   return { ok: true, terms };
 }
@@ -202,6 +212,9 @@ export async function createTaggedApplication(
     roleId: input.part.roleId,
     settings: crowdpoolSeatSettings(await repo.roleTermsOfferOf(pool, input.part.roleId), input.part.commitmentPct),
     commitmentPct: input.part.commitmentPct,
+    // The season the co-founder chose to start in (contract v1.2): the door checks it is on the calendar and not over,
+    // and a season still to come sets the first day to its own, as a member's season plan does.
+    seasonId: input.part.startSeasonId ?? null,
   });
   if (input.alignedWords !== undefined) body.alignedWords = input.alignedWords;
   const answer = await door(input.candidate, body, {
@@ -223,11 +236,25 @@ export async function createTaggedApplication(
 export const OPEN_SETTINGS_DOC = "open-proposals";
 
 /** What a proposal made now is for, the open form's own rule: next season, or this moon inside the season running now. */
-export async function openProposalTarget(pool: Pool, calendar: SeatCalendar, now: Date): Promise<{ seasonId: string; term: OpenProposalTerm | null } | null> {
+export async function openProposalTarget(
+  pool: Pool,
+  calendar: SeatCalendar,
+  now: Date,
+  /** The season the co-founder chose to start in, when they chose one. It wins, unless it has ended. */
+  chosenSeasonId: string | null = null,
+): Promise<{ seasonId: string; term: OpenProposalTerm | null } | null> {
   const doc = dbDocument<Record<string, unknown>>(pool, OPEN_SETTINGS_DOC, { publicLink: true });
   await doc.load();
   const mode = (doc.get() ?? {}).term;
   const tz = calendar.timezone || "UTC";
+  if (chosenSeasonId) {
+    const chosen = calendar.seasons.find((s) => s.id === chosenSeasonId);
+    const today = civilDateKey(now, tz);
+    if (!chosen || (chosen.endsOn && chosen.endsOn <= today)) return null;
+    // The season running now, in a village whose proposals are for the moon: this moon, as the open form would.
+    const running = chosen.startsOn <= today;
+    return { seasonId: chosen.id, term: running && isTermMode(mode) && mode === "moon" ? moonTermFor(now, activeClock(), tz) : null };
+  }
   if (isTermMode(mode) && mode === "moon") {
     const current = calendar.currentSeasonId ? calendar.seasons.find((s) => s.id === calendar.currentSeasonId) : null;
     return current ? { seasonId: current.id, term: moonTermFor(now, activeClock(), tz) } : null;
@@ -278,8 +305,12 @@ export async function createTaggedOpenProposal(
   const waiting = await openStore.waitingFromAddress(pool, emailKey, [input.part.roleId]);
   if (waiting) return refused(409, "already_waiting", "A proposal for this role from this address is already waiting on a decision.", { proposalId: waiting.id });
   const now = deps.decide.now();
-  const target = await openProposalTarget(pool, deps.decide.calendar(), now);
-  if (!target) return refused(409, "no_season", "There is no season on the village's calendar for a proposal to be for.");
+  const target = await openProposalTarget(pool, deps.decide.calendar(), now, input.part.startSeasonId ?? null);
+  if (!target) {
+    return input.part.startSeasonId
+      ? refused(409, "start_season", "The season this role was to start in is not on the village's calendar, or has ended.")
+      : refused(409, "no_season", "There is no season on the village's calendar for a proposal to be for.");
+  }
   const id = `op-${crypto.randomBytes(10).toString("hex")}`;
   const confirmHash = crypto.createHash("sha256").update(crypto.randomBytes(24)).digest("hex");
   const body: OpenProposalBody = {
@@ -376,8 +407,10 @@ export function answerCommitmentLive(fn: CommitmentLive | null): void {
 }
 
 /** The last civil day a commitment covers, YYYY-MM-DD: `from` plus `years`, whole days, in the village's zone. */
-export function commitmentEndsOn(terms: Pick<repo.CrowdpoolTagTerms, "from" | "years">, timezone: string): string | null {
-  const start = civilDateInstant(terms.from, timezone || "UTC");
+export function commitmentEndsOn(terms: Pick<repo.CrowdpoolTagTerms, "from" | "years">, timezone: string, startsOn: string | null = null): string | null {
+  // A role that starts in a later season runs its years from that season's first day.
+  const first = startsOn && startsOn > terms.from ? startsOn : terms.from;
+  const start = civilDateInstant(first, timezone || "UTC");
   if (!start) return null;
   return civilDateKey(new Date(start.getTime() + Math.round(terms.years * 365.25) * DAY_MS), timezone || "UTC");
 }
@@ -407,7 +440,8 @@ export function renewalDue(
     .sort((x, y) => x.startsOn.localeCompare(y.startsOn))
     .pop();
   if (!next) return { due: false, why: "no-next-season" };
-  const lastDay = commitmentEndsOn(a.terms, tz);
+  const startSeason = a.terms.startSeasonId ? calendar.seasons.find((s) => s.id === a.terms!.startSeasonId) : null;
+  const lastDay = commitmentEndsOn(a.terms, tz, startSeason?.startsOn ?? null);
   if (!lastDay || lastDay <= next.startsOn) return { due: false, why: "commitment-done" };
   return { due: true, seasonId: next.id };
 }
