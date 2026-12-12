@@ -511,7 +511,7 @@ async function main() {
       build: health?.build ?? health?.marker ?? null,
       legal: dials.cashTokensOn ? "on" : "off",
       scheduler: opt("scheduler") === "on" ? "on" : "off",
-      pack: { dir: path.resolve(packDir), lots: pack.lots.length, lotsByCategory: lotCounts(pack), banded },
+      pack: { dir: path.resolve(packDir), lots: pack.lots.length, lotsByCategory: lotCounts(pack), banded, tokenName: village.tokenName ?? null },
       settings,
       provisional,
       campaign,

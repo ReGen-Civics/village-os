@@ -4,7 +4,7 @@
  *
  *   REHEARSAL_DEPS=../rehearsal-deps node --import tsx scripts/rehearsal/crowdpool-walk.mjs \
  *     --village <out>/village.json [--village-off <out-off>/village.json] --out <dir> [--journeys A,B,C,D,E,F]
- *     [--fill all|<category id>] [--hub-worktree <dir> --hub-db mysql://.../village_rehearsal_crowdpool_hub [--hub-url http://127.0.0.1:N]]
+ *     [--fill <category id>] [--hub-worktree <dir> --hub-db mysql://.../village_rehearsal_crowdpool_hub [--hub-url http://127.0.0.1:N]]
  *
  *   A  Cash only: refused (a role is required, R5), the investor door the same size, nothing recorded.
  *   B  Mixed, on a village lot: role, cash, equipment and units already held (R25); the co-founder gate (R32); offer;
@@ -141,7 +141,7 @@ async function main() {
     people: v.people,
     tokenName: v.pack?.tokenName ?? null,
     offers: {},
-    fill: opt("fill", "all"),
+    fill: opt("fill", null),
     hub: { worktree: opt("hub-worktree"), db: opt("hub-db"), url: opt("hub-url") },
     ip: 0,
   };
@@ -541,7 +541,13 @@ async function journeyEOffers(ctx) {
   const maxYears = ctx.v.settings?.maxYears ?? 7;
   const reach = (min) => Math.max(role?.commitmentMin ?? 10, commitmentToReach(role?.ceiling.amount ?? 0, min, maxYears) ?? 100);
   const lots = lotsOf(view, village?.id).map((l) => l.id);
-  ctx.e = { village, forest, role, lots };
+  // The waitlist edge plays out in one category: the one named by --fill, else the one with the fewest lots. The
+  // lapser holds one of its lots, fillers ask for the rest, and one more offer finds none free (E4); when the lapser
+  // lapses, that lot is offered to the waitlist in order (E5).
+  const byCount = [...cats].sort((a, b) => lotsOf(view, a.id).length - lotsOf(view, b.id).length);
+  const full = cats.find((c) => c.id === ctx.fill) ?? byCount[0];
+  const fullLots = lotsOf(view, full?.id).map((l) => l.id);
+  ctx.e = { village, forest, role, lots, full, fullLots };
 
   // E1 below the minimum.
   const e1 = journey(ctx, "E", "below");
@@ -599,19 +605,22 @@ async function journeyEOffers(ctx) {
     await e3.close();
   }
 
-  // E6 withdraw, E7 two offers for one lot (first sends first), E5's lapser, and E4's waitlisted offer.
-  const lone = (key, extra = {}) => offerBody({ place: lotPlace(village.id, extra.lots ?? []), parts: [rolePart("r1", (extra.role ?? role).roleId, reach(village.minimumMinor), maxYears)] });
-  for (const [key, lotsWanted, label] of [
-    ["withdrawer", [], "an offer to withdraw"],
-    ["first", [lots[lots.length - 1], lots[lots.length - 2]], "the first of two offers for one lot"],
-    ["second", [lots[lots.length - 1], lots[lots.length - 3]], "the second of two offers for one lot"],
-    ["lapser", [], "an offer that will lapse"],
+  // E6 withdraw, E7 two offers for one lot (first sends first), E5's lapser (in the full category).
+  const lone = (key, extra = {}) => {
+    const cat = extra.cat ?? village;
+    return offerBody({ place: lotPlace(cat.id, extra.lots ?? []), parts: [rolePart("r1", (extra.role ?? role).roleId, reach(cat.minimumMinor), maxYears)] });
+  };
+  for (const [key, lotsWanted, label, cat] of [
+    ["withdrawer", [], "an offer to withdraw", village],
+    ["first", [lots[lots.length - 1], lots[lots.length - 2]], "the first of two offers for one lot", village],
+    ["second", [lots[lots.length - 1], lots[lots.length - 3]], "the second of two offers for one lot", village],
+    ["lapser", [fullLots[0]], `an offer for a lot in ${full?.label ?? "the full category"} that will lapse`, full],
   ]) {
     const e = journey(ctx, "E", key);
     try {
       if (!(await precondition(e, ctx, ctx.v, [MODULE_ON, CAMPAIGN_OPEN, LOTS_CONFIRMED]))) continue;
       await e.step(`sent: ${label}`, { expected: "submitted", route: "POST /api/crowdpool/offers/:id/submit" }, async () => {
-        const r = await makeOffer(ctx, ctx.people[key], lone(key, { lots: lotsWanted, role: key === "second" ? role2 ?? role : role }));
+        const r = await makeOffer(ctx, ctx.people[key], lone(key, { lots: lotsWanted.filter(Boolean), cat, role: key === "second" ? role2 ?? role : role }));
         ctx.offers[key] = r.id;
         expect(r.submit && r.submit.status < 300, `${label} was refused`, { status: r.submit?.status ?? r.create.status, codes: codesOf(r.submit ?? r.create) });
         return { evidence: { id: r.id, committedAt: r.submit.json?.offer?.committedAt ?? null } };
@@ -647,13 +656,12 @@ async function fillLots(ctx) {
     if (!(await precondition(j, ctx, ctx.v, [MODULE_ON, CAMPAIGN_OPEN, LOTS_CONFIRMED]))) return;
     const view = await publicRead(ctx, ctx.people.waitlisted.token);
     const cats = view.json?.categories ?? [];
-    const target = ctx.fill === "all" ? null : ctx.fill;
-    const lots = (view.json?.lots ?? []).filter((l) => !target || (l.categoryId ?? l.category) === target);
-    const taken = new Set(Object.values(ctx.offers).filter(Boolean));
+    const full = ctx.e?.full;
+    const lots = lotsOf(view, full?.id).filter((l) => l.id !== ctx.e?.fullLots?.[0]);
     const role = bandedRole(ctx, 0);
     const maxYears = ctx.v.settings?.maxYears ?? 7;
     ctx.fillers = [];
-    await j.step(`fillers send one offer per lot (${lots.length} lots${target ? ` in ${target}` : ""})`, { expected: "every filler offer sent; together they ask for every lot", route: "POST /api/invites, POST /api/crowdpool/village/:slug/offers" }, async () => {
+    await j.step(`fillers send one offer for each other lot in ${full?.label ?? "the category"} (${lots.length})`, { expected: "every filler offer sent; together they ask for every lot", route: "POST /api/invites, POST /api/crowdpool/village/:slug/offers" }, async () => {
       const call = caller(ctx.v.base, 212);
       const admin = ctx.people.admin;
       const people = fillerPeople(lots.length);
@@ -677,10 +685,9 @@ async function fillLots(ctx) {
       expect(refused === 0, `${refused} filler offers were refused`, ctx.fillers.filter((f) => !f.ok).slice(0, 5));
       return { evidence: { fillers: ctx.fillers.length } };
     });
-    void taken;
-    await j.step("the offer after every lot is asked for is sent (it meets a full village at close)", { expected: "submitted; the steward's plan has no lot for it", route: "POST /api/crowdpool/offers/:id/submit" }, async () => {
-      const lot = lots[0];
-      const cat = cats.find((c) => c.id === (lot.categoryId ?? lot.category));
+    await j.step("the offer after every lot in the category is asked for is sent (it meets a full category at close)", { expected: "submitted; no lot is free for it", route: "POST /api/crowdpool/offers/:id/submit" }, async () => {
+      const lot = { id: ctx.e.fullLots[0], categoryId: full.id };
+      const cat = cats.find((c) => c.id === full.id);
       const pct = Math.max(role.commitmentMin ?? 10, commitmentToReach(role.ceiling.amount, cat.minimumMinor, maxYears) ?? 100);
       const r = await makeOffer(ctx, ctx.people.waitlisted, offerBody({ place: lotPlace(cat.id, [lot.id]), parts: [rolePart("r1", role.roleId, pct, maxYears)] }));
       ctx.offers.waitlisted = r.id;
@@ -968,7 +975,9 @@ async function journeyEAfter(ctx) {
       return { evidence: { codes: codesOf(r) } };
     });
     await j.step("the freed place is offered to the waitlist in order, by the steward's press (R12)", { expected: "the waitlisted offer accepted and emailed", route: "POST /api/admin/crowdpool/offers/:id/offer-place" }, async () => {
-      const r = await call("POST", R.admin.offerPlace(encodeURIComponent(ctx.offers.waitlisted)), {}, ctx.people.steward.token);
+      const lapsed = ((await board(ctx)).json?.offers ?? []).find((o) => o.offer?.id === ctx.offers.lapser);
+      const lotId = lapsed?.offer?.place?.assignedLotId ?? ctx.e?.fullLots?.[0];
+      const r = await call("POST", R.admin.offerPlace(encodeURIComponent(ctx.offers.waitlisted)), { lotId }, ctx.people.steward.token);
       expect(r.status < 300, "the place could not be offered", { status: r.status, codes: codesOf(r) });
       const state = await stateOf(ctx, ctx.people.waitlisted, ctx.offers.waitlisted);
       expect(state === "accepted", "the waitlisted offer did not move up", state);

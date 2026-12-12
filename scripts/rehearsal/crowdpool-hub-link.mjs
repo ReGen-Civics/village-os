@@ -53,6 +53,25 @@ try {
 if (!/^https:\/\/[a-z0-9.-]+\.test$/.test(origin)) refuse("VILLAGE_PUBLIC_ORIGIN must be https on the reserved .test domain");
 if (!slug) refuse("CAMPAIGN_SLUG is empty");
 
+// The hub applies no migration at boot, so the scratch schema gets the one table this needs, from the hub's own
+// migration file (drizzle/0303_village_campaign_links.sql), created if missing. Nothing else is created.
+{
+  const fs = await import("node:fs");
+  const mysql = (await import("mysql2/promise")).default;
+  const schema = db.pathname.slice(1);
+  const server = new URL(dbUrl);
+  server.pathname = "/mysql";
+  const root = await mysql.createConnection(server.toString());
+  await root.query(`CREATE DATABASE IF NOT EXISTS \`${schema}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+  await root.end();
+  const file = fs.readdirSync(path.join(HUB, "drizzle")).find((f) => /_village_campaign_links\.sql$/.test(f));
+  if (!file) refuse("the hub worktree has no village_campaign_links migration");
+  const sql = fs.readFileSync(path.join(HUB, "drizzle", file), "utf8").split("\n").filter((l) => !l.trim().startsWith("--")).join("\n");
+  const conn = await mysql.createConnection(dbUrl);
+  for (const stmt of sql.split(/;\s*$/m).map((x) => x.trim()).filter(Boolean)) await conn.query(stmt);
+  await conn.end();
+}
+
 // The hub reads DATABASE_URL lazily (its server/db.ts); set it to the scratch schema before importing anything.
 process.env.DATABASE_URL = dbUrl;
 
