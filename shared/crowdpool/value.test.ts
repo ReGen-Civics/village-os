@@ -3,7 +3,7 @@
  * run by controls.mjs in the program folder: the control breaks one guarded line and this test must turn red.
  */
 import { describe, expect, it } from "vitest";
-import { MOONS_PER_YEAR, effectiveTargets, heldValueMinor, lotMinimumMinor, offerValue, partCounts, partValue, placeMinimumMinor, placesFor, roleValueMinor, rolePeriodValueMinor } from "./value";
+import { MOONS_PER_YEAR, WHOLE_OFFER, effectiveTargets, heldValueMinor, subtotalsByHolder, lotMinimumMinor, offerValue, partCounts, partValue, placeMinimumMinor, placesFor, roleValueMinor, rolePeriodValueMinor } from "./value";
 import { PART_KINDS } from "./model";
 import { EUR, cash, goods, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
 
@@ -147,5 +147,22 @@ describe("Amora already held (R25)", () => {
     expect(v.valueMinor).toBe(EUR(90_000));
     expect(v.heldMinor).toBe(EUR(1_000));
     expect(offerValue({ ...offer([role()]), heldUnits: [{ holderRef: "h1", units: 1, decimals: 0 }] }, settings(), table()).heldUnpriced).toBe(true);
+  });
+});
+
+describe("a household adds up by member (research REC-17) [SPEC-C47]", () => {
+  it("puts each part under the member who brings it, and unnamed parts under the household, adding up to the offer", () => {
+    const o = offer(
+      [role({ id: "ra", holderRef: "a" }), cash(10_000, { id: "ca", holderRef: "a" }), cash(5_000, { id: "cw" }), goods(2_000, { id: "gb", holderRef: "b" })],
+      { seatKind: "household", holders: [{ ref: "a" }, { ref: "b" }], heldUnits: [{ holderRef: "b", units: 1_000, decimals: 0 }] },
+    );
+    const sub = subtotalsByHolder(o, settings(), table({ tokensPerUnit: 1 }));
+    expect(sub).toEqual({
+      a: { valueMinor: EUR(100_000), cashMinor: EUR(10_000), heldMinor: 0 },
+      [WHOLE_OFFER]: { valueMinor: EUR(5_000), cashMinor: EUR(5_000), heldMinor: 0 },
+      b: { valueMinor: EUR(2_000), cashMinor: 0, heldMinor: EUR(1_000) },
+    });
+    const total = Object.values(sub).reduce((n, x) => n + x.valueMinor, 0);
+    expect(total).toBe(offerValue(o, settings(), table()).valueMinor);
   });
 });

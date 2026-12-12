@@ -302,3 +302,15 @@ describe("the co-founder gate (R32) [SPEC-C43]", () => {
     expect(needsAcknowledgement({ ref: "p1", acknowledgement: ack }, " ")).toBe(true);
   });
 });
+
+describe("parts under a member's name (research REC-17)", () => {
+  it("refuses cash or goods named under someone not on the offer", () => {
+    const c = checkOffer(offer([fullRole(), cash(1_000, { holderRef: "stranger" })]), settings(), table());
+    expect(c.refusals.find((r) => r.code === "BAD_PART")).toMatchObject({ partId: "c1", ref: "stranger" });
+    expect(checkOffer(offer([fullRole(), cash(1_000, { holderRef: "h1" })]), settings(), table()).ok).toBe(true);
+  });
+
+  it("a role may name the season it starts in, and no field counts hours", () => {
+    expect(checkOffer(offer([role({ commitmentPct: 100, startSeasonId: "season-2027" })]), settings(), table()).ok).toBe(true);
+  });
+});

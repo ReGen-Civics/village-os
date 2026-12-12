@@ -197,10 +197,17 @@ export interface RolePart extends PartBase {
   band: PayCeiling | null;
   /** The role card's `commitment_min` (drizzle 0385), or null when it sets none (R8). */
   commitmentMin: number | null;
+  /**
+   * The season the role starts, a season id (`term_season_id`, drizzle 0257), shown beside its commitment and years
+   * (research REC-06). Null or absent: not chosen yet, and the role shows its commitment and years alone.
+   */
+  startSeasonId?: string | null;
 }
 
 export interface CashPart extends PartBase {
   kind: "cash";
+  /** In a household, the member bringing it (research REC-17). Absent: the household's as a whole. */
+  holderRef?: string | null;
   amountMinor: number;
   /**
    * The dates the person proposes to pay on, with the amount each time (clarify Q21). Nothing falls due before
@@ -212,6 +219,8 @@ export interface CashPart extends PartBase {
 
 export interface GoodsPart extends PartBase {
   kind: AppraisedKind;
+  /** In a household, the member bringing it (research REC-17). Absent: the household's as a whole. */
+  holderRef?: string | null;
   mode: GoodsMode;
   quantity: number;
   /** Free words: "hectares", "tractor", "introductions". */

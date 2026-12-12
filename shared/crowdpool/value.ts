@@ -151,6 +151,35 @@ export function offerValue(offer: Pick<Offer, "parts" | "heldUnits">, settings: 
   return out;
 }
 
+/** The key a part without a named holder is added up under: the household's own, as a whole. */
+export const WHOLE_OFFER = "whole-offer" as const;
+
+/**
+ * Value and cash per holder, so a household's page and the room add it up the same way (research REC-17): each
+ * part under the member who brings it (a role always has one), and parts with no named holder under
+ * `WHOLE_OFFER`. The subtotals add up to `offerValue`'s totals; Amora already held sits under its holder, apart.
+ */
+export function subtotalsByHolder(offer: Pick<Offer, "parts" | "heldUnits">, settings: Pick<CampaignSettings, "currency">, table: ValueTable): Record<string, { valueMinor: number; cashMinor: number; heldMinor: number }> {
+  const out: Record<string, { valueMinor: number; cashMinor: number; heldMinor: number }> = {};
+  const at = (key: string) => {
+    if (!out[key]) out[key] = { valueMinor: 0, cashMinor: 0, heldMinor: 0 };
+    return out[key]!;
+  };
+  for (const part of offer.parts) {
+    if (!partCounts(part)) continue;
+    const v = partValue(part, settings, table).valueMinor;
+    if (v === null) continue;
+    const key = part.holderRef || WHOLE_OFFER;
+    at(key).valueMinor += v;
+    if (part.kind === "cash") at(key).cashMinor += v;
+  }
+  for (const h of offer.heldUnits ?? []) {
+    const v = heldValueMinor(h.units, h.decimals, settings.currency, table.tokensPerUnit);
+    if (v !== null) at(h.holderRef).heldMinor += v;
+  }
+  return out;
+}
+
 // ── Places: lots and seats (R9, R10, R14) ───────────────────────────────────
 
 /**

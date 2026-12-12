@@ -195,6 +195,12 @@ export function checkOffer(offer: Pick<Offer, "seatKind" | "holders" | "place" |
   else if (takesPlace && roles.length === 0 && counted.length > 0) refusals.push(refusal("NO_ROLE"));
   const holderRefs = new Set(offer.holders.map((h) => h.ref).filter((r) => typeof r === "string" && r.trim() !== ""));
   if (takesPlace && holderRefs.size === 0) refusals.push(refusal("NO_HOLDERS"));
+  // A non-role part named under a member must name one on the offer (research REC-17).
+  for (const part of offer.parts) {
+    if (part.kind === "role") continue;
+    const ref = part.holderRef;
+    if (ref !== undefined && ref !== null && !holderRefs.has(ref)) refusals.push(refusal("BAD_PART", { partId: part.id, ref }));
+  }
   for (const h of offer.heldUnits ?? []) {
     if (!holderRefs.has(h.holderRef) || !Number.isSafeInteger(h.units) || h.units < 0) refusals.push(refusal("BAD_PART", { ref: h.holderRef }));
   }
