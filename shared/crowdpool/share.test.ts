@@ -68,18 +68,19 @@ describe("totals, cash and needs in public [SPEC-C24]", () => {
   const doc = buildShareDoc(input(offers, people));
 
   it("below the floor no tier total appears", () => {
-    expect(doc.tally.confirmed.valueMinor).toBeNull();
-    expect(doc.tally.confirmed.cashMinor).toBeNull();
-    expect(doc.tally.confirmed.offers).toBe(2);
+    expect(doc.tally.confirmed?.valueMinor).toBeNull();
+    expect(doc.tally.confirmed?.cashMinor).toBeNull();
+    expect(doc.tally.confirmed?.offers).toBe(2);
   });
 
   it("the cash per open seat is worked from the target alone below the floor", () => {
-    expect(doc.cashPerOpenPlace).toEqual({ perSeatMinor: Math.ceil(EUR(900_000) / 38), openPlaces: 38, basis: "shortlisted" });
+    // Two confirmed is below the floor, so the cash is worked from the target alone; the places still show.
+    expect(doc.cashPerOpenPlace).toEqual({ perSeatMinor: Math.ceil(EUR(900_000) / 38), openPlaces: 38, basis: null });
   });
 
   it("a cash need never appears; other needs carry the hub's word", () => {
     expect(doc.needs.map((n) => n.id)).toEqual(["n-role"]);
-    expect(doc.needs[0]).toMatchObject({ hubResource: "role", confirmed: 1 });
+    expect(doc.needs[0]).toMatchObject({ hubResource: "role", offered: 1, confirmed: 1, shortlisted: null, delivered: null });
   });
 
   it("carries the disclaimer and joins on the village's own origin (R16)", () => {
@@ -94,7 +95,7 @@ describe("totals, cash and needs in public [SPEC-C24]", () => {
     const d = buildShareDoc(input(lotOffers, [], { settings: s }));
     expect(d.campaign.mode).toBe("lots");
     expect(d.terms.valuePerSeatMinor).toBeNull();
-    expect(d.categories.find((c) => c.id === "cat-c")).toEqual({ id: "cat-c", label: "Category C", minimumMinor: EUR(250_000), lots: 1, shortlisted: 1, confirmed: 1 });
+    expect(d.categories.find((c) => c.id === "cat-c")).toEqual({ id: "cat-c", label: "Category C", minimumMinor: EUR(250_000), lots: 1, offered: 1, shortlisted: null, confirmed: 1 });
     expect(d.lots.find((l) => l.id === "c1")).toMatchObject({ taken: "confirmed", cashShareMinor: null });
     expect(d.lots.find((l) => l.id === "a3")).toMatchObject({ taken: null, minimumMinor: EUR(60_000) });
     expect(d.targets).toEqual({ valueMinor: EUR(850_000), cashMinor: EUR(300_000), places: 8 });
@@ -147,5 +148,28 @@ describe("signing with the village's own signer", () => {
     expect(signingBody(signed)).toBe(canonicalJson({ ...doc, signedAt: "2027-01-01T00:00:01.000Z" }));
     const tampered = { ...signed, targets: { ...(signed.targets as Record<string, unknown>), cashMinor: 1 } };
     expect(verifyDocument(tampered, key.publicKeyPem)).toBe(false);
+  });
+});
+
+describe("the document carries only the public tallies (R29 item 7) and no draft lot (R23) [SPEC-C38]", () => {
+  const s = lotSettings();
+  s.lots = s.lots.map((l) => (l.id === "d2" ? { ...l, confirmed: false } : l));
+  const held = [lotOffer([full()], "cat-a", "a1", { id: "x", state: "shortlisted" })];
+  const doc = buildShareDoc(input(held, [], { settings: s }));
+
+  it("shortlisted and delivered read null, and a lot held only on the shortlist shows open", () => {
+    expect(doc.tally.shortlisted).toBeNull();
+    expect(doc.tally.delivered).toBeNull();
+    expect(doc.tally.offered?.offers).toBe(1);
+    expect(doc.lots.find((l) => l.id === "a1")?.taken).toBeNull();
+  });
+
+  it("a draft lot never appears, nor counts in its category", () => {
+    expect(doc.lots.map((l) => l.id)).not.toContain("d2");
+    expect(doc.categories.find((c) => c.id === "cat-d")?.lots).toBe(1);
+  });
+
+  it("the hub's reader accepts a tally kept in admin", () => {
+    expect(readShareDoc(JSON.parse(JSON.stringify(doc)))).toMatchObject({ ok: true });
   });
 });
