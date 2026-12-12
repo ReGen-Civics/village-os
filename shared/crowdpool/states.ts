@@ -138,3 +138,21 @@ export function deliveryState(d: DeliveryFacts, today: string, behindAfterDays: 
   if (behindAfterDays !== null && Number.isFinite(behindAfterDays) && behindAfterDays >= 0 && late > behindAfterDays) return "behind";
   return "due";
 }
+
+export type OpenVerdict = { ok: true } | { ok: false; code: "APPROVALS_MISSING" | "CAMPAIGN_CLOSED" };
+
+/** The plain words for each, which the client also says in the reader's language. */
+export const OPEN_REFUSAL_WORDS: Record<"APPROVALS_MISSING" | "CAMPAIGN_CLOSED", string> = {
+  APPROVALS_MISSING: "Offers open once the village has recorded that its approvals are in place.",
+  CAMPAIGN_CLOSED: "This campaign has closed to new offers.",
+};
+
+/**
+ * Whether the campaign takes offers on `today`: only once its approvals are recorded (R33), and through its
+ * close date or its one extension (clarify Q22).
+ */
+export function offersOpen(settings: { approvals: unknown; closesOn: string | null; extendedTo: string | null }, today: string): OpenVerdict {
+  if (!settings.approvals) return { ok: false, code: "APPROVALS_MISSING" };
+  if (!takesOffersOn(settings, today)) return { ok: false, code: "CAMPAIGN_CLOSED" };
+  return { ok: true };
+}

@@ -19,8 +19,9 @@
  * ledger token too, and `displayedAmoraUnits` adds the ledger tokens into the one balance members see. If ECON lands
  * one token, every route's `ledgerToken` becomes that one and nothing else here changes.
  *
- * CASH FROM THE DAY IT ARRIVES (R24). A cash part earns from its receipt and never from the pledge; the legal hold
- * (R5) sits on top, and when it lifts the tokens issue dated to the receipt (X2).
+ * CASH FROM THE DAY IT ARRIVES (R24, R33). A cash part earns from its receipt and never from the pledge, like
+ * every other part. R33 ("issue them!") supersedes R5's hold: a village runs its approvals before a campaign opens
+ * (`CampaignSettings.approvals`, `offersOpen`), so nothing holds cash once it is in.
  *
  * A CO-FOUNDER CONTRIBUTES, AN INVESTOR INVESTS (R31: "Investors are "passive" and follow the "on the work of
  * others" while everyone else is providing their own work as well"). In an offer that carries a role, cash and
@@ -29,8 +30,8 @@
  * with no role (a partner, clarify Q15) routes its cash and goods as an investment, through the investor path's
  * `money_in` and `inKindRoute`. Every route mints the same one Amora (R18).
  *
- * WHAT HOLDS A ROUTE. Cash tokens are owed and held until the legal ruling switches them on (R5). An investment
- * route is also held while `money_in` does not exist: measured at origin/main 67f644c3 on 2026-12-12, no migration
+ * WHAT HOLDS A ROUTE. Only an investment route (a no-role partner's cash or goods) is held, while `money_in` does
+ * not exist: measured at origin/main 67f644c3 on 2026-12-12, no migration
  * creates it and no ledger row seeds `invested-equity` (economics lane tasks E1, E2, E10). The value is recorded
  * as owed meanwhile and issues dated to its delivery once its holds lift.
  *
@@ -59,7 +60,7 @@ export function engineMayPost(slug: string): boolean {
 /** The kinds that are goods a campaign needs, routed as in-kind investment (investor path R4). */
 export const GOODS_INVESTMENT_KINDS: readonly PartKind[] = ["equipment", "land", "materials"];
 
-export type Hold = "legal-ruling" | "money-in-unbuilt";
+export type Hold = "money-in-unbuilt";
 
 /** How a unit of Amora was got, recorded behind the scenes (R18, R31). */
 export const AMORA_SOURCES = ["invested", "earned-work", "earned-delivery", "cofounder-contribution"] as const;
@@ -87,8 +88,6 @@ export interface RouteContext {
   campaignId: string;
   /** Whether the offer carries a role (R5, R31): with one, cash and goods are a co-founder's contribution. */
   offerHasRole: boolean;
-  /** The legal switch for cash tokens (R5). Off until counsel rules. */
-  cashTokensOn: boolean;
   /** Whether the economics lane's `money_in` record exists on this deployment. */
   moneyInBuilt: boolean;
 }
@@ -98,7 +97,6 @@ export interface RouteContext {
  * campaign id, the investor path's own `INKIND_NO_CAMPAIGN`.
  */
 export function routeFor(kind: PartKind, ctx: RouteContext): Route | InvestorRefusal {
-  const legalHold: Hold[] = ctx.cashTokensOn ? [] : ["legal-ruling"];
   const moneyInHold: Hold[] = ctx.moneyInBuilt ? [] : ["money-in-unbuilt"];
   if (kind === "role") return { kind: "role", token: "amora", ledgerToken: EARNED_EQUITY_TOKEN, source: "earned-work", via: "role-pay", holds: [] };
   const goods = GOODS_INVESTMENT_KINDS.includes(kind);
@@ -112,11 +110,11 @@ export function routeFor(kind: PartKind, ctx: RouteContext): Route | InvestorRef
       ledgerSource: CONTRIBUTION_SOURCE,
       via: "crowdpool-delivery",
       signOff: kind === "cash" || kind === "land",
-      holds: kind === "cash" ? legalHold : [],
+      holds: [],
     };
   }
   if (kind === "cash") {
-    return { kind: "investment-cash", token: "amora", ledgerToken: INVESTED_EQUITY_TOKEN, source: "invested", via: "money_in", earmark: `campaign:${ctx.campaignId.trim()}`, holds: [...legalHold, ...moneyInHold] };
+    return { kind: "investment-cash", token: "amora", ledgerToken: INVESTED_EQUITY_TOKEN, source: "invested", via: "money_in", earmark: `campaign:${ctx.campaignId.trim()}`, holds: moneyInHold };
   }
   if (goods) {
     const r = inKindRoute({ destination: "campaign", campaignId: ctx.campaignId });

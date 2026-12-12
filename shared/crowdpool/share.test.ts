@@ -68,9 +68,9 @@ describe("totals, cash and needs in public [SPEC-C24]", () => {
   const doc = buildShareDoc(input(offers, people));
 
   it("below the floor no tier total appears", () => {
-    expect(doc.tally.confirmed.valueMinor).toBeNull();
-    expect(doc.tally.confirmed.cashMinor).toBeNull();
-    expect(doc.tally.confirmed.offers).toBe(2);
+    expect(doc.tally.confirmed?.valueMinor).toBeNull();
+    expect(doc.tally.confirmed?.cashMinor).toBeNull();
+    expect(doc.tally.confirmed?.offers).toBe(2);
   });
 
   it("the cash per open seat is worked from the target alone below the floor", () => {

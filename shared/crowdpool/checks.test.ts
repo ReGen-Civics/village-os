@@ -3,7 +3,7 @@
  * checks.ts and the named test must turn red.
  */
 import { describe, expect, it } from "vitest";
-import { REFUSALS, checkOffer, settingsProblems } from "./checks";
+import { REFUSALS, checkOffer, needsAcknowledgement, settingsProblems } from "./checks";
 import { defaultCampaignSettings } from "./model";
 import { EUR, cash, goods, lotOffer, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
 
@@ -25,7 +25,7 @@ describe("a campaign's settings [SPEC-C5]", () => {
 
   it("by lots, a campaign needs categories with minimums and lots that belong to them", () => {
     expect(settingsProblems(lotSettings({ categories: [] }))).toContain("categories");
-    expect(settingsProblems(lotSettings({ lots: [{ id: "x", label: "X", categoryId: "missing", minimumMinor: null, placeRef: null }] }))).toContain("lots");
+    expect(settingsProblems(lotSettings({ lots: [{ id: "x", label: "X", categoryId: "missing", minimumMinor: null, placeRef: null, source: "csv", confirmed: true }] }))).toContain("lots");
     expect(settingsProblems(lotSettings({ lots: [] }))).toContain("lots");
   });
 
@@ -270,5 +270,34 @@ describe("Amora already held counts toward the minimum (R25) [SPEC-C33]", () => 
   it("refuses Amora held by someone not on the offer", () => {
     const o = { ...short(), heldUnits: [{ holderRef: "stranger", units: 6_000_00 }] };
     expect(checkOffer(o, lotSettings(), table(rate)).refusals.find((r) => r.code === "BAD_PART")?.ref).toBe("stranger");
+  });
+});
+
+describe("approvals open a campaign (R33) [SPEC-C21]", () => {
+  it("an offer is refused while no approvals are recorded, and not once they are", () => {
+    expect(codes(checkOffer(offer([fullRole()]), settings({ approvals: null }), table()))).toContain("APPROVALS_MISSING");
+    expect(checkOffer(offer([fullRole()]), settings(), table()).ok).toBe(true);
+  });
+
+  it("a fresh campaign has none", () => {
+    expect(defaultCampaignSettings().approvals).toBeNull();
+  });
+});
+
+describe("the co-founder gate (R32) [SPEC-C43]", () => {
+  const ack = { personRef: "p1", at: "2027-01-01T00:00:00.000Z", textVersion: "v2" };
+
+  it("asks someone who never acknowledged, and not someone who did, for this version", () => {
+    expect(needsAcknowledgement({ ref: "p1", acknowledgement: null }, "v2")).toBe(true);
+    expect(needsAcknowledgement({ ref: "p1", acknowledgement: ack }, "v2")).toBe(false);
+  });
+
+  it("asks again when the words change, and never counts another person's acknowledgement", () => {
+    expect(needsAcknowledgement({ ref: "p1", acknowledgement: ack }, "v3")).toBe(true);
+    expect(needsAcknowledgement({ ref: "p2", acknowledgement: ack }, "v2")).toBe(true);
+  });
+
+  it("fails closed with no words written", () => {
+    expect(needsAcknowledgement({ ref: "p1", acknowledgement: ack }, " ")).toBe(true);
   });
 });

@@ -17,7 +17,8 @@
  * lots and households, R10 lots or seats, R11 two floors, R12 14 days to confirm, R13 tokens per unit blank until
  * set, R14 more than the minimum is still one place, R15 names only with a tick, R16 the co-founder disclaimer,
  * R18 one Amora token with its source behind the scenes, R19 a lease locks its units, R31 a co-founder's cash and
- * goods are a contribution and never an investment, R20 roles default to 7 years
+ * goods are a contribution and never an investment, R32 a co-founder acknowledgement gate, R33 approvals open a
+ * campaign and cash earns from the day it arrives (superseding R5's cash hold), R20 roles default to 7 years
  * (supersedes R7), R23 lots from the masterplan, R24 cash tokens from the day it arrives, R25 tokens held count
  * toward a minimum, R27 and R29 first come first served and four tallies, two public.
  * Clarify questions carry the default this file builds to (spec.md, Clarify).
@@ -340,6 +341,8 @@ export interface CampaignSettings {
   assignmentCriteria: string | null;
   /** Days members may comment on the shortlist before "accept all" opens (research REC-45). Null: no window. */
   commentWindowDays: number | null;
+  /** Approvals recorded (R33). Null: the campaign takes no offers. */
+  approvals: CampaignApprovals | null;
   /** The day offers close, YYYY-MM-DD in the village's zone, or null for no date yet (clarify Q22). */
   closesOn: string | null;
   /** The one announced extension, YYYY-MM-DD, or null (clarify Q22). Later than `closesOn`. */
@@ -349,6 +352,31 @@ export interface CampaignSettings {
    * totals do not, so one co-founder's figures can never be read off a total (spec clarify, default 3).
    */
   publicFloor: number;
+}
+
+/**
+ * The record that a campaign's approvals are in place (R33: "Each village will run council before doing a
+ * crowdpooling campaign"). A steward records who, when and a note (counsel's advice, a village council decision).
+ * Until it exists the campaign takes no offers.
+ */
+export interface CampaignApprovals {
+  recordedBy: string;
+  /** ISO time. */
+  recordedAt: string;
+  note: string;
+}
+
+/**
+ * A person's acknowledgement at the crowdpool gate (R32): that this is a co-founder opportunity, never an
+ * investment with passive upside. Recorded once per person per version of the text; a new version asks again.
+ */
+export interface CofounderAcknowledgement {
+  /** A user id, or a Portal session's ref for someone with no account yet. */
+  personRef: string;
+  /** ISO time. */
+  at: string;
+  /** The version of the words they acknowledged. */
+  textVersion: string;
 }
 
 /** A need the campaign lists: a role to fill, equipment, land, hours. */
@@ -400,6 +428,7 @@ export function defaultCampaignSettings(): CampaignSettings {
     lotAssignment: "first-come",
     assignmentCriteria: null,
     commentWindowDays: null,
+    approvals: null,
     closesOn: null,
     extendedTo: null,
   };

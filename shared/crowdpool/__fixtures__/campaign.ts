@@ -19,6 +19,7 @@ export function settings(over: Partial<CampaignSettings> = {}): CampaignSettings
     valuePerSeatMinor: EUR(50_000),
     maxYears: 5,
     targets: { valueMinor: null, cashMinor: EUR(900_000), seats: 40 },
+    approvals: { recordedBy: "steward-1", recordedAt: "2027-01-01T00:00:00.000Z", note: "Test approvals on record" },
     ...over,
   };
 }

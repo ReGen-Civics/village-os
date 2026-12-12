@@ -133,6 +133,11 @@ describe("accept all (R4, R11, C7) [SPEC-C18]", () => {
     expect(v.refused).toEqual([{ offerId: "b", codes: ["CASH_ONLY"] }]);
   });
 
+  it("stays shut while no approvals are recorded (R33)", () => {
+    const offers = [offer([full(), cash(25_000)], { id: "a", state: "shortlisted" }), offer([full(), cash(15_000)], { id: "b", state: "shortlisted" })];
+    expect(acceptAll(offers, { ...s, approvals: null }, table()).codes).toContain("APPROVALS_MISSING");
+  });
+
   it("waits while the village's comment window is open (research REC-45)", () => {
     const offers = [offer([full(), cash(25_000)], { id: "a", state: "shortlisted" }), offer([full(), cash(15_000)], { id: "b", state: "shortlisted" })];
     expect(acceptAll(offers, s, table(), { commentWindowOpen: true }).codes).toEqual(["COMMENT_WINDOW_OPEN"]);

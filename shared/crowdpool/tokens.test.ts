@@ -7,7 +7,7 @@ import { EARNED_EQUITY } from "../../server/lib/economy";
 import { voiceSourceKind } from "../voiceFromMoney";
 import { PART_KINDS } from "./model";
 
-const ctx = { campaignId: "camp-1", cashTokensOn: false, moneyInBuilt: false, offerHasRole: true };
+const ctx = { campaignId: "camp-1", moneyInBuilt: false, offerHasRole: true };
 const partner = { ...ctx, offerHasRole: false };
 
 describe("which token, by which route (C8 as corrected; R18, R31) [SPEC-C21]", () => {
@@ -24,12 +24,11 @@ describe("which token, by which route (C8 as corrected; R18, R31) [SPEC-C21]", (
     expect(routeFor("role", ctx)).toEqual({ kind: "role", token: "amora", ledgerToken: "earned-equity", source: "earned-work", via: "role-pay", holds: [] });
   });
 
-  it("a co-founder's cash is a contribution, never an investment, held only by the legal ruling (R31, R5)", () => {
+  it("a co-founder's cash is a contribution, never an investment, and nothing holds it once it arrives (R31, R33)", () => {
     expect(routeFor("cash", ctx)).toEqual({
       kind: "contribution", part: "cash", token: "amora", ledgerToken: "earned-equity", source: "cofounder-contribution",
-      ledgerSource: CONTRIBUTION_SOURCE, via: "crowdpool-delivery", signOff: true, holds: ["legal-ruling"],
+      ledgerSource: CONTRIBUTION_SOURCE, via: "crowdpool-delivery", signOff: true, holds: [],
     });
-    expect(routeFor("cash", { ...ctx, cashTokensOn: true })).toMatchObject({ holds: [] });
   });
 
   it("a co-founder's goods are a contribution too, with a second key for land (R31, REC-38)", () => {
@@ -42,7 +41,8 @@ describe("which token, by which route (C8 as corrected; R18, R31) [SPEC-C21]", (
   });
 
   it("only a partner with no role routes as an investment, reusing the investor path (Q15, investor path R4)", () => {
-    expect(routeFor("cash", partner)).toEqual({ kind: "investment-cash", token: "amora", ledgerToken: "invested-equity", source: "invested", via: "money_in", earmark: "campaign:camp-1", holds: ["legal-ruling", "money-in-unbuilt"] });
+    expect(routeFor("cash", partner)).toEqual({ kind: "investment-cash", token: "amora", ledgerToken: "invested-equity", source: "invested", via: "money_in", earmark: "campaign:camp-1", holds: ["money-in-unbuilt"] });
+    expect(routeFor("cash", { ...partner, moneyInBuilt: true })).toMatchObject({ holds: [] });
     for (const kind of ["equipment", "land", "materials"] as const) {
       expect(routeFor(kind, partner)).toEqual({
         kind: "investment-goods",

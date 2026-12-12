@@ -311,6 +311,7 @@ export type AcceptAllCode =
   | "LOT_UNASSIGNED"
   | "LOT_TWICE"
   | "SETTINGS_INCOMPLETE"
+  | "APPROVALS_MISSING"
   | "COMMENT_WINDOW_OPEN";
 
 export interface AcceptAllVerdict {
@@ -389,6 +390,7 @@ export function acceptAll(
 
   const codes: AcceptAllCode[] = [];
   if (refused.some((r) => r.codes.includes("SETTINGS_INCOMPLETE"))) codes.push("SETTINGS_INCOMPLETE");
+  if (!settings.approvals) codes.push("APPROVALS_MISSING");
   if (waiting.length === 0) codes.push("NOTHING_SHORTLISTED");
   if (tally.shortlisted.valueMinor < floors.valueMinor) codes.push("VALUE_FLOOR_NOT_MET");
   if (tally.shortlisted.cashMinor < floors.cashMinor) codes.push("CASH_FLOOR_NOT_MET");

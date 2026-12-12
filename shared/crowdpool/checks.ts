@@ -20,7 +20,7 @@
  *
  * Pure: no clock, no database.
  */
-import { CAMPAIGN_MODES, PART_KINDS, PREFERRED_LOTS_MAX, SEAT_KINDS, type CampaignSettings, type Offer, type RolePart, type ValueTable } from "./model";
+import { CAMPAIGN_MODES, PART_KINDS, PREFERRED_LOTS_MAX, SEAT_KINDS, type CampaignSettings, type CofounderAcknowledgement, type Offer, type RolePart, type ValueTable } from "./model";
 import { liveLots, lotMinimumMinor, offerValue, partCounts, placeMinimumMinor, type UnpricedReason } from "./value";
 
 export interface VotePath {
@@ -36,6 +36,8 @@ const ROOM = "Admin, Store, Crowdpool room, Settings";
 const LOTS = "Admin, Store, Crowdpool room, Lots";
 
 export const REFUSALS = {
+  /** A campaign with no approvals recorded takes no offers (R33). A steward records them. */
+  APPROVALS_MISSING: { tier: "village", subject: "crowdpool.approvals", where: ROOM },
   /** A campaign whose currency, places, minimums or targets are blank takes no offers (fails closed). */
   SETTINGS_INCOMPLETE: { tier: "village", subject: "crowdpool.campaign_settings", where: ROOM },
   /** A lot offer in a campaign run by seats, or a seat offer in one run by lots (R10). */
@@ -140,6 +142,7 @@ export function checkOffer(offer: Pick<Offer, "seatKind" | "holders" | "place" |
   const takesPlace = place.kind !== "none";
 
   if (settingsProblems(settings).length > 0) refusals.push(refusal("SETTINGS_INCOMPLETE"));
+  if (!settings.approvals) refusals.push(refusal("APPROVALS_MISSING"));
   if (!(SEAT_KINDS as readonly string[]).includes(offer.seatKind)) refusals.push(refusal("BAD_PART"));
 
   // The place (R9, R10, clarify Q13).
@@ -225,4 +228,18 @@ export function checkOffer(offer: Pick<Offer, "seatKind" | "holders" | "place" |
     gapMinor: Math.max(0, needValueMinor - towardMinimum),
     cashGapMinor: Math.max(0, needCashMinor - value.cashMinor),
   };
+}
+
+// ── The co-founder gate (R32) ───────────────────────────────────────────────
+
+/**
+ * Whether a person must pass the crowdpool's own gate before its page opens (R32): when they have never
+ * acknowledged, acknowledged another version of the words, or the acknowledgement is someone else's. A blank
+ * current version (no words written) always asks: the gate fails closed. The same words repeat at Send.
+ */
+export function needsAcknowledgement(person: { ref: string; acknowledgement: CofounderAcknowledgement | null }, currentTextVersion: string): boolean {
+  const ack = person.acknowledgement;
+  if (!currentTextVersion || currentTextVersion.trim() === "") return true;
+  if (!ack) return true;
+  return ack.personRef !== person.ref || ack.textVersion !== currentTextVersion;
 }
