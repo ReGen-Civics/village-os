@@ -244,7 +244,7 @@ describe("every refusal names a vote that can change it (constitution 0.4) [SPEC
   });
 });
 
-describe("Amora already held counts toward the minimum (R25) [SPEC-C33]", () => {
+describe("village equity already held counts toward the minimum (R25) [SPEC-C33]", () => {
   // 3,000 a month at 30% for 5 years is 54,000; lot A3 asks 60,000.
   const short = () => lotOffer([role({ commitmentPct: 30 })], "cat-a", "a3");
   // One token per whole unit, Earned Equity's real scale: whole units (decimals 0).
@@ -269,7 +269,7 @@ describe("Amora already held counts toward the minimum (R25) [SPEC-C33]", () => 
     expect(codes(checkOffer(o, settings({ minCashPerPlaceMinor: EUR(1_000) }), table(rate)))).toContain("CASH_BELOW_MINIMUM");
   });
 
-  it("refuses Amora held by someone not on the offer", () => {
+  it("refuses village equity held by someone not on the offer", () => {
     const o = { ...short(), heldUnits: [{ holderRef: "stranger", units: 6_000, decimals: 0 }] };
     expect(checkOffer(o, lotSettings(), table(rate)).refusals.find((r) => r.code === "BAD_PART")?.ref).toBe("stranger");
   });

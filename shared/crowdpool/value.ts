@@ -6,7 +6,7 @@
  *   2. the kind's own basis (`VALUE_BASIS`, model.ts): cash at face; a role from its card's band at the offered
  *      commitment over the offered years (R3, "setting the pay for roles");
  *   3. for an appraised kind, the offerer's stated value until a steward agrees one.
- * Amora a holder already has counts toward the offer's MINIMUM only (R25; `heldMinor`), never toward its value in a
+ * village equity a holder already has counts toward the offer's MINIMUM only (R25; `heldMinor`), never toward its value in a
  * tally: it is standing the person brings, and the campaign's totals count what is newly pooled.
  * A part that cannot be priced values at null and carries a reason. Totals count it as 0 and list it, so a
  * missing figure is visible and never a silent zero.
@@ -99,16 +99,16 @@ export interface OfferValue {
   /** Add-ons still waiting for a steward's answer, or declined: counted toward nothing. */
   setAside: string[];
   /**
-   * Amora already held, valued at the village's rate (R25), minor units. It counts toward the offer's minimum and
+   * village equity already held, valued at the village's rate (R25), minor units. It counts toward the offer's minimum and
    * nowhere else: never in `valueMinor`, so never in a tally. 0 when nothing is held or the rate is blank.
    */
   heldMinor: number;
-  /** True when Amora is held and the rate is blank, so it cannot be valued yet. */
+  /** True when village equity is held and the rate is blank, so it cannot be valued yet. */
   heldUnpriced: boolean;
 }
 
 /**
- * Held Amora in the campaign's minor units: units at the token's own decimals (passed in, from the registry; never
+ * Held village equity in the campaign's minor units: units at the token's own decimals (passed in, from the registry; never
  * assumed), divided by the tokens per whole unit of currency, floored. Null when the rate is blank (R13): nothing
  * is valued until the village writes it. Null too for a scale that is not a whole number of decimals.
  */
@@ -157,7 +157,7 @@ export const WHOLE_OFFER = "whole-offer" as const;
 /**
  * Value and cash per holder, so a household's page and the room add it up the same way (research REC-17): each
  * part under the member who brings it (a role always has one), and parts with no named holder under
- * `WHOLE_OFFER`. The subtotals add up to `offerValue`'s totals; Amora already held sits under its holder, apart.
+ * `WHOLE_OFFER`. The subtotals add up to `offerValue`'s totals; village equity already held sits under its holder, apart.
  */
 export function subtotalsByHolder(offer: Pick<Offer, "parts" | "heldUnits">, settings: Pick<CampaignSettings, "currency">, table: ValueTable): Record<string, { valueMinor: number; cashMinor: number; heldMinor: number }> {
   const out: Record<string, { valueMinor: number; cashMinor: number; heldMinor: number }> = {};

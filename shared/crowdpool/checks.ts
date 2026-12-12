@@ -12,7 +12,7 @@
  *
  * WHAT AN OFFER MUST BRING.
  *   It takes a place (a lot or a seat): at least one role (R5), each role at least its card's minimum commitment
- *   for at least a year (R8), and at least the place's minimum in value (Amora already held counts, R25) and the
+ *   for at least a year (R8), and at least the place's minimum in value (village equity already held counts, R25) and the
  *   minimum cash (R2, R9). A
  *   household meets one place's minimum as a whole and needs one role in total (R9, clarify Q14).
  *   It takes no place (clarify Q15): no minimum and no role required, and still never cash alone.
@@ -94,7 +94,7 @@ export interface OfferCheck {
   investorDoor: boolean;
   valueMinor: number;
   cashMinor: number;
-  /** Amora already held, valued at the village's rate, counted toward the minimum alone (R25). */
+  /** village equity already held, valued at the village's rate, counted toward the minimum alone (R25). */
   heldMinor: number;
   /** The least value and cash this offer had to bring. */
   needValueMinor: number;
@@ -212,8 +212,8 @@ export function checkOffer(offer: Pick<Offer, "seatKind" | "holders" | "place" |
     }
   }
 
-  // The minimums: one place's, whoever offers (R9, R14), and none without a place (clarify Q15). Amora already
-  // held counts toward the value minimum (R25), never toward the cash minimum.
+  // The minimums: one place's, whoever offers (R9, R14), and none without a place (clarify Q15). Village equity
+  // already held counts toward the value minimum (R25), never toward the cash minimum.
   const needValueMinor = placeMinimumMinor(place, settings) ?? 0;
   const needCashMinor = takesPlace ? Math.max(0, settings.minCashPerPlaceMinor) : 0;
   const towardMinimum = value.valueMinor + value.heldMinor;

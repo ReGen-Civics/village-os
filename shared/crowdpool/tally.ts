@@ -10,7 +10,7 @@
  *
  * CASH IS A SUBSET OF VALUE. A tier's `cashMinor` is already inside its `valueMinor`; never add the two (the
  * hub's own double count of a financial pledge, its CROWDPOOL_HUB_CONTRACT.md section 4, is the mistake this
- * avoids). Amora a person already holds is in neither (R25 counts it toward their own minimum alone).
+ * avoids). village equity a person already holds is in neither (R25 counts it toward their own minimum alone).
  *
  * CASH PER OPEN PLACE. By seats, the cash still needed over the open seats. By lots at different prices, each open
  * lot's fair share of the cash still needed, in proportion to its minimum: cash still needed times this lot's
@@ -212,7 +212,7 @@ export interface LotCandidate {
   preferredLotIds: readonly string[];
   /** When the offer was first sent passing its checks; null sorts last. */
   committedAt: string | null;
-  /** What it brings toward a minimum: its value plus Amora already held (R25). A lot it cannot reach is skipped. */
+  /** What it brings toward a minimum: its value plus village equity already held (R25). A lot it cannot reach is skipped. */
   reachMinor: number;
 }
 

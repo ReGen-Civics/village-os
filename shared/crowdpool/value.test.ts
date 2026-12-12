@@ -130,7 +130,7 @@ describe("the targets (clarify Q12) [SPEC-C4]", () => {
   });
 });
 
-describe("Amora already held (R25)", () => {
+describe("village equity already held (R25)", () => {
   it("is valued at the village's rate and the token's own scale, passed in, floored", () => {
     // Earned Equity is whole units (decimals 0).
     expect(heldValueMinor(6_000, 0, "EUR", 1)).toBe(EUR(6_000));

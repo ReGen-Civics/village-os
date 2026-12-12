@@ -2,7 +2,7 @@
  * Tokens on delivery, by route. Controls in tasks.md (SPEC-C21, C22).
  */
 import { describe, expect, it } from "vitest";
-import { AMORA_LEDGER_TOKENS, CROWDPOOL_CASH_SOURCE, cashVoiceFor, CROWDPOOL_GOODS_SOURCE, DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, INVESTMENT_SOURCE, availableHeldUnits, deliveryKey, tokensWithCarry, displayedAmoraUnits, engineMayPost, freeUnits, leaseLockRef, leaseUnitsForLot, lockAllows, lockedUnits, routeFor, tokenUnitsFor } from "./tokens";
+import { EQUITY_LEDGER_TOKENS, CROWDPOOL_CASH_SOURCE, cashVoiceFor, CROWDPOOL_GOODS_SOURCE, DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, INVESTMENT_SOURCE, availableHeldUnits, deliveryKey, tokensWithCarry, displayedEquityUnits, engineMayPost, freeUnits, leaseLockRef, leaseUnitsForLot, lockAllows, lockedUnits, routeFor, tokenUnitsFor } from "./tokens";
 import { INVESTMENT_EQUITY_SOURCE } from "../voiceFromMoney";
 import { EARNED_EQUITY } from "../../server/lib/economy";
 import { voiceSourceKind } from "../voiceFromMoney";
@@ -11,7 +11,7 @@ import { PART_KINDS } from "./model";
 const ctx = { campaignId: "camp-1", moneyInBuilt: false, offerHasRole: true, cashTokensOn: false, cashVoicePct: 10 };
 const partner = { ...ctx, offerHasRole: false };
 
-describe("one Amora token, the source on the row (R18, ECON #2493; R31) [SPEC-C42]", () => {
+describe("one village equity token, the source on the row (R18, ECON #2493; R31) [SPEC-C42]", () => {
   it("the one token is the server's Earned Equity slug, and the partner source is the investor path's own", () => {
     expect(EARNED_EQUITY_TOKEN).toBe(EARNED_EQUITY);
     expect(INVESTMENT_SOURCE).toBe(INVESTMENT_EQUITY_SOURCE);
@@ -23,12 +23,12 @@ describe("one Amora token, the source on the row (R18, ECON #2493; R31) [SPEC-C4
   });
 
   it("a role earns through the role system's own pay", () => {
-    expect(routeFor("role", ctx)).toEqual({ kind: "role", token: "amora", ledgerToken: "earned-equity", source: "earned-work", via: "role-pay", holds: [] });
+    expect(routeFor("role", ctx)).toEqual({ kind: "role", token: "village-equity", ledgerToken: "earned-equity", source: "earned-work", via: "role-pay", holds: [] });
   });
 
   it("a co-founder's cash and goods go through money_in as a contribution, never an investment (R31)", () => {
     expect(routeFor("cash", ctx)).toEqual({
-      kind: "contribution", part: "cash", token: "amora", ledgerToken: "earned-equity", source: "cofounder-contribution",
+      kind: "contribution", part: "cash", token: "village-equity", ledgerToken: "earned-equity", source: "cofounder-contribution",
       ledgerSource: CROWDPOOL_CASH_SOURCE, via: "money_in", moneyIn: { kind: "contribution", form: "cash" }, earmark: "campaign:camp-1", voicePct: 10,
       holds: ["money-in-unbuilt", "legal-ruling"],
     });
@@ -47,7 +47,7 @@ describe("one Amora token, the source on the row (R18, ECON #2493; R31) [SPEC-C4
 
   it("only a partner with no role routes as an investment, in the same one token (Q15)", () => {
     expect(routeFor("cash", partner)).toEqual({
-      kind: "investment", part: "cash", token: "amora", ledgerToken: "earned-equity", source: "invested",
+      kind: "investment", part: "cash", token: "village-equity", ledgerToken: "earned-equity", source: "invested",
       ledgerSource: "investment", via: "money_in", moneyIn: { kind: "investment", form: "cash" }, earmark: "campaign:camp-1", voicePct: 10,
       holds: ["money-in-unbuilt", "legal-ruling"],
     });
@@ -58,7 +58,7 @@ describe("one Amora token, the source on the row (R18, ECON #2493; R31) [SPEC-C4
   it("knowledge, connections and other help earn on a confirmed delivery", () => {
     for (const kind of ["knowledge", "connections", "other"] as const) {
       for (const c of [ctx, partner]) {
-        expect(routeFor(kind, c)).toEqual({ kind: "work", token: "amora", ledgerToken: "earned-equity", source: "earned-delivery", ledgerSource: DELIVERY_SOURCE, via: "crowdpool-delivery", holds: [] });
+        expect(routeFor(kind, c)).toEqual({ kind: "work", token: "village-equity", ledgerToken: "earned-equity", source: "earned-delivery", ledgerSource: DELIVERY_SOURCE, via: "crowdpool-delivery", holds: [] });
       }
     }
   });
@@ -112,18 +112,18 @@ describe("the delivery key", () => {
   });
 });
 
-describe("one Amora as members see it (R18) [SPEC-C36]", () => {
-  it("counts the one Amora ledger token, and nothing else", () => {
-    expect(AMORA_LEDGER_TOKENS).toEqual(["earned-equity"]);
-    expect(displayedAmoraUnits([
+describe("one village equity balance as members see it (R18) [SPEC-C36]", () => {
+  it("counts the one equity ledger token, and nothing else", () => {
+    expect(EQUITY_LEDGER_TOKENS).toEqual(["earned-equity"]);
+    expect(displayedEquityUnits([
       { slug: "earned-equity", units: 150, decimals: 0 },
       { slug: "credits", units: 9_99, decimals: 2 },
     ], 0)).toEqual({ units: 150, decimals: 0 });
-    expect(displayedAmoraUnits([], 0)).toEqual({ units: 0, decimals: 0 });
+    expect(displayedEquityUnits([], 0)).toEqual({ units: 0, decimals: 0 });
   });
 
   it("refuses a scale other than the one it was handed", () => {
-    expect(displayedAmoraUnits([{ slug: "earned-equity", units: 1, decimals: 0 }], 2)).toBeNull();
+    expect(displayedEquityUnits([{ slug: "earned-equity", units: 1, decimals: 0 }], 2)).toBeNull();
   });
 });
 
@@ -145,7 +145,7 @@ describe("a lease locks its units (R19) [SPEC-C37]", () => {
     }
   });
 
-  it("Amora counted toward a new offer is what is free, less what another offer already counts (R25)", () => {
+  it("equity counted toward a new offer is what is free, less what another offer already counts (R25)", () => {
     expect(availableHeldUnits(60_000, leases, 4_000, 0)).toBe(6_000);
     expect(availableHeldUnits(60_000, leases, 20_000, 0)).toBe(0);
   });

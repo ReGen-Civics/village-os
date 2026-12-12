@@ -3,7 +3,7 @@
  *
  * ONE TOKEN (R18; the economics lane ECON's decision, Village OS PR #2493 at f9aaf6d5). Every route issues the
  * village's own equity token, `earned-equity` (drizzle 0266; `EARNED_EQUITY`, server/lib/economy.ts), which a
- * village renames in Admin then Tokens (Amora calls it Amora), from `sys:equity-mint`. Members see one balance.
+ * village renames in Admin then Tokens, from `sys:equity-mint`. Members see one balance.
  * How each unit was got lives on the ledger row's `source`, and nothing else; there is no second equity token
  * (the investor path's `INVESTED_EQUITY_TOKEN` names one that will never exist).
  *   a role, per delivered period      the role system's own pay path and its own source
@@ -50,7 +50,7 @@
 import type { PartKind } from "./model";
 import { voiceForUnits } from "../voiceFromMoney";
 
-/** The one Amora token every route issues (R18). The engine asserts it equals `EARNED_EQUITY` in server/lib/economy.ts. */
+/** The one village equity token every route issues (R18). The engine asserts it equals `EARNED_EQUITY` in server/lib/economy.ts. */
 export const EARNED_EQUITY_TOKEN = "earned-equity" as const;
 
 /** Tokens the crowdpool never posts, whatever a caller passes. `invested-equity` is listed because it never exists. */
@@ -67,9 +67,9 @@ export const GOODS_KINDS: readonly PartKind[] = ["equipment", "land", "materials
 /** `legal-ruling`: the village's legal switch for cash is off (R35; ECON's own name for the hold). */
 export type Hold = "money-in-unbuilt" | "legal-ruling";
 
-/** How a unit of Amora was got, recorded behind the scenes (R18, R31). */
-export const AMORA_SOURCES = ["invested", "earned-work", "earned-delivery", "cofounder-contribution"] as const;
-export type AmoraSource = (typeof AMORA_SOURCES)[number];
+/** How a unit of village equity was got, recorded behind the scenes (R18, R31). */
+export const EQUITY_SOURCES = ["invested", "earned-work", "earned-delivery", "cofounder-contribution"] as const;
+export type EquitySource = (typeof EQUITY_SOURCES)[number];
 
 /** The ledger `source` strings, so the distinction lives on the row (R18). */
 export const CROWDPOOL_CASH_SOURCE = "crowdpool_cash" as const;
@@ -77,21 +77,21 @@ export const CROWDPOOL_GOODS_SOURCE = "crowdpool_goods" as const;
 /** `INVESTMENT_EQUITY_SOURCE` in shared/voiceFromMoney.ts. */
 export const INVESTMENT_SOURCE = "investment" as const;
 
-/** The ledger tokens that make the one Amora balance members see: one (ECON, #2493). */
-export const AMORA_LEDGER_TOKENS: readonly string[] = [EARNED_EQUITY_TOKEN];
+/** The ledger tokens that make the one village equity balance members see: one (ECON, #2493). */
+export const EQUITY_LEDGER_TOKENS: readonly string[] = [EARNED_EQUITY_TOKEN];
 
 /**
- * Every route names the one token members see (`token: "amora"`), the ledger token (always `earned-equity`), the
+ * Every route names the one token members see (`token: "village-equity"`), the ledger token (always `earned-equity`), the
  * source, and the ledger `source` string the posting carries. A `money_in` route also names the record's kind and
  * form, and the campaign's earmark.
  */
 export type Route =
-  | { kind: "role"; token: "amora"; ledgerToken: typeof EARNED_EQUITY_TOKEN; source: "earned-work"; via: "role-pay"; holds: Hold[] }
-  | { kind: "work"; token: "amora"; ledgerToken: typeof EARNED_EQUITY_TOKEN; source: "earned-delivery"; ledgerSource: typeof DELIVERY_SOURCE; via: "crowdpool-delivery"; holds: Hold[] }
+  | { kind: "role"; token: "village-equity"; ledgerToken: typeof EARNED_EQUITY_TOKEN; source: "earned-work"; via: "role-pay"; holds: Hold[] }
+  | { kind: "work"; token: "village-equity"; ledgerToken: typeof EARNED_EQUITY_TOKEN; source: "earned-delivery"; ledgerSource: typeof DELIVERY_SOURCE; via: "crowdpool-delivery"; holds: Hold[] }
   | {
       kind: "contribution";
       part: "cash" | "goods";
-      token: "amora";
+      token: "village-equity";
       ledgerToken: typeof EARNED_EQUITY_TOKEN;
       source: "cofounder-contribution";
       ledgerSource: typeof CROWDPOOL_CASH_SOURCE | typeof CROWDPOOL_GOODS_SOURCE;
@@ -105,7 +105,7 @@ export type Route =
   | {
       kind: "investment";
       part: "cash" | "goods";
-      token: "amora";
+      token: "village-equity";
       ledgerToken: typeof EARNED_EQUITY_TOKEN;
       source: "invested";
       ledgerSource: typeof INVESTMENT_SOURCE;
@@ -122,7 +122,7 @@ export interface RouteContext {
   offerHasRole: boolean;
   /** Whether `money_in` exists on this deployment (it arrives with PR #2493). */
   moneyInBuilt: boolean;
-  /** The village's legal switch for cash tokens, `crowdpool.cash_tokens_on` (R35): off on the platform, on for Amora. */
+  /** The village's legal switch for cash tokens, `crowdpool.cash_tokens_on` (R35): off on the platform until a village turns it on. */
   cashTokensOn: boolean;
   /** The village's cash Voice percent (R36), `ValueTable.cashVoicePct`. */
   cashVoicePct: number;
@@ -132,7 +132,7 @@ export type RouteRefusal = { ok: false; code: "NO_CAMPAIGN" };
 
 /** How a delivered part earns, and what holds it. A `money_in` route needs the campaign's id for its earmark. */
 export function routeFor(kind: PartKind, ctx: RouteContext): Route | RouteRefusal {
-  if (kind === "role") return { kind: "role", token: "amora", ledgerToken: EARNED_EQUITY_TOKEN, source: "earned-work", via: "role-pay", holds: [] };
+  if (kind === "role") return { kind: "role", token: "village-equity", ledgerToken: EARNED_EQUITY_TOKEN, source: "earned-work", via: "role-pay", holds: [] };
   const goods = GOODS_KINDS.includes(kind);
   if (kind === "cash" || goods) {
     const campaignId = ctx.campaignId.trim();
@@ -143,16 +143,16 @@ export function routeFor(kind: PartKind, ctx: RouteContext): Route | RouteRefusa
     const voicePct = form === "cash" && Number.isFinite(ctx.cashVoicePct) && ctx.cashVoicePct > 0 ? ctx.cashVoicePct : 0;
     if (ctx.offerHasRole) {
       return {
-        kind: "contribution", part: form, token: "amora", ledgerToken: EARNED_EQUITY_TOKEN, source: "cofounder-contribution",
+        kind: "contribution", part: form, token: "village-equity", ledgerToken: EARNED_EQUITY_TOKEN, source: "cofounder-contribution",
         ledgerSource: form === "cash" ? CROWDPOOL_CASH_SOURCE : CROWDPOOL_GOODS_SOURCE, via: "money_in", moneyIn: { kind: "contribution", form }, earmark, voicePct, holds,
       };
     }
     return {
-      kind: "investment", part: form, token: "amora", ledgerToken: EARNED_EQUITY_TOKEN, source: "invested",
+      kind: "investment", part: form, token: "village-equity", ledgerToken: EARNED_EQUITY_TOKEN, source: "invested",
       ledgerSource: INVESTMENT_SOURCE, via: "money_in", moneyIn: { kind: "investment", form }, earmark, voicePct, holds,
     };
   }
-  return { kind: "work", token: "amora", ledgerToken: EARNED_EQUITY_TOKEN, source: "earned-delivery", ledgerSource: DELIVERY_SOURCE, via: "crowdpool-delivery", holds: [] };
+  return { kind: "work", token: "village-equity", ledgerToken: EARNED_EQUITY_TOKEN, source: "earned-delivery", ledgerSource: DELIVERY_SOURCE, via: "crowdpool-delivery", holds: [] };
 }
 
 /**
@@ -224,14 +224,14 @@ export function leaseUnitsForLot(lotMinimumMinor: number, currencyDigits: number
 }
 
 /**
- * The one Amora balance a member sees (R18): their units in every Amora ledger token, added, at `decimals` (the
- * registry's scale for Amora, passed in, never assumed). Null when any Amora ledger token is at another scale, so
+ * The one village equity balance a member sees (R18): their units in every equity ledger token, added, at `decimals` (the
+ * registry's scale for the village equity token, passed in, never assumed). Null when any equity ledger token is at another scale, so
  * two scales are never added (the Store's rule: two units are never summed).
  */
-export function displayedAmoraUnits(balances: ReadonlyArray<{ slug: string; units: number; decimals: number }>, decimals: number): { units: number; decimals: number } | null {
-  const amora = balances.filter((b) => AMORA_LEDGER_TOKENS.includes(b.slug));
-  if (amora.some((b) => b.decimals !== decimals || !Number.isSafeInteger(b.units))) return null;
-  return { units: amora.reduce((a, b) => a + b.units, 0), decimals };
+export function displayedEquityUnits(balances: ReadonlyArray<{ slug: string; units: number; decimals: number }>, decimals: number): { units: number; decimals: number } | null {
+  const own = balances.filter((b) => EQUITY_LEDGER_TOKENS.includes(b.slug));
+  if (own.some((b) => b.decimals !== decimals || !Number.isSafeInteger(b.units))) return null;
+  return { units: own.reduce((a, b) => a + b.units, 0), decimals };
 }
 
 // ── A lease locks its units (R19) ───────────────────────────────────────────
@@ -242,20 +242,20 @@ export type LeaseLockedAction = (typeof LEASE_LOCKED_ACTIONS)[number];
 
 export interface LeaseHolding {
   lotId: string;
-  /** Whole Amora units the lease needs (`leaseUnitsForLot`). */
+  /** Whole equity units the lease needs (`leaseUnitsForLot`). */
   units: number;
   /** Whether the lease holds now. An ended lease locks nothing. */
   holds: boolean;
 }
 
-/** Amora minor units locked by a person's leases that hold now. */
+/** Equity minor units locked by a person's leases that hold now. */
 export function lockedUnits(leases: readonly LeaseHolding[], tokenDecimals: number): number {
   let locked = 0;
   for (const l of leases) if (l.holds && Number.isSafeInteger(l.units) && l.units > 0) locked += l.units * 10 ** tokenDecimals;
   return locked;
 }
 
-/** What a person may move: their Amora balance less what their leases lock, never below 0. */
+/** What a person may move: their equity balance less what their leases lock, never below 0. */
 export function freeUnits(balanceMinor: number, leases: readonly LeaseHolding[], tokenDecimals: number): number {
   return Math.max(0, balanceMinor - lockedUnits(leases, tokenDecimals));
 }
@@ -273,7 +273,7 @@ export function lockAllows(action: LeaseLockedAction, amountMinor: number, balan
 }
 
 /**
- * Amora a person may count toward a new offer's minimum (R25): what they hold, less what their leases lock, less
+ * village equity a person may count toward a new offer's minimum (R25): what they hold, less what their leases lock, less
  * what already counts toward another live offer, never below 0. The server snapshots it into `Offer.heldUnits` when
  * the offer is sent.
  */

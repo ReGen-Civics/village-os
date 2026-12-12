@@ -16,7 +16,7 @@
  * confirm, R5 a role is mandatory and cash tokens are held, R7 roles default to 3 years, R8 the role's size, R9
  * lots and households, R10 lots or seats, R11 two floors, R12 14 days to confirm, R13 tokens per unit blank until
  * set, R14 more than the minimum is still one place, R15 names only with a tick, R16 the co-founder disclaimer,
- * R18 one Amora token with its source behind the scenes, R19 a lease locks its units, R31 a co-founder's cash and
+ * R18 one village equity token with its source behind the scenes, R19 a lease locks its units, R31 a co-founder's cash and
  * goods are a contribution and never an investment, R32 a co-founder acknowledgement gate, R33 approvals open a
  * campaign and cash earns from the day it arrives (superseding R5's cash hold), R20 roles default to 7 years
  * (supersedes R7), R23 lots from the masterplan, R24 cash tokens from the day it arrives, R25 tokens held count
@@ -253,7 +253,7 @@ export const OFFER_STATES = [
 export type OfferState = (typeof OFFER_STATES)[number];
 
 /**
- * Amora a holder already has, counted toward the offer's minimum (R25): a snapshot taken when the offer is sent,
+ * village equity a holder already has, counted toward the offer's minimum (R25): a snapshot taken when the offer is sent,
  * in the token's MINOR units, already less what backs another lease or another live offer
  * (`availableHeldUnits`, tokens.ts). It counts toward the person's own minimum only, never toward the campaign's
  * value totals, and earns nothing new: it is standing, not a new contribution.
@@ -283,7 +283,7 @@ export interface Offer {
    */
   committedAt?: string | null;
   /**
-   * Amora already held, counted toward the minimum (R25), one entry per holder: a household's members hold apart,
+   * village equity already held, counted toward the minimum (R25), one entry per holder: a household's members hold apart,
    * and a lease locks one person's units (R19), so the units are never pooled into one number.
    */
   heldUnits?: HeldTokens[];
