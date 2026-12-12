@@ -2,7 +2,7 @@
  * Tokens on delivery, by route. Controls in tasks.md (SPEC-C21, C22).
  */
 import { describe, expect, it } from "vitest";
-import { EQUITY_LEDGER_TOKENS, CROWDPOOL_CASH_SOURCE, cashVoiceFor, CROWDPOOL_GOODS_SOURCE, DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, INVESTMENT_SOURCE, availableHeldUnits, deliveryKey, tokensWithCarry, displayedEquityUnits, engineMayPost, freeUnits, leaseLockRef, leaseUnitsForLot, lockAllows, lockedUnits, routeFor, tokenUnitsFor } from "./tokens";
+import { EQUITY_LEDGER_TOKENS, CROWDPOOL_CASH_SOURCE, CROWDPOOL_ROLE_SOURCE, cashVoiceFor, CROWDPOOL_GOODS_SOURCE, DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, INVESTMENT_SOURCE, availableHeldUnits, deliveryKey, tokensWithCarry, displayedEquityUnits, engineMayPost, freeUnits, leaseLockRef, leaseUnitsForLot, lockAllows, lockedUnits, routeFor, tokenUnitsFor } from "./tokens";
 import { INVESTMENT_EQUITY_SOURCE } from "../voiceFromMoney";
 import { EARNED_EQUITY } from "../../server/lib/economy";
 import { voiceSourceKind } from "../voiceFromMoney";
@@ -23,7 +23,8 @@ describe("one village equity token, the source on the row (R18, ECON #2493; R31)
   });
 
   it("a role earns through the role system's own pay", () => {
-    expect(routeFor("role", ctx)).toEqual({ kind: "role", token: "village-equity", ledgerToken: "earned-equity", source: "earned-work", via: "role-pay", holds: [] });
+    expect(routeFor("role", ctx)).toEqual({ kind: "role", token: "village-equity", ledgerToken: "earned-equity", source: "earned-work", ledgerSource: "crowdpool_role", via: "role-pay", holds: [] });
+    expect(CROWDPOOL_ROLE_SOURCE).toBe("crowdpool_role");
   });
 
   it("a co-founder's cash and goods go through money_in as a contribution, never an investment (R31)", () => {

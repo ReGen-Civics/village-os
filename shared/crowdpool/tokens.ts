@@ -6,7 +6,7 @@
  * village renames in Admin then Tokens, from `sys:equity-mint`. Members see one balance.
  * How each unit was got lives on the ledger row's `source`, and nothing else; there is no second equity token
  * (the investor path's `INVESTED_EQUITY_TOKEN` names one that will never exist).
- *   a role, per delivered period      the role system's own pay path and its own source
+ *   a role, per delivered period      source `crowdpool_role` (K5), each delivered period FLOW posts
  *   knowledge, connections, other     source `crowdpool_delivery`, on a delivery a steward confirms
  *   a co-founder's cash               source `crowdpool_cash`, through `money_in` as a contribution
  *   a co-founder's goods              source `crowdpool_goods`, through `money_in` as a contribution
@@ -73,6 +73,8 @@ export const EQUITY_SOURCES = ["invested", "earned-work", "earned-delivery", "co
 export type EquitySource = (typeof EQUITY_SOURCES)[number];
 
 /** The ledger `source` strings, so the distinction lives on the row (R18). */
+/** A crowdpool role's delivered period (K5, ratified). ECON adds it to `WORK_VOICE_SOURCES`, so it earns work Voice. */
+export const CROWDPOOL_ROLE_SOURCE = "crowdpool_role" as const;
 export const CROWDPOOL_CASH_SOURCE = "crowdpool_cash" as const;
 export const CROWDPOOL_GOODS_SOURCE = "crowdpool_goods" as const;
 /** `INVESTMENT_EQUITY_SOURCE` in shared/voiceFromMoney.ts. */
@@ -87,7 +89,7 @@ export const EQUITY_LEDGER_TOKENS: readonly string[] = [EARNED_EQUITY_TOKEN];
  * form, and the campaign's earmark.
  */
 export type Route =
-  | { kind: "role"; token: "village-equity"; ledgerToken: typeof EARNED_EQUITY_TOKEN; source: "earned-work"; via: "role-pay"; holds: Hold[] }
+  | { kind: "role"; token: "village-equity"; ledgerToken: typeof EARNED_EQUITY_TOKEN; source: "earned-work"; ledgerSource: typeof CROWDPOOL_ROLE_SOURCE; via: "role-pay"; holds: Hold[] }
   | { kind: "work"; token: "village-equity"; ledgerToken: typeof EARNED_EQUITY_TOKEN; source: "earned-delivery"; ledgerSource: typeof DELIVERY_SOURCE; via: "crowdpool-delivery"; holds: Hold[] }
   | {
       kind: "contribution";
@@ -134,7 +136,7 @@ export type RouteRefusal = { ok: false; code: "NO_CAMPAIGN" | "CASH_NEEDS_ROLE" 
 
 /** How a delivered part earns, and what holds it. A `money_in` route needs the campaign's id for its earmark. */
 export function routeFor(kind: PartKind, ctx: RouteContext): Route | RouteRefusal {
-  if (kind === "role") return { kind: "role", token: "village-equity", ledgerToken: EARNED_EQUITY_TOKEN, source: "earned-work", via: "role-pay", holds: [] };
+  if (kind === "role") return { kind: "role", token: "village-equity", ledgerToken: EARNED_EQUITY_TOKEN, source: "earned-work", ledgerSource: CROWDPOOL_ROLE_SOURCE, via: "role-pay", holds: [] };
   const goods = GOODS_KINDS.includes(kind);
   if (kind === "cash" || goods) {
     const campaignId = ctx.campaignId.trim();
