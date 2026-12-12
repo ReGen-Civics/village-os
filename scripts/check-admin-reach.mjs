@@ -149,6 +149,27 @@ const ALLOWED = {
     "The connector's door (accept_proposals), full access only (the lead, 20 Nov 2026): the agent of whoever holds the role a person named accepts or puts aside proposals on that person's approval in the chat. It refuses any call that did not come through the connector, so a screen could never use it; a person accepts on the review page through POST /api/admin/proposals/accept, which has its control.",
   "PUT /api/admin/suggestion-routes":
     "The suggestion dial (§4.5), server slice, built apart from its screen the same way. Its control is a row on the Powers board, which the suggest-to-edit screens bring. Delete this line when that row lands.",
+  /*
+   * THE VILLAGE'S OWN CROWDPOOL (crowdpool program, lane ENGINE), server slice first, the way the
+   * cash budget shipped above: the routes, the power and their suite (server/routes/crowdpoolVillage.test.ts)
+   * landed apart from the Crowdpool room in the Store, which lane ROOM builds
+   * (client/src/components/admin/store/Crowdpool*). Delete all fifteen lines when the room lands.
+   */
+  "POST /api/admin/crowdpool/campaigns": "The crowdpool, start a campaign, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
+  "PUT /api/admin/crowdpool/campaigns/:id": "The crowdpool, its settings, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
+  "PUT /api/admin/crowdpool/campaigns/:id/lots": "The crowdpool, its categories and lots, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
+  "PUT /api/admin/crowdpool/campaigns/:id/needs": "The crowdpool, its needs, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
+  "PUT /api/admin/crowdpool/campaigns/:id/guides": "The crowdpool, its value guides, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
+  "POST /api/admin/crowdpool/campaigns/:id/status": "The crowdpool, open or close it, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
+  "POST /api/admin/crowdpool/campaigns/:id/agreement": "The crowdpool, a new version of the co-founder agreement, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
+  "POST /api/admin/crowdpool/campaigns/:id/updates": "The crowdpool, news for the co-founders, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
+  "PUT /api/admin/crowdpool/campaigns/:id/share": "The crowdpool, the share switch, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
+  "POST /api/admin/crowdpool/offers/:id/move": "The crowdpool, answer an offer, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
+  "POST /api/admin/crowdpool/offers/:id/lot": "The crowdpool, assign a lot, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
+  "POST /api/admin/crowdpool/offers/:id/parts/:partId/agree": "The crowdpool, an agreed value or an add-on's answer, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
+  "POST /api/admin/crowdpool/campaigns/:id/accept-all": "The crowdpool, accept all shortlisted offers, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
+  "POST /api/admin/crowdpool/offers/:id/offer-place": "The crowdpool, a freed place, in waitlist order, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
+  "POST /api/admin/crowdpool/lots/confirm": "The crowdpool, confirm drafted lots, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
 };
 
 /**

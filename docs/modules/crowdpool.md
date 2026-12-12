@@ -2,17 +2,137 @@
 
 Provenance: platform
 
-> As-built, written with the code it describes (round 5, lane CP). Where this
-> file and the code disagree, **the code wins**; fix the file.
+> As-built, written with the code it describes: the hub bridge in round 5 (lane CP), the
+> village's own campaign by the crowdpool program's lane ENGINE (12 Dec 2026). Where this file
+> and the code disagree, **the code wins**; fix the file.
 
-**A bridge page, never a second ledger: the hub's public crowdpool campaign
-data, proxied through the game server, cached, and told in the living map's
-own language. The gold ring is the pledged pool, the walls are what has been
-delivered, the star lantern counts toward the campaign's close, and every
-claim links out to the hub page where the pledge itself happens. Nothing in
-this module moves money, records a pledge, or holds a member's name.**
+**One module, two modes, registry id `crowdpool`, shipping OFF.** The main mode is the
+village's OWN campaign: co-founders offer what they bring, a role always among cash,
+equipment, land, materials, connections and knowledge, take a lot or a seat, and earn the
+village's tokens as each part is delivered, never on pledge. Stewards answer each offer and
+accept the shortlist. The second mode is the read-only hub bridge below, for a village whose
+campaign lives on the hub. Crowdpooling is for people joining as co-founders; anyone
+investing uses the investor route.
 
-## Where the data comes from
+The rules live in ONE place, the contract `shared/crowdpool/` (types and pure functions:
+`checkOffer`, `canMove`, `acceptAll`, the tally, the tokens' routes, the share document). The
+member page, the server, the Store room and the share document all call it, so a figure is
+never computed two ways and a refusal the server sends is the refusal the page already showed.
+
+## The village's own campaign
+
+### The store
+
+One migration, `drizzle/9999_crowdpool_village_campaigns.sql` (numbered at landing), fourteen
+tables, expand only. They hold PROMISES (what a co-founder offers, what a steward agreed a
+thing is worth) and SCHEDULES (what falls due when), never a balance: what a person holds lives
+only in the ledger and in `money_in`. All SQL is in `server/repos/crowdpool.ts` (campaigns,
+lots, needs, interest, agreement versions, updates) and `server/repos/crowdpoolOffers.ts`
+(offers, holders, parts, the log, delivered read from confirmed delivery rows, and
+`forgetCrowdpoolPerson`).
+
+- A campaign reads back as the contract's `CampaignSettings` plus `ValueTable`, so a route
+  runs the contract on exactly what is stored. `settings.lots` holds CONFIRMED lots only: a
+  lot from a CSV or the founder's own agent is a draft until a steward confirms it (R23), and
+  an offer naming a draft is refused as an unknown lot.
+- An offer reads back as the contract's `Offer`. A move is compare-and-set on the state the
+  caller read, so two presses on one offer land once. `committed_at` (its place in line for
+  first come, first served) and the other set-once stamps never move once written.
+- `crowdpool_offer_events` is each offer's append-only log. It names a role ("the person",
+  "steward", "the village"), never a stranger.
+- `crowdpool_agreements` keeps every version of the co-founder agreement; a confirmation
+  records the version's id and the sha256 of its words.
+
+### The routes, and who may call each
+
+Every path sits under `/api/crowdpool` or `/api/admin/crowdpool`, which server/index.ts mounts
+behind `requireModule("crowdpool")`: 404 while the module is off. Answers are CODES, never
+English: the contract's `RefusalCode`, `AcceptAllCode` and `canMove` codes, plus
+`CROWDPOOL_ROUTE_CODES` (server/routes/crowdpoolVillage.ts) and `CROWDPOOL_ADMIN_CODES`
+(server/routes/crowdpoolAdmin.ts), each a union the client keys its words by.
+
+The co-founder's routes (server/routes/crowdpoolVillage.ts). A READ passes the village's
+visitor gate first (server/lib/entrance.ts): no crowdpool path is in `OPEN_APIS`, so while
+`entrance.required` is on, a stranger is refused 401 before a handler runs (R29 item 6: the
+gate stays; strangers read the ask on the hub through the share switch). A WRITE asks who is
+writing: a signed-in member, or a Portal visitor by the address they PROVED with a code. An
+offer belongs to the account or the proved address that made it, and to nobody else; the same
+404 answers "absent" and "not yours".
+
+| Route | Who | What decides |
+|---|---|---|
+| `GET /api/crowdpool/village/:slug` | past the visitor gate | `buildShareDoc`, the same projection the hub receives: floored totals, places, lots, needs (never cash ones), names only by their own tick once confirmed |
+| `GET /api/crowdpool/village/:slug/agreement` | past the visitor gate | the agreement version in force |
+| `GET /api/crowdpool/village/:slug/mine` | a member or a proved visitor | their own offers only |
+| `POST /api/crowdpool/village/:slug/interest` | a member or a proved visitor | their own address, once per campaign; bounded |
+| `POST /api/crowdpool/village/:slug/offers` | a member or a proved visitor | a draft; `checkOffer`'s answer comes back; at most five live offers per maker per campaign; bounded |
+| `GET, PUT /api/crowdpool/offers/:id` | its maker | `canEditCore`; once sent, an edit that fails `checkOffer` is refused |
+| `POST /api/crowdpool/offers/:id/submit` | its maker | `canMove`, and `checkOffer` must pass on what is stored |
+| `POST /api/crowdpool/offers/:id/withdraw` | its maker | `canMove(..., "person")`: on their own until they confirm |
+| `POST /api/crowdpool/offers/:id/add-ons` | its maker, once accepted | the part waits for its own answer |
+| `POST /api/crowdpool/offers/:id/confirm` | its maker | `canMove`, `lapseDue`, and the agreement's id and hash |
+| `PUT /api/crowdpool/offers/:id/show-name` | its maker | `publishableName` |
+| `GET /api/crowdpool/status/:token` | whoever holds the private link | the token's sha256; bounded |
+
+A role part's band and least commitment are COPIED OFF THE ROLE CARD on the server (listed,
+open cards only), never taken from the body, so nobody raises their own offer by sending a
+bigger band. Agreed values, delivered figures, an add-on's answer and an assigned lot are a
+steward's or the server's, and a body carrying them has them dropped. A holder named `self` is
+the maker; no body can name another member's account.
+
+The steward's routes (server/routes/crowdpoolAdmin.ts). Every one asks the one gate for
+`crowdpool.manage` before it reads or writes (`guardCapability`, which also marks the admin
+default-deny): admins pass as the gate says, a role carrying the power passes, and with no
+live holder a village vote takes the act. **A steward is refused on their own offer**
+(`OWN_OFFER`): another holder, or the village, answers it.
+
+| Route | What decides |
+|---|---|
+| `GET, POST /api/admin/crowdpool/campaigns`, `GET, PUT /api/admin/crowdpool/campaigns/:id` | `settingsProblems`; once an offer is sent the mode and currency hold |
+| `PUT /api/admin/crowdpool/campaigns/:id/lots` | a lot a shortlisted offer holds cannot be taken out |
+| `PUT /api/admin/crowdpool/campaigns/:id/needs`, `.../guides` | a thing asked for says how many, of what, by when |
+| `POST /api/admin/crowdpool/campaigns/:id/status` | opening needs no blank figure |
+| `POST /api/admin/crowdpool/campaigns/:id/agreement`, `.../updates` | append only |
+| `PUT /api/admin/crowdpool/campaigns/:id/share` | the share switch |
+| `GET /api/admin/crowdpool/campaigns/:id/board` | `tallyOf`, `publicTally`, `lotConflicts`, `preferenceQueue`, `waitlistOrder`, `acceptAll` |
+| `POST /api/admin/crowdpool/offers/:id/move` | `canMove(..., "steward", reason)`; never to `accepted` one by one |
+| `POST /api/admin/crowdpool/offers/:id/lot` | a confirmed lot of its category nobody shortlisted holds |
+| `POST /api/admin/crowdpool/offers/:id/parts/:partId/agree` | an agreed value (cash counts at face) or an add-on's answer |
+| `POST /api/admin/crowdpool/campaigns/:id/accept-all` | `acceptAll`; `?preview=1` shows the list, and the press must carry that same list |
+| `POST /api/admin/crowdpool/offers/:id/offer-place` | only the first on the waitlist (`waitlistOrder`), meeting its minimum on that place |
+| `POST /api/admin/crowdpool/lots/confirm` | drafted lots become lots |
+| `GET /api/admin/crowdpool/offers/:id` | one offer with its holders' names and log |
+
+### What the rest of the server hears
+
+`onCrowdpoolEvent` (server/routes/crowdpoolEvents.ts) is told every act after it is written:
+`campaign-opened`, `offer-submitted` (with the private status link's token, the one moment it
+exists), `offer-withdrawn`, `offer-moved`, `offers-accepted`, `place-offered`,
+`offer-confirmed`, `add-on-sent`, `add-on-answered`. The mail and the jobs listen there; a
+listener that throws is logged and the act stands.
+
+### The power and the dial
+
+- `crowdpool.manage` (shared/capabilities.ts): role-granted, deniable, not badge-grantable,
+  and not yet transferable to the village (spec S4: a new transferable power needs the
+  founder's word). Its registry entry is in server/lib/capabilityRegistry.ts.
+- `crowdpool.cash_tokens_on` (shared/gameVariables.ts, default off): cash tokens are counted
+  from the day the cash arrives and held as owed until the village's legal review rules; on,
+  they issue, each dated to its receipt (R5, R24).
+
+### Built elsewhere in the program, or not yet
+
+- Mail, the lapse, reminder, behind and digest jobs, lots and the home lease, deliveries and
+  tokens, and the share publisher are lane FLOW's (server/lib/crowdpool*, the share routes).
+- The application a confirmed role becomes, tagged crowdpooling, is lane ROLES' `createTaggedApplication`,
+  handed to `registerCrowdpoolVillage`. Until it is, a confirmed role waits and its log says
+  `role-application-waiting`.
+- The member pages are lane MEMBER's; the Store's Crowdpool room is lane ROOM's.
+- `forgetCrowdpoolPerson` is written and tested but not yet called by the erasure sweep.
+
+## The hub bridge (the second mode)
+
+### Where the data comes from
 
 The hub serves a public, no-auth tRPC API at `/api/trpc`. Six procedures are
 read. Five were measured live 2026-08-22, and `meta.contract` joined on
@@ -46,7 +166,7 @@ column. Campaign progress is `pledgedTotal / totalValue`; the delivered share
 weights each need's delivered fraction by its estimated value, clamped at 1 per
 need.
 
-## Three hub-side defects, and what this side does about each
+### Three hub-side defects, and what this side does about each
 
 Measured by the Crowdpooling session against a scratch database of their own on
 2026-09-04 and relayed to this lane. This side re-verified only its own half.
@@ -89,7 +209,7 @@ longer has to assume. Rye ruled on 2026-09-14 to add the version number.
   `HUB_PLEDGED_TOTAL_IS_A_FLOOR`, which could not tell one hub from another. A
   floor is never shown as a total.
 
-## Config shape
+### Config shape
 
 Module config (`module_settings`, edited from Admin -> The Game -> Crowdpool):
 
@@ -110,7 +230,7 @@ Module config (`module_settings`, edited from Admin -> The Game -> Crowdpool):
 - The list is a LIST on purpose: one village, several raisings. `/campaigns`
   renders one card per entry.
 
-## Surfaces
+### Surfaces
 
 - `GET /api/crowdpool/campaigns`: one summary per configured campaign.
 - `GET /api/crowdpool/campaign?slug=<key>`: the full normalized campaign.
@@ -121,7 +241,7 @@ Module config (`module_settings`, edited from Admin -> The Game -> Crowdpool):
   mount behind `requireModule("crowdpool")`; the module ships OFF like every
   non-core module.
 
-## Privacy posture (ruled: aggregate-first)
+### Privacy posture (ruled: aggregate-first)
 
 - Backer COUNTS, capital coverage and per-need slot meters travel. Per-pledge
   amounts never do: the activity normalizer copies only an id, a folded verb
@@ -133,7 +253,7 @@ Module config (`module_settings`, edited from Admin -> The Game -> Crowdpool):
   widget is deliberately absent: the capitals framework is not part of the
   map's vocabulary.
 
-## Degrade behavior (ruled: honestly)
+### Degrade behavior (ruled: honestly)
 
 Every successful fetch becomes the snapshot for its key (memory, persisted in
 the `crowdpool-snapshots` app_config document so a reboot with the hub dark
@@ -148,7 +268,7 @@ module is on) refreshes every configured campaign and writes its summary into
 the job ledger; the first tick lands about 15 seconds after boot and logs one
 line. The admin status route above is the on-demand view.
 
-## What is deliberately deferred
+### What is deliberately deferred
 
 - **The map door.** The living map artifact (`docs/prototypes/grounds-v0.html`)
   is frozen under a landing train, so the funding structure on the map does
@@ -158,8 +278,22 @@ line. The admin status route above is the on-demand view.
 - **Painted sprite art for the growth strip.** The blueprint -> wip -> painted
   strip ships as stylized SVG keyed to the delivered share. A painted sprite
   set is a follow-up, priced against the image budget when it exists.
-- **The commitments module (D7).** Post-campaign pledge tracking, fulfillment
-  fan-out into the library and quests, and by-email pledge linking are the v2
-  path, designed in `docs/modules/crowdpool-dashboard.md`. This module is the
-  read-only bridge that ships first; the commitments module would write, and
-  writing waits for its own lane.
+- **The commitments module (D7)** is superseded by the village's own campaign
+  above, and its design document is retired (see the last section).
+
+
+## What became of the commitments dashboard design
+
+The commitments dashboard design (2026-07-26) is superseded by the village's own campaign and
+was deleted with this change, by the worklist rule in CLAUDE.md. Each of its items, checked
+against the crowdpool program's spec and the code:
+
+- Superseded: the hub as the intake (the village is the record, and the hub reads its signed
+  share document); money never earning a token (tokens on delivery, cash held until the legal
+  ruling); the eight-capital enum (the village uses part kinds); CSV import of pledges and the
+  hub webhook; Gratitude as recognition (constitution II.4: Gratitude is only member to member).
+- Carried in: the append-only event log (`crowdpool_offer_events`); instalments (a cash part's
+  proposed dates); evidence on a delivery and by-email linking (an offer made by a proved
+  address is the same maker once they sign in); aggregates public and names only by choice.
+- Still owed, as follow-ups: a delivered piece of equipment offered to the material library as a
+  draft item, and a skill offered as a draft quest.

@@ -356,7 +356,7 @@ export async function inTransaction<T>(pool: Pool, fn: (conn: PoolConnection) =>
 
 /**
  * Replaces a campaign's categories and the lots typed by hand. Lots that came from a CSV or an
- * agent's draft are kept as they are: they are written by their own import (R23). A hand-typed
+ * agent's draft are kept as they are, since the import that brought them writes them (R23). A hand-typed
  * lot is confirmed as it lands, since the steward who typed it is the one who confirms.
  */
 export async function replaceLotTable(
