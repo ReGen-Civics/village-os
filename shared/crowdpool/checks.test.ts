@@ -147,8 +147,10 @@ describe("lots (R9, R10, clarify Q13) [SPEC-C9]", () => {
     const o = lotOffer([role({ commitmentPct: 100 })], "cat-a");
     if (o.place.kind === "lot") o.place.preferredLotIds = ["a1", "a2", "a3"];
     expect(codes(checkOffer(o, lotSettings(), table()))).not.toContain("TOO_MANY_PREFERENCES");
-    if (o.place.kind === "lot") o.place.preferredLotIds = ["a1", "a2", "a3", "a1"];
-    expect(codes(checkOffer(o, lotSettings(), table()))).toContain("TOO_MANY_PREFERENCES");
+    const four = lotSettings();
+    four.lots.push({ id: "a4", label: "A4", categoryId: "cat-a", minimumMinor: null, placeRef: null });
+    if (o.place.kind === "lot") o.place.preferredLotIds = ["a1", "a2", "a3", "a4"];
+    expect(codes(checkOffer(o, four, table()))).toEqual(["TOO_MANY_PREFERENCES"]);
     if (o.place.kind === "lot") o.place.preferredLotIds = ["a1", "a1"];
     expect(codes(checkOffer(o, lotSettings(), table()))).toContain("TOO_MANY_PREFERENCES");
   });

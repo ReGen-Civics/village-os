@@ -37,6 +37,9 @@ describe("three numbers, never summed (C6) [SPEC-C15]", () => {
   it("counts the places waiting on the person, and reconciles (research REC-39)", () => {
     const withAccepted = tallyOf(rows([...offers, offer([full()], { id: "e", state: "accepted" })]));
     expect(withAccepted.waitingOnPerson).toBe(1);
+    // An accepted place is shortlisted and not yet confirmed: it moves the first number and never the second.
+    expect(withAccepted.shortlisted.offers).toBe(3);
+    expect(withAccepted.confirmed).toMatchObject({ offers: 1, valueMinor: EUR(190_000) });
     expect(tallyReconciles(withAccepted)).toBe(true);
     expect(tallyReconciles({ ...withAccepted, confirmed: { ...withAccepted.confirmed, valueMinor: withAccepted.shortlisted.valueMinor + 1 } })).toBe(false);
   });
@@ -153,14 +156,15 @@ describe("lot preferences (research REC-16, REC-43; clarify Q13, Q26) [SPEC-C27]
   });
 
   it("orders a lot's wanters by rank, then by when the offer became complete, never by arrival alone", () => {
+    // The ids sort against the dates on purpose, so only the dates can put "z-early" first.
     const entries = [
-      { offerId: "late-first", rank: 1, completedAt: "2027-02-01T00:00:00Z" },
+      { offerId: "a-late", rank: 1, completedAt: "2027-02-01T00:00:00Z" },
       { offerId: "second", rank: 2, completedAt: "2027-01-01T00:00:00Z" },
-      { offerId: "early-first", rank: 1, completedAt: "2027-01-15T00:00:00Z" },
-      { offerId: "incomplete-first", rank: 1, completedAt: null },
+      { offerId: "z-early", rank: 1, completedAt: "2027-01-15T00:00:00Z" },
+      { offerId: "m-incomplete", rank: 1, completedAt: null },
     ];
-    expect(preferenceQueue(entries, true)).toEqual(["early-first", "late-first", "incomplete-first", "second"]);
-    expect(preferenceQueue(entries, false)).toEqual(["early-first", "incomplete-first", "late-first", "second"]);
+    expect(preferenceQueue(entries, true)).toEqual(["z-early", "a-late", "m-incomplete", "second"]);
+    expect(preferenceQueue(entries, false)).toEqual(["a-late", "m-incomplete", "z-early", "second"]);
   });
 });
 
