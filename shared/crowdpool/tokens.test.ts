@@ -2,7 +2,8 @@
  * Tokens on delivery, by route. Controls in tasks.md (SPEC-C21, C22).
  */
 import { describe, expect, it } from "vitest";
-import { AMORA_LEDGER_TOKENS, CONTRIBUTION_SOURCE, DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, INVESTED_EQUITY_TOKEN, availableHeldUnits, deliveryKey, tokensWithCarry, displayedAmoraUnits, engineMayPost, freeUnits, leaseUnitsForLot, lockAllows, lockedUnits, routeFor, tokenUnitsFor } from "./tokens";
+import { AMORA_LEDGER_TOKENS, CROWDPOOL_CASH_SOURCE, CROWDPOOL_GOODS_SOURCE, DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, INVESTMENT_SOURCE, availableHeldUnits, deliveryKey, tokensWithCarry, displayedAmoraUnits, engineMayPost, freeUnits, leaseLockRef, leaseUnitsForLot, lockAllows, lockedUnits, routeFor, tokenUnitsFor } from "./tokens";
+import { INVESTMENT_EQUITY_SOURCE } from "../voiceFromMoney";
 import { EARNED_EQUITY } from "../../server/lib/economy";
 import { voiceSourceKind } from "../voiceFromMoney";
 import { PART_KINDS } from "./model";
@@ -10,53 +11,47 @@ import { PART_KINDS } from "./model";
 const ctx = { campaignId: "camp-1", moneyInBuilt: false, offerHasRole: true };
 const partner = { ...ctx, offerHasRole: false };
 
-describe("which token, by which route (C8 as corrected; R18, R31) [SPEC-C21]", () => {
-  it("the engine's own token is the server's Earned Equity slug", () => {
+describe("one Amora token, the source on the row (R18, ECON #2493; R31) [SPEC-C42]", () => {
+  it("the one token is the server's Earned Equity slug, and the partner source is the investor path's own", () => {
     expect(EARNED_EQUITY_TOKEN).toBe(EARNED_EQUITY);
+    expect(INVESTMENT_SOURCE).toBe(INVESTMENT_EQUITY_SOURCE);
   });
 
-  it("the engine never posts the Hypha mirror, Gratitude, Voice or invested equity", () => {
-    for (const slug of ["equity", "gratitude", "village-voice", "voice", INVESTED_EQUITY_TOKEN]) expect(engineMayPost(slug)).toBe(false);
+  it("nothing posts the Hypha mirror, Gratitude, Voice, or an invested-equity token that never exists", () => {
+    for (const slug of ["equity", "gratitude", "village-voice", "voice", "invested-equity"]) expect(engineMayPost(slug)).toBe(false);
     expect(engineMayPost(EARNED_EQUITY_TOKEN)).toBe(true);
   });
 
-  it("a role earns Earned Equity through the role system's own pay", () => {
+  it("a role earns through the role system's own pay", () => {
     expect(routeFor("role", ctx)).toEqual({ kind: "role", token: "amora", ledgerToken: "earned-equity", source: "earned-work", via: "role-pay", holds: [] });
   });
 
-  it("a co-founder's cash is a contribution, never an investment, and nothing holds it once it arrives (R31, R33)", () => {
+  it("a co-founder's cash and goods go through money_in as a contribution, never an investment (R31)", () => {
     expect(routeFor("cash", ctx)).toEqual({
       kind: "contribution", part: "cash", token: "amora", ledgerToken: "earned-equity", source: "cofounder-contribution",
-      ledgerSource: CONTRIBUTION_SOURCE, via: "crowdpool-delivery", signOff: true, holds: [],
+      ledgerSource: CROWDPOOL_CASH_SOURCE, via: "money_in", moneyIn: { kind: "contribution", form: "cash" }, earmark: "campaign:camp-1", holds: ["money-in-unbuilt"],
     });
-  });
-
-  it("a co-founder's goods are a contribution too, with a second key for land (R31, REC-38)", () => {
-    expect(routeFor("equipment", ctx)).toEqual({
-      kind: "contribution", part: "goods", token: "amora", ledgerToken: "earned-equity", source: "cofounder-contribution",
-      ledgerSource: CONTRIBUTION_SOURCE, via: "crowdpool-delivery", signOff: false, holds: [],
-    });
-    expect(routeFor("land", ctx)).toMatchObject({ kind: "contribution", signOff: true });
-    expect(routeFor("materials", ctx)).toMatchObject({ kind: "contribution", source: "cofounder-contribution" });
-  });
-
-  it("only a partner with no role routes as an investment, reusing the investor path (Q15, investor path R4)", () => {
-    expect(routeFor("cash", partner)).toEqual({ kind: "investment-cash", token: "amora", ledgerToken: "invested-equity", source: "invested", via: "money_in", earmark: "campaign:camp-1", holds: ["money-in-unbuilt"] });
-    expect(routeFor("cash", { ...partner, moneyInBuilt: true })).toMatchObject({ holds: [] });
     for (const kind of ["equipment", "land", "materials"] as const) {
-      expect(routeFor(kind, partner)).toEqual({
-        kind: "investment-goods",
-        token: "amora",
-        ledgerToken: "invested-equity",
-        source: "invested",
-        route: { token: "invested-equity", via: "money_in", channel: "other", earmark: "campaign:camp-1", equity: true, voice: true },
-        holds: ["money-in-unbuilt"],
-      });
+      expect(routeFor(kind, ctx)).toMatchObject({ kind: "contribution", part: "goods", ledgerSource: CROWDPOOL_GOODS_SOURCE, moneyIn: { kind: "contribution", form: "goods" } });
     }
-    expect(routeFor("equipment", { ...partner, campaignId: " " })).toMatchObject({ ok: false, code: "INKIND_NO_CAMPAIGN" });
+    expect(CROWDPOOL_CASH_SOURCE).toBe("crowdpool_cash");
+    expect(CROWDPOOL_GOODS_SOURCE).toBe("crowdpool_goods");
   });
 
-  it("knowledge, connections and other help earn Earned Equity on a confirmed delivery", () => {
+  it("no legal hold on cash (R33); only money_in's absence holds, and it lifts once money_in exists", () => {
+    expect(routeFor("cash", { ...ctx, moneyInBuilt: true })).toMatchObject({ holds: [] });
+  });
+
+  it("only a partner with no role routes as an investment, in the same one token (Q15)", () => {
+    expect(routeFor("cash", partner)).toEqual({
+      kind: "investment", part: "cash", token: "amora", ledgerToken: "earned-equity", source: "invested",
+      ledgerSource: "investment", via: "money_in", moneyIn: { kind: "investment", form: "cash" }, earmark: "campaign:camp-1", holds: ["money-in-unbuilt"],
+    });
+    expect(routeFor("land", partner)).toMatchObject({ kind: "investment", part: "goods", moneyIn: { kind: "investment", form: "goods" } });
+    expect(routeFor("equipment", { ...partner, campaignId: " " })).toEqual({ ok: false, code: "NO_CAMPAIGN" });
+  });
+
+  it("knowledge, connections and other help earn on a confirmed delivery", () => {
     for (const kind of ["knowledge", "connections", "other"] as const) {
       for (const c of [ctx, partner]) {
         expect(routeFor(kind, c)).toEqual({ kind: "work", token: "amora", ledgerToken: "earned-equity", source: "earned-delivery", ledgerSource: DELIVERY_SOURCE, via: "crowdpool-delivery", holds: [] });
@@ -64,13 +59,17 @@ describe("which token, by which route (C8 as corrected; R18, R31) [SPEC-C21]", (
     }
   });
 
-  it("every kind has a route, and every route mints the one Amora (R18)", () => {
-    for (const kind of PART_KINDS) for (const c of [ctx, partner]) expect(routeFor(kind, c)).toMatchObject({ token: "amora" });
+  it("every kind has a route, and every route issues the one token", () => {
+    for (const kind of PART_KINDS) for (const c of [ctx, partner]) expect(routeFor(kind, c)).toMatchObject({ ledgerToken: "earned-equity" });
   });
 
-  it("neither crowdpool ledger source earns Voice until a ruling names it (S3, R30)", () => {
-    expect(voiceSourceKind(DELIVERY_SOURCE)).toBe("unclassified");
-    expect(voiceSourceKind(CONTRIBUTION_SOURCE)).toBe("unclassified");
+  it("no crowdpool ledger source earns Voice until a ruling names it (S3, R30; ECON: no Voice from money in yet)", () => {
+    for (const source of [DELIVERY_SOURCE, CROWDPOOL_CASH_SOURCE, CROWDPOOL_GOODS_SOURCE]) expect(voiceSourceKind(source)).toBe("unclassified");
+  });
+
+  it("a lease's lock reference is the ledger's `lease:<id>` (R19)", () => {
+    expect(leaseLockRef("L1")).toBe("lease:L1");
+    expect(() => leaseLockRef("a:b")).toThrow();
   });
 });
 
@@ -110,18 +109,16 @@ describe("the delivery key", () => {
 });
 
 describe("one Amora as members see it (R18) [SPEC-C36]", () => {
-  it("adds the Amora ledger tokens into one balance, and nothing else", () => {
-    expect(AMORA_LEDGER_TOKENS).toEqual(["earned-equity", "invested-equity"]);
+  it("counts the one Amora ledger token, and nothing else", () => {
+    expect(AMORA_LEDGER_TOKENS).toEqual(["earned-equity"]);
     expect(displayedAmoraUnits([
       { slug: "earned-equity", units: 150, decimals: 0 },
-      { slug: "invested-equity", units: 225, decimals: 0 },
       { slug: "credits", units: 9_99, decimals: 2 },
-    ], 0)).toEqual({ units: 375, decimals: 0 });
+    ], 0)).toEqual({ units: 150, decimals: 0 });
     expect(displayedAmoraUnits([], 0)).toEqual({ units: 0, decimals: 0 });
   });
 
-  it("never adds two scales", () => {
-    expect(displayedAmoraUnits([{ slug: "earned-equity", units: 1, decimals: 0 }, { slug: "invested-equity", units: 1, decimals: 2 }], 0)).toBeNull();
+  it("refuses a scale other than the one it was handed", () => {
     expect(displayedAmoraUnits([{ slug: "earned-equity", units: 1, decimals: 0 }], 2)).toBeNull();
   });
 });
