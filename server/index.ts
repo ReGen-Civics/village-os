@@ -288,6 +288,7 @@ import { freezeLaunchSelection, powerInPlainWords, readLaunchSelection } from ".
 import { register as registerRoleGuideRoutes } from "./routes/roleGuide";
 import { register as registerMapOrgRoutes } from "./routes/mapOrg";
 import { register as registerMapMasterplanRoutes } from "./routes/mapMasterplan";
+import { registerCrowdpoolVillage } from "./routes/crowdpoolVillage"; // crowdpool lane ENGINE: the village's own campaign
 import { register as registerAgentMapRoutes } from "./routes/agentMap";
 import { register as registerAgentMcpRoutes } from "./routes/agentMcp";
 import { register as registerAgentConfirmationRoutes } from "./routes/agentConfirmations";
@@ -13156,6 +13157,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
       campaigns: crowdpoolStatus(),
     });
   });
+  registerCrowdpoolVillage(app, { getPool, authedUser, guardCapability, overLimit, verifiedAddress: (req) => entrance.verifiedAddress(req), timezone: () => getSeasonConfig().timezone, instanceId: () => instanceIdentity().instanceId, villageName: () => mergedConfig().project.name, origin: () => notifyDeps.origin() }); // the village's own campaign, behind the two mounts above (server/routes/crowdpoolVillage.ts)
   // ── End crowdpool zone ─────────────────────────────────────────────────────
 
   app.use("/api/network", requireModule("network"));

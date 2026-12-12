@@ -416,6 +416,24 @@ export const POWERS: readonly PowerEntry[] = [
       "/api/governance/applications/:ref/interviews/:id/score",
     ],
   },
+  /*
+   * The crowdpool steward (crowdpool program C9). Every door is in server/routes/crowdpoolAdmin.ts
+   * and asks `guardCapability` for this key. Held back from the village until Rye's word (S4).
+   */
+  {
+    capability: "crowdpool.manage",
+    title: "The village's crowdpool",
+    surface: "Setting the village's crowdpool campaign, its lots and needs, answering each offer with a reason, accepting the shortlist, offering a freed place in waitlist order, and the share switch",
+    routes: [
+      "/api/admin/crowdpool/campaigns",
+      "/api/admin/crowdpool/campaigns/:id",
+      "/api/admin/crowdpool/campaigns/:id/board",
+      "/api/admin/crowdpool/campaigns/:id/accept-all",
+      "/api/admin/crowdpool/offers/:id/move",
+      "/api/admin/crowdpool/offers/:id/offer-place",
+      "/api/admin/crowdpool/campaigns/:id/share",
+    ],
+  },
 ];
 
 /**
@@ -526,6 +544,10 @@ export const WIRED_BUT_HELD_BACK: Readonly<Record<string, string>> = {
     "door for an administrator to be turned away from, so handing it over would record a " +
     "promise the code could not keep. Open a rule change on the rung that decides who is on " +
     "the roll, and the whole roll decides it.",
+  "crowdpool.manage":
+    "It answers people who offer to co-found the village, and a power that new can pass to the village " +
+    "only once the founder has said so. Until then a role holds it, administrators pass as the gate " +
+    "says, and with nobody holding it a village vote takes the act.",
   "applicants.read":
     "It is a way of looking, given to a welcome guide or an interviewer by a badge or a role. Every " +
     "door it opens already lets in the people it let in before, administrators among them, so " +

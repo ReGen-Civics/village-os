@@ -267,4 +267,6 @@ export const CAPABILITY_CONSEQUENCE: Record<Capability, string> = {
   "companion.use": "keep Digital Companions on their profile, answer what they ask, and say yes or no to what they draft, each yes going through that draft's own door",
   "comms.manage":
     "run the village's email: turn automations on and off, change their words, send letters to people who agreed to get them, and see the village's address book and every email the village still keeps: who it went to, its subject, whether it arrived, and its words",
+  "crowdpool.manage":
+    "keep the village's crowdpool: set its terms, lots and needs, read every offer with the names and figures in it, shortlist, waitlist or decline each with a reason, and send the email that asks every shortlisted co-founder to confirm",
 };
