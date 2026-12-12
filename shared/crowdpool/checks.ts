@@ -1,0 +1,218 @@
+/**
+ * THE MINIMUM CHECKS ON AN OFFER, and whether a campaign's settings are whole enough to take offers.
+ *
+ * Every refusal is a CODE from `REFUSALS`, and every code names the vote that can change the rule behind it
+ * (constitution 0.4: "a refusal that names no vote breaks 0.4"). The client words each code in the reader's
+ * language; nothing here is copy.
+ *
+ * `checkOffer` returns EVERY refusal at once, so the person fixes their offer in one pass. The same function
+ * runs at submission (on stated values and the category's minimum), at shortlisting (once a steward assigned a
+ * lot and agreed values) and at "accept all", so the member page's red line, the server's refusal and the room's
+ * shortlist warning are one rule.
+ *
+ * WHAT AN OFFER MUST BRING.
+ *   It takes a place (a lot or a seat): at least one role (R5), each role at least its card's minimum commitment
+ *   for at least a year (R8), and at least the place's minimum in value and the minimum cash (R2, R9). A
+ *   household meets one place's minimum as a whole and needs one role in total (R9, clarify Q14).
+ *   It takes no place (clarify Q15): no minimum and no role required, and still never cash alone.
+ *   Every part delivers within the most years (default 3, R7).
+ *
+ * Pure: no clock, no database.
+ */
+import { CAMPAIGN_MODES, PART_KINDS, PREFERRED_LOTS_MAX, SEAT_KINDS, type CampaignSettings, type Offer, type RolePart, type ValueTable } from "./model";
+import { lotMinimumMinor, offerValue, partCounts, placeMinimumMinor, type UnpricedReason } from "./value";
+
+export interface VotePath {
+  /** `highest`: the village's highest-tier vote. `village`: an ordinary village vote. */
+  tier: "highest" | "village";
+  /** The setting or rule the vote changes. */
+  subject: string;
+  /** Where the change is made once the vote passes. */
+  where: string;
+}
+
+const ROOM = "Admin, Store, Crowdpool room, Settings";
+const LOTS = "Admin, Store, Crowdpool room, Lots";
+
+export const REFUSALS = {
+  /** A campaign whose currency, places, minimums or targets are blank takes no offers (fails closed). */
+  SETTINGS_INCOMPLETE: { tier: "village", subject: "crowdpool.campaign_settings", where: ROOM },
+  /** A lot offer in a campaign run by seats, or a seat offer in one run by lots (R10). */
+  PLACE_WRONG_MODE: { tier: "village", subject: "crowdpool.mode", where: ROOM },
+  /** A lot offer naming a category the campaign does not have. */
+  UNKNOWN_CATEGORY: { tier: "village", subject: "crowdpool.lot_categories", where: LOTS },
+  /** A preferred or assigned lot the campaign does not have, or one outside the offer's category. */
+  UNKNOWN_LOT: { tier: "village", subject: "crowdpool.lots", where: LOTS },
+  /** More than three ranked lots, or one lot ranked twice (research REC-16). */
+  TOO_MANY_PREFERENCES: { tier: "village", subject: "crowdpool.preferred_lots_max", where: ROOM },
+  /** Cash and nothing else (R5; clarify Q15 for an offer taking no place). The client opens the investor door. */
+  CASH_ONLY: { tier: "highest", subject: "crowdpool.role_required", where: ROOM },
+  /** An offer taking a place with no role (R5). */
+  NO_ROLE: { tier: "highest", subject: "crowdpool.role_required", where: ROOM },
+  /** An offer with no parts at all. */
+  EMPTY_OFFER: { tier: "village", subject: "the offer itself", where: "the offer" },
+  /** An offer taking a place that names nobody to hold its role. */
+  NO_HOLDERS: { tier: "highest", subject: "crowdpool.role_required", where: ROOM },
+  /** A role part names a holder who is not on the offer. */
+  ROLE_HOLDER_UNKNOWN: { tier: "village", subject: "the offer itself", where: "the offer" },
+  /** A role held for fewer years than the village's least (R8). */
+  ROLE_TOO_SHORT: { tier: "village", subject: "crowdpool.min_role_years", where: ROOM },
+  /** A role below its card's own minimum commitment (R8; drizzle 0385 `commitment_min`). */
+  ROLE_BELOW_CARD_MINIMUM: { tier: "village", subject: "the role card's minimum commitment", where: "Admin, Roles, the role's card" },
+  /** A part that takes longer than the most years (R7). */
+  PART_TOO_LONG: { tier: "village", subject: "crowdpool.max_years", where: ROOM },
+  /** The offer's value is under its place's minimum (R9, R10). */
+  VALUE_BELOW_MINIMUM: { tier: "village", subject: "the place's minimum", where: LOTS },
+  /** The offer's cash is under the minimum cash per lot or seat (default 0, R2). */
+  CASH_BELOW_MINIMUM: { tier: "village", subject: "crowdpool.min_cash_per_place", where: ROOM },
+  /** A number that is not a whole, non-negative amount, or a kind this contract does not know. */
+  BAD_PART: { tier: "village", subject: "the offer itself", where: "the offer" },
+} as const satisfies Record<string, VotePath>;
+
+export type RefusalCode = keyof typeof REFUSALS;
+
+export interface Refusal {
+  code: RefusalCode;
+  votePath: VotePath;
+  /** The part the refusal is about, when it is about one. */
+  partId?: string;
+  /** The holder or lot the refusal is about, when it is about one. */
+  ref?: string;
+}
+
+export interface OfferCheck {
+  ok: boolean;
+  refusals: Refusal[];
+  /** Parts nobody can price yet. Not a refusal: a steward agrees their value. */
+  unpriced: Array<{ partId: string; reason: UnpricedReason }>;
+  /** Preferred lots whose own minimum this offer does not reach. Not a refusal: the steward assigns the lot. */
+  preferredLotsOutOfReach: string[];
+  /** Whether the client should open the door to the investor path (R5, R16: people investing go there). */
+  investorDoor: boolean;
+  valueMinor: number;
+  cashMinor: number;
+  /** The least value and cash this offer had to bring. */
+  needValueMinor: number;
+  needCashMinor: number;
+  /** How much value is still missing to reach the place's minimum: what the offer builder shows (clarify Q17). */
+  gapMinor: number;
+  cashGapMinor: number;
+}
+
+export type SettingsProblem = "mode" | "currency" | "maxYears" | "valuePerSeat" | "seats" | "categories" | "lots" | "cashTarget" | "valueTarget" | "closeDate";
+
+const refusal = (code: RefusalCode, extra: Partial<Refusal> = {}): Refusal => ({ code, votePath: { ...REFUSALS[code] }, ...extra });
+const wholePositive = (n: unknown): boolean => typeof n === "number" && Number.isSafeInteger(n) && n > 0;
+const wholeOrZero = (n: unknown): boolean => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
+
+/** What is blank or broken in a campaign's settings. Empty means the campaign may take offers. */
+export function settingsProblems(s: CampaignSettings): SettingsProblem[] {
+  const out: SettingsProblem[] = [];
+  if (!(CAMPAIGN_MODES as readonly string[]).includes(s.mode)) out.push("mode");
+  if (!/^[A-Z]{3}$/.test(s.currency.trim())) out.push("currency");
+  if (!(Number.isFinite(s.maxYears) && s.maxYears > 0)) out.push("maxYears");
+  if (s.mode === "seats") {
+    if (!wholePositive(s.valuePerSeatMinor)) out.push("valuePerSeat");
+    if (!wholePositive(s.targets.seats)) out.push("seats");
+  }
+  if (s.mode === "lots") {
+    const ids = new Set(s.categories.map((c) => c.id));
+    if (s.categories.length === 0 || ids.size !== s.categories.length || s.categories.some((c) => !wholePositive(c.minimumMinor))) out.push("categories");
+    const lotIds = new Set(s.lots.map((l) => l.id));
+    const lotBroken = (l: CampaignSettings["lots"][number]) =>
+      !ids.has(l.categoryId) || (l.minimumMinor !== null && !wholePositive(l.minimumMinor)) || !wholePositive(lotMinimumMinor(l, s.categories));
+    if (s.lots.length === 0 || lotIds.size !== s.lots.length || s.lots.some(lotBroken)) out.push("lots");
+  }
+  if (!wholeOrZero(s.targets.cashMinor)) out.push("cashTarget");
+  if (s.targets.valueMinor !== null && !wholePositive(s.targets.valueMinor)) out.push("valueTarget");
+  const day = /^\d{4}-\d{2}-\d{2}$/;
+  if ((s.closesOn !== null && !day.test(s.closesOn)) || (s.extendedTo !== null && (s.closesOn === null || !day.test(s.extendedTo) || s.extendedTo <= s.closesOn))) out.push("closeDate");
+  return out;
+}
+
+export function checkOffer(offer: Pick<Offer, "seatKind" | "holders" | "place" | "parts">, settings: CampaignSettings, table: ValueTable): OfferCheck {
+  const refusals: Refusal[] = [];
+  const value = offerValue(offer, settings, table);
+  const place = offer.place;
+  const takesPlace = place.kind !== "none";
+
+  if (settingsProblems(settings).length > 0) refusals.push(refusal("SETTINGS_INCOMPLETE"));
+  if (!(SEAT_KINDS as readonly string[]).includes(offer.seatKind)) refusals.push(refusal("BAD_PART"));
+
+  // The place (R9, R10, clarify Q13).
+  if (place.kind === "lot" && settings.mode !== "lots") refusals.push(refusal("PLACE_WRONG_MODE"));
+  if (place.kind === "seat" && settings.mode !== "seats") refusals.push(refusal("PLACE_WRONG_MODE"));
+  const preferredLotsOutOfReach: string[] = [];
+  if (place.kind === "lot" && settings.mode === "lots") {
+    if (!settings.categories.some((c) => c.id === place.categoryId)) refusals.push(refusal("UNKNOWN_CATEGORY", { ref: place.categoryId }));
+    if (place.preferredLotIds.length > PREFERRED_LOTS_MAX || new Set(place.preferredLotIds).size !== place.preferredLotIds.length) {
+      refusals.push(refusal("TOO_MANY_PREFERENCES"));
+    }
+    const named = [...place.preferredLotIds, ...(place.assignedLotId ? [place.assignedLotId] : [])];
+    for (const id of named) {
+      const lot = settings.lots.find((l) => l.id === id);
+      if (!lot || lot.categoryId !== place.categoryId) refusals.push(refusal("UNKNOWN_LOT", { ref: id }));
+    }
+    for (const id of place.preferredLotIds) {
+      const lot = settings.lots.find((l) => l.id === id);
+      const min = lot ? lotMinimumMinor(lot, settings.categories) : null;
+      if (min !== null && value.valueMinor < min) preferredLotsOutOfReach.push(id);
+    }
+  }
+
+  // The parts.
+  if (offer.parts.length === 0) refusals.push(refusal("EMPTY_OFFER"));
+  for (const part of offer.parts) {
+    if (!(PART_KINDS as readonly string[]).includes(part.kind)) {
+      refusals.push(refusal("BAD_PART", { partId: part.id }));
+      continue;
+    }
+    if (!(Number.isFinite(part.years) && part.years > 0)) refusals.push(refusal("BAD_PART", { partId: part.id }));
+    else if (settings.maxYears > 0 && part.years > settings.maxYears) refusals.push(refusal("PART_TOO_LONG", { partId: part.id }));
+  }
+  for (const u of value.unpriced) if (u.reason === "BAD_AMOUNT") refusals.push(refusal("BAD_PART", { partId: u.partId }));
+  for (const part of offer.parts) {
+    if (part.kind !== "cash" || part.instalments === undefined) continue;
+    const ok = part.instalments.length > 0
+      && part.instalments.every((i) => /^\d{4}-\d{2}-\d{2}$/.test(i.dueOn) && wholePositive(i.amountMinor))
+      && part.instalments.reduce((a, i) => a + i.amountMinor, 0) === part.amountMinor;
+    if (!ok) refusals.push(refusal("BAD_PART", { partId: part.id }));
+  }
+
+  // Roles (R5, R8, clarify Q14 and Q15).
+  // Only parts that count: a pending or declined add-on is no role and no cash yet (research REC-18).
+  const counted = offer.parts.filter(partCounts);
+  const roles = counted.filter((p): p is RolePart => p.kind === "role");
+  const cashOnly = counted.length > 0 && counted.every((p) => p.kind === "cash");
+  if (cashOnly) refusals.push(refusal("CASH_ONLY"));
+  else if (takesPlace && roles.length === 0 && counted.length > 0) refusals.push(refusal("NO_ROLE"));
+  const holderRefs = new Set(offer.holders.map((h) => h.ref).filter((r) => typeof r === "string" && r.trim() !== ""));
+  if (takesPlace && holderRefs.size === 0) refusals.push(refusal("NO_HOLDERS"));
+  for (const role of roles) {
+    if (!holderRefs.has(role.holderRef)) refusals.push(refusal("ROLE_HOLDER_UNKNOWN", { partId: role.id, ref: role.holderRef }));
+    if (Number.isFinite(role.years) && role.years > 0 && role.years < settings.minRoleYears) refusals.push(refusal("ROLE_TOO_SHORT", { partId: role.id }));
+    if (role.commitmentMin !== null && Number.isFinite(role.commitmentMin) && role.commitmentPct < role.commitmentMin) {
+      refusals.push(refusal("ROLE_BELOW_CARD_MINIMUM", { partId: role.id }));
+    }
+  }
+
+  // The minimums: one place's, whoever offers (R9, R14), and none without a place (clarify Q15).
+  const needValueMinor = placeMinimumMinor(place, settings) ?? 0;
+  const needCashMinor = takesPlace ? Math.max(0, settings.minCashPerPlaceMinor) : 0;
+  if (value.valueMinor < needValueMinor) refusals.push(refusal("VALUE_BELOW_MINIMUM"));
+  if (value.cashMinor < needCashMinor) refusals.push(refusal("CASH_BELOW_MINIMUM"));
+
+  return {
+    ok: refusals.length === 0,
+    refusals,
+    unpriced: value.unpriced,
+    preferredLotsOutOfReach,
+    investorDoor: cashOnly,
+    valueMinor: value.valueMinor,
+    cashMinor: value.cashMinor,
+    needValueMinor,
+    needCashMinor,
+    gapMinor: Math.max(0, needValueMinor - value.valueMinor),
+    cashGapMinor: Math.max(0, needCashMinor - value.cashMinor),
+  };
+}
