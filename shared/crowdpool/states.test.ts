@@ -1,0 +1,107 @@
+/**
+ * The offer's states and who may move it. Controls in tasks.md (SPEC-C13, C14).
+ */
+import { describe, expect, it } from "vitest";
+import { ENDINGS, MOVES, RECONFIRM_CHANGES, canEditCore, canMove, confirmBy, daysBetween, deliveryState, inTier, lapseDue, takesOffersOn } from "./states";
+import { OFFER_STATES } from "./model";
+
+describe("who may move an offer [SPEC-C13]", () => {
+  it("only a steward shortlists, waitlists, declines and accepts", () => {
+    for (const to of ["shortlisted", "waitlisted", "declined"] as const) {
+      expect(canMove("submitted", to, "person", "r").ok).toBe(false);
+      expect(canMove("submitted", to, "steward", "r")).toEqual({ ok: true });
+    }
+    expect(canMove("shortlisted", "accepted", "steward")).toEqual({ ok: true });
+    expect(canMove("shortlisted", "accepted", "person")).toEqual({ ok: false, code: "NOT_YOURS" });
+  });
+
+  it("only the person confirms, after acceptance (R4)", () => {
+    expect(canMove("accepted", "confirmed", "person")).toEqual({ ok: true });
+    expect(canMove("accepted", "confirmed", "steward")).toEqual({ ok: false, code: "NOT_YOURS" });
+    expect(canMove("shortlisted", "confirmed", "person")).toEqual({ ok: false, code: "NOT_A_MOVE" });
+  });
+
+  it("nothing moves on a timer but a lapse (C5)", () => {
+    const systemMoves: string[] = [];
+    for (const from of OFFER_STATES) for (const [to, who] of Object.entries(MOVES[from])) if (who?.includes("system")) systemMoves.push(`${from}->${to}`);
+    expect(systemMoves.sort()).toEqual(["accepted->lapsed", "confirmed->delivering"]);
+  });
+
+  it("a waitlist or a decline carries a reason", () => {
+    expect(canMove("submitted", "declined", "steward", "  ")).toEqual({ ok: false, code: "REASON_REQUIRED" });
+    expect(canMove("submitted", "waitlisted", "steward")).toEqual({ ok: false, code: "REASON_REQUIRED" });
+    expect(canMove("submitted", "declined", "steward", "the lots in this category are taken")).toEqual({ ok: true });
+  });
+
+  it("an ending has no way out", () => {
+    for (const end of ENDINGS) expect(Object.keys(MOVES[end])).toEqual([]);
+  });
+
+  it("one withdrawal rule: the person withdraws until they confirm, a steward records it after (research REC-26)", () => {
+    for (const from of ["draft", "submitted", "shortlisted", "waitlisted", "accepted"] as const) expect(canMove(from, "withdrawn", "person")).toEqual({ ok: true });
+    for (const from of ["confirmed", "delivering"] as const) {
+      expect(canMove(from, "withdrawn", "person")).toEqual({ ok: false, code: "NOT_YOURS" });
+      expect(canMove(from, "withdrawn", "steward")).toEqual({ ok: true });
+    }
+  });
+
+  it("the person edits the offer in place only until it is shortlisted (research REC-18)", () => {
+    expect(OFFER_STATES.filter(canEditCore)).toEqual(["draft", "submitted"]);
+    expect(RECONFIRM_CHANGES).toEqual(["lot-minimum", "lot-category", "role-terms", "delivery-dates"]);
+  });
+});
+
+describe("the tiers nest (C6)", () => {
+  it("a confirmed offer is in the shortlisted tier too; a waitlisted one is in neither", () => {
+    expect(inTier("confirmed", "shortlisted")).toBe(true);
+    expect(inTier("confirmed", "confirmed")).toBe(true);
+    expect(inTier("accepted", "confirmed")).toBe(false);
+    expect(inTier("waitlisted", "shortlisted")).toBe(false);
+    expect(inTier("withdrawn", "shortlisted")).toBe(false);
+  });
+});
+
+describe("the confirmation window (R12) [SPEC-C14]", () => {
+  const at = new Date("2027-01-01T00:00:00Z");
+
+  it("lapses exactly at the window, never before", () => {
+    expect(lapseDue(at, 14, new Date("2027-01-14T23:59:59Z"))).toBe(false);
+    expect(lapseDue(at, 14, new Date("2027-01-15T00:00:00Z"))).toBe(true);
+    expect(confirmBy(at, 14)?.toISOString()).toBe("2027-01-15T00:00:00.000Z");
+  });
+
+  it("with no window nothing lapses", () => {
+    expect(lapseDue(at, null, new Date("2030-01-01T00:00:00Z"))).toBe(false);
+    expect(confirmBy(at, null)).toBeNull();
+  });
+});
+
+describe("the close date and its one extension (clarify Q22)", () => {
+  it("takes offers through the close day, or the extension when announced", () => {
+    expect(takesOffersOn({ closesOn: "2027-06-30", extendedTo: null }, "2027-06-30")).toBe(true);
+    expect(takesOffersOn({ closesOn: "2027-06-30", extendedTo: null }, "2027-07-01")).toBe(false);
+    expect(takesOffersOn({ closesOn: "2027-06-30", extendedTo: "2027-09-30" }, "2027-07-01")).toBe(true);
+    expect(takesOffersOn({ closesOn: null, extendedTo: null }, "2099-01-01")).toBe(true);
+  });
+});
+
+describe("delivery over years (research REC-34, REC-35) [SPEC-C26]", () => {
+  const due = { dueOn: "2027-03-01", saidDelivered: false, confirmed: false, paused: false };
+
+  it("upcoming, due, then behind past the village's point", () => {
+    expect(daysBetween("2027-03-01", "2027-03-31")).toBe(30);
+    expect(deliveryState(due, "2027-02-28", 30)).toBe("upcoming");
+    expect(deliveryState(due, "2027-03-31", 30)).toBe("due");
+    expect(deliveryState(due, "2027-04-01", 30)).toBe("behind");
+  });
+
+  it("with no behind point nothing is ever behind", () => {
+    expect(deliveryState(due, "2030-01-01", null)).toBe("due");
+  });
+
+  it("the person says delivered, a steward confirms; confirmed wins over everything, a pause stops behind", () => {
+    expect(deliveryState({ ...due, saidDelivered: true }, "2030-01-01", 30)).toBe("delivered");
+    expect(deliveryState({ ...due, saidDelivered: true, confirmed: true }, "2030-01-01", 30)).toBe("confirmed");
+    expect(deliveryState({ ...due, paused: true }, "2030-01-01", 30)).toBe("paused");
+  });
+});

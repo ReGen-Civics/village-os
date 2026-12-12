@@ -1,0 +1,232 @@
+/**
+ * The minimum checks. Each block names its control in tasks.md (SPEC-C*): the control breaks one guarded line in
+ * checks.ts and the named test must turn red.
+ */
+import { describe, expect, it } from "vitest";
+import { REFUSALS, checkOffer, settingsProblems } from "./checks";
+import { defaultCampaignSettings } from "./model";
+import { EUR, cash, goods, lotOffer, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
+
+const codes = (c: ReturnType<typeof checkOffer>) => c.refusals.map((r) => r.code);
+
+/** A role worth more than a seat: 3,000 a month at 100% for 5 years is 180,000, over the 50,000 seat. */
+const fullRole = () => role({ commitmentPct: 100 });
+
+describe("a campaign's settings [SPEC-C5]", () => {
+  it("a fresh campaign is blank and takes no offers (white-label: every figure is the village's)", () => {
+    expect(settingsProblems(defaultCampaignSettings())).toEqual(["currency", "valuePerSeat", "seats"]);
+    expect(codes(checkOffer(offer([fullRole()]), defaultCampaignSettings(), table()))).toContain("SETTINGS_INCOMPLETE");
+  });
+
+  it("a filled campaign has no problems, by seats and by lots", () => {
+    expect(settingsProblems(settings())).toEqual([]);
+    expect(settingsProblems(lotSettings())).toEqual([]);
+  });
+
+  it("by lots, a campaign needs categories with minimums and lots that belong to them", () => {
+    expect(settingsProblems(lotSettings({ categories: [] }))).toContain("categories");
+    expect(settingsProblems(lotSettings({ lots: [{ id: "x", label: "X", categoryId: "missing", minimumMinor: null, placeRef: null }] }))).toContain("lots");
+    expect(settingsProblems(lotSettings({ lots: [] }))).toContain("lots");
+  });
+
+  it("a close date may be extended once, and only to a later day (clarify Q22)", () => {
+    expect(settingsProblems(settings({ closesOn: "2027-06-30", extendedTo: "2027-09-30" }))).toEqual([]);
+    expect(settingsProblems(settings({ closesOn: "2027-06-30", extendedTo: "2027-06-01" }))).toContain("closeDate");
+    expect(settingsProblems(settings({ closesOn: null, extendedTo: "2027-06-01" }))).toContain("closeDate");
+  });
+
+  it("the ruled defaults: 3 years (R7), minimum cash 0 (R2), one year least (R8), 14 days to confirm (R12)", () => {
+    const d = defaultCampaignSettings();
+    expect(d.maxYears).toBe(3);
+    expect(d.minCashPerPlaceMinor).toBe(0);
+    expect(d.minRoleYears).toBe(1);
+    expect(d.confirmWindowDays).toBe(14);
+    expect(d.acceptFloors).toEqual({ valueMinor: null, cashMinor: null });
+  });
+});
+
+describe("a role is required to take a place (R5) [SPEC-C6]", () => {
+  it("refuses cash alone and opens the door to the investor path", () => {
+    const c = checkOffer(offer([cash(60_000)]), settings(), table());
+    expect(c.ok).toBe(false);
+    expect(codes(c)).toContain("CASH_ONLY");
+    expect(c.investorDoor).toBe(true);
+  });
+
+  it("refuses a place with no role, without the investor door", () => {
+    const c = checkOffer(offer([goods(80_000)]), settings(), table());
+    expect(codes(c)).toContain("NO_ROLE");
+    expect(c.investorDoor).toBe(false);
+  });
+
+  it("accepts a role alone when it reaches the place's minimum (a person doing just a role)", () => {
+    const c = checkOffer(offer([fullRole()]), settings(), table());
+    expect(c.refusals).toEqual([]);
+    expect(c.ok).toBe(true);
+  });
+
+  it("a role waiting as an add-on is no role yet (research REC-18)", () => {
+    expect(codes(checkOffer(offer([cash(60_000), role({ commitmentPct: 100, addOn: "pending" })]), settings(), table()))).toContain("CASH_ONLY");
+  });
+
+  it("accepts cash, roles and more together", () => {
+    expect(checkOffer(offer([role(), cash(20_000), goods(5_000)]), settings(), table()).ok).toBe(true);
+  });
+});
+
+describe("an offer that takes no place (clarify Q15) [SPEC-C7]", () => {
+  const none = { place: { kind: "none" as const }, holders: [] };
+
+  it("has no minimum and needs no role", () => {
+    const c = checkOffer(offer([goods(500)], none), settings(), table());
+    expect(c.ok).toBe(true);
+    expect(c.needValueMinor).toBe(0);
+  });
+
+  it("is still never cash alone", () => {
+    const c = checkOffer(offer([cash(1_000_000)], none), settings(), table());
+    expect(codes(c)).toEqual(["CASH_ONLY"]);
+    expect(c.investorDoor).toBe(true);
+  });
+
+  it("refuses an empty offer", () => {
+    expect(codes(checkOffer(offer([], none), settings(), table()))).toEqual(["EMPTY_OFFER"]);
+  });
+});
+
+describe("households (R9, clarify Q14) [SPEC-C8]", () => {
+  const household = { seatKind: "household" as const, holders: [{ ref: "a" }, { ref: "b" }, { ref: "c" }] };
+
+  it("meets one place's minimum as a whole, with one role in total", () => {
+    const c = checkOffer(offer([role({ holderRef: "a", commitmentPct: 20 }), cash(20_000)], household), settings(), table());
+    // 3,000 a month at 20% for 5 years is 36,000, plus 20,000 cash: 56,000 against one seat's 50,000.
+    expect(c.refusals).toEqual([]);
+  });
+
+  it("may give every member a role, and still takes one place", () => {
+    const parts = [role({ id: "ra", holderRef: "a" }), role({ id: "rb", holderRef: "b" }), role({ id: "rc", holderRef: "c" })];
+    expect(checkOffer(offer(parts, household), settings(), table()).needValueMinor).toBe(EUR(50_000));
+  });
+
+  it("refuses a household with no role", () => {
+    expect(codes(checkOffer(offer([cash(30_000), goods(30_000)], household), settings(), table()))).toContain("NO_ROLE");
+  });
+
+  it("refuses a role held by someone not on the offer, and a place naming nobody", () => {
+    expect(codes(checkOffer(offer([role({ holderRef: "x", commitmentPct: 100 })]), settings(), table()))).toContain("ROLE_HOLDER_UNKNOWN");
+    expect(codes(checkOffer(offer([fullRole()], { holders: [] }), settings(), table()))).toContain("NO_HOLDERS");
+  });
+});
+
+describe("lots (R9, R10, clarify Q13) [SPEC-C9]", () => {
+  it("asks the category's minimum before a lot is assigned", () => {
+    const c = checkOffer(lotOffer([role({ commitmentPct: 100 }), cash(10_000)], "cat-b"), lotSettings(), table());
+    // 180,000 + 10,000 = 190,000 against category B's 120,000.
+    expect(c.ok).toBe(true);
+    expect(checkOffer(lotOffer([role()], "cat-b"), lotSettings(), table()).gapMinor).toBe(EUR(30_000));
+  });
+
+  it("asks the assigned lot's own minimum once a steward assigns it", () => {
+    // 3,000 a month at 30% for 5 years is 54,000: enough for category A's 50,000, short of lot A3's 60,000.
+    const r = role({ commitmentPct: 30 });
+    expect(checkOffer(lotOffer([r], "cat-a"), lotSettings(), table()).ok).toBe(true);
+    const assigned = checkOffer(lotOffer([r], "cat-a", "a3"), lotSettings(), table());
+    expect(codes(assigned)).toContain("VALUE_BELOW_MINIMUM");
+    expect(assigned.gapMinor).toBe(EUR(6_000));
+  });
+
+  it("names preferred lots the offer cannot reach, without refusing it", () => {
+    const o = lotOffer([role({ commitmentPct: 30 })], "cat-a");
+    if (o.place.kind === "lot") o.place.preferredLotIds = ["a1", "a3"];
+    const c = checkOffer(o, lotSettings(), table());
+    expect(c.ok).toBe(true);
+    expect(c.preferredLotsOutOfReach).toEqual(["a3"]);
+  });
+
+  it("takes at most three ranked lots, each once (research REC-16)", () => {
+    const o = lotOffer([role({ commitmentPct: 100 })], "cat-a");
+    if (o.place.kind === "lot") o.place.preferredLotIds = ["a1", "a2", "a3"];
+    expect(codes(checkOffer(o, lotSettings(), table()))).not.toContain("TOO_MANY_PREFERENCES");
+    if (o.place.kind === "lot") o.place.preferredLotIds = ["a1", "a2", "a3", "a1"];
+    expect(codes(checkOffer(o, lotSettings(), table()))).toContain("TOO_MANY_PREFERENCES");
+    if (o.place.kind === "lot") o.place.preferredLotIds = ["a1", "a1"];
+    expect(codes(checkOffer(o, lotSettings(), table()))).toContain("TOO_MANY_PREFERENCES");
+  });
+
+  it("refuses an unknown category, a lot outside the category, and a place of the wrong mode", () => {
+    expect(codes(checkOffer(lotOffer([fullRole()], "cat-z"), lotSettings(), table()))).toContain("UNKNOWN_CATEGORY");
+    expect(codes(checkOffer(lotOffer([fullRole()], "cat-a", "b1"), lotSettings(), table()))).toContain("UNKNOWN_LOT");
+    expect(codes(checkOffer(offer([fullRole()]), lotSettings(), table()))).toContain("PLACE_WRONG_MODE");
+    expect(codes(checkOffer(lotOffer([fullRole()], "cat-a"), settings(), table()))).toContain("PLACE_WRONG_MODE");
+  });
+
+  it("an organisation taking a lot meets its minimum like anyone (R10)", () => {
+    const org = lotOffer([role({ commitmentPct: 10 })], "cat-a", null, { seatKind: "organisation" });
+    expect(codes(checkOffer(org, lotSettings(), table()))).toContain("VALUE_BELOW_MINIMUM");
+  });
+});
+
+describe("the size of a role (R8) [SPEC-C10]", () => {
+  it("refuses a role held for less than the least years", () => {
+    expect(codes(checkOffer(offer([role({ years: 0.5, commitmentPct: 100 }), cash(50_000)]), settings(), table()))).toContain("ROLE_TOO_SHORT");
+  });
+
+  it("refuses a role below its card's own minimum commitment", () => {
+    expect(codes(checkOffer(offer([role({ commitmentPct: 30, commitmentMin: 40 }), cash(50_000)]), settings(), table()))).toContain("ROLE_BELOW_CARD_MINIMUM");
+    expect(codes(checkOffer(offer([role({ commitmentPct: 40, commitmentMin: 40 }), cash(50_000)]), settings(), table()))).not.toContain("ROLE_BELOW_CARD_MINIMUM");
+  });
+});
+
+describe("the most years, the least value and the least cash [SPEC-C11]", () => {
+  it("refuses any part that takes longer than the most years (default 3, R7)", () => {
+    const c = checkOffer(offer([role({ years: 6, commitmentPct: 100 })]), settings(), table());
+    expect(c.refusals.find((r) => r.code === "PART_TOO_LONG")?.partId).toBe("r1");
+    expect(codes(checkOffer(offer([role({ years: 4, commitmentPct: 100 })]), settings({ maxYears: 3 }), table()))).toContain("PART_TOO_LONG");
+  });
+
+  it("refuses an offer under its place's minimum, and says the gap", () => {
+    // 3,000 a month at 10% for 5 years is 18,000, under 50,000.
+    const c = checkOffer(offer([role({ commitmentPct: 10 })]), settings(), table());
+    expect(codes(c)).toContain("VALUE_BELOW_MINIMUM");
+    expect(c.needValueMinor).toBe(EUR(50_000));
+    expect(c.gapMinor).toBe(EUR(32_000));
+  });
+
+  it("asks no cash by default (R2) and the village's minimum once it sets one", () => {
+    expect(checkOffer(offer([fullRole()]), settings(), table()).cashMinor).toBe(0);
+    const s = settings({ minCashPerPlaceMinor: EUR(10_000) });
+    expect(codes(checkOffer(offer([fullRole()]), s, table()))).toContain("CASH_BELOW_MINIMUM");
+    expect(checkOffer(offer([fullRole(), cash(10_000)]), s, table()).ok).toBe(true);
+  });
+
+  it("asks no minimum cash of an offer that takes no place", () => {
+    const s = settings({ minCashPerPlaceMinor: EUR(10_000) });
+    expect(checkOffer(offer([goods(100)], { place: { kind: "none" }, holders: [] }), s, table()).ok).toBe(true);
+  });
+
+  it("an unpriced part is listed, counts nothing, and is no refusal by itself", () => {
+    const c = checkOffer(offer([fullRole(), role({ id: "r2", band: null })]), settings(), table());
+    expect(c.ok).toBe(true);
+    expect(c.unpriced).toEqual([{ partId: "r2", reason: "ROLE_UNPRICED" }]);
+  });
+
+  it("refuses a bad amount, and instalments that do not add up (clarify Q21), by the part", () => {
+    expect(checkOffer(offer([fullRole(), cash(-5)]), settings(), table()).refusals.find((r) => r.code === "BAD_PART")?.partId).toBe("c1");
+    const good = cash(10_000, { instalments: [{ dueOn: "2027-01-01", amountMinor: EUR(4_000) }, { dueOn: "2027-07-01", amountMinor: EUR(6_000) }] });
+    expect(checkOffer(offer([fullRole(), good]), settings(), table()).ok).toBe(true);
+    const short = cash(10_000, { instalments: [{ dueOn: "2027-01-01", amountMinor: EUR(4_000) }] });
+    expect(codes(checkOffer(offer([fullRole(), short]), settings(), table()))).toContain("BAD_PART");
+  });
+});
+
+describe("every refusal names a vote that can change it (constitution 0.4) [SPEC-C12]", () => {
+  it.each(Object.entries(REFUSALS))("%s", (_code, path) => {
+    expect(["highest", "village"]).toContain(path.tier);
+    expect(path.subject.trim()).not.toBe("");
+    expect(path.where.trim()).not.toBe("");
+  });
+
+  it("every refusal returned carries its vote path", () => {
+    for (const r of checkOffer(offer([cash(1)]), defaultCampaignSettings(), table()).refusals) expect(r.votePath).toEqual(REFUSALS[r.code]);
+  });
+});
