@@ -12,7 +12,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import type { ReactNode } from "react";
 import { effectiveTargets } from "@shared/crowdpool";
 import { cash, lotOffer, role } from "@shared/crowdpool/__fixtures__/campaign";
-import { fixtureCampaign } from "@/components/crowdpool/api.fixtures";
+import { fixtureCampaign, CAT_A } from "@/components/crowdpool/api.fixtures";
 import type { CampaignRead } from "@/components/crowdpool/api";
 import { DOOR_SIZE } from "@/components/crowdpool/Cofounder";
 import { moneyMinor } from "@/components/crowdpool/format";
@@ -123,7 +123,7 @@ describe("the tallies (R29 item 7; research REC-39, REC-42)", () => {
   });
 
   it("below the public floor shows the count and no totals", async () => {
-    const one = [lotOffer([role({ id: "r", years: 5, commitmentPct: 100 }), cash(10_000, { id: "c" })], "cat-a", "a1", { id: "only", state: "confirmed" })];
+    const one = [lotOffer([role({ id: "r", years: 5, commitmentPct: 100 }), cash(10_000, { id: "c" })], CAT_A, "a1", { id: "only", state: "confirmed" })];
     payload = fixtureCampaign({ offers: one });
     await open();
     expect(q('[data-tier="confirmed"] [data-tier-offers]')?.textContent).toBe("1 offer");

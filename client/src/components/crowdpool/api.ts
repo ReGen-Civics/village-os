@@ -159,7 +159,7 @@ function headers(json: boolean): Record<string, string> {
   const h: Record<string, string> = {};
   if (json) h["Content-Type"] = "application/json";
   const t = authToken();
-  if (t) h.Authorization = `Bearer ${t}`;
+  if (t) h.Authorization = `Bearer ${t}`; // i18n-ok: an HTTP header, not words
   return h;
 }
 

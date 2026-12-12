@@ -19,11 +19,12 @@ import LoadFailed from "@/components/LoadFailed";
 import ModuleGate from "@/components/modules/ModuleGate";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { useModule, useModules } from "@/modules/ModuleProvider";
-import { CHIP_SOFT, EYEBROW, H1, HINT, LEDE, LINK_DOOR, NOTE, WORLD } from "@/components/journey/look";
+import { CHIP_SOFT, EYEBROW, H1, HINT, LEDE, LINK, LINK_DOOR, NOTE, QUIET, WORLD } from "@/components/journey/look";
 import { crowdpoolApi, type CampaignRead } from "@/components/crowdpool/api";
 import { CofounderLine, CofounderPopup } from "@/components/crowdpool/Cofounder";
 import { AskPanel, CashLine, LotTable, NeedsList, TallyPanel } from "@/components/crowdpool/CampaignPieces";
 import { campaignStatusWord } from "@/components/crowdpool/words";
+import { draftPointerKey } from "@/components/crowdpool/offerDraft";
 import { villageMoment, zonePlace } from "@/components/crowdpool/format";
 
 export default function CrowdpoolVillage() {
@@ -35,6 +36,14 @@ export default function CrowdpoolVillage() {
   const [read, setRead] = useState<CampaignRead | null>(null);
   const [failed, setFailed] = useState<"missing" | "error" | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // The offer this browser made here, if any (the builder keeps the pointer, research REC-19).
+  const mine = (() => {
+    try {
+      return slug ? window.localStorage.getItem(draftPointerKey(slug)) : null;
+    } catch {
+      return null;
+    }
+  })();
 
   useEffect(() => {
     if (!crowdpool || !slug) return;
@@ -89,7 +98,15 @@ export default function CrowdpoolVillage() {
                 <CofounderLine text={read.campaign.disclaimer.text} investorUrl={read.campaign.disclaimer.investorUrl} />
               </header>
 
-              <AskPanel read={read} offerHref={`/crowdpool/${encodeURIComponent(read.campaign.slug)}/offer`} />
+              {mine && (
+                <p className={`${QUIET} ${NOTE}`} data-my-offer="">
+                  {t({ message: "You have an offer in this campaign.", context: "crowdpool campaign: the visitor's own offer" })}{" "}
+                  <Link href={`/crowdpool/offer/${encodeURIComponent(mine)}`} className={LINK}>
+                    {t({ message: "See where it stands", context: "crowdpool builder: link to the status page" })}
+                  </Link>
+                </p>
+              )}
+              <AskPanel read={read} href={`/crowdpool/${encodeURIComponent(read.campaign.slug)}/offer`} />
               <CashLine settings={read.settings} cash={read.cash} />
               <TallyPanel read={read} />
               <LotTable read={read} />

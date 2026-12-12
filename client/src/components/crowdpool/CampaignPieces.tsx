@@ -24,7 +24,7 @@ import { moneyMinor, villageDay, villageMoment, zonePlace } from "./format";
 
 // ── The ask (research REC-04, REC-05, REC-29) ────────────────────────────────
 
-export function AskPanel({ read, offerHref }: { read: CampaignRead; offerHref: string }) {
+export function AskPanel({ read, href }: { read: CampaignRead; href: string }) {
   const { t } = useLingui();
   const { settings: s, campaign } = read;
   const cur = s.currency;
@@ -84,7 +84,7 @@ export function AskPanel({ read, offerHref }: { read: CampaignRead; offerHref: s
       <div className="mt-6">
         <DoorPair>
           {takesOffers ? (
-            <Link href={offerHref} className={DOOR_FILLED} data-start-offer="">
+            <Link href={href} className={DOOR_FILLED} data-start-offer="">
               {t({ message: "Start my offer", context: "crowdpool campaign: the co-founder door" })}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>

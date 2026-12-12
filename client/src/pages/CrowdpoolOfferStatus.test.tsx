@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { confirmBy, deliveryState } from "@shared/crowdpool";
-import { fixtureOfferRead } from "@/components/crowdpool/api.fixtures";
+import { fixtureOfferRead, ROLE_A } from "@/components/crowdpool/api.fixtures";
 import type { OfferRead } from "@/components/crowdpool/api";
 import { villageMoment, villageToday } from "@/components/crowdpool/format";
 
@@ -35,7 +35,7 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       if ((init?.method ?? "GET") !== "GET") posted.push(`${init?.method} ${url} ${init?.body ?? ""}`);
-      const body = url.endsWith("/roles") ? { roles: [{ id: "role-a", title: "Garden lead", summary: null, band: null, commitmentMin: null }] } : payload;
+      const body = url.endsWith("/roles") ? { roles: [{ id: ROLE_A, title: "Garden lead", summary: null, band: null, commitmentMin: null }] } : payload;
       return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
     }),
   );

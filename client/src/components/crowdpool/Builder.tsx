@@ -33,6 +33,7 @@ import {
   type RolePart,
 } from "@shared/crowdpool";
 import CommitmentSlider from "@/components/roleCard/CommitmentSlider";
+import MicInput from "@/components/form/MicInput";
 import ValueCallout from "@/components/roleCard/ValueCallout";
 import { BTN_NOTICE, BTN_SECONDARY, CARD, EYEBROW, FIELD, H2, HINT, LABEL, LINK, NOTE, QUIET, TICK, TILE } from "@/components/journey/look";
 import type { CampaignRead, CrowdpoolRole, OfferDraft } from "./api";
@@ -285,7 +286,7 @@ function WhoSection({ draft, onChange }: { draft: OfferDraft; onChange: (d: Offe
           <p className={`${QUIET} text-foreground`}>{t({ message: "You", context: "crowdpool offer: the maker, in a household's list" })}</p>
           {others.map((h) => (
             <div key={h.ref} className="flex items-center gap-2" data-holder={h.ref}>
-              <input className={FIELD} value={draft.holderLabels[h.ref] ?? ""} onChange={(e) => onChange(renameHolder(draft, h.ref, e.target.value))} aria-label={t({ message: "Name", context: "crowdpool builder: a member's name" })} />
+              <MicInput className={FIELD} value={draft.holderLabels[h.ref] ?? ""} onChange={(e) => onChange(renameHolder(draft, h.ref, e.target.value))} aria-label={t({ message: "Name", context: "crowdpool builder: a member's name" })} />
               <button type="button" className={BTN_SECONDARY} onClick={() => onChange(removeHolder(draft, h.ref))} aria-label={t({ message: "Remove this person", context: "crowdpool builder: remove a member" })}>
                 <Trash2 className="size-4" aria-hidden="true" />
               </button>
@@ -294,7 +295,7 @@ function WhoSection({ draft, onChange }: { draft: OfferDraft; onChange: (d: Offe
           <div className="flex items-end gap-2">
             <div className="grid flex-1 gap-1">
               <label htmlFor={`${ids}-new`} className={LABEL}>{t({ message: "Add a person", context: "crowdpool builder: add a member" })}</label>
-              <input id={`${ids}-new`} className={FIELD} value={newName} onChange={(e) => setNewName(e.target.value)} />
+              <MicInput id={`${ids}-new`} className={FIELD} value={newName} onChange={(e) => setNewName(e.target.value)} />
             </div>
             <button
               type="button"
@@ -529,7 +530,7 @@ function GoodsBlock({ part, read, draft, onChange }: { part: GoodsPart; read: Ca
         </div>
         <div className="grid gap-1">
           <label htmlFor={`${ids}-unit`} className={LABEL}>{t({ message: "Of what", context: "crowdpool builder: goods unit" })}</label>
-          <input id={`${ids}-unit`} className={FIELD} value={part.unit} onChange={(e) => set({ unit: e.target.value })} placeholder={t({ message: "hectares, tools, introductions", context: "crowdpool builder: goods unit examples" })} />
+          <MicInput id={`${ids}-unit`} className={FIELD} value={part.unit} onChange={(e) => set({ unit: e.target.value })} placeholder={t({ message: "hectares, tools, introductions", context: "crowdpool builder: goods unit examples" })} />
         </div>
       </div>
       <MoneyField id={`${ids}-value`} minor={part.statedValueMinor} currency={cur} onChange={(m) => set({ statedValueMinor: m })} label={t({ message: "What you think it is worth", context: "crowdpool builder: stated value" })} />

@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { checkOffer, roleValueMinor, type RolePart } from "@shared/crowdpool";
-import { fixtureCampaign, FIXTURE_ROLES } from "./api.fixtures";
+import { fixtureCampaign, FIXTURE_ROLES, CAT_A } from "./api.fixtures";
 import type { CampaignRead, OfferDraft } from "./api";
 import Builder from "./Builder";
 import { DOOR_SIZE } from "./Cofounder";
@@ -54,7 +54,7 @@ describe("the place comes first (research REC-07, REC-15, REC-16; R27)", () => {
 
   it("shows how lots are given out before the picker", () => {
     render(<Harness read={read} />);
-    chooseCategory("cat-a");
+    chooseCategory(CAT_A);
     const rule = q("[data-lot-rule]") as HTMLElement;
     const picker = q("[data-lot-picker]") as HTMLElement;
     expect(rule.textContent).toContain("first come, first served");
@@ -62,9 +62,9 @@ describe("the place comes first (research REC-07, REC-15, REC-16; R27)", () => {
   });
 
   it("ranks up to three lots and then locks the picker, saying why", () => {
-    const big = fixtureCampaign({ offers: [], settings: { lots: [...read.settings.lots, { id: "a4", label: "A4", categoryId: "cat-a", minimumMinor: null, placeRef: null }] } });
+    const big = fixtureCampaign({ offers: [], settings: { lots: [...read.settings.lots, { id: "a4", label: "A4", categoryId: CAT_A, minimumMinor: null, placeRef: null }] } });
     render(<Harness read={big} />);
-    chooseCategory("cat-a");
+    chooseCategory(CAT_A);
     for (const id of ["a1", "a2", "a3"]) fireEvent.click(q(`[data-pick-lot="${id}"] button`) as HTMLElement);
     expect(qa("[data-ranked-lot]").map((e) => e.dataset.rankedLot)).toEqual(["a1", "a2", "a3"]);
     expect((q('[data-pick-lot="a4"] button') as HTMLButtonElement).disabled).toBe(true);
@@ -75,7 +75,7 @@ describe("the place comes first (research REC-07, REC-15, REC-16; R27)", () => {
 describe("the role (R8, R20; research REC-06, REC-14)", () => {
   it("takes a commitment in percent and years from 1 to the most, never hours, and shows the contract's value", () => {
     render(<Harness read={read} />);
-    chooseCategory("cat-a");
+    chooseCategory(CAT_A);
     fireEvent.click(q("[data-add-role]") as HTMLElement);
     const block = q("[data-role-block]") as HTMLElement;
     const labels = Array.from(block.querySelectorAll("label")).map((l) => l.textContent ?? "");
@@ -90,7 +90,7 @@ describe("the role (R8, R20; research REC-06, REC-14)", () => {
 
   it("changing the years changes the value to the contract's figure", () => {
     render(<Harness read={read} />);
-    chooseCategory("cat-a");
+    chooseCategory(CAT_A);
     fireEvent.click(q("[data-add-role]") as HTMLElement);
     fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "2" } });
     const part = last!.parts[0] as RolePart;
@@ -125,7 +125,7 @@ describe("the running total and the rules (research REC-13, REC-20, REC-22)", ()
 
   it("opens Send when every rule is met, and says once that an offer over the minimum is welcome", () => {
     render(<Harness read={read} />);
-    chooseCategory("cat-a");
+    chooseCategory(CAT_A);
     fireEvent.click(q("[data-add-role]") as HTMLElement);
     const c = checkOffer(last!, read.settings, read.table);
     expect(c.ok).toBe(true);
@@ -136,7 +136,7 @@ describe("the running total and the rules (research REC-13, REC-20, REC-22)", ()
 
   it("a cash-only offer shows the investor door and Add a role at one size, in no error colour", () => {
     render(<Harness read={read} />);
-    chooseCategory("cat-a");
+    chooseCategory(CAT_A);
     fireEvent.click(q('[data-add-part="cash"]') as HTMLElement);
     fireEvent.change(q('[data-part-kind="cash"] input') as HTMLInputElement, { target: { value: "60000" } });
     const door = q("[data-cash-only-door]") as HTMLElement;
@@ -157,7 +157,7 @@ describe("the running total and the rules (research REC-13, REC-20, REC-22)", ()
 describe("a household (R9, research REC-17)", () => {
   it("shows a subtotal per member and refuses Send with no role in it", () => {
     render(<Harness read={read} />);
-    chooseCategory("cat-a");
+    chooseCategory(CAT_A);
     fireEvent.click(q('[data-seat-kind="household"] input') as HTMLElement);
     fireEvent.change(screen.getByLabelText("Add a person"), { target: { value: "Sam" } });
     fireEvent.click(screen.getByText("Add"));

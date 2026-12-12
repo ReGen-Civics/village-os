@@ -9,7 +9,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { fixtureCampaign, FIXTURE_ROLES, fixtureOfferRead } from "@/components/crowdpool/api.fixtures";
+import { fixtureCampaign, FIXTURE_ROLES, fixtureOfferRead, CAT_A } from "@/components/crowdpool/api.fixtures";
 import type { OfferDraft } from "@/components/crowdpool/api";
 import { AUTOSAVE } from "@/components/roleProposal/useAutosave";
 
@@ -80,7 +80,7 @@ const q = (sel: string) => document.querySelector(sel) as HTMLElement | null;
 async function build(years = "4") {
   render(<CrowdpoolOffer />);
   await waitFor(() => expect(q("[data-builder]")).not.toBeNull());
-  fireEvent.click(q('[data-category-option="cat-a"] input') as HTMLElement);
+  fireEvent.click(q(`[data-category-option="${CAT_A}"] input`) as HTMLElement);
   fireEvent.click(q('[data-pick-lot="a2"] button') as HTMLElement);
   fireEvent.click(q("[data-add-role]") as HTMLElement);
   fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: years } });
@@ -96,7 +96,7 @@ describe("save to finish later (research REC-19)", () => {
 
     render(<CrowdpoolOffer />);
     await waitFor(() => expect(q("[data-role-block]")).not.toBeNull());
-    expect((q('[data-category-option="cat-a"] input') as HTMLInputElement).checked).toBe(true);
+    expect((q(`[data-category-option="${CAT_A}"] input`) as HTMLInputElement).checked).toBe(true);
     expect(Array.from(document.querySelectorAll("[data-ranked-lot]")).map((e) => (e as HTMLElement).dataset.rankedLot)).toEqual(["a2"]);
     expect((q("[data-role-years]") as HTMLSelectElement).value).toBe("4");
     expect(calls.filter((c) => c === "POST /api/crowdpool/village/test-campaign/offers")).toHaveLength(1);

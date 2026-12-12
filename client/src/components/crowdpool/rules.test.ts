@@ -10,33 +10,33 @@ import { addHolder, emptyDraft, moveLot, newRolePart, rankLot, removeHolder, cho
 import { crowdpoolIsOn, portalDestination } from "./doors";
 import { refusalWords, offerStateWords, rankWord, type RefusalFacts } from "./words";
 import { minorFromTyped, moneyMinor, villageToday, zonePlace } from "./format";
-import { FIXTURE_ROLES } from "./api.fixtures";
+import { FIXTURE_ROLES, CAT_A } from "./api.fixtures";
 import { OFFER_STATES } from "@shared/crowdpool";
 
 const lots = lotSettings();
 
 describe("ranked lots (research REC-16)", () => {
   it(`ranks at most ${PREFERRED_LOTS_MAX} lots: a fourth changes nothing`, () => {
-    let d = chooseCategory(emptyDraft(lots), "cat-a");
+    let d = chooseCategory(emptyDraft(lots), CAT_A);
     for (const id of ["a1", "a2", "a3", "a4"]) d = rankLot(d, id);
     expect(d.place.kind === "lot" && d.place.preferredLotIds).toEqual(["a1", "a2", "a3"]);
   });
 
   it("ranks a lot once", () => {
-    let d = chooseCategory(emptyDraft(lots), "cat-a");
+    let d = chooseCategory(emptyDraft(lots), CAT_A);
     d = rankLot(rankLot(d, "a1"), "a1");
     expect(d.place.kind === "lot" && d.place.preferredLotIds).toEqual(["a1"]);
   });
 
   it("moves a ranked lot up and down", () => {
-    let d = chooseCategory(emptyDraft(lots), "cat-a");
+    let d = chooseCategory(emptyDraft(lots), CAT_A);
     d = rankLot(rankLot(rankLot(d, "a1"), "a2"), "a3");
     d = moveLot(d, "a3", -1);
     expect(d.place.kind === "lot" && d.place.preferredLotIds).toEqual(["a1", "a3", "a2"]);
   });
 
   it("a new category clears the ranked lots: a lot is ranked inside its own category", () => {
-    let d = rankLot(chooseCategory(emptyDraft(lots), "cat-a"), "a1");
+    let d = rankLot(chooseCategory(emptyDraft(lots), CAT_A), "a1");
     d = chooseCategory(d, "cat-b");
     expect(d.place.kind === "lot" && d.place.preferredLotIds).toEqual([]);
   });
