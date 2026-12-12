@@ -20,6 +20,10 @@
  *      `seatFromApplication`: the same locked count adoption makes, renewals
  *      included (an existing seating ends and the member is seated afresh on
  *      the new terms).
+ *   3. opens the ready renewal of a seat held on a confirmed multi-year
+ *      crowdpool commitment, through the member door, when its term nears its
+ *      end (`openCrowdpoolRenewals`, server/lib/crowdpoolRoles.ts). It never
+ *      extends a seat: the village adopts the renewal or it does not.
  *
  * The member hears the outcome through the closer's own notices, keyed so an
  * hourly retry of a held application says nothing new. No public event.
@@ -36,6 +40,7 @@ import type { LapseContext } from "./orgChart";
 import { settleText } from "./alignmentSubjects";
 import type { SeatCalendar } from "../../shared/seatTerms";
 import { applicationsToSeat, latestBallotsFor, votingApplications } from "../repos/seatApplications";
+import { openCrowdpoolRenewals } from "./crowdpoolRoles";
 
 export const SEASON_TURN_JOB = "season-plan-turn";
 export const SEASON_TURN_EVERY_MS = 60 * 60 * 1000;
@@ -106,8 +111,17 @@ export async function runSeasonTurn(deps: SeasonTurnDeps): Promise<string> {
       if (stored.status === "adopted") await tellOutcome(deps, stored, outcome, "turn", null);
     }
   }
-  if (!healed && !seated && !held) return "";
-  return `${seated} seated, ${held} still held, ${healed} ended vote(s) closed`;
+  // 3. A confirmed multi-year crowdpool commitment opens its ready renewal (server/lib/crowdpoolRoles.ts, K2).
+  // Nothing extends a seat by itself (III.4): the renewal goes through the member door and the village decides it.
+  // Last, and on its own, so a renewal that fails never undoes the seating above.
+  let renewed = 0;
+  try {
+    renewed = (await openCrowdpoolRenewals({ getPool: deps.getPool, calendar: deps.calendar, now: () => now })).opened.length;
+  } catch (e: any) {
+    console.error("[season-turn] the crowdpool renewals could not be opened:", e?.message ?? e);
+  }
+  if (!healed && !seated && !held && !renewed) return "";
+  return `${seated} seated, ${held} still held, ${healed} ended vote(s) closed${renewed ? `, ${renewed} crowdpool renewal(s) opened` : ""}`;
 }
 
 /*
