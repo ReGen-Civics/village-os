@@ -142,6 +142,18 @@ export type IssuePlan =
   | { kind: "owe"; units: number | null; reasons: OweReason[]; countsFrom: string | null }
   | { kind: "money-in"; form: "cash" | "goods"; earmark: string; units: number; countsFrom: string };
 
+/**
+ * The delivery's one ledger key (L1). Spelled here as a template so the economics doc's key table can read its shape
+ * (scripts/generate-economics-doc.mjs), and checked equal to the contract's `deliveryKey`, which also refuses an id
+ * holding a colon or a key longer than the ledger allows. The two cannot drift: a difference throws before any post.
+ */
+function postingKeyFor(f: Pick<DeliveryFacts, "offerId" | "partId" | "id">): string {
+  const contract = deliveryKey(f.offerId, f.partId, f.id);
+  const key = `crowdpool:delivery:${f.offerId}:${f.partId}:${f.id}`;
+  if (key !== contract) throw new Error("the crowdpool's posting key no longer matches the contract's deliveryKey");
+  return key;
+}
+
 /** The day the value counts from: the arrival (R24, L5), else the confirmation. */
 export function countsFromOf(f: Pick<DeliveryFacts, "receivedOn" | "confirmedAt">): string | null {
   if (f.receivedOn) return f.receivedOn;
@@ -183,7 +195,7 @@ export function issuePlan(f: DeliveryFacts, ctx: IssueContext, tokenDecimals: nu
       source: DELIVERY_SOURCE,
       sourceRef: f.id,
       description: route.kind === "role" ? `Crowdpool role delivered, due ${f.dueOn}` : `Crowdpool delivery confirmed, due ${f.dueOn}`,
-      idempotencyKey: deliveryKey(f.offerId, f.partId, f.id),
+      idempotencyKey: postingKeyFor(f),
     },
   };
 }
