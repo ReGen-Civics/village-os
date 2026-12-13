@@ -368,6 +368,8 @@ export interface ServerRefusal {
   error: RouteCode | string;
   codes?: RefusalCode[];
   field?: string;
+  /** ECON's `letter_changed` (409) carries the membership letter as it stands now, or null when there is none. */
+  agreement?: MembershipRead["agreement"];
 }
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; refusal: ServerRefusal | null };
@@ -615,7 +617,11 @@ export const crowdpoolApi = {
   acknowledge: (slug: string, textVersion: string) => call<{ needed: boolean; version: string }>(`/village/${enc(slug)}/acknowledgement`, { method: "POST", body: { version: textVersion } }),
   /** E1: the person's own yes to a money-in record, by the fingerprint they were shown (ENGINE over FLOW's `personSaysYes`). */
   deliveryYes: (deliveryId: string, fingerprint: string) => call<{ id: string }>(`/deliveries/${enc(deliveryId)}/yes`, { method: "POST", body: { fingerprint } }),
-  /** II.18 and X4: the membership signature, offered at confirm. A stub until ECON names its route (asked). */
+  /**
+   * II.18 and X4: the membership signature (ECON, #2500, wt/crowdpool-econ-voice 9bea694d). GET answers
+   * `{ signed, agreement: { version, url } | null }`; POST `/sign` with `{ version }` answers the same plus `duplicate`,
+   * or 409 `letter_changed` with the letter as it stands now. Signed out: 401 `auth_required`.
+   */
   membership: () => call<MembershipRead>(`/membership`),
   signMembership: (version: string) => call<MembershipRead>(`/membership/sign`, { method: "POST", body: { version } }),
   /** Lane FLOW's route for "I've delivered this". */

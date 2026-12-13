@@ -2014,3 +2014,29 @@ msgstr "Alguien le nombró en su oferta."
 msgctxt "crowdpool campaign: who named the reader on an offer, REC-17"
 msgid "{0} named you on their offer."
 msgstr "{0} le nombró en su oferta."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 13 Dec 2026, the membership signature (ECON #2500)
+#. placeholder {0}: membership.agreement.version
+msgctxt "crowdpool status: the membership letter's version, X4"
+msgid "The membership agreement, version {0}."
+msgstr "El acuerdo de membresía, versión {0}."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 13 Dec 2026, the membership signature (ECON #2500)
+msgctxt "crowdpool status: the membership letter changed, ECON's letter_changed"
+msgid "The membership agreement changed since this page opened. Read the new version, then sign it."
+msgstr "El acuerdo de membresía cambió desde que se abrió esta página. Lea la nueva versión y luego fírmela."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 13 Dec 2026, the membership signature (ECON #2500)
+msgctxt "crowdpool status: sign the membership letter after confirming, X4"
+msgid "Sign the membership agreement"
+msgstr "Firmar el acuerdo de membresía"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 13 Dec 2026, the membership signature (ECON #2500)
+msgctxt "crowdpool status: the membership agreement signed, X4"
+msgid "You have signed the village's membership agreement."
+msgstr "Usted firmó el acuerdo de membresía de la aldea."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 13 Dec 2026, the membership signature (ECON #2500)
+msgctxt "crowdpool status: open the membership letter, X4"
+msgid "Read the membership agreement"
+msgstr "Leer el acuerdo de membresía"

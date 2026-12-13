@@ -44,15 +44,22 @@ let offer: EngineOffer;
 const posted: string[] = [];
 /** ECON's membership route (X4): null while it does not exist. */
 let membership: unknown = null;
+/** What ECON's POST /membership/sign answers (#2500): the signed read, or 409 letter_changed with the letter now. */
+let signAnswer: { status: number; body: unknown } = { status: 200, body: { signed: true, agreement: { version: "m2", url: "/love-letter" }, duplicate: false } };
 const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { "Content-Type": "application/json" } });
 beforeEach(() => {
   route = "id";
   signedIn = true;
   posted.length = 0;
   membership = null;
+  signAnswer = { status: 200, body: { signed: true, agreement: { version: "m2", url: "/love-letter" }, duplicate: false } };
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/crowdpool/membership/sign") {
+        posted.push(`${init?.method} ${url} ${init?.body ?? ""}`);
+        return new Response(JSON.stringify(signAnswer.body), { status: signAnswer.status, headers: { "Content-Type": "application/json" } });
+      }
       if ((init?.method ?? "GET") !== "GET") {
         posted.push(`${init?.method} ${url} ${init?.body ?? ""}`);
         return json(offer);
@@ -335,5 +342,42 @@ describe("the lot lease, from the offer's history (FLOW, R19)", () => {
     cleanup();
     await open("confirmed");
     expect(q("[data-lease]")).toBeNull();
+  });
+});
+
+describe("the membership signature after confirming (II.18, X4; ECON #2500)", () => {
+  it("asks a confirmed person who has not signed, and signs the letter at its version", async () => {
+    membership = { signed: false, agreement: { version: "m2", url: "/love-letter" } };
+    await open("confirmed");
+    await waitFor(() => expect(q("[data-membership-after]")?.dataset.membershipAfter).toBe("unsigned"));
+    expect(q("[data-membership-after]")?.textContent).toContain("version m2");
+    expect(q('[data-membership-after] a[href="/love-letter"]')).not.toBeNull();
+    fireEvent.click(q("[data-membership-sign]") as HTMLElement);
+    await waitFor(() => expect(posted).toContain('POST /api/crowdpool/membership/sign {"version":"m2"}'));
+    await waitFor(() => expect(q("[data-membership-after]")?.dataset.membershipAfter).toBe("signed"));
+    expect(q("[data-membership-after]")?.textContent).toContain("You have signed the village's membership agreement.");
+  });
+
+  it("redraws with the letter as it stands now when it changed, and signs that version next", async () => {
+    membership = { signed: false, agreement: { version: "m2", url: "/love-letter" } };
+    signAnswer = { status: 409, body: { error: "letter_changed", agreement: { version: "m3", url: "/love-letter" } } };
+    await open("confirmed");
+    await waitFor(() => expect(q("[data-membership-sign]")).not.toBeNull());
+    fireEvent.click(q("[data-membership-sign]") as HTMLElement);
+    await waitFor(() => expect(q('[data-membership-note="changed"]')).not.toBeNull());
+    expect(q("[data-membership-after]")?.textContent).toContain("version m3");
+    signAnswer = { status: 200, body: { signed: true, agreement: { version: "m3", url: "/love-letter" }, duplicate: false } };
+    fireEvent.click(q("[data-membership-sign]") as HTMLElement);
+    await waitFor(() => expect(posted).toContain('POST /api/crowdpool/membership/sign {"version":"m3"}'));
+  });
+
+  it("says nothing more to a person who has signed, or before an offer is accepted", async () => {
+    membership = { signed: true, agreement: { version: "m2", url: "/love-letter" } };
+    await open("confirmed");
+    expect(q("[data-membership-after]")).toBeNull();
+    cleanup();
+    membership = { signed: false, agreement: { version: "m2", url: "/love-letter" } };
+    await open("submitted");
+    expect(q("[data-membership-after]")).toBeNull();
   });
 });
