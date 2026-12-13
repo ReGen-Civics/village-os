@@ -148,24 +148,45 @@ export interface ShareInput {
  * the person's own text.
  */
 const PUBLISH_STRIP = new RegExp("[\\p{Cc}\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]", "gu");
-/** One invisible character of the kinds the test copy drops: in a published name it is refused unless allowed below (v1.2.7). */
+/** One invisible character: a control, format or default-ignorable code point. */
 const HIDDEN = new RegExp("[\\p{Cc}\\p{Cf}\\p{Default_Ignorable_Code_Point}]", "u");
-/** A subdivision flag (England, Scotland, Wales): U+1F3F4, two tag letters, one to three tag letters or digits, U+E007F. */
-const TAG_FLAG = new RegExp("\\u{1F3F4}[\\u{E0061}-\\u{E007A}]{2}[\\u{E0030}-\\u{E0039}\\u{E0061}-\\u{E007A}]{1,3}\\u{E007F}", "gu");
-/** U+FE0E or U+FE0F directly after a character that takes a variation selector (an emoji or a keycap base). */
-const EMOJI_SELECTOR = new RegExp("(\\p{Emoji})[\\uFE0E\\uFE0F]", "gu");
-/** A ZWJ or ZWNJ straight after a visible character: never a run of them, never after a space or at the start. */
-const LONE_JOINER = new RegExp("(?<=[^\\u200C\\u200D\\s])[\\u200C\\u200D]", "gu");
+/** Every invisible code point in a text, to count them (K28 (d)). */
+const HIDDEN_ALL = new RegExp("[\\p{Cc}\\p{Cf}\\p{Default_Ignorable_Code_Point}]", "gu");
+/** K28 (d): no published name carries more than this many invisible code points in all, a cap on any channel. */
+export const NAME_HIDDEN_MAX = 8;
+/** K28 (c): the only tag sequences a name keeps, the flags of England, Scotland and Wales. */
+const TAG_FLAG = new RegExp("\\u{1F3F4}\\u{E0067}\\u{E0062}(?:\\u{E0065}\\u{E006E}\\u{E0067}|\\u{E0073}\\u{E0063}\\u{E0074}|\\u{E0077}\\u{E006C}\\u{E0073})\\u{E007F}", "gu");
+/** A variation selector after an emoji base, to be judged by K28 (b). */
+const EMOJI_SELECTOR = new RegExp("(\\p{Emoji})([\\uFE0E\\uFE0F])", "gu");
+/** An emoji shown as an emoji by default: FE0E may follow it, FE0F may not (K28 (b)). */
+const EMOJI_DEFAULT = new RegExp("^\\p{Emoji_Presentation}$", "u");
+/** A ZWJ inside an emoji ZWJ sequence: between two pictographs, after an optional skin tone (K28 (a)). */
+const EMOJI_JOINER = new RegExp("(?<=\\p{Extended_Pictographic}[\\u{1F3FB}-\\u{1F3FF}]?)\\u200D(?=\\p{Extended_Pictographic})", "gu");
+/** Viramas: a joiner after one changes how the cluster is drawn (Devanagari to Sinhala, Khmer, Myanmar and more). */
+const VIRAMAS = "\\u094D\\u09CD\\u0A4D\\u0ACD\\u0B4D\\u0BCD\\u0C4D\\u0CCD\\u0D3B\\u0D3C\\u0D4D\\u0DCA\\u0E3A\\u0F84\\u1039\\u103A\\u1714\\u1715\\u1734\\u17D2\\u1A60\\u1B44\\u1BAA\\u1BAB\\u1BF2\\u1BF3\\uA806\\uA82C\\uA8C4\\uA953\\uA9C0\\uAAF6\\uABED";
+/** A ZWJ or ZWNJ straight after a virama (K28 (a)). */
+const VIRAMA_JOINER = new RegExp("(?<=[" + VIRAMAS + "])[\\u200C\\u200D]", "gu");
+/** The joining scripts, whose letters a ZWNJ visibly keeps apart (K28 (a)). */
+const JOINING = "\\p{Script=Arabic}\\p{Script=Syriac}\\p{Script=Nko}\\p{Script=Mandaic}\\p{Script=Adlam}\\p{Script=Hanifi_Rohingya}\\p{Script=Manichaean}\\p{Script=Psalter_Pahlavi}\\p{Script=Sogdian}";
+/** A ZWNJ between two letters of a joining script, the first perhaps with its marks (K28 (a)). */
+const JOINING_ZWNJ = new RegExp("(?<=(?=[" + JOINING + "])\\p{L}\\p{M}*)\\u200C(?=(?=[" + JOINING + "])\\p{L})", "gu");
 
 /**
- * Whether a published name carries an invisible character a viewer cannot see but any program can read (ADV on
- * v1.2.6: an address in tag characters after "Pia One", or a payload in variation selectors). Allowed, as real text
- * needs them: a ZWJ or ZWNJ after a visible character (Persian, Sinhala, Malayalam, emoji sequences), one emoji
- * variation selector, and a subdivision flag's tags. Anything else is refused, never stripped, so the rule stays
- * idempotent.
+ * Whether a published name carries an invisible character that does not change what a reader sees (K28, ADV on
+ * v1.2.6 and v1.2.7: an address in tag characters, phone numbers in joiner bits, selector choices or tag digits).
+ * Kept, as they change the text: a ZWNJ between letters of a joining script or after a virama; a ZWJ after a virama or
+ * inside an emoji ZWJ sequence; FE0F after a text-default emoji and FE0E after an emoji-default one; the flags of
+ * England, Scotland and Wales. Even those are capped at `NAME_HIDDEN_MAX` in all. Refused, never stripped, so the
+ * rule stays idempotent. Traditional Mongolian, which needs its free variation selectors, stays refused (K28).
  */
 function carriesHiddenText(published: string): boolean {
-  const rest = published.replace(TAG_FLAG, "\uD83C\uDFF4").replace(EMOJI_SELECTOR, "$1").replace(LONE_JOINER, "");
+  if ((published.match(HIDDEN_ALL) ?? []).length > NAME_HIDDEN_MAX) return true;
+  const rest = published
+    .replace(TAG_FLAG, "\uD83C\uDFF4")
+    .replace(EMOJI_SELECTOR, (whole: string, base: string, selector: string) => ((selector === "\uFE0E") === EMOJI_DEFAULT.test(base) ? base : whole))
+    .replace(EMOJI_JOINER, "")
+    .replace(VIRAMA_JOINER, "")
+    .replace(JOINING_ZWNJ, "");
   return HIDDEN.test(rest);
 }
 /** Six or more digits in any script with anything but letters between them: a phone, an account or a date (ADV on v1.2.5). */
@@ -195,13 +216,27 @@ function cutAtGrapheme(text: string, max: number): string {
  * see is refused before that (v1.2.7), so no invisible character can split a number or hide an address.
  */
 export function publishableName(raw: string): string | null {
+  const verdict = nameVerdict(raw);
+  return verdict.ok ? verdict.name : null;
+}
+
+/** Why a name is not published (K28), so the page can tell a pasted invisible character from a phone number. */
+export type NameRefusal = "EMPTY" | "HIDDEN_CHARACTER" | "CONTACT_DETAIL";
+
+export type NameVerdict = { ok: true; name: string } | { ok: false; reason: NameRefusal };
+
+/** The name rule with its reason: what `publishableName` publishes, or why it publishes nothing. */
+export function nameVerdict(raw: string): NameVerdict {
   const published = cutAtGrapheme(String(raw ?? "").replace(/\s+/g, " ").replace(PUBLISH_STRIP, "").replace(/\s+/g, " ").trim(), NAME_MAX).trim();
-  // Since v1.2.7 no hidden character reaches the checks (a name carrying one is refused first), and the few allowed
-  // invisibles are no letters, so a digit run counts straight across them.
-  const test = published.normalize("NFKC");
+  if (published === "") return { ok: false, reason: "EMPTY" };
+  // Text a viewer cannot see is refused before the checks, so no invisible character can split a number or hide an
+  // address; the few kept are no letters, so a digit run counts straight across them.
+  if (carriesHiddenText(published)) return { ok: false, reason: "HIDDEN_CHARACTER" };
   // A name nobody can see is no name (HUB, v1.2.3): the reader refuses it, so the builder never publishes it.
-  if (visibleText(published) === "" || carriesHiddenText(published) || test.includes("@") || LONG_NUMBER.test(test)) return null;
-  return published;
+  if (visibleText(published) === "") return { ok: false, reason: "EMPTY" };
+  const test = published.normalize("NFKC");
+  if (test.includes("@") || LONG_NUMBER.test(test)) return { ok: false, reason: "CONTACT_DETAIL" };
+  return { ok: true, name: published };
 }
 
 /** The village's own page a hub visitor lands on. Always on the village's origin. */

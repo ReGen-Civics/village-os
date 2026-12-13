@@ -4,7 +4,7 @@
  */
 import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { buildShareDoc, publishableName, readShareDoc, signingBody, withdrawnShareDoc, type CofounderEntry, type ShareInput } from "./share";
+import { NAME_HIDDEN_MAX, buildShareDoc, nameVerdict, publishableName, readShareDoc, signingBody, withdrawnShareDoc, type CofounderEntry, type ShareInput } from "./share";
 import { needFill, tallyOf, toTallyRow } from "./tally";
 import { canonicalJson } from "../canonicalJson";
 import { signDocument, verifyDocument } from "../../server/lib/villageExport";
@@ -306,9 +306,9 @@ describe("the name rule tests a stripped copy and publishes the person's own tex
       }
     }
     expect(broken, `first: ${first}`).toBe(0);
-    // ADV's own case: a joiner before a combining accent.
-    const rene = publishableName("Rene\u200D\u0301 Ruiz")!;
-    expect(publishableName(rene)).toBe(rene);
+    // ADV's own case, a joiner before a combining accent: since K28 a ZWJ after a Latin letter is refused outright.
+    expect(publishableName("Rene\u200D\u0301 Ruiz")).toBeNull();
+    expect(publishableName("Rene\u0301 Ruiz")).toBe("Rene\u0301 Ruiz");
   });
 
   it("keeps the joiners, emoji, flags and variation selectors that real names carry", () => {
@@ -353,7 +353,7 @@ describe("the name rule tests a stripped copy and publishes the person's own tex
   });
 });
 
-describe("a name carries no text a viewer cannot see (ADV on v1.2.6) [SPEC-C142 to C147]", () => {
+describe("a name carries no text a viewer cannot see (ADV on v1.2.6) [SPEC-C142 to C144]", () => {
   const tags = (text: string) => Array.from(text, (c) => String.fromCodePoint(0xe0000 + c.codePointAt(0)!)).join("");
 
   it("refuses ADV's case: an address in tag characters after a visible name", () => {
@@ -414,5 +414,94 @@ describe("a name carries no text a viewer cannot see (ADV on v1.2.6) [SPEC-C142 
       }
     }
     expect(leaked, `first: ${first}`).toBe(0);
+  });
+});
+
+describe("every invisible character a name keeps changes what the reader sees, and they are capped (K28) [SPEC-C148 to C154]", () => {
+  const tags = (text: string) => Array.from(text, (c) => String.fromCodePoint(0xe0000 + c.codePointAt(0)!)).join("");
+  const flag = (code: string) => "\u{1F3F4}" + tags(code) + "\u{E007F}";
+  const hiddenCount = (text: string) => (text.match(/[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/gu) ?? []).length;
+
+  it("closes ADV's three channels on v1.2.7", () => {
+    // Joiner bits after Latin letters.
+    expect(publishableName("P\u200Ci\u200Da\u200C O\u200Dne")).toBeNull();
+    expect(publishableName("Pia\u200C One")).toBeNull();
+    expect(publishableName("P\u200Cia One")).toBeNull();
+    // Selector choices across emoji: FE0F after an emoji-default face, and too many FE0E.
+    expect(publishableName("Pia \u{1F600}\uFE0F")).toBeNull();
+    expect(publishableName("Pia " + "\u{1F600}\uFE0E".repeat(9))).toBeNull();
+    // Shape-valid flags holding digits or another code.
+    expect(publishableName("Pia " + flag("gb123"))).toBeNull();
+    expect(publishableName("Pia " + flag("gbabc"))).toBeNull();
+  });
+
+  it("a ZWNJ only between letters of a joining script or after a virama, a ZWJ only after a virama or inside an emoji sequence", () => {
+    for (const kept of [
+      "\u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645",
+      "\u0915\u094D\u200C\u0937",
+      "\u0DC1\u0DCA\u200D\u0DBB\u0DD3",
+      "\u0D28\u0D4D\u200D",
+      "Ana \u{1F469}\u200D\u{1F469}\u200D\u{1F467}",
+      "Ana \u{1F469}\u{1F3FD}\u200D\u{1F4BB}",
+    ]) expect(publishableName(kept)).toBe(kept);
+    // A ZWJ in Arabic script, and a ZWNJ at a word's edge, change nothing a reader sees.
+    expect(publishableName("\u0628\u200D\u0628")).toBeNull();
+    expect(publishableName("\u0645\u06CC\u200C Ana")).toBeNull();
+  });
+
+  it("FE0F only after a text-default emoji, FE0E only after an emoji-default one", () => {
+    for (const kept of ["Ana \u2764\uFE0F", "Ana #\uFE0F\u20E3", "Ana \u{1F600}\uFE0E", "Ana \u{1F3F3}\uFE0F\u200D\u{1F308}"]) expect(publishableName(kept)).toBe(kept);
+    expect(publishableName("Ana \u2764\uFE0E")).toBeNull();
+    expect(publishableName("Ana \u{1F600}\uFE0F")).toBeNull();
+  });
+
+  it("only the flags of England, Scotland and Wales keep their tags", () => {
+    for (const code of ["gbeng", "gbsct", "gbwls"]) expect(publishableName("Ana " + flag(code))).toBe("Ana " + flag(code));
+    for (const code of ["gbnir", "usca", "gbeng0"]) expect(publishableName("Ana " + flag(code))).toBeNull();
+  });
+
+  it("caps the invisible code points at 8 in all", () => {
+    expect(NAME_HIDDEN_MAX).toBe(8);
+    expect(publishableName("Ana " + "\u{1F600}\uFE0E".repeat(8))).not.toBeNull();
+    expect(publishableName("Ana " + flag("gbsct") + " \u{1F469}\u200D\u{1F469}\u200D\u{1F467}")).not.toBeNull();
+    expect(publishableName("Ana " + flag("gbeng") + flag("gbsct"))).toBeNull();
+  });
+
+  it("no publishable name carries more than 8 invisible code points: 10,000 random names of kept marks", () => {
+    const pieces = [
+      "Ana", " ", "\u0645\u06CC\u200C\u062E", "\u0915\u094D\u200C\u0937", "\u0DC1\u0DCA\u200D\u0DBB", "\u2764\uFE0F",
+      "\u{1F600}\uFE0E", "\u{1F469}\u200D\u{1F467}", flag("gbeng"), flag("gbwls"), "#\uFE0F\u20E3", "\u{1F3F3}\uFE0F\u200D\u{1F308}",
+    ];
+    let seed = 1_212_028;
+    const next = () => (seed = (seed * 48_271) % 2_147_483_647);
+    let over = 0;
+    let published = 0;
+    let first = "";
+    for (let i = 0; i < 10_000; i += 1) {
+      let raw = "";
+      for (let j = 0, n = 1 + (next() % 8); j < n; j += 1) raw += pieces[next() % pieces.length];
+      const once = publishableName(raw);
+      if (once === null) continue;
+      published += 1;
+      if (hiddenCount(once) > NAME_HIDDEN_MAX || publishableName(once) !== once) {
+        over += 1;
+        if (first === "") first = JSON.stringify(raw);
+      }
+    }
+    expect(over, `first: ${first}`).toBe(0);
+    expect(published).toBeGreaterThan(1_000);
+  });
+
+  it("says why a name is refused, so the page can tell a pasted character from a phone number", () => {
+    expect(nameVerdict("Pi\u200Ba")).toEqual({ ok: false, reason: "HIDDEN_CHARACTER" });
+    expect(nameVerdict("Ana 888 555 1234")).toEqual({ ok: false, reason: "CONTACT_DETAIL" });
+    expect(nameVerdict("ana@mail.example")).toEqual({ ok: false, reason: "CONTACT_DETAIL" });
+    expect(nameVerdict("   ")).toEqual({ ok: false, reason: "EMPTY" });
+    expect(nameVerdict("\u2800\u2800")).toEqual({ ok: false, reason: "EMPTY" });
+    expect(nameVerdict("Ana Ruiz")).toEqual({ ok: true, name: "Ana Ruiz" });
+  });
+
+  it("Traditional Mongolian, which needs its free variation selectors, stays refused (K28)", () => {
+    expect(nameVerdict("\u182E\u180B\u1823\u1829")).toEqual({ ok: false, reason: "HIDDEN_CHARACTER" });
   });
 });
