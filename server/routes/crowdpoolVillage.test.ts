@@ -978,7 +978,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect(placed.body).toMatchObject({ error: "VALUE_BELOW_MINIMUM" });
   });
 
-  it("a published name never carries a number or an address in disguise, nor a bidi override (v1.2.5)", async () => {
+  it("a published name never carries a number or an address in disguise, nor a bidi override (v1.2.5, v1.2.7)", async () => {
     const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()]));
     const show = (displayName: string) => call("PUT", `/api/crowdpool/offers/${id}/show-name`, { user: "u-wren", body: { show: true, displayName } });
     for (const [what, name] of [
@@ -986,6 +986,9 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
       ["a zero-width split", "Wren 555\u200B123\u200B4"],
       ["a full-width at sign", "wren\uFF20example.test"],
       ["an override hiding an address", "\u202Etset.elpmaxe@nerw"],
+      // v1.2.7: an address in invisible tag characters behind a visible name, and a variation-selector payload.
+      ["a tag-character address", "Pia One" + Array.from("pia@example.test").map((c) => String.fromCodePoint(0xe0000 + c.codePointAt(0)!)).join("")],
+      ["a variation-selector payload", "Pia One\uFE00\uFE01\uFE02"],
     ] as const) {
       const r = await show(name);
       expect([r.status, r.body.error], what).toEqual([400, "NAME_NOT_PUBLISHABLE"]);
