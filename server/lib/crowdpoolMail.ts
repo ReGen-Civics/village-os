@@ -47,7 +47,10 @@ import { campaignById, interestToTell, markInterestTold, type CampaignRecord } f
 import { offerById, type OfferRecord } from "../repos/crowdpoolOffers";
 import { crowdpoolMakerAccount, partLabel } from "../repos/flowStore";
 import { usersRepo } from "../repos/users";
-import { plainLetterHtml } from "./letterHtml";
+import { escapeHtml } from "./comms/mailer";
+import { emailAccent } from "./emailAccent";
+import { letterParagraphs, type LetterAction } from "./letterHtml";
+import { emailShell } from "./notify";
 import { languageForAddress } from "./mailLanguage";
 
 /** The platform's neutral disclaimer (spec.md section 10, research section 13 neutralised), in each language. A village writes its own. */
@@ -149,6 +152,18 @@ export interface CrowdpoolLetterInput {
   disclaimer: { text: string | null; investorUrl: string | null };
   /** The letter's language, or both in order. Absent, the letter is built in English; `sendCrowdpoolLetter` asks first. */
   lang?: LetterLanguage;
+  /** The village's brand colour for the letter's band (`brandColour`), or the platform's neutral when it has none. */
+  accent?: string | null;
+}
+
+/**
+ * The village's own letter frame, the one every notice email wears (`emailShell`, server/lib/notify.ts; the coordinator's
+ * walk, W6): the village's name on a band in its colour, then a card with the letter's paragraphs, every address a
+ * link and the main action a button. The plain-text part is the letter as written; only the HTML wears the frame.
+ */
+function framedLetter(i: CrowdpoolLetterInput, text: string, action: LetterAction | null): string {
+  const accent = emailAccent(i.accent);
+  return emailShell(escapeHtml(i.villageName), letterParagraphs(text, { action, accent }), accent);
 }
 
 /** The person's first name for a greeting, or null when there is none worth using (an address, a long string). */
@@ -465,7 +480,7 @@ export function crowdpoolLetter(i: CrowdpoolLetterInput): OutgoingEmail {
     origin: `crowdpool.${d.event}`,
     to: { email: i.to.email, ...(i.to.name ? { name: i.to.name } : {}), ...(i.to.userId ? { userId: i.to.userId } : {}) },
     subject: w.subject,
-    html: plainLetterHtml(text, { action: /^https?:\/\//.test(i.link) ? { href: i.link, label: w.action } : null }),
+    html: framedLetter(i, text, /^https?:\/\//.test(i.link) ? { href: i.link, label: w.action } : null),
     text,
   };
 }
@@ -486,7 +501,7 @@ function bothLanguagesLetter(i: CrowdpoolLetterInput, key: string, order: [MailL
     origin: `crowdpool.${i.details.event}`,
     to: { email: i.to.email, ...(i.to.name ? { name: i.to.name } : {}), ...(i.to.userId ? { userId: i.to.userId } : {}) },
     subject: `${a.w.subject} / ${b.w.subject}`,
-    html: plainLetterHtml(text, { action: /^https?:\/\//.test(i.link) ? { href: i.link, label: `${a.w.action} / ${b.w.action}` } : null }),
+    html: framedLetter(i, text, /^https?:\/\//.test(i.link) ? { href: i.link, label: `${a.w.action} / ${b.w.action}` } : null),
     text,
   };
 }
@@ -496,6 +511,8 @@ export interface CrowdpoolMailDeps {
   postEmail(email: OutgoingEmail): Promise<PostResult>;
   /** The recipient's language (`crowdpoolLanguageOf` in the server). Absent, a letter with no `lang` is English. */
   languageOf?(to: { email: string; userId?: string | null }): Promise<LetterLanguage>;
+  /** The village's brand colour for every letter's band (`brandColour(getBrand().theme)` in the server). Absent: the neutral. */
+  accent?(): string | null | undefined;
 }
 
 /**
@@ -507,7 +524,7 @@ export async function sendCrowdpoolLetter(deps: CrowdpoolMailDeps, input: Crowdp
   if (!address) return { status: "skipped", messageId: null, reason: "no_address" };
   const to = { ...input.to, email: address };
   const lang = input.lang ?? (deps.languageOf ? await deps.languageOf(to).catch(() => "en" as const) : "en");
-  return deps.postEmail(crowdpoolLetter({ ...input, to, lang }));
+  return deps.postEmail(crowdpoolLetter({ ...input, to, lang, accent: input.accent ?? deps.accent?.() ?? null }));
 }
 
 // ── Listening to the campaign's acts (ENGINE's `onCrowdpoolEvent`) ─────────
@@ -567,7 +584,7 @@ export function crowdpoolLetterListener(deps: LetterListenerDeps & { inBackgroun
  */
 export function crowdpoolLetterHandler(deps: LetterListenerDeps): (e: CrowdpoolActEvent) => Promise<void> {
   // Each letter in its recipient's language: the server's reader when it passes one, else the platform's own from the pool.
-  const mail: CrowdpoolMailDeps = { postEmail: (e) => deps.postEmail(e), languageOf: deps.languageOf ?? ((to) => crowdpoolLanguageOf(deps.pool, to)) };
+  const mail: CrowdpoolMailDeps = { postEmail: (e) => deps.postEmail(e), languageOf: deps.languageOf ?? ((to) => crowdpoolLanguageOf(deps.pool, to)), accent: deps.accent };
   const base = (c: CampaignRecord) => ({ villageName: deps.villageName(), campaignTitle: c.title, timeZone: deps.timeZone(), disclaimer: { text: c.disclaimer, investorUrl: c.investorUrl } });
   const root = () => deps.origin().replace(/\/+$/, "");
   const offerLink = (id: string) => `${root()}/crowdpool/offer/${encodeURIComponent(id)}`;
