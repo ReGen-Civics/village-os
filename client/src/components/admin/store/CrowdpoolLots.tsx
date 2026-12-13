@@ -117,13 +117,14 @@ export function LotsPart(props: PartProps) {
           ) : (
             s.categories.map((c) => {
               const lots = fig.lots.filter((l) => l.lot.categoryId === c.id && !l.draft);
-              // One named value in both plural branches: each branch then says it (the edit-words shape rule).
+              // The plural is the count phrase alone; the sentence says each value once, by name (the edit-words shape rule).
               const minimum = w.money(c.minimumMinor);
+              const lotCount = t({ message: plural(lots.length, { one: "# lot", other: "# lots" }), context: "the Store, Crowdpool: a count of lots" });
               return (
                 <div key={c.id} className={`${CARD} space-y-3`} data-crowdpool-category={c.id}>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h4 className="font-semibold text-foreground">{c.label}</h4>
-                    <span className={HINT}>{t({ message: plural(lots.length, { one: `Minimum ${minimum} · # lot`, other: `Minimum ${minimum} · # lots` }), context: "the Store, Crowdpool: a lot category's line" })}</span>
+                    <span className={HINT}>{t({ message: `Minimum ${minimum} · ${lotCount}`, context: "the Store, Crowdpool: a lot category's line" })}</span>
                   </div>
                   <ul className="space-y-2">
                     {lots.map((l) => (
