@@ -1,5 +1,5 @@
 /**
- * Lots from the masterplan (R23): the pinned CSV and the one validator both doors use. Controls SPEC-C39, C40.
+ * Lots from the masterplan (R23): the pinned CSV and the one validator both doors use. Controls SPEC-C39, C40, C86.
  */
 import { describe, expect, it } from "vitest";
 import { amountToMinor, parseLotCsv, slugOf, splitCsv, validateLotRows } from "./lots";
@@ -68,5 +68,27 @@ describe("the pieces", () => {
   it("splits quoted fields and doubled quotes", () => {
     expect(splitCsv('a,"b ""c"", d"\nx,y')).toEqual([["a", 'b "c", d'], ["x", "y"]]);
     expect(slugOf("Océano Vista 3")).toBe("oceano-vista-3");
+  });
+});
+
+describe("a row with more or fewer fields than the header is refused (ROOM, v1.2.2) [SPEC-C86]", () => {
+  const head = "lot,category,category_minimum";
+
+  it("an unquoted thousands comma never becomes a smaller minimum", () => {
+    const r = parseLotCsv(`${head}\nA1,Homes,200,000\nA2,Homes,"200000"`, "EUR");
+    expect(r).toEqual({ categories: [], lots: [], problems: [{ line: 2, code: "BAD_ROW" }] });
+    // The coordinator's reproduction at 2c3bbad8: this imported a minimum of 200.00 with no problem.
+    expect(parseLotCsv("lot,category,category_minimum\nE1,Category E,200,000\n", "EUR").problems).toEqual([{ line: 2, code: "BAD_ROW" }]);
+  });
+
+  it("a short row is refused too, and every ragged line is named", () => {
+    const r = parseLotCsv(`${head}\nA1,Homes\nA2,Homes,1000\nA3,Homes,1000,extra`, "EUR");
+    expect(r.problems).toEqual([{ line: 2, code: "BAD_ROW" }, { line: 4, code: "BAD_ROW" }]);
+    expect(r.lots).toEqual([]);
+  });
+
+  it("a quoted amount with its comma is one field, never a ragged row", () => {
+    const r = parseLotCsv(`${head}\nA1,Homes,"200,000"`, "EUR");
+    expect(r.problems.some((p) => p.code === "BAD_ROW")).toBe(false);
   });
 });
