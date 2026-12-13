@@ -901,25 +901,40 @@ claim lane above and the closing distribution need no second token to add up.
 receipt (`<channel>:<receipt>`, UNIQUE), the person confirms that exact record by its
 fingerprint (voice-from-money E1), and a holder of the sign-off power who is neither the
 person nor, while another holder exists, the recorder signs it off (E2). Then it issues
-under the one posting key fixed when it was recorded. **The ledger checks this again
-itself** (`moneyInRefusal` in `server/lib/ledger.ts`): a posting carrying a money-in
+under the one posting key fixed when it was recorded. The recorder may sign only when no
+other holder can, and then the record waits a seven-day member notice that a village vote
+can stop (`in_notice`, investor path R2; coordinator ruling K6). **The ledger checks this
+again itself** (`moneyInRefusal` in `server/lib/ledger.ts`): a posting carrying a money-in
 source must be keyed in the `money-in:` namespace, anything keyed there must carry one,
-and the record it names must be `signed_off`, pay its own person exactly its own units in
-its own token under its own door's source, out of a faucet. A money-in source is never a
-pair leg. Cash given toward a crowdpool campaign waits `held` while
-`crowdpool.cash_tokens_on` is off (R5), whichever kind it was recorded under, and issues
-the units it was recorded with, dated on the record to the day it arrived (R24), when the
-switch goes on. No Voice issues from money in yet: II.18 says only a member who has
-signed earns Voice, and the signing gate is not built.
+and the record it names must be `signed_off`, pay its own person exactly the units its
+issue wrote in its own token under its own door's source, out of a faucet, with no hold
+standing at that moment. A money-in source is never a pair leg.
+
+**Nothing is lost to rounding (the carry).** A record keeps its exact units in millionths;
+its issue posts those plus the person's carry in that token, floored to whole units, and
+the remainder carries to their next record (`money_in_carry`). So 84 monthly instalments of
+2,380.95 issue 199,999 units, the floor of the total, and an instalment worth less than a
+unit is accepted and carried. A reversal takes its share of the carry back too.
+
+**Cash for a campaign waits on the legal switch (R35).** While `crowdpool.cash_tokens_on` is
+off, cash given toward a crowdpool campaign waits `held`, whichever kind it was recorded
+under, read when it would issue and again by the ledger; when the switch goes on it issues
+once, dated on the record to the day it arrived (R24; the ledger row's own time is the
+moment of issue, K8). A record that has not issued can always end (declined, disowned,
+reversed), so bounced cash never mints. Earmarks and receipts are stored in one spelling
+each. No Voice issues from money in yet: II.18 says only a member who has signed earns
+Voice, and the signing gate is not built.
 
 **Units a lease backs are locked (R19).** `lockUnits` holds N units of a member's token in
-place under a reference (`lease:<id>`), and the unit-lock law in `postTransfer` and
-`postTransferPair` refuses any debit of a non-faucet account that would leave it holding
-less than its standing locks: a claim to the bridge, a redemption hold, a send, an exit
-sweep. The units stay the member's, in every balance and every right. A posting carrying
-a debt proof (a clawback, a payment reversal) passes, because an undone payment is the
-truth. The exit sweep leaves locked units out of the split and counts them as kept.
-`releaseUnits` ends a lock; the row stays as the record.
+place under a reference (`lease:<id>`, stored in one spelling), naming the money-in records
+that back it, and the unit-lock law in `postTransfer` and `postTransferPair` refuses any
+debit of a non-faucet account that would leave it holding less than its standing locks: a
+claim to the bridge, a redemption hold, a send, an exit sweep, a payment reversal. The
+units stay the member's, in every balance and every right. The one debit that may cut into
+a lock is the reversal of a record that lock names (the money never arrived): it releases
+that lock in the same transaction, and money in tells the lease's owner so the lease is
+marked short (`setLeaseShortListener`). The exit sweep leaves locked units out of the split
+and counts them as kept. `releaseUnits` ends a lock; the row stays as the record.
 
 ### Caps on what a ballot counts, by source, and resting Voice (0407)
 
