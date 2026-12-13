@@ -310,6 +310,40 @@ export function unverifiedHolders(offer: Pick<Offer, "holders">): string[] {
   return (offer.holders ?? []).filter((h) => !holderVerified(h)).map((h) => (typeof h?.ref === "string" ? h.ref : ""));
 }
 
+/**
+ * A domain in its ASCII form, so its punycode and Unicode spellings are one. It uses the WHATWG URL parser, which every
+ * runtime this ships to has (Node and the browser alike), in place of node:url's domainToASCII; anything that is not a
+ * plain domain, or that the parser refuses, is kept as typed.
+ */
+function domainAscii(domain: string): string {
+  if (domain === "" || /[\s/?#\\:@%]/.test(domain)) return domain;
+  try {
+    return new URL(`http://${domain}/`).hostname || domain;
+  } catch {
+    return domain;
+  }
+}
+
+/**
+ * K26: the person an address names, for K6's "is this offer the steward's own" alone, the one key every door uses
+ * (ENGINE's routes and FLOW's delivery keys alike; ADV on v1.2.8 found FLOW folding its own). NFKC first, so a
+ * full-width at sign or plus is the same sign; then trimmed and lowercased; everything from the first + comes off the
+ * local part (steward+cp@ and steward+a+b@ are steward@); the domain loses a trailing dot and is read in its ASCII
+ * form. Not covered, by the ruling: Gmail dots, -tags, quoted local parts and look-alike letters. Null for no address.
+ * Never used to send mail or to key a store: only to compare.
+ */
+export function personKeyOf(address: string | null | undefined): string | null {
+  if (typeof address !== "string") return null;
+  const a = address.normalize("NFKC").trim().toLowerCase();
+  if (a === "") return null;
+  const at = a.lastIndexOf("@");
+  if (at <= 0) return a;
+  const local = a.slice(0, at);
+  const plus = local.indexOf("+");
+  const domain = a.slice(at + 1).replace(/\.+$/, "");
+  return `${plus > 0 ? local.slice(0, plus) : local}@${domainAscii(domain)}`;
+}
+
 export type PlaceVerdict = { ok: true } | { ok: false; code: "PLACE_WRONG_MODE" | "UNKNOWN_LOT" | "VALUE_BELOW_MINIMUM" | "HOLDER_UNVERIFIED" };
 
 /**
