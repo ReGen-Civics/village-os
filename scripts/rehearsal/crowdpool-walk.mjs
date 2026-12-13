@@ -520,7 +520,17 @@ async function journeyC(ctx) {
       const banded = ctx.v.pack?.banded ?? [];
       const missing = banded.filter((b) => !ids.has(b.roleId)).map((b) => b.name);
       expect(r.status === 200 && lib.length && !missing.length, "the role library is missing banded roles", { status: r.status, size: lib.length, missing: missing.slice(0, 5) });
-      return { evidence: { roles: lib.length } };
+      return { evidence: { roles: lib.length, bandsShown: lib.filter((x) => x.band).length, bandsHidden: lib.filter((x) => x.bandHidden).length } };
+    });
+
+    // R3: a co-founder picks from the roles the village marked. The stand-up leaves one listed role unmarked.
+    const spare = ctx.v.pack?.unmarked ?? null;
+    await j.step("an offer naming a role outside the crowdpool's library is refused (R3)", { expected: "UNKNOWN_ROLE (or another refusal) when the role is listed but not marked for the crowdpool", route: "POST /api/crowdpool/village/:slug/offers", lane: "ENGINE", file: "server/routes/crowdpoolVillage.ts roleCardsFrom (reads listed cards, not the library mark)", severity: "medium", independent: true }, async () => {
+      expect(spare && cheapest, "the stand-up left no unmarked role to test with (village.json pack.unmarked)", spare);
+      const r = await makeOffer(ctx, who, offerBody({ place: lotPlace(cheapest.id), parts: [rolePart("r1", spare.roleId, 100, maxYears)] }), { submit: false });
+      const codes = codesOf(r.create);
+      expect(r.create.status >= 400, "an offer naming an unmarked role was taken", { status: r.create.status, role: spare.name, id: r.id });
+      return { evidence: { status: r.create.status, codes, role: spare.name } };
     });
 
     await j.step("the builder shows the role's value and the method (REC-06)", { expected: "the role's value with how it is worked out", surface: "page /crowdpool/offer role block", shot: true, independent: true }, async (page) => {
@@ -1246,8 +1256,9 @@ async function journeyBAfter(ctx) {
       return { evidence: rows };
     });
 
-    await j.step("the lease lock: units backing the lot cannot be sent, while Voice and the balance stay (R19)", { expected: "a send that cuts into the locked units refused; the balance unchanged", route: "ledger unit_locks", file: "FLOW's server/lib/crowdpoolLots.ts records the lease; ECON's server/repos/unitLocks.ts locks it", independent: true }, async () => {
-      const all = await q(ctx, "SELECT * FROM unit_locks WHERE account = ?", [memberAccount(who.id)]).catch((e) => [{ error: e.message }]);
+    // Only the lock's presence: a send refused against it is ECON's own test (server/repos/unitLocks.ts), not this walk's.
+    await j.step("the lease lock: the units backing the lot are locked on the person's account (R19)", { expected: "a live unit_locks row on the person's account", route: "ledger unit_locks", file: "FLOW's server/lib/crowdpoolLots.ts records the lease; ECON's server/repos/unitLocks.ts locks it", independent: true }, async () => {
+      const all = await q(ctx, "SELECT * FROM unit_locks WHERE account_id = ?", [memberAccount(who.id)]).catch((e) => [{ error: e.message }]);
       const locks = all.filter((l) => l.error || !(l.released_at ?? l.releasedAt));
       expect(locks.length && !locks[0].error, "no lease lock on the person's units", locks);
       return { evidence: locks.slice(0, 2) };
