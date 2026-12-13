@@ -1814,7 +1814,9 @@ async function postTransferPairOnce(
       // different orders minted the same key — unreachable under a single
       // transaction, so it is a key-shape bug, and the honest response is to
       // refuse rather than guess which half is real.
-      const found = await keysCollatingWith(pool, legs[0].idempotencyKey, legs[1].idempotencyKey);
+      // On this connection, never a second one from the pool: every connection held while each waits for another
+      // froze the pool for good (twenty identical pairs on a pool of eight; server/ledgerPairPoolFreeze.test.ts).
+      const found = await keysCollatingWith(conn, legs[0].idempotencyKey, legs[1].idempotencyKey);
       // BYTE-EXACT, for the reason the single-leg poster spells out: the
       // index folds case and pads spaces, so a row it returned here may be a
       // DIFFERENT key that merely collates equal, and counting it as one of
