@@ -231,6 +231,17 @@ export interface CarryState {
 
 export const EMPTY_CARRY: CarryState = Object.freeze({ paidMinor: 0, issuedUnits: 0 });
 
+/**
+ * The key a carry row is stored under: the rate in billionths of a token per unit, the very integer
+ * `tokensWithCarry` computes with, so a stored carry and the posting can never disagree about the rate. A carry
+ * belongs to one rate; a new rate is a new row (plan.md section 4, `crowdpool_token_carry`). Null while the rate
+ * is blank, when nothing issues.
+ */
+export function carryRateKey(tokensPerUnit: number | null): number | null {
+  const n = rateNumerator(tokensPerUnit);
+  return n === null ? null : Number(n);
+}
+
 export interface CarryResult {
   /** Token minor units to post now, at `tokenDecimals`. */
   units: number;

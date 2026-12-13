@@ -199,10 +199,10 @@ export function offersOpen(settings: { approvals: unknown; closesOn: string | nu
 }
 
 /**
- * An offer's place in line after its maker edits it (X13, the coordinator's default): an edit within the same
- * category, or to one with a lower or equal minimum, keeps the place it had; a move to a category with a HIGHER
- * minimum takes a new place, from the moment the offer first meets that category's minimum (`nowIso` when it
- * meets it with this edit, null until it does).
+ * An offer's place in line after its maker edits it (X13, confirmed by Rye in R42: "New place in line"): an edit
+ * within the same category, or to one with a lower or equal minimum, keeps the place it had; a move to a category
+ * with a HIGHER minimum takes a new place, from the moment the offer first meets that category's minimum
+ * (`nowIso` when it meets it with this edit, null until it does).
  */
 export function commitAfterEdit(
   before: { categoryId: string | null; committedAt: string | null },

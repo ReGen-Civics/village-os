@@ -2,7 +2,7 @@
  * Tokens on delivery, by route. Controls in tasks.md (SPEC-C21, C22).
  */
 import { describe, expect, it } from "vitest";
-import { EQUITY_LEDGER_TOKENS, CROWDPOOL_CASH_SOURCE, CROWDPOOL_ROLE_SOURCE, cashVoiceFor, CROWDPOOL_GOODS_SOURCE, DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, INVESTMENT_SOURCE, availableHeldUnits, deliveryKey, EMPTY_CARRY, tokensWithCarry, displayedEquityUnits, engineMayPost, freeUnits, leaseLockRef, leaseUnitsForLot, lockAllows, lockedUnits, routeFor, tokenUnitsFor } from "./tokens";
+import { EQUITY_LEDGER_TOKENS, CROWDPOOL_CASH_SOURCE, CROWDPOOL_ROLE_SOURCE, cashVoiceFor, CROWDPOOL_GOODS_SOURCE, DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, INVESTMENT_SOURCE, availableHeldUnits, deliveryKey, EMPTY_CARRY, carryRateKey, tokensWithCarry, displayedEquityUnits, engineMayPost, freeUnits, leaseLockRef, leaseUnitsForLot, lockAllows, lockedUnits, routeFor, tokenUnitsFor } from "./tokens";
 import { INVESTMENT_EQUITY_SOURCE } from "../voiceFromMoney";
 import { EARNED_EQUITY } from "../../server/lib/economy";
 import { voiceSourceKind } from "../voiceFromMoney";
@@ -245,5 +245,19 @@ describe("cash earns Voice at the village's percent, goods none (R36) [SPEC-C49]
   it("the route carries the percent for cash and 0 for goods", () => {
     expect(routeFor("cash", { ...ctx, cashVoicePct: 15 })).toMatchObject({ voicePct: 15 });
     expect(routeFor("equipment", { ...ctx, cashVoicePct: 15 })).toMatchObject({ voicePct: 0 });
+  });
+});
+
+describe("a carry belongs to one rate (ADV finding 1) [SPEC-C83]", () => {
+  it("keys the carry row by the rate's billionths, the integer the posting computes with", () => {
+    expect(carryRateKey(3)).toBe(3_000_000_000);
+    expect(carryRateKey(1)).toBe(1_000_000_000);
+    expect(carryRateKey(0.333)).toBe(333_000_000);
+    expect(carryRateKey(1 / 3)).toBe(333_333_333);
+    expect(carryRateKey(1 / 3)).not.toBe(carryRateKey(0.333));
+  });
+
+  it("has no key while the rate is blank or nonsense", () => {
+    for (const r of [null, 0, -1, Number.NaN, Number.POSITIVE_INFINITY]) expect(carryRateKey(r)).toBeNull();
   });
 });
