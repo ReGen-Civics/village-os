@@ -288,6 +288,7 @@ import { freezeLaunchSelection, powerInPlainWords, readLaunchSelection } from ".
 import { register as registerRoleGuideRoutes } from "./routes/roleGuide";
 import { register as registerMapOrgRoutes } from "./routes/mapOrg";
 import { register as registerMapMasterplanRoutes } from "./routes/mapMasterplan";
+import { registerCrowdpoolHolderConfirm, registerCrowdpoolVillage } from "./routes/crowdpoolVillage"; // crowdpool lane ENGINE: the village's own campaign
 import { register as registerAgentMapRoutes } from "./routes/agentMap";
 import { register as registerAgentMcpRoutes } from "./routes/agentMcp";
 import { register as registerAgentConfirmationRoutes } from "./routes/agentConfirmations";
@@ -13091,6 +13092,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
   // the module ships off. The proxy itself lives in server/lib/crowdpool.ts;
   // these handlers only pick the ref out of config and serve what the cache
   // answers. Nothing here writes anything anywhere.
+  registerCrowdpoolHolderConfirm(app, { getPool, overLimit, clientIp, lifecycle: () => effectiveLifecycle("crowdpool"), now: () => new Date() }); // K16: a holder's link works signed out, so it mounts BEFORE the gate below and reads the lifecycle itself (server/routes/crowdpoolVillage.ts)
   app.use("/api/crowdpool", requireModule("crowdpool"));
   app.use("/api/admin/crowdpool", requireModule("crowdpool")); // R102
 
@@ -13156,6 +13158,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
       campaigns: crowdpoolStatus(),
     });
   });
+  registerCrowdpoolVillage(app, { getPool, authedUser, guardCapability, overLimit, clientIp, liveHoldersOf, userById: (id) => members.byId(id), verifiedAddress: (req) => entrance.verifiedAddress(req), timezone: () => getSeasonConfig().timezone, instanceId: () => instanceIdentity().instanceId, villageName: () => mergedConfig().project.name, origin: () => notifyDeps.origin() }); // the village's own campaign, behind the two mounts above (server/routes/crowdpoolVillage.ts)
   // ── End crowdpool zone ─────────────────────────────────────────────────────
 
   app.use("/api/network", requireModule("network"));

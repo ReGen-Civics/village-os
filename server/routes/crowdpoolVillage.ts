@@ -1,0 +1,951 @@
+/**
+ * THE VILLAGE'S OWN CROWDPOOL: THE CO-FOUNDER'S ROUTES (crowdpool lane ENGINE, tasks ENGINE-3 to
+ * ENGINE-6b). The steward's routes are server/routes/crowdpoolAdmin.ts; the share document is
+ * lane FLOW's server/routes/crowdpoolShare.ts.
+ *
+ *   GET  /api/crowdpool/village/:slug                 the campaign as the public may read it
+ *   GET  /api/crowdpool/village/:slug/agreement       the co-founder agreement in force
+ *   GET  /api/crowdpool/village/:slug/mine            the reader's own offers here
+ *   POST /api/crowdpool/village/:slug/interest        tell me when offers open (REC-03)
+ *   POST /api/crowdpool/village/:slug/offers          start an offer, as a draft
+ *   GET  /api/crowdpool/offers/:id                    my offer, with its checks and log
+ *   PUT  /api/crowdpool/offers/:id                    change it in place, until shortlisted
+ *   POST /api/crowdpool/offers/:id/submit             send it: `checkOffer` must pass
+ *   POST /api/crowdpool/offers/:id/withdraw           until I confirm (REC-26)
+ *   POST /api/crowdpool/offers/:id/add-ons            a part after acceptance (REC-18)
+ *   POST /api/crowdpool/offers/:id/confirm            accept the co-founder agreement (Q20)
+ *   PUT  /api/crowdpool/offers/:id/show-name          my tick to be named (R15)
+ *   GET  /api/crowdpool/status/:token                 my offer by its private link (REC-25)
+ *
+ * ── WHO ──────────────────────────────────────────────────────────────────
+ * One exception first: POST `/api/crowdpool/holders/confirm` (K16) is mounted BEFORE that gate by
+ * `registerCrowdpoolHolderConfirm`, because a named holder may have no account; it reads the lifecycle
+ * itself (off and preview 404) and the token is its only credential.
+ * Every other path is under `/api/crowdpool`, so `requireModule("crowdpool")` covers it: 404 while the
+ * module is off. A READ also passes the village's visitor gate (server/lib/entrance.ts): no path
+ * here is in `OPEN_APIS`, so while `entrance.required` is on a stranger is refused 401 before a
+ * handler runs (R29 item 6, X1: the gate stays; strangers read the ask on the hub). A WRITE asks
+ * who is writing itself: a signed-in member, or a Portal visitor by the address they PROVED with a
+ * code (`verifiedAddress`, the entrance's own reader). Anybody else is refused 401. An offer
+ * belongs to the account or the proved address that made it, and to nobody else.
+ *
+ * ── THE RULES ARE THE CONTRACT'S ─────────────────────────────────────────
+ * Every rule is the contract's own function, run on what is STORED: `checkOffer` on the offer read
+ * back from the database, `canMove` for every move, `canEditCore` for an edit, `lapseDue` before a
+ * confirmation. So the refusal codes a person sees here are `checkOffer`'s codes for the same
+ * body, and the member page, which runs the same function before Send, cannot disagree with the
+ * server (REC-22).
+ *
+ * WHAT A BODY MAY CARRY. A role's band and minimum commitment are COPIED OFF THE ROLE CARD here,
+ * never taken from the request, so nobody raises their own offer by sending a bigger band. Agreed
+ * values, delivered figures, an add-on's answer and an assigned lot are a steward's or the
+ * server's; a body that carries them has them dropped. A holder named `self` is the maker; no
+ * body can name another member's account.
+ *
+ * ── PRIVATE ──────────────────────────────────────────────────────────────
+ * The public read is `buildShareDoc`'s output (shared/crowdpool/share.ts), the same projection the
+ * hub receives: floored totals, counts, confirmed names only by their own tick, no cash need, no
+ * per-offer figure, no address. The maker's own reads carry their own offer and nothing of anybody
+ * else's. Answers are CODES (`CrowdpoolRouteCode` below, and the contract's `RefusalCode`); the
+ * client words them.
+ */
+import crypto from "node:crypto";
+import type { Express, Request, Response } from "express";
+import type { Pool } from "mysql2/promise";
+import {
+  buildShareDoc,
+  canEditCore,
+  availableHeldUnits,
+  canMove,
+  EQUITY_LEDGER_TOKENS,
+  checkOffer,
+  GOODS_MODES,
+  inTier,
+  lapseDue,
+  liveLots,
+  needFill,
+  needsAcknowledgement,
+  offersOpen,
+  partCounts,
+  PART_KINDS,
+  nameVerdict,
+  PREFERRED_LOTS_MAX,
+  SEAT_KINDS,
+  tallyOf,
+  toTallyRow,
+  type CampaignNeed,
+  type CampaignSettings,
+  type HeldTokens,
+  type OfferHolder,
+  type OfferPart,
+  type OfferPlace,
+  type RolePart,
+  type ShareDocShared,
+} from "../../shared/crowdpool";
+import { emailKeyOf } from "../../shared/comms/address";
+import { ipBucket } from "../../shared/openProposals";
+import { PLATFORM_ACKNOWLEDGEMENT, PLATFORM_DISCLAIMER, type CrowdpoolRouteCode } from "../../shared/crowdpoolRoutes";
+import type { Capability } from "../../shared/capabilities";
+import type { ModuleLifecycle } from "../../shared/modules";
+import { todayIn } from "../../shared/canvasSeason";
+import { listOrgRoles } from "../lib/orgChart";
+import { balanceOf, memberAccount, tokenDef } from "../lib/ledger";
+import { sectionsForMany } from "../lib/roleCardSections";
+import { register as registerAdmin } from "./crowdpoolAdmin";
+import { emitCrowdpoolEvent } from "./crowdpoolEvents";
+import { ackWordsOf } from "./crowdpoolAck";
+import type { PayCeiling } from "../../shared/roleCardSections";
+import {
+  acknowledgementOf,
+  ackVersionOf,
+  addInterest,
+  campaignById,
+  campaignBySlug,
+  currentAgreement,
+  listCampaigns,
+  needsOf,
+  recordAcknowledgement,
+  updatesOf,
+  type CampaignRecord,
+} from "../repos/crowdpool";
+import {
+  addOnPart,
+  appendOfferEvent,
+  confirmHolderByToken,
+  deliveriesOfOffer,
+  holdersToAsk,
+  holdingLeasesOfOffer,
+  insertOffer,
+  leasesOfUser,
+  linkPartApplication,
+  moveOffer,
+  offerById,
+  offerByStatusToken,
+  offerEvents,
+  offersByMaker,
+  offersOfCampaign,
+  replaceOfferBody,
+  setHeld,
+  setHolderConfirmToken,
+  setShowName,
+  setStatusTokenHash,
+  statusTokenHash,
+  type OfferBody,
+  type OfferRecord,
+  type StoredHolder,
+} from "../repos/crowdpoolOffers";
+
+export { CROWDPOOL_ROUTE_CODES, PLATFORM_ACKNOWLEDGEMENT, PLATFORM_DISCLAIMER, type CrowdpoolRouteCode } from "../../shared/crowdpoolRoutes";
+
+/** The most status-link reads one client makes in an hour: enough to check an offer, far too few to guess one. */
+export const STATUS_READS_PER_HOUR = 30;
+
+/** The most live offers one maker keeps in one campaign (a household wanting more places makes more offers, spec S15). */
+export const LIVE_OFFERS_MAX = 5;
+const PARTS_MAX = 30;
+const HOLDERS_MAX = 12;
+const INSTALMENTS_MAX = 120;
+const SELF = "self";
+
+export interface RoleCardTerms {
+  band: PayCeiling | null;
+  commitmentMin: number | null;
+}
+
+/**
+ * What lane ROLES' tagging calls hand back (server/lib/crowdpoolRoles.ts `TaggedAnswer`): the tagged seat
+ * application or open role proposal, `existing` when a second call found the first; or the door's own
+ * refusal, passed through unchanged (`members_only` sends a person below the member rung to an open role
+ * proposal instead).
+ */
+export type TaggedAnswer =
+  | { ok: true; kind: "application" | "open-proposal"; id: string; status: string; existing: boolean }
+  | { ok: false; status: number; body: Record<string, unknown> };
+
+export interface CrowdpoolVillageDeps {
+  getPool(): Pool;
+  authedUser(req: Request): Promise<any | null>;
+  /** The address this device PROVED with a code, as its key, or null (server/routes/entrance.ts). */
+  verifiedAddress(req: Request): Promise<string | null>;
+  overLimit(bucket: string, max: number, windowMs: number): Promise<boolean>;
+  /** The caller's address, for limits keyed by client and never by what the caller sends. */
+  clientIp(req: Request): string;
+  /** Today in the village's own zone, YYYY-MM-DD. */
+  today(): string;
+  /** The village's IANA zone, which every date on the member pages is read in. */
+  timezone(): string;
+  now(): Date;
+  instanceId(): string;
+  villageName(): string;
+  /** The village's public origin, for the share projection's join link. */
+  origin(): string;
+  /** The listed role cards these ids name, with the band and least commitment an offer copies (R3, R8). */
+  roleCards(roleIds: readonly string[]): Promise<Map<string, RoleCardTerms>>;
+  /** Lane ROLES' library read (`crowdpoolRoleLibrary`), served as it comes. Absent until wired: 503. */
+  roleLibrary?(campaign: CampaignRecord): Promise<unknown[]>;
+  /** A member's role becomes a seat application tagged crowdpooling (ROLES' `createTaggedApplication`). */
+  tagRole?(input: { campaign: CampaignRecord; offer: OfferRecord; part: RolePart; candidate: any; confirmedOn: string }): Promise<TaggedAnswer>;
+  /** A person with no account, or below the member rung, gets an open role proposal (ROLES' `createTaggedOpenProposal`). */
+  tagOpenProposal?(input: { campaign: CampaignRecord; offer: OfferRecord; part: RolePart; holder: { name: string; email: string; addressProved: true }; confirmedOn: string }): Promise<TaggedAnswer>;
+  /** A member's account, for the candidate row ROLES' door reads. */
+  userById?(id: string): Promise<any | null>;
+  /** The village equity a member holds in the ledger, at its own scale (R25). Absent: nothing held is counted. */
+  equityHeld?(userId: string): Promise<{ balanceMinor: number; decimals: number } | null>;
+  /** Lane FLOW's `endLotLease` (server/lib/crowdpoolLots.ts), injected at composition: ends a lease and frees its units once. */
+  endLotLease?(leaseId: string, endedBy: string): Promise<{ ok: boolean }>;
+}
+
+// ── Who is asking ───────────────────────────────────────────────────────────
+
+export interface Maker {
+  userId: string | null;
+  emailKey: string | null;
+}
+
+/** A member, or a Portal visitor by the address they proved. Null for everybody else. */
+export async function makerOf(deps: Pick<CrowdpoolVillageDeps, "authedUser" | "verifiedAddress">, req: Request): Promise<Maker | null> {
+  const user = await deps.authedUser(req);
+  if (user && user.id) return { userId: String(user.id), emailKey: typeof user.email === "string" && user.email ? emailKeyOf(user.email) : null };
+  const key = await deps.verifiedAddress(req);
+  return key ? { userId: null, emailKey: key } : null;
+}
+
+/** Whether this offer was made by this maker: by the same account, or the same proved address. */
+export function owns(maker: Maker, rec: Pick<OfferRecord, "userId" | "emailKey">): boolean {
+  if (maker.userId && rec.userId && maker.userId === rec.userId) return true;
+  if (maker.emailKey && rec.emailKey && maker.emailKey === rec.emailKey) return true;
+  return false;
+}
+
+// ── Reading an untrusted body into an offer ─────────────────────────────────
+
+const ID = /^[A-Za-z0-9_-]{1,40}$/;
+const REF = /^[A-Za-z0-9_-]{1,64}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** One line of words, trimmed and cut to `max`; null when blank; `false` when it is not words at all. */
+const text = (v: unknown, max: number): string | null | false => {
+  if (v === null || v === undefined) return null;
+  if (typeof v !== "string") return false;
+  const t = v.replace(/\s+/g, " ").trim();
+  return t === "" ? null : t.slice(0, max);
+};
+/** A number with at most two decimals, inside [min, max]. */
+const twoPlaces = (v: unknown, min: number, max: number): number | null =>
+  typeof v === "number" && Number.isFinite(v) && v >= min && v <= max && Math.abs(Math.round(v * 100) - v * 100) < 1e-9 ? v : null;
+const whole = (v: unknown): number | null => (typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : null);
+
+export type BodyResult = { ok: true; body: OfferBody } | { ok: false; code: "BAD_BODY" | "UNKNOWN_ROLE"; field: string };
+
+/**
+ * Turns a request body into an offer the store can hold, or refuses it by the field that is wrong.
+ * Shape only: whether the offer MEETS the rules is `checkOffer`'s answer, read on what is stored. A
+ * role's band and minimum are copied off its card; a value only a steward or the server writes is
+ * dropped. A body this cannot represent (an unknown part kind, a part with no years) is BAD_BODY,
+ * which `checkOffer` would read as BAD_PART for the same body.
+ */
+export async function readOfferBody(raw: unknown, maker: Maker, cards: CrowdpoolVillageDeps["roleCards"], now: Date = new Date()): Promise<BodyResult> {
+  const bad = (field: string): BodyResult => ({ ok: false, code: "BAD_BODY", field });
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return bad("body");
+  const b = raw as Record<string, any>;
+  if (!(SEAT_KINDS as readonly string[]).includes(b.seatKind)) return bad("seatKind");
+
+  if (!Array.isArray(b.holders) || b.holders.length > HOLDERS_MAX) return bad("holders");
+  const holders: StoredHolder[] = [];
+  for (const h of b.holders) {
+    if (!h || typeof h !== "object" || typeof h.ref !== "string" || !REF.test(h.ref)) return bad("holders");
+    if (holders.some((x) => x.ref === h.ref)) return bad("holders");
+    const name = text(h.name, 120);
+    if (name === false) return bad("holders");
+    // K16: the maker is known by the account or proved address they write with; anybody else named
+    // gives an address and confirms it through a link before any steward move on the offer.
+    if (h.ref === SELF) {
+      holders.push({ ref: h.ref, userId: maker.userId, name, emailKey: maker.emailKey, verifiedAt: now.toISOString() });
+      continue;
+    }
+    let emailKey: string | null = null;
+    if (h.email !== undefined && h.email !== null && h.email !== "") {
+      if (typeof h.email !== "string" || h.email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(h.email.trim())) return bad("holders");
+      emailKey = emailKeyOf(h.email);
+      if (maker.emailKey && emailKey === maker.emailKey) return bad("holders");
+    }
+    holders.push({ ref: h.ref, userId: null, name, emailKey, verifiedAt: null });
+  }
+
+  let place: OfferPlace;
+  const p = b.place;
+  if (!p || typeof p !== "object") return bad("place");
+  if (p.kind === "lot") {
+    if (typeof p.categoryId !== "string" || !REF.test(p.categoryId)) return bad("place");
+    const pref = p.preferredLotIds ?? [];
+    // Up to the contract's most and two more, so `checkOffer` is the one that refuses a fourth.
+    if (!Array.isArray(pref) || pref.length > PREFERRED_LOTS_MAX + 2 || pref.some((id: unknown) => typeof id !== "string" || !REF.test(id))) return bad("place");
+    place = { kind: "lot", categoryId: p.categoryId, preferredLotIds: [...pref], assignedLotId: null };
+  } else if (p.kind === "seat" || p.kind === "none") {
+    place = { kind: p.kind };
+  } else {
+    return bad("place");
+  }
+
+  if (!Array.isArray(b.parts) || b.parts.length > PARTS_MAX) return bad("parts");
+  const parts: OfferPart[] = [];
+  const roleIds = new Set<string>();
+  for (const q of b.parts) {
+    if (!q || typeof q !== "object" || typeof q.id !== "string" || !ID.test(q.id) || parts.some((x) => x.id === q.id)) return bad("parts");
+    if (!(PART_KINDS as readonly string[]).includes(q.kind)) return bad(`parts.${q.id}.kind`);
+    const years = twoPlaces(q.years, 0.01, 99);
+    if (years === null) return bad(`parts.${q.id}.years`);
+    const needId = q.needId === undefined || q.needId === null ? null : typeof q.needId === "string" && ID.test(q.needId) ? q.needId : undefined;
+    if (needId === undefined) return bad(`parts.${q.id}.needId`);
+    const base = { id: q.id, years, needId };
+    if (q.kind === "role") {
+      if (typeof q.roleId !== "string" || !REF.test(q.roleId)) return bad(`parts.${q.id}.roleId`);
+      if (typeof q.holderRef !== "string" || !REF.test(q.holderRef)) return bad(`parts.${q.id}.holderRef`);
+      const pct = q.commitmentPct;
+      if (!(typeof pct === "number" && Number.isInteger(pct) && pct >= 0 && pct <= 100)) return bad(`parts.${q.id}.commitmentPct`);
+      roleIds.add(q.roleId);
+      parts.push({ ...base, kind: "role", roleId: q.roleId, holderRef: q.holderRef, commitmentPct: pct, band: null, commitmentMin: null });
+    } else if (q.kind === "cash") {
+      const amount = whole(q.amountMinor);
+      if (amount === null) return bad(`parts.${q.id}.amountMinor`);
+      let instalments: Array<{ dueOn: string; amountMinor: number }> | undefined;
+      if (q.instalments !== undefined && q.instalments !== null) {
+        if (!Array.isArray(q.instalments) || q.instalments.length > INSTALMENTS_MAX) return bad(`parts.${q.id}.instalments`);
+        instalments = [];
+        for (const i of q.instalments) {
+          if (!i || typeof i.dueOn !== "string" || !DAY.test(i.dueOn) || whole(i.amountMinor) === null) return bad(`parts.${q.id}.instalments`);
+          instalments.push({ dueOn: i.dueOn, amountMinor: i.amountMinor });
+        }
+      }
+      parts.push({ ...base, kind: "cash", amountMinor: amount, ...(instalments ? { instalments } : {}) });
+    } else {
+      if (!(GOODS_MODES as readonly string[]).includes(q.mode)) return bad(`parts.${q.id}.mode`);
+      const quantity = twoPlaces(q.quantity, 0, 1e11);
+      const stated = whole(q.statedValueMinor);
+      const unit = text(q.unit, 40);
+      if (quantity === null) return bad(`parts.${q.id}.quantity`);
+      if (stated === null) return bad(`parts.${q.id}.statedValueMinor`);
+      if (unit === false) return bad(`parts.${q.id}.unit`);
+      parts.push({ ...base, kind: q.kind, mode: q.mode, quantity, unit: unit ?? "", statedValueMinor: stated });
+    }
+  }
+
+  if (roleIds.size > 0) {
+    const found = await cards(Array.from(roleIds));
+    for (const part of parts) {
+      if (part.kind !== "role") continue;
+      const card = found.get(part.roleId);
+      if (!card) return { ok: false, code: "UNKNOWN_ROLE", field: `parts.${part.id}.roleId` };
+      part.band = card.band ? { ...card.band } : null;
+      part.commitmentMin = card.commitmentMin;
+    }
+  }
+  return { ok: true, body: { seatKind: b.seatKind, holders, place, parts } };
+}
+
+// ── What the public reads ───────────────────────────────────────────────────
+
+/**
+ * The campaign as anybody past the gate may read it: the share projection (`buildShareDoc`), with
+ * the village's own words beside it. The same function builds what the hub receives, so the two
+ * surfaces never disagree and neither carries a per-offer figure or an address.
+ */
+export async function publicCampaignView(pool: Pool, campaign: CampaignRecord, ctx: { instanceId: string; villageName: string; origin: string; today: string; now: Date }): Promise<{ share: ShareDocShared; takesOffers: boolean }> {
+  const offers = await offersOfCampaign(pool, campaign.id, { withDrafts: false });
+  const stored = await needsOf(pool, campaign.id);
+  const needs: CampaignNeed[] = stored.map(({ unit: _u, dueOn: _d, ...n }) => n);
+  const tally = tallyOf(offers.map((o) => toTallyRow(o.offer, campaign.settings, campaign.table)));
+  const share = buildShareDoc({
+    instanceId: ctx.instanceId,
+    village: { name: ctx.villageName, origin: ctx.origin },
+    campaign: { id: campaign.id, slug: campaign.slug, title: campaign.title, summary: campaign.summary ?? "", status: campaign.status === "draft" ? "open" : campaign.status },
+    settings: campaign.settings,
+    tally,
+    needs,
+    fills: needFill(needs, offers.map((o) => o.offer), campaign.settings.publicBasis),
+    cofounders: offers.map((o) => ({ displayName: o.displayName ?? "", seatKind: o.offer.seatKind, showName: o.showName, confirmed: inTier(o.offer.state, "confirmed") })),
+    disclaimer: { text: campaign.disclaimer ?? PLATFORM_DISCLAIMER, investorUrl: campaign.investorUrl },
+    generatedAt: ctx.now.toISOString(),
+  });
+  return { share, takesOffers: campaign.status === "open" && offersOpen(campaign.settings, ctx.today).ok };
+}
+
+/**
+ * What the public settings carry in place of the approvals record's author and words, which stay in the room.
+ * Both are non-empty, so the builder's own `checkOffer` (`approvalsValid`) answers as the server's does.
+ */
+export const PUBLIC_APPROVALS_STAND_IN = { recordedBy: "village", note: "Approvals on record." } as const;
+
+/**
+ * The settings the member page's builder runs `checkOffer` on (MEMBER's ask): the campaign's own, with what
+ * is not the public's taken out. Lots are the confirmed ones only (a draft is the stewards' own, R23), and
+ * the approvals record keeps its existence and date while its author and words stay in the room.
+ */
+export function publicSettings(s: CampaignSettings): CampaignSettings {
+  return {
+    ...s,
+    lots: liveLots(s),
+    approvals: s.approvals ? { ...PUBLIC_APPROVALS_STAND_IN, recordedAt: s.approvals.recordedAt, approved: true } : null,
+  };
+}
+
+export { ackWordsOf };
+
+/** An offer as its maker reads it: the offer, the contract's answer on it, and its log. */
+/** The most confirmation links one maker's saves send in an hour (K16 asks go out from the draft). */
+export const HOLDER_ASKS_PER_HOUR = 20;
+
+/**
+ * The holders of an edited body as the contract sees them: the verification the store keeps on a save (same ref,
+ * same address; `replaceOfferBody`) is carried, so the edit check answers what the stored offer will answer.
+ */
+export function holdersAsKept(body: readonly StoredHolder[], stored: readonly StoredHolder[]): OfferHolder[] {
+  return body.map((h) => {
+    const was = stored.find((x) => x.ref === h.ref);
+    const kept = !!was?.verifiedAt && was.emailKey === h.emailKey;
+    return { ref: h.ref, accountRef: h.userId, verifiedEmail: !!h.verifiedAt || kept };
+  });
+}
+
+async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord, asOf?: string) {
+  const check = checkOffer(rec.offer, campaign.settings, campaign.table, asOf);
+  return {
+    offer: rec.offer,
+    holders: rec.holders.map((h) => ({ ref: h.ref, name: h.name, self: h.ref === "self", email: h.ref === "self" ? null : (h.emailKey ?? null), verified: !!h.verifiedAt })),
+    campaign: { id: campaign.id, slug: campaign.slug, title: campaign.title },
+    check,
+    state: {
+      reason: rec.stateReason,
+      alternative: rec.stateAlternative,
+      waitlistPosition: rec.waitlistPosition,
+      submittedAt: rec.submittedAt,
+      acceptedAt: rec.acceptedAt,
+      confirmedAt: rec.confirmedAt,
+      confirmWindowDays: campaign.settings.confirmWindowDays,
+      editable: canEditCore(rec.offer.state),
+    },
+    showName: rec.showName,
+    displayName: rec.displayName,
+    agreement: rec.agreementTextId ? { id: rec.agreementTextId, hash: rec.agreementTextHash } : null,
+    deliveries: await deliveriesOfOffer(pool, rec.offer.id),
+    log: (await offerEvents(pool, rec.offer.id)).map(({ id: _i, offerId: _o, ...e }) => e),
+  };
+}
+
+// ── The routes ──────────────────────────────────────────────────────────────
+
+export function register(app: Express, deps: CrowdpoolVillageDeps): void {
+  const pool = () => deps.getPool();
+  const no = (res: Response, status: number, code: CrowdpoolRouteCode, extra: Record<string, unknown> = {}) => res.status(status).json({ error: code, ...extra });
+
+  /** The maker, or the refusal is sent and null comes back. */
+  async function needMaker(req: Request, res: Response): Promise<Maker | null> {
+    const m = await makerOf(deps, req);
+    if (!m) res.status(401).json({ error: "SIGN_IN_FIRST" satisfies CrowdpoolRouteCode });
+    return m;
+  }
+
+  /** The maker's own offer and its campaign, or the refusal is sent. The same answer for absent and not yours. */
+  async function ownOffer(req: Request, res: Response): Promise<{ maker: Maker; rec: OfferRecord; campaign: CampaignRecord } | null> {
+    const maker = await makerOf(deps, req);
+    if (!maker) {
+      res.status(401).json({ error: "SIGN_IN_FIRST" satisfies CrowdpoolRouteCode });
+      return null;
+    }
+    const rec = await offerById(pool(), String(req.params.id ?? ""));
+    if (!rec || !owns(maker, rec)) {
+      no(res, 404, "NO_OFFER");
+      return null;
+    }
+    const campaign = await campaignById(pool(), rec.offer.campaignId);
+    if (!campaign) {
+      no(res, 404, "NO_CAMPAIGN");
+      return null;
+    }
+    return { maker, rec, campaign };
+  }
+
+  async function bySlug(req: Request, res: Response): Promise<CampaignRecord | null> {
+    const slug = String(req.params.slug ?? "");
+    const campaign = /^[a-z0-9-]{1,80}$/.test(slug) ? await campaignBySlug(pool(), slug) : null;
+    // A draft campaign is the stewards' own until it opens: it reads as absent.
+    if (!campaign || campaign.status === "draft") {
+      no(res, 404, "NO_CAMPAIGN");
+      return null;
+    }
+    return campaign;
+  }
+
+  /** Whether the campaign takes offers today, or the code that says why not (R33: approvals first). */
+  const openRefusal = (c: CampaignRecord): CrowdpoolRouteCode | null => {
+    if (c.status !== "open") return "NOT_TAKING_OFFERS";
+    const v = offersOpen(c.settings, deps.today());
+    return v.ok ? null : v.code;
+  };
+
+  /**
+   * R32: every offer write needs the person's acknowledgement of the words in force. The refusal carries
+   * the words and their version, so the page can ask at once.
+   */
+  async function acknowledged(maker: Maker, campaign: CampaignRecord, res: Response): Promise<boolean> {
+    const words = ackWordsOf(campaign);
+    const ack = await acknowledgementOf(pool(), maker, words.version);
+    const ref = maker.userId ? `user:${maker.userId}` : `addr:${maker.emailKey}`;
+    if (!needsAcknowledgement({ ref, acknowledgement: ack }, words.version)) return true;
+    no(res, 403, "ACKNOWLEDGEMENT_NEEDED", { acknowledgement: words });
+    return false;
+  }
+
+  // The village's own campaigns, for the Portal and /roles doors. Drafts are the stewards' own.
+  app.get("/api/crowdpool/village", async (_req, res) => {
+    const all = await listCampaigns(pool());
+    res.json({ campaigns: all.filter((c) => c.status !== "draft").map((c) => ({ slug: c.slug, title: c.title, status: c.status })) });
+  });
+  // ENGINE-3: the campaign read. Behind the visitor gate by not being in OPEN_APIS.
+  app.get("/api/crowdpool/village/:slug", async (req, res) => {
+    const campaign = await bySlug(req, res);
+    if (!campaign) return;
+    const view = await publicCampaignView(pool(), campaign, { instanceId: deps.instanceId(), villageName: deps.villageName(), origin: deps.origin(), today: deps.today(), now: deps.now() });
+    const { share } = view;
+    // R45 (Rye, 2026-12-12): the read is LIVE. Guessing who made which offer is accepted, so no daily snapshot;
+    // what still holds is the public floor of 3 and a name only with its person's tick, both in the share projection.
+    const today = deps.today();
+    res.json({
+      campaign: share.campaign,
+      takesOffers: view.takesOffers,
+      terms: { ...share.terms, minRoleYears: campaign.settings.minRoleYears, confirmWindowDays: campaign.settings.confirmWindowDays, answerWithinDays: campaign.answerWithinDays, extendedTo: campaign.settings.extendedTo },
+      targets: share.targets,
+      tally: share.tally,
+      cashPerOpenPlace: share.cashPerOpenPlace,
+      categories: share.categories,
+      lots: share.lots,
+      needs: share.needs,
+      cofounders: share.cofounders,
+      // The village's own today, which the builder passes to `checkOffer` as `asOf`.
+      today,
+      disclaimer: share.disclaimer,
+      lotAssignment: { rule: campaign.settings.lotAssignment, criteria: campaign.settings.assignmentCriteria },
+      settings: publicSettings(campaign.settings),
+      table: campaign.table,
+      timezone: deps.timezone(),
+      lastUpdateAt: (await updatesOf(pool(), campaign.id, 1))[0]?.postedAt ?? null,
+      offersOpen: offersOpen(campaign.settings, today),
+      generatedAt: share.generatedAt,
+    });
+  });
+
+  // R32: whether this person must acknowledge the words in force before the crowdpool opens to them.
+  // A reader who is not yet known (no account, no proved address) needs it, by definition.
+  app.get("/api/crowdpool/village/:slug/acknowledgement", async (req, res) => {
+    const campaign = await bySlug(req, res);
+    if (!campaign) return;
+    const words = ackWordsOf(campaign);
+    const maker = await makerOf(deps, req);
+    const ack = maker ? await acknowledgementOf(pool(), maker, words.version) : null;
+    const ref = maker ? (maker.userId ? `user:${maker.userId}` : `addr:${maker.emailKey}`) : "";
+    res.json({ needed: needsAcknowledgement({ ref, acknowledgement: ack }, words.version), text: words.text, version: words.version, acknowledgedAt: ack?.at ?? null });
+  });
+
+  // R32: record it. The press names the version it read, so words changed since are asked again.
+  app.post("/api/crowdpool/village/:slug/acknowledgement", async (req, res) => {
+    const maker = await needMaker(req, res);
+    if (!maker) return;
+    const campaign = await bySlug(req, res);
+    if (!campaign) return;
+    const words = ackWordsOf(campaign);
+    if (req.body?.version !== words.version) return no(res, 409, "ACKNOWLEDGEMENT_NEEDED", { acknowledgement: words });
+    await recordAcknowledgement(pool(), { userId: maker.userId, emailKey: maker.emailKey, textVersion: words.version, campaignId: campaign.id }, deps.now());
+    res.json({ needed: false, version: words.version });
+  });
+
+  // Lane ROLES' library of roles a co-founder may take (ROLES-3), served as it comes.
+  app.get("/api/crowdpool/village/:slug/roles", async (req, res) => {
+    const campaign = await bySlug(req, res);
+    if (!campaign) return;
+    if (!deps.roleLibrary) return no(res, 503, "NO_ROLE_LIBRARY");
+    res.json({ roles: await deps.roleLibrary(campaign) });
+  });
+
+  app.get("/api/crowdpool/village/:slug/agreement", async (req, res) => {
+    const campaign = await bySlug(req, res);
+    if (!campaign) return;
+    const a = await currentAgreement(pool(), campaign.id);
+    if (!a) return no(res, 404, "NO_AGREEMENT");
+    res.json({ agreement: { id: a.id, version: a.version, title: a.title, body: a.body, hash: a.contentHash } });
+  });
+
+  app.get("/api/crowdpool/village/:slug/mine", async (req, res) => {
+    const maker = await needMaker(req, res);
+    if (!maker) return;
+    const campaign = await bySlug(req, res);
+    if (!campaign) return;
+    const mine = await offersByMaker(pool(), maker, campaign.id);
+    res.json({ offers: await Promise.all(mine.map((o) => makerView(pool(), campaign, o, deps.today()))) });
+  });
+
+  // ENGINE-4: interest before offers open (REC-03). Only the asker's own address: no typed address,
+  // so nobody can put a stranger on the list. The same answer whether the ask is new or a repeat.
+  app.post("/api/crowdpool/village/:slug/interest", async (req, res) => {
+    const maker = await needMaker(req, res);
+    if (!maker) return;
+    if (!maker.emailKey) return no(res, 400, "BAD_BODY", { field: "email" });
+    if (await deps.overLimit(`crowdpool-interest:${maker.emailKey}`, 10, 60 * 60 * 1000)) return no(res, 429, "SLOW_DOWN");
+    const campaign = await bySlug(req, res);
+    if (!campaign) return;
+    const categoryId = typeof req.body?.categoryId === "string" && campaign.settings.categories.some((c) => c.id === req.body.categoryId) ? req.body.categoryId : null;
+    await addInterest(pool(), { campaignId: campaign.id, emailKey: maker.emailKey, userId: maker.userId, categoryId }, deps.now());
+    res.json({ ok: true });
+  });
+
+  // ENGINE-5: an offer starts as a draft. A draft may fail its checks; the answer says which.
+  app.post("/api/crowdpool/village/:slug/offers", async (req, res) => {
+    const maker = await needMaker(req, res);
+    if (!maker) return;
+    if (await deps.overLimit(`crowdpool-offer:${maker.userId ?? maker.emailKey}`, 30, 60 * 60 * 1000)) return no(res, 429, "SLOW_DOWN");
+    const campaign = await bySlug(req, res);
+    if (!campaign) return;
+    const closed = openRefusal(campaign);
+    if (closed) return no(res, 409, closed);
+    if (!(await acknowledged(maker, campaign, res))) return;
+    const live = (await offersByMaker(pool(), maker, campaign.id)).filter((o) => !["withdrawn", "declined", "lapsed", "complete"].includes(o.offer.state));
+    if (live.length >= LIVE_OFFERS_MAX) return no(res, 409, "TOO_MANY_OFFERS", { most: LIVE_OFFERS_MAX });
+    const read = await readOfferBody(req.body, maker, deps.roleCards, deps.now());
+    if (!read.ok) return no(res, 400, read.code, { field: read.field });
+    const id = await insertOffer(pool(), { campaignId: campaign.id, userId: maker.userId, emailKey: maker.emailKey, body: read.body }, deps.now());
+    await appendOfferEvent(pool(), { offerId: id, kind: "created", toState: "draft", actorRole: "the person" }, deps.now());
+    const rec = (await offerById(pool(), id))!;
+    res.status(201).json(await makerView(pool(), campaign, rec, deps.today()));
+  });
+
+  app.get("/api/crowdpool/offers/:id", async (req, res) => {
+    const own = await ownOffer(req, res);
+    if (!own) return;
+    res.json(await makerView(pool(), own.campaign, own.rec, deps.today()));
+  });
+
+  // An edit in place, only while the offer may change (REC-18). Once sent, an edit that would fail
+  // the checks is refused and nothing is written: a sent offer keeps passing.
+  app.put("/api/crowdpool/offers/:id", async (req, res) => {
+    const own = await ownOffer(req, res);
+    if (!own) return;
+    const { maker, rec, campaign } = own;
+    if (!canEditCore(rec.offer.state)) return no(res, 409, "NOT_EDITABLE", { state: rec.offer.state });
+    if (!(await acknowledged(maker, campaign, res))) return;
+    const read = await readOfferBody(req.body, maker, deps.roleCards, deps.now());
+    if (!read.ok) return no(res, 400, read.code, { field: read.field });
+    if (rec.offer.state !== "draft") {
+      const check = checkOffer({ ...read.body, holders: holdersAsKept(read.body.holders, rec.holders), heldUnits: rec.offer.heldUnits }, campaign.settings, campaign.table, deps.today());
+      if (!check.ok) return no(res, 422, "OFFER_REFUSED", { codes: check.refusals.map((r) => r.code), check });
+    }
+    if (!(await replaceOfferBody(pool(), rec.offer.id, read.body, deps.now()))) return no(res, 409, "NOT_EDITABLE");
+    await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "edited", actorRole: "the person" }, deps.now());
+    // K16 timing: a sent offer may take a new holder before shortlisting, and the new holder gets a link.
+    if (rec.offer.state !== "draft") await askHolders(campaign, rec.offer.id, maker);
+    res.json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today()));
+  });
+
+  // Sending: the contract's checks must pass on what is stored. The private status link is made here
+  // and handed back once; only its hash is kept.
+  app.post("/api/crowdpool/offers/:id/submit", async (req, res) => {
+    const own = await ownOffer(req, res);
+    if (!own) return;
+    const { maker, rec, campaign } = own;
+    const move = canMove(rec.offer.state, "submitted", "person");
+    if (!move.ok) return no(res, 409, "NOT_A_MOVE", { code: move.code, state: rec.offer.state });
+    const closed = openRefusal(campaign);
+    if (closed) return no(res, 409, closed);
+    if (!(await acknowledged(maker, campaign, res))) return;
+    // R25: village equity the holders already have counts toward the minimum, snapshot as it is sent.
+    const heldUnits = await heldSnapshot(rec);
+    const offer = { ...rec.offer, heldUnits };
+    const check = checkOffer(offer, campaign.settings, campaign.table, deps.today());
+    if (!check.ok) return no(res, 422, "OFFER_REFUSED", { codes: check.refusals.map((r) => r.code), check });
+    await setHeld(pool(), rec.offer.id, heldUnits);
+    const now = deps.now();
+    if (!(await moveOffer(pool(), rec.offer.id, rec.offer.state, "submitted", { submittedAt: now, committedAt: now, completedAt: now }, now))) {
+      return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
+    }
+    const token = crypto.randomBytes(24).toString("base64url");
+    await setStatusTokenHash(pool(), rec.offer.id, statusTokenHash(token));
+    await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "moved", fromState: rec.offer.state, toState: "submitted", actorRole: "the person" }, now);
+    await emitCrowdpoolEvent({ kind: "offer-submitted", campaignId: campaign.id, offerId: rec.offer.id, statusToken: token });
+    await askHolders(campaign, rec.offer.id, maker);
+    res.json({ ...(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today())), statusToken: token });
+  });
+
+  // One withdrawal rule (REC-26): the person withdraws on their own until they confirm.
+  app.post("/api/crowdpool/offers/:id/withdraw", async (req, res) => {
+    const own = await ownOffer(req, res);
+    if (!own) return;
+    const { rec, campaign } = own;
+    const move = canMove(rec.offer.state, "withdrawn", "person");
+    if (!move.ok) return no(res, 409, "NOT_A_MOVE", { code: move.code, state: rec.offer.state });
+    if (!(await moveOffer(pool(), rec.offer.id, rec.offer.state, "withdrawn", {}, deps.now()))) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
+    await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "moved", fromState: rec.offer.state, toState: "withdrawn", actorRole: "the person" }, deps.now());
+    await endLeases(rec.offer.id, rec.userId ?? "the person");
+    await emitCrowdpoolEvent({ kind: "offer-withdrawn", campaignId: campaign.id, offerId: rec.offer.id });
+    res.json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today()));
+  });
+
+  // A part added after acceptance waits for its own answer and counts for nothing until then (REC-18).
+  app.post("/api/crowdpool/offers/:id/add-ons", async (req, res) => {
+    const own = await ownOffer(req, res);
+    if (!own) return;
+    const { maker, rec, campaign } = own;
+    if (!["accepted", "confirmed", "delivering"].includes(rec.offer.state)) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE", state: rec.offer.state });
+    if (!(await acknowledged(maker, campaign, res))) return;
+    const read = await readOfferBody({ seatKind: rec.offer.seatKind, holders: rec.holders.map((h) => ({ ref: h.ref })), place: { kind: "none" }, parts: [req.body?.part] }, maker, deps.roleCards, deps.now());
+    if (!read.ok) return no(res, 400, read.code, { field: read.field });
+    const part = read.body.parts[0];
+    if (part.kind === "role" && !rec.holders.some((h) => h.ref === part.holderRef)) return no(res, 400, "BAD_BODY", { field: `parts.${part.id}.holderRef` });
+    if (!(await addOnPart(pool(), rec.offer.id, part, deps.now()))) return no(res, 400, "BAD_BODY", { field: "part.id" });
+    await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "add-on", actorRole: "the person" }, deps.now());
+    await emitCrowdpoolEvent({ kind: "add-on-sent", campaignId: campaign.id, offerId: rec.offer.id, partId: part.id });
+    res.status(201).json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today()));
+  });
+
+  /**
+   * K16: a link to each named holder still unconfirmed and never asked. The token leaves only in the event. It goes
+   * out at Send, and on any later edit before shortlisting that names somebody new (K16 timing: an unverified holder
+   * never stops Send; every steward move refuses one). Bounded per maker: a holder past the bound stays unasked and
+   * the next save asks again.
+   */
+  async function askHolders(campaign: CampaignRecord, offerId: string, maker: Maker): Promise<void> {
+    for (const h of await holdersToAsk(pool(), offerId)) {
+      if (await deps.overLimit(`crowdpool-holder-ask:${maker.userId ?? maker.emailKey}`, HOLDER_ASKS_PER_HOUR, 60 * 60 * 1000)) return;
+      const token = crypto.randomBytes(24).toString("base64url");
+      if (await setHolderConfirmToken(pool(), offerId, h.ref, h.emailKey, statusTokenHash(token), deps.now())) {
+        await emitCrowdpoolEvent({ kind: "holder-confirm-requested", campaignId: campaign.id, offerId, holderRef: h.ref, email: h.emailKey, name: h.name, token });
+      }
+    }
+  }
+
+  /** R19, ADV K-9: an offer that ends frees every lease it holds, exactly once (FLOW's `endLotLease`). */
+  async function endLeases(offerId: string, endedBy: string): Promise<void> {
+    if (!deps.endLotLease) return;
+    for (const l of await holdingLeasesOfOffer(pool(), offerId)) {
+      const r = await deps.endLotLease(l.id, endedBy);
+      if (!r.ok) console.error(`[crowdpool] lease ${l.id} of ${offerId} did not end`);
+    }
+  }
+
+  /**
+   * R25's snapshot: for each holder with an account, the village equity they hold, less what their leases
+   * lock and what their other live offers already count (`availableHeldUnits`). Nothing when the ledger
+   * read is not wired, and nothing for a holder with no account.
+   */
+  async function heldSnapshot(rec: OfferRecord): Promise<HeldTokens[]> {
+    if (!deps.equityHeld) return [];
+    const out: HeldTokens[] = [];
+    for (const h of rec.holders) {
+      if (!h.userId) continue;
+      const held = await deps.equityHeld(h.userId);
+      if (!held || !(held.balanceMinor > 0)) continue;
+      const others = (await offersByMaker(pool(), { userId: h.userId, emailKey: null })).filter((o) => o.offer.id !== rec.offer.id && !["draft", "withdrawn", "declined", "lapsed", "complete"].includes(o.offer.state));
+      let countedElsewhere = 0;
+      for (const o of others) for (const u of o.offer.heldUnits ?? []) if (o.holders.some((x) => x.ref === u.holderRef && x.userId === h.userId)) countedElsewhere += u.units;
+      const units = availableHeldUnits(held.balanceMinor, await leasesOfUser(pool(), h.userId), countedElsewhere, held.decimals);
+      if (units > 0) out.push({ holderRef: h.ref, units, decimals: held.decimals });
+    }
+    return out;
+  }
+
+  /**
+   * Each counted role of a confirmed offer becomes an application tagged crowdpooling (R3), ONCE: a
+   * role already linked to its application or open proposal is skipped, and ROLES' own calls answer a
+   * repeat with the first result (`existing`). A member holder goes through the member door
+   * (`tagRole`); a holder with no account, or one the door answers `members_only`, through an open role
+   * proposal (`tagOpenProposal`), which needs a proved address, so only the maker's own `self` holder
+   * reaches it. A role whose application could not be made (the seam not wired, a refusal, a throw) is
+   * logged as waiting and is made on the next confirm press.
+   */
+  async function tagRoles(campaign: CampaignRecord, offerId: string, now: Date, maker: Maker): Promise<void> {
+    const confirmed = await offerById(pool(), offerId);
+    if (!confirmed || !["confirmed", "delivering"].includes(confirmed.offer.state)) return;
+    const confirmedOn = deps.today();
+    for (const part of confirmed.offer.parts) {
+      if (part.kind !== "role" || !partCounts(part)) continue;
+      const link = confirmed.partLinks[part.id];
+      if (link?.applicationId || link?.openProposalId) continue;
+      const holder = confirmed.holders.find((h) => h.ref === part.holderRef);
+      let answer: TaggedAnswer | null = null;
+      try {
+        const candidate = holder?.userId && deps.userById ? await deps.userById(holder.userId) : null;
+        if (candidate && deps.tagRole) answer = await deps.tagRole({ campaign, offer: confirmed, part, candidate, confirmedOn });
+        const belowMembers = answer && !answer.ok && String(answer.body?.error ?? "") === "members_only";
+        if ((!candidate || belowMembers) && deps.tagOpenProposal && holder?.ref === "self" && maker.emailKey) {
+          answer = await deps.tagOpenProposal({ campaign, offer: confirmed, part, holder: { name: holder.name ?? "", email: maker.emailKey, addressProved: true }, confirmedOn });
+        }
+      } catch (e) {
+        console.error(`[crowdpool] tagged application for ${offerId}/${part.id} failed: ${e instanceof Error ? e.message : String(e)}`);
+        answer = null;
+      }
+      if (answer && answer.ok) {
+        await linkPartApplication(pool(), offerId, part.id, answer.kind === "application" ? { applicationId: answer.id } : { openProposalId: answer.id });
+        await appendOfferEvent(pool(), { offerId, partId: part.id, kind: answer.kind === "application" ? "role-application" : "role-open-proposal", actorRole: "the village" }, now);
+      } else {
+        await appendOfferEvent(pool(), { offerId, partId: part.id, kind: "role-application-waiting", actorRole: "the village", note: answer && !answer.ok ? String(answer.body?.error ?? answer.status) : null }, now);
+      }
+    }
+  }
+
+  // ENGINE-6b: confirming is accepting the co-founder agreement by version (Q20), inside the window
+  // (R12). Each counted role becomes an application tagged crowdpooling, once (R3). A second confirm
+  // moves nothing; it only makes the applications of roles still waiting.
+  app.post("/api/crowdpool/offers/:id/confirm", async (req, res) => {
+    const own = await ownOffer(req, res);
+    if (!own) return;
+    const { maker, rec, campaign } = own;
+    if (!(await acknowledged(maker, campaign, res))) return;
+    if (rec.offer.state === "confirmed" || rec.offer.state === "delivering" || rec.offer.state === "complete") {
+      await tagRoles(campaign, rec.offer.id, deps.now(), maker);
+      return res.json({ ...(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today())), already: true });
+    }
+    const move = canMove(rec.offer.state, "confirmed", "person");
+    if (!move.ok) return no(res, 409, "NOT_A_MOVE", { code: move.code, state: rec.offer.state });
+    const now = deps.now();
+    if (rec.acceptedAt && lapseDue(new Date(rec.acceptedAt), campaign.settings.confirmWindowDays, now)) return no(res, 409, "WINDOW_PASSED");
+    const agreement = await currentAgreement(pool(), campaign.id);
+    if (!agreement) return no(res, 409, "NO_AGREEMENT");
+    if (req.body?.agreementId !== agreement.id || req.body?.agreementHash !== agreement.contentHash) {
+      return no(res, 409, "AGREEMENT_CHANGED", { agreement: { id: agreement.id, version: agreement.version, hash: agreement.contentHash } });
+    }
+    const moved = await moveOffer(pool(), rec.offer.id, "accepted", "confirmed", { confirmedAt: now, agreementTextId: agreement.id, agreementTextHash: agreement.contentHash }, now);
+    if (!moved) {
+      const again = await offerById(pool(), rec.offer.id);
+      if (again && inTier(again.offer.state, "confirmed")) return res.json({ ...(await makerView(pool(), campaign, again, deps.today())), already: true });
+      return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
+    }
+    await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "moved", fromState: "accepted", toState: "confirmed", actorRole: "the person", note: `agreement ${agreement.id}` }, now);
+    await tagRoles(campaign, rec.offer.id, now, maker);
+    await emitCrowdpoolEvent({ kind: "offer-confirmed", campaignId: campaign.id, offerId: rec.offer.id });
+    res.json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today()));
+  });
+
+  // R15: a person's own tick, unticked by default. The name is checked the way the share document
+  // checks it, so a name that could not be published is refused here instead of vanishing there.
+  app.put("/api/crowdpool/offers/:id/show-name", async (req, res) => {
+    const own = await ownOffer(req, res);
+    if (!own) return;
+    const show = req.body?.show === true;
+    // K28: the contract's verdict, so the page can tell a pasted invisible character from a phone number.
+    const verdict = show ? nameVerdict(String(req.body?.displayName ?? "")) : null;
+    if (verdict && !verdict.ok) return no(res, 400, "NAME_NOT_PUBLISHABLE", { reason: verdict.reason });
+    const name = verdict && verdict.ok ? verdict.name : null;
+    await setShowName(pool(), own.rec.offer.id, show, name, deps.now());
+    await appendOfferEvent(pool(), { offerId: own.rec.offer.id, kind: show ? "name-shown" : "name-hidden", actorRole: "the person" }, deps.now());
+    res.json(await makerView(pool(), own.campaign, (await offerById(pool(), own.rec.offer.id))!, deps.today()));
+  });
+
+  // K16: the holder's confirm link is `registerCrowdpoolHolderConfirm`, mounted before the module's member gate.
+
+  // REC-25: the private status link. The token is the key; the same answer for a wrong token and none.
+  app.get("/api/crowdpool/status/:token", async (req, res) => {
+    const token = String(req.params.token ?? "");
+    // Keyed by the caller, never by the token: a guess at a new token is not a new allowance.
+    if (await deps.overLimit(`crowdpool-status:${ipBucket(deps.clientIp(req))}`, STATUS_READS_PER_HOUR, 60 * 60 * 1000)) return no(res, 429, "SLOW_DOWN");
+    const rec = /^[A-Za-z0-9_-]{20,64}$/.test(token) ? await offerByStatusToken(pool(), token) : null;
+    if (!rec) return no(res, 404, "NO_OFFER");
+    const campaign = await campaignById(pool(), rec.offer.campaignId);
+    if (!campaign) return no(res, 404, "NO_OFFER");
+    res.json(await makerView(pool(), campaign, rec, deps.today()));
+  });
+}
+
+// ── Mounting both halves, from one line in server/index.ts ──────────────────
+
+/**
+ * The role cards an offer may name: listed (a card a steward hid is not offered) and open to
+ * applications (a coming-soon card is closed to them, shared/roleListing.ts), with the band and the
+ * least commitment the offer copies. The crowdpool's own library mark is lane ROLES' (ROLES-3).
+ */
+export function roleCardsFrom(getPool: () => Pool): CrowdpoolVillageDeps["roleCards"] {
+  return async (roleIds) => {
+    const wanted = new Set(roleIds);
+    const roles = (await listOrgRoles(getPool())).filter((r) => wanted.has(r.id) && r.listed !== false && r.comingSoon !== true && r.futureVenture !== true);
+    const sections = await sectionsForMany(getPool(), roles.map((r) => r.id));
+    const out = new Map<string, RoleCardTerms>();
+    for (const r of roles) out.set(r.id, { band: sections.get(r.id)?.payCeiling ?? null, commitmentMin: typeof r.commitmentMin === "number" ? r.commitmentMin : null });
+    return out;
+  };
+}
+
+/**
+ * R25's ledger read: the village equity a member holds, each ledger token at its own scale (R18: one village
+ * equity, its sources behind the scenes). Today the contract names one ledger token (`EQUITY_LEDGER_TOKENS`);
+ * a second at another scale would need the contract's `displayedEquityUnits`, so it is counted only when the
+ * scales agree. A read, never a write: the ledger is lane ECON's.
+ */
+export function equityHeldFrom(getPool: () => Pool): NonNullable<CrowdpoolVillageDeps["equityHeld"]> {
+  return async (userId) => {
+    let decimals: number | null = null;
+    let balanceMinor = 0;
+    for (const slug of EQUITY_LEDGER_TOKENS) {
+      const def = tokenDef(slug);
+      if (!def) continue;
+      if (decimals !== null && def.decimals !== decimals) continue;
+      decimals = def.decimals;
+      balanceMinor += await balanceOf(getPool(), memberAccount(userId), slug);
+    }
+    return decimals === null ? null : { balanceMinor, decimals };
+  };
+}
+
+export interface CrowdpoolMountDeps {
+  getPool(): Pool;
+  authedUser(req: Request): Promise<any | null>;
+  guardCapability(req: Request, res: Response, cap: Capability): Promise<boolean>;
+  overLimit(bucket: string, max: number, windowMs: number): Promise<boolean>;
+  clientIp(req: Request): string;
+  verifiedAddress(req: Request): Promise<string | null>;
+  /** The village's zone (the season config's), for "today". */
+  timezone(): string;
+  instanceId(): string;
+  villageName(): string;
+  origin(): string;
+  /** Who holds a power now, without the admin short-circuit (server/lib/holdersNow.ts): K6's other holders. */
+  liveHoldersOf?(capability: string): Promise<string[]>;
+  roleLibrary?: CrowdpoolVillageDeps["roleLibrary"];
+  tagRole?: CrowdpoolVillageDeps["tagRole"];
+  tagOpenProposal?: CrowdpoolVillageDeps["tagOpenProposal"];
+  userById?: CrowdpoolVillageDeps["userById"];
+  equityHeld?: CrowdpoolVillageDeps["equityHeld"];
+  endLotLease?: CrowdpoolVillageDeps["endLotLease"];
+}
+
+/** What the holder's confirm link needs: no account, no address, nothing that names a person. */
+export interface HolderConfirmDeps {
+  getPool(): Pool;
+  overLimit(bucket: string, max: number, windowMs: number): Promise<boolean>;
+  clientIp(req: Request): string;
+  /** The module's lifecycle now. Off and preview answer 404, as `requireModule` hides them. */
+  lifecycle(): ModuleLifecycle;
+  now(): Date;
+}
+
+/**
+ * K16, the holder's own link (ADV at `12d17f8b`). A person named on an offer may have no account, so this route is
+ * mounted BEFORE the `requireModule("crowdpool")` gate, which answers 401 to anybody signed out at `members`. It reads
+ * the lifecycle itself instead, like FLOW's share routes: off and preview answer 404. The token is the only
+ * credential, compared by its hash, used once, and the route is limited by the caller, never by the token.
+ */
+export function registerCrowdpoolHolderConfirm(app: Express, deps: HolderConfirmDeps): void {
+  const pool = () => deps.getPool();
+  app.post("/api/crowdpool/holders/confirm", async (req, res) => {
+    const life = deps.lifecycle();
+    if (life !== "members" && life !== "public") return res.status(404).json({ error: "not_found" });
+    if (await deps.overLimit(`crowdpool-holder:${ipBucket(deps.clientIp(req))}`, STATUS_READS_PER_HOUR, 60 * 60 * 1000)) return res.status(429).json({ error: "SLOW_DOWN" });
+    const token = typeof req.body?.token === "string" ? req.body.token : "";
+    const done = /^[A-Za-z0-9_-]{20,64}$/.test(token) ? await confirmHolderByToken(pool(), token, deps.now()) : null;
+    if (!done) return res.status(404).json({ error: "NO_OFFER" });
+    await appendOfferEvent(pool(), { offerId: done.offerId, kind: "holder-confirmed", actorRole: "a named holder", note: done.ref }, deps.now());
+    res.json({ ok: true });
+  });
+}
+
+/** The co-founder's routes and the steward's, mounted together behind the module's existing gates. */
+export function registerCrowdpoolVillage(app: Express, d: CrowdpoolMountDeps): void {
+  const now = () => new Date();
+  const today = () => todayIn(d.timezone(), now());
+  register(app, { ...d, today, now, roleCards: roleCardsFrom(d.getPool), equityHeld: d.equityHeld ?? equityHeldFrom(d.getPool) });
+  registerAdmin(app, { getPool: d.getPool, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, endLotLease: d.endLotLease, today, now });
+}

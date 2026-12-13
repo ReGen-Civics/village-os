@@ -1,0 +1,56 @@
+/**
+ * WHAT THE CROWDPOOL'S ROUTES TELL THE REST OF THE SERVER (crowdpool lane ENGINE).
+ *
+ * Every act a person or a steward makes through server/routes/crowdpoolVillage.ts and
+ * server/routes/crowdpoolAdmin.ts is told here AFTER it is written, once. Lane FLOW's mail and jobs
+ * (server/lib/crowdpoolMail.ts, server/lib/crowdpoolJobs.ts) listen with `onCrowdpoolEvent` at boot,
+ * so the routes never import the mail and the mail never edits a route's mount line.
+ *
+ * A listener that throws is logged and ignored: the act already happened, and the record is the
+ * offer's own log (`crowdpool_offer_events`). Mail sent from here keys its `notify` dedupe on the
+ * offer and the event (`cp:<offerId>:<event>`, plan.md section 7), so a retried send is a no-op.
+ *
+ * The private status link's token travels only in `offer-submitted`, and a holder's confirmation token
+ * only in `holder-confirm-requested`, each the one moment it exists: the store keeps hashes and nothing else.
+ */
+import type { OfferState } from "../../shared/crowdpool";
+
+export type CrowdpoolEvent =
+  | { kind: "campaign-opened"; campaignId: string }
+  | { kind: "offer-submitted"; campaignId: string; offerId: string; statusToken: string }
+  | { kind: "offer-withdrawn"; campaignId: string; offerId: string }
+  | { kind: "offer-moved"; campaignId: string; offerId: string; from: OfferState; to: OfferState }
+  | { kind: "offers-accepted"; campaignId: string; offerIds: string[] }
+  | { kind: "place-offered"; campaignId: string; offerId: string }
+  | { kind: "offer-confirmed"; campaignId: string; offerId: string }
+  | { kind: "add-on-sent"; campaignId: string; offerId: string; partId: string }
+  | { kind: "add-on-answered"; campaignId: string; offerId: string; partId: string; answer: "accepted" | "declined" }
+  /**
+   * K16: a person named on an offer is asked to confirm their address. The link's token travels only here,
+   * once; the store keeps its sha256. Lane FLOW's mail sends it through the one mail door.
+   */
+  | { kind: "holder-confirm-requested"; campaignId: string; offerId: string; holderRef: string; email: string; name: string | null; token: string };
+
+export type CrowdpoolListener = (event: CrowdpoolEvent) => Promise<void> | void;
+
+const listeners: CrowdpoolListener[] = [];
+
+/** Listen to every crowdpool act. Returns the way to stop listening (tests use it). */
+export function onCrowdpoolEvent(listener: CrowdpoolListener): () => void {
+  listeners.push(listener);
+  return () => {
+    const i = listeners.indexOf(listener);
+    if (i >= 0) listeners.splice(i, 1);
+  };
+}
+
+/** Tells every listener, one after another, and never throws. */
+export async function emitCrowdpoolEvent(event: CrowdpoolEvent): Promise<void> {
+  for (const l of [...listeners]) {
+    try {
+      await l(event);
+    } catch (e) {
+      console.error(`[crowdpool] a listener failed on ${event.kind}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+}

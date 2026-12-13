@@ -269,7 +269,15 @@ export type Capability =
   // opens no decision: adopting, declining, terms, a stage move, a reply, a
   // letter, the desk's settings and role cards all stay with the doors that had
   // them. Role-only (no stage unlocks it) and badge-grantable.
-  | "applicants.read"; // see everything in the onboarding process, and write your own interview notes and scores
+  | "applicants.read" // see everything in the onboarding process, and write your own interview notes and scores
+  // ── The crowdpool steward (crowdpool program C9, 2026-12-12) ─────────────
+  //
+  // The village's own crowdpool campaign: its settings, lots and needs, the
+  // answer to each offer (shortlist, waitlist, decline, each with a reason),
+  // "accept all shortlisted offers" (R4), offering a freed place in waitlist
+  // order, and the share switch. Held by a role; admins pass as the gate says.
+  // It moves no token: deliveries issue through the ledger's own doors.
+  | "crowdpool.manage"; // keep the village's crowdpool: its settings, the answer to each offer, and accept all
 
 /**
  * The canonical list, as a VALUE: badge validation and unlock diffs iterate
@@ -337,6 +345,7 @@ export const ALL_CAPABILITIES: Capability[] = [
   "operator.recover",
   "qa.live_view",
   "applicants.read",
+  "crowdpool.manage",
 ];
 
 /**
@@ -420,6 +429,7 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   "operator.recover": "Run the village's repair tools",
   "qa.live_view": "See the live game read-only, signed in as yourself, through a personal QA token",
   "applicants.read": "See everything in the onboarding process, and write your own interview notes and scores",
+  "crowdpool.manage": "Keep the village's crowdpool: its settings and lots, the answer to each offer, and accepting the shortlist",
 };
 
 /**
@@ -814,6 +824,10 @@ export const TRANSFERABLE: Record<Capability, boolean> = {
   // so an administrator is never turned away by it and there is no "past" to reach. Its
   // holders are the members a badge or a role names (Rye, 29 Nov 2026).
   "applicants.read": false,
+  // FALSE until Rye's word (crowdpool spec S4, constitution I.10): a governance power can pass
+  // to the village (I.9), and a NEW transferable power needs the founder to say so. Until then a
+  // village vote still takes any act with no live holder (0.3), as the gate already does.
+  "crowdpool.manage": false,
 };
 
 /**
@@ -830,7 +844,7 @@ export const TRANSFERABLE: Record<Capability, boolean> = {
  * ── THIS IS A READING OF THOSE WORDS, AND IT HAS A PRODUCT CONSEQUENCE ─────
  *
  * "All powers" is read here as ALL TRANSFERABLE POWERS, which is 34 keys
- * today. The other 26 are not withheld from anybody: they are personal acts
+ * today. The other 27 are not withheld from anybody: they are personal acts
  * and deployment plumbing that were never anyone's to hold, and `TRANSFERABLE`
  * carries the reasoning key by key.
  *
@@ -892,7 +906,9 @@ export const TRANSFERABLE: Record<Capability, boolean> = {
  * back, a way of looking given by the QA seat, which moved only the second:
  * 34 and 25. `applicants.read` (Rye, 29 Nov 2026) was born held back for the
  * same reason, a way of looking given by a badge, which moved only the second:
- * 34 and 26.
+ * 34 and 26. `crowdpool.manage` (the crowdpool program, 12 Dec 2026) was born
+ * held back until Rye gives his word on it (the crowdpool spec's S4, I.10),
+ * which moved only the second: 34 and 27.
  *
  * This sentence was itself wrong for one batch, and it is the reason the check
  * below reads the WHOLE paragraph rather than three sentences. It claimed
@@ -1141,6 +1157,9 @@ export const DENIABLE: Record<Capability, boolean> = {
   // A job too: reading the onboarding process, and keeping one's own interview notes and
   // scores, as a welcome guide or interviewer. A warning may pause it; it decides nothing.
   "applicants.read": true,
+  // A job: keeping the crowdpool's answers and its shortlist. A warning pauses it and takes
+  // nothing the member holds as a say; their own offer is untouched.
+  "crowdpool.manage": true,
 };
 
 /**
@@ -1312,6 +1331,9 @@ export const BADGE_GRANTABLE: Record<Capability, boolean> = {
   // that we can give to any member"). It reads, and writes only its holder's own notes and
   // scores, so a badge is the honest way to give it.
   "applicants.read": true,
+  // FALSE: held by a role (crowdpool program C9). It answers people's offers to co-found the
+  // village and opens "accept all", so the village names who holds it through a role it can see.
+  "crowdpool.manage": false,
 };
 
 /**

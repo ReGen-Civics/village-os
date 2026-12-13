@@ -1,0 +1,707 @@
+/**
+ * THE CROWDPOOL OFFER STORE (crowdpool lane ENGINE, task ENGINE-2): offers, their holders and
+ * parts, each offer's log, and the delivered figure read off the delivery records.
+ *
+ * `OfferRecord.offer` is the contract's `Offer` (shared/crowdpool/model.ts), so a route hands it
+ * straight to `checkOffer`, `canMove`, `toTallyRow` and `acceptAll`. Everything the contract has
+ * no field for (who made it, the reason a steward gave, the stamps, the name tick) sits beside it.
+ *
+ * ── STATES MOVE BY COMPARE-AND-SET ───────────────────────────────────────
+ * `moveOffer` updates a row only from the state the caller read (`WHERE state = ?`), so two
+ * presses racing on one offer land once and the second reads `false`. The route asks the
+ * contract's `canMove` first; this is the database's half of the same rule.
+ *
+ * ── DELIVERED IS READ, NEVER KEPT ────────────────────────────────────────
+ * A part's `deliveredMinor` is the sum of its CONFIRMED delivery rows, read on every load. Nothing
+ * here stores a delivered or a held figure (the 0156 doctrine).
+ *
+ * ── PRIVATE ──────────────────────────────────────────────────────────────
+ * Holder names, the maker's address and the display name are read by the routes that may show
+ * them (the maker, `crowdpool.manage`) and by no public read. `forgetCrowdpoolPerson` takes them
+ * out when a person is erased; the figures stay, so what a village was given is still counted
+ * (constitution II.22: delivered parts keep what they earned).
+ */
+import crypto from "node:crypto";
+import type { Pool, ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import {
+  APPRAISED_KINDS,
+  GOODS_MODES,
+  OFFER_STATES,
+  SEAT_KINDS,
+  type AppraisedKind,
+  type CashPart,
+  type GoodsMode,
+  type HeldTokens,
+  type LeaseHolding,
+  type GoodsPart,
+  type Offer,
+  type OfferPart,
+  type OfferPlace,
+  type OfferState,
+  type RolePart,
+  type SeatKind,
+} from "../../shared/crowdpool";
+import type { PayCeiling } from "../../shared/roleCardSections";
+import { inTransaction, jsonOf, newCrowdpoolId, type Db } from "./crowdpool";
+
+/** Someone on the offer who may hold a role, with what only the maker and the stewards read. */
+export interface StoredHolder {
+  ref: string;
+  userId: string | null;
+  name: string | null;
+  /** K16: the address this holder confirms (the maker's own for `self`). Private. */
+  emailKey?: string | null;
+  /** K16: when this holder's account or address was confirmed; null while unverified. */
+  verifiedAt?: string | null;
+}
+
+/** What an offer is made of: the part of an offer its maker writes. */
+export interface OfferBody {
+  seatKind: SeatKind;
+  holders: StoredHolder[];
+  place: OfferPlace;
+  parts: OfferPart[];
+}
+
+/** Village equity already held, counted toward the minimum (R25): the contract's own shape, snapshot when sent. */
+export type HeldSnapshot = HeldTokens;
+
+export interface PartLink {
+  applicationId: string | null;
+  openProposalId: string | null;
+  agreedBy: string | null;
+  /** K10: a value above the computed one, waiting for a second holder's key, and who proposed it. */
+  pendingValueMinor: number | null;
+  pendingBy: string | null;
+}
+
+export interface OfferRecord {
+  offer: Offer;
+  userId: string | null;
+  emailKey: string | null;
+  holders: StoredHolder[];
+  stateReason: string | null;
+  stateAlternative: string | null;
+  waitlistPosition: number | null;
+  waitlistedAt: string | null;
+  submittedAt: string | null;
+  committedAt: string | null;
+  completedAt: string | null;
+  acceptedAt: string | null;
+  confirmedAt: string | null;
+  agreementTextId: string | null;
+  agreementTextHash: string | null;
+  held: HeldSnapshot[];
+  showName: boolean;
+  displayName: string | null;
+  partLinks: Record<string, PartLink>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const num = (v: unknown): number | null => {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+const iso = (v: unknown): string | null => {
+  if (v === null || v === undefined) return null;
+  const d = v instanceof Date ? v : new Date(String(v).replace(" ", "T") + (String(v).includes("Z") ? "" : "Z"));
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+};
+const str = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
+
+/** The sha256 a private status link's token is kept as. The token itself is never stored. */
+export const statusTokenHash = (token: string): string => crypto.createHash("sha256").update(token, "utf8").digest("hex");
+
+// ── Writing an offer's body ─────────────────────────────────────────────────
+
+function placeColumns(place: OfferPlace): { placeKind: string; categoryId: string | null; preferred: string | null; assigned: string | null } {
+  if (place.kind === "lot") {
+    return { placeKind: "lot", categoryId: place.categoryId, preferred: JSON.stringify(place.preferredLotIds), assigned: place.assignedLotId };
+  }
+  return { placeKind: place.kind, categoryId: null, preferred: null, assigned: null };
+}
+
+const PART_COLUMNS = [
+  "offer_id", "id", "kind", "need_id", "years", "start_season_id", "add_on", "holder_ref", "role_id", "commitment_pct", "band_json",
+  "commitment_min", "amount_minor", "instalments_json", "goods_mode", "quantity", "unit", "stated_value_minor",
+  "agreed_value_minor", "agreed_by", "agreed_at", "agreed_second_key_by", "agreed_pending_minor", "agreed_pending_by", "application_id", "open_proposal_id", "sort", "created_at",
+] as const;
+const PART_INSERT = `INSERT INTO \`crowdpool_offer_parts\` (${PART_COLUMNS.map((c) => `\`${c}\``).join(", ")}) VALUES (${PART_COLUMNS.map(() => "?").join(", ")})`;
+
+function partValues(offerId: string, p: OfferPart, sort: number, now: Date): unknown[] {
+  const role = p.kind === "role" ? (p as RolePart) : null;
+  const cash = p.kind === "cash" ? (p as CashPart) : null;
+  const goods = !role && !cash ? (p as GoodsPart) : null;
+  return [
+    offerId, p.id, p.kind, p.needId ?? null, p.years, role?.startSeasonId ?? null, p.addOn ?? null,
+    role ? role.holderRef : ((cash ?? goods)?.holderRef ?? null), role?.roleId ?? null, role?.commitmentPct ?? null, role?.band ? JSON.stringify(role.band) : null, role?.commitmentMin ?? null,
+    cash?.amountMinor ?? null, cash?.instalments ? JSON.stringify(cash.instalments) : null,
+    goods?.mode ?? null, goods?.quantity ?? null, goods?.unit ?? null, goods?.statedValueMinor ?? null,
+    // A body the maker writes never carries an agreed value: only a steward's press writes one.
+    null, null, null, null, null, null, null, null, sort, now,
+  ];
+}
+
+/** What an edit keeps of a holder already on the offer: the confirmation, when it is the same person at the same address. */
+type KeptHolder = { emailKey: string | null; verifiedAt: Date | null; tokenHash: string | null; sentAt: Date | null };
+
+async function writeChildren(conn: Db, offerId: string, body: OfferBody, now: Date, kept: Map<string, KeptHolder> = new Map()): Promise<void> {
+  let sort = 0;
+  for (const h of body.holders) {
+    const emailKey = h.emailKey ?? null;
+    const before = kept.get(h.ref);
+    const same = before && before.emailKey === emailKey;
+    // A holder confirmed by account or proved address arrives verified (the route says so); anybody
+    // else keeps the confirmation only while their ref and address are unchanged.
+    const verifiedAt = h.verifiedAt ? new Date(h.verifiedAt) : same ? before!.verifiedAt : null;
+    await conn.query(
+      "INSERT INTO `crowdpool_offer_holders` (`offer_id`, `ref`, `user_id`, `name`, `email_key`, `verified_at`, `confirm_token_hash`, `confirm_sent_at`, `sort`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [offerId, h.ref, h.userId, h.name, emailKey, verifiedAt, same ? before!.tokenHash : null, same ? before!.sentAt : null, sort++],
+    );
+  }
+  sort = 0;
+  for (const p of body.parts) await conn.query(PART_INSERT, partValues(offerId, p, sort++, now));
+}
+
+export interface NewOffer {
+  campaignId: string;
+  userId: string | null;
+  emailKey: string | null;
+  body: OfferBody;
+}
+
+/** A new offer, as a draft. Returns its id. */
+export async function insertOffer(pool: Pool, n: NewOffer, now: Date = new Date()): Promise<string> {
+  const id = newCrowdpoolId("co");
+  const place = placeColumns(n.body.place);
+  await inTransaction(pool, async (conn) => {
+    await conn.query(
+      "INSERT INTO `crowdpool_offers` (`id`, `campaign_id`, `user_id`, `email_key`, `seat_kind`, `place_kind`, `category_id`, `preferred_lot_ids`, `assigned_lot_id`, " +
+        "`state`, `state_reason`, `state_alternative`, `waitlist_position`, `waitlisted_at`, `submitted_at`, `committed_at`, `completed_at`, `accepted_at`, `confirmed_at`, " +
+        "`agreement_text_id`, `agreement_text_hash`, `held_json`, `show_name`, `display_name`, `status_token_hash`, `created_at`, `updated_at`) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, 'draft', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, ?, ?)",
+      [id, n.campaignId, n.userId, n.emailKey, n.body.seatKind, place.placeKind, place.categoryId, place.preferred, now, now],
+    );
+    await writeChildren(conn, id, n.body, now);
+  });
+  return id;
+}
+
+/**
+ * Replaces an offer's body (seat kind, place, holders, parts) while it may still change in place:
+ * only from `draft` or `submitted` (`canEditCore`, research REC-18), enforced again here so an
+ * edit racing a steward's shortlist cannot land after it. An assigned lot is a steward's and is
+ * never written by an edit. False when the offer moved on.
+ */
+export async function replaceOfferBody(pool: Pool, offerId: string, body: OfferBody, now: Date = new Date()): Promise<boolean> {
+  const place = placeColumns(body.place);
+  return inTransaction(pool, async (conn) => {
+    const [r] = await conn.query<ResultSetHeader>(
+      "UPDATE `crowdpool_offers` SET `seat_kind` = ?, `place_kind` = ?, `category_id` = ?, `preferred_lot_ids` = ?, `updated_at` = ? " +
+        "WHERE `id` = ? AND `state` IN ('draft', 'submitted')",
+      [body.seatKind, place.placeKind, place.categoryId, place.preferred, now, offerId],
+    );
+    if (r.affectedRows === 0) return false;
+    const [old] = await conn.query<RowDataPacket[]>(
+      "SELECT `ref`, `email_key`, `verified_at`, `confirm_token_hash`, `confirm_sent_at` FROM `crowdpool_offer_holders` WHERE `offer_id` = ?",
+      [offerId],
+    );
+    const kept = new Map<string, KeptHolder>(old.map((h) => [String(h.ref), { emailKey: str(h.email_key), verifiedAt: h.verified_at ?? null, tokenHash: str(h.confirm_token_hash), sentAt: h.confirm_sent_at ?? null }]));
+    await conn.query("DELETE FROM `crowdpool_offer_holders` WHERE `offer_id` = ?", [offerId]);
+    await conn.query("DELETE FROM `crowdpool_offer_parts` WHERE `offer_id` = ? AND `add_on` IS NULL", [offerId]);
+    await writeChildren(conn, offerId, body, now, kept);
+    return true;
+  });
+}
+
+/** A part added after acceptance, waiting for a steward's answer (research REC-18). False when its id is taken. */
+export async function addOnPart(db: Db, offerId: string, part: OfferPart, now: Date = new Date()): Promise<boolean> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM `crowdpool_offer_parts` WHERE `offer_id` = ?", [offerId]);
+  try {
+    await db.query(PART_INSERT, partValues(offerId, { ...part, addOn: "pending" }, Number(rows[0]?.n ?? 0), now));
+    return true;
+  } catch (e: any) {
+    if (e?.code === "ER_DUP_ENTRY") return false;
+    throw e;
+  }
+}
+
+/** A steward answers an add-on, only while it waits. */
+export async function answerAddOn(db: Db, offerId: string, partId: string, answer: "accepted" | "declined", by: string, now: Date = new Date()): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE `crowdpool_offer_parts` SET `add_on` = ?, `agreed_by` = COALESCE(`agreed_by`, ?), `agreed_at` = COALESCE(`agreed_at`, ?) WHERE `offer_id` = ? AND `id` = ? AND `add_on` = 'pending'",
+    [answer, by, now, offerId, partId],
+  );
+  return r.affectedRows > 0;
+}
+
+/** A steward's agreed value for a part (null clears it). Cash is never agreed: it counts at face. */
+export async function agreePartValue(db: Db, offerId: string, partId: string, valueMinor: number | null, by: string, now: Date = new Date()): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = ?, `agreed_by` = ?, `agreed_at` = ?, `agreed_second_key_by` = NULL WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash'",
+    [valueMinor, valueMinor === null ? null : by, valueMinor === null ? null : now, offerId, partId],
+  );
+  return r.affectedRows > 0;
+}
+
+/** K10: a value above the computed one waits for a second key. Replaces any earlier pending value. */
+export async function proposePartValue(db: Db, offerId: string, partId: string, valueMinor: number, by: string): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE `crowdpool_offer_parts` SET `agreed_pending_minor` = ?, `agreed_pending_by` = ? WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash'",
+    [valueMinor, by, offerId, partId],
+  );
+  return r.affectedRows > 0;
+}
+
+/** K10: a second holder's key makes the pending value the agreed one, only if it is still the value they saw. */
+export async function secondKeyPartValue(db: Db, offerId: string, partId: string, valueMinor: number, by: string, now: Date = new Date()): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = `agreed_pending_minor`, `agreed_by` = `agreed_pending_by`, `agreed_second_key_by` = ?, `agreed_at` = ?, `agreed_pending_minor` = NULL, `agreed_pending_by` = NULL " +
+      "WHERE `offer_id` = ? AND `id` = ? AND `agreed_pending_minor` = ? AND `agreed_pending_by` IS NOT NULL AND `agreed_pending_by` <> ?",
+    [by, now, offerId, partId, valueMinor, by],
+  );
+  return r.affectedRows > 0;
+}
+
+// ── K16: a named holder confirms their address ──────────────────────────────
+
+/** Holders still waiting for their confirmation link: unverified, with an address, never sent one. */
+export async function holdersToAsk(db: Db, offerId: string): Promise<Array<{ ref: string; emailKey: string; name: string | null }>> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT `ref`, `email_key`, `name` FROM `crowdpool_offer_holders` WHERE `offer_id` = ? AND `verified_at` IS NULL AND `email_key` IS NOT NULL AND `confirm_sent_at` IS NULL ORDER BY `sort`, `ref`",
+    [offerId],
+  );
+  return rows.map((r) => ({ ref: String(r.ref), emailKey: String(r.email_key), name: str(r.name) }));
+}
+
+/** Keeps the hash of the link sent to one holder. Only while they are still unverified at that address. */
+export async function setHolderConfirmToken(db: Db, offerId: string, ref: string, emailKey: string, tokenHash: string, now: Date = new Date()): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE `crowdpool_offer_holders` SET `confirm_token_hash` = ?, `confirm_sent_at` = ? WHERE `offer_id` = ? AND `ref` = ? AND `email_key` = ? AND `verified_at` IS NULL",
+    [tokenHash, now, offerId, ref, emailKey],
+  );
+  return r.affectedRows > 0;
+}
+
+/** The holder's press on their link: verified, once. Answers which offer and holder, or null for an unknown token. */
+export async function confirmHolderByToken(db: Db, token: string, now: Date = new Date()): Promise<{ offerId: string; ref: string } | null> {
+  if (!token || token.length < 20) return null;
+  const hash = statusTokenHash(token);
+  const [rows] = await db.query<RowDataPacket[]>("SELECT `offer_id`, `ref` FROM `crowdpool_offer_holders` WHERE `confirm_token_hash` = ? LIMIT 1", [hash]);
+  const r = rows[0];
+  if (!r) return null;
+  await db.query(
+    "UPDATE `crowdpool_offer_holders` SET `verified_at` = COALESCE(`verified_at`, ?), `confirm_token_hash` = NULL WHERE `offer_id` = ? AND `ref` = ? AND `confirm_token_hash` = ?",
+    [now, r.offer_id, r.ref, hash],
+  );
+  return { offerId: String(r.offer_id), ref: String(r.ref) };
+}
+
+/** Keeps the seat application or open role proposal a confirmed role became (R3). Written once. */
+export async function linkPartApplication(db: Db, offerId: string, partId: string, link: { applicationId?: string | null; openProposalId?: string | null }): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE `crowdpool_offer_parts` SET `application_id` = ?, `open_proposal_id` = ? WHERE `offer_id` = ? AND `id` = ? AND `kind` = 'role' AND `application_id` IS NULL AND `open_proposal_id` IS NULL",
+    [link.applicationId ?? null, link.openProposalId ?? null, offerId, partId],
+  );
+  return r.affectedRows > 0;
+}
+
+// ── Moving an offer ─────────────────────────────────────────────────────────
+
+export interface MoveStamps {
+  reason?: string | null;
+  alternative?: string | null;
+  waitlistPosition?: number | null;
+  assignedLotId?: string | null;
+  agreementTextId?: string | null;
+  agreementTextHash?: string | null;
+  /** Stamps that are set once and never moved: written only while the column is still empty. */
+  submittedAt?: Date;
+  committedAt?: Date;
+  completedAt?: Date;
+  /** Stamps a move sets each time it happens. */
+  waitlistedAt?: Date | null;
+  acceptedAt?: Date | null;
+  confirmedAt?: Date | null;
+}
+
+/**
+ * Moves one offer from `from` to `to`, and only from `from` (compare-and-set). The caller asked
+ * `canMove` first. Every stamp named in `stamps` is written; the rest stay as they are.
+ */
+export async function moveOffer(db: Db, offerId: string, from: OfferState, to: OfferState, stamps: MoveStamps = {}, now: Date = new Date()): Promise<boolean> {
+  const sets: string[] = ["`state` = ?", "`updated_at` = ?"];
+  const args: unknown[] = [to, now];
+  const set = (col: string, v: unknown) => {
+    sets.push(`\`${col}\` = ?`);
+    args.push(v);
+  };
+  const once = (col: string, v: Date) => {
+    sets.push(`\`${col}\` = COALESCE(\`${col}\`, ?)`);
+    args.push(v);
+  };
+  if ("reason" in stamps) set("state_reason", stamps.reason ?? null);
+  if ("alternative" in stamps) set("state_alternative", stamps.alternative ?? null);
+  if ("waitlistPosition" in stamps) set("waitlist_position", stamps.waitlistPosition ?? null);
+  if ("assignedLotId" in stamps) set("assigned_lot_id", stamps.assignedLotId ?? null);
+  if ("agreementTextId" in stamps) set("agreement_text_id", stamps.agreementTextId ?? null);
+  if ("agreementTextHash" in stamps) set("agreement_text_hash", stamps.agreementTextHash ?? null);
+  if ("waitlistedAt" in stamps) set("waitlisted_at", stamps.waitlistedAt ?? null);
+  if ("acceptedAt" in stamps) set("accepted_at", stamps.acceptedAt ?? null);
+  if ("confirmedAt" in stamps) set("confirmed_at", stamps.confirmedAt ?? null);
+  if (stamps.submittedAt) once("submitted_at", stamps.submittedAt);
+  if (stamps.committedAt) once("committed_at", stamps.committedAt);
+  if (stamps.completedAt) once("completed_at", stamps.completedAt);
+  const [r] = await db.query<ResultSetHeader>(
+    `UPDATE \`crowdpool_offers\` SET ${sets.join(", ")} WHERE \`id\` = ? AND \`state\` = ?`,
+    [...args, offerId, from],
+  );
+  return r.affectedRows > 0;
+}
+
+/** A steward assigns (or clears) a lot without moving the offer, only while it is in `state`. */
+export async function assignLot(db: Db, offerId: string, state: OfferState, lotId: string | null, now: Date = new Date()): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE `crowdpool_offers` SET `assigned_lot_id` = ?, `updated_at` = ? WHERE `id` = ? AND `state` = ? AND `place_kind` = 'lot'",
+    [lotId, now, offerId, state],
+  );
+  return r.affectedRows > 0;
+}
+
+export async function setShowName(db: Db, offerId: string, show: boolean, displayName: string | null, now: Date = new Date()): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE `crowdpool_offers` SET `show_name` = ?, `display_name` = ?, `updated_at` = ? WHERE `id` = ?",
+    [show ? 1 : 0, show ? displayName : null, now, offerId],
+  );
+  return r.affectedRows > 0;
+}
+
+/** Keeps the hash of a new private status link's token, replacing any earlier one. */
+export async function setStatusTokenHash(db: Db, offerId: string, hash: string): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>("UPDATE `crowdpool_offers` SET `status_token_hash` = ? WHERE `id` = ?", [hash, offerId]);
+  return r.affectedRows > 0;
+}
+
+/** The R25 snapshot, written when the offer is sent. */
+export async function setHeld(db: Db, offerId: string, held: readonly HeldSnapshot[]): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE `crowdpool_offers` SET `held_json` = ? WHERE `id` = ?",
+    [held.length > 0 ? JSON.stringify(held) : null, offerId],
+  );
+  return r.affectedRows > 0;
+}
+
+// ── The log (REC-46), append only ───────────────────────────────────────────
+
+export interface OfferEvent {
+  id: string;
+  offerId: string;
+  partId: string | null;
+  kind: string;
+  fromState: string | null;
+  toState: string | null;
+  /** A role ("steward", "the person", "the village"), never a stranger's name. */
+  actorRole: string | null;
+  note: string | null;
+  at: string;
+}
+
+export async function appendOfferEvent(
+  db: Db,
+  e: { offerId: string; partId?: string | null; kind: string; fromState?: string | null; toState?: string | null; actorRole: string | null; note?: string | null },
+  now: Date = new Date(),
+): Promise<string> {
+  const id = newCrowdpoolId("ce");
+  await db.query(
+    "INSERT INTO `crowdpool_offer_events` (`id`, `offer_id`, `part_id`, `kind`, `from_state`, `to_state`, `actor_role`, `note`, `at`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    [id, e.offerId, e.partId ?? null, e.kind, e.fromState ?? null, e.toState ?? null, e.actorRole, e.note ?? null, now],
+  );
+  return id;
+}
+
+export async function offerEvents(db: Db, offerId: string): Promise<OfferEvent[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT `id`, `offer_id`, `part_id`, `kind`, `from_state`, `to_state`, `actor_role`, `note`, `at` FROM `crowdpool_offer_events` WHERE `offer_id` = ? ORDER BY `at`, `id`",
+    [offerId],
+  );
+  return rows.map((r) => ({
+    id: String(r.id),
+    offerId: String(r.offer_id),
+    partId: str(r.part_id),
+    kind: String(r.kind),
+    fromState: str(r.from_state),
+    toState: str(r.to_state),
+    actorRole: str(r.actor_role),
+    note: str(r.note),
+    at: iso(r.at) ?? "",
+  }));
+}
+
+// ── Reading offers ──────────────────────────────────────────────────────────
+
+const OFFER_SELECT =
+  "SELECT `id`, `campaign_id`, `user_id`, `email_key`, `seat_kind`, `place_kind`, `category_id`, `preferred_lot_ids`, `assigned_lot_id`, `state`, " +
+  "`state_reason`, `state_alternative`, `waitlist_position`, `waitlisted_at`, `submitted_at`, `committed_at`, `completed_at`, `accepted_at`, `confirmed_at`, " +
+  "`agreement_text_id`, `agreement_text_hash`, `held_json`, `show_name`, `display_name`, `created_at`, `updated_at` FROM `crowdpool_offers`";
+
+function partOf(r: RowDataPacket, delivered: number): OfferPart {
+  const base = {
+    id: String(r.id),
+    needId: str(r.need_id),
+    years: num(r.years) ?? 0,
+    agreedValueMinor: num(r.agreed_value_minor),
+    agreedBy: str(r.agreed_by),
+    agreedSecondKeyBy: str(r.agreed_second_key_by),
+    deliveredMinor: delivered,
+    ...(r.add_on == null ? {} : { addOn: String(r.add_on) as "pending" | "accepted" | "declined" }),
+  };
+  const kind = String(r.kind);
+  if (kind === "role") {
+    return {
+      ...base,
+      kind: "role",
+      roleId: String(r.role_id ?? ""),
+      holderRef: String(r.holder_ref ?? ""),
+      commitmentPct: num(r.commitment_pct) ?? 0,
+      band: jsonOf<PayCeiling | null>(r.band_json, null),
+      commitmentMin: num(r.commitment_min),
+      ...(r.start_season_id == null ? {} : { startSeasonId: String(r.start_season_id) }),
+    } satisfies RolePart;
+  }
+  if (kind === "cash") {
+    const instalments = jsonOf<CashPart["instalments"] | null>(r.instalments_json, null);
+    return { ...base, kind: "cash", amountMinor: num(r.amount_minor) ?? 0, ...(instalments ? { instalments } : {}), ...(r.holder_ref == null ? {} : { holderRef: String(r.holder_ref) }) } satisfies CashPart;
+  }
+  return {
+    ...base,
+    kind: ((APPRAISED_KINDS as readonly string[]).includes(kind) ? kind : "other") as AppraisedKind,
+    mode: ((GOODS_MODES as readonly string[]).includes(String(r.goods_mode)) ? String(r.goods_mode) : "give") as GoodsMode,
+    quantity: num(r.quantity) ?? 0,
+    unit: String(r.unit ?? ""),
+    statedValueMinor: num(r.stated_value_minor) ?? 0,
+    ...(r.holder_ref == null ? {} : { holderRef: String(r.holder_ref) }),
+  } satisfies GoodsPart;
+}
+
+async function hydrate(db: Db, rows: RowDataPacket[]): Promise<OfferRecord[]> {
+  if (rows.length === 0) return [];
+  const ids = rows.map((r) => String(r.id));
+  const [holders] = await db.query<RowDataPacket[]>(
+    "SELECT `offer_id`, `ref`, `user_id`, `name`, `email_key`, `verified_at` FROM `crowdpool_offer_holders` WHERE `offer_id` IN (?) ORDER BY `offer_id`, `sort`, `ref`",
+    [ids],
+  );
+  const [parts] = await db.query<RowDataPacket[]>(
+    "SELECT * FROM `crowdpool_offer_parts` WHERE `offer_id` IN (?) ORDER BY `offer_id`, `sort`, `id`",
+    [ids],
+  );
+  const [delivered] = await db.query<RowDataPacket[]>(
+    "SELECT `offer_id`, `part_id`, SUM(`value_minor`) AS v FROM `crowdpool_deliveries` WHERE `offer_id` IN (?) AND `confirmed_at` IS NOT NULL GROUP BY `offer_id`, `part_id`",
+    [ids],
+  );
+  const deliveredOf = new Map<string, number>();
+  for (const d of delivered) deliveredOf.set(`${d.offer_id}\u0000${d.part_id}`, num(d.v) ?? 0);
+  const holdersOf = new Map<string, StoredHolder[]>();
+  for (const h of holders) {
+    const list = holdersOf.get(String(h.offer_id)) ?? [];
+    list.push({ ref: String(h.ref), userId: str(h.user_id), name: str(h.name), emailKey: str(h.email_key), verifiedAt: iso(h.verified_at) });
+    holdersOf.set(String(h.offer_id), list);
+  }
+  const partsOf = new Map<string, OfferPart[]>();
+  const linksOf = new Map<string, Record<string, PartLink>>();
+  for (const p of parts) {
+    const offerId = String(p.offer_id);
+    const list = partsOf.get(offerId) ?? [];
+    list.push(partOf(p, deliveredOf.get(`${offerId}\u0000${p.id}`) ?? 0));
+    partsOf.set(offerId, list);
+    const links = linksOf.get(offerId) ?? {};
+    links[String(p.id)] = { applicationId: str(p.application_id), openProposalId: str(p.open_proposal_id), agreedBy: str(p.agreed_by), pendingValueMinor: num(p.agreed_pending_minor), pendingBy: str(p.agreed_pending_by) };
+    linksOf.set(offerId, links);
+  }
+  return rows.map((r) => {
+    const id = String(r.id);
+    const h = holdersOf.get(id) ?? [];
+    const placeKind = String(r.place_kind);
+    const place: OfferPlace =
+      placeKind === "lot"
+        ? { kind: "lot", categoryId: String(r.category_id ?? ""), preferredLotIds: jsonOf<string[]>(r.preferred_lot_ids, []), assignedLotId: str(r.assigned_lot_id) }
+        : placeKind === "seat"
+          ? { kind: "seat" }
+          : { kind: "none" };
+    const state = (OFFER_STATES as readonly string[]).includes(String(r.state)) ? (String(r.state) as OfferState) : "draft";
+    const seatKind = (SEAT_KINDS as readonly string[]).includes(String(r.seat_kind)) ? (String(r.seat_kind) as SeatKind) : "person";
+    return {
+      offer: {
+        id,
+        campaignId: String(r.campaign_id),
+        seatKind,
+        // K16 in the contract's words: an account, or an address confirmed by link (the maker's by the one they wrote with).
+        holders: h.map((x) => ({ ref: x.ref, accountRef: x.userId, verifiedEmail: !!x.verifiedAt })),
+        place,
+        parts: partsOf.get(id) ?? [],
+        state,
+        committedAt: iso(r.committed_at),
+        heldUnits: jsonOf<HeldTokens[]>(r.held_json, []),
+      },
+      userId: str(r.user_id),
+      emailKey: str(r.email_key),
+      holders: h,
+      stateReason: str(r.state_reason),
+      stateAlternative: str(r.state_alternative),
+      waitlistPosition: num(r.waitlist_position),
+      waitlistedAt: iso(r.waitlisted_at),
+      submittedAt: iso(r.submitted_at),
+      committedAt: iso(r.committed_at),
+      completedAt: iso(r.completed_at),
+      acceptedAt: iso(r.accepted_at),
+      confirmedAt: iso(r.confirmed_at),
+      agreementTextId: str(r.agreement_text_id),
+      agreementTextHash: str(r.agreement_text_hash),
+      held: jsonOf<HeldSnapshot[]>(r.held_json, []),
+      showName: Number(r.show_name) === 1,
+      displayName: str(r.display_name),
+      partLinks: linksOf.get(id) ?? {},
+      createdAt: iso(r.created_at) ?? "",
+      updatedAt: iso(r.updated_at) ?? "",
+    };
+  });
+}
+
+export async function offerById(db: Db, id: string): Promise<OfferRecord | null> {
+  const [rows] = await db.query<RowDataPacket[]>(`${OFFER_SELECT} WHERE \`id\` = ?`, [id]);
+  return (await hydrate(db, rows))[0] ?? null;
+}
+
+export async function offerByStatusToken(db: Db, token: string): Promise<OfferRecord | null> {
+  if (!token || token.length < 20) return null;
+  const [rows] = await db.query<RowDataPacket[]>(`${OFFER_SELECT} WHERE \`status_token_hash\` = ?`, [statusTokenHash(token)]);
+  return (await hydrate(db, rows))[0] ?? null;
+}
+
+/** Every offer of a campaign, oldest first, drafts included unless asked otherwise. */
+export async function offersOfCampaign(db: Db, campaignId: string, opts: { withDrafts?: boolean } = {}): Promise<OfferRecord[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    `${OFFER_SELECT} WHERE \`campaign_id\` = ? ${opts.withDrafts === false ? "AND `state` <> 'draft'" : ""} ORDER BY \`created_at\`, \`id\``,
+    [campaignId],
+  );
+  return hydrate(db, rows);
+}
+
+/** The offers one person made: by their account, or by the verified address they made them with. */
+export async function offersByMaker(db: Db, maker: { userId: string | null; emailKey: string | null }, campaignId: string | null = null): Promise<OfferRecord[]> {
+  if (!maker.userId && !maker.emailKey) return [];
+  const [rows] = await db.query<RowDataPacket[]>(
+    `${OFFER_SELECT} WHERE ((? IS NOT NULL AND \`user_id\` = ?) OR (? IS NOT NULL AND \`email_key\` = ?)) AND (? IS NULL OR \`campaign_id\` = ?) ORDER BY \`created_at\`, \`id\``,
+    [maker.userId, maker.userId, maker.emailKey, maker.emailKey, campaignId, campaignId],
+  );
+  return hydrate(db, rows);
+}
+
+// ── Leases, deliveries, and whether a role still holds ──────────────────────
+
+/** The lot leases a member holds, as the contract reads them (R19, R25). Units are whole equity units. */
+export async function leasesOfUser(db: Db, userId: string): Promise<LeaseHolding[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT `lot_id`, `units`, `holds`, `ended_at` FROM `crowdpool_lot_leases` WHERE `user_id` = ? ORDER BY `started_at`, `id`",
+    [userId],
+  );
+  return rows.map((r) => ({ lotId: String(r.lot_id), units: num(r.units) ?? 0, holds: Number(r.holds) === 1 && r.ended_at == null }));
+}
+
+/** The leases an offer holds now, for ending them when the offer ends or its lot moves (R19, ADV K-9). */
+export async function holdingLeasesOfOffer(db: Db, offerId: string): Promise<Array<{ id: string; lotId: string }>> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT `id`, `lot_id` FROM `crowdpool_lot_leases` WHERE `offer_id` = ? AND `holds` = 1 AND `ended_at` IS NULL ORDER BY `started_at`, `id`",
+    [offerId],
+  );
+  return rows.map((r) => ({ id: String(r.id), lotId: String(r.lot_id) }));
+}
+
+export interface DeliveryRow {
+  id: string;
+  partId: string;
+  /** YYYY-MM-DD. */
+  dueOn: string;
+  saidDelivered: boolean;
+  confirmed: boolean;
+  paused: boolean;
+}
+
+/** An offer's schedule, for its maker and the room (lane FLOW writes it). No figure, no token: states only. */
+export async function deliveriesOfOffer(db: Db, offerId: string): Promise<DeliveryRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT `id`, `part_id`, `due_on`, `said_at`, `confirmed_at`, `paused_at` FROM `crowdpool_deliveries` WHERE `offer_id` = ? ORDER BY `due_on`, `part_id`, `id`",
+    [offerId],
+  );
+  return rows.map((r) => ({
+    id: String(r.id),
+    partId: String(r.part_id),
+    dueOn: r.due_on instanceof Date ? r.due_on.toISOString().slice(0, 10) : String(r.due_on).slice(0, 10),
+    saidDelivered: r.said_at != null,
+    confirmed: r.confirmed_at != null,
+    paused: r.paused_at != null,
+  }));
+}
+
+/**
+ * Whether a role part's commitment still holds: its offer is confirmed or delivering, the part is a role
+ * that counts, and none of its deliveries is paused. Lane ROLES asks it at each season turn before opening
+ * a renewal (`answerCommitmentLive`), so a withdrawn, completed or paused commitment opens none (S1).
+ */
+export async function commitmentStillLive(db: Db, terms: { offerId: string; partId: string }): Promise<boolean> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT o.`state`, p.`kind`, p.`add_on`, (SELECT COUNT(*) FROM `crowdpool_deliveries` d WHERE d.`offer_id` = p.`offer_id` AND d.`part_id` = p.`id` AND d.`paused_at` IS NOT NULL) AS paused " +
+      "FROM `crowdpool_offers` o JOIN `crowdpool_offer_parts` p ON p.`offer_id` = o.`id` WHERE o.`id` = ? AND p.`id` = ?",
+    [terms.offerId, terms.partId],
+  );
+  const r = rows[0];
+  if (!r) return false;
+  const counts = r.add_on == null || String(r.add_on) === "accepted";
+  return ["confirmed", "delivering"].includes(String(r.state)) && String(r.kind) === "role" && counts && Number(r.paused) === 0;
+}
+
+// ── Erasure ─────────────────────────────────────────────────────────────────
+
+/**
+ * Takes a person out of the crowdpool's records: their name on any offer, the name they chose to
+ * show, the address they made offers with, their status links, their interest rows and the notes
+ * in their offers' logs. The figures and the states stay, so the village's totals and what was
+ * delivered still add up (II.22), and an offer they made reads as made by nobody.
+ *
+ * Returns the rows it changed, so the erasure step can record what it did.
+ */
+export async function forgetCrowdpoolPerson(db: Db, who: { userId: string | null; emailKeys: readonly string[] }): Promise<number> {
+  let changed = 0;
+  const keys = who.emailKeys.filter((k) => typeof k === "string" && k.trim() !== "");
+  const [offers] = await db.query<RowDataPacket[]>(
+    "SELECT `id` FROM `crowdpool_offers` WHERE (? IS NOT NULL AND `user_id` = ?) OR (`email_key` IN (?))",
+    [who.userId, who.userId, keys.length > 0 ? keys : ["\u0000"]],
+  );
+  const ids = offers.map((o) => String(o.id));
+  if (ids.length > 0) {
+    const [a] = await db.query<ResultSetHeader>(
+      "UPDATE `crowdpool_offers` SET `user_id` = NULL, `email_key` = NULL, `show_name` = 0, `display_name` = NULL, `status_token_hash` = NULL WHERE `id` IN (?)",
+      [ids],
+    );
+    const [b] = await db.query<ResultSetHeader>("UPDATE `crowdpool_offer_holders` SET `name` = NULL, `user_id` = NULL, `email_key` = NULL, `confirm_token_hash` = NULL WHERE `offer_id` IN (?)", [ids]);
+    const [c] = await db.query<ResultSetHeader>("UPDATE `crowdpool_offer_events` SET `note` = NULL WHERE `offer_id` IN (?) AND `note` IS NOT NULL", [ids]);
+    changed += a.affectedRows + b.affectedRows + c.affectedRows;
+  }
+  if (who.userId) {
+    const [d] = await db.query<ResultSetHeader>("UPDATE `crowdpool_offer_holders` SET `name` = NULL, `user_id` = NULL, `email_key` = NULL, `confirm_token_hash` = NULL WHERE `user_id` = ?", [who.userId]);
+    const [e] = await db.query<ResultSetHeader>("DELETE FROM `crowdpool_interest` WHERE `user_id` = ?", [who.userId]);
+    changed += d.affectedRows + e.affectedRows;
+  }
+  if (keys.length > 0) {
+    const [f] = await db.query<ResultSetHeader>("DELETE FROM `crowdpool_interest` WHERE `email_key` IN (?)", [keys]);
+    const [g] = await db.query<ResultSetHeader>("DELETE FROM `crowdpool_acknowledgements` WHERE `email_key` IN (?)", [keys]);
+    const [k] = await db.query<ResultSetHeader>("UPDATE `crowdpool_offer_holders` SET `name` = NULL, `email_key` = NULL, `confirm_token_hash` = NULL WHERE `email_key` IN (?)", [keys]);
+    changed += f.affectedRows + g.affectedRows + k.affectedRows;
+  }
+  if (who.userId) {
+    const [h] = await db.query<ResultSetHeader>("DELETE FROM `crowdpool_acknowledgements` WHERE `user_id` = ?", [who.userId]);
+    changed += h.affectedRows;
+  }
+  return changed;
+}

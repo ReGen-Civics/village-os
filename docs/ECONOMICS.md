@@ -4768,13 +4768,12 @@ mechanics from a read path**:
    still theirs to state, and this side now draws the meter against what was
    wanted and says out loud when more arrived than that.
 
-**One more thing belongs on the seam, because it is where the boundary would
-move.** The commitments module (D7, designed in
-`docs/modules/crowdpool-dashboard.md`) is the deferred piece that would WRITE:
-post-campaign pledge tracking, fulfillment fanning out into the library and
-quests, pledge linking by email. **That module does not exist in this build.** If
-it is built, the flat answer at the top of this section stops being flat, and
-this section is where the new answer goes.
+**One more thing belongs on the seam, because it is where the boundary moved.**
+The commitments module (D7) was never built: the crowdpool program (12 Dec 2026)
+replaced it with the village's OWN campaign in the same module, which WRITES
+offers and their schedules and issues tokens on delivery, never on pledge
+(`docs/modules/crowdpool.md`). The hub bridge this section describes is still
+read-only; the village campaign's token routes are in `shared/crowdpool/tokens.ts`.
 
 One presentation decision is worth stating because it looks like an omission and
 is not. Each need's `capitalType` IS used here: it tints the need's tile and is

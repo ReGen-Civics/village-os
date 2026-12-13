@@ -1,0 +1,87 @@
+/**
+ * WHAT THE CROWDPOOL'S ROUTES ANSWER WITH, AND THE PLATFORM'S OWN WORDS (crowdpool lane ENGINE).
+ *
+ * The routes (server/routes/crowdpoolVillage.ts, server/routes/crowdpoolAdmin.ts) answer in CODES, never
+ * English, beside the contract's own unions (`RefusalCode`, `AcceptAllCode`, the `canMove` codes in
+ * shared/crowdpool/). The client keys its words by these unions, so a code added here fails the compiler
+ * on the client until it has words. This file is not the contract folder: that one is lane SPEC's.
+ *
+ * The two texts below are the platform's neutral defaults. A village writes its own in the Crowdpool room
+ * (the campaign's `disclaimer` and `ackText`); these speak when it has written none.
+ */
+
+/** The co-founder's routes. */
+export const CROWDPOOL_ROUTE_CODES = [
+  "SIGN_IN_FIRST",
+  "NO_CAMPAIGN",
+  "NOT_TAKING_OFFERS",
+  "APPROVALS_MISSING",
+  "CAMPAIGN_CLOSED",
+  "ACKNOWLEDGEMENT_NEEDED",
+  "NOT_YOURS",
+  "NO_OFFER",
+  "BAD_BODY",
+  "UNKNOWN_ROLE",
+  "NOT_EDITABLE",
+  "OFFER_REFUSED",
+  "NOT_A_MOVE",
+  "TOO_MANY_OFFERS",
+  "SLOW_DOWN",
+  "NO_AGREEMENT",
+  "AGREEMENT_CHANGED",
+  "WINDOW_PASSED",
+  "NAME_NOT_PUBLISHABLE",
+  "NO_ROLE_LIBRARY",
+] as const;
+export type CrowdpoolRouteCode = (typeof CROWDPOOL_ROUTE_CODES)[number];
+
+/** The steward's routes. */
+export const CROWDPOOL_ADMIN_CODES = [
+  "BAD_BODY",
+  "NO_CAMPAIGN",
+  "NO_OFFER",
+  "SLUG_TAKEN",
+  "SETTINGS_LOCKED",
+  "SETTINGS_INCOMPLETE",
+  "APPROVALS_MISSING",
+  "NOT_A_MOVE",
+  "ACCEPT_THROUGH_ACCEPT_ALL",
+  "OWN_OFFER",
+  "OWN_OFFER_NO_OTHER_HOLDER",
+  "HOLDER_UNVERIFIED",
+  "VALUE_NOT_AGREED",
+  "VALUE_BELOW_MINIMUM",
+  "VALUE_ABOVE_CAP",
+  "BAD_PART",
+  "LOT_TAKEN",
+  "LOT_OUT_OF_REACH",
+  "LOT_UNASSIGNED",
+  "LOT_HELD",
+  "LOTS_REFUSED",
+  "NOT_NEXT",
+  "NO_FREE_PLACE",
+  "OFFER_REFUSED",
+  "ACCEPT_ALL_SHUT",
+  "PREVIEW_STALE",
+  "CASH_AT_FACE",
+  "VALUE_OVER_CAP",
+  "VALUE_ABOVE_STATED",
+  "SECOND_KEY_SAME_PERSON",
+  "NOTHING_CHANGED",
+] as const;
+export type CrowdpoolAdminCode = (typeof CROWDPOOL_ADMIN_CODES)[number];
+
+/**
+ * The co-founder line every crowdpool surface carries when the village wrote none (R16, R28, as the
+ * coordinator relayed Rye's meaning on 12 Dec 2026).
+ */
+export const PLATFORM_DISCLAIMER =
+  "Crowdpooling is for people joining as co-founders, to help make the village happen. You bring all kinds of value, and every co-founder gives some of their own time through a role. If you want to invest, please use the investor route.";
+
+/**
+ * The words a person acknowledges before the crowdpool opens to them (R32), when the village wrote
+ * none. Their version is a digest of the words (`ackVersionOf`, server/repos/crowdpool.ts), so changing
+ * a word asks everybody again.
+ */
+export const PLATFORM_ACKNOWLEDGEMENT =
+  "I am joining as a co-founder of this village. What I bring is my own part in making it happen, and every co-founder gives some of their own time through a role. This is a way to co-found the village. It is no investment, and it promises no passive return.";

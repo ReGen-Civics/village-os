@@ -592,6 +592,23 @@ export const VARIABLES: VariableDef[] = [
     default: "false",
     ring: "founder",
   },
+  /*
+   * THE CROWDPOOL'S CASH TOKENS (crowdpool program R5, R24; plan.md section 6). Cash a co-founder
+   * brings is recorded on the day it arrives, and the tokens it earns are counted from that day and
+   * held as owed until the village's legal review rules on them. Turning this on issues the held
+   * tokens, each dated to its receipt. Read by the crowdpool's delivery path (`routeFor`'s
+   * `cashTokensOn`, shared/crowdpool/tokens.ts). The village's highest vote decides it.
+   */
+  {
+    key: "crowdpool.cash_tokens_on",
+    category: "Ledger",
+    label: "Cash brought to the crowdpool earns its tokens",
+    description:
+      "Off, cash a co-founder brings is recorded on the day it arrives, and the tokens it earns are counted from that day and held as owed. On, every held amount is issued, each dated to the day its cash arrived, and new cash earns as it arrives. Leave this off until your legal review says cash may earn the village's tokens. Roles and other help earn on delivery either way.",
+    type: "boolean",
+    default: "false",
+    ring: "founder",
+  },
   {
     key: "ledger.org_redemption_moon_cap",
     category: "Ledger",
