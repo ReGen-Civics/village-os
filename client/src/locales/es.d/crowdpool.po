@@ -1841,8 +1841,8 @@ msgstr "Esa dirección todavía no parece completa."
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
 msgctxt "crowdpool builder: a member not yet confirmed, K16"
-msgid "Waiting for them to confirm from their email."
-msgstr "Esperando que confirme desde su correo."
+msgid "They confirm from the email we send them."
+msgstr "Confirma desde el correo que le enviamos."
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
 msgctxt "crowdpool: server answer, a named person's address refused, K16"

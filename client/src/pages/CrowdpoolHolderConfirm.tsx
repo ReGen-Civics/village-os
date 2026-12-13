@@ -9,7 +9,7 @@
  * not kept in history or handed on as a referrer. No sign-in: the token is the key (ENGINE's
  * POST /api/crowdpool/holders/confirm, one answer for a wrong token and a used one).
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useLingui } from "@lingui/react/macro";
 import Layout from "@/components/Layout";
@@ -22,20 +22,22 @@ import { routeCodeOf, routeCodeWords } from "@/components/crowdpool/words";
 /** The token as ENGINE accepts it; anything else is not a link we sent. */
 const TOKEN = /^[A-Za-z0-9_-]{20,64}$/;
 
-/** Read the token once, then take it out of the address bar. */
-function takeToken(): string | null {
+/** The token from the address bar, read once when the page opens. */
+function readToken(): string | null {
   if (typeof window === "undefined") return null;
+  return new URL(window.location.href).searchParams.get("token");
+}
+
+/** Take the token out of the address bar, so it is not kept in history or sent on as a referrer. */
+function stripToken(): void {
   const url = new URL(window.location.href);
-  const token = url.searchParams.get("token");
-  if (token !== null) {
-    url.searchParams.delete("token");
-    try {
-      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-    } catch {
-      /* the page still works with the token left in place */
-    }
+  if (!url.searchParams.has("token")) return;
+  url.searchParams.delete("token");
+  try {
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  } catch {
+    /* the page still works with the token left in place */
   }
-  return token;
 }
 
 type Stage = { kind: "ask" } | { kind: "done"; answer: HolderConfirmed } | { kind: "refused"; words: string; used: boolean };
@@ -44,9 +46,10 @@ export default function CrowdpoolHolderConfirm() {
   const { t, i18n } = useLingui();
   const modules = useModules();
   const crowdpool = useModule("crowdpool");
-  const [token] = useState<string | null>(takeToken);
+  const [token] = useState<string | null>(readToken);
   const [stage, setStage] = useState<Stage>({ kind: "ask" });
   const [busy, setBusy] = useState(false);
+  useEffect(stripToken, []);
 
   if (modules.loaded && !crowdpool) return <ModuleGate moduleId="crowdpool" name="Crowdpool" />;
 

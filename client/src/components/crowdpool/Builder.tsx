@@ -361,7 +361,7 @@ function WhoSection({ draft, onChange }: { draft: OfferDraft; onChange: (d: Offe
                     : malformed
                       ? t({ message: "That address does not look complete yet.", context: "crowdpool builder: a member's malformed email, K16" })
                       : sendableEmail(email)
-                        ? t({ message: "Waiting for them to confirm from their email.", context: "crowdpool builder: a member not yet confirmed, K16" })
+                        ? t({ message: "They confirm from the email we send them.", context: "crowdpool builder: a member not yet confirmed, K16" })
                         : t({ message: "Add their email so they can confirm.", context: "crowdpool builder: a member with no email yet, K16" })}
                 </p>
               </div>
