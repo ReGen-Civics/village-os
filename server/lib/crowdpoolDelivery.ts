@@ -77,6 +77,7 @@ import {
   carryRateKey,
   deliveryKey,
   engineMayPost,
+  personKeyOf,
   routeFor,
   tokenUnitsFor,
   tokensWithCarry,
@@ -85,8 +86,6 @@ import {
   type TokenRate,
 } from "../../shared/crowdpool";
 import { minorDigits } from "../../shared/seatSettings";
-// K26: ENGINE's person key, until contract v1.2.9 carries it; then this import becomes the contract's.
-import { personKeyOf } from "./crowdpoolPersonKey";
 
 /**
  * K5: a confirmed role period is WORK, posted under the contract's `CROWDPOOL_ROLE_SOURCE` (`crowdpool_role`, which
