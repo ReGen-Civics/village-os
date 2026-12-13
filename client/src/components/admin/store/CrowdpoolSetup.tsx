@@ -479,7 +479,7 @@ export function SettingsPart(props: PartProps) {
           {/* textbox-ok: a token rate, digits with a point, a slash or the word per (16.06, 2/3, 2 per 3); a figure, never words */}
           <input id="cp-field-rate" className={FIELD} autoComplete="off" spellCheck={false} value={d.tokensPerUnit} onChange={(e) => set("tokensPerUnit", e.target.value)} data-crowdpool-setting="tokensPerUnit" />
           {rateRead.ok && rateExact ? (
-            <span className={HINT} data-crowdpool-rate-read={rateExact}>
+            <span className={`${HINT} block`} data-crowdpool-rate-read={rateExact}>
               {next.currency
                 ? t({ message: `Read exactly as ${rateExact} village equity per ${next.currency}.`, context: "the Store, Crowdpool: the token rate as the contract reads it (v1.2.4)" })
                 : t({ message: `Read exactly as ${rateExact} village equity per whole unit of the currency.`, context: "the Store, Crowdpool: the token rate as the contract reads it, no currency yet (v1.2.4)" })}
@@ -490,7 +490,7 @@ export function SettingsPart(props: PartProps) {
               {t({ message: "Write a decimal such as 16.06, or a fraction such as 2/3 or 2 per 3.", context: "the Store, Crowdpool: a token rate the room cannot read (v1.2.4)" })}
             </span>
           ) : null}
-          <span className={HINT}>{t({ message: "Blank until the village sets it, and nothing issues until then. Village equity comes only on delivery. A fraction is kept exactly, so 2/3 never lands one short.", context: "the Store, Crowdpool: under the token rate" })}</span>
+          <span className={`${HINT} block`}>{t({ message: "Blank until the village sets it, and nothing issues until then. Village equity comes only on delivery. A fraction is kept exactly, so 2/3 never lands one short.", context: "the Store, Crowdpool: under the token rate" })}</span>
         </label>
         <label className="block space-y-1">
           <span className={LABEL}>{t({ message: "The co-founder line on every crowdpool page", context: "the Store, Crowdpool: a setting" })}</span>
