@@ -75,7 +75,8 @@ import {
 } from "../../shared/moneyIn";
 import { carryRateKey, tokenUnitsFor, tokensWithCarry, type CarryState } from "../../shared/crowdpool/tokens";
 import type { TokenRate } from "../../shared/crowdpool/model";
-import { minorDigits } from "../../shared/seatSettings";
+// The contract's own copy (v1.2.11, K31): money code never reaches the seat settings model, even through one function.
+import { minorDigits } from "../../shared/crowdpool/digits";
 import { lostConcurrencyRace } from "../db/concurrency";
 import {
   heldMoneyInByEarmark,
