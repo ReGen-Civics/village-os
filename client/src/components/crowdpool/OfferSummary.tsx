@@ -12,7 +12,7 @@ import { checkOffer, lotMinimumMinor, partValue, type CampaignSettings, type Off
 import { EYEBROW, HINT, NOTE, QUIET } from "@/components/journey/look";
 import type { OfferDraft } from "./api";
 import { moneyMinor, villageDay } from "./format";
-import { MAKER_REF } from "./offerDraft";
+import { MAKER_REF, asContractOffer, sendCheck } from "./offerDraft";
 import { partKindWord, rankWord, withdrawRule } from "./words";
 
 export function partTitle(i18n: Parameters<typeof partKindWord>[0], part: OfferPart, roleTitles: Record<string, string>): string {
@@ -30,7 +30,7 @@ export default function OfferSummary({
   hiddenRoleIds = [],
   check: given,
 }: {
-  draft: Pick<OfferDraft, "seatKind" | "holders" | "place" | "parts" | "holderLabels">;
+  draft: Pick<OfferDraft, "seatKind" | "holders" | "place" | "parts" | "holderLabels" | "heldUnits" | "holderVerified">;
   settings: CampaignSettings;
   table: ValueTable;
   roleTitles: Record<string, string>;
@@ -42,7 +42,8 @@ export default function OfferSummary({
 }) {
   const { t, i18n } = useLingui();
   const cur = settings.currency;
-  const check = given ?? checkOffer(draft, settings, table);
+  // The summary reads value and places; who is still to confirm is said on its own (K16), so it never counts here.
+  const check = given ?? sendCheck(checkOffer(asContractOffer(draft), settings, table));
   const hidden = (p: OfferPart) => p.kind === "role" && hiddenRoleIds.includes(p.roleId);
   const anyHidden = draft.parts.some(hidden);
   const place = draft.place;

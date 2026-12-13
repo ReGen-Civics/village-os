@@ -239,11 +239,6 @@ msgid "Opening your offer"
 msgstr "Abriendo su oferta"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
-msgctxt "crowdpool builder: member names are private"
-msgid "Names stay between you and the stewards."
-msgstr "Los nombres quedan entre usted y los custodios."
-
-# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool builder: no category yet"
 msgid "Choose a lot category to begin."
 msgstr "Elija una categoría de lote para empezar."
@@ -1069,11 +1064,6 @@ msgid "Check each part's amount, and that the payment dates add up to the cash."
 msgstr "Revise el monto de cada parte, y que las fechas de pago sumen el efectivo."
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
-msgctxt "crowdpool offer: next step, a part takes longer than the most years"
-msgid "Set this part to {0} years or fewer."
-msgstr "Ponga esta parte en {0} años o menos."
-
-# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool offer: next step, a ranked lot is not in the category"
 msgid "Take it off your list, or choose lots from your category."
 msgstr "Quítelo de su lista o elija lotes de su categoría."
@@ -1147,11 +1137,6 @@ msgstr "Vuelva a elegir su lugar en la lista de esta campaña."
 msgctxt "crowdpool offer: refusal, a malformed amount or date"
 msgid "One of the amounts or dates in your offer is not one we can read."
 msgstr "Uno de los montos o fechas de su oferta no se puede leer."
-
-# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
-msgctxt "crowdpool offer: refusal, a part takes longer than the most years"
-msgid "Everything you bring arrives within {0} years."
-msgstr "Todo lo que trae llega dentro de {0} años."
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool offer: refusal, a ranked lot is not in the category"
@@ -1880,3 +1865,45 @@ msgstr "Quedó confirmado o confirmada en la oferta que le nombró, en {0}. La p
 msgctxt "crowdpool status: a member confirmed, K16"
 msgid "{0}: confirmed their address"
 msgstr "{0}: confirmó su dirección"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.2
+#. placeholder {0}: f.maxYears
+msgctxt "crowdpool offer: next step, a part takes longer than the most years or has a date already past, v1.2.2"
+msgid "Set this part to {0} years or fewer, with every date from today on."
+msgstr "Fije esta parte en {0} años o menos, con cada fecha de hoy en adelante."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.2
+#. placeholder {0}: f.maxYears
+msgctxt "crowdpool offer: refusal, a part takes longer than the most years or has a date already past, v1.2.2"
+msgid "Everything you bring arrives within {0} years, and no payment date is already past."
+msgstr "Todo lo que trae llega dentro de {0} años, y ninguna fecha de pago ya pasó."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.2
+msgctxt "crowdpool offer: next step, a part above the platform's cap on one part, K10"
+msgid "Check that part's amount, or split it into smaller parts."
+msgstr "Revise el monto de esa parte, o divídala en partes más pequeñas."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.2
+msgctxt "crowdpool offer: refusal, a part above the platform's cap on one part, K10"
+msgid "One part is worth more than any single part can be recorded at."
+msgstr "Una parte vale más de lo que cualquier parte sola puede registrar."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.2
+msgctxt "crowdpool offer: next step, a person named has not confirmed, K16"
+msgid "They confirm from the email we sent them. The stewards can shortlist the offer once everyone has."
+msgstr "Confirman desde el correo que les enviamos. Los custodios pueden preseleccionar la oferta cuando todas hayan confirmado."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.2
+msgctxt "crowdpool offer: next step, a role under the least commitment any role takes, K12"
+msgid "Move your commitment up to {MIN_ROLE_COMMITMENT_PCT}% or more."
+msgstr "Suba su compromiso a {MIN_ROLE_COMMITMENT_PCT}% o más."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.2
+msgctxt "crowdpool offer: refusal, a person named has not confirmed, K16"
+msgid "Someone named on this offer has not confirmed their address yet."
+msgstr "Alguien nombrado en esta oferta todavía no ha confirmado su dirección."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.2
+msgctxt "crowdpool offer: refusal, a role under the least commitment any role takes, K12"
+msgid "A role takes at least {MIN_ROLE_COMMITMENT_PCT}% of your time and attention."
+msgstr "Un rol toma al menos el {MIN_ROLE_COMMITMENT_PCT}% de su tiempo y atención."

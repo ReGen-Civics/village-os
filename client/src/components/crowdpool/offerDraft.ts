@@ -3,7 +3,7 @@
  * person may do next is testable without a page. Figures are never computed here; the builder asks the contract
  * (`checkOffer`, `partValue`, `offerValue`) for every number it shows.
  */
-import { PREFERRED_LOTS_MAX, type AppraisedKind, type CampaignSettings, type CashPart, type GoodsPart, type OfferPart, type OfferPlace, type RolePart } from "@shared/crowdpool";
+import { PREFERRED_LOTS_MAX, type AppraisedKind, type CampaignSettings, type CashPart, type GoodsPart, type Offer, type OfferCheck, type OfferPart, type OfferPlace, type RolePart } from "@shared/crowdpool";
 import type { CrowdpoolRole, OfferDraft } from "./api";
 
 /** The maker's own holder ref on every offer, as ENGINE reads it (`self`). Household and organisation members get `h2`, `h3`... */
@@ -149,3 +149,27 @@ export function removePart(d: OfferDraft, id: string): OfferDraft {
 
 /** Where this browser remembers the offer it is building for a campaign, so a return finds it (research REC-19). */
 export const draftPointerKey = (slug: string) => `crowdpool-offer:${slug}`;
+
+/**
+ * The draft as the contract reads it (K16, v1.2.2): the maker is known by the account they write with, and each other
+ * person named by whether they confirmed their address, as the server last said (`holderVerified`).
+ */
+export function asContractOffer(d: Pick<OfferDraft, "seatKind" | "holders" | "place" | "parts" | "heldUnits" | "holderVerified">): Pick<Offer, "seatKind" | "holders" | "place" | "parts" | "heldUnits"> {
+  return {
+    seatKind: d.seatKind,
+    place: d.place,
+    parts: d.parts,
+    heldUnits: d.heldUnits,
+    holders: d.holders.map((h) => (h.ref === MAKER_REF ? { ref: h.ref, accountRef: MAKER_REF } : { ref: h.ref, verifiedEmail: d.holderVerified?.[h.ref] === true })),
+  };
+}
+
+/**
+ * The check Send reads (K16). Send is what asks each person named to confirm their address (ENGINE's letter goes out
+ * at Send), so a confirmation still to come holds the stewards' moves and never Send: `HOLDER_UNVERIFIED` leaves this
+ * check, and the builder says who is still to confirm in its own line. Every other refusal stands as the contract gave it.
+ */
+export function sendCheck(check: OfferCheck): OfferCheck {
+  const refusals = check.refusals.filter((r) => r.code !== "HOLDER_UNVERIFIED");
+  return refusals.length === check.refusals.length ? check : { ...check, refusals, ok: refusals.length === 0 };
+}

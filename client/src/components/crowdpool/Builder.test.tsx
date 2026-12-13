@@ -14,7 +14,7 @@ import type { CampaignRead, OfferDraft } from "./api";
 import Builder from "./Builder";
 import { DOOR_SIZE } from "./Cofounder";
 import { moneyMinor } from "./format";
-import { emptyDraft, newRolePart } from "./offerDraft";
+import { MAKER_REF, addHolder, addPart, asContractOffer, chooseCategory as chooseCategoryOf, emptyDraft, newRolePart, setSeatKind } from "./offerDraft";
 import { role } from "@shared/crowdpool/__fixtures__/campaign";
 
 vi.mock("@/components/roleCard/ValueCallout", () => ({ default: () => <div data-testid="value-callout" /> }));
@@ -33,9 +33,12 @@ let last: OfferDraft | null = null;
 function Harness({ read, start, serverCheck = null }: { read: CampaignRead; start?: OfferDraft; serverCheck?: OfferCheck | null }) {
   const [draft, setDraft] = useState<OfferDraft>(start ?? emptyDraft(read.settings));
   last = draft;
-  return <Builder read={read} roles={FIXTURE_ROLES} draft={draft} onChange={setDraft} saveState="idle" onRetrySave={() => undefined} onSend={() => undefined} sending={false} serverRefusals={[]} serverRoute={null} serverCheck={serverCheck} />;
+  // A fixed day, never the clock: the check refuses a payment date already past (v1.2.2), so the real date would make
+  // these tests change answer as time goes by.
+  return <Builder read={read} roles={FIXTURE_ROLES} draft={draft} onChange={setDraft} saveState="idle" onRetrySave={() => undefined} onSend={() => undefined} sending={false} serverRefusals={[]} serverRoute={null} serverCheck={serverCheck} today={TODAY} />;
 }
 
+const TODAY = "2026-12-12";
 const q = (sel: string) => document.querySelector(sel) as HTMLElement | null;
 const qa = (sel: string) => Array.from(document.querySelectorAll(sel)) as HTMLElement[];
 const read = fixtureCampaign({ settings: { maxYears: 7 } });
@@ -128,7 +131,7 @@ describe("the running total and the rules (research REC-13, REC-20, REC-22)", ()
     render(<Harness read={read} />);
     chooseCategory(CAT_A);
     fireEvent.click(q("[data-add-role]") as HTMLElement);
-    const c = checkOffer(last!, read.settings, read.table);
+    const c = checkOffer(asContractOffer(last!), read.settings, read.table, TODAY);
     expect(c.ok).toBe(true);
     expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false);
     expect(qa("[data-over-minimum]")).toHaveLength(1);
@@ -279,5 +282,35 @@ describe("everyone named on an offer confirms their address (K16)", () => {
     render(<Harness read={read} start={start} />);
     expect(q('[data-holder="h2"]')?.dataset.holderState).toBe("confirmed");
     expect((q('[data-holder="h2"] [data-holder-email]') as HTMLInputElement).disabled).toBe(true);
+  });
+});
+
+describe("contract v1.2.2 in the builder", () => {
+  /** A role offer in category A that meets every rule, with the parts given. */
+  const ready = (d: OfferDraft = emptyDraft(read.settings)) => addPart(chooseCategoryOf(d, CAT_A), newRolePart(FIXTURE_ROLES[0], MAKER_REF, read.settings));
+
+  it("a person still to confirm holds the stewards' moves, never Send (K16)", () => {
+    const start = addHolder(setSeatKind(ready(), "household"), "Sam", "sam@example.org");
+    // The contract itself refuses the offer for a steward while Sam has not confirmed...
+    expect(checkOffer(asContractOffer(start), read.settings, read.table, TODAY).refusals.map((r) => r.code)).toContain("HOLDER_UNVERIFIED");
+    render(<Harness read={read} start={start} />);
+    // ...and Send stays open, because Send is what asks Sam to confirm.
+    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false);
+    expect(q('[data-refusal="HOLDER_UNVERIFIED"]')).toBeNull();
+    expect(q('[data-holder="h2"]')?.dataset.holderState).toBe("waiting");
+  });
+
+  it("refuses a payment date already past, by the village's today (PART_TOO_LONG, S14)", () => {
+    const start = addPart(ready(), { id: "cash-1", kind: "cash", amountMinor: 500_000, years: 1, instalments: [{ dueOn: "2026-12-01", amountMinor: 500_000 }] });
+    render(<Harness read={read} start={start} />);
+    expect(q('[data-refusal="PART_TOO_LONG"]')?.textContent).toContain("no payment date is already past");
+    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("takes the same payment date from today on", () => {
+    const start = addPart(ready(), { id: "cash-1", kind: "cash", amountMinor: 500_000, years: 1, instalments: [{ dueOn: "2026-12-20", amountMinor: 500_000 }] });
+    render(<Harness read={read} start={start} />);
+    expect(q('[data-refusal="PART_TOO_LONG"]')).toBeNull();
+    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false);
   });
 });

@@ -122,7 +122,7 @@ export const FIXTURE_AGREEMENT: EngineAgreement = { agreement: { id: "agr-3", ve
 /** An offer as ENGINE's `makerView` answers it. */
 export function fixtureEngineOffer(state: Offer["state"], over: Partial<EngineOffer> = {}): EngineOffer {
   const { settings, table } = fixtureSettings();
-  const o = lotOffer([role({ id: "r1", years: 5, commitmentPct: 60 }), cash(20_000, { id: "c1" })], CAT_A, state === "submitted" ? null : "a2", { id: "offer-1", state, holders: [{ ref: "self" }] });
+  const o = lotOffer([role({ id: "r1", years: 5, commitmentPct: 60 }), cash(20_000, { id: "c1" })], CAT_A, state === "submitted" ? null : "a2", { id: "offer-1", state, holders: [{ ref: "self", accountRef: "self" }] }); // ENGINE knows the maker by their account (K16)
   if (o.place.kind === "lot") o.place.preferredLotIds = ["a1", "a2"];
   return {
     offer: o,

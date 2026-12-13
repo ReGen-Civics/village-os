@@ -13,7 +13,7 @@ import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core
 import { msg, plural } from "@lingui/core/macro";
 import type { CeilingPeriod } from "@shared/roleCardSections";
 import { ROUTE_CODES, type RouteCode } from "./routeCodes";
-import type { CampaignMode, CampaignStatus, DeliveryState, OfferState, PartKind, RefusalCode, SeatKind } from "@shared/crowdpool";
+import { MIN_ROLE_COMMITMENT_PCT, type CampaignMode, type CampaignStatus, type DeliveryState, type OfferState, type PartKind, type RefusalCode, type SeatKind } from "@shared/crowdpool";
 
 /** The figures a refusal's sentence may name, already formatted for the reader. */
 export interface RefusalFacts {
@@ -100,8 +100,20 @@ export function refusalWords(code: RefusalCode, f: RefusalFacts): RefusalWords {
       next: msg({ message: `Move your commitment up to ${f.roleMin ?? 0}% or more.`, context: "crowdpool offer: next step, commitment under the role card's minimum" }),
     },
     PART_TOO_LONG: {
-      says: msg({ message: `Everything you bring arrives within ${f.maxYears} years.`, context: "crowdpool offer: refusal, a part takes longer than the most years" }),
-      next: msg({ message: `Set this part to ${f.maxYears} years or fewer.`, context: "crowdpool offer: next step, a part takes longer than the most years" }),
+      says: msg({ message: `Everything you bring arrives within ${f.maxYears} years, and no payment date is already past.`, context: "crowdpool offer: refusal, a part takes longer than the most years or has a date already past, v1.2.2" }),
+      next: msg({ message: `Set this part to ${f.maxYears} years or fewer, with every date from today on.`, context: "crowdpool offer: next step, a part takes longer than the most years or has a date already past, v1.2.2" }),
+    },
+    ROLE_TOO_SMALL: {
+      says: msg({ message: `A role takes at least ${MIN_ROLE_COMMITMENT_PCT}% of your time and attention.`, context: "crowdpool offer: refusal, a role under the least commitment any role takes, K12" }),
+      next: msg({ message: `Move your commitment up to ${MIN_ROLE_COMMITMENT_PCT}% or more.`, context: "crowdpool offer: next step, a role under the least commitment any role takes, K12" }),
+    },
+    VALUE_ABOVE_CAP: {
+      says: msg({ message: "One part is worth more than any single part can be recorded at.", context: "crowdpool offer: refusal, a part above the platform's cap on one part, K10" }),
+      next: msg({ message: "Check that part's amount, or split it into smaller parts.", context: "crowdpool offer: next step, a part above the platform's cap on one part, K10" }),
+    },
+    HOLDER_UNVERIFIED: {
+      says: msg({ message: "Someone named on this offer has not confirmed their address yet.", context: "crowdpool offer: refusal, a person named has not confirmed, K16" }),
+      next: msg({ message: "They confirm from the email we sent them. The stewards can shortlist the offer once everyone has.", context: "crowdpool offer: next step, a person named has not confirmed, K16" }),
     },
     VALUE_BELOW_MINIMUM: {
       says: lots

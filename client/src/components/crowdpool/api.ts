@@ -319,7 +319,7 @@ export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; 
 /**
  * CampaignSettings rebuilt from the campaign read, for the builder's live `checkOffer` while the server does not send
  * its settings. Every figure here is one the server sent; the defaults fill only what `checkOffer` does not read.
- * The close dates are left out: `checkOffer` does not read them, and the page reads them off `campaign`.
+ * The close dates come along: since v1.2.2 `checkOffer` measures a part's dates from the last offer day.
  */
 export function settingsFromRead(r: EngineCampaign): CampaignSettings {
   const base = defaultCampaignSettings();
@@ -343,11 +343,13 @@ export function settingsFromRead(r: EngineCampaign): CampaignSettings {
     publicTallies: { offered: r.tally.offered !== null, shortlisted: r.tally.shortlisted !== null, confirmed: r.tally.confirmed !== null, delivered: r.tally.delivered !== null },
     lotAssignment: r.lotAssignment.rule === "steward" ? "steward" : "first-come",
     assignmentCriteria: r.lotAssignment.criteria,
-    // A campaign takes offers only once its approvals are recorded (R33), so a read that takes offers stands for that
-    // record here; `checkOffer` refuses APPROVALS_MISSING on a campaign that does not take them.
-    approvals: r.takesOffers ? { recordedBy: "", recordedAt: r.generatedAt, note: "" } : null,
-    closesOn: null,
-    extendedTo: null,
+    // A campaign takes offers only once its approvals are recorded (R33, K12), so a read that takes offers stands for
+    // that record here; `checkOffer` refuses APPROVALS_MISSING on a campaign that does not take them. The record's own
+    // words stay with the stewards: these stand-ins only satisfy `approvalsValid` and are never shown.
+    approvals: r.takesOffers ? { recordedBy: "server", recordedAt: r.generatedAt, approved: true, note: "takesOffers" } : null,
+    // v1.2.2 reads the last offer day: a part's dates fall within the most years of it (S14).
+    closesOn: r.campaign.closesOn,
+    extendedTo: r.terms.extendedTo,
   };
 }
 

@@ -40,13 +40,15 @@ import { sendableEmail, type CampaignRead, type CrowdpoolRole, type OfferDraft, 
 import { CofounderLine, DOOR_FILLED, DoorPair, InvestorDoor } from "./Cofounder";
 import { useShareNames } from "@/components/ContributionWord";
 import { tokensNoun } from "@shared/contributionToken";
-import { minorFromTyped, moneyMinor, typedFromMinor, villageDay, zonePlace } from "./format";
+import { minorFromTyped, moneyMinor, typedFromMinor, villageDay, villageToday, zonePlace } from "./format";
 import OfferSummary from "./OfferSummary";
 import {
   MAKER_REF,
   addHolder,
   addPart,
   setHolderEmail,
+  asContractOffer,
+  sendCheck,
   canRankMore,
   categoryChosen,
   chooseCategory,
@@ -932,8 +934,10 @@ export default function Builder(props: BuilderProps) {
   const hiddenBand = draft.parts.some((p) => p.kind === "role" && roles.some((r) => r.roleId === p.roleId && r.bandHidden));
   // Seasons not yet over, in the village's zone: a role can start in one of them.
   const seasonsAhead = (props.seasons ?? []).filter((se) => !props.today || se.endsOn >= props.today);
-  const localCheck = useMemo(() => checkOffer(draft, read.settings, read.table), [draft, read.settings, read.table]);
-  const check = hiddenBand && props.serverCheck ? props.serverCheck : localCheck;
+  // v1.2.2: the check knows today, so a payment date already past is refused (PART_TOO_LONG), in the village's zone.
+  const asOf = props.today ?? villageToday(read.campaign.timezone);
+  const localCheck = useMemo(() => sendCheck(checkOffer(asContractOffer(draft), read.settings, read.table, asOf)), [draft, read.settings, read.table, asOf]);
+  const check = hiddenBand && props.serverCheck ? sendCheck(props.serverCheck) : localCheck;
   const addRole = () => {
     if (roles.length > 0) onChange(addPart(draft, newRolePart(roles[0], MAKER_REF, read.settings)));
     (document.querySelector("[data-builder-roles]") as HTMLElement | null)?.scrollIntoView?.({ block: "start" });

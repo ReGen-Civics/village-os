@@ -138,22 +138,26 @@ describe("the adapter to ENGINE's routes (api.ts)", () => {
     const { fixtureEngineCampaign, fixtureSettings, fixtureOffers } = await import("./api.fixtures");
     const { role: r, cash: c, goods: g, offer: seatOffer, lotOffer: lo } = await import("@shared/crowdpool/__fixtures__/campaign");
     const strict = { minRoleYears: 2, minCashPerPlaceMinor: 500_000 };
+    // v1.2.2 measures a part's dates from the last offer day (2027-03-20 here): within the fixtures' five years of it,
+    // and past five years from today, so a rebuilt read without the close date would answer differently.
+    const dated = c(10_000, { id: "c-dated", instalments: [{ dueOn: "2032-02-01", amountMinor: 1_000_000 }] });
     for (const [seats, settings] of [[false, {}], [true, {}], [false, strict], [true, strict]] as const) {
       const real = fixtureSettings({ seats, settings });
       const rebuilt = settingsFromRead(fixtureEngineCampaign({ seats, settings }));
       expect(settingsProblems(rebuilt), `seats=${seats}`).toEqual([]);
       const bodies = seats
-        ? [seatOffer([r({ years: 1, commitmentPct: 30 })]), seatOffer([c(60_000)]), seatOffer([r({ years: 9 }), g(10_000)]), seatOffer([r(), c(10_000)])]
+        ? [seatOffer([r({ years: 1, commitmentPct: 30 })]), seatOffer([c(60_000)]), seatOffer([r({ years: 9 }), g(10_000)]), seatOffer([r(), c(10_000)]), seatOffer([r(), dated])]
         : [
             ...fixtureOffers(),
             lo([r({ years: 1, commitmentPct: 30 })], CAT_A, null),
             lo([c(90_000)], "cat-b", null),
             lo([r(), c(5_000)], CAT_A, "a3"),
+            lo([r(), dated], CAT_A, null),
             lo([r({ years: 5, commitmentPct: 100 })], CAT_A, null, { place: { kind: "lot", categoryId: CAT_A, preferredLotIds: ["a1", "a2", "a3", "b1"], assignedLotId: null } }),
           ];
       for (const o of bodies) {
-        const want = checkOffer(o, real.settings, real.table);
-        const got = checkOffer(o, rebuilt, real.table);
+        const want = checkOffer(o, real.settings, real.table, "2026-12-12");
+        const got = checkOffer(o, rebuilt, real.table, "2026-12-12");
         expect({ ok: got.ok, codes: got.refusals.map((x) => x.code), gap: got.gapMinor, need: got.needValueMinor, value: got.valueMinor }, o.id).toEqual({
           ok: want.ok,
           codes: want.refusals.map((x) => x.code),
@@ -213,5 +217,20 @@ describe("everyone named on an offer confirms their address (K16)", () => {
     const d = draftFromEngine(v);
     expect(d.holderEmails).toEqual({ h2: "sam@example.org", h3: "kit@example.org" });
     expect(d.holderVerified).toEqual({ h2: false, h3: true });
+  });
+});
+
+describe("the draft as the contract reads it (K16, v1.2.2)", () => {
+  it("the maker is known by their account and each other person by their confirmation, and only Send drops HOLDER_UNVERIFIED", async () => {
+    const { asContractOffer, sendCheck } = await import("./offerDraft");
+    const { checkOffer } = await import("@shared/crowdpool");
+    let d = addHolder(setSeatKind(emptyDraft(lots), "household"), "Sam", "sam@example.org");
+    expect(asContractOffer(d).holders).toEqual([{ ref: "self", accountRef: "self" }, { ref: "h2", verifiedEmail: false }]);
+    const c = checkOffer(asContractOffer(d), lots, { guides: {}, tokensPerUnit: null, cashVoicePct: 0 });
+    expect(c.refusals.filter((r) => r.code === "HOLDER_UNVERIFIED").map((r) => r.ref)).toEqual(["h2"]);
+    expect(sendCheck(c).refusals.some((r) => r.code === "HOLDER_UNVERIFIED")).toBe(false);
+    expect(sendCheck(c).refusals.length).toBe(c.refusals.length - 1);
+    d = { ...d, holderVerified: { h2: true } };
+    expect(checkOffer(asContractOffer(d), lots, { guides: {}, tokensPerUnit: null, cashVoicePct: 0 }).refusals.some((r) => r.code === "HOLDER_UNVERIFIED")).toBe(false);
   });
 });
