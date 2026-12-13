@@ -361,6 +361,8 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
 
     it("makes the person a Contributor: money and goods count the same as work (Rye, 2026-09-08)", async () => {
       for (const s of MONEY_IN_SOURCES) expect(LEDGER_SOURCE_PAYS_A_CONTRIBUTION[s], s).toBe(true);
+      // A crowdpool role period is role work, as `role_cycle` is (K5).
+      expect(LEDGER_SOURCE_PAYS_A_CONTRIBUTION.crowdpool_role).toBe(true);
       const rec = await confirmed();
       expect(await hasBeenPaidByVillage(pool, rec.userId, contributionTokens())).toBe(false);
       await signOffMoneyIn(pool, { id: rec.id, signerId: SIGNER, signoffHolders: HOLDERS });
