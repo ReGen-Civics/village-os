@@ -189,6 +189,38 @@ export async function deliveriesOfOffer(db: Db, offerId: string, opts: { moneyIn
   });
 }
 
+/** A campaign's deliveries for its stewards (K15): the maker's shape, and whose offer, who recorded it, who signed it off. */
+export interface StewardDelivery extends MakerDelivery {
+  offerId: string;
+  recordedBy: string | null;
+  secondKeyBy: string | null;
+  moneyInId: string | null;
+}
+
+export async function deliveriesOfCampaign(db: Db, campaignId: string, opts: { moneyInStatusOf?(ids: string[]): Promise<Map<string, string>> } = {}): Promise<StewardDelivery[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT d.id, d.offer_id FROM crowdpool_deliveries d JOIN crowdpool_offers o ON o.id = d.offer_id WHERE o.campaign_id = ? ORDER BY d.due_on, d.id",
+    [campaignId],
+  );
+  const offers = Array.from(new Set(rows.map((r) => String(r.offer_id))));
+  const out: StewardDelivery[] = [];
+  for (const offerId of offers) {
+    const [keys] = await db.query<RowDataPacket[]>("SELECT id, confirmed_by, second_key_by, money_in_id FROM crowdpool_deliveries WHERE offer_id = ?", [offerId]);
+    const byId = new Map(keys.map((k) => [String(k.id), k]));
+    for (const d of await deliveriesOfOffer(db, offerId, opts)) {
+      const k = byId.get(d.id);
+      out.push({
+        ...d,
+        offerId,
+        recordedBy: k?.confirmed_by == null ? null : String(k.confirmed_by),
+        secondKeyBy: k?.second_key_by == null ? null : String(k.second_key_by),
+        moneyInId: k?.money_in_id == null ? null : String(k.money_in_id),
+      });
+    }
+  }
+  return out.sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.id.localeCompare(b.id));
+}
+
 // ── Who a letter goes to (crowdpoolMail.ts) ─────────────────────────────────
 
 /** An offer maker's account address and name, for a letter about their own offer. Null when there is no such account. */

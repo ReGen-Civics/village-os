@@ -544,7 +544,7 @@ export async function personSaysYes(deps: DeliveryDeps, input: { deliveryId: str
   });
 }
 
-export type IssueResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: false; code: "NOT_FOUND" | "NOT_CONFIRMED" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" };
+export type IssueResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: false; code: "NOT_FOUND" | "NOT_CONFIRMED" | "OWN_DELIVERY" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" };
 
 /**
  * Settle what a confirmed delivery still owes, on a steward's press: after the village writes its rate, after launch,
@@ -553,10 +553,12 @@ export type IssueResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: 
  * L5 on a later press: a cash delivery whose arrival day the store does not hold (ENGINE's table has no `received_on`
  * column yet, asked for) must be handed the day again. It is never dated by its confirmation instead.
  */
-export async function issueConfirmedDelivery(deps: DeliveryDeps, deliveryId: string, opts: { channel?: string | null; receivedOn?: string | null } = {}): Promise<IssueResult> {
+export async function issueConfirmedDelivery(deps: DeliveryDeps, deliveryId: string, opts: { channel?: string | null; receivedOn?: string | null; by?: string | null; byEmailKey?: string | null } = {}): Promise<IssueResult> {
   return inTransaction<IssueResult>(deps.pool, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, deliveryId);
     if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
+    // A press by a person (the route's) names who pressed: nobody the offer names settles it, since a cash arrival day is theirs to give (K6).
+    if (opts.by && ownOffer(f, opts.by, opts.byEmailKey)) return { rollback: { ok: false, code: "OWN_DELIVERY" } };
     if (!f.confirmedAt) return { rollback: { ok: false, code: "NOT_CONFIRMED" } };
     const receivedOn = f.receivedOn ?? opts.receivedOn ?? null;
     if (receivedOn !== null && (!isDay(receivedOn) || receivedOn > deps.today())) return { rollback: { ok: false, code: "RECEIVED_ON_INVALID" } };

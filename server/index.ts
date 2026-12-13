@@ -293,6 +293,7 @@ import { register as registerAgentMcpRoutes } from "./routes/agentMcp";
 import { register as registerAgentConfirmationRoutes } from "./routes/agentConfirmations";
 import { register as registerAgentNestRoutes } from "./routes/agentNest";
 import { register as registerCrowdpoolShareRoutes, crowdpoolShareDiscovery } from "./routes/crowdpoolShare"; // crowdpool lane FLOW: the signed share document
+import { register as registerCrowdpoolDeliveryRoutes } from "./routes/crowdpoolDeliveries"; // crowdpool lane FLOW: the delivery routes (K15)
 import { registerCrowdpoolJobs } from "./lib/crowdpoolJobs"; // crowdpool lane FLOW: lapse, reminders, behind, digest
 import { jobStore as crowdpoolJobStore, shareSource as crowdpoolShareSource } from "./repos/flowStore"; // crowdpool lane FLOW
 import { register as registerAgentProposalsRoutes } from "./routes/agentProposals";
@@ -7108,6 +7109,7 @@ async function startServer() {
     registerAgentConfirmationRoutes(app, { authedUser, getPool, overLimit }); // a person's yes, pressed in the app, for an agent's approved write (shared/agentWriteConfirm.ts)
     registerAgentNestRoutes(app, { authedUser, getPool });
     registerCrowdpoolShareRoutes(app, { lifecycle: () => effectiveLifecycle("crowdpool"), ...crowdpoolShareSource(getPool()), instanceId: () => instanceIdentity().instanceId, villageName: () => mergedConfig().project.name, origin: deploymentOrigin, canSign, sign: (doc, signedAt) => signDocument(doc, signingKey(), signedAt), now: () => new Date() }); // crowdpool lane FLOW: the signed share document (server/routes/crowdpoolShare.ts) // the Macaw Nest for every member: your own agents' acts, and the profile door's summary (server/routes/agentNest.ts)
+    registerCrowdpoolDeliveryRoutes(app, { getPool, guardCapability: (req, res, cap) => guardCapability(req, res, cap), authedUser, liveHoldersOf, verifiedAddress: (req) => entrance.verifiedAddress(req), signoffHolders: () => liveHoldersOf("cash.pay"), moneyIn: () => null, today: () => civilDateKey(new Date(), villageTimezone()), now: () => new Date() }); // crowdpool lane FLOW: the delivery routes (server/routes/crowdpoolDeliveries.ts); money_in switches on here (moneyInSeamFrom) once #2493 is in
     registerAgentProposalsRoutes(app, { authedUser, getPool, isAdmin, overLimit, members, liveHoldersOf, capabilityCtx }); // role journey L13: what the connector proposes waits for a person (server/routes/agentProposals.ts)
     registerAgentAccountRoutes(app, { authedUser, getPool, isAdmin, notify, circlesRepo, members, endAgentReach: async (id) => (await endAgentReach(getPool(), id, { notify })).agentTokens }); // notify and circlesRepo: the full-access switch tells the Anchor Circle (server/lib/agentFullAccess.ts)
     registerAgentOAuthRoutes(app, {

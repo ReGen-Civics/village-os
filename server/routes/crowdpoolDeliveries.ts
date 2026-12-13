@@ -1,0 +1,210 @@
+/**
+ * THE DELIVERY ROUTES (the coordinator's K15; lane FLOW). FLOW owns deliveries, so it owns their doors:
+ *
+ *   POST /api/crowdpool/deliveries/:id/yes                    the person's own yes to their money_in record (E1)
+ *   GET  /api/admin/crowdpool/campaigns/:id/deliveries        a campaign's deliveries, for its stewards
+ *   POST /api/admin/crowdpool/deliveries/:id/confirm          the first key (cash with the day it arrived)
+ *   POST /api/admin/crowdpool/deliveries/:id/second-key       cash and goods: money_in's own sign-off (E2)
+ *   POST /api/admin/crowdpool/deliveries/:id/pause            pause or resume a delivery's chase
+ *   POST /api/admin/crowdpool/deliveries/:id/issue            settle what a confirmed delivery still owes
+ *
+ * Every rule lives in server/lib/crowdpoolDelivery.ts; this file only reads a request, asks the one gate, and answers.
+ *
+ * WHO. Each route mounts behind `requireModule("crowdpool")` itself, so it answers 404 with the module off whatever
+ * order the server registers things in. The steward routes ask the one capability gate for `crowdpool.manage`
+ * (`guardCapability`, which answers 401 or 403 itself) before they read or write anything. The yes is the signed-in
+ * person's own: only the person a delivery pays may give it, and anybody else gets the same 404 as a delivery that
+ * does not exist, so the route never says whose a delivery is.
+ *
+ * K6, K10 at the keys: the press carries the presser's account, their verified address (the entrance's, else their
+ * account's) and the live holders of the power, so a steward named on the offer by either is refused, and the
+ * answer is `NOTICE_REQUIRED` when every holder is named on it.
+ *
+ * JOBS NEVER RELEASE VALUE: every issuing press here is a person's request through the gate.
+ */
+import type { Express, NextFunction, Request, Response } from "express";
+import type { Pool } from "mysql2/promise";
+import type { Capability } from "../../shared/capabilities";
+import { requireModule } from "../lib/modules";
+import {
+  issueConfirmedDelivery,
+  personSaysYes,
+  pressDeliveryKey,
+  setDeliveryPaused,
+  signOffDelivery,
+  type DeliveryDeps,
+  type MoneyInSeam,
+} from "../lib/crowdpoolDelivery";
+import { campaignRate, deliveriesOfCampaign, deliveryStore } from "../repos/flowStore";
+
+export const MANAGE = "crowdpool.manage" as Capability;
+
+export interface CrowdpoolDeliveryRouteDeps {
+  getPool(): Pool;
+  guardCapability(req: Request, res: Response, cap: Capability): Promise<boolean>;
+  authedUser(req: Request): Promise<any | null>;
+  /** Who holds a power now (server/lib/holdersNow.ts), without the admin short-circuit. */
+  liveHoldersOf(capability: string): Promise<string[]>;
+  /** The address this device proved at the entrance (EntranceHandle.verifiedAddress), when it proved one. */
+  verifiedAddress?(req: Request): Promise<string | null>;
+  /** The live holders of money_in's sign-off power, from the server gate (E2). Never from a request body. */
+  signoffHolders(): Promise<string[]>;
+  /** The economics lane's money_in, through `moneyInSeamFrom`; null while it is not wired (K1). */
+  moneyIn(): MoneyInSeam | null;
+  /** money_in's own status per record, for `held` (R35); absent while it is not wired. */
+  moneyInStatusOf?(ids: string[]): Promise<Map<string, string>>;
+  /** The village's calendar day, YYYY-MM-DD. */
+  today(): string;
+  now(): Date;
+}
+
+const ID = /^[A-Za-z0-9_-]{1,40}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const CHANNELS = new Set(["zeffy", "bank", "cash", "card", "other"]);
+
+/** The HTTP answer for each refusal a press can meet. */
+const STATUS: Record<string, number> = {
+  NOT_FOUND: 404,
+  NOT_YOURS: 404,
+  OWN_DELIVERY: 403,
+  NOTICE_REQUIRED: 409,
+  OFFER_NOT_CONFIRMED: 409,
+  ALREADY_CONFIRMED: 409,
+  ALREADY_SIGNED_OFF: 409,
+  PAUSED: 409,
+  NOT_CONFIRMED: 409,
+  NOT_THROUGH_MONEY_IN: 409,
+  NOT_RECORDED_IN_MONEY_IN: 409,
+  MONEY_IN_REFUSED: 409,
+  RECEIVED_ON_REQUIRED: 400,
+  RECEIVED_ON_INVALID: 400,
+  NO_ACTOR: 401,
+};
+
+function refusal(res: Response, r: { code: string; moneyInCode?: string; error?: string }): Response {
+  // Somebody else's delivery answers exactly as a missing one, so the route never says whose a delivery is.
+  const code = r.code === "NOT_YOURS" ? "NOT_FOUND" : r.code;
+  return res.status(STATUS[code] ?? 409).json({ error: code, ...(r.moneyInCode ? { moneyInCode: r.moneyInCode } : {}) });
+}
+
+export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
+  const gate = requireModule("crowdpool");
+  const withModule = (fn: (req: Request, res: Response) => Promise<unknown>) => (req: Request, res: Response, next: NextFunction) =>
+    gate(req, res, () => {
+      fn(req, res).catch(next);
+    });
+
+  const deliveryDeps = (): DeliveryDeps => ({
+    pool: deps.getPool(),
+    store: deliveryStore,
+    context: campaignRate,
+    moneyIn: deps.moneyIn(),
+    now: () => deps.now(),
+    today: () => deps.today(),
+  });
+
+  /** The presser's verified address: the entrance's proof, else their account's own address. */
+  const addressOf = async (req: Request, user: any): Promise<string | null> => {
+    const proved = deps.verifiedAddress ? await deps.verifiedAddress(req).catch(() => null) : null;
+    const own = typeof user?.email === "string" && user.email.trim() ? user.email : null;
+    return proved ?? own;
+  };
+
+  // ── The person's own yes (E1) ──
+  app.post(
+    "/api/crowdpool/deliveries/:id/yes",
+    withModule(async (req, res) => {
+      const user = await deps.authedUser(req);
+      if (!user) return res.status(401).json({ error: "auth_required" });
+      const id = String(req.params.id ?? "");
+      const fingerprint = typeof req.body?.fingerprint === "string" ? req.body.fingerprint.trim() : "";
+      if (!ID.test(id)) return res.status(404).json({ error: "NOT_FOUND" });
+      if (!fingerprint || fingerprint.length > 128) return res.status(400).json({ error: "FINGERPRINT_REQUIRED" });
+      const r = await personSaysYes(deliveryDeps(), { deliveryId: id, userId: String(user.id), fingerprint });
+      return r.ok ? res.json({ ok: true }) : refusal(res, r);
+    }),
+  );
+
+  // ── The stewards' list ──
+  app.get(
+    "/api/admin/crowdpool/campaigns/:id/deliveries",
+    withModule(async (req, res) => {
+      if (!(await deps.guardCapability(req, res, MANAGE))) return;
+      const id = String(req.params.id ?? "");
+      if (!ID.test(id)) return res.status(404).json({ error: "NOT_FOUND" });
+      const deliveries = await deliveriesOfCampaign(deps.getPool(), id, { moneyInStatusOf: deps.moneyInStatusOf });
+      return res.json({ deliveries });
+    }),
+  );
+
+  /** The steward behind a press, after the gate passed, with what K6 needs to know about them. */
+  const steward = async (req: Request, res: Response): Promise<{ id: string; emailKey: string | null; deliveryId: string } | null> => {
+    if (!(await deps.guardCapability(req, res, MANAGE))) return null;
+    const user = await deps.authedUser(req);
+    if (!user) {
+      res.status(401).json({ error: "auth_required" });
+      return null;
+    }
+    const deliveryId = String(req.params.id ?? "");
+    if (!ID.test(deliveryId)) {
+      res.status(404).json({ error: "NOT_FOUND" });
+      return null;
+    }
+    return { id: String(user.id), emailKey: await addressOf(req, user), deliveryId };
+  };
+
+  // ── The first key ──
+  app.post(
+    "/api/admin/crowdpool/deliveries/:id/confirm",
+    withModule(async (req, res) => {
+      const s = await steward(req, res);
+      if (!s) return;
+      const receivedOn = req.body?.receivedOn ?? null;
+      if (receivedOn !== null && (typeof receivedOn !== "string" || !DAY.test(receivedOn))) return res.status(400).json({ error: "RECEIVED_ON_INVALID" });
+      const channel = req.body?.channel ?? null;
+      if (channel !== null && !CHANNELS.has(String(channel))) return res.status(400).json({ error: "CHANNEL_INVALID" });
+      const r = await pressDeliveryKey(deliveryDeps(), {
+        deliveryId: s.deliveryId, by: s.id, byEmailKey: s.emailKey, receivedOn, channel, holders: await deps.liveHoldersOf(MANAGE),
+      });
+      return r.ok ? res.json({ ok: true, outcome: r.outcome }) : refusal(res, r);
+    }),
+  );
+
+  // ── The second key on cash and goods: money_in's sign-off ──
+  app.post(
+    "/api/admin/crowdpool/deliveries/:id/second-key",
+    withModule(async (req, res) => {
+      const s = await steward(req, res);
+      if (!s) return;
+      const r = await signOffDelivery(deliveryDeps(), { deliveryId: s.deliveryId, by: s.id, byEmailKey: s.emailKey, signoffHolders: await deps.signoffHolders() });
+      return r.ok ? res.json({ ok: true, issued: r.issued }) : refusal(res, r);
+    }),
+  );
+
+  // ── Pause or resume the chase ──
+  app.post(
+    "/api/admin/crowdpool/deliveries/:id/pause",
+    withModule(async (req, res) => {
+      const s = await steward(req, res);
+      if (!s) return;
+      if (typeof req.body?.paused !== "boolean") return res.status(400).json({ error: "PAUSED_REQUIRED" });
+      const r = await setDeliveryPaused(deliveryDeps(), { deliveryId: s.deliveryId, paused: req.body.paused });
+      return r.ok ? res.json({ ok: true }) : refusal(res, r);
+    }),
+  );
+
+  // ── Settle what a confirmed delivery still owes ──
+  app.post(
+    "/api/admin/crowdpool/deliveries/:id/issue",
+    withModule(async (req, res) => {
+      const s = await steward(req, res);
+      if (!s) return;
+      const receivedOn = req.body?.receivedOn ?? null;
+      if (receivedOn !== null && (typeof receivedOn !== "string" || !DAY.test(receivedOn))) return res.status(400).json({ error: "RECEIVED_ON_INVALID" });
+      const channel = req.body?.channel ?? null;
+      if (channel !== null && !CHANNELS.has(String(channel))) return res.status(400).json({ error: "CHANNEL_INVALID" });
+      const r = await issueConfirmedDelivery(deliveryDeps(), s.deliveryId, { receivedOn, channel, by: s.id, byEmailKey: s.emailKey });
+      return r.ok ? res.json({ ok: true, outcome: r.outcome }) : refusal(res, r);
+    }),
+  );
+}

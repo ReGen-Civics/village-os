@@ -173,6 +173,11 @@ export const CLOSED_NOW: readonly string[] = [
   // exists only to move value. Rye: "1. Only send tokens when confirmed, token sending is in the store". A person's
   // press, holding the mint power; born closed to every agent setting.
   "POST /api/admin/fix-thanks/send",
+  // The crowdpool's delivery keys (lane FLOW, K15, 12 Dec 2026): a steward's confirm posts a role period or other
+  // help as Earned Equity, and the issue press settles what a confirmed delivery still owes. A person's press behind
+  // crowdpool.manage, never the person the delivery pays; born closed to every agent setting.
+  "POST /api/admin/crowdpool/deliveries/:id/confirm",
+  "POST /api/admin/crowdpool/deliveries/:id/issue",
 ];
 
 /**
