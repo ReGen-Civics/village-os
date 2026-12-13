@@ -487,8 +487,8 @@ describe("K30 (c): money_in is never asked while a press holds a connection (ADV
     // money_in reaches the same pool for every answer, as ECON's does.
     moneyIn: {
       ...fakeMoneyIn().seam,
-      async personYes() { await pool.query("SELECT 1"); return { ok: true }; },
-      async signOff() { await pool.query("SELECT 1"); return { ok: true, issued: true }; },
+      async personYes() { await pool.query("SELECT 1"); return { ok: true }; }, // module-review-ok: a stand-in for an ECON door, taking a connection from the same pool; no table read or written
+      async signOff() { await pool.query("SELECT 1"); return { ok: true, issued: true }; }, // module-review-ok: a stand-in for an ECON door, taking a connection from the same pool; no table read or written
     },
     now: () => at,
     today: () => TODAY,

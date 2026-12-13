@@ -38,12 +38,12 @@ describe.skipIf(!configured)("K30 (c): twelve at once on a pool of eight, throug
   const recorded: string[] = [];
   const seam: MoneyInSeam = {
     async record(i) {
-      await pool.query("SELECT 1");
+      await pool.query("SELECT 1"); // module-review-ok: a stand-in for an ECON door, taking a connection from the same pool; no table read or written
       recorded.push(i.deliveryId);
       return { ok: true, moneyInId: `mi-${i.deliveryId}`.slice(0, 64) };
     },
-    async personYes() { await pool.query("SELECT 1"); return { ok: true }; },
-    async signOff() { await pool.query("SELECT 1"); return { ok: true, issued: true }; },
+    async personYes() { await pool.query("SELECT 1"); return { ok: true }; }, // module-review-ok: a stand-in for an ECON door, taking a connection from the same pool; no table read or written
+    async signOff() { await pool.query("SELECT 1"); return { ok: true, issued: true }; }, // module-review-ok: a stand-in for an ECON door, taking a connection from the same pool; no table read or written
   };
   const deps = (moneyIn: MoneyInSeam | null): DeliveryDeps => ({ pool, store: deliveryStore, context: campaignRate, moneyIn, now, today: () => today });
 
@@ -100,13 +100,13 @@ describe.skipIf(!configured)("K30 (c): twelve at once on a pool of eight, throug
     let offers: string[] = [];
     const locks: string[] = [];
     const lockUnits: LockUnits = async (i) => {
-      await pool.query("SELECT 1");
+      await pool.query("SELECT 1"); // module-review-ok: a stand-in for an ECON door, taking a connection from the same pool; no table read or written
       locks.push(i.lockRef);
       return { ok: true, duplicate: false };
     };
     const released: string[] = [];
     const releaseUnits: ReleaseUnits = async (i) => {
-      await pool.query("SELECT 1");
+      await pool.query("SELECT 1"); // module-review-ok: a stand-in for an ECON door, taking a connection from the same pool; no table read or written
       released.push(i.lockRef);
       return { ok: true, duplicate: false };
     };
