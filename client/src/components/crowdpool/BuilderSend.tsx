@@ -14,8 +14,8 @@ import { useShareNames } from "@/components/ContributionWord";
 import { tokensNoun } from "@shared/contributionToken";
 import { moneyMinor, villageDay, zonePlace } from "./format";
 import OfferSummary, { NameField } from "./OfferSummary";
-import { MAKER_REF, categoryChosen } from "./offerDraft";
-import { refusalWords, routeWordsFor, type RefusalFacts } from "./words";
+import { MAKER_REF, categoryChosen, unreachableHolders } from "./offerDraft";
+import { HOLDER_UNREACHABLE_WORDS, refusalWords, routeWordsFor, type RefusalFacts } from "./words";
 import type { BuilderProps } from "./Builder";
 
 export function refusalFacts(check: OfferCheck, read: CampaignRead, roleMin: number | null): RefusalFacts {
@@ -206,7 +206,7 @@ export function TotalPanel({ read, draft, check, onAddRole, hideFigures }: { rea
         </div>
       )}
 
-      {refusals.length > 0 && (
+      {(refusals.length > 0 || unreachableHolders(draft).length > 0) && (
         <ul className="mt-4 grid gap-2" data-refusals="">
           {refusals.map((r) => {
             const part = r.partId ? draft.parts.find((p) => p.id === r.partId) : undefined;
@@ -218,6 +218,13 @@ export function TotalPanel({ read, draft, check, onAddRole, hideFigures }: { rea
               </li>
             );
           })}
+          {/* K33 b, staged until v1.2.12's HOLDER_UNREACHABLE: said once, however many people lack an address. */}
+          {unreachableHolders(draft).length > 0 && (
+            <li className={QUIET} data-refusal="HOLDER_UNREACHABLE">
+              <p className="text-foreground">{i18n._(HOLDER_UNREACHABLE_WORDS.says)}</p>
+              <p className={HINT}>{i18n._(HOLDER_UNREACHABLE_WORDS.next)}</p>
+            </li>
+          )}
         </ul>
       )}
     </section>
@@ -234,11 +241,16 @@ export function SendSection({ props, check }: { props: BuilderProps; check: Offe
   const roleTitles = useMemo(() => Object.fromEntries(roles.map((r) => [r.roleId, r.name])), [roles]);
   const hiddenRoleIds = useMemo(() => roles.filter((r) => r.bandHidden).map((r) => r.roleId), [roles]);
   const first = check.refusals.find((r) => !(r.code === "UNKNOWN_CATEGORY" && !categoryChosen(draft.place)));
+  // K33 b: a named person with no address would get no letter and stay unverified for good, so Send waits for one.
+  const unreachable = unreachableHolders(draft);
+  const sendable = check.ok && unreachable.length === 0;
   const lockedBy = !categoryChosen(draft.place)
     ? t({ message: "Choose a lot category to begin.", context: "crowdpool builder: no category yet" })
     : first
       ? i18n._(refusalWords(first.code, refusalFacts(check, read, null)).says)
-      : null;
+      : unreachable.length > 0
+        ? i18n._(HOLDER_UNREACHABLE_WORDS.says)
+        : null;
   const close = villageDay(read.campaign.closesOn);
   return (
     <section className={CARD} aria-labelledby="cp-send-h" data-builder-send="">
@@ -264,12 +276,12 @@ export function SendSection({ props, check }: { props: BuilderProps; check: Offe
       <div className="mt-6 grid gap-3" data-at-send="">
         <CofounderLine text={null} investorUrl={read.campaign.disclaimer.investorUrl} atSend />
         <DoorPair>
-          <button type="button" className={DOOR_FILLED} disabled={!check.ok || sending} aria-describedby={lockedBy ? lockId : undefined} onClick={onSend} data-send="">
+          <button type="button" className={DOOR_FILLED} disabled={!sendable || sending} aria-describedby={lockedBy ? lockId : undefined} onClick={onSend} data-send="">
             {sending ? t({ message: "Sending", context: "crowdpool builder: Send while sending" }) : t({ message: "Send my offer", context: "crowdpool builder: Send" })}
           </button>
           <InvestorDoor url={read.campaign.disclaimer.investorUrl} />
         </DoorPair>
-        {lockedBy && !check.ok && (
+        {lockedBy && !sendable && (
           <p id={lockId} className={HINT} data-send-locked="">
             {t({ message: `Send opens once this is done: ${lockedBy}`, context: "crowdpool builder: why Send is locked, research REC-22" })}
           </p>

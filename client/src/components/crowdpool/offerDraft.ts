@@ -4,7 +4,7 @@
  * (`checkOffer`, `partValue`, `offerValue`) for every number it shows.
  */
 import { PREFERRED_LOTS_MAX, type AppraisedKind, type CampaignSettings, type CashPart, type GoodsPart, type Offer, type OfferPart, type OfferPlace, type RolePart } from "@shared/crowdpool";
-import type { CrowdpoolRole, OfferDraft } from "./api";
+import { sendableEmail, type CrowdpoolRole, type OfferDraft } from "./api";
 
 /** The maker's own holder ref on every offer, as ENGINE reads it (`self`). Household and organisation members get `h2`, `h3`... */
 export const MAKER_REF = "self";
@@ -176,4 +176,12 @@ export function withConfirmations(d: OfferDraft, verified: Record<string, boolea
   const before = d.holderVerified ?? {};
   const same = Object.keys(next).length === Object.keys(before).length && Object.entries(next).every(([k, v]) => before[k] === v);
   return same ? d : { ...d, holderVerified: next };
+}
+
+/**
+ * K33 b: the people named beside the maker who can never be reached, because they have no address the server could
+ * write to and have not confirmed one already. Send waits until there are none (v1.2.12's HOLDER_UNREACHABLE, staged).
+ */
+export function unreachableHolders(d: Pick<OfferDraft, "holders" | "holderEmails" | "holderVerified">): string[] {
+  return d.holders.filter((h) => h.ref !== MAKER_REF && d.holderVerified?.[h.ref] !== true && sendableEmail(d.holderEmails[h.ref]) === null).map((h) => h.ref);
 }

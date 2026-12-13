@@ -448,3 +448,14 @@ export function leaseWords(i18n: I18n, lease: LeaseState, tokens: string): strin
   };
   return i18n._(words[lease.code]);
 }
+
+/**
+ * K33 b (E2E phase 2, relayed 2026-12-13): a person named on an offer with neither an account nor an address gets no
+ * letter and stays unverified for good. Contract v1.2.12 (not published yet) will refuse it as HOLDER_UNREACHABLE; until
+ * then the builder holds Send itself (`unreachableHolders` in offerDraft.ts) and says this. When v1.2.12 lands these words
+ * move into `refusalWords` under the contract's code.
+ */
+export const HOLDER_UNREACHABLE_WORDS: RefusalWords = {
+  says: msg({ message: "Someone named on your offer has no email address yet, so we cannot ask them to confirm.", context: "crowdpool offer: refusal, a named person with no address, K33 b" }),
+  next: msg({ message: "Add an email address for each person you name, or take them off the offer.", context: "crowdpool offer: next step, a named person with no address, K33 b" }),
+};

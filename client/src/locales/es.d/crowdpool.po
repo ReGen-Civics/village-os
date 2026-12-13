@@ -2040,3 +2040,13 @@ msgstr "Usted firmó el acuerdo de membresía de la aldea."
 msgctxt "crowdpool status: open the membership letter, X4"
 msgid "Read the membership agreement"
 msgstr "Leer el acuerdo de membresía"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 13 Dec 2026, K33 b
+msgctxt "crowdpool offer: refusal, a named person with no address, K33 b"
+msgid "Someone named on your offer has no email address yet, so we cannot ask them to confirm."
+msgstr "Alguien nombrado en su oferta todavía no tiene dirección de correo, así que no podemos pedirle que confirme."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 13 Dec 2026, K33 b
+msgctxt "crowdpool offer: next step, a named person with no address, K33 b"
+msgid "Add an email address for each person you name, or take them off the offer."
+msgstr "Agregue una dirección de correo para cada persona que nombre, o quítela de la oferta."

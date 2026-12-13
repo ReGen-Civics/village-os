@@ -255,3 +255,14 @@ describe("why the name rule refuses a name (nameVerdict's reasons, v1.2.9)", () 
     });
   });
 });
+
+describe("who can never be reached (K33 b)", () => {
+  it("names each person beside the maker with no whole address who has not confirmed one", async () => {
+    const { unreachableHolders } = await import("./offerDraft");
+    let d = addHolder(addHolder(setSeatKind(emptyDraft(lots), "household"), "Sam"), "Kit", "kit@example");
+    expect(unreachableHolders(d)).toEqual(["h2", "h3"]);
+    d = { ...d, holderEmails: { ...d.holderEmails, h3: "kit@example.org" } };
+    expect(unreachableHolders(d)).toEqual(["h2"]);
+    expect(unreachableHolders({ ...d, holderVerified: { h2: true } })).toEqual([]);
+  });
+});
