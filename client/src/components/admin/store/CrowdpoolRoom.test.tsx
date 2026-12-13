@@ -155,6 +155,32 @@ describe("ROOM-2: every blank setting is named in words, with a door to its fiel
     expect(document.querySelectorAll("[data-crowdpool-problem]").length).toBe(0);
     expect(screen.getByText("Every setting is whole. The campaign can take offers.")).toBeTruthy();
   });
+  it("v1.2.4: a fraction rate is kept as a fraction, a decimal as typed, and an unreadable one is never saved", async () => {
+    room(fixtureBoard(), "settings");
+    const field = document.querySelector('[data-crowdpool-setting="tokensPerUnit"]')!;
+    const save = document.querySelector("[data-crowdpool-save-settings]") as HTMLButtonElement;
+    fireEvent.change(field, { target: { value: "2 per 3" } });
+    expect(document.querySelector("[data-crowdpool-rate-read]")!.getAttribute("data-crowdpool-rate-read")).toBe("2/3");
+    fireEvent.change(field, { target: { value: "two thirds" } });
+    expect(document.querySelector("[data-crowdpool-rate-unreadable]")).toBeTruthy();
+    expect(save.disabled).toBe(true);
+    fireEvent.change(field, { target: { value: "16.06" } });
+    expect(document.querySelector("[data-crowdpool-rate-read]")!.getAttribute("data-crowdpool-rate-read")).toBe("803/50");
+    fireEvent.change(field, { target: { value: "4/6" } });
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect((posts()[0]!.body as { tokensPerUnit?: unknown }).tokensPerUnit).toEqual({ numerator: 4, denominator: 6 });
+  });
+  it("v1.2.4: a decimal rate is sent as typed, and a stored fraction shows as one", async () => {
+    const b = fixtureBoard();
+    room({ ...b, table: { ...b.table, tokensPerUnit: { numerator: 2, denominator: 3 } } }, "settings");
+    expect((document.querySelector('[data-crowdpool-setting="tokensPerUnit"]') as HTMLInputElement).value).toBe("2/3");
+    fireEvent.change(document.querySelector('[data-crowdpool-setting="tokensPerUnit"]')!, { target: { value: "16.06" } });
+    fireEvent.click(document.querySelector("[data-crowdpool-save-settings]")!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect((posts()[0]!.body as { tokensPerUnit?: unknown }).tokensPerUnit).toBe(16.06);
+  });
   it("K20 (d): the part cap shows its formula, refuses to go lower, and a raise is saved", async () => {
     const b = fixtureBoard();
     room(b, "settings");
@@ -616,6 +642,19 @@ describe("v1.2.2 on the offers: K16, K10, K18", () => {
     expect(agreed.querySelector("[data-crowdpool-offer-awaiting]")).toBeNull();
     fireEvent.click(agreed.querySelector('[data-crowdpool-answer-choose="shortlisted"]')!);
     expect(agreed.querySelector("[data-crowdpool-answer-needs]")?.textContent ?? "").not.toContain("awaiting valuation");
+  });
+  it("v1.2.4: a part above the cap, or one that cannot be read, holds the shortlist in words", () => {
+    const tractor = (change: Record<string, unknown>) => withOffer(fixtureBoard(), "o3", (o) => ({ ...o, parts: o.parts.map((p) => (p.id === "o3-goods" ? ({ ...p, ...change } as typeof p) : p)) }));
+    const shortlistNeeds = (b: BoardRead) => {
+      const o3 = card("o3", b);
+      fireEvent.click(o3.querySelector('[data-crowdpool-answer-choose="shortlisted"]')!);
+      expect((o3.querySelector('[data-crowdpool-answer-send="shortlisted"]') as HTMLButtonElement).disabled).toBe(true);
+      const words = o3.querySelector("[data-crowdpool-answer-needs]")!.textContent!;
+      cleanup();
+      return words;
+    };
+    expect(shortlistNeeds(tractor({ statedValueMinor: 300_000_000, agreedValueMinor: 300_000_000 }))).toContain("above the most one part may count for");
+    expect(shortlistNeeds(tractor({ statedValueMinor: 1.5, agreedValueMinor: null, agreedBy: null }))).toContain("its amount cannot be read");
   });
   it("K19: the tallies count agreed value, and say what still awaits valuation beside it", () => {
     const b = fixtureBoard();

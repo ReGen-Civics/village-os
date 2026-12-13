@@ -21,7 +21,7 @@ import { KitTextBox } from "@/components/kit/textBox";
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, LABEL } from "@/components/journey/look";
 import type { Offer, OfferPart, OfferState } from "@shared/crowdpool/model";
 import { canMove, MOVES } from "@shared/crowdpool/states";
-import { canPlace, shortlistCheck } from "@shared/crowdpool/checks";
+import { canPlace, shortlistCheck, type ShortlistVerdict } from "@shared/crowdpool/checks";
 import { needsValuation, partValue } from "@shared/crowdpool/value";
 import { acceptAllNow, CROWDPOOL_ROUTES, getJson, holdLot, isOfferWithLog, moveOffer, offerPlace, type BoardRead, type Got, type OfferEvent } from "./CrowdpoolApi";
 import { floorGap, queueOf } from "./CrowdpoolFigures";
@@ -325,6 +325,22 @@ export function AnswerBox({ token, board, w, reload, offer }: { token: string; b
     const v = canPlace(offer, l.id, board.settings, board.table);
     return !v.ok && v.code === "VALUE_BELOW_MINIMUM";
   });
+  // Why the contract's `shortlistCheck` holds the shortlist, one case per code: a code added there fails to compile here.
+  const partNames = (ids: string[]) => ids.map((id) => w.part[offer.parts.find((p) => p.id === id)?.kind ?? "other"]).join(", ");
+  const shortlistWords = (v: Exclude<ShortlistVerdict, { ok: true }>): string => {
+    switch (v.code) {
+      case "HOLDER_UNVERIFIED":
+        return t({ message: "Someone named on it has not confirmed their address yet, so it cannot be shortlisted.", context: "the Store, Crowdpool: a shortlist waiting on a holder (K16)" });
+      case "VALUE_NOT_AGREED":
+        return t({ message: `Agree the value of each part awaiting valuation first: ${partNames(v.partIds)}.`, context: "the Store, Crowdpool: a shortlist waiting on a valuation (K19)" });
+      case "VALUE_ABOVE_CAP":
+        return t({ message: `${partNames(v.partIds)}: above the most one part may count for, so it cannot be shortlisted. The person lowers it, or the village raises the cap.`, context: "the Store, Crowdpool: a shortlist held by the part cap (K20)" });
+      case "BAD_PART":
+        return t({ message: `${partNames(v.partIds)}: its amount cannot be read, so it cannot be shortlisted until the person fixes their offer.`, context: "the Store, Crowdpool: a shortlist held by an unreadable part" });
+      case "VALUE_BELOW_MINIMUM":
+        return t({ message: "On agreed values it does not reach its place's minimum yet.", context: "the Store, Crowdpool: a shortlist below the minimum on agreed values (K19)" });
+    }
+  };
   const answerWord = (s: OfferState) =>
     s === "shortlisted" ? t({ message: "Shortlist", context: "the Store, Crowdpool: an answer" }) : s === "waitlisted" ? t({ message: "Waitlist", context: "the Store, Crowdpool: an answer" }) : s === "declined" ? t({ message: "Decline", context: "the Store, Crowdpool: an answer" }) : t({ message: "Back to waiting", context: "the Store, Crowdpool: an answer that takes an offer off the shortlist" });
   const does =
@@ -404,11 +420,7 @@ export function AnswerBox({ token, board, w, reload, offer }: { token: string; b
           {!ready ? (
             <p className={HINT} data-crowdpool-answer-needs="">
               {listed && !listed.ok
-                ? listed.code === "HOLDER_UNVERIFIED"
-                  ? t({ message: "Someone named on it has not confirmed their address yet, so it cannot be shortlisted.", context: "the Store, Crowdpool: a shortlist waiting on a holder (K16)" })
-                  : listed.code === "VALUE_NOT_AGREED"
-                    ? t({ message: `Agree the value of each part awaiting valuation first: ${listed.partIds.map((id) => w.part[offer.parts.find((p) => p.id === id)?.kind ?? "other"]).join(", ")}.`, context: "the Store, Crowdpool: a shortlist waiting on a valuation (K19)" })
-                    : t({ message: "On agreed values it does not reach its place's minimum yet.", context: "the Store, Crowdpool: a shortlist below the minimum on agreed values (K19)" })
+                ? shortlistWords(listed)
                 : verdict && !verdict.ok && verdict.code === "REASON_REQUIRED"
                 ? t({ message: "A reason is needed to waitlist or decline.", context: "the Store, Crowdpool: an answer missing its reason" })
                 : to === "declined" && alternative.trim() === ""

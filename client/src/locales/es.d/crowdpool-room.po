@@ -437,6 +437,12 @@ msgid "You are named on this offer, so someone else gives the keys on its delive
 msgstr "Usted figura en esta oferta, así que otra persona da las llaves de sus entregas."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: the token rate as the contract reads it (v1.2.4)"
+msgid "Read exactly as {rateExact} village equity per {0}."
+msgstr "Se lee exactamente como {rateExact} de patrimonio de la aldea por {0}."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
 msgctxt "the Store, Crowdpool: a delivery recorded once"
 msgid "Waiting for a second key"
@@ -1101,12 +1107,6 @@ msgstr "Registrar la nota"
 msgctxt "the Store, Crowdpool: a lot's queue"
 msgid "Wanted by, in order: {0}"
 msgstr "Lo quieren, en orden: {0}"
-
-# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
-#: client/src/components/admin/store/CrowdpoolSetup.tsx
-msgctxt "the Store, Crowdpool: under the token rate"
-msgid "Blank until the village sets it, and nothing issues until then. Village equity comes only on delivery."
-msgstr "En blanco hasta que la aldea lo fije, y hasta entonces no se emite nada. El patrimonio de la aldea llega solo con la entrega."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
@@ -1808,6 +1808,12 @@ msgid "Open for offers"
 msgstr "Abrir a las ofertas"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: a token rate the room cannot read (v1.2.4)"
+msgid "Write a decimal such as 16.06, or a fraction such as 2/3 or 2 per 3."
+msgstr "Escriba un decimal como 16.06, o una fracción como 2/3 o 2 por 3."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolRoom.tsx
 msgctxt "the Store, Crowdpool: what is being read"
 msgid "The campaigns"
@@ -1830,6 +1836,12 @@ msgstr "La fila de cada lote se lee por el orden de elección, con el orden de l
 msgctxt "the Store, Crowdpool: assigning a lot"
 msgid "The lot it is held for"
 msgstr "El lote para el que se reserva"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolBoard.tsx
+msgctxt "the Store, Crowdpool: a shortlist held by an unreadable part"
+msgid "{0}: its amount cannot be read, so it cannot be shortlisted until the person fixes their offer."
+msgstr "{0}: su importe no se puede leer, así que no se puede preseleccionar hasta que la persona corrija su oferta."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
@@ -2130,6 +2142,12 @@ msgstr "Registra, en el registro de la campaña, que las aprobaciones de la alde
 msgctxt "the Store, Crowdpool: the switch's door waits for the note (K13)"
 msgid "Record the note first; then the Greenhouse opens the switch."
 msgstr "Primero registre la nota; después el Invernadero abre el interruptor."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: under the token rate"
+msgid "Blank until the village sets it, and nothing issues until then. Village equity comes only on delivery. A fraction is kept exactly, so 2/3 never lands one short."
+msgstr "En blanco hasta que la aldea la fije, y hasta entonces no se emite nada. El patrimonio de la aldea llega solo con la entrega. Una fracción se guarda exacta, así que 2/3 nunca se queda una unidad corta."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
@@ -2460,6 +2478,12 @@ msgstr "El efectivo preseleccionado es {have}; le faltan {gap} para el umbral de
 msgctxt "the Store, Crowdpool: a setting"
 msgid "Cash floor for accept all"
 msgstr "Umbral de efectivo para aceptar todas"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolBoard.tsx
+msgctxt "the Store, Crowdpool: a shortlist held by the part cap (K20)"
+msgid "{0}: above the most one part may count for, so it cannot be shortlisted. The person lowers it, or the village raises the cap."
+msgstr "{0}: supera lo máximo que puede contar una parte, así que no se puede preseleccionar. La persona lo baja, o la aldea sube el tope."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolRoom.tsx
@@ -3170,6 +3194,12 @@ msgstr "Un rol aquí compromete al menos el 10% del tiempo, y como máximo todo.
 msgctxt "the Store, Crowdpool: a kind of part"
 msgid "Connections"
 msgstr "Conexiones"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: the token rate as the contract reads it, no currency yet (v1.2.4)"
+msgid "Read exactly as {rateExact} village equity per whole unit of the currency."
+msgstr "Se lee exactamente como {rateExact} de patrimonio de la aldea por unidad entera de la moneda."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx

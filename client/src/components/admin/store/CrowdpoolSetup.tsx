@@ -22,9 +22,10 @@ import { KitTextBox } from "@/components/kit/textBox";
 import MicInput from "@/components/form/MicInput";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, LABEL, LINK_DOOR, TICK } from "@/components/journey/look";
 import { minorDigits } from "@shared/seatSettings";
-import { CAMPAIGN_MODES, CASH_VOICE_PCT_DEFAULT, LOT_ASSIGNMENTS, TALLY_TIERS, type CampaignMode, type CampaignSettings, type LotAssignment, type PublicBasis, type TallyTier } from "@shared/crowdpool/model";
+import { CAMPAIGN_MODES, CASH_VOICE_PCT_DEFAULT, LOT_ASSIGNMENTS, TALLY_TIERS, type TokenRate, type CampaignMode, type CampaignSettings, type LotAssignment, type PublicBasis, type TallyTier } from "@shared/crowdpool/model";
 import { settingsProblems } from "@shared/crowdpool/checks";
 import { effectiveTargets, partValueCapMinor } from "@shared/crowdpool/value";
+import { rateFraction } from "@shared/crowdpool/tokens";
 import {
   CASH_TOKENS_DIAL,
   CASH_VOICE_DIAL,
@@ -194,7 +195,7 @@ export function draftOf(board: BoardRead): Draft {
     commentDays: n(s.commentWindowDays),
     closesOn: s.closesOn ?? "",
     extendedTo: s.extendedTo ?? "",
-    tokensPerUnit: n(board.table.tokensPerUnit),
+    tokensPerUnit: rateText(board.table.tokensPerUnit),
     disclaimer: board.campaign.disclaimer ?? "",
     ackText: board.campaign.ackText ?? "",
   };
@@ -227,10 +228,33 @@ export function settingsOf(d: Draft, base: CampaignSettings): CampaignSettings {
   };
 }
 
+/**
+ * The token rate as typed (v1.2.4): a decimal ("16.06") stays a number, read as the decimal typed; a fraction ("2/3",
+ * or "2 per 3") stays `{ numerator, denominator }`, so 2/3 is never 0.666... and never lands one short at whole points.
+ * Blank is no rate. Anything the contract's `rateFraction` cannot read exactly is refused. PURE.
+ */
+export function readRate(text: string): { ok: true; rate: TokenRate | null } | { ok: false } {
+  const s = text.trim().toLowerCase().replace(/\s+per\s+/, "/").replace(/\s+/g, "");
+  if (s === "") return { ok: true, rate: null };
+  const f = /^(\d+)\/(\d+)$/.exec(s);
+  if (f) {
+    const fraction = { numerator: Number(f[1]), denominator: Number(f[2]) };
+    return rateFraction(fraction) ? { ok: true, rate: fraction } : { ok: false };
+  }
+  if (/^\d+(\.\d+)?$/.test(s)) {
+    const n = Number(s);
+    return rateFraction(n) ? { ok: true, rate: n } : { ok: false };
+  }
+  return { ok: false };
+}
+
+/** A stored rate as the field shows it: "16.06", or "2/3". PURE. */
+export const rateText = (r: TokenRate | null): string => (r === null ? "" : typeof r === "number" ? String(r) : `${r.numerator}/${r.denominator}`);
+
 /** ENGINE's flat campaign body, from the draft (`readCampaignBody`). PURE. */
 export function bodyOf(d: Draft, board: BoardRead): CampaignBody {
   const s = settingsOf(d, board.settings);
-  const rate = toNum(d.tokensPerUnit);
+  const rate = readRate(d.tokensPerUnit);
   return {
     slug: board.campaign.slug,
     title: d.title.trim(),
@@ -251,7 +275,7 @@ export function bodyOf(d: Draft, board: BoardRead): CampaignBody {
     commentWindowDays: s.commentWindowDays,
     closesOn: s.closesOn,
     extendedTo: s.extendedTo,
-    tokensPerUnit: rate !== null && Number.isFinite(rate) && rate > 0 ? rate : null,
+    tokensPerUnit: rate.ok ? rate.rate : null,
     publicBasis: s.publicBasis,
     publicTallies: s.publicTallies,
     lotAssignment: s.lotAssignment,
@@ -278,6 +302,9 @@ export function SettingsPart(props: PartProps) {
   // K20 (d): the cap on one part is ten times the largest live place minimum; a village may raise it, never lower it.
   const capFormula = partValueCapMinor({ ...next, partValueCapWhole: null });
   const capTyped = toInt(d.partCap);
+  const rateRead = readRate(d.tokensPerUnit);
+  const exact = rateRead.ok ? rateFraction(rateRead.rate) : null;
+  const rateExact = exact === null ? null : exact.den === BigInt(1) ? exact.num.toString() : `${exact.num.toString()}/${exact.den.toString()}`;
   const capBelow = capTyped !== null && capTyped * 10 ** minorDigits(next.currency || undefined) < capFormula;
   const save = async () => {
     setBusy(true);
@@ -299,7 +326,7 @@ export function SettingsPart(props: PartProps) {
       {hint ? <span className={HINT}>{hint}</span> : null}
     </label>
   );
-  const whole = (k: "seats" | "confirmDays" | "answerDays" | "publicFloor" | "behindDays" | "commentDays" | "maxYears" | "minRoleYears" | "tokensPerUnit", id: string, label: string, hint?: string) => (
+  const whole = (k: "seats" | "confirmDays" | "answerDays" | "publicFloor" | "behindDays" | "commentDays" | "maxYears" | "minRoleYears", id: string, label: string, hint?: string) => (
     <label className="block space-y-1">
       <span className={LABEL}>{label}</span>
       <input id={id} className={FIELD} inputMode="decimal" value={d[k]} onChange={(e) => set(k, e.target.value)} data-crowdpool-setting={k} />
@@ -447,7 +474,23 @@ export function SettingsPart(props: PartProps) {
           ))}
         </fieldset>
         {whole("publicFloor", "cp-field-public-floor", t({ message: "Fewest offers before a tally shows its totals in public", context: "the Store, Crowdpool: a setting" }), t({ message: "Below it the public sees the count alone, so nobody's figures can be read off a total.", context: "the Store, Crowdpool: under the public floor" }))}
-        {whole("tokensPerUnit", "cp-field-rate", t({ message: "Village equity per unit of value delivered", context: "the Store, Crowdpool: a setting" }), t({ message: "Blank until the village sets it, and nothing issues until then. Village equity comes only on delivery.", context: "the Store, Crowdpool: under the token rate" }))}
+        <label className="block space-y-1">
+          <span className={LABEL}>{t({ message: "Village equity per unit of value delivered", context: "the Store, Crowdpool: a setting" })}</span>
+          <input id="cp-field-rate" className={FIELD} value={d.tokensPerUnit} onChange={(e) => set("tokensPerUnit", e.target.value)} data-crowdpool-setting="tokensPerUnit" />
+          {rateRead.ok && rateExact ? (
+            <span className={HINT} data-crowdpool-rate-read={rateExact}>
+              {next.currency
+                ? t({ message: `Read exactly as ${rateExact} village equity per ${next.currency}.`, context: "the Store, Crowdpool: the token rate as the contract reads it (v1.2.4)" })
+                : t({ message: `Read exactly as ${rateExact} village equity per whole unit of the currency.`, context: "the Store, Crowdpool: the token rate as the contract reads it, no currency yet (v1.2.4)" })}
+            </span>
+          ) : null}
+          {!rateRead.ok ? (
+            <span className="block text-sm text-destructive" role="alert" data-crowdpool-rate-unreadable="">
+              {t({ message: "Write a decimal such as 16.06, or a fraction such as 2/3 or 2 per 3.", context: "the Store, Crowdpool: a token rate the room cannot read (v1.2.4)" })}
+            </span>
+          ) : null}
+          <span className={HINT}>{t({ message: "Blank until the village sets it, and nothing issues until then. Village equity comes only on delivery. A fraction is kept exactly, so 2/3 never lands one short.", context: "the Store, Crowdpool: under the token rate" })}</span>
+        </label>
         <label className="block space-y-1">
           <span className={LABEL}>{t({ message: "The co-founder line on every crowdpool page", context: "the Store, Crowdpool: a setting" })}</span>
           <KitTextBox className={FIELD} value={d.disclaimer} onChange={(e) => set("disclaimer", e.target.value)} maxLength={600} />
@@ -472,7 +515,7 @@ export function SettingsPart(props: PartProps) {
           told={t({ message: "Nobody is told by this save.", context: "the Store, Crowdpool: who is told" })}
           line={t({ message: "Saves the settings. Nobody is told.", context: "the Store, Crowdpool: saving settings, one line" })}
         >
-          <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => void save()} data-crowdpool-save-settings="">
+          <button type="button" className={BTN_PRIMARY} disabled={busy || !rateRead.ok} onClick={() => void save()} data-crowdpool-save-settings="">
             {t({ message: "Save the settings", context: "the Store, Crowdpool: a button" })}
           </button>
         </KitAct>

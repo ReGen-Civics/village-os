@@ -14,7 +14,7 @@
  */
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { moduleOffOf } from "@/lib/moduleOff";
-import type { CampaignApprovals, CampaignNeed, CampaignSettings, Offer, OfferState, PartKind, ValueTable } from "@shared/crowdpool/model";
+import type { CampaignApprovals, CampaignNeed, CampaignSettings, Offer, OfferState, PartKind, TokenRate, ValueTable } from "@shared/crowdpool/model";
 import { unverifiedHolders, type OfferCheck } from "@shared/crowdpool/checks";
 import type { LotImport } from "@shared/crowdpool/lots";
 
@@ -491,7 +491,8 @@ export interface CampaignBody {
   commentWindowDays: number | null;
   closesOn: string | null;
   extendedTo: string | null;
-  tokensPerUnit: number | null;
+  /** v1.2.4: the contract's `TokenRate`, a number read as the decimal typed or `{ numerator, denominator }`. */
+  tokensPerUnit: TokenRate | null;
   publicBasis: CampaignSettings["publicBasis"];
   publicTallies: CampaignSettings["publicTallies"];
   lotAssignment: CampaignSettings["lotAssignment"];
