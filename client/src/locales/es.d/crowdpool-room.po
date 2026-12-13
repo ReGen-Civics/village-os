@@ -1972,6 +1972,12 @@ msgid "No reversed money in is owing."
 msgstr "Ningún dinero revertido queda debiéndose."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolMoneyIn.tsx
+msgctxt "the Store, Crowdpool: another steward's restatement waiting (ECON, K25)"
+msgid "Another steward pressed {0} first. A press at the same value restates it; a different value replaces theirs."
+msgstr "Otro custodio pulsó primero {0}. Una pulsación con el mismo valor lo reformula; un valor distinto reemplaza el suyo."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: a campaign's phase"
 msgid "Accepted, waiting for confirmations"
@@ -2614,6 +2620,12 @@ msgid "already holds {0} in village equity"
 msgstr "ya tiene {0} en patrimonio de la aldea"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolMoneyIn.tsx
+msgctxt "the Store, Crowdpool: your restatement waiting for a second press (ECON, K25)"
+msgid "Your press is in at {0}. Another steward restates it at the same value."
+msgstr "Su pulsación quedó registrada con {0}. Otro custodio lo reformula con el mismo valor."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
 msgctxt "the Store, Crowdpool: what declining does"
 msgid "Declines the offer. Nothing they offered is taken or recorded, and this cannot be undone here."
@@ -3034,6 +3046,12 @@ msgid "A category's minimum in the file differs from the one the campaign alread
 msgstr "El mínimo de una categoría en el archivo difiere del que la campaña ya tiene, así que no se guardó ningún lote."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolMoneyIn.tsx
+msgctxt "the Store, Crowdpool: another steward's write-off waiting (ECON, K24)"
+msgid "Another steward pressed first. Your press writes it off; your note may be blank, and theirs stands."
+msgstr "Otro custodio pulsó primero. Su pulsación la condona; su nota puede quedar en blanco, y la de ellos se mantiene."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
 msgctxt "the Store, Crowdpool: ranked lots out of reach"
 msgid "Its value does not reach these ranked lots' own minimums: {0}."
@@ -3206,12 +3224,6 @@ msgstr "Espera hasta que la persona tenga una cuenta para recibirlo"
 msgctxt "the Store, Crowdpool: a button"
 msgid "Hold this lot"
 msgstr "Reservar este lote"
-
-# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
-#: client/src/components/admin/store/CrowdpoolMoneyIn.tsx
-msgctxt "the Store, Crowdpool: a restatement waiting for its second press (ECON, K25)"
-msgid "Waiting for a second steward at {0}."
-msgstr "Esperando a un segundo custodio con {0}."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts

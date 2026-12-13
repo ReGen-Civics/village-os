@@ -47,6 +47,8 @@ export const CROWDPOOL_ROUTES = {
   roleSeats: (offerId: string) => `/admin/crowdpool/offers/${c(offerId)}/role-seats`,
   /** ECON's money_in steward doors (`server/routes/crowdpoolMoneyIn.ts`). */
   moneyInDebts: "/admin/crowdpool/money-in/debts",
+  /** One record as its stewards see it, a waiting first press included (ECON `8fe41d58`). */
+  moneyInOne: (recordId: string) => `/admin/crowdpool/money-in/${c(recordId)}`,
   moneyIn: (recordId: string, act: MoneyInAct) => `/admin/crowdpool/money-in/${c(recordId)}/${act}`,
   /** FLOW's lot lease, asked again by a steward (R19, K17, K24; `server/routes/crowdpoolDeliveries.ts`). */
   lease: (id: string) => `/admin/crowdpool/offers/${c(id)}/lease`,
@@ -323,6 +325,9 @@ export interface MoneyInDebt {
   tokenSlug: string;
   receivedOn: string;
   endReason: string | null;
+  /** A write-off waiting for its second steward (K24): who pressed first, and when (ECON `8fe41d58`). */
+  writeOffFirstBy?: string | null;
+  writeOffFirstAt?: string | null;
 }
 /** The fields of ECON's `MoneyInRecord` a press's answer shows (two-steward states, K24, K25). */
 export interface MoneyInRecordSeen {
@@ -596,6 +601,7 @@ export const isCashTokens = (b: unknown): b is CashTokens => isObj(b) && typeof 
 export const isRoleMarks = (b: unknown): b is { roles: RoleMarkRow[] } => isObj(b) && Array.isArray(b.roles);
 export const isRoleSeats = (b: unknown): b is { seats: RoleSeatRow[] } => isObj(b) && Array.isArray(b.seats);
 export const isMoneyInDebts = (b: unknown): b is { debts: MoneyInDebt[] } => isObj(b) && Array.isArray(b.debts);
+export const isMoneyInRecord = (b: unknown): b is { record: MoneyInRecordSeen } => isObj(b) && isObj(b.record);
 export const isMasterplan = (b: unknown): b is { masterplan: MasterplanSeen | null } => isObj(b) && "masterplan" in b;
 
 /** The map's masterplan record, as far as the room reads it (`MasterplanRecord`, shared/mapFromMasterplan.ts). */

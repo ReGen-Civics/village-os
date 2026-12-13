@@ -9,15 +9,17 @@
  * A reversal that could not take back every unit leaves a DEBT (K17); two stewards write it off with a note (K24): the
  * first press needs the note, a second steward's may be blank and the first note stands.
  *
- * ECON serves no read of one record, so a first press waiting for its second shows only after this visit's own press
- * (the answer's `writeOffFirstBy`, `restateFirstBy`). Nobody acts on their own record; ECON refuses it again.
+ * A first press waiting for its second is read back: the debts list carries `writeOffFirstBy`, and a delivery's record
+ * is read when its acts are opened (`GET /admin/crowdpool/money-in/:id`), never before. Nobody acts on their own
+ * record; ECON refuses it again.
  */
 import { useEffect, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { KitAct } from "@/components/kit/KitAct";
 import { KitTextBox } from "@/components/kit/textBox";
 import { BTN_SECONDARY, CARD, FIELD, HINT, LABEL } from "@/components/journey/look";
-import { CROWDPOOL_ROUTES, getJson, isMoneyInDebts, MONEY_IN_CODES, pressMoneyIn, type BoardRead, type DeliveryRow, type Got, type MoneyInCode, type MoneyInDebt, type MoneyInPress, type MoneyInRecordSeen } from "./CrowdpoolApi";
+import { formatMoney } from "@shared/money";
+import { CROWDPOOL_ROUTES, getJson, isMoneyInDebts, isMoneyInRecord, MONEY_IN_CODES, pressMoneyIn, type BoardRead, type DeliveryRow, type Got, type MoneyInCode, type MoneyInDebt, type MoneyInPress, type MoneyInRecordSeen } from "./CrowdpoolApi";
 import { toMinor } from "./CrowdpoolSetup";
 import type { CrowdpoolWords } from "./CrowdpoolWords";
 
@@ -65,13 +67,28 @@ export function MoneyInActs({ token, board, w, row, reload, waitingSecondKey }: 
   const decline = usePress(token, recordId, w, reload);
   const reverse = usePress(token, recordId, w, reload);
   const restate = usePress(token, recordId, w, reload);
-  const voiceCurrency = restate.record?.voiceCurrency ?? board.settings.currency;
+  // The record as its stewards see it, read when the acts are opened: a waiting restatement and its Voice currency.
+  const [open, setOpen] = useState(false);
+  const [served, setServed] = useState<MoneyInRecordSeen | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    void getJson(CROWDPOOL_ROUTES.moneyInOne(recordId), token, isMoneyInRecord).then((g) => {
+      if (live && g.phase === "ready") setServed(g.body.record);
+    });
+    return () => {
+      live = false;
+    };
+  }, [open, token, recordId, restate.record]);
+  const seen = restate.record ?? served;
+  const voiceCurrency = seen?.voiceCurrency ?? board.settings.currency;
+  const inVoice = (minor: number) => formatMoney(minor, voiceCurrency, undefined, w.locale);
   const basisMinor = toMinor(basis, voiceCurrency);
   const basisOk = basisMinor !== null && Number.isFinite(basisMinor) && basisMinor > 0;
-  const restateWaiting = restate.record?.restateFirstBy ? restate.record : null;
+  const restateWaiting = seen?.restateFirstBy ? seen : null;
   const told = t({ message: "Money in keeps the record of this press; the room tells nobody.", context: "the Store, Crowdpool: who a money-in press tells (ECON)" });
   return (
-    <details className="space-y-2" data-crowdpool-money-in={recordId}>
+    <details className="space-y-2" data-crowdpool-money-in={recordId} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
       <summary className="cursor-pointer text-sm font-semibold text-foreground">{t({ message: "Its money-in record", context: "the Store, Crowdpool: the money-in acts on a delivery (ECON)" })}</summary>
       <label className="block space-y-1">
         <span className={LABEL}>{t({ message: "Your reason, which the person reads", context: "the Store, Crowdpool: the reason for a money-in act (ECON)" })}</span>
@@ -108,8 +125,10 @@ export function MoneyInActs({ token, board, w, row, reload, waitingSecondKey }: 
             {t({ message: "Restating its Voice basis takes two different stewards at the same value; a different value replaces the first press.", context: "the Store, Crowdpool: under the Voice restatement (ECON, K25)" })}
           </p>
           {restateWaiting ? (
-            <p className="text-sm text-foreground" data-crowdpool-restate-waiting={restateWaiting.restateFirstBasisMinor ?? ""}>
-              {t({ message: `Waiting for a second steward at ${w.money(restateWaiting.restateFirstBasisMinor ?? 0)}.`, context: "the Store, Crowdpool: a restatement waiting for its second press (ECON, K25)" })}
+            <p className="text-sm text-foreground" data-crowdpool-restate-waiting={restateWaiting.restateFirstBasisMinor ?? ""} data-by={restateWaiting.restateFirstBy === board.you.id ? "you" : "other"}>
+              {restateWaiting.restateFirstBy === board.you.id
+                ? t({ message: `Your press is in at ${inVoice(restateWaiting.restateFirstBasisMinor ?? 0)}. Another steward restates it at the same value.`, context: "the Store, Crowdpool: your restatement waiting for a second press (ECON, K25)" })
+                : t({ message: `Another steward pressed ${inVoice(restateWaiting.restateFirstBasisMinor ?? 0)} first. A press at the same value restates it; a different value replaces theirs.`, context: "the Store, Crowdpool: another steward's restatement waiting (ECON, K25)" })}
             </p>
           ) : null}
           <div className="flex flex-wrap items-end gap-2">
@@ -179,7 +198,8 @@ function DebtLine({ token, board, w, debt, reload }: { token: string; board: Boa
   const [note, setNote] = useState("");
   const writeOff = usePress(token, debt.recordId, w, reload);
   const name = board.facts.flatMap((f) => f.people).find((p) => p.userId === debt.userId)?.name ?? t({ message: "A person", context: "the Store, Crowdpool: a debt's person with no name on record (ECON)" });
-  const waiting = writeOff.record?.writeOffFirstBy ? writeOff.record : null;
+  // A first press waiting for its second: this visit's own answer, else the debts list's own field.
+  const firstBy = writeOff.record?.writeOffFirstBy ?? debt.writeOffFirstBy ?? null;
   // The one token the crowdpool issues reads as the room words it everywhere; a slug it does not know reads as served.
   const tokenName = debt.tokenSlug === "village-equity" ? t({ message: "village equity", context: "the Store, Crowdpool: the one token a delivery earns (R18)" }) : debt.tokenSlug;
   return (
@@ -188,8 +208,12 @@ function DebtLine({ token, board, w, debt, reload }: { token: string; board: Boa
         {t({ message: `${name}: ${w.count(debt.debtUnits)} ${tokenName} still owed, from money in of ${w.day(debt.receivedOn)}.`, context: "the Store, Crowdpool: a debt line (ECON, K17)" })}
         {debt.endReason ? ` ${t({ message: `Reason: ${debt.endReason}`, context: "the Store, Crowdpool: why a money-in record ended (ECON)" })}` : ""}
       </p>
-      {waiting ? (
-        <p className="text-sm text-foreground" data-crowdpool-debt-waiting="">{t({ message: "Your press is in. A second steward writes it off; their note may be blank, and yours stands.", context: "the Store, Crowdpool: a write-off waiting for its second press (ECON, K24)" })}</p>
+      {firstBy ? (
+        <p className="text-sm text-foreground" data-crowdpool-debt-waiting={firstBy === board.you.id ? "you" : "other"}>
+          {firstBy === board.you.id
+            ? t({ message: "Your press is in. A second steward writes it off; their note may be blank, and yours stands.", context: "the Store, Crowdpool: a write-off waiting for its second press (ECON, K24)" })
+            : t({ message: "Another steward pressed first. Your press writes it off; your note may be blank, and theirs stands.", context: "the Store, Crowdpool: another steward's write-off waiting (ECON, K24)" })}
+        </p>
       ) : null}
       <div className="flex flex-wrap items-end gap-2">
         <label className="block min-w-48 flex-1 space-y-1">

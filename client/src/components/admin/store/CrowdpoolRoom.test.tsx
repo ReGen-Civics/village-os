@@ -659,6 +659,30 @@ describe("ECON: money in's steward acts, the debts and the held count", () => {
     expect(posts()[1]!.body).toEqual({});
     expect(fixtureDebts()).toHaveLength(1);
   });
+  it("after a reload, a write-off's first press is read back from the debts list, and says whose it is", async () => {
+    answering((u, m) => m === "GET" && u.endsWith("/money-in/debts"), 200, { debts: fixtureDebts().map((d) => ({ ...d, writeOffFirstBy: "u-other", writeOffFirstAt: "2026-12-13T09:00:00.000Z" })) });
+    room(fixtureBoard(), "deliveries");
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-debt="mi-8"] [data-crowdpool-debt-waiting]')).toBeTruthy());
+    const waiting = document.querySelector('[data-crowdpool-debt="mi-8"] [data-crowdpool-debt-waiting]')!;
+    expect(waiting.getAttribute("data-crowdpool-debt-waiting")).toBe("other");
+    expect(waiting.textContent).toContain("Another steward pressed first");
+  });
+  it("a delivery's money-in record is read when opened, never before, and shows a waiting restatement in its own currency", async () => {
+    answering((u, m) => m === "GET" && u.endsWith("/admin/crowdpool/money-in/mi-3"), 200, { record: { id: "mi-3", voiceCurrency: "USD", restateFirstBy: "u-other", restateFirstBasisMinor: 25_000, restateFirstAt: "2026-12-13T09:00:00.000Z" } });
+    room(fixtureBoard(), "deliveries");
+    const reads = () => calls.filter((c) => c.method === "GET" && c.url.endsWith("/admin/crowdpool/money-in/mi-3")).length;
+    await new Promise((r) => setTimeout(r, 20));
+    expect(reads()).toBe(0);
+    const details = document.querySelector('[data-crowdpool-money-in="mi-3"]') as HTMLDetailsElement;
+    details.open = true;
+    fireEvent(details, new Event("toggle"));
+    await waitFor(() => expect(details.querySelector("[data-crowdpool-restate-waiting]")).toBeTruthy());
+    expect(reads()).toBe(1);
+    const waiting = details.querySelector("[data-crowdpool-restate-waiting]")!;
+    expect(waiting.getAttribute("data-by")).toBe("other");
+    expect(waiting.textContent).toContain(formatMoney(25_000, "USD", undefined, "en"));
+    expect(details.textContent).toContain("Its Voice basis, in USD");
+  });
   it("the held count is ECON's read: units in all, and this campaign's records and units", () => {
     const read = fixtureCampaignRead();
     const b = roomReadOf(read, fixtureEngineBoard(read), { deliveries: fixtureDeliveries(), youId: "u-you", variables: fixtureVariables(), cashTokens: fixtureCashTokens(), now: new Date("2026-12-12T12:00:00Z") });
