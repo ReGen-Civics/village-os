@@ -26,6 +26,7 @@ import {
   movableUnits,
   placeLockName,
   recordLotLease,
+  releaseVerdict,
   withPlaceLock,
   type LockUnits,
 } from "./crowdpoolLots";
@@ -114,6 +115,20 @@ async function offer(id: string, lotId: string | null, state: string, userId: st
 
 const home = (homeRef: string, userId: string, earnedUnits = 1_000_000) => ({
   homeRef, reservationId: null, userId, recordedBy: "u-steward", minShares: 1, investedUnits: 0, earnedUnits, badgesOn: false,
+});
+
+describe("ending a lease: what the ledger's answer means (pure)", () => {
+  it("released, released before, never locked, or refused: only a refusal keeps the lease holding", () => {
+    expect(releaseVerdict({ ok: true, duplicate: false })).toBe("released");
+    expect(releaseVerdict({ ok: true })).toBe("released");
+    expect(releaseVerdict({ ok: true, duplicate: true })).toBe("duplicate");
+    // ECON's #2500 at a027573a: no lock was ever made under the reference.
+    expect(releaseVerdict({ ok: false, notFound: true })).toBe("nothing-locked");
+    // Every other refusal rolls the ending back, and so does a notFound that is not exactly true.
+    expect(releaseVerdict({ ok: false })).toBe("refused");
+    expect(releaseVerdict({ ok: false, notFound: false })).toBe("refused");
+    expect(releaseVerdict({ ok: false, duplicate: true })).toBe("refused");
+  });
 });
 
 describe.skipIf(!configured)("the two doors on a real schema", () => {
@@ -270,6 +285,13 @@ describe.skipIf(!configured)("the two doors on a real schema", () => {
     expect(asked).toEqual(["lease:lease-off-l2-1"]);
     expect((await leaseLockedUnits(pool, u)).units).toBe(0);
     expect(await endLotLease(pool, { leaseId: "no-such-lease", endedBy: "u-steward" }, endDeps)).toMatchObject({ ok: false, code: "NO_SUCH_LEASE" });
+    // A lease recorded while the lock door was not wired: the ledger never locked it and says so (`notFound`), so the
+    // lease ends with nothing to release, and stops counting.
+    await q("INSERT INTO `crowdpool_lot_leases` (`id`, `campaign_id`, `lot_id`, `offer_id`, `user_id`, `units`) VALUES ('lease-nl-1', 'camp-l', 'lot-nl', 'off-nl', 'u-never-locked', 5)");
+    expect((await leaseLockedUnits(pool, "u-never-locked")).units).toBe(5);
+    const notFound = async () => ({ ok: false, duplicate: false, notFound: true, error: "no lock stands under \"lease:lease-nl-1\"" });
+    expect(await endLotLease(pool, { leaseId: "lease-nl-1", endedBy: "u-steward" }, { releaseUnits: notFound, now: () => new Date() })).toEqual({ ok: true, ended: true, released: false });
+    expect((await leaseLockedUnits(pool, "u-never-locked")).units).toBe(0);
   });
 
   it("Q16: never a lease for a lot no confirmed offer holds for the person, never two on one lot, never with a blank rate", async () => {

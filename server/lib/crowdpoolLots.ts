@@ -185,8 +185,22 @@ export function leaseIdFor(offerId: string, generation = 0): string {
  */
 export type LockUnits = (input: { account: string; tokenType: string; units: number; lockRef: string; reason: string; lockedBy: string; backedBy: string[] }) => Promise<{ ok: boolean; duplicate: boolean; error?: string }>;
 
-/** The economics lane's `releaseUnits` (server/lib/ledger.ts on wt/crowdpool-econ), injected once wired. */
-export type ReleaseUnits = (input: { lockRef: string; releasedBy: string }) => Promise<{ ok: boolean; duplicate?: boolean; error?: string }>;
+/**
+ * The economics lane's `releaseUnits` (server/lib/ledger.ts, #2500 at `a027573a`), injected once wired. `notFound` is
+ * its answer for a reference no lock was ever made under: still a refusal, so a misspelt reference never reads as
+ * released, but one a caller may branch on.
+ */
+export type ReleaseUnits = (input: { lockRef: string; releasedBy: string }) => Promise<{ ok: boolean; duplicate?: boolean; notFound?: boolean; error?: string }>;
+
+/**
+ * What a ledger answer means for ending a lease (ECON, 2026-12-12). Released, or released before (a duplicate);
+ * `nothing-locked` when no lock was ever made under the lease's reference (a lease recorded while the lock door was
+ * not wired), so the ending stands with nothing to free; any other refusal rolls the ending back.
+ */
+export function releaseVerdict(r: { ok: boolean; duplicate?: boolean; notFound?: boolean }): "released" | "duplicate" | "nothing-locked" | "refused" {
+  if (r.ok) return r.duplicate === true ? "duplicate" : "released";
+  return r.notFound === true ? "nothing-locked" : "refused";
+}
 
 /**
  * End a lease (the offer withdrawn, lapsed or complete, the person leaving, the lot reassigned) and free exactly its
@@ -194,7 +208,8 @@ export type ReleaseUnits = (input: { lockRef: string; releasedBy: string }) => P
  * never the caller's spelling (the column matches any case, the ledger's lock reference matches byte for byte). The row
  * is ended and the ledger asked to release inside one transaction: a refused or failed release rolls the ending back,
  * so a lease never reads as ended while its units stay locked. If the release went through and the commit did not,
- * the next press finds the lease still holding and the release a duplicate, and ends it: a retry heals.
+ * the next press finds the lease still holding and the release a duplicate, and ends it: a retry heals. A lease the
+ * ledger never locked (recorded before the lock door was wired) ends with nothing to release (`releaseVerdict`).
  */
 export async function endLotLease(
   pool: Pool,
@@ -213,11 +228,12 @@ export async function endLotLease(
     let released = false;
     if (deps.releaseUnits) {
       const r = await deps.releaseUnits({ lockRef: leaseLockRef(lease.id), releasedBy: input.endedBy });
-      if (!r.ok) {
+      const verdict = releaseVerdict(r);
+      if (verdict === "refused") {
         await conn.rollback();
         return { ok: false, code: "LEDGER_RELEASE_REFUSED", message: r.error ?? "The ledger refused to release the lease's units." };
       }
-      released = !r.duplicate;
+      released = verdict === "released";
     }
     await conn.commit();
     return { ok: true, ended, released };
