@@ -28,7 +28,8 @@ vi.mock("@/lib/gameApi", () => ({ authToken: () => null, useGameConfig: () => nu
 
 import CrowdpoolHolderConfirm from "./CrowdpoolHolderConfirm";
 
-const TOKEN = "Abc_def-123456789012345678901234";
+/** A link key shaped like the real one (20 to 64 of A-Z, a-z, 0-9, _ and -). A fixture, never a credential. */
+const LINK_FIXTURE = "test-token-not-a-secret-0001";
 const posted: string[] = [];
 let answer: { status: number; body: unknown } = { status: 200, body: { ok: true } };
 beforeEach(() => {
@@ -57,20 +58,20 @@ function openAt(search: string) {
 
 describe("a named person confirms their address (K16)", () => {
   it("posts the token only when they press yes, and takes it out of the address bar at once", async () => {
-    openAt(`?token=${TOKEN}`);
+    openAt(`?token=${LINK_FIXTURE}`);
     expect(window.location.search).toBe("");
     expect(window.location.pathname).toBe("/crowdpool/holders/confirm");
     expect(q('[data-holder-confirm="ask"]')?.textContent).toContain("Nothing is recorded in your name without your yes.");
     expect(posted).toEqual([]);
     fireEvent.click(q("[data-holder-confirm-button]") as HTMLElement);
     await waitFor(() => expect(q('[data-holder-confirm="done"]')).not.toBeNull());
-    expect(posted).toEqual([`POST /api/crowdpool/holders/confirm {"token":"${TOKEN}"}`]);
+    expect(posted).toEqual([`POST /api/crowdpool/holders/confirm {"token":"${LINK_FIXTURE}"}`]);
     expect(q('[data-holder-confirm="done"]')?.textContent).toContain("Thank you. Your address is confirmed.");
   });
 
   it("names the person and the campaign when ENGINE says them", async () => {
     answer = { status: 200, body: { ok: true, name: "Sam", campaign: { slug: "test-campaign", title: "The north field" } } };
-    openAt(`?token=${TOKEN}`);
+    openAt(`?token=${LINK_FIXTURE}`);
     fireEvent.click(q("[data-holder-confirm-button]") as HTMLElement);
     await waitFor(() => expect(q('[data-holder-confirm="done"]')).not.toBeNull());
     expect(q('[data-holder-confirm="done"]')?.textContent).toContain("Thank you, Sam. Your address is confirmed.");
@@ -80,7 +81,7 @@ describe("a named person confirms their address (K16)", () => {
 
   it("says what to do with a used or unknown link, and offers no second press", async () => {
     answer = { status: 404, body: { error: "NO_OFFER" } };
-    openAt(`?token=${TOKEN}`);
+    openAt(`?token=${LINK_FIXTURE}`);
     fireEvent.click(q("[data-holder-confirm-button]") as HTMLElement);
     await waitFor(() => expect(q('[data-holder-confirm-refused="used"]')).not.toBeNull());
     expect(q("[data-holder-confirm-refused]")?.textContent).toContain("ask the person who named you to check the email address on their offer");
@@ -89,7 +90,7 @@ describe("a named person confirms their address (K16)", () => {
 
   it("words a slow-down by ENGINE's code and keeps the yes to press again", async () => {
     answer = { status: 429, body: { error: "SLOW_DOWN" } };
-    openAt(`?token=${TOKEN}`);
+    openAt(`?token=${LINK_FIXTURE}`);
     fireEvent.click(q("[data-holder-confirm-button]") as HTMLElement);
     await waitFor(() => expect(q('[data-holder-confirm-refused="other"]')).not.toBeNull());
     expect(q("[data-holder-confirm-refused]")?.textContent).toBe("That was a lot at once. Wait a minute and try again.");
@@ -110,16 +111,16 @@ describe("a named person confirms their address (K16)", () => {
 describe("the person confirming usually has no account (K16)", () => {
   it("opens for a signed-out visitor while the module is members-only, and the yes goes through", async () => {
     viewer = "signed-out";
-    openAt(`?token=${TOKEN}`);
+    openAt(`?token=${LINK_FIXTURE}`);
     expect(q("[data-module-gate]")).toBeNull();
     fireEvent.click(q("[data-holder-confirm-button]") as HTMLElement);
     await waitFor(() => expect(q('[data-holder-confirm="done"]')).not.toBeNull());
-    expect(posted).toEqual([`POST /api/crowdpool/holders/confirm {"token":"${TOKEN}"}`]);
+    expect(posted).toEqual([`POST /api/crowdpool/holders/confirm {"token":"${LINK_FIXTURE}"}`]);
   });
 
   it("shows the module's gate when the module is off, and posts nothing", () => {
     viewer = "off";
-    openAt(`?token=${TOKEN}`);
+    openAt(`?token=${LINK_FIXTURE}`);
     expect(q("[data-module-gate]")).not.toBeNull();
     expect(q("[data-holder-confirm-button]")).toBeNull();
     expect(posted).toEqual([]);

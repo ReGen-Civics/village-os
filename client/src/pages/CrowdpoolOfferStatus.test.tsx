@@ -18,10 +18,11 @@ import { villageMoment, villageToday } from "@/components/crowdpool/format";
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 /** Which of the page's two routes is open: the maker's own (`/crowdpool/offer/:id`) or the private link. */
 let route: "id" | "token" = "id";
-const STATUS_TOKEN = "Status_token-1234567890abcdefghij";
+/** A private status link key shaped like the real one. A fixture, never a credential. */
+const STATUS_LINK_FIXTURE = "test-token-not-a-secret-0002";
 vi.mock("wouter", () => ({
   useRoute: (p: string) =>
-    p === "/crowdpool/offer/:id" && route === "id" ? [true, { id: "offer-1" }] : p === "/crowdpool/status/:token" && route === "token" ? [true, { token: STATUS_TOKEN }] : [false, null],
+    p === "/crowdpool/offer/:id" && route === "id" ? [true, { id: "offer-1" }] : p === "/crowdpool/status/:token" && route === "token" ? [true, { token: STATUS_LINK_FIXTURE }] : [false, null],
   useLocation: () => ["/crowdpool/offer/offer-1", vi.fn()],
   Link: ({ children, href, ...rest }: { children: ReactNode; href?: string }) => (
     <a href={href} {...rest}>
@@ -58,7 +59,7 @@ beforeEach(() => {
       }
       if (url === "/api/crowdpool/membership") return membership ? json(membership) : new Response("{}", { status: 404 });
       if (url === "/api/crowdpool/offers/offer-1") return json(offer);
-      if (url === `/api/crowdpool/status/${STATUS_TOKEN}`) return json(offer);
+      if (url === `/api/crowdpool/status/${STATUS_LINK_FIXTURE}`) return json(offer);
       if (url === "/api/crowdpool/village/test-campaign") return json(fixtureEngineCampaign());
       if (url === "/api/crowdpool/village/test-campaign/agreement") return json(FIXTURE_AGREEMENT);
       if (url === "/api/crowdpool/village/test-campaign/roles") return json({ roles: [{ roleId: ROLE_A, name: "Garden lead", circleId: null, aim: null, band: null, bandHidden: false, commitmentMin: null, comingSoon: false }] });
