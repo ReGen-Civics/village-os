@@ -408,3 +408,17 @@ export function perWord(i18n: I18n, per: CeilingPeriod): string {
   };
   return i18n._(words[per]);
 }
+
+/**
+ * Why the name rule refuses a name to show (contract v1.2.8, relayed by the coordinator on 2026-12-12; v1.2.8 is not
+ * published yet). Until it is, the contract's `publishableName` only says no, and the name field says the
+ * CONTACT_DETAIL sentence, which names every cause v1.2.7 has. When v1.2.8 lands, this key becomes the contract's own
+ * reason type, so a reason it adds is a compile error here and never an empty line.
+ */
+export type NameRefusalReason = "HIDDEN_CHARACTER" | "CONTACT_DETAIL" | "MIXED_SCRIPT";
+
+export const NAME_REFUSAL_WORDS: Record<NameRefusalReason, MessageDescriptor> = {
+  HIDDEN_CHARACTER: msg({ message: "Your name has hidden characters, often from copying and pasting. Please type it in.", context: "crowdpool: the public name refused, hidden characters, v1.2.8" }),
+  CONTACT_DETAIL: msg({ message: "This name cannot be shown. Use a name with letters and spaces, and leave out phone numbers and email or web addresses.", context: "crowdpool: the public name refused by the name rule, v1.2.5" }),
+  MIXED_SCRIPT: msg({ message: "One word in your name mixes letters from different alphabets. Please type each word in one alphabet.", context: "crowdpool: the public name refused, one word in two alphabets, v1.2.8" }),
+};

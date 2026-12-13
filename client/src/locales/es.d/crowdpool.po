@@ -1953,3 +1953,13 @@ msgstr "{0} en espera de valoración"
 msgctxt "crowdpool: the public name as the name rule will publish it, v1.2.5"
 msgid "It will be shown as: {shown}"
 msgstr "Se mostrará así: {shown}"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.8 (staged)
+msgctxt "crowdpool: the public name refused, one word in two alphabets, v1.2.8"
+msgid "One word in your name mixes letters from different alphabets. Please type each word in one alphabet."
+msgstr "Una palabra de su nombre mezcla letras de alfabetos distintos. Por favor, escriba cada palabra en un solo alfabeto."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.8 (staged)
+msgctxt "crowdpool: the public name refused, hidden characters, v1.2.8"
+msgid "Your name has hidden characters, often from copying and pasting. Please type it in."
+msgstr "Su nombre tiene caracteres ocultos, a menudo por copiar y pegar. Por favor, escríbalo usted."

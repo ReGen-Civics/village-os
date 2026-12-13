@@ -244,3 +244,14 @@ describe("the draft as the contract reads it (K16, v1.2.2)", () => {
     expect(holderVerifiedOf({ holders: [{ ref: "self", name: null, self: true }, { ref: "h2", name: "Sam", self: false, verified: false }, { ref: "h3", name: "Kit", self: false, verified: true }] })).toEqual({ h2: false, h3: true });
   });
 });
+
+describe("why the name rule refuses a name (v1.2.8's reasons, staged)", () => {
+  it("words each reason as relayed, one sentence each", async () => {
+    const { NAME_REFUSAL_WORDS } = await import("./words");
+    expect(Object.fromEntries(Object.entries(NAME_REFUSAL_WORDS).map(([k, m]) => [k, i18n._(m)]))).toEqual({
+      HIDDEN_CHARACTER: "Your name has hidden characters, often from copying and pasting. Please type it in.",
+      CONTACT_DETAIL: "This name cannot be shown. Use a name with letters and spaces, and leave out phone numbers and email or web addresses.",
+      MIXED_SCRIPT: "One word in your name mixes letters from different alphabets. Please type each word in one alphabet.",
+    });
+  });
+});

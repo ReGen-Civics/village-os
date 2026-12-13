@@ -14,7 +14,7 @@ import { EYEBROW, FIELD, HINT, LABEL, NOTE, QUIET } from "@/components/journey/l
 import type { OfferDraft } from "./api";
 import { moneyMinor, villageDay } from "./format";
 import { MAKER_REF, asContractOffer } from "./offerDraft";
-import { partKindWord, rankWord, withdrawRule } from "./words";
+import { NAME_REFUSAL_WORDS, partKindWord, rankWord, withdrawRule } from "./words";
 
 export function partTitle(i18n: Parameters<typeof partKindWord>[0], part: OfferPart, roleTitles: Record<string, string>): string {
   if (part.kind === "role") return roleTitles[part.roleId] ?? partKindWord(i18n, "role");
@@ -163,7 +163,7 @@ export default function OfferSummary({
  * code, so the sentence names every cause rather than guess one. The builder and the status page share it.
  */
 export function NameField({ id, value, onChange, className = "" }: { id: string; value: string; onChange: (v: string) => void; className?: string }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const typed = value.trim();
   const shown = typed === "" ? null : publishableName(value);
   const refused = typed !== "" && shown === null;
@@ -174,7 +174,8 @@ export function NameField({ id, value, onChange, className = "" }: { id: string;
       <MicInput id={id} className={FIELD} maxLength={60} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={refused || undefined} aria-describedby={refused || cleaned ? `${id}-why` : undefined} />
       {refused && (
         <p id={`${id}-why`} className={HINT} data-name-refused="">
-          {t({ message: "This name cannot be shown. Use a name with letters and spaces, and leave out phone numbers and email or web addresses.", context: "crowdpool: the public name refused by the name rule, v1.2.5" })}
+          {/* v1.2.7 gives no reason; with v1.2.8 this reads the contract's reason (NAME_REFUSAL_WORDS). */}
+          {i18n._(NAME_REFUSAL_WORDS.CONTACT_DETAIL)}
         </p>
       )}
       {cleaned && (
