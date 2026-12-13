@@ -933,8 +933,12 @@ claim to the bridge, a redemption hold, a send, an exit sweep, a payment reversa
 units stay the member's, in every balance and every right. The one debit that may cut into
 a lock is the reversal of a record that lock names (the money never arrived): it releases
 that lock in the same transaction, and money in tells the lease's owner so the lease is
-marked short (`setLeaseShortListener`). The exit sweep leaves locked units out of the split
-and counts them as kept. `releaseUnits` ends a lock; the row stays as the record.
+marked short (`setLeaseShortListener`). Reversing any OTHER record takes back only what is
+free above the locks it does not back (`money_in_repay`), and the rest stands on the record as
+`debt_units`, the locks standing; units that later land above the locks pay it down
+(coordinator ruling K17). The person sees the debt on their own records and a steward sees
+every one (`moneyInDebts`). The exit sweep leaves locked units out of the split and counts
+them as kept. `releaseUnits` ends a lock; the row stays as the record.
 
 ### Caps on what a ballot counts, by source, and resting Voice (0407)
 
