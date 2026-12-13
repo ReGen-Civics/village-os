@@ -41,10 +41,8 @@ export const MIN_ROLE_COMMITMENT_PCT = 10;
 export const MIN_ROLE_YEARS = 1;
 /** The public floor no village can lower (K11, S7): a tier with fewer offers shows no totals. */
 export const PLATFORM_PUBLIC_FLOOR = 3;
-/** Public money figures round down to this many whole units of the campaign's currency at least (K11). */
-export const PUBLIC_ROUNDING_MIN_WHOLE = 10_000;
-/** No one part is worth more than this many whole units of currency (K10's sanity cap). */
-export const PART_VALUE_CAP_WHOLE = 100_000_000;
+/** K20: no one part is worth more than this many times the campaign's largest live place minimum (K10's cap). */
+export const PART_CAP_MULTIPLE = 10;
 
 /** R36's platform default: II.18's 1/10 for money in (`INVESTMENT_RATE_PCT_DEFAULT`, shared/voiceFromMoney.ts). */
 export const CASH_VOICE_PCT_DEFAULT = 10;
@@ -394,11 +392,10 @@ export interface CampaignSettings {
    */
   publicFloor: number;
   /**
-   * Public money figures round DOWN to this many whole units of the campaign's currency (K11: never below
-   * `PUBLIC_ROUNDING_MIN_WHOLE`), so reading a public tally before and after one change never gives one offer's
-   * value. Counts stay exact; admin sees exact figures. The public figures refresh in one daily batch (ENGINE).
+   * The cap on one part, in whole units: ten times the largest live place minimum unless this raises it (K20,
+   * `partValueCapMinor`). Null or anything below the formula: the formula.
    */
-  publicRoundingWhole: number;
+  partValueCapWhole: number | null;
 }
 
 /**
@@ -479,7 +476,7 @@ export function defaultCampaignSettings(): CampaignSettings {
     publicBasis: "confirmed",
     publicTallies: { offered: true, shortlisted: false, confirmed: true, delivered: false },
     publicFloor: 3,
-    publicRoundingWhole: PUBLIC_ROUNDING_MIN_WHOLE,
+    partValueCapWhole: null,
     behindAfterDays: 30,
     lotAssignment: "first-come",
     assignmentCriteria: null,
