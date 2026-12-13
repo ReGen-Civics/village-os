@@ -1,0 +1,355 @@
+/**
+ * FLOW's store on ENGINE's real tables (the vendored migration, provisioned on a scratch schema). Campaigns and offers
+ * are written through ENGINE's own repo (`insertCampaign`, `insertOffer`, `moveOffer`), so this proves FLOW reads what
+ * ENGINE writes; only the delivery rows, which ENGINE's repo does not write yet, are fixture SQL.
+ */
+import mysql from "mysql2/promise";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
+import { loadTokenRegistry, tokenDef } from "../lib/ledger";
+import { villageId } from "../lib/economy";
+import { seedEconomy } from "../lib/economySeed";
+import { pressDeliveryKey, type DeliveryDeps } from "../lib/crowdpoolDelivery";
+import { runLapse, type CrowdpoolJobDeps } from "../lib/crowdpoolJobs";
+import { shareDocFor } from "../routes/crowdpoolShare";
+import { insertCampaign, setCampaignShared } from "./crowdpool";
+import { insertOffer, moveOffer, setShowName, type OfferBody } from "./crowdpoolOffers";
+import { campaignRate, deliveriesOfOffer, deliveryStore, jobStore, moneyInOfFrom, partLabel, shareSource, shownTokenUnits } from "./flowStore";
+import { EARNED_EQUITY_TOKEN, EMPTY_CARRY, carryRateKey, deliveryKey, defaultCampaignSettings, readShareDoc, tokensWithCarry, tokenUnitsFor, type CampaignSettings } from "../../shared/crowdpool";
+import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
+
+const configured = testDbConfigured();
+let db: TestDb | undefined;
+let pool: mysql.Pool;
+
+const q = (sql: string, args: unknown[] = []) => pool.query(sql, args); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+
+async function member(id: string, email: string): Promise<string> {
+  await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES (?,?,?,'x') ON DUPLICATE KEY UPDATE `name` = VALUES(`name`)", [id, `${id} Person`, email]);
+  return id;
+}
+
+function seats(over: Partial<CampaignSettings> = {}): Omit<CampaignSettings, "categories" | "lots" | "approvals"> {
+  const { categories: _c, lots: _l, approvals: _a, ...s } = { ...defaultCampaignSettings(), mode: "seats" as const, currency: "USD", valuePerSeatMinor: 100_000, targets: { valueMinor: null, cashMinor: 0, seats: 10 }, confirmWindowDays: 14, ...over };
+  return s;
+}
+
+async function campaign(slug: string, shared: boolean): Promise<string> {
+  const id = await insertCampaign(pool, {
+    slug, title: `Campaign ${slug}`, summary: "Test data", status: "open", shared: false, disclaimer: null, ackText: null, investorUrl: null, answerWithinDays: null,
+    settings: seats(), tokensPerUnit: 1,
+  }, null);
+  // Through the share switch, which stamps first_shared_at once (ENGINE's repo).
+  if (shared) await setCampaignShared(pool, id, true);
+  return id;
+}
+
+const roleBody = (holderUserId: string | null, holderRef = "h1", partHolder: string | null = holderRef): OfferBody => ({
+  seatKind: "person",
+  holders: [{ ref: holderRef, userId: holderUserId, name: null }],
+  place: { kind: "seat" },
+  parts: [{ id: "p1", kind: "role", roleId: "role-a", holderRef: partHolder as string, commitmentPct: 50, years: 2, band: { amount: 1000, currency: "USD", per: "month" }, commitmentMin: null }],
+});
+
+async function delivery(id: string, offerId: string, partId: string, dueOn: string, valueMinor: number): Promise<void> {
+  await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`) VALUES (?,?,?,?,?)", [id, offerId, partId, dueOn, valueMinor]);
+}
+
+describe("what a part is called in a note", () => {
+  it("names goods by their unit and everything else by its kind", () => {
+    expect(partLabel("equipment", "tractor")).toBe("The tractor");
+    expect(partLabel("role", "x")).toBe("Your role");
+    expect(partLabel("cash", null)).toBe("A payment");
+    expect(partLabel("knowledge", null)).toBe("Your knowledge");
+  });
+});
+
+describe("the units a cash delivery shows are money_in's, per campaign (K23)", () => {
+  it("one person giving to two campaigns at the same rate: each delivery shows what money_in issued for its own campaign, never one apart", () => {
+    // money_in's carry is per person, token, currency, rate AND campaign (K23), through the contract's own carry (K22).
+    const issue = (carry: typeof EMPTY_CARRY, valueMinor: number) => {
+      const r = tokensWithCarry(valueMinor, carry, 2, 1, 0);
+      if (r === null || r.refused) throw new Error("no issue");
+      return r;
+    };
+    const a1 = issue(EMPTY_CARRY, 1550); // campaign A, first $15.50: 15
+    const b1 = issue(EMPTY_CARRY, 1550); // campaign B, its own carry: 15, not 16
+    const a2 = issue(a1.carry, 1550); // campaign A again: 16, the half from a1 carried
+    expect([a1.units, b1.units, a2.units]).toEqual([15, 15, 16]);
+    // FLOW's own figure for each is the delivery alone, floored: 15 every time.
+    const own = tokenUnitsFor(1550, 2, 1, 0) as number;
+    expect(own).toBe(15);
+    // What FLOW shows is money_in's figure for each record, so both campaigns agree with money_in exactly.
+    const record = (issuedUnits: number) => ({ status: "signed_off", fingerprint: "fp", units: 15, issuedUnits });
+    expect([a1, b1, a2].map((r) => shownTokenUnits(own, record(r.units)))).toEqual([15, 15, 16]);
+    // Before money_in issues, its record's own figure; with no record yet, FLOW's; a zero from money_in stays a zero.
+    expect(shownTokenUnits(own, { status: "awaiting_holder_yes", fingerprint: "fp", units: 15, issuedUnits: null })).toBe(15);
+    expect(shownTokenUnits(own, undefined)).toBe(15);
+    expect(shownTokenUnits(own, { status: "signed_off", fingerprint: "fp", units: 0, issuedUnits: 0 })).toBe(0);
+  });
+});
+
+describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
+  beforeAll(async () => {
+    db = await provisionTestDb();
+    pool = testPool(db, { connectionLimit: 10 }); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    await loadTokenRegistry(pool);
+    await seedEconomy(pool, villageId());
+    await loadTokenRegistry(pool);
+  });
+
+  afterAll(async () => {
+    await pool?.end();
+    await db?.drop();
+  });
+
+  it("a delivery read under lock earns for its part's holder, posts once, and records what it did on ENGINE's row", async () => {
+    const u = await member("fs-holder", "holder@examples.invalid");
+    const camp = await campaign("fs-deliver", false);
+    const offerId = await insertOffer(pool, { campaignId: camp, userId: "fs-maker", emailKey: null, body: roleBody(u) });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [offerId]);
+    await delivery("fd-1", offerId, "p1", "2027-01-31", 100_000);
+    const deps: DeliveryDeps = { pool, store: deliveryStore, context: campaignRate, moneyIn: null, now: () => new Date("2027-02-10T15:00:00Z"), today: () => "2027-02-10" };
+    const r = await pressDeliveryKey(deps, { deliveryId: "fd-1", by: "fs-steward" });
+    const dec = tokenDef(EARNED_EQUITY_TOKEN)?.decimals ?? 0;
+    expect(r).toMatchObject({ ok: true, outcome: { tokenUnits: 1000 * 10 ** dec, holds: [] } });
+    const [[row]] = await q("SELECT `confirmed_by`, `token_slug`, `token_units`, `holds_json`, `posting_key`, `issued_at`, `due_on` FROM `crowdpool_deliveries` WHERE `id` = 'fd-1'") as any;
+    expect(row.confirmed_by).toBe("fs-steward");
+    expect(row.token_slug).toBe(EARNED_EQUITY_TOKEN);
+    expect(Number(row.token_units)).toBe(1000 * 10 ** dec);
+    expect(row.posting_key).toBe(deliveryKey(offerId, "p1", "fd-1"));
+    expect(row.issued_at).not.toBeNull();
+    const [[led]] = await q("SELECT COUNT(*) AS n, MAX(`to_account`) AS acct FROM `token_ledger` WHERE `idempotency_key` = ?", [deliveryKey(offerId, "p1", "fd-1")]) as any;
+    expect(Number(led.n)).toBe(1);
+    expect(String(led.acct)).toBe(`mem:${u}`);
+    // The due day reads as written (a DATE comes back at UTC midnight on a 'Z' pool), and a missing row reads as none.
+    const conn = await pool.getConnection();
+    try {
+      expect((await deliveryStore.lockForUpdate(conn, "fd-1"))?.dueOn).toBe("2027-01-31");
+      expect(await deliveryStore.lockForUpdate(conn, "missing")).toBeNull();
+    } finally {
+      conn.release();
+    }
+    expect(await pressDeliveryKey(deps, { deliveryId: "fd-1", by: "fs-steward" })).toEqual({ ok: false, code: "ALREADY_CONFIRMED" });
+    // The store names the offer's maker among its people: the maker may not confirm a part their holder delivers (K6).
+    const c2 = await pool.getConnection();
+    try {
+      expect((await deliveryStore.lockForUpdate(c2, "fd-1"))?.offerPeople.sort()).toEqual(["fs-maker", u].sort());
+    } finally {
+      c2.release();
+    }
+    // The maker's own view reads the same row back: confirmed, issued, nothing holding it.
+    await delivery("fd-1b", offerId, "p1", "2027-02-28", 100_000);
+    expect(await deliveriesOfOffer(pool, offerId)).toEqual([
+      { id: "fd-1", partId: "p1", kind: "role", dueOn: "2027-01-31", valueMinor: 100_000, saidDelivered: false, confirmed: true, paused: false, tokenUnits: 1000 * 10 ** dec, holds: [], issued: true, held: false, receivedOn: null, issuedAt: "2027-02-10T15:00:00.000Z", fingerprint: null },
+      { id: "fd-1b", partId: "p1", kind: "role", dueOn: "2027-02-28", valueMinor: 100_000, saidDelivered: false, confirmed: false, paused: false, tokenUnits: null, holds: [], issued: false, held: false, receivedOn: null, issuedAt: null, fingerprint: null },
+    ]);
+    // Held and the fingerprint read money_in's own record for the one a delivery points at, and nothing else.
+    await q("UPDATE `crowdpool_deliveries` SET `money_in_id` = 'mi-held' WHERE `id` = 'fd-1b'");
+    const seen: string[][] = [];
+    const record = { status: "held", fingerprint: "fp-held" };
+    const reader = async (ids: string[]) => { seen.push(ids); return new Map([["mi-held", { ...record }]]); };
+    let view = await deliveriesOfOffer(pool, offerId, { moneyInOf: reader });
+    expect(seen).toEqual([["mi-held"]]);
+    expect(view.map((d) => [d.id, d.held, d.fingerprint])).toEqual([["fd-1", false, null], ["fd-1b", true, null]]);
+    // While the record waits on its person's yes, the person is shown what they confirm (E1), and only then.
+    record.status = "awaiting_holder_yes";
+    view = await deliveriesOfOffer(pool, offerId, { moneyInOf: reader });
+    expect(view.map((d) => [d.id, d.held, d.fingerprint])).toEqual([["fd-1", false, null], ["fd-1b", false, "fp-held"]]);
+    // ECON's own reader, one line: a record it does not hold shows nothing.
+    const fromEcon = moneyInOfFrom(pool, async (_p, id) => (id === "mi-held" ? { status: "awaiting_holder_yes", fingerprint: "fp-econ", units: 15, issuedUnits: null } : null));
+    expect(await fromEcon(["mi-held", "mi-gone", "mi-held"])).toEqual(new Map([["mi-held", { status: "awaiting_holder_yes", fingerprint: "fp-econ", units: 15, issuedUnits: null }]]));
+    // K23: once money_in has issued, the delivery shows money_in's figure, never FLOW's own beside it.
+    record.status = "signed_off";
+    Object.assign(record, { units: 1, issuedUnits: 7 });
+    view = await deliveriesOfOffer(pool, offerId, { moneyInOf: reader });
+    expect(view.find((d) => d.id === "fd-1b")?.tokenUnits).toBe(7);
+    // The person's "I've delivered this" lands on ENGINE's row once, and never on one a steward confirmed (L14).
+    const c4 = await pool.getConnection();
+    try {
+      await deliveryStore.recordSaid(c4, "fd-1b", new Date("2027-02-11T09:00:00Z"));
+      await deliveryStore.recordSaid(c4, "fd-1b", new Date("2027-02-12T09:00:00Z"));
+      await deliveryStore.recordSaid(c4, "fd-1", new Date("2027-02-11T09:00:00Z"));
+      expect((await deliveryStore.lockForUpdate(c4, "fd-1b"))?.saidAt).toEqual(new Date("2027-02-11T09:00:00Z"));
+      expect((await deliveryStore.lockForUpdate(c4, "fd-1"))?.saidAt).toBeNull();
+    } finally {
+      c4.release();
+    }
+    expect((await deliveriesOfOffer(pool, offerId)).map((d) => [d.id, d.saidDelivered])).toEqual([["fd-1", false], ["fd-1b", true]]);
+  });
+
+  it("the carry on ENGINE's tables: none kept without its table, then 15 and 16 units for two periods of $15.50 once it exists", async () => {
+    const u = await member("fs-carry", "carry@examples.invalid");
+    const camp = await campaign("fs-carry", false);
+    const offerId = await insertOffer(pool, { campaignId: camp, userId: u, emailKey: null, body: roleBody(u) });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [offerId]);
+    const deps: DeliveryDeps = { pool, store: deliveryStore, context: campaignRate, moneyIn: null, now: () => new Date("2027-02-10T15:00:00Z"), today: () => "2027-02-10" };
+    // ENGINE's migration makes the table. A database without it (an older store) reads an empty carry and keeps
+    // nothing, and nothing throws: set the table aside to prove that, then put it back.
+    const rateKey = carryRateKey(1) as string;
+    await q("RENAME TABLE `crowdpool_token_carry` TO `crowdpool_token_carry_aside`");
+    const conn = await pool.getConnection();
+    try {
+      expect(await deliveryStore.lockCarry(conn, camp, u, rateKey)).toEqual({ paidMinor: 0, issuedUnits: 0 });
+      await deliveryStore.saveCarry(conn, camp, u, rateKey, { paidMinor: 99, issuedUnits: 0 });
+    } finally {
+      conn.release();
+      await q("RENAME TABLE `crowdpool_token_carry_aside` TO `crowdpool_token_carry`");
+    }
+    await delivery("fc-1", offerId, "p1", "2027-01-31", 1550);
+    await delivery("fc-2", offerId, "p1", "2027-02-28", 1550);
+    await pressDeliveryKey(deps, { deliveryId: "fc-1", by: "fs-steward" });
+    const totals = async () => {
+      const [rows] = (await q("SELECT `rate_key`, `paid_minor`, `issued_units` FROM `crowdpool_token_carry` WHERE `campaign_id` = ? AND `user_id` = ?", [camp, u])) as any;
+      return rows.map((r: any) => [String(r.rate_key), Number(r.paid_minor), Number(r.issued_units)]);
+    };
+    const dec = tokenDef(EARNED_EQUITY_TOKEN)?.decimals ?? 0;
+    if (dec === 0) {
+      // One row, under the campaign's rate: $15.50 paid, 15 units issued for it.
+      expect(await totals()).toEqual([[rateKey, 1550, 15]]);
+      await pressDeliveryKey(deps, { deliveryId: "fc-2", by: "fs-steward" });
+      const [led] = (await q("SELECT `amount` FROM `token_ledger` WHERE `idempotency_key` IN (?, ?) ORDER BY `amount`", [deliveryKey(offerId, "p1", "fc-1"), deliveryKey(offerId, "p1", "fc-2")])) as any;
+      expect(led.map((r: any) => Number(r.amount))).toEqual([15, 16]);
+      expect(await totals()).toEqual([[rateKey, 3100, 31]]);
+    }
+    // v1.2.4: the campaign's rate as ENGINE stores it, an exact fraction when both halves are set, else the decimal.
+    const c5 = await pool.getConnection();
+    try {
+      expect((await campaignRate(c5, camp)).tokensPerUnit).toBe(1);
+      await q("UPDATE `crowdpool_campaigns` SET `tokens_per_unit_numerator` = 5, `tokens_per_unit_denominator` = 7 WHERE `id` = ?", [camp]);
+      expect((await campaignRate(c5, camp)).tokensPerUnit).toEqual({ numerator: 5, denominator: 7 });
+    } finally {
+      c5.release();
+    }
+  });
+
+  it("v1.2.5: a role period whose carry would pass a safe integer stays owed, never stamped issued, and its carry is untouched", async () => {
+    const u = await member("fs-huge", "huge@examples.invalid");
+    const camp = await campaign("fs-huge", false);
+    const offerId = await insertOffer(pool, { campaignId: camp, userId: u, emailKey: null, body: roleBody(u) });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [offerId]);
+    const deps: DeliveryDeps = { pool, store: deliveryStore, context: campaignRate, moneyIn: null, now: () => new Date("2027-02-10T15:00:00Z"), today: () => "2027-02-10" };
+    const rateKey = carryRateKey(1) as string;
+    await q("INSERT INTO `crowdpool_token_carry` (`campaign_id`, `user_id`, `rate_key`, `paid_minor`, `issued_units`) VALUES (?,?,?,?,0)", [camp, u, rateKey, Number.MAX_SAFE_INTEGER]);
+    await delivery("fh-1", offerId, "p1", "2027-01-31", 100);
+    expect(await pressDeliveryKey(deps, { deliveryId: "fh-1", by: "fs-steward" })).toMatchObject({ ok: true, outcome: { holds: ["past-safe-integer"], issuedAt: null } });
+    const [[led]] = (await q("SELECT COUNT(*) AS n FROM `token_ledger` WHERE `idempotency_key` = ?", [deliveryKey(offerId, "p1", "fh-1")])) as any;
+    expect(Number(led.n)).toBe(0);
+    const [[row]] = (await q("SELECT `issued_at` FROM `crowdpool_deliveries` WHERE `id` = 'fh-1'")) as any;
+    expect(row.issued_at).toBeNull();
+    const [[c]] = (await q("SELECT `paid_minor`, `issued_units` FROM `crowdpool_token_carry` WHERE `campaign_id` = ? AND `user_id` = ?", [camp, u])) as any;
+    expect([Number(c.paid_minor), Number(c.issued_units)]).toEqual([Number.MAX_SAFE_INTEGER, 0]);
+  });
+
+  it("ADV's rate at cc962a62: $100.00 at 16.06 per $1 posts 1,606 and keeps its carry under the exact rate 803/50", async () => {
+    const u = await member("fs-rate", "rate@examples.invalid");
+    const camp = await campaign("fs-rate", false);
+    await q("UPDATE `crowdpool_campaigns` SET `tokens_per_unit` = 16.06 WHERE `id` = ?", [camp]);
+    const offerId = await insertOffer(pool, { campaignId: camp, userId: u, emailKey: null, body: roleBody(u) });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [offerId]);
+    const deps: DeliveryDeps = { pool, store: deliveryStore, context: campaignRate, moneyIn: null, now: () => new Date("2027-02-10T15:00:00Z"), today: () => "2027-02-10" };
+    await delivery("fr-1", offerId, "p1", "2027-01-31", 10_000);
+    await pressDeliveryKey(deps, { deliveryId: "fr-1", by: "fs-steward" });
+    if ((tokenDef(EARNED_EQUITY_TOKEN)?.decimals ?? 0) === 0) {
+      const [[led]] = (await q("SELECT `amount` FROM `token_ledger` WHERE `idempotency_key` = ?", [deliveryKey(offerId, "p1", "fr-1")])) as any;
+      expect(Number(led.amount)).toBe(1606);
+      const [rows] = (await q("SELECT `rate_key`, `paid_minor`, `issued_units` FROM `crowdpool_token_carry` WHERE `campaign_id` = ? AND `user_id` = ?", [camp, u])) as any;
+      expect(rows.map((r: any) => [String(r.rate_key), Number(r.paid_minor), Number(r.issued_units)])).toEqual([["803/50", 10_000, 1606]]);
+    }
+  });
+
+  it("a part named under a holder with no account earns for nobody yet, never for the offer's maker", async () => {
+    const maker = await member("fs-maker2", "maker2@examples.invalid");
+    const camp = await campaign("fs-noacct", false);
+    const offerId = await insertOffer(pool, { campaignId: camp, userId: maker, emailKey: null, body: roleBody(null) });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'delivering', `confirmed_at` = NOW(3) WHERE `id` = ?", [offerId]);
+    await delivery("fd-2", offerId, "p1", "2027-01-31", 100_000);
+    const deps: DeliveryDeps = { pool, store: deliveryStore, context: campaignRate, moneyIn: null, now: () => new Date("2027-02-10T15:00:00Z"), today: () => "2027-02-10" };
+    expect(await pressDeliveryKey(deps, { deliveryId: "fd-2", by: maker })).toEqual({ ok: false, code: "OWN_DELIVERY" });
+    // K10: a steward with no account link to the offer, whose verified address is the one the offer was made with.
+    await q("UPDATE `crowdpool_offers` SET `email_key` = 'maker2@examples.invalid' WHERE `id` = ?", [offerId]);
+    expect(await pressDeliveryKey(deps, { deliveryId: "fd-2", by: "fs-other-steward", byEmailKeys: ["proved-elsewhere@examples.invalid", "MAKER2@examples.invalid"] })).toEqual({ ok: false, code: "OWN_DELIVERY" });
+    // K16: a household holder's address counts once they verified it, and not before.
+    await q("UPDATE `crowdpool_offer_holders` SET `email_key` = 'partner@examples.invalid' WHERE `offer_id` = ?", [offerId]);
+    const c3 = await pool.getConnection();
+    try {
+      expect((await deliveryStore.lockForUpdate(c3, "fd-2"))?.offerEmailKeys).toEqual(["maker2@examples.invalid"]);
+      await q("UPDATE `crowdpool_offer_holders` SET `verified_at` = NOW(3) WHERE `offer_id` = ?", [offerId]);
+      expect((await deliveryStore.lockForUpdate(c3, "fd-2"))?.offerEmailKeys).toEqual(["maker2@examples.invalid", "partner@examples.invalid"]);
+    } finally {
+      c3.release();
+    }
+    expect(await pressDeliveryKey(deps, { deliveryId: "fd-2", by: "fs-steward" })).toMatchObject({ ok: true, outcome: { holds: ["no-account"], issuedAt: null } });
+    // L13: an offer that never reached confirmation earns nothing, whatever its schedule says.
+    const never = await insertOffer(pool, { campaignId: camp, userId: maker, emailKey: null, body: roleBody(null) });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'lapsed' WHERE `id` = ?", [never]);
+    await delivery("fd-never", never, "p1", "2027-01-31", 100_000);
+    expect(await pressDeliveryKey(deps, { deliveryId: "fd-never", by: "fs-steward" })).toEqual({ ok: false, code: "OFFER_NOT_CONFIRMED" });
+    const [[led]] = await q("SELECT COUNT(*) AS n FROM `token_ledger` WHERE `to_account` = ?", [`mem:${maker}`]) as any;
+    expect(Number(led.n)).toBe(0);
+  });
+
+  it("the lapse job moves an accepted offer past its window on ENGINE's row, logs it, and writes to the person's own address", async () => {
+    const u = await member("fs-lapser", "lapser@examples.invalid");
+    const camp = await campaign("fs-lapse", false);
+    const offerId = await insertOffer(pool, { campaignId: camp, userId: u, emailKey: "lapser@examples.invalid", body: roleBody(u) });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'submitted' WHERE `id` = ?", [offerId]);
+    expect(await moveOffer(pool, offerId, "submitted", "shortlisted")).toBe(true);
+    expect(await moveOffer(pool, offerId, "shortlisted", "accepted", { acceptedAt: new Date("2027-03-01T20:00:00Z") })).toBe(true);
+    const letters: OutgoingEmail[] = [];
+    const deps: CrowdpoolJobDeps = {
+      store: jobStore(pool),
+      mail: { async postEmail(e): Promise<PostResult> { letters.push(e); return { status: "sent", messageId: "m" }; } },
+      async notify() { return { fresh: true }; },
+      async stewards() { return []; },
+      moduleOn: () => true,
+      villageName: () => "Test Village",
+      timeZone: () => "UTC",
+      origin: () => "https://village.example",
+      now: () => new Date("2027-03-20T12:00:00Z"),
+    };
+    await runLapse(deps);
+    const [[o]] = await q("SELECT `state` FROM `crowdpool_offers` WHERE `id` = ?", [offerId]) as any;
+    expect(o.state).toBe("lapsed");
+    const [events] = await q("SELECT `kind`, `from_state`, `to_state`, `actor_role` FROM `crowdpool_offer_events` WHERE `offer_id` = ? AND `to_state` = 'lapsed'", [offerId]) as any;
+    expect(events).toEqual([{ kind: "lapsed", from_state: "accepted", to_state: "lapsed", actor_role: "the village" }]);
+    expect(letters.map((l) => l.idempotencyKey)).toEqual([`cp:${offerId}:lapsed`]);
+    expect(letters[0].to.email).toBe("lapser@examples.invalid");
+  });
+
+  it("the share source builds a document the contract's reader accepts, naming only the ticked and confirmed, with delivered value counted", async () => {
+    const camp = await campaign("fs-share", true);
+    const ids: string[] = [];
+    for (const n of [1, 2, 3]) {
+      const u = await member(`fs-share-${n}`, `share${n}@examples.invalid`);
+      const id = await insertOffer(pool, { campaignId: camp, userId: u, emailKey: null, body: roleBody(u) });
+      await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed' WHERE `id` = ?", [id]);
+      ids.push(id);
+    }
+    await setShowName(pool, ids[0], true, "Shown Person");
+    await setShowName(pool, ids[1], false, "Hidden Person");
+    await delivery("fd-s1", ids[0], "p1", "2027-01-31", 100_000);
+    await q("UPDATE `crowdpool_deliveries` SET `confirmed_at` = NOW(3), `confirmed_by` = 'x' WHERE `id` = 'fd-s1'");
+    const src = shareSource(pool);
+    expect(await src.sharedSlugs()).toContain("fs-share");
+    expect(await src.sharedSlugs()).not.toContain("fs-deliver");
+    const c = await src.campaignBySlug("fs-share");
+    expect(c).not.toBeNull();
+    expect(c!.offers.find((o) => o.id === ids[0])!.parts[0].deliveredMinor).toBe(100_000);
+    const doc = shareDocFor(c!, { instanceId: "inst", villageName: "Test Village", origin: "https://village.example" }, "2027-01-01T00:00:00.000Z");
+    expect(readShareDoc(doc).ok).toBe(true);
+    if (!doc || !doc.shared) throw new Error("expected a shared document");
+    expect(doc.cofounders.named).toEqual([{ displayName: "Shown Person", seatKind: "person" }]);
+    expect(doc.tally.confirmed!.offers).toBe(3);
+    // Delivered is admin-only unless the village makes it public (R29 item 7): absent, never a zero.
+    expect(doc.tally.delivered).toBeNull();
+    expect(JSON.stringify(doc)).not.toContain("Hidden Person");
+    expect(await src.campaignBySlug("no-such")).toBeNull();
+    // Switched off, a campaign once shared serves its signed withdrawn document; one never shared serves nothing.
+    await setCampaignShared(pool, camp, false);
+    const off = await src.campaignBySlug("fs-share");
+    expect(shareDocFor(off!, { instanceId: "inst", villageName: "Test Village", origin: "https://village.example" }, "2027-01-02T00:00:00.000Z")).toMatchObject({ shared: false, campaign: { slug: "fs-share" } });
+    const never = await src.campaignBySlug("fs-deliver");
+    expect(shareDocFor(never!, { instanceId: "inst", villageName: "Test Village", origin: "https://village.example" }, "2027-01-02T00:00:00.000Z")).toBeNull();
+  });
+});

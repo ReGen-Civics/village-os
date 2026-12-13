@@ -1,0 +1,357 @@
+/**
+ * THE CROWDPOOL'S FOUR JOBS (tasks.md ENGINE-8, lane FLOW; plan.md section 7).
+ *
+ *   crowdpool-lapse      hourly  An accepted offer whose confirmation window has passed lapses. THE ONLY TIMER
+ *                                (states.ts: nothing moves on a timer but a lapse the village set a window for). It
+ *                                moves only `accepted` to `lapsed`, only past `confirmBy`, and only when the village
+ *                                set a window. The freed place is NOT refilled here: a steward offers it to the next
+ *                                on the waitlist by a press (R12), and this job tells the stewards a place is free.
+ *   crowdpool-reminders  hourly  Reminders on day 7, day 12 and the last morning of the window, in the village's
+ *                                zone (spec US1.9). The latest one due is sent once; an earlier one the job missed is
+ *                                never sent late on top of it.
+ *   crowdpool-behind     daily   A delivery past its due date by the village's behind point makes one steward task
+ *                                and one kind note to the person, once per delivery, and CHANGES NOTHING ELSE: no
+ *                                seat, token, lot or state moves because a delivery is behind (REC-35).
+ *   crowdpool-digest     weekly  One notice per steward per week with the chase lists' counts (REC-44).
+ *
+ * NO JOB RELEASES VALUE (server/lib/scheduler.ts). Nothing here posts to the ledger, confirms a delivery, or calls
+ * money_in; the delivery's tokens move only on a steward's press (server/lib/crowdpoolDelivery.ts).
+ *
+ * EVERY MESSAGE SENDS ONCE. Letters go through the post office under `crowdpoolMailKey`; steward notices through
+ * the notification spine under one key per (event, steward). A re-run job lands on the same keys.
+ *
+ * NOBODY IS TOLD SOMETHING HAPPENED THAT DID NOT. The lapse letter goes only after the store's move committed, and
+ * only for an offer the store says it moved (a person who confirmed a moment before is never told they lapsed). A
+ * process that dies between the move and the letter is covered by the next run, which re-posts the letter for
+ * offers lapsed in the last two days: the key makes that a duplicate, never a second letter.
+ *
+ * MODULE OFF, NOTHING RUNS. Every job asks `moduleOn` first and answers with a sentence when it is off.
+ *
+ * THE STORE IS INJECTED (ENGINE owns the tables); `CrowdpoolJobStore` names what the jobs read and the one write
+ * they make, and the server wires ENGINE's repos to it.
+ */
+import { canMove, confirmBy, deliveryState, lapseDue } from "../../shared/crowdpool";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
+import { civilDate, civilDateKey, zonedTimeToUtc } from "../../shared/lunar";
+import { sendCrowdpoolLetter, type CrowdpoolMailDeps, type ReminderMark } from "./crowdpoolMail";
+
+export const CROWDPOOL_JOBS = {
+  lapse: "crowdpool-lapse",
+  reminders: "crowdpool-reminders",
+  behind: "crowdpool-behind",
+  digest: "crowdpool-digest",
+} as const;
+
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+/** The hour, in the village's zone, a "morning" reminder is sent at. */
+export const MORNING_HOUR = 8;
+/** How far back the lapse job re-posts a letter a crashed run may not have sent. */
+export const LAPSE_RESEND_MS = 2 * DAY_MS;
+
+// ── When the reminders fall (pure) ──────────────────────────────────────────
+
+/** The latest 08:00 in the village's zone strictly before `deadline`. */
+export function lastMorning(deadline: Date, timeZone: string): Date {
+  const c = civilDate(deadline, timeZone);
+  let at = zonedTimeToUtc(c.year, c.month, c.day, MORNING_HOUR, 0, timeZone);
+  if (at.getTime() >= deadline.getTime()) {
+    const prev = civilDate(new Date(at.getTime() - 12 * HOUR_MS), timeZone);
+    at = zonedTimeToUtc(prev.year, prev.month, prev.day, MORNING_HOUR, 0, timeZone);
+  }
+  return at;
+}
+
+/** The reminders a window holds, in order, each strictly inside it. Empty when the village set no window. */
+export function reminderMoments(acceptedAt: Date, windowDays: number | null, timeZone: string): Array<{ mark: ReminderMark; at: Date }> {
+  const deadline = confirmBy(acceptedAt, windowDays);
+  if (!deadline) return [];
+  const all: Array<{ mark: ReminderMark; at: Date }> = [
+    { mark: "7", at: new Date(acceptedAt.getTime() + 7 * DAY_MS) },
+    { mark: "12", at: new Date(acceptedAt.getTime() + 12 * DAY_MS) },
+    { mark: "last", at: lastMorning(deadline, timeZone) },
+  ];
+  return all
+    .filter((m) => m.at.getTime() > acceptedAt.getTime() && m.at.getTime() < deadline.getTime())
+    .sort((a, b) => a.at.getTime() - b.at.getTime());
+}
+
+/** The one reminder to send now: the latest whose moment has come, while the window is still open. */
+export function dueReminder(acceptedAt: Date, windowDays: number | null, now: Date, timeZone: string): ReminderMark | null {
+  const deadline = confirmBy(acceptedAt, windowDays);
+  if (!deadline || now.getTime() >= deadline.getTime()) return null;
+  const due = reminderMoments(acceptedAt, windowDays, timeZone).filter((m) => m.at.getTime() <= now.getTime());
+  return due.length ? due[due.length - 1].mark : null;
+}
+
+/** The ISO week a digest belongs to, `YYYY-Www`, in the village's zone. */
+export function isoWeekKey(now: Date, timeZone: string): string {
+  const c = civilDate(now, timeZone);
+  const d = new Date(Date.UTC(c.year, c.month - 1, c.day));
+  // The Thursday of this week decides the year (ISO 8601).
+  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+  const yearStart = Date.UTC(d.getUTCFullYear(), 0, 1);
+  const week = Math.ceil(((d.getTime() - yearStart) / DAY_MS + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+
+// ── What the jobs read (ENGINE's repos, injected) ───────────────────────────
+
+export interface Addressee {
+  email: string;
+  name: string | null;
+  userId: string | null;
+}
+
+export interface JobCampaign {
+  id: string;
+  slug: string;
+  title: string;
+  confirmWindowDays: number | null;
+  behindAfterDays: number | null;
+  disclaimer: string | null;
+  investorUrl: string | null;
+}
+
+export interface AcceptedOffer {
+  id: string;
+  acceptedAt: Date;
+  /** Null when the offer holds no address the letter can go to. */
+  to: Addressee | null;
+}
+
+export interface LapsedOffer {
+  id: string;
+  acceptedAt: Date;
+  lapsedAt: Date;
+  to: Addressee | null;
+}
+
+export interface OpenDelivery {
+  id: string;
+  offerId: string;
+  /** The part's kind and the person's unit word, so the person's letter names it in their own language. */
+  part: { kind: string; unit: string | null };
+  dueOn: string;
+  saidDelivered: boolean;
+  confirmed: boolean;
+  paused: boolean;
+  to: Addressee | null;
+}
+
+export interface ChaseCounts {
+  /** Submitted offers waiting for a steward's answer. */
+  waitingForAnswer: number;
+  /** Accepted places waiting for the person to confirm. */
+  waitingOnPerson: number;
+  /** Deliveries falling due in the next 30 days. */
+  dueSoon: number;
+  behind: number;
+}
+
+export interface CrowdpoolJobStore {
+  campaigns(): Promise<JobCampaign[]>;
+  acceptedOffers(campaignId: string): Promise<AcceptedOffer[]>;
+  /**
+   * Move one offer from `accepted` to `lapsed` and write its event, in one transaction, only if it is STILL accepted
+   * (compare and set). True when this call moved it.
+   */
+  lapse(offerId: string, at: Date): Promise<boolean>;
+  lapsedSince(campaignId: string, since: Date): Promise<LapsedOffer[]>;
+  /** Deliveries not yet confirmed. */
+  openDeliveries(campaignId: string): Promise<OpenDelivery[]>;
+}
+
+export interface StewardNotice {
+  userId: string;
+  type: string;
+  title: string;
+  body: string;
+  link: string;
+  dedupeKey: string;
+  /** The notice's key and values (shared/noticeAreas/crowdpool.ts), so the bell, the email and the digest say it in the reader's language. */
+  words?: NoticeWordsRef;
+}
+
+export interface CrowdpoolJobDeps {
+  store: CrowdpoolJobStore;
+  /**
+   * End every lease an offer holds when it lapses (R19; ENGINE ends them on withdrawal, completion and reassignment).
+   * A lapsed offer never reached confirmation, so it normally holds none; the call is the guarantee. Absent: nothing to end.
+   */
+  endLeasesOf?(offerId: string): Promise<void>;
+  mail: CrowdpoolMailDeps;
+  /** The notification spine (`insertNotification`), bound to its deps. Never throws by contract. */
+  notify(n: StewardNotice): Promise<{ fresh: boolean }>;
+  /** Who holds `crowdpool.manage` now (ENGINE's power): the stewards a task or digest goes to. */
+  stewards(): Promise<string[]>;
+  moduleOn(): boolean;
+  villageName(): string;
+  timeZone(): string;
+  /** The village's public origin, no trailing slash. */
+  origin(): string;
+  now(): Date;
+}
+
+const OFF = "the crowdpool module is off, so nothing ran";
+
+const offerLink = (deps: CrowdpoolJobDeps, offerId: string) => `${deps.origin().replace(/\/+$/, "")}/crowdpool/offer/${encodeURIComponent(offerId)}`;
+const roomLink = "/admin/store?view=crowdpool";
+
+const letterBase = (deps: CrowdpoolJobDeps, c: JobCampaign) => ({
+  villageName: deps.villageName(),
+  campaignTitle: c.title,
+  timeZone: deps.timeZone(),
+  disclaimer: { text: c.disclaimer, investorUrl: c.investorUrl },
+});
+
+// ── crowdpool-lapse ─────────────────────────────────────────────────────────
+
+export async function runLapse(deps: CrowdpoolJobDeps): Promise<string> {
+  if (!deps.moduleOn()) return OFF;
+  const now = deps.now();
+  let lapsed = 0;
+  let letters = 0;
+  for (const c of await deps.store.campaigns()) {
+    if (c.confirmWindowDays === null) continue;
+    for (const o of await deps.store.acceptedOffers(c.id)) {
+      if (!lapseDue(o.acceptedAt, c.confirmWindowDays, now)) continue;
+      if (!canMove("accepted", "lapsed", "system").ok) continue;
+      if (!(await deps.store.lapse(o.id, now))) continue;
+      lapsed += 1;
+      if (deps.endLeasesOf) await deps.endLeasesOf(o.id);
+      for (const s of await deps.stewards()) {
+        await deps.notify({
+          userId: s,
+          type: "crowdpool.place_free",
+          title: `A place came free in ${c.title}`,
+          body: "The person did not confirm in time. The next offer on the waitlist can be offered the place from the Crowdpool room.",
+          link: roomLink,
+          dedupeKey: `cp:${o.id}:lapsed:${s}`,
+          words: { key: "crowdpool.placeCameFree", params: { title: c.title } },
+        });
+      }
+    }
+    // The letter, for every offer the store says lapsed recently: this run's, and any a crashed run left unsent.
+    for (const o of await deps.store.lapsedSince(c.id, new Date(now.getTime() - LAPSE_RESEND_MS))) {
+      if (!o.to) continue;
+      const closedAt = confirmBy(o.acceptedAt, c.confirmWindowDays) ?? o.lapsedAt;
+      const r = await sendCrowdpoolLetter(deps.mail, { ...letterBase(deps, c), scope: o.id, details: { event: "lapsed", closedAt }, to: o.to, link: offerLink(deps, o.id) });
+      if (r.status !== "duplicate") letters += 1;
+    }
+  }
+  return `${lapsed} offer(s) lapsed, ${letters} letter(s) posted`;
+}
+
+// ── crowdpool-reminders ─────────────────────────────────────────────────────
+
+export async function runReminders(deps: CrowdpoolJobDeps): Promise<string> {
+  if (!deps.moduleOn()) return OFF;
+  const now = deps.now();
+  const tz = deps.timeZone();
+  let posted = 0;
+  for (const c of await deps.store.campaigns()) {
+    if (c.confirmWindowDays === null) continue;
+    for (const o of await deps.store.acceptedOffers(c.id)) {
+      const mark = dueReminder(o.acceptedAt, c.confirmWindowDays, now, tz);
+      const deadline = confirmBy(o.acceptedAt, c.confirmWindowDays);
+      if (!mark || !deadline || !o.to) continue;
+      const r = await sendCrowdpoolLetter(deps.mail, { ...letterBase(deps, c), scope: o.id, details: { event: "reminder", mark, confirmBy: deadline }, to: o.to, link: offerLink(deps, o.id) });
+      if (r.status !== "duplicate") posted += 1;
+    }
+  }
+  return `${posted} reminder(s) posted`;
+}
+
+// ── crowdpool-behind ────────────────────────────────────────────────────────
+
+export async function runBehind(deps: CrowdpoolJobDeps): Promise<string> {
+  if (!deps.moduleOn()) return OFF;
+  const today = civilDateKey(deps.now(), deps.timeZone());
+  let behind = 0;
+  for (const c of await deps.store.campaigns()) {
+    if (c.behindAfterDays === null) continue;
+    for (const d of await deps.store.openDeliveries(c.id)) {
+      const state = deliveryState({ dueOn: d.dueOn, saidDelivered: d.saidDelivered, confirmed: d.confirmed, paused: d.paused }, today, c.behindAfterDays);
+      if (state !== "behind") continue;
+      behind += 1;
+      // The person's own word for the part, when they gave one: it travels as they wrote it, in either language.
+      const unit = d.part.unit === null ? "" : d.part.unit.trim();
+      for (const s of await deps.stewards()) {
+        await deps.notify({
+          userId: s,
+          type: "crowdpool.behind",
+          title: `A delivery in ${c.title} is behind`,
+          body: unit
+            ? `The ${unit} was due on ${d.dueOn}. Talk it through with the person; nothing about their offer changes on its own.`
+            : `A delivery was due on ${d.dueOn}. Talk it through with the person; nothing about their offer changes on its own.`,
+          link: roomLink,
+          dedupeKey: `cp:${d.offerId}:behind:${d.id}:${s}`,
+          words: unit ? { key: "crowdpool.deliveryBehind", params: { title: c.title, unit, dueOn: d.dueOn } } : { key: "crowdpool.deliveryBehindDeliveryDue", params: { title: c.title, dueOn: d.dueOn } },
+        });
+      }
+      if (d.to) {
+        await sendCrowdpoolLetter(deps.mail, { ...letterBase(deps, c), scope: d.offerId, details: { event: "behind", deliveryId: d.id, part: d.part, dueOn: d.dueOn }, to: d.to, link: offerLink(deps, d.offerId) });
+      }
+    }
+  }
+  return `${behind} delivery(ies) behind`;
+}
+
+// ── crowdpool-digest ────────────────────────────────────────────────────────
+
+/** Pure: the chase lists' counts for one campaign from what the store read. */
+export function chaseCounts(input: { submitted: number; accepted: number; deliveries: readonly OpenDelivery[] }, today: string, behindAfterDays: number | null): ChaseCounts {
+  let dueSoon = 0;
+  let behind = 0;
+  for (const d of input.deliveries) {
+    const state = deliveryState({ dueOn: d.dueOn, saidDelivered: d.saidDelivered, confirmed: d.confirmed, paused: d.paused }, today, behindAfterDays);
+    if (state === "behind") behind += 1;
+    else if (state === "upcoming" || state === "due") {
+      const days = Math.round((Date.parse(`${d.dueOn}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY_MS);
+      if (days <= 30) dueSoon += 1;
+    }
+  }
+  return { waitingForAnswer: input.submitted, waitingOnPerson: input.accepted, dueSoon, behind };
+}
+
+export async function runDigest(deps: CrowdpoolJobDeps & { submittedCount(campaignId: string): Promise<number> }): Promise<string> {
+  if (!deps.moduleOn()) return OFF;
+  const now = deps.now();
+  const tz = deps.timeZone();
+  const week = isoWeekKey(now, tz);
+  const today = civilDateKey(now, tz);
+  let sent = 0;
+  for (const c of await deps.store.campaigns()) {
+    const counts = chaseCounts(
+      { submitted: await deps.submittedCount(c.id), accepted: (await deps.store.acceptedOffers(c.id)).length, deliveries: await deps.store.openDeliveries(c.id) },
+      today,
+      c.behindAfterDays,
+    );
+    // An empty week is not news: nothing waits on anybody, so no notice.
+    if (counts.waitingForAnswer + counts.waitingOnPerson + counts.dueSoon + counts.behind === 0) continue;
+    const body = [
+      `${counts.waitingForAnswer} offer(s) waiting for an answer`,
+      `${counts.waitingOnPerson} place(s) waiting for the person to confirm`,
+      `${counts.dueSoon} delivery(ies) due in the next 30 days`,
+      `${counts.behind} delivery(ies) behind`,
+    ].join("\n");
+    for (const s of await deps.stewards()) {
+      const r = await deps.notify({ userId: s, type: "crowdpool.digest", title: `This week in ${c.title}`, body, link: roomLink, dedupeKey: `cp:digest:${c.id}:${week}:${s}`, words: { key: "crowdpool.week", params: { title: c.title } } });
+      if (r.fresh) sent += 1;
+    }
+  }
+  return `${sent} digest notice(s)`;
+}
+
+// ── Registration ────────────────────────────────────────────────────────────
+
+export type RegisterJob = (name: string, everyMs: number, fn: () => Promise<string | void>) => void;
+
+/** The four jobs, on the scheduler's one claim rule (server/lib/scheduler.ts). One call in server/index.ts. */
+export function registerCrowdpoolJobs(registerJob: RegisterJob, deps: CrowdpoolJobDeps & { submittedCount(campaignId: string): Promise<number> }): void {
+  registerJob(CROWDPOOL_JOBS.lapse, HOUR_MS, () => runLapse(deps));
+  registerJob(CROWDPOOL_JOBS.reminders, HOUR_MS, () => runReminders(deps));
+  registerJob(CROWDPOOL_JOBS.behind, DAY_MS, () => runBehind(deps));
+  registerJob(CROWDPOOL_JOBS.digest, 7 * DAY_MS, () => runDigest(deps));
+}

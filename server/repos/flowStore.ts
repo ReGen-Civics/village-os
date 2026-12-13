@@ -1,0 +1,452 @@
+/**
+ * LANE FLOW'S READS AND WRITES ON ENGINE'S CROWDPOOL TABLES (drizzle/9999_crowdpool_village_campaigns.sql, vendored
+ * from wt/crowdpool-engine 5e910b48). SQL only: the rules live in server/lib/crowdpoolDelivery.ts,
+ * server/lib/crowdpoolJobs.ts and server/routes/crowdpoolShare.ts, which name what they need as interfaces and are
+ * handed these.
+ *
+ * Reuses ENGINE's own repo wherever it already answers (`campaignBySlug`, `listCampaigns`, `offersOfCampaign`,
+ * `needsOf`, `moveOffer`, `appendOfferEvent`), so a campaign or an offer is read one way.
+ *
+ * ENGINE's v1.2 store (wt/crowdpool-engine ecbccd25) carries `received_on` on deliveries (the arrival day every rule
+ * about arrival reads, K8) and `first_shared_at` on campaigns (a withdrawn document for a campaign once shared, a 404
+ * for one never shared).
+ *
+ * THE CARRY (contract v1.2.2): ENGINE's `crowdpool_token_carry` (campaign_id, user_id, rate_key, paid_minor,
+ * issued_units; one row per person per campaign per rate). On a schema without the table `lockCarry` answers
+ * `EMPTY_CARRY` and `saveCarry` keeps nothing, which is the behaviour before the carry (each posting floored alone).
+ * Only MySQL's "no such table" answers that way; every other error throws.
+ */
+import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
+import { EMPTY_CARRY, inTier, type CampaignStatus, type CofounderEntry, type Offer, type PartKind, type TokenRate } from "../../shared/crowdpool";
+import { campaignBySlug, inTransaction, listCampaigns, needsOf } from "./crowdpool";
+import { appendOfferEvent, moveOffer, offersOfCampaign } from "./crowdpoolOffers";
+import type { DeliveryFacts, DeliveryOutcome, DeliveryStore } from "../lib/crowdpoolDelivery";
+import type { AcceptedOffer, Addressee, CrowdpoolJobStore, JobCampaign, LapsedOffer, OpenDelivery } from "../lib/crowdpoolJobs";
+import type { ShareSourceCampaign } from "../routes/crowdpoolShare";
+
+type Db = Pool | PoolConnection;
+
+const at = (v: unknown): Date | null => {
+  if (v === null || v === undefined) return null;
+  const d = v instanceof Date ? v : new Date(String(v));
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+/** A DATE column: the pool runs at `timezone: 'Z'` (server/db/pool.ts), so a Date here is UTC midnight of that day. */
+const day = (v: unknown): string => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v ?? "").slice(0, 10));
+
+// ── Deliveries (crowdpoolDelivery.ts) ───────────────────────────────────────
+
+/** ENGINE's `crowdpool_deliveries`, as `DeliveryStore`. Every call runs on the caller's transaction. */
+export const deliveryStore: DeliveryStore = {
+  async lockForUpdate(conn, deliveryId) {
+    const [rows] = await conn.query<RowDataPacket[]>(
+      "SELECT d.id, d.offer_id, d.part_id, d.due_on, d.value_minor, d.confirmed_at, d.confirmed_by, d.second_key_by, d.said_at, d.paused_at, d.issued_at, d.money_in_id, " +
+        "p.kind, p.holder_ref, o.campaign_id, o.user_id AS maker, o.email_key AS maker_email_key, o.confirmed_at AS offer_confirmed_at, h.user_id AS holder_user, d.received_on, " +
+        "EXISTS(SELECT 1 FROM crowdpool_offer_parts rp WHERE rp.offer_id = d.offer_id AND rp.kind = 'role' AND (rp.add_on IS NULL OR rp.add_on = 'accepted')) AS has_role " +
+        "FROM crowdpool_deliveries d " +
+        "JOIN crowdpool_offer_parts p ON p.offer_id = d.offer_id AND p.id = d.part_id " +
+        "JOIN crowdpool_offers o ON o.id = d.offer_id " +
+        "LEFT JOIN crowdpool_offer_holders h ON h.offer_id = p.offer_id AND h.ref = p.holder_ref " +
+        "WHERE d.id = ? FOR UPDATE",
+      [deliveryId],
+    );
+    const r = rows[0];
+    if (!r) return null;
+    const [named] = await conn.query<RowDataPacket[]>("SELECT user_id, email_key, verified_at FROM crowdpool_offer_holders WHERE offer_id = ?", [r.offer_id]);
+    const people = Array.from(new Set([...(r.maker == null ? [] : [String(r.maker)]), ...named.filter((n) => n.user_id != null).map((n) => String(n.user_id))]));
+    // K6, K10 through a household (ENGINE's K16): each holder's address once they VERIFIED it, beside the maker's own.
+    const holderKeys = named.filter((n) => n.email_key != null && n.verified_at != null).map((n) => String(n.email_key).trim().toLowerCase());
+    // A part named under a holder earns for that holder, and for nobody while they have no account (L10).
+    const recipient = r.holder_ref != null ? (r.holder_user == null ? null : String(r.holder_user)) : r.maker == null ? null : String(r.maker);
+    const f: DeliveryFacts = {
+      id: String(r.id),
+      partId: String(r.part_id),
+      offerId: String(r.offer_id),
+      campaignId: String(r.campaign_id),
+      kind: String(r.kind) as PartKind,
+      dueOn: day(r.due_on),
+      valueMinor: Number(r.value_minor),
+      recipientUserId: recipient,
+      offerPeople: people,
+      offerEmailKeys: Array.from(new Set([...(r.maker_email_key == null || String(r.maker_email_key).trim() === "" ? [] : [String(r.maker_email_key).trim().toLowerCase()]), ...holderKeys])),
+      offerConfirmed: r.offer_confirmed_at != null,
+      offerHasRole: Number(r.has_role) === 1,
+      confirmedBy: r.confirmed_by == null ? null : String(r.confirmed_by),
+      confirmedAt: at(r.confirmed_at),
+      secondKeyBy: r.second_key_by == null ? null : String(r.second_key_by),
+      receivedOn: r.received_on == null ? null : day(r.received_on),
+      saidAt: at(r.said_at),
+      pausedAt: at(r.paused_at),
+      issuedAt: at(r.issued_at),
+      moneyInId: r.money_in_id == null ? null : String(r.money_in_id),
+    };
+    return f;
+  },
+  async recordConfirm(conn, deliveryId, c) {
+    await conn.query("UPDATE crowdpool_deliveries SET confirmed_at = ?, confirmed_by = ?, received_on = ? WHERE id = ? AND confirmed_at IS NULL", [c.confirmedAt, c.confirmedBy, c.receivedOn, deliveryId]);
+  },
+  async recordSignOff(conn, deliveryId, c) {
+    await conn.query("UPDATE crowdpool_deliveries SET second_key_by = ?, issued_at = COALESCE(issued_at, ?) WHERE id = ? AND second_key_by IS NULL", [c.secondKeyBy, c.issuedAt, deliveryId]);
+  },
+  async recordOutcome(conn, deliveryId, o: DeliveryOutcome) {
+    await conn.query(
+      "UPDATE crowdpool_deliveries SET token_slug = ?, token_units = ?, holds_json = ?, posting_key = ?, money_in_id = ?, issued_at = ? WHERE id = ?",
+      [o.tokenSlug, o.tokenUnits, JSON.stringify(o.holds), o.postingKey, o.moneyInId, o.issuedAt, deliveryId],
+    );
+  },
+  async setPaused(conn, deliveryId, pausedAt) {
+    await conn.query("UPDATE crowdpool_deliveries SET paused_at = ? WHERE id = ? AND confirmed_at IS NULL", [pausedAt, deliveryId]);
+  },
+  async recordSaid(conn, deliveryId, saidAt) {
+    await conn.query("UPDATE crowdpool_deliveries SET said_at = ? WHERE id = ? AND said_at IS NULL AND confirmed_at IS NULL", [saidAt, deliveryId]);
+  },
+  async lockCarry(conn, campaignId, userId, rateKey) {
+    try {
+      // The row is made first so the lock below always has a row to hold: two presses for one person queue here.
+      await conn.query("INSERT IGNORE INTO crowdpool_token_carry (campaign_id, user_id, rate_key, paid_minor, issued_units, updated_at) VALUES (?, ?, ?, 0, 0, ?)", [campaignId, userId, rateKey, new Date()]);
+      const [rows] = await conn.query<RowDataPacket[]>("SELECT paid_minor, issued_units FROM crowdpool_token_carry WHERE campaign_id = ? AND user_id = ? AND rate_key = ? FOR UPDATE", [campaignId, userId, rateKey]);
+      const r = rows[0];
+      if (!r) return EMPTY_CARRY;
+      const total = (v: unknown) => {
+        const n = Number(v);
+        return Number.isSafeInteger(n) && n > 0 ? n : 0;
+      };
+      return { paidMinor: total(r.paid_minor), issuedUnits: total(r.issued_units) };
+    } catch (e) {
+      if (noTable(e)) return EMPTY_CARRY;
+      throw e;
+    }
+  },
+  async saveCarry(conn, campaignId, userId, rateKey, carry) {
+    try {
+      await conn.query(
+        "UPDATE crowdpool_token_carry SET paid_minor = ?, issued_units = ?, updated_at = ? WHERE campaign_id = ? AND user_id = ? AND rate_key = ?",
+        [Math.max(0, Math.floor(carry.paidMinor)), Math.max(0, Math.floor(carry.issuedUnits)), new Date(), campaignId, userId, rateKey],
+      );
+    } catch (e) {
+      if (!noTable(e)) throw e;
+    }
+  },
+};
+
+const noTable = (e: unknown): boolean => (e as { code?: string })?.code === "ER_NO_SUCH_TABLE";
+
+/**
+ * The campaign's currency and rate, on the caller's transaction. The rate is ENGINE's as stored (v1.2.4): the exact fraction
+ * when both its halves are set, else the decimal, else blank; the same reading as ENGINE's own repo.
+ */
+export async function campaignRate(conn: PoolConnection, campaignId: string): Promise<{ currency: string; tokensPerUnit: TokenRate | null }> {
+  const [rows] = await conn.query<RowDataPacket[]>(
+    "SELECT currency, tokens_per_unit, tokens_per_unit_numerator, tokens_per_unit_denominator FROM crowdpool_campaigns WHERE id = ?",
+    [campaignId],
+  );
+  const r = rows[0];
+  const whole = (v: unknown): number | null => (v == null || !Number.isFinite(Number(v)) ? null : Number(v));
+  const numerator = whole(r?.tokens_per_unit_numerator);
+  const denominator = whole(r?.tokens_per_unit_denominator);
+  const tokensPerUnit: TokenRate | null = numerator !== null && denominator !== null ? { numerator, denominator } : whole(r?.tokens_per_unit);
+  return { currency: r?.currency == null ? "" : String(r.currency), tokensPerUnit };
+}
+
+// ── Deliveries in the maker's own view (MEMBER-8) ───────────────────────────
+
+export interface MakerDelivery {
+  id: string;
+  partId: string;
+  kind: PartKind;
+  dueOn: string;
+  valueMinor: number;
+  saidDelivered: boolean;
+  confirmed: boolean;
+  paused: boolean;
+  /**
+   * What is owed or was issued, in the token's units; null while a blank rate holds it. Never a balance. For a delivery
+   * money_in recorded, money_in's own figure (`shownTokenUnits`, K23), so the two never stand one apart.
+   */
+  tokenUnits: number | null;
+  /** What keeps it from issuing now (owe reasons, or `awaiting-money-in`). Empty once issued. */
+  holds: string[];
+  issued: boolean;
+  /** Delivered and signed off, waiting on the village's legal switch for cash (R35): `money_in` holds its units. */
+  held: boolean;
+  /**
+   * K8's two dates: the day it arrived (`received_on`, what every rule about arrival reads) and the moment its units
+   * issued.
+   */
+  receivedOn: string | null;
+  issuedAt: string | null;
+  /**
+   * What the person confirms with their yes (E1): `money_in`'s fingerprint of the record, shown only while that record
+   * waits on their yes (E2E's finding at `40c11c8a`). Null for work and role parts, before the record exists, once
+   * they have answered, and while the reader is not wired.
+   */
+  fingerprint: string | null;
+}
+
+/**
+ * What the maker view reads of one `money_in` record: its status (for `held`), what the person confirms (E1), and money_in's
+ * own units (K23): what the record shows, and what it issued once it has issued. Absent units are money_in's to give.
+ */
+export interface MoneyInGlimpse {
+  status: string;
+  fingerprint: string;
+  units?: number | null;
+  issuedUnits?: number | null;
+}
+
+/**
+ * The units a delivery shows (K23: for crowdpool cash, the units FLOW shows equal the units money_in issued for the same
+ * campaign, never one apart). For a delivery money_in has recorded, money_in's own figure: what it issued once it has
+ * issued (its per-campaign carry, K22), else what its record shows. Otherwise FLOW's own figure. A zero from money_in is
+ * money_in's zero, never replaced by FLOW's.
+ */
+export function shownTokenUnits(own: number | null, record: MoneyInGlimpse | undefined): number | null {
+  if (record === undefined) return own;
+  if (typeof record.issuedUnits === "number") return record.issuedUnits;
+  if (typeof record.units === "number") return record.units;
+  return own;
+}
+export type MoneyInReader = (ids: string[]) => Promise<Map<string, MoneyInGlimpse>>;
+
+/** `money_in`'s status for a record that waits on its person's yes (the economics lane's `awaiting_holder_yes`). */
+export const AWAITING_PERSON_YES = "awaiting_holder_yes";
+
+/**
+ * The reader, from the economics lane's own `moneyInRecord(pool, id)` (server/lib/moneyIn.ts on #2493). The one line the
+ * server adds at composition: `moneyInOf: moneyInOfFrom(getPool(), moneyInRecord)`.
+ */
+export function moneyInOfFrom(
+  pool: Pool,
+  moneyInRecord: (pool: Pool, id: string) => Promise<{ status: string; fingerprint: string; units?: number | null; issuedUnits?: number | null } | null>,
+): MoneyInReader {
+  const whole = (v: unknown): number | null => (typeof v === "number" && Number.isSafeInteger(v) ? v : null);
+  return async (ids) => {
+    const out = new Map<string, MoneyInGlimpse>();
+    for (const id of Array.from(new Set(ids))) {
+      const r = await moneyInRecord(pool, id);
+      if (r) out.set(id, { status: String(r.status), fingerprint: String(r.fingerprint), units: whole(r.units), issuedUnits: whole(r.issuedUnits) });
+    }
+    return out;
+  };
+}
+
+/**
+ * One offer's deliveries for its maker's own page (ENGINE's maker view): the schedule and where each stands. `held`
+ * and `fingerprint` read `money_in`'s own record through `moneyInOf` (the economics lane's), so neither is guessed
+ * here; without that reader nothing reads as held and no fingerprint shows.
+ */
+export async function deliveriesOfOffer(db: Db, offerId: string, opts: { moneyInOf?: MoneyInReader } = {}): Promise<MakerDelivery[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT d.id, d.part_id, d.due_on, d.value_minor, d.said_at, d.confirmed_at, d.paused_at, d.token_units, d.holds_json, d.issued_at, d.money_in_id, d.received_on, p.kind " +
+      "FROM crowdpool_deliveries d JOIN crowdpool_offer_parts p ON p.offer_id = d.offer_id AND p.id = d.part_id WHERE d.offer_id = ? ORDER BY d.due_on, d.id",
+    [offerId],
+  );
+  const ids = rows.map((r) => r.money_in_id).filter((v): v is string => v != null).map(String);
+  const records = ids.length && opts.moneyInOf ? await opts.moneyInOf(ids) : new Map<string, MoneyInGlimpse>();
+  return rows.map((r) => {
+    let holds: string[] = [];
+    try {
+      const raw = typeof r.holds_json === "string" ? JSON.parse(r.holds_json) : r.holds_json;
+      holds = Array.isArray(raw) ? raw.map(String) : [];
+    } catch {
+      holds = [];
+    }
+    const record = r.money_in_id == null ? undefined : records.get(String(r.money_in_id));
+    return {
+      id: String(r.id),
+      partId: String(r.part_id),
+      kind: String(r.kind) as PartKind,
+      dueOn: day(r.due_on),
+      valueMinor: Number(r.value_minor),
+      saidDelivered: r.said_at != null,
+      confirmed: r.confirmed_at != null,
+      paused: r.paused_at != null,
+      tokenUnits: shownTokenUnits(r.token_units == null ? null : Number(r.token_units), record),
+      holds,
+      issued: r.issued_at != null,
+      held: record !== undefined && record.status === "held",
+      receivedOn: r.received_on == null ? null : day(r.received_on),
+      issuedAt: r.issued_at == null ? null : (at(r.issued_at) as Date).toISOString(),
+      fingerprint: record !== undefined && record.status === AWAITING_PERSON_YES ? record.fingerprint : null,
+    };
+  });
+}
+
+/** A campaign's deliveries for its stewards (K15): the maker's shape, and whose offer, who recorded it, who signed it off. */
+export interface StewardDelivery extends MakerDelivery {
+  offerId: string;
+  recordedBy: string | null;
+  secondKeyBy: string | null;
+  moneyInId: string | null;
+}
+
+export async function deliveriesOfCampaign(db: Db, campaignId: string, opts: { moneyInOf?: MoneyInReader } = {}): Promise<StewardDelivery[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT d.id, d.offer_id FROM crowdpool_deliveries d JOIN crowdpool_offers o ON o.id = d.offer_id WHERE o.campaign_id = ? ORDER BY d.due_on, d.id",
+    [campaignId],
+  );
+  const offers = Array.from(new Set(rows.map((r) => String(r.offer_id))));
+  const out: StewardDelivery[] = [];
+  for (const offerId of offers) {
+    const [keys] = await db.query<RowDataPacket[]>("SELECT id, confirmed_by, second_key_by, money_in_id FROM crowdpool_deliveries WHERE offer_id = ?", [offerId]);
+    const byId = new Map(keys.map((k) => [String(k.id), k]));
+    for (const d of await deliveriesOfOffer(db, offerId, opts)) {
+      const k = byId.get(d.id);
+      out.push({
+        ...d,
+        offerId,
+        recordedBy: k?.confirmed_by == null ? null : String(k.confirmed_by),
+        secondKeyBy: k?.second_key_by == null ? null : String(k.second_key_by),
+        moneyInId: k?.money_in_id == null ? null : String(k.money_in_id),
+      });
+    }
+  }
+  return out.sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.id.localeCompare(b.id));
+}
+
+// ── Who a letter goes to (crowdpoolMail.ts) ─────────────────────────────────
+
+/** An offer maker's account address and name, for a letter about their own offer. Null when there is no such account. */
+export async function crowdpoolMakerAccount(db: Db, userId: string): Promise<{ email: string; name: string | null } | null> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT email, name FROM users WHERE id = ? LIMIT 1", [userId]);
+  const r = rows[0];
+  return r && r.email ? { email: String(r.email), name: r.name == null ? null : String(r.name) } : null;
+}
+
+// ── The jobs (crowdpoolJobs.ts) ─────────────────────────────────────────────
+
+/** A person's address: their account's, else the address their offer was made with. */
+const addressee = (r: RowDataPacket): Addressee | null => {
+  const email = String(r.email ?? r.email_key ?? "").trim();
+  if (!email) return null;
+  return { email, name: r.name == null ? null : String(r.name), userId: r.user_id == null ? null : String(r.user_id) };
+};
+
+/** What a part is called in a note to the person, in their own terms. */
+export function partLabel(kind: string, unit: string | null): string {
+  const u = String(unit ?? "").trim();
+  if (u && kind !== "role" && kind !== "cash") return `The ${u}`;
+  if (kind === "role") return "Your role";
+  if (kind === "cash") return "A payment";
+  return `Your ${kind}`;
+}
+
+const LIVE_CAMPAIGN = new Set(["open", "accepting", "closed"]);
+
+export function jobStore(pool: Pool): CrowdpoolJobStore & { submittedCount(campaignId: string): Promise<number> } {
+  return {
+    async campaigns(): Promise<JobCampaign[]> {
+      return (await listCampaigns(pool))
+        .filter((c) => LIVE_CAMPAIGN.has(c.status))
+        .map((c) => ({
+          id: c.id,
+          slug: c.slug,
+          title: c.title,
+          confirmWindowDays: c.settings.confirmWindowDays,
+          behindAfterDays: c.settings.behindAfterDays,
+          disclaimer: c.disclaimer,
+          investorUrl: c.investorUrl,
+        }));
+    },
+    async acceptedOffers(campaignId): Promise<AcceptedOffer[]> {
+      const [rows] = await pool.query<RowDataPacket[]>(
+        "SELECT o.id, o.accepted_at, o.user_id, o.email_key, u.email, u.name FROM crowdpool_offers o LEFT JOIN users u ON u.id = o.user_id " +
+          "WHERE o.campaign_id = ? AND o.state = 'accepted' AND o.accepted_at IS NOT NULL ORDER BY o.accepted_at, o.id",
+        [campaignId],
+      );
+      return rows.map((r) => ({ id: String(r.id), acceptedAt: at(r.accepted_at) as Date, to: addressee(r) }));
+    },
+    async lapse(offerId, when) {
+      return inTransaction(pool, async (conn) => {
+        if (!(await moveOffer(conn, offerId, "accepted", "lapsed", {}, when))) return false;
+        await appendOfferEvent(conn, { offerId, kind: "lapsed", fromState: "accepted", toState: "lapsed", actorRole: "the village", note: "The window to confirm closed." }, when);
+        return true;
+      });
+    },
+    async lapsedSince(campaignId, since): Promise<LapsedOffer[]> {
+      const [rows] = await pool.query<RowDataPacket[]>(
+        "SELECT o.id, o.accepted_at, e.at AS lapsed_at, o.user_id, o.email_key, u.email, u.name FROM crowdpool_offers o " +
+          "JOIN crowdpool_offer_events e ON e.offer_id = o.id AND e.to_state = 'lapsed' LEFT JOIN users u ON u.id = o.user_id " +
+          "WHERE o.campaign_id = ? AND o.state = 'lapsed' AND o.accepted_at IS NOT NULL AND e.at >= ? ORDER BY e.at, o.id",
+        [campaignId, since],
+      );
+      return rows.map((r) => ({ id: String(r.id), acceptedAt: at(r.accepted_at) as Date, lapsedAt: at(r.lapsed_at) as Date, to: addressee(r) }));
+    },
+    async openDeliveries(campaignId): Promise<OpenDelivery[]> {
+      const [rows] = await pool.query<RowDataPacket[]>(
+        "SELECT d.id, d.offer_id, d.due_on, d.said_at, d.confirmed_at, d.paused_at, p.kind, p.unit, o.user_id, o.email_key, u.email, u.name " +
+          "FROM crowdpool_deliveries d JOIN crowdpool_offers o ON o.id = d.offer_id " +
+          "JOIN crowdpool_offer_parts p ON p.offer_id = d.offer_id AND p.id = d.part_id LEFT JOIN users u ON u.id = o.user_id " +
+          "WHERE o.campaign_id = ? AND d.confirmed_at IS NULL AND o.state IN ('confirmed', 'delivering') ORDER BY d.due_on, d.id",
+        [campaignId],
+      );
+      return rows.map((r) => ({
+        id: String(r.id),
+        offerId: String(r.offer_id),
+        part: { kind: String(r.kind), unit: r.unit == null ? null : String(r.unit) },
+        dueOn: day(r.due_on),
+        saidDelivered: r.said_at != null,
+        confirmed: r.confirmed_at != null,
+        paused: r.paused_at != null,
+        to: addressee(r),
+      }));
+    },
+    async submittedCount(campaignId) {
+      const [[r]] = await pool.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM crowdpool_offers WHERE campaign_id = ? AND state = 'submitted'", [campaignId]);
+      return Number(r?.n ?? 0);
+    },
+  };
+}
+
+// ── The share publisher (crowdpoolShare.ts) ─────────────────────────────────
+
+/** Delivered value per part, from confirmed deliveries: what the tally's delivered tier reads (L12, never a balance). */
+async function deliveredByPart(db: Db, campaignId: string): Promise<Map<string, number>> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT d.offer_id, d.part_id, SUM(d.value_minor) AS delivered FROM crowdpool_deliveries d JOIN crowdpool_offers o ON o.id = d.offer_id " +
+      "WHERE o.campaign_id = ? AND d.confirmed_at IS NOT NULL GROUP BY d.offer_id, d.part_id",
+    [campaignId],
+  );
+  return new Map(rows.map((r) => [`${r.offer_id}\u0000${r.part_id}`, Number(r.delivered)]));
+}
+
+export function shareSource(pool: Pool): { campaignBySlug(slug: string): Promise<ShareSourceCampaign | null>; sharedSlugs(): Promise<string[]> } {
+  return {
+    async campaignBySlug(slug) {
+      const c = await campaignBySlug(pool, slug);
+      // A draft is not a campaign anybody can be told about.
+      if (!c || c.status === "draft") return null;
+      const records = await offersOfCampaign(pool, c.id);
+      const delivered = await deliveredByPart(pool, c.id);
+      const offers: Offer[] = records.map((r) => ({
+        ...r.offer,
+        parts: r.offer.parts.map((p) => ({ ...p, deliveredMinor: delivered.get(`${r.offer.id}\u0000${p.id}`) ?? 0 })),
+      }));
+      const cofounders: CofounderEntry[] = records.map((r) => ({
+        displayName: r.displayName ?? "",
+        seatKind: r.offer.seatKind,
+        showName: r.showName,
+        confirmed: inTier(r.offer.state, "confirmed"),
+      }));
+      return {
+        id: c.id,
+        slug: c.slug,
+        title: c.title,
+        summary: c.summary ?? "",
+        status: c.status as CampaignStatus,
+        shared: c.shared,
+        everShared: c.firstSharedAt !== null,
+        settings: c.settings,
+        table: c.table,
+        needs: await needsOf(pool, c.id),
+        offers,
+        cofounders,
+        disclaimer: c.disclaimer,
+        investorUrl: c.investorUrl,
+      };
+    },
+    async sharedSlugs() {
+      return (await listCampaigns(pool)).filter((c) => c.shared && c.status !== "draft").map((c) => c.slug);
+    },
+  };
+}

@@ -1,0 +1,272 @@
+/**
+ * The crowdpool's four jobs (tasks.md ENGINE-8). The store is an in-memory stand-in for ENGINE's repos that counts
+ * every write; the post office and the notification spine are fakes keeping their one load-bearing property, a
+ * second message under a key they hold is a duplicate and goes nowhere.
+ */
+import { describe, expect, it } from "vitest";
+import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
+import {
+  CROWDPOOL_JOBS,
+  chaseCounts,
+  dueReminder,
+  isoWeekKey,
+  lastMorning,
+  registerCrowdpoolJobs,
+  reminderMoments,
+  runBehind,
+  runDigest,
+  runLapse,
+  runReminders,
+  type AcceptedOffer,
+  type CrowdpoolJobDeps,
+  type JobCampaign,
+  type LapsedOffer,
+  type OpenDelivery,
+  type StewardNotice,
+} from "./crowdpoolJobs";
+
+const TZ = "America/Costa_Rica"; // UTC-6 all year
+const ACCEPTED = new Date("2027-03-01T20:00:00Z"); // 14:00 in the village
+
+describe("when the reminders fall", () => {
+  it("day 7, day 12 and the last morning of a 14-day window, in order, each inside the window", () => {
+    expect(reminderMoments(ACCEPTED, 14, TZ)).toEqual([
+      { mark: "7", at: new Date("2027-03-08T20:00:00Z") },
+      { mark: "12", at: new Date("2027-03-13T20:00:00Z") },
+      // The window closes 15 March at 14:00 in the village; its last morning is 08:00 that day, 14:00 UTC.
+      { mark: "last", at: new Date("2027-03-15T14:00:00Z") },
+    ]);
+  });
+
+  it("the latest one due, once the moment comes, and nothing after the window closes", () => {
+    const at = (iso: string) => dueReminder(ACCEPTED, 14, new Date(iso), TZ);
+    expect(at("2027-03-08T19:59:00Z")).toBeNull();
+    expect(at("2027-03-08T20:00:00Z")).toBe("7");
+    expect(at("2027-03-13T21:00:00Z")).toBe("12");
+    expect(at("2027-03-15T14:30:00Z")).toBe("last");
+    expect(at("2027-03-15T20:00:00Z")).toBeNull();
+  });
+
+  it("a short window keeps only the reminders that fit; no window has none", () => {
+    expect(reminderMoments(ACCEPTED, 5, TZ).map((m) => m.mark)).toEqual(["last"]);
+    expect(reminderMoments(ACCEPTED, null, TZ)).toEqual([]);
+    expect(dueReminder(ACCEPTED, null, new Date("2027-03-10T00:00:00Z"), TZ)).toBeNull();
+  });
+
+  it("the last morning is the day before when the window closes before eight", () => {
+    // 05:00 in the village on 15 March is 11:00 UTC: the last morning is 14 March at 08:00 (14:00 UTC).
+    expect(lastMorning(new Date("2027-03-15T11:00:00Z"), TZ)).toEqual(new Date("2027-03-14T14:00:00Z"));
+  });
+
+  it("names the ISO week in the village's zone", () => {
+    expect(isoWeekKey(new Date("2027-01-01T12:00:00Z"), TZ)).toBe("2026-W53");
+    expect(isoWeekKey(new Date("2027-03-01T12:00:00Z"), TZ)).toBe("2027-W09");
+    // Monday 1 March at 03:00 UTC is still Sunday 28 February in the village.
+    expect(isoWeekKey(new Date("2027-03-01T03:00:00Z"), TZ)).toBe("2027-W08");
+  });
+});
+
+// ── A stand-in for ENGINE's repos, counting every write ─────────────────────
+
+const CAMPAIGN: JobCampaign = { id: "camp-1", slug: "founding", title: "Founding", confirmWindowDays: 14, behindAfterDays: 30, disclaimer: "Co-founders only. Investors use the investor route.", investorUrl: null };
+const PERSON = { email: "p@examples.invalid", name: "Pat Person", userId: null };
+
+function world(over: { campaigns?: JobCampaign[]; accepted?: AcceptedOffer[]; deliveries?: OpenDelivery[]; refuseLapse?: string[]; lapsedEarlier?: LapsedOffer[] } = {}) {
+  const accepted = new Map((over.accepted ?? []).map((o) => [o.id, o]));
+  const lapsed: LapsedOffer[] = [...(over.lapsedEarlier ?? [])];
+  const writes: string[] = [];
+  const letters: OutgoingEmail[] = [];
+  const letterKeys = new Set<string>();
+  const notices: StewardNotice[] = [];
+  const noticeKeys = new Set<string>();
+  let on = true;
+  let now = new Date("2027-03-20T12:00:00Z");
+  const deps: CrowdpoolJobDeps & { submittedCount(id: string): Promise<number> } = {
+    store: {
+      async campaigns() { return over.campaigns ?? [CAMPAIGN]; },
+      async acceptedOffers() { return Array.from(accepted.values()); },
+      async lapse(id, at) {
+        writes.push(`lapse:${id}`);
+        if (over.refuseLapse?.includes(id)) return false;
+        const o = accepted.get(id);
+        if (!o) return false;
+        accepted.delete(id);
+        lapsed.push({ id, acceptedAt: o.acceptedAt, lapsedAt: at, to: o.to });
+        return true;
+      },
+      async lapsedSince(_c, since) { return lapsed.filter((l) => l.lapsedAt.getTime() >= since.getTime()); },
+      async openDeliveries() { return over.deliveries ?? []; },
+    },
+    mail: {
+      async postEmail(e): Promise<PostResult> {
+        if (letterKeys.has(e.idempotencyKey)) return { status: "duplicate", messageId: null };
+        letterKeys.add(e.idempotencyKey);
+        letters.push(e);
+        return { status: "sent", messageId: `m${letters.length}` };
+      },
+    },
+    async notify(n) {
+      if (noticeKeys.has(n.dedupeKey)) return { fresh: false };
+      noticeKeys.add(n.dedupeKey);
+      notices.push(n);
+      return { fresh: true };
+    },
+    async stewards() { return ["s-1", "s-2"]; },
+    moduleOn: () => on,
+    villageName: () => "Test Village",
+    timeZone: () => TZ,
+    origin: () => "https://village.example/",
+    now: () => now,
+    async submittedCount() { return 2; },
+  };
+  return {
+    deps, writes, letters, notices,
+    setNow: (d: Date) => (now = d),
+    turnOff: () => (on = false),
+    isLapsed: (id: string) => lapsed.some((l) => l.id === id),
+  };
+}
+
+const offer = (id: string, acceptedAt = ACCEPTED): AcceptedOffer => ({ id, acceptedAt, to: PERSON });
+
+describe("crowdpool-lapse", () => {
+  it("lapses only an accepted offer past its window, once, with one letter and one notice per steward", async () => {
+    const w = world({ accepted: [offer("of-late"), offer("of-fresh", new Date("2027-03-19T12:00:00Z"))] });
+    const ended: string[] = [];
+    w.deps.endLeasesOf = async (id) => void ended.push(id);
+    expect(await runLapse(w.deps)).toBe("1 offer(s) lapsed, 1 letter(s) posted");
+    expect(w.isLapsed("of-late")).toBe(true);
+    expect(w.isLapsed("of-fresh")).toBe(false);
+    expect(w.letters.map((l) => l.idempotencyKey)).toEqual(["cp:of-late:lapsed"]);
+    expect(w.letters[0].text).toContain("15 March 2027");
+    expect(w.notices.map((n) => n.dedupeKey)).toEqual(["cp:of-late:lapsed:s-1", "cp:of-late:lapsed:s-2"]);
+    // Any lease the lapsed offer held is ended with it, and nothing else's.
+    expect(ended).toEqual(["of-late"]);
+    // A second hour: nothing more moves, nothing more is sent.
+    expect(await runLapse(w.deps)).toBe("0 offer(s) lapsed, 0 letter(s) posted");
+    expect(w.letters).toHaveLength(1);
+    expect(w.notices).toHaveLength(2);
+  });
+
+  it("never lapses at the window's edge minus a minute, and never when the village set no window", async () => {
+    const w = world({ accepted: [offer("of-edge")] });
+    w.setNow(new Date("2027-03-15T19:59:00Z"));
+    await runLapse(w.deps);
+    expect(w.writes).toEqual([]);
+    const none = world({ campaigns: [{ ...CAMPAIGN, confirmWindowDays: null }], accepted: [offer("of-x", new Date("2026-01-01T00:00:00Z"))] });
+    await runLapse(none.deps);
+    expect(none.writes).toEqual([]);
+  });
+
+  it("tells nobody anything when the store did not move it (the person confirmed a moment before)", async () => {
+    const w = world({ accepted: [offer("of-raced")], refuseLapse: ["of-raced"] });
+    const ended: string[] = [];
+    w.deps.endLeasesOf = async (id) => void ended.push(id);
+    await runLapse(w.deps);
+    expect(ended).toEqual([]);
+    expect(w.writes).toEqual(["lapse:of-raced"]);
+    expect(w.letters).toEqual([]);
+    expect(w.notices).toEqual([]);
+  });
+
+  it("posts the letter a crashed run left unsent, once, and never for an older lapse", async () => {
+    const w = world({
+      lapsedEarlier: [
+        { id: "of-crashed", acceptedAt: ACCEPTED, lapsedAt: new Date("2027-03-19T12:00:00Z"), to: PERSON },
+        { id: "of-old", acceptedAt: ACCEPTED, lapsedAt: new Date("2027-03-10T12:00:00Z"), to: PERSON },
+      ],
+    });
+    await runLapse(w.deps);
+    await runLapse(w.deps);
+    expect(w.letters.map((l) => l.idempotencyKey)).toEqual(["cp:of-crashed:lapsed"]);
+  });
+});
+
+describe("crowdpool-reminders", () => {
+  it("sends each reminder once across hourly runs, and never a missed one late", async () => {
+    const w = world({ accepted: [offer("of-r")] });
+    const run = async (iso: string) => {
+      w.setNow(new Date(iso));
+      await runReminders(w.deps);
+    };
+    // The job was down until day 13: it sends day 12's, never day 7's on top.
+    await run("2027-03-13T21:00:00Z");
+    await run("2027-03-13T22:00:00Z");
+    await run("2027-03-15T14:05:00Z");
+    await run("2027-03-15T15:05:00Z");
+    await run("2027-03-15T20:00:00Z");
+    expect(w.letters.map((l) => l.idempotencyKey)).toEqual(["cp:of-r:reminder:12", "cp:of-r:reminder:last"]);
+    expect(w.writes).toEqual([]);
+  });
+});
+
+const delivery = (over: Partial<OpenDelivery> = {}): OpenDelivery => ({
+  id: "dl-1", offerId: "of-1", part: { kind: "equipment", unit: "tractor" }, dueOn: "2027-02-01", saidDelivered: false, confirmed: false, paused: false, to: PERSON, ...over,
+});
+
+describe("crowdpool-behind", () => {
+  it("makes one steward task and one kind note per delivery past the behind point, and changes nothing", async () => {
+    const w = world({ accepted: [offer("of-untouched")], deliveries: [delivery(), delivery({ id: "dl-2", dueOn: "2027-03-01" })] });
+    // 20 March: dl-1 is 47 days past due (behind), dl-2 is 19 days past due (due, not behind).
+    await runBehind(w.deps);
+    await runBehind(w.deps);
+    expect(w.letters.map((l) => l.idempotencyKey)).toEqual(["cp:of-1:behind:dl-1"]);
+    expect(w.notices.map((n) => n.dedupeKey)).toEqual(["cp:of-1:behind:dl-1:s-1", "cp:of-1:behind:dl-1:s-2"]);
+    expect(w.writes).toEqual([]);
+    expect(w.isLapsed("of-untouched")).toBe(false);
+  });
+
+  it("is never behind when paused, said delivered, confirmed, or when the village set no behind point", async () => {
+    const w = world({ deliveries: [delivery({ paused: true }), delivery({ id: "dl-s", saidDelivered: true }), delivery({ id: "dl-c", confirmed: true })] });
+    await runBehind(w.deps);
+    const none = world({ campaigns: [{ ...CAMPAIGN, behindAfterDays: null }], deliveries: [delivery()] });
+    await runBehind(none.deps);
+    expect([...w.letters, ...w.notices, ...none.letters, ...none.notices]).toEqual([]);
+  });
+});
+
+describe("crowdpool-digest", () => {
+  it("counts the chase lists", () => {
+    const today = "2027-03-20";
+    expect(chaseCounts({ submitted: 2, accepted: 1, deliveries: [delivery(), delivery({ id: "soon", dueOn: "2027-04-10" }), delivery({ id: "later", dueOn: "2027-06-01" })] }, today, 30)).toEqual({
+      waitingForAnswer: 2, waitingOnPerson: 1, dueSoon: 1, behind: 1,
+    });
+  });
+
+  it("sends each steward one notice a week, and none for an empty week", async () => {
+    const w = world({ accepted: [offer("of-1")] });
+    await runDigest(w.deps);
+    await runDigest(w.deps);
+    expect(w.notices.map((n) => n.dedupeKey)).toEqual(["cp:digest:camp-1:2027-W11:s-1", "cp:digest:camp-1:2027-W11:s-2"]);
+    expect(w.notices[0].body).toContain("2 offer(s) waiting for an answer");
+    w.setNow(new Date("2027-03-29T12:00:00Z"));
+    await runDigest(w.deps);
+    expect(w.notices).toHaveLength(4);
+    const quiet = world();
+    quiet.deps.submittedCount = async () => 0;
+    await runDigest(quiet.deps);
+    expect(quiet.notices).toEqual([]);
+  });
+});
+
+describe("with the module off", () => {
+  it("no job reads, writes or sends anything", async () => {
+    const w = world({ accepted: [offer("of-late")], deliveries: [delivery()] });
+    w.turnOff();
+    for (const run of [runLapse, runReminders, runBehind, runDigest]) expect(await run(w.deps)).toContain("module is off");
+    expect([...w.writes, ...w.letters, ...w.notices]).toEqual([]);
+  });
+});
+
+describe("registration", () => {
+  it("registers the four jobs at their cadences", () => {
+    const got: Array<[string, number]> = [];
+    registerCrowdpoolJobs((name, every) => got.push([name, every]), world().deps);
+    expect(got).toEqual([
+      [CROWDPOOL_JOBS.lapse, 3_600_000],
+      [CROWDPOOL_JOBS.reminders, 3_600_000],
+      [CROWDPOOL_JOBS.behind, 86_400_000],
+      [CROWDPOOL_JOBS.digest, 604_800_000],
+    ]);
+  });
+});

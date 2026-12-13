@@ -1,0 +1,389 @@
+/**
+ * The crowdpool's letters (tasks.md ENGINE-7): one stable key per letter, a retried send is a duplicate, the
+ * shortlist letter names the preference, every letter carries the disclaimer.
+ *
+ * The fake post office below keeps the one property of the real one these tests lean on: a second row under a key
+ * it already holds answers `duplicate` and sends nothing (server/lib/comms/postOffice.ts, `ledgerKey` and the
+ * unique index on `comms_messages`). Everything else about the post office is its own suite's.
+ */
+import mysql from "mysql2/promise";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
+import { addInterest, insertCampaign } from "../repos/crowdpool";
+import { insertOffer, moveOffer, type OfferBody } from "../repos/crowdpoolOffers";
+import { defaultCampaignSettings } from "../../shared/crowdpool";
+import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
+import {
+  CROWDPOOL_DISCLAIMER_DEFAULT,
+  CROWDPOOL_LETTERS,
+  DEFAULT_CROWDPOOL_DISCLAIMER,
+  LETTER_WORDS,
+  crowdpoolLanguageOf,
+  crowdpoolLetterListener,
+  crowdpoolLetter,
+  crowdpoolMailKey,
+  sendCrowdpoolLetter,
+  villageDay,
+  villageMoment,
+  type CrowdpoolLetterInput,
+  type LetterDetails,
+} from "./crowdpoolMail";
+
+function fakePostOffice() {
+  const sent: OutgoingEmail[] = [];
+  const keys = new Set<string>();
+  return {
+    sent,
+    async postEmail(e: OutgoingEmail): Promise<PostResult> {
+      if (keys.has(e.idempotencyKey)) return { status: "duplicate", messageId: null };
+      keys.add(e.idempotencyKey);
+      sent.push(e);
+      return { status: "sent", messageId: `m-${sent.length}` };
+    },
+  };
+}
+
+const CONFIRM_BY = new Date("2027-03-15T20:00:00Z");
+
+const base = (details: LetterDetails, over: Partial<CrowdpoolLetterInput> = {}): CrowdpoolLetterInput => ({
+  scope: "off-1",
+  details,
+  to: { email: "someone@examples.invalid", name: "Ada Person" },
+  villageName: "Test Village",
+  campaignTitle: "Founding",
+  link: "https://village.example/crowdpool/offer/off-1",
+  timeZone: "America/Costa_Rica",
+  disclaimer: { text: "Crowdpooling here is for co-founders. Investors use the investor route.", investorUrl: "https://village.example/invest" },
+  ...over,
+});
+
+const EVERY: LetterDetails[] = [
+  { event: "receipt", editableUntil: "2027-02-01" },
+  { event: "shortlisted", lotLabel: "C1", preferenceRank: 2 },
+  { event: "waitlisted", position: 3, reason: "Two offers ranked this lot first." },
+  { event: "declined", reason: "The role is already filled.", alternative: "Offer the kitchen role instead." },
+  { event: "accepted", confirmBy: CONFIRM_BY },
+  { event: "reminder", mark: "7", confirmBy: CONFIRM_BY },
+  { event: "lapsed", closedAt: CONFIRM_BY },
+  { event: "place-offered", confirmBy: CONFIRM_BY },
+  { event: "reconfirm", changes: ["Your lot's minimum changed."] },
+  { event: "behind", deliveryId: "dl-9", part: { kind: "equipment", unit: "tractor" }, dueOn: "2027-04-01" },
+  { event: "offers-open", emailKey: "ek-1" },
+  { event: "holder-confirm", mark: "a1b2c3" },
+];
+
+describe("a crowdpool letter's key", () => {
+  it("is cp:<offer>:<event>, with the mark after when one offer can hold more than one", () => {
+    expect(crowdpoolMailKey("off-1", "accepted")).toBe("cp:off-1:accepted");
+    expect(crowdpoolMailKey("off-1", "reminder", "12")).toBe("cp:off-1:reminder:12");
+    expect(crowdpoolLetter(base({ event: "behind", deliveryId: "dl-9", part: { kind: "other", unit: null }, dueOn: "2027-04-01" })).idempotencyKey).toBe("cp:off-1:behind:dl-9");
+  });
+
+  it("refuses an id that could forge another key, so no two letters can share one by accident", () => {
+    expect(() => crowdpoolMailKey("off:1", "accepted")).toThrow();
+    expect(() => crowdpoolMailKey("off-1", "reminder", "7:x")).toThrow();
+    expect(() => crowdpoolMailKey("", "accepted")).toThrow();
+  });
+
+  it("is the same for the same facts and different for every event, so each letter sends once and only once", () => {
+    const keys = EVERY.map((d) => crowdpoolLetter(base(d)).idempotencyKey);
+    expect(new Set(keys).size).toBe(EVERY.length);
+    // Built again from the same facts, at another moment: the same keys.
+    expect(EVERY.map((d) => crowdpoolLetter(base(d)).idempotencyKey)).toEqual(keys);
+    // Every event the module knows is covered by this table.
+    expect(new Set(EVERY.map((d) => d.event))).toEqual(new Set(CROWDPOOL_LETTERS));
+  });
+
+  it("tells the three reminders apart", () => {
+    const k = (mark: "7" | "12" | "last") => crowdpoolLetter(base({ event: "reminder", mark, confirmBy: CONFIRM_BY })).idempotencyKey;
+    expect(new Set([k("7"), k("12"), k("last")]).size).toBe(3);
+  });
+});
+
+describe("sending a letter", () => {
+  it("sends once: a retried send is the post office's duplicate and nothing goes twice", async () => {
+    const po = fakePostOffice();
+    const first = await sendCrowdpoolLetter(po, base({ event: "accepted", confirmBy: CONFIRM_BY }));
+    const again = await sendCrowdpoolLetter(po, base({ event: "accepted", confirmBy: CONFIRM_BY }));
+    expect(first.status).toBe("sent");
+    expect(again.status).toBe("duplicate");
+    expect(po.sent).toHaveLength(1);
+  });
+
+  it("sends nothing to a blank address and says so", async () => {
+    const po = fakePostOffice();
+    const r = await sendCrowdpoolLetter(po, base({ event: "accepted", confirmBy: CONFIRM_BY }, { to: { email: "   " } }));
+    expect(r.status).toBe("skipped");
+    expect(po.sent).toHaveLength(0);
+  });
+
+  it("is essential mail about the person's own offer, with the crowdpool as its origin", () => {
+    const e = crowdpoolLetter(base({ event: "receipt", editableUntil: "2027-02-01" }));
+    expect(e.kind).toBe("essential");
+    expect(e.origin).toBe("crowdpool.receipt");
+  });
+});
+
+describe("what a letter says", () => {
+  it("carries the village's disclaimer and its investor route at the foot of every letter", () => {
+    for (const d of EVERY) {
+      const e = crowdpoolLetter(base(d));
+      const paras = e.text.split("\n\n");
+      expect(paras[paras.length - 1], d.event).toContain("Crowdpooling here is for co-founders. Investors use the investor route.");
+      expect(paras[paras.length - 1], d.event).toContain("https://village.example/invest");
+      expect(e.html, d.event).toContain("Crowdpooling here is for co-founders.");
+    }
+  });
+
+  it("falls back to the platform's neutral words when the village wrote none, so no letter goes without it", () => {
+    for (const d of EVERY) {
+      const e = crowdpoolLetter(base(d, { disclaimer: { text: "  ", investorUrl: null } }));
+      expect(e.text.endsWith(DEFAULT_CROWDPOOL_DISCLAIMER), d.event).toBe(true);
+    }
+  });
+
+  it("never links an investor route that is not https", () => {
+    const e = crowdpoolLetter(base({ event: "accepted", confirmBy: CONFIRM_BY }, { disclaimer: { text: null, investorUrl: "javascript:alert(1)" } }));
+    expect(e.text).not.toContain("javascript:");
+  });
+
+  it("names the preference rank the shortlisted lot answers", () => {
+    expect(crowdpoolLetter(base({ event: "shortlisted", lotLabel: "C1", preferenceRank: 2 })).text).toContain("It holds C1, your second choice.");
+    expect(crowdpoolLetter(base({ event: "shortlisted", lotLabel: "C1", preferenceRank: 1 })).text).toContain("your first choice");
+    // No rank (a seat, or a steward's assignment off the list): the lot alone, and no invented rank.
+    const none = crowdpoolLetter(base({ event: "shortlisted", lotLabel: "C1", preferenceRank: null })).text;
+    expect(none).toContain("It holds C1.");
+    expect(none).not.toContain("choice");
+  });
+
+  it("names the confirm-by moment in the village's zone, with the zone said", () => {
+    const e = crowdpoolLetter(base({ event: "accepted", confirmBy: CONFIRM_BY }));
+    // 20:00 UTC is 14:00 in Costa Rica (UTC-6, no daylight time).
+    expect(e.text).toContain("15 March 2027");
+    expect(e.text).toContain("14:00");
+    expect(e.text).toContain("(America/Costa_Rica)");
+    expect(villageMoment(CONFIRM_BY, "Not/AZone")).toContain("(UTC)");
+  });
+
+  it("gives the waitlist position and the steward's reason, and a decline its reason and one alternative", () => {
+    const w = crowdpoolLetter(base({ event: "waitlisted", position: 3, reason: "Two offers ranked this lot first." })).text;
+    expect(w).toContain("number 3 in line");
+    expect(w).toContain("Two offers ranked this lot first.");
+    const d = crowdpoolLetter(base({ event: "declined", reason: "The role is already filled.", alternative: "Offer the kitchen role instead." })).text;
+    expect(d).toContain("The role is already filled.");
+    expect(d).toContain("Offer the kitchen role instead.");
+  });
+
+  it("escapes what a person or steward typed, so nothing they wrote becomes markup", () => {
+    const e = crowdpoolLetter(base({ event: "declined", reason: "<script>x</script>", alternative: "<b>y</b>" }));
+    expect(e.html).not.toContain("<script>");
+    expect(e.html).toContain("&lt;script&gt;");
+  });
+
+  it("greets by the first name, and never by an address", () => {
+    expect(crowdpoolLetter(base({ event: "receipt", editableUntil: "2027-02-01" })).text.startsWith("Hello Ada,")).toBe(true);
+    expect(crowdpoolLetter(base({ event: "receipt", editableUntil: "2027-02-01" }, { to: { email: "a@b.c", name: "a@b.c" } })).text.startsWith("Hello,")).toBe(true);
+  });
+
+  it("says place, never seat, in every letter (constitution III.1)", () => {
+    for (const d of EVERY) expect(crowdpoolLetter(base(d)).text.toLowerCase(), d.event).not.toMatch(/\bseats?\b/);
+  });
+});
+
+describe("a letter in the recipient's language (the email-words rule)", () => {
+  it("every letter has its Spanish, with the same key, so a language never sends a letter twice or not at all", () => {
+    for (const d of EVERY) {
+      const en = crowdpoolLetter(base(d));
+      const es = crowdpoolLetter(base(d, { lang: "es" }));
+      expect(es.idempotencyKey, d.event).toBe(en.idempotencyKey);
+      expect(es.text.startsWith("Hola Ada,"), d.event).toBe(true);
+      expect(es.subject, d.event).not.toBe(en.subject);
+      // The letter's own words, without the link, the village's own disclaimer and a steward's own words, which all
+      // travel as written (the steward's are swapped for placeholders here).
+      const plain: LetterDetails =
+        d.event === "waitlisted" ? { ...d, reason: "R1" } : d.event === "declined" ? { ...d, reason: "R1", alternative: "A1" } : d.event === "reconfirm" ? { ...d, changes: ["C1"] } : d;
+      const esPlain = crowdpoolLetter(base(plain, { lang: "es" }));
+      const own = [esPlain.subject, ...esPlain.text.split("\n\n").slice(0, -2)].join("\n");
+      expect(own, d.event).not.toMatch(/\b(your|offer|place|please|hello)\b/i);
+      // The village's own disclaimer travels as it wrote it; the investor route's label is Spanish.
+      expect(es.text, d.event).toContain("La ruta para inversionistas: https://village.example/invest");
+      expect(es.text.toLowerCase(), d.event).not.toMatch(/\basientos?\b/);
+    }
+  });
+
+  it("falls back to the platform's neutral words in Spanish, and greets with no name as plainly as in English", () => {
+    const e = crowdpoolLetter(base({ event: "accepted", confirmBy: CONFIRM_BY }, { lang: "es", disclaimer: { text: null, investorUrl: null }, to: { email: "a@b.c", name: null } }));
+    expect(e.text.endsWith(CROWDPOOL_DISCLAIMER_DEFAULT.es)).toBe(true);
+    expect(e.text.startsWith("Hola,")).toBe(true);
+  });
+
+  it("writes the deadline in Spanish, in the village's zone, with the zone said", () => {
+    const e = crowdpoolLetter(base({ event: "accepted", confirmBy: CONFIRM_BY }, { lang: "es" }));
+    expect(e.text).toContain("Confirme a más tardar el 15 de marzo de 2027");
+    expect(e.text).toContain("14:00");
+    expect(e.text).toContain("(America/Costa_Rica)");
+    expect(villageDay("2027-04-01", "es")).toBe("1 de abril de 2027");
+  });
+
+  it("names a part in the letter's own language, from its kind and the person's unit word", () => {
+    const d: LetterDetails = { event: "behind", deliveryId: "dl-9", part: { kind: "equipment", unit: "tractor" }, dueOn: "2027-04-01" };
+    expect(crowdpoolLetter(base(d)).text).toContain("The tractor in your offer");
+    expect(crowdpoolLetter(base(d, { lang: "es" })).text).toContain("La entrega (tractor), de su oferta para Founding, vencía el 1 de abril de 2027.");
+    expect(crowdpoolLetter(base({ ...d, part: { kind: "role", unit: null } }, { lang: "es" })).subject).toBe("Sobre su rol: Founding");
+    expect(crowdpoolLetter(base({ ...d, part: { kind: "land", unit: null } }, { lang: "es" })).text).toContain("Su entrega de terreno");
+  });
+
+  it("asks the recipient's language when the letter names none, and writes English when that answer fails", async () => {
+    const po = fakePostOffice();
+    const asked: Array<{ email: string; userId?: string | null }> = [];
+    await sendCrowdpoolLetter({ ...po, languageOf: async (to) => { asked.push(to); return "es"; } }, base({ event: "receipt", editableUntil: null }, { to: { email: " ada@examples.invalid ", userId: "u-ada" } }));
+    expect(asked).toEqual([{ email: "ada@examples.invalid", userId: "u-ada" }]);
+    expect(po.sent[0].subject).toBe("Recibimos su oferta: Founding");
+    // A letter that already names its language is not asked again.
+    await sendCrowdpoolLetter({ ...po, languageOf: async () => { throw new Error("not asked"); } }, base({ event: "accepted", confirmBy: CONFIRM_BY }, { lang: "en" }));
+    expect(po.sent[1].subject).toBe("Please confirm your place: Founding");
+    // A reader that fails writes English rather than nothing.
+    await sendCrowdpoolLetter({ ...po, languageOf: async () => { throw new Error("down"); } }, base({ event: "lapsed", closedAt: CONFIRM_BY }));
+    expect(po.sent[2].subject).toBe("The time to confirm has passed: Founding");
+  });
+
+  it("writes both languages in one letter for a person whose language nobody knows, the first named first, on the same key", () => {
+    for (const d of EVERY) {
+      const one = crowdpoolLetter(base(d));
+      const both = crowdpoolLetter(base(d, { lang: "es+en" }));
+      expect(both.idempotencyKey, d.event).toBe(one.idempotencyKey);
+      expect(both.text.startsWith("Hola Ada,"), d.event).toBe(true);
+      expect(both.text, d.event).toContain("\n\nHello Ada,\n\n");
+      expect(both.subject, d.event).toBe(`${crowdpoolLetter(base(d, { lang: "es" })).subject} / ${one.subject}`);
+      // The village's own disclaimer once, and the investor route in both languages.
+      expect(both.text.split("Crowdpooling here is for co-founders.").length - 1, d.event).toBe(2);
+      expect(both.text, d.event).toContain("La ruta para inversionistas: https://village.example/invest");
+      expect(both.text, d.event).toContain("The investor route: https://village.example/invest");
+    }
+    // With no words of the village's own, the platform's in both languages.
+    const plain = crowdpoolLetter(base({ event: "offers-open", emailKey: "ek-1" }, { lang: "en+es", disclaimer: { text: null, investorUrl: null } }));
+    expect(plain.text.startsWith("Hello Ada,")).toBe(true);
+    expect(plain.text).toContain(CROWDPOOL_DISCLAIMER_DEFAULT.en);
+    expect(plain.text.endsWith(CROWDPOOL_DISCLAIMER_DEFAULT.es)).toBe(true);
+  });
+
+  it("asks both languages for a person with no account and no language on record, and one for an account", async () => {
+    // No pool: no address book to read, so nobody knows this person's language.
+    expect(["en+es", "es+en"]).toContain(await crowdpoolLanguageOf(null, { email: "holder@examples.invalid" }));
+    expect(["en+es", "es+en"]).toContain(await crowdpoolLanguageOf(null, { email: "holder@examples.invalid", userId: null }));
+    // An account: one language, the platform's answer for it.
+    expect(["en", "es"]).toContain(await crowdpoolLanguageOf(null, { email: "ada@examples.invalid", userId: "u-ada" }));
+  });
+
+  it("is typed English and Spanish: both languages carry every frame word", () => {
+    expect(Object.keys(LETTER_WORDS).sort()).toEqual(["en", "es"]);
+    expect(LETTER_WORDS.es.greeting("Ada")).toBe("Hola Ada,");
+    expect(LETTER_WORDS.es.investorRoute).toBe("La ruta para inversionistas:");
+  });
+});
+
+// ── The listener on ENGINE's acts, against ENGINE's real tables ─────────────
+
+const configured = testDbConfigured();
+let db: TestDb | undefined;
+let pool: mysql.Pool;
+const q = (sql: string, args: unknown[] = []) => pool.query(sql, args); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+
+const body = (userId: string | null): OfferBody => ({
+  seatKind: "person",
+  holders: [{ ref: "h1", userId, name: null }],
+  place: { kind: "seat" },
+  parts: [{ id: "p1", kind: "role", roleId: "role-a", holderRef: "h1", commitmentPct: 50, years: 2, band: { amount: 1000, currency: "USD", per: "month" }, commitmentMin: null }],
+});
+
+describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
+  let campaignId = "";
+  const po = fakePostOffice();
+  let listen: ReturnType<typeof crowdpoolLetterListener>;
+
+  beforeAll(async () => {
+    db = await provisionTestDb();
+    pool = testPool(db, { connectionLimit: 10 }); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES ('ml-u', 'Mel Member', 'mel@examples.invalid', 'x')");
+    const { categories: _c, lots: _l, approvals: _a, ...settings } = { ...defaultCampaignSettings(), mode: "seats" as const, currency: "USD", valuePerSeatMinor: 100_000, targets: { valueMinor: null, cashMinor: 0, seats: 10 }, confirmWindowDays: 14 };
+    campaignId = await insertCampaign(pool, {
+      slug: "letters", title: "Founding", summary: null, status: "open", shared: false, disclaimer: "Co-founders only here.", ackText: null, investorUrl: "https://village.example/invest", answerWithinDays: null,
+      settings, tokensPerUnit: 1,
+    }, null);
+    listen = crowdpoolLetterListener({ pool, postEmail: po.postEmail, villageName: () => "Test Village", timeZone: () => "UTC", origin: () => "https://village.example/" });
+  });
+
+  afterAll(async () => {
+    await pool?.end();
+    await db?.drop();
+  });
+
+  it("a receipt with the private status link to the member's own address, once however often the act is told", async () => {
+    const id = await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: "typed@examples.invalid", body: body("ml-u") });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'submitted' WHERE `id` = ?", [id]);
+    await listen({ kind: "offer-submitted", campaignId, offerId: id, statusToken: "tok123" });
+    await listen({ kind: "offer-submitted", campaignId, offerId: id, statusToken: "tok123" });
+    const mine = po.sent.filter((e) => e.idempotencyKey === `cp:${id}:receipt`);
+    expect(mine).toHaveLength(1);
+    expect(mine[0].to.email).toBe("mel@examples.invalid");
+    expect(mine[0].text).toContain("https://village.example/crowdpool/status/tok123");
+    expect(mine[0].text).toContain("until it is shortlisted");
+    expect(mine[0].text).toContain("Co-founders only here.");
+  });
+
+  it("writes to the address the offer was made with when there is no account, and tells nobody about an act the offer has moved past", async () => {
+    const id = await insertOffer(pool, { campaignId, userId: null, emailKey: "guest@examples.invalid", body: body(null) });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'submitted' WHERE `id` = ?", [id]);
+    expect(await moveOffer(pool, id, "submitted", "waitlisted", { reason: "The places are full.", waitlistPosition: 2 })).toBe(true);
+    await listen({ kind: "offer-moved", campaignId, offerId: id, from: "submitted", to: "waitlisted" });
+    const w = po.sent.find((e) => e.idempotencyKey === `cp:${id}:waitlisted`);
+    expect(w?.to.email).toBe("guest@examples.invalid");
+    expect(w?.text).toContain("number 2 in line");
+    expect(w?.text).toContain("The places are full.");
+    // The steward moved it on before the listener ran: no shortlist letter for a state it is no longer in.
+    await listen({ kind: "offer-moved", campaignId, offerId: id, from: "waitlisted", to: "shortlisted" });
+    expect(po.sent.some((e) => e.idempotencyKey === `cp:${id}:shortlisted`)).toBe(false);
+    // An act naming another campaign's offer sends nothing.
+    await listen({ kind: "offer-moved", campaignId: "someone-else", offerId: id, from: "submitted", to: "waitlisted" });
+    expect(po.sent.filter((e) => e.idempotencyKey === `cp:${id}:waitlisted`)).toHaveLength(1);
+  });
+
+  it("an acceptance names the confirm-by moment from the offer's own accepted time and the campaign's window", async () => {
+    const id = await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: null, body: body("ml-u") });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'shortlisted' WHERE `id` = ?", [id]);
+    expect(await moveOffer(pool, id, "shortlisted", "accepted", { acceptedAt: new Date("2027-03-01T12:00:00Z") })).toBe(true);
+    await listen({ kind: "offers-accepted", campaignId, offerIds: [id] });
+    const a = po.sent.find((e) => e.idempotencyKey === `cp:${id}:accepted`);
+    // The joiner between day and time differs across ICU versions ("," or "at"), so the parts are checked apart.
+    expect(a?.text).toContain("Please confirm by 15 March 2027");
+    expect(a?.text).toContain("12:00 (UTC).");
+  });
+
+  it("K16: asks a named holder to confirm by their own link, once per token, and a new token is a new letter", async () => {
+    const id = await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: null, body: body("ml-u") });
+    const ask = { kind: "holder-confirm-requested", campaignId, offerId: id, holderRef: "partner", email: "partner@examples.invalid", name: "Pat Partner", token: "tok-AAA" } as const;
+    await listen(ask);
+    await listen(ask);
+    let mine = po.sent.filter((e) => e.origin === "crowdpool.holder-confirm" && e.to.email === "partner@examples.invalid");
+    expect(mine).toHaveLength(1);
+    expect(mine[0].kind).toBe("essential");
+    expect(mine[0].text).toContain("https://village.example/crowdpool/holders/confirm?token=tok-AAA");
+    expect(mine[0].text.startsWith("Hello Pat,")).toBe(true);
+    expect(mine[0].text).toContain("Co-founders only here.");
+    await listen({ ...ask, token: "tok-BBB" });
+    mine = po.sent.filter((e) => e.origin === "crowdpool.holder-confirm" && e.to.email === "partner@examples.invalid");
+    expect(mine).toHaveLength(2);
+  });
+
+  it("tells the interest list once offers open, and marks each address told", async () => {
+    await addInterest(pool, { campaignId, emailKey: "early@examples.invalid", userId: null, categoryId: null });
+    await listen({ kind: "campaign-opened", campaignId });
+    await listen({ kind: "campaign-opened", campaignId });
+    const opened = po.sent.filter((e) => e.origin === "crowdpool.offers-open");
+    expect(opened).toHaveLength(1);
+    expect(opened[0].to.email).toBe("early@examples.invalid");
+    expect(opened[0].text).toContain("https://village.example/crowdpool/letters");
+    const [[r]] = (await q("SELECT `notified_at` FROM `crowdpool_interest` WHERE `email_key` = 'early@examples.invalid'")) as any;
+    expect(r.notified_at).not.toBeNull();
+  });
+});

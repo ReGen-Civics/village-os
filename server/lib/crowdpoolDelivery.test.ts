@@ -1,0 +1,641 @@
+/**
+ * Deliveries and tokens (tasks.md ENGINE-10). Each law in crowdpoolDelivery.ts's header has a case here, named by
+ * its number, and every database assertion reads the LEDGER itself (`token_ledger`), never only a return value.
+ *
+ * The delivery store is an in-memory stand-in for ENGINE's repo, and `money_in` a stand-in for the economics lane's
+ * seam that keeps its two load-bearing rules (one record per receipt; the sign-off is never the person and not the
+ * recorder). The ledger, the token registry, the launch gate and `postOwedOn` are the real ones on a scratch schema.
+ * Exactly-once does not lean on the store: it is the ledger's unique key under `deliveryKey`, which is why L1's case
+ * presses the same delivery three ways.
+ */
+import mysql from "mysql2/promise";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { asIfBeforeLaunch, provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
+import { balanceOf, loadTokenRegistry, memberAccount, tokenDef } from "./ledger";
+import { EARNED_EQUITY, faucetFor, villageId } from "./economy";
+import { seedEconomy } from "./economySeed";
+import {
+  MONEY_IN_KINDS,
+  ROLE_PERIOD_SOURCE,
+  assertPostable,
+  confirmStep,
+  issueConfirmedDelivery,
+  issuePlan,
+  moneyInSeamFrom,
+  personSaysYes,
+  pressDeliveryKey,
+  saySaidDelivered,
+  setDeliveryPaused,
+  signOffDelivery,
+  throughMoneyIn,
+  type DeliveryDeps,
+  type DeliveryFacts,
+  type DeliveryOutcome,
+  type DeliveryStore,
+  type IssueContext,
+  type MoneyInRecordInput,
+  type MoneyInSeam,
+} from "./crowdpoolDelivery";
+import { DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, carryRateKey, deliveryKey, deliveryState, type CarryState, type PartKind } from "../../shared/crowdpool";
+
+const facts = (over: Partial<DeliveryFacts> = {}): DeliveryFacts => ({
+  id: "dl-1",
+  partId: "pt-1",
+  offerId: "of-1",
+  campaignId: "camp-1",
+  kind: "role",
+  dueOn: "2027-01-31",
+  valueMinor: 150_000,
+  recipientUserId: "u-maker",
+  offerPeople: ["u-maker"],
+  offerEmailKeys: ["maker@examples.invalid"],
+  offerConfirmed: true,
+  offerHasRole: true,
+  confirmedBy: null,
+  confirmedAt: null,
+  secondKeyBy: null,
+  receivedOn: null,
+  saidAt: null,
+  pausedAt: null,
+  issuedAt: null,
+  moneyInId: null,
+  ...over,
+});
+
+const CTX: IssueContext = { campaignId: "camp-1", currency: "USD", tokensPerUnit: 1, moneyInBuilt: false };
+const TODAY = "2027-02-10";
+const WORK: PartKind[] = ["role", "knowledge", "connections", "other"];
+
+describe("the first key (L5, L7, L11)", () => {
+  it("one key settles every kind; cash and goods are the ones that go through money_in", () => {
+    expect([...MONEY_IN_KINDS].sort()).toEqual(["cash", "equipment", "land", "materials"]);
+    for (const kind of WORK) expect(throughMoneyIn(kind), kind).toBe(false);
+    for (const kind of [...WORK, ...MONEY_IN_KINDS]) {
+      expect(confirmStep(facts({ kind }), "u-steward", { today: TODAY, receivedOn: "2027-02-01" }), kind).toEqual({ ok: true });
+    }
+  });
+
+  it("L7: nobody gives a key on their own offer, holder, maker or anybody it names, and a press names who pressed", () => {
+    expect(confirmStep(facts(), "u-maker", { today: TODAY })).toEqual({ ok: false, code: "OWN_DELIVERY" });
+    // A household: the part is held by one member; the maker and the other member are refused too (K6).
+    const household = facts({ recipientUserId: "u-holder", offerPeople: ["u-maker", "u-holder", "u-partner"] });
+    for (const who of ["u-holder", "u-maker", "u-partner"]) expect(confirmStep(household, who, { today: TODAY }), who).toEqual({ ok: false, code: "OWN_DELIVERY" });
+    expect(confirmStep(household, "u-steward", { today: TODAY })).toEqual({ ok: true });
+    expect(confirmStep(facts(), "", { today: TODAY })).toEqual({ ok: false, code: "NO_ACTOR" });
+  });
+
+  it("L5: cash is confirmed only with the day it arrived, a real day, never after the village's today", () => {
+    const cash = facts({ kind: "cash" });
+    expect(confirmStep(cash, "u-a", { today: TODAY })).toEqual({ ok: false, code: "RECEIVED_ON_REQUIRED" });
+    expect(confirmStep(cash, "u-a", { today: TODAY, receivedOn: "2027-02-11" })).toEqual({ ok: false, code: "RECEIVED_ON_INVALID" });
+    expect(confirmStep(cash, "u-a", { today: TODAY, receivedOn: "2027-02-30" })).toEqual({ ok: false, code: "RECEIVED_ON_INVALID" });
+    expect(confirmStep(cash, "u-a", { today: TODAY, receivedOn: TODAY })).toEqual({ ok: true });
+  });
+
+  it("K6's fallback: with no other holder off the offer, the act takes the member notice, never a refusal for ever", () => {
+    const household = facts({ recipientUserId: "u-holder", offerPeople: ["u-maker", "u-holder"] });
+    // The village's only steward is the maker: the notice.
+    expect(confirmStep(household, "u-maker", { today: TODAY, holders: ["u-maker"] })).toEqual({ ok: false, code: "NOTICE_REQUIRED" });
+    // Every holder is on the offer: still the notice.
+    expect(confirmStep(household, "u-maker", { today: TODAY, holders: ["u-maker", "u-holder"] })).toEqual({ ok: false, code: "NOTICE_REQUIRED" });
+    // Another holder exists off the offer: they act, so this press is refused.
+    expect(confirmStep(household, "u-maker", { today: TODAY, holders: ["u-maker", "u-steward"] })).toEqual({ ok: false, code: "OWN_DELIVERY" });
+    // Nobody said who else could act: refused, the safe answer.
+    expect(confirmStep(household, "u-maker", { today: TODAY })).toEqual({ ok: false, code: "OWN_DELIVERY" });
+  });
+
+  it("K6, K10: a steward whose verified address is the offer's own is refused, whatever the case, with or without an account link", () => {
+    const f = facts({ recipientUserId: null, offerPeople: [] });
+    expect(confirmStep(f, "u-steward", { today: TODAY, byEmailKeys: [" Maker@Examples.Invalid "] })).toEqual({ ok: false, code: "OWN_DELIVERY" });
+    expect(confirmStep(f, "u-steward", { today: TODAY, byEmailKeys: ["other@examples.invalid"] })).toEqual({ ok: true });
+    // ADV at 13c27d1b: EVERY address the presser holds counts, a second proved address never hides the account's own.
+    expect(confirmStep(f, "u-steward", { today: TODAY, byEmailKeys: ["second@examples.invalid", "maker@examples.invalid"] })).toEqual({ ok: false, code: "OWN_DELIVERY" });
+    expect(confirmStep(f, "u-steward", { today: TODAY, byEmailKeys: [null, ""] })).toEqual({ ok: true });
+    expect(confirmStep(f, "u-steward", { today: TODAY })).toEqual({ ok: true });
+  });
+
+  it("K26: an address names its person, so no covered spelling of the steward's own address lets them press their own offer (ADV 908e04f)", () => {
+    const own = (offerAddress: string, presserAddress: string) =>
+      confirmStep(facts({ recipientUserId: null, offerPeople: [], offerEmailKeys: [offerAddress] }), "u-steward", { today: TODAY, byEmailKeys: [presserAddress] });
+    const refused = { ok: false, code: "OWN_DELIVERY" };
+    // The offer made from a form of the steward's address, the steward pressing with their own.
+    expect(own("sam+cp@examples.invalid", "sam@examples.invalid")).toEqual(refused);
+    expect(own("sam+a+b@examples.invalid", "sam@examples.invalid")).toEqual(refused);
+    expect(own("sam\uFF0Bcp\uFF20examples.invalid", "sam@examples.invalid")).toEqual(refused);
+    expect(own("sam@examples.invalid.", "sam@examples.invalid")).toEqual(refused);
+    expect(own("sam@b\u00fccher.example", "sam@xn--bcher-kva.example")).toEqual(refused);
+    // The steward's own address carrying the +tag.
+    expect(own("sam@examples.invalid", "sam+cp@examples.invalid")).toEqual(refused);
+    // Somebody else is still somebody else.
+    expect(own("sam+cp@examples.invalid", "samuel@examples.invalid")).toEqual({ ok: true });
+    expect(own("sam@examples.invalid", "sam@other.invalid")).toEqual({ ok: true });
+  });
+
+  it("L13: tokens only for an offer its person confirmed", () => {
+    expect(confirmStep(facts({ offerConfirmed: false }), "u-steward", { today: TODAY })).toEqual({ ok: false, code: "OFFER_NOT_CONFIRMED" });
+  });
+
+  it("L11: a confirmed delivery cannot be confirmed again, and a paused one waits until it is resumed", () => {
+    expect(confirmStep(facts({ confirmedAt: new Date() }), "u-a", { today: TODAY })).toEqual({ ok: false, code: "ALREADY_CONFIRMED" });
+    expect(confirmStep(facts({ pausedAt: new Date() }), "u-a", { today: TODAY })).toEqual({ ok: false, code: "PAUSED" });
+    expect(deliveryState({ dueOn: "2026-01-01", saidDelivered: false, confirmed: false, paused: true }, TODAY, 30)).toBe("paused");
+    expect(deliveryState({ dueOn: "2026-01-01", saidDelivered: false, confirmed: false, paused: false }, TODAY, 30)).toBe("behind");
+  });
+});
+
+describe("what a confirmed delivery earns (L1 to L4, L8, L10)", () => {
+  it("L1, L2: work posts Earned Equity from its own faucet under the delivery's one key", () => {
+    for (const kind of WORK) {
+      const plan = issuePlan(facts({ kind }), CTX, 2);
+      expect(plan.kind, kind).toBe("post");
+      if (plan.kind !== "post") continue;
+      expect(plan.posting.tokenSlug).toBe(EARNED_EQUITY_TOKEN);
+      expect(plan.posting.idempotencyKey).toBe(deliveryKey("of-1", "pt-1", "dl-1"));
+      // K5: a role period is work under its own source; other help keeps the contract's delivery source.
+      expect(plan.posting.source).toBe(kind === "role" ? ROLE_PERIOD_SOURCE : DELIVERY_SOURCE);
+      // $1,500.00 at 1 token per $1, at two decimals here: 150000 minor units.
+      expect(plan.posting.units).toBe(150_000);
+      expect(() => assertPostable(plan.posting)).not.toThrow();
+    }
+    // At the registry's real scale for a fresh village (0 decimals), the same delivery is 1500 units.
+    const whole = issuePlan(facts(), CTX, 0);
+    expect(whole.kind === "post" && whole.posting.units).toBe(1500);
+  });
+
+  it("L2: refuses any posting that is not Earned Equity from its faucet, before the ledger is asked", () => {
+    const plan = issuePlan(facts(), CTX, 2);
+    if (plan.kind !== "post") throw new Error("expected a post");
+    for (const tokenSlug of ["equity", "gratitude", "village-voice", "invested-equity", "credits"]) {
+      expect(() => assertPostable({ ...plan.posting, tokenSlug }), tokenSlug).toThrow();
+    }
+    expect(() => assertPostable({ ...plan.posting, from: "sys:mint" })).toThrow();
+    expect(() => assertPostable({ ...plan.posting, source: "investment" })).toThrow();
+    expect(() => assertPostable({ ...plan.posting, units: 0 })).toThrow();
+    expect(EARNED_EQUITY).toBe(EARNED_EQUITY_TOKEN);
+  });
+
+  it("L3, L4: while money_in is not wired, cash and goods are owed under money-in-unbuilt alone, never a legal hold, and never posted", () => {
+    expect(issuePlan(facts({ kind: "cash", receivedOn: "2027-02-03" }), CTX, 2)).toEqual({ kind: "owe", units: 150_000, reasons: ["money-in-unbuilt"], countsFrom: "2027-02-03" });
+    for (const kind of ["equipment", "land", "materials"] as PartKind[]) {
+      expect(issuePlan(facts({ kind, confirmedAt: new Date("2027-02-04T10:00:00Z") }), CTX, 2), kind).toEqual({ kind: "owe", units: 150_000, reasons: ["money-in-unbuilt"], countsFrom: "2027-02-04" });
+    }
+  });
+
+  it("L3, L5: once money_in is wired, cash and goods go to it with the campaign's earmark, dated by the day they arrived", () => {
+    const wired = { ...CTX, moneyInBuilt: true };
+    expect(issuePlan(facts({ kind: "cash", receivedOn: "2027-01-20", confirmedAt: new Date("2027-02-09T15:00:00Z") }), wired, 2)).toEqual({
+      kind: "money-in", recordKind: "contribution", form: "cash", earmark: "campaign:camp-1", units: 150_000, countsFrom: "2027-01-20",
+    });
+    expect(issuePlan(facts({ kind: "land", confirmedAt: new Date("2027-02-09T15:00:00Z") }), wired, 2)).toMatchObject({ kind: "money-in", form: "goods", countsFrom: "2027-02-09" });
+    // money_in records nothing with a blank rate or for someone with no account: owed, and says which.
+    expect(issuePlan(facts({ kind: "land" }), { ...wired, tokensPerUnit: null }, 2)).toMatchObject({ kind: "owe", reasons: ["rate-unset"] });
+    expect(issuePlan(facts({ kind: "land", recipientUserId: null }), wired, 2)).toMatchObject({ kind: "owe", reasons: ["no-account"] });
+  });
+
+  it("L8, L10: a blank rate and a person with no account leave work owed, and say which", () => {
+    expect(issuePlan(facts(), { ...CTX, tokensPerUnit: null }, 2)).toMatchObject({ kind: "owe", units: null, reasons: ["rate-unset"] });
+    expect(issuePlan(facts({ recipientUserId: null }), CTX, 2)).toMatchObject({ kind: "owe", units: 150_000, reasons: ["no-account"] });
+  });
+
+  it("a value the floor takes to nothing issues nothing now, and carries all of it", () => {
+    expect(issuePlan(facts({ valueMinor: 0 }), CTX, 2)).toEqual({ kind: "nothing", carryOut: { paidMinor: 0, issuedUnits: 0 } });
+    // $0.50 at 1 token per $1, whole units: nothing now, the 50 cents counted as paid for the next posting.
+    expect(issuePlan(facts({ valueMinor: 50 }), CTX, 0)).toEqual({ kind: "nothing", carryOut: { paidMinor: 50, issuedUnits: 0 } });
+  });
+
+  it("the carry: two running totals, so each posting issues what the whole is worth less what was issued, and none is ever lost", () => {
+    const first = issuePlan(facts({ valueMinor: 1550 }), CTX, 0);
+    expect(first.kind === "post" && [first.posting.units, first.carryOut]).toEqual([15, { paidMinor: 1550, issuedUnits: 15 }]);
+    const second = issuePlan(facts({ valueMinor: 1550 }), CTX, 0, first.kind === "post" ? first.carryOut : undefined);
+    expect(second.kind === "post" && [second.posting.units, second.carryOut]).toEqual([16, { paidMinor: 3100, issuedUnits: 31 }]);
+  });
+
+  it("the carry is exact at any rate (ADV's contract report 1): 100 periods of $0.34 at 3 per $1 issue 102 units, not 100", () => {
+    let carry = { paidMinor: 0, issuedUnits: 0 };
+    let issued = 0;
+    for (let i = 0; i < 100; i += 1) {
+      const p = issuePlan(facts({ valueMinor: 34 }), { ...CTX, tokensPerUnit: 3 }, 0, carry);
+      if (p.kind === "post") issued += p.posting.units;
+      if (p.kind !== "post" && p.kind !== "nothing") throw new Error(`unexpected ${p.kind}`);
+      carry = p.carryOut;
+    }
+    expect(issued).toBe(102);
+    expect(carry).toEqual({ paidMinor: 3400, issuedUnits: 102 });
+  });
+
+  it("the carry is exact at a rate only a fraction holds (v1.2.4): seven periods of $1.00 at 5 tokens per 7 units issue 5, never 4 or 6", () => {
+    let carry = { paidMinor: 0, issuedUnits: 0 };
+    let issued = 0;
+    for (let i = 0; i < 7; i += 1) {
+      const p = issuePlan(facts({ valueMinor: 100 }), { ...CTX, tokensPerUnit: { numerator: 5, denominator: 7 } }, 0, carry);
+      if (p.kind !== "post" && p.kind !== "nothing") throw new Error(`unexpected ${p.kind}`);
+      if (p.kind === "post") issued += p.posting.units;
+      carry = p.carryOut;
+    }
+    expect(issued).toBe(5);
+    expect(carry).toEqual({ paidMinor: 700, issuedUnits: 5 });
+    expect(carryRateKey({ numerator: 10, denominator: 14 })).toBe("5/7");
+  });
+
+  it("$100.00 at 16.06 per $1 issues 1,606, never 1,605 (ADV at cc962a62, closed by the exact rate of v1.2.4)", () => {
+    // A role period: Earned Equity posted by FLOW, through its carry, keyed by the exact rate 803/50.
+    const role = issuePlan(facts({ valueMinor: 10_000 }), { ...CTX, tokensPerUnit: 16.06 }, 0);
+    expect(role.kind === "post" && [role.posting.units, role.carryOut]).toEqual([1606, { paidMinor: 10_000, issuedUnits: 1606 }]);
+    expect(carryRateKey(16.06)).toBe("803/50");
+    // Cash: what FLOW hands money_in for the same $100.00 at the same rate.
+    const cash = issuePlan({ ...facts({ valueMinor: 10_000 }), kind: "cash", receivedOn: "2027-02-01" }, { ...CTX, moneyInBuilt: true, tokensPerUnit: 16.06 }, 0);
+    expect(cash).toMatchObject({ kind: "money-in", units: 1606 });
+  });
+
+  it("work past a safe integer (v1.2.5): the refusal is read first, the value stays owed with its reason, never planned as 'nothing'", () => {
+    // A carry so large the next total would pass 2^53: the contract refuses, and the plan never reads its 0 units as done.
+    const huge = { paidMinor: Number.MAX_SAFE_INTEGER, issuedUnits: 0 };
+    const plan = issuePlan(facts({ valueMinor: 100 }), CTX, 0, huge);
+    expect(plan).toEqual({ kind: "owe", units: null, reasons: ["past-safe-integer"], countsFrom: null });
+    expect(plan.kind).not.toBe("nothing");
+  });
+
+  it("cash past a safe integer (v1.2.5): owed with its reason, units null, never the contract's string in a units field", () => {
+    // A value whose units at six token decimals pass 2^53. Never confused with a blank rate.
+    const cash = { ...facts(), kind: "cash" as const, receivedOn: "2027-02-01", valueMinor: 9_000_000_000_000_000 };
+    const plan = issuePlan(cash, { ...CTX, moneyInBuilt: true }, 6);
+    expect(plan).toMatchObject({ kind: "owe", units: null, reasons: ["past-safe-integer"] });
+    expect(plan.kind === "owe" && typeof plan.units).not.toBe("string");
+    expect(issuePlan(cash, { ...CTX, moneyInBuilt: true, tokensPerUnit: null }, 6)).toMatchObject({ kind: "owe", reasons: ["rate-unset"] });
+  });
+
+  it("K7: cash on an offer with no role earns nothing here and says why; goods from one go to money_in as an investment", () => {
+    const noRole = facts({ offerHasRole: false });
+    expect(issuePlan({ ...noRole, kind: "cash", receivedOn: "2027-02-01" }, { ...CTX, moneyInBuilt: true }, 0)).toMatchObject({ kind: "owe", reasons: ["refused"], refusal: "CASH_NEEDS_ROLE" });
+    const day = new Date("2027-02-05T10:00:00Z");
+    expect(issuePlan({ ...noRole, kind: "land", confirmedAt: day }, { ...CTX, moneyInBuilt: true }, 0)).toMatchObject({ kind: "money-in", recordKind: "investment", form: "goods" });
+    expect(issuePlan({ ...facts(), kind: "land", confirmedAt: day }, { ...CTX, moneyInBuilt: true }, 0)).toMatchObject({ kind: "money-in", recordKind: "contribution" });
+  });
+
+  it("L3, R31: the adapter tells money_in a co-founder's money is a contribution, its receipt the delivery itself", async () => {
+    const seen: any[] = [];
+    const seam = moneyInSeamFrom({} as any, {
+      async recordMoneyIn(_p, input) { seen.push(input); return { ok: true, record: { id: "mi-1" } }; },
+      async confirmMoneyIn(_p, input) { seen.push(input); return { ok: true }; },
+      async signOffMoneyIn(_p, input) { seen.push(input); return { ok: true, issued: true }; },
+    });
+    const input: MoneyInRecordInput = { kind: "contribution", deliveryId: "dl-9", offerId: "of-9", campaignId: "camp-1", earmark: "campaign:camp-1", form: "cash", amountMinor: 500, currency: "USD", channel: "bank", receivedOn: "2027-02-01", tokensPerUnit: 1, userId: "u-1", recordedBy: "u-a" };
+    expect(await seam.record(input)).toEqual({ ok: true, moneyInId: "mi-1" });
+    expect(seen[0]).toMatchObject({ kind: "contribution", form: "cash", receiptRef: "crowdpool:delivery:dl-9", earmark: "campaign:camp-1", receivedOn: "2027-02-01", recordedBy: "u-a" });
+    expect(await seam.signOff({ moneyInId: "mi-1", signerId: "u-b", signoffHolders: ["u-a", "u-b"] })).toEqual({ ok: true, issued: true });
+    expect(seen[1]).toEqual({ id: "mi-1", signerId: "u-b", signoffHolders: ["u-a", "u-b"] });
+    // The kind is passed through, never defaulted: an investment would arrive as one, and nothing makes one up.
+    await seam.record({ ...input, kind: "investment" });
+    expect(seen[2]).toMatchObject({ kind: "investment" });
+    expect(await seam.personYes({ moneyInId: "mi-1", userId: "u-1", fingerprint: "fp" })).toEqual({ ok: true });
+    expect(seen[3]).toEqual({ id: "mi-1", userId: "u-1", fingerprint: "fp" });
+    // money_in reads a TokenRate (ECON's K22): an exact fraction reaches it as the fraction, never rounded into a decimal.
+    expect(await seam.record({ ...input, tokensPerUnit: { numerator: 5, denominator: 7 } })).toEqual({ ok: true, moneyInId: "mi-1" });
+    expect(seen[seen.length - 1]).toMatchObject({ tokensPerUnit: { numerator: 5, denominator: 7 } });
+  });
+});
+
+describe("the person's own \"I've delivered this\" (L14)", () => {
+  // The press opens a transaction and the store stands in for ENGINE's table, so a connection that does nothing is all
+  // it needs: what this proves is who may say it and what saying it changes, never the SQL.
+  const quietPool = { getConnection: async () => ({ beginTransaction: async () => {}, commit: async () => {}, rollback: async () => {}, release: () => {} }) } as unknown as mysql.Pool;
+  const at = new Date("2027-02-10T15:00:00Z");
+  const said = (store: DeliveryStore): DeliveryDeps => ({ pool: quietPool, store, context: async () => ({ currency: "USD", tokensPerUnit: 1 }), moneyIn: null, now: () => at, today: () => TODAY });
+
+  it("only the person the delivery pays says it, and anybody else meets the yes's NOT_YOURS", async () => {
+    const store = memoryStore([facts({ id: "dl-s", kind: "cash" }), facts({ id: "dl-h", recipientUserId: null })]);
+    expect(await saySaidDelivered(said(store), { deliveryId: "dl-s", userId: "u-steward" })).toEqual({ ok: false, code: "NOT_YOURS" });
+    expect(await saySaidDelivered(said(store), { deliveryId: "dl-h", userId: "u-maker" })).toEqual({ ok: false, code: "NOT_YOURS" });
+    expect(await saySaidDelivered(said(store), { deliveryId: "dl-none", userId: "u-maker" })).toEqual({ ok: false, code: "NOT_FOUND" });
+    expect(await saySaidDelivered(said(store), { deliveryId: "dl-s", userId: "" })).toEqual({ ok: false, code: "NO_ACTOR" });
+    expect(store.rows.get("dl-s")!.saidAt).toBeNull();
+    expect(await saySaidDelivered(said(store), { deliveryId: "dl-s", userId: "u-maker" })).toEqual({ ok: true, fresh: true });
+    expect(store.rows.get("dl-s")!.saidAt).toEqual(at);
+  });
+
+  it("says it once, never after a steward's key, never on an offer its person did not confirm, and moves nothing else", async () => {
+    const store = memoryStore([facts({ id: "dl-s" }), facts({ id: "dl-c", confirmedAt: at, confirmedBy: "u-steward" }), facts({ id: "dl-u", offerConfirmed: false })]);
+    expect(await saySaidDelivered(said(store), { deliveryId: "dl-s", userId: "u-maker" })).toEqual({ ok: true, fresh: true });
+    expect(await saySaidDelivered(said(store), { deliveryId: "dl-s", userId: "u-maker" })).toEqual({ ok: true, fresh: false });
+    expect(await saySaidDelivered(said(store), { deliveryId: "dl-c", userId: "u-maker" })).toEqual({ ok: true, fresh: false });
+    expect(store.rows.get("dl-c")!.saidAt).toBeNull();
+    expect(await saySaidDelivered(said(store), { deliveryId: "dl-u", userId: "u-maker" })).toEqual({ ok: false, code: "OFFER_NOT_CONFIRMED" });
+    expect(store.rows.get("dl-u")!.saidAt).toBeNull();
+    // Saying it is no key: nothing is confirmed, issued, owed or recorded in money_in.
+    const r = store.rows.get("dl-s")!;
+    expect([r.confirmedAt, r.confirmedBy, r.issuedAt, r.moneyInId]).toEqual([null, null, null, null]);
+    expect(store.outcomes.size).toBe(0);
+    expect(deliveryState({ dueOn: r.dueOn, saidDelivered: r.saidAt !== null, confirmed: r.confirmedAt !== null, paused: r.pausedAt !== null }, "2027-06-01", 30)).toBe("delivered");
+  });
+});
+
+// ── Against a real ledger ───────────────────────────────────────────────────
+
+const configured = testDbConfigured();
+let db: TestDb | undefined;
+let pool: mysql.Pool;
+/**
+ * Earned Equity's scale as the registry holds it. MEASURED, never assumed: drizzle 0266 seeds the token with the
+ * column default `decimals` 0 (its trailing 2 is `sort_order`), so $1,500 at 1 per $1 is 1500 units here. The code
+ * reads the same registry, so a village that rescales the token is still posted at its own scale.
+ */
+let units = (whole: number) => whole;
+
+/** ENGINE's repo, stood in by a map. Ignores the connection: atomicity with the ledger is not what it proves. */
+function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string, DeliveryFacts>; outcomes: Map<string, DeliveryOutcome>; carry: Map<string, CarryState> } {
+  const map = new Map(rows.map((r) => [r.id, { ...r }]));
+  const outcomes = new Map<string, DeliveryOutcome>();
+  const carry = new Map<string, CarryState>();
+  return {
+    rows: map,
+    outcomes,
+    carry,
+    async lockCarry(_c, campaignId, userId, rateKey) {
+      return carry.get(`${campaignId}|${userId}|${rateKey}`) ?? { paidMinor: 0, issuedUnits: 0 };
+    },
+    async saveCarry(_c, campaignId, userId, rateKey, state) {
+      carry.set(`${campaignId}|${userId}|${rateKey}`, { ...state });
+    },
+    async lockForUpdate(_c, id) {
+      const r = map.get(id);
+      return r ? { ...r } : null;
+    },
+    async recordConfirm(_c, id, change) {
+      Object.assign(map.get(id)!, change);
+    },
+    async recordSignOff(_c, id, change) {
+      const r = map.get(id)!;
+      r.secondKeyBy = change.secondKeyBy;
+      if (change.issuedAt) r.issuedAt = change.issuedAt;
+    },
+    async recordOutcome(_c, id, o) {
+      outcomes.set(id, o);
+      const r = map.get(id)!;
+      r.issuedAt = o.issuedAt;
+      r.moneyInId = o.moneyInId;
+    },
+    async setPaused(_c, id, at) {
+      map.get(id)!.pausedAt = at;
+    },
+    async recordSaid(_c, id, at) {
+      const r = map.get(id)!;
+      if (r.saidAt === null && r.confirmedAt === null) r.saidAt = at;
+    },
+  };
+}
+
+/** money_in as the economics lane builds it, by its two rules: one record per receipt, and who may sign off. */
+function fakeMoneyIn() {
+  const records = new Map<string, MoneyInRecordInput & { id: string }>();
+  const calls = { record: 0, signOff: 0 };
+  const seam: MoneyInSeam = {
+    async record(i) {
+      calls.record += 1;
+      const existing = Array.from(records.values()).find((r) => r.deliveryId === i.deliveryId);
+      if (existing) return { ok: true, moneyInId: existing.id };
+      const id = `mi-${records.size + 1}`;
+      records.set(id, { ...i, id });
+      return { ok: true, moneyInId: id };
+    },
+    async signOff({ moneyInId, signerId, signoffHolders }) {
+      calls.signOff += 1;
+      const r = records.get(moneyInId);
+      if (!r) return { ok: false, code: "not_found", error: "no such money-in record" };
+      if (signerId === r.userId) return { ok: false, code: "signoff_self", error: "the person a record pays never signs it off" };
+      if (signerId === r.recordedBy && signoffHolders.some((h) => h !== signerId && h !== r.userId)) return { ok: false, code: "signoff_recorder", error: "the recorder does not sign it off while another holder can" };
+      return { ok: true, issued: true };
+    },
+    async personYes({ moneyInId, userId, fingerprint }) {
+      const r = records.get(moneyInId);
+      if (!r) return { ok: false, code: "not_found", error: "no such money-in record" };
+      if (userId !== r.userId) return { ok: false, code: "not_yours", error: "only the person a record pays confirms it" };
+      return fingerprint === `fp-${moneyInId}` ? { ok: true } : { ok: false, code: "fingerprint_mismatch", error: "the record changed since it was shown" };
+    },
+  };
+  return { seam, records, calls };
+}
+
+let rate: number | null = 1;
+const deps = (store: DeliveryStore, moneyIn: MoneyInSeam | null = null): DeliveryDeps => ({
+  pool,
+  store,
+  context: async () => ({ currency: "USD", tokensPerUnit: rate }),
+  moneyIn,
+  now: () => new Date("2027-02-10T15:00:00Z"),
+  today: () => TODAY,
+});
+
+async function member(id: string): Promise<string> {
+  await pool.query( // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    "INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES (?,?,?,'x') ON DUPLICATE KEY UPDATE `name` = VALUES(`name`)",
+    [id, id, `${id}@examples.invalid`],
+  );
+  return id;
+}
+
+async function rowsUnder(key: string): Promise<Array<{ amount: number; token: string; source: string }>> {
+  const [rows] = await pool.query<any[]>( // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    "SELECT `amount`, `token_type`, `source` FROM `token_ledger` WHERE `idempotency_key` = ?",
+    [key],
+  );
+  return rows.map((r) => ({ amount: Number(r.amount), token: String(r.token_type), source: String(r.source) }));
+}
+
+async function rowsOf(token: string): Promise<number> {
+  const [[r]] = await pool.query<any[]>("SELECT COUNT(*) AS n FROM `token_ledger` WHERE `token_type` = ?", [token]); // module-review-ok: fixture SQL against the S5 scratch schema
+  return Number(r?.n ?? 0);
+}
+
+async function crowdpoolRows(): Promise<number> {
+  const [[r]] = await pool.query<any[]>("SELECT COUNT(*) AS n FROM `token_ledger` WHERE `source` IN (?, ?)", [DELIVERY_SOURCE, ROLE_PERIOD_SOURCE]); // module-review-ok: fixture SQL against the S5 scratch schema
+  return Number(r?.n ?? 0);
+}
+
+describe.skipIf(!configured)("a delivery against a real ledger", () => {
+  beforeAll(async () => {
+    db = await provisionTestDb();
+    pool = testPool(db, { connectionLimit: 10 }); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+    await loadTokenRegistry(pool);
+    await seedEconomy(pool, villageId());
+    await loadTokenRegistry(pool);
+    const dec = tokenDef(EARNED_EQUITY_TOKEN)?.decimals;
+    expect(dec, "Earned Equity is registered").toBeTypeOf("number");
+    units = (whole: number) => whole * 10 ** (dec as number);
+  });
+
+  afterAll(async () => {
+    await pool?.end();
+    await db?.drop();
+  });
+
+  it("L1: a confirmed role delivery posts Earned Equity once, and a double press, a retry and an issue press add nothing", async () => {
+    rate = 1;
+    const u = await member("cp-role-holder");
+    const store = memoryStore([facts({ id: "dl-role", partId: "pt-role", offerId: "of-role", recipientUserId: u })]);
+    const r = await pressDeliveryKey(deps(store), { deliveryId: "dl-role", by: "u-steward" });
+    expect(r).toMatchObject({ ok: true, outcome: { tokenUnits: units(1500), holds: [] } });
+    const key = deliveryKey("of-role", "pt-role", "dl-role");
+    expect(await rowsUnder(key)).toEqual([{ amount: units(1500), token: EARNED_EQUITY_TOKEN, source: ROLE_PERIOD_SOURCE }]);
+    expect(await balanceOf(pool, memberAccount(u), EARNED_EQUITY_TOKEN)).toBe(units(1500));
+
+    // The same press again is refused, the issue press finds it issued, and a stale copy of the facts posting
+    // again meets the ledger's own key: one row, one balance.
+    expect(await pressDeliveryKey(deps(store), { deliveryId: "dl-role", by: "u-steward" })).toEqual({ ok: false, code: "ALREADY_CONFIRMED" });
+    expect(await issueConfirmedDelivery(deps(store), "dl-role")).toEqual({ ok: true, outcome: null });
+    const stale = memoryStore([facts({ id: "dl-role", partId: "pt-role", offerId: "of-role", recipientUserId: u })]);
+    const again = await pressDeliveryKey(deps(stale), { deliveryId: "dl-role", by: "u-other" });
+    expect(again).toMatchObject({ ok: true, outcome: { postingKey: key } });
+    expect(await rowsUnder(key)).toHaveLength(1);
+    expect(await balanceOf(pool, memberAccount(u), EARNED_EQUITY_TOKEN)).toBe(units(1500));
+  });
+
+  it("L3, L4, L6: with money_in unwired, cash is owed under money-in-unbuilt alone, cannot be signed off yet, and reaches no ledger", async () => {
+    const u = await member("cp-cash-giver");
+    const before = await crowdpoolRows();
+    const store = memoryStore([facts({ id: "dl-cash", partId: "pt-cash", offerId: "of-cash", kind: "cash", recipientUserId: u })]);
+    const r = await pressDeliveryKey(deps(store), { deliveryId: "dl-cash", by: "u-a", receivedOn: "2027-02-02" });
+    expect(r).toMatchObject({ ok: true, outcome: { tokenSlug: EARNED_EQUITY_TOKEN, tokenUnits: units(1500), holds: ["money-in-unbuilt"], issuedAt: null, countsFrom: "2027-02-02" } });
+    expect(await signOffDelivery(deps(store), { deliveryId: "dl-cash", by: "u-b", signoffHolders: ["u-b"] })).toEqual({ ok: false, code: "NOT_RECORDED_IN_MONEY_IN" });
+    expect(await crowdpoolRows()).toBe(before);
+    expect(await rowsOf("invested-equity")).toBe(0);
+  });
+
+  it("L3, L6: once wired, the first key records once into money_in, the sign-off is money_in's own, and this file posts nothing", async () => {
+    const u = await member("cp-money-in");
+    const before = await crowdpoolRows();
+    const mi = fakeMoneyIn();
+    const store = memoryStore([
+      facts({ id: "dl-mi-cash", partId: "p1", offerId: "of-mi", kind: "cash", recipientUserId: u }),
+      facts({ id: "dl-mi-tool", partId: "p2", offerId: "of-mi", kind: "equipment", recipientUserId: u }),
+      facts({ id: "dl-mi-role", partId: "p3", offerId: "of-mi", kind: "role", recipientUserId: u }),
+    ]);
+    const d = deps(store, mi.seam);
+    expect(await pressDeliveryKey(d, { deliveryId: "dl-mi-cash", by: "u-a", receivedOn: "2027-02-05", channel: "bank" })).toMatchObject({ ok: true, outcome: { moneyInId: "mi-1", holds: ["awaiting-money-in"], issuedAt: null } });
+    expect(await pressDeliveryKey(d, { deliveryId: "dl-mi-tool", by: "u-a" })).toMatchObject({ ok: true, outcome: { moneyInId: "mi-2" } });
+    // Pressed again, nothing is recorded twice.
+    expect(await issueConfirmedDelivery(d, "dl-mi-cash")).toEqual({ ok: true, outcome: null });
+    expect(mi.calls.record).toBe(2);
+    expect(mi.records.get("mi-1")).toMatchObject({ kind: "contribution", form: "cash", channel: "bank", receivedOn: "2027-02-05", earmark: "campaign:camp-1", recordedBy: "u-a", userId: u, amountMinor: 150_000 });
+    // E1: the person's own yes, by the fingerprint they were shown; nobody else's.
+    expect(await personSaysYes(d, { deliveryId: "dl-mi-cash", userId: "u-a", fingerprint: "fp-mi-1" })).toEqual({ ok: false, code: "NOT_YOURS" });
+    expect(await personSaysYes(d, { deliveryId: "dl-mi-cash", userId: u, fingerprint: "stale" })).toMatchObject({ ok: false, code: "MONEY_IN_REFUSED", moneyInCode: "fingerprint_mismatch" });
+    expect(await personSaysYes(d, { deliveryId: "dl-mi-cash", userId: u, fingerprint: "fp-mi-1" })).toEqual({ ok: true });
+    expect(await personSaysYes(d, { deliveryId: "dl-mi-role", userId: u, fingerprint: "x" })).toEqual({ ok: false, code: "NOT_RECORDED_IN_MONEY_IN" });
+    expect(mi.records.get("mi-2")).toMatchObject({ form: "goods", channel: "other" });
+
+    // The sign-off: the person never; the recorder not while another holder exists; then once.
+    expect(await signOffDelivery(d, { deliveryId: "dl-mi-cash", by: u, signoffHolders: ["u-a", "u-b"] })).toEqual({ ok: false, code: "OWN_DELIVERY" });
+    // The offer's maker, when another member holds the part, may not sign it off either (K6).
+    store.rows.get("dl-mi-cash")!.offerPeople = [u, "u-maker-of-it"];
+    expect(await signOffDelivery(d, { deliveryId: "dl-mi-cash", by: "u-maker-of-it", signoffHolders: ["u-a", "u-b", "u-maker-of-it"] })).toEqual({ ok: false, code: "OWN_DELIVERY" });
+    expect(await signOffDelivery(d, { deliveryId: "dl-mi-cash", by: "u-a", signoffHolders: ["u-a", "u-b"] })).toMatchObject({ ok: false, code: "MONEY_IN_REFUSED", moneyInCode: "signoff_recorder" });
+    expect(store.rows.get("dl-mi-cash")?.secondKeyBy).toBeNull();
+    expect(await signOffDelivery(d, { deliveryId: "dl-mi-cash", by: "u-b", signoffHolders: ["u-a", "u-b"] })).toEqual({ ok: true, issued: true });
+    expect(store.rows.get("dl-mi-cash")?.secondKeyBy).toBe("u-b");
+    expect(await signOffDelivery(d, { deliveryId: "dl-mi-cash", by: "u-c", signoffHolders: ["u-a", "u-b", "u-c"] })).toEqual({ ok: false, code: "ALREADY_SIGNED_OFF" });
+    // Work has no second key.
+    expect(await signOffDelivery(d, { deliveryId: "dl-mi-role", by: "u-b", signoffHolders: ["u-b"] })).toEqual({ ok: false, code: "NOT_THROUGH_MONEY_IN" });
+    expect(await crowdpoolRows()).toBe(before);
+  });
+
+  it("L3: a delivery owed while money_in was unwired is recorded into it by the issue press once it is wired", async () => {
+    const u = await member("cp-later-money-in");
+    const store = memoryStore([facts({ id: "dl-later", partId: "pl", offerId: "of-later", kind: "materials", recipientUserId: u })]);
+    await pressDeliveryKey(deps(store), { deliveryId: "dl-later", by: "u-a" });
+    expect(store.outcomes.get("dl-later")?.holds).toEqual(["money-in-unbuilt"]);
+    const mi = fakeMoneyIn();
+    expect(await issueConfirmedDelivery(deps(store, mi.seam), "dl-later")).toMatchObject({ ok: true, outcome: { moneyInId: "mi-1" } });
+    expect(await issueConfirmedDelivery(deps(store, mi.seam), "dl-later")).toEqual({ ok: true, outcome: null });
+    expect(mi.calls.record).toBe(1);
+  });
+
+  it("L5: a later press on cash whose arrival day the store lost must be given it, and money_in is dated by it", async () => {
+    const u = await member("cp-cash-later");
+    const store = memoryStore([facts({ id: "dl-cash-later", partId: "pc", offerId: "of-cash-later", kind: "cash", recipientUserId: u, confirmedBy: "u-a", confirmedAt: new Date("2027-02-09T10:00:00Z"), receivedOn: null })]);
+    const mi = fakeMoneyIn();
+    expect(await issueConfirmedDelivery(deps(store, mi.seam), "dl-cash-later")).toEqual({ ok: false, code: "RECEIVED_ON_REQUIRED" });
+    expect(await issueConfirmedDelivery(deps(store, mi.seam), "dl-cash-later", { receivedOn: "2027-03-01" })).toEqual({ ok: false, code: "RECEIVED_ON_INVALID" });
+    expect(mi.calls.record).toBe(0);
+    expect(await issueConfirmedDelivery(deps(store, mi.seam), "dl-cash-later", { receivedOn: "2027-01-28", channel: "bank" })).toMatchObject({ ok: true, outcome: { moneyInId: "mi-1", countsFrom: "2027-01-28" } });
+    expect(mi.records.get("mi-1")).toMatchObject({ receivedOn: "2027-01-28", channel: "bank" });
+  });
+
+  it("the carry against the ledger: two role periods of $15.50 post 15 then 16 units, and nothing is lost", async () => {
+    const u = await member("cp-carry");
+    const store = memoryStore([
+      facts({ id: "dl-c1", partId: "pc", offerId: "of-carry", valueMinor: 1550, recipientUserId: u }),
+      facts({ id: "dl-c2", partId: "pc", offerId: "of-carry", valueMinor: 1550, recipientUserId: u }),
+    ]);
+    const dec = tokenDef(EARNED_EQUITY_TOKEN)?.decimals as number;
+    await pressDeliveryKey(deps(store), { deliveryId: "dl-c1", by: "u-a" });
+    expect(await rowsUnder(deliveryKey("of-carry", "pc", "dl-c1"))).toEqual([{ amount: 15 * 10 ** dec + (dec > 0 ? 50 * 10 ** (dec - 2) : 0), token: EARNED_EQUITY_TOKEN, source: ROLE_PERIOD_SOURCE }]);
+    if (dec === 0) {
+      // The carry is kept under the rate it was earned at: a new rate is a new carry (contract v1.2.2).
+      const key = `camp-1|${u}|${carryRateKey(1)}`;
+      expect(store.carry.get(key)).toEqual({ paidMinor: 1550, issuedUnits: 15 });
+      await pressDeliveryKey(deps(store), { deliveryId: "dl-c2", by: "u-a" });
+      expect(await rowsUnder(deliveryKey("of-carry", "pc", "dl-c2"))).toEqual([{ amount: 16, token: EARNED_EQUITY_TOKEN, source: ROLE_PERIOD_SOURCE }]);
+      expect(store.carry.get(key)).toEqual({ paidMinor: 3100, issuedUnits: 31 });
+      // Every cent of $31.00 is in the ledger: 31 whole units at 1 per $1, nothing carried, nothing lost.
+      expect(await balanceOf(pool, memberAccount(u), EARNED_EQUITY_TOKEN)).toBe(31);
+    }
+  });
+
+  it("L8: a blank rate leaves a confirmed delivery owed, and the issue press posts it once the village writes the rate", async () => {
+    const u = await member("cp-rate-later");
+    const store = memoryStore([facts({ id: "dl-rate", partId: "pt-rate", offerId: "of-rate", kind: "knowledge", recipientUserId: u })]);
+    rate = null;
+    const r = await pressDeliveryKey(deps(store), { deliveryId: "dl-rate", by: "u-a" });
+    expect(r).toMatchObject({ ok: true, outcome: { tokenUnits: null, holds: ["rate-unset"], issuedAt: null } });
+    const key = deliveryKey("of-rate", "pt-rate", "dl-rate");
+    expect(await rowsUnder(key)).toHaveLength(0);
+    rate = 2;
+    expect(await issueConfirmedDelivery(deps(store), "dl-rate")).toMatchObject({ ok: true, outcome: { tokenUnits: units(3000), postingKey: key } });
+    expect(await issueConfirmedDelivery(deps(store), "dl-rate")).toEqual({ ok: true, outcome: null });
+    expect(await rowsUnder(key)).toEqual([{ amount: units(3000), token: EARNED_EQUITY_TOKEN, source: DELIVERY_SOURCE }]);
+    rate = 1;
+  });
+
+  it("L9: before launch the confirmation is kept and the value waits as owed; after launch it posts once", async () => {
+    const u = await member("cp-prelaunch");
+    const store = memoryStore([facts({ id: "dl-pre", partId: "pt-pre", offerId: "of-pre", recipientUserId: u })]);
+    const key = deliveryKey("of-pre", "pt-pre", "dl-pre");
+    const r = await asIfBeforeLaunch(pool, () => pressDeliveryKey(deps(store), { deliveryId: "dl-pre", by: "u-a" }));
+    expect(r).toMatchObject({ ok: true, outcome: { holds: ["not-launched"], issuedAt: null } });
+    expect(store.rows.get("dl-pre")?.confirmedBy).toBe("u-a");
+    expect(await rowsUnder(key)).toHaveLength(0);
+    expect(await issueConfirmedDelivery(deps(store), "dl-pre")).toMatchObject({ ok: true, outcome: { postingKey: key } });
+    expect(await rowsUnder(key)).toHaveLength(1);
+  });
+
+  it("L10: someone with no account yet is owed, and nothing posts", async () => {
+    const store = memoryStore([facts({ id: "dl-noacct", partId: "pt-na", offerId: "of-na", recipientUserId: null })]);
+    const r = await pressDeliveryKey(deps(store), { deliveryId: "dl-noacct", by: "u-a" });
+    expect(r).toMatchObject({ ok: true, outcome: { holds: ["no-account"], issuedAt: null } });
+    expect(await rowsUnder(deliveryKey("of-na", "pt-na", "dl-noacct"))).toHaveLength(0);
+    expect(await issueConfirmedDelivery(deps(store), "missing")).toEqual({ ok: false, code: "NOT_FOUND" });
+  });
+
+  it("L11: a confirmed delivery cannot be paused; a pause changes nothing in the ledger", async () => {
+    const u = await member("cp-pause");
+    const store = memoryStore([facts({ id: "dl-pause", partId: "pt-pause", offerId: "of-pause", recipientUserId: u })]);
+    const before = await crowdpoolRows();
+    expect(await setDeliveryPaused(deps(store), { deliveryId: "dl-pause", paused: true })).toEqual({ ok: true });
+    expect(store.rows.get("dl-pause")?.pausedAt).not.toBeNull();
+    expect(await pressDeliveryKey(deps(store), { deliveryId: "dl-pause", by: "u-a" })).toEqual({ ok: false, code: "PAUSED" });
+    expect(await crowdpoolRows()).toBe(before);
+    await setDeliveryPaused(deps(store), { deliveryId: "dl-pause", paused: false });
+    await pressDeliveryKey(deps(store), { deliveryId: "dl-pause", by: "u-a" });
+    expect(await setDeliveryPaused(deps(store), { deliveryId: "dl-pause", paused: true })).toEqual({ ok: false, code: "ALREADY_CONFIRMED" });
+  });
+
+  it("L2: after every case above, the equity mirror holds no ledger row and every crowdpool row is Earned Equity from its faucet", async () => {
+    expect(await rowsOf("equity")).toBe(0);
+    const [rows] = await pool.query<any[]>("SELECT DISTINCT `token_type`, `from_account` FROM `token_ledger` WHERE `source` IN (?, ?)", [DELIVERY_SOURCE, ROLE_PERIOD_SOURCE]); // module-review-ok: fixture SQL against the S5 scratch schema
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) {
+      expect(String(r.token_type)).toBe(EARNED_EQUITY_TOKEN);
+      expect(String(r.from_account)).toBe(faucetFor(EARNED_EQUITY));
+    }
+  });
+});

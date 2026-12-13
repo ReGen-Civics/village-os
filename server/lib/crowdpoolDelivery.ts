@@ -1,0 +1,636 @@
+/**
+ * DELIVERIES AND THE TOKENS THEY EARN (tasks.md ENGINE-10, lane FLOW; spec.md section 9; rulings R18, R24, R31, R33;
+ * the coordinator's K1, K5).
+ *
+ * A co-founder's offer is delivered over years, one scheduled delivery at a time (`crowdpool_deliveries`, ENGINE's
+ * table). Tokens come ON DELIVERY, NEVER ON PLEDGE (R0), and only once a steward confirms the delivery. This file is
+ * the one place a crowdpool delivery turns into tokens, and it is money code: an adversary lane attacks it before it
+ * lands, so the laws it keeps are written here, each with the test that holds it (crowdpoolDelivery.test.ts).
+ *
+ * THE LAWS.
+ *   L1  Exactly once. Work posts Earned Equity under ONE key, `deliveryKey(offer, part, delivery)` (the contract,
+ *       shared/crowdpool/tokens.ts). The ledger refuses a second row under a key it holds, so a double press, a
+ *       retried request, a crashed process and the "issue what is owed" press all land on one row. K5: each
+ *       confirmed role period posts once here, and a crowdpooling-tagged seat's End of Moon line pays nothing for
+ *       the same work (ROLES).
+ *   L2  Never the `equity` mirror. The only token this file posts is Earned Equity (`EARNED_EQUITY_TOKEN`, asserted
+ *       equal to economy.ts's `EARNED_EQUITY`), from its own faucet, and `assertPostable` refuses anything else before
+ *       the ledger is asked. Never Gratitude, never Voice.
+ *   L3  Cash and goods are `money_in`'s to issue, never this file's. Cash and goods (equipment, land, materials) are
+ *       a co-founder's contribution (R31), recorded through `money_in` (the economics lane), which issues the one
+ *       Amora token (R18: `earned-equity`, sources `crowdpool_cash` and `crowdpool_goods`). While `money_in` is not
+ *       wired here (K1) they are recorded as OWED under `money-in-unbuilt` and nothing posts to any stand-in token.
+ *       `deps.moneyIn` is the one seam; `moneyInSeamFrom` adapts the economics lane's functions to it, so switching
+ *       is the one line where the server builds the deps.
+ *   L4  This file holds nothing itself (R33, then R35): the legal switch for cash (`crowdpool.cash_tokens_on`, off by
+ *       default, on for Amora) is `money_in`'s. Cash is recorded, confirmed by the person (E1) and signed off (E2)
+ *       whatever the switch says, and `money_in` keeps its units `held` while it is off and issues them, dated to the
+ *       day the cash arrived, when it goes on. A campaign takes no offers until a steward records its approvals
+ *       (ENGINE's gate).
+ *   L5  Cash counts from the day it arrives (R24): a cash delivery cannot be confirmed without that day, never a day
+ *       after the village's today, and the day goes to `money_in` as `receivedOn`, which dates the tokens.
+ *   L6  Two keys for anything through `money_in`, and ONE sign-off, not two (the coordinator, mapping FLOW's second
+ *       key onto the economics lane's E2): the first key here records the delivery into `money_in`; the person then
+ *       confirms that record (E1, their own yes); the second key is `money_in`'s sign-off, by a holder who is never
+ *       the person and never the recorder while another holder exists. `signOffDelivery` is that press: it calls
+ *       the sign-off and mirrors who gave it. A role and other work need one key.
+ *   L7  Nobody gives a key on their own offer (the check-in rule, server/lib/economy.ts `checkIn`; the coordinator's K6):
+ *       not the part's holder, not the offer's maker, not anybody else the offer names. K6's fallback: when EVERY live
+ *       holder of the power is named on the offer (a small village whose one steward is a co-founder), the answer is
+ *       `NOTICE_REQUIRED`, never a refusal for ever: the act goes through the 7-day member notice a vote can stop.
+ *       That notice is not built on main (the investor path's R2 notice is only a state `signoffRoute` returns), so
+ *       the route says so and the act waits for it.
+ *   L13 Tokens only for an offer that was confirmed (R0, spec section 9): a delivery on an offer that never reached
+ *       confirmation (declined, lapsed, withdrawn before confirming) is refused, whatever its schedule says.
+ *   L8  A blank rate issues nothing (R13): the delivery is recorded and its value waits as owed, `rate-unset`.
+ *   L9  A village that has not launched issues nothing (VIII.13): the ledger's own refusal (`not_launched`) leaves
+ *       the delivery confirmed and owed, and the posting rolls back to a savepoint so the confirmation is kept.
+ *   L10 Someone with no account yet cannot be posted to or recorded for: owed, `no-account`, until they have one.
+ *   L11 A pause changes nothing but the chase: a paused delivery is never behind (`deliveryState`), cannot be
+ *       confirmed until resumed, and a confirmed delivery cannot be paused.
+ *   L12 A delivery's value is what the schedule says (`value_minor`), the scheduled share of the promise. This file
+ *       never reads or writes a balance of its own: what a person HOLDS lives only in the ledger.
+ *   L14 Only the person a delivery pays says they delivered it (E2E's finding at `40c11c8a`), and saying it moves
+ *       nothing: it is no key and confirms nothing, it only tells the stewards the delivery waits on them and keeps
+ *       the chase from calling it behind. Anybody else meets the same `NOT_YOURS` the yes gives.
+ *
+ * JOBS NEVER RELEASE VALUE (server/lib/scheduler.ts). Every function here that can issue runs on a steward's press,
+ * through a route; no job calls `pressDeliveryKey`, `issueConfirmedDelivery` or `signOffDelivery`.
+ *
+ * THE STORE IS INJECTED. ENGINE owns the table and its repo; this file names what it needs as `DeliveryStore`. One
+ * transaction per press: the store's writes and the Earned Equity posting share the caller's connection
+ * (`postOwedOn`), so a delivery is never marked issued without its posting, and a posting never lands for a press
+ * that rolled back. `money_in` opens its own transactions; a record it already holds under the delivery's receipt
+ * comes back as a duplicate, so a retried press never records twice.
+ */
+import type { Pool, PoolConnection } from "mysql2/promise";
+import { EARNED_EQUITY, faucetFor, postOwedOn, type OwedPosting } from "./economy";
+import { tokenDef } from "./ledger";
+import {
+  CROWDPOOL_ROLE_SOURCE,
+  DELIVERY_SOURCE,
+  EARNED_EQUITY_TOKEN,
+  EMPTY_CARRY,
+  GOODS_KINDS,
+  NEVER_POSTED,
+  PAST_SAFE_INTEGER,
+  carryRateKey,
+  deliveryKey,
+  engineMayPost,
+  personKeyOf,
+  routeFor,
+  tokenUnitsFor,
+  tokensWithCarry,
+  type CarryState,
+  type PartKind,
+  type TokenRate,
+} from "../../shared/crowdpool";
+import { minorDigits } from "../../shared/seatSettings";
+
+/**
+ * K5: a confirmed role period is WORK, posted under the contract's `CROWDPOOL_ROLE_SOURCE` (`crowdpool_role`, which
+ * the economics lane adds to `WORK_VOICE_SOURCES`). Knowledge, connections and other help keep `DELIVERY_SOURCE`,
+ * which earns no Voice until the founder names it (S3). The route names the source; this file never picks one.
+ */
+export const ROLE_PERIOD_SOURCE = CROWDPOOL_ROLE_SOURCE;
+
+/** The two sources this file ever posts under. */
+export const CROWDPOOL_POSTING_SOURCES: readonly string[] = [CROWDPOOL_ROLE_SOURCE, DELIVERY_SOURCE];
+
+// ── Which kinds go through money_in (L3, L6) ────────────────────────────────
+
+/** Cash and the goods a campaign needs: recorded through `money_in`, signed off there (L3, L6). */
+export const MONEY_IN_KINDS: readonly PartKind[] = ["cash", ...GOODS_KINDS];
+
+export function throughMoneyIn(kind: PartKind): boolean {
+  return MONEY_IN_KINDS.includes(kind);
+}
+
+/** One scheduled delivery, as the store reads it under lock. */
+export interface DeliveryFacts {
+  id: string;
+  partId: string;
+  offerId: string;
+  campaignId: string;
+  kind: PartKind;
+  /** YYYY-MM-DD in the village's zone. */
+  dueOn: string;
+  /** The scheduled share of the promise, campaign minor units (L12). */
+  valueMinor: number;
+  /** Who earns: the part's holder, or the offer's maker. Null for someone with no account yet (L10). */
+  recipientUserId: string | null;
+  /** Everyone with an account the offer names: its maker and every holder (L7, K6). */
+  offerPeople: string[];
+  /**
+   * The addresses the offer names, as email keys (K10: K6 matches by account AND by verified email): the address the
+   * offer was made with, and each household holder's address once that holder verified it (ENGINE's K16). An address
+   * a holder has not verified is nobody's yet, so it names nobody.
+   */
+  offerEmailKeys: string[];
+  /** Whether the offer was ever confirmed by its person (L13). */
+  offerConfirmed: boolean;
+  /** Whether the offer carries a counted role (R5, R31): with one, cash and goods are a co-founder's contribution. */
+  offerHasRole: boolean;
+  confirmedBy: string | null;
+  confirmedAt: Date | null;
+  /** Who gave `money_in`'s sign-off, mirrored here once it accepted (L6). */
+  secondKeyBy: string | null;
+  /** The day the money (or the thing) arrived, YYYY-MM-DD in the village's zone (L5). */
+  receivedOn: string | null;
+  /** When the person said they delivered it (L14); null while they have not. */
+  saidAt: Date | null;
+  pausedAt: Date | null;
+  /** When it issued; null while anything is owed or `money_in` has not issued it. */
+  issuedAt: Date | null;
+  moneyInId: string | null;
+}
+
+export type KeyRefusal = "ALREADY_CONFIRMED" | "OWN_DELIVERY" | "NOTICE_REQUIRED" | "OFFER_NOT_CONFIRMED" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" | "PAUSED" | "NO_ACTOR";
+
+/**
+ * K6: what a press by somebody named on the offer gets. With another live holder who is not on the offer, that holder
+ * acts (`OWN_DELIVERY`). With none, the act takes the member notice (`NOTICE_REQUIRED`). Without the holders list, the
+ * press is refused: the safe answer when the caller did not say who else could act.
+ */
+export function ownOfferAnswer(f: Pick<DeliveryFacts, "recipientUserId" | "offerPeople">, by: string, holders: readonly string[] | undefined): "OWN_DELIVERY" | "NOTICE_REQUIRED" {
+  if (!holders) return "OWN_DELIVERY";
+  const others = holders.filter((h) => h !== by && !ownOffer(f, h));
+  return others.length === 0 ? "NOTICE_REQUIRED" : "OWN_DELIVERY";
+}
+
+/**
+ * Whether `by` is anybody the offer names (L7, K6, K10): by account, or by ANY address the presser holds (the one their
+ * device proved at the entrance and their account's own, both, never one in place of the other). Addresses compare as
+ * the person they name (K26, `personKeyOf`): a +tag, a full-width + or @, a trailing dot on the domain or its punycode
+ * spelling, on either side, is the same person.
+ */
+export function ownOffer(f: Pick<DeliveryFacts, "recipientUserId" | "offerPeople"> & Partial<Pick<DeliveryFacts, "offerEmailKeys">>, by: string, byEmailKeys?: readonly (string | null | undefined)[]): boolean {
+  if ((f.recipientUserId !== null && by === f.recipientUserId) || f.offerPeople.includes(by)) return true;
+  const named = new Set((f.offerEmailKeys ?? []).map((k) => personKeyOf(k)).filter((k): k is string => k !== null));
+  return (byEmailKeys ?? []).some((k) => {
+    const key = personKeyOf(k);
+    return key !== null && named.has(key);
+  });
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const isDay = (s: unknown): s is string =>
+  typeof s === "string" && DAY.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
+
+/** Whether a steward may give the first key now. Pure. `today` is the village's calendar day. */
+export function confirmStep(
+  f: Pick<DeliveryFacts, "kind" | "recipientUserId" | "offerPeople" | "offerConfirmed" | "confirmedAt" | "pausedAt"> & Partial<Pick<DeliveryFacts, "offerEmailKeys">>,
+  by: string,
+  input: { receivedOn?: string | null; today: string; holders?: readonly string[]; byEmailKeys?: readonly (string | null | undefined)[] },
+): { ok: true } | { ok: false; code: KeyRefusal } {
+  if (!by) return { ok: false, code: "NO_ACTOR" };
+  if (ownOffer(f, by, input.byEmailKeys)) return { ok: false, code: ownOfferAnswer(f, by, input.holders) };
+  if (!f.offerConfirmed) return { ok: false, code: "OFFER_NOT_CONFIRMED" };
+  if (f.confirmedAt) return { ok: false, code: "ALREADY_CONFIRMED" };
+  if (f.pausedAt) return { ok: false, code: "PAUSED" };
+  const day = input.receivedOn ?? null;
+  if (f.kind === "cash" && day === null) return { ok: false, code: "RECEIVED_ON_REQUIRED" };
+  if (day !== null && (!isDay(day) || day > input.today)) return { ok: false, code: "RECEIVED_ON_INVALID" };
+  return { ok: true };
+}
+
+// ── What a confirmed delivery earns (L2, L3, L4, L5, L8, L10) ──────────────
+
+export interface IssueContext {
+  campaignId: string;
+  /** The campaign's ISO 4217 currency. */
+  currency: string;
+  /** Tokens per one whole unit of the currency (R13): a decimal or an exact fraction (v1.2.4). Null: blank, nothing issues (L8). */
+  tokensPerUnit: TokenRate | null;
+  /** Whether `money_in` is wired here. Derived from `deps.moneyIn`, never typed (L3). */
+  moneyInBuilt: boolean;
+}
+
+/**
+ * Why a confirmed delivery's value waits. `past-safe-integer` (contract v1.2.5): the conversion would pass 2^53, so nothing
+ * issues and the carry stays as it was; never confused with a blank rate (`rate-unset`).
+ */
+export type OweReason = "money-in-unbuilt" | "rate-unset" | "no-account" | "not-launched" | "refused" | "past-safe-integer";
+
+/**
+ * THE CARRY (ADV's ECON finding 1, contract v1.2.2 `tokensWithCarry`). Earned Equity is whole units, so the carry is
+ * two running totals per person, campaign and rate (`carryRateKey`): the value paid in and the units issued for it.
+ * Each posting issues what the whole paid total is worth less what was already issued, so no fraction of a token is
+ * ever floored away and none is issued twice, at any rate. A new rate starts a new carry; past postings are never
+ * re-priced. FLOW's carry covers what FLOW posts (role periods and other help); `money_in` keeps its own for cash and goods.
+ */
+export type IssuePlan =
+  | { kind: "post"; posting: OwedPosting; carryOut: CarryState }
+  | { kind: "nothing"; carryOut: CarryState }
+  | { kind: "owe"; units: number | null; reasons: OweReason[]; countsFrom: string | null; refusal?: string }
+  | { kind: "money-in"; recordKind: "contribution" | "investment"; form: "cash" | "goods"; earmark: string; units: number; countsFrom: string };
+
+/**
+ * The delivery's one ledger key (L1). Spelled here as a template so the economics doc's key table can read its shape
+ * (scripts/generate-economics-doc.mjs), and checked equal to the contract's `deliveryKey`, which also refuses an id
+ * holding a colon or a key longer than the ledger allows. The two cannot drift: a difference throws before any post.
+ */
+function postingKeyFor(f: Pick<DeliveryFacts, "offerId" | "partId" | "id">): string {
+  const contract = deliveryKey(f.offerId, f.partId, f.id);
+  const key = `crowdpool:delivery:${f.offerId}:${f.partId}:${f.id}`;
+  if (key !== contract) throw new Error("the crowdpool's posting key no longer matches the contract's deliveryKey");
+  return key;
+}
+
+/** The day the value counts from: the arrival (R24, L5), else the confirmation. */
+export function countsFromOf(f: Pick<DeliveryFacts, "receivedOn" | "confirmedAt">): string | null {
+  if (f.receivedOn) return f.receivedOn;
+  return f.confirmedAt ? f.confirmedAt.toISOString().slice(0, 10) : null;
+}
+
+/**
+ * What a confirmed delivery earns, and what keeps it owed. Pure: the same facts always plan the same.
+ * `tokenDecimals` is Earned Equity's scale as the registry holds it (0 on a fresh village, drizzle 0266), handed in.
+ */
+export function issuePlan(f: DeliveryFacts, ctx: IssueContext, tokenDecimals: number, carryIn: CarryState = EMPTY_CARRY): IssuePlan {
+  // L4: the legal switch is money_in's to read, never this file's, so the route is read with it on and FLOW holds
+  // nothing; Voice for cash is money_in's too (R36), so its percent is not this file's to pass.
+  const route = routeFor(f.kind, { campaignId: ctx.campaignId, offerHasRole: f.offerHasRole, moneyInBuilt: ctx.moneyInBuilt, cashTokensOn: true, cashVoicePct: 0 });
+  const countsFrom = countsFromOf(f);
+  // A route the contract refuses (cash on an offer with no role, K7) earns nothing here and says why.
+  if ("ok" in route) return { kind: "owe", units: null, reasons: ["refused"], countsFrom, refusal: route.code };
+  const digits = minorDigits(ctx.currency || undefined);
+  if (route.kind === "contribution" || route.kind === "investment") {
+    const converted = tokenUnitsFor(f.valueMinor, digits, ctx.tokensPerUnit, tokenDecimals);
+    const units = typeof converted === "number" ? converted : null;
+    const reasons: OweReason[] = [];
+    if (!ctx.moneyInBuilt) reasons.push("money-in-unbuilt");
+    if (converted === null) reasons.push("rate-unset");
+    if (converted === PAST_SAFE_INTEGER) reasons.push("past-safe-integer");
+    if (f.recipientUserId === null) reasons.push("no-account");
+    if (reasons.length || units === null || countsFrom === null) return { kind: "owe", units, reasons, countsFrom };
+    return { kind: "money-in", recordKind: route.moneyIn.kind, form: route.moneyIn.form, earmark: route.earmark, units, countsFrom };
+  }
+  // A role or other work: Earned Equity, posted by this file under the delivery's one key (L1), floored with the carry.
+  const carried = tokensWithCarry(f.valueMinor, carryIn, digits, ctx.tokensPerUnit, tokenDecimals);
+  const reasons: OweReason[] = [];
+  if (carried === null) reasons.push("rate-unset");
+  // Past a safe integer (v1.2.5): nothing issues and the carry is not saved, so no value is used up; the delivery waits.
+  if (carried !== null && carried.refused === PAST_SAFE_INTEGER) reasons.push("past-safe-integer");
+  if (f.recipientUserId === null) reasons.push("no-account");
+  if (reasons.length || carried === null) return { kind: "owe", units: carried && !carried.refused ? carried.units : null, reasons, countsFrom };
+  if (carried.units === 0) return { kind: "nothing", carryOut: carried.carry };
+  return {
+    kind: "post",
+    carryOut: carried.carry,
+    posting: {
+      toUserId: f.recipientUserId as string,
+      tokenSlug: EARNED_EQUITY_TOKEN,
+      units: carried.units,
+      decimals: tokenDecimals,
+      from: faucetFor(EARNED_EQUITY) as string,
+      source: route.ledgerSource,
+      sourceRef: f.id,
+      description: route.kind === "role" ? `Crowdpool role delivered, due ${f.dueOn}` : `Crowdpool delivery confirmed, due ${f.dueOn}`,
+      idempotencyKey: postingKeyFor(f),
+    },
+  };
+}
+
+/** L2, asked of every posting before the ledger sees it. Throws: a plan that fails this is a defect, never a state. */
+export function assertPostable(p: OwedPosting): void {
+  if (EARNED_EQUITY !== EARNED_EQUITY_TOKEN) throw new Error("the crowdpool's Earned Equity slug no longer matches the economy's");
+  if (p.tokenSlug !== EARNED_EQUITY_TOKEN || !engineMayPost(p.tokenSlug) || NEVER_POSTED.includes(p.tokenSlug)) {
+    throw new Error(`the crowdpool never posts "${p.tokenSlug}"`);
+  }
+  if (p.from !== faucetFor(EARNED_EQUITY)) throw new Error("a crowdpool delivery issues only from Earned Equity's own faucet");
+  if (!CROWDPOOL_POSTING_SOURCES.includes(p.source) || !p.idempotencyKey.startsWith("crowdpool:delivery:")) throw new Error("a crowdpool posting carries the delivery's own source and key");
+  if (!Number.isSafeInteger(p.units) || p.units <= 0) throw new Error("a crowdpool posting is a whole, positive number of minor units");
+}
+
+// ── The store and the money_in seam (injected) ──────────────────────────────
+
+/** What a settled delivery records. `tokenUnits` is what is OWED or was issued, never a balance (L12). */
+export interface DeliveryOutcome {
+  /** Always the one Amora token (R18): Earned Equity. */
+  tokenSlug: string;
+  tokenUnits: number | null;
+  /** What keeps it from issuing now: owe reasons, or `awaiting-money-in` while E1 and E2 are pending. */
+  holds: string[];
+  postingKey: string | null;
+  moneyInId: string | null;
+  issuedAt: Date | null;
+  countsFrom: string | null;
+  /** The ledger's or `money_in`'s own words when it refused, for the room to show. */
+  refusal: string | null;
+}
+
+/** ENGINE's `crowdpool_deliveries` repo, as this file needs it. Every call is on the caller's transaction. */
+export interface DeliveryStore {
+  /** The delivery and what it needs, `SELECT ... FOR UPDATE`. Null when there is none. */
+  lockForUpdate(conn: PoolConnection, deliveryId: string): Promise<DeliveryFacts | null>;
+  recordConfirm(conn: PoolConnection, deliveryId: string, change: { confirmedBy: string; confirmedAt: Date; receivedOn: string | null }): Promise<void>;
+  recordSignOff(conn: PoolConnection, deliveryId: string, change: { secondKeyBy: string; issuedAt: Date | null }): Promise<void>;
+  recordOutcome(conn: PoolConnection, deliveryId: string, outcome: DeliveryOutcome): Promise<void>;
+  setPaused(conn: PoolConnection, deliveryId: string, pausedAt: Date | null): Promise<void>;
+  /** The person said they delivered it (L14): stamps `said_at` once, and never on a delivery a steward confirmed. */
+  recordSaid(conn: PoolConnection, deliveryId: string, saidAt: Date): Promise<void>;
+  /**
+   * The carry: the person's two running totals in this campaign at this rate (`carryRateKey`), read LOCKED for this
+   * transaction and written back in it. A store with nowhere to keep it answers `EMPTY_CARRY` and keeps nothing (each
+   * posting is then floored alone, as before the carry); it says so in its own header.
+   */
+  lockCarry(conn: PoolConnection, campaignId: string, userId: string, rateKey: string): Promise<CarryState>;
+  saveCarry(conn: PoolConnection, campaignId: string, userId: string, rateKey: string, carry: CarryState): Promise<void>;
+}
+
+/** What `money_in` is told about one delivery (L3, L5). */
+export interface MoneyInRecordInput {
+  /**
+   * REQUIRED, never defaulted (R31): a co-founder's cash or goods are a `contribution`, and `money_in` names the ledger
+   * source from it (`crowdpool_cash`, `crowdpool_goods`). Contract v1.2's route decides it per offer (K7); until FLOW
+   * moves to v1.2 with ENGINE, every crowdpool delivery is a contribution.
+   */
+  kind: "contribution" | "investment";
+  deliveryId: string;
+  offerId: string;
+  campaignId: string;
+  earmark: string;
+  form: "cash" | "goods";
+  /** The delivery's value, campaign minor units: the cash received, or the agreed value of the goods. */
+  amountMinor: number;
+  currency: string;
+  /** How it arrived (`bank`, `cash`, `card`, `zeffy`, `other`); goods are `other`. */
+  channel: string;
+  receivedOn: string;
+  /** The campaign's rate (contract v1.2.4): a decimal, or an exact fraction such as 5 tokens per 7 units. */
+  tokensPerUnit: TokenRate;
+  userId: string;
+  recordedBy: string;
+}
+
+/** The economics lane's `money_in`, once wired (L3, L6). Two functions, so switching is one line. */
+export interface MoneyInSeam {
+  record(input: MoneyInRecordInput): Promise<{ ok: true; moneyInId: string } | { ok: false; error: string }>;
+  /** The person's own yes to that record, by the fingerprint they were shown (E1). */
+  personYes(input: { moneyInId: string; userId: string; fingerprint: string }): Promise<{ ok: true } | { ok: false; code: string; error: string }>;
+  signOff(input: { moneyInId: string; signerId: string; signoffHolders: readonly string[] }): Promise<{ ok: true; issued: boolean } | { ok: false; code: string; error: string }>;
+}
+
+/**
+ * Adapt the economics lane's `recordMoneyIn` and `signOffMoneyIn` (server/lib/moneyIn.ts on wt/crowdpool-econ,
+ * PR #2493) to the seam. Typed by shape, so this file imports nothing of a lane that is not on main yet. The receipt
+ * is the delivery itself, so a retried record is `money_in`'s duplicate. A co-founder's money is a CONTRIBUTION,
+ * never an investment (R31).
+ */
+export function moneyInSeamFrom(
+  pool: Pool,
+  econ: {
+    recordMoneyIn(pool: Pool, input: any): Promise<{ ok: true; record: { id: string } } | { ok: false; code: string; error: string }>;
+    confirmMoneyIn(pool: Pool, input: { id: string; userId: string; fingerprint: string }): Promise<{ ok: true } | { ok: false; code: string; error: string }>;
+    signOffMoneyIn(pool: Pool, input: { id: string; signerId: string; signoffHolders: readonly string[] }): Promise<{ ok: true; issued: boolean } | { ok: false; code: string; error: string }>;
+  },
+): MoneyInSeam {
+  return {
+    async record(i) {
+      // The campaign's rate as it is, a decimal or an exact fraction: money_in reads a TokenRate (ECON's K22), so a rate only a
+      // fraction can hold (5 tokens per 7 units) reaches it exactly, never rounded into a decimal on the way.
+      const r = await econ.recordMoneyIn(pool, {
+        kind: i.kind,
+        form: i.form,
+        userId: i.userId,
+        amountMinor: i.amountMinor,
+        currency: i.currency,
+        channel: i.channel,
+        receiptRef: `crowdpool:delivery:${i.deliveryId}`,
+        earmark: i.earmark,
+        receivedOn: i.receivedOn,
+        tokensPerUnit: i.tokensPerUnit,
+        recordedBy: i.recordedBy,
+      });
+      return r.ok ? { ok: true, moneyInId: r.record.id } : { ok: false, error: r.error };
+    },
+    async personYes(i) {
+      const r = await econ.confirmMoneyIn(pool, { id: i.moneyInId, userId: i.userId, fingerprint: i.fingerprint });
+      return r.ok ? { ok: true } : { ok: false, code: r.code, error: r.error };
+    },
+    async signOff(i) {
+      const r = await econ.signOffMoneyIn(pool, { id: i.moneyInId, signerId: i.signerId, signoffHolders: i.signoffHolders });
+      return r.ok ? { ok: true, issued: r.issued } : { ok: false, code: r.code, error: r.error };
+    },
+  };
+}
+
+export interface DeliveryDeps {
+  pool: Pool;
+  store: DeliveryStore;
+  /** The campaign's currency and rate, read on the same transaction. */
+  context(conn: PoolConnection, campaignId: string): Promise<{ currency: string; tokensPerUnit: TokenRate | null }>;
+  /** Null while `money_in` is not wired (K1). */
+  moneyIn: MoneyInSeam | null;
+  now(): Date;
+  /** The village's calendar day, YYYY-MM-DD. */
+  today(): string;
+}
+
+const owed = (f: DeliveryFacts, units: number | null, holds: string[], refusal: string | null = null): DeliveryOutcome => ({
+  tokenSlug: EARNED_EQUITY_TOKEN, tokenUnits: units, holds, postingKey: null, moneyInId: null, issuedAt: null, countsFrom: countsFromOf(f), refusal,
+});
+
+/** Settle a confirmed delivery on the caller's transaction. Idempotent: an issued or recorded delivery is left alone. */
+async function settleOn(conn: PoolConnection, deps: DeliveryDeps, f: DeliveryFacts, channel: string): Promise<DeliveryOutcome | null> {
+  if (f.issuedAt || f.moneyInId) return null;
+  const c = await deps.context(conn, f.campaignId);
+  const ctx: IssueContext = { ...c, campaignId: f.campaignId, moneyInBuilt: deps.moneyIn !== null };
+  const now = deps.now();
+  // The token's scale from the registry, never a guess: an unregistered Earned Equity issues nothing and says why.
+  const decimals = tokenDef(EARNED_EQUITY_TOKEN)?.decimals;
+  let outcome: DeliveryOutcome;
+  if (decimals === undefined || !Number.isInteger(decimals) || decimals < 0) {
+    outcome = owed(f, null, ["refused"], "Earned Equity is not registered on this village");
+  } else {
+    // The carry is read only for work this file can post now (a person, a rate), under that rate's key, and locked
+    // for this transaction.
+    const rateKey = carryRateKey(c.tokensPerUnit);
+    const mayPost = f.recipientUserId !== null && rateKey !== null && !throughMoneyIn(f.kind);
+    const carryIn = mayPost ? await deps.store.lockCarry(conn, f.campaignId, f.recipientUserId as string, rateKey as string) : EMPTY_CARRY;
+    const plan = issuePlan(f, ctx, decimals, carryIn);
+    switch (plan.kind) {
+      case "nothing":
+        await deps.store.saveCarry(conn, f.campaignId, f.recipientUserId as string, rateKey as string, plan.carryOut);
+        outcome = { ...owed(f, 0, []), issuedAt: now };
+        break;
+      case "owe":
+        outcome = owed(f, plan.units, plan.reasons, plan.refusal ?? null);
+        break;
+      case "money-in": {
+        const r = await (deps.moneyIn as MoneyInSeam).record({
+          kind: plan.recordKind,
+          deliveryId: f.id, offerId: f.offerId, campaignId: f.campaignId, earmark: plan.earmark, form: plan.form, amountMinor: f.valueMinor,
+          currency: c.currency, channel: plan.form === "goods" ? "other" : channel, receivedOn: plan.countsFrom, tokensPerUnit: c.tokensPerUnit as TokenRate,
+          userId: f.recipientUserId as string, recordedBy: f.confirmedBy as string,
+        });
+        outcome = r.ok ? { ...owed(f, plan.units, ["awaiting-money-in"]), moneyInId: r.moneyInId } : owed(f, plan.units, ["refused"], r.error);
+        break;
+      }
+      case "post": {
+        assertPostable(plan.posting);
+        // L9: a refusal rolls back to here, so the confirmation stays and the value waits as owed.
+        await conn.query("SAVEPOINT crowdpool_issue"); // module-review-ok: transaction control on the caller's connection, no table read or written
+        const r = await postOwedOn(conn, plan.posting);
+        if (r.outcome === "posted" || r.outcome === "duplicate") {
+          // The carry moves only with a fresh posting: a duplicate is a posting an earlier transaction made, whose
+          // carry that transaction already wrote.
+          if (r.outcome === "posted") await deps.store.saveCarry(conn, f.campaignId, f.recipientUserId as string, rateKey as string, plan.carryOut);
+          outcome = { ...owed(f, plan.posting.units, []), postingKey: plan.posting.idempotencyKey, issuedAt: now };
+        } else {
+          await conn.query("ROLLBACK TO SAVEPOINT crowdpool_issue"); // module-review-ok: transaction control on the caller's connection, no table read or written
+          outcome = owed(f, plan.posting.units, [r.reason === "not_launched" ? "not-launched" : "refused"], r.message);
+        }
+        break;
+      }
+    }
+  }
+  await deps.store.recordOutcome(conn, f.id, outcome);
+  return outcome;
+}
+
+async function inTransaction<T>(pool: Pool, fn: (conn: PoolConnection) => Promise<T | { rollback: T }>): Promise<T> {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const r = await fn(conn);
+    if (r && typeof r === "object" && "rollback" in (r as object)) {
+      await conn.rollback();
+      return (r as { rollback: T }).rollback;
+    }
+    await conn.commit();
+    return r as T;
+  } catch (err) {
+    try {
+      await conn.rollback();
+    } catch {
+      /* the connection is already gone */
+    }
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+
+export type PressResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: false; code: KeyRefusal | "NOT_FOUND" };
+
+/**
+ * A steward gives the first key on one delivery (with the arrival day for cash), and it settles in the same
+ * transaction: work posts Earned Equity once under its key; cash and goods are recorded into `money_in` (or owed
+ * while it is not wired); anything a blank rate, a missing account or an unlaunched village holds is owed.
+ */
+export async function pressDeliveryKey(deps: DeliveryDeps, input: { deliveryId: string; by: string; byEmailKeys?: readonly (string | null | undefined)[]; receivedOn?: string | null; channel?: string | null; holders?: readonly string[] }): Promise<PressResult> {
+  return inTransaction<PressResult>(deps.pool, async (conn) => {
+    const f = await deps.store.lockForUpdate(conn, input.deliveryId);
+    if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
+    const step = confirmStep(f, input.by, { receivedOn: input.receivedOn ?? null, today: deps.today(), holders: input.holders, byEmailKeys: input.byEmailKeys });
+    if (!step.ok) return { rollback: { ok: false, code: step.code } };
+    const now = deps.now();
+    const receivedOn = input.receivedOn ?? null;
+    await deps.store.recordConfirm(conn, f.id, { confirmedBy: input.by, confirmedAt: now, receivedOn });
+    const outcome = await settleOn(conn, deps, { ...f, confirmedBy: input.by, confirmedAt: now, receivedOn }, input.channel || "other");
+    return { ok: true, outcome };
+  });
+}
+
+export type SignOffResult =
+  | { ok: true; issued: boolean }
+  | { ok: false; code: "NOT_FOUND" | "NOT_THROUGH_MONEY_IN" | "NOT_RECORDED_IN_MONEY_IN" | "ALREADY_SIGNED_OFF" | "OWN_DELIVERY" | "NOTICE_REQUIRED"; error?: string }
+  | { ok: false; code: "MONEY_IN_REFUSED"; moneyInCode: string; error: string };
+
+/**
+ * The second key on cash or goods (L6): `money_in`'s own sign-off (E2), which decides who may sign (never the person,
+ * not the recorder while another holder exists) and issues once the person has said yes (E1). This mirrors who
+ * signed onto the delivery once `money_in` accepted it. `signoffHolders` comes from the server's own gate, never a
+ * request body.
+ */
+export async function signOffDelivery(deps: DeliveryDeps, input: { deliveryId: string; by: string; byEmailKeys?: readonly (string | null | undefined)[]; signoffHolders: readonly string[] }): Promise<SignOffResult> {
+  return inTransaction<SignOffResult>(deps.pool, async (conn) => {
+    const f = await deps.store.lockForUpdate(conn, input.deliveryId);
+    if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
+    if (!throughMoneyIn(f.kind)) return { rollback: { ok: false, code: "NOT_THROUGH_MONEY_IN" } };
+    if (ownOffer(f, input.by, input.byEmailKeys)) return { rollback: { ok: false, code: ownOfferAnswer(f, input.by, input.signoffHolders) } };
+    if (f.secondKeyBy) return { rollback: { ok: false, code: "ALREADY_SIGNED_OFF" } };
+    if (!f.moneyInId || !deps.moneyIn) return { rollback: { ok: false, code: "NOT_RECORDED_IN_MONEY_IN" } };
+    const r = await deps.moneyIn.signOff({ moneyInId: f.moneyInId, signerId: input.by, signoffHolders: input.signoffHolders });
+    if (!r.ok) return { rollback: { ok: false, code: "MONEY_IN_REFUSED", moneyInCode: r.code, error: r.error } };
+    await deps.store.recordSignOff(conn, f.id, { secondKeyBy: input.by, issuedAt: r.issued ? deps.now() : null });
+    return { ok: true, issued: r.issued };
+  });
+}
+
+export type PersonYesResult = { ok: true } | { ok: false; code: "NOT_FOUND" | "NOT_YOURS" | "NOT_RECORDED_IN_MONEY_IN"; error?: string } | { ok: false; code: "MONEY_IN_REFUSED"; moneyInCode: string; error: string };
+
+/**
+ * The person's own yes to the money_in record their cash or goods made (E1), by the fingerprint their status page
+ * showed them. Only the person the delivery pays may give it. ENGINE's route for it (named in FLOW's report):
+ * `POST /api/crowdpool/deliveries/:id/yes` with `{ fingerprint }`, the maker signed in.
+ */
+export async function personSaysYes(deps: DeliveryDeps, input: { deliveryId: string; userId: string; fingerprint: string }): Promise<PersonYesResult> {
+  return inTransaction<PersonYesResult>(deps.pool, async (conn) => {
+    const f = await deps.store.lockForUpdate(conn, input.deliveryId);
+    if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
+    if (f.recipientUserId === null || f.recipientUserId !== input.userId) return { rollback: { ok: false, code: "NOT_YOURS" } };
+    if (!f.moneyInId || !deps.moneyIn) return { rollback: { ok: false, code: "NOT_RECORDED_IN_MONEY_IN" } };
+    const r = await deps.moneyIn.personYes({ moneyInId: f.moneyInId, userId: input.userId, fingerprint: input.fingerprint });
+    if (!r.ok) return { rollback: { ok: false, code: "MONEY_IN_REFUSED", moneyInCode: r.code, error: r.error } };
+    return { ok: true };
+  });
+}
+
+export type SaidResult = { ok: true; fresh: boolean } | { ok: false; code: "NO_ACTOR" | "NOT_FOUND" | "NOT_YOURS" | "OFFER_NOT_CONFIRMED" };
+
+/**
+ * The person's own "I've delivered this" (L14; E2E's finding, MEMBER's button). Only the person the delivery pays may
+ * say it, on an offer they confirmed (L13). Saying it again, or after a steward confirmed the delivery, changes
+ * nothing and answers `fresh: false`. It posts nothing and records nothing in `money_in`.
+ */
+export async function saySaidDelivered(deps: DeliveryDeps, input: { deliveryId: string; userId: string }): Promise<SaidResult> {
+  if (!input.userId) return { ok: false, code: "NO_ACTOR" };
+  return inTransaction<SaidResult>(deps.pool, async (conn) => {
+    const f = await deps.store.lockForUpdate(conn, input.deliveryId);
+    if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
+    if (f.recipientUserId === null || f.recipientUserId !== input.userId) return { rollback: { ok: false, code: "NOT_YOURS" } };
+    if (!f.offerConfirmed) return { rollback: { ok: false, code: "OFFER_NOT_CONFIRMED" } };
+    if (f.confirmedAt !== null || f.saidAt !== null) return { ok: true, fresh: false };
+    await deps.store.recordSaid(conn, f.id, deps.now());
+    return { ok: true, fresh: true };
+  });
+}
+
+export type IssueResult = { ok: true; outcome: DeliveryOutcome | null } | { ok: false; code: "NOT_FOUND" | "NOT_CONFIRMED" | "OWN_DELIVERY" | "RECEIVED_ON_REQUIRED" | "RECEIVED_ON_INVALID" };
+
+/**
+ * Settle what a confirmed delivery still owes, on a steward's press: after the village writes its rate, after launch,
+ * once the person has an account, or once `money_in` is wired. Safe to press any number of times (L1).
+ *
+ * L5 on a later press: a cash delivery whose arrival day the store does not hold (ENGINE's table has no `received_on`
+ * column yet, asked for) must be handed the day again. It is never dated by its confirmation instead.
+ */
+export async function issueConfirmedDelivery(deps: DeliveryDeps, deliveryId: string, opts: { channel?: string | null; receivedOn?: string | null; by?: string | null; byEmailKeys?: readonly (string | null | undefined)[] } = {}): Promise<IssueResult> {
+  return inTransaction<IssueResult>(deps.pool, async (conn) => {
+    const f = await deps.store.lockForUpdate(conn, deliveryId);
+    if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
+    // A press by a person (the route's) names who pressed: nobody the offer names settles it, since a cash arrival day is theirs to give (K6).
+    if (opts.by && ownOffer(f, opts.by, opts.byEmailKeys)) return { rollback: { ok: false, code: "OWN_DELIVERY" } };
+    if (!f.confirmedAt) return { rollback: { ok: false, code: "NOT_CONFIRMED" } };
+    const receivedOn = f.receivedOn ?? opts.receivedOn ?? null;
+    if (receivedOn !== null && (!isDay(receivedOn) || receivedOn > deps.today())) return { rollback: { ok: false, code: "RECEIVED_ON_INVALID" } };
+    if (f.kind === "cash" && receivedOn === null && !f.issuedAt && !f.moneyInId) return { rollback: { ok: false, code: "RECEIVED_ON_REQUIRED" } };
+    return { ok: true, outcome: await settleOn(conn, deps, { ...f, receivedOn }, opts.channel || "other") };
+  });
+}
+
+export type PauseResult = { ok: true } | { ok: false; code: "NOT_FOUND" | "ALREADY_CONFIRMED" };
+
+/** Pause or resume a delivery's chase (L11). A confirmed delivery has nothing left to chase. */
+export async function setDeliveryPaused(deps: DeliveryDeps, input: { deliveryId: string; paused: boolean }): Promise<PauseResult> {
+  return inTransaction<PauseResult>(deps.pool, async (conn) => {
+    const f = await deps.store.lockForUpdate(conn, input.deliveryId);
+    if (!f) return { rollback: { ok: false, code: "NOT_FOUND" } };
+    if (f.confirmedAt) return { rollback: { ok: false, code: "ALREADY_CONFIRMED" } };
+    await deps.store.setPaused(conn, f.id, input.paused ? deps.now() : null);
+    return { ok: true };
+  });
+}

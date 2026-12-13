@@ -15,6 +15,7 @@ import { CHANGE_NOTICE_WORDS } from "./change";
 import { COMMS_NOTICE_WORDS } from "./comms";
 import { CONSENT_NOTICE_WORDS } from "./consent";
 import { CONTACT_NOTICE_WORDS } from "./contact";
+import { CROWDPOOL_NOTICE_WORDS } from "./crowdpool";
 import { EMPTYLIST_NOTICE_WORDS } from "./emptylist";
 import { EXCHANGE_NOTICE_WORDS } from "./exchange";
 import { EXIT_NOTICE_WORDS } from "./exit";
@@ -57,6 +58,7 @@ export const AREA_NOTICE_WORDS = {
   ...COMMS_NOTICE_WORDS,
   ...CONSENT_NOTICE_WORDS,
   ...CONTACT_NOTICE_WORDS,
+  ...CROWDPOOL_NOTICE_WORDS,
   ...EMPTYLIST_NOTICE_WORDS,
   ...EXCHANGE_NOTICE_WORDS,
   ...EXIT_NOTICE_WORDS,
