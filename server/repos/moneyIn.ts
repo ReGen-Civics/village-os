@@ -49,6 +49,14 @@ export interface MoneyInRow {
   voiceStatus: string;
   voiceRateSnapshot: string | null;
   voiceIssuedAt: Date | null;
+  voiceCurrency: string | null;
+  voicePrice: string | null;
+  voiceRef: string | null;
+  voiceRestatedBasisMinor: number | null;
+  voiceRestatedCurrency: string | null;
+  voiceRestatedRef: string | null;
+  voiceRestatedBy: string | null;
+  voiceRestatedAt: Date | null;
   noticeEndsAt: Date | null;
   issuedAt: Date | null;
   endedAt: Date | null;
@@ -59,7 +67,7 @@ export interface MoneyInRow {
 const COLUMNS =
   "id, kind, form, user_id, amount_minor, currency, channel, receipt_ref, dedupe_key, agreement_ref, earmark, " +
   "commitment_id, DATE_FORMAT(received_on, '%Y-%m-%d') AS received_on, token_slug, units, issued_units, debt_units, written_off_units, written_off_by, written_off_note, written_off_at, rate_snapshot, fingerprint, " +
-  "status, recorded_by, recorded_at, confirmed_at, signed_by, signed_at, posting_key, voice_basis_minor, voice_posting_key, voice_minor, voice_status, voice_rate_snapshot, voice_issued_at, notice_ends_at, issued_at, ended_at, ended_by, end_reason";
+  "status, recorded_by, recorded_at, confirmed_at, signed_by, signed_at, posting_key, voice_basis_minor, voice_posting_key, voice_minor, voice_status, voice_rate_snapshot, voice_issued_at, voice_currency, voice_price, voice_ref, voice_restated_basis_minor, voice_restated_currency, voice_restated_ref, voice_restated_by, voice_restated_at, notice_ends_at, issued_at, ended_at, ended_by, end_reason";
 
 const date = (v: unknown): Date | null => (v == null ? null : v instanceof Date ? v : new Date(String(v)));
 
@@ -101,6 +109,14 @@ function toRow(r: RowDataPacket): MoneyInRow {
     voiceStatus: String(r.voice_status ?? "none"),
     voiceRateSnapshot: r.voice_rate_snapshot == null ? null : String(r.voice_rate_snapshot),
     voiceIssuedAt: date(r.voice_issued_at),
+    voiceCurrency: r.voice_currency == null ? null : String(r.voice_currency),
+    voicePrice: r.voice_price == null ? null : String(r.voice_price),
+    voiceRef: r.voice_ref == null ? null : String(r.voice_ref),
+    voiceRestatedBasisMinor: r.voice_restated_basis_minor == null ? null : Number(r.voice_restated_basis_minor),
+    voiceRestatedCurrency: r.voice_restated_currency == null ? null : String(r.voice_restated_currency),
+    voiceRestatedRef: r.voice_restated_ref == null ? null : String(r.voice_restated_ref),
+    voiceRestatedBy: r.voice_restated_by == null ? null : String(r.voice_restated_by),
+    voiceRestatedAt: date(r.voice_restated_at),
     noticeEndsAt: date(r.notice_ends_at),
     issuedAt: date(r.issued_at),
     endedAt: date(r.ended_at),
@@ -133,6 +149,9 @@ export interface NewMoneyInRow {
   postingKey: string;
   voiceBasisMinor: number | null;
   voicePostingKey: string;
+  voiceCurrency: string | null;
+  voicePrice: string | null;
+  voiceRef: string | null;
 }
 
 /** Insert one record. Throws ER_DUP_ENTRY when the receipt or the posting key is taken. */
@@ -140,8 +159,8 @@ export async function insertMoneyIn(db: Db, r: NewMoneyInRow): Promise<void> {
   await db.query(
     "INSERT INTO money_in (id, kind, form, user_id, amount_minor, currency, channel, receipt_ref, dedupe_key, agreement_ref, " +
       "earmark, commitment_id, received_on, token_slug, units, rate_snapshot, fingerprint, status, recorded_by, recorded_at, posting_key, " +
-      "voice_basis_minor, voice_posting_key) " +
-      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "voice_basis_minor, voice_posting_key, voice_currency, voice_price, voice_ref) " +
+      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
     [
       r.id,
       r.kind,
@@ -166,6 +185,9 @@ export async function insertMoneyIn(db: Db, r: NewMoneyInRow): Promise<void> {
       r.postingKey,
       r.voiceBasisMinor,
       r.voicePostingKey,
+      r.voiceCurrency,
+      r.voicePrice,
+      r.voiceRef,
     ],
   );
 }
@@ -334,6 +356,36 @@ export async function writeOffMoneyInDebtRow(
     [owed, w.by, w.note, w.at, id, owed],
   );
   return r.affectedRows === 1;
+}
+
+/**
+ * The reference rate X6 checks a named value against: the latest stored rate for
+ * `quote` dated ON OR BEFORE `day` and no more than `windowDays` before it
+ * (units of `quote` per one unit of `base`, the table's base). The base itself
+ * is 1 on any day. Null when no rate falls in that window.
+ */
+export async function referenceRateOn(db: Db, base: string, quote: string, day: string, windowDays: number): Promise<{ rate: number; asOf: string } | null> {
+  if (quote === base) return { rate: 1, asOf: day };
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT rate, DATE_FORMAT(as_of, '%Y-%m-%d') AS as_of FROM fx_rates WHERE quote = ? AND as_of <= ? AND as_of >= DATE_SUB(?, INTERVAL ? DAY) ORDER BY as_of DESC LIMIT 1",
+    [quote, day, day, windowDays],
+  );
+  const r = rows[0];
+  return r && Number(r.rate) > 0 ? { rate: Number(r.rate), asOf: String(r.as_of) } : null;
+}
+
+/** Restate a waiting record's Voice basis (K25), once, and only while its Voice is still `none` (compare-and-set). */
+export async function restateVoiceBasisRow(
+  conn: PoolConnection,
+  id: string,
+  r: { basisMinor: number; currency: string; ref: string; by: string; at: Date },
+): Promise<boolean> {
+  const [res] = await conn.query<ResultSetHeader>(
+    "UPDATE money_in SET voice_restated_basis_minor = ?, voice_restated_currency = ?, voice_restated_ref = ?, voice_restated_by = ?, voice_restated_at = ? " +
+      "WHERE id = ? AND voice_status = 'none' AND voice_restated_basis_minor IS NULL",
+    [r.basisMinor, r.currency, r.ref, r.by, r.at, id],
+  );
+  return res.affectedRows === 1;
 }
 
 /** The record a Voice posting key names, locked. Compared byte for byte by the caller. */

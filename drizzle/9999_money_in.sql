@@ -50,7 +50,13 @@
 --                   (X6); voice_posting_key is the one Voice key, fixed at
 --                   record; voice_minor what it earns, worked out when its units
 --                   issue; voice_status none, zero, held (unsigned, II.18),
---                   issued or reversed
+--                   issued or reversed. K25: voice_currency, the basis and,
+--                   when a model was saved, voice_price (its voicePerUnit and the
+--                   cash percent) are frozen at recording, and voice_ref keeps the
+--                   X6 reference rate the basis was checked against. A record
+--                   recorded before any model, whose first model counts in
+--                   another currency, has its basis restated by two stewards
+--                   (voice_restated_*), and keeps both bases
 --   posting_key     the one ledger idempotency key the record issues under,
 --                   fixed when it is recorded. The ledger finds the record by
 --                   this key and refuses an issuing posting under any other
@@ -121,6 +127,14 @@ CREATE TABLE IF NOT EXISTS `money_in` (
   `voice_status` varchar(16) NOT NULL DEFAULT 'none',
   `voice_rate_snapshot` text NULL,
   `voice_issued_at` datetime NULL,
+  `voice_currency` char(3) NULL,
+  `voice_price` text NULL,
+  `voice_ref` text NULL,
+  `voice_restated_basis_minor` bigint NULL,
+  `voice_restated_currency` char(3) NULL,
+  `voice_restated_ref` text NULL,
+  `voice_restated_by` varchar(140) NULL,
+  `voice_restated_at` datetime NULL,
   `notice_ends_at` datetime NULL,
   `issued_at` datetime NULL,
   `ended_at` datetime NULL,

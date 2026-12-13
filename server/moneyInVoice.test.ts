@@ -33,7 +33,8 @@ vi.mock("./lib/variables", async (importOriginal) => {
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "./db/testDb";
 import { checkLedgerInvariants, loadTokenRegistry, lockUnits, memberAccount, postTransfer, balanceOf } from "./lib/ledger";
 import { EQUITY_MINT, VILLAGE_VOICE, VOICE_MINT, ensureVoiceToken, keys, villageId, EARNED_EQUITY } from "./lib/economy";
-import { confirmMoneyIn, issuePendingMoneyIn, moneyInRecord, recordMoneyIn, reverseMoneyIn, signOffMoneyIn, type RecordMoneyInInput } from "./lib/moneyIn";
+import { confirmMoneyIn, issueMoneyInVoice, issuePendingMoneyIn, moneyInRecord, recordMoneyIn, restateMoneyInVoiceBasis, reverseMoneyIn, signOffMoneyIn, type RecordMoneyInInput } from "./lib/moneyIn";
+import { writeConfigDocument } from "./repos/appConfigDocs";
 import { hasSignedMembership } from "./lib/membershipSigned";
 import { alignSigning, currentLetter } from "./lib/membershipLetter";
 import { MEMBERSHIP, letterSourceFrom } from "../shared/membershipLetter";
@@ -45,7 +46,6 @@ import { workEarnedVoice } from "./lib/voiceProvenance";
 import { cashVoiceMinor } from "../shared/moneyIn";
 import { minorDigits } from "../shared/seatSettings";
 import { VOICE_DECIMALS } from "../shared/tokenScale";
-import { defaultDisplayCurrency } from "../shared/money";
 
 const configured = testDbConfigured();
 if (!configured) {
@@ -138,34 +138,80 @@ describe.skipIf(!configured)("Voice for cash, behind the signing gate", () => {
 
   const conserves = async () => expect((await checkLedgerInvariants(pool)).problems).toEqual([]);
 
+  /** The village's Make This Yours currency, as a founder sets it; null clears it. */
+  const villageCounts = (code: string | null) => writeConfigDocument(pool, "brand", code ? { project: { fiatCurrency: code } } : {});
+
+  /** A reference rate in the village's daily table: units of `quote` per euro, dated `asOf`. */
+  const rateOn = (quote: string, perEuro: number, asOf: string) =>
+    pool.query("INSERT INTO fx_rates (quote, rate, as_of, source) VALUES (?,?,?,'test') ON DUPLICATE KEY UPDATE rate = VALUES(rate)", [quote, perEuro, asOf]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+
   // ── Before the village adopts a model (#995) ────────────────────────────────
 
   describe("before the village adopts a valuation model", () => {
-    it("works out no Voice until a model is saved, and reads cash in another currency against the village's own currency (#995, X6)", async () => {
+    it("refuses cash while the village has said no currency, never falling back to the site's default (K25)", async () => {
       expect((await currentModel(pool, "USD")).version).toBe(0);
-      const who = person();
-      await sign(who);
-      // No brand currency is set in this schema, so the village counts in the site's default, never the cash's own.
-      const village = defaultDisplayCurrency({ fiatCurrency: "" });
-      expect(village).not.toBe("USD");
-      const bare = await recordMoneyIn(pool, input({ userId: who, currency: "USD" }));
-      expect(bare).toMatchObject({ ok: false, code: "invalid", error: expect.stringContaining(village) });
-      const rec = await issued({ userId: who, currency: "USD", voiceBasisMinor: 900_00 });
-      expect(rec.status).toBe("issued");
-      expect(rec.voiceStatus).toBe("none");
-      expect(rec.voiceMinor).toBeNull();
-      expect((await issuePendingMoneyIn(pool)).voiceIssued).not.toContain(rec.id);
-      expect(await voiceOf(who)).toBe(0);
-      // Once the village saves its model, the next run prices the Voice on the named value, in the village's currency.
-      const saved = await saveModelVersion(pool, await currentModel(pool, village), { door: "test", actorId: "u-test" });
-      expect(saved.ok).toBe(true);
-      expect((await issuePendingMoneyIn(pool)).voiceIssued).toContain(rec.id);
-      const model = await currentModel(pool, village);
-      expect(model.currency).toBe(village);
-      const after = (await moneyInRecord(pool, rec.id))!;
-      expect(after.voiceMinor).toBe(cashVoiceMinor(900_00, minorDigits(village), model.voicePerUnit, 10, VOICE_DECIMALS));
-      expect(after.voiceMinor).toBeGreaterThan(0);
-      expect(await voiceOf(who)).toBe(after.voiceMinor);
+      await villageCounts(null);
+      expect(await recordMoneyIn(pool, input())).toMatchObject({ ok: false, code: "currency_unset" });
+      // Goods earn no Voice, so they need no currency to be recorded.
+      expect((await recordMoneyIn(pool, input({ form: "goods" }))).ok).toBe(true);
+    });
+
+    it("checks a value named in another currency against the latest reference rate dated on or within seven days before the cash arrived, within ten percent (X6)", async () => {
+      await villageCounts("CHF");
+      await rateOn("USD", 1.08, "2026-11-24");
+      await rateOn("CHF", 0.95, "2026-11-30");
+      await rateOn("JPY", 160, "2026-11-24");
+      // A rate dated after the cash arrived is never used, however close.
+      await rateOn("JPY", 160, "2026-12-05");
+      // Cash in another currency names its value in the village's, and that value is checked.
+      expect(await recordMoneyIn(pool, input({ currency: "USD" }))).toMatchObject({ ok: false, code: "invalid", error: expect.stringContaining("CHF") });
+      // ADV's case, and anything past ten percent of 0.95 / 1.08 = 0.88 CHF per dollar, is refused.
+      expect(await recordMoneyIn(pool, input({ currency: "EUR", amountMinor: 1, voiceBasisMinor: 999_999_999_900 }))).toMatchObject({ ok: false, error: expect.stringContaining("within 10%") });
+      expect(await recordMoneyIn(pool, input({ currency: "USD", voiceBasisMinor: 1_055_00 }))).toMatchObject({ ok: false, error: expect.stringContaining("within 10%") });
+      expect((await recordMoneyIn(pool, input({ currency: "USD", voiceBasisMinor: 900_00 }))).ok).toBe(true);
+      // The window's edges: a JPY rate seven days before the day counts; eight days before, it does not.
+      expect((await recordMoneyIn(pool, input({ currency: "JPY", amountMinor: 160_000, voiceBasisMinor: 950_00, receivedOn: "2026-12-01" }))).ok).toBe(true);
+      expect(await recordMoneyIn(pool, input({ currency: "JPY", amountMinor: 160_000, voiceBasisMinor: 950_00, receivedOn: "2026-12-02" }))).toMatchObject({
+        ok: false,
+        error: expect.stringContaining("no reference rate from JPY to CHF"),
+      });
+    });
+
+    it("with no model at recording, waits (#995), prices at the first model in its own currency, and one frozen in another currency waits until two stewards restate it (K25)", async () => {
+      await villageCounts("CHF");
+      const [a, b, c] = [person(), person(), person()];
+      for (const who of [a, b, c]) await sign(who);
+      const inChf = await issued({ userId: a, currency: "CHF", amountMinor: 500_00 });
+      const usdInChf = await issued({ userId: b, currency: "USD", voiceBasisMinor: 900_00 });
+      await villageCounts("USD");
+      const inUsd = await issued({ userId: c, currency: "USD" });
+      for (const r of [inChf, usdInChf, inUsd]) expect(r).toMatchObject({ status: "issued", voiceStatus: "none", voicePriceFrozen: false });
+      expect([inChf.voiceCurrency, usdInChf.voiceCurrency, inUsd.voiceCurrency]).toEqual(["CHF", "CHF", "USD"]);
+      expect(await issueMoneyInVoice(pool, inChf.id)).toMatchObject({ ok: true, status: "none", waiting: expect.stringContaining("#995") });
+
+      // The first model counts in dollars: the dollar record prices at it, the two frozen in francs wait.
+      expect((await saveModelVersion(pool, await currentModel(pool, "USD"), { door: "test", actorId: "u-test" })).ok).toBe(true);
+      const model = await currentModel(pool, "USD");
+      const run = await issuePendingMoneyIn(pool);
+      expect(run.voiceIssued).toContain(inUsd.id);
+      expect(run.voiceIssued).not.toContain(usdInChf.id);
+      expect((await moneyInRecord(pool, inUsd.id))?.voiceMinor).toBe(cashVoiceMinor(1_000_00, 2, model.voicePerUnit, 10, VOICE_DECIMALS));
+      expect(await issueMoneyInVoice(pool, usdInChf.id)).toMatchObject({ status: "none", waiting: expect.stringContaining("restate it in USD") });
+
+      // Two different stewards restate it in dollars, held to the same band.
+      const stewards = ["u-steward-a", "u-steward-b"];
+      const restate = (basisMinor: number, by: readonly [string, string]) => restateMoneyInVoiceBasis(pool, { id: usdInChf.id, basisMinor, by, stewardHolders: stewards });
+      expect(await restate(1_000_00, ["u-steward-a", "u-steward-a"])).toMatchObject({ ok: false, code: "needs_two_stewards" });
+      expect(await restate(1_000_00, ["u-steward-a", "u-someone"])).toMatchObject({ ok: false, code: "needs_two_stewards" });
+      expect(await restate(2_000_00, ["u-steward-a", "u-steward-b"])).toMatchObject({ ok: false, error: expect.stringContaining("within 10%") });
+      const done = await restate(1_000_00, ["u-steward-a", "u-steward-b"]);
+      expect(done.ok).toBe(true);
+      // Both bases stay on the record.
+      expect(await moneyInRecord(pool, usdInChf.id)).toMatchObject({ voiceBasisMinor: 900_00, voiceCurrency: "CHF", voiceRestatedBasisMinor: 1_000_00, voiceRestatedCurrency: "USD", voiceRestatedBy: stewards });
+      expect((await issuePendingMoneyIn(pool)).voiceIssued).toContain(usdInChf.id);
+      expect((await moneyInRecord(pool, usdInChf.id))?.voiceMinor).toBe(cashVoiceMinor(1_000_00, 2, model.voicePerUnit, 10, VOICE_DECIMALS));
+      // The franc record nobody restated still waits.
+      expect((await moneyInRecord(pool, inChf.id))?.voiceStatus).toBe("none");
       await conserves();
     });
   });
@@ -359,10 +405,30 @@ describe.skipIf(!configured)("Voice for cash, behind the signing gate", () => {
       expect(read.unclassified).toEqual([]);
     });
 
+    it("prices Voice from what was frozen at recording, never from a later model (K25)", async () => {
+      const who = person();
+      await sign(who);
+      const before = await currentModel(pool, "USD");
+      flags.cashOn = false;
+      const rec = await issued({ userId: who, kind: "contribution", earmark: `campaign:k25-${randomUUID().slice(0, 6)}` });
+      expect(rec).toMatchObject({ status: "held", voicePriceFrozen: true });
+      // A later model doubles what a unit earns; the record keeps the price it was recorded at.
+      expect((await saveModelVersion(pool, { ...before, voicePerUnit: before.voicePerUnit * 2 }, { door: "test", actorId: "u-test" })).ok).toBe(true);
+      flags.cashOn = true;
+      await issuePendingMoneyIn(pool);
+      const after = await moneyInRecord(pool, rec.id);
+      expect(after?.voiceStatus).toBe("issued");
+      expect(after?.voiceMinor).toBe(cashVoiceMinor(1_000_00, 2, before.voicePerUnit, 10, VOICE_DECIMALS));
+      await conserves();
+    });
+
     // ── X6, LAST: it saves a valuation model that every later Voice read would see ──
 
     it("needs cash in another currency to name its value in the Voice scale's currency, and prices Voice on it (X6)", async () => {
       const base = await currentModel(pool, "CRC");
+      // The reference rates the named value is checked against: 560 / 1.08 = 518.5 colones per dollar.
+      await rateOn("CRC", 560, "2026-11-30");
+      await rateOn("USD", 1.08, "2026-11-30");
       const saved = await saveModelVersion(pool, { ...base, currency: "CRC" }, { door: "test", actorId: "u-test" });
       expect(saved.ok).toBe(true);
       const who = person();

@@ -934,9 +934,18 @@ each.
 
 **Cash earns Voice, at a village's own percent (R36).** When a cash record's units issue,
 it earns `voice.cash_pct` (default 10, II.18's "investment and dues 1/10") of the village
-model's `voicePerUnit` on its value, in the currency Voice is scaled in: its own amount,
-or, for cash that came in another currency, the value the record names (`voiceBasisMinor`,
-the bank's credit or the day's rate; question X6). Goods and other help earn none (S3).
+model's `voicePerUnit` on its value in the village's Voice currency. Every cash record
+freezes that currency when it is recorded (coordinator ruling K25): the saved model's, else
+the one Make This Yours sets, and with neither, cash is refused; the site's default never
+stands in. Its value is its own amount, or, for cash in another currency, the value the record
+names (`voiceBasisMinor`, the bank's credit or the day's rate; question X6), which must sit
+within 10% of the reference rate dated on or before the day the cash arrived and no more
+than seven days earlier, refused with none, so no named value can multiply the cash. When a
+model is saved, its `voicePerUnit` and the cash percent are frozen into the record too, and a
+later model never re-prices it. Cash recorded before any model waits (#995) for the first
+model in its own currency; if that model counts in another, two stewards restate the value
+in it under the same band and window (`restateMoneyInVoiceBasis`), and the record keeps both.
+Goods and other help earn none (S3).
 It posts once under the record's own Voice key (`money-in-voice:`), as `investment_voice`
 or `crowdpool_cash_voice`, both MONEY sources, so the per-source cash cap reads them and a
 work-only count never does; the ledger binds them to that namespace the way it binds the

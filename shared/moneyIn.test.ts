@@ -15,6 +15,10 @@ import {
   normalizeEarmark,
   moneyInDedupeKey,
   moneyInSource,
+  X6_BAND_PCT,
+  X6_WINDOW_DAYS,
+  frozenVoicePrice,
+  x6Verdict,
   type MoneyInIssuingFields,
 } from "./moneyIn";
 import { INVESTMENT_EQUITY_SOURCE, voiceSourceKind } from "./voiceFromMoney";
@@ -195,6 +199,36 @@ describe("money in: a record's rate, read back from its snapshot (K22)", () => {
   });
 });
 
+describe("money in: X6's bound and the frozen Voice price (K25)", () => {
+  const verdict = (basisMinor: number, referenceRate: number, amountMinor = 1_000_00) => x6Verdict({ amountMinor, cashDigits: 2, basisMinor, voiceDigits: 2, referenceRate });
+
+  it("accepts a named value within ten percent of the reference rate, and nothing further", () => {
+    // $1,000 named as CHF 900 against a reference of 0.88 CHF per dollar: 2.3% off.
+    expect(verdict(900_00, 0.88).ok).toBe(true);
+    // A bank's 5% spread either way passes; 11% does not.
+    expect(verdict(1_050_00, 1).ok).toBe(true);
+    expect(verdict(950_00, 1).ok).toBe(true);
+    expect(verdict(1_110_00, 1).ok).toBe(false);
+    expect(verdict(890_00, 1).ok).toBe(false);
+    expect([X6_BAND_PCT, X6_WINDOW_DAYS]).toEqual([10, 7]);
+  });
+
+  it("never lets a basis multiply the cash: ADV's EUR 0.01 named as $9,999,999,999 is refused", () => {
+    const adv = verdict(999_999_999_900, 1.08, 1);
+    expect(adv.ok).toBe(false);
+    expect(adv.deviationPct).toBeGreaterThan(1e9);
+    expect(verdict(0, 1).ok).toBe(false);
+    expect(verdict(1_000_00, 0).ok).toBe(false);
+  });
+
+  it("reads a frozen Voice price back only when it is whole", () => {
+    expect(frozenVoicePrice(JSON.stringify({ cashPct: 10, modelVersion: 2, voicePerUnit: 1 }))).toEqual({ cashPct: 10, modelVersion: 2, voicePerUnit: 1 });
+    for (const bad of [null, "", "{", JSON.stringify({ cashPct: 10, modelVersion: 0, voicePerUnit: 1 }), JSON.stringify({ cashPct: -1, modelVersion: 2, voicePerUnit: 1 }), JSON.stringify({ cashPct: 10, modelVersion: 2 })]) {
+      expect(frozenVoicePrice(bad), String(bad)).toBeNull();
+    }
+  });
+});
+
 describe("money in: one receipt, one record; one fingerprint per record", () => {
   it("keys a receipt by its channel, in one spelling (lead 2)", () => {
     expect(moneyInDedupeKey("bank", " TX-1 ")).toBe("bank:tx-1");
@@ -219,6 +253,7 @@ describe("money in: one receipt, one record; one fingerprint per record", () => 
     tokenSlug: "earned-equity",
     units: 500,
     voiceBasisMinor: null,
+    voiceCurrency: null,
     rateSnapshot: "{}",
   };
 
