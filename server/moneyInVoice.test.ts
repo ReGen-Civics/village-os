@@ -36,7 +36,10 @@ import { EQUITY_MINT, VILLAGE_VOICE, VOICE_MINT, ensureVoiceToken, keys, village
 import { confirmMoneyIn, issuePendingMoneyIn, moneyInRecord, recordMoneyIn, reverseMoneyIn, signOffMoneyIn, type RecordMoneyInInput } from "./lib/moneyIn";
 import { hasSignedMembership } from "./lib/membershipSigned";
 import { alignSigning, currentLetter } from "./lib/membershipLetter";
-import { letterSourceFrom } from "../shared/membershipLetter";
+import { MEMBERSHIP, letterSourceFrom } from "../shared/membershipLetter";
+import { insertEnding, textsForParty } from "./repos/alignments";
+import { endingIdFor } from "./lib/alignmentSubjects";
+import { userParty } from "../shared/alignments";
 import { currentModel, saveModelVersion } from "./lib/valuationStore";
 import { workEarnedVoice } from "./lib/voiceProvenance";
 import { cashVoiceMinor } from "../shared/moneyIn";
@@ -184,6 +187,13 @@ describe.skipIf(!configured)("Voice for cash, behind the signing gate", () => {
       await sign(who);
       expect(await hasSignedMembership(pool, who)).toBe(true);
       expect(await hasSignedMembership(pool, person())).toBe(false);
+      // A letter that has ended is no signing any more: here its member left the village, as erasure records it.
+      const left = person();
+      await sign(left);
+      const [letter] = (await textsForParty(pool, left)).filter((t) => t.subjectType === MEMBERSHIP);
+      expect(await hasSignedMembership(pool, left)).toBe(true);
+      await insertEnding(pool, { id: endingIdFor("party_left", letter.id), textId: letter.id, kind: "party_left", refersTo: null, partyKey: userParty(left), effectiveAt: new Date(Date.now() - 60_000), recordedBy: null });
+      expect(await hasSignedMembership(pool, left)).toBe(false);
     });
 
     // ── Held, then issued ───────────────────────────────────────────────────────
