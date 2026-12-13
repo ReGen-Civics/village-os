@@ -232,5 +232,11 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     expect(doc.tally.delivered).toBeNull();
     expect(JSON.stringify(doc)).not.toContain("Hidden Person");
     expect(await src.campaignBySlug("no-such")).toBeNull();
+    // Switched off, a campaign once shared serves its signed withdrawn document; one never shared serves nothing.
+    await setCampaignShared(pool, camp, false);
+    const off = await src.campaignBySlug("fs-share");
+    expect(shareDocFor(off!, { instanceId: "inst", villageName: "Test Village", origin: "https://village.example" }, "2027-01-02T00:00:00.000Z")).toMatchObject({ shared: false, campaign: { slug: "fs-share" } });
+    const never = await src.campaignBySlug("fs-deliver");
+    expect(shareDocFor(never!, { instanceId: "inst", villageName: "Test Village", origin: "https://village.example" }, "2027-01-02T00:00:00.000Z")).toBeNull();
   });
 });
