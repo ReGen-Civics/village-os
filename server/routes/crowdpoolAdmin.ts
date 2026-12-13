@@ -75,6 +75,7 @@ import {
   type CampaignSettings,
   type Lot,
   type LotCategory,
+  type OfferPart,
   type OfferState,
   type PartKind,
   type ValueTable,
@@ -320,6 +321,16 @@ function campaignSummary(c: CampaignRecord) {
     problems: settingsProblems(c.settings),
     updatedAt: c.updatedAt,
   };
+}
+
+/**
+ * K32: the values a co-founder confirmed against are the deal. Once the offer is in the confirmed tier (confirmed,
+ * delivering, complete), no part's value is agreed, re-agreed, proposed, second-keyed or cleared: a change is a new
+ * agreement (withdraw and offer again) or an add-on, which is valued and accepted on its own, so an add-on still
+ * waiting for its answer stays open. The store holds the same line (`VALUE_OPEN`). Pure.
+ */
+export function valueLockedAtConfirm(state: OfferState, part: Pick<OfferPart, "addOn">): boolean {
+  return inTier(state, "confirmed") && part.addOn !== "pending";
 }
 
 /** The names a steward sees for the people on one offer: admin only, never public (R15 keeps the public's to the tick). */
@@ -807,6 +818,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: `add-on-${req.body.addOn}`, actorRole: "steward" }, deps.now());
       await emitCrowdpoolEvent({ kind: "add-on-answered", campaignId: campaign.id, offerId: rec.offer.id, partId: part.id, answer: req.body.addOn });
     } else {
+      if (valueLockedAtConfirm(rec.offer.state, part)) return no(res, 409, "VALUE_LOCKED_AT_CONFIRM", { state: rec.offer.state, partId: part.id });
       if (part.kind === "cash") return no(res, 409, "CASH_AT_FACE");
       const v = req.body?.valueMinor;
       if (v !== null && !isWhole(v)) return no(res, 400, "BAD_BODY", { field: "valueMinor" });

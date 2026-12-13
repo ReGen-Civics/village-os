@@ -181,7 +181,7 @@ server door builds that notice yet, so nothing moves until one does.)
 | `GET /api/admin/crowdpool/campaigns/:id/board` | `tallyOf`, `publicTally`, `lotConflicts`, `preferenceQueue`, `waitlistOrder`, `acceptAll`; each offer carries `names` |
 | `POST /api/admin/crowdpool/offers/:id/move` | `canMove(..., "steward", reason)`; never to `accepted` one by one |
 | `POST /api/admin/crowdpool/offers/:id/lot` | a confirmed lot of its category nobody shortlisted holds |
-| `POST /api/admin/crowdpool/offers/:id/parts/:partId/agree` | an agreed value (cash counts at face) or an add-on's answer |
+| `POST /api/admin/crowdpool/offers/:id/parts/:partId/agree` | an agreed value (cash counts at face) or an add-on's answer. K32: once the offer is confirmed, agreeing, re-agreeing, proposing, second-keying or clearing a part's value is refused `VALUE_LOCKED_AT_CONFIRM`, and the store's update finds no row (`VALUE_OPEN`); an add-on still waiting for its answer is valued on its own |
 | `POST /api/admin/crowdpool/campaigns/:id/accept-all` | `acceptAll`; `?preview=1` shows the list, and the press must carry that same list |
 | `POST /api/admin/crowdpool/offers/:id/offer-place` | only the first on the waitlist (`waitlistOrder`), meeting its minimum on that place |
 | `POST /api/admin/crowdpool/lots/confirm` | drafted lots become lots |

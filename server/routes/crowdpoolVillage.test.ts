@@ -28,7 +28,7 @@ import { acceptAll, carryRateKey, checkOffer, partValue, personKeyOf, type Campa
 import { lotSettings, settings as seatSettings } from "../../shared/crowdpool/__fixtures__/campaign";
 import { ackVersionOf, addAgreementVersion, campaignById, insertCampaign, recordAcknowledgement, recordApprovals, replaceLotTable, updateCampaign, type CampaignWrite } from "../repos/crowdpool";
 import { PLATFORM_ACKNOWLEDGEMENT } from "../../shared/crowdpoolRoutes";
-import { commitmentStillLive, offerById, offersOfCampaign } from "../repos/crowdpoolOffers";
+import { agreePartValue, commitmentStillLive, offerById, offersOfCampaign, proposePartValue, secondKeyPartValue } from "../repos/crowdpoolOffers";
 import { HOLDER_ASKS_PER_HOUR, PUBLIC_APPROVALS_STAND_IN, STATUS_READS_PER_HOUR } from "./crowdpoolVillage";
 import { register as registerVillage, registerCrowdpoolHolderConfirm, roleCardsFrom, type RoleCardTerms } from "./crowdpoolVillage";
 import type { ModuleLifecycle } from "../../shared/modules";
@@ -827,6 +827,35 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await call("GET", `/api/admin/crowdpool/offers/${id}`, { user: "u-ana" })).status).toBe(403);
     const pub = JSON.stringify((await call("GET", "/api/crowdpool/village/seats")).body);
     for (const leak of ["Wren Halloway", "Partner Typed"]) expect(pub).not.toContain(leak);
+  });
+
+  it("K32: once a co-founder confirms, no part's value moves; an add-on is valued on its own", async () => {
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(10_000_00)]));
+    const agree = (part: string, body: Record<string, unknown>) => call("POST", `/api/admin/crowdpool/offers/${id}/parts/${part}/agree`, { user: "u-steward", body });
+    expect((await agree("g1", { valueMinor: 8_000_00 })).status).toBe(200);
+    await steward("waitlisted", id, { reason: "waiting" });
+    expect((await call("POST", `/api/admin/crowdpool/offers/${id}/offer-place`, { user: "u-steward" })).status).toBe(200);
+    // Before the yes, a steward may still revalue, and a figure may wait for a second key.
+    expect((await agree("g1", { valueMinor: 7_000_00 })).status).toBe(200);
+    expect(await proposePartValue(pool, id, "g1", 6_000_00, "u-steward")).toBe(true);
+    const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
+    expect((await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: { agreementId: v1.id, agreementHash: v1.contentHash } })).status).toBe(200);
+    for (const body of [{ valueMinor: 3_000_00 }, { valueMinor: null }]) {
+      const r = await agree("g1", body);
+      expect([r.status, r.body.error], JSON.stringify(body)).toEqual([409, "VALUE_LOCKED_AT_CONFIRM"]);
+    }
+    expect((await offerById(pool, id))!.offer.parts.find((p) => p.id === "g1")?.agreedValueMinor).toBe(7_000_00);
+    // The store holds the same line for any caller: agree, propose and the second key all find no row. The second key
+    // matches the figure proposed before the yes and comes from another steward, so only K32 can refuse it.
+    expect(await agreePartValue(pool, id, "g1", 1, "u-other")).toBe(false);
+    expect(await proposePartValue(pool, id, "g1", 1, "u-other")).toBe(false);
+    expect(await secondKeyPartValue(pool, id, "g1", 6_000_00, "u-other")).toBe(false);
+    expect((await offerById(pool, id))!.offer.parts.find((p) => p.id === "g1")?.agreedValueMinor).toBe(7_000_00);
+    // A change is an add-on, valued and answered on its own.
+    expect((await call("POST", `/api/crowdpool/offers/${id}/add-ons`, { user: "u-wren", body: { part: goodsIn(2_000_00, { id: "g2" }) } })).status).toBe(201);
+    expect((await agree("g2", { valueMinor: 1_500_00 })).status).toBe(200);
+    expect((await agree("g2", { addOn: "accepted" })).status).toBe(200);
+    expect((await agree("g2", { valueMinor: 1_000_00 })).body.error).toBe("VALUE_LOCKED_AT_CONFIRM");
   });
 
   it("an add-on is accepted only if the offer still passes with it: a no-role offer gains no cash (K7)", async () => {
