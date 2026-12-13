@@ -141,8 +141,6 @@ export interface Draft {
   valuePerSeat: string;
   seats: string;
   minCash: string;
-  /** K20 (d): a raise of the per-part cap, in whole units; blank keeps the formula. */
-  partCap: string;
   maxYears: string;
   minRoleYears: string;
   valueTarget: string;
@@ -177,7 +175,6 @@ export function draftOf(board: BoardRead): Draft {
     valuePerSeat: s.valuePerSeatMinor ? fromMinor(s.valuePerSeatMinor, c) : "",
     seats: s.targets.seats ? String(s.targets.seats) : "",
     minCash: fromMinor(s.minCashPerPlaceMinor, c),
-    partCap: n(s.partValueCapWhole),
     maxYears: n(s.maxYears),
     minRoleYears: n(s.minRoleYears),
     valueTarget: fromMinor(s.targets.valueMinor, c),
@@ -210,7 +207,6 @@ export function settingsOf(d: Draft, base: CampaignSettings): CampaignSettings {
     currency: c,
     valuePerSeatMinor: toMinor(d.valuePerSeat, c) ?? 0,
     minCashPerPlaceMinor: toMinor(d.minCash, c) ?? 0,
-    partValueCapWhole: toInt(d.partCap),
     maxYears: toNum(d.maxYears) ?? Number.NaN,
     minRoleYears: toNum(d.minRoleYears) ?? 1,
     targets: { valueMinor: toMinor(d.valueTarget, c), cashMinor: toMinor(d.cashTarget, c) ?? 0, seats: toInt(d.seats) ?? 0 },
@@ -263,7 +259,6 @@ export function bodyOf(d: Draft, board: BoardRead): CampaignBody {
     currency: s.currency,
     valuePerSeatMinor: s.valuePerSeatMinor,
     minCashPerPlaceMinor: s.minCashPerPlaceMinor,
-    partValueCapWhole: s.partValueCapWhole,
     maxYears: s.maxYears,
     minRoleYears: s.minRoleYears,
     targets: s.targets,
@@ -299,13 +294,14 @@ export function SettingsPart(props: PartProps) {
   const next = useMemo(() => settingsOf(d, board.settings), [d, board.settings]);
   const liveProblems = useMemo(() => settingsProblems(next), [next]);
   const derived = effectiveTargets({ ...next, targets: { ...next.targets, valueMinor: null } });
-  // K20 (d): the cap on one part is ten times the largest live place minimum; a village may raise it, never lower it.
+  // K20 (d), K21: the cap on one part is ten times the largest live place minimum unless the village raised it through
+  // its own setting. The room reads it and never writes it.
   const capFormula = partValueCapMinor({ ...next, partValueCapWhole: null });
-  const capTyped = toInt(d.partCap);
+  const capNow = partValueCapMinor(next);
+  const capRaised = capNow > capFormula;
   const rateRead = readRate(d.tokensPerUnit);
   const exact = rateRead.ok ? rateFraction(rateRead.rate) : null;
   const rateExact = exact === null ? null : exact.den === BigInt(1) ? exact.num.toString() : `${exact.num.toString()}/${exact.den.toString()}`;
-  const capBelow = capTyped !== null && capTyped * 10 ** minorDigits(next.currency || undefined) < capFormula;
   const save = async () => {
     setBusy(true);
     setSaid(null);
@@ -414,18 +410,17 @@ export function SettingsPart(props: PartProps) {
           </>
         )}
         {money("minCash", "cp-field-min-cash", t({ message: "Minimum cash per place", context: "the Store, Crowdpool: a setting" }), t({ message: "Zero lets people come without cash. The member page still shows the average cash needed per place.", context: "the Store, Crowdpool: under minimum cash" }))}
-        <label className="block space-y-1">
+        <div className="space-y-1" id="cp-field-part-cap" data-crowdpool-part-cap={capNow} data-crowdpool-cap-formula={capFormula}>
           <span className={LABEL}>{t({ message: "The most one part may count for", context: "the Store, Crowdpool: a setting (K20)" })}</span>
-          <input id="cp-field-part-cap" className={FIELD} inputMode="decimal" value={d.partCap} onChange={(e) => set("partCap", e.target.value)} data-crowdpool-setting="partCap" />
-          <span className={HINT} data-crowdpool-cap-formula={capFormula}>
-            {t({ message: `Left blank, it is ten times the largest place minimum: ${w.money(capFormula)} now. A higher figure raises it; it is never set lower.`, context: "the Store, Crowdpool: under the part cap (K20)" })}
+          <p className="text-sm text-foreground">
+            {capRaised
+              ? t({ message: `${w.money(capNow)}, as the village raised it. The formula would give ${w.money(capFormula)}.`, context: "the Store, Crowdpool: the part cap a village raised (K20, K21)" })
+              : t({ message: `${w.money(capNow)}: ten times the largest place minimum.`, context: "the Store, Crowdpool: the part cap by its formula (K20, K21)" })}
+          </p>
+          <span className={`${HINT} block`}>
+            {t({ message: "The village raises it through its own setting, never below the formula; a steward's save here never changes it.", context: "the Store, Crowdpool: who raises the part cap (K21)" })}
           </span>
-          {capBelow ? (
-            <span className="block text-sm text-destructive" role="alert" data-crowdpool-cap-below="">
-              {t({ message: `That is below ${w.money(capFormula)}, so the cap stays at ten times the largest place minimum.`, context: "the Store, Crowdpool: a part cap typed below the formula (K20)" })}
-            </span>
-          ) : null}
-        </label>
+        </div>
         {whole("maxYears", "cp-field-max-years", t({ message: "The most years any part may take to deliver", context: "the Store, Crowdpool: a setting" }))}
         {whole("minRoleYears", "cp-field-min-role-years", t({ message: "The fewest years a role is offered for", context: "the Store, Crowdpool: a setting" }))}
       </div>

@@ -365,6 +365,12 @@ msgid "Value target"
 msgstr "Meta de valor"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: the part cap by its formula (K20, K21)"
+msgid "{0}: ten times the largest place minimum."
+msgstr "{0}: diez veces el mínimo de lugar más alto."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolLots.tsx
 msgctxt "the Store, Crowdpool: a dry run's count"
 msgid "{name}: {0} lots in {1} categories."
@@ -834,12 +840,6 @@ msgstr "Abre la campaña a las ofertas. Su página recibe ofertas, y se avisa a 
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
-msgctxt "the Store, Crowdpool: a part cap typed below the formula (K20)"
-msgid "That is below {0}, so the cap stays at ten times the largest place minimum."
-msgstr "Eso queda por debajo de {0}, así que el tope sigue en diez veces el mínimo de lugar más alto."
-
-# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
-#: client/src/components/admin/store/CrowdpoolSetup.tsx
 msgctxt "the Store, Crowdpool: the public basis"
 msgid "The shortlist"
 msgstr "La preselección"
@@ -1115,6 +1115,12 @@ msgid "Record the note"
 msgstr "Registrar la nota"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: the part cap a village raised (K20, K21)"
+msgid "{0}, as the village raised it. The formula would give {1}."
+msgstr "{0}, según lo subió la aldea. La fórmula daría {1}."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
 msgctxt "the Store, Crowdpool: a lot's queue"
 msgid "Wanted by, in order: {0}"
@@ -1293,12 +1299,6 @@ msgstr "Guardar como versión nueva"
 msgctxt "the Store, Crowdpool: a kind of part"
 msgid "Materials"
 msgstr "Materiales"
-
-# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
-#: client/src/components/admin/store/CrowdpoolSetup.tsx
-msgctxt "the Store, Crowdpool: under the part cap (K20)"
-msgid "Left blank, it is ten times the largest place minimum: {0} now. A higher figure raises it; it is never set lower."
-msgstr "En blanco, es diez veces el mínimo de lugar más alto: {0} ahora. Una cifra mayor lo sube; nunca se fija más bajo."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
@@ -2640,6 +2640,12 @@ msgstr "Un lote está asignado a dos ofertas preseleccionadas."
 msgctxt "the Store, Crowdpool: who is told"
 msgid "Nobody is told by this save."
 msgstr "Con este guardado nadie se entera."
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: who raises the part cap (K21)"
+msgid "The village raises it through its own setting, never below the formula; a steward's save here never changes it."
+msgstr "La aldea lo sube con su propio ajuste, nunca por debajo de la fórmula; guardar aquí como custodio nunca lo cambia."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx

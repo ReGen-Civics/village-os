@@ -181,20 +181,24 @@ describe("ROOM-2: every blank setting is named in words, with a door to its fiel
     await waitFor(() => expect(posts().length).toBe(1));
     expect((posts()[0]!.body as { tokensPerUnit?: unknown }).tokensPerUnit).toBe(16.06);
   });
-  it("K20 (d): the part cap shows its formula, refuses to go lower, and a raise is saved", async () => {
+  it("K21: the part cap is read and never written: the formula, or the village's own raise", async () => {
     const b = fixtureBoard();
     room(b, "settings");
     const formula = partValueCapMinor({ ...b.settings, partValueCapWhole: null });
     expect(formula).toBe(10 * 25_000_000);
-    expect(document.querySelector("[data-crowdpool-cap-formula]")!.getAttribute("data-crowdpool-cap-formula")).toBe(String(formula));
-    const field = document.querySelector('[data-crowdpool-setting="partCap"]')!;
-    fireEvent.change(field, { target: { value: "1000" } });
-    expect(document.querySelector("[data-crowdpool-cap-below]")).toBeTruthy();
-    fireEvent.change(field, { target: { value: "3000000" } });
-    expect(document.querySelector("[data-crowdpool-cap-below]")).toBeNull();
+    const cap = document.querySelector("[data-crowdpool-part-cap]")!;
+    expect(cap.getAttribute("data-crowdpool-part-cap")).toBe(String(formula));
+    expect(cap.textContent).toContain("ten times the largest place minimum");
+    expect(document.querySelector('[data-crowdpool-setting="partCap"]')).toBeNull();
     fireEvent.click(document.querySelector("[data-crowdpool-save-settings]")!);
     await waitFor(() => expect(posts().length).toBe(1));
-    expect((posts()[0]!.body as { partValueCapWhole?: unknown }).partValueCapWhole).toBe(3_000_000);
+    expect(posts()[0]!.body).not.toHaveProperty("partValueCapWhole");
+    cleanup();
+    // Raised through the village's own setting, the room shows the raise beside the formula.
+    room({ ...b, settings: { ...b.settings, partValueCapWhole: 3_000_000 } }, "settings");
+    const raised = document.querySelector("[data-crowdpool-part-cap]")!;
+    expect(raised.getAttribute("data-crowdpool-part-cap")).toBe(String(300_000_000));
+    expect(raised.textContent).toContain("as the village raised it");
   });
   it("saves ENGINE's flat body, the public-tally switches in it", async () => {
     room(fixtureBoard(), "settings");
