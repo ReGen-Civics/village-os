@@ -56,7 +56,7 @@ export interface LotImport {
 
 /** An id from a name: lowercase letters and digits joined by single hyphens. */
 export function slugOf(name: string): string {
-  return name.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
 /** Whole units as written, to minor units, or null when the text is not a plain amount in the currency's decimals. */
@@ -75,7 +75,7 @@ export function splitCsv(text: string): string[][] {
   let row: string[] = [];
   let field = "";
   let quoted = false;
-  const src = String(text ?? "").replace(/^﻿/, "");
+  const src = String(text ?? "").replace(/^\uFEFF/, "");
   for (let i = 0; i < src.length; i++) {
     const ch = src[i]!;
     if (quoted) {

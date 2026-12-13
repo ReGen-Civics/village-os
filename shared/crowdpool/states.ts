@@ -171,7 +171,7 @@ const INVISIBLE = /[\u00AD\u180E\u200B-\u200F\u2028-\u202F\u205F-\u206F\uFEFF]/g
  * the Braille blank (ADV on v1.2.2). An emoji joined with ZWJ keeps its visible base characters. Built from a string so the compiler's older
  * target accepts it; every runtime this ships to reads Unicode property escapes.
  */
-const IGNORABLE = new RegExp("[\\p{Default_Ignorable_Code_Point}\\p{Cc}\\p{Cf}\\u2800]", "gu");
+const IGNORABLE = new RegExp("[\\p{Default_Ignorable_Code_Point}\\p{Cc}\\p{Cf}\\u2800\\u303F\\u{1D159}]", "gu");
 
 /** A text with every invisible character and every space removed: empty means nothing a person can read (K12). */
 export function visibleText(text: unknown): string {
