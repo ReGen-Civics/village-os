@@ -865,6 +865,7 @@ import {
   type CrowdpoolConfig,
   type CrowdpoolDeps,
 } from "./lib/crowdpool";
+import { registerCrowdpoolRoleRoutes } from "./routes/crowdpoolRoles"; // crowdpool lane ROLES: the steward's role mark and the seats read
 import {
   loadShelves, modulesWithoutContracts, relevantSections, sectionCitation, shelfDocs,
 } from "./lib/knowledge";
@@ -13184,6 +13185,10 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
     }
     res.json({ campaign: served.data, stale: served.stale, lastSyncAt: served.lastSyncAt });
   });
+
+  // Lane ROLES: the steward marks which roles the crowdpool offers (without a mark the role library is empty and no
+  // offer can be sent, R5, K7), and reads where an offer's roles stand (S1). Behind crowdpool.manage; 404 with the module off.
+  registerCrowdpoolRoleRoutes(app, { getPool, guardCapability, moduleOn: () => effectiveLifecycle("crowdpool") !== "off" });
 
   /** The admin's last-sync line: per-key stamps and the last refusal, raw. */
   app.get("/api/admin/crowdpool/status", async (req, res) => {

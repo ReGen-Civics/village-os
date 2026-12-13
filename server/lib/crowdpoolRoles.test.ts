@@ -35,6 +35,9 @@ import { runSeasonTurn } from "./seasonTurn";
 import {
   answerCommitmentLive,
   chainOrder,
+  crowdpoolRoleMarks,
+  crowdpoolSeatsOfOffer,
+  crowdpoolSeederListener,
   commitmentEndsOn,
   createTaggedApplication,
   createTaggedOpenProposal,
@@ -210,6 +213,46 @@ describe("ROLES-4: when a ready renewal is due", () => {
     const short = { ...terms, years: 0.05 };
     expect(renewalDue({ termEndsAt: endsAt(20), terms: short }, cal, NOW)).toEqual({ due: false, why: "commitment-done" });
     expect(renewalDue({ termEndsAt: endsAt(20), terms: { ...short, startSeasonId: "s-soon" } }, cal, NOW)).toEqual({ due: true, seasonId: "s-next" });
+  });
+});
+
+describe("the Founding Seeder listener (Q25), with the seat handed in", () => {
+  const lotOffer = (holders: Array<{ userId?: string | null; email?: string | null }>) => ({
+    place: { kind: "lot" as const, categoryId: "c", preferredLotIds: [], assignedLotId: null },
+    state: "confirmed" as const,
+    holders,
+  });
+  const listen = (offer: any, seated: any[], seat?: any) =>
+    crowdpoolSeederListener({
+      getPool: () => ({}) as any,
+      offerOf: async () => offer,
+      seat: seat ?? (async (_d: any, input: any) => {
+        seated.push(input.holder);
+        return { ok: true, outcome: "created", personKey: "k" };
+      }),
+    });
+
+  it("on offer-confirmed for a lot, seats each person on the offer who can be named, once each", async () => {
+    const seated: any[] = [];
+    await listen(lotOffer([{ userId: "u-1" }, { email: "two@example.test" }, { userId: null, email: null }]), seated)({ kind: "offer-confirmed", offerId: "o-1" });
+    expect(seated).toEqual([{ userId: "u-1" }, { email: "two@example.test" }]);
+  });
+
+  it("does nothing for another event, a seat or no place, or an offer it cannot find", async () => {
+    const seated: any[] = [];
+    await listen(lotOffer([{ userId: "u-1" }]), seated)({ kind: "offer-submitted", offerId: "o-1" });
+    await listen({ ...lotOffer([{ userId: "u-1" }]), place: { kind: "seat" } }, seated)({ kind: "offer-confirmed", offerId: "o-1" });
+    await listen({ ...lotOffer([{ userId: "u-1" }]), place: { kind: "none" } }, seated)({ kind: "offer-confirmed", offerId: "o-1" });
+    await listen(null, seated)({ kind: "offer-confirmed", offerId: "o-1" });
+    await listen(lotOffer([{ userId: "u-1" }]), seated)({ kind: "offer-confirmed" });
+    expect(seated).toEqual([]);
+  });
+
+  it("never fails the confirm it follows: a throw is logged and left", async () => {
+    const thrown = listen(lotOffer([{ userId: "u-1" }]), [], async () => {
+      throw new Error("the path table is away");
+    });
+    await expect(thrown({ kind: "offer-confirmed", offerId: "o-1" })).resolves.toBeUndefined();
   });
 });
 
@@ -786,6 +829,54 @@ describe.skipIf(!configured)("one role system, tagged crowdpooling, over a scrat
     // A member is keyed by their account.
     const member = await foundingSeederOnResidentPath(pathDeps(), { offer: { place: lot, state: "confirmed" }, holder: { userId: "u-hal" } });
     expect(member).toMatchObject({ ok: true, personKey: "u-hal" });
+  });
+
+  // ── The steward's mark and the seats read ──────────────────────────────────
+
+  it("the steward's toggle list: every live role of the village's own, its mark, and whether the library serves it", async () => {
+    const marked = await role("Toggle marked");
+    const unlisted = await role("Toggle unlisted");
+    const venture = await role("Toggle venture");
+    await q("UPDATE org_roles SET listed = 0 WHERE id = ?", [unlisted]);
+    await q("UPDATE org_roles SET future_venture = 1 WHERE id = ?", [venture]);
+    expect(await markCrowdpoolRole(pool, marked, true)).toBe(true);
+    expect(await markCrowdpoolRole(pool, unlisted, true)).toBe(true);
+    // Marking again as already marked still finds the role.
+    expect(await markCrowdpoolRole(pool, marked, true)).toBe(true);
+    const marks = await crowdpoolRoleMarks(pool);
+    expect(marks.find((m) => m.roleId === marked)).toMatchObject({ listed: true, roleListed: true, inLibrary: true });
+    expect(marks.find((m) => m.roleId === unlisted)).toMatchObject({ listed: true, roleListed: false, inLibrary: false });
+    expect(marks.map((m) => m.roleId)).not.toContain(venture);
+    // inLibrary is exactly the library a co-founder reads.
+    const library = (await crowdpoolRoleLibrary(pool, { villageShows: true, readsTerms: true, edits: false })).map((r) => r.roleId);
+    for (const m of marks) expect(library.includes(m.roleId), m.roleId).toBe(m.inLibrary);
+  });
+
+  it("the seats read: an offer's roles in chain order, with a refused renewal shown and nothing paused", async () => {
+    const t = await inForce("Seats read", "part-seats-read");
+    const near = new Date(t.termEndsAt.getTime() - 10 * DAY);
+    const [rid] = (await renewals(near, "part-seats-read")).opened;
+    await q("UPDATE seat_applications SET status = 'not-adopted' WHERE id = ?", [rid]);
+    const seats = await crowdpoolSeatsOfOffer(pool, "offer-1");
+    const mine = seats.find((x) => x.partId === "part-seats-read")!;
+    expect(mine.applications.map((a) => a.id)).toEqual([t.id, rid]);
+    expect(mine).toMatchObject({ roleId: t.roleId, candidateUserId: "u-ana", refusedRenewal: true });
+    expect((await crowdpoolSeatsOfOffer(pool, "offer-nobody-made"))).toEqual([]);
+  });
+
+  it("the seeder listener over the real resident path: a confirmed lot offer seats its people, a seat offer nobody", async () => {
+    const listener = crowdpoolSeederListener({
+      ...pathDeps(),
+      offerOf: async (id) =>
+        id === "o-lot"
+          ? { place: lot, state: "confirmed", holders: [{ email: "listener@example.test", name: "Lis Test" }] }
+          : { place: { kind: "seat" }, state: "confirmed", holders: [{ email: "seatonly@example.test" }] },
+    });
+    const before = Number((await q("SELECT COUNT(*) AS c FROM path_enrollments WHERE source = ?", [SEEDER_SOURCE]))[0].c);
+    await listener({ kind: "offer-confirmed", offerId: "o-lot" });
+    await listener({ kind: "offer-confirmed", offerId: "o-lot" });
+    await listener({ kind: "offer-confirmed", offerId: "o-seat" });
+    expect(Number((await q("SELECT COUNT(*) AS c FROM path_enrollments WHERE source = ?", [SEEDER_SOURCE]))[0].c)).toBe(before + 1);
   });
 
   it("ROLES-5: a seat, no place, or an offer not yet confirmed is not a Founding Seeder", async () => {

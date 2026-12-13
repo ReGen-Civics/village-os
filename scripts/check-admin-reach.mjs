@@ -156,6 +156,8 @@ const ALLOWED = {
   "POST /api/admin/budgets/lock-rates": "The cash budget, lock rates on many lines with a preview, server slice (PR 1a). Delete this line when the PR 1c page lands.",
   "PUT /api/admin/budgets/notes/:period": "The cash budget, a note on how to read a period, server slice (PR 1a). Delete this line when the PR 1c page lands.",
   "POST /api/admin/budgets/sources/:source": "The cash budget, a source's standing switch, server slice (PR 1a); the puller that reads it is PR 2. Delete this line when the PR 1c page lands.",
+  // The crowdpool's role mark (lane ROLES): the Store's Crowdpool room draws the toggle (lane ROOM), composed beside it.
+  "PUT /api/admin/crowdpool/roles/:roleId": "The crowdpool, marking a role for its role library. Its door is the toggle in the Store's Crowdpool room (lane ROOM), which lands in the same composition; it calls through the room's own route table, which this scanner cannot see. Delete this line if the room ever calls it with the path written at the call.",
   "PUT /api/admin/budgets/envelopes/:circleId/:periodKey": "The cash budget, a circle's envelope, server slice (PR 1a). Delete this line when the PR 1c page lands.",
   "POST /api/admin/seasons/:seasonId/goal-links/remap":
     "A repair, run from the review page: a proposal names it as a setting, a person reads its counts there and accepts it, and the accept calls it as that person. It moves a season's links off a goal id a rewording replaced (server/lib/goalLinkRemap.ts). A button for it in Admin, Season would invite running a repair nobody needs.",
