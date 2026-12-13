@@ -52,46 +52,62 @@ import type { Pool } from "mysql2/promise";
 import {
   buildShareDoc,
   canEditCore,
+  availableHeldUnits,
   canMove,
+  EQUITY_LEDGER_TOKENS,
   checkOffer,
   GOODS_MODES,
   inTier,
   lapseDue,
+  liveLots,
   needFill,
+  needsAcknowledgement,
+  offersOpen,
   partCounts,
   PART_KINDS,
   publishableName,
   PREFERRED_LOTS_MAX,
   SEAT_KINDS,
-  takesOffersOn,
   tallyOf,
   toTallyRow,
   type CampaignNeed,
+  type CampaignSettings,
+  type HeldTokens,
   type OfferPart,
   type OfferPlace,
   type RolePart,
   type ShareDocShared,
 } from "../../shared/crowdpool";
 import { emailKeyOf } from "../../shared/comms/address";
+import { ipBucket } from "../../shared/openProposals";
+import { PLATFORM_ACKNOWLEDGEMENT, PLATFORM_DISCLAIMER, type CrowdpoolRouteCode } from "../../shared/crowdpoolRoutes";
 import type { Capability } from "../../shared/capabilities";
 import { todayIn } from "../../shared/canvasSeason";
 import { listOrgRoles } from "../lib/orgChart";
+import { balanceOf, memberAccount, tokenDef } from "../lib/ledger";
 import { sectionsForMany } from "../lib/roleCardSections";
 import { register as registerAdmin } from "./crowdpoolAdmin";
 import { emitCrowdpoolEvent } from "./crowdpoolEvents";
 import type { PayCeiling } from "../../shared/roleCardSections";
 import {
+  acknowledgementOf,
+  ackVersionOf,
   addInterest,
   campaignById,
   campaignBySlug,
   currentAgreement,
+  listCampaigns,
   needsOf,
+  recordAcknowledgement,
+  updatesOf,
   type CampaignRecord,
 } from "../repos/crowdpool";
 import {
   addOnPart,
   appendOfferEvent,
+  deliveriesOfOffer,
   insertOffer,
+  leasesOfUser,
   linkPartApplication,
   moveOffer,
   offerById,
@@ -100,6 +116,7 @@ import {
   offersByMaker,
   offersOfCampaign,
   replaceOfferBody,
+  setHeld,
   setShowName,
   setStatusTokenHash,
   statusTokenHash,
@@ -108,30 +125,10 @@ import {
   type StoredHolder,
 } from "../repos/crowdpoolOffers";
 
-/** The codes these routes answer with, beside the contract's own `RefusalCode`s. The client words each one. */
-export const CROWDPOOL_ROUTE_CODES = [
-  "SIGN_IN_FIRST",
-  "NO_CAMPAIGN",
-  "NOT_TAKING_OFFERS",
-  "NOT_YOURS",
-  "NO_OFFER",
-  "BAD_BODY",
-  "UNKNOWN_ROLE",
-  "NOT_EDITABLE",
-  "OFFER_REFUSED",
-  "NOT_A_MOVE",
-  "TOO_MANY_OFFERS",
-  "SLOW_DOWN",
-  "NO_AGREEMENT",
-  "AGREEMENT_CHANGED",
-  "WINDOW_PASSED",
-  "NAME_NOT_PUBLISHABLE",
-] as const;
-export type CrowdpoolRouteCode = (typeof CROWDPOOL_ROUTE_CODES)[number];
+export { CROWDPOOL_ROUTE_CODES, PLATFORM_ACKNOWLEDGEMENT, PLATFORM_DISCLAIMER, type CrowdpoolRouteCode } from "../../shared/crowdpoolRoutes";
 
-/** The words every crowdpool surface carries when the village has written none of its own (R16, spec section 10). */
-export const PLATFORM_DISCLAIMER =
-  "Crowdpooling is for people joining as co-founders, to help make the village happen. If you want to invest, please use the investor route.";
+/** The most status-link reads one client makes in an hour: enough to check an offer, far too few to guess one. */
+export const STATUS_READS_PER_HOUR = 30;
 
 /** The most live offers one maker keeps in one campaign (a household wanting more places makes more offers, spec S15). */
 export const LIVE_OFFERS_MAX = 5;
@@ -145,11 +142,15 @@ export interface RoleCardTerms {
   commitmentMin: number | null;
 }
 
-/** What ROLES' `createTaggedApplication` hands back (R3): the tagged seat application or open role proposal. */
-export interface TaggedApplication {
-  applicationId?: string | null;
-  openProposalId?: string | null;
-}
+/**
+ * What lane ROLES' tagging calls hand back (server/lib/crowdpoolRoles.ts `TaggedAnswer`): the tagged seat
+ * application or open role proposal, `existing` when a second call found the first; or the door's own
+ * refusal, passed through unchanged (`members_only` sends a person below the member rung to an open role
+ * proposal instead).
+ */
+export type TaggedAnswer =
+  | { ok: true; kind: "application" | "open-proposal"; id: string; status: string; existing: boolean }
+  | { ok: false; status: number; body: Record<string, unknown> };
 
 export interface CrowdpoolVillageDeps {
   getPool(): Pool;
@@ -157,8 +158,12 @@ export interface CrowdpoolVillageDeps {
   /** The address this device PROVED with a code, as its key, or null (server/routes/entrance.ts). */
   verifiedAddress(req: Request): Promise<string | null>;
   overLimit(bucket: string, max: number, windowMs: number): Promise<boolean>;
+  /** The caller's address, for limits keyed by client and never by what the caller sends. */
+  clientIp(req: Request): string;
   /** Today in the village's own zone, YYYY-MM-DD. */
   today(): string;
+  /** The village's IANA zone, which every date on the member pages is read in. */
+  timezone(): string;
   now(): Date;
   instanceId(): string;
   villageName(): string;
@@ -166,12 +171,16 @@ export interface CrowdpoolVillageDeps {
   origin(): string;
   /** The listed role cards these ids name, with the band and least commitment an offer copies (R3, R8). */
   roleCards(roleIds: readonly string[]): Promise<Map<string, RoleCardTerms>>;
-  /**
-   * ROLES' seam (R3): a confirmed role becomes a seat application, or for a person with no account an
-   * open role proposal, tagged `crowdpooling`, through the existing application process. Absent until
-   * lane ROLES pushes it: the role is then left waiting and the log says so.
-   */
-  createTaggedApplication?(input: { campaign: CampaignRecord; offer: OfferRecord; part: RolePart }): Promise<TaggedApplication | null>;
+  /** Lane ROLES' library read (`crowdpoolRoleLibrary`), served as it comes. Absent until wired: 503. */
+  roleLibrary?(campaign: CampaignRecord): Promise<unknown[]>;
+  /** A member's role becomes a seat application tagged crowdpooling (ROLES' `createTaggedApplication`). */
+  tagRole?(input: { campaign: CampaignRecord; offer: OfferRecord; part: RolePart; candidate: any; confirmedOn: string }): Promise<TaggedAnswer>;
+  /** A person with no account, or below the member rung, gets an open role proposal (ROLES' `createTaggedOpenProposal`). */
+  tagOpenProposal?(input: { campaign: CampaignRecord; offer: OfferRecord; part: RolePart; holder: { name: string; email: string; addressProved: true }; confirmedOn: string }): Promise<TaggedAnswer>;
+  /** A member's account, for the candidate row ROLES' door reads. */
+  userById?(id: string): Promise<any | null>;
+  /** The village equity a member holds in the ledger, at its own scale (R25). Absent: nothing held is counted. */
+  equityHeld?(userId: string): Promise<{ balanceMinor: number; decimals: number } | null>;
 }
 
 // ── Who is asking ───────────────────────────────────────────────────────────
@@ -333,7 +342,26 @@ export async function publicCampaignView(pool: Pool, campaign: CampaignRecord, c
     disclaimer: { text: campaign.disclaimer ?? PLATFORM_DISCLAIMER, investorUrl: campaign.investorUrl },
     generatedAt: ctx.now.toISOString(),
   });
-  return { share, takesOffers: campaign.status === "open" && takesOffersOn(campaign.settings, ctx.today) };
+  return { share, takesOffers: campaign.status === "open" && offersOpen(campaign.settings, ctx.today).ok };
+}
+
+/**
+ * The settings the member page's builder runs `checkOffer` on (MEMBER's ask): the campaign's own, with what
+ * is not the public's taken out. Lots are the confirmed ones only (a draft is the stewards' own, R23), and
+ * the approvals record keeps its existence and date while its author and words stay in the room.
+ */
+export function publicSettings(s: CampaignSettings): CampaignSettings {
+  return {
+    ...s,
+    lots: liveLots(s),
+    approvals: s.approvals ? { recordedBy: "", recordedAt: s.approvals.recordedAt, note: "" } : null,
+  };
+}
+
+/** The acknowledgement words in force for a campaign, and their version (R32). */
+export function ackWordsOf(campaign: Pick<CampaignRecord, "ackText">): { text: string; version: string } {
+  const text = campaign.ackText && campaign.ackText.trim() !== "" ? campaign.ackText.trim() : PLATFORM_ACKNOWLEDGEMENT;
+  return { text, version: ackVersionOf(text) };
 }
 
 /** An offer as its maker reads it: the offer, the contract's answer on it, and its log. */
@@ -357,6 +385,7 @@ async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord)
     showName: rec.showName,
     displayName: rec.displayName,
     agreement: rec.agreementTextId ? { id: rec.agreementTextId, hash: rec.agreementTextHash } : null,
+    deliveries: await deliveriesOfOffer(pool, rec.offer.id),
     log: (await offerEvents(pool, rec.offer.id)).map(({ id: _i, offerId: _o, ...e }) => e),
   };
 }
@@ -405,7 +434,31 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     return campaign;
   }
 
-  const takingOffers = (c: CampaignRecord) => c.status === "open" && takesOffersOn(c.settings, deps.today());
+  /** Whether the campaign takes offers today, or the code that says why not (R33: approvals first). */
+  const openRefusal = (c: CampaignRecord): CrowdpoolRouteCode | null => {
+    if (c.status !== "open") return "NOT_TAKING_OFFERS";
+    const v = offersOpen(c.settings, deps.today());
+    return v.ok ? null : v.code;
+  };
+
+  /**
+   * R32: every offer write needs the person's acknowledgement of the words in force. The refusal carries
+   * the words and their version, so the page can ask at once.
+   */
+  async function acknowledged(maker: Maker, campaign: CampaignRecord, res: Response): Promise<boolean> {
+    const words = ackWordsOf(campaign);
+    const ack = await acknowledgementOf(pool(), maker, words.version);
+    const ref = maker.userId ? `user:${maker.userId}` : `addr:${maker.emailKey}`;
+    if (!needsAcknowledgement({ ref, acknowledgement: ack }, words.version)) return true;
+    no(res, 403, "ACKNOWLEDGEMENT_NEEDED", { acknowledgement: words });
+    return false;
+  }
+
+  // The village's own campaigns, for the Portal and /roles doors. Drafts are the stewards' own.
+  app.get("/api/crowdpool/village", async (_req, res) => {
+    const all = await listCampaigns(pool());
+    res.json({ campaigns: all.filter((c) => c.status !== "draft").map((c) => ({ slug: c.slug, title: c.title, status: c.status })) });
+  });
   // ENGINE-3: the campaign read. Behind the visitor gate by not being in OPEN_APIS.
   app.get("/api/crowdpool/village/:slug", async (req, res) => {
     const campaign = await bySlug(req, res);
@@ -425,8 +478,45 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
       cofounders: share.cofounders,
       disclaimer: share.disclaimer,
       lotAssignment: { rule: campaign.settings.lotAssignment, criteria: campaign.settings.assignmentCriteria },
+      settings: publicSettings(campaign.settings),
+      table: campaign.table,
+      timezone: deps.timezone(),
+      lastUpdateAt: (await updatesOf(pool(), campaign.id, 1))[0]?.postedAt ?? null,
+      offersOpen: offersOpen(campaign.settings, deps.today()),
       generatedAt: share.generatedAt,
     });
+  });
+
+  // R32: whether this person must acknowledge the words in force before the crowdpool opens to them.
+  // A reader who is not yet known (no account, no proved address) needs it, by definition.
+  app.get("/api/crowdpool/village/:slug/acknowledgement", async (req, res) => {
+    const campaign = await bySlug(req, res);
+    if (!campaign) return;
+    const words = ackWordsOf(campaign);
+    const maker = await makerOf(deps, req);
+    const ack = maker ? await acknowledgementOf(pool(), maker, words.version) : null;
+    const ref = maker ? (maker.userId ? `user:${maker.userId}` : `addr:${maker.emailKey}`) : "";
+    res.json({ needed: needsAcknowledgement({ ref, acknowledgement: ack }, words.version), text: words.text, version: words.version, acknowledgedAt: ack?.at ?? null });
+  });
+
+  // R32: record it. The press names the version it read, so words changed since are asked again.
+  app.post("/api/crowdpool/village/:slug/acknowledgement", async (req, res) => {
+    const maker = await needMaker(req, res);
+    if (!maker) return;
+    const campaign = await bySlug(req, res);
+    if (!campaign) return;
+    const words = ackWordsOf(campaign);
+    if (req.body?.version !== words.version) return no(res, 409, "ACKNOWLEDGEMENT_NEEDED", { acknowledgement: words });
+    await recordAcknowledgement(pool(), { userId: maker.userId, emailKey: maker.emailKey, textVersion: words.version, campaignId: campaign.id }, deps.now());
+    res.json({ needed: false, version: words.version });
+  });
+
+  // Lane ROLES' library of roles a co-founder may take (ROLES-3), served as it comes.
+  app.get("/api/crowdpool/village/:slug/roles", async (req, res) => {
+    const campaign = await bySlug(req, res);
+    if (!campaign) return;
+    if (!deps.roleLibrary) return no(res, 503, "NO_ROLE_LIBRARY");
+    res.json({ roles: await deps.roleLibrary(campaign) });
   });
 
   app.get("/api/crowdpool/village/:slug/agreement", async (req, res) => {
@@ -467,7 +557,9 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (await deps.overLimit(`crowdpool-offer:${maker.userId ?? maker.emailKey}`, 30, 60 * 60 * 1000)) return no(res, 429, "SLOW_DOWN");
     const campaign = await bySlug(req, res);
     if (!campaign) return;
-    if (!takingOffers(campaign)) return no(res, 409, "NOT_TAKING_OFFERS");
+    const closed = openRefusal(campaign);
+    if (closed) return no(res, 409, closed);
+    if (!(await acknowledged(maker, campaign, res))) return;
     const live = (await offersByMaker(pool(), maker, campaign.id)).filter((o) => !["withdrawn", "declined", "lapsed", "complete"].includes(o.offer.state));
     if (live.length >= LIVE_OFFERS_MAX) return no(res, 409, "TOO_MANY_OFFERS", { most: LIVE_OFFERS_MAX });
     const read = await readOfferBody(req.body, maker, deps.roleCards);
@@ -491,10 +583,11 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!own) return;
     const { maker, rec, campaign } = own;
     if (!canEditCore(rec.offer.state)) return no(res, 409, "NOT_EDITABLE", { state: rec.offer.state });
+    if (!(await acknowledged(maker, campaign, res))) return;
     const read = await readOfferBody(req.body, maker, deps.roleCards);
     if (!read.ok) return no(res, 400, read.code, { field: read.field });
     if (rec.offer.state !== "draft") {
-      const check = checkOffer({ ...read.body, holders: read.body.holders.map((h) => ({ ref: h.ref })) }, campaign.settings, campaign.table);
+      const check = checkOffer({ ...read.body, holders: read.body.holders.map((h) => ({ ref: h.ref })), heldUnits: rec.offer.heldUnits }, campaign.settings, campaign.table);
       if (!check.ok) return no(res, 422, "OFFER_REFUSED", { codes: check.refusals.map((r) => r.code), check });
     }
     if (!(await replaceOfferBody(pool(), rec.offer.id, read.body, deps.now()))) return no(res, 409, "NOT_EDITABLE");
@@ -507,12 +600,18 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
   app.post("/api/crowdpool/offers/:id/submit", async (req, res) => {
     const own = await ownOffer(req, res);
     if (!own) return;
-    const { rec, campaign } = own;
+    const { maker, rec, campaign } = own;
     const move = canMove(rec.offer.state, "submitted", "person");
     if (!move.ok) return no(res, 409, "NOT_A_MOVE", { code: move.code, state: rec.offer.state });
-    if (!takingOffers(campaign)) return no(res, 409, "NOT_TAKING_OFFERS");
-    const check = checkOffer(rec.offer, campaign.settings, campaign.table);
+    const closed = openRefusal(campaign);
+    if (closed) return no(res, 409, closed);
+    if (!(await acknowledged(maker, campaign, res))) return;
+    // R25: village equity the holders already have counts toward the minimum, snapshot as it is sent.
+    const heldUnits = await heldSnapshot(rec);
+    const offer = { ...rec.offer, heldUnits };
+    const check = checkOffer(offer, campaign.settings, campaign.table);
     if (!check.ok) return no(res, 422, "OFFER_REFUSED", { codes: check.refusals.map((r) => r.code), check });
+    await setHeld(pool(), rec.offer.id, heldUnits);
     const now = deps.now();
     if (!(await moveOffer(pool(), rec.offer.id, rec.offer.state, "submitted", { submittedAt: now, committedAt: now, completedAt: now }, now))) {
       return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
@@ -543,6 +642,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!own) return;
     const { maker, rec, campaign } = own;
     if (!["accepted", "confirmed", "delivering"].includes(rec.offer.state)) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE", state: rec.offer.state });
+    if (!(await acknowledged(maker, campaign, res))) return;
     const read = await readOfferBody({ seatKind: rec.offer.seatKind, holders: rec.holders.map((h) => ({ ref: h.ref })), place: { kind: "none" }, parts: [req.body?.part] }, maker, deps.roleCards);
     if (!read.ok) return no(res, 400, read.code, { field: read.field });
     const part = read.body.parts[0];
@@ -554,31 +654,61 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
   });
 
   /**
-   * Each counted role of a confirmed offer becomes an application tagged crowdpooling (R3), ONCE: a
-   * role already linked to its application or open proposal is skipped. A role whose application
-   * could not be made (ROLES' seam not wired yet, or it threw) is logged as waiting and is made on
-   * the next confirm press, which is how a waiting role catches up.
+   * R25's snapshot: for each holder with an account, the village equity they hold, less what their leases
+   * lock and what their other live offers already count (`availableHeldUnits`). Nothing when the ledger
+   * read is not wired, and nothing for a holder with no account.
    */
-  async function tagRoles(campaign: CampaignRecord, offerId: string, now: Date): Promise<void> {
+  async function heldSnapshot(rec: OfferRecord): Promise<HeldTokens[]> {
+    if (!deps.equityHeld) return [];
+    const out: HeldTokens[] = [];
+    for (const h of rec.holders) {
+      if (!h.userId) continue;
+      const held = await deps.equityHeld(h.userId);
+      if (!held || !(held.balanceMinor > 0)) continue;
+      const others = (await offersByMaker(pool(), { userId: h.userId, emailKey: null })).filter((o) => o.offer.id !== rec.offer.id && !["draft", "withdrawn", "declined", "lapsed", "complete"].includes(o.offer.state));
+      let countedElsewhere = 0;
+      for (const o of others) for (const u of o.offer.heldUnits ?? []) if (o.holders.some((x) => x.ref === u.holderRef && x.userId === h.userId)) countedElsewhere += u.units;
+      const units = availableHeldUnits(held.balanceMinor, await leasesOfUser(pool(), h.userId), countedElsewhere, held.decimals);
+      if (units > 0) out.push({ holderRef: h.ref, units, decimals: held.decimals });
+    }
+    return out;
+  }
+
+  /**
+   * Each counted role of a confirmed offer becomes an application tagged crowdpooling (R3), ONCE: a
+   * role already linked to its application or open proposal is skipped, and ROLES' own calls answer a
+   * repeat with the first result (`existing`). A member holder goes through the member door
+   * (`tagRole`); a holder with no account, or one the door answers `members_only`, through an open role
+   * proposal (`tagOpenProposal`), which needs a proved address, so only the maker's own `self` holder
+   * reaches it. A role whose application could not be made (the seam not wired, a refusal, a throw) is
+   * logged as waiting and is made on the next confirm press.
+   */
+  async function tagRoles(campaign: CampaignRecord, offerId: string, now: Date, maker: Maker): Promise<void> {
     const confirmed = await offerById(pool(), offerId);
-    if (!confirmed) return;
+    if (!confirmed || !["confirmed", "delivering"].includes(confirmed.offer.state)) return;
+    const confirmedOn = deps.today();
     for (const part of confirmed.offer.parts) {
       if (part.kind !== "role" || !partCounts(part)) continue;
       const link = confirmed.partLinks[part.id];
       if (link?.applicationId || link?.openProposalId) continue;
-      if (!deps.createTaggedApplication) {
-        await appendOfferEvent(pool(), { offerId, partId: part.id, kind: "role-application-waiting", actorRole: "the village" }, now);
-        continue;
-      }
+      const holder = confirmed.holders.find((h) => h.ref === part.holderRef);
+      let answer: TaggedAnswer | null = null;
       try {
-        const made = await deps.createTaggedApplication({ campaign, offer: confirmed, part });
-        if (made && (made.applicationId || made.openProposalId)) {
-          await linkPartApplication(pool(), offerId, part.id, made);
-          await appendOfferEvent(pool(), { offerId, partId: part.id, kind: "role-application", actorRole: "the village" }, now);
+        const candidate = holder?.userId && deps.userById ? await deps.userById(holder.userId) : null;
+        if (candidate && deps.tagRole) answer = await deps.tagRole({ campaign, offer: confirmed, part, candidate, confirmedOn });
+        const belowMembers = answer && !answer.ok && String(answer.body?.error ?? "") === "members_only";
+        if ((!candidate || belowMembers) && deps.tagOpenProposal && holder?.ref === "self" && maker.emailKey) {
+          answer = await deps.tagOpenProposal({ campaign, offer: confirmed, part, holder: { name: holder.name ?? "", email: maker.emailKey, addressProved: true }, confirmedOn });
         }
       } catch (e) {
         console.error(`[crowdpool] tagged application for ${offerId}/${part.id} failed: ${e instanceof Error ? e.message : String(e)}`);
-        await appendOfferEvent(pool(), { offerId, partId: part.id, kind: "role-application-waiting", actorRole: "the village" }, now);
+        answer = null;
+      }
+      if (answer && answer.ok) {
+        await linkPartApplication(pool(), offerId, part.id, answer.kind === "application" ? { applicationId: answer.id } : { openProposalId: answer.id });
+        await appendOfferEvent(pool(), { offerId, partId: part.id, kind: answer.kind === "application" ? "role-application" : "role-open-proposal", actorRole: "the village" }, now);
+      } else {
+        await appendOfferEvent(pool(), { offerId, partId: part.id, kind: "role-application-waiting", actorRole: "the village", note: answer && !answer.ok ? String(answer.body?.error ?? answer.status) : null }, now);
       }
     }
   }
@@ -589,9 +719,10 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
   app.post("/api/crowdpool/offers/:id/confirm", async (req, res) => {
     const own = await ownOffer(req, res);
     if (!own) return;
-    const { rec, campaign } = own;
+    const { maker, rec, campaign } = own;
+    if (!(await acknowledged(maker, campaign, res))) return;
     if (rec.offer.state === "confirmed" || rec.offer.state === "delivering" || rec.offer.state === "complete") {
-      await tagRoles(campaign, rec.offer.id, deps.now());
+      await tagRoles(campaign, rec.offer.id, deps.now(), maker);
       return res.json({ ...(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!)), already: true });
     }
     const move = canMove(rec.offer.state, "confirmed", "person");
@@ -610,7 +741,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
       return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
     }
     await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "moved", fromState: "accepted", toState: "confirmed", actorRole: "the person", note: `agreement ${agreement.id}` }, now);
-    await tagRoles(campaign, rec.offer.id, now);
+    await tagRoles(campaign, rec.offer.id, now, maker);
     await emitCrowdpoolEvent({ kind: "offer-confirmed", campaignId: campaign.id, offerId: rec.offer.id });
     res.json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!));
   });
@@ -631,7 +762,8 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
   // REC-25: the private status link. The token is the key; the same answer for a wrong token and none.
   app.get("/api/crowdpool/status/:token", async (req, res) => {
     const token = String(req.params.token ?? "");
-    if (await deps.overLimit(`crowdpool-status:${statusTokenHash(token).slice(0, 16)}`, 120, 60 * 60 * 1000)) return no(res, 429, "SLOW_DOWN");
+    // Keyed by the caller, never by the token: a guess at a new token is not a new allowance.
+    if (await deps.overLimit(`crowdpool-status:${ipBucket(deps.clientIp(req))}`, STATUS_READS_PER_HOUR, 60 * 60 * 1000)) return no(res, 429, "SLOW_DOWN");
     const rec = /^[A-Za-z0-9_-]{20,64}$/.test(token) ? await offerByStatusToken(pool(), token) : null;
     if (!rec) return no(res, 404, "NO_OFFER");
     const campaign = await campaignById(pool(), rec.offer.campaignId);
@@ -658,24 +790,52 @@ export function roleCardsFrom(getPool: () => Pool): CrowdpoolVillageDeps["roleCa
   };
 }
 
+/**
+ * R25's ledger read: the village equity a member holds, each ledger token at its own scale (R18: one village
+ * equity, its sources behind the scenes). Today the contract names one ledger token (`EQUITY_LEDGER_TOKENS`);
+ * a second at another scale would need the contract's `displayedEquityUnits`, so it is counted only when the
+ * scales agree. A read, never a write: the ledger is lane ECON's.
+ */
+export function equityHeldFrom(getPool: () => Pool): NonNullable<CrowdpoolVillageDeps["equityHeld"]> {
+  return async (userId) => {
+    let decimals: number | null = null;
+    let balanceMinor = 0;
+    for (const slug of EQUITY_LEDGER_TOKENS) {
+      const def = tokenDef(slug);
+      if (!def) continue;
+      if (decimals !== null && def.decimals !== decimals) continue;
+      decimals = def.decimals;
+      balanceMinor += await balanceOf(getPool(), memberAccount(userId), slug);
+    }
+    return decimals === null ? null : { balanceMinor, decimals };
+  };
+}
+
 export interface CrowdpoolMountDeps {
   getPool(): Pool;
   authedUser(req: Request): Promise<any | null>;
   guardCapability(req: Request, res: Response, cap: Capability): Promise<boolean>;
   overLimit(bucket: string, max: number, windowMs: number): Promise<boolean>;
+  clientIp(req: Request): string;
   verifiedAddress(req: Request): Promise<string | null>;
   /** The village's zone (the season config's), for "today". */
   timezone(): string;
   instanceId(): string;
   villageName(): string;
   origin(): string;
-  createTaggedApplication?: CrowdpoolVillageDeps["createTaggedApplication"];
+  /** Who holds a power now, without the admin short-circuit (server/lib/holdersNow.ts): K6's other holders. */
+  liveHoldersOf?(capability: string): Promise<string[]>;
+  roleLibrary?: CrowdpoolVillageDeps["roleLibrary"];
+  tagRole?: CrowdpoolVillageDeps["tagRole"];
+  tagOpenProposal?: CrowdpoolVillageDeps["tagOpenProposal"];
+  userById?: CrowdpoolVillageDeps["userById"];
+  equityHeld?: CrowdpoolVillageDeps["equityHeld"];
 }
 
 /** The co-founder's routes and the steward's, mounted together behind the module's existing gates. */
 export function registerCrowdpoolVillage(app: Express, d: CrowdpoolMountDeps): void {
   const now = () => new Date();
   const today = () => todayIn(d.timezone(), now());
-  register(app, { ...d, today, now, roleCards: roleCardsFrom(d.getPool) });
-  registerAdmin(app, { getPool: d.getPool, guardCapability: d.guardCapability, authedUser: d.authedUser, today, now });
+  register(app, { ...d, today, now, roleCards: roleCardsFrom(d.getPool), equityHeld: d.equityHeld ?? equityHeldFrom(d.getPool) });
+  registerAdmin(app, { getPool: d.getPool, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, today, now });
 }

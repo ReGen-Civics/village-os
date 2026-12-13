@@ -13157,7 +13157,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
       campaigns: crowdpoolStatus(),
     });
   });
-  registerCrowdpoolVillage(app, { getPool, authedUser, guardCapability, overLimit, verifiedAddress: (req) => entrance.verifiedAddress(req), timezone: () => getSeasonConfig().timezone, instanceId: () => instanceIdentity().instanceId, villageName: () => mergedConfig().project.name, origin: () => notifyDeps.origin() }); // the village's own campaign, behind the two mounts above (server/routes/crowdpoolVillage.ts)
+  registerCrowdpoolVillage(app, { getPool, authedUser, guardCapability, overLimit, clientIp, liveHoldersOf, userById: (id) => members.byId(id), verifiedAddress: (req) => entrance.verifiedAddress(req), timezone: () => getSeasonConfig().timezone, instanceId: () => instanceIdentity().instanceId, villageName: () => mergedConfig().project.name, origin: () => notifyDeps.origin() }); // the village's own campaign, behind the two mounts above (server/routes/crowdpoolVillage.ts)
   // ── End crowdpool zone ─────────────────────────────────────────────────────
 
   app.use("/api/network", requireModule("network"));

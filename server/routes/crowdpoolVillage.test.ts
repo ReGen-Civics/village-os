@@ -26,8 +26,10 @@ import { adminGateWasConsulted, markAdminGate } from "../lib/adminGate";
 import { apiBehindEntrance } from "../../shared/entrance";
 import { acceptAll, checkOffer, type CampaignSettings, type Offer, type OfferPart } from "../../shared/crowdpool";
 import { lotSettings, settings as seatSettings } from "../../shared/crowdpool/__fixtures__/campaign";
-import { addAgreementVersion, campaignById, insertCampaign, recordApprovals, replaceLotTable, updateCampaign, type CampaignWrite } from "../repos/crowdpool";
-import { offerById, offersOfCampaign } from "../repos/crowdpoolOffers";
+import { ackVersionOf, addAgreementVersion, campaignById, insertCampaign, recordAcknowledgement, recordApprovals, replaceLotTable, updateCampaign, type CampaignWrite } from "../repos/crowdpool";
+import { PLATFORM_ACKNOWLEDGEMENT } from "../../shared/crowdpoolRoutes";
+import { commitmentStillLive, offerById, offersOfCampaign } from "../repos/crowdpoolOffers";
+import { STATUS_READS_PER_HOUR } from "./crowdpoolVillage";
 import { register as registerVillage, roleCardsFrom, type RoleCardTerms } from "./crowdpoolVillage";
 import { register as registerAdmin } from "./crowdpoolAdmin";
 import { onCrowdpoolEvent, type CrowdpoolEvent } from "./crowdpoolEvents";
@@ -52,12 +54,14 @@ const USERS: Record<string, any> = {
   "u-bo": { id: "u-bo", name: "Bo Ruiz", email: "bo@example.test", role: "member" },
   "u-steward": { id: "u-steward", name: "Sam Steward", email: "sam@example.test", role: "member" },
   "u-other": { id: "u-other", name: "Other Steward", email: "other@example.test", role: "member" },
+  "u-guest": { id: "u-guest", name: "Gale Guest", email: "gale@example.test", role: "member", belowMembers: true },
 };
 let holders = new Set<string>();
 let clock = new Date("2026-12-12T15:00:00.000Z");
 const TODAY = "2026-12-12";
 
 interface Call {
+  ip?: string;
   user?: string | null;
   visitor?: string | null;
   body?: unknown;
@@ -79,7 +83,7 @@ async function call(method: string, path: string, o: Call = {}) {
       return res;
     },
   };
-  const req: any = { user: o.user ? USERS[o.user] : null, visitorKey: o.visitor ?? null, params, body: o.body ?? {}, query: o.query ?? {}, headers: {} };
+  const req: any = { user: o.user ? USERS[o.user] : null, visitorKey: o.visitor ?? null, clientIp: o.ip, params, body: o.body ?? {}, query: o.query ?? {}, headers: {} };
   await r.h(req, res);
   out.gated = adminGateWasConsulted(req);
   return out;
@@ -91,6 +95,13 @@ const CARDS: Record<string, RoleCardTerms> = {
   "role-b": { band: null, commitmentMin: null },
 };
 const tagged: Array<{ offerId: string; partId: string }> = [];
+const opened: Array<{ offerId: string; partId: string; email: string; proved: boolean }> = [];
+const limits = new Map<string, number>();
+const held: Record<string, number> = {};
+const LIBRARY = [{ roleId: "role-a", name: "Host", circleId: null, aim: null, band: CARDS_BAND(), bandHidden: false, commitmentMin: 30, comingSoon: false }];
+function CARDS_BAND() { return { amount: 3000, currency: "EUR", per: "month" }; }
+/** The people the tests make offers as, each past the co-founder gate unless a test says otherwise. */
+const MAKERS = [{ userId: "u-wren", emailKey: "wren@example.test" }, { userId: "u-ana", emailKey: "anabel@example.test" }, { userId: "u-bo", emailKey: "bo@example.test" }, { userId: "u-steward", emailKey: "sam@example.test" }, { userId: "u-other", emailKey: "other@example.test" }, { userId: "u-guest", emailKey: "gale@example.test" }, { userId: null, emailKey: "wren@example.test" }];
 const failTagging = new Set<string>();
 
 // What a co-founder's browser sends.
@@ -151,19 +162,34 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     registerVillage(app, {
       ...common,
       verifiedAddress: async (req: any) => req.visitorKey ?? null,
-      overLimit: async () => false,
+      overLimit: async (bucket: string, max: number) => {
+        const n = (limits.get(bucket) ?? 0) + 1;
+        limits.set(bucket, n);
+        return n > max;
+      },
+      clientIp: (req: any) => req.clientIp ?? "10.0.0.1",
+      timezone: () => "America/Costa_Rica",
       instanceId: () => "inst-test",
       villageName: () => "A test village",
       origin: () => "https://village.example.test",
       roleCards: async (roleIds) => new Map(roleIds.filter((r) => CARDS[r]).map((r) => [r, CARDS[r]])),
-      createTaggedApplication: async ({ offer, part }) => {
+      roleLibrary: async () => LIBRARY,
+      userById: async (id: string) => USERS[id] ?? null,
+      tagRole: async ({ offer, part, candidate }) => {
         if (failTagging.has(part.id)) throw new Error("the roles seam is down");
+        if (candidate?.belowMembers) return { ok: false, status: 403, body: { error: "members_only" } };
         tagged.push({ offerId: offer.offer.id, partId: part.id });
-        return { applicationId: `sa-${part.id}` };
+        return { ok: true, kind: "application", id: `sa-${part.id}`, status: "awaiting-holder", existing: false };
       },
+      tagOpenProposal: async ({ offer, part, holder }) => {
+        opened.push({ offerId: offer.offer.id, partId: part.id, email: holder.email, proved: holder.addressProved });
+        return { ok: true, kind: "open-proposal", id: `op-${part.id}`, status: "awaiting", existing: false };
+      },
+      equityHeld: async (userId: string) => (held[userId] === undefined ? null : { balanceMinor: held[userId], decimals: 0 }),
     });
     registerAdmin(app, {
       ...common,
+      liveHoldersOf: async () => Array.from(holders),
       guardCapability: async (req: any, res: any, cap: string) => {
         markAdminGate(req);
         if (cap === "crowdpool.manage" && req.user && holders.has(req.user.id)) return true;
@@ -180,16 +206,21 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     await db?.drop();
   });
   beforeEach(async () => {
-    for (const t of ["crowdpool_campaigns", "crowdpool_lot_categories", "crowdpool_lots", "crowdpool_interest", "crowdpool_offers", "crowdpool_offer_holders", "crowdpool_offer_parts", "crowdpool_offer_events", "crowdpool_agreements", "crowdpool_needs", "crowdpool_approvals", "crowdpool_acknowledgements"]) {
+    for (const t of ["crowdpool_campaigns", "crowdpool_lot_categories", "crowdpool_lots", "crowdpool_interest", "crowdpool_offers", "crowdpool_offer_holders", "crowdpool_offer_parts", "crowdpool_offer_events", "crowdpool_agreements", "crowdpool_needs", "crowdpool_approvals", "crowdpool_acknowledgements", "crowdpool_lot_leases", "crowdpool_updates"]) {
       await pool.query(`DELETE FROM \`${t}\``); // module-review-ok: fixture SQL empties the scratch schema's crowdpool tables
     }
     holders = new Set(["u-steward", "u-other"]);
     clock = new Date("2026-12-12T15:00:00.000Z");
     tagged.length = 0;
+    opened.length = 0;
+    limits.clear();
+    for (const k of Object.keys(held)) delete held[k];
     failTagging.clear();
     events.length = 0;
     await campaign("seats", seatSettings());
     await campaign("lots", lotSettings());
+    const version = ackVersionOf(PLATFORM_ACKNOWLEDGEMENT);
+    for (const m of MAKERS) await recordAcknowledgement(pool, { ...m, textVersion: version, campaignId: null });
   });
 
   // ── ENGINE-3 ──────────────────────────────────────────────────────────────
@@ -440,12 +471,15 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     const rec = (await offerById(pool, id))!;
     expect(rec.offer.state).toBe("confirmed");
     expect([rec.agreementTextId, rec.agreementTextHash]).toEqual([v1.id, v1.contentHash]);
-    expect(tagged).toEqual([{ offerId: id, partId: "r1" }, { offerId: id, partId: "r2" }]);
+    // r1 is the member's own: the member door. r2's holder has no account and no proved address: it waits.
+    expect(tagged).toEqual([{ offerId: id, partId: "r1" }]);
     expect(rec.partLinks.r1.applicationId).toBe("sa-r1");
+    expect(rec.partLinks.r2).toMatchObject({ applicationId: null, openProposalId: null });
+    expect(ok.body.log.filter((e: any) => e.kind === "role-application-waiting").map((e: any) => e.partId)).toEqual(["r2"]);
     const again = await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: { agreementId: v1.id, agreementHash: v1.contentHash } });
     expect(again.status).toBe(200);
     expect(again.body.already).toBe(true);
-    expect(tagged).toHaveLength(2);
+    expect(tagged).toHaveLength(1);
     // After confirming, the person no longer withdraws on their own (REC-26).
     const w = await call("POST", `/api/crowdpool/offers/${id}/withdraw`, { user: "u-wren" });
     expect(w.status).toBe(409);
@@ -453,7 +487,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
   });
 
   it("a role whose application could not be made is made on the next press, and a made one never twice", async () => {
-    const id = await acceptedOffer({ user: "u-bo" }, bodyOf([roleIn({ id: "r1" }), roleIn({ id: "r2", holderRef: "h2", commitmentPct: 30, years: 2 })], { seatKind: "household", holders: [{ ref: "self" }, { ref: "h2" }] }));
+    const id = await acceptedOffer({ user: "u-bo" }, bodyOf([roleIn({ id: "r1" }), roleIn({ id: "r2", commitmentPct: 30, years: 2 })]));
     const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
     failTagging.add("r2");
     const first = await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-bo", body: { agreementId: v1.id, agreementHash: v1.contentHash } });
@@ -489,5 +523,152 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     const cards = await roleCardsFrom(() => pool)(["r-host", "r-hidden", "r-none"]);
     expect(Array.from(cards.keys())).toEqual(["r-host"]);
     expect(cards.get("r-host")).toEqual({ band, commitmentMin: 40 });
+  });
+
+  // ── v1.2: what the read carries, the doors, the gates ─────────────────────
+
+  it("the read carries the settings and table the builder needs, the zone and the last update, and nothing private", async () => {
+    await pool.query("INSERT INTO `crowdpool_lots` (`campaign_id`, `id`, `category_id`, `label`, `minimum_minor`, `source`, `confirmed`) VALUES (?, 'z9', 'cat-a', 'Z9', NULL, 'csv', 0)", [ids.lots]); // module-review-ok: fixture SQL, a drafted lot
+    await pool.query("INSERT INTO `crowdpool_updates` (`id`, `campaign_id`, `title`, `body`, `posted_at`) VALUES ('cu-1', ?, 'News', 'Words.', ?)", [ids.lots, new Date("2026-12-10T12:00:00.000Z")]); // module-review-ok: fixture SQL, one update
+    const read = await call("GET", "/api/crowdpool/village/lots");
+    expect(read.status).toBe(200);
+    expect(read.body.timezone).toBe("America/Costa_Rica");
+    expect(read.body.lastUpdateAt).toBe("2026-12-10T12:00:00.000Z");
+    expect(read.body.table).toMatchObject({ tokensPerUnit: 1 });
+    expect(read.body.settings.lots.map((l: any) => l.id)).not.toContain("z9");
+    expect(read.body.settings.approvals).toEqual({ recordedBy: "", recordedAt: "2027-01-01T00:00:00.000Z", note: "" });
+    expect(JSON.stringify(read.body)).not.toContain("steward-1");
+    expect(read.body.disclaimer.text).toContain("every co-founder gives some of their own time through a role");
+    // The builder's own checkOffer on the sent settings answers as the server's does.
+    const c = (await campaignById(pool, ids.lots))!;
+    const body = bodyOf([roleIn()], { place: { kind: "lot", categoryId: "cat-a", preferredLotIds: ["a1"] } });
+    expect(checkOffer(asOffer(body), read.body.settings, read.body.table).refusals).toEqual(checkOffer(asOffer(body), c.settings, c.table).refusals);
+  });
+
+  it("the list names the open campaigns, never a draft; the role library is ROLES' read as it comes", async () => {
+    await campaign("quiet", seatSettings(), { status: "draft" });
+    const list = await call("GET", "/api/crowdpool/village");
+    expect(list.body.campaigns.map((c: any) => c.slug).sort()).toEqual(["lots", "seats"]);
+    expect(list.body.campaigns[0]).toEqual({ slug: expect.any(String), title: expect.any(String), status: "open" });
+    expect((await call("GET", "/api/crowdpool/village/seats/roles")).body).toEqual({ roles: LIBRARY });
+  });
+
+  it("R32: no offer write without the acknowledgement of the words in force; the press names the version it read", async () => {
+    const visitor = { visitor: "new@example.test" };
+    const ask = await call("GET", "/api/crowdpool/village/seats/acknowledgement", visitor);
+    expect(ask.body).toMatchObject({ needed: true, text: PLATFORM_ACKNOWLEDGEMENT, version: ackVersionOf(PLATFORM_ACKNOWLEDGEMENT) });
+    const refused = await call("POST", "/api/crowdpool/village/seats/offers", { ...visitor, body: bodyOf([roleIn()]) });
+    expect(refused.status).toBe(403);
+    expect(refused.body).toMatchObject({ error: "ACKNOWLEDGEMENT_NEEDED", acknowledgement: { version: ask.body.version } });
+    expect((await call("POST", "/api/crowdpool/village/seats/acknowledgement", { ...visitor, body: { version: "ack-old" } })).status).toBe(409);
+    expect((await call("POST", "/api/crowdpool/village/seats/acknowledgement", { ...visitor, body: { version: ask.body.version } })).status).toBe(200);
+    expect((await call("GET", "/api/crowdpool/village/seats/acknowledgement", visitor)).body.needed).toBe(false);
+    expect((await call("POST", "/api/crowdpool/village/seats/offers", { ...visitor, body: bodyOf([roleIn()]) })).status).toBe(201);
+    // The village's own words are a new version: everybody is asked again.
+    const c = (await campaignById(pool, ids.seats))!;
+    await updateCampaign(pool, c.id, writeOf(c.settings, "seats", { ackText: "Our own words for joining." }));
+    expect((await call("POST", "/api/crowdpool/village/seats/offers", { ...visitor, body: bodyOf([roleIn()]) })).body.error).toBe("ACKNOWLEDGEMENT_NEEDED");
+  });
+
+  it("R33: no offers and no opening before the approvals are on record, and only a holder records them", async () => {
+    await campaign("unapproved", seatSettings({ approvals: null }));
+    const offer = await call("POST", "/api/crowdpool/village/unapproved/offers", { user: "u-wren", body: bodyOf([roleIn()]) });
+    expect(offer.status).toBe(409);
+    expect(offer.body.error).toBe("APPROVALS_MISSING");
+    const draftId = await campaign("drafted", seatSettings({ approvals: null }), { status: "draft" });
+    const open = await call("POST", `/api/admin/crowdpool/campaigns/${draftId}/status`, { user: "u-steward", body: { to: "open" } });
+    expect(open.body.error).toBe("APPROVALS_MISSING");
+    expect((await call("POST", `/api/admin/crowdpool/campaigns/${draftId}/approvals`, { user: "u-wren", body: { note: "mine" } })).status).toBe(403);
+    const rec = await call("POST", `/api/admin/crowdpool/campaigns/${draftId}/approvals`, { user: "u-steward", body: { note: "Council met; counsel's letter filed." } });
+    expect(rec.status).toBe(201);
+    expect(rec.body.approvals).toMatchObject({ recordedBy: "u-steward", note: "Council met; counsel's letter filed." });
+    expect((await call("POST", `/api/admin/crowdpool/campaigns/${draftId}/status`, { user: "u-steward", body: { to: "open" } })).status).toBe(200);
+  });
+
+  it("the status link's limit is the caller's: fifty wrong guesses from one client are refused, another client is not", async () => {
+    const answers: number[] = [];
+    for (let i = 0; i < 50; i++) answers.push((await call("GET", `/api/crowdpool/status/guess-${String(i).padStart(3, "0")}-abcdefghijklmnop`, { ip: "10.9.9.9" })).status);
+    expect(answers.slice(0, STATUS_READS_PER_HOUR).every((s) => s === 404)).toBe(true);
+    expect(answers.slice(STATUS_READS_PER_HOUR).every((s) => s === 429)).toBe(true);
+    expect((await call("GET", "/api/crowdpool/status/guess-xyz-abcdefghijklmnop", { ip: "10.8.8.8" })).status).toBe(404);
+  });
+
+  it("committedAt is set once, the first time the offer passes and is sent, and an edit never moves it", async () => {
+    clock = new Date("2026-12-12T15:00:00.000Z");
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()]));
+    const first = (await offerById(pool, id))!.committedAt;
+    expect(first).toBe("2026-12-12T15:00:00.000Z");
+    clock = new Date("2026-12-13T09:00:00.000Z");
+    expect((await call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body: bodyOf([roleIn({ years: 4 })]) })).status).toBe(200);
+    expect((await call("POST", `/api/crowdpool/offers/${id}/submit`, { user: "u-wren" })).status).toBe(409);
+    await steward("shortlisted", id);
+    await steward("submitted", id);
+    expect((await offerById(pool, id))!.committedAt).toBe(first);
+  });
+
+  it("K6: with no other holder of the power, a steward's own offer is refused with its own code", async () => {
+    const mine = await sent("seats", { user: "u-steward" }, bodyOf([roleIn()]));
+    holders = new Set(["u-steward"]);
+    const r = await steward("shortlisted", mine);
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ error: "OWN_OFFER_NO_OTHER_HOLDER", votePath: { tier: "village" } });
+    expect((await offerById(pool, mine))!.offer.state).toBe("submitted");
+  });
+
+  it("a visitor's role, or one below the member rung, becomes an open role proposal from the proved address", async () => {
+    const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
+    const fromVisitor = await acceptedOffer({ visitor: "wren@example.test" }, bodyOf([roleIn()]));
+    await call("POST", `/api/crowdpool/offers/${fromVisitor}/confirm`, { visitor: "wren@example.test", body: { agreementId: v1.id, agreementHash: v1.contentHash } });
+    expect(opened).toEqual([{ offerId: fromVisitor, partId: "r1", email: "wren@example.test", proved: true }]);
+    expect((await offerById(pool, fromVisitor))!.partLinks.r1.openProposalId).toBe("op-r1");
+    const fromGuest = await acceptedOffer({ user: "u-guest" }, bodyOf([roleIn()]));
+    await call("POST", `/api/crowdpool/offers/${fromGuest}/confirm`, { user: "u-guest", body: { agreementId: v1.id, agreementHash: v1.contentHash } });
+    expect(opened.map((o) => o.offerId)).toEqual([fromVisitor, fromGuest]);
+    expect(tagged).toEqual([]);
+  });
+
+  it("R25: equity already held counts toward the minimum, less what a lease locks, snapshot as the offer is sent", async () => {
+    held["u-ana"] = 40_000;
+    const short = bodyOf([roleIn({ commitmentPct: 30, years: 1 })]);
+    const id = await sent("seats", { user: "u-ana" }, short);
+    expect((await offerById(pool, id))!.offer.heldUnits).toEqual([{ holderRef: "self", units: 40_000, decimals: 0 }]);
+    // A lease locking 30,000 leaves 10,000 free: not enough for a second offer's minimum.
+    await pool.query("INSERT INTO `crowdpool_lot_leases` (`id`, `campaign_id`, `lot_id`, `offer_id`, `user_id`, `units`, `holds`) VALUES ('cl-1', ?, 'a1', ?, 'u-ana', 30000, 1)", [ids.seats, id]); // module-review-ok: fixture SQL, FLOW writes leases
+    held["u-bo"] = 40_000;
+    await pool.query("INSERT INTO `crowdpool_lot_leases` (`id`, `campaign_id`, `lot_id`, `offer_id`, `user_id`, `units`, `holds`) VALUES ('cl-2', ?, 'a2', ?, 'u-bo', 30000, 1)", [ids.seats, id]); // module-review-ok: fixture SQL
+    const made = await call("POST", "/api/crowdpool/village/seats/offers", { user: "u-bo", body: short });
+    const s2 = await call("POST", `/api/crowdpool/offers/${made.body.offer.id}/submit`, { user: "u-bo" });
+    expect(s2.status).toBe(422);
+    expect(s2.body.codes).toContain("VALUE_BELOW_MINIMUM");
+  });
+
+  it("ENGINE-15: a CSV's dry run stores nothing, a file with a problem imports nothing, and imported lots wait to be confirmed", async () => {
+    const csv = "lot,category,category_minimum,lot_minimum\nE1,Category E,70000,\nE2,Category E,70000,80000\n";
+    const dry = await call("POST", `/api/admin/crowdpool/campaigns/${ids.lots}/lots/import`, { user: "u-steward", query: { dryRun: "1" }, body: { csv } });
+    expect(dry.body).toMatchObject({ dryRun: true, problems: [] });
+    expect(dry.body.lots.map((l: any) => [l.id, l.confirmed])).toEqual([["e1", false], ["e2", false]]);
+    expect((await campaignById(pool, ids.lots))!.settings.lots.map((l) => l.id)).not.toContain("e1");
+    const bad = await call("POST", `/api/admin/crowdpool/campaigns/${ids.lots}/lots/import`, { user: "u-steward", body: { csv: "lot,category,category_minimum\nE1,Category E,70000\nE2,Category E,90000\n" } });
+    expect(bad.status).toBe(422);
+    expect(bad.body.problems).toEqual([{ line: 3, code: "CATEGORY_MINIMUM_DIFFERS", column: "category_minimum" }]);
+    expect((await campaignById(pool, ids.lots))!.settings.categories.map((c) => c.id)).not.toContain("category-e");
+    const real = await call("POST", `/api/admin/crowdpool/campaigns/${ids.lots}/lots/import`, { user: "u-steward", body: { csv } });
+    expect(real.body).toMatchObject({ added: ["e1", "e2"], categoriesAdded: ["category-e"] });
+    const after = (await campaignById(pool, ids.lots))!;
+    expect(after.settings.lots.filter((l) => l.id.startsWith("e")).every((l) => l.confirmed === false && l.source === "csv")).toBe(true);
+    expect((await call("POST", "/api/admin/crowdpool/lots/confirm", { user: "u-steward", body: { campaignId: ids.lots, lotIds: ["e1"] } })).body.confirmed).toBe(1);
+  });
+
+  it("a role's commitment is live only while its offer is confirmed or delivering and nothing pauses it", async () => {
+    const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
+    const id = await acceptedOffer({ user: "u-wren" }, bodyOf([roleIn()]));
+    expect(await commitmentStillLive(pool, { offerId: id, partId: "r1" })).toBe(false);
+    await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: { agreementId: v1.id, agreementHash: v1.contentHash } });
+    expect(await commitmentStillLive(pool, { offerId: id, partId: "r1" })).toBe(true);
+    await pool.query("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`, `paused_at`) VALUES ('d-p', ?, 'r1', '2027-01-01', 100, ?)", [id, new Date()]); // module-review-ok: fixture SQL, FLOW pauses
+    expect(await commitmentStillLive(pool, { offerId: id, partId: "r1" })).toBe(false);
+    await pool.query("DELETE FROM `crowdpool_deliveries` WHERE `id` = 'd-p'"); // module-review-ok: fixture SQL
+    await call("POST", `/api/admin/crowdpool/offers/${id}/move`, { user: "u-steward", body: { to: "withdrawn", reason: "left after a conversation" } });
+    expect(await commitmentStillLive(pool, { offerId: id, partId: "r1" })).toBe(false);
   });
 });

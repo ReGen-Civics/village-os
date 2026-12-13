@@ -32,6 +32,7 @@ import {
   type CashPart,
   type GoodsMode,
   type HeldTokens,
+  type LeaseHolding,
   type GoodsPart,
   type Offer,
   type OfferPart,
@@ -518,6 +519,60 @@ export async function offersByMaker(db: Db, maker: { userId: string | null; emai
     [maker.userId, maker.userId, maker.emailKey, maker.emailKey, campaignId, campaignId],
   );
   return hydrate(db, rows);
+}
+
+// ── Leases, deliveries, and whether a role still holds ──────────────────────
+
+/** The lot leases a member holds, as the contract reads them (R19, R25). Units are whole equity units. */
+export async function leasesOfUser(db: Db, userId: string): Promise<LeaseHolding[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT `lot_id`, `units`, `holds`, `ended_at` FROM `crowdpool_lot_leases` WHERE `user_id` = ? ORDER BY `started_at`, `id`",
+    [userId],
+  );
+  return rows.map((r) => ({ lotId: String(r.lot_id), units: num(r.units) ?? 0, holds: Number(r.holds) === 1 && r.ended_at == null }));
+}
+
+export interface DeliveryRow {
+  id: string;
+  partId: string;
+  /** YYYY-MM-DD. */
+  dueOn: string;
+  saidDelivered: boolean;
+  confirmed: boolean;
+  paused: boolean;
+}
+
+/** An offer's schedule, for its maker and the room (lane FLOW writes it). No figure, no token: states only. */
+export async function deliveriesOfOffer(db: Db, offerId: string): Promise<DeliveryRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT `id`, `part_id`, `due_on`, `said_at`, `confirmed_at`, `paused_at` FROM `crowdpool_deliveries` WHERE `offer_id` = ? ORDER BY `due_on`, `part_id`, `id`",
+    [offerId],
+  );
+  return rows.map((r) => ({
+    id: String(r.id),
+    partId: String(r.part_id),
+    dueOn: r.due_on instanceof Date ? r.due_on.toISOString().slice(0, 10) : String(r.due_on).slice(0, 10),
+    saidDelivered: r.said_at != null,
+    confirmed: r.confirmed_at != null,
+    paused: r.paused_at != null,
+  }));
+}
+
+/**
+ * Whether a role part's commitment still holds: its offer is confirmed or delivering, the part is a role
+ * that counts, and none of its deliveries is paused. Lane ROLES asks it at each season turn before opening
+ * a renewal (`answerCommitmentLive`), so a withdrawn, completed or paused commitment opens none (S1).
+ */
+export async function commitmentStillLive(db: Db, terms: { offerId: string; partId: string }): Promise<boolean> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT o.`state`, p.`kind`, p.`add_on`, (SELECT COUNT(*) FROM `crowdpool_deliveries` d WHERE d.`offer_id` = p.`offer_id` AND d.`part_id` = p.`id` AND d.`paused_at` IS NOT NULL) AS paused " +
+      "FROM `crowdpool_offers` o JOIN `crowdpool_offer_parts` p ON p.`offer_id` = o.`id` WHERE o.`id` = ? AND p.`id` = ?",
+    [terms.offerId, terms.partId],
+  );
+  const r = rows[0];
+  if (!r) return false;
+  const counts = r.add_on == null || String(r.add_on) === "accepted";
+  return ["confirmed", "delivering"].includes(String(r.state)) && String(r.kind) === "role" && counts && Number(r.paused) === 0;
 }
 
 // ── Erasure ─────────────────────────────────────────────────────────────────

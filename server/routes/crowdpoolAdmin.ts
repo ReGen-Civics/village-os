@@ -50,6 +50,8 @@ import {
   cashPerOpenPlace,
   checkOffer,
   defaultCampaignSettings,
+  offersOpen,
+  parseLotCsv,
   effectiveTargets,
   inTier,
   LOT_ASSIGNMENTS,
@@ -72,9 +74,12 @@ import {
 } from "../../shared/crowdpool";
 import type { Capability } from "../../shared/capabilities";
 import { emitCrowdpoolEvent } from "./crowdpoolEvents";
+import type { CrowdpoolAdminCode } from "../../shared/crowdpoolRoutes";
 import {
   addAgreementVersion,
+  addDraftLots,
   addUpdate,
+  approvalsLog,
   CAMPAIGN_STATUSES,
   campaignById,
   confirmLots,
@@ -83,8 +88,10 @@ import {
   insertCampaign,
   interestCount,
   listCampaigns,
+  mergeCategories,
   moveCampaignStatus,
   needsOf,
+  recordApprovals,
   replaceLotTable,
   replaceNeeds,
   replaceValueGuides,
@@ -110,28 +117,7 @@ import {
   type OfferRecord,
 } from "../repos/crowdpoolOffers";
 
-export const CROWDPOOL_ADMIN_CODES = [
-  "BAD_BODY",
-  "NO_CAMPAIGN",
-  "NO_OFFER",
-  "SLUG_TAKEN",
-  "SETTINGS_LOCKED",
-  "SETTINGS_INCOMPLETE",
-  "NOT_A_MOVE",
-  "ACCEPT_THROUGH_ACCEPT_ALL",
-  "OWN_OFFER",
-  "LOT_TAKEN",
-  "LOT_UNASSIGNED",
-  "LOT_HELD",
-  "NOT_NEXT",
-  "NO_FREE_PLACE",
-  "OFFER_REFUSED",
-  "ACCEPT_ALL_SHUT",
-  "PREVIEW_STALE",
-  "CASH_AT_FACE",
-  "NOTHING_CHANGED",
-] as const;
-export type CrowdpoolAdminCode = (typeof CROWDPOOL_ADMIN_CODES)[number];
+export { CROWDPOOL_ADMIN_CODES, type CrowdpoolAdminCode } from "../../shared/crowdpoolRoutes";
 
 export const MANAGE: Capability = "crowdpool.manage";
 
@@ -140,6 +126,11 @@ export interface CrowdpoolAdminDeps {
   guardCapability(req: Request, res: Response, cap: Capability): Promise<boolean>;
   /** The member behind the request, for the conflict rule and the record. Asked only after the gate passed. */
   authedUser(req: Request): Promise<any | null>;
+  /**
+   * Who holds `crowdpool.manage` now, without the admin short-circuit (server/lib/holdersNow.ts). K6 reads
+   * it: a steward never acts on their own offer while another holder exists. Absent: nobody else is known.
+   */
+  liveHoldersOf?(capability: string): Promise<string[]>;
   today(): string;
   now(): Date;
 }
@@ -343,12 +334,31 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       return null;
     }
     const actor = await actorId(req);
-    const mine = actor !== null && (rec.userId === actor || rec.holders.some((h) => h.userId === actor));
-    if (mine && !opts.ownAllowed) {
-      no(res, 403, "OWN_OFFER");
+    if (!opts.ownAllowed && actor !== null && isMine(rec, actor)) {
+      await ownOfferRefusal(res, [rec], actor);
       return null;
     }
     return { rec, campaign, actor };
+  }
+
+  /** Whether the actor is the maker of the offer or one of its holders. */
+  const isMine = (rec: OfferRecord, actor: string) => rec.userId === actor || rec.holders.some((h) => h.userId === actor);
+
+  /**
+   * K6: a steward never acts on their own offer. While another holder of the power exists, they answer it
+   * (`OWN_OFFER`, with how many could). With nobody else, the act needs the member notice a village vote can
+   * stop (investor path R2's fallback), which no server door builds yet, so it is refused with its own code
+   * (`OWN_OFFER_NO_OTHER_HOLDER`) and nothing moves.
+   */
+  async function ownOfferRefusal(res: Response, offers: readonly OfferRecord[], actor: string): Promise<void> {
+    const conflicted = new Set<string>();
+    for (const o of offers) for (const h of o.holders) if (h.userId) conflicted.add(h.userId);
+    for (const o of offers) if (o.userId) conflicted.add(o.userId);
+    conflicted.add(actor);
+    const holders = deps.liveHoldersOf ? await deps.liveHoldersOf(MANAGE) : [];
+    const others = holders.filter((h) => !conflicted.has(h));
+    if (others.length > 0) no(res, 403, "OWN_OFFER", { offers: offers.map((o) => o.offer.id), otherHolders: others.length });
+    else no(res, 409, "OWN_OFFER_NO_OTHER_HOLDER", { offers: offers.map((o) => o.offer.id), votePath: { tier: "village", subject: "crowdpool.manage", where: "Admin, Store, Crowdpool room" } });
   }
 
   /** Lots held by an offer in the shortlisted tier (shortlisted, accepted, confirmed and on), other than `except`. */
@@ -390,6 +400,8 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       agreement: await currentAgreement(pool(), c.id),
       updates: await updatesOf(pool(), c.id),
       interest: await interestCount(pool(), c.id),
+      approvals: await approvalsLog(pool(), c.id),
+      offersOpen: offersOpen(c.settings, deps.today()),
     });
   });
 
@@ -491,6 +503,8 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const allowed: Record<CampaignRowStatus, CampaignRowStatus[]> = { draft: ["open"], open: ["closed"], accepting: ["closed"], closed: ["open"] };
     if (!(CAMPAIGN_STATUSES as readonly string[]).includes(to) || !allowed[c.status].includes(to)) return no(res, 409, "NOT_A_MOVE", { from: c.status, to });
     if (to === "open") {
+      // R33: offers open only once the village's approvals are on record.
+      if (!c.settings.approvals) return no(res, 409, "APPROVALS_MISSING");
       const problems = settingsProblems(c.settings);
       if (problems.length > 0) return no(res, 409, "SETTINGS_INCOMPLETE", { problems });
     }
@@ -663,11 +677,8 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const verdict = acceptAll(offers.map((o) => o.offer), c.settings, c.table);
     if (String(req.query?.preview ?? "") === "1") return res.json({ preview: verdict });
     const actor = await actorId(req);
-    const own = verdict.toAccept.filter((id) => {
-      const o = offers.find((x) => x.offer.id === id);
-      return !!o && actor !== null && (o.userId === actor || o.holders.some((h) => h.userId === actor));
-    });
-    if (own.length > 0) return no(res, 403, "OWN_OFFER", { offers: own });
+    const own = actor === null ? [] : offers.filter((o) => verdict.toAccept.includes(o.offer.id) && isMine(o, actor));
+    if (own.length > 0 && actor !== null) return ownOfferRefusal(res, own, actor);
     if (!verdict.ok) return no(res, 409, "ACCEPT_ALL_SHUT", { codes: verdict.codes, preview: verdict });
     const expect = Array.isArray(req.body?.expect) ? [...req.body.expect].map(String).sort() : null;
     if (!expect || expect.join("\u0000") !== [...verdict.toAccept].sort().join("\u0000")) return no(res, 409, "PREVIEW_STALE", { preview: verdict });
@@ -716,6 +727,39 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "moved", fromState: "waitlisted", toState: "accepted", actorRole: "steward", note: "a freed place, offered in waitlist order" }, now);
     await emitCrowdpoolEvent({ kind: "place-offered", campaignId: campaign.id, offerId: rec.offer.id });
     res.json(await stewardOffer(pool(), campaign, (await offerById(pool(), rec.offer.id))!));
+  });
+
+  // R33: the village records that its approvals are in place. Only a holder of the power; the record
+  // names who and when, and every record stays in the log (crowdpool_approvals).
+  app.post("/api/admin/crowdpool/campaigns/:id/approvals", async (req, res) => {
+    if (!(await guardCapability(req, res, MANAGE))) return;
+    const c = await campaignOf(req, res);
+    if (!c) return;
+    const note = words(req.body?.note, 2000);
+    if (!note) return no(res, 400, "BAD_BODY", { field: "note" });
+    const by = await actorId(req);
+    if (!by) return no(res, 400, "BAD_BODY", { field: "actor" });
+    const record = await recordApprovals(pool(), c.id, by, note, deps.now());
+    res.status(201).json({ approvals: record, log: await approvalsLog(pool(), c.id) });
+  });
+
+  // ENGINE-15, R23: lots from a CSV, every one a draft until a steward confirms it. With ?dryRun=1 it
+  // answers what the file would make and stores nothing; a file with any problem imports nothing.
+  app.post("/api/admin/crowdpool/campaigns/:id/lots/import", async (req, res) => {
+    if (!(await guardCapability(req, res, MANAGE))) return;
+    const c = await campaignOf(req, res);
+    if (!c) return;
+    if (!/^[A-Z]{3}$/.test(c.settings.currency)) return no(res, 409, "SETTINGS_INCOMPLETE", { problems: ["currency"] });
+    const csv = typeof req.body?.csv === "string" ? req.body.csv : null;
+    if (csv === null || csv.length > 2_000_000) return no(res, 400, "BAD_BODY", { field: "csv" });
+    const parsed = parseLotCsv(csv, c.settings.currency);
+    const clash = parsed.lots.filter((l) => c.settings.lots.some((x) => x.id === l.id)).map((l) => l.id);
+    if (String(req.query?.dryRun ?? "") === "1") return res.json({ dryRun: true, ...parsed, alreadyHeld: clash });
+    if (parsed.problems.length > 0) return no(res, 422, "LOTS_REFUSED", { problems: parsed.problems });
+    const merged = await mergeCategories(pool(), c.id, parsed.categories);
+    if (merged.differing.length > 0) return no(res, 422, "LOTS_REFUSED", { problems: merged.differing.map((id) => ({ line: 0, code: "CATEGORY_MINIMUM_DIFFERS", column: "category_minimum", category: id })) });
+    const added = await addDraftLots(pool(), c.id, parsed.lots, "csv");
+    res.json({ dryRun: false, categoriesAdded: merged.added, ...added, campaign: await campaignById(pool(), c.id) });
   });
 
   // R23: drafted lots (CSV or the founder's own agent) take no offer until a steward confirms them.
