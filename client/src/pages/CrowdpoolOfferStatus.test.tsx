@@ -32,9 +32,12 @@ import CrowdpoolOfferStatus from "./CrowdpoolOfferStatus";
 
 let offer: EngineOffer;
 const posted: string[] = [];
+/** ECON's membership route (X4): null while it does not exist. */
+let membership: unknown = null;
 const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { "Content-Type": "application/json" } });
 beforeEach(() => {
   posted.length = 0;
+  membership = null;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
@@ -42,6 +45,7 @@ beforeEach(() => {
         posted.push(`${init?.method} ${url} ${init?.body ?? ""}`);
         return json(offer);
       }
+      if (url === "/api/crowdpool/membership") return membership ? json(membership) : new Response("{}", { status: 404 });
       if (url === "/api/crowdpool/offers/offer-1") return json(offer);
       if (url === "/api/crowdpool/village/test-campaign") return json(fixtureEngineCampaign());
       if (url === "/api/crowdpool/village/test-campaign/agreement") return json(FIXTURE_AGREEMENT);
@@ -128,19 +132,80 @@ describe("delivery over years (research REC-34, REC-35)", () => {
     const today = villageToday(FIXTURE_ZONE);
     const past = new Date(Date.parse(`${today}T00:00:00Z`) - 60 * 86_400_000).toISOString().slice(0, 10);
     const future = new Date(Date.parse(`${today}T00:00:00Z`) + 60 * 86_400_000).toISOString().slice(0, 10);
+    const flow = { valueMinor: 100_000, tokenUnits: null, holds: [], issued: false, held: false };
     const deliveries = [
-      { id: "d1", partId: "r1", dueOn: past, saidDelivered: false, confirmed: false, paused: false },
-      { id: "d2", partId: "c1", dueOn: future, saidDelivered: false, confirmed: false, paused: false },
-      { id: "d3", partId: "c1", dueOn: past, saidDelivered: false, confirmed: true, paused: false },
+      { ...flow, id: "d1", partId: "r1", kind: "role" as const, dueOn: past, saidDelivered: false, confirmed: false, paused: false },
+      { ...flow, id: "d2", partId: "c1", kind: "cash" as const, dueOn: future, saidDelivered: false, confirmed: false, paused: false },
+      { ...flow, id: "d3", partId: "c1", kind: "cash" as const, dueOn: past, saidDelivered: false, confirmed: true, paused: false },
     ];
     await open("delivering", { deliveries });
     const { settings } = fixtureSettings();
     for (const d of deliveries) {
-      expect(q(`[data-delivery="${d.id}"]`)?.dataset.deliveryState, d.id).toBe(deliveryState(d, today, settings.behindAfterDays));
+      expect(q(`[data-delivery="${d.id}"]`)?.dataset.deliveryState, d.id).toBe(deliveryState({ ...d, issueHeld: d.held }, today, settings.behindAfterDays));
     }
     expect(q('[data-delivery="d1"]')?.dataset.deliveryState).toBe("behind");
     expect(q('[data-delivery="d1"] button')).not.toBeNull();
     expect(q('[data-delivery="d2"] button')).toBeNull();
     expect(q('[data-delivery="d3"] button')).toBeNull();
+  });
+});
+
+describe("cash and the village's legal switch (R35, K8, E1)", () => {
+  const today = villageToday(FIXTURE_ZONE);
+  const cashDelivery = (over: Record<string, unknown>) => ({
+    id: "d9", partId: "c1", kind: "cash" as const, dueOn: today, valueMinor: 2_000_000, saidDelivered: true, confirmed: true, paused: false,
+    tokenUnits: 20000, holds: [], issued: false, held: false, ...over,
+  });
+
+  it("says the cash arrived and its tokens and Voice wait, only while the village's switch is off", async () => {
+    await open("delivering", { deliveries: [cashDelivery({ held: true, receivedOn: "2026-11-02" })] });
+    expect(q('[data-delivery="d9"]')?.dataset.deliveryState).toBe("held");
+    expect(q("[data-delivery-held]")?.textContent).toContain("Arrived Mon, 2 November 2026. Its");
+    expect(q("[data-delivery-held]")?.textContent).toContain("and the Voice it earns wait until the village switches cash on.");
+  });
+
+  it("says nothing about the switch when it is on", async () => {
+    await open("delivering", { deliveries: [cashDelivery({ held: false, issued: true, receivedOn: "2026-11-02", issuedOn: "2026-12-12" })] });
+    expect(q("[data-delivery-held]")).toBeNull();
+    expect(q('[data-delivery="d9"]')?.dataset.deliveryState).toBe("confirmed");
+  });
+
+  it("shows both dates, arrived and issued (K8)", async () => {
+    await open("delivering", { deliveries: [cashDelivery({ issued: true, receivedOn: "2026-11-02", issuedOn: "2026-12-12" })] });
+    expect(q("[data-delivery-dates]")?.textContent).toBe("Arrived Mon, 2 November 2026, issued Sat, 12 December 2026");
+  });
+
+  it("asks the person's yes to the money-in record by its fingerprint (E1)", async () => {
+    await open("delivering", { deliveries: [cashDelivery({ confirmed: false, receivedOn: "2026-11-02", moneyIn: { fingerprint: "MI-7Q2K", awaitingYes: true } })] });
+    expect(q("[data-money-in-yes]")?.textContent).toContain("MI-7Q2K");
+    fireEvent.click(q("[data-money-in-yes-button]") as HTMLElement);
+    await waitFor(() => expect(posted).toContain('POST /api/crowdpool/deliveries/d9/yes {"fingerprint":"MI-7Q2K"}'));
+  });
+});
+
+describe("the membership signature at confirm (II.18, X4)", () => {
+  it("says Voice waits for the signature while ECON's route does not answer, with no tick", async () => {
+    await open("accepted");
+    await waitFor(() => expect(q("[data-membership]")?.dataset.membership).toBe("unknown"));
+    expect(q("[data-membership]")?.textContent).toContain("Your Voice in the village waits until you sign its membership agreement.");
+    expect(q("[data-membership-tick]")).toBeNull();
+  });
+
+  it("offers the signature in the same step and signs it with the confirmation when ticked", async () => {
+    membership = { signed: false, agreement: { version: "m2", url: null } };
+    await open("accepted");
+    await waitFor(() => expect(q("[data-membership-tick]")).not.toBeNull());
+    fireEvent.click(q("[data-membership-tick] input") as HTMLElement);
+    fireEvent.click(q("[data-confirm-button]") as HTMLElement);
+    await waitFor(() => expect(posted).toContain('POST /api/crowdpool/membership/sign {"version":"m2"}'));
+    expect(posted.findIndex((p) => p.includes("/confirm"))).toBeLessThan(posted.findIndex((p) => p.includes("/membership/sign")));
+  });
+
+  it("says nothing more for a person who already signed", async () => {
+    membership = { signed: true, agreement: { version: "m2", url: null } };
+    await open("accepted");
+    await waitFor(() => expect(q("[data-confirm-button]")).not.toBeNull());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(q("[data-membership]")).toBeNull();
   });
 });

@@ -20,10 +20,12 @@ import ModuleGate from "@/components/modules/ModuleGate";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { useModule, useModules } from "@/modules/ModuleProvider";
 import { BTN_NOTICE, BTN_SECONDARY, CARD, CARD_FEATURED, EYEBROW, FIELD, H1, H2, HINT, LABEL, LINK, LINK_DOOR, NOTE, QUIET, STATEMENT, TICK, WORLD } from "@/components/journey/look";
-import { crowdpoolApi, type ApiResult, type OfferRead } from "@/components/crowdpool/api";
+import { crowdpoolApi, type ApiResult, type MembershipRead, type OfferRead } from "@/components/crowdpool/api";
+import { useShareNames } from "@/components/ContributionWord";
+import { tokensNoun } from "@shared/contributionToken";
 import { CofounderLine, DOOR_EDGED, DOOR_FILLED, DoorPair } from "@/components/crowdpool/Cofounder";
 import OfferSummary, { partTitle } from "@/components/crowdpool/OfferSummary";
-import { villageDay, villageMoment, villageToday, zonePlace } from "@/components/crowdpool/format";
+import { moneyMinor, villageDay, villageMoment, villageToday, zonePlace } from "@/components/crowdpool/format";
 import { draftPointerKey } from "@/components/crowdpool/offerDraft";
 import { deliveryStateWord, offerStateWords, rankWord, routeCodeOf, routeCodeWords } from "@/components/crowdpool/words";
 import MicInput from "@/components/form/MicInput";
@@ -51,6 +53,10 @@ export default function CrowdpoolOfferStatus() {
   const [askWithdraw, setAskWithdraw] = useState(false);
   const [actError, setActError] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
+  const [signToo, setSignToo] = useState(false);
+  // The membership signature (X4): "signed", the unsigned read, or null while ECON's route does not answer.
+  const [membership, setMembership] = useState<"signed" | MembershipRead | null>(null);
+  const tokens = tokensNoun(useShareNames().equity);
   const justSent = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("sent") === "1";
   const key = byId ? `id:${idParams?.id ?? ""}` : `token:${tokenParams?.token ?? ""}`;
 
@@ -70,6 +76,18 @@ export default function CrowdpoolOfferStatus() {
       live = false;
     };
   }, [crowdpool?.id, key, attempt]);
+
+  useEffect(() => {
+    if (read?.offer.state !== "accepted") return;
+    let live = true;
+    crowdpoolApi
+      .membership()
+      .then((r) => live && setMembership(r.ok ? (r.data.signed ? "signed" : r.data) : null))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [read?.offer.state]);
 
   // The role library names each role; until it answers, a role reads by its kind.
   const [roleTitles, setRoleTitles] = useState<Record<string, string>>({});
@@ -168,8 +186,32 @@ export default function CrowdpoolOfferStatus() {
                   )}
                 </p>
               )}
+              {/* II.18 and X4: Voice goes to members who signed the membership agreement; the confirm step offers it. */}
+              {membership !== "signed" && (
+                <div className="grid gap-2" data-membership={membership === null ? "unknown" : "unsigned"}>
+                  <p className={HINT}>{t({ message: "Your Voice in the village waits until you sign its membership agreement.", context: "crowdpool status: Voice waits for the membership signature, X4" })}</p>
+                  {membership !== null && membership.agreement && (
+                    <label className="flex min-h-11 cursor-pointer items-start gap-3" data-membership-tick="">
+                      <input type="checkbox" className={`${TICK} mt-0.5`} checked={signToo} onChange={(e) => setSignToo(e.target.checked)} />
+                      <span className={NOTE}>{t({ message: `Sign the membership agreement too, version ${membership.agreement.version}.`, context: "crowdpool status: sign membership with the confirmation, X4" })}</span>
+                    </label>
+                  )}
+                </div>
+              )}
               {canConfirm && read.agreement && (
-                <button type="button" className={DOOR_FILLED} disabled={busy} onClick={() => void act(() => crowdpoolApi.confirmOffer(offer.id, read.agreement!))} data-confirm-button="">
+                <button
+                  type="button"
+                  className={DOOR_FILLED}
+                  disabled={busy}
+                  onClick={() =>
+                    void act(async () => {
+                      const r = await crowdpoolApi.confirmOffer(offer.id, read.agreement!);
+                      if (r.ok && signToo && membership !== null && membership !== "signed" && membership.agreement) await crowdpoolApi.signMembership(membership.agreement.version);
+                      return r;
+                    })
+                  }
+                  data-confirm-button=""
+                >
                   {t({ message: "Confirm my place", context: "crowdpool status: confirm, research section 13" })}
                 </button>
               )}
@@ -226,7 +268,10 @@ export default function CrowdpoolOfferStatus() {
             <ul className="mt-4 grid gap-2">
               {read.deliveries.map((d) => {
                 const part = offer.parts.find((p) => p.id === d.partId);
-                const st = deliveryState(d, today, settings.behindAfterDays);
+                // `held` is FLOW's reading of the money-in record (R35): only then is the village's switch for cash off.
+                const st = deliveryState({ ...d, issueHeld: d.held }, today, settings.behindAfterDays);
+                const arrived = villageDay(d.receivedOn ?? null);
+                const issued = villageDay(d.issuedOn ?? null);
                 return (
                   <li key={d.id} className={`${QUIET} flex flex-wrap items-center justify-between gap-2`} data-delivery={d.id} data-delivery-state={st}>
                     <span>
@@ -234,6 +279,30 @@ export default function CrowdpoolOfferStatus() {
                       <span className={HINT}>
                         {villageDay(d.dueOn) ?? d.dueOn} · {deliveryStateWord(i18n, st)}
                       </span>
+                      {/* K8: both dates, the day it arrived and the day its units issued. */}
+                      {arrived && issued && (
+                        <span className={`${HINT} block`} data-delivery-dates="">
+                          {t({ message: `Arrived ${arrived}, issued ${issued}`, context: "crowdpool status: a delivery's two dates, K8" })}
+                        </span>
+                      )}
+                      {/* R35: said only while the village's switch for cash is off, read from the delivery itself. */}
+                      {d.held && (
+                        <span className={`${HINT} block`} data-delivery-held="">
+                          {arrived
+                            ? t({ message: `Arrived ${arrived}. Its ${tokens} and the Voice it earns wait until the village switches cash on.`, context: "crowdpool status: cash held by the village's legal switch, R35" })
+                            : t({ message: `It arrived. Its ${tokens} and the Voice it earns wait until the village switches cash on.`, context: "crowdpool status: cash held by the village's legal switch, no arrival day, R35" })}
+                        </span>
+                      )}
+                      {d.moneyIn?.awaitingYes && (
+                        <span className="mt-2 grid gap-2" data-money-in-yes="">
+                          <span className={NOTE}>
+                            {t({ message: `The stewards recorded ${moneyMinor(d.valueMinor, settings.currency)}${arrived ? `, arriving ${arrived}` : ""}. Its record reads ${d.moneyIn.fingerprint}. If that is your payment, say so.`, context: "crowdpool status: the person's yes to a money-in record, E1" })}
+                          </span>
+                          <button type="button" className={`${BTN_NOTICE} justify-self-start`} disabled={busy} onClick={() => void act(() => crowdpoolApi.deliveryYes(d.id, d.moneyIn!.fingerprint))} data-money-in-yes-button="">
+                            {t({ message: "Yes, that is my payment", context: "crowdpool status: the person's yes, E1" })}
+                          </button>
+                        </span>
+                      )}
                     </span>
                     {(st === "due" || st === "behind") && (
                       <button type="button" className={BTN_NOTICE} disabled={busy} onClick={() => void act(() => crowdpoolApi.saidDelivered(d.id))}>

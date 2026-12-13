@@ -230,14 +230,38 @@ export interface OfferDraft {
   heldUnits?: Offer["heldUnits"];
 }
 
+/**
+ * One scheduled delivery of a part, as lane FLOW reads it for its maker (`MakerDelivery`, server/repos/flowStore.ts on
+ * wt/crowdpool-flow f55f7645), field for field, with three more asked of FLOW for K8 and E1 (optional until they come).
+ */
 export interface DeliveryRecord {
   id: string;
   partId: string;
+  kind: PartKind;
   /** YYYY-MM-DD in the village's zone. */
   dueOn: string;
+  valueMinor: number;
   saidDelivered: boolean;
   confirmed: boolean;
   paused: boolean;
+  /** Owed or issued, in the token's units; null while a blank rate holds it. Never a balance. */
+  tokenUnits: number | null;
+  /** What keeps it from issuing now; empty once issued. */
+  holds: string[];
+  issued: boolean;
+  /** Delivered and signed off, waiting on the village's legal switch for cash (R35). False whenever the switch is on. */
+  held: boolean;
+  /** K8: the day the cash arrived, and the day its units issued, each YYYY-MM-DD in the village's zone. */
+  receivedOn?: string | null;
+  issuedOn?: string | null;
+  /** E1: the money-in record waiting for the person's own yes, by the fingerprint they are shown. */
+  moneyIn?: { fingerprint: string; awaitingYes: boolean } | null;
+}
+
+/** Whether the person has signed the village's membership agreement (II.18), from ECON's route when it lands (X4). */
+export interface MembershipRead {
+  signed: boolean;
+  agreement: { version: string; url: string | null } | null;
 }
 
 /** An offer as its maker reads it, with what the page needs from its campaign beside it. */
@@ -470,6 +494,11 @@ export const crowdpoolApi = {
   /** The crowdpool's gate (R32): the words, their version and this person's acknowledgement (asked of ENGINE). */
   gate: (slug: string) => call<GateRead>(`/village/${enc(slug)}/acknowledgement`),
   acknowledge: (slug: string, textVersion: string) => call<{ acknowledgement: CofounderAcknowledgement }>(`/village/${enc(slug)}/acknowledgement`, { method: "POST", body: { textVersion } }),
+  /** E1: the person's own yes to a money-in record, by the fingerprint they were shown (ENGINE over FLOW's `personSaysYes`). */
+  deliveryYes: (deliveryId: string, fingerprint: string) => call<{ id: string }>(`/deliveries/${enc(deliveryId)}/yes`, { method: "POST", body: { fingerprint } }),
+  /** II.18 and X4: the membership signature, offered at confirm. A stub until ECON names its route (asked). */
+  membership: () => call<MembershipRead>(`/membership`),
+  signMembership: (version: string) => call<MembershipRead>(`/membership/sign`, { method: "POST", body: { version } }),
   /** Lane FLOW's route for "I've delivered this". */
   saidDelivered: (deliveryId: string) => call<{ id: string }>(`/deliveries/${enc(deliveryId)}/said`, { method: "POST", body: {} }),
   offer: async (id: string): Promise<ApiResult<OfferRead>> => {
