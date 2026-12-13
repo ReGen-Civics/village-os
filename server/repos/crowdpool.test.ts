@@ -50,6 +50,8 @@ import {
   insertOffer,
   moveOffer,
   offerById,
+  proposePartValue,
+  secondKeyPartValue,
   offerEvents,
   offersByMaker,
   replaceOfferBody,
@@ -353,5 +355,15 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
     expect(await acknowledgementOf(pool, { userId: "u-wren", emailKey: "wren@example.test" }, v1)).toMatchObject({ personRef: "user:u-wren", textVersion: v1 });
     expect(await acknowledgementOf(pool, { userId: "u-wren", emailKey: "wren@example.test" }, ackVersionOf("Words two."))).toBeNull();
     expect(await acknowledgementOf(pool, { userId: "u-ana", emailKey: "ana@example.test" }, v1)).toBeNull();
+  });
+
+  it("K10: the store itself refuses the proposer's own second key, and a value changed since", async () => {
+    const campaignId = await lotCampaign(pool);
+    const id = await insertOffer(pool, { campaignId, userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [{ ref: "h1", userId: "u-wren", name: null }], place: { kind: "none" }, parts: [goods(10, { id: "g1" })] } });
+    expect(await proposePartValue(pool, id, "g1", 5_000, "u-steward")).toBe(true);
+    expect(await secondKeyPartValue(pool, id, "g1", 5_000, "u-steward")).toBe(false);
+    expect(await secondKeyPartValue(pool, id, "g1", 4_000, "u-other")).toBe(false);
+    expect(await secondKeyPartValue(pool, id, "g1", 5_000, "u-other")).toBe(true);
+    expect((await offerById(pool, id))!.offer.parts[0].agreedValueMinor).toBe(5_000);
   });
 });
