@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { acceptAll } from "./tally";
-import { CASH_REFUSAL_WORDS, REFUSALS, canPlace, checkOffer, holderVerified, needsAcknowledgement, settingsProblems, shortlistCheck, unverifiedHolders } from "./checks";
+import { CASH_REFUSAL_WORDS, REFUSALS, canPlace, checkOffer, holderVerified, needsAcknowledgement, personKeyOf, settingsProblems, shortlistCheck, unverifiedHolders } from "./checks";
 import { defaultCampaignSettings, emptyValueTable } from "./model";
 import { EUR, cash, goods, lotOffer, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
 
@@ -462,3 +462,41 @@ describe("a shortlist never holds a part over the cap or with a bad amount (ADV 
     expect(shortlistCheck(o, settings(), table())).toEqual({ ok: false, code: "BAD_PART", partIds: ["g-bad"] });
   });
 });
+
+describe("one person key for every door (K26, ADV on v1.2.8) [SPEC-C178 to C181]", () => {
+  const steward = personKeyOf("steward@village.example");
+
+  it("folds ADV's forms to the same person", () => {
+    for (const form of [
+      "steward+cp@village.example",
+      "steward+a+b@village.example",
+      "steward\uFF0Bcp\uFF20village.example",
+      "steward@village.example.",
+      "Steward+Admin@Village.Example",
+      "  steward@village.example  ",
+    ]) expect(personKeyOf(form)).toBe(steward);
+  });
+
+  it("reads a domain's punycode and Unicode spellings as one", () => {
+    expect(personKeyOf("steward@b\u00FCcher.example")).toBe("steward@xn--bcher-kva.example");
+    expect(personKeyOf("steward@xn--bcher-kva.example")).toBe(personKeyOf("steward@b\u00FCcher.example"));
+    expect(personKeyOf("steward@B\u00DCCHER.EXAMPLE..")).toBe("steward@xn--bcher-kva.example");
+  });
+
+  it("keeps an invalid or IP-literal domain as typed, lowercased, the same key everywhere", () => {
+    expect(personKeyOf("Steward@Exa<mple.org")).toBe("steward@exa<mple.org");
+    expect(personKeyOf("steward@192.168.0.1")).toBe("steward@192.168.0.1");
+    expect(personKeyOf("steward@[192.168.0.1]")).toBe("steward@[192.168.0.1]");
+    expect(personKeyOf("steward@[IPv6:2001:DB8::1]")).toBe("steward@[ipv6:2001:db8::1]");
+  });
+
+  it("leaves what the ruling does not cover apart, and has no key for no address", () => {
+    expect(personKeyOf("ste.ward@village.example")).not.toBe(steward);
+    expect(personKeyOf("steward-cp@village.example")).not.toBe(steward);
+    expect(personKeyOf("+cp@village.example")).toBe("+cp@village.example");
+    expect(personKeyOf(null)).toBeNull();
+    expect(personKeyOf("   ")).toBeNull();
+    expect(personKeyOf("not an address")).toBe("not an address");
+  });
+});
+

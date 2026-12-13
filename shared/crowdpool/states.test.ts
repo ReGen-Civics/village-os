@@ -222,3 +222,11 @@ describe("control and format characters are no text (ADV on v1.2.3) [SPEC-C124]"
     expect(approvalsValid({ recordedBy: "s1", recordedAt: "2027-01-01T00:00:00Z", approved: true, note: "\u0001\u0002" })).toBe(false);
   });
 });
+
+describe("visibleText knows every blank the name rule refuses (K28 (g)) [SPEC-C177]", () => {
+  it("the half fill space and the null notehead are no text", () => {
+    expect(visibleText("\u303F\u{1D159}")).toBe("");
+    expect(approvalsValid({ recordedBy: "s1", recordedAt: "2027-01-01T00:00:00Z", approved: true, note: "\u303F" })).toBe(false);
+  });
+});
+
