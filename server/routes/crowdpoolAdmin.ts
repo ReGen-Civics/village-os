@@ -136,6 +136,22 @@ export const MANAGE: Capability = "crowdpool.manage";
 /** K11, K12: the fewest offers a public tier needs before its totals show. No village sets it lower. */
 export const PUBLIC_FLOOR_MIN = 3;
 
+/**
+ * K26: the person an address names, for K6's "is this offer the steward's own" alone. NFKC first, so a full-width at
+ * sign is the same sign; then trimmed and lowercased; then a +tag comes off the local part, so steward+cp@ and steward@
+ * are one person. Null for no address. Never used to send mail or to key a store: only to compare.
+ */
+export function personKeyOf(address: string | null | undefined): string | null {
+  if (typeof address !== "string") return null;
+  const a = address.normalize("NFKC").trim().toLowerCase();
+  if (a === "") return null;
+  const at = a.lastIndexOf("@");
+  if (at <= 0) return a;
+  const local = a.slice(0, at);
+  const plus = local.indexOf("+");
+  return `${plus > 0 ? local.slice(0, plus) : local}${a.slice(at)}`;
+}
+
 export interface CrowdpoolAdminDeps {
   getPool(): Pool;
   guardCapability(req: Request, res: Response, cap: Capability): Promise<boolean>;
@@ -386,10 +402,13 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
    * maker matched by the verified address the offer was made with. A household member named only by a typed
    * name, with no account, cannot be matched by anything the server holds.
    */
-  const isMine = (rec: OfferRecord, who: { id: string; emailKey: string | null }) =>
-    rec.userId === who.id ||
-    rec.holders.some((h) => h.userId === who.id || (who.emailKey !== null && h.emailKey === who.emailKey)) ||
-    (who.emailKey !== null && rec.emailKey === who.emailKey);
+  const isMine = (rec: OfferRecord, who: { id: string; emailKey: string | null }) => {
+    // K26: the person, not the spelling. steward+cp@ is the steward, and so is a full-width at sign.
+    const me = personKeyOf(who.emailKey);
+    return rec.userId === who.id ||
+      rec.holders.some((h) => h.userId === who.id || (me !== null && personKeyOf(h.emailKey) === me)) ||
+      (me !== null && personKeyOf(rec.emailKey) === me);
+  };
 
   /** K16: the holders still unconfirmed. While any is, the offer is not shortlisted, valued, placed or accepted. */
   const unverified = (rec: OfferRecord) => unverifiedHolders(rec.offer);
@@ -404,10 +423,13 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
    * a steward shortlists it or accepts it. Every person named is verified, every stated part is valued, and the
    * agreed values plus village equity held reach the place's minimum (at a lot, `LOT_OUT_OF_REACH`, K10's word).
    */
-  const refuseShortlist = (res: Response, campaign: CampaignRecord, rec: OfferRecord, lotId?: string | null): boolean => {
+  const refuseShortlist = (res: Response, campaign: CampaignRecord, rec: OfferRecord, lotId?: string | null, o: { reach?: boolean } = {}): boolean => {
     const placed = lotId && rec.offer.place.kind === "lot" ? { ...rec.offer, place: { ...rec.offer.place, assignedLotId: lotId } } : rec.offer;
     const v = shortlistCheck(placed, campaign.settings, campaign.table);
     if (v.ok) return false;
+    // The first pass (`reach: false`) answers everything but the place's minimum, so an unvalued offer hears
+    // VALUE_NOT_AGREED before any lot's reach is judged on values a steward has not agreed yet (ADV at b6359e7d).
+    if (o.reach === false && v.code === "VALUE_BELOW_MINIMUM") return false;
     if (v.code === "HOLDER_UNVERIFIED") no(res, 409, "HOLDER_UNVERIFIED", { offer: rec.offer.id, holders: v.refs });
     else if (v.code === "VALUE_NOT_AGREED" || v.code === "VALUE_ABOVE_CAP" || v.code === "BAD_PART") no(res, 409, v.code, { offer: rec.offer.id, parts: v.partIds });
     else no(res, 409, placed.place.kind === "lot" && placed.place.assignedLotId ? "LOT_OUT_OF_REACH" : "VALUE_BELOW_MINIMUM", { offer: rec.offer.id });
@@ -701,6 +723,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (!verdict.ok) return no(res, 409, "NOT_A_MOVE", { code: verdict.code, from: rec.offer.state, to });
     const lotAsked = to === "shortlisted" && typeof req.body?.lotId === "string" ? (req.body.lotId as string) : null;
     if (to === "shortlisted" && refuseUnverified(res, rec)) return;
+    if (to === "shortlisted" && refuseShortlist(res, campaign, rec, lotAsked, { reach: false })) return;
     const offers = await offersOfCampaign(pool(), campaign.id, { withDrafts: false });
     const stamps: MoveStamps = { reason, alternative: to === "declined" ? alternative : null };
     if (to === "shortlisted" && typeof req.body?.lotId === "string") {
@@ -838,6 +861,8 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const order = waitlistOrder(offers.filter((x) => x.offer.state === "waitlisted").map((x) => ({ offerId: x.offer.id, position: x.waitlistPosition ?? Number.MAX_SAFE_INTEGER, waitlistedAt: x.waitlistedAt ?? x.updatedAt })));
     if (order[0] !== rec.offer.id) return no(res, 409, "NOT_NEXT", { next: order[0] ?? null });
     if (refuseUnverified(res, rec)) return;
+    const asked = rec.offer.place.kind === "lot" ? (typeof req.body?.lotId === "string" ? req.body.lotId : rec.offer.place.assignedLotId) : null;
+    if (refuseShortlist(res, campaign, rec, asked, { reach: false })) return;
     const tally = tallyOf(offers.map((x) => toTallyRow(x.offer, campaign.settings, campaign.table)));
     let lotId: string | null = null;
     if (rec.offer.place.kind === "lot") {

@@ -32,7 +32,7 @@ import { commitmentStillLive, offerById, offersOfCampaign } from "../repos/crowd
 import { HOLDER_ASKS_PER_HOUR, PUBLIC_APPROVALS_STAND_IN, STATUS_READS_PER_HOUR } from "./crowdpoolVillage";
 import { register as registerVillage, registerCrowdpoolHolderConfirm, roleCardsFrom, type RoleCardTerms } from "./crowdpoolVillage";
 import type { ModuleLifecycle } from "../../shared/modules";
-import { register as registerAdmin } from "./crowdpoolAdmin";
+import { personKeyOf, register as registerAdmin } from "./crowdpoolAdmin";
 import { onCrowdpoolEvent, type CrowdpoolEvent } from "./crowdpoolEvents";
 import { createOrgRole } from "../lib/orgChart";
 import { saveSections } from "../lib/roleCardSections";
@@ -923,6 +923,54 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect(r.status).toBe(403);
     expect(r.body.error).toBe("OWN_OFFER");
     expect((await call("POST", `/api/admin/crowdpool/offers/${id}/move`, { user: "u-other", body: { to: "shortlisted" } })).status).toBe(200);
+  });
+
+  it("K26: K6 matches the person, not the spelling: a steward named by a plus-alias is still on their own offer", async () => {
+    // Sam the steward signs in as sam@example.test; the household offer names them as Sam+cp@Example.test.
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()], { seatKind: "household", holders: [{ ref: "self" }, { ref: "h2", name: "Sam", email: "Sam+cp@Example.test" }] }));
+    expect((await offerById(pool, id))!.holders.find((h) => h.ref === "h2")?.verifiedAt).not.toBeNull();
+    const r = await steward("shortlisted", id);
+    expect(r.status).toBe(403);
+    expect(r.body.error).toBe("OWN_OFFER");
+    // Full-width letters fold the same way (NFKC first).
+    const wide = await sent("seats", { user: "u-ana" }, bodyOf([roleIn()], { seatKind: "household", holders: [{ ref: "self" }, { ref: "h2", name: "Sam", email: "\uFF53\uFF41\uFF4D+x@example.test" }] }));
+    expect((await steward("shortlisted", wide)).body.error).toBe("OWN_OFFER");
+    // Another steward is not Sam.
+    expect((await call("POST", `/api/admin/crowdpool/offers/${id}/move`, { user: "u-other", body: { to: "shortlisted" } })).status).toBe(200);
+    expect(personKeyOf("sam+cp\uFF20Example.TEST")).toBe("sam@example.test");
+    expect(personKeyOf(" Sam@example.test ")).toBe("sam@example.test");
+    expect(personKeyOf("+only@example.test")).toBe("+only@example.test");
+    expect(personKeyOf("someone.else@example.test")).not.toBe(personKeyOf("sam@example.test"));
+    expect(personKeyOf(null)).toBeNull();
+  });
+
+  it("an unvalued offer hears VALUE_NOT_AGREED at shortlisting, never a lot's reach judged on unagreed values", async () => {
+    // A one-year role (18,000) and a tractor stated at 40,000 reach a1 (50,000) as stated, never as counted.
+    const id = await sent("lots", { user: "u-wren" }, bodyOf([roleIn({ years: 1 }), goodsIn(40_000_00)], { place: { kind: "lot", categoryId: "cat-a", preferredLotIds: ["a1"] } }));
+    const early = await steward("shortlisted", id, { lotId: "a1" });
+    expect(early.status).toBe(409);
+    expect(early.body).toMatchObject({ error: "VALUE_NOT_AGREED", parts: ["g1"] });
+    expect((await call("POST", `/api/admin/crowdpool/offers/${id}/parts/g1/agree`, { user: "u-steward", body: { valueMinor: 40_000_00 } })).status).toBe(200);
+    expect((await steward("shortlisted", id, { lotId: "a1" })).status).toBe(200);
+  });
+
+  it("a published name never carries a number or an address in disguise, nor a bidi override (v1.2.5)", async () => {
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()]));
+    const show = (displayName: string) => call("PUT", `/api/crowdpool/offers/${id}/show-name`, { user: "u-wren", body: { show: true, displayName } });
+    for (const [what, name] of [
+      ["full-width digits", "Wren \uFF15\uFF15\uFF15 \uFF11\uFF12\uFF13\uFF14"],
+      ["a zero-width split", "Wren 555\u200B123\u200B4"],
+      ["a full-width at sign", "wren\uFF20example.test"],
+      ["an override hiding an address", "\u202Etset.elpmaxe@nerw"],
+    ] as const) {
+      const r = await show(name);
+      expect([r.status, r.body.error], what).toEqual([400, "NAME_NOT_PUBLISHABLE"]);
+    }
+    // A name with an override inside is published without it.
+    expect((await show("Wren\u202E H.")).status).toBe(200);
+    const stored = (await offerById(pool, id))!.displayName ?? "";
+    expect(stored).toBe("Wren H.");
+    expect(stored).not.toContain("\u202E");
   });
 
   it("an address changed in an edit is asked again: a draft waits for Send, a sent offer is asked at once and waits for the press", async () => {
