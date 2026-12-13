@@ -762,9 +762,12 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
 
   it("an add-on is accepted only if the offer still passes with it: a no-role offer gains no cash (K7)", async () => {
     const id = await sent("seats", { user: "u-wren" }, bodyOf([goodsIn(1_000_00)], { place: { kind: "none" } }));
-    // K19: the goods are valued before any place is offered.
-    expect((await call("POST", `/api/admin/crowdpool/offers/${id}/parts/g1/agree`, { user: "u-steward", body: { valueMinor: 1_000_00 } })).status).toBe(200);
     await steward("waitlisted", id, { reason: "waiting" });
+    // K19: no place is offered while the goods are at their maker's own figure.
+    const early = await call("POST", `/api/admin/crowdpool/offers/${id}/offer-place`, { user: "u-steward" });
+    expect(early.status).toBe(409);
+    expect(early.body).toMatchObject({ error: "VALUE_NOT_AGREED", parts: ["g1"] });
+    expect((await call("POST", `/api/admin/crowdpool/offers/${id}/parts/g1/agree`, { user: "u-steward", body: { valueMinor: 1_000_00 } })).status).toBe(200);
     expect((await call("POST", `/api/admin/crowdpool/offers/${id}/offer-place`, { user: "u-steward" })).status).toBe(200);
     expect((await call("POST", `/api/crowdpool/offers/${id}/add-ons`, { user: "u-wren", body: { part: cashIn(5_000_00, { id: "c9" }) } })).status).toBe(201);
     const r = await call("POST", `/api/admin/crowdpool/offers/${id}/parts/c9/agree`, { user: "u-steward", body: { addOn: "accepted" } });
