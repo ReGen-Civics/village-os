@@ -98,6 +98,9 @@ export const deliveryStore: DeliveryStore = {
     const [rows] = await conn.query<RowDataPacket[]>("SELECT id FROM crowdpool_deliveries WHERE money_in_id = ? ORDER BY id LIMIT 1", [moneyInId]);
     return rows[0] ? String(rows[0].id) : null;
   },
+  async recordReceivedOn(conn, deliveryId, receivedOn) {
+    await conn.query("UPDATE crowdpool_deliveries SET received_on = ? WHERE id = ? AND received_on IS NULL", [receivedOn, deliveryId]);
+  },
   async recordIssued(conn, deliveryId, issuedAt) {
     const [r]: any = await conn.query("UPDATE crowdpool_deliveries SET issued_at = ? WHERE id = ? AND issued_at IS NULL", [issuedAt, deliveryId]);
     return Number(r?.affectedRows ?? 0) === 1;

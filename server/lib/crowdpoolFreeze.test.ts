@@ -59,10 +59,12 @@ describe.skipIf(!configured)("K30 (c): twelve at once on a pool of eight, throug
     return (rows as any[]).map((r) => String(r.id));
   }
 
+  /** Each delivery's money_in record, by delivery id: the rows come back in key order, never the schedule's. */
   const moneyInIdsOf = async (ids: string[]) => {
-    const [rows] = (await q(`SELECT \`money_in_id\` FROM \`crowdpool_deliveries\` WHERE \`id\` IN (${ids.map(() => "?").join(",")})`, ids)) as any;
-    return (rows as any[]).map((r) => r.money_in_id);
+    const [rows] = (await q(`SELECT \`id\`, \`money_in_id\` FROM \`crowdpool_deliveries\` WHERE \`id\` IN (${ids.map(() => "?").join(",")})`, ids)) as any;
+    return Object.fromEntries((rows as any[]).map((r) => [String(r.id), r.money_in_id]));
   };
+  const recordedFor = (ids: string[]) => Object.fromEntries(ids.map((id) => [id, `mi-${id}`]));
 
   beforeAll(async () => {
     db = await provisionTestDb();
@@ -84,7 +86,7 @@ describe.skipIf(!configured)("K30 (c): twelve at once on a pool of eight, throug
     const got = await within(Promise.all(ids.map((id) => pressDeliveryKey(deps(seam), { deliveryId: id, by: "st-1", receivedOn: "2027-03-05", holders: ["st-1", "st-2"] }))));
     expect(got).not.toBe("frozen");
     expect((got as Array<{ ok: boolean }>).every((r) => r.ok)).toBe(true);
-    expect(await moneyInIdsOf(ids)).toEqual(ids.map((id) => `mi-${id}`));
+    expect(await moneyInIdsOf(ids)).toEqual(recordedFor(ids));
   }, 60_000);
 
   it("F1b: twelve issue presses at once, on cash confirmed while money_in was unwired, all settle and record", async () => {
@@ -92,7 +94,7 @@ describe.skipIf(!configured)("K30 (c): twelve at once on a pool of eight, throug
     for (const id of ids) expect(await pressDeliveryKey(deps(null), { deliveryId: id, by: "st-1", receivedOn: "2027-03-05", holders: ["st-1", "st-2"] })).toMatchObject({ ok: true, outcome: { holds: ["money-in-unbuilt"] } });
     const got = await within(Promise.all(ids.map((id) => issueConfirmedDelivery(deps(seam), id))));
     expect(got).not.toBe("frozen");
-    expect(await moneyInIdsOf(ids)).toEqual(ids.map((id) => `mi-${id}`));
+    expect(await moneyInIdsOf(ids)).toEqual(recordedFor(ids));
   }, 60_000);
 
   describe("the lease", () => {
