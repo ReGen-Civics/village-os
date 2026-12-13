@@ -103,11 +103,11 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
     today: () => deps.today(),
   });
 
-  /** The presser's verified address: the entrance's proof, else their account's own address. */
-  const addressOf = async (req: Request, user: any): Promise<string | null> => {
+  /** EVERY address the presser holds: the one their device proved at the entrance AND their account's own (K10). */
+  const addressesOf = async (req: Request, user: any): Promise<string[]> => {
     const proved = deps.verifiedAddress ? await deps.verifiedAddress(req).catch(() => null) : null;
     const own = typeof user?.email === "string" && user.email.trim() ? user.email : null;
-    return proved ?? own;
+    return [proved, own].filter((a): a is string => typeof a === "string" && a.trim() !== "");
   };
 
   // ── The person's own yes (E1) ──
@@ -138,7 +138,7 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
   );
 
   /** The steward behind a press, after the gate passed, with what K6 needs to know about them. */
-  const steward = async (req: Request, res: Response): Promise<{ id: string; emailKey: string | null; deliveryId: string } | null> => {
+  const steward = async (req: Request, res: Response): Promise<{ id: string; emailKeys: string[]; deliveryId: string } | null> => {
     if (!(await deps.guardCapability(req, res, MANAGE))) return null;
     const user = await deps.authedUser(req);
     if (!user) {
@@ -150,7 +150,7 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
       res.status(404).json({ error: "NOT_FOUND" });
       return null;
     }
-    return { id: String(user.id), emailKey: await addressOf(req, user), deliveryId };
+    return { id: String(user.id), emailKeys: await addressesOf(req, user), deliveryId };
   };
 
   // ── The first key ──
@@ -164,7 +164,7 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
       const channel = req.body?.channel ?? null;
       if (channel !== null && !CHANNELS.has(String(channel))) return res.status(400).json({ error: "CHANNEL_INVALID" });
       const r = await pressDeliveryKey(deliveryDeps(), {
-        deliveryId: s.deliveryId, by: s.id, byEmailKey: s.emailKey, receivedOn, channel, holders: await deps.liveHoldersOf(MANAGE),
+        deliveryId: s.deliveryId, by: s.id, byEmailKeys: s.emailKeys, receivedOn, channel, holders: await deps.liveHoldersOf(MANAGE),
       });
       return r.ok ? res.json({ ok: true, outcome: r.outcome }) : refusal(res, r);
     }),
@@ -176,7 +176,7 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
     withModule(async (req, res) => {
       const s = await steward(req, res);
       if (!s) return;
-      const r = await signOffDelivery(deliveryDeps(), { deliveryId: s.deliveryId, by: s.id, byEmailKey: s.emailKey, signoffHolders: await deps.signoffHolders() });
+      const r = await signOffDelivery(deliveryDeps(), { deliveryId: s.deliveryId, by: s.id, byEmailKeys: s.emailKeys, signoffHolders: await deps.signoffHolders() });
       return r.ok ? res.json({ ok: true, issued: r.issued }) : refusal(res, r);
     }),
   );
@@ -203,7 +203,7 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
       if (receivedOn !== null && (typeof receivedOn !== "string" || !DAY.test(receivedOn))) return res.status(400).json({ error: "RECEIVED_ON_INVALID" });
       const channel = req.body?.channel ?? null;
       if (channel !== null && !CHANNELS.has(String(channel))) return res.status(400).json({ error: "CHANNEL_INVALID" });
-      const r = await issueConfirmedDelivery(deliveryDeps(), s.deliveryId, { receivedOn, channel, by: s.id, byEmailKey: s.emailKey });
+      const r = await issueConfirmedDelivery(deliveryDeps(), s.deliveryId, { receivedOn, channel, by: s.id, byEmailKeys: s.emailKeys });
       return r.ok ? res.json({ ok: true, outcome: r.outcome }) : refusal(res, r);
     }),
   );

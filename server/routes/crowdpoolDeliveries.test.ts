@@ -27,7 +27,7 @@ let holders: string[] = ["st-1", "st-2"];
 let moneyIn: MoneyInSeam | null = null;
 const q = (sql: string, args: unknown[] = []) => pool.query(sql, args); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
 
-const STEWARDS = new Set(["st-1", "st-2", "maker"]);
+const STEWARDS = new Set(["st-1", "st-2", "maker", "st-maker-alias"]);
 const body = (holderUserId: string | null): OfferBody => ({
   seatKind: "person",
   holders: [{ ref: "h1", userId: holderUserId, name: null }],
@@ -43,6 +43,16 @@ async function call(method: "GET" | "POST", path: string, who: string | null, pa
     method,
     headers: { "content-type": "application/json", ...(who ? { "x-user": who } : {}) },
     body: payload === undefined ? undefined : JSON.stringify(payload),
+  });
+  return { status: res.status, body: await res.json().catch(() => null) };
+}
+
+/** A press by a steward whose account address is given here, with a separately proved address. */
+async function callAs(method: "POST", path: string, who: string, proved: string, payload: unknown): Promise<{ status: number; body: any }> {
+  const res = await fetch(`${base}${path}`, { // module-review-ok: a test calling its own local server, never an outside host
+    method,
+    headers: { "content-type": "application/json", "x-user": who, "x-proved": proved },
+    body: JSON.stringify(payload),
   });
   return { status: res.status, body: await res.json().catch(() => null) };
 }
@@ -82,9 +92,11 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
       },
       async authedUser(req) {
         const who = String(req.headers["x-user"] ?? "");
-        return who ? { id: who, email: `${who}@examples.invalid` } : null;
+        // st-maker-alias is a second account whose own address is the one the offer was made with.
+        return who ? { id: who, email: who === "st-maker-alias" ? "maker@examples.invalid" : `${who}@examples.invalid` } : null;
       },
       async liveHoldersOf() { return holders; },
+      async verifiedAddress(req) { const p = req.headers["x-proved"]; return typeof p === "string" ? p : null; },
       async signoffHolders() { return ["st-1", "st-2"]; },
       moneyIn: () => moneyIn,
       today: () => "2027-02-10",
@@ -112,6 +124,8 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
 
   it("the first key: nobody the offer names; the notice when every holder is named; a steward otherwise, and it posts", async () => {
     expect(await call("POST", "/api/admin/crowdpool/deliveries/dv-role/confirm", "maker", {})).toEqual({ status: 403, body: { error: "OWN_DELIVERY" } });
+    // K10 through every address: a steward whose account address is the offer's own, though their device proved another.
+    expect(await callAs("POST", "/api/admin/crowdpool/deliveries/dv-role/confirm", "st-maker-alias", "elsewhere@examples.invalid", {})).toEqual({ status: 403, body: { error: "OWN_DELIVERY" } });
     holders = ["maker"];
     expect(await call("POST", "/api/admin/crowdpool/deliveries/dv-role/confirm", "maker", {})).toEqual({ status: 409, body: { error: "NOTICE_REQUIRED" } });
     holders = ["st-1", "st-2"];

@@ -104,8 +104,11 @@ describe("the first key (L5, L7, L11)", () => {
 
   it("K6, K10: a steward whose verified address is the offer's own is refused, whatever the case, with or without an account link", () => {
     const f = facts({ recipientUserId: null, offerPeople: [] });
-    expect(confirmStep(f, "u-steward", { today: TODAY, byEmailKey: " Maker@Examples.Invalid " })).toEqual({ ok: false, code: "OWN_DELIVERY" });
-    expect(confirmStep(f, "u-steward", { today: TODAY, byEmailKey: "other@examples.invalid" })).toEqual({ ok: true });
+    expect(confirmStep(f, "u-steward", { today: TODAY, byEmailKeys: [" Maker@Examples.Invalid "] })).toEqual({ ok: false, code: "OWN_DELIVERY" });
+    expect(confirmStep(f, "u-steward", { today: TODAY, byEmailKeys: ["other@examples.invalid"] })).toEqual({ ok: true });
+    // ADV at 13c27d1b: EVERY address the presser holds counts, a second proved address never hides the account's own.
+    expect(confirmStep(f, "u-steward", { today: TODAY, byEmailKeys: ["second@examples.invalid", "maker@examples.invalid"] })).toEqual({ ok: false, code: "OWN_DELIVERY" });
+    expect(confirmStep(f, "u-steward", { today: TODAY, byEmailKeys: [null, ""] })).toEqual({ ok: true });
     expect(confirmStep(f, "u-steward", { today: TODAY })).toEqual({ ok: true });
   });
 
