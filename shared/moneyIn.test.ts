@@ -20,7 +20,7 @@ import {
   type MoneyInIssuingFields,
 } from "./moneyIn";
 import { INVESTMENT_EQUITY_SOURCE, voiceSourceKind } from "./voiceFromMoney";
-import { EARNED_EQUITY_TOKEN, tokenUnitsFor } from "./crowdpool";
+import { EARNED_EQUITY_TOKEN, tokenUnitsFor, tokensWithCarry, type CarryState } from "./crowdpool";
 
 describe("money in: one token, the source behind the scenes (R18)", () => {
   it("issues the village's own equity token, the one the crowdpool engine posts, and never the Hypha mirror", () => {
@@ -200,6 +200,25 @@ describe("money in: exact units and the carry (finding 1)", () => {
     }
     expect(issued).toBe(199_999);
     expect(issued * MICRO + carry).toBe(84 * 2_380_950_000);
+  });
+
+  it("is exact at any rate, and agrees with the contract's carry posting by posting: 100 x $0.34 at 3 per $1 issue 102, at 7 issue 238", () => {
+    for (const [rate, want] of [[3, 102], [7, 238], [1, 34]] as const) {
+      let carry = 0;
+      let issued = 0;
+      let theirs: CarryState = { paidMinor: 0, issuedUnits: 0 };
+      for (let i = 0; i < 100; i++) {
+        const step = issueWithCarry(moneyInUnitsMicro(34, 2, rate, 0)!, carry);
+        issued += step.issued;
+        carry = step.carryOutMicro;
+        const contract = tokensWithCarry(34, theirs, 2, rate, 0)!;
+        theirs = contract.carry;
+        expect(step.issued).toBe(contract.units);
+      }
+      expect(issued).toBe(want);
+      expect(theirs.issuedUnits).toBe(want);
+      expect(issued * MICRO + carry).toBe(100 * moneyInUnitsMicro(34, 2, rate, 0)!);
+    }
   });
 });
 
