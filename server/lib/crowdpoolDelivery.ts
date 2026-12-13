@@ -85,6 +85,8 @@ import {
   type TokenRate,
 } from "../../shared/crowdpool";
 import { minorDigits } from "../../shared/seatSettings";
+// K26: ENGINE's person key, until contract v1.2.9 carries it; then this import becomes the contract's.
+import { personKeyOf } from "./crowdpoolPersonKey";
 
 /**
  * K5: a confirmed role period is WORK, posted under the contract's `CROWDPOOL_ROLE_SOURCE` (`crowdpool_role`, which
@@ -159,14 +161,16 @@ export function ownOfferAnswer(f: Pick<DeliveryFacts, "recipientUserId" | "offer
 
 /**
  * Whether `by` is anybody the offer names (L7, K6, K10): by account, or by ANY address the presser holds (the one their
- * device proved at the entrance and their account's own, both, never one in place of the other).
+ * device proved at the entrance and their account's own, both, never one in place of the other). Addresses compare as
+ * the person they name (K26, `personKeyOf`): a +tag, a full-width + or @, a trailing dot on the domain or its punycode
+ * spelling, on either side, is the same person.
  */
 export function ownOffer(f: Pick<DeliveryFacts, "recipientUserId" | "offerPeople"> & Partial<Pick<DeliveryFacts, "offerEmailKeys">>, by: string, byEmailKeys?: readonly (string | null | undefined)[]): boolean {
   if ((f.recipientUserId !== null && by === f.recipientUserId) || f.offerPeople.includes(by)) return true;
-  const named = f.offerEmailKeys ?? [];
+  const named = new Set((f.offerEmailKeys ?? []).map((k) => personKeyOf(k)).filter((k): k is string => k !== null));
   return (byEmailKeys ?? []).some((k) => {
-    const key = String(k ?? "").normalize("NFKC").trim().toLowerCase();
-    return key !== "" && named.includes(key);
+    const key = personKeyOf(k);
+    return key !== null && named.has(key);
   });
 }
 

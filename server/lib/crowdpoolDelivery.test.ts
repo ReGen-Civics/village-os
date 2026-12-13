@@ -114,6 +114,23 @@ describe("the first key (L5, L7, L11)", () => {
     expect(confirmStep(f, "u-steward", { today: TODAY })).toEqual({ ok: true });
   });
 
+  it("K26: an address names its person, so no covered spelling of the steward's own address lets them press their own offer (ADV 908e04f)", () => {
+    const own = (offerAddress: string, presserAddress: string) =>
+      confirmStep(facts({ recipientUserId: null, offerPeople: [], offerEmailKeys: [offerAddress] }), "u-steward", { today: TODAY, byEmailKeys: [presserAddress] });
+    const refused = { ok: false, code: "OWN_DELIVERY" };
+    // The offer made from a form of the steward's address, the steward pressing with their own.
+    expect(own("sam+cp@examples.invalid", "sam@examples.invalid")).toEqual(refused);
+    expect(own("sam+a+b@examples.invalid", "sam@examples.invalid")).toEqual(refused);
+    expect(own("sam\uFF0Bcp\uFF20examples.invalid", "sam@examples.invalid")).toEqual(refused);
+    expect(own("sam@examples.invalid.", "sam@examples.invalid")).toEqual(refused);
+    expect(own("sam@b\u00fccher.example", "sam@xn--bcher-kva.example")).toEqual(refused);
+    // The steward's own address carrying the +tag.
+    expect(own("sam@examples.invalid", "sam+cp@examples.invalid")).toEqual(refused);
+    // Somebody else is still somebody else.
+    expect(own("sam+cp@examples.invalid", "samuel@examples.invalid")).toEqual({ ok: true });
+    expect(own("sam@examples.invalid", "sam@other.invalid")).toEqual({ ok: true });
+  });
+
   it("L13: tokens only for an offer its person confirmed", () => {
     expect(confirmStep(facts({ offerConfirmed: false }), "u-steward", { today: TODAY })).toEqual({ ok: false, code: "OFFER_NOT_CONFIRMED" });
   });

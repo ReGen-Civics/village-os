@@ -190,6 +190,26 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     expect(await call("POST", "/api/admin/crowdpool/deliveries/dv-role/pause", "st-1", { paused: true })).toEqual({ status: 409, body: { error: "ALREADY_CONFIRMED" } });
   });
 
+  it("K26 at the keys: an offer made from any covered spelling of the steward's address is their own (ADV 908e04f)", async () => {
+    holders = ["st-1", "st-2"];
+    const press = async (offerAddress: string, proved: string) => {
+      await q("UPDATE `crowdpool_offers` SET `email_key` = ? WHERE `id` = ?", [offerAddress, offerId]);
+      return callAs("POST", "/api/admin/crowdpool/deliveries/dv-role2/confirm", "st-1", proved, {});
+    };
+    const refused = { status: 403, body: { error: "OWN_DELIVERY" } };
+    try {
+      expect(await press("sam+cp@examples.invalid", "sam@examples.invalid")).toEqual(refused);
+      expect(await press("sam+a+b@examples.invalid", "sam@examples.invalid")).toEqual(refused);
+      expect(await press("sam\uFF0Bcp\uFF20examples.invalid", "sam@examples.invalid")).toEqual(refused);
+      expect(await press("sam@examples.invalid.", "sam@examples.invalid")).toEqual(refused);
+      expect(await press("sam@b\u00fccher.example", "sam@xn--bcher-kva.example")).toEqual(refused);
+      // The steward's own proved address carrying the +tag.
+      expect(await press("sam@examples.invalid", "sam+cp@examples.invalid")).toEqual(refused);
+    } finally {
+      await q("UPDATE `crowdpool_offers` SET `email_key` = 'maker@examples.invalid' WHERE `id` = ?", [offerId]);
+    }
+  });
+
   it("with the module off, every delivery route answers 404", async () => {
     await q("UPDATE `module_settings` SET `lifecycle` = 'off' WHERE `module_id` = 'crowdpool'"); // module-review-ok: turns the crowdpool module off in the scratch schema this suite provisioned
     await loadModuleSettings(pool);
