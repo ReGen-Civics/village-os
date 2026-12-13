@@ -1,0 +1,257 @@
+// @vitest-environment jsdom
+/**
+ * SAVE TO FINISH LATER (MEMBER-6, research REC-19): an offer in progress saves itself through the role proposals'
+ * `useAutosave`, and closing the page halfway and coming back restores every part. Send flushes the last change,
+ * submits, sends the name tick when it is ticked, and opens the status page; a refusal from the server comes back in
+ * the builder's own sentences.
+ *
+ * The server here is an in-memory stand-in answering exactly as lane ENGINE's routes do (bodies with `self` and holder
+ * names in, `makerView` out, `{ error, codes }` on a refusal).
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { checkOffer, type Offer } from "@shared/crowdpool";
+import { CAT_A, FIXTURE_ROLES, fixtureEngineCampaign, fixtureEngineOffer, fixtureSettings } from "@/components/crowdpool/api.fixtures";
+import { AUTOSAVE } from "@/components/roleProposal/useAutosave";
+import { GATE_WORDS_VERSION } from "@/components/crowdpool/words";
+
+const navigate = vi.fn();
+vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
+vi.mock("wouter", () => ({
+  useRoute: () => [true, { slug: "test-campaign" }],
+  useLocation: () => ["/crowdpool/test-campaign/offer", navigate],
+  Link: ({ children, href, ...rest }: { children: ReactNode; href?: string }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+vi.mock("@/modules/ModuleProvider", () => ({ useModule: () => ({ id: "crowdpool", lifecycle: "members" }), useModules: () => ({ loaded: true }) }));
+vi.mock("@/lib/gameApi", () => ({ authToken: () => null, useGameConfig: () => null, useSeason: () => ({ today: "2026-12-12", seasons: [{ id: "s-old", name: "Last season", startsOn: "2026-06-01", endsOn: "2026-11-30" }, { id: "s-next", name: "Next season", startsOn: "2027-01-01", endsOn: "2027-03-31" }] }) }));
+vi.mock("@/components/roleCard/ValueCallout", () => ({ default: () => null }));
+
+import CrowdpoolOffer from "./CrowdpoolOffer";
+
+/** The stand-in server: one stored body and its state, and what the next submit answers. */
+interface Body {
+  seatKind: Offer["seatKind"];
+  holders: Array<{ ref: string; name: string | null; email?: string | null }>;
+  place: Offer["place"];
+  parts: Offer["parts"];
+}
+let stored: { body: Body; state: Offer["state"] } | null = null;
+let submitAnswer: { status: number; body: unknown } | null = null;
+let shown: unknown = null;
+/** K16: the people named who have confirmed their address, as the stand-in server holds it. */
+const confirmed = new Set<string>();
+const calls: string[] = [];
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+}
+/** ENGINE's makerView of the stored body, its check run by the contract on the village's settings. */
+function view(statusToken?: string) {
+  const { settings, table } = fixtureSettings();
+  const base = fixtureEngineOffer("draft");
+  const b = stored!.body;
+  const offer: Offer = { ...base.offer, id: "o-9", state: stored!.state, seatKind: b.seatKind, holders: b.holders.map((h) => ({ ref: h.ref })), place: b.place, parts: b.parts };
+  return {
+    ...base,
+    offer,
+    holders: b.holders.map((h) => ({ ref: h.ref, name: h.name, self: h.ref === "self", email: h.email ?? null, verified: h.ref === "self" || confirmed.has(h.ref) })),
+    check: checkOffer(offer, settings, table),
+    ...(statusToken ? { statusToken } : {}),
+  };
+}
+
+beforeEach(() => {
+  AUTOSAVE.delayMs = 0;
+  stored = null;
+  submitAnswer = null;
+  shown = null;
+  confirmed.clear();
+  calls.length = 0;
+  navigate.mockReset();
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  // The builder stands behind the crowdpool's gate (R32): these tests open it with the current words acknowledged.
+  window.localStorage.setItem("crowdpool-gate:test-campaign", JSON.stringify({ personRef: "this-browser", at: "2026-12-12T00:00:00Z", textVersion: GATE_WORDS_VERSION }));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      calls.push(`${method} ${url}`);
+      if (url === "/api/crowdpool/village/test-campaign") return json(fixtureEngineCampaign());
+      if (url === "/api/crowdpool/village/test-campaign/roles") return json({ roles: FIXTURE_ROLES });
+      if (url === "/api/crowdpool/village/test-campaign/mine") return json({ offers: stored ? [view()] : [] });
+      if (url === "/api/crowdpool/village/test-campaign/offers" && method === "POST") {
+        stored = { body: JSON.parse(String(init?.body)), state: "draft" };
+        return json(view(), 201);
+      }
+      if (url === "/api/crowdpool/offers/o-9" && method === "PUT") {
+        stored = { body: JSON.parse(String(init?.body)), state: stored?.state ?? "draft" };
+        return json(view());
+      }
+      if (url === "/api/crowdpool/offers/o-9" && method === "GET" && stored) return json(view());
+      if (url === "/api/crowdpool/offers/o-9/submit") {
+        if (submitAnswer) return json(submitAnswer.body, submitAnswer.status);
+        stored!.state = "submitted";
+        return json(view("tok-abcdefghijklmnopqrstuvwxyz"));
+      }
+      if (url === "/api/crowdpool/offers/o-9/show-name") {
+        shown = JSON.parse(String(init?.body));
+        return json(view());
+      }
+      return json({ error: "NO_OFFER" }, 404);
+    }),
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const q = (sel: string) => document.querySelector(sel) as HTMLElement | null;
+
+async function build(years = "4") {
+  render(<CrowdpoolOffer />);
+  await waitFor(() => expect(q("[data-builder]")).not.toBeNull());
+  fireEvent.click(q(`[data-category-option="${CAT_A}"] input`) as HTMLElement);
+  fireEvent.click(q('[data-pick-lot="a2"] button') as HTMLElement);
+  fireEvent.click(q("[data-add-role]") as HTMLElement);
+  fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: years } });
+  await waitFor(() => expect(q('[data-save-state="saved"]')).not.toBeNull());
+}
+
+describe("save to finish later (research REC-19)", () => {
+  it("saves as the person builds, in ENGINE's body, and a return restores every part", async () => {
+    await build();
+    expect(calls).toContain("POST /api/crowdpool/village/test-campaign/offers");
+    expect(stored?.body.holders).toEqual([{ ref: "self", name: null }]);
+    expect(stored?.body.parts).toHaveLength(1);
+    cleanup();
+
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-role-block]")).not.toBeNull());
+    expect((q(`[data-category-option="${CAT_A}"] input`) as HTMLInputElement).checked).toBe(true);
+    expect(Array.from(document.querySelectorAll("[data-ranked-lot]")).map((e) => (e as HTMLElement).dataset.rankedLot)).toEqual(["a2"]);
+    expect((q("[data-role-years]") as HTMLSelectElement).value).toBe("4");
+    expect(calls.filter((c) => c === "POST /api/crowdpool/village/test-campaign/offers")).toHaveLength(1);
+  });
+
+  it("finds the offer from the server when this browser kept no pointer", async () => {
+    await build();
+    cleanup();
+    window.localStorage.removeItem("crowdpool-offer:test-campaign");
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-role-block]")).not.toBeNull());
+    expect(calls).toContain("GET /api/crowdpool/village/test-campaign/mine");
+    expect(calls.filter((c) => c === "POST /api/crowdpool/village/test-campaign/offers")).toHaveLength(1);
+  });
+});
+
+describe("send (research REC-24, REC-25; R15)", () => {
+  it("submits the saved offer, keeps the private link for the receipt, and opens the status page", async () => {
+    // 30% of the role for 5 years reaches the category's minimum, so Send opens.
+    await build("5");
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/crowdpool/offer/o-9?sent=1"));
+    expect(calls).toContain("POST /api/crowdpool/offers/o-9/submit");
+    expect(window.sessionStorage.getItem("crowdpool-status:o-9")).toBe("tok-abcdefghijklmnopqrstuvwxyz");
+    expect(shown).toBeNull();
+  });
+
+  it("sends the name tick with the name to show, once the offer is sent", async () => {
+    await build("5");
+    fireEvent.click(q("[data-show-name] input") as HTMLElement);
+    fireEvent.change(q("[data-display-name] input") as HTMLInputElement, { target: { value: "Wren" } });
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(shown).toEqual({ show: true, displayName: "Wren" });
+  });
+
+  it("a refusal of the offer's rules comes back in the builder's own sentences", async () => {
+    submitAnswer = { status: 422, body: { error: "OFFER_REFUSED", codes: ["SETTINGS_INCOMPLETE"] } };
+    await build("5");
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(q("[data-server-refusals]")?.textContent).toContain("The village is still setting up this campaign"));
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("any other answer from the server is a sentence too", async () => {
+    submitAnswer = { status: 409, body: { error: "NOT_TAKING_OFFERS" } };
+    await build("5");
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(q('[data-server-route="NOT_TAKING_OFFERS"]')?.textContent).toContain("This campaign is not taking offers now."));
+    expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("a role's first season (research REC-06)", () => {
+  it("offers the seasons not yet over, and saves the one chosen", async () => {
+    await build();
+    const select = q("[data-role-season] select") as HTMLSelectElement;
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(["The first season after I confirm", "Next season"]);
+    fireEvent.change(select, { target: { value: "s-next" } });
+    await waitFor(() => expect((stored?.body.parts[0] as { startSeasonId?: string }).startSeasonId).toBe("s-next"));
+  });
+});
+
+describe("the builder stands behind the crowdpool's gate (R32)", () => {
+  it("asks before the builder opens when the words are not acknowledged", async () => {
+    window.localStorage.removeItem("crowdpool-gate:test-campaign");
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-cofounder-gate]")).not.toBeNull());
+    expect(q("[data-builder]")).toBeNull();
+  });
+});
+
+describe("everyone named confirms their address (K16)", () => {
+  async function withSam() {
+    await build("5");
+    fireEvent.click(q('[data-seat-kind="household"] input') as HTMLElement);
+    fireEvent.change(screen.getByLabelText("Add a person"), { target: { value: "Sam" } });
+    fireEvent.click(screen.getByText("Add"));
+    fireEvent.change(q('[data-holder="h2"] [data-holder-email]') as HTMLInputElement, { target: { value: "sam@example.org" } });
+    await waitFor(() => expect(stored?.body.holders).toContainEqual({ ref: "h2", name: "Sam", email: "sam@example.org" }));
+  }
+
+  it("the person asks again who has confirmed, and sees Sam confirmed once Sam has", async () => {
+    await withSam();
+    await waitFor(() => expect(q('[data-holder="h2"]')?.dataset.holderState).toBe("waiting"));
+    confirmed.add("h2");
+    fireEvent.click(q("[data-holders-check]") as HTMLElement);
+    await waitFor(() => expect(q('[data-holder="h2"]')?.dataset.holderState).toBe("confirmed"));
+    expect(calls).toContain("GET /api/crowdpool/offers/o-9");
+    expect(q("[data-holders-check]")).toBeNull();
+  });
+
+  it("takes who has confirmed from each save's answer", async () => {
+    await withSam();
+    confirmed.add("h2");
+    fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "6" } });
+    await waitFor(() => expect(q('[data-holder="h2"]')?.dataset.holderState).toBe("confirmed"));
+    expect(calls).not.toContain("GET /api/crowdpool/offers/o-9");
+  });
+});
+
+describe("the name sent is the one the name rule publishes (v1.2.5)", () => {
+  it("sends the cleaned name", async () => {
+    await build("5");
+    fireEvent.click(q("[data-show-name] input") as HTMLElement);
+    fireEvent.change(q("[data-display-name] input") as HTMLInputElement, { target: { value: "  A\u202Ena " } });
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(shown).toEqual({ show: true, displayName: "Ana" });
+  });
+
+  it("sends no name the rule refuses", async () => {
+    await build("5");
+    fireEvent.click(q("[data-show-name] input") as HTMLElement);
+    fireEvent.change(q("[data-display-name] input") as HTMLInputElement, { target: { value: "Ana 555-123-456" } });
+    fireEvent.click(q("[data-send]") as HTMLElement);
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(shown).toBeNull();
+  });
+});

@@ -1,0 +1,298 @@
+// @vitest-environment jsdom
+/**
+ * THE CAMPAIGN PAGE (MEMBER-1): the co-founder pop-up, the ask on the first screen with an investor door of the same
+ * size, the tallies apart and never summed, totals only from the public floor, an honest bar, the cash line with its
+ * worked example, the lot table with each lot's state in words, and every date in the village's zone.
+ *
+ * The page is driven through a real `fetch` of the payload lane ENGINE sends (built by the contract's `buildShareDoc`
+ * in api.fixtures.ts), through api.ts's own adapter, and read off the rendered DOM.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { effectiveTargets } from "@shared/crowdpool";
+import { cash, lotOffer, role } from "@shared/crowdpool/__fixtures__/campaign";
+import { CAT_A, fixtureEngineCampaign, fixtureEngineOffer } from "@/components/crowdpool/api.fixtures";
+import { toCampaignRead, type CampaignRead, type EngineCampaign, type EngineGate, type EngineOffer } from "@/components/crowdpool/api";
+import { DOOR_SIZE } from "@/components/crowdpool/Cofounder";
+import { GATE_WORDS_VERSION } from "@/components/crowdpool/words";
+import { moneyMinor } from "@/components/crowdpool/format";
+
+vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
+vi.mock("wouter", () => ({
+  useRoute: () => [true, { slug: "test-campaign" }],
+  Link: ({ children, href, ...rest }: { children: ReactNode; href?: string }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+vi.mock("@/modules/ModuleProvider", () => ({
+  useModule: () => ({ id: "crowdpool", lifecycle: "members" }),
+  useModules: () => ({ loaded: true }),
+}));
+vi.mock("@/lib/gameApi", () => ({ authToken: () => null, useGameConfig: () => null }));
+
+import CrowdpoolVillage from "./CrowdpoolVillage";
+
+let raw: EngineCampaign;
+let payload: CampaignRead;
+let mine: EngineOffer[] = [];
+/** The gate ENGINE answers with (R32); null: no route, so the page keeps its own record. */
+let gate: EngineGate | null = null;
+const acknowledged: string[] = [];
+const seasonZone = "Pacific/Auckland";
+const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { "Content-Type": "application/json" } });
+
+function serve(r: EngineCampaign) {
+  raw = r;
+  payload = toCampaignRead(r, r.timezone ?? seasonZone);
+}
+
+beforeEach(() => {
+  serve(fixtureEngineCampaign());
+  mine = [];
+  gate = null;
+  acknowledged.length = 0;
+  window.sessionStorage.clear();
+  // Most tests open the page behind an acknowledgement of the current words; the gate's own tests clear it.
+  window.localStorage.setItem("crowdpool-gate:test-campaign", JSON.stringify({ personRef: "this-browser", at: "2026-12-12T00:00:00Z", textVersion: GATE_WORDS_VERSION }));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/crowdpool/village/test-campaign/acknowledgement") {
+        if (!gate) return new Response(JSON.stringify({ error: "NO_CAMPAIGN" }), { status: 404 });
+        if (init?.method === "POST") {
+          acknowledged.push(String(init.body));
+          return json({ needed: false, version: gate.version });
+        }
+        return json(gate);
+      }
+      if (url === "/api/crowdpool/village/test-campaign") return json(raw);
+      if (url === "/api/crowdpool/village/test-campaign/mine") return json({ offers: mine });
+      if (url === "/api/season") return json({ timezone: seasonZone });
+      return new Response(JSON.stringify({ error: "NO_CAMPAIGN" }), { status: 404 });
+    }),
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+async function open() {
+  const view = render(<CrowdpoolVillage />);
+  await screen.findByRole("heading", { level: 1, name: "Co-found the village", hidden: true });
+  return view;
+}
+
+const q = (sel: string) => document.querySelector(sel) as HTMLElement | null;
+
+describe("the crowdpool's own gate while the server keeps no record (R32)", () => {
+  it("asks first, with the R28 line, the words, a tick, and two doors of one size; the tick opens the button", async () => {
+    window.localStorage.clear();
+    render(<CrowdpoolVillage />);
+    const g = await waitFor(() => {
+      const el = q("[data-cofounder-gate]");
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    expect(g.dataset.cofounderGate).toBe(GATE_WORDS_VERSION);
+    expect(q("[data-ask-panel]")).toBeNull();
+    expect(g.querySelector("[data-cofounder-lead]")?.textContent).toContain("each one gives some of their own time through a role");
+    expect(g.querySelector("[data-gate-text]")?.textContent).toContain("It is no investment with passive upside");
+    const button = g.querySelector("[data-gate-acknowledge]") as HTMLButtonElement;
+    const invest = g.querySelector("[data-investor-door]") as HTMLElement;
+    for (const cls of DOOR_SIZE.split(" ")) {
+      expect(button.className.split(" "), cls).toContain(cls);
+      expect(invest.className.split(" "), cls).toContain(cls);
+    }
+    expect(invest.className).not.toMatch(/destructive/);
+    expect(button.disabled).toBe(true);
+    fireEvent.click(g.querySelector("[data-gate-tick] input") as HTMLElement);
+    expect(button.disabled).toBe(false);
+    fireEvent.click(button);
+    await waitFor(() => expect(q("[data-ask-panel]")).not.toBeNull());
+    expect(JSON.parse(window.localStorage.getItem("crowdpool-gate:test-campaign") ?? "{}").textVersion).toBe(GATE_WORDS_VERSION);
+  });
+
+  it("does not ask again for the same words, and the line stays on the page", async () => {
+    await open();
+    expect(q("[data-cofounder-gate]")).toBeNull();
+    expect(q('[data-cofounder-line="page"]')?.textContent).toContain("If you want to invest, please use the investor route.");
+  });
+
+  it("asks again when the platform's words have a new version", async () => {
+    window.localStorage.setItem("crowdpool-gate:test-campaign", JSON.stringify({ personRef: "this-browser", at: "2026-12-01T00:00:00Z", textVersion: "platform-older" }));
+    render(<CrowdpoolVillage />);
+    await waitFor(() => expect(q("[data-cofounder-gate]")).not.toBeNull());
+    expect(q("[data-ask-panel]")).toBeNull();
+  });
+});
+
+describe("the ask (research REC-04, REC-05)", () => {
+  it("comes before the tallies, names every category's minimum, the role line, the most years and the close date with its zone", async () => {
+    await open();
+    const ask = q("[data-ask-panel]") as HTMLElement;
+    const tally = q("[data-tally-panel]") as HTMLElement;
+    expect(ask.compareDocumentPosition(tally) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The ask comes before the co-founder line and the village's story, so a phone opens on it (screenshots at 390).
+    expect(ask.compareDocumentPosition(q('[data-cofounder-line="page"]') as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    for (const c of raw.categories) {
+      expect(q(`[data-ask-category="${c.id}"]`)?.textContent).toContain(moneyMinor(c.minimumMinor, "EUR"));
+    }
+    expect(q("[data-ask-role]")?.textContent).toContain(`up to ${raw.terms.maxYears}`);
+    expect(q("[data-ask-close]")?.textContent).toMatch(/20 March 2027, Lisbon time/);
+    expect(q("[data-ask-floors]")?.textContent).toContain("every offer is released");
+  });
+
+  it("reads the village's zone from the season while the campaign read carries none", async () => {
+    serve(fixtureEngineCampaign({ noZone: true }));
+    await open();
+    expect(q("[data-ask-close]")?.textContent).toMatch(/20 March 2027, Auckland time/);
+  });
+
+  it("puts the investor door beside the co-founder door at exactly the same size", async () => {
+    await open();
+    const start = q("[data-ask-panel] [data-start-offer]") as HTMLElement;
+    const invest = q("[data-ask-panel] [data-investor-door]") as HTMLElement;
+    expect(start.getAttribute("href")).toBe("/crowdpool/test-campaign/offer");
+    expect(invest.getAttribute("href")).toBe("/investor");
+    for (const cls of DOOR_SIZE.split(" ")) {
+      expect(start.className.split(" ")).toContain(cls);
+      expect(invest.className.split(" ")).toContain(cls);
+    }
+  });
+});
+
+describe("the tallies (R29 item 7; research REC-39, REC-42)", () => {
+  it("shows the public tallies, offered and confirmed by default, apart and never summed; the private two not at all", async () => {
+    await open();
+    const t = payload.tally;
+    expect(Array.from(document.querySelectorAll("[data-tier]")).map((e) => (e as HTMLElement).dataset.tier)).toEqual(["offered", "confirmed"]);
+    expect(t.shortlisted).toBeNull();
+    expect(t.delivered).toBeNull();
+    expect(q('[data-tier="offered"] [data-tier-value]')?.textContent).toContain(moneyMinor(t.offered!.valueMinor as number, "EUR"));
+    expect(q('[data-tier="confirmed"] [data-tier-value]')?.textContent).toContain(moneyMinor(t.confirmed!.valueMinor as number, "EUR"));
+    const panel = (q("[data-tally-panel]") as HTMLElement).textContent ?? "";
+    expect(panel).not.toContain(moneyMinor((t.offered!.valueMinor ?? 0) + (t.confirmed!.valueMinor ?? 0), "EUR"));
+  });
+
+  it("shows the shortlisted and delivered tallies when the village makes them public", async () => {
+    serve(fixtureEngineCampaign({ settings: { publicTallies: { offered: true, shortlisted: true, confirmed: true, delivered: true } } }));
+    await open();
+    expect(Array.from(document.querySelectorAll("[data-tier]")).map((e) => (e as HTMLElement).dataset.tier)).toEqual(["offered", "shortlisted", "confirmed", "delivered"]);
+  });
+
+  it("below the public floor shows the count and no totals", async () => {
+    const one = [lotOffer([role({ id: "r", years: 5, commitmentPct: 100 }), cash(10_000, { id: "c" })], CAT_A, "a1", { id: "only", state: "confirmed" })];
+    serve(fixtureEngineCampaign({ offers: one }));
+    await open();
+    expect(q('[data-tier="confirmed"] [data-tier-offers]')?.textContent).toBe("1 offer");
+    expect(payload.tally.confirmed!.valueMinor).toBeNull();
+    expect(q('[data-tier="confirmed"] [data-tier-value]')).toBeNull();
+    expect(q('[data-tier="confirmed"] [data-tier-below-floor]')).not.toBeNull();
+  });
+
+  it("draws a linear bar: its width is the tier's value over the value target", async () => {
+    await open();
+    const bar = q('[data-tier="confirmed"] [data-bar-width]') as HTMLElement;
+    expect(effectiveTargets(payload.settings).valueMinor).toBe(raw.targets.valueMinor);
+    const expected = ((payload.tally.confirmed!.valueMinor as number) / raw.targets.valueMinor) * 100;
+    expect(Number(bar.dataset.barWidth)).toBeCloseTo(expected, 3);
+    expect((q("[data-tally-panel]") as HTMLElement).textContent).not.toMatch(/%/);
+  });
+});
+
+describe("the cash line and the lots (R2, C6; research REC-08, REC-09, REC-10)", () => {
+  it("gives each open lot's share, and opens the rule with a worked example from real lots", async () => {
+    await open();
+    const line = q('[data-cash-line="lots"]') as HTMLElement;
+    expect(line.textContent).toContain("Each open lot carries a share of the cash the village still needs");
+    expect(line.textContent).toContain("We love and value people whose wealth is in other gifts");
+    fireEvent.click(screen.getByText("How this is worked out"));
+    const example = q("[data-cash-example]") as HTMLElement;
+    const shares = raw.lots.filter((l) => l.cashShareMinor !== null).sort((a, b) => a.minimumMinor - b.minimumMinor);
+    expect(example.textContent).toContain(moneyMinor(shares[0].cashShareMinor as number, "EUR"));
+    expect(example.textContent).toContain(moneyMinor(shares[shares.length - 1].cashShareMinor as number, "EUR"));
+  });
+
+  it("counts each category's lots, open lots and confirmed lots from the server's figures", async () => {
+    await open();
+    for (const c of raw.categories) {
+      const open = raw.lots.filter((l) => l.categoryId === c.id && l.taken === null).length;
+      expect(q(`[data-lot-category="${c.id}"] [data-lot-counts]`)?.textContent).toBe(`${c.lots} ${c.lots === 1 ? "lot" : "lots"}: ${open} open, ${c.confirmed} confirmed`);
+    }
+  });
+
+  it("says each lot's state in words: open, held for someone, confirmed", async () => {
+    // A lot held on a private shortlist reads open in public (the contract's ShareLot.taken); here the shortlist is public.
+    serve(fixtureEngineCampaign({ settings: { publicTallies: { offered: true, shortlisted: true, confirmed: true, delivered: false } } }));
+    await open();
+    fireEvent.click(screen.getByText("See each lot"));
+    for (const l of raw.lots) {
+      const row = q(`[data-lot="${l.id}"]`) as HTMLElement;
+      expect(row.dataset.lotState).toBe(l.taken ?? "open");
+      expect(row.textContent).toContain(l.taken === "confirmed" ? "Confirmed" : l.taken === "shortlisted" ? "Held for someone" : "Open");
+    }
+    expect(raw.lots.some((l) => l.taken === "shortlisted")).toBe(true);
+    expect(raw.lots.some((l) => l.taken === "confirmed")).toBe(true);
+  });
+});
+
+describe("the reader's own offer (research REC-19)", () => {
+  it("links the offer the reader already has here", async () => {
+    mine = [fixtureEngineOffer("submitted")];
+    await open();
+    await waitFor(() => expect(q("[data-my-offer] a")?.getAttribute("href")).toBe("/crowdpool/offer/offer-1"));
+  });
+});
+
+describe("the crowdpool's own gate (R32)", () => {
+  it("asks for the acknowledgement before the page opens, records it by version, then opens the page", async () => {
+    gate = { needed: true, text: null, version: "v2", acknowledgedAt: null };
+    render(<CrowdpoolVillage />);
+    const g = await waitFor(() => {
+      const el = q("[data-cofounder-gate]");
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    expect(q("[data-ask-panel]")).toBeNull();
+    expect(g.querySelector("[data-gate-text]")?.textContent).toContain("It is no investment with passive upside");
+    expect(g.querySelector("[data-cofounder-lead]")?.textContent).toContain("each one gives some of their own time through a role");
+    for (const cls of DOOR_SIZE.split(" ")) {
+      expect((g.querySelector("[data-gate-acknowledge]") as HTMLElement).className.split(" ")).toContain(cls);
+      expect((g.querySelector("[data-investor-door]") as HTMLElement).className.split(" ")).toContain(cls);
+    }
+    fireEvent.click(g.querySelector("[data-gate-tick] input") as HTMLElement);
+    fireEvent.click(g.querySelector("[data-gate-acknowledge]") as HTMLElement);
+    await waitFor(() => expect(q("[data-ask-panel]")).not.toBeNull());
+    expect(acknowledged).toEqual(['{"version":"v2"}']);
+  });
+
+  it("opens straight away for a person who acknowledged these words", async () => {
+    gate = { needed: false, text: "The village's own words.", version: "v2", acknowledgedAt: "2026-12-01T00:00:00Z" };
+    await open();
+    await waitFor(() => expect(q("[data-ask-panel]")).not.toBeNull());
+    expect(q("[data-cofounder-gate]")).toBeNull();
+  });
+
+  it("asks again when the words changed, and shows the village's own words", async () => {
+    gate = { needed: true, text: "The village's own words.", version: "v3", acknowledgedAt: null };
+    render(<CrowdpoolVillage />);
+    await waitFor(() => expect(q("[data-cofounder-gate]")?.dataset.cofounderGate).toBe("v3"));
+    expect(q("[data-gate-text]")?.textContent).toBe("The village's own words.");
+    expect(q("[data-ask-panel]")).toBeNull();
+  });
+});
+
+describe("the approvals record stays with the stewards (ENGINE 49f5b6f9)", () => {
+  it("never shows who recorded the approvals or their note, even when the read carries a real record", async () => {
+    const approvals = { recordedBy: "Ana Ruiz-Steward", recordedAt: "2026-11-30T10:00:00Z", approved: true as const, note: "Counsel advised yes on the thirtieth" };
+    serve(fixtureEngineCampaign({ withSettings: true, settings: { approvals } }));
+    await open();
+    const text = document.body.textContent ?? "";
+    expect(text).not.toContain("Ana Ruiz-Steward");
+    expect(text).not.toContain("Counsel advised yes");
+  });
+});

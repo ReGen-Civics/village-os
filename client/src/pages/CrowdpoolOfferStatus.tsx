@@ -1,0 +1,402 @@
+/**
+ * WHERE MY OFFER STANDS at /crowdpool/offer/:id, and by the private link at /crowdpool/status/:token (crowdpool
+ * program, lane MEMBER, MEMBER-7 and MEMBER-8).
+ *
+ * The receipt after Send (research REC-25), the answer in words with a next step (REC-27, REC-28), the confirmation
+ * with its deadline in the village's zone and the agreement's version (R12, Q20, REC-30), the one withdrawal rule
+ * (REC-26), the name tick (R15), and each part's deliveries with their states (REC-34, REC-35).
+ *
+ * Figures and dates come from the contract: `confirmBy` (the deadline), `canEditCore` and `canMove` (which acts are
+ * open), `deliveryState` (each delivery), and the summary's `partValue` and `checkOffer`.
+ */
+import { useEffect, useState } from "react";
+import { Link, useLocation, useRoute } from "wouter";
+import { ArrowLeft } from "lucide-react";
+import { useLingui } from "@lingui/react/macro";
+import { canEditCore, canMove, confirmBy, deliveryState, publishableName, shortlistCheck } from "@shared/crowdpool";
+import Layout from "@/components/Layout";
+import LoadFailed from "@/components/LoadFailed";
+import ModuleGate from "@/components/modules/ModuleGate";
+import BreathingLoader from "@/components/natural/BreathingLoader";
+import { useModule, useModules } from "@/modules/ModuleProvider";
+import { BTN_NOTICE, BTN_SECONDARY, CARD, CARD_FEATURED, EYEBROW, H1, H2, HINT, LABEL, LINK, LINK_DOOR, NOTE, QUIET, STATEMENT, TICK, WORLD } from "@/components/journey/look";
+import { crowdpoolApi, type ApiResult, type MembershipRead, type OfferRead } from "@/components/crowdpool/api";
+import { useShareNames } from "@/components/ContributionWord";
+import { tokensNoun } from "@shared/contributionToken";
+import { CofounderLine, DOOR_EDGED, DOOR_FILLED, DoorPair } from "@/components/crowdpool/Cofounder";
+import OfferSummary, { NameField, partTitle } from "@/components/crowdpool/OfferSummary";
+import { moneyMinor, villageDay, villageMoment, villageToday, zonePlace } from "@/components/crowdpool/format";
+import { asContractOffer, draftPointerKey } from "@/components/crowdpool/offerDraft";
+import { deliveryStateWord, offerStateWords, rankWord, refusalWords, routeCodeOf, routeCodeWords } from "@/components/crowdpool/words";
+
+/** The private link's token the submit handed back, kept for this tab (CrowdpoolOffer.tsx). */
+function sessionToken(id: string): string | null {
+  try {
+    return window.sessionStorage.getItem(`crowdpool-status:${id}`);
+  } catch {
+    return null;
+  }
+}
+
+export default function CrowdpoolOfferStatus() {
+  const { t, i18n } = useLingui();
+  const [byId, idParams] = useRoute("/crowdpool/offer/:id");
+  const [, tokenParams] = useRoute("/crowdpool/status/:token");
+  const [, navigate] = useLocation();
+  const modules = useModules();
+  const crowdpool = useModule("crowdpool");
+  const [read, setRead] = useState<OfferRead | null>(null);
+  const [failed, setFailed] = useState<"missing" | "error" | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [askWithdraw, setAskWithdraw] = useState(false);
+  const [actError, setActError] = useState<string | null>(null);
+  const [name, setName] = useState<string | null>(null);
+  const [signToo, setSignToo] = useState(false);
+  // The membership signature (X4): "signed", the unsigned read, or null while ECON's route does not answer.
+  const [membership, setMembership] = useState<"signed" | MembershipRead | null>(null);
+  const tokens = tokensNoun(useShareNames().equity);
+  const justSent = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("sent") === "1";
+  const key = byId ? `id:${idParams?.id ?? ""}` : `token:${tokenParams?.token ?? ""}`;
+  // The private link from the receipt reads signed out too (REC-25): ENGINE's status read takes the token as its key,
+  // and a members-only module is left out of a signed-out visitor's manifest (listed in `signInToSee`).
+  const open = !!crowdpool || (!byId && modules.signInToSee.includes("crowdpool"));
+
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    setFailed(null);
+    const load: Promise<ApiResult<OfferRead>> = byId ? crowdpoolApi.offer(idParams?.id ?? "") : crowdpoolApi.offerByToken(tokenParams?.token ?? "");
+    load
+      .then((r) => {
+        if (!live) return;
+        if (r.ok) setRead(r.data);
+        else setFailed(r.status === 404 ? "missing" : "error");
+      })
+      .catch(() => live && setFailed("error"));
+    return () => {
+      live = false;
+    };
+  }, [open, key, attempt]);
+
+  useEffect(() => {
+    if (read?.offer.state !== "accepted") return;
+    let live = true;
+    crowdpoolApi
+      .membership()
+      .then((r) => live && setMembership(r.ok ? (r.data.signed ? "signed" : r.data) : null))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [read?.offer.state]);
+
+  // The role library names each role; until it answers, a role reads by its kind.
+  const [roleTitles, setRoleTitles] = useState<Record<string, string>>({});
+  const slug = read?.campaign.slug ?? "";
+  useEffect(() => {
+    if (!slug) return;
+    let live = true;
+    crowdpoolApi
+      .roles(slug)
+      .then((r) => live && r.ok && setRoleTitles(Object.fromEntries(r.data.roles.map((x) => [x.roleId, x.name]))))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [slug]);
+
+  if (modules.loaded && !open) return <ModuleGate moduleId="crowdpool" name="Crowdpool" />;
+
+  const act = async (run: () => Promise<ApiResult<unknown>>) => {
+    setBusy(true);
+    setActError(null);
+    try {
+      const r = await run();
+      if (r.ok) setAttempt((n) => n + 1);
+      else {
+        const code = routeCodeOf(r.refusal?.error);
+        setActError(code ? routeCodeWords(i18n, code) : t({ message: "That did not go through. Try again in a moment.", context: "crowdpool status: an act failed" }));
+      }
+    } finally {
+      setBusy(false);
+      setAskWithdraw(false);
+    }
+  };
+
+  const body = (() => {
+    if (!read) return null;
+    const { offer, settings, campaign } = read;
+    // K19: before the stewards can shortlist or place an offer, a steward values each part still at the person's own
+    // figure (`shortlistCheck`'s VALUE_NOT_AGREED). ENGINE serves no verdict, so the contract's own check reads it here.
+    // Who still has to confirm (its HOLDER_UNVERIFIED) is said by the list of the people on the offer below.
+    const shortlist = offer.state === "submitted" || offer.state === "waitlisted" ? shortlistCheck(asContractOffer({ ...offer, holderVerified: read.draft.holderVerified }), settings, read.table) : null;
+    const valuationWait = shortlist && !shortlist.ok && shortlist.code === "VALUE_NOT_AGREED" ? refusalWords("VALUE_NOT_AGREED", { mode: settings.mode, gap: "", minimum: "", minCash: "", cashGap: "", maxYears: settings.maxYears, minRoleYears: settings.minRoleYears, roleMin: null }) : null;
+    const zone = zonePlace(campaign.timezone);
+    const state = offerStateWords(i18n, offer.state);
+    const deadline = read.acceptedAt ? confirmBy(new Date(read.acceptedAt), settings.confirmWindowDays) : null;
+    const canWithdraw = canMove(offer.state, "withdrawn", "person").ok;
+    const canConfirm = canMove(offer.state, "confirmed", "person").ok && read.agreement !== null;
+    const today = villageToday(campaign.timezone);
+    const heldLot = offer.place.kind === "lot" && offer.place.assignedLotId ? settings.lots.find((l) => l.id === (offer.place.kind === "lot" ? offer.place.assignedLotId : "")) ?? null : null;
+    const token = read.statusToken ?? sessionToken(offer.id);
+    const statusUrl = token ? `${window.location.origin}/crowdpool/status/${encodeURIComponent(token)}` : null;
+    return (
+      <>
+        {justSent && (
+          <section className={CARD_FEATURED} data-receipt="">
+            <p className={EYEBROW}>{t({ message: "Sent", context: "crowdpool status: the receipt's eyebrow" })}</p>
+            <p className={`${STATEMENT} mt-2`}>{t({ message: "Your offer is with the stewards.", context: "crowdpool status: the receipt, research REC-25" })}</p>
+            <p className={`${NOTE} mt-2`}>{t({ message: "We have emailed you a receipt with a private link to this page.", context: "crowdpool status: the receipt email" })}</p>
+          </section>
+        )}
+
+        <section className={CARD} data-offer-state={offer.state}>
+          <p className={EYEBROW}>{campaign.title}</p>
+          <h2 className={`${H2} mt-1`}>{state.title}</h2>
+          {offer.state === "shortlisted" && heldLot && (
+            <p className={`${NOTE} mt-2`} data-held-lot="">
+              {read.preferenceRank !== null
+                ? t({ message: `Held for ${heldLot.label}, your ${rankWord(i18n, read.preferenceRank).toLowerCase()}.`, context: "crowdpool status: which preference the person got, research REC-28" })
+                : t({ message: `Held for ${heldLot.label}.`, context: "crowdpool status: the lot held for the person" })}
+            </p>
+          )}
+          {offer.state === "waitlisted" && read.waitlistPosition !== null && (
+            <p className={`${NOTE} mt-2`} data-waitlist-position={read.waitlistPosition}>
+              {t({ message: `You are number ${read.waitlistPosition} on the waitlist.`, context: "crowdpool status: the person's place on the waitlist" })}
+            </p>
+          )}
+          {read.reason && (offer.state === "waitlisted" || offer.state === "declined") && (
+            <p className={`${NOTE} mt-2`} data-reason="">
+              {t({ message: `The stewards' reason: ${read.reason}`, context: "crowdpool status: the reason for a waitlist or a decline" })}
+            </p>
+          )}
+          {read.alternative && offer.state === "declined" && (
+            <p className={`${NOTE} mt-2`} data-alternative="">
+              {t({ message: `Another way in: ${read.alternative}`, context: "crowdpool status: the stewards' one real alternative with a decline, research REC-27" })}
+            </p>
+          )}
+          <p className={`${NOTE} mt-2`}>{state.next}</p>
+
+          {offer.state === "accepted" && deadline && (
+            <div className={`${QUIET} mt-4 grid gap-3`} data-confirm="">
+              <p className="text-foreground" data-confirm-by="">
+                {t({ message: `Please confirm by ${villageMoment(deadline, campaign.timezone) ?? ""}, ${zone} time.`, context: "crowdpool status: the confirmation deadline in the village's zone, R12" })}
+              </p>
+              {read.agreement && (
+                <p className={HINT} data-agreement-version={read.agreement.version}>
+                  {t({ message: `Confirming means you accept the co-founder agreement, version ${read.agreement.version}.`, context: "crowdpool status: what confirming means, clarify Q20" })}{" "}
+                  {read.agreement.url && (
+                    <a href={read.agreement.url} className={LINK}>
+                      {t({ message: "Read the agreement", context: "crowdpool status: open the agreement" })}
+                    </a>
+                  )}
+                </p>
+              )}
+              {/* II.18 and X4: Voice goes to members who signed the membership agreement; the confirm step offers it. */}
+              {membership !== "signed" && (
+                <div className="grid gap-2" data-membership={membership === null ? "unknown" : "unsigned"}>
+                  <p className={HINT}>{t({ message: "Your Voice in the village waits until you sign its membership agreement.", context: "crowdpool status: Voice waits for the membership signature, X4" })}</p>
+                  {membership !== null && membership.agreement && (
+                    <label className="flex min-h-11 cursor-pointer items-start gap-3" data-membership-tick="">
+                      <input type="checkbox" className={`${TICK} mt-0.5`} checked={signToo} onChange={(e) => setSignToo(e.target.checked)} />
+                      <span className={NOTE}>{t({ message: `Sign the membership agreement too, version ${membership.agreement.version}.`, context: "crowdpool status: sign membership with the confirmation, X4" })}</span>
+                    </label>
+                  )}
+                </div>
+              )}
+              {canConfirm && read.agreement && (
+                <button
+                  type="button"
+                  className={DOOR_FILLED}
+                  disabled={busy}
+                  onClick={() =>
+                    void act(async () => {
+                      const r = await crowdpoolApi.confirmOffer(offer.id, read.agreement!);
+                      if (r.ok && signToo && membership !== null && membership !== "signed" && membership.agreement) await crowdpoolApi.signMembership(membership.agreement.version);
+                      return r;
+                    })
+                  }
+                  data-confirm-button=""
+                >
+                  {t({ message: "Confirm my place", context: "crowdpool status: confirm, research section 13" })}
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            {canEditCore(offer.state) && (
+              <button
+                type="button"
+                className={BTN_NOTICE}
+                onClick={() => {
+                  try {
+                    window.localStorage.setItem(draftPointerKey(campaign.slug), offer.id);
+                  } catch {
+                    /* the builder starts fresh; nothing is lost on the server */
+                  }
+                  navigate(`/crowdpool/${encodeURIComponent(campaign.slug)}/offer`);
+                }}
+                data-edit-offer=""
+              >
+                {t({ message: "Change my offer", context: "crowdpool status: edit until shortlisted, research REC-18" })}
+              </button>
+            )}
+            {canWithdraw && !askWithdraw && (
+              <button type="button" className={BTN_SECONDARY} onClick={() => setAskWithdraw(true)} data-withdraw="">
+                {t({ message: "Withdraw my offer", context: "crowdpool status: withdraw, research REC-26" })}
+              </button>
+            )}
+          </div>
+          {askWithdraw && (
+            <div className={`${QUIET} mt-3 grid gap-3`} data-withdraw-ask="">
+              <p className="text-foreground">{t({ message: "Withdraw this offer? It cannot be sent again, and you can make a new one.", context: "crowdpool status: asked twice before withdrawing" })}</p>
+              <DoorPair>
+                <button type="button" className={DOOR_EDGED} disabled={busy} onClick={() => void act(() => crowdpoolApi.withdrawOffer(offer.id))} data-withdraw-yes="">
+                  {t({ message: "Yes, withdraw it", context: "crowdpool status: confirm the withdrawal" })}
+                </button>
+                <button type="button" className={DOOR_FILLED} onClick={() => setAskWithdraw(false)}>
+                  {t({ message: "Keep my offer", context: "crowdpool status: keep the offer" })}
+                </button>
+              </DoorPair>
+            </div>
+          )}
+          {actError && (
+            <p className={`${NOTE} mt-3`} role="alert">
+              {actError}
+            </p>
+          )}
+        </section>
+
+        {read.deliveries.length > 0 && (
+          <section className={CARD} data-deliveries="">
+            <h2 className={H2}>{t({ message: "Your delivery plan", context: "crowdpool status: the deliveries' heading" })}</h2>
+            <ul className="mt-4 grid gap-2">
+              {read.deliveries.map((d) => {
+                const part = offer.parts.find((p) => p.id === d.partId);
+                // `held` is FLOW's reading of the money-in record (R35): only then is the village's switch for cash off.
+                const st = deliveryState({ ...d, issueHeld: d.held }, today, settings.behindAfterDays);
+                const arrived = villageDay(d.receivedOn ?? null);
+                const issued = d.issuedAt && !Number.isNaN(Date.parse(d.issuedAt)) ? villageDay(villageToday(campaign.timezone, new Date(d.issuedAt))) : null;
+                return (
+                  <li key={d.id} className={`${QUIET} flex flex-wrap items-center justify-between gap-2`} data-delivery={d.id} data-delivery-state={st}>
+                    <span>
+                      <span className="block font-medium text-foreground">{part ? partTitle(i18n, part, roleTitles) : d.partId}</span>
+                      <span className={HINT}>
+                        {villageDay(d.dueOn) ?? d.dueOn} · {deliveryStateWord(i18n, st)}
+                      </span>
+                      {/* K8: both dates, the day it arrived and the day its units issued. */}
+                      {arrived && issued && (
+                        <span className={`${HINT} block`} data-delivery-dates="">
+                          {t({ message: `Arrived ${arrived}, issued ${issued}`, context: "crowdpool status: a delivery's two dates, K8" })}
+                        </span>
+                      )}
+                      {/* R35: said only while the village's switch for cash is off, read from the delivery itself. */}
+                      {d.held && (
+                        <span className={`${HINT} block`} data-delivery-held="">
+                          {arrived
+                            ? t({ message: `Arrived ${arrived}. Its ${tokens} and the Voice it earns wait until the village switches cash on.`, context: "crowdpool status: cash held by the village's legal switch, R35" })
+                            : t({ message: `It arrived. Its ${tokens} and the Voice it earns wait until the village switches cash on.`, context: "crowdpool status: cash held by the village's legal switch, no arrival day, R35" })}
+                        </span>
+                      )}
+                      {d.moneyIn?.awaitingYes && (
+                        <span className="mt-2 grid gap-2" data-money-in-yes="">
+                          <span className={NOTE}>
+                            {arrived
+                              ? t({ message: `The stewards recorded ${moneyMinor(d.valueMinor, settings.currency)}, arriving ${arrived}. Its record reads ${d.moneyIn.fingerprint}. If that is your payment, say so.`, context: "crowdpool status: the person's yes to a money-in record, E1" })
+                              : t({ message: `The stewards recorded ${moneyMinor(d.valueMinor, settings.currency)}. Its record reads ${d.moneyIn.fingerprint}. If that is your payment, say so.`, context: "crowdpool status: the person's yes to a money-in record with no arrival day, E1" })}
+                          </span>
+                          <button type="button" className={`${BTN_NOTICE} justify-self-start`} disabled={busy} onClick={() => void act(() => crowdpoolApi.deliveryYes(d.id, d.moneyIn!.fingerprint))} data-money-in-yes-button="">
+                            {t({ message: "Yes, that is my payment", context: "crowdpool status: the person's yes, E1" })}
+                          </button>
+                        </span>
+                      )}
+                    </span>
+                    {(st === "due" || st === "behind") && (
+                      <button type="button" className={BTN_NOTICE} disabled={busy} onClick={() => void act(() => crowdpoolApi.saidDelivered(d.id))}>
+                        {t({ message: "I've delivered this", context: "crowdpool status: the person says a part is delivered, research REC-34" })}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <p className={`${HINT} mt-3`}>{t({ message: "If a part runs late, a steward gets in touch to talk it through. Nothing about your place changes before that talk.", context: "crowdpool status: what behind means, research REC-35" })}</p>
+          </section>
+        )}
+
+        <section className={CARD} data-status-summary="">
+          <h2 className={H2}>{t({ message: "Your offer", context: "crowdpool status: the summary's heading" })}</h2>
+          <div className="mt-4">
+            <OfferSummary draft={{ ...offer, holderLabels: read.draft.holderLabels, holderVerified: read.draft.holderVerified }} settings={settings} table={read.table} roleTitles={roleTitles} asOf={campaign.today ?? villageToday(campaign.timezone)} />
+          </div>
+          {valuationWait && (
+            <div className={`${QUIET} mt-4 grid gap-1`} data-shortlist-waits="VALUE_NOT_AGREED">
+              <p className="text-foreground">{i18n._(valuationWait.says)}</p>
+              <p className={HINT}>{i18n._(valuationWait.next)}</p>
+            </div>
+          )}
+          {/* K16: everyone named beside the maker confirms their address before the stewards can move the offer. */}
+          {Object.keys(read.draft.holderVerified ?? {}).length > 0 && (
+            <div className="mt-4 grid gap-1" data-holders-status="">
+              <p className={LABEL}>{t({ message: "The people on this offer", context: "crowdpool builder: household or organisation members" })}</p>
+              <ul className="grid gap-1">
+                {Object.entries(read.draft.holderVerified ?? {}).map(([ref, ok]) => (
+                  <li key={ref} className={HINT} data-holder-status={ok ? "confirmed" : "waiting"}>
+                    {ok
+                      ? t({ message: `${read.draft.holderLabels[ref] || ref}: confirmed their address`, context: "crowdpool status: a member confirmed, K16" })
+                      : t({ message: `${read.draft.holderLabels[ref] || ref}: waiting for them to confirm from their email`, context: "crowdpool status: a member not yet confirmed, K16" })}
+                  </li>
+                ))}
+              </ul>
+              {Object.values(read.draft.holderVerified ?? {}).some((ok) => !ok) && (
+                <p className={HINT}>{t({ message: "The stewards can shortlist your offer once everyone named on it has confirmed.", context: "crowdpool status: steward moves wait for every confirmation, K16" })}</p>
+              )}
+            </div>
+          )}
+          <NameField id="cp-status-name" className="mt-4" value={name ?? read.draft.displayName} onChange={setName} />
+          <label className="mt-2 flex min-h-11 cursor-pointer items-start gap-3" data-show-name="">
+            <input
+              type="checkbox"
+              className={`${TICK} mt-0.5`}
+              checked={read.draft.showName}
+              disabled={busy || (!read.draft.showName && publishableName(name ?? read.draft.displayName) === null)}
+              onChange={(e) => void act(() => crowdpoolApi.showName(offer.id, e.target.checked, publishableName(name ?? read.draft.displayName) ?? (name ?? read.draft.displayName).trim()))}
+            />
+            <span className={NOTE}>{t({ message: "Show my name on the public list of co-founders once I confirm. Amounts are never shown beside a name.", context: "crowdpool builder: the name tick, R15, starts unticked" })}</span>
+          </label>
+          {statusUrl && (
+            <p className={`${HINT} mt-4 break-all`} data-status-link="">
+              {t({ message: "Your private link to this page:", context: "crowdpool status: the private status link" })} <a href={statusUrl} className={LINK}>{statusUrl}</a>
+            </p>
+          )}
+        </section>
+
+        <CofounderLine text={campaign.disclaimer.text} investorUrl={campaign.disclaimer.investorUrl} />
+      </>
+    );
+  })();
+
+  return (
+    <Layout>
+      <div className={WORLD}>
+        <div className="container flex max-w-3xl flex-col gap-6 py-8 sm:py-12">
+          <Link href={read ? `/crowdpool/${encodeURIComponent(read.campaign.slug)}` : "/crowdpool"} className={`${LINK_DOOR} gap-2 self-start`}>
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            {t({ message: "Back to the campaign", context: "crowdpool builder: back link" })}
+          </Link>
+          <h1 className={H1}>{t({ message: "Your offer", context: "crowdpool status: heading" })}</h1>
+          {read === null && failed === null && (
+            <div className="flex flex-col items-center gap-2 py-12">
+              <BreathingLoader label={t({ message: "Reading your offer", context: "crowdpool status: loading" })} size={48} />
+            </div>
+          )}
+          {failed === "error" && <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />}
+          {failed === "missing" && <p className={NOTE}>{t({ message: "We could not find this offer. The link may be wrong or out of date.", context: "crowdpool status: not found" })}</p>}
+          {body}
+        </div>
+      </div>
+    </Layout>
+  );
+}

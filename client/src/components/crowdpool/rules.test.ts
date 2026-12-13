@@ -1,0 +1,257 @@
+/**
+ * THE MEMBER LANE'S PURE RULES: the builder's moves, the doors, the words and the formats. Each `it` names the rule
+ * it holds; MEMBER-controls.mjs (the lane's notes) breaks each rule and watches its test here turn red.
+ */
+import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
+import { PREFERRED_LOTS_MAX, REFUSALS, type RefusalCode } from "@shared/crowdpool";
+import { lotSettings } from "@shared/crowdpool/__fixtures__/campaign";
+import { addHolder, emptyDraft, moveLot, newRolePart, rankLot, removeHolder, chooseCategory, addPart, setSeatKind, MAKER_REF } from "./offerDraft";
+import { crowdpoolIsOn, portalDestination } from "./doors";
+import { refusalWords, offerStateWords, rankWord, routeCodeWords, routeWordsFor, type RefusalFacts } from "./words";
+import { minorFromTyped, moneyMinor, villageToday, zonePlace } from "./format";
+import { FIXTURE_ROLES, CAT_A } from "./api.fixtures";
+import { OFFER_STATES } from "@shared/crowdpool";
+
+const lots = lotSettings();
+
+describe("ranked lots (research REC-16)", () => {
+  it(`ranks at most ${PREFERRED_LOTS_MAX} lots: a fourth changes nothing`, () => {
+    let d = chooseCategory(emptyDraft(lots), CAT_A);
+    for (const id of ["a1", "a2", "a3", "a4"]) d = rankLot(d, id);
+    expect(d.place.kind === "lot" && d.place.preferredLotIds).toEqual(["a1", "a2", "a3"]);
+  });
+
+  it("ranks a lot once", () => {
+    let d = chooseCategory(emptyDraft(lots), CAT_A);
+    d = rankLot(rankLot(d, "a1"), "a1");
+    expect(d.place.kind === "lot" && d.place.preferredLotIds).toEqual(["a1"]);
+  });
+
+  it("moves a ranked lot up and down", () => {
+    let d = chooseCategory(emptyDraft(lots), CAT_A);
+    d = rankLot(rankLot(rankLot(d, "a1"), "a2"), "a3");
+    d = moveLot(d, "a3", -1);
+    expect(d.place.kind === "lot" && d.place.preferredLotIds).toEqual(["a1", "a3", "a2"]);
+  });
+
+  it("a new category clears the ranked lots: a lot is ranked inside its own category", () => {
+    let d = rankLot(chooseCategory(emptyDraft(lots), CAT_A), "a1");
+    d = chooseCategory(d, "cat-b");
+    expect(d.place.kind === "lot" && d.place.preferredLotIds).toEqual([]);
+  });
+});
+
+describe("the offer's people (R1, R9)", () => {
+  it("removing a person removes the roles they hold, never the maker", () => {
+    let d = setSeatKind(emptyDraft(lots), "household");
+    d = addHolder(d, "Sam");
+    const other = d.holders[1].ref;
+    d = addPart(d, newRolePart(FIXTURE_ROLES[0], other, lots));
+    d = addPart(d, newRolePart(FIXTURE_ROLES[1], MAKER_REF, lots));
+    d = removeHolder(d, other);
+    expect(d.holders.map((h) => h.ref)).toEqual([MAKER_REF]);
+    expect(d.parts.map((p) => p.kind === "role" && p.holderRef)).toEqual([MAKER_REF]);
+    expect(removeHolder(d, MAKER_REF)).toBe(d);
+  });
+
+  it("the name tick starts unticked (R15, research REC-40)", () => {
+    expect(emptyDraft(lots).showName).toBe(false);
+  });
+});
+
+describe("a new role part (R8, R20)", () => {
+  it("starts at the card's least commitment and the campaign's most years, copying the band", () => {
+    const p = newRolePart(FIXTURE_ROLES[0], MAKER_REF, { maxYears: 7 });
+    expect(p.commitmentPct).toBe(30);
+    expect(p.years).toBe(7);
+    expect(p.band).toEqual(FIXTURE_ROLES[0].band);
+    expect(p.commitmentMin).toBe(30);
+  });
+});
+
+describe("the doors (MEMBER-9, Q25)", () => {
+  it("a living-here reason at the front door leads to crowdpooling while it is on", () => {
+    expect(portalDestination("/", "seeder", true)).toBe("/crowdpool");
+    expect(portalDestination("/", "home", true)).toBe("/crowdpool");
+  });
+  it("with the module off, or another reason, or a page asked for, nothing changes", () => {
+    expect(portalDestination("/", "seeder", false)).toBe("/");
+    expect(portalDestination("/", "visit", true)).toBe("/");
+    expect(portalDestination("/", null, true)).toBe("/");
+    expect(portalDestination("/roles", "home", true)).toBe("/roles");
+  });
+  it("on means present and not off", () => {
+    expect(crowdpoolIsOn(undefined)).toBe(false);
+    expect(crowdpoolIsOn({ lifecycle: "off" })).toBe(false);
+    expect(crowdpoolIsOn({ lifecycle: "members" })).toBe(true);
+  });
+});
+
+describe("the words (plan.md section 8: a code with no words fails)", () => {
+  const facts: RefusalFacts = { mode: "lots", gap: "€1", minimum: "€2", minCash: "€3", cashGap: "€4", maxYears: 7, minRoleYears: 1, roleMin: 30 };
+  it("every refusal code has a sentence and a next step", () => {
+    for (const code of Object.keys(REFUSALS) as RefusalCode[]) {
+      const w = refusalWords(code, facts);
+      expect(i18n._(w.says).trim().length, code).toBeGreaterThan(10);
+      expect(i18n._(w.next).trim().length, code).toBeGreaterThan(5);
+    }
+  });
+  it("the gap sentence names the gap and the minimum in money", () => {
+    expect(i18n._(refusalWords("VALUE_BELOW_MINIMUM", facts).says)).toBe("Your offer is €1 short of your lot's minimum of €2.");
+  });
+  it("every offer state has a title and a next step (research REC-27)", () => {
+    for (const s of OFFER_STATES) {
+      const w = offerStateWords(i18n, s);
+      expect(w.title.length, s).toBeGreaterThan(3);
+      expect(w.next.length, s).toBeGreaterThan(10);
+    }
+  });
+  it("names which choice a person got (research REC-28)", () => {
+    expect(rankWord(i18n, 1)).toBe("First choice");
+    expect(rankWord(i18n, 2)).toBe("Second choice");
+    expect(rankWord(i18n, 3)).toBe("Third choice");
+  });
+});
+
+describe("formats", () => {
+  it("writes minor units as money, with cents only when there are cents", () => {
+    expect(moneyMinor(5_000_000, "EUR")).toMatch(/50,000(?!\.)/);
+    expect(moneyMinor(5_000_050, "EUR")).toMatch(/50,000\.50/);
+  });
+  it("reads typed whole units into minor units, refusing what is not an amount", () => {
+    expect(minorFromTyped("1,200.5", "EUR")).toBe(120_050);
+    expect(minorFromTyped("12.345", "EUR")).toBeNull();
+    expect(minorFromTyped("abc", "EUR")).toBeNull();
+  });
+  it("names a zone by its place, and reads today in it", () => {
+    expect(zonePlace("America/Costa_Rica")).toBe("Costa Rica");
+    expect(villageToday("Pacific/Kiritimati", new Date("2026-12-12T12:00:00Z"))).toBe("2026-12-13");
+    expect(villageToday("Pacific/Pago_Pago", new Date("2026-12-12T08:00:00Z"))).toBe("2026-12-11");
+  });
+});
+
+describe("the adapter to ENGINE's routes (api.ts)", () => {
+  it("checkOffer on the settings rebuilt from the read answers exactly as on the village's own settings", async () => {
+    const { checkOffer, settingsProblems } = await import("@shared/crowdpool");
+    const { settingsFromRead } = await import("./api");
+    const { fixtureEngineCampaign, fixtureSettings, fixtureOffers } = await import("./api.fixtures");
+    const { role: r, cash: c, goods: g, offer: seatOffer, lotOffer: lo } = await import("@shared/crowdpool/__fixtures__/campaign");
+    const strict = { minRoleYears: 2, minCashPerPlaceMinor: 500_000 };
+    // v1.2.2 measures a part's dates from the last offer day (2027-03-20 here): within the fixtures' five years of it,
+    // and past five years from today, so a rebuilt read without the close date would answer differently.
+    const dated = c(10_000, { id: "c-dated", instalments: [{ dueOn: "2032-02-01", amountMinor: 1_000_000 }] });
+    for (const [seats, settings] of [[false, {}], [true, {}], [false, strict], [true, strict]] as const) {
+      const real = fixtureSettings({ seats, settings });
+      const rebuilt = settingsFromRead(fixtureEngineCampaign({ seats, settings }));
+      expect(settingsProblems(rebuilt), `seats=${seats}`).toEqual([]);
+      const bodies = seats
+        ? [seatOffer([r({ years: 1, commitmentPct: 30 })]), seatOffer([c(60_000)]), seatOffer([r({ years: 9 }), g(10_000)]), seatOffer([r(), c(10_000)]), seatOffer([r(), dated])]
+        : [
+            ...fixtureOffers(),
+            lo([r({ years: 1, commitmentPct: 30 })], CAT_A, null),
+            lo([c(90_000)], "cat-b", null),
+            lo([r(), c(5_000)], CAT_A, "a3"),
+            lo([r(), dated], CAT_A, null),
+            lo([r({ years: 5, commitmentPct: 100 })], CAT_A, null, { place: { kind: "lot", categoryId: CAT_A, preferredLotIds: ["a1", "a2", "a3", "b1"], assignedLotId: null } }),
+          ];
+      for (const o of bodies) {
+        const want = checkOffer(o, real.settings, real.table, "2026-12-12");
+        const got = checkOffer(o, rebuilt, real.table, "2026-12-12");
+        expect({ ok: got.ok, codes: got.refusals.map((x) => x.code), gap: got.gapMinor, need: got.needValueMinor, value: got.valueMinor }, o.id).toEqual({
+          ok: want.ok,
+          codes: want.refusals.map((x) => x.code),
+          gap: want.gapMinor,
+          need: want.needValueMinor,
+          value: want.valueMinor,
+        });
+      }
+    }
+  });
+
+  it("reads a blank disclaimer as the platform's words, and the preference a lot was given", async () => {
+    const { toCampaignRead, preferenceRankOf, offerBody } = await import("./api");
+    const { fixtureEngineCampaign } = await import("./api.fixtures");
+    const raw = fixtureEngineCampaign();
+    expect(toCampaignRead({ ...raw, disclaimer: { text: "  ", investorUrl: null } }, "UTC").campaign.disclaimer.text).toBeNull();
+    expect(toCampaignRead({ ...raw, timezone: undefined }, "Pacific/Auckland").campaign.timezone).toBe("Pacific/Auckland");
+    expect(preferenceRankOf({ kind: "lot", categoryId: CAT_A, preferredLotIds: ["a1", "a2"], assignedLotId: "a2" })).toBe(2);
+    expect(preferenceRankOf({ kind: "lot", categoryId: CAT_A, preferredLotIds: ["a1"], assignedLotId: "a3" })).toBeNull();
+    const d = addHolder(setSeatKind(emptyDraft(lots), "household"), "Sam");
+    expect(offerBody(d).holders).toEqual([{ ref: "self", name: null }, { ref: "h2", name: "Sam", email: null }]);
+  });
+});
+
+describe("the cash refusals say the contract's own words (K7, R40)", () => {
+  it("CASH_ONLY and CASH_NEEDS_ROLE read exactly as CASH_REFUSAL_WORDS", async () => {
+    const { CASH_REFUSAL_WORDS } = await import("@shared/crowdpool");
+    const facts: RefusalFacts = { mode: "lots", gap: "", minimum: "", minCash: "", cashGap: "", maxYears: 7, minRoleYears: 1, roleMin: null };
+    for (const code of ["CASH_ONLY", "CASH_NEEDS_ROLE"] as const) expect(i18n._(refusalWords(code, facts).says)).toBe(CASH_REFUSAL_WORDS[code]);
+  });
+});
+
+describe("everyone named on an offer confirms their address (K16)", () => {
+  it("sends a well-formed address for each person beside the maker, none for the maker, and nothing malformed", async () => {
+    const { offerBody, sendableEmail } = await import("./api");
+    let d = addHolder(setSeatKind(emptyDraft(lots), "household"), "Sam", "sam@example.org");
+    d = addHolder(d, "Kit", "kit@example");
+    expect(offerBody(d).holders).toEqual([
+      { ref: "self", name: null },
+      { ref: "h2", name: "Sam", email: "sam@example.org" },
+      { ref: "h3", name: "Kit", email: null },
+    ]);
+    expect(sendableEmail(" a@b.co ")).toBe("a@b.co");
+    expect(sendableEmail("a b@c.d")).toBeNull();
+  });
+
+  it("says what to fix when ENGINE refuses the people named, and keeps the plain sentence for any other field", () => {
+    expect(routeWordsFor(i18n, "BAD_BODY", "holders")).toBe("One of the people you named could not be saved. Check each email is whole, and give each person their own address, not yours.");
+    expect(routeWordsFor(i18n, "BAD_BODY", "place")).toBe(routeCodeWords(i18n, "BAD_BODY"));
+    expect(routeWordsFor(i18n, "SLOW_DOWN", "holders")).toBe(routeCodeWords(i18n, "SLOW_DOWN"));
+  });
+
+  it("reads each person's address and confirmation back from the maker's view", async () => {
+    const { draftFromEngine } = await import("./api");
+    const { fixtureEngineOffer } = await import("./api.fixtures");
+    const v = fixtureEngineOffer("submitted", { holders: [{ ref: "self", name: null, self: true }, { ref: "h2", name: "Sam", self: false, email: "sam@example.org", verified: false }, { ref: "h3", name: "Kit", self: false, email: "kit@example.org", verified: true }] });
+    const d = draftFromEngine(v);
+    expect(d.holderEmails).toEqual({ h2: "sam@example.org", h3: "kit@example.org" });
+    expect(d.holderVerified).toEqual({ h2: false, h3: true });
+  });
+});
+
+describe("the draft as the contract reads it (K16, v1.2.2)", () => {
+  it("the maker is known by their account and each other person by their confirmation, as the server last said", async () => {
+    const { asContractOffer } = await import("./offerDraft");
+    const { unverifiedHolders } = await import("@shared/crowdpool");
+    let d = addHolder(setSeatKind(emptyDraft(lots), "household"), "Sam", "sam@example.org");
+    expect(asContractOffer(d).holders).toEqual([{ ref: "self", accountRef: "self" }, { ref: "h2", verifiedEmail: false }]);
+    expect(unverifiedHolders(asContractOffer(d))).toEqual(["h2"]);
+    d = { ...d, holderVerified: { h2: true } };
+    expect(unverifiedHolders(asContractOffer(d))).toEqual([]);
+  });
+
+  it("takes the server's word on who has confirmed, only for the people still on the draft", async () => {
+    const { withConfirmations } = await import("./offerDraft");
+    const d = addHolder(setSeatKind(emptyDraft(lots), "household"), "Sam", "sam@example.org");
+    const next = withConfirmations(d, { h2: true, h9: true, self: true });
+    expect(next.holderVerified).toEqual({ h2: true });
+    expect(withConfirmations(next, { h2: true })).toBe(next);
+  });
+
+  it("reads who has confirmed off the maker view's holders", async () => {
+    const { holderVerifiedOf } = await import("./api");
+    expect(holderVerifiedOf({ holders: [{ ref: "self", name: null, self: true }, { ref: "h2", name: "Sam", self: false, verified: false }, { ref: "h3", name: "Kit", self: false, verified: true }] })).toEqual({ h2: false, h3: true });
+  });
+});
+
+describe("why the name rule refuses a name (nameVerdict's reasons, v1.2.9)", () => {
+  it("words each reason as relayed, one sentence each", async () => {
+    const { NAME_REFUSAL_WORDS } = await import("./words");
+    expect(Object.fromEntries(Object.entries(NAME_REFUSAL_WORDS).map(([k, m]) => [k, i18n._(m)]))).toEqual({
+      HIDDEN_CHARACTER: "Your name has hidden characters, often from copying and pasting. Please type it in.",
+      CONTACT_DETAIL: "This name cannot be shown. Use a name with letters and spaces, and leave out phone numbers and email or web addresses.",
+      MIXED_SCRIPT: "One word in your name mixes letters from different alphabets. Please type each word in one alphabet.",
+    });
+  });
+});
