@@ -264,7 +264,14 @@ export function cofounderLine(i18n: I18n): { heading: string; lead: string; body
  * contrast framing the house voice forbids. Counsel's question 9 asks about "sharing in the benefits"; a village
  * writes its own words, versioned, and those win.
  */
-export function gateWords(i18n: I18n): { heading: string; text: string; acknowledge: string } {
+/**
+ * The version of the platform's gate words below. Change the words, change this id, and everyone is asked again: the
+ * text is ONE translatable message so that a change (counsel's question 9 may ask for one) is one edit. A village's own
+ * words carry the server's version instead.
+ */
+export const GATE_WORDS_VERSION = "platform-2026-12-12";
+
+export function gateWords(i18n: I18n): { heading: string; text: string; tick: string; acknowledge: string } {
   return {
     heading: i18n._(msg({ message: "Before you go in", context: "crowdpool gate: heading, R32" })),
     text: i18n._(
@@ -273,7 +280,8 @@ export function gateWords(i18n: I18n): { heading: string; text: string; acknowle
         context: "crowdpool gate: the platform's words to acknowledge, R32",
       }),
     ),
-    acknowledge: i18n._(msg({ message: "I understand, and I'm joining as a co-founder", context: "crowdpool gate: the acknowledgement button, R32" })),
+    tick: i18n._(msg({ message: "I have read this. I am joining as a co-founder, and I understand this is no investment.", context: "crowdpool gate: the explicit tick, R32" })),
+    acknowledge: i18n._(msg({ message: "Go in as a co-founder", context: "crowdpool gate: the acknowledgement button, R32" })),
   };
 }
 

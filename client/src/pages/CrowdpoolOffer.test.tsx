@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import { checkOffer, type Offer } from "@shared/crowdpool";
 import { CAT_A, FIXTURE_ROLES, fixtureEngineCampaign, fixtureEngineOffer, fixtureSettings } from "@/components/crowdpool/api.fixtures";
 import { AUTOSAVE } from "@/components/roleProposal/useAutosave";
+import { GATE_WORDS_VERSION } from "@/components/crowdpool/words";
 
 const navigate = vi.fn();
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
@@ -71,6 +72,8 @@ beforeEach(() => {
   navigate.mockReset();
   window.localStorage.clear();
   window.sessionStorage.clear();
+  // The builder stands behind the crowdpool's gate (R32): these tests open it with the current words acknowledged.
+  window.localStorage.setItem("crowdpool-gate:test-campaign", JSON.stringify({ personRef: "this-browser", at: "2026-12-12T00:00:00Z", textVersion: GATE_WORDS_VERSION }));
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
@@ -137,7 +140,7 @@ describe("save to finish later (research REC-19)", () => {
   it("finds the offer from the server when this browser kept no pointer", async () => {
     await build();
     cleanup();
-    window.localStorage.clear();
+    window.localStorage.removeItem("crowdpool-offer:test-campaign");
     render(<CrowdpoolOffer />);
     await waitFor(() => expect(q("[data-role-block]")).not.toBeNull());
     expect(calls).toContain("GET /api/crowdpool/village/test-campaign/mine");
@@ -189,5 +192,14 @@ describe("a role's first season (research REC-06)", () => {
     expect(Array.from(select.options).map((o) => o.textContent)).toEqual(["The first season after I confirm", "Next season"]);
     fireEvent.change(select, { target: { value: "s-next" } });
     await waitFor(() => expect((stored?.body.parts[0] as { startSeasonId?: string }).startSeasonId).toBe("s-next"));
+  });
+});
+
+describe("the builder stands behind the crowdpool's gate (R32)", () => {
+  it("asks before the builder opens when the words are not acknowledged", async () => {
+    window.localStorage.removeItem("crowdpool-gate:test-campaign");
+    render(<CrowdpoolOffer />);
+    await waitFor(() => expect(q("[data-cofounder-gate]")).not.toBeNull());
+    expect(q("[data-builder]")).toBeNull();
   });
 });

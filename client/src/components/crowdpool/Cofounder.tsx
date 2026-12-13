@@ -1,29 +1,25 @@
 /**
- * THE CO-FOUNDER LINE AND THE INVESTOR DOOR (R16, R28, R29 item 8; research REC-02, REC-21, REC-24).
+ * THE CO-FOUNDER LINE, THE CROWDPOOL'S GATE AND THE INVESTOR DOOR (R16, R28, R32; research REC-02, REC-21, REC-24).
  *
  * Rye, 2026-12-12: "At the gate to mention those wanting to invest go a different route this is for those bringing
  * all forms of value and mandatory to bring a minimum amount of time so that everyone is a co-founder not passive
- * investors", and "this is at the pop up for crowdpooling ... investors go a different route this is for those who
- * are joining as co founders of the village and going to be part of making this all happen."
+ * investors". R32 then put that at a gate of the crowdpool's own, in place of R29 item 8's pop-up.
  *
  * So three things live here:
- *   - `CofounderPopup`: the notice that opens when someone opens crowdpooling, once per visit to a campaign;
- *   - `CofounderLine`: the same words, always on the page, never inside a collapsed block;
+ *   - `CofounderGate`: the acknowledgement before the campaign or the builder opens (below);
+ *   - `CofounderLine`: the co-founder line, always on the page and again at Send, never inside a collapsed block;
  *   - `DoorPair`: the co-founder door and the investor door at exactly the same size (the UK regulator's review asks
  *     that going on and leaving carry equal weight, research REC-21). The investor door is never an error colour.
  *
- * The words are the village's own when it wrote them (`disclaimer.text`), the platform's default otherwise
- * (words.ts `cofounderLine`).
+ * The words are the village's own when it wrote them, the platform's default otherwise (words.ts).
  */
-import { useEffect, useState, type ReactNode } from "react";
-import { needsAcknowledgement } from "@shared/crowdpool";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { needsAcknowledgement, type CofounderAcknowledgement } from "@shared/crowdpool";
 import { Link } from "wouter";
-import { ArrowRight, Users } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { CARD_FEATURED, EYEBROW, NOTE, STATEMENT } from "@/components/journey/look";
+import { CARD_FEATURED, EYEBROW, NOTE, STATEMENT, TICK } from "@/components/journey/look";
 import { INVESTOR_ROUTE, crowdpoolApi, type GateRead } from "./api";
-import { cofounderLine, gateWords, routeCodeOf, routeCodeWords } from "./words";
+import { GATE_WORDS_VERSION, cofounderLine, gateWords, routeCodeOf, routeCodeWords } from "./words";
 
 /**
  * The two doors' shared size. Both buttons take exactly these classes for their box and type, and differ only in
@@ -74,106 +70,77 @@ export function CofounderLine({ text, investorUrl, atSend = false }: { text: str
   );
 }
 
-const seenKey = (slug: string) => `crowdpool-cofounder-notice:${slug}`;
-
-function seenThisVisit(slug: string): boolean {
-  try {
-    return window.sessionStorage.getItem(seenKey(slug)) === "1";
-  } catch {
-    return false;
-  }
-}
-
 /**
- * The notice that opens with crowdpooling. Once per visit (the browser tab's session), so a person building an offer
- * is not stopped again on every return to the campaign; the same words stay on the page and come back at Send.
- */
-export function CofounderPopup({ slug, text, investorUrl }: { slug: string; text: string | null; investorUrl: string | null }) {
-  const { t, i18n } = useLingui();
-  const own = cofounderLine(i18n);
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!seenThisVisit(slug)) setOpen(true);
-  }, [slug]);
-  const close = () => {
-    try {
-      window.sessionStorage.setItem(seenKey(slug), "1");
-    } catch {
-      /* private mode: the notice shows again next time, which is the safe side */
-    }
-    setOpen(false);
-  };
-  const body = text && text.trim() ? text.trim() : own.body;
-  return (
-    <Dialog open={open} onOpenChange={(o) => (o ? setOpen(true) : close())}>
-      <DialogContent className="sheet-night max-h-[90vh] overflow-y-auto rounded-2xl border-border bg-card p-6 text-card-foreground shadow-sm sm:max-w-md sm:p-8" data-cofounder-popup="">
-        <DialogHeader className="text-left">
-          <p className={`${EYEBROW} inline-flex items-center gap-2`}>
-            <Users className="size-4" aria-hidden="true" />
-            {t({ message: "Before you start", context: "crowdpool co-founder pop-up: eyebrow" })}
-          </p>
-          <DialogTitle className="font-display text-2xl text-card-foreground">{own.heading}</DialogTitle>
-          <DialogDescription className="text-base leading-relaxed text-card-foreground" data-cofounder-lead="">
-            {own.lead}
-          </DialogDescription>
-          <p className="text-base leading-relaxed text-muted-foreground">{body}</p>
-        </DialogHeader>
-        <DoorPair>
-          <button type="button" className={DOOR_FILLED} onClick={close} data-cofounder-continue="">
-            {t({ message: "I'm joining as a co-founder", context: "crowdpool co-founder pop-up: the co-founder door" })}
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </button>
-          <InvestorDoor url={investorUrl} />
-        </DoorPair>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/**
- * THE CROWDPOOL'S OWN GATE (R32, replacing R29 item 8's pop-up): before the campaign or the builder opens, the person
- * acknowledges, in the village's words, that this is a co-founder opportunity and no investment with passive upside.
- * The server records who, when and which version of the words; a new version asks again (`needsAcknowledgement`,
- * contract checks.ts). The village's visitor gate stays in front of it for the whole Game.
+ * THE CROWDPOOL'S OWN GATE (R32, replacing R29 item 8's pop-up). Rye, 12 Dec 2026: "keep the gate that's for all of our
+ * Game adding an additional gate for the crowdpooling page where they acknowledge that this isn't an investment vehicle
+ * with passive upside but rather a co-founder opportunity where you're going to be part of the mission of making it
+ * succeed and sharing in the benefits of our success."
  *
- * While the server has no gate to answer with (asked of ENGINE), the page opens with the once-per-visit pop-up, so the
- * line is never missing.
+ * Before the campaign or the builder opens, the person reads the words, ticks that they understand, and presses the
+ * button; the investor door stands beside it at the same size. The acknowledgement is recorded with the version of the
+ * words, and a new version asks again (`needsAcknowledgement`, contract checks.ts). The Game's visitor gate stays in
+ * front of it.
+ *
+ * Where it is recorded: ENGINE's `/village/:slug/acknowledgement` (who, when, which version). While the server has no
+ * such route, this browser keeps the record per campaign and version, so the gate still stands and still asks again
+ * when the words change.
  */
+const localKey = (slug: string) => `crowdpool-gate:${slug}`;
+
+function localGate(slug: string): GateRead {
+  let acknowledgement: CofounderAcknowledgement | null = null;
+  try {
+    const raw = window.localStorage.getItem(localKey(slug));
+    acknowledgement = raw ? (JSON.parse(raw) as CofounderAcknowledgement) : null;
+  } catch {
+    acknowledgement = null;
+  }
+  return { text: null, textVersion: GATE_WORDS_VERSION, personRef: LOCAL_PERSON, acknowledgement };
+}
+
+/** The ref this browser's own record carries while the server keeps none. */
+const LOCAL_PERSON = "this-browser";
+
 export function CofounderGate({ slug, disclaimer, children }: { slug: string; disclaimer: { text: string | null; investorUrl: string | null }; children: ReactNode }) {
   const { t, i18n } = useLingui();
-  const [gate, setGate] = useState<GateRead | "none" | null>(null);
+  const ids = useId();
+  const [gate, setGate] = useState<{ read: GateRead; server: boolean } | null>(null);
   const [passed, setPassed] = useState(false);
+  const [ticked, setTicked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
     crowdpoolApi
       .gate(slug)
-      .then((r) => live && setGate(r.ok ? r.data : "none"))
-      .catch(() => live && setGate("none"));
+      .then((r) => live && setGate(r.ok ? { read: r.data, server: true } : { read: localGate(slug), server: false }))
+      .catch(() => live && setGate({ read: localGate(slug), server: false }));
     return () => {
       live = false;
     };
   }, [slug]);
 
   if (gate === null) return null;
-  if (gate === "none") {
-    return (
-      <>
-        <CofounderPopup slug={slug} text={disclaimer.text} investorUrl={disclaimer.investorUrl} />
-        {children}
-      </>
-    );
-  }
-  if (passed || !needsAcknowledgement({ ref: gate.personRef, acknowledgement: gate.acknowledgement }, gate.textVersion)) return <>{children}</>;
+  const g = gate.read;
+  if (passed || !needsAcknowledgement({ ref: g.personRef, acknowledgement: g.acknowledgement }, g.textVersion)) return <>{children}</>;
 
   const words = gateWords(i18n);
   const own = cofounderLine(i18n);
   const acknowledge = async () => {
+    if (!ticked) return;
     setBusy(true);
     setError(null);
     try {
-      const r = await crowdpoolApi.acknowledge(slug, gate.textVersion);
+      if (!gate.server) {
+        try {
+          window.localStorage.setItem(localKey(slug), JSON.stringify({ personRef: LOCAL_PERSON, at: new Date().toISOString(), textVersion: g.textVersion }));
+        } catch {
+          /* private mode: the gate asks again next time, which is the safe side */
+        }
+        setPassed(true);
+        return;
+      }
+      const r = await crowdpoolApi.acknowledge(slug, g.textVersion);
       if (r.ok) setPassed(true);
       else {
         const code = routeCodeOf(r.refusal?.error);
@@ -184,7 +151,7 @@ export function CofounderGate({ slug, disclaimer, children }: { slug: string; di
     }
   };
   return (
-    <section className={CARD_FEATURED} aria-labelledby="cp-gate-heading" data-cofounder-gate={gate.textVersion}>
+    <section className={CARD_FEATURED} aria-labelledby="cp-gate-heading" data-cofounder-gate={g.textVersion}>
       <p className={EYEBROW}>{t({ message: "Crowdpooling", context: "crowdpool campaign: eyebrow" })}</p>
       <h2 id="cp-gate-heading" className={`${STATEMENT} mt-2`}>
         {words.heading}
@@ -193,11 +160,15 @@ export function CofounderGate({ slug, disclaimer, children }: { slug: string; di
         {own.lead}
       </p>
       <p className={`${NOTE} mt-3`} data-gate-text="">
-        {gate.text && gate.text.trim() ? gate.text.trim() : words.text}
+        {g.text && g.text.trim() ? g.text.trim() : words.text}
       </p>
-      <div className="mt-6">
+      <label className="mt-4 flex min-h-11 cursor-pointer items-start gap-3" data-gate-tick="">
+        <input id={`${ids}-tick`} type="checkbox" className={`${TICK} mt-0.5`} checked={ticked} onChange={(e) => setTicked(e.target.checked)} />
+        <span className={NOTE}>{words.tick}</span>
+      </label>
+      <div className="mt-4">
         <DoorPair>
-          <button type="button" className={DOOR_FILLED} disabled={busy} onClick={() => void acknowledge()} data-gate-acknowledge="">
+          <button type="button" className={DOOR_FILLED} disabled={busy || !ticked} onClick={() => void acknowledge()} data-gate-acknowledge="">
             {words.acknowledge}
           </button>
           <InvestorDoor url={disclaimer.investorUrl} />

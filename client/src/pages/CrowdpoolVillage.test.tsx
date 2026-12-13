@@ -15,6 +15,7 @@ import { cash, lotOffer, role } from "@shared/crowdpool/__fixtures__/campaign";
 import { CAT_A, fixtureEngineCampaign, fixtureEngineOffer } from "@/components/crowdpool/api.fixtures";
 import { toCampaignRead, type CampaignRead, type EngineCampaign, type EngineOffer, type GateRead } from "@/components/crowdpool/api";
 import { DOOR_SIZE } from "@/components/crowdpool/Cofounder";
+import { GATE_WORDS_VERSION } from "@/components/crowdpool/words";
 import { moneyMinor } from "@/components/crowdpool/format";
 
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
@@ -54,6 +55,8 @@ beforeEach(() => {
   gate = null;
   acknowledged.length = 0;
   window.sessionStorage.clear();
+  // Most tests open the page behind an acknowledgement of the current words; the gate's own tests clear it.
+  window.localStorage.setItem("crowdpool-gate:test-campaign", JSON.stringify({ personRef: "this-browser", at: "2026-12-12T00:00:00Z", textVersion: GATE_WORDS_VERSION }));
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
@@ -85,34 +88,45 @@ async function open() {
 
 const q = (sel: string) => document.querySelector(sel) as HTMLElement | null;
 
-describe("the co-founder pop-up (R28, R29 item 8)", () => {
-  it("opens when someone opens crowdpooling, says every co-founder gives time and investors go another route, with two doors of one size", async () => {
-    await open();
-    const popup = await waitFor(() => {
-      const el = q("[data-cofounder-popup]");
+describe("the crowdpool's own gate while the server keeps no record (R32)", () => {
+  it("asks first, with the R28 line, the words, a tick, and two doors of one size; the tick opens the button", async () => {
+    window.localStorage.clear();
+    render(<CrowdpoolVillage />);
+    const g = await waitFor(() => {
+      const el = q("[data-cofounder-gate]");
       expect(el).not.toBeNull();
       return el as HTMLElement;
     });
-    expect(popup.querySelector("[data-cofounder-lead]")?.textContent).toContain("each one gives some of their own time through a role");
-    expect(popup.textContent).toContain("If you want to invest, please use the investor route.");
-    const go = popup.querySelector("[data-cofounder-continue]") as HTMLElement;
-    const invest = popup.querySelector("[data-investor-door]") as HTMLElement;
+    expect(g.dataset.cofounderGate).toBe(GATE_WORDS_VERSION);
+    expect(q("[data-ask-panel]")).toBeNull();
+    expect(g.querySelector("[data-cofounder-lead]")?.textContent).toContain("each one gives some of their own time through a role");
+    expect(g.querySelector("[data-gate-text]")?.textContent).toContain("It is no investment with passive upside");
+    const button = g.querySelector("[data-gate-acknowledge]") as HTMLButtonElement;
+    const invest = g.querySelector("[data-investor-door]") as HTMLElement;
     for (const cls of DOOR_SIZE.split(" ")) {
-      expect(go.className.split(" "), cls).toContain(cls);
+      expect(button.className.split(" "), cls).toContain(cls);
       expect(invest.className.split(" "), cls).toContain(cls);
     }
     expect(invest.className).not.toMatch(/destructive/);
+    expect(button.disabled).toBe(true);
+    fireEvent.click(g.querySelector("[data-gate-tick] input") as HTMLElement);
+    expect(button.disabled).toBe(false);
+    fireEvent.click(button);
+    await waitFor(() => expect(q("[data-ask-panel]")).not.toBeNull());
+    expect(JSON.parse(window.localStorage.getItem("crowdpool-gate:test-campaign") ?? "{}").textVersion).toBe(GATE_WORDS_VERSION);
   });
 
-  it("closes on the co-founder door and stays closed for the rest of the visit", async () => {
+  it("does not ask again for the same words, and the line stays on the page", async () => {
     await open();
-    fireEvent.click(await screen.findByText("I'm joining as a co-founder"));
-    await waitFor(() => expect(q("[data-cofounder-popup]")).toBeNull());
-    cleanup();
-    await open();
-    expect(q("[data-cofounder-popup]")).toBeNull();
-    // The words stay on the page all the same.
+    expect(q("[data-cofounder-gate]")).toBeNull();
     expect(q('[data-cofounder-line="page"]')?.textContent).toContain("If you want to invest, please use the investor route.");
+  });
+
+  it("asks again when the platform's words have a new version", async () => {
+    window.localStorage.setItem("crowdpool-gate:test-campaign", JSON.stringify({ personRef: "this-browser", at: "2026-12-01T00:00:00Z", textVersion: "platform-older" }));
+    render(<CrowdpoolVillage />);
+    await waitFor(() => expect(q("[data-cofounder-gate]")).not.toBeNull());
+    expect(q("[data-ask-panel]")).toBeNull();
   });
 });
 
@@ -244,13 +258,13 @@ describe("the crowdpool's own gate (R32)", () => {
       return el as HTMLElement;
     });
     expect(q("[data-ask-panel]")).toBeNull();
-    expect(q("[data-cofounder-popup]")).toBeNull();
     expect(g.querySelector("[data-gate-text]")?.textContent).toContain("It is no investment with passive upside");
     expect(g.querySelector("[data-cofounder-lead]")?.textContent).toContain("each one gives some of their own time through a role");
     for (const cls of DOOR_SIZE.split(" ")) {
       expect((g.querySelector("[data-gate-acknowledge]") as HTMLElement).className.split(" ")).toContain(cls);
       expect((g.querySelector("[data-investor-door]") as HTMLElement).className.split(" ")).toContain(cls);
     }
+    fireEvent.click(g.querySelector("[data-gate-tick] input") as HTMLElement);
     fireEvent.click(g.querySelector("[data-gate-acknowledge]") as HTMLElement);
     await waitFor(() => expect(q("[data-ask-panel]")).not.toBeNull());
     expect(acknowledged).toEqual(['{"textVersion":"v2"}']);
@@ -261,7 +275,6 @@ describe("the crowdpool's own gate (R32)", () => {
     await open();
     await waitFor(() => expect(q("[data-ask-panel]")).not.toBeNull());
     expect(q("[data-cofounder-gate]")).toBeNull();
-    expect(q("[data-cofounder-popup]")).toBeNull();
   });
 
   it("asks again when the words changed, and shows the village's own words", async () => {
