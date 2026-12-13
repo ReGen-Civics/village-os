@@ -444,3 +444,26 @@ describe("everyone named can be reached (K33 b; v1.2.12's HOLDER_UNREACHABLE, st
     expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false);
   });
 });
+
+describe("every radio and tick says what it is (walk W4)", () => {
+  it("names each one by its own visible words, and no radio's value is the browser's default", () => {
+    const start = addPart(setSeatKind(emptyDraft(read.settings), "household"), { id: "goods-1", kind: "equipment", mode: "give", quantity: 1, unit: "tractor", statedValueMinor: 100_000, years: 1 });
+    render(<Harness read={read} start={{ ...start, showName: true }} />);
+    const inputs = Array.from(document.querySelectorAll('[data-builder] input[type="radio"], [data-builder] input[type="checkbox"]')) as HTMLInputElement[];
+    expect(inputs.length).toBeGreaterThanOrEqual(8);
+    for (const input of inputs) {
+      const ids = (input.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean);
+      const words = ids.map((id) => document.getElementById(id)?.textContent?.trim() ?? "").join(" ").trim();
+      expect(words, input.outerHTML.slice(0, 80)).not.toBe("");
+      if (input.type === "radio") expect(input.value, input.outerHTML.slice(0, 80)).not.toBe("on");
+    }
+  });
+
+  it("reads a category with its minimum", () => {
+    render(<Harness read={read} />);
+    const radio = q(`[data-category-option="${CAT_A}"] input`) as HTMLInputElement;
+    const words = (radio.getAttribute("aria-labelledby") ?? "").split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
+    expect(words).toContain(read.settings.categories[0].label);
+    expect(words).toContain(moneyMinor(read.settings.categories[0].minimumMinor, "EUR"));
+  });
+});

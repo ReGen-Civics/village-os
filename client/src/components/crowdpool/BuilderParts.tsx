@@ -297,8 +297,8 @@ function GoodsBlock({ part, read, draft, onChange }: { part: GoodsPart; read: Ca
         <legend className="sr-only">{t({ message: "Give or lend", context: "crowdpool builder: goods mode, for screen readers" })}</legend>
         {(["give", "lend"] as const).map((m) => (
           <label key={m} className="inline-flex min-h-11 cursor-pointer items-center gap-2">
-            <input type="radio" name={`${ids}-mode`} className={TICK} checked={part.mode === m} onChange={() => set({ mode: m })} />
-            <span className="text-foreground">{m === "give" ? t({ message: "Give it to the village", context: "crowdpool builder: goods given" }) : t({ message: "Lend it for a time", context: "crowdpool builder: goods lent" })}</span>
+            <input type="radio" name={`${ids}-mode`} value={m} className={TICK} checked={part.mode === m} onChange={() => set({ mode: m })} aria-labelledby={`${ids}-mode-${m}`} />
+            <span id={`${ids}-mode-${m}`} className="text-foreground">{m === "give" ? t({ message: "Give it to the village", context: "crowdpool builder: goods given" }) : t({ message: "Lend it for a time", context: "crowdpool builder: goods lent" })}</span>
           </label>
         ))}
       </fieldset>
