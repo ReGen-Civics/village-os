@@ -35,6 +35,7 @@ import { runSeasonTurn } from "./seasonTurn";
 import {
   answerCommitmentLive,
   chainOrder,
+  holderAccountOf,
   crowdpoolRoleMarks,
   crowdpoolSeatsOfOffer,
   crowdpoolSeederListener,
@@ -80,14 +81,24 @@ const rolePart = (over: Partial<RolePart> = {}): RolePart => ({
   id: "part-1",
   kind: "role",
   roleId: "role-x",
-  holderRef: "u-ana",
+  // A ref on the offer, never an account (ENGINE's refs: "self", "h1"; E2E phase 2).
+  holderRef: "self",
   commitmentPct: 30,
   band: null,
   commitmentMin: null,
   years: 7,
   ...over,
 });
-const offer = (state: any = "confirmed") => ({ id: "offer-1", campaignId: "camp-1", state });
+/**
+ * An offer in ENGINE's own shape (server/repos/crowdpoolOffers.ts builds `holders` as `{ ref, accountRef, verifiedEmail }`):
+ * the maker is `self`, the others are `h1` and on, and each carries the account it is.
+ */
+const HOLDERS = [
+  { ref: "self", accountRef: "u-ana", verifiedEmail: true },
+  { ref: "h1", accountRef: "u-hal", verifiedEmail: true },
+  { ref: "h-gus", accountRef: "u-gus", verifiedEmail: true },
+];
+const offer = (state: any = "confirmed") => ({ id: "offer-1", campaignId: "camp-1", state, holders: HOLDERS });
 
 // ── Pure ──────────────────────────────────────────────────────────────────────
 
@@ -213,6 +224,52 @@ describe("ROLES-4: when a ready renewal is due", () => {
     const short = { ...terms, years: 0.05 };
     expect(renewalDue({ termEndsAt: endsAt(20), terms: short }, cal, NOW)).toEqual({ due: false, why: "commitment-done" });
     expect(renewalDue({ termEndsAt: endsAt(20), terms: { ...short, startSeasonId: "s-soon" } }, cal, NOW)).toEqual({ due: true, seasonId: "s-next" });
+  });
+});
+
+describe("the holder is resolved through the offer, never read off the ref (E2E phase 2, HIGH)", () => {
+  it("holderAccountOf: a ref names a holder on the offer, and the holder's accountRef is the account", () => {
+    expect(holderAccountOf({ holders: HOLDERS }, { holderRef: "self" }, null)).toBe("u-ana");
+    expect(holderAccountOf({ holders: HOLDERS }, { holderRef: "h1" }, null)).toBe("u-hal");
+    // `self` with no account of its own is the maker's account.
+    expect(holderAccountOf({ holders: [{ ref: "self", accountRef: null }] }, { holderRef: "self" }, "u-maker")).toBe("u-maker");
+    // Anyone else with no account is nobody's, whoever made the offer.
+    expect(holderAccountOf({ holders: [{ ref: "h2", accountRef: null }] }, { holderRef: "h2" }, "u-maker")).toBeNull();
+    // A ref nobody on the offer has, and THE OLD BUG's shape: an account id where a ref belongs.
+    expect(holderAccountOf({ holders: HOLDERS }, { holderRef: "h9" }, "u-ana")).toBeNull();
+    expect(holderAccountOf({ holders: HOLDERS }, { holderRef: "u-ana" }, "u-ana")).toBeNull();
+  });
+
+  /** createTaggedApplication called exactly as ENGINE's tagRoles calls it through the composition, with no database. */
+  const engineCall = async (part: RolePart, candidateId: string) => {
+    const asked: Array<{ user: string; body: Record<string, unknown> }> = [];
+    const answer = await createTaggedApplication(
+      {
+        // Every read answers no rows: no earlier application, no published terms. Nothing here writes.
+        getPool: () => ({ query: async () => [[], []] }) as any,
+        capabilityCtx: async () => ctxOf("member"),
+        door: async (user: any, body: unknown) => {
+          asked.push({ user: String(user.id), body: body as Record<string, unknown> });
+          return { status: 201, body: { id: "sa-engine-shape", status: "awaiting-holder" } };
+        },
+      },
+      // The composition's own line: `offer: offer.offer, makerAccountId: offer.userId` (OfferRecord).
+      { offer: offer(), makerAccountId: "u-ana", part, candidate: { id: candidateId, name: candidateId }, confirmedOn: "2026-12-13" },
+    );
+    return { answer, asked };
+  };
+
+  it("the maker's own role (\"self\") goes to the door as their application", async () => {
+    const { answer, asked } = await engineCall(rolePart({ id: "p-self", holderRef: "self" }), "u-ana");
+    expect(answer).toMatchObject({ ok: true, kind: "application", id: "sa-engine-shape" });
+    expect(asked.map((a) => a.user)).toEqual(["u-ana"]);
+  });
+
+  it("another holder's role (\"h1\") goes to the door only as that holder's own", async () => {
+    expect((await engineCall(rolePart({ id: "p-h1", holderRef: "h1" }), "u-hal")).answer).toMatchObject({ ok: true });
+    const wrong = await engineCall(rolePart({ id: "p-h1", holderRef: "h1" }), "u-ana");
+    expect(wrong.answer).toMatchObject({ ok: false, status: 403, body: { error: "not_the_holder" } });
+    expect(wrong.asked).toEqual([]);
   });
 });
 
@@ -485,7 +542,7 @@ describe.skipIf(!configured)("one role system, tagged crowdpooling, over a scrat
     const r = await role("Refusals");
     const notHolder = await createTaggedApplication(deps(), { offer: offer(), part: rolePart({ id: "part-nh", roleId: r }), candidate: PEOPLE["u-hal"], confirmedOn: dayKey(NOW) });
     expect(notHolder).toMatchObject({ ok: false, status: 403, body: { error: "not_the_holder" } });
-    const guest = await createTaggedApplication(deps(), { offer: offer(), part: rolePart({ id: "part-g", roleId: r, holderRef: "u-gus" }), candidate: PEOPLE["u-gus"], confirmedOn: dayKey(NOW) });
+    const guest = await createTaggedApplication(deps(), { offer: offer(), part: rolePart({ id: "part-g", roleId: r, holderRef: "h-gus" }), candidate: PEOPLE["u-gus"], confirmedOn: dayKey(NOW) });
     expect(guest).toMatchObject({ ok: false, status: 403, body: { error: "members_only" } });
     const early = await createTaggedApplication(deps(), { offer: offer("accepted"), part: rolePart({ id: "part-e", roleId: r }), candidate: PEOPLE["u-ana"], confirmedOn: dayKey(NOW) });
     expect(early).toMatchObject({ ok: false, body: { error: "offer_not_confirmed" } });
