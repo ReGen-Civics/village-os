@@ -8,7 +8,8 @@
  *   held, then issued Voice for an unsigned member waits at the amount it earned, and issues once on signing
  *   the rate          voice.cash_pct of the model's voicePerUnit, on cash only; goods earn none
  *   the ledger law    money-in Voice posts only against its record, in its own namespace
- *   reversal          a reversed record takes its Voice back, or cancels what was waiting
+ *   reversal          a reversed record takes its Voice back, or cancels what was waiting,
+ *                     also when the reversal leaves a debt (K17)
  *   work-only count   cash Voice never counts as work
  *   X6                cash in another currency names its value in the Voice scale's currency
  */
@@ -27,7 +28,7 @@ vi.mock("./lib/variables", async (importOriginal) => {
 });
 
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "./db/testDb";
-import { checkLedgerInvariants, loadTokenRegistry, memberAccount, postTransfer, balanceOf } from "./lib/ledger";
+import { checkLedgerInvariants, loadTokenRegistry, lockUnits, memberAccount, postTransfer, balanceOf } from "./lib/ledger";
 import { EQUITY_MINT, VILLAGE_VOICE, VOICE_MINT, ensureVoiceToken, keys, villageId, EARNED_EQUITY } from "./lib/economy";
 import { confirmMoneyIn, issuePendingMoneyIn, moneyInRecord, recordMoneyIn, reverseMoneyIn, signOffMoneyIn, type RecordMoneyInInput } from "./lib/moneyIn";
 import { hasSignedMembership } from "./lib/membershipSigned";
@@ -271,6 +272,24 @@ describe.skipIf(!configured)("Voice for cash, behind the signing gate", () => {
     await sign(b.userId);
     await issuePendingMoneyIn(pool);
     expect(await voiceOf(b.userId)).toBe(0);
+    await conserves();
+  });
+
+  it("takes a record's Voice back on a reversal that leaves a debt (K17)", async () => {
+    const signed = person();
+    await sign(signed);
+    const a = await issued({ userId: signed });
+    expect(a.voiceStatus).toBe("issued");
+    expect(await voiceOf(signed)).toBe(a.voiceMinor);
+    // A lease lock naming no record holds every unit, so the reversal can take none back and owes them all.
+    await lockUnits(pool, { account: memberAccount(signed), tokenType: a.tokenSlug, units: a.issuedUnits!, lockRef: `lease:${randomUUID()}`, reason: "t", lockedBy: "steward" });
+    expect((await reverseMoneyIn(pool, { id: a.id, by: SIGNER, reason: "bounced" })).ok).toBe(true);
+    const after = await moneyInRecord(pool, a.id);
+    expect(after?.status).toBe("reversed");
+    expect(after?.debtUnits).toBe(a.issuedUnits);
+    expect(after?.voiceStatus).toBe("reversed");
+    expect(await voiceOf(signed)).toBe(0);
+    expect(await voiceRows(keys.reversal(villageId(), a.voicePostingKey))).toHaveLength(1);
     await conserves();
   });
 
