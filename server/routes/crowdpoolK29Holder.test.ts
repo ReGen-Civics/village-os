@@ -44,9 +44,11 @@ describe("K29: a crowdpool-listed role's band is shown past the gate", () => {
     expect(a).toEqual({ roleId: "role-a", name: "Host", band, bandHidden: false });
   });
 
-  it("passes a role the cards do not know through as the library had it", () => {
-    const unknown = { roleId: "role-z", name: "Other", band: null, bandHidden: true };
-    expect(withCrowdpoolBands([unknown], cards)).toEqual([unknown]);
+  it("W5: leaves out a role the cards do not offer (opening soon, a future venture, unmarked), as Send does", () => {
+    const soon = { roleId: "role-soon", name: "Advisor", band: null, bandHidden: true, comingSoon: true };
+    const [only] = withCrowdpoolBands([soon, { roleId: "role-a", name: "Host", band: null, bandHidden: true }], cards);
+    expect(withCrowdpoolBands([soon], cards)).toEqual([]);
+    expect(only.roleId).toBe("role-a");
   });
 });
 

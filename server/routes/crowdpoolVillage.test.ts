@@ -618,7 +618,8 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect(list.body.campaigns[0]).toEqual({ slug: expect.any(String), title: expect.any(String), status: "open" });
     expect((await call("GET", "/api/crowdpool/village/seats/roles")).body).toEqual({ roles: LIBRARY });
     // K29: where the village hides pay ranges site-wide, the library sends the band hidden; the crowdpool shows it.
-    libraryNow = [{ ...LIBRARY[0], band: null, bandHidden: true }];
+    // W5: a role opening soon (no card an offer may name) is never listed, even when the library marks it.
+    libraryNow = [{ ...LIBRARY[0], band: null, bandHidden: true }, { roleId: "role-soon", name: "Advisor", circleId: null, aim: null, band: null, bandHidden: true, commitmentMin: null, comingSoon: true }];
     try {
       expect((await call("GET", "/api/crowdpool/village/seats/roles")).body).toEqual({ roles: LIBRARY });
     } finally {

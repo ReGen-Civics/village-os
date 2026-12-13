@@ -962,16 +962,19 @@ export function roleCardsFrom(getPool: () => Pool, markedForCrowdpool?: () => Pr
 }
 
 /**
- * K29: a crowdpool-listed role's band is served to anybody past the crowdpool's gate, whatever the village's site-wide
- * `show_pay_ranges` says: marking a role for the crowdpool is the village publishing that value, and a co-founder
- * cannot meet a place's minimum blind. Each library role the cards know (the same card the server values the role by)
- * carries that card's band, shown; a role the cards do not know is passed through as the library had it. Pure.
+ * K29 and W5: the crowdpool library as the builder reads it. Only a role an offer may name is listed: the cards are
+ * `roleCardsFrom`'s (marked for the crowdpool, listed, not coming soon, not a future venture), the same set Send
+ * accepts, so a role marked "opening soon" never shows. Each one carries its card's band, shown, whatever the
+ * village's site-wide `show_pay_ranges` says: marking a role for the crowdpool publishes that value, and a co-founder
+ * cannot meet a place's minimum blind. Pure.
  */
 export function withCrowdpoolBands<L extends { roleId: string; band?: unknown; bandHidden?: boolean }>(library: readonly L[], cards: ReadonlyMap<string, RoleCardTerms>): L[] {
-  return library.map((role) => {
+  const out: L[] = [];
+  for (const role of library) {
     const card = cards.get(role.roleId);
-    return card ? { ...role, band: card.band, bandHidden: false } : role;
-  });
+    if (card) out.push({ ...role, band: card.band, bandHidden: false });
+  }
+  return out;
 }
 
 /**
