@@ -5250,9 +5250,9 @@ async function startServer() {
   setLeaseShortListener((pool, e) => markLeaseShort(pool, e, { notify, stewards: async () => Array.from(new Set([...(await liveHoldersOf("crowdpool.manage")), ...(await accountsWithAdminReach()).map((u: any) => String(u.id))])) }));
   // ECON's exit ends the leaver's leases through FLOW's endLotLease before the sweep reads balances; K24 then releases any
   // lock still standing and pays K17 debts down, and a debt left over never stops the exit (server/lib/exit.ts).
-  // releaseUnits stays null with every other lease door until FLOW's lease trigger wires lockUnits beside it (FLOW-wiring.md 3).
+  // The release is the lease ledger's, the same door FLOW's lapse job and delivery routes use (FLOW-wiring.md 3).
   setExitLeaseEnder(async (pool, { userId, exitId }) => {
-    for (const lease of await crowdpoolLeasesHeldBy(pool, userId)) await endLotLease(pool, { leaseId: lease.id, endedBy: `exit:${exitId}` }, { releaseUnits: null, now: () => new Date() });
+    for (const lease of await crowdpoolLeasesHeldBy(pool, userId)) await endLotLease(pool, { leaseId: lease.id, endedBy: `exit:${exitId}` }, { releaseUnits: crowdpoolLeaseLedger(pool)?.releaseUnits ?? null, now: () => new Date() });
   });
   // The hidden map keeps who-looked rows for a dial's worth of days and lets stale export asks lapse.
   registerJob("hidden-map-sweep", 24 * 60 * 60 * 1000, async () => sweepHiddenMap(getPool()));
@@ -13192,8 +13192,8 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
     tagRole: ({ offer, part, candidate, confirmedOn }) => createTaggedApplication({ getPool, capabilityCtx }, { offer: { id: offer.offer.id, campaignId: offer.offer.campaignId, state: offer.offer.state }, part, candidate, confirmedOn }),
     // The decision's work: the parts of server/routes/openProposals.ts's own `decide` that confirmAndAsk and tellTheCircle read.
     tagOpenProposal: ({ offer, part, holder, confirmedOn }) => createTaggedOpenProposal({ decide: { getPool, notify, notifyAdmins, members, liveHoldersOf, calendar: seatCalendar, consentAfterInterviews: () => boolVar("org.consent_after_interviews"), now: () => new Date() } }, { offer: { id: offer.offer.id, campaignId: offer.offer.campaignId, state: offer.offer.state }, part, holder, confirmedOn }),
-    // ENGINE ends an offer's leases on withdrawal, completion and reassignment through FLOW's endLotLease (R19, ADV K-9); releaseUnits as above.
-    endLotLease: (leaseId, endedBy) => endLotLease(getPool(), { leaseId, endedBy }, { releaseUnits: null, now: () => new Date() }).then((r) => ({ ok: r.ok })),
+    // ENGINE ends an offer's leases on withdrawal, completion and reassignment through FLOW's endLotLease (R19, ADV K-9), releasing through the lease ledger.
+    endLotLease: (leaseId, endedBy) => endLotLease(getPool(), { leaseId, endedBy }, { releaseUnits: crowdpoolLeaseLedger(getPool())?.releaseUnits ?? null, now: () => new Date() }).then((r) => ({ ok: r.ok })),
   }); // the village's own campaign, behind the two mounts above (server/routes/crowdpoolVillage.ts)
   answerCommitmentLive((terms) => commitmentStillLive(getPool(), terms)); // ROLES: until this is registered the season turn opens no crowdpool renewal
   // FLOW's maker shape on ENGINE's maker view (FLOW-wiring.md 1), with money_in's fingerprint where MEMBER's status page reads it (`moneyIn`).

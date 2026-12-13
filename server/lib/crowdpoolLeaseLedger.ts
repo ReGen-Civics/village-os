@@ -14,8 +14,10 @@
  * and nothing else changes. See village-os-ops internal/spec/crowdpool/notes/FLOW-wiring.md, section 3.
  */
 import type { Pool } from "mysql2/promise";
+import { lockUnits, releaseUnits } from "./ledger";
 import type { LeaseLedger } from "./crowdpoolLots";
 
-export function crowdpoolLeaseLedger(_pool: Pool): LeaseLedger | null {
-  return null;
+// Wired at composition (wt/crowdpool-integration): ECON's #2493 is on the tree, so the lock and its release switch on together.
+export function crowdpoolLeaseLedger(pool: Pool): LeaseLedger | null {
+  return { lockUnits: (i) => lockUnits(pool, i), releaseUnits: (i) => releaseUnits(pool, i) };
 }
