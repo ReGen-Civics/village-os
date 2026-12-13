@@ -106,6 +106,8 @@ const WRITE_METHODS = new Set(["post", "put", "delete", "patch"]);
  * there when it was written.
  */
 const ALLOWED = {
+  // The crowdpool's role mark (lane ROLES): the Store's Crowdpool room draws the toggle (lane ROOM), composed beside it.
+  "PUT /api/admin/crowdpool/roles/:roleId": "The crowdpool, marking a role for its role library. Its door is the toggle in the Store's Crowdpool room (lane ROOM), which lands in the same composition; it calls through the room's own route table, which this scanner cannot see. Delete this line if the room ever calls it with the path written at the call.",
   "POST /api/admin/backup/heartbeat":
     "A backup job's note after each run, authenticated by BACKUP_EXPORT_TOKEN like the uploads export. A machine's door by design: no founder sends it, and the Host stone reads what it stores (server/routes/seedVault.ts).",
   "POST /api/admin/site-pull":

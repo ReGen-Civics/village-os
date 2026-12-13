@@ -194,6 +194,16 @@ export async function crowdpoolTaggedAmong(db: Db, applicationIds: readonly stri
   return new Set(rows.map((r) => String(r.id)));
 }
 
+/**
+ * Every tagged application one crowdpool offer made, oldest first, whatever became of it: the steward's read of where
+ * the offer's roles stand in the role system. Filtered by the offer id in the stored terms; a village holds tens of
+ * these, never thousands.
+ */
+export async function taggedApplicationsOfOffer(db: Db, offerId: string): Promise<TaggedApplicationRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT ${TAGGED_COLUMNS} FROM seat_applications WHERE tag = ? ORDER BY created_at, id`, [CROWDPOOL_TAG]);
+  return rows.map(taggedRow).filter((a) => a.terms?.offerId === offerId);
+}
+
 /** Whether a live seating holds this application's terms: the seat is in force now. */
 export async function liveSeatingOfApplication(db: Db, applicationId: string): Promise<boolean> {
   const [rows] = await db.query<RowDataPacket[]>(
@@ -289,6 +299,38 @@ export async function rolesMarkedForCrowdpool(db: Db): Promise<CrowdpoolRoleRow[
     futureVenture: bool(r.future_venture),
     commitmentMin: intOr(r.commitment_min),
     sortOrder: Number(r.sort_order ?? 0),
+  }));
+}
+
+export interface RoleMarkRow {
+  id: string;
+  name: string;
+  circleId: string | null;
+  active: boolean;
+  isExample: boolean;
+  /** 0362: NULL reads as listed; only an explicit 0 hides. */
+  listed: boolean | null;
+  comingSoon: boolean;
+  futureVenture: boolean;
+  /** The crowdpool's own mark (this lane's migration): NULL or 0 is not marked. */
+  crowdpoolListed: boolean;
+}
+
+/** Every role in the chart with the crowdpool's mark beside it, in the chart's order: the steward's toggle list. */
+export async function rolesWithCrowdpoolMark(db: Db): Promise<RoleMarkRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT id, name, circle_id, active, is_example, listed, coming_soon, future_venture, crowdpool_listed FROM org_roles ORDER BY sort_order, name",
+  );
+  return rows.map((r) => ({
+    id: String(r.id),
+    name: String(r.name ?? ""),
+    circleId: r.circle_id ? String(r.circle_id) : null,
+    active: bool(r.active),
+    isExample: bool(r.is_example),
+    listed: r.listed === null || r.listed === undefined ? null : bool(r.listed),
+    comingSoon: bool(r.coming_soon),
+    futureVenture: bool(r.future_venture),
+    crowdpoolListed: bool(r.crowdpool_listed),
   }));
 }
 

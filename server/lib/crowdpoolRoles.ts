@@ -385,6 +385,33 @@ export async function markCrowdpoolRole(pool: Pool, roleId: string, listed: bool
   return repo.setCrowdpoolListed(pool, roleId, listed);
 }
 
+export interface CrowdpoolRoleMark {
+  roleId: string;
+  name: string;
+  circleId: string | null;
+  /** The steward's mark. */
+  crowdpooling: boolean;
+  /** 0362's listing: an unlisted role stays out of the library even when marked. */
+  listed: boolean;
+  comingSoon: boolean;
+  /** What the library serves now: marked and listed (every role here is live and the village's own). */
+  inLibrary: boolean;
+}
+
+/**
+ * THE STEWARD'S TOGGLE LIST: every live role of the village's own, with the crowdpool's mark beside it and whether the
+ * library serves it now. A future venture and an example are not offered, so they are not listed to mark. The same
+ * rules as `crowdpoolRoleLibrary`, so `inLibrary` is exactly what a co-founder sees.
+ */
+export async function crowdpoolRoleMarks(pool: Pool): Promise<CrowdpoolRoleMark[]> {
+  return (await repo.rolesWithCrowdpoolMark(pool))
+    .filter((r) => r.active && !r.isExample && !r.futureVenture)
+    .map((r) => {
+      const listed = isListed(r);
+      return { roleId: r.id, name: r.name, circleId: r.circleId, crowdpooling: r.crowdpoolListed, listed, comingSoon: r.comingSoon, inLibrary: r.crowdpoolListed && listed };
+    });
+}
+
 // ── ROLES-4: the season turn opens the ready renewal ────────────────────────
 
 /** How many days before a seat's term ends its crowdpool renewal opens: a moon, so the village has time to decide. */
@@ -557,6 +584,42 @@ export function chainOrder<T extends { id: string; supersedesId: string | null }
   return out;
 }
 
+export interface CrowdpoolRoleSeat {
+  partId: string;
+  roleId: string;
+  candidateUserId: string;
+  /** Every application this part made, in the order the chain runs: the first, then each renewal. */
+  applications: Array<{ id: string; status: string; termEndsAt: string | null }>;
+  /** The village refused the last renewal: the steward pauses the commitment (S1); nothing pauses it on a timer. */
+  refusedRenewal: boolean;
+}
+
+/**
+ * WHERE ONE OFFER'S ROLES STAND IN THE ROLE SYSTEM, for the steward's offer card (S1): each role part with its
+ * applications in chain order and whether its last renewal was refused. A read only. Nothing here pauses a
+ * commitment: nothing in the crowdpool moves on a timer but a lapse (C5), so a refused renewal is shown to the
+ * steward, who decides.
+ */
+export async function crowdpoolSeatsOfOffer(pool: Pool, offerId: string): Promise<CrowdpoolRoleSeat[]> {
+  const byPart = new Map<string, repo.TaggedApplicationRow[]>();
+  for (const a of await repo.taggedApplicationsOfOffer(pool, offerId)) {
+    const part = a.terms?.partId;
+    if (!part) continue;
+    byPart.set(part, [...(byPart.get(part) ?? []), a]);
+  }
+  return Array.from(byPart.entries()).map(([partId, rows]) => {
+    const chain = chainOrder(rows);
+    const last = chain[chain.length - 1];
+    return {
+      partId,
+      roleId: chain[0].terms?.roleId ?? chain[0].seatIds[0] ?? "",
+      candidateUserId: chain[0].candidateUserId,
+      applications: chain.map((r) => ({ id: r.id, status: r.status, termEndsAt: r.termEndsAt ? r.termEndsAt.toISOString() : null })),
+      refusedRenewal: !!last && !!last.supersedesId && last.status === "not-adopted",
+    };
+  });
+}
+
 // ── ROLES-5: the Founding Seeder on the resident path ───────────────────────
 
 /** The resident path's id (shared/comms: `PATHWAY_OF_PATH`), and the source a crowdpool lot writes on it. */
@@ -583,4 +646,41 @@ export async function foundingSeederOnResidentPath(
   const joined = await joinPath(deps, person, RESIDENT_PATH, SEEDER_SOURCE, { walk: false });
   if (!joined || !person.personKey) return { ok: false, why: "nobody" };
   return { ok: true, outcome: joined.outcome, personKey: person.personKey };
+}
+
+/** An offer as the seeder reads it: its place, its state and who is on it. The composition maps the crowdpool's own record to this. */
+export interface SeederOffer {
+  place: Offer["place"];
+  state: OfferState;
+  holders: Array<{ userId?: string | null; email?: string | null; name?: string | null }>;
+}
+
+/**
+ * THE FOUNDING SEEDER, ON THE CROWDPOOL'S OWN EVENT (Q25). The crowdpool announces `offer-confirmed` once an offer is
+ * confirmed; this listener reads the offer and, when it takes a lot, puts each person on it on the resident path.
+ * Wired at composition: `onCrowdpoolEvent(crowdpoolSeederListener({ ..., offerOf }))`, where `offerOf` maps the
+ * crowdpool's record. A listener never fails the confirm it follows: a refusal or a throw is logged and left.
+ * Joining again is `already`, so a repeated event changes nothing.
+ */
+export function crowdpoolSeederListener(
+  deps: PathDeps & {
+    offerOf(offerId: string): Promise<SeederOffer | null>;
+    /** Absent: `foundingSeederOnResidentPath`. A test hands its own. */
+    seat?: typeof foundingSeederOnResidentPath;
+  },
+): (event: { kind: string; offerId?: string }) => Promise<void> {
+  const seat = deps.seat ?? foundingSeederOnResidentPath;
+  return async (event) => {
+    if (event.kind !== "offer-confirmed" || !event.offerId) return;
+    try {
+      const offer = await deps.offerOf(event.offerId);
+      if (!offer || offer.place.kind !== "lot") return;
+      for (const holder of offer.holders) {
+        if (!holder.userId && !holder.email) continue;
+        await seat(deps, { offer, holder });
+      }
+    } catch (e) {
+      console.error(`[crowdpool roles] the Founding Seeder for ${event.offerId} was not recorded: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
 }
