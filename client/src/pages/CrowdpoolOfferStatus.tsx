@@ -59,9 +59,12 @@ export default function CrowdpoolOfferStatus() {
   const tokens = tokensNoun(useShareNames().equity);
   const justSent = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("sent") === "1";
   const key = byId ? `id:${idParams?.id ?? ""}` : `token:${tokenParams?.token ?? ""}`;
+  // The private link from the receipt reads signed out too (REC-25): ENGINE's status read takes the token as its key,
+  // and a members-only module is left out of a signed-out visitor's manifest (listed in `signInToSee`).
+  const open = !!crowdpool || (!byId && modules.signInToSee.includes("crowdpool"));
 
   useEffect(() => {
-    if (!crowdpool) return;
+    if (!open) return;
     let live = true;
     setFailed(null);
     const load: Promise<ApiResult<OfferRead>> = byId ? crowdpoolApi.offer(idParams?.id ?? "") : crowdpoolApi.offerByToken(tokenParams?.token ?? "");
@@ -75,7 +78,7 @@ export default function CrowdpoolOfferStatus() {
     return () => {
       live = false;
     };
-  }, [crowdpool?.id, key, attempt]);
+  }, [open, key, attempt]);
 
   useEffect(() => {
     if (read?.offer.state !== "accepted") return;
@@ -104,7 +107,7 @@ export default function CrowdpoolOfferStatus() {
     };
   }, [slug]);
 
-  if (modules.loaded && !crowdpool) return <ModuleGate moduleId="crowdpool" name="Crowdpool" />;
+  if (modules.loaded && !open) return <ModuleGate moduleId="crowdpool" name="Crowdpool" />;
 
   const act = async (run: () => Promise<ApiResult<unknown>>) => {
     setBusy(true);

@@ -325,3 +325,17 @@ describe("contract v1.2.2 in the builder", () => {
     expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false);
   });
 });
+
+describe("parts with no value yet (v1.2.2's reasons)", () => {
+  it("a part above the cap says so as a refusal, and is not counted as waiting on the stewards", () => {
+    const start = addPart(chooseCategoryOf(emptyDraft(read.settings), CAT_A), { id: "goods-1", kind: "equipment", mode: "give", quantity: 1, unit: "tractor", statedValueMinor: 20_000_000_000, years: 1 });
+    render(<Harness read={read} start={start} />);
+    expect(q('[data-refusal="VALUE_ABOVE_CAP"]')).not.toBeNull();
+    expect(q("[data-unpriced]")).toBeNull();
+  });
+
+  it("every reason a part has no value is decided: the stewards settle it, or the person fixes it", async () => {
+    const { STEWARDS_SETTLE } = await import("./Builder");
+    expect(STEWARDS_SETTLE).toEqual({ ROLE_UNPRICED: true, ROLE_OTHER_CURRENCY: true, NEEDS_SECOND_KEY: true, ABOVE_CEILING: true, BAD_AMOUNT: false, ABOVE_CAP: false });
+  });
+});

@@ -52,7 +52,11 @@ export default function CrowdpoolHolderConfirm() {
   const [busy, setBusy] = useState(false);
   useEffect(stripToken, []);
 
-  if (modules.loaded && !crowdpool) return <ModuleGate moduleId="crowdpool" name="Crowdpool" />;
+  // The person confirming usually has no account (K16). A members-only module is left out of a signed-out visitor's
+  // manifest and listed in `signInToSee`, and ENGINE's confirm route answers them all the same (49f5b6f9): so the
+  // page opens for them too, and the gate shows only when the module is off or in preview.
+  const open = !!crowdpool || modules.signInToSee.includes("crowdpool");
+  if (modules.loaded && !open) return <ModuleGate moduleId="crowdpool" name="Crowdpool" />;
 
   const whole = token !== null && TOKEN.test(token);
 

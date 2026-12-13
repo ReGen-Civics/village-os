@@ -16,8 +16,12 @@ import type { EngineOffer } from "@/components/crowdpool/api";
 import { villageMoment, villageToday } from "@/components/crowdpool/format";
 
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
+/** Which of the page's two routes is open: the maker's own (`/crowdpool/offer/:id`) or the private link. */
+let route: "id" | "token" = "id";
+const STATUS_TOKEN = "Status_token-1234567890abcdefghij";
 vi.mock("wouter", () => ({
-  useRoute: (p: string) => (p === "/crowdpool/offer/:id" ? [true, { id: "offer-1" }] : [false, null]),
+  useRoute: (p: string) =>
+    p === "/crowdpool/offer/:id" && route === "id" ? [true, { id: "offer-1" }] : p === "/crowdpool/status/:token" && route === "token" ? [true, { token: STATUS_TOKEN }] : [false, null],
   useLocation: () => ["/crowdpool/offer/offer-1", vi.fn()],
   Link: ({ children, href, ...rest }: { children: ReactNode; href?: string }) => (
     <a href={href} {...rest}>
@@ -25,7 +29,12 @@ vi.mock("wouter", () => ({
     </a>
   ),
 }));
-vi.mock("@/modules/ModuleProvider", () => ({ useModule: () => ({ id: "crowdpool", lifecycle: "members" }), useModules: () => ({ loaded: true }) }));
+let signedIn = true;
+vi.mock("@/modules/ModuleProvider", () => ({
+  useModule: () => (signedIn ? { id: "crowdpool", lifecycle: "members" } : undefined),
+  useModules: () => ({ loaded: true, signInToSee: signedIn ? [] : ["crowdpool"] }),
+}));
+vi.mock("@/components/modules/ModuleGate", () => ({ default: () => <p data-module-gate="">gate</p> }));
 vi.mock("@/lib/gameApi", () => ({ authToken: () => null, useGameConfig: () => null }));
 
 import CrowdpoolOfferStatus from "./CrowdpoolOfferStatus";
@@ -36,6 +45,8 @@ const posted: string[] = [];
 let membership: unknown = null;
 const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { "Content-Type": "application/json" } });
 beforeEach(() => {
+  route = "id";
+  signedIn = true;
   posted.length = 0;
   membership = null;
   vi.stubGlobal(
@@ -47,6 +58,7 @@ beforeEach(() => {
       }
       if (url === "/api/crowdpool/membership") return membership ? json(membership) : new Response("{}", { status: 404 });
       if (url === "/api/crowdpool/offers/offer-1") return json(offer);
+      if (url === `/api/crowdpool/status/${STATUS_TOKEN}`) return json(offer);
       if (url === "/api/crowdpool/village/test-campaign") return json(fixtureEngineCampaign());
       if (url === "/api/crowdpool/village/test-campaign/agreement") return json(FIXTURE_AGREEMENT);
       if (url === "/api/crowdpool/village/test-campaign/roles") return json({ roles: [{ roleId: ROLE_A, name: "Garden lead", circleId: null, aim: null, band: null, bandHidden: false, commitmentMin: null, comingSoon: false }] });
@@ -216,5 +228,23 @@ describe("everyone named confirms their address (K16)", () => {
     expect(Array.from(document.querySelectorAll("[data-holder-status]")).map((e) => (e as HTMLElement).dataset.holderStatus)).toEqual(["waiting", "confirmed"]);
     expect(q("[data-holders-status]")?.textContent).toContain("Sam: waiting for them to confirm from their email");
     expect(q("[data-holders-status]")?.textContent).toContain("once everyone named on it has confirmed");
+  });
+});
+
+describe("the private link reads signed out (REC-25)", () => {
+  it("opens by its token for a signed-out visitor while the module is members-only", async () => {
+    route = "token";
+    signedIn = false;
+    await open("submitted");
+    expect(q("[data-module-gate]")).toBeNull();
+    expect(q("[data-offer-state]")).not.toBeNull();
+  });
+
+  it("the maker's own route still asks a signed-out visitor to sign in", () => {
+    signedIn = false;
+    offer = fixtureEngineOffer("submitted");
+    render(<CrowdpoolOfferStatus />);
+    expect(q("[data-module-gate]")).not.toBeNull();
+    expect(q("[data-offer-state]")).toBeNull();
   });
 });

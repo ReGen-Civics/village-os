@@ -31,6 +31,7 @@ import {
   type OfferPart,
   type RefusalCode,
   type RolePart,
+  type UnpricedReason,
 } from "@shared/crowdpool";
 import CommitmentSlider from "@/components/roleCard/CommitmentSlider";
 import MicInput from "@/components/form/MicInput";
@@ -686,12 +687,27 @@ export function doorCode(check: OfferCheck): "CASH_ONLY" | "CASH_NEEDS_ROLE" {
 
 // ── The running total (research REC-13, REC-17, REC-20, REC-21, REC-22) ──────
 
+/**
+ * Which of the contract's reasons a part has no value for wait on the stewards (they agree or second the value with
+ * the person), and which are the person's to fix: those two already have their own refusal sentence (BAD_PART,
+ * VALUE_ABOVE_CAP), so the "no value yet" line leaves them out. Keyed by the union, so a new reason is a decision here.
+ */
+export const STEWARDS_SETTLE: Record<UnpricedReason, boolean> = {
+  ROLE_UNPRICED: true,
+  ROLE_OTHER_CURRENCY: true,
+  NEEDS_SECOND_KEY: true,
+  ABOVE_CEILING: true,
+  BAD_AMOUNT: false,
+  ABOVE_CAP: false,
+};
+
 function TotalPanel({ read, draft, check, onAddRole, hideFigures }: { read: CampaignRead; draft: OfferDraft; check: OfferCheck; onAddRole: () => void; hideFigures: boolean }) {
   const { t, i18n } = useLingui();
   const tokens = tokensNoun(useShareNames().equity);
   const s = read.settings;
   const cur = s.currency;
   const takesPlace = draft.place.kind !== "none";
+  const waitingOnStewards = check.unpriced.filter((u) => STEWARDS_SETTLE[u.reason]).length;
   const sub = (parts: OfferPart[]) => offerValue({ parts }, s, read.table).valueMinor;
   const roles = draft.parts.filter((p) => p.kind === "role");
   const cash = draft.parts.filter((p) => p.kind === "cash");
@@ -790,9 +806,9 @@ function TotalPanel({ read, draft, check, onAddRole, hideFigures }: { read: Camp
               : t({ message: `${tokens} you already hold count toward your minimum: the village adds them when your offer is saved.`, context: "crowdpool builder: held tokens before the server's snapshot, R25" })}
         </p>
       )}
-      {check.unpriced.length > 0 && (
+      {waitingOnStewards > 0 && (
         <p className={`${HINT} mt-2`} data-unpriced="">
-          {t({ message: `${plural(check.unpriced.length, { one: "# part has", other: "# parts have" })} no value yet. A steward agrees it with you, and it is left out of the total until then.`, context: "crowdpool builder: parts nobody can price yet" })}
+          {t({ message: `${plural(waitingOnStewards, { one: "# part has", other: "# parts have" })} no value yet. A steward agrees it with you, and it is left out of the total until then.`, context: "crowdpool builder: parts nobody can price yet" })}
         </p>
       )}
 

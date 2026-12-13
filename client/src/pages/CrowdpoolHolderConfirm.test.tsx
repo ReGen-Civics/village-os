@@ -17,7 +17,13 @@ vi.mock("wouter", () => ({
     </a>
   ),
 }));
-vi.mock("@/modules/ModuleProvider", () => ({ useModule: () => ({ id: "crowdpool", lifecycle: "members" }), useModules: () => ({ loaded: true }) }));
+/** The manifest as the viewer gets it: signed in with the module on, signed out (members-only), or the module off. */
+let viewer: "member" | "signed-out" | "off" = "member";
+vi.mock("@/modules/ModuleProvider", () => ({
+  useModule: () => (viewer === "member" ? { id: "crowdpool", lifecycle: "members" } : undefined),
+  useModules: () => ({ loaded: true, signInToSee: viewer === "signed-out" ? ["crowdpool"] : [] }),
+}));
+vi.mock("@/components/modules/ModuleGate", () => ({ default: () => <p data-module-gate="">gate</p> }));
 vi.mock("@/lib/gameApi", () => ({ authToken: () => null, useGameConfig: () => null }));
 
 import CrowdpoolHolderConfirm from "./CrowdpoolHolderConfirm";
@@ -26,6 +32,7 @@ const TOKEN = "Abc_def-123456789012345678901234";
 const posted: string[] = [];
 let answer: { status: number; body: unknown } = { status: 200, body: { ok: true } };
 beforeEach(() => {
+  viewer = "member";
   posted.length = 0;
   answer = { status: 200, body: { ok: true } };
   vi.stubGlobal(
@@ -96,6 +103,25 @@ describe("a named person confirms their address (K16)", () => {
     cleanup();
     openAt("?token=Abc_def");
     expect(q('[data-holder-confirm="no-token"]')).not.toBeNull();
+    expect(posted).toEqual([]);
+  });
+});
+
+describe("the person confirming usually has no account (K16)", () => {
+  it("opens for a signed-out visitor while the module is members-only, and the yes goes through", async () => {
+    viewer = "signed-out";
+    openAt(`?token=${TOKEN}`);
+    expect(q("[data-module-gate]")).toBeNull();
+    fireEvent.click(q("[data-holder-confirm-button]") as HTMLElement);
+    await waitFor(() => expect(q('[data-holder-confirm="done"]')).not.toBeNull());
+    expect(posted).toEqual([`POST /api/crowdpool/holders/confirm {"token":"${TOKEN}"}`]);
+  });
+
+  it("shows the module's gate when the module is off, and posts nothing", () => {
+    viewer = "off";
+    openAt(`?token=${TOKEN}`);
+    expect(q("[data-module-gate]")).not.toBeNull();
+    expect(q("[data-holder-confirm-button]")).toBeNull();
     expect(posted).toEqual([]);
   });
 });
