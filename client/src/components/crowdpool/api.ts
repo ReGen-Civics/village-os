@@ -110,6 +110,21 @@ export interface EngineOffer {
   log?: OfferEvent[];
 }
 
+/**
+ * REC-17: an offer somebody else made that names the reader (ENGINE's holder view, `holderViewOf`, 87698c7e): only the
+ * reader's own holder entries, their own parts and those parts' deliveries. Never the maker's other parts, the other
+ * holders, an address, the status link, the check or the log.
+ */
+export interface HolderView {
+  offer: { id: string; state: OfferState; seatKind: SeatKind };
+  campaign: { id: string; slug: string; title: string };
+  /** The name the maker typed for themselves, or null. Never an address. */
+  namedBy: string | null;
+  holders: Array<{ ref: string; name: string | null; verified: boolean }>;
+  parts: OfferPart[];
+  deliveries: DeliveryRecord[];
+}
+
 /** One entry in an offer's history, as ENGINE's maker view serves it. */
 export interface OfferEvent {
   partId: string | null;
@@ -582,6 +597,8 @@ export const crowdpoolApi = {
     const r = await call<{ offers: EngineOffer[] }>(`/village/${enc(slug)}/mine`);
     return r.ok ? r.data.offers.map((v) => ({ ok: true as const, data: { ...draftFromEngine(v), id: v.offer.id, state: v.offer.state } })) : [];
   },
+  /** REC-17: the offers others made that name the reader (signed in, or by the address they proved). */
+  named: (slug: string) => call<{ offers: HolderView[] }>(`/village/${enc(slug)}/named`),
   /** The first save makes the offer as a draft; `checkOffer` may still fail on a draft. */
   createOffer: async (slug: string, draft: OfferDraft) => offerIdOf(await call<EngineOffer>(`/village/${enc(slug)}/offers`, { method: "POST", body: offerBody(draft) })),
   saveOffer: async (id: string, draft: OfferDraft) => offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}`, { method: "PUT", body: offerBody(draft) })),

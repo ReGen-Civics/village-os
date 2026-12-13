@@ -294,6 +294,7 @@ const JOURNEY = [
   "client/src/components/crowdpool/CampaignPieces.tsx",
   "client/src/components/crowdpool/Cofounder.tsx",
   "client/src/components/crowdpool/OfferSummary.tsx",
+  "client/src/components/crowdpool/NamedOffers.tsx",
 ];
 
 const listFlag = (name) => flag(name)?.split(",").filter(Boolean);
