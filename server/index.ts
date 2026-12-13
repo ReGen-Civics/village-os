@@ -299,7 +299,8 @@ import { register as registerCrowdpoolShareRoutes, crowdpoolShareDiscovery } fro
 import { register as registerCrowdpoolDeliveryRoutes } from "./routes/crowdpoolDeliveries"; // crowdpool lane FLOW: the delivery routes (K15)
 import { registerCrowdpoolJobs } from "./lib/crowdpoolJobs"; // crowdpool lane FLOW: lapse, reminders, behind, digest
 import { crowdpoolLanguageOf } from "./lib/crowdpoolMail"; // crowdpool lane FLOW: each letter in its recipient's language
-import { endLeasesOfOffer, markLeaseShort } from "./lib/crowdpoolLots"; // crowdpool lane FLOW: a lapse ends the offer's leases; a reversal marks one short
+import { endLeasesOfOffer, endLotLease, markLeaseShort } from "./lib/crowdpoolLots"; // crowdpool lane FLOW: leases end once each; a reversal marks one short
+import { holdingLeasesOf as crowdpoolLeasesHeldBy } from "./repos/placeHolds"; // crowdpool lane FLOW: the leases a leaver holds
 import { deliveriesOfOffer as crowdpoolMakerDeliveries, jobStore as crowdpoolJobStore, moneyInOfFrom, shareSource as crowdpoolShareSource } from "./repos/flowStore"; // crowdpool lane FLOW
 import { moneyInSeamFrom } from "./lib/crowdpoolDelivery"; // crowdpool lane FLOW: cash and goods deliveries record through money_in
 import { confirmMoneyIn, moneyInRecord, recordMoneyIn, setLeaseShortListener, signOffMoneyIn } from "./lib/moneyIn"; // crowdpool lane ECON: money_in (E1, E2, K17), wired at composition
@@ -686,7 +687,7 @@ import {
   staysOpenState,
 } from "./lib/stays";
 import { baseRpcUrl, createWalletChallenge, readOnchainBalance, readTokenIdentity, verifyWalletSignature } from "./lib/base-reads";
-import { blockingStates, exitOpenState } from "./lib/exit";
+import { blockingStates, exitOpenState, setExitLeaseEnder } from "./lib/exit";
 import {
   DEFAULT_EXIT_POLICY,
   exitLeverRefusal,
@@ -5245,6 +5246,12 @@ async function startServer() {
   // K17 (ECON, FLOW 9b0eb4d1): reversing the record that backed a lease's units marks the lease short and tells the stewards
   // once per reversal. `notify` goes by reference so the notice-keys gate reads it; the stewards are the jobs' own list.
   setLeaseShortListener((pool, e) => markLeaseShort(pool, e, { notify, stewards: async () => Array.from(new Set([...(await liveHoldersOf("crowdpool.manage")), ...(await accountsWithAdminReach()).map((u: any) => String(u.id))])) }));
+  // ECON's exit ends the leaver's leases through FLOW's endLotLease before the sweep reads balances; K24 then releases any
+  // lock still standing and pays K17 debts down, and a debt left over never stops the exit (server/lib/exit.ts).
+  // releaseUnits stays null with every other lease door until FLOW's lease trigger wires lockUnits beside it (FLOW-wiring.md 3).
+  setExitLeaseEnder(async (pool, { userId, exitId }) => {
+    for (const lease of await crowdpoolLeasesHeldBy(pool, userId)) await endLotLease(pool, { leaseId: lease.id, endedBy: `exit:${exitId}` }, { releaseUnits: null, now: () => new Date() });
+  });
   // The hidden map keeps who-looked rows for a dial's worth of days and lets stale export asks lapse.
   registerJob("hidden-map-sweep", 24 * 60 * 60 * 1000, async () => sweepHiddenMap(getPool()));
   // Sera's agent, B7: once a day the people who approve moons (live holders of moon.approve or
@@ -13183,6 +13190,8 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
     tagRole: ({ offer, part, candidate, confirmedOn }) => createTaggedApplication({ getPool, capabilityCtx }, { offer: { id: offer.offer.id, campaignId: offer.offer.campaignId, state: offer.offer.state }, part, candidate, confirmedOn }),
     // The decision's work: the parts of server/routes/openProposals.ts's own `decide` that confirmAndAsk and tellTheCircle read.
     tagOpenProposal: ({ offer, part, holder, confirmedOn }) => createTaggedOpenProposal({ decide: { getPool, notify, notifyAdmins, members, liveHoldersOf, calendar: seatCalendar, consentAfterInterviews: () => boolVar("org.consent_after_interviews"), now: () => new Date() } }, { offer: { id: offer.offer.id, campaignId: offer.offer.campaignId, state: offer.offer.state }, part, holder, confirmedOn }),
+    // ENGINE ends an offer's leases on withdrawal, completion and reassignment through FLOW's endLotLease (R19, ADV K-9); releaseUnits as above.
+    endLotLease: (leaseId, endedBy) => endLotLease(getPool(), { leaseId, endedBy }, { releaseUnits: null, now: () => new Date() }).then((r) => ({ ok: r.ok })),
   }); // the village's own campaign, behind the two mounts above (server/routes/crowdpoolVillage.ts)
   answerCommitmentLive((terms) => commitmentStillLive(getPool(), terms)); // ROLES: until this is registered the season turn opens no crowdpool renewal
   // FLOW's maker shape on ENGINE's maker view (FLOW-wiring.md 1), with money_in's fingerprint where MEMBER's status page reads it (`moneyIn`).
