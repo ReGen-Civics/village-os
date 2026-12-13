@@ -32,6 +32,8 @@
  */
 import { canonicalJson } from "./canonicalJson";
 import { INVESTMENT_EQUITY_SOURCE } from "./voiceFromMoney";
+import type { TokenRate } from "./crowdpool/model";
+import { rateFraction } from "./crowdpool/tokens";
 
 /** The one token a record issues (R18). The server asserts it equals `EARNED_EQUITY` in server/lib/economy.ts. */
 export const MONEY_IN_TOKEN = "earned-equity" as const;
@@ -180,7 +182,9 @@ export const MAX_POSTABLE_UNITS = 2147483647;
 /**
  * THE RATE A RECORD ISSUES AT, read back from its frozen `rate_snapshot` (the
  * canonical JSON `recordMoneyIn` wrote: tokensPerUnit, currencyDigits,
- * tokenDecimals). Its issue, its reversal and the ledger's check all read the
+ * tokenDecimals). The rate is the contract's `TokenRate`: a decimal number read
+ * as typed, or an exact `{ numerator, denominator }`, so a village that set 2/3
+ * keeps 2/3 and never its sixteen-digit decimal. Its issue, its reversal and the ledger's check all read the
  * rate from here, so all three use the very figure the person confirmed. The
  * units and the carry are the crowdpool contract's (`tokenUnitsFor`,
  * `tokensWithCarry`, `carryRateKey`; coordinator ruling K22): money in keeps no
@@ -188,9 +192,20 @@ export const MAX_POSTABLE_UNITS = 2147483647;
  * positive rate.
  */
 export interface MoneyInRate {
-  tokensPerUnit: number;
+  tokensPerUnit: TokenRate;
   currencyDigits: number;
   tokenDecimals: number;
+}
+
+/** A rate as the contract takes it, cleaned to exactly its own fields, or null when the contract would refuse it. */
+export function asTokenRate(written: unknown): TokenRate | null {
+  let rate: TokenRate | null = null;
+  if (typeof written === "number") rate = written;
+  else if (written && typeof written === "object") {
+    const { numerator, denominator } = written as Record<string, unknown>;
+    if (typeof numerator === "number" && typeof denominator === "number") rate = { numerator, denominator };
+  }
+  return rate !== null && rateFraction(rate) !== null ? rate : null;
 }
 
 export function moneyInRate(rateSnapshot: string): MoneyInRate | null {
@@ -201,8 +216,9 @@ export function moneyInRate(rateSnapshot: string): MoneyInRate | null {
     return null;
   }
   if (!raw || typeof raw !== "object") return null;
-  const { tokensPerUnit, currencyDigits, tokenDecimals } = raw as Record<string, unknown>;
-  if (typeof tokensPerUnit !== "number" || !Number.isFinite(tokensPerUnit) || tokensPerUnit <= 0) return null;
+  const { tokensPerUnit: written, currencyDigits, tokenDecimals } = raw as Record<string, unknown>;
+  const tokensPerUnit = asTokenRate(written);
+  if (tokensPerUnit === null) return null;
   if (typeof currencyDigits !== "number" || !Number.isInteger(currencyDigits) || currencyDigits < 0) return null;
   if (typeof tokenDecimals !== "number" || !Number.isInteger(tokenDecimals) || tokenDecimals < 0) return null;
   return { tokensPerUnit, currencyDigits, tokenDecimals };

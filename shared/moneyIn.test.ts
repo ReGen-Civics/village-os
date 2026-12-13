@@ -9,6 +9,7 @@ import {
   fingerprintInput,
   holdsFor,
   isCampaignEarmark,
+  asTokenRate,
   canonicalLockRef,
   moneyInRate,
   normalizeEarmark,
@@ -17,7 +18,8 @@ import {
   type MoneyInIssuingFields,
 } from "./moneyIn";
 import { INVESTMENT_EQUITY_SOURCE, voiceSourceKind } from "./voiceFromMoney";
-import { EARNED_EQUITY_TOKEN, carryRateKey, tokenUnitsFor } from "./crowdpool";
+import { EARNED_EQUITY_TOKEN, EMPTY_CARRY, carryRateKey, tokenUnitsFor, tokensWithCarry, type CarryState, type TokenRate } from "./crowdpool";
+import { canonicalJson } from "./canonicalJson";
 
 describe("money in: one token, the source behind the scenes (R18)", () => {
   it("issues the village's own equity token, the one the crowdpool engine posts, and never the Hypha mirror", () => {
@@ -117,6 +119,11 @@ describe("money in: a record's rate, read back from its snapshot (K22)", () => {
   it("reads the rate and scales a record was frozen at, and nothing else", () => {
     expect(moneyInRate(snapshot({ currencyDigits: 2, tokenDecimals: 0, tokensPerUnit: 16.06 }))).toEqual({ tokensPerUnit: 16.06, currencyDigits: 2, tokenDecimals: 0 });
     expect(moneyInRate(snapshot({ currencyDigits: 0, tokenDecimals: 2, tokensPerUnit: 0.002 }))).toEqual({ tokensPerUnit: 0.002, currencyDigits: 0, tokenDecimals: 2 });
+    // A fraction stays a fraction, cleaned to its own two fields.
+    expect(moneyInRate(snapshot({ currencyDigits: 2, tokenDecimals: 0, tokensPerUnit: { numerator: 2, denominator: 3, note: "x" } }))).toEqual({ tokensPerUnit: { numerator: 2, denominator: 3 }, currencyDigits: 2, tokenDecimals: 0 });
+    expect(asTokenRate({ numerator: 2, denominator: 0 })).toBeNull();
+    expect(asTokenRate({ numerator: 2.5, denominator: 3 })).toBeNull();
+    expect(asTokenRate("3")).toBeNull();
     for (const bad of [
       "",
       "{",
@@ -132,11 +139,56 @@ describe("money in: a record's rate, read back from its snapshot (K22)", () => {
     }
   });
 
+  it("issues the floor of all the value at the exact rate, posting by posting, against an independent oracle (K22)", () => {
+    // The oracle knows nothing of the contract: a number is its shortest decimal, a fraction is itself, in BigInt.
+    const exact = (rate: TokenRate): { num: bigint; den: bigint } => {
+      if (typeof rate !== "number") return { num: BigInt(rate.numerator), den: BigInt(rate.denominator) };
+      const [whole, frac = ""] = String(rate).split(".");
+      return { num: BigInt(whole + frac), den: BigInt("1" + "0".repeat(frac.length)) };
+    };
+    const oracle = (paidMinor: number, rate: TokenRate, digits: number) => {
+      const r = exact(rate);
+      return Number((BigInt(paidMinor) * r.num) / (r.den * BigInt("1" + "0".repeat(digits))));
+    };
+    /** money_in's own path: the rate frozen in a snapshot, read back, then the contract's carry. */
+    const issuedAfter = (value: number, rate: TokenRate, digits: number, postings: number): number[] => {
+      const frozen = moneyInRate(canonicalJson({ currencyDigits: digits, tokenDecimals: 0, tokensPerUnit: rate }));
+      expect(frozen, JSON.stringify(rate)).not.toBeNull();
+      let carry: CarryState = EMPTY_CARRY;
+      const out: number[] = [];
+      for (let i = 0; i < postings; i++) {
+        carry = tokensWithCarry(value, carry, frozen!.currencyDigits, frozen!.tokensPerUnit, frozen!.tokenDecimals)!.carry;
+        out.push(carry.issuedUnits);
+      }
+      return out;
+    };
+    const rates: TokenRate[] = [
+      2 / 3, { numerator: 2, denominator: 3 }, 1 / 7, { numerator: 1, denominator: 7 }, 5 / 7, { numerator: 5, denominator: 7 },
+      16.06, 16.08, 3, 7, 1, 0.002, 2380.95, { numerator: 11, denominator: 13 },
+    ];
+    for (const digits of [2, 0]) {
+      for (const rate of rates) {
+        for (const value of [1, 34, 300, 700, 10_000, 238_095]) {
+          const got = issuedAfter(value, rate, digits, 120);
+          got.forEach((units, i) => expect(units, `${JSON.stringify(rate)} x ${value} at ${digits} digits, posting ${i + 1}`).toBe(oracle(value * (i + 1), rate, digits)));
+        }
+      }
+    }
+    // The cases that found the defects, by name.
+    expect(issuedAfter(300, 5 / 7, 2, 7)[6], "seven $3.00 at 5/7: 15, never 14").toBe(15);
+    expect(issuedAfter(300, 2 / 3, 2, 1)[0], "$3.00 at 2/3 as the number").toBe(1);
+    expect(issuedAfter(300, { numerator: 2, denominator: 3 }, 2, 1)[0], "$3.00 at 2/3 as the fraction").toBe(2);
+    expect(issuedAfter(10_000, 16.06, 2, 1)[0], "$100 at 16.06").toBe(1_606);
+    expect(issuedAfter(34, 3, 2, 100)[99], "100 x $0.34 at 3").toBe(102);
+    expect(issuedAfter(34, 7, 2, 100)[99], "100 x $0.34 at 7").toBe(238);
+  });
+
   it("takes the record's units and its carry key from the crowdpool contract, so FLOW and the record agree to the unit", () => {
     // $100 at 16.06 is 1,606 units, and its carry lives under the exact fraction 803/50 (v1.2.4).
     expect(tokenUnitsFor(100_00, 2, 16.06, 0)).toBe(1_606);
     expect(carryRateKey(16.06)).toBe("803/50");
     expect(carryRateKey(3)).toBe("3/1");
+    expect(carryRateKey({ numerator: 2, denominator: 3 })).toBe("2/3");
     expect(tokenUnitsFor(100_99, 2, 1, 0)).toBe(100);
     expect(tokenUnitsFor(100_00, 2, null, 0)).toBeNull();
     expect(carryRateKey(null)).toBeNull();

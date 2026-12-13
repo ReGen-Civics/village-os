@@ -61,6 +61,7 @@ import {
   isKind,
   isStatus,
   moneyInDedupeKey,
+  asTokenRate,
   moneyInRate,
   moneyInSource,
   normalizeEarmark,
@@ -72,6 +73,7 @@ import {
   type MoneyInStatus,
 } from "../../shared/moneyIn";
 import { carryRateKey, tokenUnitsFor, tokensWithCarry, type CarryState } from "../../shared/crowdpool/tokens";
+import type { TokenRate } from "../../shared/crowdpool/model";
 import { minorDigits } from "../../shared/seatSettings";
 import { lostConcurrencyRace } from "../db/concurrency";
 import {
@@ -301,10 +303,12 @@ export interface RecordMoneyInInput {
   receivedOn: string;
   /**
    * Tokens per one whole unit of the currency: the campaign's rate (R13), or 1
-   * for the investor path's face value. Blank refuses: nothing is recorded
-   * until the village writes a rate.
+   * for the investor path's face value. The contract's `TokenRate`: a decimal
+   * number read as typed, or an exact `{ numerator, denominator }` (pass the
+   * fraction for a repeating rate: $3.00 at 2/3 is 1 unit as the number and 2 as
+   * the fraction). Blank refuses: nothing is recorded until the village writes a rate.
    */
-  tokensPerUnit: number | null;
+  tokensPerUnit: TokenRate | null;
   recordedBy: string;
   now?: Date;
 }
@@ -353,16 +357,18 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
   }
   const currencyDigits = minorDigits(currency);
   const tokenDecimals = decimalsFor(MONEY_IN_TOKEN);
-  if (input.tokensPerUnit === null || !Number.isFinite(input.tokensPerUnit) || input.tokensPerUnit <= 0) {
+  // Frozen clean: exactly the rate's own fields, so the snapshot and the carry key never carry anything else.
+  const rate = asTokenRate(input.tokensPerUnit);
+  if (rate === null) {
     return refuse("rate_unset", "the village has not written how many tokens a unit of value earns, so nothing is recorded yet");
   }
-  const rateKey = carryRateKey(input.tokensPerUnit);
+  const rateKey = carryRateKey(rate);
   if (rateKey === null || rateKey.length > MAX_RATE_KEY) {
     return refuse("invalid", "the rate has more digits than one record can carry exactly; write it with fewer decimal places");
   }
   // Less than a whole unit is fine: its value waits in the carry for the person's next record at this rate (K22).
-  const units = tokenUnitsFor(amountMinor, currencyDigits, input.tokensPerUnit, tokenDecimals);
-  if (units === null || !Number.isSafeInteger(units)) return refuse("too_large", "this amount is too large to keep exactly in one record; record it as more than one receipt");
+  const units = tokenUnitsFor(amountMinor, currencyDigits, rate, tokenDecimals);
+  if (typeof units !== "number" || !Number.isSafeInteger(units)) return refuse("too_large", "this amount is too large to keep exactly in one record; record it as more than one receipt");
   // A carry can add at most one unit at issue, and one posting moves at most MAX_POSTABLE_UNITS.
   if (units >= MAX_POSTABLE_UNITS - 1) return refuse("too_large", "one record can issue at most 2,147,483,645 units; record it as more than one receipt");
 
@@ -374,7 +380,7 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
   const tooLong = keyTooLong(postingKey);
   if (tooLong) return refuse("invalid", tooLong);
 
-  const rateSnapshot = canonicalJson({ currencyDigits, tokenDecimals, tokensPerUnit: input.tokensPerUnit });
+  const rateSnapshot = canonicalJson({ currencyDigits, tokenDecimals, tokensPerUnit: rate });
   const fields = {
     id,
     kind: input.kind,
@@ -714,7 +720,8 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
         return refuse("invalid", `money-in record ${id} carries a rate that cannot be read back, so nothing issues`);
       }
       const step = tokensWithCarry(row.amountMinor, await lockedCarry(conn, where.key), where.rate.currencyDigits, where.rate.tokensPerUnit, where.rate.tokenDecimals);
-      if (!step) {
+      // The contract refuses past a safe integer with `refused` and the carry unchanged (v1.2.5): nothing posts.
+      if (!step || ("refused" in step && step.refused)) {
         await conn.rollback();
         return refuse("too_large", `money-in record ${id} is too large to carry exactly`);
       }

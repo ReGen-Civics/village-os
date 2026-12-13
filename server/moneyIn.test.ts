@@ -48,7 +48,7 @@ import {
 } from "./lib/ledger";
 import { LEDGER_SOURCE_PAYS_A_CONTRIBUTION } from "./lib/contributionPay";
 import { carryNow } from "./repos/moneyIn";
-import { carryRateKey } from "../shared/crowdpool";
+import { carryRateKey, type TokenRate } from "../shared/crowdpool";
 import { MONEY_IN_SOURCES } from "../shared/moneyIn";
 import { CREDITS, EARNED_EQUITY, EQUITY_BRIDGE, EQUITY_MINT, keys, reverse, villageId } from "./lib/economy";
 import {
@@ -627,7 +627,7 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
 
   describe("the carry: nothing lost, nothing issued twice (finding 1; the contract's carry, K22)", () => {
     /** The person's carry at one rate, in the contract's shape: value paid in, units issued against it. */
-    const carryAt = (userId: string, rate: number, currency = "USD") =>
+    const carryAt = (userId: string, rate: TokenRate, currency = "USD") =>
       carryNow(pool, { userId, tokenSlug: EARNED_EQUITY, currency, rateKey: carryRateKey(rate) as string });
 
     it("issues the floor of the total over 84 monthly instalments, not the sum of 84 floors", async () => {
@@ -651,6 +651,18 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       }
       expect(await equityOf(who)).toBe(15);
       expect(await carryAt(who, 5 / 7)).toEqual({ paidMinor: 2_100, issuedUnits: 15 });
+      await conserves();
+    });
+
+    it("takes a fraction rate as the village set it: $3.00 at 2/3 issues 2, where the decimal number issues 1 (K22)", async () => {
+      const who = person();
+      const third = await confirmed({ userId: who, amountMinor: 300, tokensPerUnit: { numerator: 2, denominator: 3 } });
+      expect(third.units).toBe(2);
+      expect((await signOffMoneyIn(pool, { id: third.id, signerId: SIGNER, signoffHolders: HOLDERS })).ok).toBe(true);
+      expect(await equityOf(who)).toBe(2);
+      expect(await carryAt(who, { numerator: 2, denominator: 3 })).toEqual({ paidMinor: 300, issuedUnits: 2 });
+      const decimal = await confirmed({ userId: person(), amountMinor: 300, tokensPerUnit: 2 / 3 });
+      expect(decimal.units).toBe(1);
       await conserves();
     });
 
