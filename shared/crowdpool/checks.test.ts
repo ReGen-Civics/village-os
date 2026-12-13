@@ -3,6 +3,7 @@
  * checks.ts and the named test must turn red.
  */
 import { describe, expect, it } from "vitest";
+import { acceptAll } from "./tally";
 import { CASH_REFUSAL_WORDS, REFUSALS, canPlace, checkOffer, holderVerified, needsAcknowledgement, settingsProblems, shortlistCheck, unverifiedHolders } from "./checks";
 import { defaultCampaignSettings, emptyValueTable } from "./model";
 import { EUR, cash, goods, lotOffer, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
@@ -441,5 +442,23 @@ describe("a day that does not exist is no day (ADV on v1.2.2) [SPEC-C116]", () =
 
   it("a close date that does not exist is a settings problem", () => {
     expect(settingsProblems(settings({ closesOn: "2027-02-30" }))).toContain("closeDate");
+  });
+});
+
+describe("a shortlist never holds a part over the cap or with a bad amount (ADV on v1.2.3) [SPEC-C123, C126]", () => {
+  // A tractor valued at 800,000 sends while the village has raised the cap to 1,000,000; then the cap comes back down
+  // to the formula, ten seats of 50,000.
+  const tractor = () => goods(800_000, { agreedValueMinor: EUR(800_000), agreedBy: "s1" });
+
+  it("refuses the part the cap no longer allows, as accept all would", () => {
+    const o = offer([fullRole(), tractor()]);
+    expect(shortlistCheck(o, settings({ partValueCapWhole: 1_000_000 }), table())).toEqual({ ok: true });
+    expect(shortlistCheck(o, settings(), table())).toEqual({ ok: false, code: "VALUE_ABOVE_CAP", partIds: ["g1"] });
+    expect(acceptAll([{ ...o, state: "shortlisted" }], settings(), table()).refused).toEqual([{ offerId: "o1", codes: ["VALUE_ABOVE_CAP"] }]);
+  });
+
+  it("refuses a part with a bad amount", () => {
+    const o = offer([fullRole(), goods(1, { id: "g-bad", statedValueMinor: -5 })]);
+    expect(shortlistCheck(o, settings(), table())).toEqual({ ok: false, code: "BAD_PART", partIds: ["g-bad"] });
   });
 });

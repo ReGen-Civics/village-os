@@ -443,6 +443,14 @@ export interface CampaignNeed {
  * The village half of the value table (R0). Each figure is blank until the village writes it, and a blank
  * figure values nothing: a part it would price waits for a steward's agreed value.
  */
+/**
+ * Tokens per ONE WHOLE unit of the campaign's currency (R13), held exactly (v1.2.4): a number is read as the decimal it
+ * was typed as (16.06 is 1606/100, never 16.059999999), and a rate no decimal can hold is an exact fraction the room
+ * sets (5 tokens per 7 units is `{ numerator: 5, denominator: 7 }`). Every conversion runs on the exact fraction, so a
+ * person's cumulative units always equal the floor of their cumulative value times the rate.
+ */
+export type TokenRate = number | { numerator: number; denominator: number };
+
 export interface ValueTable {
   /** Optional per-unit guides for appraised kinds, shown beside the offerer's stated value. */
   guides: Partial<Record<AppraisedKind, { unit: string; valuePerUnitMinor: number }>>;
@@ -450,7 +458,7 @@ export interface ValueTable {
    * Tokens issued per ONE WHOLE unit of the campaign's currency (R13). Null until the village writes it, and
    * nothing issues until then, as with Earned Equity's own blank rule (server/lib/earnedEquityRules.ts).
    */
-  tokensPerUnit: number | null;
+  tokensPerUnit: TokenRate | null;
   /**
    * The percent of the village's work-Voice scale (`voicePerUnit`) one unit of CASH earns (R36: "a switch to set at
    * what % voice is issued for cash"). Default 10, constitution II.18's own "investment and dues 1/10". Goods and

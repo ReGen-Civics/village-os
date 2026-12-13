@@ -20,7 +20,8 @@
  */
 import { ceilingAt } from "../commitmentRange";
 import { minorDigits } from "../seatSettings";
-import { PART_CAP_MULTIPLE, type CampaignSettings, type HeldTokens, type Lot, type LotCategory, type Offer, type OfferPart, type OfferPlace, type RolePart, type ValueTable } from "./model";
+import { rateFraction } from "./tokens";
+import { PART_CAP_MULTIPLE, type TokenRate, type CampaignSettings, type HeldTokens, type Lot, type LotCategory, type Offer, type OfferPart, type OfferPlace, type RolePart, type ValueTable } from "./model";
 
 /** Synodic months in a year: the village's moons (shared/lunar.ts SYNODIC_MONTH_DAYS = 29.53058867). */
 export const MOONS_PER_YEAR = 365.25 / 29.53058867;
@@ -208,12 +209,14 @@ export interface OfferValue {
  * assumed), divided by the tokens per whole unit of currency, floored. Null when the rate is blank (R13): nothing
  * is valued until the village writes it. Null too for a scale that is not a whole number of decimals.
  */
-export function heldValueMinor(units: number, tokenDecimals: number, currency: string, tokensPerUnit: number | null): number | null {
-  if (tokensPerUnit === null || !Number.isFinite(tokensPerUnit) || tokensPerUnit <= 0) return null;
-  if (!Number.isInteger(tokenDecimals) || tokenDecimals < 0) return null;
+export function heldValueMinor(units: number, tokenDecimals: number, currency: string, tokensPerUnit: TokenRate | null): number | null {
+  const r = rateFraction(tokensPerUnit);
+  if (r === null) return null;
+  if (!Number.isInteger(tokenDecimals) || tokenDecimals < 0 || tokenDecimals > 18) return null;
   if (!isWhole(units) || units === 0) return 0;
-  const whole = units / 10 ** tokenDecimals / tokensPerUnit;
-  return Math.floor(whole * 10 ** minorDigits(currency) + 1e-7);
+  // Exact at any rate (v1.2.4): units at the rate's exact fraction, floored once.
+  const minor = (BigInt(units) * r.den * BigInt("1" + "0".repeat(minorDigits(currency)))) / (r.num * BigInt("1" + "0".repeat(tokenDecimals)));
+  return minor <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(minor) : null;
 }
 
 /** Whether a part counts: every core part, and an add-on once a steward accepted it (research REC-18). */
