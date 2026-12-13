@@ -104,6 +104,9 @@ import { cashTokensOn } from "./cashSwitch";
 import { EARNED_EQUITY, EQUITY_MINT, VILLAGE_VOICE, VOICE_MINT, decimalsFor, faucetFor, keyTooLong, keys, reverse, villageId } from "./economy";
 import { hasSignedMembership } from "./membershipSigned";
 import { currentModel } from "./valuationStore";
+import { readConfigDocument } from "../repos/appConfigDocs";
+import { defaultDisplayCurrency } from "../../shared/money";
+import type { ValuationModel } from "../../shared/valuation";
 import { numberVar } from "./variables";
 import { CASH_VOICE_PCT_DEFAULT } from "../../shared/voiceFromMoney";
 import { balanceOf, lockLedgerAccounts, memberAccount, originalKeyOf, postTransferOn, tokenDef } from "./ledger";
@@ -420,7 +423,7 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
   // X6: cash that came in another currency names its value in the currency Voice is scaled in.
   let voiceBasisMinor: number | null = null;
   if (input.form === "cash") {
-    const scale = await currentModel(pool, currency);
+    const scale = await voiceScale(pool);
     if (scale.currency !== currency) {
       const basis = Number(input.voiceBasisMinor);
       if (input.voiceBasisMinor === null || input.voiceBasisMinor === undefined || !Number.isSafeInteger(basis) || basis <= 0) {
@@ -882,6 +885,17 @@ export async function issuePendingMoneyIn(pool: Pool, now: Date = new Date()): P
 
 // ── Voice for cash (crowdpool ruling R36) ───────────────────────────────────
 
+/**
+ * The model cash Voice is priced by. The saved one when the village has adopted
+ * one, in whatever currency it was saved in; before that, the platform rules in
+ * the VILLAGE's currency (its Make This Yours choice, else the site's default),
+ * never the cash's own, so cash in yen is never read as dollars (X6).
+ */
+async function voiceScale(pool: Pool): Promise<ValuationModel> {
+  const doc = await readConfigDocument<{ project?: { fiatCurrency?: string } }>(pool, "brand");
+  return currentModel(pool, defaultDisplayCurrency({ fiatCurrency: doc?.project?.fiatCurrency ?? "" }));
+}
+
 /** The village's cash Voice percent (`voice.cash_pct`), its platform default when the dial cannot be read. */
 export function cashVoicePct(): number {
   try {
@@ -901,6 +915,9 @@ export type VoiceOutcome = { ok: true; status: MoneyInVoiceStatus; duplicate: bo
  * times the model's `voicePerUnit`, at `voice.cash_pct` percent, floored at
  * Voice's decimals, and the rates it used kept on the record. Then:
  *
+ *   - the village has adopted no valuation model yet: it stays `none`, worked
+ *     out by nothing, the same guard that keeps work Voice off a pay line (#995),
+ *     and `issuePendingMoneyIn` works it out once a model is saved;
  *   - rounds to nothing, or the dial is 0: `zero`, and nothing ever posts;
  *   - the person has NOT signed the membership agreement: `held` at that amount
  *     (II.18; voice-from-money US10.3), and `issuePendingMoneyIn` issues it once
@@ -918,7 +935,8 @@ export async function issueMoneyInVoice(pool: Pool, id: string, now: Date = new 
   if (status !== "none" && status !== "held") return { ok: true, status, duplicate: true };
   let voiceMinor = row.voiceMinor ?? 0;
   if (status === "none") {
-    const model = await currentModel(pool, row.currency);
+    const model = await voiceScale(pool);
+    if (model.version === 0) return { ok: true, status: "none", duplicate: true };
     const basis = row.voiceBasisMinor ?? (model.currency === row.currency ? row.amountMinor : null);
     if (basis === null) return refuse("invalid", `money-in record ${id} came in ${row.currency} and names no value in ${model.currency}, so its Voice cannot be worked out`);
     const pct = cashVoicePct();
