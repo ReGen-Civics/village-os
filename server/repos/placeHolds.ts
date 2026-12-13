@@ -182,6 +182,15 @@ export async function leaseForUpdate(conn: PoolConnection, id: string): Promise<
   return rows[0] ? { ...toLease(rows[0]), ended: rows[0].ended_at != null } : null;
 }
 
+/** The money_in records an offer's own cash and goods made (deliveries' `money_in_id`): what may back its lease's lock. */
+export async function moneyInIdsOfOffer(db: Db, offerId: string): Promise<string[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT DISTINCT money_in_id FROM crowdpool_deliveries WHERE offer_id = ? AND money_in_id IS NOT NULL ORDER BY money_in_id",
+    [offerId],
+  );
+  return rows.map((r) => String(r.money_in_id));
+}
+
 /** End a lease that has not ended, holding or short, once. True when this call ended it. Always by the STORED id. */
 export async function endLease(db: Db, id: string, endedAt: Date): Promise<boolean> {
   const [r]: any = await db.query("UPDATE crowdpool_lot_leases SET holds = 0, ended_at = ? WHERE id = ? AND ended_at IS NULL", [endedAt, id]);

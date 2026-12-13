@@ -68,6 +68,9 @@ describe("the two doors, as rules (pure)", () => {
 
   it("names its lock per database and per place, inside MySQL's 64 characters", () => {
     const a = placeLockName("village_a", "lot-1");
+    // ADV (d): one place is one lock however its reference is spelled.
+    expect(placeLockName("village_a", " LOT-1 ")).toBe(a);
+    expect(placeLockName("village_a", "ｌｏｔ-1")).toBe(a);
     expect(a.length).toBeLessThanOrEqual(64);
     expect(placeLockName("village_b", "lot-1")).not.toBe(a);
     expect(placeLockName("village_a", "lot-2")).not.toBe(a);
@@ -216,7 +219,7 @@ describe.skipIf(!configured)("the two doors on a real schema", () => {
     expect(await recordLotLease(pool, args("off-l1", "lot-l1", "place-l1", 20_000_000, 199_999), deps)).toMatchObject({ ok: false, code: "LEASE_UNITS_SHORT" });
     expect(locks).toEqual([]);
     expect(await recordLotLease(pool, args("off-l1", "lot-l1", "place-l1", 20_000_000, 250_000), deps)).toEqual({ ok: true, leaseId: "lease-off-l1", units: 200_000, duplicate: false, ledgerLocked: true });
-    expect(locks).toEqual([{ account: `mem:${u}`, tokenType: "earned-equity", units: 200_000, lockRef: "lease:lease-off-l1", reason: "Lease on lot LOT-L1", lockedBy: "u-steward" }]);
+    expect(locks).toEqual([{ backedBy: [], account: `mem:${u}`, tokenType: "earned-equity", units: 200_000, lockRef: "lease:lease-off-l1", reason: "Lease on lot LOT-L1", lockedBy: "u-steward" }]);
     // Pressed again: the same lease and the same lock, never a second of either.
     expect(await recordLotLease(pool, args("off-l1", "lot-l1", "place-l1", 20_000_000, 250_000), deps)).toMatchObject({ ok: true, duplicate: true });
     expect(locks).toHaveLength(1);
@@ -246,9 +249,17 @@ describe.skipIf(!configured)("the two doors on a real schema", () => {
     expect(notices).toEqual(["cp:lease-short:lease-off-l2:rev-1:st-1", "cp:lease-short:lease-off-l2:rev-1:st-2"]);
     expect((await leaseLockedUnits(pool, u)).units).toBe(0);
     expect(await markLeaseShort(pool, { lockRef: "crowdpool:anything", reversalRef: "r", reason: "" }, hookDeps)).toEqual({ ok: false, code: "NOT_A_LEASE_LOCK" });
-    // N met again: the lease is recorded as the next generation, under a new lock reference.
+    // ADV (c): a short lease can be ended, and is stamped ended once.
+    const shortEnd = await endLotLease(pool, { leaseId: "lease-off-l2", endedBy: "u-steward" }, { releaseUnits: async () => ({ ok: true, duplicate: true }), now: () => new Date("2027-03-02T00:00:00Z") });
+    expect(shortEnd).toEqual({ ok: true, ended: true, released: false });
+    const [[endedRow]] = (await q("SELECT `holds`, `ended_at` FROM `crowdpool_lot_leases` WHERE `id` = 'lease-off-l2'")) as any;
+    expect(Number(endedRow.holds)).toBe(0);
+    expect(endedRow.ended_at).not.toBeNull();
+    // N met again: the lease is recorded as the next generation, under a new lock reference, naming the offer's own
+    // money_in records as what may back it (ECON: only their reversal may take the lock's units).
+    await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`, `money_in_id`) VALUES ('dl-l2-cash', 'off-l2', 'p-cash', '2027-01-01', 100, 'mi-77')");
     expect(await recordLotLease(pool, args("off-l2", "lot-l2", null, 10_000_000, 300_000), deps)).toMatchObject({ ok: true, leaseId: "lease-off-l2-1", units: 100_000, duplicate: false });
-    expect(locks.map((l) => l.lockRef)).toContain("lease:lease-off-l2-1");
+    expect(locks.find((l) => l.lockRef === "lease:lease-off-l2-1")?.backedBy).toEqual(["mi-77"]);
     expect((await leaseLockedUnits(pool, u)).units).toBe(100_000);
     // ADV's FLOW finding 1: a refused release rolls the ending back, so the lease still holds and its units stay counted.
     expect(await endLotLease(pool, { leaseId: "lease-off-l2-1", endedBy: "u-steward" }, { releaseUnits: async () => ({ ok: false, error: "no" }), now: () => new Date() })).toMatchObject({ ok: false, code: "LEDGER_RELEASE_REFUSED" });

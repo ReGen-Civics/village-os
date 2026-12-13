@@ -133,16 +133,17 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     const offerId = await insertOffer(pool, { campaignId: camp, userId: u, emailKey: null, body: roleBody(u) });
     await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [offerId]);
     const deps: DeliveryDeps = { pool, store: deliveryStore, context: campaignRate, moneyIn: null, now: () => new Date("2027-02-10T15:00:00Z"), today: () => "2027-02-10" };
+    // ENGINE's migration makes the table. A database without it (an older store) reads 0 and keeps nothing, and nothing
+    // throws: set the table aside to prove that, then put it back.
+    await q("RENAME TABLE `crowdpool_token_carry` TO `crowdpool_token_carry_aside`");
     const conn = await pool.getConnection();
     try {
-      // The table ENGINE has been asked for is not here: nothing is read or kept, and nothing throws.
       expect(await deliveryStore.lockCarry(conn, camp, u)).toBe(0);
       await deliveryStore.saveCarry(conn, camp, u, 99);
     } finally {
       conn.release();
+      await q("RENAME TABLE `crowdpool_token_carry_aside` TO `crowdpool_token_carry`");
     }
-    // The table as asked of ENGINE (campaign, person, carry), made here until its migration lands.
-    await q("CREATE TABLE IF NOT EXISTS `crowdpool_token_carry` (`campaign_id` varchar(40) NOT NULL, `user_id` varchar(64) NOT NULL, `carry_minor` bigint NOT NULL DEFAULT 0, `updated_at` timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), PRIMARY KEY (`campaign_id`, `user_id`))");
     await delivery("fc-1", offerId, "p1", "2027-01-31", 1550);
     await delivery("fc-2", offerId, "p1", "2027-02-28", 1550);
     await pressDeliveryKey(deps, { deliveryId: "fc-1", by: "fs-steward" });

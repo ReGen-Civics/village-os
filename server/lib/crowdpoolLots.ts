@@ -44,6 +44,7 @@ import {
   insertLease,
   leasesOfOffer,
   markLeaseShortRow,
+  moneyInIdsOfOffer,
   investorHoldsOn,
   offerHoldsLotFor,
   releaseNamedLock,
@@ -59,9 +60,14 @@ type Db = Pool | PoolConnection;
 /** How long a press waits for another door's press on the same place before it gives up and says so. */
 export const PLACE_LOCK_SECONDS = 10;
 
-/** The lock's name: per database and per place, hashed to fit MySQL's 64-character limit. */
+/** A place reference as the lock names it: NFKC, trimmed, lower case, as the columns that hold it compare (ADV (d)). */
+export function canonicalPlaceRef(placeRef: string): string {
+  return String(placeRef ?? "").normalize("NFKC").trim().toLowerCase();
+}
+
+/** The lock's name: per database and per place (canonical), hashed to fit MySQL's 64-character limit. */
 export function placeLockName(database: string, placeRef: string): string {
-  return `place:${crypto.createHash("sha256").update(`${database}\u0000${placeRef}`).digest("hex").slice(0, 56)}`;
+  return `place:${crypto.createHash("sha256").update(`${database}\u0000${canonicalPlaceRef(placeRef)}`).digest("hex").slice(0, 56)}`;
 }
 
 export class PlaceBusyError extends Error {
@@ -172,8 +178,12 @@ export function leaseIdFor(offerId: string, generation = 0): string {
   return id.length <= 40 ? id : `lease-${crypto.createHash("sha256").update(offerId).digest("hex").slice(0, 30)}${tail}`.slice(0, 40);
 }
 
-/** The economics lane's `lockUnits` (server/lib/ledger.ts on wt/crowdpool-econ), injected once relayed. */
-export type LockUnits = (input: { account: string; tokenType: string; units: number; lockRef: string; reason: string; lockedBy: string }) => Promise<{ ok: boolean; duplicate: boolean; error?: string }>;
+/**
+ * The economics lane's `lockUnits` (server/lib/ledger.ts on wt/crowdpool-econ), injected once relayed. `backedBy` names
+ * the offer's own money_in records: only the reversal of a NAMED record may take the lock's units, releasing the lock
+ * and calling `markLeaseShort` (ECON, ADV finding 2, K6); naming none means no reversal can cut into it at all.
+ */
+export type LockUnits = (input: { account: string; tokenType: string; units: number; lockRef: string; reason: string; lockedBy: string; backedBy: string[] }) => Promise<{ ok: boolean; duplicate: boolean; error?: string }>;
 
 /** The economics lane's `releaseUnits` (server/lib/ledger.ts on wt/crowdpool-econ), injected once wired. */
 export type ReleaseUnits = (input: { lockRef: string; releasedBy: string }) => Promise<{ ok: boolean; duplicate?: boolean; error?: string }>;
@@ -234,7 +244,10 @@ export interface LeaseNotice {
 }
 
 /**
- * THE SHORT-LEASE HOOK the economics lane calls when it reverses the record that backed a lease's units (bounced cash)
+ * THE SHORT-LEASE HOOK the economics lane calls when it reverses the record that backed a lease's units (bounced cash).
+ * The server wires it at boot: `setLeaseShortListener((pool, e) => markLeaseShort(pool, e, deps))`, ECON's export from
+ * server/lib/moneyIn.ts, which calls it once per lock a reversal released, with a canonical `lockRef` and
+ * `reversalRef` = `money-in-reversal:<recordId>`, the same on every retry
  * and releases or shrinks that lease's lock (ADV's ECON finding 7; the coordinator's K6). The lease stops counting as
  * held until its N is met again and recorded as a new generation (`recordLotLease`); each steward hears once per
  * reversal. Calling it again for the same reversal changes nothing.
@@ -308,7 +321,9 @@ export async function recordLotLease(
     }
     // The ledger's lock first, under the lease's own reference, so a lease row never stands without its lock.
     if (deps.lockUnits) {
+      const backedBy = await moneyInIdsOfOffer(conn, input.offerId);
       const r = await deps.lockUnits({
+        backedBy,
         account: deps.account(input.userId),
         tokenType: deps.token,
         units: n * 10 ** deps.earnedEquityDecimals,
