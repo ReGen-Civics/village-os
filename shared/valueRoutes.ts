@@ -97,33 +97,33 @@ export const VALUE_DECIDED_BY_HAND: readonly DecidedByHand[] = [
     onlyCalls: ["giveNotice", "askToEnd", "takeBack"],
   },
   // The crowdpool's delivery routes (lane FLOW, K15), read at composition (wt/crowdpool-integration, 12 Dec 2026). Each
-  // handler builds deliveryDeps, whose `moneyIn` (server/routes/crowdpoolDeliveries.ts:103) is an injected hook the scan cannot follow; server/index.ts
+  // handler builds deliveryDeps, whose `moneyIn` (server/routes/crowdpoolDeliveries.ts:142) is an injected hook the scan cannot follow; server/index.ts
   // wires it to `moneyInSeamFrom` over ECON's money_in. Before that wiring the hook was `() => null` and the scan decided
   // all four by itself.
   {
     route: "POST /api/admin/crowdpool/deliveries/:id/second-key",
     moves: true,
-    at: "server/lib/crowdpoolDelivery.ts:556",
+    at: "server/lib/crowdpoolDelivery.ts:587",
     why: "The second key is money_in's own sign-off (E2): signOffDelivery calls the seam's signOff, which is ECON's signOffMoneyIn, and that issues the record's units at once unless a hold stands (server/lib/moneyIn.ts).",
   },
   {
     route: "POST /api/crowdpool/deliveries/:id/yes",
     moves: false,
-    at: "server/lib/crowdpoolDelivery.ts:576",
+    at: "server/lib/crowdpoolDelivery.ts:611",
     why: "The person's yes (E1): personSaysYes calls the seam's personYes, which is ECON's confirmMoneyIn, and that only moves the record from awaiting the person's yes to awaiting its sign-off (server/lib/moneyIn.ts:546). Nothing issues until a steward's second key.",
     onlyCalls: ["moneyInSeamFrom", "confirmMoneyIn"],
   },
   {
     route: "POST /api/crowdpool/deliveries/:id/said",
     moves: false,
-    at: "server/lib/crowdpoolDelivery.ts:589",
+    at: "server/lib/crowdpoolDelivery.ts:624",
     why: "\"I've delivered this\" (L14): saySaidDelivered stamps the delivery said and never uses the money_in seam; building the seam calls nothing.",
     onlyCalls: ["moneyInSeamFrom"],
   },
   {
     route: "POST /api/admin/crowdpool/deliveries/:id/pause",
     moves: false,
-    at: "server/lib/crowdpoolDelivery.ts:628",
+    at: "server/lib/crowdpoolDelivery.ts:668",
     why: "Pausing or resuming a delivery's chase: setDeliveryPaused writes the pause and never uses the money_in seam; building the seam calls nothing.",
     onlyCalls: ["moneyInSeamFrom"],
   },
