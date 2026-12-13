@@ -224,15 +224,16 @@ describe("the reader trusts only itself (K11, K12, R45) [SPEC-C71, C73 to C75]",
 
 describe("a name nobody can see is no name, on both sides (HUB, v1.2.3) [SPEC-C101]", () => {
   it("the village never publishes it, and the reader refuses it", () => {
-    for (const invisible of ["\u200B", "\u200B\u200C\u200D", "\uFEFF \u200B"]) expect(publishableName(invisible)).toBeNull();
-    expect(publishableName("A\u200Bna")).toBe("A\u200Bna");
+    for (const invisible of ["\u200B", "\u200B\u200C\u200D", "\uFEFF \u200B", "\u2800\u2800"]) expect(publishableName(invisible)).toBeNull();
+    // Since v1.2.5 the published name loses its format characters too.
+    expect(publishableName("A\u200Bna")).toBe("Ana");
     const d = JSON.parse(JSON.stringify(buildShareDoc(input(offers, people))));
     d.cofounders.named[0].displayName = "\u200B\u200C";
     expect(readShareDoc(d)).toEqual({ ok: false, problem: "NAMED_ENTRY_CARRIES_MORE" });
   });
 });
 
-describe("no control character reaches the public page (ADV on v1.2.3) [SPEC-C125]", () => {
+describe("no control character reaches the public page (ADV on v1.2.3) [SPEC-C131]", () => {
   it("a name loses its control characters, and one made only of them is no name", () => {
     expect(publishableName("\u0001\u0002")).toBeNull();
     expect(publishableName("A\u0007na")).toBe("Ana");
@@ -245,5 +246,37 @@ describe("no control character reaches the public page (ADV on v1.2.3) [SPEC-C12
     const d = JSON.parse(JSON.stringify(buildShareDoc(input(offers, people))));
     d.disclaimer.text = "\u0001\u0007";
     expect(readShareDoc(d)).toEqual({ ok: false, problem: "NO_DISCLAIMER" });
+  });
+});
+
+describe("the name rule holds in every script (ADV on v1.2.4) [SPEC-C130 to C132]", () => {
+  it("refuses a long number however it is written", () => {
+    for (const raw of [
+      "Ana \uFF18\uFF18\uFF18\uFF15\uFF15\uFF15\uFF11\uFF12\uFF13\uFF14",
+      "Ana 888\u200B555\u200B1234",
+      "Ana 888\u2060555\u00AD1234",
+      "Ana \u0668\u0668\u0668\u0665\u0665\u0665\u0661\u0662\u0663\u0664",
+      "Ana 888 555 1234",
+      "Ana (888) 555-1234",
+    ]) expect(publishableName(raw)).toBeNull();
+    expect(publishableName("Ana 12")).toBe("Ana 12");
+  });
+
+  it("refuses an address with a full-width or small @", () => {
+    expect(publishableName("ana\uFF20mail.com")).toBeNull();
+    expect(publishableName("ana\uFE6Bmail.com")).toBeNull();
+  });
+
+  it("publishes no bidi override and no full-width letters", () => {
+    expect(publishableName("A\u202Ena")).toBe("Ana");
+    expect(publishableName("\uFF3Aed")).toBe("Zed");
+  });
+
+  it("the reader refuses what the rule would change", () => {
+    for (const bad of ["Ana 888\u200B555\u200B1234", "A\u202Ena", "ana\uFF20mail.com"]) {
+      const d = JSON.parse(JSON.stringify(buildShareDoc(input(offers, people))));
+      d.cofounders.named[0].displayName = bad;
+      expect(readShareDoc(d)).toEqual({ ok: false, problem: "NAMED_ENTRY_CARRIES_MORE" });
+    }
   });
 });

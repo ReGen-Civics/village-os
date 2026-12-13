@@ -142,12 +142,19 @@ export interface ShareInput {
   generatedAt: string;
 }
 
+/** What a published name may never carry: control, format and default-ignorable characters (ADV on v1.2.3 and v1.2.4). */
+const NAME_STRIP = new RegExp("[\\p{Cc}\\p{Cf}\\p{Default_Ignorable_Code_Point}]", "gu");
+/** Six or more digits in any script, with spaces, hyphens, dots, slashes or brackets between them: a phone or account number. */
+const LONG_NUMBER = new RegExp("\\p{Nd}(?:[\\s\\-.\\/()]*\\p{Nd}){5,}", "u");
+
 /** A name fit to publish: one line, trimmed, short, and nothing shaped like an address. Null when it is not. */
 export function publishableName(raw: string): string | null {
-  // Spaces collapse to one; control characters (ADV on v1.2.3) never reach a published name.
-  const one = String(raw ?? "").replace(/\s+/g, " ").replace(/[\u0000-\u001F\u007F-\u009F]/g, "").trim();
+  // NFKC first, so full-width digits and a full-width or small @ read as what they are (ADV on v1.2.4). Then every
+  // control, format and default-ignorable character goes, so a zero-width space or a soft hyphen cannot split a
+  // number, and no bidi override is published; spaces collapse to one.
+  const one = String(raw ?? "").normalize("NFKC").replace(/\s+/g, " ").replace(NAME_STRIP, "").replace(/\s+/g, " ").trim();
   // A name nobody can see is no name (HUB, v1.2.3): the reader refuses it, so the builder never publishes it.
-  if (visibleText(one) === "" || one.includes("@") || /\d{6,}/.test(one)) return null;
+  if (visibleText(one) === "" || one.includes("@") || LONG_NUMBER.test(one)) return null;
   return one.length > NAME_MAX ? one.slice(0, NAME_MAX).trim() : one;
 }
 
