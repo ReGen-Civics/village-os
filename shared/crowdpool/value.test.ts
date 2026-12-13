@@ -158,7 +158,7 @@ describe("village equity already held (R25)", () => {
   });
 });
 
-describe("a household adds up by member (research REC-17) [SPEC-C47]", () => {
+describe("a household adds up by member (research REC-17, K19) [SPEC-C47, C129]", () => {
   it("puts each part under the member who brings it, and unnamed parts under the household, adding up to the offer", () => {
     const o = offer(
       [role({ id: "ra", holderRef: "a" }), cash(10_000, { id: "ca", holderRef: "a" }), cash(5_000, { id: "cw" }), goods(2_000, { id: "gb", holderRef: "b" })],
@@ -166,12 +166,15 @@ describe("a household adds up by member (research REC-17) [SPEC-C47]", () => {
     );
     const sub = subtotalsByHolder(o, settings(), table({ tokensPerUnit: 1 }));
     expect(sub).toEqual({
-      a: { valueMinor: EUR(100_000), cashMinor: EUR(10_000), heldMinor: 0 },
-      [WHOLE_OFFER]: { valueMinor: EUR(5_000), cashMinor: EUR(5_000), heldMinor: 0 },
-      b: { valueMinor: EUR(2_000), cashMinor: 0, heldMinor: EUR(1_000) },
+      a: { valueMinor: EUR(100_000), countedMinor: EUR(100_000), awaitingMinor: 0, cashMinor: EUR(10_000), heldMinor: 0 },
+      [WHOLE_OFFER]: { valueMinor: EUR(5_000), countedMinor: EUR(5_000), awaitingMinor: 0, cashMinor: EUR(5_000), heldMinor: 0 },
+      // b's goods are stated and nobody has valued them yet: they count for the person, not the village (K19).
+      b: { valueMinor: EUR(2_000), countedMinor: 0, awaitingMinor: EUR(2_000), cashMinor: 0, heldMinor: EUR(1_000) },
     });
-    const total = Object.values(sub).reduce((n, x) => n + x.valueMinor, 0);
-    expect(total).toBe(offerValue(o, settings(), table()).valueMinor);
+    const v = offerValue(o, settings(), table());
+    expect(Object.values(sub).reduce((n, x) => n + x.valueMinor, 0)).toBe(v.valueMinor);
+    expect(Object.values(sub).reduce((n, x) => n + x.countedMinor, 0)).toBe(v.countedMinor);
+    expect(Object.values(sub).reduce((n, x) => n + x.awaitingMinor, 0)).toBe(v.awaitingMinor);
   });
 });
 

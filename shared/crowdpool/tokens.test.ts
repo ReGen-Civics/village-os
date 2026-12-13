@@ -2,7 +2,7 @@
  * Tokens on delivery, by route. Controls in tasks.md (SPEC-C21, C22).
  */
 import { describe, expect, it } from "vitest";
-import { EQUITY_LEDGER_TOKENS, CROWDPOOL_CASH_SOURCE, CROWDPOOL_ROLE_SOURCE, cashVoiceFor, CROWDPOOL_GOODS_SOURCE, DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, INVESTMENT_SOURCE, availableHeldUnits, deliveryKey, EMPTY_CARRY, carryRateKey, tokensWithCarry, displayedEquityUnits, engineMayPost, freeUnits, leaseLockRef, leaseUnitsForLot, lockAllows, lockedUnits, routeFor, tokenUnitsFor } from "./tokens";
+import { PAST_SAFE_INTEGER, EQUITY_LEDGER_TOKENS, CROWDPOOL_CASH_SOURCE, CROWDPOOL_ROLE_SOURCE, cashVoiceFor, CROWDPOOL_GOODS_SOURCE, DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, INVESTMENT_SOURCE, availableHeldUnits, deliveryKey, EMPTY_CARRY, carryRateKey, tokensWithCarry, displayedEquityUnits, engineMayPost, freeUnits, leaseLockRef, leaseUnitsForLot, lockAllows, lockedUnits, routeFor, tokenUnitsFor } from "./tokens";
 import { INVESTMENT_EQUITY_SOURCE } from "../voiceFromMoney";
 import { EARNED_EQUITY } from "../../server/lib/economy";
 import { voiceSourceKind } from "../voiceFromMoney";
@@ -327,17 +327,100 @@ describe("every rate a village can set issues exactly the floor of the total, ne
     }
   });
 
-  it("reads exponent forms exactly, and issues nothing past a safe integer", () => {
+  it("reads exponent forms exactly", () => {
     expect(carryRateKey(1.5e-7)).toBe("3/20000000");
     expect(carryRateKey(1e-10)).toBe("1/10000000000");
     expect(carryRateKey(1e21)).toBe("1000000000000000000000/1");
-    expect(tokenUnitsFor(1_000_000_000_000_000, 0, 1e7, 0)).toBeNull();
-    expect(tokensWithCarry(1_000_000_000_000_000, EMPTY_CARRY, 0, 1e7, 0)).toBeNull();
   });
 
   it("a lease's units are rounded up exactly, at a fraction too", () => {
     expect(leaseUnitsForLot(70_00, 2, { numerator: 5, denominator: 7 })).toBe(50);
     expect(leaseUnitsForLot(70_01, 2, { numerator: 5, denominator: 7 })).toBe(51);
     expect(leaseUnitsForLot(100_00, 2, 16.06)).toBe(1_606);
+  });
+});
+
+describe("ECON's money-in oracle, pinned: twelve postings, cumulative units (v1.2.4, v1.2.5) [SPEC-C45, C121, C127]", () => {
+  // From lane ECON: cumulative units = floor(cumulative value x the exact rate), in BigInt, independent of any carry
+  // code; a two-digit currency, a 0-decimal token, the same value posted twelve times. "number" is the rate passed as
+  // a JS number, read as typed (its shortest decimal); "fraction" is { numerator, denominator }.
+  const run = (posting: number, rate: TokenRate): number[] => {
+    let carry = EMPTY_CARRY;
+    const totals: number[] = [];
+    for (let i = 0; i < 12; i += 1) {
+      carry = tokensWithCarry(posting, carry, 2, rate, 0)!.carry;
+      totals.push(carry.issuedUnits);
+    }
+    return totals;
+  };
+  const twoThirds = { numerator: 2, denominator: 3 };
+  const oneSeventh = { numerator: 1, denominator: 7 };
+  const fiveSevenths = { numerator: 5, denominator: 7 };
+  const cases: Array<[string, number, TokenRate, number[]]> = [
+    ["2/3 number, 0.34", 34, 2 / 3, [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2]],
+    ["2/3 fraction, 0.34", 34, twoThirds, [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2]],
+    ["2/3 number, 3", 3_00, 2 / 3, [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23]],
+    ["2/3 fraction, 3", 3_00, twoThirds, [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24]],
+    ["2/3 number, 7", 7_00, 2 / 3, [4, 9, 13, 18, 23, 27, 32, 37, 41, 46, 51, 55]],
+    ["2/3 fraction, 7", 7_00, twoThirds, [4, 9, 14, 18, 23, 28, 32, 37, 42, 46, 51, 56]],
+    ["2/3 number, 100", 100_00, 2 / 3, [66, 133, 199, 266, 333, 399, 466, 533, 599, 666, 733, 799]],
+    ["2/3 fraction, 100", 100_00, twoThirds, [66, 133, 200, 266, 333, 400, 466, 533, 600, 666, 733, 800]],
+    ["1/7 number, 0.34", 34, 1 / 7, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
+    ["1/7 fraction, 0.34", 34, oneSeventh, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
+    ["1/7 number, 3", 3_00, 1 / 7, [0, 0, 1, 1, 2, 2, 2, 3, 3, 4, 4, 5]],
+    ["1/7 fraction, 3", 3_00, oneSeventh, [0, 0, 1, 1, 2, 2, 3, 3, 3, 4, 4, 5]],
+    ["1/7 number, 7", 7_00, 1 / 7, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]],
+    ["1/7 fraction, 7", 7_00, oneSeventh, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]],
+    ["1/7 number, 100", 100_00, 1 / 7, [14, 28, 42, 57, 71, 85, 99, 114, 128, 142, 157, 171]],
+    ["1/7 fraction, 100", 100_00, oneSeventh, [14, 28, 42, 57, 71, 85, 100, 114, 128, 142, 157, 171]],
+    ["5/7 number, 0.34", 34, 5 / 7, [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2]],
+    ["5/7 fraction, 0.34", 34, fiveSevenths, [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2]],
+    ["5/7 number, 3", 3_00, 5 / 7, [2, 4, 6, 8, 10, 12, 15, 17, 19, 21, 23, 25]],
+    ["5/7 fraction, 3", 3_00, fiveSevenths, [2, 4, 6, 8, 10, 12, 15, 17, 19, 21, 23, 25]],
+    ["5/7 number, 7", 7_00, 5 / 7, [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60]],
+    ["5/7 fraction, 7", 7_00, fiveSevenths, [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60]],
+    ["5/7 number, 100", 100_00, 5 / 7, [71, 142, 214, 285, 357, 428, 500, 571, 642, 714, 785, 857]],
+    ["5/7 fraction, 100", 100_00, fiveSevenths, [71, 142, 214, 285, 357, 428, 500, 571, 642, 714, 785, 857]],
+    ["16.06, 0.34", 34, 16.06, [5, 10, 16, 21, 27, 32, 38, 43, 49, 54, 60, 65]],
+    ["16.06, 3", 3_00, 16.06, [48, 96, 144, 192, 240, 289, 337, 385, 433, 481, 529, 578]],
+    ["16.06, 7", 7_00, 16.06, [112, 224, 337, 449, 562, 674, 786, 899, 1011, 1124, 1236, 1349]],
+    ["16.06, 100", 100_00, 16.06, [1606, 3212, 4818, 6424, 8030, 9636, 11242, 12848, 14454, 16060, 17666, 19272]],
+    ["16.08, 0.34", 34, 16.08, [5, 10, 16, 21, 27, 32, 38, 43, 49, 54, 60, 65]],
+    ["16.08, 3", 3_00, 16.08, [48, 96, 144, 192, 241, 289, 337, 385, 434, 482, 530, 578]],
+    ["16.08, 7", 7_00, 16.08, [112, 225, 337, 450, 562, 675, 787, 900, 1013, 1125, 1238, 1350]],
+    ["16.08, 100", 100_00, 16.08, [1608, 3216, 4824, 6432, 8040, 9648, 11256, 12864, 14472, 16080, 17688, 19296]],
+  ];
+
+  it.each(cases)("%s", (_name, posting, rate, expected) => {
+    expect(run(posting, rate)).toEqual(expected);
+  });
+
+  it("whole rates: 0.34 posted one hundred times issues 102 at 3 and 238 at 7", () => {
+    for (const [rate, total] of [[3, 102], [7, 238]] as const) {
+      let carry = EMPTY_CARRY;
+      for (let i = 0; i < 100; i += 1) carry = tokensWithCarry(34, carry, 2, rate, 0)!.carry;
+      expect(carry.issuedUnits).toBe(total);
+    }
+  });
+
+  it("a repeating rate typed as a number is read as typed: $3.00 at 2/3 issues 1 as a number, 2 as a fraction", () => {
+    // 0.6666666666666666 is just below two thirds, so a village that means two thirds sets the fraction.
+    expect(tokensWithCarry(3_00, EMPTY_CARRY, 2, 2 / 3, 0)!.units).toBe(1);
+    expect(tokensWithCarry(3_00, EMPTY_CARRY, 2, twoThirds, 0)!.units).toBe(2);
+  });
+});
+
+describe("past a safe integer, a conversion says so, never a bare null (v1.2.5) [SPEC-C133, C134]", () => {
+  it("issues nothing, leaves the carry as it was, and gives the reason", () => {
+    // 100,000,000,000.00 at 1,000 per unit and six token decimals: 10^20 minor units, past 2^53.
+    const carry = { paidMinor: 5_00, issuedUnits: 5_000_000_000 };
+    expect(tokensWithCarry(10_000_000_000_000, carry, 2, 1_000, 6)).toEqual({ units: 0, carry, refused: PAST_SAFE_INTEGER });
+    expect(tokenUnitsFor(10_000_000_000_000, 2, 1_000, 6)).toBe(PAST_SAFE_INTEGER);
+    expect(tokenUnitsFor(1_000_000_000_000_000, 0, 1e7, 0)).toBe(PAST_SAFE_INTEGER);
+  });
+
+  it("a blank rate is still null, and a normal posting carries no reason", () => {
+    expect(tokensWithCarry(1_00, EMPTY_CARRY, 2, null, 0)).toBeNull();
+    expect(tokensWithCarry(1_00, EMPTY_CARRY, 2, 1, 0)).toEqual({ units: 1, carry: { paidMinor: 1_00, issuedUnits: 1 } });
   });
 });
