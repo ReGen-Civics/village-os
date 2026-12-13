@@ -28,7 +28,10 @@ export const MOONS_PER_YEAR = 365.25 / 29.53058867;
 /** Periods a role band's `per` holds in one year. */
 export const PERIODS_PER_YEAR = { month: 12, moon: MOONS_PER_YEAR, year: 1 } as const;
 
-export type UnpricedReason = "ROLE_UNPRICED" | "ROLE_OTHER_CURRENCY" | "BAD_AMOUNT" | "ABOVE_CAP" | "NEEDS_SECOND_KEY";
+export type UnpricedReason = "ROLE_UNPRICED" | "ROLE_OTHER_CURRENCY" | "BAD_AMOUNT" | "ABOVE_CAP" | "NEEDS_SECOND_KEY" | "ABOVE_CEILING";
+
+/** What a part's value reads from the campaign: its currency, and its place minimums for K18's ceiling. */
+export type ValueSettings = Pick<CampaignSettings, "currency" | "mode" | "valuePerSeatMinor" | "categories" | "lots">;
 
 export interface PartValue {
   /** Minor units, or null when the part cannot be priced yet. */
@@ -95,18 +98,53 @@ export function hasSecondKey(part: Pick<OfferPart, "agreedBy" | "agreedSecondKey
 }
 
 /**
- * A part's value. A steward's agreed value wins at or below what the contract computes; above it (or where the
- * contract computes nothing, as for a role in another currency) it counts only with a second key from another
- * holder, and until then the computed figure stands (K10). Nothing is worth more than the platform cap.
+ * The largest minimum one place asks: by lots, the largest live lot's own minimum (or its category's); by seats,
+ * the value per seat. Null when there is none, so nothing unstated can be agreed (fails closed).
  */
-export function partValue(part: OfferPart, settings: Pick<CampaignSettings, "currency">, table: ValueTable): PartValue {
+export function largestPlaceMinimumMinor(settings: Pick<CampaignSettings, "mode" | "valuePerSeatMinor" | "categories" | "lots">): number | null {
+  const mins = settings.mode === "lots" ? liveLots(settings).map((l) => lotMinimumMinor(l, settings.categories)) : [settings.valuePerSeatMinor];
+  const largest = mins.reduce<number>((top, m) => (isWhole(m) && m > top ? m : top), 0);
+  return largest > 0 ? largest : null;
+}
+
+export interface ValueCeiling {
+  /** The most a steward may agree for this part, in the campaign's minor units. Null: nothing may be agreed. */
+  ceilingMinor: number | null;
+  /** Whether an agreed value also needs a second key from another holder: only where the person stated none. */
+  needsSecondKey: boolean;
+}
+
+/**
+ * K18, stewards value down, never up. The one function every surface asks before a steward's figure is written or
+ * counted. The ceiling is what the person stated for the part: a role's band at their commitment over their years,
+ * goods' or help's stated value. To go higher, the person edits their own offer. Where they stated none (a role
+ * band in another currency, S10, or a card with no price), the ceiling is the campaign's largest place minimum and
+ * the figure needs a second key. Cash is never agreed, and goods with no valid stated value are a bad part.
+ */
+export function agreedValueCeiling(part: OfferPart, settings: ValueSettings): ValueCeiling {
+  if (part.kind === "cash") return { ceilingMinor: null, needsSecondKey: false };
+  const stated = computedValue(part, settings).valueMinor;
+  if (stated !== null) return { ceilingMinor: stated, needsSecondKey: false };
+  if (part.kind !== "role") return { ceilingMinor: null, needsSecondKey: false };
+  return { ceilingMinor: largestPlaceMinimumMinor(settings), needsSecondKey: true };
+}
+
+/**
+ * A part's value. A steward's agreed value counts within `agreedValueCeiling`, with a second key from another
+ * holder where the person stated nothing; otherwise the person's own figure stands, and with none the part stays
+ * unpriced (K18). A bad stated amount stays a bad part whatever a steward wrote. Nothing passes the platform cap (K10).
+ */
+export function partValue(part: OfferPart, settings: ValueSettings, table: ValueTable): PartValue {
   const computed = computedValue(part, settings);
+  if (computed.reason === "BAD_AMOUNT") return computed;
   let result = computed;
   if (part.kind !== "cash" && part.agreedValueMinor !== null && part.agreedValueMinor !== undefined) {
     if (!isWhole(part.agreedValueMinor)) return { valueMinor: null, agreed: false, reason: "BAD_AMOUNT" };
-    const withinComputed = computed.valueMinor !== null && part.agreedValueMinor <= computed.valueMinor;
-    if (withinComputed || hasSecondKey(part)) result = { valueMinor: part.agreedValueMinor, agreed: true };
-    else if (computed.valueMinor === null) result = { valueMinor: null, agreed: false, reason: "NEEDS_SECOND_KEY" };
+    const ceiling = agreedValueCeiling(part, settings);
+    const withinCeiling = ceiling.ceilingMinor !== null && part.agreedValueMinor <= ceiling.ceilingMinor;
+    const keyed = !ceiling.needsSecondKey || hasSecondKey(part);
+    if (withinCeiling && keyed) result = { valueMinor: part.agreedValueMinor, agreed: true };
+    else if (computed.valueMinor === null) result = { valueMinor: null, agreed: false, reason: withinCeiling ? "NEEDS_SECOND_KEY" : "ABOVE_CEILING" };
   }
   if (result.valueMinor !== null && result.valueMinor > partValueCapMinor(settings.currency)) return { valueMinor: null, agreed: false, reason: "ABOVE_CAP" };
   return result;
@@ -166,7 +204,7 @@ export function partCounts(part: OfferPart): boolean {
   return part.addOn === undefined || part.addOn === "accepted";
 }
 
-export function offerValue(offer: Pick<Offer, "parts" | "heldUnits">, settings: Pick<CampaignSettings, "currency">, table: ValueTable): OfferValue {
+export function offerValue(offer: Pick<Offer, "parts" | "heldUnits">, settings: ValueSettings, table: ValueTable): OfferValue {
   const out: OfferValue = { valueMinor: 0, cashMinor: 0, deliveredMinor: 0, deliveredCashMinor: 0, unpriced: [], unagreed: [], setAside: [], heldMinor: 0, heldUnpriced: false };
   for (const h of heldByHolder(offer)) {
     const v = heldValueMinor(h.units, h.decimals, settings.currency, table.tokensPerUnit);
@@ -200,7 +238,7 @@ export const WHOLE_OFFER = "whole-offer" as const;
  * part under the member who brings it (a role always has one), and parts with no named holder under
  * `WHOLE_OFFER`. The subtotals add up to `offerValue`'s totals; village equity already held sits under its holder, apart.
  */
-export function subtotalsByHolder(offer: Pick<Offer, "parts" | "heldUnits">, settings: Pick<CampaignSettings, "currency">, table: ValueTable): Record<string, { valueMinor: number; cashMinor: number; heldMinor: number }> {
+export function subtotalsByHolder(offer: Pick<Offer, "parts" | "heldUnits">, settings: ValueSettings, table: ValueTable): Record<string, { valueMinor: number; cashMinor: number; heldMinor: number }> {
   const out: Record<string, { valueMinor: number; cashMinor: number; heldMinor: number }> = {};
   const at = (key: string) => {
     if (!out[key]) out[key] = { valueMinor: 0, cashMinor: 0, heldMinor: 0 };

@@ -191,14 +191,14 @@ interface PartBase {
    */
   years: number;
   /**
-   * A steward's agreed value in minor units. Wins over the computed or stated value, cash aside. Null or absent
-   * until a steward agrees one. Above what the contract computes for the part (a role's band value, goods' stated
-   * value) it counts only with a second key from another holder (K10, `agreedSecondKeyBy`).
+   * A steward's agreed value in minor units, cash aside. Null or absent until a steward agrees one. It counts only
+   * within `agreedValueCeiling` (K18): never above what the person stated for the part; where they stated none, at
+   * most the campaign's largest place minimum and only with a second key from another holder (`agreedSecondKeyBy`).
    */
   agreedValueMinor?: number | null;
   /** Who agreed the value. */
   agreedBy?: string | null;
-  /** A second holder who confirmed an agreed value above the computed one (K10). Never the one who agreed it. */
+  /** A second holder who confirmed an agreed value where the person stated none (K10, K18). Never the one who agreed it. */
   agreedSecondKeyBy?: string | null;
   /** Value delivered so far, in minor units, written by the server from its delivery records. Absent is 0. */
   deliveredMinor?: number;

@@ -3,7 +3,7 @@
  * run by controls.mjs in the program folder: the control breaks one guarded line and this test must turn red.
  */
 import { describe, expect, it } from "vitest";
-import { MOONS_PER_YEAR, WHOLE_OFFER, effectiveTargets, heldValueMinor, subtotalsByHolder, lotMinimumMinor, offerValue, partCounts, partValue, placeMinimumMinor, placesFor, roleValueMinor, rolePeriodValueMinor } from "./value";
+import { MOONS_PER_YEAR, WHOLE_OFFER, agreedValueCeiling, effectiveTargets, largestPlaceMinimumMinor, heldValueMinor, subtotalsByHolder, lotMinimumMinor, offerValue, partCounts, partValue, placeMinimumMinor, placesFor, roleValueMinor, rolePeriodValueMinor } from "./value";
 import { PART_KINDS } from "./model";
 import { EUR, cash, goods, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
 
@@ -31,9 +31,12 @@ describe("a role's value comes from its card's band (R3) [SPEC-C1]", () => {
   it("never converts a band in another currency: it waits for a steward's value", () => {
     const r = role({ band: { amount: 3000, currency: "USD", per: "month" } });
     expect(partValue(r, settings(), table())).toEqual({ valueMinor: null, agreed: false, reason: "ROLE_OTHER_CURRENCY" });
-    // The contract computes nothing for it, so a steward's figure needs a second key from another holder (K10).
-    expect(partValue({ ...r, agreedValueMinor: EUR(70_000), agreedBy: "s1" }, settings(), table())).toEqual({ valueMinor: null, agreed: false, reason: "NEEDS_SECOND_KEY" });
-    expect(partValue({ ...r, agreedValueMinor: EUR(70_000), agreedBy: "s1", agreedSecondKeyBy: "s2" }, settings(), table())).toEqual({ valueMinor: EUR(70_000), agreed: true });
+    // The person stated nothing the contract can read, so a steward's figure needs a second key from another
+    // holder, and stays within the largest place minimum: one seat's 50,000 here (K10, K18).
+    expect(partValue({ ...r, agreedValueMinor: EUR(40_000), agreedBy: "s1" }, settings(), table())).toEqual({ valueMinor: null, agreed: false, reason: "NEEDS_SECOND_KEY" });
+    expect(partValue({ ...r, agreedValueMinor: EUR(40_000), agreedBy: "s1", agreedSecondKeyBy: "s1" }, settings(), table())).toEqual({ valueMinor: null, agreed: false, reason: "NEEDS_SECOND_KEY" });
+    expect(partValue({ ...r, agreedValueMinor: EUR(40_000), agreedBy: "s1", agreedSecondKeyBy: "s2" }, settings(), table())).toEqual({ valueMinor: EUR(40_000), agreed: true });
+    expect(partValue({ ...r, agreedValueMinor: EUR(70_000), agreedBy: "s1", agreedSecondKeyBy: "s2" }, settings(), table())).toEqual({ valueMinor: null, agreed: false, reason: "ABOVE_CEILING" });
   });
 
   it("a card with no price is unpriced, never zero", () => {
@@ -169,25 +172,60 @@ describe("a household adds up by member (research REC-17) [SPEC-C47]", () => {
   });
 });
 
-describe("a steward's figure above the computed one needs a second key, and nothing passes the cap (K10, K12) [SPEC-C56 to C59]", () => {
+describe("a steward values down, never up, and nothing passes the cap (K10, K12, K18) [SPEC-C56 to C59]", () => {
   it("an agreed value at or below what the contract computes counts at once", () => {
     expect(partValue(role({ agreedValueMinor: EUR(80_000), agreedBy: "s1" }), settings(), table())).toEqual({ valueMinor: EUR(80_000), agreed: true });
   });
 
-  it("above it, the computed figure stands until another holder gives the second key", () => {
+  it("above what the person stated, their own figure stands, second key or not (K18)", () => {
     const high = role({ agreedValueMinor: EUR(999_999), agreedBy: "s1" });
     expect(partValue(high, settings(), table()).valueMinor).toBe(EUR(90_000));
-    expect(partValue({ ...high, agreedSecondKeyBy: "s1" }, settings(), table()).valueMinor).toBe(EUR(90_000));
-    expect(partValue({ ...high, agreedSecondKeyBy: "s2" }, settings(), table()).valueMinor).toBe(EUR(999_999));
+    expect(partValue({ ...high, agreedSecondKeyBy: "s2" }, settings(), table())).toEqual({ valueMinor: EUR(90_000), agreed: true });
   });
 
-  it("no part is worth more than the platform's cap, whoever agreed it", () => {
-    const huge = goods(1, { agreedValueMinor: EUR(100_000_001), agreedBy: "s1", agreedSecondKeyBy: "s2" });
-    expect(partValue(huge, settings(), table())).toEqual({ valueMinor: null, agreed: false, reason: "ABOVE_CAP" });
+  it("no part is worth more than the platform's cap, whoever states or agrees it", () => {
+    expect(partValue(goods(100_000_001), settings(), table())).toEqual({ valueMinor: null, agreed: false, reason: "ABOVE_CAP" });
   });
 
   it("a holder listed twice counts once (K12)", () => {
     const twice = { ...offer([role()]), heldUnits: [{ holderRef: "h1", units: 30_000, decimals: 0 }, { holderRef: "h1", units: 30_000, decimals: 0 }] };
     expect(offerValue(twice, settings(), table({ tokensPerUnit: 1 })).heldMinor).toBe(EUR(30_000));
+  });
+});
+
+describe("stewards value down, never up (K18) [SPEC-C87, C88]", () => {
+  it("the ceiling is what the person stated for the part", () => {
+    expect(agreedValueCeiling(goods(10_000), settings())).toEqual({ ceilingMinor: EUR(10_000), needsSecondKey: false });
+    expect(agreedValueCeiling(role(), settings())).toEqual({ ceilingMinor: EUR(90_000), needsSecondKey: false });
+    expect(agreedValueCeiling(cash(100), settings())).toEqual({ ceilingMinor: null, needsSecondKey: false });
+  });
+
+  it("ADV's tractor: two stewards cannot set a 10,000 tractor to 999,999,999", () => {
+    const tractor = goods(10_000, { agreedValueMinor: 999_999_999, agreedBy: "s1", agreedSecondKeyBy: "s2" });
+    expect(partValue(tractor, settings(), table())).toEqual({ valueMinor: EUR(10_000), agreed: false });
+    expect(partValue(goods(10_000, { agreedValueMinor: EUR(8_000), agreedBy: "s1" }), settings(), table())).toEqual({ valueMinor: EUR(8_000), agreed: true });
+  });
+
+  it("with nothing stated, the campaign's largest live place minimum, and a second key", () => {
+    const usd = role({ band: { amount: 3000, currency: "USD", per: "month" } });
+    // Lot C1's category asks 250,000, the most of any live lot; a draft lot asking more never counts.
+    const draft = { id: "z9", label: "Z9", categoryId: "cat-c", minimumMinor: EUR(900_000), placeRef: null, source: "csv" as const, confirmed: false };
+    const s = lotSettings({ lots: [...lotSettings().lots, draft] });
+    expect(largestPlaceMinimumMinor(s)).toBe(EUR(250_000));
+    expect(agreedValueCeiling(usd, s)).toEqual({ ceilingMinor: EUR(250_000), needsSecondKey: true });
+    expect(agreedValueCeiling(usd, settings())).toEqual({ ceilingMinor: EUR(50_000), needsSecondKey: true });
+    expect(partValue({ ...usd, agreedValueMinor: EUR(250_001), agreedBy: "s1", agreedSecondKeyBy: "s2" }, s, table())).toEqual({ valueMinor: null, agreed: false, reason: "ABOVE_CEILING" });
+    expect(partValue({ ...usd, agreedValueMinor: EUR(250_000), agreedBy: "s1", agreedSecondKeyBy: "s2" }, s, table())).toEqual({ valueMinor: EUR(250_000), agreed: true });
+  });
+
+  it("with no place minimum at all, nothing unstated can be agreed", () => {
+    const usd = role({ band: { amount: 3000, currency: "USD", per: "month" } });
+    expect(agreedValueCeiling(usd, settings({ valuePerSeatMinor: 0 }))).toEqual({ ceilingMinor: null, needsSecondKey: true });
+  });
+
+  it("goods with a bad stated amount stay a bad part, whatever a steward wrote", () => {
+    const bad = goods(1, { statedValueMinor: -5, agreedValueMinor: EUR(100), agreedBy: "s1", agreedSecondKeyBy: "s2" });
+    expect(agreedValueCeiling(bad, settings())).toEqual({ ceilingMinor: null, needsSecondKey: false });
+    expect(partValue(bad, settings(), table())).toEqual({ valueMinor: null, agreed: false, reason: "BAD_AMOUNT" });
   });
 });
