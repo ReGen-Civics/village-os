@@ -144,7 +144,8 @@ export interface ShareInput {
 
 /** A name fit to publish: one line, trimmed, short, and nothing shaped like an address. Null when it is not. */
 export function publishableName(raw: string): string | null {
-  const one = String(raw ?? "").replace(/\s+/g, " ").trim();
+  // Spaces collapse to one; control characters (ADV on v1.2.3) never reach a published name.
+  const one = String(raw ?? "").replace(/\s+/g, " ").replace(/[\u0000-\u001F\u007F-\u009F]/g, "").trim();
   // A name nobody can see is no name (HUB, v1.2.3): the reader refuses it, so the builder never publishes it.
   if (visibleText(one) === "" || one.includes("@") || /\d{6,}/.test(one)) return null;
   return one.length > NAME_MAX ? one.slice(0, NAME_MAX).trim() : one;
