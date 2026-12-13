@@ -295,6 +295,7 @@ import { register as registerAgentNestRoutes } from "./routes/agentNest";
 import { register as registerCrowdpoolShareRoutes, crowdpoolShareDiscovery } from "./routes/crowdpoolShare"; // crowdpool lane FLOW: the signed share document
 import { register as registerCrowdpoolDeliveryRoutes } from "./routes/crowdpoolDeliveries"; // crowdpool lane FLOW: the delivery routes (K15)
 import { registerCrowdpoolJobs } from "./lib/crowdpoolJobs"; // crowdpool lane FLOW: lapse, reminders, behind, digest
+import { crowdpoolLanguageOf } from "./lib/crowdpoolMail"; // crowdpool lane FLOW: each letter in its recipient's language
 import { endLeasesOfOffer } from "./lib/crowdpoolLots"; // crowdpool lane FLOW: a lapse ends the offer's leases
 import { jobStore as crowdpoolJobStore, shareSource as crowdpoolShareSource } from "./repos/flowStore"; // crowdpool lane FLOW
 import { register as registerAgentProposalsRoutes } from "./routes/agentProposals";
@@ -5235,7 +5236,7 @@ async function startServer() {
   registerJob("retention-sweep", 24 * 60 * 60 * 1000, async () => runRetentionSweep());
   // crowdpool lane FLOW (server/lib/crowdpoolJobs.ts): the lapse is the only timer, and no job releases value.
   const crowdpoolJobs = crowdpoolJobStore(getPool());
-  registerCrowdpoolJobs(registerJob, { store: crowdpoolJobs, endLeasesOf: async (offerId) => void (await endLeasesOfOffer(getPool(), { offerId, endedBy: "the village" }, { releaseUnits: null, now: () => new Date() })), submittedCount: (id) => crowdpoolJobs.submittedCount(id), mail: { postEmail: (e) => postToOffice(commsPostOffice, e) }, notify, stewards: async () => Array.from(new Set([...(await liveHoldersOf("crowdpool.manage")), ...(await accountsWithAdminReach()).map((u: any) => String(u.id))])), moduleOn: () => ["members", "public"].includes(effectiveLifecycle("crowdpool")), villageName: () => mergedConfig().project.name, timeZone: () => villageTimezone(), origin: deploymentOrigin, now: () => new Date() });
+  registerCrowdpoolJobs(registerJob, { store: crowdpoolJobs, endLeasesOf: async (offerId) => void (await endLeasesOfOffer(getPool(), { offerId, endedBy: "the village" }, { releaseUnits: null, now: () => new Date() })), submittedCount: (id) => crowdpoolJobs.submittedCount(id), mail: { postEmail: (e) => postToOffice(commsPostOffice, e), languageOf: (to) => crowdpoolLanguageOf(getPool(), to) }, notify, stewards: async () => Array.from(new Set([...(await liveHoldersOf("crowdpool.manage")), ...(await accountsWithAdminReach()).map((u: any) => String(u.id))])), moduleOn: () => ["members", "public"].includes(effectiveLifecycle("crowdpool")), villageName: () => mergedConfig().project.name, timeZone: () => villageTimezone(), origin: deploymentOrigin, now: () => new Date() });
   // The hidden map keeps who-looked rows for a dial's worth of days and lets stale export asks lapse.
   registerJob("hidden-map-sweep", 24 * 60 * 60 * 1000, async () => sweepHiddenMap(getPool()));
   // Sera's agent, B7: once a day the people who approve moons (live holders of moon.approve or

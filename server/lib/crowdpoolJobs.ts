@@ -129,8 +129,10 @@ export interface LapsedOffer {
 export interface OpenDelivery {
   id: string;
   offerId: string;
-  /** The part in the person's own words, for the note ("The tractor"). */
+  /** The part in the person's own words, for the steward's note ("The tractor"). */
   partLabel: string;
+  /** The part's kind and the person's unit word, so the person's letter names it in their own language. */
+  part: { kind: string; unit: string | null };
   dueOn: string;
   saidDelivered: boolean;
   confirmed: boolean;
@@ -282,7 +284,7 @@ export async function runBehind(deps: CrowdpoolJobDeps): Promise<string> {
         });
       }
       if (d.to) {
-        await sendCrowdpoolLetter(deps.mail, { ...letterBase(deps, c), scope: d.offerId, details: { event: "behind", deliveryId: d.id, partLabel: d.partLabel, dueOn: d.dueOn }, to: d.to, link: offerLink(deps, d.offerId) });
+        await sendCrowdpoolLetter(deps.mail, { ...letterBase(deps, c), scope: d.offerId, details: { event: "behind", deliveryId: d.id, part: d.part, dueOn: d.dueOn }, to: d.to, link: offerLink(deps, d.offerId) });
       }
     }
   }

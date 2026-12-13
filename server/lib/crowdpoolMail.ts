@@ -28,20 +28,30 @@
  * WHITE-LABEL. No village's name, figure or currency is written here; every word a village says comes in through the
  * input. The copy follows the house voice (scripts/check-voice.mjs) and says "place", never "seat" (constitution III.1).
  *
- * English only for now: the Spanish letters wait for the words lane (reported, not guessed).
+ * IN THE RECIPIENT'S LANGUAGE (the email-words rule, docs/I18N.md): every word this file writes is a typed English and
+ * Spanish table (`LETTER_WORDS`), and each letter is built in the language the platform's own reader gives for its
+ * recipient (`crowdpoolLanguageOf`: the account's saved language, the address book's, the village's default, English).
+ * The Spanish follows the words the members' crowdpool page already uses (custodio, preselección, lista de espera,
+ * ruta para inversionistas, usted). A steward's own words (a reason, an alternative, a change) travel as written.
  */
 import crypto from "node:crypto";
 import type { Pool } from "mysql2/promise";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { confirmBy, type OfferState } from "../../shared/crowdpool";
+import type { MailLanguage } from "../../shared/mailLanguage";
 import { campaignById, interestToTell, markInterestTold, type CampaignRecord } from "../repos/crowdpool";
 import { offerById, type OfferRecord } from "../repos/crowdpoolOffers";
-import { crowdpoolMakerAccount } from "../repos/flowStore";
+import { crowdpoolMakerAccount, partLabel } from "../repos/flowStore";
+import { usersRepo } from "../repos/users";
 import { plainLetterHtml } from "./letterHtml";
+import { languageForAddress } from "./mailLanguage";
 
-/** The platform's neutral disclaimer (spec.md section 10, research section 13 neutralised). A village writes its own. */
-export const DEFAULT_CROWDPOOL_DISCLAIMER =
-  "Crowdpooling is for people joining as co-founders, to help make the village happen. If you want to invest, please use the investor route.";
+/** The platform's neutral disclaimer (spec.md section 10, research section 13 neutralised), in each language. A village writes its own. */
+export const CROWDPOOL_DISCLAIMER_DEFAULT: Record<MailLanguage, string> = {
+  en: "Crowdpooling is for people joining as co-founders, to help make the village happen. If you want to invest, please use the investor route.",
+  es: "El fondo colectivo es para quienes se unen como cofundadores, para ayudar a que la aldea suceda. Si quiere invertir, use la ruta para inversionistas.",
+};
+export const DEFAULT_CROWDPOOL_DISCLAIMER = CROWDPOOL_DISCLAIMER_DEFAULT.en;
 
 /** The events a co-founder hears about, by letter. */
 export const CROWDPOOL_LETTERS = [
@@ -76,23 +86,27 @@ export function crowdpoolMailKey(scope: string, event: CrowdpoolLetterEvent, mar
   return mark === undefined || mark === null ? `cp:${scope}:${event}` : `cp:${scope}:${event}:${mark}`;
 }
 
+/** The calendar each language writes its dates in. */
+const DATE_LOCALE: Record<MailLanguage, string> = { en: "en-GB", es: "es" };
+
 /** A moment in the village's own zone, with the zone named, so a deadline means one day to everyone (spec US6.3). */
-export function villageMoment(at: Date, timeZone: string): string {
+export function villageMoment(at: Date, timeZone: string, lang: MailLanguage = "en"): string {
   const zone = timeZone && timeZone.trim() ? timeZone.trim() : "UTC";
+  const locale = DATE_LOCALE[lang] ?? DATE_LOCALE.en;
   let words: string;
   try {
-    words = new Intl.DateTimeFormat("en-GB", { timeZone: zone, day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(at);
+    words = new Intl.DateTimeFormat(locale, { timeZone: zone, day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(at);
   } catch {
-    return `${new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(at)} (UTC)`;
+    return `${new Intl.DateTimeFormat(locale, { timeZone: "UTC", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(at)} (UTC)`;
   }
   return `${words} (${zone})`;
 }
 
 /** A calendar day (YYYY-MM-DD) in words. The day is already the village's, so it is read as written. */
-export function villageDay(day: string): string {
+export function villageDay(day: string, lang: MailLanguage = "en"): string {
   const d = new Date(`${day}T12:00:00Z`);
   if (Number.isNaN(d.getTime())) return day;
-  return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }).format(d);
+  return new Intl.DateTimeFormat(DATE_LOCALE[lang] ?? DATE_LOCALE.en, { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }).format(d);
 }
 
 /** What each event needs to say what happened. Every field is a fact the caller has already committed. */
@@ -106,7 +120,8 @@ export type LetterDetails =
   | { event: "lapsed"; closedAt: Date }
   | { event: "place-offered"; confirmBy: Date | null }
   | { event: "reconfirm"; changes: string[] }
-  | { event: "behind"; deliveryId: string; partLabel: string; dueOn: string }
+  /** The part by its kind and the person's own unit word, so each language names it in its own words. */
+  | { event: "behind"; deliveryId: string; part: { kind: string; unit: string | null }; dueOn: string }
   | { event: "offers-open"; emailKey: string }
   /** K16: somebody named on an offer (a household member, a partner) is asked to confirm by the link only they hold. */
   | { event: "holder-confirm"; mark: string };
@@ -125,27 +140,48 @@ export interface CrowdpoolLetterInput {
   timeZone: string;
   /** The village's disclaimer words (R16) and investor route. Blank words fall back to the platform default. */
   disclaimer: { text: string | null; investorUrl: string | null };
+  /** The letter's language. Absent, the letter is built in English; `sendCrowdpoolLetter` asks the recipient's first. */
+  lang?: MailLanguage;
 }
 
-const ORDINAL = ["", "first", "second", "third"];
-
-function greeting(name: string | null | undefined): string {
+/** The person's first name for a greeting, or null when there is none worth using (an address, a long string). */
+function firstName(name: string | null | undefined): string | null {
   const one = String(name ?? "").replace(/\s+/g, " ").trim();
-  if (!one || one.includes("@") || one.length > 60) return "Hello,";
-  return `Hello ${one.split(" ")[0]},`;
+  if (!one || one.includes("@") || one.length > 60) return null;
+  return one.split(" ")[0];
+}
+
+function greeting(name: string | null | undefined, lang: MailLanguage = "en"): string {
+  return LETTER_WORDS[lang].greeting(firstName(name));
 }
 
 /** The disclaimer paragraph every letter ends with. Never empty. */
-export function disclaimerFoot(d: { text: string | null; investorUrl: string | null }): string {
-  const words = String(d.text ?? "").trim() || DEFAULT_CROWDPOOL_DISCLAIMER;
+export function disclaimerFoot(d: { text: string | null; investorUrl: string | null }, lang: MailLanguage = "en"): string {
+  const words = String(d.text ?? "").trim() || CROWDPOOL_DISCLAIMER_DEFAULT[lang];
   const url = String(d.investorUrl ?? "").trim();
-  return /^https:\/\//.test(url) ? `${words}\nThe investor route: ${url}` : words;
+  return /^https:\/\//.test(url) ? `${words}\n${LETTER_WORDS[lang].investorRoute} ${url}` : words;
 }
 
-/** The subject and the body paragraphs for one event: the words the person reads. */
-function wordsFor(i: CrowdpoolLetterInput): { subject: string; body: string[]; action: string } {
+type Words = { subject: string; body: string[]; action: string };
+
+/** What one language says: the frame of every letter, and the subject, paragraphs and button of each event. */
+interface LanguageWords {
+  greeting(first: string | null): string;
+  investorRoute: string;
+  letter(i: CrowdpoolLetterInput): Words;
+}
+
+/** The kinds of part in Spanish, for a part the person gave no unit word. */
+const KIND_ES: Record<string, string> = { knowledge: "conocimiento", connections: "contactos", other: "otra ayuda", equipment: "equipo", land: "terreno", materials: "materiales" };
+
+/** The subject and the body paragraphs for one event, in English: the words the person reads. */
+function wordsEn(i: CrowdpoolLetterInput): Words {
   const t = i.campaignTitle.trim() || "the crowdpool";
   const d = i.details;
+  const moment = (at: Date) => villageMoment(at, i.timeZone, "en");
+  const villageDayEn = (day: string) => villageDay(day, "en");
+  const part = d.event === "behind" ? partLabel(d.part.kind, d.part.unit) : "";
+  const ORDINAL = ["", "first", "second", "third"];
   switch (d.event) {
     case "receipt":
       return {
@@ -153,7 +189,7 @@ function wordsFor(i: CrowdpoolLetterInput): { subject: string; body: string[]; a
         body: [
           `Thank you. Your offer to ${t} has reached ${i.villageName}.`,
           d.editableUntil
-            ? `You can change it until ${villageDay(d.editableUntil)} or until it is shortlisted, whichever comes first. Your status page shows where it stands:`
+            ? `You can change it until ${villageDayEn(d.editableUntil)} or until it is shortlisted, whichever comes first. Your status page shows where it stands:`
             : "You can change it until it is shortlisted. Your status page shows where it stands:",
         ],
         action: "See my offer",
@@ -187,7 +223,7 @@ function wordsFor(i: CrowdpoolLetterInput): { subject: string; body: string[]; a
         subject: `Please confirm your place: ${t}`,
         body: [
           `Your offer to ${t} has been accepted.`,
-          `${d.confirmBy ? `Please confirm by ${villageMoment(d.confirmBy, i.timeZone)}.` : "Please confirm on your status page."} Confirming means accepting the co-founder agreement shown there.`,
+          `${d.confirmBy ? `Please confirm by ${moment(d.confirmBy)}.` : "Please confirm on your status page."} Confirming means accepting the co-founder agreement shown there.`,
         ],
         action: "Confirm my place",
       };
@@ -195,20 +231,20 @@ function wordsFor(i: CrowdpoolLetterInput): { subject: string; body: string[]; a
       const lead = d.mark === "last" ? "Today is the last day to confirm your place" : "A reminder to confirm your place";
       return {
         subject: `${lead}: ${t}`,
-        body: [`${lead} in ${t}.`, `Please confirm by ${villageMoment(d.confirmBy, i.timeZone)}.`],
+        body: [`${lead} in ${t}.`, `Please confirm by ${moment(d.confirmBy)}.`],
         action: "Confirm my place",
       };
     }
     case "lapsed":
       return {
         subject: `The time to confirm has passed: ${t}`,
-        body: [`The window to confirm your place in ${t} closed on ${villageMoment(d.closedAt, i.timeZone)}, and the place goes to the next offer on the waitlist.`, "You can make a new offer from your status page whenever you like."],
+        body: [`The window to confirm your place in ${t} closed on ${moment(d.closedAt)}, and the place goes to the next offer on the waitlist.`, "You can make a new offer from your status page whenever you like."],
         action: "See my offer",
       };
     case "place-offered":
       return {
         subject: `A place is free for you: ${t}`,
-        body: [`A place in ${t} has come free, and it is yours if you want it.`, d.confirmBy ? `Please confirm by ${villageMoment(d.confirmBy, i.timeZone)}.` : "Please confirm on your status page."],
+        body: [`A place in ${t} has come free, and it is yours if you want it.`, d.confirmBy ? `Please confirm by ${moment(d.confirmBy)}.` : "Please confirm on your status page."],
         action: "Confirm my place",
       };
     case "reconfirm":
@@ -223,9 +259,9 @@ function wordsFor(i: CrowdpoolLetterInput): { subject: string; body: string[]; a
       };
     case "behind":
       return {
-        subject: `About ${d.partLabel.trim() || "a delivery"}: ${t}`,
+        subject: `About ${part.trim() || "a delivery"}: ${t}`,
         body: [
-          `${d.partLabel.trim() || "A delivery"} in your offer to ${t} was due on ${villageDay(d.dueOn)}.`,
+          `${part.trim() || "A delivery"} in your offer to ${t} was due on ${villageDayEn(d.dueOn)}.`,
           "If it has already happened, you can say so on your status page. If something changed, a steward will be in touch to talk it through. Your offer stays as it is.",
         ],
         action: "See my offer",
@@ -248,6 +284,147 @@ function wordsFor(i: CrowdpoolLetterInput): { subject: string; body: string[]; a
   }
 }
 
+/** A part in Spanish: the person's own unit word when they gave one, else the kind. */
+function partEs(kind: string, unit: string | null): string {
+  const u = String(unit ?? "").trim();
+  if (kind === "role") return "Su rol";
+  if (kind === "cash") return "Un pago";
+  if (u) return `La entrega (${u})`;
+  return `Su entrega de ${KIND_ES[kind] ?? kind}`;
+}
+
+/** The same letters in Spanish (usted), in the words the members' crowdpool page uses. */
+function wordsEs(i: CrowdpoolLetterInput): Words {
+  const t = i.campaignTitle.trim() || "el fondo colectivo";
+  const d = i.details;
+  const moment = (at: Date) => villageMoment(at, i.timeZone, "es");
+  const dayEs = (day: string) => villageDay(day, "es");
+  const ORDINAL = ["", "primera", "segunda", "tercera"];
+  switch (d.event) {
+    case "receipt":
+      return {
+        subject: `Recibimos su oferta: ${t}`,
+        body: [
+          `Gracias. Su oferta para ${t} llegó a ${i.villageName}.`,
+          d.editableUntil
+            ? `Puede cambiarla hasta el ${dayEs(d.editableUntil)} o hasta que la preseleccionen, lo que ocurra primero. Su página de estado muestra en qué punto está:`
+            : "Puede cambiarla hasta que la preseleccionen. Su página de estado muestra en qué punto está:",
+        ],
+        action: "Ver mi oferta",
+      };
+    case "shortlisted": {
+      const which = d.preferenceRank && d.preferenceRank >= 1 && d.preferenceRank <= 3 ? ` Reserva ${d.lotLabel ?? "un lote"}, su ${ORDINAL[d.preferenceRank]} opción.` : d.lotLabel ? ` Reserva ${d.lotLabel}.` : "";
+      return {
+        subject: `Su oferta quedó preseleccionada: ${t}`,
+        body: [`Su oferta para ${t} quedó preseleccionada.${which}`, "Cuando la preselección llegue a lo que la aldea necesita, le escribiremos de nuevo para pedirle que confirme."],
+        action: "Ver mi oferta",
+      };
+    }
+    case "waitlisted":
+      return {
+        subject: `Su oferta está en la lista de espera: ${t}`,
+        body: [
+          `Su oferta para ${t} está en la lista de espera${d.position && d.position > 0 ? `, en el puesto ${d.position}` : ""}.`,
+          `El motivo del custodio: ${d.reason.trim()}`,
+          "Cuando se libere un lugar, pasa a la siguiente oferta de la lista de espera, y le escribiremos si es el suyo.",
+        ],
+        action: "Ver mi oferta",
+      };
+    case "declined":
+      return {
+        subject: `Sobre su oferta: ${t}`,
+        body: [`Esta vez no podemos aceptar su oferta para ${t}.`, `El motivo del custodio: ${d.reason.trim()}`, `Algo que podría hacer en su lugar: ${d.alternative.trim()}`],
+        action: "Ver mi oferta",
+      };
+    case "accepted":
+      return {
+        subject: `Confirme su lugar, por favor: ${t}`,
+        body: [
+          `Su oferta para ${t} fue aceptada.`,
+          `${d.confirmBy ? `Confirme a más tardar el ${moment(d.confirmBy)}, por favor.` : "Confirme en su página de estado, por favor."} Confirmar significa aceptar el acuerdo de cofundadores que aparece ahí.`,
+        ],
+        action: "Confirmar mi lugar",
+      };
+    case "reminder": {
+      const lead = d.mark === "last" ? "Hoy es el último día para confirmar su lugar" : "Un recordatorio para confirmar su lugar";
+      return {
+        subject: `${lead}: ${t}`,
+        body: [`${lead} en ${t}.`, `Confirme a más tardar el ${moment(d.confirmBy)}, por favor.`],
+        action: "Confirmar mi lugar",
+      };
+    }
+    case "lapsed":
+      return {
+        subject: `Pasó el plazo para confirmar: ${t}`,
+        body: [`El plazo para confirmar su lugar en ${t} cerró el ${moment(d.closedAt)}, y el lugar pasa a la siguiente oferta de la lista de espera.`, "Puede hacer una nueva oferta desde su página de estado cuando quiera."],
+        action: "Ver mi oferta",
+      };
+    case "place-offered":
+      return {
+        subject: `Hay un lugar libre para usted: ${t}`,
+        body: [`Se liberó un lugar en ${t}, y es suyo si lo quiere.`, d.confirmBy ? `Confirme a más tardar el ${moment(d.confirmBy)}, por favor.` : "Confirme en su página de estado, por favor."],
+        action: "Confirmar mi lugar",
+      };
+    case "reconfirm":
+      return {
+        subject: `Revise un cambio en su oferta, por favor: ${t}`,
+        body: [
+          `Un custodio cambió algo en su oferta aceptada para ${t}:`,
+          d.changes.map((c) => `- ${c.trim()}`).join("\n"),
+          "Su página de estado muestra lo anterior y lo nuevo, uno junto al otro. Puede mantener su oferta con el cambio o retirarla.",
+        ],
+        action: "Ver el cambio",
+      };
+    case "behind": {
+      const part = partEs(d.part.kind, d.part.unit);
+      return {
+        subject: `Sobre ${part.charAt(0).toLowerCase()}${part.slice(1)}: ${t}`,
+        body: [
+          `${part}, de su oferta para ${t}, vencía el ${dayEs(d.dueOn)}.`,
+          "Si ya ocurrió, puede indicarlo en su página de estado. Si algo cambió, un custodio se pondrá en contacto para conversarlo. Su oferta sigue igual.",
+        ],
+        action: "Ver mi oferta",
+      };
+    }
+    case "offers-open":
+      return {
+        subject: `Las ofertas están abiertas: ${t}`,
+        body: [`Pidió que le avisáramos cuando abriera ${t}. Ya está abierto y puede hacer su oferta:`],
+        action: "Hacer mi oferta",
+      };
+    case "holder-confirm":
+      return {
+        subject: `Confirme que forma parte de una oferta, por favor: ${t}`,
+        body: [
+          `Alguien le nombró en su oferta para ${t} en ${i.villageName}, como parte de su hogar o grupo.`,
+          "Si es así, confirme con este enlace, por favor. Es solo suyo, así que no lo comparta. Si no sabe nada de esta oferta, deje esta carta sin responder: no se registra nada a su nombre sin su sí.",
+        ],
+        action: "Confirmar que formo parte",
+      };
+  }
+}
+
+/** Every word a crowdpool letter writes, by language. Typed by `MailLanguage`, so a new language cannot be half there. */
+export const LETTER_WORDS: Record<MailLanguage, LanguageWords> = {
+  en: { greeting: (first) => (first ? `Hello ${first},` : "Hello,"), investorRoute: "The investor route:", letter: wordsEn },
+  es: { greeting: (first) => (first ? `Hola ${first},` : "Hola,"), investorRoute: "La ruta para inversionistas:", letter: wordsEs },
+};
+
+/**
+ * The language a crowdpool letter is written in, by the platform's own rule (server/lib/mailLanguage.ts): the account's
+ * saved language when the letter goes to an account, the address book's, the village's default, then English. Never
+ * throws: a letter in English beats no letter.
+ */
+export async function crowdpoolLanguageOf(pool: Pool | null, to: { email: string; userId?: string | null }): Promise<MailLanguage> {
+  try {
+    const member = pool && to.userId ? ((await usersRepo(pool).byId(String(to.userId))) as { prefs?: unknown } | null) : null;
+    return await languageForAddress(pool, String(to.email ?? ""), { member });
+  } catch (err) {
+    console.warn("[crowdpool] a letter's language could not be read; English is used", err);
+    return "en";
+  }
+}
+
 /** The mark that tells two letters of one kind apart, from the details themselves. */
 function markOf(d: LetterDetails): string | null {
   if (d.event === "reminder") return d.mark;
@@ -261,9 +438,10 @@ function markOf(d: LetterDetails): string | null {
 export function crowdpoolLetter(i: CrowdpoolLetterInput): OutgoingEmail {
   const d = i.details;
   const key = crowdpoolMailKey(i.scope, d.event, markOf(d));
-  const w = wordsFor(i);
-  const foot = disclaimerFoot(i.disclaimer);
-  const paras = [greeting(i.to.name), ...w.body, i.link, foot];
+  const lang: MailLanguage = i.lang === "es" ? "es" : "en";
+  const w = LETTER_WORDS[lang].letter(i);
+  const foot = disclaimerFoot(i.disclaimer, lang);
+  const paras = [greeting(i.to.name, lang), ...w.body, i.link, foot];
   const text = paras.join("\n\n");
   return {
     idempotencyKey: key,
@@ -279,16 +457,20 @@ export function crowdpoolLetter(i: CrowdpoolLetterInput): OutgoingEmail {
 export interface CrowdpoolMailDeps {
   /** The one door: `(e) => post(commsPostOffice, e)` in the server, a fake in tests. Never throws by contract. */
   postEmail(email: OutgoingEmail): Promise<PostResult>;
+  /** The recipient's language (`crowdpoolLanguageOf` in the server). Absent, a letter with no `lang` is English. */
+  languageOf?(to: { email: string; userId?: string | null }): Promise<MailLanguage>;
 }
 
 /**
- * Post one letter. The post office answers `duplicate` for a key it already holds, which is the letter having been
- * sent once already: a caller reads it as done, never as a failure to retry.
+ * Post one letter, in its recipient's language. The post office answers `duplicate` for a key it already holds, which
+ * is the letter having been sent once already: a caller reads it as done, never as a failure to retry.
  */
 export async function sendCrowdpoolLetter(deps: CrowdpoolMailDeps, input: CrowdpoolLetterInput): Promise<PostResult> {
   const address = String(input.to.email ?? "").trim();
   if (!address) return { status: "skipped", messageId: null, reason: "no_address" };
-  return deps.postEmail(crowdpoolLetter({ ...input, to: { ...input.to, email: address } }));
+  const to = { ...input.to, email: address };
+  const lang = input.lang ?? (deps.languageOf ? await deps.languageOf(to).catch(() => "en" as const) : "en");
+  return deps.postEmail(crowdpoolLetter({ ...input, to, lang }));
 }
 
 // ── Listening to the campaign's acts (ENGINE's `onCrowdpoolEvent`) ─────────
@@ -329,6 +511,8 @@ async function makerOf(pool: Pool, rec: OfferRecord): Promise<{ email: string; n
  * state the act reported still holds: an offer withdrawn a moment after it was shortlisted gets no shortlist letter.
  */
 export function crowdpoolLetterListener(deps: LetterListenerDeps): (e: CrowdpoolActEvent) => Promise<void> {
+  // Each letter in its recipient's language: the server's reader when it passes one, else the platform's own from the pool.
+  const mail: CrowdpoolMailDeps = { postEmail: (e) => deps.postEmail(e), languageOf: deps.languageOf ?? ((to) => crowdpoolLanguageOf(deps.pool, to)) };
   const base = (c: CampaignRecord) => ({ villageName: deps.villageName(), campaignTitle: c.title, timeZone: deps.timeZone(), disclaimer: { text: c.disclaimer, investorUrl: c.investorUrl } });
   const root = () => deps.origin().replace(/\/+$/, "");
   const offerLink = (id: string) => `${root()}/crowdpool/offer/${encodeURIComponent(id)}`;
@@ -349,7 +533,7 @@ export function crowdpoolLetterListener(deps: LetterListenerDeps): (e: Crowdpool
       const a = await about(e.offerId, e.campaignId);
       if (!a || a.rec.offer.state !== "submitted") return;
       const editableUntil = a.c.settings.extendedTo ?? a.c.settings.closesOn;
-      await sendCrowdpoolLetter(deps, { ...base(a.c), scope: e.offerId, details: { event: "receipt", editableUntil }, to: a.to, link: `${root()}/crowdpool/status/${encodeURIComponent(e.statusToken)}` });
+      await sendCrowdpoolLetter(mail, { ...base(a.c), scope: e.offerId, details: { event: "receipt", editableUntil }, to: a.to, link: `${root()}/crowdpool/status/${encodeURIComponent(e.statusToken)}` });
       return;
     }
     if (e.kind === "offer-moved" && typeof e.offerId === "string") {
@@ -361,11 +545,11 @@ export function crowdpoolLetterListener(deps: LetterListenerDeps): (e: Crowdpool
         const lotId = place.kind === "lot" ? place.assignedLotId : null;
         const rank = place.kind === "lot" && lotId ? place.preferredLotIds.indexOf(lotId) + 1 : 0;
         const lotLabel = lotId ? (c.settings.lots.find((l) => l.id === lotId)?.label ?? null) : null;
-        await sendCrowdpoolLetter(deps, { ...base(c), scope: rec.offer.id, details: { event: "shortlisted", lotLabel, preferenceRank: rank > 0 ? rank : null }, to, link: offerLink(rec.offer.id) });
+        await sendCrowdpoolLetter(mail, { ...base(c), scope: rec.offer.id, details: { event: "shortlisted", lotLabel, preferenceRank: rank > 0 ? rank : null }, to, link: offerLink(rec.offer.id) });
       } else if (e.to === "waitlisted" && rec.stateReason) {
-        await sendCrowdpoolLetter(deps, { ...base(c), scope: rec.offer.id, details: { event: "waitlisted", position: rec.waitlistPosition, reason: rec.stateReason }, to, link: offerLink(rec.offer.id) });
+        await sendCrowdpoolLetter(mail, { ...base(c), scope: rec.offer.id, details: { event: "waitlisted", position: rec.waitlistPosition, reason: rec.stateReason }, to, link: offerLink(rec.offer.id) });
       } else if (e.to === "declined" && rec.stateReason) {
-        await sendCrowdpoolLetter(deps, { ...base(c), scope: rec.offer.id, details: { event: "declined", reason: rec.stateReason, alternative: rec.stateAlternative ?? "" }, to, link: offerLink(rec.offer.id) });
+        await sendCrowdpoolLetter(mail, { ...base(c), scope: rec.offer.id, details: { event: "declined", reason: rec.stateReason, alternative: rec.stateAlternative ?? "" }, to, link: offerLink(rec.offer.id) });
       }
       return;
     }
@@ -373,14 +557,14 @@ export function crowdpoolLetterListener(deps: LetterListenerDeps): (e: Crowdpool
       for (const id of e.offerIds as string[]) {
         const a = await about(id, e.campaignId);
         if (!a || a.rec.offer.state !== "accepted") continue;
-        await sendCrowdpoolLetter(deps, { ...base(a.c), scope: id, details: { event: "accepted", confirmBy: windowEnd(a.rec, a.c) }, to: a.to, link: offerLink(id) });
+        await sendCrowdpoolLetter(mail, { ...base(a.c), scope: id, details: { event: "accepted", confirmBy: windowEnd(a.rec, a.c) }, to: a.to, link: offerLink(id) });
       }
       return;
     }
     if (e.kind === "place-offered" && typeof e.offerId === "string") {
       const a = await about(e.offerId, e.campaignId);
       if (!a || a.rec.offer.state !== "accepted") return;
-      await sendCrowdpoolLetter(deps, { ...base(a.c), scope: e.offerId, details: { event: "place-offered", confirmBy: windowEnd(a.rec, a.c) }, to: a.to, link: offerLink(e.offerId) });
+      await sendCrowdpoolLetter(mail, { ...base(a.c), scope: e.offerId, details: { event: "place-offered", confirmBy: windowEnd(a.rec, a.c) }, to: a.to, link: offerLink(e.offerId) });
       return;
     }
     // K16: a holder named on an offer is asked to confirm, by a link carrying the one token that proves it (MEMBER's page
@@ -390,7 +574,7 @@ export function crowdpoolLetterListener(deps: LetterListenerDeps): (e: Crowdpool
       const c = await campaignById(deps.pool, e.campaignId);
       if (!c) return;
       const mark = crypto.createHash("sha256").update(`${String(e.holderRef ?? "")}\u0000${e.token}`).digest("hex").slice(0, 32);
-      await sendCrowdpoolLetter(deps, {
+      await sendCrowdpoolLetter(mail, {
         ...base(c), scope: e.offerId, details: { event: "holder-confirm", mark }, to: { email: e.email, name: typeof e.name === "string" ? e.name : null, userId: null },
         link: `${root()}/crowdpool/holders/confirm?token=${encodeURIComponent(e.token)}`,
       });
@@ -400,7 +584,7 @@ export function crowdpoolLetterListener(deps: LetterListenerDeps): (e: Crowdpool
       const c = await campaignById(deps.pool, e.campaignId);
       if (!c || c.status !== "open") return;
       for (const who of await interestToTell(deps.pool, c.id)) {
-        const r = await sendCrowdpoolLetter(deps, { ...base(c), scope: `open-${c.id}`, details: { event: "offers-open", emailKey: crypto.createHash("sha256").update(who.emailKey).digest("hex").slice(0, 40) }, to: { email: who.emailKey, name: null, userId: who.userId }, link: `${root()}/crowdpool/${encodeURIComponent(c.slug)}` });
+        const r = await sendCrowdpoolLetter(mail, { ...base(c), scope: `open-${c.id}`, details: { event: "offers-open", emailKey: crypto.createHash("sha256").update(who.emailKey).digest("hex").slice(0, 40) }, to: { email: who.emailKey, name: null, userId: who.userId }, link: `${root()}/crowdpool/${encodeURIComponent(c.slug)}` });
         if (r.status !== "failed" && r.status !== "skipped") await markInterestTold(deps.pool, who.id);
       }
     }

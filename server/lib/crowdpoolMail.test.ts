@@ -14,12 +14,15 @@ import { insertOffer, moveOffer, type OfferBody } from "../repos/crowdpoolOffers
 import { defaultCampaignSettings } from "../../shared/crowdpool";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import {
+  CROWDPOOL_DISCLAIMER_DEFAULT,
   CROWDPOOL_LETTERS,
   DEFAULT_CROWDPOOL_DISCLAIMER,
+  LETTER_WORDS,
   crowdpoolLetterListener,
   crowdpoolLetter,
   crowdpoolMailKey,
   sendCrowdpoolLetter,
+  villageDay,
   villageMoment,
   type CrowdpoolLetterInput,
   type LetterDetails,
@@ -63,7 +66,7 @@ const EVERY: LetterDetails[] = [
   { event: "lapsed", closedAt: CONFIRM_BY },
   { event: "place-offered", confirmBy: CONFIRM_BY },
   { event: "reconfirm", changes: ["Your lot's minimum changed."] },
-  { event: "behind", deliveryId: "dl-9", partLabel: "The tractor", dueOn: "2027-04-01" },
+  { event: "behind", deliveryId: "dl-9", part: { kind: "equipment", unit: "tractor" }, dueOn: "2027-04-01" },
   { event: "offers-open", emailKey: "ek-1" },
   { event: "holder-confirm", mark: "a1b2c3" },
 ];
@@ -72,7 +75,7 @@ describe("a crowdpool letter's key", () => {
   it("is cp:<offer>:<event>, with the mark after when one offer can hold more than one", () => {
     expect(crowdpoolMailKey("off-1", "accepted")).toBe("cp:off-1:accepted");
     expect(crowdpoolMailKey("off-1", "reminder", "12")).toBe("cp:off-1:reminder:12");
-    expect(crowdpoolLetter(base({ event: "behind", deliveryId: "dl-9", partLabel: "x", dueOn: "2027-04-01" })).idempotencyKey).toBe("cp:off-1:behind:dl-9");
+    expect(crowdpoolLetter(base({ event: "behind", deliveryId: "dl-9", part: { kind: "other", unit: null }, dueOn: "2027-04-01" })).idempotencyKey).toBe("cp:off-1:behind:dl-9");
   });
 
   it("refuses an id that could forge another key, so no two letters can share one by accident", () => {
@@ -183,6 +186,70 @@ describe("what a letter says", () => {
 
   it("says place, never seat, in every letter (constitution III.1)", () => {
     for (const d of EVERY) expect(crowdpoolLetter(base(d)).text.toLowerCase(), d.event).not.toMatch(/\bseats?\b/);
+  });
+});
+
+describe("a letter in the recipient's language (the email-words rule)", () => {
+  it("every letter has its Spanish, with the same key, so a language never sends a letter twice or not at all", () => {
+    for (const d of EVERY) {
+      const en = crowdpoolLetter(base(d));
+      const es = crowdpoolLetter(base(d, { lang: "es" }));
+      expect(es.idempotencyKey, d.event).toBe(en.idempotencyKey);
+      expect(es.text.startsWith("Hola Ada,"), d.event).toBe(true);
+      expect(es.subject, d.event).not.toBe(en.subject);
+      // The letter's own words, without the link, the village's own disclaimer and a steward's own words, which all
+      // travel as written (the steward's are swapped for placeholders here).
+      const plain: LetterDetails =
+        d.event === "waitlisted" ? { ...d, reason: "R1" } : d.event === "declined" ? { ...d, reason: "R1", alternative: "A1" } : d.event === "reconfirm" ? { ...d, changes: ["C1"] } : d;
+      const esPlain = crowdpoolLetter(base(plain, { lang: "es" }));
+      const own = [esPlain.subject, ...esPlain.text.split("\n\n").slice(0, -2)].join("\n");
+      expect(own, d.event).not.toMatch(/\b(your|offer|place|please|hello)\b/i);
+      // The village's own disclaimer travels as it wrote it; the investor route's label is Spanish.
+      expect(es.text, d.event).toContain("La ruta para inversionistas: https://village.example/invest");
+      expect(es.text.toLowerCase(), d.event).not.toMatch(/\basientos?\b/);
+    }
+  });
+
+  it("falls back to the platform's neutral words in Spanish, and greets with no name as plainly as in English", () => {
+    const e = crowdpoolLetter(base({ event: "accepted", confirmBy: CONFIRM_BY }, { lang: "es", disclaimer: { text: null, investorUrl: null }, to: { email: "a@b.c", name: null } }));
+    expect(e.text.endsWith(CROWDPOOL_DISCLAIMER_DEFAULT.es)).toBe(true);
+    expect(e.text.startsWith("Hola,")).toBe(true);
+  });
+
+  it("writes the deadline in Spanish, in the village's zone, with the zone said", () => {
+    const e = crowdpoolLetter(base({ event: "accepted", confirmBy: CONFIRM_BY }, { lang: "es" }));
+    expect(e.text).toContain("Confirme a más tardar el 15 de marzo de 2027");
+    expect(e.text).toContain("14:00");
+    expect(e.text).toContain("(America/Costa_Rica)");
+    expect(villageDay("2027-04-01", "es")).toBe("1 de abril de 2027");
+  });
+
+  it("names a part in the letter's own language, from its kind and the person's unit word", () => {
+    const d: LetterDetails = { event: "behind", deliveryId: "dl-9", part: { kind: "equipment", unit: "tractor" }, dueOn: "2027-04-01" };
+    expect(crowdpoolLetter(base(d)).text).toContain("The tractor in your offer");
+    expect(crowdpoolLetter(base(d, { lang: "es" })).text).toContain("La entrega (tractor), de su oferta para Founding, vencía el 1 de abril de 2027.");
+    expect(crowdpoolLetter(base({ ...d, part: { kind: "role", unit: null } }, { lang: "es" })).subject).toBe("Sobre su rol: Founding");
+    expect(crowdpoolLetter(base({ ...d, part: { kind: "land", unit: null } }, { lang: "es" })).text).toContain("Su entrega de terreno");
+  });
+
+  it("asks the recipient's language when the letter names none, and writes English when that answer fails", async () => {
+    const po = fakePostOffice();
+    const asked: Array<{ email: string; userId?: string | null }> = [];
+    await sendCrowdpoolLetter({ ...po, languageOf: async (to) => { asked.push(to); return "es"; } }, base({ event: "receipt", editableUntil: null }, { to: { email: " ada@examples.invalid ", userId: "u-ada" } }));
+    expect(asked).toEqual([{ email: "ada@examples.invalid", userId: "u-ada" }]);
+    expect(po.sent[0].subject).toBe("Recibimos su oferta: Founding");
+    // A letter that already names its language is not asked again.
+    await sendCrowdpoolLetter({ ...po, languageOf: async () => { throw new Error("not asked"); } }, base({ event: "accepted", confirmBy: CONFIRM_BY }, { lang: "en" }));
+    expect(po.sent[1].subject).toBe("Please confirm your place: Founding");
+    // A reader that fails writes English rather than nothing.
+    await sendCrowdpoolLetter({ ...po, languageOf: async () => { throw new Error("down"); } }, base({ event: "lapsed", closedAt: CONFIRM_BY }));
+    expect(po.sent[2].subject).toBe("The time to confirm has passed: Founding");
+  });
+
+  it("is typed English and Spanish: both languages carry every frame word", () => {
+    expect(Object.keys(LETTER_WORDS).sort()).toEqual(["en", "es"]);
+    expect(LETTER_WORDS.es.greeting("Ada")).toBe("Hola Ada,");
+    expect(LETTER_WORDS.es.investorRoute).toBe("La ruta para inversionistas:");
   });
 });
 

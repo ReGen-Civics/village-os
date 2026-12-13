@@ -349,6 +349,7 @@ export function jobStore(pool: Pool): CrowdpoolJobStore & { submittedCount(campa
         id: String(r.id),
         offerId: String(r.offer_id),
         partLabel: partLabel(String(r.kind), r.unit == null ? null : String(r.unit)),
+        part: { kind: String(r.kind), unit: r.unit == null ? null : String(r.unit) },
         dueOn: day(r.due_on),
         saidDelivered: r.said_at != null,
         confirmed: r.confirmed_at != null,
