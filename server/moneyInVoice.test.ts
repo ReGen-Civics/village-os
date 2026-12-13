@@ -153,7 +153,7 @@ describe.skipIf(!configured)("Voice for cash, behind the signing gate", () => {
       await villageCounts(null);
       expect(await recordMoneyIn(pool, input())).toMatchObject({ ok: false, code: "currency_unset" });
       // Goods earn no Voice, so they need no currency to be recorded.
-      expect((await recordMoneyIn(pool, input({ form: "goods" }))).ok).toBe(true);
+      expect((await recordMoneyIn(pool, input({ form: "goods", channel: "other" }))).ok).toBe(true);
     });
 
     it("checks a value named in another currency against the latest reference rate dated on or within seven days before the cash arrived, within ten percent (X6)", async () => {
