@@ -39,8 +39,8 @@ function harness() {
       state.marked.push([roleId, on]);
       const r = state.roles.find((x) => x.roleId === roleId);
       if (!r) return false;
-      r.crowdpooling = on;
-      r.inLibrary = on && r.listed;
+      r.listed = on;
+      r.inLibrary = on && r.roleListed;
       return true;
     },
     seatsOfOffer: async (_pool, offerId) => {
@@ -73,8 +73,8 @@ const role = (roleId: string, over: Partial<CrowdpoolRoleMark> = {}): CrowdpoolR
   roleId,
   name: roleId,
   circleId: null,
-  crowdpooling: false,
-  listed: true,
+  listed: false,
+  roleListed: true,
   comingSoon: false,
   inLibrary: false,
   ...over,
@@ -89,7 +89,7 @@ describe("the steward's role mark and seats read (server/routes/crowdpoolRoles.t
     h.state.steward = true;
     h.state.asked = [];
     h.state.marked = [];
-    h.state.roles = [role("role-water"), role("role-hidden", { listed: false })];
+    h.state.roles = [role("role-water"), role("role-hidden", { roleListed: false })];
     h.state.seats = [];
     h.state.seatsAskedFor = [];
   });
@@ -97,7 +97,7 @@ describe("the steward's role mark and seats read (server/routes/crowdpoolRoles.t
   it("asks the one gate for crowdpool.manage, the power the crowdpool's other steward doors ask", async () => {
     expect(MANAGE).toBe("crowdpool.manage");
     await h.call("GET", ROLE_MARK_ROUTES.list);
-    await h.call("PUT", "/api/admin/crowdpool/roles/role-water", { crowdpooling: true });
+    await h.call("PUT", "/api/admin/crowdpool/roles/role-water", { listed: true });
     await h.call("GET", "/api/admin/crowdpool/offers/offer-1/role-seats");
     expect(h.state.asked).toEqual(["crowdpool.manage", "crowdpool.manage", "crowdpool.manage"]);
   });
@@ -105,7 +105,7 @@ describe("the steward's role mark and seats read (server/routes/crowdpoolRoles.t
   it("refuses anyone the gate refuses, and marks nothing", async () => {
     h.state.steward = false;
     expect((await h.call("GET", ROLE_MARK_ROUTES.list)).status).toBe(403);
-    expect((await h.call("PUT", "/api/admin/crowdpool/roles/role-water", { crowdpooling: true })).status).toBe(403);
+    expect((await h.call("PUT", "/api/admin/crowdpool/roles/role-water", { listed: true })).status).toBe(403);
     expect((await h.call("GET", "/api/admin/crowdpool/offers/offer-1/role-seats")).status).toBe(403);
     expect(h.state.marked).toEqual([]);
     expect(h.state.seatsAskedFor).toEqual([]);
@@ -114,7 +114,7 @@ describe("the steward's role mark and seats read (server/routes/crowdpoolRoles.t
   it("answers 404 on every door while the module is off, before the gate is asked", async () => {
     h.state.moduleOn = false;
     for (const [method, url] of [["GET", ROLE_MARK_ROUTES.list], ["PUT", "/api/admin/crowdpool/roles/role-water"], ["GET", "/api/admin/crowdpool/offers/offer-1/role-seats"]] as const) {
-      const r = await h.call(method, url, method === "PUT" ? { crowdpooling: true } : undefined);
+      const r = await h.call(method, url, method === "PUT" ? { listed: true } : undefined);
       expect(r.status, url).toBe(404);
       expect(r.body.error).toBe("module_off");
     }
@@ -122,29 +122,30 @@ describe("the steward's role mark and seats read (server/routes/crowdpoolRoles.t
     expect(h.state.marked).toEqual([]);
   });
 
-  it("marks and unmarks a role, and says whether the library now serves it", async () => {
-    const on = await h.call("PUT", "/api/admin/crowdpool/roles/role-water", { crowdpooling: true });
-    expect(on).toMatchObject({ status: 200, body: { roleId: "role-water", crowdpooling: true, inLibrary: true } });
+  it("marks and unmarks a role with { listed }, the shape E2E's stand-up calls, and says whether the library serves it", async () => {
+    const on = await h.call("PUT", "/api/admin/crowdpool/roles/role-water", { listed: true });
+    expect(on).toMatchObject({ status: 200, body: { roleId: "role-water", listed: true, inLibrary: true } });
     // Marked but unlisted: the library still leaves it out, and the answer says so.
-    const hidden = await h.call("PUT", "/api/admin/crowdpool/roles/role-hidden", { crowdpooling: true });
-    expect(hidden).toMatchObject({ status: 200, body: { crowdpooling: true, inLibrary: false } });
-    const off = await h.call("PUT", "/api/admin/crowdpool/roles/role-water", { crowdpooling: false });
-    expect(off).toMatchObject({ status: 200, body: { crowdpooling: false, inLibrary: false } });
+    const hidden = await h.call("PUT", "/api/admin/crowdpool/roles/role-hidden", { listed: true });
+    expect(hidden).toMatchObject({ status: 200, body: { listed: true, inLibrary: false } });
+    const off = await h.call("PUT", "/api/admin/crowdpool/roles/role-water", { listed: false });
+    expect(off).toMatchObject({ status: 200, body: { listed: false, inLibrary: false } });
     expect(h.state.marked).toEqual([["role-water", true], ["role-hidden", true], ["role-water", false]]);
   });
 
   it("takes only a true or false, and writes nothing on anything else", async () => {
-    for (const body of [{}, { crowdpooling: "true" }, { crowdpooling: 1 }, { crowdpooling: null }, { listed: true }]) {
+    // The old word is refused too: there is one shape, `listed`.
+    for (const body of [{}, { listed: "true" }, { listed: 1 }, { listed: null }, { crowdpooling: true }]) {
       const r = await h.call("PUT", "/api/admin/crowdpool/roles/role-water", body);
       expect(r.status, JSON.stringify(body)).toBe(400);
-      expect(r.body.error).toBe("crowdpooling_boolean");
+      expect(r.body.error).toBe("listed_boolean");
     }
     expect(h.state.marked).toEqual([]);
   });
 
   it("answers 404 for a role the village does not have, and 400 for an id no role could have", async () => {
-    expect((await h.call("PUT", "/api/admin/crowdpool/roles/role-nowhere", { crowdpooling: true })).body).toMatchObject({ error: "no_such_role" });
-    expect((await h.call("PUT", `/api/admin/crowdpool/roles/${"x".repeat(200)}`, { crowdpooling: true })).status).toBe(400);
+    expect((await h.call("PUT", "/api/admin/crowdpool/roles/role-nowhere", { listed: true })).body).toMatchObject({ error: "no_such_role" });
+    expect((await h.call("PUT", `/api/admin/crowdpool/roles/${"x".repeat(200)}`, { listed: true })).status).toBe(400);
     expect((await h.call("GET", `/api/admin/crowdpool/offers/${"x".repeat(200)}/role-seats`)).status).toBe(400);
   });
 

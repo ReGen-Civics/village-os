@@ -389,12 +389,12 @@ export interface CrowdpoolRoleMark {
   roleId: string;
   name: string;
   circleId: string | null;
-  /** The steward's mark. */
-  crowdpooling: boolean;
-  /** 0362's listing: an unlisted role stays out of the library even when marked. */
+  /** The steward's mark for the crowdpool (`org_roles.crowdpool_listed`): the same word the mark route takes. */
   listed: boolean;
+  /** The role card's own listing (0362): an unlisted role stays out of the library even when marked. */
+  roleListed: boolean;
   comingSoon: boolean;
-  /** What the library serves now: marked and listed (every role here is live and the village's own). */
+  /** What the library serves now: marked and the card listed (every role here is live and the village's own). */
   inLibrary: boolean;
 }
 
@@ -407,8 +407,8 @@ export async function crowdpoolRoleMarks(pool: Pool): Promise<CrowdpoolRoleMark[
   return (await repo.rolesWithCrowdpoolMark(pool))
     .filter((r) => r.active && !r.isExample && !r.futureVenture)
     .map((r) => {
-      const listed = isListed(r);
-      return { roleId: r.id, name: r.name, circleId: r.circleId, crowdpooling: r.crowdpoolListed, listed, comingSoon: r.comingSoon, inLibrary: r.crowdpoolListed && listed };
+      const roleListed = isListed(r);
+      return { roleId: r.id, name: r.name, circleId: r.circleId, listed: r.crowdpoolListed, roleListed, comingSoon: r.comingSoon, inLibrary: r.crowdpoolListed && roleListed };
     });
 }
 

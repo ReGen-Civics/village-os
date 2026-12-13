@@ -844,8 +844,8 @@ describe.skipIf(!configured)("one role system, tagged crowdpooling, over a scrat
     // Marking again as already marked still finds the role.
     expect(await markCrowdpoolRole(pool, marked, true)).toBe(true);
     const marks = await crowdpoolRoleMarks(pool);
-    expect(marks.find((m) => m.roleId === marked)).toMatchObject({ crowdpooling: true, listed: true, inLibrary: true });
-    expect(marks.find((m) => m.roleId === unlisted)).toMatchObject({ crowdpooling: true, listed: false, inLibrary: false });
+    expect(marks.find((m) => m.roleId === marked)).toMatchObject({ listed: true, roleListed: true, inLibrary: true });
+    expect(marks.find((m) => m.roleId === unlisted)).toMatchObject({ listed: true, roleListed: false, inLibrary: false });
     expect(marks.map((m) => m.roleId)).not.toContain(venture);
     // inLibrary is exactly the library a co-founder reads.
     const library = (await crowdpoolRoleLibrary(pool, { villageShows: true, readsTerms: true, edits: false })).map((r) => r.roleId);

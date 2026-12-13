@@ -2,8 +2,12 @@
  * THE STEWARD'S DOORS INTO THE ONE ROLE SYSTEM, for the crowdpool (lane ROLES; R3).
  *
  *   GET  /api/admin/crowdpool/roles                 every live role of the village's own, with the crowdpool's mark
- *   PUT  /api/admin/crowdpool/roles/:roleId          mark or unmark one role: { crowdpooling: true | false }
+ *   PUT  /api/admin/crowdpool/roles/:roleId          mark or unmark one role: { listed: true | false }
  *   GET  /api/admin/crowdpool/offers/:id/role-seats  where one offer's roles stand in the role system (S1)
+ *
+ * THE BODY'S WORD IS `listed`, for the column it writes (`org_roles.crowdpool_listed`): the shape lane E2E's stand-up
+ * already calls. In these payloads `listed` is always the crowdpool's mark; the role card's own listing (0362) is
+ * `roleListed`.
  *
  * WHY THE MARK HAS A DOOR. Roles are mandatory in every offer (R5, K7), and the offer builder offers only the roles
  * the village marked (`crowdpoolRoleLibrary`). Until something calls `markCrowdpoolRole`, the library is empty and
@@ -39,7 +43,7 @@ export const ROLE_MARK_ROUTES = {
 /** The words each refusal carries. Keyed by the code, so a new code fails the compiler until it has words. */
 export const ROLE_MARK_WORDS = {
   module_off: "The crowdpool is not switched on in this village.",
-  crowdpooling_boolean: "Send crowdpooling as true or false.",
+  listed_boolean: "Send listed as true or false.",
   no_such_role: "There is no role by that id.",
   bad_id: "That id is longer than any this village keeps.",
 } as const;
@@ -77,12 +81,12 @@ export function registerCrowdpoolRoleRoutes(app: Express, deps: CrowdpoolRoleRou
     if (!(await guardCapability(req, res, MANAGE))) return;
     const roleId = String(req.params.roleId ?? "");
     if (!ID.test(roleId)) return no(res, 400, "bad_id");
-    const on = (req.body as { crowdpooling?: unknown } | undefined)?.crowdpooling;
-    if (typeof on !== "boolean") return no(res, 400, "crowdpooling_boolean");
+    const on = (req.body as { listed?: unknown } | undefined)?.listed;
+    if (typeof on !== "boolean") return no(res, 400, "listed_boolean");
     const pool = deps.getPool();
     if (!(await mark(pool, roleId, on))) return no(res, 404, "no_such_role");
     const now = (await marks(pool)).find((r) => r.roleId === roleId) ?? null;
-    res.json({ roleId, crowdpooling: on, inLibrary: now?.inLibrary ?? false });
+    res.json({ roleId, listed: on, inLibrary: now?.inLibrary ?? false });
   });
 
   app.get("/api/admin/crowdpool/offers/:id/role-seats", async (req, res) => {
