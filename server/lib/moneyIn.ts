@@ -223,15 +223,18 @@ const refuse = (code: MoneyInRefusalCode, error: string): MoneyInRefusal => ({ o
 const MAX_RATE_KEY = 80;
 
 /**
- * Which carry a record moves (coordinator ruling K22): its person, token,
- * currency and exact rate, read back from its frozen rate snapshot. Null when the
- * snapshot names no usable rate, which `recordMoneyIn` never writes.
+ * Which carry a record moves (coordinator rulings K22, K23): its person, token,
+ * currency, exact rate (read back from its frozen rate snapshot) and campaign
+ * (the id in its stored `campaign:<id>` earmark, "" outside a campaign), so a
+ * campaign's carry here is FLOW's carry for that campaign, one to one. Null when
+ * the snapshot names no usable rate, which `recordMoneyIn` never writes.
  */
 function carryOf(r: MoneyInRow): { key: CarryKey; rate: MoneyInRate } | null {
   const rate = moneyInRate(r.rateSnapshot);
   const rateKey = rate ? carryRateKey(rate.tokensPerUnit) : null;
   if (!rate || rateKey === null) return null;
-  return { rate, key: { userId: r.userId, tokenSlug: r.tokenSlug, currency: r.currency, rateKey } };
+  const campaignId = isCampaignEarmark(r.earmark) ? r.earmark.slice("campaign:".length) : "";
+  return { rate, key: { userId: r.userId, tokenSlug: r.tokenSlug, currency: r.currency, rateKey, campaignId } };
 }
 
 /** A reversed record no longer counts at its rate: its value and its units come back off the carry. */

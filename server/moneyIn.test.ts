@@ -627,8 +627,8 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
 
   describe("the carry: nothing lost, nothing issued twice (finding 1; the contract's carry, K22)", () => {
     /** The person's carry at one rate, in the contract's shape: value paid in, units issued against it. */
-    const carryAt = (userId: string, rate: TokenRate, currency = "USD") =>
-      carryNow(pool, { userId, tokenSlug: EARNED_EQUITY, currency, rateKey: carryRateKey(rate) as string });
+    const carryAt = (userId: string, rate: TokenRate, campaignId = "", currency = "USD") =>
+      carryNow(pool, { userId, tokenSlug: EARNED_EQUITY, currency, rateKey: carryRateKey(rate) as string, campaignId });
 
     it("issues the floor of the total over 84 monthly instalments, not the sum of 84 floors", async () => {
       const who = person();
@@ -679,6 +679,25 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       expect(await equityOf(who)).toBe(3);
       expect(await carryAt(who, 1)).toEqual({ paidMinor: 200, issuedUnits: 2 });
       expect(await carryAt(who, 3)).toEqual({ paidMinor: 50, issuedUnits: 1 });
+      await conserves();
+    });
+
+    it("keeps each campaign's carry apart: one person giving to two campaigns at one rate (K23)", async () => {
+      flags.cashOn = true;
+      const who = person();
+      const [a, b] = [`k23-a-${randomUUID().slice(0, 6)}`, `k23-b-${randomUUID().slice(0, 6)}`];
+      const give = async (campaignId: string, amountMinor: number) => {
+        const rec = await confirmed({ userId: who, kind: "contribution", earmark: `campaign:${campaignId}`, amountMinor });
+        expect((await signOffMoneyIn(pool, { id: rec.id, signerId: SIGNER, signoffHolders: HOLDERS })).ok).toBe(true);
+      };
+      await give(a, 150); // 1.5 units toward campaign a: 1 issues, half a unit waits there
+      await give(b, 150); // 1.5 toward campaign b at the same rate: its own carry, so 1 (one shared carry would make it 2)
+      expect(await equityOf(who)).toBe(2);
+      await give(a, 50); // campaign a reaches $2.00: 2 there in all, as FLOW owes for it
+      expect(await equityOf(who)).toBe(3);
+      expect(await carryAt(who, 1, a)).toEqual({ paidMinor: 200, issuedUnits: 2 });
+      expect(await carryAt(who, 1, b)).toEqual({ paidMinor: 150, issuedUnits: 1 });
+      expect(await carryAt(who, 1)).toEqual({ paidMinor: 0, issuedUnits: 0 });
       await conserves();
     });
 

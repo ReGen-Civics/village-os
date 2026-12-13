@@ -47,13 +47,15 @@
 --                   fixed when it is recorded. The ledger finds the record by
 --                   this key and refuses an issuing posting under any other
 --
--- money_in_carry, the crowdpool contract's carry (K22): one row per person,
--- token, currency and exact rate (`carryRateKey`, "803/50" for 16.06), holding
+-- money_in_carry, the crowdpool contract's carry (K22, K23): one row per person,
+-- token, currency, exact rate (`carryRateKey`, "803/50" for 16.06) and campaign
+-- (the id in a `campaign:<id>` earmark, empty outside a campaign), holding
 -- two running totals, the value paid in and the units issued against it. Each
 -- issue posts the floor of ALL the value at that rate less what already issued,
 -- so a person holds exactly the floor of their total. A reversal takes its own
--- value and units back off its row. A fraction never pools across rates or
--- currencies: a carry belongs to one rate.
+-- value and units back off its row. A fraction never pools across rates,
+-- currencies or campaigns: a carry belongs to one rate in one campaign, as
+-- FLOW's does, so a campaign's owed units equal what money in issues for it.
 --
 -- unit_lock_backing, which money-in records back a lock. Only the reversal of a
 -- record that backs a lock may take that lock's units, and it releases the lock
@@ -141,7 +143,8 @@ CREATE TABLE IF NOT EXISTS `money_in_carry` (
   `token_slug` varchar(32) NOT NULL,
   `currency` char(3) NOT NULL,
   `rate_key` varchar(80) NOT NULL,
+  `campaign_id` varchar(128) NOT NULL DEFAULT '',
   `paid_minor` bigint NOT NULL DEFAULT 0,
   `issued_units` bigint NOT NULL DEFAULT 0,
-  PRIMARY KEY (`user_id`, `token_slug`, `currency`, `rate_key`)
+  PRIMARY KEY (`user_id`, `token_slug`, `currency`, `rate_key`, `campaign_id`)
 );

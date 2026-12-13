@@ -228,12 +228,17 @@ export async function moveMoneyIn(db: Db, id: string, from: string, to: string, 
   return res.affectedRows === 1;
 }
 
-/** Which carry a record moves: its person, token, currency and exact rate (the contract's `carryRateKey`; K22). */
+/**
+ * Which carry a record moves: its person, token, currency, exact rate (the
+ * contract's `carryRateKey`; K22) and campaign (K23: the id in its
+ * `campaign:<id>` earmark, "" outside a campaign), one to one with FLOW's.
+ */
 export interface CarryKey {
   userId: string;
   tokenSlug: string;
   currency: string;
   rateKey: string;
+  campaignId: string;
 }
 
 /**
@@ -244,28 +249,28 @@ export interface CarryKey {
  */
 export async function lockedCarry(conn: PoolConnection, k: CarryKey): Promise<CarryState> {
   await conn.query(
-    "INSERT IGNORE INTO money_in_carry (user_id, token_slug, currency, rate_key, paid_minor, issued_units) VALUES (?,?,?,?,0,0)",
-    [k.userId, k.tokenSlug, k.currency, k.rateKey],
+    "INSERT IGNORE INTO money_in_carry (user_id, token_slug, currency, rate_key, campaign_id, paid_minor, issued_units) VALUES (?,?,?,?,?,0,0)",
+    [k.userId, k.tokenSlug, k.currency, k.rateKey, k.campaignId],
   );
   const [rows] = await conn.query<RowDataPacket[]>(
-    "SELECT paid_minor, issued_units FROM money_in_carry WHERE user_id = ? AND token_slug = ? AND currency = ? AND rate_key = ? FOR UPDATE",
-    [k.userId, k.tokenSlug, k.currency, k.rateKey],
+    "SELECT paid_minor, issued_units FROM money_in_carry WHERE user_id = ? AND token_slug = ? AND currency = ? AND rate_key = ? AND campaign_id = ? FOR UPDATE",
+    [k.userId, k.tokenSlug, k.currency, k.rateKey, k.campaignId],
   );
   return { paidMinor: Number(rows[0]?.paid_minor ?? 0), issuedUnits: Number(rows[0]?.issued_units ?? 0) };
 }
 
 export async function setCarry(conn: PoolConnection, k: CarryKey, carry: CarryState): Promise<void> {
   await conn.query(
-    "UPDATE money_in_carry SET paid_minor = ?, issued_units = ? WHERE user_id = ? AND token_slug = ? AND currency = ? AND rate_key = ?",
-    [carry.paidMinor, carry.issuedUnits, k.userId, k.tokenSlug, k.currency, k.rateKey],
+    "UPDATE money_in_carry SET paid_minor = ?, issued_units = ? WHERE user_id = ? AND token_slug = ? AND currency = ? AND rate_key = ? AND campaign_id = ?",
+    [carry.paidMinor, carry.issuedUnits, k.userId, k.tokenSlug, k.currency, k.rateKey, k.campaignId],
   );
 }
 
 /** The carry at one key, for a reader. Empty when none was ever kept. */
 export async function carryNow(db: Db, k: CarryKey): Promise<CarryState> {
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT paid_minor, issued_units FROM money_in_carry WHERE user_id = ? AND token_slug = ? AND currency = ? AND rate_key = ?",
-    [k.userId, k.tokenSlug, k.currency, k.rateKey],
+    "SELECT paid_minor, issued_units FROM money_in_carry WHERE user_id = ? AND token_slug = ? AND currency = ? AND rate_key = ? AND campaign_id = ?",
+    [k.userId, k.tokenSlug, k.currency, k.rateKey, k.campaignId],
   );
   return { paidMinor: Number(rows[0]?.paid_minor ?? 0), issuedUnits: Number(rows[0]?.issued_units ?? 0) };
 }

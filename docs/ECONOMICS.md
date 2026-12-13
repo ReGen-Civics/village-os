@@ -913,12 +913,15 @@ standing at that moment. A money-in source is never a pair leg.
 **Nothing is lost to rounding (the carry).** Money in keeps no arithmetic of its own: its
 units and its carry are the crowdpool contract's (`tokenUnitsFor`, `tokensWithCarry`;
 coordinator ruling K22), so a delivery and the record it becomes agree to the unit. A
-person's carry is one row per token, currency and exact rate (`money_in_carry`, keyed by
-`carryRateKey`) holding the value paid in and the units issued against it, and each issue
+person's carry is one row per token, currency, exact rate (`carryRateKey`) and campaign
+(`money_in_carry`; K23: the campaign is the id in a `campaign:<id>` earmark, empty outside a
+campaign, so it is FLOW's carry for that campaign one to one) holding the value paid in and
+the units issued against it, and each issue
 posts the floor of all the value at that rate less what already issued. So 84 monthly
 instalments of 2,380.95 issue 199,999 units, the floor of the total; seven receipts of 3.00
 at 5/7 issue 15; and an instalment worth less than a unit is accepted and carried. A
-fraction never pools across rates or currencies. A reversal takes its record's value and
+fraction never pools across rates, currencies or campaigns, so for crowdpool cash a
+campaign's owed units equal what money in issues for it. A reversal takes its record's value and
 units back off its carry.
 
 **Cash for a campaign waits on the legal switch (R35).** While `crowdpool.cash_tokens_on` is
