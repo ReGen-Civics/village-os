@@ -86,7 +86,7 @@ offer belongs to the account or the proved address that made it, and to nobody e
 | `GET /api/crowdpool/village/:slug/named` | a member or a proved visitor | REC-17: the sent offers somebody else made that name them as a holder (by account, or by a confirmed address after `personKeyOf`), each with only their own parts and those parts' deliveries, the money-in fingerprint they say yes to among them; never the maker's other parts, the other holders or an address |
 | `POST /api/crowdpool/village/:slug/interest` | a member or a proved visitor | their own address, once per campaign; bounded |
 | `POST /api/crowdpool/village/:slug/offers` | a member or a proved visitor | a draft; `checkOffer`'s answer comes back; at most five live offers per maker per campaign; bounded |
-| `GET, PUT /api/crowdpool/offers/:id` | its maker | `canEditCore`; once sent, an edit that fails `checkOffer` is refused |
+| `GET, PUT /api/crowdpool/offers/:id` | its maker | `canEditCore`; once sent, an edit that fails `checkOffer` is refused. R42 ("New place in line"): a sent offer's edit takes its place in line from the contract's `commitAfterEdit`, stored in the same update as the edit: the same category, a cheaper one or leaving every category keeps it; a dearer category, or entering one again, takes a new place from now |
 | `POST /api/crowdpool/offers/:id/submit` | its maker | `canMove`, and `checkOffer` must pass on what is stored |
 | `POST /api/crowdpool/offers/:id/withdraw` | its maker | `canMove(..., "person")`: on their own until they confirm |
 | `POST /api/crowdpool/offers/:id/add-ons` | its maker, once accepted | the part waits for its own answer |

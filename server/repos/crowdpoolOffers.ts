@@ -196,13 +196,24 @@ export async function insertOffer(pool: Pool, n: NewOffer, now: Date = new Date(
  * edit racing a steward's shortlist cannot land after it. An assigned lot is a steward's and is
  * never written by an edit. False when the offer moved on.
  */
-export async function replaceOfferBody(pool: Pool, offerId: string, body: OfferBody, now: Date = new Date()): Promise<boolean> {
+export async function replaceOfferBody(
+  pool: Pool,
+  offerId: string,
+  body: OfferBody,
+  now: Date = new Date(),
+  opts: { committedAt?: string | null } = {},
+): Promise<boolean> {
   const place = placeColumns(body.place);
+  // R42: an edit may move the offer's place in line (the contract's `commitAfterEdit`, decided by the route). It is
+  // written in the same update as the edit, so the place and the body never disagree; undefined leaves it as it is.
+  const movesPlace = opts.committedAt !== undefined;
+  const placeAt = movesPlace && opts.committedAt !== null ? new Date(opts.committedAt as string) : null;
   return inTransaction(pool, async (conn) => {
     const [r] = await conn.query<ResultSetHeader>(
-      "UPDATE `crowdpool_offers` SET `seat_kind` = ?, `place_kind` = ?, `category_id` = ?, `preferred_lot_ids` = ?, `updated_at` = ? " +
-        "WHERE `id` = ? AND `state` IN ('draft', 'submitted')",
-      [body.seatKind, place.placeKind, place.categoryId, place.preferred, now, offerId],
+      "UPDATE `crowdpool_offers` SET `seat_kind` = ?, `place_kind` = ?, `category_id` = ?, `preferred_lot_ids` = ?, `updated_at` = ?" +
+        (movesPlace ? ", `committed_at` = ?" : "") +
+        " WHERE `id` = ? AND `state` IN ('draft', 'submitted')",
+      [body.seatKind, place.placeKind, place.categoryId, place.preferred, now, ...(movesPlace ? [placeAt] : []), offerId],
     );
     if (r.affectedRows === 0) return false;
     const [old] = await conn.query<RowDataPacket[]>(

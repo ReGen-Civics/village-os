@@ -1081,6 +1081,32 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await call("GET", "/api/crowdpool/village/seats/named")).status).toBe(401);
   });
 
+  it("R42: a sent offer keeps its place in line within a category, takes a new one in a dearer one, and on entering one again", async () => {
+    const at = (iso: string) => { clock = new Date(iso); };
+    const offerIn = (place: Record<string, unknown>) => bodyOf([roleIn({ years: 5 }), cashIn(40_000_00)], { place });
+    const inCat = (categoryId: string, preferredLotIds: string[] = []) => offerIn({ kind: "lot", categoryId, preferredLotIds });
+    const put = (body: unknown) => call("PUT", `/api/crowdpool/offers/${id}`, { user: "u-wren", body });
+    const placeOf = async () => (await offerById(pool, id))!.committedAt;
+    at("2026-12-12T10:00:00.000Z");
+    const id = await sent("lots", { user: "u-wren" }, inCat("cat-a"));
+    expect(await placeOf()).toBe("2026-12-12T10:00:00.000Z");
+    at("2026-12-12T11:00:00.000Z");
+    expect((await put(inCat("cat-a", ["a1"]))).status).toBe(200); // the same category: the place stands
+    expect(await placeOf()).toBe("2026-12-12T10:00:00.000Z");
+    at("2026-12-12T12:00:00.000Z");
+    expect((await put(inCat("cat-b"))).status).toBe(200); // dearer (120,000 against 50,000): a new place, from now
+    expect(await placeOf()).toBe("2026-12-12T12:00:00.000Z");
+    at("2026-12-12T13:00:00.000Z");
+    expect((await put(inCat("cat-a"))).status).toBe(200); // cheaper: the place stands
+    expect(await placeOf()).toBe("2026-12-12T12:00:00.000Z");
+    at("2026-12-12T14:00:00.000Z");
+    expect((await put(offerIn({ kind: "none" }))).status).toBe(200); // leaving every category: the place stands
+    expect(await placeOf()).toBe("2026-12-12T12:00:00.000Z");
+    at("2026-12-12T15:00:00.000Z");
+    expect((await put(inCat("cat-a"))).status).toBe(200); // entering a category again: a new place, from now
+    expect(await placeOf()).toBe("2026-12-12T15:00:00.000Z");
+  });
+
   it("an address changed in an edit is asked again: a draft waits for Send, a sent offer is asked at once and waits for the press", async () => {
     const holdersAt = (email: string) => bodyOf([roleIn()], { seatKind: "household", holders: [{ ref: "self" }, { ref: "h2", name: "Partner", email }] });
     const made = await call("POST", "/api/crowdpool/village/seats/offers", { user: "u-wren", body: holdersAt("partner@example.test") });

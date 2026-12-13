@@ -55,6 +55,7 @@ import type { Pool } from "mysql2/promise";
 import {
   buildShareDoc,
   canEditCore,
+  commitAfterEdit,
   availableHeldUnits,
   canMove,
   EQUITY_LEDGER_TOKENS,
@@ -701,11 +702,14 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!(await acknowledged(maker, campaign, res))) return;
     const read = await readOfferBody(req.body, maker, deps.roleCards, deps.now());
     if (!read.ok) return no(res, 400, read.code, { field: read.field });
+    let committedAt: string | null | undefined;
     if (rec.offer.state !== "draft") {
       const check = checkOffer({ ...read.body, holders: holdersAsKept(read.body.holders, rec.holders), heldUnits: rec.offer.heldUnits }, campaign.settings, campaign.table, deps.today());
       if (!check.ok) return no(res, 422, "OFFER_REFUSED", { codes: check.refusals.map((r) => r.code), check });
+      // R42: a move into a dearer category, or back into one, takes a new place in line.
+      committedAt = placeInLineAfterEdit(rec, read.body.place, campaign.settings, !check.refusals.some((r) => r.code === "VALUE_BELOW_MINIMUM"), deps.now().toISOString());
     }
-    if (!(await replaceOfferBody(pool(), rec.offer.id, read.body, deps.now()))) return no(res, 409, "NOT_EDITABLE");
+    if (!(await replaceOfferBody(pool(), rec.offer.id, read.body, deps.now(), { committedAt }))) return no(res, 409, "NOT_EDITABLE");
     await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "edited", actorRole: "the person" }, deps.now());
     // K16 timing: a sent offer may take a new holder before shortlisting, and the new holder gets a link.
     if (rec.offer.state !== "draft") await askHolders(campaign, rec.offer.id, maker);
@@ -1043,6 +1047,29 @@ export function registerCrowdpoolHolderConfirm(app: Express, deps: HolderConfirm
     await appendOfferEvent(pool(), { offerId: done.offerId, kind: "holder-confirmed", actorRole: "a named holder", note: done.ref }, deps.now());
     res.json({ ok: true });
   });
+}
+
+/**
+ * R42 (X13, Rye: "New place in line"): an edited offer's place in line, by the contract's `commitAfterEdit`. A draft
+ * has no place yet (Send gives it one), so its edit leaves the place alone (undefined). For a sent offer: the same
+ * category, a cheaper one, or leaving every category keeps the place; a dearer category, or entering one again, takes
+ * a new place from now if the edited offer meets that category's minimum, else none until it does. Pure.
+ */
+export function placeInLineAfterEdit(
+  rec: Pick<OfferRecord, "committedAt"> & { offer: Pick<OfferRecord["offer"], "state" | "place"> },
+  after: OfferPlace,
+  settings: Pick<CampaignSettings, "categories">,
+  meetsMinimum: boolean,
+  nowIso: string,
+): string | null | undefined {
+  if (rec.offer.state === "draft") return undefined;
+  const categoryOf = (p: OfferPlace) => (p.kind === "lot" ? p.categoryId : null);
+  return commitAfterEdit(
+    { categoryId: categoryOf(rec.offer.place), committedAt: rec.committedAt },
+    { categoryId: categoryOf(after), meetsMinimum },
+    (id) => settings.categories.find((c) => c.id === id)?.minimumMinor ?? null,
+    nowIso,
+  );
 }
 
 /** The co-founder's routes and the steward's, mounted together behind the module's existing gates. */
