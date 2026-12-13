@@ -4,7 +4,7 @@
  */
 import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { buildShareDoc, readShareDoc, signingBody, withdrawnShareDoc, type CofounderEntry, type ShareInput } from "./share";
+import { buildShareDoc, publishableName, readShareDoc, signingBody, withdrawnShareDoc, type CofounderEntry, type ShareInput } from "./share";
 import { needFill, tallyOf, toTallyRow } from "./tally";
 import { canonicalJson } from "../canonicalJson";
 import { signDocument, verifyDocument } from "../../server/lib/villageExport";
@@ -174,7 +174,7 @@ describe("the document carries only the public tallies (R29 item 7) and no draft
   });
 });
 
-describe("the reader trusts only itself (K11, K12) [SPEC-C71 to C75]", () => {
+describe("the reader trusts only itself (K11, K12, R45) [SPEC-C71, C73 to C75]", () => {
   const doc = buildShareDoc(input(offers, people));
   const copy = () => JSON.parse(JSON.stringify(doc));
 
@@ -187,12 +187,14 @@ describe("the reader trusts only itself (K11, K12) [SPEC-C71 to C75]", () => {
     }
   });
 
-  it("refuses public money finer than the 10,000 step", () => {
+  it("takes exact public money (R45), and refuses money that is no whole count", () => {
     const t = copy();
-    t.tally.offered = { offers: 5, places: 5, placesByCategory: {}, valueMinor: EUR(20_000), cashMinor: EUR(15_000) };
-    expect(readShareDoc(t)).toEqual({ ok: false, problem: "TOTAL_NOT_ROUNDED" });
-    t.tally.offered.cashMinor = EUR(10_000);
+    t.tally.offered = { offers: 5, places: 5, placesByCategory: {}, valueMinor: EUR(20_000) + 1, cashMinor: EUR(15_000) + 37 };
     expect(readShareDoc(t)).toMatchObject({ ok: true });
+    for (const bad of [-1, 1.5, "100"]) {
+      t.tally.offered.cashMinor = bad;
+      expect(readShareDoc(t)).toEqual({ ok: false, problem: "MISSING_FIELD" });
+    }
     const n = copy();
     delete n.campaign.currency;
     expect(readShareDoc(n)).toEqual({ ok: false, problem: "MISSING_FIELD" });
@@ -217,5 +219,15 @@ describe("the reader trusts only itself (K11, K12) [SPEC-C71 to C75]", () => {
     expect(d.tally.shortlisted).toBeNull();
     d.tally.waitingOnPerson = 2;
     expect(readShareDoc(d)).toEqual({ ok: false, problem: "TOTAL_BELOW_FLOOR" });
+  });
+});
+
+describe("a name nobody can see is no name, on both sides (HUB, v1.2.3) [SPEC-C101]", () => {
+  it("the village never publishes it, and the reader refuses it", () => {
+    for (const invisible of ["\u200B", "\u200B\u200C\u200D", "\uFEFF \u200B"]) expect(publishableName(invisible)).toBeNull();
+    expect(publishableName("A\u200Bna")).toBe("A\u200Bna");
+    const d = JSON.parse(JSON.stringify(buildShareDoc(input(offers, people))));
+    d.cofounders.named[0].displayName = "\u200B\u200C";
+    expect(readShareDoc(d)).toEqual({ ok: false, problem: "NAMED_ENTRY_CARRIES_MORE" });
   });
 });

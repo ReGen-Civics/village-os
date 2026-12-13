@@ -21,8 +21,8 @@
  * Pure: no clock, no database.
  */
 import { CAMPAIGN_MODES, MIN_ROLE_COMMITMENT_PCT, MIN_ROLE_YEARS, PART_KINDS, PREFERRED_LOTS_MAX, SEAT_KINDS, type CampaignSettings, type CofounderAcknowledgement, type Offer, type OfferHolder, type RolePart, type ValueTable } from "./model";
-import { approvalsValid, daysBetween, visibleText } from "./states";
-import { liveLots, lotMinimumMinor, offerValue, partCounts, placeMinimumMinor, type UnpricedReason } from "./value";
+import { approvalsValid, daysBetween, isCalendarDay, visibleText } from "./states";
+import { liveLots, lotMinimumMinor, needsValuation, offerValue, partCounts, placeMinimumMinor, type UnpricedReason } from "./value";
 
 export interface VotePath {
   /** `highest`: the village's highest-tier vote. `village`: an ordinary village vote. */
@@ -39,6 +39,8 @@ const LOTS = "Admin, Store, Crowdpool room, Lots";
 export const REFUSALS = {
   /** A person named on the offer is neither an account nor a confirmed address yet (K16): no steward move until they are. */
   HOLDER_UNVERIFIED: { tier: "highest", subject: "every person named on an offer is verified (K16)", where: "the offer" },
+  /** A part still at the person's own stated figure, or a role the contract cannot price, before shortlisting (K19). */
+  VALUE_NOT_AGREED: { tier: "village", subject: "a steward's valuation of the part (K19)", where: "Admin, Store, Crowdpool room, the offer" },
   /** A campaign with no approvals recorded takes no offers (R33). A steward records them. */
   APPROVALS_MISSING: { tier: "village", subject: "crowdpool.approvals", where: ROOM },
   /** A campaign whose currency, places, minimums or targets are blank takes no offers (fails closed). */
@@ -69,8 +71,8 @@ export const REFUSALS = {
   ROLE_HOLDER_UNKNOWN: { tier: "village", subject: "the offer itself", where: "the offer" },
   /** A role below one step of commitment (10%), whatever its card says (K12, R8). */
   ROLE_TOO_SMALL: { tier: "highest", subject: "crowdpool.role_required", where: ROOM },
-  /** A part valued above the platform's sanity cap (K10). */
-  VALUE_ABOVE_CAP: { tier: "highest", subject: "the platform's cap on one part", where: ROOM },
+  /** A part valued above the cap: ten times the largest live place minimum, or what the village raised it to (K10, K20). */
+  VALUE_ABOVE_CAP: { tier: "village", subject: "crowdpool.part_value_cap", where: ROOM },
   /** A role held for fewer years than the village's least (R8). */
   ROLE_TOO_SHORT: { tier: "village", subject: "crowdpool.min_role_years", where: ROOM },
   /** A role below its card's own minimum commitment (R8; drizzle 0385 `commitment_min`). */
@@ -143,8 +145,7 @@ export function settingsProblems(s: CampaignSettings): SettingsProblem[] {
   }
   if (!wholeOrZero(s.targets.cashMinor)) out.push("cashTarget");
   if (s.targets.valueMinor !== null && !wholePositive(s.targets.valueMinor)) out.push("valueTarget");
-  const day = /^\d{4}-\d{2}-\d{2}$/;
-  if ((s.closesOn !== null && !day.test(s.closesOn)) || (s.extendedTo !== null && (s.closesOn === null || !day.test(s.extendedTo) || s.extendedTo <= s.closesOn))) out.push("closeDate");
+  if ((s.closesOn !== null && !isCalendarDay(s.closesOn)) || (s.extendedTo !== null && (s.closesOn === null || !isCalendarDay(s.extendedTo) || s.extendedTo <= s.closesOn))) out.push("closeDate");
   return out;
 }
 
@@ -199,13 +200,13 @@ export function checkOffer(offer: Pick<Offer, "seatKind" | "holders" | "place" |
     if (u.reason === "BAD_AMOUNT") refusals.push(refusal("BAD_PART", { partId: u.partId }));
     if (u.reason === "ABOVE_CAP") refusals.push(refusal("VALUE_ABOVE_CAP", { partId: u.partId }));
   }
-  const day = /^\d{4}-\d{2}-\d{2}$/;
+  // Every day is a real calendar day (ADV on v1.2.2): 2045-13-45 is refused, never NaN days that are never late.
   const lastOfferDay = settings.extendedTo ?? settings.closesOn;
-  const anchor = [asOf, lastOfferDay].filter((d): d is string => typeof d === "string" && day.test(d)).sort().pop() ?? null;
+  const anchor = [asOf, lastOfferDay].filter(isCalendarDay).sort().pop() ?? null;
   for (const part of offer.parts) {
     if (part.kind !== "cash" || part.instalments === undefined) continue;
     const ok = part.instalments.length > 0
-      && part.instalments.every((i) => day.test(i.dueOn) && wholePositive(i.amountMinor))
+      && part.instalments.every((i) => isCalendarDay(i.dueOn) && wholePositive(i.amountMinor))
       && part.instalments.reduce((a, i) => a + i.amountMinor, 0) === part.amountMinor;
     if (!ok) {
       refusals.push(refusal("BAD_PART", { partId: part.id }));
@@ -213,7 +214,7 @@ export function checkOffer(offer: Pick<Offer, "seatKind" | "holders" | "place" |
     }
     // Every due date within the most years (S14, K12): never in the past, never past the campaign's horizon.
     const horizonDays = Math.floor(settings.maxYears * 365.25);
-    const outOfRange = part.instalments.some((i) => anchor === null || (asOf !== undefined && day.test(asOf) && i.dueOn < asOf) || daysBetween(anchor, i.dueOn) > horizonDays);
+    const outOfRange = part.instalments.some((i) => anchor === null || (isCalendarDay(asOf) && i.dueOn < asOf) || daysBetween(anchor, i.dueOn) > horizonDays);
     if (outOfRange) refusals.push(refusal("PART_TOO_LONG", { partId: part.id }));
   }
 
@@ -228,8 +229,8 @@ export function checkOffer(offer: Pick<Offer, "seatKind" | "holders" | "place" |
   if (cashWithoutRole && !takesPlace) refusals.push(refusal("CASH_NEEDS_ROLE"));
   const holderRefs = new Set(offer.holders.map((h) => h.ref).filter((r) => typeof r === "string" && r.trim() !== ""));
   if (takesPlace && holderRefs.size === 0) refusals.push(refusal("NO_HOLDERS"));
-  // K16: an offer with a holder who is not yet a verified person cannot be sent, shortlisted, valued or accepted.
-  for (const ref of unverifiedHolders(offer)) refusals.push(refusal("HOLDER_UNVERIFIED", { ref }));
+  // K16 timing: an unverified holder never stops Send, since the confirmation link is mailed at Send. Every steward
+  // move refuses it instead (`shortlistCheck`, `canPlace`, `unverifiedHolders`).
   // A non-role part named under a member must name one on the offer (research REC-17).
   for (const part of offer.parts) {
     if (part.kind === "role") continue;
@@ -323,6 +324,31 @@ export function canPlace(offer: Pick<Offer, "place" | "parts" | "heldUnits" | "h
   if (!lot || lot.categoryId !== offer.place.categoryId) return { ok: false, code: "UNKNOWN_LOT" };
   const min = lotMinimumMinor(lot, settings.categories);
   const v = offerValue(offer, settings, table);
-  if (min === null || v.valueMinor + v.heldMinor < min) return { ok: false, code: "VALUE_BELOW_MINIMUM" };
+  // K19: a lot is reached on agreed values, never on a stated figure no steward has valued.
+  if (min === null || v.countedMinor + v.heldMinor < min) return { ok: false, code: "VALUE_BELOW_MINIMUM" };
+  return { ok: true };
+}
+
+export type ShortlistVerdict =
+  | { ok: true }
+  | { ok: false; code: "HOLDER_UNVERIFIED"; refs: string[] }
+  | { ok: false; code: "VALUE_NOT_AGREED"; partIds: string[] }
+  | { ok: false; code: "VALUE_BELOW_MINIMUM" };
+
+/**
+ * K19: whether a steward may shortlist an offer, and `acceptAll`'s check on every one it would accept. Every part
+ * awaiting valuation is valued first (`needsValuation`), and the place's minimum is then re-checked on agreed values:
+ * the counted value plus village equity already held (R25). `checkOffer` still reads the stated value, so the person
+ * can send before any steward has looked.
+ */
+export function shortlistCheck(offer: Pick<Offer, "place" | "parts" | "heldUnits" | "holders">, settings: CampaignSettings, table: ValueTable): ShortlistVerdict {
+  // K16: every person named on the offer is verified before any steward move.
+  const unverified = unverifiedHolders(offer);
+  if (unverified.length > 0) return { ok: false, code: "HOLDER_UNVERIFIED", refs: unverified };
+  const waiting = needsValuation(offer, settings, table);
+  if (waiting.length > 0) return { ok: false, code: "VALUE_NOT_AGREED", partIds: waiting };
+  const counted = offerValue(offer, settings, table);
+  const placeMin = placeMinimumMinor(offer.place, settings) ?? 0;
+  if (counted.countedMinor + counted.heldMinor < placeMin) return { ok: false, code: "VALUE_BELOW_MINIMUM" };
   return { ok: true };
 }

@@ -26,11 +26,10 @@
  * Pure: no clock (the caller hands `generatedAt`), no database, no key.
  */
 import { canonicalJson } from "../canonicalJson";
-import { CAMPAIGN_MODES, CROWDPOOL_CONTRACT_VERSION, HUB_RESOURCE, PART_KINDS, PLATFORM_PUBLIC_FLOOR, PUBLIC_ROUNDING_MIN_WHOLE, SEAT_KINDS, type CampaignMode, type CampaignNeed, type CampaignSettings, type PartKind, type SeatKind } from "./model";
+import { CAMPAIGN_MODES, CROWDPOOL_CONTRACT_VERSION, HUB_RESOURCE, PART_KINDS, PLATFORM_PUBLIC_FLOOR, SEAT_KINDS, type CampaignMode, type CampaignNeed, type CampaignSettings, type PartKind, type SeatKind } from "./model";
 import { floorOf, isPublicTally, publicCashPerOpenPlace, publicTally, type NeedFill, type PublicTally, type Tally } from "./tally";
 import { effectiveTargets, liveLots, lotMinimumMinor } from "./value";
 import { visibleText } from "./states";
-import { minorDigits } from "../seatSettings";
 
 /** The document's own version. The hub reads it and refuses a version it does not know. */
 export const SHARE_DOC_VERSION = 1 as const;
@@ -146,7 +145,8 @@ export interface ShareInput {
 /** A name fit to publish: one line, trimmed, short, and nothing shaped like an address. Null when it is not. */
 export function publishableName(raw: string): string | null {
   const one = String(raw ?? "").replace(/\s+/g, " ").trim();
-  if (one === "" || one.includes("@") || /\d{6,}/.test(one)) return null;
+  // A name nobody can see is no name (HUB, v1.2.3): the reader refuses it, so the builder never publishes it.
+  if (visibleText(one) === "" || one.includes("@") || /\d{6,}/.test(one)) return null;
   return one.length > NAME_MAX ? one.slice(0, NAME_MAX).trim() : one;
 }
 
@@ -237,7 +237,6 @@ export type ShareProblem =
   | "NAMED_ENTRY_CARRIES_MORE"
   | "CASH_NEED_PRESENT"
   | "TOTAL_BELOW_FLOOR"
-  | "TOTAL_NOT_ROUNDED"
   | "NO_DISCLAIMER";
 
 const NAMED_KEYS = ["displayName", "seatKind"];
@@ -284,7 +283,6 @@ export function readShareDoc(raw: unknown): { ok: true; doc: ShareDoc } | { ok: 
   }
   // The reader's own floor (K11): the document's if higher, never below the platform's 3, whatever it says.
   const floor = Math.max(PLATFORM_PUBLIC_FLOOR, floorOf({ publicFloor: Number(d.tally.floor) }));
-  const step = PUBLIC_ROUNDING_MIN_WHOLE * 10 ** minorDigits(d.campaign.currency);
   // The waiting count travels only with a public shortlist (share contract section 4.3).
   if (d.tally.shortlisted === null && d.tally.waitingOnPerson !== null && d.tally.waitingOnPerson !== undefined) return { ok: false, problem: "TOTAL_BELOW_FLOOR" };
   for (const key of ["offered", "shortlisted", "confirmed", "delivered"] as const) {
@@ -293,9 +291,9 @@ export function readShareDoc(raw: unknown): { ok: true; doc: ShareDoc } | { ok: 
     if (t === null) continue;
     if (typeof t !== "object" || typeof t.offers !== "number") return { ok: false, problem: "MISSING_FIELD" };
     if (t.offers < floor && (t.valueMinor !== null || t.cashMinor !== null)) return { ok: false, problem: "TOTAL_BELOW_FLOOR" };
-    // Public money moves only in whole steps of at least 10,000 (K11): a finer figure lets a reader difference it.
+    // Money is exact (R45): a whole count of minor units, never negative, never text.
     for (const money of [t.valueMinor, t.cashMinor]) {
-      if (money !== null && !(Number.isSafeInteger(money) && money >= 0 && money % step === 0)) return { ok: false, problem: "TOTAL_NOT_ROUNDED" };
+      if (money !== null && !(Number.isSafeInteger(money) && money >= 0)) return { ok: false, problem: "MISSING_FIELD" };
     }
   }
   return { ok: true, doc: d as ShareDocShared };
