@@ -47,6 +47,7 @@ import {
   type PublicBasis,
   type TallyTier,
   type ValueTable,
+  type TokenRate,
 } from "../../shared/crowdpool";
 import { canonicalJson } from "../../shared/canonicalJson";
 
@@ -99,7 +100,8 @@ export interface CampaignWrite {
   answerWithinDays: number | null;
   /** The settings fields that live on the row: categories, lots and approvals are ignored here. */
   settings: Omit<CampaignSettings, "categories" | "lots" | "approvals">;
-  tokensPerUnit: number | null;
+  /** v1.2.4: a typed decimal (up to six places) or an exact fraction; the contract reads either exactly. */
+  tokensPerUnit: TokenRate | null;
 }
 
 // ── Small readers ───────────────────────────────────────────────────────────
@@ -111,6 +113,18 @@ const num = (v: unknown): number | null => {
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 };
+/** The rate as stored: the fraction when both halves are set, else the decimal (read exactly as typed), else blank. */
+function rateOf(r: RowDataPacket): TokenRate | null {
+  const numerator = num(r.tokens_per_unit_numerator);
+  const denominator = num(r.tokens_per_unit_denominator);
+  if (numerator !== null && denominator !== null) return { numerator, denominator };
+  return num(r.tokens_per_unit);
+}
+/** The three rate columns for a write: a decimal goes in the decimal column, a fraction in its two halves. */
+function rateColumns(rate: TokenRate | null): [number | null, number | null, number | null] {
+  if (rate === null) return [null, null, null];
+  return typeof rate === "number" ? [rate, null, null] : [null, rate.numerator, rate.denominator];
+}
 const iso = (v: unknown): string | null => {
   if (v === null || v === undefined) return null;
   const d = v instanceof Date ? v : new Date(String(v).replace(" ", "T") + (String(v).includes("Z") ? "" : "Z"));
@@ -143,7 +157,7 @@ const CAMPAIGN_COLUMNS = [
   "max_years", "target_value_minor", "target_cash_minor", "target_seats", "floor_value_minor", "floor_cash_minor",
   "min_role_years", "confirm_window_days", "answer_within_days", "public_basis", "public_floor", "part_value_cap_whole", "public_offered",
   "public_shortlisted", "public_confirmed", "public_delivered", "behind_after_days", "lot_assignment",
-  "assignment_criteria", "comment_window_days", "closes_on", "extended_to", "tokens_per_unit",
+  "assignment_criteria", "comment_window_days", "closes_on", "extended_to", "tokens_per_unit", "tokens_per_unit_numerator", "tokens_per_unit_denominator",
   "disclaimer", "ack_text", "investor_url", "shared", "created_by", "created_at", "updated_at",
 ] as const;
 /** Read with every written column, and `first_shared_at`, which only the share switch writes. */
@@ -161,7 +175,7 @@ function campaignValues(id: string, w: CampaignWrite, createdBy: string | null, 
     s.minRoleYears, s.confirmWindowDays, w.answerWithinDays, s.publicBasis, s.publicFloor, s.partValueCapWhole ?? null,
     s.publicTallies.offered ? 1 : 0, s.publicTallies.shortlisted ? 1 : 0, s.publicTallies.confirmed ? 1 : 0, s.publicTallies.delivered ? 1 : 0,
     s.behindAfterDays, s.lotAssignment, s.assignmentCriteria, s.commentWindowDays, s.closesOn, s.extendedTo,
-    w.tokensPerUnit, w.disclaimer, w.ackText, w.investorUrl, w.shared ? 1 : 0, createdBy, createdAt, updatedAt,
+    ...rateColumns(w.tokensPerUnit), w.disclaimer, w.ackText, w.investorUrl, w.shared ? 1 : 0, createdBy, createdAt, updatedAt,
   ];
 }
 
@@ -281,7 +295,7 @@ async function childRows(db: Db, campaignId: string) {
 async function recordOf(db: Db, r: RowDataPacket): Promise<CampaignRecord> {
   const id = String(r.id);
   const { categories, allLots, table } = await childRows(db, id);
-  table.tokensPerUnit = num(r.tokens_per_unit);
+  table.tokensPerUnit = rateOf(r);
   return {
     id,
     slug: String(r.slug),

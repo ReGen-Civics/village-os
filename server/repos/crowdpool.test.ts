@@ -158,6 +158,19 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
     expect(back!.title).toBe("Renamed");
   });
 
+  it("v1.2.4: a rate reads back exactly, a decimal as typed or a fraction, and the carry keys on the reduced fraction", async () => {
+    const id = await insertCampaign(pool, writeOf(seatSettings(), { slug: "fraction", tokensPerUnit: { numerator: 5, denominator: 7 } }), null);
+    expect((await campaignById(pool, id))!.table.tokensPerUnit).toEqual({ numerator: 5, denominator: 7 });
+    const typed = await insertCampaign(pool, writeOf(seatSettings(), { slug: "typed", tokensPerUnit: 16.06 }), null);
+    expect((await campaignById(pool, typed))!.table.tokensPerUnit).toBe(16.06);
+    // The carry table holds one row per rate, keyed by carryRateKey's reduced fraction.
+    for (const key of ["803/50", "5/7"]) {
+      await pool.query("INSERT INTO `crowdpool_token_carry` (`campaign_id`, `user_id`, `rate_key`, `paid_minor`, `issued_units`) VALUES (?, 'u-wren', ?, 100, 1)", [id, key]); // module-review-ok: fixture SQL, FLOW writes the carry
+    }
+    const [rows]: any = await pool.query("SELECT `rate_key` FROM `crowdpool_token_carry` WHERE `campaign_id` = ? ORDER BY `rate_key`", [id]); // module-review-ok: fixture SQL reads it back
+    expect(rows.map((r: any) => r.rate_key)).toEqual(["5/7", "803/50"]);
+  });
+
   it("a blank campaign reads as blank, and blank fails closed", async () => {
     const blank = writeOf({ ...seatSettings(), currency: "", valuePerSeatMinor: 0, targets: { valueMinor: null, cashMinor: 0, seats: 0 } }, { slug: "blank", tokensPerUnit: null });
     const id = await insertCampaign(pool, blank, null);

@@ -88,6 +88,9 @@ CREATE TABLE IF NOT EXISTS `crowdpool_campaigns` (
   `extended_to` date NULL,
   -- R13: tokens per one whole unit of the currency, blank until the village writes it.
   `tokens_per_unit` decimal(18,6) NULL,
+  -- v1.2.4: a rate no decimal can hold (5 tokens per 7 units). When both are set they are the rate, exactly.
+  `tokens_per_unit_numerator` bigint NULL,
+  `tokens_per_unit_denominator` bigint NULL,
   -- R16: the village's own co-founder words. NULL: the platform's neutral default.
   `disclaimer` text NULL,
   -- R32: the words a person acknowledges before the crowdpool opens to them. NULL: the platform's
@@ -417,12 +420,12 @@ CREATE TABLE IF NOT EXISTS `crowdpool_approvals` (
 -- ── crowdpool_token_carry ────────────────────────────────────────────────────
 -- Lane FLOW's exact carry per person per campaign per rate (contract v1.2.2, `tokensWithCarry`):
 -- two running totals, the value paid in and the units issued for it, so no fraction of a token is
--- ever floored away and none is issued twice. `rate_key` is `carryRateKey(rate)`. Totals of
+-- ever floored away and none is issued twice. `rate_key` is `carryRateKey(rate)`, the exact rate as a reduced fraction ("803/50", "5/7"). Totals of
 -- issuance, never a balance: what a person holds is the ledger's.
 CREATE TABLE IF NOT EXISTS `crowdpool_token_carry` (
   `campaign_id` varchar(40) NOT NULL,
   `user_id` varchar(64) NOT NULL,
-  `rate_key` bigint NOT NULL,
+  `rate_key` varchar(64) NOT NULL,
   `paid_minor` bigint NOT NULL DEFAULT 0,
   `issued_units` bigint NOT NULL DEFAULT 0,
   `updated_at` timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
