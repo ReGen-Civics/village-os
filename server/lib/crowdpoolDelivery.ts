@@ -85,7 +85,7 @@ import {
   type PartKind,
   type TokenRate,
 } from "../../shared/crowdpool";
-import { exponentOf } from "../../shared/money";
+import { minorDigits } from "../../shared/crowdpool/digits";
 
 /**
  * K5: a confirmed role period is WORK, posted under the contract's `CROWDPOOL_ROLE_SOURCE` (`crowdpool_role`, which
@@ -254,7 +254,7 @@ export function issuePlan(f: DeliveryFacts, ctx: IssueContext, tokenDecimals: nu
   const countsFrom = countsFromOf(f);
   // A route the contract refuses (cash on an offer with no role, K7) earns nothing here and says why.
   if ("ok" in route) return { kind: "owe", units: null, reasons: ["refused"], countsFrom, refusal: route.code };
-  const digits = exponentOf(ctx.currency || "");
+  const digits = minorDigits(ctx.currency || undefined);
   if (route.kind === "contribution" || route.kind === "investment") {
     const converted = tokenUnitsFor(f.valueMinor, digits, ctx.tokensPerUnit, tokenDecimals);
     const units = typeof converted === "number" ? converted : null;

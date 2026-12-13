@@ -36,7 +36,7 @@ import { leaseUnitsForLot, lotMinimumMinor, type TokenRate } from "../../shared/
 import { campaignById } from "../repos/crowdpool";
 import { appendOfferEvent, offerById, offerEvents } from "../repos/crowdpoolOffers";
 import type { NoticeWordsRef } from "../../shared/noticeKeys";
-import { exponentOf } from "../../shared/money";
+import { minorDigits } from "../../shared/crowdpool/digits";
 import type { LeaseLedger, LockUnits, OfferLeaseDeps, ReleaseUnits } from "./crowdpoolLeaseLedger";
 import {
   crowdpoolHoldsOn,
@@ -337,7 +337,7 @@ export async function recordLotLease(
   },
   deps: { lockUnits: LockUnits | null; releaseUnits?: ReleaseUnits | null; earnedEquityDecimals: number; account(userId: string): string; token: string; now(): Date },
 ): Promise<LeaseResult> {
-  const n = leaseUnitsForLot(input.lotMinimumMinor, exponentOf(input.currency || ""), input.tokensPerUnit);
+  const n = leaseUnitsForLot(input.lotMinimumMinor, minorDigits(input.currency || undefined), input.tokensPerUnit);
   if (n === null) return { ok: false, code: "LEASE_RATE_UNSET", message: "The campaign has no rate yet, so the lease's units cannot be worked out." };
   const locked = deps.lockUnits !== null;
   // K30 (c): the ledger is never asked while a connection is held. 1. The checks, read on the pool. 2. The ledger's
