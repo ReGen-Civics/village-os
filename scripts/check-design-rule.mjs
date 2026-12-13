@@ -288,6 +288,9 @@ const JOURNEY = [
   "client/src/components/search/FindAnythingDialog.tsx",
   // What the crowdpool pages draw with (lane MEMBER, 12 Dec 2026): born inside the rule.
   "client/src/components/crowdpool/Builder.tsx",
+  "client/src/components/crowdpool/BuilderPlace.tsx",
+  "client/src/components/crowdpool/BuilderParts.tsx",
+  "client/src/components/crowdpool/BuilderSend.tsx",
   "client/src/components/crowdpool/CampaignPieces.tsx",
   "client/src/components/crowdpool/Cofounder.tsx",
   "client/src/components/crowdpool/OfferSummary.tsx",
