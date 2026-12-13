@@ -29,7 +29,7 @@ import {
   readPack,
   roleValueMinorEstimate,
 } from "./crowdpool-pack.mjs";
-import { assertRehearsalTarget, CROWDPOOL_SCHEMA_PREFIX } from "./crowdpool-village.mjs";
+import { assertRehearsalTarget, CROWDPOOL_SCHEMA_PREFIX, libraryPlan, lotsConfirmedOf, lotsHeld, lotsOf } from "./crowdpool-village.mjs";
 
 const SETTINGS = {
   village: { timezone: "America/Costa_Rica" },
@@ -195,7 +195,7 @@ test("the real pack, when one is named, reads whole and lands every lot in a kno
 // ── The walk's machinery (crowdpool-e2e.mjs) ─────────────────────────────────────────────────────────────────────
 
 import { cellOf, findingsOf, homeLink, laneFor, linksIn, markdownReport, stepRecord } from "./crowdpool-e2e.mjs";
-import { codesOf, offerBody, lotPlace, rolePart, cashPart } from "./crowdpool-walk.mjs";
+import { codesOf, offerBody, lotPlace, offeredRoles, rolePart, cashPart } from "./crowdpool-walk.mjs";
 
 test("a failed step becomes a finding with its repro, its lane and its screenshot; passes, skips and not-runs do not", () => {
   const steps = [
@@ -275,4 +275,33 @@ test("the account's own address confirmation is never read as a crowdpool letter
   assert.equal(isCrowdpoolMail({ subject: "Confirm your email address", text: "Confirm your email address to finish joining.", html: "" }), false);
   assert.equal(isCrowdpoolMail({ subject: "Please confirm your place as a co-founder", text: "Confirm by 26 Dec.", html: "" }), true);
   assert.equal(isCrowdpoolMail({ subject: "Your offer is with the stewards", text: "", html: "<a href='http://127.0.0.1/crowdpool/offer/x'>see</a>" }), true);
+});
+
+test("the read-back counts only the lots a steward confirmed, and says null when it cannot tell", () => {
+  const lot = (id, confirmed) => ({ id, label: id, categoryId: "village", minimumMinor: null, placeRef: null, source: "csv", confirmed });
+  const drafts = { settings: { lots: [lot("a", false), lot("b", false), lot("c", true)] } };
+  assert.equal(lotsHeld(drafts), 3);
+  assert.equal(lotsConfirmedOf(drafts), 1, "two drafts are not confirmed lots");
+  assert.deepEqual(lotsOf(drafts).filter((l) => l.confirmed === false).map((l) => l.id), ["a", "b"]);
+  assert.equal(lotsConfirmedOf({ allLots: [lot("a", true)] }), 1, "ENGINE's early shape still reads");
+  assert.equal(lotsConfirmedOf({ settings: { lots: [{ id: "a" }] } }), null, "a lot with no confirmed flag makes the count unreadable");
+  assert.equal(lotsHeld({ settings: {} }), null);
+  assert.equal(lotsConfirmedOf(null), null);
+});
+
+test("the library plan keeps back one offerable role, never a role the walk offers, and never offers a future venture", () => {
+  const role = (roleId, amount, flags = {}) => ({ roleId, name: roleId, ceiling: { amount, currency: "USD", per: "moon" }, comingSoon: false, futureVenture: false, ...flags });
+  const banded = [role("lead", 900), role("venture", 5000, { futureVenture: true }), role("soon", 4000, { comingSoon: true }), role("second", 700), role("third", 300), role("fourth", 500)];
+  const { unmarked } = libraryPlan(banded, banded.map((b) => ({ id: b.roleId, name: b.name })));
+  assert.equal(unmarked.roleId, "third", "the lowest offerable ceiling is kept back");
+  const ctx = { v: { pack: { banded } } };
+  assert.deepEqual(offeredRoles(ctx).sort((x, y) => y.ceiling.amount - x.ceiling.amount).map((b) => b.roleId), ["lead", "second", "fourth"]);
+  assert.equal(banded.find((b) => b.roleId === "venture").marked, true, "a venture is marked like the rest, only never offered");
+  const spareRoles = [...banded.map((b) => ({ id: b.roleId, name: b.name })), { id: "unbanded", name: "Unbanded" }];
+  const fresh = banded.map((b) => ({ ...b }));
+  assert.equal(libraryPlan(fresh, spareRoles).unmarked.roleId, "unbanded", "an offerable role with no band is the first choice");
+  assert.ok(fresh.every((b) => b.marked));
+  const two = [role("a", 2), role("b", 1)];
+  assert.equal(libraryPlan(two, two.map((b) => ({ id: b.roleId }))).unmarked, null, "with only two offerable roles none is kept back");
+  assert.equal(offeredRoles({ v: { pack: { banded: [{ roleId: "old", ceiling: { amount: 1 } }] } } }).length, 1, "a village.json from before the plan still offers its roles");
 });

@@ -35,7 +35,7 @@ import mysql from "mysql2/promise";
 import { loadBrowserDeps, VIEWPORTS } from "./page.mjs";
 import { assertRehearsalTarget, caller, readVariables } from "./crowdpool-village.mjs";
 import { commitmentToReach, emailOf, fillerPeople, PASSWORD, roleValueMinorEstimate } from "./crowdpool-pack.mjs";
-import { expect, findingsOf, Journey, linksIn, mailTo, markdownReport, Mismatch, readOutbox } from "./crowdpool-e2e.mjs";
+import { expect, findingsOf, Journey, linksIn, mailTo, markdownReport, Mismatch, readOutbox, stepRecord } from "./crowdpool-e2e.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const args = process.argv.slice(2);
@@ -82,6 +82,9 @@ export const R = {
   share: (slug) => `/api/public/crowdpool/${slug}/share.json`,
   wellKnown: "/.well-known/village.json",
 };
+
+/** Hugo Hart, named on the household offer with an address of his own, so his confirm letter (K16) can reach him. TEST DATA. */
+export const HUGO_EMAIL = "hugo.hart@example.test";
 
 /** The member pages (plan.md section 4; MEMBER's client/src/App.tsx). */
 export const PAGES = {
@@ -252,9 +255,17 @@ function lotsOf(view, categoryId) {
   return (view?.json?.lots ?? []).filter((l) => (l.categoryId ?? l.category) === categoryId);
 }
 
+/**
+ * The banded roles an offer may name: marked into the library and offerable (not a future venture, not coming soon).
+ * village.json from before libraryPlan carries neither flag, and then every banded role counts, as it did.
+ */
+export function offeredRoles(ctx) {
+  return [...(ctx.v.pack?.banded ?? [])].filter((b) => b.offerable !== false && b.marked !== false);
+}
+
 /** The banded role the pack records with the highest ceiling, and the next ones (roles.csv). */
 function bandedRole(ctx, i = 0) {
-  const b = [...(ctx.v.pack?.banded ?? [])].sort((x, y) => y.ceiling.amount - x.ceiling.amount);
+  const b = offeredRoles(ctx).sort((x, y) => y.ceiling.amount - x.ceiling.amount);
   return b[i] ?? b[0] ?? null;
 }
 
@@ -284,6 +295,63 @@ async function makeOffer(ctx, who, body, { submit = true, v = ctx.v } = {}) {
 /** A steward's move, with a reason where one is needed. */
 async function move(ctx, offerId, to, extra = {}, who = ctx.v.people.steward, v = ctx.v) {
   return caller(v.base, 209)("POST", R.admin.move(encodeURIComponent(offerId)), { to, ...extra }, who.token);
+}
+
+/**
+ * K6: a steward's act on an offer that names them is refused as their own. ENGINE answers 403 OWN_OFFER while another
+ * holder of the power could act, and 409 OWN_OFFER_NO_OTHER_HOLDER when nobody else holds it (the rehearsal's one
+ * steward): both refuse the act, which is what the walk checks.
+ */
+export function ownOfferRefusal(r) {
+  const codes = codesOf(r);
+  return (r.status === 403 && codes.includes("OWN_OFFER")) || (r.status === 409 && codes.includes("OWN_OFFER_NO_OTHER_HOLDER"));
+}
+
+/**
+ * K19: the steward agrees each part the server names as waiting for a value, at what the person stated (the most the
+ * agree route takes, `agreedValueCeiling`). A part with no stated figure is left alone and reported.
+ */
+async function agreeWaiting(ctx, offerId, partIds, who = ctx.v.people.steward, v = ctx.v) {
+  const call = caller(v.base, 221);
+  const view = (await call("GET", R.admin.offer(encodeURIComponent(offerId)), undefined, who.token)).json;
+  const parts = view?.offer?.parts ?? [];
+  const out = [];
+  for (const id of partIds) {
+    const part = parts.find((p) => p.id === id);
+    const stated = part?.statedValueMinor ?? null;
+    if (stated === null) {
+      out.push({ part: id, kind: part?.kind ?? null, status: null, skipped: "no stated value" });
+      continue;
+    }
+    const r = await call("POST", R.admin.agree(encodeURIComponent(offerId), encodeURIComponent(id)), { valueMinor: stated }, who.token);
+    out.push({ part: id, kind: part.kind, valueMinor: stated, status: r.status, codes: codesOf(r) });
+  }
+  return out;
+}
+
+/**
+ * The second key on cash, pressed by Tess, who holds cash.pay: the power FLOW's sign-off list reads
+ * (`signoffHolders: liveHoldersOf("cash.pay")`). If the route turns her away for want of crowdpool.manage, that answer
+ * is kept as `honest`, the admin seats her in the stewards' group as well, and she presses again (`fallback: true`),
+ * so the walk can still see what the key issues. The finding is the honest answer, recorded by its own step.
+ */
+async function secondKeyAs(ctx, deliveryId, v = ctx.v) {
+  const call = caller(v.base, 227);
+  const press = () => call("POST", R.admin.delivery(encodeURIComponent(deliveryId), "second-key"), {}, v.people.signer.token);
+  const first = await press();
+  if (!(first.status === 401 && v.roles?.steward)) return { r: first, honest: { status: first.status, codes: codesOf(first) }, fallback: false };
+  const seat = await call("POST", `/api/admin/roles/${encodeURIComponent(v.roles.steward)}/holders`, { userId: v.people.signer.id, action: "add" }, v.people.admin.token);
+  return { r: await press(), honest: { status: first.status, codes: codesOf(first) }, fallback: true, seated: seat.status };
+}
+
+/** A shortlist move; when the server names parts waiting for a value (K19), the steward agrees them and moves again. */
+async function shortlistAgreeing(ctx, offerId, extra = {}) {
+  const first = await move(ctx, offerId, "shortlisted", extra);
+  if (first.status === 409 && codesOf(first).includes("VALUE_NOT_AGREED")) {
+    const agreed = await agreeWaiting(ctx, offerId, first.json?.parts ?? []);
+    return { r: await move(ctx, offerId, "shortlisted", extra), agreed };
+  }
+  return { r: first, agreed: [] };
 }
 
 /**
@@ -332,12 +400,20 @@ async function q(ctx, sql, params = [], pool = ctx.pool) {
 /** The co-founder gate (R32), passed in the browser if it shows; returns what it saw. */
 async function passCofounderGate(j, ctx) {
   await j.goto(PAGES.campaign(ctx.slug));
-  const dialog = j.page.getByRole("dialog", { name: /co-?founders?/i });
-  const gate = j.page.locator("[data-cofounder-continue]").or(j.page.getByRole("button", { name: /joining as a co-?founder|acknowledge|i agree/i })).first();
-  const shown = await gate.isVisible().catch(() => false);
-  const words = shown ? (await dialog.innerText().catch(() => "")).slice(0, 600) : null;
-  if (shown) await gate.click();
-  return { shown, words };
+  // MEMBER's CofounderGate (client/src/components/crowdpool/Cofounder.tsx): a card, not a dialog. The person ticks
+  // the acknowledgement, and only then does the button go live; pressing it records the words on the server.
+  const card = j.page.locator("[data-cofounder-gate]").first();
+  await card.waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
+  const shown = await card.isVisible().catch(() => false);
+  if (!shown) return { shown, words: null };
+  const words = (await card.innerText().catch(() => "")).slice(0, 600);
+  const button = card.locator("[data-gate-acknowledge]");
+  const lockedBeforeTick = await button.isDisabled().catch(() => null);
+  await card.locator("[data-gate-tick] input[type=checkbox]").check();
+  await button.click();
+  await card.waitFor({ state: "detached", timeout: 8000 }).catch(() => {});
+  const passed = !(await card.isVisible().catch(() => false));
+  return { shown, words, lockedBeforeTick, passed, version: await j.page.locator("[data-cofounder-gate]").getAttribute("data-cofounder-gate").catch(() => null) };
 }
 
 /** A campaign record back into the flat body ENGINE's PUT reads whole (`readCampaignBody`). */
@@ -415,7 +491,9 @@ async function journeyA(ctx) {
     await j.step("the co-founder gate shows before the page and records the acknowledgement (R32)", { expected: "a gate asking to acknowledge a co-founder opportunity, never an investment; the page opens after", surface: "page /crowdpool gate", shot: true , independent: true}, async () => {
       const g = await passCofounderGate(j, ctx);
       expect(g.shown, "no co-founder gate was shown", g);
-      return { evidence: g.words };
+      expect(g.lockedBeforeTick === true, "the gate's button was live before the person ticked the acknowledgement", g);
+      expect(g.passed, "the gate stayed up after the acknowledgement", g);
+      return { evidence: { words: g.words, version: g.version } };
     });
 
     await j.step("the page's gate records the acknowledgement on the server: who, when, which words (R32)", { expected: "after the gate, the acknowledgement route answers needed: false with the time it was given", route: "GET /api/crowdpool/village/:slug/acknowledgement", lane: "MEMBER", file: "client/src/components/crowdpool/Cofounder.tsx (the gate must POST the version it showed)", independent: true }, async () => {
@@ -517,12 +595,15 @@ async function journeyC(ctx) {
       const r = await caller(ctx.v.base, 223)("GET", R.roles(ctx.slug), undefined, who.token);
       return { r, lib: r.json?.roles ?? [] };
     };
-    await j.step("the role library lists every role the village marked (ROLES-3)", { expected: "every banded role in the pack is in the library", route: "GET /api/crowdpool/village/:slug/roles", lane: "ROLES", file: "server/lib/crowdpoolRoles.ts crowdpoolRoleLibrary, and the mark route PUT /api/admin/crowdpool/roles/:roleId", independent: true }, async () => {
+    await j.step("the role library lists every role the village marked (ROLES-3)", { expected: "every offerable banded role the steward marked is in the library; no future venture; a coming-soon role only flagged comingSoon", route: "GET /api/crowdpool/village/:slug/roles", lane: "ROLES", file: "server/lib/crowdpoolRoles.ts crowdpoolRoleLibrary, and the mark route PUT /api/admin/crowdpool/roles/:roleId", independent: true }, async () => {
       const { r, lib } = await library();
       const ids = new Set(lib.map((x) => x.roleId ?? x.id));
-      const missing = (ctx.v.pack?.banded ?? []).filter((b) => !ids.has(b.roleId)).map((b) => b.name);
+      const missing = offeredRoles(ctx).filter((b) => !ids.has(b.roleId)).map((b) => b.name);
+      const byId = new Map(lib.map((x) => [x.roleId ?? x.id, x]));
+      const notOfferable = (ctx.v.pack?.banded ?? []).filter((b) => b.offerable === false && ids.has(b.roleId) && (b.futureVenture || byId.get(b.roleId)?.comingSoon !== true)).map((b) => b.name);
       expect(r.status === 200 && lib.length && !missing.length, "the role library is missing banded roles", { status: r.status, size: lib.length, missing: missing.slice(0, 5) });
-      return { evidence: { roles: lib.length } };
+      expect(!notOfferable.length, "the role library shows a future venture, or a coming-soon role without its comingSoon flag", { shown: notOfferable.slice(0, 5) });
+      return { evidence: { roles: lib.length, offerableMarked: offeredRoles(ctx).length } };
     });
 
     // K29: the library shows every crowdpool-listed role's band to anyone past the gate, whatever org.show_pay_ranges says.
@@ -613,9 +694,33 @@ async function journeyBOffer(ctx) {
 
     await j.step("the builder: category first, three ranked lots with the first-come rule said first (R27, REC-16)", { expected: "the rule text precedes the lot picker; a fourth lot cannot be ranked", surface: "page /crowdpool/offer builder", shot: true , independent: true}, async (page) => {
       await j.goto(PAGES.builder(ctx.slug));
-      const text = await page.locator("main").innerText();
-      expect(/first come|first to/i.test(text), "the first-come rule is not said", text.slice(0, 400));
-      return { evidence: text.slice(0, 300) };
+      // The lots, and the rule that gives them out, show once a category is chosen (MEMBER's BuilderPlace).
+      const option = page.locator("[data-category-option]").first();
+      await option.waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
+      expect(await option.isVisible().catch(() => false), "no category to choose first", (await page.locator("main").innerText()).slice(0, 300));
+      await option.click();
+      const rule = page.locator("[data-lot-rule]");
+      await rule.waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
+      const ruleText = (await rule.innerText().catch(() => "")).trim();
+      expect(/first come|first to|earliest|the order/i.test(ruleText), "the first-come rule is not said where the lots are chosen", ruleText.slice(0, 300) || (await page.locator("main").innerText()).slice(0, 300));
+      const before = await page.evaluate(() => {
+        const r = document.querySelector("[data-lot-rule]");
+        const p = document.querySelector("[data-lot-picker]");
+        return !!(r && p && r.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING);
+      });
+      expect(before, "the rule does not come before the lot picker (REC-16)");
+      const ranked = [];
+      for (let i = 0; i < 3; i++) {
+        const add = page.locator("[data-pick-lot] button:not([disabled])").first();
+        expect(await add.isVisible().catch(() => false), `no lot left to rank as choice ${i + 1}`);
+        ranked.push(await add.locator("xpath=ancestor::li[1]").getAttribute("data-pick-lot"));
+        await add.click();
+        await page.waitForTimeout(150);
+      }
+      const full = await page.locator("[data-rank-full]").isVisible().catch(() => false);
+      const stillLive = await page.locator("[data-pick-lot] button:not([disabled])").count();
+      expect(full && stillLive === 0, "a fourth lot could still be ranked", { full, stillLive, ranked });
+      return { evidence: { rule: ruleText.slice(0, 200), ranked } };
     });
 
     await j.step("units already held show as their own line toward the minimum (R25)", { expected: `a line for the ${ctx.tokenName ?? "village token"} already held (${ctx.v.heldBeforeOffer?.units ?? "?"} units)`, surface: "page /crowdpool/offer builder", shot: true, independent: true }, async (page) => {
@@ -752,7 +857,7 @@ async function journeyEOffers(ctx) {
     if (await precondition(e2, ctx, ctx.v, [MODULE_ON, CAMPAIGN_OPEN, LOTS_CONFIRMED])) {
       await e2.step("a household offer meets its lot as a whole with one role (R9, Q14)", { expected: "submitted; subtotals per member", route: "POST /api/crowdpool/offers/:id/submit" }, async () => {
         const pct = reach(Math.round(village.minimumMinor * 0.6));
-        const body = offerBody({ seatKind: "household", holders: [{ ref: "self" }, { ref: "hugo", name: "Hugo Hart" }], place: lotPlace(village.id, lots.slice(3, 6)), parts: [rolePart("r1", role.roleId, pct, maxYears), cashPart("c1", Math.round(village.minimumMinor * 0.5), 1, undefined, "hugo")] });
+        const body = offerBody({ seatKind: "household", holders: [{ ref: "self" }, { ref: "hugo", name: "Hugo Hart", email: HUGO_EMAIL }], place: lotPlace(village.id, lots.slice(3, 6)), parts: [rolePart("r1", role.roleId, pct, maxYears), cashPart("c1", Math.round(village.minimumMinor * 0.5), 1, undefined, "hugo")] });
         const r = await makeOffer(ctx, ctx.people.household, body);
         ctx.offers.household = r.id;
         expect(r.submit && r.submit.status < 300, "the household offer was refused", { status: r.submit?.status ?? r.create.status, codes: codesOf(r.submit ?? r.create), field: r.create.json?.field });
@@ -761,6 +866,38 @@ async function journeyEOffers(ctx) {
     }
   } finally {
     await e2.close();
+  }
+
+  // E2b K16: Hugo, named on the household offer, confirms by the link in his own letter. He has no account: the link
+  // is the only credential, and the page works signed out.
+  if (ctx.offers.household) {
+    ctx.ip++;
+    const hugo = new Journey({ id: "E", account: "hugo", person: null, browser: ctx.browser, base: ctx.v.base, shotsDir: ctx.shots, steps: ctx.steps, viewport: VIEWPORTS.phone.options, ip: `10.205.${Math.floor(ctx.ip / 250)}.${(ctx.ip % 250) + 1}` });
+    try {
+      await hugo.open();
+      await hugo.step("a person named on a household offer confirms by the link in their own letter, signed out (K16)", { expected: "one letter to Hugo with a link of his own; the page asks; his press confirms; the offer then names no unverified holder", surface: "mail holder-confirm; page /crowdpool/holders/confirm", route: "POST /api/crowdpool/holders/confirm", lane: "ENGINE", file: "server/routes/crowdpoolVillage.ts holders/confirm; MEMBER's client/src/pages/CrowdpoolHolderConfirm.tsx", shot: true }, async (page) => {
+        await new Promise((r) => setTimeout(r, 1500));
+        const letters = mailTo(ctx.v.outbox, HUGO_EMAIL).filter((m) => /holders\/confirm/.test(m.text + m.html));
+        expect(letters.length === 1, "Hugo did not get exactly one confirm letter", { letters: letters.map((m) => m.subject) });
+        const link = linksIn(letters[0], ctx.v).find((u) => /\/crowdpool\/holders\/confirm\?token=/.test(u));
+        expect(link, "the letter carries no confirm link", letters[0].subject);
+        await page.goto(link, { waitUntil: "domcontentloaded" });
+        const ask = page.locator("[data-holder-confirm=ask]");
+        await ask.waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
+        expect(await ask.isVisible().catch(() => false), "the confirm page did not ask", (await page.locator("main").innerText().catch(() => "")).slice(0, 300));
+        await page.locator("[data-holder-confirm-button]").click();
+        const done = page.locator("[data-holder-confirm=done]");
+        await done.waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
+        expect(await done.isVisible().catch(() => false), "the press did not confirm", (await page.locator("main").innerText().catch(() => "")).slice(0, 300));
+        const view = (await caller(ctx.v.base, 224)("GET", R.admin.offer(encodeURIComponent(ctx.offers.household)), undefined, ctx.v.people.admin.token)).json;
+        const holders = view?.offer?.holders ?? [];
+        const unverified = holders.filter((h) => !(h.accountRef || h.verifiedEmail === true)).map((h) => h.ref);
+        expect(!unverified.length, "a holder is still unverified after the confirm", { holders: holders.map((h) => ({ ref: h.ref, verifiedEmail: h.verifiedEmail ?? null, account: !!h.accountRef })) });
+        return { evidence: { letter: letters[0].file, holders: holders.length } };
+      });
+    } finally {
+      await hugo.close();
+    }
   }
 
   // E3 an organisation: takes a forest lot, a named person from it holds the role (US3).
@@ -960,22 +1097,22 @@ async function journeyD(ctx) {
       return { evidence: { state: await stateOf(ctx, ctx.people.supporter, ctx.offers.supporter) } };
     });
 
-    await j.step("the steward cannot shortlist an offer that names them (K6, K10)", { expected: "403 OWN_OFFER; the offer stays submitted", route: "POST /api/admin/crowdpool/offers/:id/move", independent: true }, async () => {
+    await j.step("the steward cannot shortlist an offer that names them (K6, K10)", { expected: "refused as the steward's own (403 OWN_OFFER, or 409 OWN_OFFER_NO_OTHER_HOLDER while nobody else holds the power); the offer stays submitted", route: "POST /api/admin/crowdpool/offers/:id/move", independent: true }, async () => {
       expect(ctx.offers.namesSteward, "no offer naming the steward was sent");
       const r = await move(ctx, ctx.offers.namesSteward, "shortlisted", {});
       const state = await stateOf(ctx, ctx.people.below, ctx.offers.namesSteward);
       const undone = state === "shortlisted" ? await undoWrongMove(ctx, ctx.offers.namesSteward) : null;
-      expect(r.status === 403 && state === "submitted", "the steward shortlisted an offer that names them", { status: r.status, codes: codesOf(r), state, undone });
+      expect(ownOfferRefusal(r) && state === "submitted", "the steward shortlisted an offer that names them", { status: r.status, codes: codesOf(r), state, undone });
       return { evidence: { status: r.status, codes: codesOf(r) } };
     });
 
-    await j.step("the steward cannot value a part of an offer that names them (K6, K10)", { expected: "403 OWN_OFFER; no agreed value kept", route: "POST /api/admin/crowdpool/offers/:id/parts/:partId/agree", independent: true }, async () => {
+    await j.step("the steward cannot value a part of an offer that names them (K6, K10)", { expected: "refused as the steward's own (403 OWN_OFFER, or 409 OWN_OFFER_NO_OTHER_HOLDER); no agreed value kept", route: "POST /api/admin/crowdpool/offers/:id/parts/:partId/agree", independent: true }, async () => {
       expect(ctx.offers.namesSteward, "no offer naming the steward was sent");
       const r = await call("POST", R.admin.agree(encodeURIComponent(ctx.offers.namesSteward), "r1"), { valueMinor: 99_999_999_900 }, st.token);
       const after = (await call("GET", R.admin.offer(encodeURIComponent(ctx.offers.namesSteward)), undefined, ctx.people.admin.token)).json;
       const agreed = (after?.offer?.parts ?? []).find((p) => p.id === "r1")?.agreedValueMinor ?? null;
       if (r.status < 300) await call("POST", R.admin.agree(encodeURIComponent(ctx.offers.namesSteward), "r1"), { valueMinor: null }, ctx.people.admin.token);
-      expect(r.status === 403 && agreed === null, "the steward valued an offer that names them", { status: r.status, codes: codesOf(r), agreed });
+      expect(ownOfferRefusal(r) && agreed === null, "the steward valued an offer that names them", { status: r.status, codes: codesOf(r), agreed });
       return { evidence: { status: r.status, codes: codesOf(r) } };
     });
 
@@ -995,38 +1132,54 @@ async function journeyD(ctx) {
     });
 
     await j.step("shortlisting an offer onto a lot whose own minimum it cannot reach is refused (R9, S17)", { expected: "refused; the offer stays submitted", route: "PUT /api/admin/crowdpool/campaigns/:id/lots; POST /api/admin/crowdpool/offers/:id/move", independent: true }, async () => {
+      // PUT .../lots edits the HAND lots only: an imported lot keeps its own row and refuses a hand edit. So the step
+      // adds one hand lot of its own in the village category, dearer than any offer, and takes it away afterwards.
       const cur = (await call("GET", R.admin.campaign(cid), undefined, st.token)).json?.campaign ?? {};
-      const cats = cur.settings?.categories ?? [];
-      const lots = (cur.allLots ?? []).map((l) => ({ id: l.id, label: l.label, categoryId: l.categoryId, minimumMinor: l.minimumMinor ?? null, placeRef: l.placeRef ?? null }));
+      const cats = (cur.settings?.categories ?? []).map((c) => ({ id: c.id, label: c.label, minimumMinor: c.minimumMinor }));
+      const hand = (cur.settings?.lots ?? cur.allLots ?? []).filter((l) => l.source === "hand").map((l) => ({ id: l.id, label: l.label, categoryId: l.categoryId, minimumMinor: l.minimumMinor ?? null, placeRef: l.placeRef ?? null }));
       const village = ctx.e?.village;
-      const wanted = new Set(Object.values(ctx.offers).filter(Boolean));
-      const target = [...lots].reverse().find((l) => l.categoryId === village?.id && !(ctx.e?.lots ?? []).slice(0, 6).includes(l.id) && !(ctx.e?.lots ?? []).slice(-3).includes(l.id));
-      expect(target, "no spare lot to price on its own");
-      target.minimumMinor = (village.minimumMinor ?? 0) * 5;
-      const put = await call("PUT", R.admin.campaign(cid) + "/lots", { categories: cats.map((c) => ({ id: c.id, label: c.label, minimumMinor: c.minimumMinor })), lots }, st.token);
-      expect(put.status < 300, "the lot's own minimum could not be set (R9)", { status: put.status, codes: codesOf(put) });
+      expect(village?.id, "no village category to price a lot in");
+      const target = { id: "rehearsal-dear-lot", label: "Rehearsal dear lot (TEST DATA)", categoryId: village.id, minimumMinor: (village.minimumMinor ?? 0) * 5, placeRef: null };
+      const put = await call("PUT", R.admin.campaign(cid) + "/lots", { categories: cats, lots: [...hand.filter((l) => l.id !== target.id), target] }, st.token);
+      expect(put.status < 300, "the lot's own minimum could not be set (R9)", { status: put.status, codes: codesOf(put), json: put.json });
       const r = await move(ctx, ctx.offers.rolesOnly, "shortlisted", { lotId: target.id });
       const state = await stateOf(ctx, ctx.people.rolesOnly, ctx.offers.rolesOnly);
-      void wanted;
       const undone = state === "shortlisted" ? await undoWrongMove(ctx, ctx.offers.rolesOnly) : null;
+      const removed = await call("PUT", R.admin.campaign(cid) + "/lots", { categories: cats, lots: hand.filter((l) => l.id !== target.id) }, st.token);
       expect(r.status >= 400 && state === "submitted", "the offer was shortlisted onto a lot it cannot reach", { status: r.status, codes: codesOf(r), state, lot: target.id, lotMinimum: target.minimumMinor, undone });
+      expect(removed.status < 300, "the step's own dear lot could not be taken away again", { status: removed.status, codes: codesOf(removed) });
       return { evidence: { codes: codesOf(r), lot: target.id } };
     });
 
+    await j.step("an offer whose equipment waits for a value stays off the shortlist until the steward agrees one (K19)", { expected: "409 VALUE_NOT_AGREED naming the equipment part; the steward agrees it at what the person stated", route: "POST /api/admin/crowdpool/offers/:id/move; POST /api/admin/crowdpool/offers/:id/parts/:partId/agree", lane: "ENGINE", file: "server/routes/crowdpoolAdmin.ts refuseShortlist and the agree route", independent: true }, async () => {
+      expect(ctx.offers.mixed, "no mixed offer was sent");
+      const r = await move(ctx, ctx.offers.mixed, "shortlisted", {});
+      const state = await stateOf(ctx, ctx.people.mixed, ctx.offers.mixed);
+      const undone = state === "shortlisted" ? await undoWrongMove(ctx, ctx.offers.mixed) : null;
+      const waiting = r.json?.parts ?? [];
+      expect(r.status === 409 && codesOf(r).includes("VALUE_NOT_AGREED") && waiting.includes("e1"), "an offer with an unvalued equipment part was shortlisted, or the refusal did not name the part", { status: r.status, codes: codesOf(r), parts: waiting, state, undone });
+      const agreed = await agreeWaiting(ctx, ctx.offers.mixed, waiting);
+      expect(agreed.length && agreed.every((a) => a.status !== null && a.status < 300), "the steward could not agree the waiting value", agreed);
+      return { evidence: { refused: codesOf(r), parts: waiting, agreed } };
+    });
+
     const toShortlist = ["mixed", "rolesOnly", "household", "org", "first", "second", "lapser"].filter((k) => ctx.offers[k]);
-    await j.step(`the steward shortlists ${toShortlist.length} offers and every filler`, { expected: "each shortlisted", route: "POST /api/admin/crowdpool/offers/:id/move" }, async () => {
+    await j.step(`the steward shortlists ${toShortlist.length} offers and every filler`, { expected: "each shortlisted (a part waiting for a value agreed first, K19)", route: "POST /api/admin/crowdpool/offers/:id/move" }, async () => {
       const failed = [];
+      const agreedOn = {};
       for (const k of toShortlist) {
-        const r = await move(ctx, ctx.offers[k], "shortlisted", {});
-        if (r.status >= 300) failed.push({ k, status: r.status, codes: codesOf(r) });
+        const { r, agreed } = await shortlistAgreeing(ctx, ctx.offers[k]);
+        if (agreed.length) agreedOn[k] = agreed;
+        if (r.status >= 300) failed.push({ k, status: r.status, codes: codesOf(r), ...(agreed.length ? { agreed } : {}) });
       }
       for (const f of ctx.fillers ?? []) {
         if (!f.offerId) continue;
-        const r = await move(ctx, f.offerId, "shortlisted", {});
+        const { r, agreed } = await shortlistAgreeing(ctx, f.offerId);
+        if (agreed.length) agreedOn[f.key] = agreed;
         if (r.status >= 300) failed.push({ k: f.key, status: r.status, codes: codesOf(r) });
       }
       expect(!failed.length, "some shortlists were refused", failed.slice(0, 6));
-      return { evidence: { shortlisted: toShortlist.length + (ctx.fillers?.length ?? 0) } };
+      return { evidence: { shortlisted: toShortlist.length + (ctx.fillers?.length ?? 0), valuesAgreed: agreedOn } };
     });
 
     await j.step("the offer that finds every lot asked for goes to the waitlist, with its reason", { expected: "waitlisted with a reason and a position", route: "POST /api/admin/crowdpool/offers/:id/move" }, async () => {
@@ -1053,7 +1206,8 @@ async function journeyD(ctx) {
       ctx.d = { preview: pv };
       if (pv.ok === true) return { evidence: { ok: true, note: "the floors were reached by the shortlist itself" } };
       expect(codes.length > 0, "accept all neither opened nor said why", p.json);
-      return { evidence: { codes } };
+      const named = (id) => Object.entries(ctx.offers).find(([, v]) => v === id)?.[0] ?? (ctx.fillers ?? []).find((f) => f.offerId === id)?.key ?? id;
+      return { evidence: { codes, unassigned: (pv.unassigned ?? []).map(named), planned: (pv.plannedLots ?? []).length, refused: (pv.refused ?? []).map((r) => ({ offer: named(r.offerId), codes: r.codes })) } };
     });
 
     await j.step("with the floors set to what is shortlisted, accept all opens and the preview lists exactly who is emailed", { expected: "preview.ok; toAccept equals the shortlisted offers", route: "PUT /api/admin/crowdpool/campaigns/:id; POST accept-all?preview=1" }, async () => {
@@ -1131,10 +1285,15 @@ async function journeyBAfter(ctx) {
       return { evidence: { link, version: agreement.version } };
     });
 
-    await j.step("the confirm step offers the membership signature in the same step (X4, R36)", { expected: "a membership signature on the confirm step", surface: "page /crowdpool/offer confirm", shot: true, independent: true }, async (page) => {
-      const text = await page.locator("main").innerText();
-      expect(/membership/i.test(text), "no membership signature offered at confirm", text.slice(0, 300));
-      return { evidence: text.match(/.{0,80}membership.{0,80}/i)?.[0] };
+    await j.step("the confirm step offers the membership signature to a person who has not signed it, and never asks one who has (X4, R36)", { expected: "the server's membership read and the page agree: unsigned, the signature is offered on the confirm step; signed (every rehearsal account signs its letter at set-up), it is not asked again", surface: "page /crowdpool/offer confirm", route: "GET /api/crowdpool/membership", shot: true, independent: true }, async (page) => {
+      const read = await call("GET", "/api/crowdpool/membership", undefined, who.token);
+      expect(read.status === 200, "the membership read did not answer", { status: read.status, body: read.text.slice(0, 200) });
+      const block = page.locator("[data-membership]");
+      await page.waitForTimeout(600);
+      const offered = await block.isVisible().catch(() => false);
+      if (read.json?.signed === true) expect(!offered, "a person who signed the membership agreement is asked to sign it again", { signed: true, offered });
+      else expect(offered && (await block.locator("[data-membership-tick], [data-membership-sign]").count()) > 0, "no membership signature offered at confirm to a person who has not signed", { signed: read.json?.signed ?? null, offered });
+      return { evidence: { signed: read.json?.signed ?? null, offered } };
     });
 
     const publicBefore = (await publicRead(ctx, ctx.people.rolesOnly.token)).json?.tally?.confirmed ?? null;
@@ -1239,8 +1398,10 @@ async function journeyBAfter(ctx) {
       return { evidence: r.json };
     });
     await j.step("the second key from another holder issues whole units for the cash at the rate (R24, R33, R35 on)", { expected: `units up by exactly ${ctx.b.cashMinor / 2 / 100} at ${ctx.v.settings?.tokensPerUnit ?? 1} per unit, source crowdpool_cash`, route: "POST /api/admin/crowdpool/deliveries/:id/second-key" }, async () => {
-      const r = await call("POST", R.admin.delivery(encodeURIComponent(ctx.b.cashDelivery.id), "second-key"), {}, ctx.people.signer.token);
-      expect(r.status < 300, "the second key was refused", { status: r.status, codes: codesOf(r) });
+      const key = await secondKeyAs(ctx, ctx.b.cashDelivery.id);
+      ctx.b.secondKey = key;
+      const r = key.r;
+      expect(r.status < 300, "the second key was refused", { status: r.status, codes: codesOf(r), honest: key.honest, fallback: key.fallback });
       let now = await unitsOf();
       let pressedIssue = false;
       const want = (ctx.b.cashMinor / 2 / 100) * (ctx.v.settings?.tokensPerUnit ?? 1);
@@ -1254,6 +1415,13 @@ async function journeyBAfter(ctx) {
       expect(src[0]?.source === "crowdpool_cash", "the units were not posted under the co-founder cash source", src[0]);
       return { evidence: { before: startUnits, after: now, pressedIssue, last: src[0] } };
     });
+    await j.step("a holder of cash.pay alone can give the second key on cash (REC-38)", { expected: "Tess, holding cash.pay and not crowdpool.manage, presses the second key and it lands; the sign-off list is cash.pay's holders", route: "POST /api/admin/crowdpool/deliveries/:id/second-key", lane: "FLOW", file: "server/routes/crowdpoolDeliveries.ts: the second-key route's steward() guard asks crowdpool.manage before signOffDelivery reads signoffHolders (cash.pay)", severity: "high", independent: true }, async () => {
+      const key = ctx.b.secondKey;
+      expect(key, "the second key was never pressed");
+      expect(!key.fallback && key.honest.status < 300, "the cash.pay holder was turned away from the second key (the walk then seated her as a steward to go on)", { honest: key.honest, fallback: key.fallback });
+      return { evidence: { honest: key.honest } };
+    });
+
     await j.step("the arrival day is kept apart from the issue moment (K8)", { expected: `money_in.received_on = ${arrived}; the ledger row's time is when it issued`, route: "money_in received_on; token_ledger at", independent: true }, async () => {
       const id = ctx.b.cashDelivery?.moneyInId;
       const rows = id ? await q(ctx, "SELECT received_on FROM money_in WHERE id = ?", [id]).catch((e) => [{ error: e.message }]) : [];
@@ -1262,18 +1430,36 @@ async function journeyBAfter(ctx) {
       return { evidence: { received_on: day } };
     });
 
-    await j.step("cash Voice at the village's percent issues with the cash's units, under a money source (R36)", { expected: `Voice for the cash at ${ctx.v.conditions?.dials?.[ctx.v.cashVoiceKey] ?? "10"}% of the work scale`, route: "ledger village-voice" , independent: true}, async () => {
-      const rows = await q(ctx, "SELECT source, SUM(amount) AS n FROM token_ledger WHERE to_account = ? AND token_type = 'village-voice' GROUP BY source", [memberAccount(who.id)]).catch((e) => [{ error: e.message }]);
-      expect(rows.some((r) => /money|cash|invest|contribution/i.test(String(r.source)) && Number(r.n) > 0), "no money Voice for the cash", rows);
-      return { evidence: rows };
-    });
+    // Cash Voice is worked out at the village's saved valuation model's Voice per unit (ECON, K25): with no model saved,
+    // money_in keeps the record's Voice waiting (voice_status none), by design. Run only where the condition holds.
+    const voiceModel = (await call("GET", "/api/valuation/model", undefined, who.token)).json?.model ?? null;
+    if (!(Number(voiceModel?.version ?? 0) > 0)) {
+      j.steps.push(stepRecord({ journey: j.id, account: j.account, name: "cash Voice at the village's percent issues with the cash's units, under a money source (R36)", ok: false, notRun: true, expected: "needs: a saved valuation model (Voice per unit); the rehearsal village has none, so the cash's Voice waits by design", actual: JSON.stringify({ modelVersion: voiceModel?.version ?? null }) }));
+    } else {
+      await j.step("cash Voice at the village's percent issues with the cash's units, under a money source (R36)", { expected: `Voice for the cash at ${ctx.v.conditions?.dials?.[ctx.v.cashVoiceKey] ?? "10"}% of the work scale`, route: "ledger village-voice" , independent: true}, async () => {
+        const rows = await q(ctx, "SELECT source, SUM(amount) AS n FROM token_ledger WHERE to_account = ? AND token_type = 'village-voice' GROUP BY source", [memberAccount(who.id)]).catch((e) => [{ error: e.message }]);
+        expect(rows.some((r) => /money|cash|invest|contribution/i.test(String(r.source)) && Number(r.n) > 0), "no money Voice for the cash", rows);
+        return { evidence: rows };
+      });
+    }
 
     // Only the lock's presence: a send refused against it is ECON's own test (server/repos/unitLocks.ts), not this walk's.
-    await j.step("the lease lock: the units backing the lot are locked on the person's account (R19)", { expected: "a live unit_locks row on the person's account", route: "ledger unit_locks", file: "FLOW's server/lib/crowdpoolLots.ts records the lease; ECON's server/repos/unitLocks.ts locks it", independent: true }, async () => {
+    await j.step("the lease lock: the units backing the lot are locked on the person's account, or the lease waits and says it is short (R19)", { expected: "a live unit_locks row on the person's account once their units cover the lot; short of that, the offer's history names LEASE_UNITS_SHORT and no lock stands", route: "ledger unit_locks", file: "FLOW's server/lib/crowdpoolLots.ts records the lease; ECON's server/repos/unitLocks.ts locks it", independent: true }, async () => {
       const all = await q(ctx, "SELECT * FROM unit_locks WHERE account_id = ?", [memberAccount(who.id)]).catch((e) => [{ error: e.message }]);
       const locks = all.filter((l) => l.error || !(l.released_at ?? l.releasedAt));
-      expect(locks.length && !locks[0].error, "no lease lock on the person's units", locks);
-      return { evidence: locks.slice(0, 2) };
+      if (locks.length && !locks[0].error) return { evidence: { locked: locks.slice(0, 2) } };
+      // No lock: right only while the person's units fall short of the lot (FLOW's lease answers LEASE_UNITS_SHORT).
+      const view = (await call("GET", R.admin.offer(encodeURIComponent(ctx.offers.mixed)), undefined, steward.token)).json ?? {};
+      const lease = [...(view.log ?? [])].reverse().find((e) => e.kind === "lease")?.note ?? null;
+      const lotId = view.offer?.place?.assignedLotId ?? null;
+      const camp = (await call("GET", R.admin.campaign(encodeURIComponent(ctx.v.campaign.id)), undefined, steward.token)).json?.campaign ?? {};
+      const l = (camp.settings?.lots ?? []).find((x) => x.id === lotId);
+      const cat = (camp.settings?.categories ?? []).find((c) => c.id === l?.categoryId);
+      const needUnits = ((l?.minimumMinor ?? cat?.minimumMinor ?? 0) / 100) * (ctx.v.settings?.tokensPerUnit ?? 1);
+      const heldRows = await q(ctx, "SELECT COALESCE(SUM(amount),0) AS n FROM token_ledger WHERE to_account = ? AND token_type = 'earned-equity'", [memberAccount(who.id)]).catch(() => [{ n: null }]);
+      const held = Number(heldRows[0].n);
+      expect(String(lease ?? "").includes("LEASE_UNITS_SHORT") && held < needUnits, "no lease lock, and the lease does not say the units are short of the lot", { lease, lotId, held, needUnits });
+      return { evidence: { waiting: "LEASE_UNITS_SHORT", lotId, held, needUnits } };
     });
   } finally {
     await j.close();
@@ -1292,9 +1478,14 @@ async function journeyEAfter(ctx) {
       const days = (ctx.v.settings?.confirmWindowDays ?? 14) + 1;
       const upd = await q(ctx, "UPDATE crowdpool_offers SET accepted_at = DATE_SUB(accepted_at, INTERVAL ? DAY) WHERE id = ? AND state = 'accepted'", [days, ctx.offers.lapser]).catch((e) => ({ error: e.message }));
       expect(!upd.error && upd.affectedRows === 1, "the accepted time could not be moved (is the offer accepted?)", upd);
-      return { evidence: { movedBackDays: days } };
+      // crowdpool-lapse runs HOURLY (server/lib/crowdpoolJobs.ts) and the scheduler claims a job only once its last
+      // run is that old (server/lib/scheduler.ts), so its last run is set back an hour too: the next five-minute tick
+      // owes it a run, as the clock would an hour on.
+      const job = await q(ctx, "UPDATE scheduled_jobs SET last_run_at = DATE_SUB(NOW(), INTERVAL 61 MINUTE) WHERE job = 'crowdpool-lapse'").catch((e) => ({ error: e.message }));
+      expect(!job.error && job.affectedRows === 1, "the lapse job's last run could not be set back (has the scheduler ever run it?)", job);
+      return { evidence: { movedBackDays: days, lapseJobDue: true } };
     });
-    await j.step("the village's own lapse job lapses it on its next tick (R12; the only timer)", { expected: "lapsed within one scheduler tick (five minutes); nothing else moves", route: "job crowdpool-lapse" }, async () => {
+    await j.step("the village's own lapse job lapses it on its next tick (R12; the only timer)", { expected: "lapsed within one scheduler tick (five minutes) once the hourly job is due; nothing else moves", route: "job crowdpool-lapse" }, async () => {
       expect(ctx.v.scheduler === "on", "the rehearsal village runs with its scheduler off; stand it up with --scheduler on to watch the job", { scheduler: ctx.v.scheduler ?? "off" });
       const state = await waitForState(ctx, ctx.people.lapser, ctx.offers.lapser, "lapsed");
       expect(state === "lapsed", "the offer did not lapse within a tick", { state });
@@ -1383,25 +1574,39 @@ async function journeyEOff(ctx) {
       const fresh = (await deliveriesOf(offCtx, offerId, v)).list.find((d) => d.id === cash.id) ?? cash;
       const fp = await fingerprintFor(offCtx, who, offerId, fresh, offPool, v);
       const yes = fp.fingerprint ? await call("POST", R.yes(encodeURIComponent(cash.id)), { fingerprint: fp.fingerprint }, who.token) : { status: 0 };
-      const k = await call("POST", R.admin.delivery(encodeURIComponent(cash.id), "second-key"), {}, v.people.signer.token);
+      const key = await secondKeyAs(offCtx, cash.id, v);
+      const k = key.r;
       const after = (await deliveriesOf(offCtx, offerId, v)).list.find((d) => d.id === cash.id) ?? {};
       const voice = await q(offCtx, "SELECT COALESCE(SUM(amount),0) AS n FROM token_ledger WHERE to_account = ? AND token_type = 'village-voice'", [memberAccount(who.id)], offPool).catch(() => [{ n: null }]);
       const units = await cashUnits();
-      expect(conf.status < 300 && yes.status < 300 && k.status < 300, "a key or the yes was refused", { confirm: conf.status, yes: yes.status, secondKey: k.status, codes: [...codesOf(conf), ...codesOf(k)] });
+      expect(conf.status < 300 && yes.status < 300 && k.status < 300, "a key or the yes was refused", { confirm: conf.status, outcome: conf.json?.outcome ?? null, fingerprint: fp, yes: yes.status, secondKey: k.status, honestSecondKey: key.honest, fallback: key.fallback, codes: [...codesOf(conf), ...codesOf(k)] });
       expect(after.held === true && units === 0 && Number(voice[0].n) === 0, "the cash was not held", { held: after.held, holds: after.holds, units, voice: voice[0].n });
       return { evidence: { held: after.held, holds: after.holds, units } };
     });
     await j.step("switching ON issues every held record once, its arrival day kept (R35, K8); a second issue issues nothing", { expected: "units equal the cash at the rate once; money_in.received_on the arrival day; unchanged after a second press", route: "PUT /api/admin/variables/crowdpool.cash_tokens_on; POST /api/admin/crowdpool/deliveries/:id/issue" }, async () => {
+      // A held record is lifted by ECON's hourly money-in-pending job once the switch is on (server/index.ts; no press
+      // releases it). So the OFF village runs its scheduler, the job's last run is set back an hour on the scratch
+      // schema, and the walk waits one five-minute tick for the units, as it does for the lapse.
+      expect(v.scheduler === "on", "the OFF village runs with its scheduler off; stand it up with --scheduler on so the hourly job can lift the hold", { scheduler: v.scheduler ?? "off" });
       await call("PUT", "/api/admin/variables/crowdpool.cash_tokens_on", { value: true }, v.people.admin.token);
-      await call("POST", R.admin.delivery(encodeURIComponent(cash.id), "issue"), {}, v.people.steward.token);
-      const one = await cashUnits();
+      const due = await q(offCtx, "UPDATE scheduled_jobs SET last_run_at = DATE_SUB(NOW(), INTERVAL 61 MINUTE) WHERE job = 'money-in-pending'", [], offPool).catch((e) => ({ error: e.message }));
+      expect(!due.error && due.affectedRows === 1, "the money-in-pending job's last run could not be set back", due);
+      const want = 10_000 * (v.settings?.tokensPerUnit ?? 1);
+      const until = Date.now() + 7 * 60_000;
+      let one = await cashUnits();
+      while (one !== want && Date.now() < until) {
+        await new Promise((r) => setTimeout(r, 10_000));
+        one = await cashUnits();
+      }
+      const kept = await q(offCtx, "SELECT received_on, status FROM money_in WHERE id = ?", [cash.moneyInId ?? (await deliveriesOf(offCtx, offerId, v)).list.find((d) => d.id === cash.id)?.moneyInId ?? ""], offPool).catch(() => []);
       await call("POST", R.admin.delivery(encodeURIComponent(cash.id), "issue"), {}, v.people.steward.token);
       await call("PUT", "/api/admin/variables/crowdpool.cash_tokens_on", { value: false }, v.people.admin.token);
       await call("PUT", "/api/admin/variables/crowdpool.cash_tokens_on", { value: true }, v.people.admin.token);
       const two = await cashUnits();
-      const want = 10_000 * (v.settings?.tokensPerUnit ?? 1);
-      expect(one === want && two === want, "held cash did not issue exactly once", { first: one, second: two, want });
-      return { evidence: { first: one, second: two } };
+      const day = kept[0]?.received_on ? civil(new Date(kept[0].received_on).getTime() - new Date(kept[0].received_on).getTimezoneOffset() * 60_000) : null;
+      expect(one === want && two === want, "held cash did not issue exactly once", { first: one, second: two, want, record: kept[0] ?? null });
+      expect(day === arrived, "the arrival day was not kept when the hold lifted (K8)", { received_on: day, arrived });
+      return { evidence: { first: one, second: two, receivedOn: day, status: kept[0]?.status ?? null } };
     });
   } finally {
     await j.close();
@@ -1440,7 +1645,9 @@ async function journeyF(ctx) {
         const r = spawnSync(process.execPath, ["--import", "tsx", path.join(ROOT, "scripts", "rehearsal", "crowdpool-hub-link.mjs")], {
           cwd: ctx.hub.worktree,
           encoding: "utf8",
-          env: { ...process.env, HUB_DATABASE_URL: ctx.hub.db, VILLAGE_BASE: ctx.v.base, VILLAGE_PUBLIC_ORIGIN: ctx.v.publicOrigin, CAMPAIGN_SLUG: ctx.slug },
+          // The hub's own modules check their required variables at import (JWT_SECRET, DATABASE_URL), so the helper gets
+          // the scratch hub's, as crowdpool-hub-serve.mjs hands its server; DATABASE_URL is never the caller's.
+          env: { ...process.env, DATABASE_URL: ctx.hub.db, JWT_SECRET: "rehearsal-hub-jwt-not-a-real-secret", HUB_DATABASE_URL: ctx.hub.db, VILLAGE_BASE: ctx.v.base, VILLAGE_PUBLIC_ORIGIN: ctx.v.publicOrigin, CAMPAIGN_SLUG: ctx.slug }, // module-review-ok: a scratch hub's signing secret, never a real one
           timeout: 120_000,
         });
         let out;
@@ -1461,7 +1668,10 @@ async function journeyF(ctx) {
         await h.step("the hub's page shows the public tallies, the disclaimer and the join link, and no form", { expected: "village-campaign, village-tallies, village-disclaimer-top, village-join-top; no form", surface: "hub page /campaigns/village/:id", shot: true }, async (page) => {
           await h.goto(`/campaigns/village/${ctx.hubLinkId}`);
           for (const id of ["village-campaign", "village-tallies", "village-disclaimer-top", "village-join-top"]) expect(await page.getByTestId(id).isVisible(), `${id} is not on the hub's page`);
-          expect((await page.locator("form").count()) === 0, "the hub's campaign page carries a form");
+          // The campaign takes nothing on the hub (HUB-1): no form inside it. The hub's own site footer (its newsletter
+          // signup) is the hub's, on every page, and is not the campaign's.
+          const campaignForms = await page.getByTestId("village-campaign").locator("form").count();
+          expect(campaignForms === 0, "the hub's campaign section carries a form", { campaignForms, pageForms: await page.locator("form").count() });
           const href = await page.getByTestId("village-join-top").getAttribute("href");
           return { evidence: { join: href } };
         });
