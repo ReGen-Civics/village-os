@@ -303,10 +303,10 @@ import { crowdpoolLanguageOf, crowdpoolLetterListener } from "./lib/crowdpoolMai
 import { onCrowdpoolEvent } from "./routes/crowdpoolEvents"; // crowdpool lane ENGINE: the acts its routes announce, for FLOW's letters
 import { askLeaseForOffer, endLeasesOfOffer, endLotLease, markLeaseShort } from "./lib/crowdpoolLots"; // crowdpool lane FLOW: leases end once each; a reversal marks one short; the daily sweep asks for those due
 import { holdingLeasesOf as crowdpoolLeasesHeldBy } from "./repos/placeHolds"; // crowdpool lane FLOW: the leases a leaver holds
-import { deliveriesOfOffer as crowdpoolMakerDeliveries, jobStore as crowdpoolJobStore, moneyInOfFrom, shareSource as crowdpoolShareSource } from "./repos/flowStore"; // crowdpool lane FLOW
-import { moneyInSeamFrom } from "./lib/crowdpoolDelivery"; // crowdpool lane FLOW: cash and goods deliveries record through money_in
-import { confirmMoneyIn, issuePendingMoneyIn, moneyInRecord, recordMoneyIn, setLeaseShortListener, signOffMoneyIn } from "./lib/moneyIn"; // crowdpool lane ECON: money_in (E1, E2, K17), wired at composition
-import { scheduleOffer } from "./lib/crowdpoolSchedule"; // crowdpool lane FLOW: a confirmed offer's delivery schedule, and its daily backfill
+import { deliveriesOfOffer as crowdpoolMakerDeliveries, deliveryStore as crowdpoolDeliveryStore, jobStore as crowdpoolJobStore, moneyInOfFrom, shareSource as crowdpoolShareSource } from "./repos/flowStore"; // crowdpool lane FLOW
+import { moneyInIssued, moneyInSeamFrom } from "./lib/crowdpoolDelivery"; // crowdpool lane FLOW: cash and goods deliveries record through money_in; an issue stamps its delivery
+import { confirmMoneyIn, issuePendingMoneyIn, moneyInRecord, recordMoneyIn, setLeaseShortListener, setMoneyInIssuedListener, signOffMoneyIn } from "./lib/moneyIn"; // crowdpool lane ECON: money_in (E1, E2, K17, K30), wired at composition
+import { crowdpoolScheduleListener, scheduleOffer } from "./lib/crowdpoolSchedule"; // crowdpool lane FLOW: a confirmed offer's delivery schedule, and its daily backfill
 import { crowdpoolLeaseDeps, crowdpoolLeaseLedger } from "./lib/crowdpoolLeaseLedger"; // crowdpool lane FLOW: ECON's lock and release for a lease, as one value
 import { register as registerAgentProposalsRoutes } from "./routes/agentProposals";
 import { register as registerLetterDraftsRoutes } from "./routes/letterDrafts";
@@ -5260,6 +5260,10 @@ async function startServer() {
     const r = await issuePendingMoneyIn(getPool());
     return `${r.issued.length} issued, ${r.released.length} released, ${r.noticeEnded.length} notice(s) ended, ${r.debtsPaid.length} debt(s) paid, ${r.voiceIssued.length} Voice, ${r.refused.length} refused`;
   });
+  // FLOW-wiring.md 4b (ADV finding 4): ECON tells FLOW after ANY money_in issue commits (a press, the second key, the hourly
+  // job), so the delivery a record made is stamped issued once and its lot's lease is asked for. ECON's event carries
+  // `recordId` and `issuedAt` (not the record's `id`, as FLOW's sketch assumed); a duplicate call stamps nothing twice.
+  setMoneyInIssuedListener((pool, e) => moneyInIssued({ pool, store: crowdpoolDeliveryStore, now: () => new Date(), afterIssue: (x) => askLeaseForOffer(pool, { offerId: x.offerId, userId: x.userId, recordedBy: "the village" }, crowdpoolLeaseDeps(pool, () => new Date())) }, { moneyInId: e.recordId, issuedAt: e.issuedAt ?? null }));
   // ECON's exit ends the leaver's leases through FLOW's endLotLease before the sweep reads balances; K24 then releases any
   // lock still standing and pays K17 debts down, and a debt left over never stops the exit (server/lib/exit.ts).
   // The release is the lease ledger's, the same door FLOW's lapse job and delivery routes use (FLOW-wiring.md 3).
@@ -13216,10 +13220,13 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
   answerCommitmentLive((terms) => commitmentStillLive(getPool(), terms)); // ROLES: until this is registered the season turn opens no crowdpool renewal
   // ROLES: a confirmed offer that takes a lot puts its people on the resident path, the Founding Seeder (Q25). No second record.
   onCrowdpoolEvent(crowdpoolSeederListener({ getPool, members, offerOf: async (id) => { const r = await crowdpoolOfferById(getPool(), id); return r ? { place: r.offer.place, state: r.offer.state, holders: r.holders.map((h) => ({ userId: h.userId, email: h.emailKey ?? null, name: h.name })) } : null; } }));
-  // FLOW's maker shape on ENGINE's maker view (FLOW-wiring.md 1), with money_in's fingerprint where MEMBER's status page reads it (`moneyIn`).
+  // FLOW's schedule on ENGINE's acts (FLOW-wiring.md 4a, ADV finding 1): a confirmed offer, and an accepted add-on, get their
+  // delivery rows before the act answers. Nothing else writes crowdpool_deliveries; the daily job backfills a missed act.
+  onCrowdpoolEvent(crowdpoolScheduleListener({ pool: getPool(), timeZone: () => villageTimezone(), now: () => new Date() }));
   // FLOW's letters on ENGINE's acts (FLOW-wiring.md 4): the receipt, the moves, accept all, a freed place, and K16's link to
   // each person named on an offer. Unwired, no letter went out at all, and no named holder could confirm, so every steward move waited.
   onCrowdpoolEvent(crowdpoolLetterListener({ pool: getPool(), postEmail: (e) => postToOffice(commsPostOffice, e), languageOf: (to) => crowdpoolLanguageOf(getPool(), to), villageName: () => mergedConfig().project.name, timeZone: () => villageTimezone(), origin: deploymentOrigin }));
+  // FLOW's maker shape on ENGINE's maker view (FLOW-wiring.md 1), with money_in's fingerprint where MEMBER's status page reads it (`moneyIn`).
   serveMakerDeliveries(async (offerId) => (await crowdpoolMakerDeliveries(getPool(), offerId, { moneyInOf: moneyInOfFrom(getPool(), moneyInRecord) })).map((d) => ({ ...d, moneyIn: d.fingerprint ? { fingerprint: d.fingerprint, awaitingYes: true } : null })));
   // ── End crowdpool zone ─────────────────────────────────────────────────────
 
