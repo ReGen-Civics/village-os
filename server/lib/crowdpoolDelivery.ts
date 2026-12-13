@@ -70,13 +70,16 @@ import {
   CROWDPOOL_ROLE_SOURCE,
   DELIVERY_SOURCE,
   EARNED_EQUITY_TOKEN,
+  EMPTY_CARRY,
   GOODS_KINDS,
   NEVER_POSTED,
+  carryRateKey,
   deliveryKey,
   engineMayPost,
   routeFor,
   tokenUnitsFor,
   tokensWithCarry,
+  type CarryState,
   type PartKind,
 } from "../../shared/crowdpool";
 import { minorDigits } from "../../shared/seatSettings";
@@ -201,14 +204,15 @@ export interface IssueContext {
 export type OweReason = "money-in-unbuilt" | "rate-unset" | "no-account" | "not-launched" | "refused";
 
 /**
- * THE CARRY (ADV's ECON finding 1, contract v1.2 `tokensWithCarry`). Earned Equity is whole units, so each posting is
- * floored and the value not yet turned into tokens carries to the SAME person's next FLOW posting in the same campaign
- * (in the campaign's minor units). Nothing is ever lost: a posting that floors to zero issues nothing and carries all
- * of it. FLOW's carry covers what FLOW posts (role periods and other help); `money_in` keeps its own for cash and goods.
+ * THE CARRY (ADV's ECON finding 1, contract v1.2.2 `tokensWithCarry`). Earned Equity is whole units, so the carry is
+ * two running totals per person, campaign and rate (`carryRateKey`): the value paid in and the units issued for it.
+ * Each posting issues what the whole paid total is worth less what was already issued, so no fraction of a token is
+ * ever floored away and none is issued twice, at any rate. A new rate starts a new carry; past postings are never
+ * re-priced. FLOW's carry covers what FLOW posts (role periods and other help); `money_in` keeps its own for cash and goods.
  */
 export type IssuePlan =
-  | { kind: "post"; posting: OwedPosting; carryOutMinor: number }
-  | { kind: "nothing"; carryOutMinor: number }
+  | { kind: "post"; posting: OwedPosting; carryOut: CarryState }
+  | { kind: "nothing"; carryOut: CarryState }
   | { kind: "owe"; units: number | null; reasons: OweReason[]; countsFrom: string | null; refusal?: string }
   | { kind: "money-in"; recordKind: "contribution" | "investment"; form: "cash" | "goods"; earmark: string; units: number; countsFrom: string };
 
@@ -234,7 +238,7 @@ export function countsFromOf(f: Pick<DeliveryFacts, "receivedOn" | "confirmedAt"
  * What a confirmed delivery earns, and what keeps it owed. Pure: the same facts always plan the same.
  * `tokenDecimals` is Earned Equity's scale as the registry holds it (0 on a fresh village, drizzle 0266), handed in.
  */
-export function issuePlan(f: DeliveryFacts, ctx: IssueContext, tokenDecimals: number, carryInMinor = 0): IssuePlan {
+export function issuePlan(f: DeliveryFacts, ctx: IssueContext, tokenDecimals: number, carryIn: CarryState = EMPTY_CARRY): IssuePlan {
   // L4: the legal switch is money_in's to read, never this file's, so the route is read with it on and FLOW holds
   // nothing; Voice for cash is money_in's too (R36), so its percent is not this file's to pass.
   const route = routeFor(f.kind, { campaignId: ctx.campaignId, offerHasRole: f.offerHasRole, moneyInBuilt: ctx.moneyInBuilt, cashTokensOn: true, cashVoicePct: 0 });
@@ -252,15 +256,15 @@ export function issuePlan(f: DeliveryFacts, ctx: IssueContext, tokenDecimals: nu
     return { kind: "money-in", recordKind: route.moneyIn.kind, form: route.moneyIn.form, earmark: route.earmark, units, countsFrom };
   }
   // A role or other work: Earned Equity, posted by this file under the delivery's one key (L1), floored with the carry.
-  const carried = tokensWithCarry(f.valueMinor, carryInMinor, digits, ctx.tokensPerUnit, tokenDecimals);
+  const carried = tokensWithCarry(f.valueMinor, carryIn, digits, ctx.tokensPerUnit, tokenDecimals);
   const reasons: OweReason[] = [];
   if (carried === null) reasons.push("rate-unset");
   if (f.recipientUserId === null) reasons.push("no-account");
   if (reasons.length || carried === null) return { kind: "owe", units: carried ? carried.units : null, reasons, countsFrom };
-  if (carried.units === 0) return { kind: "nothing", carryOutMinor: carried.carryOutMinor };
+  if (carried.units === 0) return { kind: "nothing", carryOut: carried.carry };
   return {
     kind: "post",
-    carryOutMinor: carried.carryOutMinor,
+    carryOut: carried.carry,
     posting: {
       toUserId: f.recipientUserId as string,
       tokenSlug: EARNED_EQUITY_TOKEN,
@@ -314,12 +318,12 @@ export interface DeliveryStore {
   /** The person said they delivered it (L14): stamps `said_at` once, and never on a delivery a steward confirmed. */
   recordSaid(conn: PoolConnection, deliveryId: string, saidAt: Date): Promise<void>;
   /**
-   * The carry: the person's value not yet turned into tokens in this campaign, read LOCKED for this transaction, and
-   * written back in it. A store with nowhere to keep it answers 0 and keeps nothing (a remainder is then floored away,
-   * as before the carry); it says so in its own header.
+   * The carry: the person's two running totals in this campaign at this rate (`carryRateKey`), read LOCKED for this
+   * transaction and written back in it. A store with nowhere to keep it answers `EMPTY_CARRY` and keeps nothing (each
+   * posting is then floored alone, as before the carry); it says so in its own header.
    */
-  lockCarry(conn: PoolConnection, campaignId: string, userId: string): Promise<number>;
-  saveCarry(conn: PoolConnection, campaignId: string, userId: string, carryMinor: number): Promise<void>;
+  lockCarry(conn: PoolConnection, campaignId: string, userId: string, rateKey: number): Promise<CarryState>;
+  saveCarry(conn: PoolConnection, campaignId: string, userId: string, rateKey: number, carry: CarryState): Promise<void>;
 }
 
 /** What `money_in` is told about one delivery (L3, L5). */
@@ -424,13 +428,15 @@ async function settleOn(conn: PoolConnection, deps: DeliveryDeps, f: DeliveryFac
   if (decimals === undefined || !Number.isInteger(decimals) || decimals < 0) {
     outcome = owed(f, null, ["refused"], "Earned Equity is not registered on this village");
   } else {
-    // The carry is read only for work this file can post now (a person, a rate), and locked for this transaction.
-    const mayPost = f.recipientUserId !== null && c.tokensPerUnit !== null && !throughMoneyIn(f.kind);
-    const carryIn = mayPost ? await deps.store.lockCarry(conn, f.campaignId, f.recipientUserId as string) : 0;
+    // The carry is read only for work this file can post now (a person, a rate), under that rate's key, and locked
+    // for this transaction.
+    const rateKey = carryRateKey(c.tokensPerUnit);
+    const mayPost = f.recipientUserId !== null && rateKey !== null && !throughMoneyIn(f.kind);
+    const carryIn = mayPost ? await deps.store.lockCarry(conn, f.campaignId, f.recipientUserId as string, rateKey as number) : EMPTY_CARRY;
     const plan = issuePlan(f, ctx, decimals, carryIn);
     switch (plan.kind) {
       case "nothing":
-        await deps.store.saveCarry(conn, f.campaignId, f.recipientUserId as string, plan.carryOutMinor);
+        await deps.store.saveCarry(conn, f.campaignId, f.recipientUserId as string, rateKey as number, plan.carryOut);
         outcome = { ...owed(f, 0, []), issuedAt: now };
         break;
       case "owe":
@@ -454,7 +460,7 @@ async function settleOn(conn: PoolConnection, deps: DeliveryDeps, f: DeliveryFac
         if (r.outcome === "posted" || r.outcome === "duplicate") {
           // The carry moves only with a fresh posting: a duplicate is a posting an earlier transaction made, whose
           // carry that transaction already wrote.
-          if (r.outcome === "posted") await deps.store.saveCarry(conn, f.campaignId, f.recipientUserId as string, plan.carryOutMinor);
+          if (r.outcome === "posted") await deps.store.saveCarry(conn, f.campaignId, f.recipientUserId as string, rateKey as number, plan.carryOut);
           outcome = { ...owed(f, plan.posting.units, []), postingKey: plan.posting.idempotencyKey, issuedAt: now };
         } else {
           await conn.query("ROLLBACK TO SAVEPOINT crowdpool_issue"); // module-review-ok: transaction control on the caller's connection, no table read or written

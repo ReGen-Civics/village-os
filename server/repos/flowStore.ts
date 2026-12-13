@@ -11,13 +11,13 @@
  * about arrival reads, K8) and `first_shared_at` on campaigns (a withdrawn document for a campaign once shared, a 404
  * for one never shared).
  *
- * THE CARRY'S TABLE IS ASKED OF ENGINE AND NOT IN ITS HEAD YET: `crowdpool_token_carry` (campaign_id, user_id,
- * carry_minor, updated_at; one row per person per campaign). Until it exists `lockCarry` answers 0 and `saveCarry`
- * keeps nothing, which is the behaviour before the carry (each posting floored, the remainder not carried). Only
- * MySQL's "no such table" answers that way; every other error throws.
+ * THE CARRY (contract v1.2.2): ENGINE's `crowdpool_token_carry` (campaign_id, user_id, rate_key, paid_minor,
+ * issued_units; one row per person per campaign per rate). On a schema without the table `lockCarry` answers
+ * `EMPTY_CARRY` and `saveCarry` keeps nothing, which is the behaviour before the carry (each posting floored alone).
+ * Only MySQL's "no such table" answers that way; every other error throws.
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
-import { inTier, type CampaignStatus, type CofounderEntry, type Offer, type PartKind } from "../../shared/crowdpool";
+import { EMPTY_CARRY, inTier, type CampaignStatus, type CofounderEntry, type Offer, type PartKind } from "../../shared/crowdpool";
 import { campaignBySlug, inTransaction, listCampaigns, needsOf } from "./crowdpool";
 import { appendOfferEvent, moveOffer, offersOfCampaign } from "./crowdpoolOffers";
 import type { DeliveryFacts, DeliveryOutcome, DeliveryStore } from "../lib/crowdpoolDelivery";
@@ -100,20 +100,29 @@ export const deliveryStore: DeliveryStore = {
   async recordSaid(conn, deliveryId, saidAt) {
     await conn.query("UPDATE crowdpool_deliveries SET said_at = ? WHERE id = ? AND said_at IS NULL AND confirmed_at IS NULL", [saidAt, deliveryId]);
   },
-  async lockCarry(conn, campaignId, userId) {
+  async lockCarry(conn, campaignId, userId, rateKey) {
     try {
-      await conn.query("INSERT IGNORE INTO crowdpool_token_carry (campaign_id, user_id, carry_minor, updated_at) VALUES (?, ?, 0, ?)", [campaignId, userId, new Date()]);
-      const [rows] = await conn.query<RowDataPacket[]>("SELECT carry_minor FROM crowdpool_token_carry WHERE campaign_id = ? AND user_id = ? FOR UPDATE", [campaignId, userId]);
-      const n = Number(rows[0]?.carry_minor ?? 0);
-      return Number.isSafeInteger(n) && n > 0 ? n : 0;
+      // The row is made first so the lock below always has a row to hold: two presses for one person queue here.
+      await conn.query("INSERT IGNORE INTO crowdpool_token_carry (campaign_id, user_id, rate_key, paid_minor, issued_units, updated_at) VALUES (?, ?, ?, 0, 0, ?)", [campaignId, userId, rateKey, new Date()]);
+      const [rows] = await conn.query<RowDataPacket[]>("SELECT paid_minor, issued_units FROM crowdpool_token_carry WHERE campaign_id = ? AND user_id = ? AND rate_key = ? FOR UPDATE", [campaignId, userId, rateKey]);
+      const r = rows[0];
+      if (!r) return EMPTY_CARRY;
+      const total = (v: unknown) => {
+        const n = Number(v);
+        return Number.isSafeInteger(n) && n > 0 ? n : 0;
+      };
+      return { paidMinor: total(r.paid_minor), issuedUnits: total(r.issued_units) };
     } catch (e) {
-      if (noTable(e)) return 0;
+      if (noTable(e)) return EMPTY_CARRY;
       throw e;
     }
   },
-  async saveCarry(conn, campaignId, userId, carryMinor) {
+  async saveCarry(conn, campaignId, userId, rateKey, carry) {
     try {
-      await conn.query("UPDATE crowdpool_token_carry SET carry_minor = ?, updated_at = ? WHERE campaign_id = ? AND user_id = ?", [Math.max(0, Math.floor(carryMinor)), new Date(), campaignId, userId]);
+      await conn.query(
+        "UPDATE crowdpool_token_carry SET paid_minor = ?, issued_units = ?, updated_at = ? WHERE campaign_id = ? AND user_id = ? AND rate_key = ?",
+        [Math.max(0, Math.floor(carry.paidMinor)), Math.max(0, Math.floor(carry.issuedUnits)), new Date(), campaignId, userId, rateKey],
+      );
     } catch (e) {
       if (!noTable(e)) throw e;
     }

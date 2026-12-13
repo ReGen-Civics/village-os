@@ -15,7 +15,7 @@ import { shareDocFor } from "../routes/crowdpoolShare";
 import { insertCampaign, setCampaignShared } from "./crowdpool";
 import { insertOffer, moveOffer, setShowName, type OfferBody } from "./crowdpoolOffers";
 import { campaignRate, deliveriesOfOffer, deliveryStore, jobStore, moneyInOfFrom, partLabel, shareSource } from "./flowStore";
-import { EARNED_EQUITY_TOKEN, deliveryKey, defaultCampaignSettings, readShareDoc, type CampaignSettings } from "../../shared/crowdpool";
+import { EARNED_EQUITY_TOKEN, carryRateKey, deliveryKey, defaultCampaignSettings, readShareDoc, type CampaignSettings } from "../../shared/crowdpool";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 
 const configured = testDbConfigured();
@@ -154,13 +154,14 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     const offerId = await insertOffer(pool, { campaignId: camp, userId: u, emailKey: null, body: roleBody(u) });
     await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [offerId]);
     const deps: DeliveryDeps = { pool, store: deliveryStore, context: campaignRate, moneyIn: null, now: () => new Date("2027-02-10T15:00:00Z"), today: () => "2027-02-10" };
-    // ENGINE's migration makes the table. A database without it (an older store) reads 0 and keeps nothing, and nothing
-    // throws: set the table aside to prove that, then put it back.
+    // ENGINE's migration makes the table. A database without it (an older store) reads an empty carry and keeps
+    // nothing, and nothing throws: set the table aside to prove that, then put it back.
+    const rateKey = carryRateKey(1) as number;
     await q("RENAME TABLE `crowdpool_token_carry` TO `crowdpool_token_carry_aside`");
     const conn = await pool.getConnection();
     try {
-      expect(await deliveryStore.lockCarry(conn, camp, u)).toBe(0);
-      await deliveryStore.saveCarry(conn, camp, u, 99);
+      expect(await deliveryStore.lockCarry(conn, camp, u, rateKey)).toEqual({ paidMinor: 0, issuedUnits: 0 });
+      await deliveryStore.saveCarry(conn, camp, u, rateKey, { paidMinor: 99, issuedUnits: 0 });
     } finally {
       conn.release();
       await q("RENAME TABLE `crowdpool_token_carry_aside` TO `crowdpool_token_carry`");
@@ -168,15 +169,18 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     await delivery("fc-1", offerId, "p1", "2027-01-31", 1550);
     await delivery("fc-2", offerId, "p1", "2027-02-28", 1550);
     await pressDeliveryKey(deps, { deliveryId: "fc-1", by: "fs-steward" });
-    const [[c1]] = (await q("SELECT `carry_minor` FROM `crowdpool_token_carry` WHERE `campaign_id` = ? AND `user_id` = ?", [camp, u])) as any;
+    const totals = async () => {
+      const [rows] = (await q("SELECT `rate_key`, `paid_minor`, `issued_units` FROM `crowdpool_token_carry` WHERE `campaign_id` = ? AND `user_id` = ?", [camp, u])) as any;
+      return rows.map((r: any) => [Number(r.rate_key), Number(r.paid_minor), Number(r.issued_units)]);
+    };
     const dec = tokenDef(EARNED_EQUITY_TOKEN)?.decimals ?? 0;
     if (dec === 0) {
-      expect(Number(c1.carry_minor)).toBe(50);
+      // One row, under the campaign's rate: $15.50 paid, 15 units issued for it.
+      expect(await totals()).toEqual([[rateKey, 1550, 15]]);
       await pressDeliveryKey(deps, { deliveryId: "fc-2", by: "fs-steward" });
       const [led] = (await q("SELECT `amount` FROM `token_ledger` WHERE `idempotency_key` IN (?, ?) ORDER BY `amount`", [deliveryKey(offerId, "p1", "fc-1"), deliveryKey(offerId, "p1", "fc-2")])) as any;
       expect(led.map((r: any) => Number(r.amount))).toEqual([15, 16]);
-      const [[c2]] = (await q("SELECT `carry_minor` FROM `crowdpool_token_carry` WHERE `campaign_id` = ? AND `user_id` = ?", [camp, u])) as any;
-      expect(Number(c2.carry_minor)).toBe(0);
+      expect(await totals()).toEqual([[rateKey, 3100, 31]]);
     }
   });
 

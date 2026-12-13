@@ -36,7 +36,7 @@ import {
   type MoneyInRecordInput,
   type MoneyInSeam,
 } from "./crowdpoolDelivery";
-import { DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, deliveryKey, deliveryState, type PartKind } from "../../shared/crowdpool";
+import { DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, carryRateKey, deliveryKey, deliveryState, type CarryState, type PartKind } from "../../shared/crowdpool";
 
 const facts = (over: Partial<DeliveryFacts> = {}): DeliveryFacts => ({
   id: "dl-1",
@@ -181,16 +181,29 @@ describe("what a confirmed delivery earns (L1 to L4, L8, L10)", () => {
   });
 
   it("a value the floor takes to nothing issues nothing now, and carries all of it", () => {
-    expect(issuePlan(facts({ valueMinor: 0 }), CTX, 2)).toEqual({ kind: "nothing", carryOutMinor: 0 });
-    // $0.50 at 1 token per $1, whole units: nothing now, the 50 cents carried to the next posting.
-    expect(issuePlan(facts({ valueMinor: 50 }), CTX, 0)).toEqual({ kind: "nothing", carryOutMinor: 50 });
+    expect(issuePlan(facts({ valueMinor: 0 }), CTX, 2)).toEqual({ kind: "nothing", carryOut: { paidMinor: 0, issuedUnits: 0 } });
+    // $0.50 at 1 token per $1, whole units: nothing now, the 50 cents counted as paid for the next posting.
+    expect(issuePlan(facts({ valueMinor: 50 }), CTX, 0)).toEqual({ kind: "nothing", carryOut: { paidMinor: 50, issuedUnits: 0 } });
   });
 
-  it("the carry: each posting floors, the remainder rides to the same person's next posting, and none is ever lost", () => {
-    const first = issuePlan(facts({ valueMinor: 1550 }), CTX, 0, 0);
-    expect(first.kind === "post" && [first.posting.units, first.carryOutMinor]).toEqual([15, 50]);
-    const second = issuePlan(facts({ valueMinor: 1550 }), CTX, 0, 50);
-    expect(second.kind === "post" && [second.posting.units, second.carryOutMinor]).toEqual([16, 0]);
+  it("the carry: two running totals, so each posting issues what the whole is worth less what was issued, and none is ever lost", () => {
+    const first = issuePlan(facts({ valueMinor: 1550 }), CTX, 0);
+    expect(first.kind === "post" && [first.posting.units, first.carryOut]).toEqual([15, { paidMinor: 1550, issuedUnits: 15 }]);
+    const second = issuePlan(facts({ valueMinor: 1550 }), CTX, 0, first.kind === "post" ? first.carryOut : undefined);
+    expect(second.kind === "post" && [second.posting.units, second.carryOut]).toEqual([16, { paidMinor: 3100, issuedUnits: 31 }]);
+  });
+
+  it("the carry is exact at any rate (ADV's contract report 1): 100 periods of $0.34 at 3 per $1 issue 102 units, not 100", () => {
+    let carry = { paidMinor: 0, issuedUnits: 0 };
+    let issued = 0;
+    for (let i = 0; i < 100; i += 1) {
+      const p = issuePlan(facts({ valueMinor: 34 }), { ...CTX, tokensPerUnit: 3 }, 0, carry);
+      if (p.kind === "post") issued += p.posting.units;
+      if (p.kind !== "post" && p.kind !== "nothing") throw new Error(`unexpected ${p.kind}`);
+      carry = p.carryOut;
+    }
+    expect(issued).toBe(102);
+    expect(carry).toEqual({ paidMinor: 3400, issuedUnits: 102 });
   });
 
   it("K7: cash on an offer with no role earns nothing here and says why; goods from one go to money_in as an investment", () => {
@@ -268,19 +281,19 @@ let pool: mysql.Pool;
 let units = (whole: number) => whole;
 
 /** ENGINE's repo, stood in by a map. Ignores the connection: atomicity with the ledger is not what it proves. */
-function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string, DeliveryFacts>; outcomes: Map<string, DeliveryOutcome>; carry: Map<string, number> } {
+function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string, DeliveryFacts>; outcomes: Map<string, DeliveryOutcome>; carry: Map<string, CarryState> } {
   const map = new Map(rows.map((r) => [r.id, { ...r }]));
   const outcomes = new Map<string, DeliveryOutcome>();
-  const carry = new Map<string, number>();
+  const carry = new Map<string, CarryState>();
   return {
     rows: map,
     outcomes,
     carry,
-    async lockCarry(_c, campaignId, userId) {
-      return carry.get(`${campaignId}|${userId}`) ?? 0;
+    async lockCarry(_c, campaignId, userId, rateKey) {
+      return carry.get(`${campaignId}|${userId}|${rateKey}`) ?? { paidMinor: 0, issuedUnits: 0 };
     },
-    async saveCarry(_c, campaignId, userId, minor) {
-      carry.set(`${campaignId}|${userId}`, minor);
+    async saveCarry(_c, campaignId, userId, rateKey, state) {
+      carry.set(`${campaignId}|${userId}|${rateKey}`, { ...state });
     },
     async lockForUpdate(_c, id) {
       const r = map.get(id);
@@ -496,10 +509,12 @@ describe.skipIf(!configured)("a delivery against a real ledger", () => {
     await pressDeliveryKey(deps(store), { deliveryId: "dl-c1", by: "u-a" });
     expect(await rowsUnder(deliveryKey("of-carry", "pc", "dl-c1"))).toEqual([{ amount: 15 * 10 ** dec + (dec > 0 ? 50 * 10 ** (dec - 2) : 0), token: EARNED_EQUITY_TOKEN, source: ROLE_PERIOD_SOURCE }]);
     if (dec === 0) {
-      expect(store.carry.get(`camp-1|${u}`)).toBe(50);
+      // The carry is kept under the rate it was earned at: a new rate is a new carry (contract v1.2.2).
+      const key = `camp-1|${u}|${carryRateKey(1)}`;
+      expect(store.carry.get(key)).toEqual({ paidMinor: 1550, issuedUnits: 15 });
       await pressDeliveryKey(deps(store), { deliveryId: "dl-c2", by: "u-a" });
       expect(await rowsUnder(deliveryKey("of-carry", "pc", "dl-c2"))).toEqual([{ amount: 16, token: EARNED_EQUITY_TOKEN, source: ROLE_PERIOD_SOURCE }]);
-      expect(store.carry.get(`camp-1|${u}`)).toBe(0);
+      expect(store.carry.get(key)).toEqual({ paidMinor: 3100, issuedUnits: 31 });
       // Every cent of $31.00 is in the ledger: 31 whole units at 1 per $1, nothing carried, nothing lost.
       expect(await balanceOf(pool, memberAccount(u), EARNED_EQUITY_TOKEN)).toBe(31);
     }
