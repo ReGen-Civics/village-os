@@ -244,11 +244,12 @@ const scalesOk = (currencyDigits: number, tokenDecimals: number) =>
  * Token minor units for a delivered value. Null when the village has not written a rate: nothing issues and the
  * value waits as owed. Zero when the floor takes it to nothing.
  */
-export function tokenUnitsFor(valueMinor: number, currencyDigits: number, tokensPerUnit: TokenRate | null, tokenDecimals: number): number | null {
+export function tokenUnitsFor(valueMinor: number, currencyDigits: number, tokensPerUnit: TokenRate | null, tokenDecimals: number): number | typeof PAST_SAFE_INTEGER | null {
   const r = rateFraction(tokensPerUnit);
   if (r === null || !scalesOk(currencyDigits, tokenDecimals)) return null;
   if (!Number.isSafeInteger(valueMinor) || valueMinor <= 0) return 0;
-  return exactUnits(valueMinor, r, currencyDigits, tokenDecimals);
+  const units = exactUnits(valueMinor, r, currencyDigits, tokenDecimals);
+  return units === null ? PAST_SAFE_INTEGER : units;
 }
 
 /**
@@ -281,11 +282,19 @@ export function carryRateKey(tokensPerUnit: TokenRate | null): string | null {
   return r === null ? null : `${r.num.toString()}/${r.den.toString()}`;
 }
 
+/**
+ * Why a conversion issued nothing although a rate is set (v1.2.5): the answer would pass a safe integer (2^53), as
+ * cumulative units at six token decimals can. Never confused with a blank rate, which is null.
+ */
+export const PAST_SAFE_INTEGER = "PAST_SAFE_INTEGER" as const;
+
 export interface CarryResult {
   /** Token minor units to post now, at `tokenDecimals`. */
   units: number;
   /** The carry to store, in the same transaction as the posting. */
   carry: CarryState;
+  /** Set when nothing can issue although a rate is set. The carry comes back unchanged, so no value is used up. */
+  refused?: typeof PAST_SAFE_INTEGER;
 }
 
 export function tokensWithCarry(valueMinor: number, carry: CarryState, currencyDigits: number, tokensPerUnit: TokenRate | null, tokenDecimals: number): CarryResult | null {
@@ -295,8 +304,9 @@ export function tokensWithCarry(valueMinor: number, carry: CarryState, currencyD
   const paid = Number.isSafeInteger(carry?.paidMinor) && carry.paidMinor > 0 ? carry.paidMinor : 0;
   const issued = Number.isSafeInteger(carry?.issuedUnits) && carry.issuedUnits > 0 ? carry.issuedUnits : 0;
   const total = paid + value;
-  const due = exactUnits(total, r, currencyDigits, tokenDecimals);
-  if (due === null) return null;
+  const due = Number.isSafeInteger(total) ? exactUnits(total, r, currencyDigits, tokenDecimals) : null;
+  // Past a safe integer: nothing issues, the carry stays as it was, and the reason says so (v1.2.5).
+  if (due === null) return { units: 0, carry: { paidMinor: paid, issuedUnits: issued }, refused: PAST_SAFE_INTEGER };
   const units = Math.max(0, due - issued);
   return { units, carry: { paidMinor: total, issuedUnits: issued + units } };
 }
