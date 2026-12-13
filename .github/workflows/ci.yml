@@ -648,6 +648,19 @@ jobs:
         # self-test runs with the others.
         run: node scripts/check-server-dates.mjs
 
+      - name: Crowdpool source holds no hidden character
+        if: ${{ env.VERSION_ONLY != 'true' }}
+        # The crowdpool name rule (K28) refuses text a viewer cannot see, and
+        # the same class typed into source is worse: an identifier made of a
+        # Hangul filler is a variable nobody can read, a blank in a string is
+        # data nobody reviews. ADV planted both against contract v1.2.9 and the
+        # contract's own sourceText test let them through. This refuses
+        # controls other than tab, LF and CR, format and default-ignorable
+        # characters, the characters that draw nothing, and every space but
+        # the plain one, in each crowdpool or money-in file. Watched RED before
+        # wiring on ADV's planted file; its self-test runs with the others.
+        run: node scripts/check-crowdpool-source.mjs
+
       - name: Dash guard
         if: ${{ env.VERSION_ONLY != 'true' }}
         # A hyphen standing in for a dash. check-voice structurally cannot see
