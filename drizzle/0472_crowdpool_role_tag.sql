@@ -1,4 +1,4 @@
--- 9999 (numbered at landing): a role offered in a crowdpool carries the
+-- 0472 (taken at landing; written as 9999_ until then): a role offered in a crowdpool carries the
 -- crowdpooling tag, and a village marks which of its roles take crowdpool offers.
 --
 -- WHAT THIS IS FOR.

@@ -8,7 +8,7 @@
  *
  * SQL only. The rules that decide what a hold means live in server/lib/crowdpoolLots.ts.
  *
- * THE CROWDPOOL'S TABLES ARE ENGINE'S (plan.md section 3, `9999_crowdpool_*`). Until they exist on a deployment, a
+ * THE CROWDPOOL'S TABLES ARE ENGINE'S (plan.md section 3, `0471_crowdpool_village_campaigns.sql`). Until they exist on a deployment, a
  * crowdpool read answers "nothing held", which is the truth: no crowdpool lot can hold a place on a database with no
  * crowdpool lots. Only MySQL's own "no such table" answers that way; every other error throws.
  *

@@ -1,6 +1,6 @@
 /**
  * The crowdpooling tag on the ONE role system (crowdpool program R3; drizzle
- * 9999_crowdpool_role_tag). Every statement the tag runs lives here, so its
+ * 0472_crowdpool_role_tag). Every statement the tag runs lives here, so its
  * readers and writers stay enumerable: server/lib/crowdpoolRoles.ts calls these
  * and holds no SQL of its own.
  *

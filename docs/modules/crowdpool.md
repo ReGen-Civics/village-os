@@ -23,7 +23,7 @@ never computed two ways and a refusal the server sends is the refusal the page a
 
 ### The store
 
-One migration, `drizzle/9999_crowdpool_village_campaigns.sql` (numbered at landing), eighteen
+One migration, `drizzle/0471_crowdpool_village_campaigns.sql` (numbered at landing), eighteen
 tables, expand only. They hold PROMISES (what a co-founder offers, what a steward agreed a
 thing is worth) and SCHEDULES (what falls due when), never a balance: what a person holds lives
 only in the ledger and in `money_in`. All SQL is in `server/repos/crowdpool.ts` (campaigns,

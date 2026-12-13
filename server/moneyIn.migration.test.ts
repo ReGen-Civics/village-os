@@ -1,5 +1,5 @@
 /**
- * 9999_money_in, RUN A SECOND TIME: the provisioned schema already ran it once
+ * 0470_money_in, RUN A SECOND TIME: the provisioned schema already ran it once
  * (the harness migrates every file in drizzle/), so running it again here is the
  * second run on a migrated schema. It must change nothing: no table, no column,
  * no index, no row. Expand-only, so nothing that existed before it moved either.

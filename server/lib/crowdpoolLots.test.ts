@@ -91,7 +91,7 @@ async function member(id: string): Promise<string> {
 }
 
 /**
- * ENGINE's tables as its migration (`9999_crowdpool_village_campaigns.sql` on wt/crowdpool-engine 5e910b48) makes
+ * ENGINE's tables as its migration (`0471_crowdpool_village_campaigns.sql`, first written as 9999_ on wt/crowdpool-engine 5e910b48) makes
  * them, only the columns read or required here, with ENGINE's keys (a lot id is unique inside its campaign). No-ops
  * once ENGINE's migration is vendored and runs at provisioning.
  */

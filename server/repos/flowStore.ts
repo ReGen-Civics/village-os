@@ -1,5 +1,5 @@
 /**
- * LANE FLOW'S READS AND WRITES ON ENGINE'S CROWDPOOL TABLES (drizzle/9999_crowdpool_village_campaigns.sql, vendored
+ * LANE FLOW'S READS AND WRITES ON ENGINE'S CROWDPOOL TABLES (drizzle/0471_crowdpool_village_campaigns.sql, first as 9999_, vendored
  * from wt/crowdpool-engine 5e910b48). SQL only: the rules live in server/lib/crowdpoolDelivery.ts,
  * server/lib/crowdpoolJobs.ts and server/routes/crowdpoolShare.ts, which name what they need as interfaces and are
  * handed these.

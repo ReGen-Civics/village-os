@@ -60,7 +60,7 @@ import {
   type OfferBody,
 } from "./crowdpoolOffers";
 
-const MIGRATION = path.join(__dirname, "..", "..", "drizzle", "9999_crowdpool_village_campaigns.sql");
+const MIGRATION = path.join(__dirname, "..", "..", "drizzle", "0471_crowdpool_village_campaigns.sql");
 const TABLES = [
   "crowdpool_campaigns", "crowdpool_lot_categories", "crowdpool_lots", "crowdpool_lot_leases", "crowdpool_value_guides",
   "crowdpool_needs", "crowdpool_interest", "crowdpool_offers", "crowdpool_offer_holders", "crowdpool_offer_parts",

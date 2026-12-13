@@ -359,7 +359,7 @@ describe.skipIf(!configured)("one role system, tagged crowdpooling, over a scrat
     const again = await applyPending(db.conn);
     expect(again.failed).toBeNull();
     expect(again.applied, "a second run applies nothing").toEqual([]);
-    expect(again.skipped).toContain("9999_crowdpool_role_tag.sql");
+    expect(again.skipped).toContain("0472_crowdpool_role_tag.sql");
   }, 120_000);
 
   it("ROLES-1: a tag is written once and never overwritten", async () => {
