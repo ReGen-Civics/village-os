@@ -22,7 +22,7 @@
  */
 import { CAMPAIGN_MODES, MIN_ROLE_COMMITMENT_PCT, MIN_ROLE_YEARS, PART_KINDS, PREFERRED_LOTS_MAX, SEAT_KINDS, type CampaignSettings, type CofounderAcknowledgement, type Offer, type OfferHolder, type RolePart, type ValueTable } from "./model";
 import { approvalsValid, daysBetween, visibleText } from "./states";
-import { liveLots, lotMinimumMinor, offerValue, partCounts, placeMinimumMinor, type UnpricedReason } from "./value";
+import { liveLots, lotMinimumMinor, needsValuation, offerValue, partCounts, placeMinimumMinor, type UnpricedReason } from "./value";
 
 export interface VotePath {
   /** `highest`: the village's highest-tier vote. `village`: an ordinary village vote. */
@@ -39,6 +39,8 @@ const LOTS = "Admin, Store, Crowdpool room, Lots";
 export const REFUSALS = {
   /** A person named on the offer is neither an account nor a confirmed address yet (K16): no steward move until they are. */
   HOLDER_UNVERIFIED: { tier: "highest", subject: "every person named on an offer is verified (K16)", where: "the offer" },
+  /** A part still at the person's own stated figure, or a role the contract cannot price, before shortlisting (K19). */
+  VALUE_NOT_AGREED: { tier: "village", subject: "a steward's valuation of the part (K19)", where: "Admin, Store, Crowdpool room, the offer" },
   /** A campaign with no approvals recorded takes no offers (R33). A steward records them. */
   APPROVALS_MISSING: { tier: "village", subject: "crowdpool.approvals", where: ROOM },
   /** A campaign whose currency, places, minimums or targets are blank takes no offers (fails closed). */
@@ -323,6 +325,24 @@ export function canPlace(offer: Pick<Offer, "place" | "parts" | "heldUnits" | "h
   if (!lot || lot.categoryId !== offer.place.categoryId) return { ok: false, code: "UNKNOWN_LOT" };
   const min = lotMinimumMinor(lot, settings.categories);
   const v = offerValue(offer, settings, table);
-  if (min === null || v.valueMinor + v.heldMinor < min) return { ok: false, code: "VALUE_BELOW_MINIMUM" };
+  // K19: a lot is reached on agreed values, never on a stated figure no steward has valued.
+  if (min === null || v.countedMinor + v.heldMinor < min) return { ok: false, code: "VALUE_BELOW_MINIMUM" };
+  return { ok: true };
+}
+
+export type ShortlistVerdict = { ok: true } | { ok: false; code: "VALUE_NOT_AGREED"; partIds: string[] } | { ok: false; code: "VALUE_BELOW_MINIMUM" };
+
+/**
+ * K19: whether a steward may shortlist an offer, and `acceptAll`'s check on every one it would accept. Every part
+ * awaiting valuation is valued first (`needsValuation`), and the place's minimum is then re-checked on agreed values:
+ * the counted value plus village equity already held (R25). `checkOffer` still reads the stated value, so the person
+ * can send before any steward has looked.
+ */
+export function shortlistCheck(offer: Pick<Offer, "place" | "parts" | "heldUnits">, settings: CampaignSettings, table: ValueTable): ShortlistVerdict {
+  const waiting = needsValuation(offer, settings, table);
+  if (waiting.length > 0) return { ok: false, code: "VALUE_NOT_AGREED", partIds: waiting };
+  const counted = offerValue(offer, settings, table);
+  const placeMin = placeMinimumMinor(offer.place, settings) ?? 0;
+  if (counted.countedMinor + counted.heldMinor < placeMin) return { ok: false, code: "VALUE_BELOW_MINIMUM" };
   return { ok: true };
 }

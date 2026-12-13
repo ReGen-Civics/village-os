@@ -24,7 +24,7 @@
  */
 import { PLATFORM_PUBLIC_FLOOR, PUBLIC_ROUNDING_MIN_WHOLE, type CampaignNeed, type CampaignSettings, type Offer, type OfferState, type PublicBasis, type TallyTier, type ValueTable } from "./model";
 import { minorDigits } from "../seatSettings";
-import { checkOffer, type RefusalCode } from "./checks";
+import { checkOffer, shortlistCheck, type RefusalCode } from "./checks";
 import { approvalsValid, inTier, instantOrder, type Tier } from "./states";
 import { effectiveTargets, liveLots, lotMinimumMinor, offerValue, partCounts, placesFor } from "./value";
 
@@ -36,7 +36,10 @@ export interface TallyRow {
   /** By lots: the category the offer named, and the lot assigned to it, if any. */
   categoryId: string | null;
   lotId: string | null;
+  /** The counted value (K19): agreed values only. */
   valueMinor: number;
+  /** Stated value still awaiting a steward's valuation (K19): admin only, never added to `valueMinor`. */
+  awaitingMinor: number;
   cashMinor: number;
   deliveredMinor: number;
   deliveredCashMinor: number;
@@ -51,7 +54,8 @@ export function toTallyRow(offer: Offer, settings: CampaignSettings, table: Valu
     places: placesFor(offer),
     categoryId: lot ? lot.categoryId : null,
     lotId: lot ? lot.assignedLotId : null,
-    valueMinor: v.valueMinor,
+    valueMinor: v.countedMinor,
+    awaitingMinor: v.awaitingMinor,
     cashMinor: v.cashMinor,
     deliveredMinor: v.deliveredMinor,
     deliveredCashMinor: v.deliveredCashMinor,
@@ -64,7 +68,10 @@ export interface TierTotals {
   places: number;
   /** By lots: places taken per category id (assigned or not). Empty by seats. */
   placesByCategory: Record<string, number>;
+  /** Agreed values only (K19): what the floors, accept all and the public figures read. */
   valueMinor: number;
+  /** Stated value still awaiting valuation (K19). Admin only: never public, never added to `valueMinor`. */
+  awaitingMinor: number;
   cashMinor: number;
 }
 
@@ -86,7 +93,7 @@ export interface Tally {
   takenLots: { shortlisted: string[]; confirmed: string[] };
 }
 
-const emptyTier = (): TierTotals => ({ offers: 0, places: 0, placesByCategory: {}, valueMinor: 0, cashMinor: 0 });
+const emptyTier = (): TierTotals => ({ offers: 0, places: 0, placesByCategory: {}, valueMinor: 0, awaitingMinor: 0, cashMinor: 0 });
 
 function tierTotals(rows: readonly TallyRow[], tier: Tier): TierTotals {
   const out = emptyTier();
@@ -96,6 +103,7 @@ function tierTotals(rows: readonly TallyRow[], tier: Tier): TierTotals {
     out.places += r.places;
     if (r.places === 1 && r.categoryId) out.placesByCategory[r.categoryId] = (out.placesByCategory[r.categoryId] ?? 0) + 1;
     out.valueMinor += r.valueMinor;
+    out.awaitingMinor += r.awaitingMinor;
     out.cashMinor += r.cashMinor;
   }
   return out;
@@ -363,7 +371,7 @@ export function acceptAll(
       const candidates: LotCandidate[] = open.map((o) => {
         const v = offerValue(o, settings, table);
         const place = o.place as Extract<Offer["place"], { kind: "lot" }>;
-        return { offerId: o.id, categoryId: place.categoryId, preferredLotIds: place.preferredLotIds, committedAt: o.committedAt ?? null, reachMinor: v.valueMinor + v.heldMinor };
+        return { offerId: o.id, categoryId: place.categoryId, preferredLotIds: place.preferredLotIds, committedAt: o.committedAt ?? null, reachMinor: v.countedMinor + v.heldMinor };
       });
       const plan = assignLotsFirstCome(candidates, settings, [...held, ...(opts.takenElsewhere ?? [])]);
       plannedLots = plan.assigned;
@@ -380,7 +388,11 @@ export function acceptAll(
   const refused: AcceptAllVerdict["refused"] = [];
   for (const o of Array.from(withLots.values())) {
     const c = checkOffer(o, settings, table, opts.asOf);
-    if (!c.ok) refused.push({ offerId: o.id, codes: c.refusals.map((r) => r.code) });
+    const codesFor: RefusalCode[] = c.refusals.map((r) => r.code);
+    // K19: what the person stated got them in the door; what a steward agreed is what is accepted.
+    const s = shortlistCheck(o, settings, table);
+    if (!s.ok) codesFor.push(s.code);
+    if (codesFor.length > 0) refused.push({ offerId: o.id, codes: codesFor });
   }
   const holders = new Map<string, number>();
   for (const r of rows) if (r.lotId && inTier(r.state, "shortlisted")) holders.set(r.lotId, (holders.get(r.lotId) ?? 0) + 1);

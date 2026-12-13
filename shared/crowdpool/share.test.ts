@@ -4,7 +4,7 @@
  */
 import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { buildShareDoc, readShareDoc, signingBody, withdrawnShareDoc, type CofounderEntry, type ShareInput } from "./share";
+import { buildShareDoc, publishableName, readShareDoc, signingBody, withdrawnShareDoc, type CofounderEntry, type ShareInput } from "./share";
 import { needFill, tallyOf, toTallyRow } from "./tally";
 import { canonicalJson } from "../canonicalJson";
 import { signDocument, verifyDocument } from "../../server/lib/villageExport";
@@ -217,5 +217,15 @@ describe("the reader trusts only itself (K11, K12) [SPEC-C71 to C75]", () => {
     expect(d.tally.shortlisted).toBeNull();
     d.tally.waitingOnPerson = 2;
     expect(readShareDoc(d)).toEqual({ ok: false, problem: "TOTAL_BELOW_FLOOR" });
+  });
+});
+
+describe("a name nobody can see is no name, on both sides (HUB, v1.2.3) [SPEC-C101]", () => {
+  it("the village never publishes it, and the reader refuses it", () => {
+    for (const invisible of ["\u200B", "\u200B\u200C\u200D", "\uFEFF \u200B"]) expect(publishableName(invisible)).toBeNull();
+    expect(publishableName("A\u200Bna")).toBe("A\u200Bna");
+    const d = JSON.parse(JSON.stringify(buildShareDoc(input(offers, people))));
+    d.cofounders.named[0].displayName = "\u200B\u200C";
+    expect(readShareDoc(d)).toEqual({ ok: false, problem: "NAMED_ENTRY_CARRIES_MORE" });
   });
 });

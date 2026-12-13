@@ -3,7 +3,7 @@
  * run by controls.mjs in the program folder: the control breaks one guarded line and this test must turn red.
  */
 import { describe, expect, it } from "vitest";
-import { MOONS_PER_YEAR, WHOLE_OFFER, agreedValueCeiling, effectiveTargets, largestPlaceMinimumMinor, heldValueMinor, subtotalsByHolder, lotMinimumMinor, offerValue, partCounts, partValue, placeMinimumMinor, placesFor, roleValueMinor, rolePeriodValueMinor } from "./value";
+import { MOONS_PER_YEAR, WHOLE_OFFER, agreedValueCeiling, effectiveTargets, largestPlaceMinimumMinor, needsValuation, heldValueMinor, subtotalsByHolder, lotMinimumMinor, offerValue, partCounts, partValue, placeMinimumMinor, placesFor, roleValueMinor, rolePeriodValueMinor } from "./value";
 import { PART_KINDS } from "./model";
 import { EUR, cash, goods, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
 
@@ -229,5 +229,26 @@ describe("stewards value down, never up (K18) [SPEC-C87 to C91]", () => {
     const bad = goods(1, { statedValueMinor: -5, agreedValueMinor: EUR(100), agreedBy: "s1", agreedSecondKeyBy: "s2" });
     expect(agreedValueCeiling(bad, settings())).toEqual({ ceilingMinor: null, needsSecondKey: false });
     expect(partValue(bad, settings(), table())).toEqual({ valueMinor: null, agreed: false, reason: "BAD_AMOUNT" });
+  });
+});
+
+describe("a stated value counts for the person, an agreed value for the village (K19) [SPEC-C92, C93, C102]", () => {
+  const tractor = (over: Record<string, unknown> = {}) => goods(0, { statedValueMinor: 999_999_999, ...over });
+
+  it("counts cash at face, a role at its value, and any other part only once a steward agrees it", () => {
+    const v = offerValue(offer([role(), cash(5_000), tractor()]), settings(), table());
+    expect(v.valueMinor).toBe(EUR(95_000) + 999_999_999);
+    expect(v.countedMinor).toBe(EUR(95_000));
+    expect(v.awaitingMinor).toBe(999_999_999);
+    const agreed = offerValue(offer([role(), cash(5_000), tractor({ agreedValueMinor: EUR(10_000), agreedBy: "s1" })]), settings(), table());
+    expect(agreed.countedMinor).toBe(EUR(105_000));
+    expect(agreed.awaitingMinor).toBe(0);
+  });
+
+  it("lists every part awaiting valuation in the offer's order, and never a bad part", () => {
+    const usd = role({ id: "r-usd", band: { amount: 3000, currency: "USD", per: "month" } });
+    const bad = goods(1, { id: "g-bad", statedValueMinor: -5 });
+    expect(needsValuation(offer([role(), tractor(), usd, bad, cash(1)]), settings(), table())).toEqual(["g1", "r-usd"]);
+    expect(needsValuation(offer([role(), cash(1), tractor({ agreedValueMinor: EUR(1), agreedBy: "s1" })]), settings(), table())).toEqual([]);
   });
 });

@@ -163,8 +163,16 @@ export function heldByHolder(offer: Pick<Offer, "heldUnits">): HeldTokens[] {
 }
 
 export interface OfferValue {
-  /** Every priced part, minor units. */
+  /** Every priced part as stated, minor units: what the person's own Send check reads (K19). */
   valueMinor: number;
+  /**
+   * What counts for the village (K19): cash at face, a role at the contract's value, every other part only at a
+   * steward's agreed value, and nothing while it awaits valuation. Floors, `acceptAll`, the tallies, the public
+   * figures, `canPlace` and the shortlist read this, never `valueMinor`. A subset of `valueMinor`.
+   */
+  countedMinor: number;
+  /** The stated value of parts still awaiting a steward's valuation, minor units: `valueMinor` less `countedMinor`. */
+  awaitingMinor: number;
   /** The cash parts alone, minor units. A subset of `valueMinor`: never add the two. */
   cashMinor: number;
   /** Delivered so far across every part, minor units. */
@@ -205,7 +213,7 @@ export function partCounts(part: OfferPart): boolean {
 }
 
 export function offerValue(offer: Pick<Offer, "parts" | "heldUnits">, settings: ValueSettings, table: ValueTable): OfferValue {
-  const out: OfferValue = { valueMinor: 0, cashMinor: 0, deliveredMinor: 0, deliveredCashMinor: 0, unpriced: [], unagreed: [], setAside: [], heldMinor: 0, heldUnpriced: false };
+  const out: OfferValue = { valueMinor: 0, countedMinor: 0, awaitingMinor: 0, cashMinor: 0, deliveredMinor: 0, deliveredCashMinor: 0, unpriced: [], unagreed: [], setAside: [], heldMinor: 0, heldUnpriced: false };
   for (const h of heldByHolder(offer)) {
     const v = heldValueMinor(h.units, h.decimals, settings.currency, table.tokensPerUnit);
     if (v === null) out.heldUnpriced = out.heldUnpriced || (isWhole(h.units) && h.units > 0);
@@ -221,6 +229,9 @@ export function offerValue(offer: Pick<Offer, "parts" | "heldUnits">, settings: 
     else {
       out.valueMinor += v.valueMinor;
       if (part.kind === "cash") out.cashMinor += v.valueMinor;
+      // K19: a stated value counts for the person alone; the village counts it once a steward has agreed it.
+      if (v.agreed) out.countedMinor += v.valueMinor;
+      else out.awaitingMinor += v.valueMinor;
       if (!v.agreed) out.unagreed.push(part.id);
     }
     const delivered = isWhole(part.deliveredMinor) ? part.deliveredMinor : 0;
@@ -317,4 +328,19 @@ export function effectiveTargets(settings: Pick<CampaignSettings, "mode" | "valu
   }
   const seats = settings.targets.seats;
   return { valueMinor: settings.targets.valueMinor ?? seats * settings.valuePerSeatMinor, cashMinor: settings.targets.cashMinor, places: seats };
+}
+
+/** Reasons a part is unpriced that a steward's valuation answers (K19). A bad amount or the cap is a refusal instead. */
+const AWAITS_VALUATION: readonly UnpricedReason[] = ["ROLE_UNPRICED", "ROLE_OTHER_CURRENCY", "NEEDS_SECOND_KEY", "ABOVE_CEILING"];
+
+/**
+ * K19: the parts of an offer still awaiting a steward's valuation, in the offer's order: goods and help at the
+ * person's own stated figure, and a role the contract cannot price (a band in another currency, a card with no
+ * price). Shortlisting refuses while any remain; the member page shows each as "awaiting valuation".
+ */
+export function needsValuation(offer: Pick<Offer, "parts" | "heldUnits">, settings: ValueSettings, table: ValueTable): string[] {
+  const v = offerValue(offer, settings, table);
+  const waiting = new Set<string>(v.unagreed);
+  for (const u of v.unpriced) if (AWAITS_VALUATION.includes(u.reason)) waiting.add(u.partId);
+  return offer.parts.filter((p) => waiting.has(p.id)).map((p) => p.id);
 }

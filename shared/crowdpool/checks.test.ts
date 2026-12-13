@@ -3,7 +3,7 @@
  * checks.ts and the named test must turn red.
  */
 import { describe, expect, it } from "vitest";
-import { CASH_REFUSAL_WORDS, REFUSALS, canPlace, checkOffer, holderVerified, needsAcknowledgement, settingsProblems, unverifiedHolders } from "./checks";
+import { CASH_REFUSAL_WORDS, REFUSALS, canPlace, checkOffer, holderVerified, needsAcknowledgement, settingsProblems, shortlistCheck, unverifiedHolders } from "./checks";
 import { defaultCampaignSettings, emptyValueTable } from "./model";
 import { EUR, cash, goods, lotOffer, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
 
@@ -399,5 +399,27 @@ describe("every person named on an offer is a verified person (K16) [SPEC-C84, C
   it("gives no lot to an offer with an unverified holder", () => {
     const o = lotOffer([role({ commitmentPct: 30 })], "cat-a", null, { holders: [{ ref: "h1" }] });
     expect(canPlace(o, "a1", lotSettings(), table())).toEqual({ ok: false, code: "HOLDER_UNVERIFIED" });
+  });
+});
+
+describe("a stated value counts for the person, an agreed value for the village (K19) [SPEC-C94 to C97]", () => {
+  const tractor = (over: Record<string, unknown> = {}) => goods(0, { statedValueMinor: EUR(30_000), ...over });
+
+  it("the person can still send on their stated value", () => {
+    // A 20% role is 36,000; with a tractor stated at 30,000 the offer reaches one seat's 50,000.
+    expect(checkOffer(offer([role({ commitmentPct: 20 }), tractor()]), settings(), table()).refusals).toEqual([]);
+  });
+
+  it("no lot is reached on a stated figure", () => {
+    // A 30% role is 54,000, short of lot A3's own 60,000 until a steward values the tractor.
+    expect(canPlace(lotOffer([role({ commitmentPct: 30 }), tractor()], "cat-a"), "a3", lotSettings(), table())).toEqual({ ok: false, code: "VALUE_BELOW_MINIMUM" });
+    const valued = lotOffer([role({ commitmentPct: 30 }), tractor({ agreedValueMinor: EUR(10_000), agreedBy: "s1" })], "cat-a");
+    expect(canPlace(valued, "a3", lotSettings(), table())).toEqual({ ok: true });
+  });
+
+  it("shortlisting waits for every valuation, then re-checks the minimum on agreed values", () => {
+    expect(shortlistCheck(offer([role({ commitmentPct: 20 }), tractor()]), settings(), table())).toEqual({ ok: false, code: "VALUE_NOT_AGREED", partIds: ["g1"] });
+    expect(shortlistCheck(offer([role({ commitmentPct: 20 }), tractor({ agreedValueMinor: EUR(20_000), agreedBy: "s1" })]), settings(), table())).toEqual({ ok: true });
+    expect(shortlistCheck(offer([role({ commitmentPct: 20 }), tractor({ agreedValueMinor: EUR(10_000), agreedBy: "s1" })]), settings(), table())).toEqual({ ok: false, code: "VALUE_BELOW_MINIMUM" });
   });
 });

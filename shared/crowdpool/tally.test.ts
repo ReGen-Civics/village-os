@@ -360,3 +360,35 @@ describe("accept all needs the same explicit approvals (K12) [SPEC-C82]", () => 
     expect(acceptAll(five, settings(), table()).codes).not.toContain("APPROVALS_MISSING");
   });
 });
+
+describe("the tallies, accept all and first come read agreed values only (K19) [SPEC-C98 to C100]", () => {
+  const tractor = (whole: number, over: Record<string, unknown> = {}) => goods(0, { statedValueMinor: EUR(whole), ...over });
+
+  it("an unvalued tractor carries no tier; admin sees it awaiting; the public never", () => {
+    const three = ["a", "b", "c"].map((id) => offer([full(), tractor(9_999_999)], { id, state: "confirmed" }));
+    const t = tallyOf(rows(three));
+    expect(t.confirmed.valueMinor).toBe(3 * EUR(180_000));
+    expect(t.confirmed.awaitingMinor).toBe(3 * EUR(9_999_999));
+    const p = publicTally(t, settings());
+    expect(p.confirmed?.valueMinor).toBe(EUR(540_000));
+    expect(p.confirmed).not.toHaveProperty("awaitingMinor");
+  });
+
+  it("a part awaiting valuation holds the press, and its stated value meets no floor", () => {
+    const s = settings({ acceptFloors: { valueMinor: EUR(100_000), cashMinor: 0 } });
+    const waiting = acceptAll([offer([role({ commitmentPct: 20 }), tractor(500_000)], { id: "a", state: "shortlisted" })], s, table());
+    expect(waiting.refused).toEqual([{ offerId: "a", codes: ["VALUE_NOT_AGREED"] }]);
+    expect(waiting.codes).toEqual(expect.arrayContaining(["SHORTLISTED_OFFER_REFUSED", "VALUE_FLOOR_NOT_MET"]));
+    const valued = acceptAll([offer([role({ commitmentPct: 20 }), tractor(500_000, { agreedValueMinor: EUR(70_000), agreedBy: "s1" })], { id: "a", state: "shortlisted" })], s, table());
+    expect(valued.refused).toEqual([]);
+    expect(valued.codes).not.toContain("VALUE_FLOOR_NOT_MET");
+  });
+
+  it("first come gives no lot on a stated figure", () => {
+    const place = { kind: "lot" as const, categoryId: "cat-a", preferredLotIds: ["a3"], assignedLotId: null };
+    const o = offer([role({ commitmentPct: 30 }), tractor(30_000)], { id: "a", state: "shortlisted", place, committedAt: "2027-01-01T00:00:00Z" });
+    const plan = acceptAll([o], lotSettings(), table());
+    expect(plan.plannedLots).toEqual([]);
+    expect(plan.unassigned).toEqual(["a"]);
+  });
+});
