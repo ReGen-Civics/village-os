@@ -223,6 +223,24 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     }
   });
 
+  it("v1.2.5: a role period whose carry would pass a safe integer stays owed, never stamped issued, and its carry is untouched", async () => {
+    const u = await member("fs-huge", "huge@examples.invalid");
+    const camp = await campaign("fs-huge", false);
+    const offerId = await insertOffer(pool, { campaignId: camp, userId: u, emailKey: null, body: roleBody(u) });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3) WHERE `id` = ?", [offerId]);
+    const deps: DeliveryDeps = { pool, store: deliveryStore, context: campaignRate, moneyIn: null, now: () => new Date("2027-02-10T15:00:00Z"), today: () => "2027-02-10" };
+    const rateKey = carryRateKey(1) as string;
+    await q("INSERT INTO `crowdpool_token_carry` (`campaign_id`, `user_id`, `rate_key`, `paid_minor`, `issued_units`) VALUES (?,?,?,?,0)", [camp, u, rateKey, Number.MAX_SAFE_INTEGER]);
+    await delivery("fh-1", offerId, "p1", "2027-01-31", 100);
+    expect(await pressDeliveryKey(deps, { deliveryId: "fh-1", by: "fs-steward" })).toMatchObject({ ok: true, outcome: { holds: ["past-safe-integer"], issuedAt: null } });
+    const [[led]] = (await q("SELECT COUNT(*) AS n FROM `token_ledger` WHERE `idempotency_key` = ?", [deliveryKey(offerId, "p1", "fh-1")])) as any;
+    expect(Number(led.n)).toBe(0);
+    const [[row]] = (await q("SELECT `issued_at` FROM `crowdpool_deliveries` WHERE `id` = 'fh-1'")) as any;
+    expect(row.issued_at).toBeNull();
+    const [[c]] = (await q("SELECT `paid_minor`, `issued_units` FROM `crowdpool_token_carry` WHERE `campaign_id` = ? AND `user_id` = ?", [camp, u])) as any;
+    expect([Number(c.paid_minor), Number(c.issued_units)]).toEqual([Number.MAX_SAFE_INTEGER, 0]);
+  });
+
   it("ADV's rate at cc962a62: $100.00 at 16.06 per $1 posts 1,606 and keeps its carry under the exact rate 803/50", async () => {
     const u = await member("fs-rate", "rate@examples.invalid");
     const camp = await campaign("fs-rate", false);

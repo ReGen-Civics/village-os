@@ -230,13 +230,20 @@ describe("what a confirmed delivery earns (L1 to L4, L8, L10)", () => {
     expect(cash).toMatchObject({ kind: "money-in", units: 1606 });
   });
 
-  it("past a safe integer (v1.2.5): nothing issues, the value stays owed and says why, and the carry is not used up", () => {
-    // Work: a carry so large the next total would pass 2^53.
+  it("work past a safe integer (v1.2.5): the refusal is read first, the value stays owed with its reason, never planned as 'nothing'", () => {
+    // A carry so large the next total would pass 2^53: the contract refuses, and the plan never reads its 0 units as done.
     const huge = { paidMinor: Number.MAX_SAFE_INTEGER, issuedUnits: 0 };
-    expect(issuePlan(facts({ valueMinor: 100 }), CTX, 0, huge)).toEqual({ kind: "owe", units: null, reasons: ["past-safe-integer"], countsFrom: null });
-    // Cash: a value whose units at six token decimals pass 2^53. Never confused with a blank rate.
+    const plan = issuePlan(facts({ valueMinor: 100 }), CTX, 0, huge);
+    expect(plan).toEqual({ kind: "owe", units: null, reasons: ["past-safe-integer"], countsFrom: null });
+    expect(plan.kind).not.toBe("nothing");
+  });
+
+  it("cash past a safe integer (v1.2.5): owed with its reason, units null, never the contract's string in a units field", () => {
+    // A value whose units at six token decimals pass 2^53. Never confused with a blank rate.
     const cash = { ...facts(), kind: "cash" as const, receivedOn: "2027-02-01", valueMinor: 9_000_000_000_000_000 };
-    expect(issuePlan(cash, { ...CTX, moneyInBuilt: true }, 6)).toMatchObject({ kind: "owe", units: null, reasons: ["past-safe-integer"] });
+    const plan = issuePlan(cash, { ...CTX, moneyInBuilt: true }, 6);
+    expect(plan).toMatchObject({ kind: "owe", units: null, reasons: ["past-safe-integer"] });
+    expect(plan.kind === "owe" && typeof plan.units).not.toBe("string");
     expect(issuePlan(cash, { ...CTX, moneyInBuilt: true, tokensPerUnit: null }, 6)).toMatchObject({ kind: "owe", reasons: ["rate-unset"] });
   });
 
