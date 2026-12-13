@@ -95,8 +95,11 @@ async function send(method: string, path: string, user: string | null, body?: un
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (user) headers["x-user"] = user;
   if (proved) headers["x-proved"] = proved;
-  // module-review-ok: a test calling its own local server, never an outside host
-  const res = await fetch(`${base}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const res = await fetch(`${base}${path}`, { // module-review-ok: a test calling its own local server, never an outside host
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
   return { status: res.status, body: (await res.json().catch(() => null)) as any };
 }
 
@@ -188,8 +191,11 @@ describe("money in's steward doors", () => {
       });
       try {
         const port = (local.address() as { port: number }).port;
-        // module-review-ok: a test calling its own local server, never an outside host
-        const res = await fetch(`http://127.0.0.1:${port}/api/admin/crowdpool/money-in/rec-1/reverse`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reason: "x" }) });
+        const res = await fetch(`http://127.0.0.1:${port}/api/admin/crowdpool/money-in/rec-1/reverse`, { // module-review-ok: a test calling its own local server, never an outside host
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ reason: "x" }),
+        });
         expect(res.status).toBe(409);
         expect(await res.json()).toMatchObject({ error: "wrong_state" });
       } finally {
