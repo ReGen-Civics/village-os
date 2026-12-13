@@ -49,6 +49,10 @@ export interface StoredHolder {
   ref: string;
   userId: string | null;
   name: string | null;
+  /** K16: the address this holder confirms (the maker's own for `self`). Private. */
+  emailKey?: string | null;
+  /** K16: when this holder's account or address was confirmed; null while unverified. */
+  verifiedAt?: string | null;
 }
 
 /** What an offer is made of: the part of an offer its maker writes. */
@@ -140,12 +144,21 @@ function partValues(offerId: string, p: OfferPart, sort: number, now: Date): unk
   ];
 }
 
-async function writeChildren(conn: Db, offerId: string, body: OfferBody, now: Date): Promise<void> {
+/** What an edit keeps of a holder already on the offer: the confirmation, when it is the same person at the same address. */
+type KeptHolder = { emailKey: string | null; verifiedAt: Date | null; tokenHash: string | null; sentAt: Date | null };
+
+async function writeChildren(conn: Db, offerId: string, body: OfferBody, now: Date, kept: Map<string, KeptHolder> = new Map()): Promise<void> {
   let sort = 0;
   for (const h of body.holders) {
+    const emailKey = h.emailKey ?? null;
+    const before = kept.get(h.ref);
+    const same = before && before.emailKey === emailKey;
+    // A holder confirmed by account or proved address arrives verified (the route says so); anybody
+    // else keeps the confirmation only while their ref and address are unchanged.
+    const verifiedAt = h.verifiedAt ? new Date(h.verifiedAt) : same ? before!.verifiedAt : null;
     await conn.query(
-      "INSERT INTO `crowdpool_offer_holders` (`offer_id`, `ref`, `user_id`, `name`, `sort`) VALUES (?, ?, ?, ?, ?)",
-      [offerId, h.ref, h.userId, h.name, sort++],
+      "INSERT INTO `crowdpool_offer_holders` (`offer_id`, `ref`, `user_id`, `name`, `email_key`, `verified_at`, `confirm_token_hash`, `confirm_sent_at`, `sort`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [offerId, h.ref, h.userId, h.name, emailKey, verifiedAt, same ? before!.tokenHash : null, same ? before!.sentAt : null, sort++],
     );
   }
   sort = 0;
@@ -191,9 +204,14 @@ export async function replaceOfferBody(pool: Pool, offerId: string, body: OfferB
       [body.seatKind, place.placeKind, place.categoryId, place.preferred, now, offerId],
     );
     if (r.affectedRows === 0) return false;
+    const [old] = await conn.query<RowDataPacket[]>(
+      "SELECT `ref`, `email_key`, `verified_at`, `confirm_token_hash`, `confirm_sent_at` FROM `crowdpool_offer_holders` WHERE `offer_id` = ?",
+      [offerId],
+    );
+    const kept = new Map<string, KeptHolder>(old.map((h) => [String(h.ref), { emailKey: str(h.email_key), verifiedAt: h.verified_at ?? null, tokenHash: str(h.confirm_token_hash), sentAt: h.confirm_sent_at ?? null }]));
     await conn.query("DELETE FROM `crowdpool_offer_holders` WHERE `offer_id` = ?", [offerId]);
     await conn.query("DELETE FROM `crowdpool_offer_parts` WHERE `offer_id` = ? AND `add_on` IS NULL", [offerId]);
-    await writeChildren(conn, offerId, body, now);
+    await writeChildren(conn, offerId, body, now, kept);
     return true;
   });
 }
@@ -245,6 +263,40 @@ export async function secondKeyPartValue(db: Db, offerId: string, partId: string
     [by, now, offerId, partId, valueMinor, by],
   );
   return r.affectedRows > 0;
+}
+
+// ── K16: a named holder confirms their address ──────────────────────────────
+
+/** Holders still waiting for their confirmation link: unverified, with an address, never sent one. */
+export async function holdersToAsk(db: Db, offerId: string): Promise<Array<{ ref: string; emailKey: string; name: string | null }>> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT `ref`, `email_key`, `name` FROM `crowdpool_offer_holders` WHERE `offer_id` = ? AND `verified_at` IS NULL AND `email_key` IS NOT NULL AND `confirm_sent_at` IS NULL ORDER BY `sort`, `ref`",
+    [offerId],
+  );
+  return rows.map((r) => ({ ref: String(r.ref), emailKey: String(r.email_key), name: str(r.name) }));
+}
+
+/** Keeps the hash of the link sent to one holder. Only while they are still unverified at that address. */
+export async function setHolderConfirmToken(db: Db, offerId: string, ref: string, emailKey: string, tokenHash: string, now: Date = new Date()): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE `crowdpool_offer_holders` SET `confirm_token_hash` = ?, `confirm_sent_at` = ? WHERE `offer_id` = ? AND `ref` = ? AND `email_key` = ? AND `verified_at` IS NULL",
+    [tokenHash, now, offerId, ref, emailKey],
+  );
+  return r.affectedRows > 0;
+}
+
+/** The holder's press on their link: verified, once. Answers which offer and holder, or null for an unknown token. */
+export async function confirmHolderByToken(db: Db, token: string, now: Date = new Date()): Promise<{ offerId: string; ref: string } | null> {
+  if (!token || token.length < 20) return null;
+  const hash = statusTokenHash(token);
+  const [rows] = await db.query<RowDataPacket[]>("SELECT `offer_id`, `ref` FROM `crowdpool_offer_holders` WHERE `confirm_token_hash` = ? LIMIT 1", [hash]);
+  const r = rows[0];
+  if (!r) return null;
+  await db.query(
+    "UPDATE `crowdpool_offer_holders` SET `verified_at` = COALESCE(`verified_at`, ?), `confirm_token_hash` = NULL WHERE `offer_id` = ? AND `ref` = ? AND `confirm_token_hash` = ?",
+    [now, r.offer_id, r.ref, hash],
+  );
+  return { offerId: String(r.offer_id), ref: String(r.ref) };
 }
 
 /** Keeps the seat application or open role proposal a confirmed role became (R3). Written once. */
@@ -435,7 +487,7 @@ async function hydrate(db: Db, rows: RowDataPacket[]): Promise<OfferRecord[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((r) => String(r.id));
   const [holders] = await db.query<RowDataPacket[]>(
-    "SELECT `offer_id`, `ref`, `user_id`, `name` FROM `crowdpool_offer_holders` WHERE `offer_id` IN (?) ORDER BY `offer_id`, `sort`, `ref`",
+    "SELECT `offer_id`, `ref`, `user_id`, `name`, `email_key`, `verified_at` FROM `crowdpool_offer_holders` WHERE `offer_id` IN (?) ORDER BY `offer_id`, `sort`, `ref`",
     [ids],
   );
   const [parts] = await db.query<RowDataPacket[]>(
@@ -451,7 +503,7 @@ async function hydrate(db: Db, rows: RowDataPacket[]): Promise<OfferRecord[]> {
   const holdersOf = new Map<string, StoredHolder[]>();
   for (const h of holders) {
     const list = holdersOf.get(String(h.offer_id)) ?? [];
-    list.push({ ref: String(h.ref), userId: str(h.user_id), name: str(h.name) });
+    list.push({ ref: String(h.ref), userId: str(h.user_id), name: str(h.name), emailKey: str(h.email_key), verifiedAt: iso(h.verified_at) });
     holdersOf.set(String(h.offer_id), list);
   }
   const partsOf = new Map<string, OfferPart[]>();
@@ -554,6 +606,15 @@ export async function leasesOfUser(db: Db, userId: string): Promise<LeaseHolding
   return rows.map((r) => ({ lotId: String(r.lot_id), units: num(r.units) ?? 0, holds: Number(r.holds) === 1 && r.ended_at == null }));
 }
 
+/** The leases an offer holds now, for ending them when the offer ends or its lot moves (R19, ADV K-9). */
+export async function holdingLeasesOfOffer(db: Db, offerId: string): Promise<Array<{ id: string; lotId: string }>> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT `id`, `lot_id` FROM `crowdpool_lot_leases` WHERE `offer_id` = ? AND `holds` = 1 AND `ended_at` IS NULL ORDER BY `started_at`, `id`",
+    [offerId],
+  );
+  return rows.map((r) => ({ id: String(r.id), lotId: String(r.lot_id) }));
+}
+
 export interface DeliveryRow {
   id: string;
   partId: string;
@@ -620,19 +681,20 @@ export async function forgetCrowdpoolPerson(db: Db, who: { userId: string | null
       "UPDATE `crowdpool_offers` SET `user_id` = NULL, `email_key` = NULL, `show_name` = 0, `display_name` = NULL, `status_token_hash` = NULL WHERE `id` IN (?)",
       [ids],
     );
-    const [b] = await db.query<ResultSetHeader>("UPDATE `crowdpool_offer_holders` SET `name` = NULL, `user_id` = NULL WHERE `offer_id` IN (?)", [ids]);
+    const [b] = await db.query<ResultSetHeader>("UPDATE `crowdpool_offer_holders` SET `name` = NULL, `user_id` = NULL, `email_key` = NULL, `confirm_token_hash` = NULL WHERE `offer_id` IN (?)", [ids]);
     const [c] = await db.query<ResultSetHeader>("UPDATE `crowdpool_offer_events` SET `note` = NULL WHERE `offer_id` IN (?) AND `note` IS NOT NULL", [ids]);
     changed += a.affectedRows + b.affectedRows + c.affectedRows;
   }
   if (who.userId) {
-    const [d] = await db.query<ResultSetHeader>("UPDATE `crowdpool_offer_holders` SET `name` = NULL, `user_id` = NULL WHERE `user_id` = ?", [who.userId]);
+    const [d] = await db.query<ResultSetHeader>("UPDATE `crowdpool_offer_holders` SET `name` = NULL, `user_id` = NULL, `email_key` = NULL, `confirm_token_hash` = NULL WHERE `user_id` = ?", [who.userId]);
     const [e] = await db.query<ResultSetHeader>("DELETE FROM `crowdpool_interest` WHERE `user_id` = ?", [who.userId]);
     changed += d.affectedRows + e.affectedRows;
   }
   if (keys.length > 0) {
     const [f] = await db.query<ResultSetHeader>("DELETE FROM `crowdpool_interest` WHERE `email_key` IN (?)", [keys]);
     const [g] = await db.query<ResultSetHeader>("DELETE FROM `crowdpool_acknowledgements` WHERE `email_key` IN (?)", [keys]);
-    changed += f.affectedRows + g.affectedRows;
+    const [k] = await db.query<ResultSetHeader>("UPDATE `crowdpool_offer_holders` SET `name` = NULL, `email_key` = NULL, `confirm_token_hash` = NULL WHERE `email_key` IN (?)", [keys]);
+    changed += f.affectedRows + g.affectedRows + k.affectedRows;
   }
   if (who.userId) {
     const [h] = await db.query<ResultSetHeader>("DELETE FROM `crowdpool_acknowledgements` WHERE `user_id` = ?", [who.userId]);

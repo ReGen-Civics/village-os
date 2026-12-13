@@ -64,7 +64,7 @@ const TABLES = [
   "crowdpool_campaigns", "crowdpool_lot_categories", "crowdpool_lots", "crowdpool_lot_leases", "crowdpool_value_guides",
   "crowdpool_needs", "crowdpool_interest", "crowdpool_offers", "crowdpool_offer_holders", "crowdpool_offer_parts",
   "crowdpool_deliveries", "crowdpool_offer_events", "crowdpool_agreements", "crowdpool_updates",
-  "crowdpool_acknowledgements", "crowdpool_approvals", "crowdpool_token_carry",
+  "crowdpool_acknowledgements", "crowdpool_approvals", "crowdpool_token_carry", "crowdpool_public_snapshots",
 ];
 
 function writeOf(s: CampaignSettings, over: Partial<CampaignWrite> = {}): CampaignWrite {
@@ -125,9 +125,9 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
       return out;
     };
     const before = await show();
-    expect(before).toHaveLength(17);
+    expect(before).toHaveLength(18);
     const statements = splitStatements(fs.readFileSync(MIGRATION, "utf8"));
-    expect(statements.length).toBe(17);
+    expect(statements.length).toBe(18);
     for (const s of statements) await pool.query(s); // module-review-ok: the migration's own statements, the second run
     expect(await show()).toEqual(before);
   });
@@ -214,7 +214,7 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
       committedAt: null,
       heldUnits: [],
     });
-    expect(rec.holders).toEqual(body.holders);
+    expect(rec.holders).toEqual(body.holders.map((h) => ({ ...h, emailKey: null, verifiedAt: null })));
     const direct = checkOffer({ ...body, holders: [{ ref: "h1" }, { ref: "h2" }] }, campaign.settings, campaign.table);
     const stored = checkOffer(rec.offer, campaign.settings, campaign.table);
     expect(stored).toEqual(direct);
@@ -310,12 +310,12 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
     expect(gone.emailKey).toBeNull();
     expect(gone.displayName).toBeNull();
     expect(gone.showName).toBe(false);
-    expect(gone.holders).toEqual([{ ref: "h1", userId: null, name: null }, { ref: "h2", userId: null, name: null }]);
+    expect(gone.holders.map(({ ref, userId, name, emailKey }) => ({ ref, userId, name, emailKey }))).toEqual([{ ref: "h1", userId: null, name: null, emailKey: null }, { ref: "h2", userId: null, name: null, emailKey: null }]);
     expect(gone.offer.parts[0]).toMatchObject({ statedValueMinor: 1000 });
     expect((await offerEvents(pool, leaver)).map((e) => e.note)).toEqual([null]);
 
     const stays = (await offerById(pool, bystander))!;
-    expect(stays.holders).toEqual([{ ref: "h1", userId: "u-stay", name: "Stays" }, { ref: "h2", userId: null, name: null }]);
+    expect(stays.holders.map(({ ref, userId, name }) => ({ ref, userId, name }))).toEqual([{ ref: "h1", userId: "u-stay", name: "Stays" }, { ref: "h2", userId: null, name: null }]);
     expect(stays.userId).toBe("u-stay");
     expect(stays.displayName).toBe("Stays S.");
     expect((await offerEvents(pool, bystander)).map((e) => e.note)).toEqual(["called Stays"]);
