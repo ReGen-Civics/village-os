@@ -190,7 +190,12 @@ function pow10(k: number): bigint {
 
 function rateNumerator(tokensPerUnit: number | null): bigint | null {
   if (tokensPerUnit === null || !Number.isFinite(tokensPerUnit) || tokensPerUnit <= 0) return null;
-  const n = Math.round(tokensPerUnit * RATE_SCALE);
+  const exact = tokensPerUnit * RATE_SCALE;
+  let n = Math.round(exact);
+  // A repeating rate (2/3, 1/7) rounds UP to its nearest billionth; read it one billionth lower, so no posting ever
+  // issues above the exact amount (ADV on v1.2.2). A terminating rate differs from its billionths by float noise
+  // alone, far below this margin, and stays exact.
+  if (n - exact > 1e-6) n -= 1;
   return Number.isSafeInteger(n) && n > 0 ? BigInt(n) : null;
 }
 
