@@ -298,7 +298,8 @@ import { register as registerAgentNestRoutes } from "./routes/agentNest";
 import { register as registerCrowdpoolShareRoutes, crowdpoolShareDiscovery } from "./routes/crowdpoolShare"; // crowdpool lane FLOW: the signed share document
 import { register as registerCrowdpoolDeliveryRoutes } from "./routes/crowdpoolDeliveries"; // crowdpool lane FLOW: the delivery routes (K15)
 import { registerCrowdpoolJobs } from "./lib/crowdpoolJobs"; // crowdpool lane FLOW: lapse, reminders, behind, digest
-import { crowdpoolLanguageOf } from "./lib/crowdpoolMail"; // crowdpool lane FLOW: each letter in its recipient's language
+import { crowdpoolLanguageOf, crowdpoolLetterListener } from "./lib/crowdpoolMail"; // crowdpool lane FLOW: each letter in its recipient's language
+import { onCrowdpoolEvent } from "./routes/crowdpoolEvents"; // crowdpool lane ENGINE: the acts its routes announce, for FLOW's letters
 import { endLeasesOfOffer, endLotLease, markLeaseShort } from "./lib/crowdpoolLots"; // crowdpool lane FLOW: leases end once each; a reversal marks one short
 import { holdingLeasesOf as crowdpoolLeasesHeldBy } from "./repos/placeHolds"; // crowdpool lane FLOW: the leases a leaver holds
 import { deliveriesOfOffer as crowdpoolMakerDeliveries, jobStore as crowdpoolJobStore, moneyInOfFrom, shareSource as crowdpoolShareSource } from "./repos/flowStore"; // crowdpool lane FLOW
@@ -13195,6 +13196,9 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
   }); // the village's own campaign, behind the two mounts above (server/routes/crowdpoolVillage.ts)
   answerCommitmentLive((terms) => commitmentStillLive(getPool(), terms)); // ROLES: until this is registered the season turn opens no crowdpool renewal
   // FLOW's maker shape on ENGINE's maker view (FLOW-wiring.md 1), with money_in's fingerprint where MEMBER's status page reads it (`moneyIn`).
+  // FLOW's letters on ENGINE's acts (FLOW-wiring.md 4): the receipt, the moves, accept all, a freed place, and K16's link to
+  // each person named on an offer. Unwired, no letter went out at all, and no named holder could confirm, so every steward move waited.
+  onCrowdpoolEvent(crowdpoolLetterListener({ pool: getPool(), postEmail: (e) => postToOffice(commsPostOffice, e), languageOf: (to) => crowdpoolLanguageOf(getPool(), to), villageName: () => mergedConfig().project.name, timeZone: () => villageTimezone(), origin: deploymentOrigin }));
   serveMakerDeliveries(async (offerId) => (await crowdpoolMakerDeliveries(getPool(), offerId, { moneyInOf: moneyInOfFrom(getPool(), moneyInRecord) })).map((d) => ({ ...d, moneyIn: d.fingerprint ? { fingerprint: d.fingerprint, awaitingYes: true } : null })));
   // ── End crowdpool zone ─────────────────────────────────────────────────────
 
