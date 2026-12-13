@@ -44,7 +44,8 @@
 --                   stands here, the lock standing, and later units above the
 --                   account's locks pay it down. 0 for every other record
 --   written_off_*   a debt two stewards wrote off with a note (K24): only so
---                   may a remainder go, which an exit refuses to settle past
+--                   may a remainder go. writeoff_first_* is the first steward's
+--                   press, waiting for a second, different person's (K26 keys)
 --   voice_*         cash only (R36): voice_basis_minor is the value in the
 --                   currency Voice is scaled in when the cash came in another
 --                   (X6); voice_posting_key is the one Voice key, fixed at
@@ -112,6 +113,10 @@ CREATE TABLE IF NOT EXISTS `money_in` (
   `written_off_by` varchar(140) NULL,
   `written_off_note` text NULL,
   `written_off_at` datetime NULL,
+  `writeoff_first_by` varchar(64) NULL,
+  `writeoff_first_keys` text NULL,
+  `writeoff_first_note` text NULL,
+  `writeoff_first_at` datetime NULL,
   `rate_snapshot` text NOT NULL,
   `fingerprint` char(64) NOT NULL,
   `status` varchar(24) NOT NULL,

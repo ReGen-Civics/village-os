@@ -72,6 +72,7 @@ import {
   type MoneyInRecord,
   type RecordMoneyInInput,
   writeOffMoneyInDebt,
+  pressMoneyInWriteOff,
 } from "./lib/moneyIn";
 import { createExit, setExitLeaseEnder, sweepBalances, type ExitSplitPolicy } from "./lib/exit";
 
@@ -1137,6 +1138,29 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       expect(done.ok).toBe(true);
       expect(await moneyInRecord(pool, rec.id)).toMatchObject({ debtUnits: 0, writtenOffUnits: 80, writtenOffBy: ["u-steward-a", "u-steward-b"], writtenOffNote: "The cheque bounced and the member has left." });
       expect((await moneyInDebts(pool)).some((d) => d.recordId === rec.id)).toBe(false);
+      await conserves();
+    });
+
+    it("writes a debt off by two presses, the second from another person by K26's keys (K24, the stewards' route)", async () => {
+      const rec = await owing();
+      const stewards = ["u-steward-a", "u-steward-b", "u-steward-c"];
+      const press = (by: string, byKeys: string[], note?: string) => pressMoneyInWriteOff(pool, { id: rec.id, by, byKeys, note, stewardHolders: stewards });
+      expect(await press("u-someone", ["someone@example.com"], "gone")).toMatchObject({ ok: false, code: "writeoff_needs_two" });
+      expect(await press("u-steward-a", ["a@example.com"], "  ")).toMatchObject({ ok: false, code: "invalid" });
+      const first = await press("u-steward-a", ["a@example.com"], "The cheque bounced.");
+      expect(first).toMatchObject({ ok: true, stage: "first", duplicate: false });
+      expect(await moneyInRecord(pool, rec.id)).toMatchObject({ debtUnits: 80, writeOffFirstBy: "u-steward-a", writtenOffUnits: 0 });
+      // The same person again, from the same account: their own first key is replaced, nothing is written off.
+      expect(await press("u-steward-a", ["a@example.com"], "The cheque bounced twice.")).toMatchObject({ ok: true, stage: "first", duplicate: true });
+      // The same person from ANOTHER account whose address names them (K26): still only a first key.
+      expect(await press("u-steward-b", ["a@example.com"])).toMatchObject({ ok: true, stage: "first", duplicate: true });
+      expect((await moneyInRecord(pool, rec.id))?.debtUnits).toBe(80);
+      // The first key is now b's (the same person); a different person completes it with the first note.
+      const done = await press("u-steward-c", ["c@example.com"]);
+      expect(done).toMatchObject({ ok: true, stage: "done" });
+      expect(await moneyInRecord(pool, rec.id)).toMatchObject({ debtUnits: 0, writtenOffUnits: 80, writtenOffBy: ["u-steward-b", "u-steward-c"], writtenOffNote: "The cheque bounced twice." });
+      // A press after it is written off is a no-op.
+      expect(await press("u-steward-a", ["a@example.com"], "again")).toMatchObject({ ok: true, stage: "done", duplicate: true });
       await conserves();
     });
   });

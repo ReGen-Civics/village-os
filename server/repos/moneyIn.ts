@@ -34,6 +34,10 @@ export interface MoneyInRow {
   writtenOffBy: string | null;
   writtenOffNote: string | null;
   writtenOffAt: Date | null;
+  writeOffFirstBy: string | null;
+  writeOffFirstKeys: string | null;
+  writeOffFirstNote: string | null;
+  writeOffFirstAt: Date | null;
   rateSnapshot: string;
   fingerprint: string;
   status: string;
@@ -66,7 +70,7 @@ export interface MoneyInRow {
 
 const COLUMNS =
   "id, kind, form, user_id, amount_minor, currency, channel, receipt_ref, dedupe_key, agreement_ref, earmark, " +
-  "commitment_id, DATE_FORMAT(received_on, '%Y-%m-%d') AS received_on, token_slug, units, issued_units, debt_units, written_off_units, written_off_by, written_off_note, written_off_at, rate_snapshot, fingerprint, " +
+  "commitment_id, DATE_FORMAT(received_on, '%Y-%m-%d') AS received_on, token_slug, units, issued_units, debt_units, written_off_units, written_off_by, written_off_note, written_off_at, writeoff_first_by, writeoff_first_keys, writeoff_first_note, writeoff_first_at, rate_snapshot, fingerprint, " +
   "status, recorded_by, recorded_at, confirmed_at, signed_by, signed_at, posting_key, voice_basis_minor, voice_posting_key, voice_minor, voice_status, voice_rate_snapshot, voice_issued_at, voice_currency, voice_price, voice_ref, voice_restated_basis_minor, voice_restated_currency, voice_restated_ref, voice_restated_by, voice_restated_at, notice_ends_at, issued_at, ended_at, ended_by, end_reason";
 
 const date = (v: unknown): Date | null => (v == null ? null : v instanceof Date ? v : new Date(String(v)));
@@ -94,6 +98,10 @@ function toRow(r: RowDataPacket): MoneyInRow {
     writtenOffBy: r.written_off_by == null ? null : String(r.written_off_by),
     writtenOffNote: r.written_off_note == null ? null : String(r.written_off_note),
     writtenOffAt: date(r.written_off_at),
+    writeOffFirstBy: r.writeoff_first_by == null ? null : String(r.writeoff_first_by),
+    writeOffFirstKeys: r.writeoff_first_keys == null ? null : String(r.writeoff_first_keys),
+    writeOffFirstNote: r.writeoff_first_note == null ? null : String(r.writeoff_first_note),
+    writeOffFirstAt: date(r.writeoff_first_at),
     rateSnapshot: String(r.rate_snapshot),
     fingerprint: String(r.fingerprint),
     status: String(r.status),
@@ -342,6 +350,15 @@ export async function moneyInIdsWithDebt(db: Db, userId?: string): Promise<strin
     ? await db.query<RowDataPacket[]>("SELECT id FROM money_in WHERE debt_units > 0 ORDER BY received_on, recorded_at, id")
     : await db.query<RowDataPacket[]>("SELECT id FROM money_in WHERE debt_units > 0 AND user_id = ? ORDER BY received_on, recorded_at, id", [userId]);
   return rows.map((r) => String(r.id));
+}
+
+/** Record (or replace) the first steward's press on a write-off (K24), only while the record still owes. */
+export async function setWriteOffFirstKey(conn: PoolConnection, id: string, k: { by: string; keys: string; note: string; at: Date }): Promise<boolean> {
+  const [r] = await conn.query<ResultSetHeader>(
+    "UPDATE money_in SET writeoff_first_by = ?, writeoff_first_keys = ?, writeoff_first_note = ?, writeoff_first_at = ? WHERE id = ? AND debt_units > 0",
+    [k.by, k.keys, k.note, k.at, id],
+  );
+  return r.affectedRows === 1;
 }
 
 /** Write a reversed record's remaining debt off (K24), only from the value the caller read (compare-and-set). */
