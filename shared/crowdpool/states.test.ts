@@ -2,7 +2,7 @@
  * The offer's states and who may move it. Controls in tasks.md (SPEC-C13, C14).
  */
 import { describe, expect, it } from "vitest";
-import { ENDINGS, MOVES, OPEN_REFUSAL_WORDS, RECONFIRM_CHANGES, canEditCore, canMove, confirmBy, daysBetween, deliveryState, inTier, lapseDue, offersOpen, takesOffersOn } from "./states";
+import { ENDINGS, MOVES, OPEN_REFUSAL_WORDS, approvalsValid, commitAfterEdit, instantOrder, visibleText, RECONFIRM_CHANGES, canEditCore, canMove, confirmBy, daysBetween, deliveryState, inTier, lapseDue, offersOpen, takesOffersOn } from "./states";
 import { OFFER_STATES } from "./model";
 
 describe("who may move an offer [SPEC-C13]", () => {
@@ -107,7 +107,7 @@ describe("delivery over years (research REC-34, REC-35) [SPEC-C26]", () => {
 });
 
 describe("offers open only with approvals, until the close (R33, Q22) [SPEC-C44]", () => {
-  const approvals = { recordedBy: "s1", recordedAt: "2027-01-01T00:00:00.000Z", note: "counsel" };
+  const approvals = { recordedBy: "s1", recordedAt: "2027-01-01T00:00:00.000Z", approved: true, note: "counsel" };
 
   it("refuses with no approvals, whatever the date", () => {
     expect(offersOpen({ approvals: null, closesOn: null, extendedTo: null }, "2027-01-01")).toEqual({ ok: false, code: "APPROVALS_MISSING" });
@@ -128,5 +128,41 @@ describe("a confirmed delivery held by the legal switch reads held (R35) [SPEC-C
     const d = { dueOn: "2027-03-01", saidDelivered: true, confirmed: true, paused: false };
     expect(deliveryState({ ...d, issueHeld: true }, "2027-03-02", 30)).toBe("held");
     expect(deliveryState(d, "2027-03-02", 30)).toBe("confirmed");
+  });
+});
+
+describe("explicit means explicit (K12) [SPEC-C66, C67]", () => {
+  it("opens nothing on an empty, blank, negative or invisible record", () => {
+    for (const a of [{}, "no", { recordedBy: "", recordedAt: "", approved: true, note: "" }, { recordedBy: "s1", recordedAt: "2027-01-01T00:00:00Z", approved: "yes", note: "x" }, { recordedBy: "s1", recordedAt: "not a time", approved: true, note: "x" }, { recordedBy: "s1", recordedAt: "2027-01-01T00:00:00Z", approved: true, note: " \u200B\uFEFF " }]) {
+      expect(approvalsValid(a)).toBe(false);
+      expect(offersOpen({ approvals: a, closesOn: null, extendedTo: null }, "2027-01-01")).toEqual({ ok: false, code: "APPROVALS_MISSING" });
+    }
+    expect(approvalsValid({ recordedBy: "s1", recordedAt: "2027-01-01T00:00:00Z", approved: true, note: "counsel" })).toBe(true);
+  });
+
+  it("text a person cannot see is no text", () => {
+    expect(visibleText("\u200B \u200D\t")).toBe("");
+    expect(visibleText(" a b ")).toBe("ab");
+  });
+
+  it("times compare as instants: precision and offsets never reorder them", () => {
+    expect(instantOrder("2027-01-01T10:00:00Z", "2027-01-01T10:00:00.500Z")).toBeLessThan(0);
+    expect(instantOrder("2027-01-01T10:15:00Z", "2027-01-01T05:30:00-05:00")).toBeLessThan(0);
+    expect(instantOrder("garbage", "2027-01-01T10:00:00Z")).toBeGreaterThan(0);
+  });
+});
+
+describe("moving to a dearer category takes a new place in line (X13) [SPEC-C68]", () => {
+  const min = (id: string) => ({ "cat-a": 50, "cat-b": 120 })[id] ?? null;
+  const before = { categoryId: "cat-a", committedAt: "2027-01-01T00:00:00Z" };
+
+  it("keeps the place within the category or toward a cheaper one", () => {
+    expect(commitAfterEdit(before, { categoryId: "cat-a", meetsMinimum: true }, min, "2027-02-01T00:00:00Z")).toBe("2027-01-01T00:00:00Z");
+    expect(commitAfterEdit({ categoryId: "cat-b", committedAt: "2027-01-01T00:00:00Z" }, { categoryId: "cat-a", meetsMinimum: true }, min, "2027-02-01T00:00:00Z")).toBe("2027-01-01T00:00:00Z");
+  });
+
+  it("starts again from when the offer first meets the dearer category", () => {
+    expect(commitAfterEdit(before, { categoryId: "cat-b", meetsMinimum: true }, min, "2027-02-01T00:00:00Z")).toBe("2027-02-01T00:00:00Z");
+    expect(commitAfterEdit(before, { categoryId: "cat-b", meetsMinimum: false }, min, "2027-02-01T00:00:00Z")).toBeNull();
   });
 });
