@@ -14,8 +14,11 @@ import { seedEconomy } from "../lib/economySeed";
 import { loadModuleSettings } from "../lib/modules";
 import { insertCampaign, replaceLotTable } from "../repos/crowdpool";
 import { insertOffer, offerEvents, type OfferBody } from "../repos/crowdpoolOffers";
-import type { MoneyInSeam } from "../lib/crowdpoolDelivery";
-import { endLeasesOfOffer, leaseIdFor, leaseLockRef, placeLockName, type LeaseLedger, type LockUnits } from "../lib/crowdpoolLots";
+import { pressDeliveryKey, type MoneyInSeam } from "../lib/crowdpoolDelivery";
+import { askLeaseForOffer, endLeasesOfOffer, leaseIdFor, leaseLockRef, placeLockName, type LeaseLedger, type LockUnits } from "../lib/crowdpoolLots";
+import { crowdpoolLeaseDeps } from "../lib/crowdpoolLeaseLedger";
+import { runLeaseSweep, type CrowdpoolJobDeps } from "../lib/crowdpoolJobs";
+import { campaignRate, deliveryStore, jobStore } from "../repos/flowStore";
 import { EARNED_EQUITY_TOKEN, defaultCampaignSettings } from "../../shared/crowdpool";
 import { register } from "./crowdpoolDeliveries";
 
@@ -315,6 +318,49 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     expect(lease.locks).toHaveLength(1);
   });
 
+  it("R19: the daily sweep finds lot offers with no holding lease, leaves a still-short one's history alone, and leases on units no FLOW press issued", async () => {
+    const store = jobStore(pool);
+    const awaiting = await store.offersAwaitingLease();
+    expect(awaiting).toContain(shortOffer);
+    expect(awaiting).not.toContain(lotOffer); // its lease holds
+    expect(awaiting).not.toContain(offerId); // a seat holds no lot
+    // A completed offer's lease is ENGINE's to end, so the sweep never asks for it again.
+    await q("UPDATE `crowdpool_offers` SET `state` = 'complete' WHERE `id` = ?", [shortOffer]);
+    try {
+      expect(await store.offersAwaitingLease()).not.toContain(shortOffer);
+    } finally {
+      await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed' WHERE `id` = ?", [shortOffer]);
+    }
+    const asked: string[] = [];
+    const sweep = {
+      store,
+      moduleOn: () => true,
+      leaseDue: (id: string) => (asked.push(id), askLeaseForOffer(pool, { offerId: id, recordedBy: "the village" }, crowdpoolLeaseDeps(pool, () => new Date("2027-02-11T06:00:00Z"), lease.ledger))),
+    } as unknown as CrowdpoolJobDeps;
+    const locksBefore = lease.locks.length;
+    // Two mornings with lessee-b still 4,000 units short: asked both days, written up once.
+    expect(await runLeaseSweep(sweep)).toMatch(/^0 lease\(s\) recorded, \d+ still waiting, 0 skipped$/);
+    expect(await runLeaseSweep(sweep)).toMatch(/^0 lease\(s\) recorded/);
+    expect(asked.filter((id) => id === shortOffer)).toHaveLength(2);
+    expect(await leaseNotes(shortOffer)).toEqual(["LEASE_UNITS_SHORT"]);
+    expect(lease.locks).toHaveLength(locksBefore);
+
+    // 4,000 more units arrive by a door that runs no lease step (as money_in's own issue after its notice window does).
+    await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`) VALUES (?,?,?,?,?)", ["dv-lease-b2", shortOffer, "p1", "2027-02-28", 400_000]);
+    const quiet = { pool, store: deliveryStore, context: campaignRate, moneyIn: null, now: () => new Date("2027-02-10T16:00:00Z"), today: () => "2027-02-10" };
+    expect(await pressDeliveryKey(quiet, { deliveryId: "dv-lease-b2", by: "st-1", holders: ["st-1", "st-2"] })).toMatchObject({ ok: true, outcome: { holds: [] } });
+    expect(await leasesOf(shortOffer)).toEqual([]);
+
+    // The next morning's sweep records the lease and locks its 5,000.
+    const dec = tokenDef(EARNED_EQUITY_TOKEN)?.decimals as number;
+    const leaseId = leaseIdFor(shortOffer, 0);
+    expect(await runLeaseSweep(sweep)).toMatch(/^1 lease\(s\) recorded/);
+    expect(await leasesOf(shortOffer)).toEqual([{ id: leaseId, userId: "lessee-b", units: 5000, holds: 1 }]);
+    expect(lease.locks.at(-1)).toMatchObject({ account: memberAccount("lessee-b"), units: 5000 * 10 ** dec, lockRef: leaseLockRef(leaseId), lockedBy: "the village" });
+    expect(await leaseNotes(shortOffer)).toEqual(["LEASE_UNITS_SHORT", `${leaseId}: 5000 units, locked`]);
+    expect(await store.offersAwaitingLease()).not.toContain(shortOffer);
+  });
+
   it("R19: while another press holds the lot's place, the retry answers PLACE_BUSY and writes nothing", async () => {
     const other = await pool.getConnection();
     // The lot has no place of its own, so its lock is named for the campaign and the lot, as withPlaceLock names it.
@@ -323,8 +369,9 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     try {
       const [[got]] = (await other.query("SELECT GET_LOCK(?, 0) AS g", [name])) as any;
       expect(Number(got.g)).toBe(1);
+      const locksBefore = lease.locks.length;
       expect(await call("POST", `/api/admin/crowdpool/offers/${lotOffer}/lease`, "st-1", {})).toEqual({ status: 409, body: { error: "PLACE_BUSY" } });
-      expect(lease.locks).toHaveLength(1);
+      expect(lease.locks).toHaveLength(locksBefore);
     } finally {
       await other.query("SELECT RELEASE_LOCK(?)", [name]);
       other.release();

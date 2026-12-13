@@ -22,13 +22,18 @@ import {
   markLeaseShort,
   leaseLockRef,
   leaseLockedUnits,
+  leaseCandidates,
+  leaseNoteFor,
   lotReservationRefusal,
   movableUnits,
+  pickLeaseOutcome,
   placeLockName,
   recordLotLease,
   releaseVerdict,
   withPlaceLock,
+  type LeaseResult,
   type LockUnits,
+  type OfferLeaseOutcome,
 } from "./crowdpoolLots";
 
 describe("the two doors, as rules (pure)", () => {
@@ -115,6 +120,46 @@ async function offer(id: string, lotId: string | null, state: string, userId: st
 
 const home = (homeRef: string, userId: string, earnedUnits = 1_000_000) => ({
   homeRef, reservationId: null, userId, recordedBy: "u-steward", minShares: 1, investedUnits: 0, earnedUnits, badgesOn: false,
+});
+
+describe("the lease's history and whose units (pure; R19)", () => {
+  const short = { ok: false, code: "LEASE_UNITS_SHORT", message: "" } as const;
+  const leased: OfferLeaseOutcome = { ok: true, leaseId: "lease-of-1", units: 500, duplicate: false, ledgerLocked: true };
+
+  it("a state is written when it changes, never the same line twice running, so a daily sweep writes nobody up daily", () => {
+    // Five days short, then the units arrive, then the sweep and a later issue both find the lease standing.
+    const days: OfferLeaseOutcome[] = [short, short, short, short, short, leased, { ...leased, duplicate: true }, { ...leased, duplicate: true }];
+    const written: string[] = [];
+    for (const outcome of days) {
+      const note = leaseNoteFor(outcome, written.at(-1) ?? null);
+      if (note !== null) written.push(note);
+    }
+    expect(written).toEqual(["LEASE_UNITS_SHORT", "lease-of-1: 500 units, locked"]);
+    // A new state after an old one is written; a lease with no ledger door says so by leaving "locked" off.
+    expect(leaseNoteFor({ ok: false, code: "LEASE_RATE_UNSET", message: "" }, "LEASE_UNITS_SHORT")).toBe("LEASE_RATE_UNSET");
+    expect(leaseNoteFor({ ...leased, ledgerLocked: false }, "LEASE_UNITS_SHORT")).toBe("lease-of-1: 500 units");
+    // Short again once the lease went short and ended: a change, so written.
+    expect(leaseNoteFor(short, "lease-of-1: 500 units, locked")).toBe("LEASE_UNITS_SHORT");
+    // An offer with no lot, or no offer: nothing to say.
+    expect(leaseNoteFor({ ok: false, code: "OFFER_HOLDS_NO_LOT", message: "" }, null)).toBeNull();
+    expect(leaseNoteFor({ ok: false, code: "OFFER_NOT_FOUND", message: "" }, null)).toBeNull();
+  });
+
+  it("whose units: the one named, else everyone the offer holds the lot for with an account, the maker first, each once", () => {
+    expect(leaseCandidates("u-maker", ["u-maker", "u-holder", null, "u-holder"], null)).toEqual(["u-maker", "u-holder"]);
+    expect(leaseCandidates(null, [null, "u-holder"])).toEqual(["u-holder"]);
+    expect(leaseCandidates("u-maker", ["u-holder"], "u-named")).toEqual(["u-named"]);
+    expect(leaseCandidates(null, [null])).toEqual([]);
+  });
+
+  it("one answer from asking each person: the lease if anybody got it, else what the stewards can act on, else short", () => {
+    const got: LeaseResult = { ok: true, leaseId: "lease-of-1", units: 500, duplicate: false, ledgerLocked: true };
+    const refused: LeaseResult = { ok: false, code: "LEDGER_LOCK_REFUSED", message: "the ledger said no" };
+    expect(pickLeaseOutcome([short, got])).toBe(got);
+    expect(pickLeaseOutcome([short, refused])).toBe(refused);
+    expect(pickLeaseOutcome([short, short])).toBe(short as LeaseResult);
+    expect(pickLeaseOutcome([])).toMatchObject({ ok: false, code: "LEASE_UNITS_SHORT" });
+  });
 });
 
 describe("ending a lease: what the ledger's answer means (pure)", () => {

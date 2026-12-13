@@ -3,7 +3,7 @@
  * every write; the post office and the notification spine are fakes keeping their one load-bearing property, a
  * second message under a key they hold is a duplicate and goes nowhere.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import {
   CROWDPOOL_JOBS,
@@ -14,8 +14,10 @@ import {
   registerCrowdpoolJobs,
   reminderMoments,
   runBehind,
+  runDaily,
   runDigest,
   runLapse,
+  runLeaseSweep,
   runReminders,
   type AcceptedOffer,
   type CrowdpoolJobDeps,
@@ -71,7 +73,7 @@ describe("when the reminders fall", () => {
 const CAMPAIGN: JobCampaign = { id: "camp-1", slug: "founding", title: "Founding", confirmWindowDays: 14, behindAfterDays: 30, disclaimer: "Co-founders only. Investors use the investor route.", investorUrl: null };
 const PERSON = { email: "p@examples.invalid", name: "Pat Person", userId: null };
 
-function world(over: { campaigns?: JobCampaign[]; accepted?: AcceptedOffer[]; deliveries?: OpenDelivery[]; refuseLapse?: string[]; lapsedEarlier?: LapsedOffer[] } = {}) {
+function world(over: { campaigns?: JobCampaign[]; accepted?: AcceptedOffer[]; deliveries?: OpenDelivery[]; refuseLapse?: string[]; lapsedEarlier?: LapsedOffer[]; awaitingLease?: string[] } = {}) {
   const accepted = new Map((over.accepted ?? []).map((o) => [o.id, o]));
   const lapsed: LapsedOffer[] = [...(over.lapsedEarlier ?? [])];
   const writes: string[] = [];
@@ -96,6 +98,7 @@ function world(over: { campaigns?: JobCampaign[]; accepted?: AcceptedOffer[]; de
       },
       async lapsedSince(_c, since) { return lapsed.filter((l) => l.lapsedAt.getTime() >= since.getTime()); },
       async openDeliveries() { return over.deliveries ?? []; },
+      async offersAwaitingLease() { writes.push("read:awaiting-lease"); return over.awaitingLease ?? []; },
     },
     mail: {
       async postEmail(e): Promise<PostResult> {
@@ -253,20 +256,68 @@ describe("with the module off", () => {
   it("no job reads, writes or sends anything", async () => {
     const w = world({ accepted: [offer("of-late")], deliveries: [delivery()] });
     w.turnOff();
-    for (const run of [runLapse, runReminders, runBehind, runDigest]) expect(await run(w.deps)).toContain("module is off");
+    const asked: string[] = [];
+    w.deps.leaseDue = async (id) => (asked.push(id), { ok: true });
+    for (const run of [runLapse, runReminders, runBehind, runDigest, runLeaseSweep]) expect(await run(w.deps)).toContain("module is off");
+    expect(asked).toEqual([]);
     expect([...w.writes, ...w.letters, ...w.notices]).toEqual([]);
   });
 });
 
+describe("the daily lease sweep (R19)", () => {
+  it("asks once for each offer a lease may be due on, counts what came of it, and one that fails never stops the rest", async () => {
+    const w = world({ awaitingLease: ["of-a", "of-b", "of-c", "of-d"] });
+    const asked: string[] = [];
+    w.deps.leaseDue = async (id) => {
+      asked.push(id);
+      if (id === "of-c") throw new Error("another press holds the place");
+      return id === "of-a" ? { ok: true } : { ok: false, code: "LEASE_UNITS_SHORT" };
+    };
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(await runLeaseSweep(w.deps)).toBe("1 lease(s) recorded, 2 still waiting, 1 skipped");
+    } finally {
+      warn.mockRestore();
+    }
+    expect(asked).toEqual(["of-a", "of-b", "of-c", "of-d"]);
+    // It reads, and asks the door; it writes, sends and tells nothing of its own.
+    expect(w.writes).toEqual(["read:awaiting-lease"]);
+    expect([...w.letters, ...w.notices]).toEqual([]);
+  });
+
+  it("with no lease door wired, nothing is read or asked", async () => {
+    const w = world({ awaitingLease: ["of-a"] });
+    expect(await runLeaseSweep(w.deps)).toBe("no lease door is wired, so no lease was asked for");
+    expect(w.writes).toEqual([]);
+  });
+
+  it("the daily run is the behind chase, then the sweep; a chase that fails never skips the sweep, and still fails the run", async () => {
+    const w = world({ deliveries: [delivery()], awaitingLease: ["of-a"] });
+    const asked: string[] = [];
+    w.deps.leaseDue = async (id) => (asked.push(id), { ok: true });
+    expect(await runDaily(w.deps)).toMatch(/delivery\(ies\) behind; 1 lease\(s\) recorded, 0 still waiting, 0 skipped$/);
+    expect(asked).toEqual(["of-a"]);
+    w.deps.store.openDeliveries = async () => { throw new Error("the deliveries could not be read"); };
+    await expect(runDaily(w.deps)).rejects.toThrow("the deliveries could not be read");
+    expect(asked).toEqual(["of-a", "of-a"]);
+  });
+});
+
 describe("registration", () => {
-  it("registers the four jobs at their cadences", () => {
+  it("registers the four jobs at their cadences, and the daily one sweeps the leases too", async () => {
     const got: Array<[string, number]> = [];
-    registerCrowdpoolJobs((name, every) => got.push([name, every]), world().deps);
+    const runs = new Map<string, () => Promise<string | void>>();
+    const w = world({ awaitingLease: ["of-a"] });
+    const asked: string[] = [];
+    w.deps.leaseDue = async (id) => (asked.push(id), { ok: false, code: "LEASE_UNITS_SHORT" });
+    registerCrowdpoolJobs((name, every, run) => { got.push([name, every]); runs.set(name, run); }, w.deps);
     expect(got).toEqual([
       [CROWDPOOL_JOBS.lapse, 3_600_000],
       [CROWDPOOL_JOBS.reminders, 3_600_000],
       [CROWDPOOL_JOBS.behind, 86_400_000],
       [CROWDPOOL_JOBS.digest, 604_800_000],
     ]);
+    await runs.get(CROWDPOOL_JOBS.behind)!();
+    expect(asked).toEqual(["of-a"]);
   });
 });
