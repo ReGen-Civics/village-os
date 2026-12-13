@@ -6,11 +6,12 @@
  * village renames in Admin then Tokens, from `sys:equity-mint`. Members see one balance.
  * How each unit was got lives on the ledger row's `source`, and nothing else; there is no second equity token
  * (the investor path's `INVESTED_EQUITY_TOKEN` names one that will never exist).
- *   a role, per delivered period      the role system's own pay path and its own source
+ *   a role, per delivered period      source `crowdpool_role` (K5), each delivered period FLOW posts
  *   knowledge, connections, other     source `crowdpool_delivery`, on a delivery a steward confirms
  *   a co-founder's cash               source `crowdpool_cash`, through `money_in` as a contribution
  *   a co-founder's goods              source `crowdpool_goods`, through `money_in` as a contribution
- *   a no-role partner's cash or goods source `investment`, through `money_in` as an investment (clarify Q15)
+ *   a no-role supporter's goods       source `investment`, through `money_in` as an investment (clarify Q15);
+ *                                     their cash is refused (K7: cash comes with a role)
  * The three money_in sources are ECON's own constants (`CROWDPOOL_CASH_SOURCE`, `CROWDPOOL_GOODS_SOURCE`,
  * `INVESTMENT_EQUITY_SOURCE` in shared/moneyIn.ts and shared/voiceFromMoney.ts); this file spells the first two
  * until #2493 lands, and ENGINE asserts they are equal once it does.
@@ -21,13 +22,13 @@
  * A CO-FOUNDER CONTRIBUTES, AN INVESTOR INVESTS (R31: "Investors are "passive" and follow the "on the work of
  * others" while everyone else is providing their own work as well"). In an offer that carries a role, cash and
  * goods are a contribution (`money_in` kind `contribution`), never an investment and never called investing on any
- * screen. They reuse `money_in`'s plumbing: one receipt, the person's confirmation, a sign-off holder who is
+ * screen. An offer with no role brings no cash at all (K7): its goods route as `investment`, its cash is refused. They reuse `money_in`'s plumbing: one receipt, the person's confirmation, a sign-off holder who is
  * neither the person nor the recorder (investor path R2; research REC-38's two keys).
  *
  * CASH FROM THE DAY IT ARRIVES, BEHIND THE VILLAGE'S LEGAL SWITCH (R24, R33, R35). A cash part earns from its
  * receipt and never from the pledge. R35 ("Build the legal switch and ship it off for other villages and on for
- * Amora") restores a hold as a per-village dial, `crowdpool.cash_tokens_on` (ECON registers and reads it): while it
- * is off, cash is still recorded, confirmed and signed off, and its units and its Voice wait `legal-ruling`;
+ * Amora") restores a hold as a per-village dial, `crowdpool.cash_tokens_on` (ENGINE registers it, default off; ECON
+ * reads it): while it is off, cash is still recorded, confirmed and signed off, and its units and its Voice wait `legal-ruling`;
  * switching it on issues every held record once, dated to the day the cash arrived. R33's approvals record before a
  * campaign opens stays as well. The hold reads the campaign earmark, so a partner's cash for a campaign waits too.
  *
@@ -72,6 +73,8 @@ export const EQUITY_SOURCES = ["invested", "earned-work", "earned-delivery", "co
 export type EquitySource = (typeof EQUITY_SOURCES)[number];
 
 /** The ledger `source` strings, so the distinction lives on the row (R18). */
+/** A crowdpool role's delivered period (K5, ratified). ECON adds it to `WORK_VOICE_SOURCES`, so it earns work Voice. */
+export const CROWDPOOL_ROLE_SOURCE = "crowdpool_role" as const;
 export const CROWDPOOL_CASH_SOURCE = "crowdpool_cash" as const;
 export const CROWDPOOL_GOODS_SOURCE = "crowdpool_goods" as const;
 /** `INVESTMENT_EQUITY_SOURCE` in shared/voiceFromMoney.ts. */
@@ -86,7 +89,7 @@ export const EQUITY_LEDGER_TOKENS: readonly string[] = [EARNED_EQUITY_TOKEN];
  * form, and the campaign's earmark.
  */
 export type Route =
-  | { kind: "role"; token: "village-equity"; ledgerToken: typeof EARNED_EQUITY_TOKEN; source: "earned-work"; via: "role-pay"; holds: Hold[] }
+  | { kind: "role"; token: "village-equity"; ledgerToken: typeof EARNED_EQUITY_TOKEN; source: "earned-work"; ledgerSource: typeof CROWDPOOL_ROLE_SOURCE; via: "role-pay"; holds: Hold[] }
   | { kind: "work"; token: "village-equity"; ledgerToken: typeof EARNED_EQUITY_TOKEN; source: "earned-delivery"; ledgerSource: typeof DELIVERY_SOURCE; via: "crowdpool-delivery"; holds: Hold[] }
   | {
       kind: "contribution";
@@ -128,16 +131,18 @@ export interface RouteContext {
   cashVoicePct: number;
 }
 
-export type RouteRefusal = { ok: false; code: "NO_CAMPAIGN" };
+/** `CASH_NEEDS_ROLE`: cash with no role is an investment, and crowdpooling takes none (K7; `checkOffer` refuses it first). */
+export type RouteRefusal = { ok: false; code: "NO_CAMPAIGN" | "CASH_NEEDS_ROLE" };
 
 /** How a delivered part earns, and what holds it. A `money_in` route needs the campaign's id for its earmark. */
 export function routeFor(kind: PartKind, ctx: RouteContext): Route | RouteRefusal {
-  if (kind === "role") return { kind: "role", token: "village-equity", ledgerToken: EARNED_EQUITY_TOKEN, source: "earned-work", via: "role-pay", holds: [] };
+  if (kind === "role") return { kind: "role", token: "village-equity", ledgerToken: EARNED_EQUITY_TOKEN, source: "earned-work", ledgerSource: CROWDPOOL_ROLE_SOURCE, via: "role-pay", holds: [] };
   const goods = GOODS_KINDS.includes(kind);
   if (kind === "cash" || goods) {
     const campaignId = ctx.campaignId.trim();
     if (campaignId === "") return { ok: false, code: "NO_CAMPAIGN" };
     const form: "cash" | "goods" = kind === "cash" ? "cash" : "goods";
+    if (form === "cash" && !ctx.offerHasRole) return { ok: false, code: "CASH_NEEDS_ROLE" };
     const holds: Hold[] = [...(ctx.moneyInBuilt ? [] : (["money-in-unbuilt"] as Hold[])), ...(form === "cash" && !ctx.cashTokensOn ? (["legal-ruling"] as Hold[]) : [])];
     const earmark = `campaign:${campaignId}`;
     const voicePct = form === "cash" && Number.isFinite(ctx.cashVoicePct) && ctx.cashVoicePct > 0 ? ctx.cashVoicePct : 0;
