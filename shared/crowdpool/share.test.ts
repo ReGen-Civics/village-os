@@ -308,7 +308,7 @@ describe("the name rule tests a stripped copy and publishes the person's own tex
     expect(broken, `first: ${first}`).toBe(0);
     // ADV's own case, a joiner before a combining accent: since K28 a ZWJ after a Latin letter is refused outright.
     expect(publishableName("Rene\u200D\u0301 Ruiz")).toBeNull();
-    expect(publishableName("Rene\u0301 Ruiz")).toBe("Rene\u0301 Ruiz");
+    expect(publishableName("Rene\u0301 Ruiz")).toBe("Ren\u00E9 Ruiz");
   });
 
   it("keeps the joiners, emoji, flags and variation selectors that real names carry", () => {
@@ -319,8 +319,9 @@ describe("the name rule tests a stripped copy and publishes the person's own tex
       "Ana \u{1F469}\u200D\u{1F469}\u200D\u{1F467}",
       "Ana \u{1F1E8}\u{1F1F7}",
       "Ana \u2764\uFE0F",
-      "Rene\u0301 Ruiz",
     ]) expect(publishableName(name)).toBe(name);
+    // Since K28 (e) a decomposed accent publishes composed (NFC), which reads the same.
+    expect(publishableName("Rene\u0301 Ruiz")).toBe("Ren\u00E9 Ruiz");
   });
 
   it("refuses six digits with anything but letters between them, dates included", () => {
@@ -479,7 +480,7 @@ describe("every invisible character a name keeps changes what the reader sees, a
     let first = "";
     for (let i = 0; i < 10_000; i += 1) {
       let raw = "";
-      for (let j = 0, n = 1 + (next() % 8); j < n; j += 1) raw += pieces[next() % pieces.length];
+      for (let j = 0, n = 1 + (next() % 8); j < n; j += 1) raw += (j === 0 ? "" : " ") + pieces[next() % pieces.length];
       const once = publishableName(raw);
       if (once === null) continue;
       published += 1;
@@ -503,5 +504,59 @@ describe("every invisible character a name keeps changes what the reader sees, a
 
   it("Traditional Mongolian, which needs its free variation selectors, stays refused (K28)", () => {
     expect(nameVerdict("\u182E\u180B\u1823\u1829")).toEqual({ ok: false, reason: "HIDDEN_CHARACTER" });
+  });
+});
+
+describe("one script per word and the published text in NFC (K28 (e), (f)) [SPEC-C155 to C163]", () => {
+  it("publishes composed accents, and stays the same on a second pass", () => {
+    const once = publishableName("Rene\u0301 Ruiz")!;
+    expect(once).toBe("Ren\u00E9 Ruiz");
+    expect(publishableName(once)).toBe(once);
+  });
+
+  it("refuses a word that mixes scripts, with the reason", () => {
+    expect(nameVerdict("\u0418van")).toEqual({ ok: false, reason: "MIXED_SCRIPT" });
+    expect(nameVerdict("p\u0430ypal Ruiz")).toEqual({ ok: false, reason: "MIXED_SCRIPT" });
+  });
+
+  it("keeps Japanese, Chinese and Korean names, Han with Latin, and words in different scripts", () => {
+    for (const name of [
+      "\u6797\u3055\u3084\u304B",
+      "\u9234\u6728\u30A2\u30AD\u30E9",
+      "\uAE40\uBBFC\uC900",
+      "\u674E\u5C0F\u9F8DBruce",
+      "Ivan \u0418\u0432\u0430\u043D\u043E\u0432",
+    ]) expect(publishableName(name)).toBe(name);
+  });
+
+  it("refuses styled look-alike letters and letters that stand in for another", () => {
+    expect(nameVerdict("\u212Fmma")).toEqual({ ok: false, reason: "MIXED_SCRIPT" });
+    expect(nameVerdict("\u2132red")).toEqual({ ok: false, reason: "MIXED_SCRIPT" });
+    expect(nameVerdict("\u{1D5BA}na")).toEqual({ ok: false, reason: "MIXED_SCRIPT" });
+    expect(nameVerdict("Vi\u217C")).toEqual({ ok: false, reason: "MIXED_SCRIPT" });
+  });
+
+  it("strips before NFC: a mark or control between a letter and its accent never leaves the name unstable", () => {
+    for (const raw of ["Rene\u200E\u0301 Ruiz", "Rene\u0007\u0301 Ruiz"]) {
+      const once = publishableName(raw)!;
+      expect(once).toBe("Ren\u00E9 Ruiz");
+      expect(publishableName(once)).toBe(once);
+    }
+  });
+
+  it("refuses a look-alike from any other script inside a Latin word", () => {
+    for (const raw of ["L\u0585la", "\u13AAna", "\uA4EEna", "\u2C81na", "\u2113ola", "\u{1D5C8}la"]) {
+      expect(nameVerdict(raw)).toEqual({ ok: false, reason: "MIXED_SCRIPT" });
+    }
+  });
+
+  it("keeps the real names K28 names", () => {
+    for (const name of ["\u5C71\u7530\u3086\u3046\u5B50", "Ka\u02BBiulani"]) expect(publishableName(name)).toBe(name);
+  });
+
+  it("modifier letters, full-width and half-width forms stand", () => {
+    for (const name of ["\u02BBOla", "\u041C\u0430\u0440\u02BC\u044F\u043D\u0430", "B\u02B0ima", "\uFF3Aed", "\uFF71\uFF72"]) {
+      expect(publishableName(name)).toBe(name);
+    }
   });
 });

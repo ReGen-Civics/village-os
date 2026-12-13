@@ -166,8 +166,26 @@ const EMOJI_JOINER = new RegExp("(?<=\\p{Extended_Pictographic}[\\u{1F3FB}-\\u{1
 const VIRAMAS = "\\u094D\\u09CD\\u0A4D\\u0ACD\\u0B4D\\u0BCD\\u0C4D\\u0CCD\\u0D3B\\u0D3C\\u0D4D\\u0DCA\\u0E3A\\u0F84\\u1039\\u103A\\u1714\\u1715\\u1734\\u17D2\\u1A60\\u1B44\\u1BAA\\u1BAB\\u1BF2\\u1BF3\\uA806\\uA82C\\uA8C4\\uA953\\uA9C0\\uAAF6\\uABED";
 /** A ZWJ or ZWNJ straight after a virama (K28 (a)). */
 const VIRAMA_JOINER = new RegExp("(?<=[" + VIRAMAS + "])[\\u200C\\u200D]", "gu");
+/**
+ * A tester per Unicode script, skipping any script the running engine does not know, so an older engine never fails
+ * to load this file over a script it cannot name.
+ */
+function scriptTesters(names: readonly string[]): Array<[string, RegExp]> {
+  const out: Array<[string, RegExp]> = [];
+  for (const name of names) {
+    try {
+      out.push([name, new RegExp("^\\p{Script=" + name + "}$", "u")]);
+    } catch {
+      // An engine older than this script's Unicode version: the script is simply not told apart.
+    }
+  }
+  return out;
+}
+
 /** The joining scripts, whose letters a ZWNJ visibly keeps apart (K28 (a)). */
-const JOINING = "\\p{Script=Arabic}\\p{Script=Syriac}\\p{Script=Nko}\\p{Script=Mandaic}\\p{Script=Adlam}\\p{Script=Hanifi_Rohingya}\\p{Script=Manichaean}\\p{Script=Psalter_Pahlavi}\\p{Script=Sogdian}";
+const JOINING = scriptTesters(["Arabic", "Syriac", "Nko", "Mandaic", "Adlam", "Hanifi_Rohingya", "Manichaean", "Psalter_Pahlavi", "Sogdian"])
+  .map(([name]) => "\\p{Script=" + name + "}")
+  .join("");
 /** A ZWNJ between two letters of a joining script, the first perhaps with its marks (K28 (a)). */
 const JOINING_ZWNJ = new RegExp("(?<=(?=[" + JOINING + "])\\p{L}\\p{M}*)\\u200C(?=(?=[" + JOINING + "])\\p{L})", "gu");
 
@@ -189,6 +207,51 @@ function carriesHiddenText(published: string): boolean {
     .replace(JOINING_ZWNJ, "");
   return HIDDEN.test(rest);
 }
+/** The scripts a word is told apart by (K28 (f)); any other script reads as one "Other". */
+const WORD_SCRIPTS = scriptTesters([
+  "Latin", "Greek", "Cyrillic", "Armenian", "Hebrew", "Arabic", "Syriac", "Thaana", "Nko", "Devanagari", "Bengali",
+  "Gurmukhi", "Gujarati", "Oriya", "Tamil", "Telugu", "Kannada", "Malayalam", "Sinhala", "Thai", "Lao", "Tibetan",
+  "Myanmar", "Georgian", "Hangul", "Ethiopic", "Cherokee", "Canadian_Aboriginal", "Ogham", "Runic", "Khmer",
+  "Mongolian", "Hiragana", "Katakana", "Bopomofo", "Han", "Yi", "Coptic", "Tifinagh", "Lisu", "Vai", "Javanese",
+  "Balinese", "Sundanese", "Tagalog", "Old_Italic", "Gothic", "Deseret", "Glagolitic", "Samaritan", "Mandaic", "Cham",
+  "Ol_Chiki", "Meetei_Mayek", "Adlam", "Osage",
+]);
+const COMMON_OR_INHERITED = new RegExp("^[\\p{Script=Common}\\p{Script=Inherited}]$", "u");
+/** UTS #39's highly restrictive sets beyond a single script: Japanese, Chinese with Bopomofo, Korean, each with Latin. */
+const RESTRICTIVE_SETS: ReadonlyArray<readonly string[]> = [
+  ["Han", "Hiragana", "Katakana", "Latin"],
+  ["Han", "Bopomofo", "Latin"],
+  ["Han", "Hangul", "Latin"],
+];
+/** The Letterlike Symbols and Mathematical Alphanumeric blocks: a letter there is a styled look-alike. */
+const STYLED_BLOCK = new RegExp("^[\\u2100-\\u214F\\u{1D400}-\\u{1D7FF}]$", "u");
+const LETTER = new RegExp("^[\\p{L}\\p{Nl}]$", "u");
+const MODIFIER_LETTER = new RegExp("^\\p{Lm}$", "u");
+const WIDTH_FORM = new RegExp("^[\\uFF00-\\uFFEF]$", "u");
+
+/**
+ * K28 (f): whether a word mixes scripts, or a letter stands in for another. A word's scripts, Common and Inherited
+ * aside, are one script or one of UTS #39's highly restrictive sets, so a Japanese or Korean name passes. A letter
+ * from the Letterlike Symbols or Mathematical Alphanumeric blocks, or one NFKC maps to another letter (the Roman
+ * numeral l), is refused; full-width and half-width forms and modifier letters (the okina) stand. Look-alikes inside
+ * one script are accepted, and whole words in different scripts stay allowed.
+ */
+function mixesScripts(published: string): boolean {
+  for (const word of published.split(/\s+/)) {
+    const scripts = new Set<string>();
+    for (const ch of Array.from(word)) {
+      if (LETTER.test(ch) && STYLED_BLOCK.test(ch)) return true;
+      if (LETTER.test(ch) && !MODIFIER_LETTER.test(ch) && !WIDTH_FORM.test(ch) && ch.normalize("NFKC") !== ch) return true;
+      if (COMMON_OR_INHERITED.test(ch)) continue;
+      const found = WORD_SCRIPTS.find(([, test]) => test.test(ch));
+      scripts.add(found ? found[0] : "Other");
+    }
+    const used = Array.from(scripts);
+    if (used.length > 1 && !RESTRICTIVE_SETS.some((set) => used.every((script) => set.indexOf(script) >= 0))) return true;
+  }
+  return false;
+}
+
 /** Six or more digits in any script with anything but letters between them: a phone, an account or a date (ADV on v1.2.5). */
 const LONG_NUMBER = new RegExp("\\p{Nd}(?:[^\\p{L}\\p{Nd}]*\\p{Nd}){5,}", "u");
 
@@ -221,13 +284,14 @@ export function publishableName(raw: string): string | null {
 }
 
 /** Why a name is not published (K28), so the page can tell a pasted invisible character from a phone number. */
-export type NameRefusal = "EMPTY" | "HIDDEN_CHARACTER" | "CONTACT_DETAIL";
+export type NameRefusal = "EMPTY" | "HIDDEN_CHARACTER" | "CONTACT_DETAIL" | "MIXED_SCRIPT";
 
 export type NameVerdict = { ok: true; name: string } | { ok: false; reason: NameRefusal };
 
 /** The name rule with its reason: what `publishableName` publishes, or why it publishes nothing. */
 export function nameVerdict(raw: string): NameVerdict {
-  const published = cutAtGrapheme(String(raw ?? "").replace(/\s+/g, " ").replace(PUBLISH_STRIP, "").replace(/\s+/g, " ").trim(), NAME_MAX).trim();
+  // K28 (e): strip, then NFC, then cut, never NFC before the strip; NFC is idempotent, so the rule stays twice-stable.
+  const published = cutAtGrapheme(String(raw ?? "").replace(/\s+/g, " ").replace(PUBLISH_STRIP, "").replace(/\s+/g, " ").trim().normalize("NFC"), NAME_MAX).trim();
   if (published === "") return { ok: false, reason: "EMPTY" };
   // Text a viewer cannot see is refused before the checks, so no invisible character can split a number or hide an
   // address; the few kept are no letters, so a digit run counts straight across them.
@@ -236,6 +300,7 @@ export function nameVerdict(raw: string): NameVerdict {
   if (visibleText(published) === "") return { ok: false, reason: "EMPTY" };
   const test = published.normalize("NFKC");
   if (test.includes("@") || LONG_NUMBER.test(test)) return { ok: false, reason: "CONTACT_DETAIL" };
+  if (mixesScripts(published)) return { ok: false, reason: "MIXED_SCRIPT" };
   return { ok: true, name: published };
 }
 
