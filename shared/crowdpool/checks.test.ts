@@ -88,7 +88,7 @@ describe("an offer that takes no place (clarify Q15) [SPEC-C7]", () => {
   });
 
   it("is still never cash alone", () => {
-    const c = checkOffer(offer([cash(1_000_000)], none), settings(), table());
+    const c = checkOffer(offer([cash(100_000)], none), settings(), table());
     expect(codes(c)).toEqual(["CASH_ONLY"]);
     expect(c.investorDoor).toBe(true);
   });
@@ -376,7 +376,7 @@ describe("a lot is given only to an offer that reaches it (K10) [SPEC-C65]", () 
   });
 });
 
-describe("every person named on an offer is a verified person (K16) [SPEC-C84, C85]", () => {
+describe("every person named on an offer is a verified person (K16) [SPEC-C84, C85, C103]", () => {
   const hh = (holders: Array<{ ref: string; accountRef?: string | null; verifiedEmail?: boolean }>) => ({ seatKind: "household" as const, holders });
   const parts = () => [role({ holderRef: "a", commitmentPct: 20 }), cash(20_000)];
 
@@ -388,12 +388,17 @@ describe("every person named on an offer is a verified person (K16) [SPEC-C84, C
     }
   });
 
-  it("refuses the offer while any holder is unverified, naming each one", () => {
+  it("never stops Send, since the confirmation link is mailed at Send (K16 timing)", () => {
     const o = offer(parts(), hh([{ ref: "a", accountRef: "acct-a" }, { ref: "b" }, { ref: "c", verifiedEmail: false }]));
     expect(unverifiedHolders(o)).toEqual(["b", "c"]);
-    expect(checkOffer(o, settings(), table()).refusals.filter((r) => r.code === "HOLDER_UNVERIFIED").map((r) => r.ref)).toEqual(["b", "c"]);
+    expect(checkOffer(o, settings(), table()).refusals).toEqual([]);
+  });
+
+  it("refuses every steward move while any holder is unverified, naming each one", () => {
+    const o = offer(parts(), hh([{ ref: "a", accountRef: "acct-a" }, { ref: "b" }, { ref: "c", verifiedEmail: false }]));
+    expect(shortlistCheck(o, settings(), table())).toEqual({ ok: false, code: "HOLDER_UNVERIFIED", refs: ["b", "c"] });
     const ok = offer(parts(), hh([{ ref: "a", accountRef: "acct-a" }, { ref: "b", verifiedEmail: true }]));
-    expect(checkOffer(ok, settings(), table()).refusals).toEqual([]);
+    expect(shortlistCheck(ok, settings(), table())).toEqual({ ok: true });
   });
 
   it("gives no lot to an offer with an unverified holder", () => {
@@ -421,5 +426,20 @@ describe("a stated value counts for the person, an agreed value for the village 
     expect(shortlistCheck(offer([role({ commitmentPct: 20 }), tractor()]), settings(), table())).toEqual({ ok: false, code: "VALUE_NOT_AGREED", partIds: ["g1"] });
     expect(shortlistCheck(offer([role({ commitmentPct: 20 }), tractor({ agreedValueMinor: EUR(20_000), agreedBy: "s1" })]), settings(), table())).toEqual({ ok: true });
     expect(shortlistCheck(offer([role({ commitmentPct: 20 }), tractor({ agreedValueMinor: EUR(10_000), agreedBy: "s1" })]), settings(), table())).toEqual({ ok: false, code: "VALUE_BELOW_MINIMUM" });
+  });
+});
+
+describe("a day that does not exist is no day (ADV on v1.2.2) [SPEC-C116]", () => {
+  it("refuses an instalment due on 2045-13-45, 2099-99-99 or 2027-02-30", () => {
+    for (const dueOn of ["2045-13-45", "2099-99-99", "2027-02-30"]) {
+      const part = cash(1_000, { instalments: [{ dueOn, amountMinor: EUR(1_000) }] });
+      expect(codes(checkOffer(offer([fullRole(), part]), settings({ maxYears: 7 }), table(), "2027-01-01"))).toContain("BAD_PART");
+    }
+    const real = cash(1_000, { instalments: [{ dueOn: "2027-02-28", amountMinor: EUR(1_000) }] });
+    expect(checkOffer(offer([fullRole(), real]), settings({ maxYears: 7 }), table(), "2027-01-01").ok).toBe(true);
+  });
+
+  it("a close date that does not exist is a settings problem", () => {
+    expect(settingsProblems(settings({ closesOn: "2027-02-30" }))).toContain("closeDate");
   });
 });

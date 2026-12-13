@@ -20,7 +20,7 @@
  */
 import { ceilingAt } from "../commitmentRange";
 import { minorDigits } from "../seatSettings";
-import { PART_VALUE_CAP_WHOLE, type CampaignSettings, type HeldTokens, type Lot, type LotCategory, type Offer, type OfferPart, type OfferPlace, type RolePart, type ValueTable } from "./model";
+import { PART_CAP_MULTIPLE, type CampaignSettings, type HeldTokens, type Lot, type LotCategory, type Offer, type OfferPart, type OfferPlace, type RolePart, type ValueTable } from "./model";
 
 /** Synodic months in a year: the village's moons (shared/lunar.ts SYNODIC_MONTH_DAYS = 29.53058867). */
 export const MOONS_PER_YEAR = 365.25 / 29.53058867;
@@ -31,7 +31,7 @@ export const PERIODS_PER_YEAR = { month: 12, moon: MOONS_PER_YEAR, year: 1 } as 
 export type UnpricedReason = "ROLE_UNPRICED" | "ROLE_OTHER_CURRENCY" | "BAD_AMOUNT" | "ABOVE_CAP" | "NEEDS_SECOND_KEY" | "ABOVE_CEILING";
 
 /** What a part's value reads from the campaign: its currency, and its place minimums for K18's ceiling. */
-export type ValueSettings = Pick<CampaignSettings, "currency" | "mode" | "valuePerSeatMinor" | "categories" | "lots">;
+export type ValueSettings = Pick<CampaignSettings, "currency" | "mode" | "valuePerSeatMinor" | "categories" | "lots" | "partValueCapWhole">;
 
 export interface PartValue {
   /** Minor units, or null when the part cannot be priced yet. */
@@ -66,9 +66,18 @@ export function roleValueMinor(part: Pick<RolePart, "band" | "commitmentPct" | "
   return Math.floor(period * PERIODS_PER_YEAR[part.band.per] * part.years + 1e-7);
 }
 
-/** The platform's sanity cap on one part, in the campaign's minor units (K10). */
-export function partValueCapMinor(currency: string): number {
-  return PART_VALUE_CAP_WHOLE * 10 ** minorDigits(currency);
+/**
+ * K20: the cap on one part, in the campaign's minor units: ten times the largest live place minimum (by seats, the
+ * value per seat), so it scales with the campaign in any currency and needs no exchange rate. A village may raise it
+ * (`partValueCapWhole`), never lower it below the formula. With no place minimum at all, nothing can be priced (0).
+ */
+export function partValueCapMinor(settings: ValueSettings): number {
+  const largest = largestPlaceMinimumMinor(settings);
+  if (largest === null) return 0;
+  const formula = largest * PART_CAP_MULTIPLE;
+  const raise = settings.partValueCapWhole;
+  const raised = typeof raise === "number" && Number.isFinite(raise) && raise > 0 ? Math.floor(raise) * 10 ** minorDigits(settings.currency) : 0;
+  return Math.max(formula, raised);
 }
 
 /** What the contract itself computes for a part, before any steward's figure: a role's band value, goods' stated value. */
@@ -146,7 +155,7 @@ export function partValue(part: OfferPart, settings: ValueSettings, table: Value
     if (withinCeiling && keyed) result = { valueMinor: part.agreedValueMinor, agreed: true };
     else if (computed.valueMinor === null) result = { valueMinor: null, agreed: false, reason: withinCeiling ? "NEEDS_SECOND_KEY" : "ABOVE_CEILING" };
   }
-  if (result.valueMinor !== null && result.valueMinor > partValueCapMinor(settings.currency)) return { valueMinor: null, agreed: false, reason: "ABOVE_CAP" };
+  if (result.valueMinor !== null && result.valueMinor > partValueCapMinor(settings)) return { valueMinor: null, agreed: false, reason: "ABOVE_CAP" };
   return result;
 }
 

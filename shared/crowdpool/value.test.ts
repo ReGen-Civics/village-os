@@ -3,8 +3,9 @@
  * run by controls.mjs in the program folder: the control breaks one guarded line and this test must turn red.
  */
 import { describe, expect, it } from "vitest";
-import { MOONS_PER_YEAR, WHOLE_OFFER, agreedValueCeiling, effectiveTargets, largestPlaceMinimumMinor, needsValuation, heldValueMinor, subtotalsByHolder, lotMinimumMinor, offerValue, partCounts, partValue, placeMinimumMinor, placesFor, roleValueMinor, rolePeriodValueMinor } from "./value";
+import { MOONS_PER_YEAR, WHOLE_OFFER, agreedValueCeiling, effectiveTargets, largestPlaceMinimumMinor, needsValuation, partValueCapMinor, heldValueMinor, subtotalsByHolder, lotMinimumMinor, offerValue, partCounts, partValue, placeMinimumMinor, placesFor, roleValueMinor, rolePeriodValueMinor } from "./value";
 import { PART_KINDS } from "./model";
+import { minorDigits } from "../seatSettings";
 import { EUR, cash, goods, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
 
 describe("a role's value comes from its card's band (R3) [SPEC-C1]", () => {
@@ -185,7 +186,7 @@ describe("a steward values down, never up, and nothing passes the cap (K10, K12,
     expect(partValue({ ...high, agreedSecondKeyBy: "s2" }, settings(), table())).toEqual({ valueMinor: EUR(90_000), agreed: true });
   });
 
-  it("no part is worth more than the platform's cap, whoever states or agrees it", () => {
+  it("no part is worth more than the cap, whoever states or agrees it", () => {
     expect(partValue(goods(100_000_001), settings(), table())).toEqual({ valueMinor: null, agreed: false, reason: "ABOVE_CAP" });
   });
 
@@ -233,13 +234,14 @@ describe("stewards value down, never up (K18) [SPEC-C87 to C91]", () => {
 });
 
 describe("a stated value counts for the person, an agreed value for the village (K19) [SPEC-C92, C93, C102]", () => {
-  const tractor = (over: Record<string, unknown> = {}) => goods(0, { statedValueMinor: 999_999_999, ...over });
+  // Stated at 399,999.99, under K20's cap of ten seats (500,000) so it is priced, and nobody has valued it.
+  const tractor = (over: Record<string, unknown> = {}) => goods(0, { statedValueMinor: 39_999_999, ...over });
 
   it("counts cash at face, a role at its value, and any other part only once a steward agrees it", () => {
     const v = offerValue(offer([role(), cash(5_000), tractor()]), settings(), table());
-    expect(v.valueMinor).toBe(EUR(95_000) + 999_999_999);
+    expect(v.valueMinor).toBe(EUR(95_000) + 39_999_999);
     expect(v.countedMinor).toBe(EUR(95_000));
-    expect(v.awaitingMinor).toBe(999_999_999);
+    expect(v.awaitingMinor).toBe(39_999_999);
     const agreed = offerValue(offer([role(), cash(5_000), tractor({ agreedValueMinor: EUR(10_000), agreedBy: "s1" })]), settings(), table());
     expect(agreed.countedMinor).toBe(EUR(105_000));
     expect(agreed.awaitingMinor).toBe(0);
@@ -250,5 +252,36 @@ describe("a stated value counts for the person, an agreed value for the village 
     const bad = goods(1, { id: "g-bad", statedValueMinor: -5 });
     expect(needsValuation(offer([role(), tractor(), usd, bad, cash(1)]), settings(), table())).toEqual(["g1", "r-usd"]);
     expect(needsValuation(offer([role(), cash(1), tractor({ agreedValueMinor: EUR(1), agreedBy: "s1" })]), settings(), table())).toEqual([]);
+  });
+});
+
+describe("the cap scales with the campaign, in any currency (K20) [SPEC-C104 to C106, C120]", () => {
+  it("is ten times the largest live place minimum: ten seats here", () => {
+    expect(partValueCapMinor(settings())).toBe(EUR(500_000));
+    expect(partValue(goods(500_000), settings(), table()).valueMinor).toBe(EUR(500_000));
+    expect(partValue(goods(500_001), settings(), table())).toEqual({ valueMinor: null, agreed: false, reason: "ABOVE_CAP" });
+    expect(partValueCapMinor(lotSettings())).toBe(EUR(2_500_000));
+  });
+
+  it("an ordinary colón offer is never refused: CRC 150,000,000 under a CRC 100,000,000 seat", () => {
+    const crc = (whole: number) => whole * 10 ** minorDigits("CRC");
+    const s = settings({ currency: "CRC", valuePerSeatMinor: crc(100_000_000) });
+    expect(partValueCapMinor(s)).toBe(crc(1_000_000_000));
+    expect(partValue(cash(0, { amountMinor: crc(150_000_000) }), s, table()).valueMinor).toBe(crc(150_000_000));
+  });
+
+  it("a village may raise it, never lower it", () => {
+    expect(partValueCapMinor(settings({ partValueCapWhole: 1_000_000 }))).toBe(EUR(1_000_000));
+    expect(partValueCapMinor(settings({ partValueCapWhole: 100 }))).toBe(EUR(500_000));
+    expect(partValueCapMinor(settings({ partValueCapWhole: Number.NaN }))).toBe(EUR(500_000));
+  });
+
+  it("with no live place yet the cap fails closed: a value is refused, never read as no cap", () => {
+    const noSeat = settings({ valuePerSeatMinor: 0 });
+    expect(partValueCapMinor(noSeat)).toBe(0);
+    expect(partValue(goods(1), noSeat, table())).toEqual({ valueMinor: null, agreed: false, reason: "ABOVE_CAP" });
+    const noLiveLot = lotSettings({ lots: lotSettings().lots.map((l) => ({ ...l, confirmed: false })) });
+    expect(partValueCapMinor(noLiveLot)).toBe(0);
+    expect(partValue(cash(1), noLiveLot, table())).toEqual({ valueMinor: null, agreed: false, reason: "ABOVE_CAP" });
   });
 });

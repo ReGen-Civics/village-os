@@ -2,7 +2,7 @@
  * The tally, the cash per open place, accept all and the public view. Controls in tasks.md (SPEC-C15 to C20).
  */
 import { describe, expect, it } from "vitest";
-import { acceptAll, assignLotsFirstCome, cashPerOpenPlace, floorOf, lotConflicts, needFill, preferenceQueue, publicCashPerOpenPlace, publicStepMinor, publicTally, roundDownToStep, tallyOf, tallyReconciles, toTallyRow, waitlistOrder, type TallyRow } from "./tally";
+import { acceptAll, assignLotsFirstCome, cashPerOpenPlace, floorOf, lotConflicts, needFill, preferenceQueue, publicCashPerOpenPlace, publicTally, tallyOf, tallyReconciles, toTallyRow, waitlistOrder, type TallyRow } from "./tally";
 import type { Offer } from "./model";
 import { EUR, cash, goods, lotOffer, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
 
@@ -289,46 +289,22 @@ describe("the public floor is never below 3 (K12) [SPEC-C76]", () => {
   });
 });
 
-describe("public money rounds down to the village's step, never finer than 10,000 (K11) [SPEC-C77 to C79]", () => {
+describe("public money is exact and live from the floor up (R45) [SPEC-C119]", () => {
   const three = [
     offer([full(), cash(7_000)], { id: "a", state: "confirmed" }),
     offer([full(), cash(3_000)], { id: "b", state: "confirmed" }),
     offer([full(), cash(5_500)], { id: "c", state: "confirmed" }),
   ];
 
-  it("counts stay exact, money rounds down, and admin keeps the exact figure", () => {
-    const t = tallyOf(rows(three));
-    expect(t.confirmed.cashMinor).toBe(EUR(15_500));
-    const p = publicTally(t, settings());
-    expect(p.confirmed).toMatchObject({ offers: 3, places: 3, cashMinor: EUR(10_000), valueMinor: EUR(550_000) });
-    // 3 x 180,000 of roles and 15,500 of cash is 555,500: public 550,000.
+  it("shows the exact figures, never a rounded one", () => {
+    const p = publicTally(tallyOf(rows(three)), settings());
+    // 3 x 180,000 of roles and 15,500 of cash.
+    expect(p.confirmed).toMatchObject({ offers: 3, places: 3, cashMinor: EUR(15_500), valueMinor: EUR(555_500) });
+    expect(p).not.toHaveProperty("publicRoundingWhole");
   });
 
-  it("a village may round coarser, never finer", () => {
-    const t = tallyOf(rows(three));
-    expect(publicTally(t, settings({ publicRoundingWhole: 1_000 })).confirmed?.cashMinor).toBe(EUR(10_000));
-    expect(publicTally(t, settings({ publicRoundingWhole: Number.NaN })).confirmed?.cashMinor).toBe(EUR(10_000));
-    expect(publicTally(t, settings({ publicRoundingWhole: 50_000 })).confirmed?.cashMinor).toBe(0);
-    expect(publicStepMinor(settings({ publicRoundingWhole: 25_000 }))).toBe(EUR(25_000));
-  });
-
-  it("one more offer of 5,000 moves no public figure, so it cannot be read off the difference", () => {
-    const before = publicTally(tallyOf(rows(three)), settings());
-    const after = publicTally(tallyOf(rows([...three, offer([cash(4_000)], { id: "d", state: "confirmed" })])), settings());
-    expect(after.confirmed?.cashMinor).toBe(before.confirmed?.cashMinor);
-    expect(after.confirmed?.offers).toBe(4);
-  });
-
-  it("the public cash still needed is worked from the rounded cash", () => {
-    const c = publicCashPerOpenPlace(settings(), tallyOf(rows(three)));
-    expect(c.cashStillNeededMinor).toBe(EUR(900_000) - EUR(10_000));
-  });
-
-  it("rounding refuses nonsense", () => {
-    expect(roundDownToStep(-5, 100)).toBe(0);
-    expect(roundDownToStep(Number.NaN, 100)).toBe(0);
-    expect(roundDownToStep(250, 0)).toBe(0);
-    expect(roundDownToStep(250, 100)).toBe(200);
+  it("the public cash still needed is worked from the exact cash", () => {
+    expect(publicCashPerOpenPlace(settings(), tallyOf(rows(three))).cashStillNeededMinor).toBe(EUR(900_000) - EUR(15_500));
   });
 });
 
@@ -365,10 +341,10 @@ describe("the tallies, accept all and first come read agreed values only (K19) [
   const tractor = (whole: number, over: Record<string, unknown> = {}) => goods(0, { statedValueMinor: EUR(whole), ...over });
 
   it("an unvalued tractor carries no tier; admin sees it awaiting; the public never", () => {
-    const three = ["a", "b", "c"].map((id) => offer([full(), tractor(9_999_999)], { id, state: "confirmed" }));
+    const three = ["a", "b", "c"].map((id) => offer([full(), tractor(400_000)], { id, state: "confirmed" }));
     const t = tallyOf(rows(three));
     expect(t.confirmed.valueMinor).toBe(3 * EUR(180_000));
-    expect(t.confirmed.awaitingMinor).toBe(3 * EUR(9_999_999));
+    expect(t.confirmed.awaitingMinor).toBe(3 * EUR(400_000));
     const p = publicTally(t, settings());
     expect(p.confirmed?.valueMinor).toBe(EUR(540_000));
     expect(p.confirmed).not.toHaveProperty("awaitingMinor");
@@ -376,10 +352,10 @@ describe("the tallies, accept all and first come read agreed values only (K19) [
 
   it("a part awaiting valuation holds the press, and its stated value meets no floor", () => {
     const s = settings({ acceptFloors: { valueMinor: EUR(100_000), cashMinor: 0 } });
-    const waiting = acceptAll([offer([role({ commitmentPct: 20 }), tractor(500_000)], { id: "a", state: "shortlisted" })], s, table());
+    const waiting = acceptAll([offer([role({ commitmentPct: 20 }), tractor(400_000)], { id: "a", state: "shortlisted" })], s, table());
     expect(waiting.refused).toEqual([{ offerId: "a", codes: ["VALUE_NOT_AGREED"] }]);
     expect(waiting.codes).toEqual(expect.arrayContaining(["SHORTLISTED_OFFER_REFUSED", "VALUE_FLOOR_NOT_MET"]));
-    const valued = acceptAll([offer([role({ commitmentPct: 20 }), tractor(500_000, { agreedValueMinor: EUR(70_000), agreedBy: "s1" })], { id: "a", state: "shortlisted" })], s, table());
+    const valued = acceptAll([offer([role({ commitmentPct: 20 }), tractor(400_000, { agreedValueMinor: EUR(70_000), agreedBy: "s1" })], { id: "a", state: "shortlisted" })], s, table());
     expect(valued.refused).toEqual([]);
     expect(valued.codes).not.toContain("VALUE_FLOOR_NOT_MET");
   });

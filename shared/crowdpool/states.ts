@@ -127,8 +127,19 @@ export interface DeliveryFacts {
   issueHeld?: boolean;
 }
 
-/** Whole days from one calendar day to another (UTC arithmetic on the dates alone). */
+/**
+ * A calendar day written YYYY-MM-DD that exists and reads back as itself (ADV on v1.2.2): 2045-13-45 is no day, and
+ * 2027-02-30 is refused, never read as 2 March.
+ */
+export function isCalendarDay(day: unknown): day is string {
+  if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const t = Date.parse(`${day}T00:00:00Z`);
+  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === day;
+}
+
+/** Whole days from one calendar day to another (UTC arithmetic on the dates alone). NaN unless both are real days. */
 export function daysBetween(fromDay: string, toDay: string): number {
+  if (!isCalendarDay(fromDay) || !isCalendarDay(toDay)) return Number.NaN;
   return Math.round((Date.parse(`${toDay}T00:00:00Z`) - Date.parse(`${fromDay}T00:00:00Z`)) / 86_400_000);
 }
 
@@ -137,6 +148,8 @@ export function deliveryState(d: DeliveryFacts, today: string, behindAfterDays: 
   if (d.saidDelivered) return "delivered";
   if (d.paused) return "paused";
   const late = daysBetween(d.dueOn, today);
+  // A due day that does not exist is never quietly on time: the steward sees it as behind.
+  if (!Number.isFinite(late)) return "behind";
   if (late < 0) return "upcoming";
   if (behindAfterDays !== null && Number.isFinite(behindAfterDays) && behindAfterDays >= 0 && late > behindAfterDays) return "behind";
   return "due";
@@ -152,15 +165,24 @@ export const OPEN_REFUSAL_WORDS: Record<"APPROVALS_MISSING" | "CAMPAIGN_CLOSED",
 
 /** Zero-width and invisible characters a text can hide behind (K12). */
 const INVISIBLE = /[\u00AD\u180E\u200B-\u200F\u2028-\u202F\u205F-\u206F\uFEFF]/g;
+/**
+ * Every Unicode default-ignorable code point (Hangul fillers, variation selectors, tag characters, the combining
+ * grapheme joiner and the like) and the Braille blank (ADV on v1.2.2). Built from a string so the compiler's older
+ * target accepts it; every runtime this ships to reads Unicode property escapes.
+ */
+const IGNORABLE = new RegExp("[\\p{Default_Ignorable_Code_Point}\\u2800]", "gu");
 
 /** A text with every invisible character and every space removed: empty means nothing a person can read (K12). */
 export function visibleText(text: unknown): string {
-  return typeof text === "string" ? text.replace(INVISIBLE, "").replace(/\s+/g, "") : "";
+  return typeof text === "string" ? text.replace(INVISIBLE, "").replace(IGNORABLE, "").replace(/\s+/g, "") : "";
 }
 
 /** A time as an instant in milliseconds, or null when it is not one. Times compare as instants, never as text (K12). */
 export function instantOf(iso: string | null | undefined): number | null {
   if (typeof iso !== "string" || iso.trim() === "") return null;
+  // The day in it must exist: 2027-02-30T10:00Z is no instant, never 2 March.
+  const day = /^(\d{4}-\d{2}-\d{2})/.exec(iso);
+  if (day && !isCalendarDay(day[1])) return null;
   const t = Date.parse(iso);
   return Number.isFinite(t) ? t : null;
 }
@@ -210,9 +232,14 @@ export function commitAfterEdit(
   minimumOf: (categoryId: string) => number | null,
   nowIso: string,
 ): string | null {
-  if (before.categoryId === after.categoryId || before.categoryId === null || after.categoryId === null) return before.committedAt;
-  const was = minimumOf(before.categoryId);
-  const now = minimumOf(after.categoryId);
-  if (was !== null && now !== null && now <= was) return before.committedAt;
+  // Leaving every category: the old place in line no longer matters, and a later return takes a new one.
+  if (after.categoryId === null) return before.committedAt;
+  if (before.categoryId === after.categoryId) return before.committedAt;
+  if (before.categoryId !== null) {
+    const was = minimumOf(before.categoryId);
+    const now = minimumOf(after.categoryId);
+    if (was !== null && now !== null && now <= was) return before.committedAt;
+  }
+  // Into a dearer category, or into one for the first time (ADV on v1.2.2): a new place, from now if it meets it.
   return after.meetsMinimum ? nowIso : null;
 }
