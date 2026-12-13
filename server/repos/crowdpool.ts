@@ -398,6 +398,27 @@ export async function addDraftLots(db: Db, campaignId: string, lots: readonly Lo
   return { added, skipped };
 }
 
+/**
+ * Categories an import brings (R23): a new one is added after the campaign's own; one the campaign
+ * already has must carry the same minimum, and a differing one is reported and nothing is written.
+ */
+export async function mergeCategories(pool: Pool, campaignId: string, categories: readonly LotCategory[]): Promise<{ added: string[]; differing: string[] }> {
+  return inTransaction(pool, async (conn) => {
+    const [rows] = await conn.query<RowDataPacket[]>("SELECT `id`, `minimum_minor`, `sort` FROM `crowdpool_lot_categories` WHERE `campaign_id` = ? FOR UPDATE", [campaignId]);
+    const have = new Map(rows.map((r) => [String(r.id), num(r.minimum_minor)]));
+    const differing = categories.filter((c) => have.has(c.id) && have.get(c.id) !== c.minimumMinor).map((c) => c.id);
+    if (differing.length > 0) return { added: [], differing };
+    let sort = rows.reduce((m, r) => Math.max(m, Number(r.sort) + 1), 0);
+    const added: string[] = [];
+    for (const c of categories) {
+      if (have.has(c.id)) continue;
+      await conn.query("INSERT INTO `crowdpool_lot_categories` (`campaign_id`, `id`, `label`, `minimum_minor`, `sort`) VALUES (?, ?, ?, ?, ?)", [campaignId, c.id, c.label, c.minimumMinor, sort++]);
+      added.push(c.id);
+    }
+    return { added, differing: [] };
+  });
+}
+
 /** A steward confirms draft lots by id (R23). Returns how many changed. */
 export async function confirmLots(db: Db, campaignId: string, lotIds: readonly string[], by: string, now: Date = new Date()): Promise<number> {
   if (lotIds.length === 0) return 0;

@@ -32,6 +32,7 @@ import {
   type CashPart,
   type GoodsMode,
   type HeldTokens,
+  type LeaseHolding,
   type GoodsPart,
   type Offer,
   type OfferPart,
@@ -65,6 +66,9 @@ export interface PartLink {
   applicationId: string | null;
   openProposalId: string | null;
   agreedBy: string | null;
+  /** K10: a value above the computed one, waiting for a second holder's key, and who proposed it. */
+  pendingValueMinor: number | null;
+  pendingBy: string | null;
 }
 
 export interface OfferRecord {
@@ -118,7 +122,7 @@ function placeColumns(place: OfferPlace): { placeKind: string; categoryId: strin
 const PART_COLUMNS = [
   "offer_id", "id", "kind", "need_id", "years", "start_season_id", "add_on", "holder_ref", "role_id", "commitment_pct", "band_json",
   "commitment_min", "amount_minor", "instalments_json", "goods_mode", "quantity", "unit", "stated_value_minor",
-  "agreed_value_minor", "agreed_by", "agreed_at", "application_id", "open_proposal_id", "sort", "created_at",
+  "agreed_value_minor", "agreed_by", "agreed_at", "agreed_pending_minor", "agreed_pending_by", "application_id", "open_proposal_id", "sort", "created_at",
 ] as const;
 const PART_INSERT = `INSERT INTO \`crowdpool_offer_parts\` (${PART_COLUMNS.map((c) => `\`${c}\``).join(", ")}) VALUES (${PART_COLUMNS.map(() => "?").join(", ")})`;
 
@@ -132,7 +136,7 @@ function partValues(offerId: string, p: OfferPart, sort: number, now: Date): unk
     cash?.amountMinor ?? null, cash?.instalments ? JSON.stringify(cash.instalments) : null,
     goods?.mode ?? null, goods?.quantity ?? null, goods?.unit ?? null, goods?.statedValueMinor ?? null,
     // A body the maker writes never carries an agreed value: only a steward's press writes one.
-    null, null, null, null, null, sort, now,
+    null, null, null, null, null, null, null, sort, now,
   ];
 }
 
@@ -220,6 +224,25 @@ export async function agreePartValue(db: Db, offerId: string, partId: string, va
   const [r] = await db.query<ResultSetHeader>(
     "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = ?, `agreed_by` = ?, `agreed_at` = ? WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash'",
     [valueMinor, valueMinor === null ? null : by, valueMinor === null ? null : now, offerId, partId],
+  );
+  return r.affectedRows > 0;
+}
+
+/** K10: a value above the computed one waits for a second key. Replaces any earlier pending value. */
+export async function proposePartValue(db: Db, offerId: string, partId: string, valueMinor: number, by: string): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE `crowdpool_offer_parts` SET `agreed_pending_minor` = ?, `agreed_pending_by` = ? WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash'",
+    [valueMinor, by, offerId, partId],
+  );
+  return r.affectedRows > 0;
+}
+
+/** K10: a second holder's key makes the pending value the agreed one, only if it is still the value they saw. */
+export async function secondKeyPartValue(db: Db, offerId: string, partId: string, valueMinor: number, by: string, now: Date = new Date()): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = `agreed_pending_minor`, `agreed_by` = ?, `agreed_at` = ?, `agreed_pending_minor` = NULL, `agreed_pending_by` = NULL " +
+      "WHERE `offer_id` = ? AND `id` = ? AND `agreed_pending_minor` = ? AND `agreed_pending_by` IS NOT NULL AND `agreed_pending_by` <> ?",
+    [by, now, offerId, partId, valueMinor, by],
   );
   return r.affectedRows > 0;
 }
@@ -439,7 +462,7 @@ async function hydrate(db: Db, rows: RowDataPacket[]): Promise<OfferRecord[]> {
     list.push(partOf(p, deliveredOf.get(`${offerId}\u0000${p.id}`) ?? 0));
     partsOf.set(offerId, list);
     const links = linksOf.get(offerId) ?? {};
-    links[String(p.id)] = { applicationId: str(p.application_id), openProposalId: str(p.open_proposal_id), agreedBy: str(p.agreed_by) };
+    links[String(p.id)] = { applicationId: str(p.application_id), openProposalId: str(p.open_proposal_id), agreedBy: str(p.agreed_by), pendingValueMinor: num(p.agreed_pending_minor), pendingBy: str(p.agreed_pending_by) };
     linksOf.set(offerId, links);
   }
   return rows.map((r) => {
@@ -518,6 +541,60 @@ export async function offersByMaker(db: Db, maker: { userId: string | null; emai
     [maker.userId, maker.userId, maker.emailKey, maker.emailKey, campaignId, campaignId],
   );
   return hydrate(db, rows);
+}
+
+// ── Leases, deliveries, and whether a role still holds ──────────────────────
+
+/** The lot leases a member holds, as the contract reads them (R19, R25). Units are whole equity units. */
+export async function leasesOfUser(db: Db, userId: string): Promise<LeaseHolding[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT `lot_id`, `units`, `holds`, `ended_at` FROM `crowdpool_lot_leases` WHERE `user_id` = ? ORDER BY `started_at`, `id`",
+    [userId],
+  );
+  return rows.map((r) => ({ lotId: String(r.lot_id), units: num(r.units) ?? 0, holds: Number(r.holds) === 1 && r.ended_at == null }));
+}
+
+export interface DeliveryRow {
+  id: string;
+  partId: string;
+  /** YYYY-MM-DD. */
+  dueOn: string;
+  saidDelivered: boolean;
+  confirmed: boolean;
+  paused: boolean;
+}
+
+/** An offer's schedule, for its maker and the room (lane FLOW writes it). No figure, no token: states only. */
+export async function deliveriesOfOffer(db: Db, offerId: string): Promise<DeliveryRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT `id`, `part_id`, `due_on`, `said_at`, `confirmed_at`, `paused_at` FROM `crowdpool_deliveries` WHERE `offer_id` = ? ORDER BY `due_on`, `part_id`, `id`",
+    [offerId],
+  );
+  return rows.map((r) => ({
+    id: String(r.id),
+    partId: String(r.part_id),
+    dueOn: r.due_on instanceof Date ? r.due_on.toISOString().slice(0, 10) : String(r.due_on).slice(0, 10),
+    saidDelivered: r.said_at != null,
+    confirmed: r.confirmed_at != null,
+    paused: r.paused_at != null,
+  }));
+}
+
+/**
+ * Whether a role part's commitment still holds: its offer is confirmed or delivering, the part is a role
+ * that counts, and none of its deliveries is paused. Lane ROLES asks it at each season turn before opening
+ * a renewal (`answerCommitmentLive`), so a withdrawn, completed or paused commitment opens none (S1).
+ */
+export async function commitmentStillLive(db: Db, terms: { offerId: string; partId: string }): Promise<boolean> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT o.`state`, p.`kind`, p.`add_on`, (SELECT COUNT(*) FROM `crowdpool_deliveries` d WHERE d.`offer_id` = p.`offer_id` AND d.`part_id` = p.`id` AND d.`paused_at` IS NOT NULL) AS paused " +
+      "FROM `crowdpool_offers` o JOIN `crowdpool_offer_parts` p ON p.`offer_id` = o.`id` WHERE o.`id` = ? AND p.`id` = ?",
+    [terms.offerId, terms.partId],
+  );
+  const r = rows[0];
+  if (!r) return false;
+  const counts = r.add_on == null || String(r.add_on) === "accepted";
+  return ["confirmed", "delivering"].includes(String(r.state)) && String(r.kind) === "role" && counts && Number(r.paused) === 0;
 }
 
 // ── Erasure ─────────────────────────────────────────────────────────────────

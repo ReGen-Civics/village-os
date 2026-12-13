@@ -50,6 +50,8 @@ import {
   insertOffer,
   moveOffer,
   offerById,
+  proposePartValue,
+  secondKeyPartValue,
   offerEvents,
   offersByMaker,
   replaceOfferBody,
@@ -62,7 +64,7 @@ const TABLES = [
   "crowdpool_campaigns", "crowdpool_lot_categories", "crowdpool_lots", "crowdpool_lot_leases", "crowdpool_value_guides",
   "crowdpool_needs", "crowdpool_interest", "crowdpool_offers", "crowdpool_offer_holders", "crowdpool_offer_parts",
   "crowdpool_deliveries", "crowdpool_offer_events", "crowdpool_agreements", "crowdpool_updates",
-  "crowdpool_acknowledgements", "crowdpool_approvals",
+  "crowdpool_acknowledgements", "crowdpool_approvals", "crowdpool_token_carry",
 ];
 
 function writeOf(s: CampaignSettings, over: Partial<CampaignWrite> = {}): CampaignWrite {
@@ -123,9 +125,9 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
       return out;
     };
     const before = await show();
-    expect(before).toHaveLength(16);
+    expect(before).toHaveLength(17);
     const statements = splitStatements(fs.readFileSync(MIGRATION, "utf8"));
-    expect(statements.length).toBe(16);
+    expect(statements.length).toBe(17);
     for (const s of statements) await pool.query(s); // module-review-ok: the migration's own statements, the second run
     expect(await show()).toEqual(before);
   });
@@ -353,5 +355,15 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
     expect(await acknowledgementOf(pool, { userId: "u-wren", emailKey: "wren@example.test" }, v1)).toMatchObject({ personRef: "user:u-wren", textVersion: v1 });
     expect(await acknowledgementOf(pool, { userId: "u-wren", emailKey: "wren@example.test" }, ackVersionOf("Words two."))).toBeNull();
     expect(await acknowledgementOf(pool, { userId: "u-ana", emailKey: "ana@example.test" }, v1)).toBeNull();
+  });
+
+  it("K10: the store itself refuses the proposer's own second key, and a value changed since", async () => {
+    const campaignId = await lotCampaign(pool);
+    const id = await insertOffer(pool, { campaignId, userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [{ ref: "h1", userId: "u-wren", name: null }], place: { kind: "none" }, parts: [goods(10, { id: "g1" })] } });
+    expect(await proposePartValue(pool, id, "g1", 5_000, "u-steward")).toBe(true);
+    expect(await secondKeyPartValue(pool, id, "g1", 5_000, "u-steward")).toBe(false);
+    expect(await secondKeyPartValue(pool, id, "g1", 4_000, "u-other")).toBe(false);
+    expect(await secondKeyPartValue(pool, id, "g1", 5_000, "u-other")).toBe(true);
+    expect((await offerById(pool, id))!.offer.parts[0].agreedValueMinor).toBe(5_000);
   });
 });
