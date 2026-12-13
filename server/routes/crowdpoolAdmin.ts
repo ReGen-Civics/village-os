@@ -41,6 +41,7 @@
  * Answers are codes: this file's `CrowdpoolAdminCode`, the contract's `RefusalCode`s,
  * `AcceptAllCode`s and `MoveVerdict` codes. The room words them.
  */
+import { domainToASCII } from "node:url";
 import type { Express, Request, Response } from "express";
 import type { Pool } from "mysql2/promise";
 import {
@@ -138,8 +139,10 @@ export const PUBLIC_FLOOR_MIN = 3;
 
 /**
  * K26: the person an address names, for K6's "is this offer the steward's own" alone. NFKC first, so a full-width at
- * sign is the same sign; then trimmed and lowercased; then a +tag comes off the local part, so steward+cp@ and steward@
- * are one person. Null for no address. Never used to send mail or to key a store: only to compare.
+ * sign or plus is the same sign; then trimmed and lowercased; then everything from the first + comes off the local
+ * part (steward+cp@ and steward+a+b@ are steward@); the domain loses a trailing dot and is read in its ASCII form, so
+ * its punycode and Unicode spellings are one. Not covered, by the ruling: Gmail dots, -tags, quoted local parts and
+ * look-alike letters. Null for no address. Never used to send mail or to key a store: only to compare.
  */
 export function personKeyOf(address: string | null | undefined): string | null {
   if (typeof address !== "string") return null;
@@ -149,7 +152,9 @@ export function personKeyOf(address: string | null | undefined): string | null {
   if (at <= 0) return a;
   const local = a.slice(0, at);
   const plus = local.indexOf("+");
-  return `${plus > 0 ? local.slice(0, plus) : local}${a.slice(at)}`;
+  const domain = a.slice(at + 1).replace(/\.+$/, "");
+  const ascii = domainToASCII(domain);
+  return `${plus > 0 ? local.slice(0, plus) : local}@${ascii === "" ? domain : ascii}`;
 }
 
 export interface CrowdpoolAdminDeps {

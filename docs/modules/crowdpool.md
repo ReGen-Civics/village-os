@@ -157,8 +157,9 @@ The steward's routes (server/routes/crowdpoolAdmin.ts). Every one asks the one g
 default-deny): admins pass as the gate says, a role carrying the power passes, and with no
 live holder a village vote takes the act. **A steward never acts on their own offer** (K6), matched
 against everybody the offer names, by account and by address. An address names the person, not
-the spelling (K26): it is compared after NFKC, lowercasing and dropping a +tag from the local part,
-so steward+cp@ is the steward:
+the spelling (K26): it is compared after NFKC, lowercasing and dropping everything from the first +
+in the local part, with the domain's trailing dot dropped and its punycode and Unicode spellings
+read as one, so steward+cp@ is the steward. Gmail dots, -tags and look-alike letters are not folded:
 while another holder of the power exists, the act is refused `OWN_OFFER` and the other holder
 answers it; with nobody else, it is refused `OWN_OFFER_NO_OTHER_HOLDER`, naming the village vote
 as its path. (K6 asks for a 7-day member notice a vote can stop, investor path R2's fallback; no

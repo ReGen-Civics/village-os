@@ -937,7 +937,14 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await steward("shortlisted", wide)).body.error).toBe("OWN_OFFER");
     // Another steward is not Sam.
     expect((await call("POST", `/api/admin/crowdpool/offers/${id}/move`, { user: "u-other", body: { to: "shortlisted" } })).status).toBe(200);
+    // The ruling's scope: every +tag, upper case, full-width plus and at sign, a trailing dot, punycode and Unicode.
+    const caps = await sent("seats", { user: "u-bo" }, bodyOf([roleIn()], { seatKind: "household", holders: [{ ref: "self" }, { ref: "h2", name: "Sam", email: "SAM+a+b@EXAMPLE.TEST." }] }));
+    expect((await steward("shortlisted", caps)).body.error).toBe("OWN_OFFER");
     expect(personKeyOf("sam+cp\uFF20Example.TEST")).toBe("sam@example.test");
+    expect(personKeyOf("STEWARD+a+b@Example.Test.")).toBe("steward@example.test");
+    expect(personKeyOf("sam\uFF0Bcp\uFF20example.test")).toBe("sam@example.test");
+    expect(personKeyOf("sam@m\u00FCnchen.example")).toBe(personKeyOf("sam@xn--mnchen-3ya.example"));
+    expect(personKeyOf("s.am@example.test")).not.toBe(personKeyOf("sam@example.test"));
     expect(personKeyOf(" Sam@example.test ")).toBe("sam@example.test");
     expect(personKeyOf("+only@example.test")).toBe("+only@example.test");
     expect(personKeyOf("someone.else@example.test")).not.toBe(personKeyOf("sam@example.test"));
@@ -952,6 +959,23 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect(early.body).toMatchObject({ error: "VALUE_NOT_AGREED", parts: ["g1"] });
     expect((await call("POST", `/api/admin/crowdpool/offers/${id}/parts/g1/agree`, { user: "u-steward", body: { valueMinor: 40_000_00 } })).status).toBe(200);
     expect((await steward("shortlisted", id, { lotId: "a1" })).status).toBe(200);
+  });
+
+  it("K19: shortlisting and a place from the waitlist re-check the place's minimum on agreed values", async () => {
+    // As stated, 18,000 of role and a 40,000 tractor reach the seat (50,000); valued at 20,000 they no longer do.
+    const body = bodyOf([roleIn({ years: 1 }), goodsIn(40_000_00)]);
+    const agree = (offerId: string) => call("POST", `/api/admin/crowdpool/offers/${offerId}/parts/g1/agree`, { user: "u-steward", body: { valueMinor: 20_000_00 } });
+    const id = await sent("seats", { user: "u-wren" }, body);
+    expect((await agree(id)).status).toBe(200);
+    const short = await steward("shortlisted", id);
+    expect(short.status).toBe(409);
+    expect(short.body).toMatchObject({ error: "VALUE_BELOW_MINIMUM" });
+    const waiting = await sent("seats", { user: "u-ana" }, body);
+    expect((await agree(waiting)).status).toBe(200);
+    await steward("waitlisted", waiting, { reason: "waiting" });
+    const placed = await call("POST", `/api/admin/crowdpool/offers/${waiting}/offer-place`, { user: "u-steward" });
+    expect(placed.status).toBe(409);
+    expect(placed.body).toMatchObject({ error: "VALUE_BELOW_MINIMUM" });
   });
 
   it("a published name never carries a number or an address in disguise, nor a bidi override (v1.2.5)", async () => {
