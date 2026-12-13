@@ -21,8 +21,8 @@ import { KitTextBox } from "@/components/kit/textBox";
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, LABEL } from "@/components/journey/look";
 import type { Offer, OfferPart, OfferState } from "@shared/crowdpool/model";
 import { canMove, MOVES } from "@shared/crowdpool/states";
-import { canPlace } from "@shared/crowdpool/checks";
-import { partValue } from "@shared/crowdpool/value";
+import { canPlace, shortlistCheck } from "@shared/crowdpool/checks";
+import { needsValuation, partValue } from "@shared/crowdpool/value";
 import { acceptAllNow, CROWDPOOL_ROUTES, getJson, holdLot, isOfferWithLog, moveOffer, offerPlace, type BoardRead, type Got, type OfferEvent } from "./CrowdpoolApi";
 import { floorGap, queueOf } from "./CrowdpoolFigures";
 import { ValueAgreement } from "./CrowdpoolValue";
@@ -119,6 +119,8 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
   const facts = fig.facts.get(offer.id);
   const zone = board.campaign.timeZone;
   const place = offer.place;
+  // K19: parts at the person's own figure until a steward values them; they count for nothing until then.
+  const awaiting = new Set(needsValuation(offer, board.settings, board.table));
   return (
     <article id={`cp-offer-${offer.id}`} tabIndex={-1} className={`${CARD} space-y-3`} data-crowdpool-offer={offer.id} data-state={offer.state}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -150,6 +152,7 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
         {offer.parts.map((p) => (
           <li key={p.id} className="text-sm text-foreground">
             <PartLine p={p} board={board} w={w} />
+            {awaiting.has(p.id) ? <span data-crowdpool-part-awaiting={p.id}>{` · ${t({ message: "awaiting valuation", context: "the Store, Crowdpool: a part a steward has not valued yet (K19)" })}`}</span> : null}
             {p.addOn ? ` · ${p.addOn === "pending" ? t({ message: "an add-on waiting for an answer", context: "the Store, Crowdpool: an add-on part" }) : p.addOn === "accepted" ? t({ message: "an accepted add-on", context: "the Store, Crowdpool: an add-on part" }) : t({ message: "a declined add-on, counted nowhere", context: "the Store, Crowdpool: an add-on part" })}` : ""}
           </li>
         ))}
@@ -159,6 +162,11 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
         {t({ message: `Value ${w.money(check.valueMinor)}, of it cash ${w.money(check.cashMinor)}, against a minimum of ${w.money(check.needValueMinor)}.`, context: "the Store, Crowdpool: an offer against its minimum" })}{" "}
         {check.gapMinor > 0 ? t({ message: `${w.money(check.gapMinor)} short.`, context: "the Store, Crowdpool: an offer under its minimum" }) : null}
       </p>
+      {awaiting.size > 0 && value ? (
+        <p className="text-sm text-foreground" data-crowdpool-offer-awaiting={Array.from(awaiting).join(" ")}>
+          {t({ message: plural(awaiting.size, { one: `Awaiting valuation: # part, ${w.money(value.awaitingMinor)} as the person states it. It counts once a steward agrees its value, and the offer is shortlisted only then.`, other: `Awaiting valuation: # parts, ${w.money(value.awaitingMinor)} as the person states them. They count once a steward agrees each value, and the offer is shortlisted only then.` }), context: "the Store, Crowdpool: parts awaiting a steward's valuation (K19)" })}
+        </p>
+      ) : null}
       {value && value.heldMinor > 0 ? (
         <p className="text-sm text-foreground" data-crowdpool-offer-held="">
           {t({ message: `Already holds village equity worth ${w.money(value.heldMinor)} at the village's rate, which counts toward the minimum.`, context: "the Store, Crowdpool: village equity the person already holds (R25)" })}
@@ -304,11 +312,12 @@ export function AnswerBox({ token, board, w, reload, offer }: { token: string; b
   const choosesLot = to === "shortlisted" && place.kind === "lot";
   // First come gives the lot at accept all (R27); by the stewards' criteria, they hold one when they shortlist.
   const needsLot = choosesLot && !firstCome;
-  // K16: nobody shortlists an offer while someone named on it is unverified.
-  const unverified = board.facts.find((f) => f.offerId === offer.id)?.unverified ?? [];
-  const waitsOnHolder = to === "shortlisted" && unverified.length > 0;
+  // K16, K19: the contract's `shortlistCheck` decides a shortlist: everyone verified, every part valued, and the
+  // place's minimum reached on agreed values.
+  const listed = to === "shortlisted" ? shortlistCheck(offer, board.settings, board.table) : null;
+  const shortlistShut = listed !== null && !listed.ok;
   const verdict = to ? canMove(offer.state, to, "steward", reason) : null;
-  const ready = !!verdict?.ok && !waitsOnHolder && (to !== "declined" || alternative.trim() !== "") && (!needsLot || lotId !== "");
+  const ready = !!verdict?.ok && !shortlistShut && (to !== "declined" || alternative.trim() !== "") && (!needsLot || lotId !== "");
   // K10: only a confirmed lot of its category whose own minimum the offer reaches (`canPlace`) is offered.
   const categoryLots = place.kind === "lot" ? board.settings.lots.filter((l) => l.categoryId === place.categoryId && l.confirmed === true) : [];
   const lotChoices = categoryLots.filter((l) => canPlace(offer, l.id, board.settings, board.table).ok);
@@ -394,8 +403,12 @@ export function AnswerBox({ token, board, w, reload, offer }: { token: string; b
           ) : null}
           {!ready ? (
             <p className={HINT} data-crowdpool-answer-needs="">
-              {waitsOnHolder
-                ? t({ message: "Someone named on it has not confirmed their address yet, so it cannot be shortlisted.", context: "the Store, Crowdpool: a shortlist waiting on a holder (K16)" })
+              {listed && !listed.ok
+                ? listed.code === "HOLDER_UNVERIFIED"
+                  ? t({ message: "Someone named on it has not confirmed their address yet, so it cannot be shortlisted.", context: "the Store, Crowdpool: a shortlist waiting on a holder (K16)" })
+                  : listed.code === "VALUE_NOT_AGREED"
+                    ? t({ message: `Agree the value of each part awaiting valuation first: ${listed.partIds.map((id) => w.part[offer.parts.find((p) => p.id === id)?.kind ?? "other"]).join(", ")}.`, context: "the Store, Crowdpool: a shortlist waiting on a valuation (K19)" })
+                    : t({ message: "On agreed values it does not reach its place's minimum yet.", context: "the Store, Crowdpool: a shortlist below the minimum on agreed values (K19)" })
                 : verdict && !verdict.ok && verdict.code === "REASON_REQUIRED"
                 ? t({ message: "A reason is needed to waitlist or decline.", context: "the Store, Crowdpool: an answer missing its reason" })
                 : to === "declined" && alternative.trim() === ""

@@ -485,6 +485,8 @@ export interface CampaignBody {
   confirmWindowDays: number | null;
   answerWithinDays: number | null;
   publicFloor: number;
+  /** K20 (d): a raise of the per-part cap in whole units; null keeps ten times the largest place minimum. */
+  partValueCapWhole: number | null;
   behindAfterDays: number | null;
   commentWindowDays: number | null;
   closesOn: string | null;

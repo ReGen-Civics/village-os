@@ -33,7 +33,7 @@ export function fixtureOffers(): Offer[] {
   return [
     offerOf("o1", "shortlisted", CAT_A, ["a1"], "a1", [roleOf("o1", 50), cashOf("o1", 20_000)], "2026-10-02"),
     offerOf("o2", "shortlisted", CAT_B, ["b1", "b2"], "b1", [roleOf("o2", 100), cashOf("o2", 60_000)], "2026-10-04", { heldUnits: [{ holderRef: "h1", units: 12_000, decimals: 0 }] }),
-    offerOf("o3", "submitted", CAT_A, ["a1", "a2"], null, [roleOf("o3", 50), goods(15_000, { id: "o3-goods", unit: "tractor" })], "2026-10-05"),
+    offerOf("o3", "submitted", CAT_A, ["a1", "a2"], null, [roleOf("o3", 50), goods(15_000, { id: "o3-goods", unit: "tractor", agreedValueMinor: EUR(15_000), agreedBy: "u-steward" })], "2026-10-05"),
     offerOf("o4", "submitted", CAT_A, ["a2"], null, [cashOf("o4", 70_000)], null),
     offerOf("o5", "waitlisted", CAT_C, ["c1"], null, [roleOf("o5", 100), goods(100_000, { id: "o5-land", kind: "land", unit: "hectares", quantity: 2 })], "2026-10-08"),
     offerOf("o6", "accepted", CAT_D, ["d1"], "d1", [roleOf("o6", 50), cashOf("o6", 30_000)], "2026-10-09"),

@@ -301,6 +301,9 @@ function Tallies({ board, fig, w, go }: PartProps) {
                 <span data-crowdpool-tally-line={tier.key}>
                   {t({ message: plural(tier.offers, { one: `# offer, ${cash} of it cash`, other: `# offers, ${cash} of it cash` }), context: "the Store, Crowdpool: a tally's line" })}
                   {places ? `. ${places}` : ""}
+                  {tier.awaitingMinor > 0 ? (
+                    <span data-crowdpool-tally-awaiting={tier.key}>{`. ${t({ message: `${w.money(tier.awaitingMinor)} more awaits valuation`, context: "the Store, Crowdpool: stated value not yet counted in a tally (K19)" })}`}</span>
+                  ) : null}
                   {tier.public ? ` · ${t({ message: "Public", context: "the Store, Crowdpool: a tally shown in public" })}` : ` · ${t({ message: "Admin only", context: "the Store, Crowdpool: a tally kept to the admin side" })}`}
                 </span>
               }

@@ -46,7 +46,10 @@ export interface TierFigure {
   offers: number;
   /** Lots or places taken; null for a tally that counts no places (delivered). */
   places: number | null;
+  /** What counts (K19): cash, roles at the contract's value, every other part at its agreed value. */
   valueMinor: number;
+  /** Stated value still awaiting a steward's valuation (K19), admin only; never added to `valueMinor`. */
+  awaitingMinor: number;
   cashMinor: number;
   /** Whether the village shows this tally in public (R29 item 7). */
   public: boolean;
@@ -56,9 +59,10 @@ export interface TierFigure {
 export function tiersOf(t: Tally, settings: Pick<CampaignSettings, "publicTallies">): TierFigure[] {
   return TALLY_TIERS.map((key) => {
     const pub = settings.publicTallies?.[key] === true;
-    if (key === "delivered") return { key, offers: t.delivered.offers, places: null, valueMinor: t.delivered.valueMinor, cashMinor: t.delivered.cashMinor, public: pub };
+    if (key === "delivered") return { key, offers: t.delivered.offers, places: null, valueMinor: t.delivered.valueMinor, awaitingMinor: 0, cashMinor: t.delivered.cashMinor, public: pub };
     const v = t[key];
-    return { key, offers: v.offers, places: v.places, valueMinor: v.valueMinor, cashMinor: v.cashMinor, public: pub };
+    // K19: `valueMinor` is what counts (agreed); `awaitingMinor` is stated value still awaiting a steward, admin only.
+    return { key, offers: v.offers, places: v.places, valueMinor: v.valueMinor, awaitingMinor: v.awaitingMinor, cashMinor: v.cashMinor, public: pub };
   });
 }
 

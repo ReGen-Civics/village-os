@@ -22,6 +22,7 @@ import { formatMoney } from "@shared/money";
 import { defaultCampaignSettings, type Offer } from "@shared/crowdpool/model";
 import { acceptAll, publicTally, tallyOf, toTallyRow } from "@shared/crowdpool/tally";
 import { settingsProblems } from "@shared/crowdpool/checks";
+import { partValueCapMinor } from "@shared/crowdpool/value";
 import { fixtureBoard, fixtureBoardOpen, fixtureCampaignRead, fixtureDeliveries, fixtureEngineBoard, fixtureVariables } from "./CrowdpoolRoom.fixture";
 import type { BoardRead } from "./CrowdpoolApi";
 
@@ -153,6 +154,21 @@ describe("ROOM-2: every blank setting is named in words, with a door to its fiel
     expect(settingsProblems(fixtureBoard().settings)).toEqual([]);
     expect(document.querySelectorAll("[data-crowdpool-problem]").length).toBe(0);
     expect(screen.getByText("Every setting is whole. The campaign can take offers.")).toBeTruthy();
+  });
+  it("K20 (d): the part cap shows its formula, refuses to go lower, and a raise is saved", async () => {
+    const b = fixtureBoard();
+    room(b, "settings");
+    const formula = partValueCapMinor({ ...b.settings, partValueCapWhole: null });
+    expect(formula).toBe(10 * 25_000_000);
+    expect(document.querySelector("[data-crowdpool-cap-formula]")!.getAttribute("data-crowdpool-cap-formula")).toBe(String(formula));
+    const field = document.querySelector('[data-crowdpool-setting="partCap"]')!;
+    fireEvent.change(field, { target: { value: "1000" } });
+    expect(document.querySelector("[data-crowdpool-cap-below]")).toBeTruthy();
+    fireEvent.change(field, { target: { value: "3000000" } });
+    expect(document.querySelector("[data-crowdpool-cap-below]")).toBeNull();
+    fireEvent.click(document.querySelector("[data-crowdpool-save-settings]")!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect((posts()[0]!.body as { partValueCapWhole?: unknown }).partValueCapWhole).toBe(3_000_000);
   });
   it("saves ENGINE's flat body, the public-tally switches in it", async () => {
     room(fixtureBoard(), "settings");
@@ -577,12 +593,37 @@ describe("v1.2.2 on the offers: K16, K10, K18", () => {
     const o10 = card("o10");
     expect(o10.querySelector("[data-crowdpool-offer-unverified]")!.getAttribute("data-crowdpool-offer-unverified")).toBe("h2");
     expect(o10.querySelector("[data-crowdpool-offer-unverified]")!.textContent).toContain("Ana Moana");
-    expect(o10.querySelector('[data-crowdpool-refusal="HOLDER_UNVERIFIED"]')).toBeTruthy();
+    // v1.2.3, K16 timing: the person's own Send is never refused for it; steward moves are.
+    expect(o10.querySelector('[data-crowdpool-refusal="HOLDER_UNVERIFIED"]')).toBeNull();
     fireEvent.click(o10.querySelector('[data-crowdpool-answer-choose="shortlisted"]')!);
     expect((o10.querySelector('[data-crowdpool-answer-send="shortlisted"]') as HTMLButtonElement).disabled).toBe(true);
     expect(o10.querySelector("[data-crowdpool-answer-needs]")!.textContent).toContain("has not confirmed their address");
     cleanup();
     expect(card("o3").querySelector("[data-crowdpool-offer-unverified]")).toBeNull();
+  });
+  it("K19: a part at the person's own figure awaits valuation, counts for nothing, and the shortlist waits for it", () => {
+    const stated = withOffer(fixtureBoard(), "o3", (o) => ({ ...o, parts: o.parts.map((p) => (p.id === "o3-goods" ? { ...p, agreedValueMinor: null, agreedBy: null } : p)) }));
+    const o3 = card("o3", stated);
+    expect(o3.querySelector('[data-crowdpool-part-awaiting="o3-goods"]')).toBeTruthy();
+    expect(o3.querySelector("[data-crowdpool-offer-awaiting]")!.getAttribute("data-crowdpool-offer-awaiting")).toBe("o3-goods");
+    expect(o3.querySelector("[data-crowdpool-offer-awaiting]")!.textContent).toContain(money(1_500_000));
+    fireEvent.click(o3.querySelector('[data-crowdpool-answer-choose="shortlisted"]')!);
+    expect((o3.querySelector('[data-crowdpool-answer-send="shortlisted"]') as HTMLButtonElement).disabled).toBe(true);
+    expect(o3.querySelector("[data-crowdpool-answer-needs]")!.textContent).toContain("Agree the value of each part awaiting valuation first: Equipment");
+    cleanup();
+    // Agreed, it counts, and the same offer may be shortlisted.
+    const agreed = card("o3");
+    expect(agreed.querySelector("[data-crowdpool-offer-awaiting]")).toBeNull();
+    fireEvent.click(agreed.querySelector('[data-crowdpool-answer-choose="shortlisted"]')!);
+    expect(agreed.querySelector("[data-crowdpool-answer-needs]")?.textContent ?? "").not.toContain("awaiting valuation");
+  });
+  it("K19: the tallies count agreed value, and say what still awaits valuation beside it", () => {
+    const b = fixtureBoard();
+    const tally = tallyOf(b.offers.map((o) => toTallyRow(o, b.settings, b.table)));
+    expect(tally.offered.awaitingMinor).toBeGreaterThan(0);
+    room(b, "shortlist");
+    expect(document.querySelector('[data-crowdpool-tally-value="offered"]')!.textContent).toBe(money(tally.offered.valueMinor));
+    expect(document.querySelector('[data-crowdpool-tally-awaiting="offered"]')!.textContent).toContain(money(tally.offered.awaitingMinor));
   });
   it("K10: only lots the offer reaches are offered to hold, and the rest are named", () => {
     const b = fixtureBoard();
