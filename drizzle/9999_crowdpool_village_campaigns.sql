@@ -23,7 +23,7 @@
 -- DEDUPE KEYS ARE NOT NULL. MySQL unique indexes exempt NULLs, so every column inside a UNIQUE
 -- key that exists to stop a repeat is NOT NULL (interest per address, a delivery per due date).
 --
--- EXPAND ONLY. Seventeen new tables and no change to any existing one, so the previous release
+-- EXPAND ONLY. Eighteen new tables and no change to any existing one, so the previous release
 -- never reads or writes anything here. No function is called but CURRENT_TIMESTAMP. Every
 -- statement is `CREATE TABLE IF NOT EXISTS`, so a second run, or a renumber at landing that
 -- replays the file under its new name, is a no-op.
@@ -248,15 +248,25 @@ CREATE TABLE IF NOT EXISTS `crowdpool_offers` (
 );
 
 -- ── crowdpool_offer_holders ──────────────────────────────────────────────────
--- Who on the offer may hold a role. `ref` is opaque: a user id, or the offer's own local ref for
--- a person with no account yet. `name` is private and never in a public read.
+-- Who on the offer may hold a role. `ref` is opaque: `self` for the maker, or the offer's own local
+-- ref for anybody else. `name` and `email_key` are private and never in a public read (K16: every
+-- person named is a verified person before any steward move on the offer).
 CREATE TABLE IF NOT EXISTS `crowdpool_offer_holders` (
   `offer_id` varchar(40) NOT NULL,
   `ref` varchar(64) NOT NULL,
   `user_id` varchar(64) NULL,
   `name` varchar(120) NULL,
+  -- K16: the address a holder confirms, and when they confirmed it. The maker is verified by the
+  -- account or proved address they made the offer with; everybody else confirms through an
+  -- emailed link, whose token is kept only as its sha256.
+  `email_key` varchar(191) NULL,
+  `verified_at` timestamp(3) NULL,
+  `confirm_token_hash` char(64) NULL,
+  `confirm_sent_at` timestamp(3) NULL,
   `sort` int NOT NULL DEFAULT 0,
-  PRIMARY KEY (`offer_id`, `ref`)
+  PRIMARY KEY (`offer_id`, `ref`),
+  KEY `crowdpool_offer_holders_token` (`confirm_token_hash`),
+  KEY `crowdpool_offer_holders_email` (`email_key`)
 );
 
 -- ── crowdpool_offer_parts ────────────────────────────────────────────────────
@@ -409,6 +419,18 @@ CREATE TABLE IF NOT EXISTS `crowdpool_token_carry` (
   `carry_minor` bigint NOT NULL DEFAULT 0,
   `updated_at` timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   PRIMARY KEY (`campaign_id`, `user_id`)
+);
+
+-- ── crowdpool_public_snapshots ───────────────────────────────────────────────
+-- K11: what the public reads of a campaign's figures, taken once per day in the village's zone, so
+-- reading before and after one change cannot give that one offer's value. One row per campaign,
+-- replaced by the next day's. Derived and public by construction; stewards read live figures.
+CREATE TABLE IF NOT EXISTS `crowdpool_public_snapshots` (
+  `campaign_id` varchar(40) NOT NULL,
+  `day` date NOT NULL,
+  `body` json NOT NULL,
+  `taken_at` timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`campaign_id`)
 );
 
 -- ── crowdpool_updates ────────────────────────────────────────────────────────

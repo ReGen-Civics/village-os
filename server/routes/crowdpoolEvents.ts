@@ -10,8 +10,8 @@
  * offer's own log (`crowdpool_offer_events`). Mail sent from here keys its `notify` dedupe on the
  * offer and the event (`cp:<offerId>:<event>`, plan.md section 7), so a retried send is a no-op.
  *
- * The private status link's token travels only in `offer-submitted`, which is the one moment it
- * exists: the store keeps its hash and nothing else.
+ * The private status link's token travels only in `offer-submitted`, and a holder's confirmation token
+ * only in `holder-confirm-requested`, each the one moment it exists: the store keeps hashes and nothing else.
  */
 import type { OfferState } from "../../shared/crowdpool";
 
@@ -24,7 +24,12 @@ export type CrowdpoolEvent =
   | { kind: "place-offered"; campaignId: string; offerId: string }
   | { kind: "offer-confirmed"; campaignId: string; offerId: string }
   | { kind: "add-on-sent"; campaignId: string; offerId: string; partId: string }
-  | { kind: "add-on-answered"; campaignId: string; offerId: string; partId: string; answer: "accepted" | "declined" };
+  | { kind: "add-on-answered"; campaignId: string; offerId: string; partId: string; answer: "accepted" | "declined" }
+  /**
+   * K16: a person named on an offer is asked to confirm their address. The link's token travels only here,
+   * once; the store keeps its sha256. Lane FLOW's mail sends it through the one mail door.
+   */
+  | { kind: "holder-confirm-requested"; campaignId: string; offerId: string; holderRef: string; email: string; name: string | null; token: string };
 
 export type CrowdpoolListener = (event: CrowdpoolEvent) => Promise<void> | void;
 

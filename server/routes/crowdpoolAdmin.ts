@@ -115,6 +115,7 @@ import {
   secondKeyPartValue,
   appendOfferEvent,
   assignLot,
+  holdingLeasesOfOffer,
   moveOffer,
   offerById,
   offerEvents,
@@ -149,6 +150,8 @@ export interface CrowdpoolAdminDeps {
   liveHoldersOf?(capability: string): Promise<string[]>;
   /** The village's IANA zone, which the room reads every date in (ROOM's gap 1). */
   timezone?(): string;
+  /** Lane FLOW's `endLotLease`, injected at composition: ends a lease and frees its units once (R19, ADV K-9). */
+  endLotLease?(leaseId: string, endedBy: string): Promise<{ ok: boolean }>;
   today(): string;
   now(): Date;
 }
@@ -370,7 +373,28 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
    * name, with no account, cannot be matched by anything the server holds.
    */
   const isMine = (rec: OfferRecord, who: { id: string; emailKey: string | null }) =>
-    rec.userId === who.id || rec.holders.some((h) => h.userId === who.id) || (who.emailKey !== null && rec.emailKey === who.emailKey);
+    rec.userId === who.id ||
+    rec.holders.some((h) => h.userId === who.id || (who.emailKey !== null && h.emailKey === who.emailKey)) ||
+    (who.emailKey !== null && rec.emailKey === who.emailKey);
+
+  /** K16: the holders still unconfirmed. While any is, the offer is not shortlisted, valued, placed or accepted. */
+  const unverified = (rec: OfferRecord) => rec.holders.filter((h) => !h.verifiedAt).map((h) => h.ref);
+  const refuseUnverified = (res: Response, rec: OfferRecord): boolean => {
+    const refs = unverified(rec);
+    if (refs.length === 0) return false;
+    no(res, 409, "HOLDER_UNVERIFIED", { offer: rec.offer.id, holders: refs });
+    return true;
+  };
+
+  /** R19, ADV K-9: an offer that ends, or whose lot moves, frees every lease it holds, exactly once. */
+  async function endLeases(offerId: string, endedBy: string, keepLotId: string | null = null): Promise<void> {
+    if (!deps.endLotLease) return;
+    for (const l of await holdingLeasesOfOffer(pool(), offerId)) {
+      if (keepLotId !== null && l.lotId === keepLotId) continue;
+      const r = await deps.endLotLease(l.id, endedBy);
+      if (!r.ok) console.error(`[crowdpool] lease ${l.id} of ${offerId} did not end`);
+    }
+  }
 
   /**
    * K6: a steward never acts on their own offer. While another holder of the power exists, they answer it
@@ -646,6 +670,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (reason === false || alternative === false) return no(res, 400, "BAD_BODY", { field: reason === false ? "reason" : "alternative" });
     const verdict = canMove(rec.offer.state, to, "steward", reason);
     if (!verdict.ok) return no(res, 409, "NOT_A_MOVE", { code: verdict.code, from: rec.offer.state, to });
+    if (to === "shortlisted" && refuseUnverified(res, rec)) return;
     const offers = await offersOfCampaign(pool(), campaign.id, { withDrafts: false });
     const stamps: MoveStamps = { reason, alternative: to === "declined" ? alternative : null };
     if (to === "shortlisted" && typeof req.body?.lotId === "string") {
@@ -664,6 +689,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     }
     if (!(await moveOffer(pool(), rec.offer.id, rec.offer.state, to, stamps, deps.now()))) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
     await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "moved", fromState: rec.offer.state, toState: to, actorRole: "steward", note: reason }, deps.now());
+    if (to === "withdrawn" || to === "complete") await endLeases(rec.offer.id, o.actor ?? "steward");
     await emitCrowdpoolEvent({ kind: "offer-moved", campaignId: campaign.id, offerId: rec.offer.id, from: rec.offer.state, to });
     const back = (await offerById(pool(), rec.offer.id))!;
     res.json(await stewardOffer(pool(), campaign, back));
@@ -677,11 +703,13 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (!["submitted", "shortlisted", "waitlisted"].includes(rec.offer.state)) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE", from: rec.offer.state });
     const lotId = req.body?.lotId === null ? null : typeof req.body?.lotId === "string" ? req.body.lotId : undefined;
     if (lotId === undefined) return no(res, 400, "BAD_BODY", { field: "lotId" });
+    if (refuseUnverified(res, rec)) return;
     if (lotId !== null) {
       const refused = lotRefusal(campaign, rec, await offersOfCampaign(pool(), campaign.id, { withDrafts: false }), lotId);
       if (refused) return no(res, refused === "BAD_BODY" ? 400 : 409, refused, { field: "lotId" });
     }
     if (!(await assignLot(pool(), rec.offer.id, rec.offer.state, lotId, deps.now()))) return no(res, 409, "NOTHING_CHANGED");
+    await endLeases(rec.offer.id, o.actor ?? "steward", lotId);
     await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: lotId ? "lot-assigned" : "lot-cleared", actorRole: "steward", note: lotId }, deps.now());
     res.json(await stewardOffer(pool(), campaign, (await offerById(pool(), rec.offer.id))!));
   });
@@ -695,6 +723,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const { rec, campaign } = o;
     const part = rec.offer.parts.find((p) => p.id === String(req.params.partId ?? ""));
     if (!part) return no(res, 404, "NO_OFFER");
+    if (refuseUnverified(res, rec)) return;
     const actor = o.actor ?? "steward";
     if (req.body?.addOn === "accepted" || req.body?.addOn === "declined") {
       // An accepted add-on counts from then on, so the offer must still pass with it (a no-role offer gains no cash, K7).
@@ -743,6 +772,8 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const who = await actorOf(req);
     const own = who === null ? [] : offers.filter((o) => verdict.toAccept.includes(o.offer.id) && isMine(o, who));
     if (own.length > 0 && who !== null) return ownOfferRefusal(res, own, who.id);
+    const waitingOn = offers.filter((o) => verdict.toAccept.includes(o.offer.id) && unverified(o).length > 0).map((o) => ({ offer: o.offer.id, holders: unverified(o) }));
+    if (waitingOn.length > 0) return no(res, 409, "HOLDER_UNVERIFIED", { offers: waitingOn });
     if (!verdict.ok) return no(res, 409, "ACCEPT_ALL_SHUT", { codes: verdict.codes, preview: verdict });
     const expect = Array.isArray(req.body?.expect) ? [...req.body.expect].map(String).sort() : null;
     if (!expect || expect.join("\u0000") !== [...verdict.toAccept].sort().join("\u0000")) return no(res, 409, "PREVIEW_STALE", { preview: verdict });
@@ -775,6 +806,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const offers = await offersOfCampaign(pool(), campaign.id, { withDrafts: false });
     const order = waitlistOrder(offers.filter((x) => x.offer.state === "waitlisted").map((x) => ({ offerId: x.offer.id, position: x.waitlistPosition ?? Number.MAX_SAFE_INTEGER, waitlistedAt: x.waitlistedAt ?? x.updatedAt })));
     if (order[0] !== rec.offer.id) return no(res, 409, "NOT_NEXT", { next: order[0] ?? null });
+    if (refuseUnverified(res, rec)) return;
     const tally = tallyOf(offers.map((x) => toTallyRow(x.offer, campaign.settings, campaign.table)));
     let lotId: string | null = null;
     if (rec.offer.place.kind === "lot") {

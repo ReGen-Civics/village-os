@@ -99,6 +99,8 @@ import {
   currentAgreement,
   listCampaigns,
   needsOf,
+  publicSnapshotOf,
+  putPublicSnapshot,
   recordAcknowledgement,
   updatesOf,
   type CampaignRecord,
@@ -106,7 +108,10 @@ import {
 import {
   addOnPart,
   appendOfferEvent,
+  confirmHolderByToken,
   deliveriesOfOffer,
+  holdersToAsk,
+  holdingLeasesOfOffer,
   insertOffer,
   leasesOfUser,
   linkPartApplication,
@@ -118,6 +123,7 @@ import {
   offersOfCampaign,
   replaceOfferBody,
   setHeld,
+  setHolderConfirmToken,
   setShowName,
   setStatusTokenHash,
   statusTokenHash,
@@ -182,6 +188,8 @@ export interface CrowdpoolVillageDeps {
   userById?(id: string): Promise<any | null>;
   /** The village equity a member holds in the ledger, at its own scale (R25). Absent: nothing held is counted. */
   equityHeld?(userId: string): Promise<{ balanceMinor: number; decimals: number } | null>;
+  /** Lane FLOW's `endLotLease` (server/lib/crowdpoolLots.ts), injected at composition: ends a lease and frees its units once. */
+  endLotLease?(leaseId: string, endedBy: string): Promise<{ ok: boolean }>;
 }
 
 // ── Who is asking ───────────────────────────────────────────────────────────
@@ -232,7 +240,7 @@ export type BodyResult = { ok: true; body: OfferBody } | { ok: false; code: "BAD
  * dropped. A body this cannot represent (an unknown part kind, a part with no years) is BAD_BODY,
  * which `checkOffer` would read as BAD_PART for the same body.
  */
-export async function readOfferBody(raw: unknown, maker: Maker, cards: CrowdpoolVillageDeps["roleCards"]): Promise<BodyResult> {
+export async function readOfferBody(raw: unknown, maker: Maker, cards: CrowdpoolVillageDeps["roleCards"], now: Date = new Date()): Promise<BodyResult> {
   const bad = (field: string): BodyResult => ({ ok: false, code: "BAD_BODY", field });
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return bad("body");
   const b = raw as Record<string, any>;
@@ -245,7 +253,19 @@ export async function readOfferBody(raw: unknown, maker: Maker, cards: Crowdpool
     if (holders.some((x) => x.ref === h.ref)) return bad("holders");
     const name = text(h.name, 120);
     if (name === false) return bad("holders");
-    holders.push({ ref: h.ref, userId: h.ref === SELF ? maker.userId : null, name });
+    // K16: the maker is known by the account or proved address they write with; anybody else named
+    // gives an address and confirms it through a link before any steward move on the offer.
+    if (h.ref === SELF) {
+      holders.push({ ref: h.ref, userId: maker.userId, name, emailKey: maker.emailKey, verifiedAt: now.toISOString() });
+      continue;
+    }
+    let emailKey: string | null = null;
+    if (h.email !== undefined && h.email !== null && h.email !== "") {
+      if (typeof h.email !== "string" || h.email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(h.email.trim())) return bad("holders");
+      emailKey = emailKeyOf(h.email);
+      if (maker.emailKey && emailKey === maker.emailKey) return bad("holders");
+    }
+    holders.push({ ref: h.ref, userId: null, name, emailKey, verifiedAt: null });
   }
 
   let place: OfferPlace;
@@ -366,7 +386,7 @@ async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord)
   const check = checkOffer(rec.offer, campaign.settings, campaign.table);
   return {
     offer: rec.offer,
-    holders: rec.holders.map((h) => ({ ref: h.ref, name: h.name, self: h.userId !== null && h.userId === rec.userId })),
+    holders: rec.holders.map((h) => ({ ref: h.ref, name: h.name, self: h.ref === "self", email: h.ref === "self" ? null : (h.emailKey ?? null), verified: !!h.verifiedAt })),
     campaign: { id: campaign.id, slug: campaign.slug, title: campaign.title },
     check,
     state: {
@@ -462,17 +482,27 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!campaign) return;
     const view = await publicCampaignView(pool(), campaign, { instanceId: deps.instanceId(), villageName: deps.villageName(), origin: deps.origin(), today: deps.today(), now: deps.now() });
     const { share } = view;
+    // K11: what moves with offers is served from the day's one snapshot, never live, so reading before and
+    // after one change cannot give that offer's figures. The first read of the village's day takes it.
+    const today = deps.today();
+    const live = { tally: share.tally, cashPerOpenPlace: share.cashPerOpenPlace, categories: share.categories, lots: share.lots, needs: share.needs, cofounders: share.cofounders, generatedAt: share.generatedAt };
+    let figures = (await publicSnapshotOf(pool(), campaign.id, today)) as typeof live | null;
+    if (!figures) {
+      await putPublicSnapshot(pool(), campaign.id, today, live, deps.now());
+      figures = ((await publicSnapshotOf(pool(), campaign.id, today)) as typeof live | null) ?? live;
+    }
     res.json({
       campaign: share.campaign,
       takesOffers: view.takesOffers,
       terms: { ...share.terms, minRoleYears: campaign.settings.minRoleYears, confirmWindowDays: campaign.settings.confirmWindowDays, answerWithinDays: campaign.answerWithinDays, extendedTo: campaign.settings.extendedTo },
       targets: share.targets,
-      tally: share.tally,
-      cashPerOpenPlace: share.cashPerOpenPlace,
-      categories: share.categories,
-      lots: share.lots,
-      needs: share.needs,
-      cofounders: share.cofounders,
+      tally: figures.tally,
+      cashPerOpenPlace: figures.cashPerOpenPlace,
+      categories: figures.categories,
+      lots: figures.lots,
+      needs: figures.needs,
+      cofounders: figures.cofounders,
+      snapshotDay: today,
       disclaimer: share.disclaimer,
       lotAssignment: { rule: campaign.settings.lotAssignment, criteria: campaign.settings.assignmentCriteria },
       settings: publicSettings(campaign.settings),
@@ -480,7 +510,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
       timezone: deps.timezone(),
       lastUpdateAt: (await updatesOf(pool(), campaign.id, 1))[0]?.postedAt ?? null,
       offersOpen: offersOpen(campaign.settings, deps.today()),
-      generatedAt: share.generatedAt,
+      generatedAt: figures.generatedAt,
     });
   });
 
@@ -559,7 +589,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!(await acknowledged(maker, campaign, res))) return;
     const live = (await offersByMaker(pool(), maker, campaign.id)).filter((o) => !["withdrawn", "declined", "lapsed", "complete"].includes(o.offer.state));
     if (live.length >= LIVE_OFFERS_MAX) return no(res, 409, "TOO_MANY_OFFERS", { most: LIVE_OFFERS_MAX });
-    const read = await readOfferBody(req.body, maker, deps.roleCards);
+    const read = await readOfferBody(req.body, maker, deps.roleCards, deps.now());
     if (!read.ok) return no(res, 400, read.code, { field: read.field });
     const id = await insertOffer(pool(), { campaignId: campaign.id, userId: maker.userId, emailKey: maker.emailKey, body: read.body }, deps.now());
     await appendOfferEvent(pool(), { offerId: id, kind: "created", toState: "draft", actorRole: "the person" }, deps.now());
@@ -581,7 +611,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const { maker, rec, campaign } = own;
     if (!canEditCore(rec.offer.state)) return no(res, 409, "NOT_EDITABLE", { state: rec.offer.state });
     if (!(await acknowledged(maker, campaign, res))) return;
-    const read = await readOfferBody(req.body, maker, deps.roleCards);
+    const read = await readOfferBody(req.body, maker, deps.roleCards, deps.now());
     if (!read.ok) return no(res, 400, read.code, { field: read.field });
     if (rec.offer.state !== "draft") {
       const check = checkOffer({ ...read.body, holders: read.body.holders.map((h) => ({ ref: h.ref })), heldUnits: rec.offer.heldUnits }, campaign.settings, campaign.table);
@@ -589,6 +619,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     }
     if (!(await replaceOfferBody(pool(), rec.offer.id, read.body, deps.now()))) return no(res, 409, "NOT_EDITABLE");
     await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "edited", actorRole: "the person" }, deps.now());
+    if (rec.offer.state !== "draft") await askHolders(campaign, rec.offer.id);
     res.json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!));
   });
 
@@ -617,6 +648,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     await setStatusTokenHash(pool(), rec.offer.id, statusTokenHash(token));
     await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "moved", fromState: rec.offer.state, toState: "submitted", actorRole: "the person" }, now);
     await emitCrowdpoolEvent({ kind: "offer-submitted", campaignId: campaign.id, offerId: rec.offer.id, statusToken: token });
+    await askHolders(campaign, rec.offer.id);
     res.json({ ...(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!)), statusToken: token });
   });
 
@@ -629,6 +661,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!move.ok) return no(res, 409, "NOT_A_MOVE", { code: move.code, state: rec.offer.state });
     if (!(await moveOffer(pool(), rec.offer.id, rec.offer.state, "withdrawn", {}, deps.now()))) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
     await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "moved", fromState: rec.offer.state, toState: "withdrawn", actorRole: "the person" }, deps.now());
+    await endLeases(rec.offer.id, rec.userId ?? "the person");
     await emitCrowdpoolEvent({ kind: "offer-withdrawn", campaignId: campaign.id, offerId: rec.offer.id });
     res.json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!));
   });
@@ -640,7 +673,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const { maker, rec, campaign } = own;
     if (!["accepted", "confirmed", "delivering"].includes(rec.offer.state)) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE", state: rec.offer.state });
     if (!(await acknowledged(maker, campaign, res))) return;
-    const read = await readOfferBody({ seatKind: rec.offer.seatKind, holders: rec.holders.map((h) => ({ ref: h.ref })), place: { kind: "none" }, parts: [req.body?.part] }, maker, deps.roleCards);
+    const read = await readOfferBody({ seatKind: rec.offer.seatKind, holders: rec.holders.map((h) => ({ ref: h.ref })), place: { kind: "none" }, parts: [req.body?.part] }, maker, deps.roleCards, deps.now());
     if (!read.ok) return no(res, 400, read.code, { field: read.field });
     const part = read.body.parts[0];
     if (part.kind === "role" && !rec.holders.some((h) => h.ref === part.holderRef)) return no(res, 400, "BAD_BODY", { field: `parts.${part.id}.holderRef` });
@@ -649,6 +682,25 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     await emitCrowdpoolEvent({ kind: "add-on-sent", campaignId: campaign.id, offerId: rec.offer.id, partId: part.id });
     res.status(201).json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!));
   });
+
+  /** K16: a link to each named holder still unconfirmed and never asked. The token leaves only in the event. */
+  async function askHolders(campaign: CampaignRecord, offerId: string): Promise<void> {
+    for (const h of await holdersToAsk(pool(), offerId)) {
+      const token = crypto.randomBytes(24).toString("base64url");
+      if (await setHolderConfirmToken(pool(), offerId, h.ref, h.emailKey, statusTokenHash(token), deps.now())) {
+        await emitCrowdpoolEvent({ kind: "holder-confirm-requested", campaignId: campaign.id, offerId, holderRef: h.ref, email: h.emailKey, name: h.name, token });
+      }
+    }
+  }
+
+  /** R19, ADV K-9: an offer that ends frees every lease it holds, exactly once (FLOW's `endLotLease`). */
+  async function endLeases(offerId: string, endedBy: string): Promise<void> {
+    if (!deps.endLotLease) return;
+    for (const l of await holdingLeasesOfOffer(pool(), offerId)) {
+      const r = await deps.endLotLease(l.id, endedBy);
+      if (!r.ok) console.error(`[crowdpool] lease ${l.id} of ${offerId} did not end`);
+    }
+  }
 
   /**
    * R25's snapshot: for each holder with an account, the village equity they hold, less what their leases
@@ -756,6 +808,17 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     res.json(await makerView(pool(), own.campaign, (await offerById(pool(), own.rec.offer.id))!));
   });
 
+  // K16: a named holder confirms the address the offer gave for them, by the link sent to it. The token is the
+  // key; a wrong one and a used one answer alike. Bounded by the caller, never by the token.
+  app.post("/api/crowdpool/holders/confirm", async (req, res) => {
+    if (await deps.overLimit(`crowdpool-holder:${ipBucket(deps.clientIp(req))}`, STATUS_READS_PER_HOUR, 60 * 60 * 1000)) return no(res, 429, "SLOW_DOWN");
+    const token = typeof req.body?.token === "string" ? req.body.token : "";
+    const done = /^[A-Za-z0-9_-]{20,64}$/.test(token) ? await confirmHolderByToken(pool(), token, deps.now()) : null;
+    if (!done) return no(res, 404, "NO_OFFER");
+    await appendOfferEvent(pool(), { offerId: done.offerId, kind: "holder-confirmed", actorRole: "a named holder", note: done.ref }, deps.now());
+    res.json({ ok: true });
+  });
+
   // REC-25: the private status link. The token is the key; the same answer for a wrong token and none.
   app.get("/api/crowdpool/status/:token", async (req, res) => {
     const token = String(req.params.token ?? "");
@@ -827,6 +890,7 @@ export interface CrowdpoolMountDeps {
   tagOpenProposal?: CrowdpoolVillageDeps["tagOpenProposal"];
   userById?: CrowdpoolVillageDeps["userById"];
   equityHeld?: CrowdpoolVillageDeps["equityHeld"];
+  endLotLease?: CrowdpoolVillageDeps["endLotLease"];
 }
 
 /** The co-founder's routes and the steward's, mounted together behind the module's existing gates. */
@@ -834,5 +898,5 @@ export function registerCrowdpoolVillage(app: Express, d: CrowdpoolMountDeps): v
   const now = () => new Date();
   const today = () => todayIn(d.timezone(), now());
   register(app, { ...d, today, now, roleCards: roleCardsFrom(d.getPool), equityHeld: d.equityHeld ?? equityHeldFrom(d.getPool) });
-  registerAdmin(app, { getPool: d.getPool, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, today, now });
+  registerAdmin(app, { getPool: d.getPool, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, endLotLease: d.endLotLease, today, now });
 }
