@@ -58,6 +58,12 @@ msgid "The log could not be read just now."
 msgstr "No se pudo leer el registro ahora mismo."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolWords.ts
+msgctxt "the Store, Crowdpool: why a lot cannot be held for an offer (K10)"
+msgid "the lot is unconfirmed, missing, or in another category"
+msgstr "el lote no está confirmado, no existe o es de otra categoría"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolDelivery.tsx
 msgctxt "the Store, Crowdpool: what posting an update does"
 msgid "Posts the update on the campaign page, with its date. It stays there for everyone who reads the page."
@@ -177,6 +183,12 @@ msgstr "Abrir las entregas"
 msgctxt "the Store, Crowdpool: the queue's filter"
 msgid "Every offer"
 msgstr "Todas las ofertas"
+
+# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
+#: client/src/components/admin/store/CrowdpoolSetup.tsx
+msgctxt "the Store, Crowdpool: a setting (K11), no currency yet"
+msgid "Public money figures round down to a step of this many whole units"
+msgstr "Las cifras públicas de dinero se redondean hacia abajo en pasos de esta cantidad de unidades enteras"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
@@ -1668,12 +1680,6 @@ msgstr "Sus unidades se emiten cuando la entrega esté confirmada."
 msgctxt "the Store, Crowdpool: a tally shown in public"
 msgid "Public"
 msgstr "Público"
-
-# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
-#: client/src/components/admin/store/CrowdpoolWords.ts
-msgctxt "the Store, Crowdpool: why a lot cannot be held for an offer (K10)"
-msgid "the lot is not a confirmed lot of its category"
-msgstr "el lote no es un lote confirmado de su categoría"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts

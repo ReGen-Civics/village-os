@@ -301,7 +301,7 @@ export function useCrowdpoolWords(currency: string) {
   /** Why a lot cannot be given to an offer (K10's `canPlace`). */
   const place: Record<Extract<PlaceVerdict, { ok: false }>["code"], string> = {
     PLACE_WRONG_MODE: t({ message: "this campaign does not give lots", context: "the Store, Crowdpool: why a lot cannot be held for an offer (K10)" }),
-    UNKNOWN_LOT: t({ message: "the lot is not a confirmed lot of its category", context: "the Store, Crowdpool: why a lot cannot be held for an offer (K10)" }),
+    UNKNOWN_LOT: t({ message: "the lot is unconfirmed, missing, or in another category", context: "the Store, Crowdpool: why a lot cannot be held for an offer (K10)" }),
     VALUE_BELOW_MINIMUM: t({ message: "the offer does not reach the lot's own minimum", context: "the Store, Crowdpool: why a lot cannot be held for an offer (K10)" }),
     HOLDER_UNVERIFIED: t({ message: "someone named on the offer has not confirmed their address", context: "the Store, Crowdpool: why a lot cannot be held for an offer (K10)" }),
   };
