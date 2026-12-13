@@ -139,6 +139,7 @@
     "POST /api/admin/content-translations/draft": [400, 400, 400, 400, 400, 400],
     "PUT /api/admin/content/:section": [401, 401, 200, 401, 200, 200],
     "GET /api/admin/crowdpool/cash-tokens": [401, 401, 401, 401, 200, 200],
+    "GET /api/admin/crowdpool/money-in/:id": [401, 401, 401, 401, 404, 404],
     "POST /api/admin/crowdpool/money-in/:id/decline": [401, 401, 401, 401, 400, 400],
     "POST /api/admin/crowdpool/money-in/:id/restate-voice": [401, 401, 401, 401, 404, 404],
     "POST /api/admin/crowdpool/money-in/:id/reverse": [401, 401, 401, 401, 400, 400],
