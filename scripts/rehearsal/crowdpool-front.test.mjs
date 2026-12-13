@@ -11,6 +11,9 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { FRONT_PREFIX, landingFor, outboxFile, ROOM_PATH, sameSitePath, signInPage, startFront, TOKEN_KEY, WALK_ACCOUNTS, walkLinks } from "./crowdpool-front.mjs";
+import { spawn } from "node:child_process";
+import { pathToFileURL } from "node:url";
+import { answersBeyondLoopback, LOOPBACK, loopbackArgs, ownAddresses } from "./loopback.mjs";
 
 const PEOPLE = {
   admin: { name: "Ada Admin", email: "admin@example.test", password: "p", token: "t-admin" },
@@ -135,4 +138,62 @@ test("a refused sign-in falls back to the stand-up's own session, and says nothi
 
 test("the front door refuses a target that is not this machine", () => {
   assert.throws(() => startFront({ port: 0, target: "https://village.example.org", accounts: PEOPLE, slug: "s" }), /localhost or 127.0.0.1/);
+});
+
+test("a child server's listen on every interface, or on no host, is made 127.0.0.1; a named host or a pipe is kept", () => {
+  const cb = () => {};
+  assert.deepEqual(loopbackArgs([3000, "0.0.0.0", cb]), [3000, LOOPBACK, cb]);
+  assert.deepEqual(loopbackArgs([3000, "::", cb]), [3000, LOOPBACK, cb]);
+  assert.deepEqual(loopbackArgs([3000, cb]), [3000, LOOPBACK, cb]);
+  assert.deepEqual(loopbackArgs([3000]), [3000, LOOPBACK]);
+  assert.deepEqual(loopbackArgs(["3000", 511, cb]), ["3000", LOOPBACK, 511, cb]);
+  assert.deepEqual(loopbackArgs([]), [0, LOOPBACK]);
+  assert.deepEqual(loopbackArgs([{ port: 3000 }, cb]), [{ port: 3000, host: LOOPBACK }, cb]);
+  assert.deepEqual(loopbackArgs([{ port: 3000, host: "0.0.0.0" }]), [{ port: 3000, host: LOOPBACK }]);
+  for (const kept of [[3000, "::1", cb], [3000, "127.0.0.1"], [{ port: 3000, host: "::1" }], [{ path: "\\\\.\\pipe\\x" }], ["\\\\.\\pipe\\x", cb], [{ fd: 3 }]]) {
+    assert.deepEqual(loopbackArgs(kept), kept);
+  }
+});
+
+test("this machine's own addresses leave out loopback and link-local", () => {
+  const got = ownAddresses({
+    lo: [{ address: "127.0.0.1", family: "IPv4", internal: true }, { address: "::1", family: "IPv6", internal: true }],
+    eth: [{ address: "192.168.1.20", family: "IPv4", internal: false }, { address: "fe80::1", family: "IPv6", internal: false }, { address: "2001:db8::5", family: "IPv6", internal: false }],
+  });
+  assert.deepEqual(got, ["192.168.1.20", "2001:db8::5"]);
+});
+
+/** A child node that listens on 0.0.0.0, with or without the preload; resolves its address once it prints it. */
+function childListening(withPreload) {
+  const preload = pathToFileURL(path.join(import.meta.dirname, "loopback-only.mjs")).href;
+  const code = 'require("http").createServer((q, r) => r.end("ok")).listen(0, "0.0.0.0", function () { console.log(JSON.stringify(this.address())); });';
+  const child = spawn(process.execPath, [...(withPreload ? ["--import", preload] : []), "-e", code], { stdio: ["ignore", "pipe", "inherit"] });
+  return new Promise((resolve, reject) => {
+    child.stdout.once("data", (d) => resolve({ child, address: JSON.parse(String(d).trim().split("\n")[0]) }));
+    child.once("error", reject);
+    child.once("exit", (c) => reject(new Error(`the child exited ${c} before listening`)));
+  });
+}
+
+test("with the preload, a server that asks for every interface answers on loopback only", async () => {
+  const { child, address } = await childListening(true);
+  try {
+    assert.equal(address.address, LOOPBACK);
+    const reach = await answersBeyondLoopback(address.port);
+    assert.deepEqual(reach.answered, [], `it answered on ${reach.answered}`);
+  } finally {
+    child.kill();
+  }
+});
+
+test("control: without the preload the same server answers on this machine's other addresses", async (t) => {
+  if (ownAddresses().length === 0) return t.skip("this machine has no address but loopback");
+  const { child, address } = await childListening(false);
+  try {
+    assert.equal(address.address, "0.0.0.0");
+    const reach = await answersBeyondLoopback(address.port);
+    assert.ok(reach.answered.length > 0, "the check could not see a server on every interface, so its silence proves nothing");
+  } finally {
+    child.kill();
+  }
 });

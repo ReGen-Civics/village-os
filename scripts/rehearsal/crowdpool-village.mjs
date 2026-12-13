@@ -55,8 +55,10 @@ import net from "node:net";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { pathToFileURL } from "node:url";
 import mysql from "mysql2/promise";
 import { assertLocalBase, assertScratchDb } from "./guard.mjs";
+import { answersBeyondLoopback } from "./loopback.mjs";
 import { bandedRoles, campaignSettings, CASH_VOICE_KEY, emailOf, lotCounts, lotCsv, PASSWORD, PEOPLE, readPack } from "./crowdpool-pack.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
@@ -475,7 +477,9 @@ async function main() {
   const ADMIN_PASSWORD = "rehearsal-admin-not-real"; // module-review-ok: a throwaway password for the rehearsal's own scratch schema, never a real credential
   const env = { ...process.env };
   delete env.DATABASE_URL; // never inherited: the child gets the scratch schema below and nothing else
-  const child = spawn(process.execPath, [dist], {
+  // The app listens on every interface (server/index.ts), and a rehearsal's test accounts share one password and sign
+  // in with one click: the preload keeps the child on 127.0.0.1, and the check after boot proves it held.
+  const child = spawn(process.execPath, ["--import", pathToFileURL(path.join(import.meta.dirname, "loopback-only.mjs")).href, dist], {
     cwd: ROOT,
     stdio: ["ignore", "pipe", "pipe"],
     env: {
@@ -524,6 +528,9 @@ async function main() {
   try {
     const health = await waitForHealth(child, BASE);
     log(`server up at ${BASE} (pid ${child.pid}), build ${health?.build ?? health?.marker ?? "?"}`);
+    const reach = await answersBeyondLoopback(PORT);
+    if (reach.answered.length) throw new Error(`refusing: the rehearsal server answers beyond loopback, on ${reach.answered.join(", ")} port ${PORT}`);
+    log(`the server answers on loopback only (tried ${reach.tried.length ? reach.tried.join(", ") : "no other address on this machine"})`);
     const call = caller(BASE);
     const { steps, attempt } = recorder(log);
 
@@ -630,6 +637,7 @@ async function main() {
     const lib = await call("GET", `/api/crowdpool/village/${encodeURIComponent(slug)}/roles`, undefined, people.rolesOnly?.token);
     const libIds = new Set((lib.json?.roles ?? []).map((r) => r.roleId ?? r.id));
     const libRoles = new Map((lib.json?.roles ?? []).map((r) => [r.roleId ?? r.id, r]));
+    conditions.serverBind = { loopbackOnly: reach.answered.length === 0, tried: reach.tried };
     conditions.roleLibrary = lib.status === 200
       ? {
           size: libIds.size,

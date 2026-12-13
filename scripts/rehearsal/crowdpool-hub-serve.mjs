@@ -18,6 +18,8 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { spawn } from "node:child_process";
+import { pathToFileURL } from "node:url";
+import { answersBeyondLoopback } from "./loopback.mjs";
 
 const args = process.argv.slice(2);
 const opt = (name, fallback = null) => {
@@ -62,7 +64,8 @@ async function main() {
   fs.mkdirSync(out, { recursive: true });
   const env = { ...process.env };
   delete env.DATABASE_URL;
-  const child = spawn(process.execPath, ["--import", "tsx", "server/_core/index.ts"], {
+  // The hub listens on every interface when it names no host; the preload keeps it on 127.0.0.1 (loopback.mjs).
+  const child = spawn(process.execPath, ["--import", pathToFileURL(path.join(import.meta.dirname, "loopback-only.mjs")).href, "--import", "tsx", "server/_core/index.ts"], {
     cwd: hub,
     stdio: ["ignore", "pipe", "pipe"],
     env: { ...env, NODE_ENV: "development", PORT: String(port), DATABASE_URL: db, JWT_SECRET: "rehearsal-hub-jwt-not-a-real-secret" }, // module-review-ok: a scratch hub's signing secret, never a real one
@@ -80,7 +83,13 @@ async function main() {
     } catch {}
     await new Promise((r) => setTimeout(r, 1000));
   }
-  fs.writeFileSync(path.join(out, "hub.json"), JSON.stringify({ url, pid: child.pid, port }, null, 1));
+  const reach = await answersBeyondLoopback(port);
+  if (reach.answered.length) {
+    child.kill();
+    throw new Error(`refusing: the hub answers beyond loopback, on ${reach.answered.join(", ")} port ${port}`);
+  }
+  log(`the hub answers on loopback only (tried ${reach.tried.length ? reach.tried.join(", ") : "no other address on this machine"})`);
+  fs.writeFileSync(path.join(out, "hub.json"), JSON.stringify({ url, pid: child.pid, port, loopbackOnly: true }, null, 1));
   log(`the hub is up at ${url}, pid ${child.pid}; ${path.join(out, "hub.json")}`);
   const stop = () => {
     if (child.exitCode === null) child.kill();
