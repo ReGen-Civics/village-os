@@ -44,7 +44,8 @@
 --                   stands here, the lock standing, and later units above the
 --                   account's locks pay it down. 0 for every other record
 --   written_off_*   a debt two stewards wrote off with a note (K24): only so
---                   may a remainder go, which an exit refuses to settle past
+--                   may a remainder go. writeoff_first_* is the first steward's
+--                   press, waiting for a second, different person's (K26 keys)
 --   voice_*         cash only (R36): voice_basis_minor is the value in the
 --                   currency Voice is scaled in when the cash came in another
 --                   (X6); voice_posting_key is the one Voice key, fixed at
@@ -56,7 +57,9 @@
 --                   X6 reference rate the basis was checked against. A record
 --                   recorded before any model, whose first model counts in
 --                   another currency, has its basis restated by two stewards
---                   (voice_restated_*), and keeps both bases
+--                   (voice_restated_*), and keeps both bases. restate_first_* is
+--                   the first steward's press and value, waiting for a second,
+--                   different person's press at the same value (K26 keys)
 --   posting_key     the one ledger idempotency key the record issues under,
 --                   fixed when it is recorded. The ledger finds the record by
 --                   this key and refuses an issuing posting under any other
@@ -112,6 +115,10 @@ CREATE TABLE IF NOT EXISTS `money_in` (
   `written_off_by` varchar(140) NULL,
   `written_off_note` text NULL,
   `written_off_at` datetime NULL,
+  `writeoff_first_by` varchar(64) NULL,
+  `writeoff_first_keys` text NULL,
+  `writeoff_first_note` text NULL,
+  `writeoff_first_at` datetime NULL,
   `rate_snapshot` text NOT NULL,
   `fingerprint` char(64) NOT NULL,
   `status` varchar(24) NOT NULL,
@@ -135,6 +142,10 @@ CREATE TABLE IF NOT EXISTS `money_in` (
   `voice_restated_ref` text NULL,
   `voice_restated_by` varchar(140) NULL,
   `voice_restated_at` datetime NULL,
+  `restate_first_by` varchar(64) NULL,
+  `restate_first_keys` text NULL,
+  `restate_first_basis_minor` bigint NULL,
+  `restate_first_at` datetime NULL,
   `notice_ends_at` datetime NULL,
   `issued_at` datetime NULL,
   `ended_at` datetime NULL,

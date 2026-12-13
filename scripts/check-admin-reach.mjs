@@ -113,6 +113,15 @@ const ALLOWED = {
   "POST /api/admin/crowdpool/deliveries/:id/pause": "The crowdpool, pausing a delivery's chase. Its door is the Store's Crowdpool room, which calls it through CROWDPOOL_ROUTES and send() in client/src/components/admin/store/CrowdpoolApi.ts; this scanner reads only a call's first argument, so it cannot see that door. Delete this line if the room ever calls it with the path written at the call.",
   "POST /api/admin/crowdpool/deliveries/:id/issue": "The crowdpool, settling what a confirmed delivery still owes. No control calls it yet: the room's delivery presses are confirm, second key and pause (CrowdpoolApi.ts DeliveryAct), with no press to settle what a confirmed delivery still owes. Delete this line when the room gets one.",
   "POST /api/admin/crowdpool/offers/:id/lease": "The crowdpool, recording an offer's lot lease again when it was not due on the issue. Its door is the Store's Crowdpool room (its Record the lease press, ROOM a6400244), which calls it through CROWDPOOL_ROUTES and send() in client/src/components/admin/store/CrowdpoolApi.ts; this scanner reads only a call's first argument, so it cannot see that door. Delete this line if the room ever calls it with the path written at the call.",
+  // Money in's steward doors (lane ECON, 13 Dec 2026, server/routes/crowdpoolMoneyIn.ts), waiting for ROOM's presses.
+  "POST /api/admin/crowdpool/money-in/:id/reverse":
+    "The crowdpool, reversing money in that never arrived (K17). Its door is the Store's Crowdpool room (lane ROOM), whose press for it is being built from the paths and bodies ECON sent on 13 Dec 2026. Delete this line when the room calls it.",
+  "POST /api/admin/crowdpool/money-in/:id/decline":
+    "The crowdpool, a sign-off holder declining money in before it issues. Its door is the Store's Crowdpool room (lane ROOM), whose press for it is being built from the paths and bodies ECON sent on 13 Dec 2026. Delete this line when the room calls it.",
+  "POST /api/admin/crowdpool/money-in/:id/restate-voice":
+    "The crowdpool, K25's two-steward restatement of a money-in Voice basis. Its door is the Store's Crowdpool room (lane ROOM), whose press for it is being built from the paths and bodies ECON sent on 13 Dec 2026. Delete this line when the room calls it.",
+  "POST /api/admin/crowdpool/money-in/:id/write-off":
+    "The crowdpool, K24's two-steward write-off of a reversed record's debt. Its door is the Store's Crowdpool room (lane ROOM), whose press for it is being built from the paths and bodies ECON sent on 13 Dec 2026. Delete this line when the room calls it.",
   "POST /api/admin/backup/heartbeat":
     "A backup job's note after each run, authenticated by BACKUP_EXPORT_TOKEN like the uploads export. A machine's door by design: no founder sends it, and the Host stone reads what it stores (server/routes/seedVault.ts).",
   "POST /api/admin/site-pull":

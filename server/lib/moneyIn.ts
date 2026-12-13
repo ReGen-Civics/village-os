@@ -33,7 +33,7 @@
  * VOICE IS NOT ISSUED HERE, and that is a stop, not an oversight. Constitution
  * II.18 as amended 2026-11-09: only a member who has signed the membership
  * agreement earns Voice, and the signing gate that every Voice mint must ask
- * first (`hasSignedMembership`, voice-from-money US10) is not built. Minting
+ * first (`hasSignedMembership`, voice-from-money US10, injected through `setMembershipSignedCheck`) is not built. Minting
  * investment Voice without it would break the article, so the units issue and
  * the Voice waits for that slice.
  *
@@ -72,6 +72,7 @@ import {
   moneyInVoiceSource,
   normalizeEarmark,
   type MoneyInVoiceStatus,
+  samePerson,
   type MoneyInChannel,
   type MoneyInForm,
   type MoneyInHold,
@@ -81,7 +82,8 @@ import {
 } from "../../shared/moneyIn";
 import { carryRateKey, tokenUnitsFor, tokensWithCarry, type CarryState } from "../../shared/crowdpool/tokens";
 import type { TokenRate } from "../../shared/crowdpool/model";
-import { minorDigits } from "../../shared/seatSettings";
+// The contract's own copy (v1.2.11, K31): money code never reaches the seat settings model, even through one function.
+import { minorDigits } from "../../shared/crowdpool/digits";
 import { lostConcurrencyRace } from "../db/concurrency";
 import {
   heldMoneyInByEarmark,
@@ -98,6 +100,8 @@ import {
   moveMoneyIn,
   referenceRateOn,
   restateVoiceBasisRow,
+  setWriteOffFirstKey,
+  setRestateFirstKey,
   writeOffMoneyInDebtRow,
   setCarry,
   setMoneyInDebt,
@@ -108,7 +112,6 @@ import { lockedUnitsBackedBy, lockedUnitsNow, locksReleasedBy, releaseActiveLock
 import { clawbacksToFaucet, mintedBySource, sourcesOfKeys } from "../repos/voiceLedger";
 import { cashTokensOn } from "./cashSwitch";
 import { EARNED_EQUITY, EQUITY_MINT, VILLAGE_VOICE, VOICE_MINT, decimalsFor, faucetFor, keyTooLong, keys, reverse, villageId } from "./economy";
-import { hasSignedMembership } from "./membershipSigned";
 import { currentModel } from "./valuationStore";
 import { readConfigDocument } from "../repos/appConfigDocs";
 import { FX_BASE } from "../../shared/money";
@@ -135,6 +138,50 @@ let leaseShortListener: LeaseShortListener | null = null;
 
 export function setLeaseShortListener(listener: LeaseShortListener | null): void {
   leaseShortListener = listener;
+}
+
+/**
+ * HAS THIS PERSON SIGNED THE MEMBERSHIP AGREEMENT (constitution II.18: only they earn Voice)? Asked before any cash
+ * Voice issues. INJECTED (K31): money code imports no governance module, and the real answer
+ * (`hasSignedMembership`, server/lib/membershipSigned.ts) reaches the alignment and seat modules, which no
+ * value-moving module may reach (shared/seatSettings.boundary.test.ts). server/index.ts wires it at boot. With nothing
+ * wired, nobody counts as signed: the Voice waits `held` and issues once the gate is wired and says yes, never before.
+ */
+export type MembershipSignedCheck = (pool: Pool, userId: string, now: Date) => Promise<boolean>;
+const NOBODY_SIGNED: MembershipSignedCheck = async () => false;
+let membershipSigned: MembershipSignedCheck = NOBODY_SIGNED;
+
+export function setMembershipSignedCheck(check: MembershipSignedCheck | null): void {
+  membershipSigned = check ?? NOBODY_SIGNED;
+}
+
+/**
+ * WHAT THE CROWDPOOL HEARS WHEN A RECORD ISSUES (K30; ADV, integration head 294136d9). Called after ANY issue
+ * commits: the issue press, the second key (`signOffMoneyIn`) and the hourly `issuePendingMoneyIn`, which all
+ * issue through `issueMoneyIn`. FLOW registers one at boot to stamp its delivery's `issued_at` and run the lease
+ * step. It runs with the issue's connection already released, so it may use the pool freely. It is also called
+ * when `issueMoneyIn` finds the record already issued (`duplicate: true`), so pressing issue again heals a
+ * delivery an earlier call missed: the listener must be idempotent. Whatever it throws is logged and never undoes
+ * the issue, and never turns the issue's answer into a refusal.
+ */
+export type MoneyInIssuedListener = (
+  pool: Pool,
+  event: { recordId: string; userId: string; issuedUnits: number | null; issuedAt: string | null; duplicate: boolean; record: MoneyInRecord },
+) => Promise<unknown>;
+let issuedListener: MoneyInIssuedListener | null = null;
+
+export function setMoneyInIssuedListener(listener: MoneyInIssuedListener | null): void {
+  issuedListener = listener;
+}
+
+/** Tell the registered listener a record issued. Never throws: the issue stands whatever the listener does. */
+async function tellIssued(pool: Pool, record: MoneyInRecord, duplicate: boolean): Promise<void> {
+  if (!issuedListener || record.status !== "issued") return;
+  try {
+    await issuedListener(pool, { recordId: record.id, userId: record.userId, issuedUnits: record.issuedUnits, issuedAt: record.issuedAt, duplicate, record });
+  } catch (err) {
+    console.error(`[money-in] the issued listener failed for ${record.id}; the issue stands:`, err);
+  }
 }
 
 export type MoneyInRefusalCode =
@@ -199,11 +246,18 @@ export interface MoneyInRecord {
   voiceRestatedCurrency: string | null;
   voiceRestatedBy: string[];
   voiceRestatedAt: string | null;
+  /** A restatement waiting for its second steward (K25): who pressed first, at what value, and when. */
+  restateFirstBy: string | null;
+  restateFirstBasisMinor: number | null;
+  restateFirstAt: string | null;
   /** Where its Voice stands (R36): none, zero, held (unsigned, II.18), issued or reversed. */
   voiceStatus: MoneyInVoiceStatus;
   /** The Voice it earned, in Voice's minor units, once worked out. */
   voiceMinor: number | null;
   voicePostingKey: string;
+  /** A write-off waiting for its second steward (K24): who pressed first, and when. */
+  writeOffFirstBy: string | null;
+  writeOffFirstAt: string | null;
   /** The ledger source the units issue under: the door the value came through. */
   source: string;
   status: MoneyInStatus;
@@ -255,9 +309,14 @@ function toRecord(r: MoneyInRow): MoneyInRecord {
     voiceRestatedCurrency: r.voiceRestatedCurrency,
     voiceRestatedBy: r.voiceRestatedBy ? r.voiceRestatedBy.split(",") : [],
     voiceRestatedAt: iso(r.voiceRestatedAt),
+    restateFirstBy: r.restateFirstBy,
+    restateFirstBasisMinor: r.restateFirstBasisMinor,
+    restateFirstAt: iso(r.restateFirstAt),
     voiceStatus: r.voiceStatus as MoneyInVoiceStatus,
     voiceMinor: r.voiceMinor,
     voicePostingKey: r.voicePostingKey,
+    writeOffFirstBy: r.writeOffFirstBy,
+    writeOffFirstAt: iso(r.writeOffFirstAt),
     source: isKind(kind) && isForm(form) ? moneyInSource(kind, form) : "",
     status: (isStatus(r.status) ? r.status : "awaiting_holder_yes") as MoneyInStatus,
     fingerprint: r.fingerprint,
@@ -769,7 +828,11 @@ export type IssueOutcome = { ok: true; duplicate: boolean; record: MoneyInRecord
 export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<IssueOutcome> {
   const first = await moneyInRowById(pool, id);
   if (!first) return refuse("not_found", "no such money-in record");
-  if (first.status === "issued") return { ok: true, duplicate: true, record: toRecord(first) };
+  if (first.status === "issued") {
+    const record = toRecord(first);
+    await tellIssued(pool, record, true);
+    return { ok: true, duplicate: true, record };
+  }
   if (first.status === "held") return refuse("held", `money-in record ${id} is held: cash for a campaign waits for the village's legal switch`);
   if (first.status !== "signed_off") return refuse("wrong_state", `money-in record ${id} is ${first.status}: it issues once it is signed off`);
   const faucet = faucetFor(first.tokenSlug);
@@ -778,6 +841,8 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
   }
   const to = memberAccount(first.userId);
 
+  // Set inside the loop and acted on after it, once `finally` has released the connection (ADV: never hold one
+  // while the pool is asked for another, and the listener uses the pool).
   let issuedDuplicate = false;
   for (let attempt = 1; ; attempt++) {
     const conn = await pool.getConnection();
@@ -792,7 +857,8 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
       }
       if (row.status === "issued") {
         await conn.rollback();
-        return { ok: true, duplicate: true, record: toRecord(row) };
+        issuedDuplicate = true;
+        break;
       }
       if (row.status !== "signed_off") {
         await conn.rollback();
@@ -862,8 +928,10 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
   // With the issue's connection released: cash Voice follows its units (R36) in its own keyed step, which takes its
   // own connection and locks, so it never runs while the issue holds one (ADV). A refusal there never undoes the units.
   if (first.form === "cash") await issueMoneyInVoice(pool, id, at ?? new Date());
-  const after = (await moneyInRowById(pool, id)) as MoneyInRow;
-  return { ok: true, duplicate: issuedDuplicate, record: toRecord(after) };
+  // Then read back on the pool, and tell the crowdpool.
+  const record = toRecord((await moneyInRowById(pool, id)) as MoneyInRow);
+  await tellIssued(pool, record, issuedDuplicate);
+  return { ok: true, duplicate: issuedDuplicate, record };
 }
 
 export interface PendingOutcome {
@@ -1014,7 +1082,7 @@ export async function issueMoneyInVoice(pool: Pool, id: string, now: Date = new 
       await moveMoneyInVoice(pool, id, "none", "zero", { voiceMinor: 0, voiceRateSnapshot: snapshot });
       return { ok: true, status: "zero", duplicate: false };
     }
-    if (!(await hasSignedMembership(pool, row.userId, now))) {
+    if (!(await membershipSigned(pool, row.userId, now))) {
       await moveMoneyInVoice(pool, id, "none", "held", { voiceMinor, voiceRateSnapshot: snapshot });
       return { ok: true, status: "held", duplicate: false };
     }
@@ -1022,7 +1090,7 @@ export async function issueMoneyInVoice(pool: Pool, id: string, now: Date = new 
       const now2 = (await moneyInRowById(pool, id)) as MoneyInRow;
       return { ok: true, status: now2.voiceStatus as MoneyInVoiceStatus, duplicate: true };
     }
-  } else if (!(await hasSignedMembership(pool, row.userId, now))) {
+  } else if (!(await membershipSigned(pool, row.userId, now))) {
     return { ok: true, status: "held", duplicate: true };
   }
   // From `held`, with the person signed: post it, and mark it issued in the same transaction.
@@ -1095,6 +1163,85 @@ async function voicePricing(
   return { ok: false, waiting: `its value is in ${currency} and the village's model counts in ${model.currency}: two stewards restate it in ${model.currency}` };
 }
 
+/** Whether a record's Voice basis may be restated at a value (K25), and the X6 reference it is checked against. Reads only. */
+type RestatementCheck =
+  | { ok: true; done: true; row: MoneyInRow }
+  | { ok: true; done: false; row: MoneyInRow; named: number; currency: string; ref: string }
+  | MoneyInRefusal;
+
+async function restatementCheck(pool: Pool, id: string, basisMinor: unknown): Promise<RestatementCheck> {
+  const row = await moneyInRowById(pool, id);
+  if (!row) return refuse("not_found", "no such money-in record");
+  if (row.form !== "cash" || row.voiceStatus !== "none") return refuse("wrong_state", `money-in record ${row.id} has no Voice waiting to be worked out`);
+  if (frozenVoicePrice(row.voicePrice)) return refuse("wrong_state", `money-in record ${row.id} froze its Voice price when it was recorded, so its basis stands`);
+  if (row.voiceRestatedBasisMinor !== null) return { ok: true, done: true, row };
+  const scale = await villageVoiceScale(pool);
+  const model = scale?.model ?? null;
+  if (!model) return refuse("wrong_state", "the village has saved no valuation model yet: the record's Voice waits for one, in its own currency");
+  if (model.currency === row.voiceCurrency) return refuse("wrong_state", `the village's model counts in ${model.currency}, the record's own Voice currency, so nothing needs restating`);
+  const named = Number(basisMinor);
+  if (!Number.isSafeInteger(named) || named <= 0) return refuse("invalid", `the restated value is a positive whole number of ${model.currency} minor units`);
+  const checked = await x6Reference(pool, { amountMinor: row.amountMinor, cashCurrency: row.currency, basisMinor: named, basisCurrency: model.currency, receivedOn: row.receivedOn });
+  if (!checked.ok) return refuse("invalid", checked.error);
+  return { ok: true, done: false, row, named, currency: model.currency, ref: checked.ref };
+}
+
+/**
+ * A RESTATEMENT BY TWO PRESSES (K25, through the stewards' route). The first steward's
+ * press records their key and the value they name, once the value passes X6; a second
+ * press by ANOTHER person (K26: not the same account and no address naming the same
+ * person) at the SAME value restates the basis with both names. The same person again,
+ * or anyone naming a different value, replaces the first key: two people agree on one
+ * number. Decided under the record's row lock and committed before the restatement runs
+ * on its own connection, so no connection is held while another is asked for.
+ */
+export type RestatementPress = { ok: true; stage: "first" | "done"; duplicate: boolean; record: MoneyInRecord } | MoneyInRefusal;
+
+export async function pressMoneyInRestatement(
+  pool: Pool,
+  input: { id: string; by: string; byKeys: readonly string[]; basisMinor: unknown; stewardHolders: readonly string[]; now?: Date },
+): Promise<RestatementPress> {
+  const by = String(input.by ?? "").trim();
+  if (by === "" || by.includes(",") || by.length > 64) return refuse("needs_two_stewards", "a restatement press names its steward");
+  if (!new Set((input.stewardHolders ?? []).map(String)).has(by)) return refuse("needs_two_stewards", "only a holder of the steward's power restates a basis");
+  const check = await restatementCheck(pool, input.id, input.basisMinor);
+  if (!check.ok) return check;
+  if (check.done) return { ok: true, stage: "done", duplicate: true, record: toRecord(check.row) };
+  const me = { id: by, keys: Array.from(new Set((input.byKeys ?? []).map(String))) };
+  const conn = await pool.getConnection();
+  let second: string | null = null;
+  let firstPress: { duplicate: boolean } | null = null;
+  try {
+    await conn.beginTransaction();
+    const row = await lockedMoneyInRowById(conn, input.id);
+    if (!row) {
+      await conn.rollback();
+      return refuse("not_found", "no such money-in record");
+    }
+    if (row.voiceRestatedBasisMinor !== null) {
+      await conn.rollback();
+      return { ok: true, stage: "done", duplicate: true, record: toRecord(row) };
+    }
+    const first = row.restateFirstBy ? { id: row.restateFirstBy, keys: parseKeys(row.restateFirstKeys) } : null;
+    const same = first !== null && samePerson(first, me);
+    if (!first || same || row.restateFirstBasisMinor !== check.named) {
+      await setRestateFirstKey(conn, row.id, { by, keys: JSON.stringify(me.keys), basisMinor: check.named, at: input.now ?? new Date() });
+      firstPress = { duplicate: same && row.restateFirstBasisMinor === check.named };
+    } else {
+      second = first.id;
+    }
+    await conn.commit();
+  } catch (e) {
+    try { await conn.rollback(); } catch { /* already rolled back */ }
+    throw e;
+  } finally {
+    conn.release();
+  }
+  if (firstPress) return { ok: true, stage: "first", duplicate: firstPress.duplicate, record: toRecord((await moneyInRowById(pool, input.id)) as MoneyInRow) };
+  const done = await restateMoneyInVoiceBasis(pool, { id: input.id, basisMinor: check.named, by: [second!, by], stewardHolders: input.stewardHolders, now: input.now });
+  return done.ok ? { ok: true, stage: "done", duplicate: done.duplicate, record: done.record } : done;
+}
+
 /**
  * RESTATE A WAITING RECORD'S VOICE BASIS (K25): only for cash recorded before any
  * model whose first model counts in another currency, only by two different
@@ -1110,19 +1257,12 @@ export async function restateMoneyInVoiceBasis(
   if (by[0] === by[1]) return refuse("needs_two_stewards", "a basis is restated by two different stewards, never one person twice");
   const holders = new Set((input.stewardHolders ?? []).map((v) => String(v)));
   if (!holders.has(by[0]) || !holders.has(by[1])) return refuse("needs_two_stewards", "both who restate a basis hold the steward's power");
-  const row = await moneyInRowById(pool, input.id);
-  if (!row) return refuse("not_found", "no such money-in record");
-  if (row.form !== "cash" || row.voiceStatus !== "none") return refuse("wrong_state", `money-in record ${row.id} has no Voice waiting to be worked out`);
-  if (frozenVoicePrice(row.voicePrice)) return refuse("wrong_state", `money-in record ${row.id} froze its Voice price when it was recorded, so its basis stands`);
-  if (row.voiceRestatedBasisMinor !== null) return { ok: true, duplicate: true, record: toRecord(row) };
-  const scale = await villageVoiceScale(pool);
-  const model = scale?.model ?? null;
-  if (!model) return refuse("wrong_state", "the village has saved no valuation model yet: the record's Voice waits for one, in its own currency");
-  if (model.currency === row.voiceCurrency) return refuse("wrong_state", `the village's model counts in ${model.currency}, the record's own Voice currency, so nothing needs restating`);
-  const named = Number(input.basisMinor);
-  if (!Number.isSafeInteger(named) || named <= 0) return refuse("invalid", `the restated value is a positive whole number of ${model.currency} minor units`);
-  const checked = await x6Reference(pool, { amountMinor: row.amountMinor, cashCurrency: row.currency, basisMinor: named, basisCurrency: model.currency, receivedOn: row.receivedOn });
-  if (!checked.ok) return refuse("invalid", checked.error);
+  const check = await restatementCheck(pool, input.id, input.basisMinor);
+  if (!check.ok) return check;
+  if (check.done) return { ok: true, duplicate: true, record: toRecord(check.row) };
+  const { row, named } = check;
+  const model = { currency: check.currency };
+  const checked = { ref: check.ref };
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
@@ -1413,6 +1553,74 @@ export async function settleMoneyInForExit(
  * the moment; its debt goes to 0. Nothing moves in the ledger: the units were
  * never there to take.
  */
+/**
+ * A WRITE-OFF BY TWO PRESSES (K24, through the stewards' route). The first steward's
+ * press records their key and the note; a second press by ANOTHER person (K26: not
+ * the same account and no address naming the same person, `byKeys` from the route)
+ * writes the debt off with both names and the first note. The same person pressing
+ * again only replaces their own first key. The decision is taken under the record's
+ * row lock and committed before the write-off runs on its own connection, so no
+ * connection is ever held while another is asked for.
+ */
+export type WriteOffPress = { ok: true; stage: "first" | "done"; duplicate: boolean; record: MoneyInRecord } | MoneyInRefusal;
+
+export async function pressMoneyInWriteOff(
+  pool: Pool,
+  input: { id: string; by: string; byKeys: readonly string[]; note?: string; stewardHolders: readonly string[]; now?: Date },
+): Promise<WriteOffPress> {
+  const by = String(input.by ?? "").trim();
+  const note = String(input.note ?? "").trim().slice(0, 2000);
+  if (by === "" || by.includes(",") || by.length > 64) return refuse("writeoff_needs_two", "a write-off press names its steward");
+  if (!new Set((input.stewardHolders ?? []).map(String)).has(by)) return refuse("writeoff_needs_two", "only a holder of the steward's power writes a debt off");
+  const me = { id: by, keys: Array.from(new Set((input.byKeys ?? []).map(String))) };
+  const conn = await pool.getConnection();
+  let second: { first: string; note: string } | null = null;
+  let firstPress: { duplicate: boolean } | null = null;
+  try {
+    await conn.beginTransaction();
+    const row = await lockedMoneyInRowById(conn, input.id);
+    if (!row) {
+      await conn.rollback();
+      return refuse("not_found", "no such money-in record");
+    }
+    if (row.debtUnits <= 0) {
+      await conn.rollback();
+      return { ok: true, stage: "done", duplicate: true, record: toRecord(row) };
+    }
+    const first = row.writeOffFirstBy ? { id: row.writeOffFirstBy, keys: parseKeys(row.writeOffFirstKeys) } : null;
+    if (!first || samePerson(first, me)) {
+      const why = note || (first ? row.writeOffFirstNote ?? "" : "");
+      if (why === "") {
+        await conn.rollback();
+        return refuse("invalid", "a write-off says why");
+      }
+      await setWriteOffFirstKey(conn, row.id, { by, keys: JSON.stringify(me.keys), note: why, at: input.now ?? new Date() });
+      firstPress = { duplicate: first !== null };
+    } else {
+      second = { first: first.id, note: row.writeOffFirstNote ?? note };
+    }
+    await conn.commit();
+  } catch (e) {
+    try { await conn.rollback(); } catch { /* already rolled back */ }
+    throw e;
+  } finally {
+    conn.release();
+  }
+  if (firstPress) return { ok: true, stage: "first", duplicate: firstPress.duplicate, record: toRecord((await moneyInRowById(pool, input.id)) as MoneyInRow) };
+  const done = await writeOffMoneyInDebt(pool, { id: input.id, by: [second!.first, by], note: second!.note, stewardHolders: input.stewardHolders, now: input.now });
+  return done.ok ? { ok: true, stage: "done", duplicate: done.duplicate, record: done.record } : done;
+}
+
+/** The person keys a first press stored, as JSON; none when unreadable. */
+function parseKeys(stored: string | null): string[] {
+  try {
+    const v = JSON.parse(stored ?? "[]");
+    return Array.isArray(v) ? v.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function writeOffMoneyInDebt(
   pool: Pool,
   input: { id: string; by: readonly [string, string]; note: string; stewardHolders: readonly string[]; now?: Date },

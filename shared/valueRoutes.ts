@@ -127,6 +127,14 @@ export const VALUE_DECIDED_BY_HAND: readonly DecidedByHand[] = [
     why: "Pausing or resuming a delivery's chase: setDeliveryPaused writes the pause and never uses the money_in seam; building the seam calls nothing.",
     onlyCalls: ["moneyInSeamFrom"],
   },
+  // Money in's steward doors (lane ECON, 13 Dec 2026): each handler calls money_in through a seam object a test can stand
+  // in for (server/routes/crowdpoolMoneyIn.ts MONEY_IN_SEAM), which the scan cannot follow. A person read them.
+  {
+    route: "POST /api/admin/crowdpool/money-in/:id/reverse",
+    moves: true,
+    at: "server/routes/crowdpoolMoneyIn.ts:176",
+    why: "The seam's reverseMoneyIn (server/lib/moneyIn.ts) claws an issued record's units back through economy.reverse, so the route moves value.",
+  },
 ];
 
 /** A route that moves value on one branch and that a dated ruling opened to an agent. */
@@ -212,6 +220,10 @@ export const CLOSED_NOW: readonly string[] = [
   // The second key on crowdpool cash and goods, which is money_in's sign-off and issues the record's units (composition,
   // 12 Dec 2026, once money_in was wired into FLOW's seam). Closed like its sibling keys: a steward's press, never an agent's.
   "POST /api/admin/crowdpool/deliveries/:id/second-key",
+  // Money in's reverse (lane ECON, K17, 13 Dec 2026): taking back money that never arrived claws its units back,
+  // or records what was spent as a debt. A steward's press behind crowdpool.manage and the cash key, never on their own
+  // record; born closed to every agent setting, like the crowdpool's delivery keys.
+  "POST /api/admin/crowdpool/money-in/:id/reverse",
 ];
 
 /**

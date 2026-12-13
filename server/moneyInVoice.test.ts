@@ -33,9 +33,10 @@ vi.mock("./lib/variables", async (importOriginal) => {
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "./db/testDb";
 import { checkLedgerInvariants, loadTokenRegistry, lockUnits, memberAccount, postTransfer, balanceOf } from "./lib/ledger";
 import { EQUITY_MINT, VILLAGE_VOICE, VOICE_MINT, ensureVoiceToken, keys, villageId, EARNED_EQUITY } from "./lib/economy";
-import { confirmMoneyIn, issueMoneyInVoice, issuePendingMoneyIn, moneyInRecord, recordMoneyIn, restateMoneyInVoiceBasis, reverseMoneyIn, signOffMoneyIn, type RecordMoneyInInput } from "./lib/moneyIn";
+import { confirmMoneyIn, issueMoneyInVoice, issuePendingMoneyIn, moneyInRecord, pressMoneyInRestatement, recordMoneyIn, restateMoneyInVoiceBasis, reverseMoneyIn, setMembershipSignedCheck, signOffMoneyIn, type RecordMoneyInInput } from "./lib/moneyIn";
 import { writeConfigDocument } from "./repos/appConfigDocs";
 import { hasSignedMembership } from "./lib/membershipSigned";
+import { signMembershipLetter, signedLetterVersion } from "./lib/crowdpoolMembership";
 import { alignSigning, currentLetter } from "./lib/membershipLetter";
 import { MEMBERSHIP, letterSourceFrom } from "../shared/membershipLetter";
 import { insertEnding, textsForParty } from "./repos/alignments";
@@ -62,6 +63,8 @@ describe.skipIf(!configured)("Voice for cash, behind the signing gate", () => {
   let pool: mysql.Pool;
 
   beforeAll(async () => {
+    // As server/index.ts wires it at boot (K31): money_in asks the real gate.
+    setMembershipSignedCheck(hasSignedMembership);
     db = await provisionTestDb();
     pool = testPool(db, { connectionLimit: 6 });
     await loadTokenRegistry(pool);
@@ -179,10 +182,11 @@ describe.skipIf(!configured)("Voice for cash, behind the signing gate", () => {
 
     it("with no model at recording, waits (#995), prices at the first model in its own currency, and one frozen in another currency waits until two stewards restate it (K25)", async () => {
       await villageCounts("CHF");
-      const [a, b, c] = [person(), person(), person()];
-      for (const who of [a, b, c]) await sign(who);
+      const [a, b, c, d] = [person(), person(), person(), person()];
+      for (const who of [a, b, c, d]) await sign(who);
       const inChf = await issued({ userId: a, currency: "CHF", amountMinor: 500_00 });
       const usdInChf = await issued({ userId: b, currency: "USD", voiceBasisMinor: 900_00 });
+      const pressed = await issued({ userId: d, currency: "USD", voiceBasisMinor: 900_00 });
       await villageCounts("USD");
       const inUsd = await issued({ userId: c, currency: "USD" });
       for (const r of [inChf, usdInChf, inUsd]) expect(r).toMatchObject({ status: "issued", voiceStatus: "none", voicePriceFrozen: false });
@@ -212,6 +216,21 @@ describe.skipIf(!configured)("Voice for cash, behind the signing gate", () => {
       expect((await moneyInRecord(pool, usdInChf.id))?.voiceMinor).toBe(cashVoiceMinor(1_000_00, 2, model.voicePerUnit, 10, VOICE_DECIMALS));
       // The franc record nobody restated still waits.
       expect((await moneyInRecord(pool, inChf.id))?.voiceStatus).toBe("none");
+
+      // The stewards' route restates by two presses: the second from another person (K26 keys), at the same value.
+      const press = (by: string, byKeys: string[], basisMinor: number) =>
+        pressMoneyInRestatement(pool, { id: pressed.id, by, byKeys, basisMinor, stewardHolders: [...stewards, "u-steward-c"] });
+      expect(await press("u-someone", ["someone@example.com"], 1_000_00)).toMatchObject({ ok: false, code: "needs_two_stewards" });
+      expect(await press("u-steward-a", ["a@example.com"], 2_000_00)).toMatchObject({ ok: false, error: expect.stringContaining("within 10%") });
+      expect(await press("u-steward-a", ["a@example.com"], 1_000_00)).toMatchObject({ ok: true, stage: "first", duplicate: false });
+      // The same person from another account whose address names them: still only a first key.
+      expect(await press("u-steward-b", ["a@example.com"], 1_000_00)).toMatchObject({ ok: true, stage: "first", duplicate: true });
+      // Another person naming another value replaces the first key: two people agree on one number.
+      expect(await press("u-steward-c", ["c@example.com"], 1_010_00)).toMatchObject({ ok: true, stage: "first", duplicate: false });
+      expect(await moneyInRecord(pool, pressed.id)).toMatchObject({ voiceRestatedBasisMinor: null, restateFirstBy: "u-steward-c", restateFirstBasisMinor: 1_010_00 });
+      expect(await press("u-steward-a", ["a@example.com"], 1_010_00)).toMatchObject({ ok: true, stage: "done" });
+      expect(await moneyInRecord(pool, pressed.id)).toMatchObject({ voiceRestatedBasisMinor: 1_010_00, voiceRestatedCurrency: "USD", voiceRestatedBy: ["u-steward-c", "u-steward-a"] });
+      expect(await press("u-steward-b", ["b@example.com"], 1_010_00)).toMatchObject({ ok: true, stage: "done", duplicate: true });
       await conserves();
     });
   });
@@ -225,6 +244,24 @@ describe.skipIf(!configured)("Voice for cash, behind the signing gate", () => {
     });
 
     // ── The gate ────────────────────────────────────────────────────────────────
+
+    it("signs a member from the crowdpool page once, as the letter page does, and the Voice gate reads it (II.18)", async () => {
+      const who = person();
+      const letter = currentLetter(LETTER_SOURCE);
+      expect(await signedLetterVersion(pool, who)).toBeNull();
+      expect(await signMembershipLetter(pool, { userId: who, letter, now: new Date() })).toMatchObject({ duplicate: false });
+      expect(await hasSignedMembership(pool, who)).toBe(true);
+      expect(await signedLetterVersion(pool, who)).toBe(letter.version);
+      expect(await signMembershipLetter(pool, { userId: who, letter, now: new Date() })).toEqual({ duplicate: true, textId: null });
+      expect((await textsForParty(pool, who)).filter((t) => t.subjectType === MEMBERSHIP)).toHaveLength(1);
+      // A changed letter is signed again, and the new one supersedes the old.
+      const changed = currentLetter(letterSourceFrom({ project: { name: "Test Village", commitmentName: "village covenant" }, currency: { name: "Seeds" } }, null));
+      expect(changed.version).not.toBe(letter.version);
+      expect(await signMembershipLetter(pool, { userId: who, letter: changed, now: new Date() })).toMatchObject({ duplicate: false });
+      expect(await signedLetterVersion(pool, who)).toBe(changed.version);
+      expect(await hasSignedMembership(pool, who)).toBe(true);
+      expect((await textsForParty(pool, who)).filter((t) => t.subjectType === MEMBERSHIP)).toHaveLength(2);
+    });
 
     it("answers signed only for a member's own current membership letter", async () => {
       const who = person();
@@ -278,6 +315,27 @@ describe.skipIf(!configured)("Voice for cash, behind the signing gate", () => {
       expect(await voiceRows(rec.voicePostingKey)).toEqual([
         { from_account: VOICE_MINT, to_account: memberAccount(who), token_type: VILLAGE_VOICE, amount: await expectedVoice(1_000_00), source: "crowdpool_cash_voice" },
       ]);
+      await conserves();
+    });
+
+    it("counts nobody as signed while no membership gate is wired, and issues the held Voice once it is (K31)", async () => {
+      const who = person();
+      await sign(who);
+      setMembershipSignedCheck(null);
+      let id = "";
+      let key = "";
+      try {
+        const rec = await issued({ userId: who });
+        id = rec.id;
+        key = rec.voicePostingKey;
+        expect(rec.voiceStatus).toBe("held");
+        expect(await voiceRows(key)).toEqual([]);
+        expect((await issuePendingMoneyIn(pool)).voiceIssued).not.toContain(id);
+      } finally {
+        setMembershipSignedCheck(hasSignedMembership);
+      }
+      expect((await issuePendingMoneyIn(pool)).voiceIssued).toContain(id);
+      expect(await voiceRows(key)).toHaveLength(1);
       await conserves();
     });
 

@@ -58,6 +58,7 @@ import {
   disownMoneyIn,
   heldMoneyInCounts,
   setLeaseShortListener,
+  setMoneyInIssuedListener,
   openDueSignoffNotices,
   stopMoneyInByVote,
   equityProvenance,
@@ -72,6 +73,7 @@ import {
   type MoneyInRecord,
   type RecordMoneyInInput,
   writeOffMoneyInDebt,
+  pressMoneyInWriteOff,
 } from "./lib/moneyIn";
 import { createExit, setExitLeaseEnder, sweepBalances, type ExitSplitPolicy } from "./lib/exit";
 
@@ -498,6 +500,52 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       const rows = await rowsUnder(rec.postingKey);
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({ amount: 3_000, source: "crowdpool_cash", description: "Cash received 2026-11-20" });
+      await conserves();
+    });
+
+    it("tells the issued listener once per issue: the second key, the hourly job after a hold or a notice, an issue pressed again; and a throw never undoes the issue (K30)", async () => {
+      const heard: Array<{ recordId: string; duplicate: boolean; issuedAt: string | null; issuedUnits: number | null }> = [];
+      setMoneyInIssuedListener(async (_p, e) => {
+        heard.push({ recordId: e.recordId, duplicate: e.duplicate, issuedAt: e.issuedAt, issuedUnits: e.issuedUnits });
+      });
+      try {
+        // The second key issues at once, and the listener hears it with the record's own issued figures.
+        const plain = await confirmed({ amountMinor: 40_00 });
+        expect(await signOffMoneyIn(pool, { id: plain.id, signerId: SIGNER, signoffHolders: HOLDERS })).toMatchObject({ ok: true, issued: true });
+        const issuedPlain = await moneyInRecord(pool, plain.id);
+        expect(heard).toEqual([{ recordId: plain.id, duplicate: false, issuedAt: issuedPlain?.issuedAt, issuedUnits: issuedPlain?.issuedUnits }]);
+        // Pressed again: answered duplicate, and heard again as a duplicate, so a delivery an earlier call missed heals.
+        expect(await issueMoneyIn(pool, plain.id)).toMatchObject({ ok: true, duplicate: true });
+        expect(heard.slice(1)).toEqual([{ recordId: plain.id, duplicate: true, issuedAt: issuedPlain?.issuedAt, issuedUnits: issuedPlain?.issuedUnits }]);
+
+        // Campaign cash held by the switch is not heard until the hourly job issues it.
+        heard.length = 0;
+        const held = await confirmed({ kind: "contribution", earmark: "campaign:c-heard" });
+        expect(await signOffMoneyIn(pool, { id: held.id, signerId: SIGNER, signoffHolders: HOLDERS })).toMatchObject({ ok: true, issued: false });
+        expect(heard).toEqual([]);
+        flags.cashOn = true;
+        expect((await issuePendingMoneyIn(pool)).issued).toContain(held.id);
+        expect(heard.filter((h) => h.recordId === held.id)).toEqual([expect.objectContaining({ duplicate: false, issuedAt: expect.any(String) })]);
+
+        // A recorder's own sign-off waits out its notice; the job that ends it issues, and is heard.
+        const noticed = await confirmed({ recordedBy: RECORDER });
+        expect(await signOffMoneyIn(pool, { id: noticed.id, signerId: RECORDER, signoffHolders: [RECORDER] })).toMatchObject({ notice: true });
+        expect(heard.some((h) => h.recordId === noticed.id)).toBe(false);
+        await pool.query("UPDATE money_in SET notice_ends_at = ? WHERE id = ?", [new Date(Date.now() - 60_000), noticed.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+        expect((await issuePendingMoneyIn(pool)).issued).toContain(noticed.id);
+        expect(heard.filter((h) => h.recordId === noticed.id)).toEqual([expect.objectContaining({ duplicate: false })]);
+
+        // A listener that throws: the issue stands, posted once, and the answer is still the issue's.
+        setMoneyInIssuedListener(async () => {
+          throw new Error("the delivery could not be stamped");
+        });
+        const thrown = await confirmed({ amountMinor: 25_00 });
+        expect(await signOffMoneyIn(pool, { id: thrown.id, signerId: SIGNER, signoffHolders: HOLDERS })).toMatchObject({ ok: true, issued: true });
+        expect((await moneyInRecord(pool, thrown.id))?.status).toBe("issued");
+        expect(await rowsUnder(thrown.postingKey)).toHaveLength(1);
+      } finally {
+        setMoneyInIssuedListener(null);
+      }
       await conserves();
     });
 
@@ -1010,6 +1058,27 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       await conserves();
     }, 60_000);
 
+    it("tells the issued listener after twelve second keys at once on a pool of eight, the listener using that pool, within its deadline (K30 c)", async () => {
+      const recs = await Promise.all(Array.from({ length: 12 }, () => confirmed({ amountMinor: 5_00 })));
+      const heard: string[] = [];
+      // FLOW's listener stamps its delivery through the pool it is handed: it must be called with nothing held.
+      setMoneyInIssuedListener(async (p, e) => {
+        await moneyInRecord(p, e.recordId);
+        heard.push(e.recordId);
+      });
+      const small = testPool(db, { connectionLimit: 8 });
+      try {
+        const all = await within(30_000, Promise.all(recs.map((r) => signOffMoneyIn(small, { id: r.id, signerId: SIGNER, signoffHolders: HOLDERS }))));
+        expect(all.every((r) => r.ok && r.issued)).toBe(true);
+        // Read at the deadline's side of teardown: every listener call had finished when its sign-off answered.
+        expect([...heard].sort()).toEqual(recs.map((r) => r.id).sort());
+      } finally {
+        setMoneyInIssuedListener(null);
+        await within(10_000, small.end()).catch(() => undefined);
+      }
+      await conserves();
+    }, 60_000);
+
     it("is idempotent on its reference and refuses to re-use a released one", async () => {
       const who = await holderOf(100);
       const account = memberAccount(who);
@@ -1137,6 +1206,29 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       expect(done.ok).toBe(true);
       expect(await moneyInRecord(pool, rec.id)).toMatchObject({ debtUnits: 0, writtenOffUnits: 80, writtenOffBy: ["u-steward-a", "u-steward-b"], writtenOffNote: "The cheque bounced and the member has left." });
       expect((await moneyInDebts(pool)).some((d) => d.recordId === rec.id)).toBe(false);
+      await conserves();
+    });
+
+    it("writes a debt off by two presses, the second from another person by K26's keys (K24, the stewards' route)", async () => {
+      const rec = await owing();
+      const stewards = ["u-steward-a", "u-steward-b", "u-steward-c"];
+      const press = (by: string, byKeys: string[], note?: string) => pressMoneyInWriteOff(pool, { id: rec.id, by, byKeys, note, stewardHolders: stewards });
+      expect(await press("u-someone", ["someone@example.com"], "gone")).toMatchObject({ ok: false, code: "writeoff_needs_two" });
+      expect(await press("u-steward-a", ["a@example.com"], "  ")).toMatchObject({ ok: false, code: "invalid" });
+      const first = await press("u-steward-a", ["a@example.com"], "The cheque bounced.");
+      expect(first).toMatchObject({ ok: true, stage: "first", duplicate: false });
+      expect(await moneyInRecord(pool, rec.id)).toMatchObject({ debtUnits: 80, writeOffFirstBy: "u-steward-a", writtenOffUnits: 0 });
+      // The same person again, from the same account: their own first key is replaced, nothing is written off.
+      expect(await press("u-steward-a", ["a@example.com"], "The cheque bounced twice.")).toMatchObject({ ok: true, stage: "first", duplicate: true });
+      // The same person from ANOTHER account whose address names them (K26): still only a first key.
+      expect(await press("u-steward-b", ["a@example.com"])).toMatchObject({ ok: true, stage: "first", duplicate: true });
+      expect((await moneyInRecord(pool, rec.id))?.debtUnits).toBe(80);
+      // The first key is now b's (the same person); a different person completes it with the first note.
+      const done = await press("u-steward-c", ["c@example.com"]);
+      expect(done).toMatchObject({ ok: true, stage: "done" });
+      expect(await moneyInRecord(pool, rec.id)).toMatchObject({ debtUnits: 0, writtenOffUnits: 80, writtenOffBy: ["u-steward-b", "u-steward-c"], writtenOffNote: "The cheque bounced twice." });
+      // A press after it is written off is a no-op.
+      expect(await press("u-steward-a", ["a@example.com"], "again")).toMatchObject({ ok: true, stage: "done", duplicate: true });
       await conserves();
     });
   });
