@@ -9,7 +9,7 @@
  * presses the same delivery three ways.
  */
 import mysql from "mysql2/promise";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { asIfBeforeLaunch, provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { balanceOf, loadTokenRegistry, memberAccount, tokenDef } from "./ledger";
 import { EARNED_EQUITY, faucetFor, villageId } from "./economy";
@@ -35,6 +35,7 @@ import {
   type IssueContext,
   type MoneyInRecordInput,
   type MoneyInSeam,
+  type IssuedFor,
 } from "./crowdpoolDelivery";
 import { DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, carryRateKey, deliveryKey, deliveryState, type CarryState, type PartKind } from "../../shared/crowdpool";
 
@@ -329,6 +330,63 @@ describe("the person's own \"I've delivered this\" (L14)", () => {
   });
 });
 
+describe("the step after an issue (R19): after the commit, never inside it, and never the press's business", () => {
+  // The sign-off needs no token registry, so its order is proved here with no database: a connection that writes
+  // down what it was asked, and a money_in whose sign-off issues or waits on its notice.
+  const log: string[] = [];
+  const loggingPool = {
+    getConnection: async () => ({ beginTransaction: async () => void log.push("begin"), commit: async () => void log.push("commit"), rollback: async () => void log.push("rollback"), release: () => {} }),
+  } as unknown as mysql.Pool;
+  const at = new Date("2027-02-10T15:00:00Z");
+  const cash = (over: Partial<DeliveryFacts> = {}) => facts({ id: "dl-k2", kind: "cash", moneyInId: "mi-1", confirmedAt: at, confirmedBy: "u-steward", receivedOn: "2027-02-01", ...over });
+  const signer = { deliveryId: "dl-k2", by: "u-signer", signoffHolders: ["u-signer", "u-other"] };
+  const withStep = (store: DeliveryStore, issued: boolean, step: (e: IssuedFor) => Promise<unknown>): DeliveryDeps => ({
+    pool: loggingPool,
+    store,
+    context: async () => ({ currency: "USD", tokensPerUnit: 1 }),
+    moneyIn: { ...fakeMoneyIn().seam, signOff: async () => ({ ok: true, issued }) },
+    now: () => at,
+    today: () => TODAY,
+    afterIssue: step,
+  });
+
+  it("a sign-off that issues hands the offer and its person to the step, once the transaction has committed", async () => {
+    log.length = 0;
+    const seen: IssuedFor[] = [];
+    const r = await signOffDelivery(withStep(memoryStore([cash()]), true, async (e) => { log.push("step"); seen.push(e); }), signer);
+    expect(r).toEqual({ ok: true, issued: true });
+    expect(log).toEqual(["begin", "commit", "step"]);
+    expect(seen).toEqual([{ offerId: "of-1", userId: "u-maker" }]);
+  });
+
+  it("nothing issued, nobody with an account, or a refusal: the step is never asked", async () => {
+    const seen: IssuedFor[] = [];
+    const step = async (e: IssuedFor) => void seen.push(e);
+    // money_in signed it off into its notice window: no units yet, so no lease to try.
+    expect(await signOffDelivery(withStep(memoryStore([cash()]), false, step), signer)).toEqual({ ok: true, issued: false });
+    // The person has no account: nobody holds the units a lease would lock.
+    expect(await signOffDelivery(withStep(memoryStore([cash({ recipientUserId: null })]), true, step), signer)).toEqual({ ok: true, issued: true });
+    // Already signed off: the press rolls back and nothing follows it.
+    log.length = 0;
+    expect(await signOffDelivery(withStep(memoryStore([cash({ secondKeyBy: "u-other" })]), true, step), signer)).toEqual({ ok: false, code: "ALREADY_SIGNED_OFF" });
+    expect(log).toEqual(["begin", "rollback"]);
+    expect(seen).toEqual([]);
+  });
+
+  it("a step that fails never reaches the press: its units stand and the press answers as it would have", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const store = memoryStore([cash()]);
+      const r = await signOffDelivery(withStep(store, true, async () => { throw new Error("the lease could not be read"); }), signer);
+      expect(r).toEqual({ ok: true, issued: true });
+      expect(store.rows.get("dl-k2")!.secondKeyBy).toBe("u-signer");
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});
+
 // ── Against a real ledger ───────────────────────────────────────────────────
 
 const configured = testDbConfigured();
@@ -487,6 +545,33 @@ describe.skipIf(!configured)("a delivery against a real ledger", () => {
     expect(again).toMatchObject({ ok: true, outcome: { postingKey: key } });
     expect(await rowsUnder(key)).toHaveLength(1);
     expect(await balanceOf(pool, memberAccount(u), EARNED_EQUITY_TOKEN)).toBe(units(1500));
+  });
+
+  it("R19: a press that issues hands the step its offer and person after the commit, which already reads the units; an owed press hands nothing", async () => {
+    rate = 1;
+    const u = await member("cp-lease-step");
+    const store = memoryStore([
+      facts({ id: "dl-step", partId: "pt-step", offerId: "of-step", recipientUserId: u }),
+      facts({ id: "dl-step-blank", partId: "pt-step-2", offerId: "of-step", recipientUserId: u }),
+      facts({ id: "dl-step-nobody", partId: "pt-step-3", offerId: "of-step", recipientUserId: null }),
+    ]);
+    // The step reads the balance on its own connection: inside the press's transaction it would read nothing yet.
+    const seen: Array<IssuedFor & { balance: number }> = [];
+    const d: DeliveryDeps = { ...deps(store), afterIssue: async (e) => void seen.push({ ...e, balance: await balanceOf(pool, memberAccount(e.userId), EARNED_EQUITY_TOKEN) }) };
+    expect(await pressDeliveryKey(d, { deliveryId: "dl-step", by: "u-steward" })).toMatchObject({ ok: true, outcome: { tokenUnits: units(1500) } });
+    expect(seen).toEqual([{ offerId: "of-step", userId: u, balance: units(1500) }]);
+    // Owed (a blank rate, or nobody with an account): nothing issued, nothing handed.
+    rate = null;
+    expect(await pressDeliveryKey(d, { deliveryId: "dl-step-blank", by: "u-steward" })).toMatchObject({ ok: true, outcome: { issuedAt: null } });
+    expect(await pressDeliveryKey(d, { deliveryId: "dl-step-nobody", by: "u-steward" })).toMatchObject({ ok: true, outcome: { issuedAt: null } });
+    expect(seen).toHaveLength(1);
+    // The village writes its rate and the issue press posts the owed one: the step hears it, after its commit too.
+    rate = 1;
+    expect(await issueConfirmedDelivery(d, "dl-step-blank")).toMatchObject({ ok: true, outcome: { tokenUnits: units(1500) } });
+    expect(seen).toEqual([{ offerId: "of-step", userId: u, balance: units(1500) }, { offerId: "of-step", userId: u, balance: units(3000) }]);
+    // Pressed again on what already issued: no outcome, and the step is not asked again.
+    expect(await issueConfirmedDelivery(d, "dl-step")).toEqual({ ok: true, outcome: null });
+    expect(seen).toHaveLength(2);
   });
 
   it("L3, L4, L6: with money_in unwired, cash is owed under money-in-unbuilt alone, cannot be signed off yet, and reaches no ledger", async () => {

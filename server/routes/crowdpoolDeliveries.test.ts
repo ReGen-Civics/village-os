@@ -8,14 +8,15 @@ import express from "express";
 import mysql from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
-import { loadTokenRegistry } from "../lib/ledger";
+import { loadTokenRegistry, memberAccount, tokenDef } from "../lib/ledger";
 import { villageId } from "../lib/economy";
 import { seedEconomy } from "../lib/economySeed";
 import { loadModuleSettings } from "../lib/modules";
-import { insertCampaign } from "../repos/crowdpool";
-import { insertOffer, type OfferBody } from "../repos/crowdpoolOffers";
+import { insertCampaign, replaceLotTable } from "../repos/crowdpool";
+import { insertOffer, offerEvents, type OfferBody } from "../repos/crowdpoolOffers";
 import type { MoneyInSeam } from "../lib/crowdpoolDelivery";
-import { defaultCampaignSettings } from "../../shared/crowdpool";
+import { endLeasesOfOffer, leaseIdFor, leaseLockRef, type LeaseLedger, type LockUnits } from "../lib/crowdpoolLots";
+import { EARNED_EQUITY_TOKEN, defaultCampaignSettings } from "../../shared/crowdpool";
 import { register } from "./crowdpoolDeliveries";
 
 const configured = testDbConfigured();
@@ -26,6 +27,26 @@ let base = "";
 let holders: string[] = ["st-1", "st-2"];
 let moneyIn: MoneyInSeam | null = null;
 const q = (sql: string, args: unknown[] = []) => pool.query(sql, args); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+
+/** ECON's two lease doors as one stand-in: one lock per reference, and a release that frees exactly a lock it holds. */
+const lease = (() => {
+  const locks: Array<Parameters<LockUnits>[0]> = [];
+  const released: string[] = [];
+  const ledger: LeaseLedger = {
+    async lockUnits(i) {
+      const duplicate = locks.some((l) => l.lockRef === i.lockRef);
+      if (!duplicate) locks.push(i);
+      return { ok: true, duplicate };
+    },
+    async releaseUnits(i) {
+      if (!locks.some((l) => l.lockRef === i.lockRef)) return { ok: false, duplicate: false, notFound: true, error: `no lock stands under ${i.lockRef}` };
+      const duplicate = released.includes(i.lockRef);
+      if (!duplicate) released.push(i.lockRef);
+      return { ok: true, duplicate };
+    },
+  };
+  return { locks, released, ledger };
+})();
 
 const STEWARDS = new Set(["st-1", "st-2", "maker", "st-maker-alias"]);
 const body = (holderUserId: string | null): OfferBody => ({
@@ -99,6 +120,7 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
       async verifiedAddress(req) { const p = req.headers["x-proved"]; return typeof p === "string" ? p : null; },
       async signoffHolders() { return ["st-1", "st-2"]; },
       moneyIn: () => moneyIn,
+      leaseLedger: lease.ledger,
       today: () => "2027-02-10",
       now: () => new Date("2027-02-10T15:00:00Z"),
     });
@@ -210,6 +232,98 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     }
   });
 
+  // ── R19: the lease on an offer's lot, once its person holds the lot's units ──
+  let lotOffer = "";
+  let shortOffer = "";
+  const leasesOf = async (id: string) => {
+    const [rows] = (await q("SELECT `id`, `user_id`, `units`, `holds` FROM `crowdpool_lot_leases` WHERE `offer_id` = ? ORDER BY `id`", [id])) as any;
+    return (rows as any[]).map((r) => ({ id: String(r.id), userId: String(r.user_id), units: Number(r.units), holds: Number(r.holds) }));
+  };
+  const leaseNotes = async (id: string) => (await offerEvents(pool, id)).filter((e) => e.kind === "lease").map((e) => e.note);
+
+  it("R19: a steward's key that issues units records the offer's lot lease and locks its N once, after the commit; a second issue is a duplicate", async () => {
+    for (const id of ["lessee-a", "lessee-b"]) {
+      await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES (?,?,?,'x')", [id, id, `${id}@examples.invalid`]);
+    }
+    const { categories: _c, lots: _l, approvals: _a, ...settings } = { ...defaultCampaignSettings(), mode: "lots" as const, currency: "USD", valuePerSeatMinor: 100_000, targets: { valueMinor: null, cashMinor: 0, seats: 10 } };
+    const lots = await insertCampaign(pool, { slug: "lots-lease", title: "Lots", summary: null, status: "open", shared: false, disclaimer: null, ackText: null, investorUrl: null, answerWithinDays: null, settings, tokensPerUnit: 1 }, null);
+    // Lot A1 asks its category's $500, so its lease needs 500 units; B1 asks $5,000, so 5,000.
+    await replaceLotTable(pool, lots, [{ id: "cat-a", label: "Garden lots", minimumMinor: 50_000 }], [
+      { id: "lot-a", label: "A1", categoryId: "cat-a", minimumMinor: null, placeRef: null, source: "hand", confirmed: true },
+      { id: "lot-b", label: "B1", categoryId: "cat-a", minimumMinor: 500_000, placeRef: null, source: "hand", confirmed: true },
+    ], "st-1");
+    const lotBody = (who: string, lotId: string): OfferBody => ({
+      seatKind: "person",
+      holders: [{ ref: "h1", userId: who, name: null }],
+      place: { kind: "lot", categoryId: "cat-a", preferredLotIds: [lotId], assignedLotId: lotId },
+      parts: [{ id: "p1", kind: "role", roleId: "role-a", holderRef: "h1", commitmentPct: 50, years: 2, band: { amount: 1000, currency: "USD", per: "month" }, commitmentMin: null }],
+    });
+    lotOffer = await insertOffer(pool, { campaignId: lots, userId: "lessee-a", emailKey: "lessee-a@examples.invalid", body: lotBody("lessee-a", "lot-a") });
+    shortOffer = await insertOffer(pool, { campaignId: lots, userId: "lessee-b", emailKey: "lessee-b@examples.invalid", body: lotBody("lessee-b", "lot-b") });
+    // A steward assigns each its lot (ENGINE's act, never the offer's insert) and the person confirms.
+    for (const [id, lotId] of [[lotOffer, "lot-a"], [shortOffer, "lot-b"]]) {
+      await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = NOW(3), `assigned_lot_id` = ? WHERE `id` = ?", [lotId, id]);
+    }
+    for (const [id, offer, due] of [["dv-lease-a", lotOffer, "2027-01-31"], ["dv-lease-a2", lotOffer, "2027-02-28"], ["dv-lease-b", shortOffer, "2027-01-31"]] as const) {
+      await q("INSERT INTO `crowdpool_deliveries` (`id`, `offer_id`, `part_id`, `due_on`, `value_minor`) VALUES (?,?,?,?,?)", [id, offer, "p1", due, 100_000]);
+    }
+    const dec = tokenDef(EARNED_EQUITY_TOKEN)?.decimals as number;
+    const leaseId = leaseIdFor(lotOffer, 0);
+    expect(lease.locks).toEqual([]);
+
+    // The key issues 1,000 units for the person; the lease needs 500, so it is recorded and its 500 locked.
+    expect((await call("POST", "/api/admin/crowdpool/deliveries/dv-lease-a/confirm", "st-1", {})).status).toBe(200);
+    expect(await leasesOf(lotOffer)).toEqual([{ id: leaseId, userId: "lessee-a", units: 500, holds: 1 }]);
+    expect(lease.locks).toEqual([{ backedBy: [], account: memberAccount("lessee-a"), tokenType: EARNED_EQUITY_TOKEN, units: 500 * 10 ** dec, lockRef: leaseLockRef(leaseId), reason: "Lease on lot A1", lockedBy: "the village" }]);
+    expect(await leaseNotes(lotOffer)).toEqual([`${leaseId}: 500 units, locked`]);
+
+    // A second issue for the same offer: the same lease, never a second lock, never a second line for the stewards.
+    expect((await call("POST", "/api/admin/crowdpool/deliveries/dv-lease-a2/confirm", "st-2", {})).status).toBe(200);
+    expect(await leasesOf(lotOffer)).toHaveLength(1);
+    expect(lease.locks).toHaveLength(1);
+    expect(await leaseNotes(lotOffer)).toHaveLength(1);
+
+    // The steward's retry answers the lease as it stands.
+    expect(await call("POST", `/api/admin/crowdpool/offers/${lotOffer}/lease`, "st-1", {})).toEqual({ status: 200, body: { ok: true, leaseId, units: 500, duplicate: true, ledgerLocked: true } });
+    expect(lease.locks).toHaveLength(1);
+  });
+
+  it("R19: units short of the lot's N leave no lease and no lock, and the state is written once for the stewards, never as an error", async () => {
+    // 1,000 units issued against a lot whose lease needs 5,000: the key still succeeds.
+    const r = await call("POST", "/api/admin/crowdpool/deliveries/dv-lease-b/confirm", "st-1", {});
+    expect(r.status).toBe(200);
+    expect(r.body.outcome).toMatchObject({ holds: [], tokenSlug: EARNED_EQUITY_TOKEN });
+    expect(await leasesOf(shortOffer)).toEqual([]);
+    expect(lease.locks.map((l) => l.lockRef)).toEqual([leaseLockRef(leaseIdFor(lotOffer, 0))]);
+    expect(await leaseNotes(shortOffer)).toEqual(["LEASE_UNITS_SHORT"]);
+    // The steward asks again: the same answer by its code, and the history does not repeat it.
+    expect(await call("POST", `/api/admin/crowdpool/offers/${shortOffer}/lease`, "st-2", {})).toEqual({ status: 409, body: { error: "LEASE_UNITS_SHORT" } });
+    expect(await leaseNotes(shortOffer)).toEqual(["LEASE_UNITS_SHORT"]);
+    expect(await leasesOf(shortOffer)).toEqual([]);
+  });
+
+  it("R19: the retry route is a steward's, answers by the lease's code, and refuses what is not an offer's lot", async () => {
+    const path = `/api/admin/crowdpool/offers/${lotOffer}/lease`;
+    expect((await call("POST", path, null, {})).status).toBe(401);
+    expect((await call("POST", path, "lessee-a", {})).status).toBe(403);
+    expect(await call("POST", `/api/admin/crowdpool/offers/${offerId}/lease`, "st-1", {})).toEqual({ status: 409, body: { error: "OFFER_HOLDS_NO_LOT" } });
+    expect(await call("POST", "/api/admin/crowdpool/offers/no-such-offer/lease", "st-1", {})).toEqual({ status: 404, body: { error: "OFFER_NOT_FOUND" } });
+    expect(await call("POST", path, "st-1", { userId: 7 })).toEqual({ status: 400, body: { error: "USER_ID_INVALID" } });
+    // A person the offer does not hold the lot for, named by the steward: no lease is theirs.
+    expect(await call("POST", path, "st-1", { userId: "lessee-b" })).toEqual({ status: 409, body: { error: "LOT_NOT_HELD_FOR_PERSON" } });
+    expect(lease.locks).toHaveLength(1);
+  });
+
+  it("R19: a lapse ends the offer's lease and frees exactly its lock through the same ledger value, once", async () => {
+    const leaseId = leaseIdFor(lotOffer, 0);
+    const end = () => endLeasesOfOffer(pool, { offerId: lotOffer, endedBy: "the village" }, { releaseUnits: lease.ledger.releaseUnits, now: () => new Date("2027-03-01T00:00:00Z") });
+    expect(await end()).toEqual([{ ok: true, ended: true, released: true }]);
+    expect(lease.released).toEqual([leaseLockRef(leaseId)]);
+    expect(await leasesOf(lotOffer)).toEqual([{ id: leaseId, userId: "lessee-a", units: 500, holds: 0 }]);
+    expect(await end()).toEqual([{ ok: true, ended: false, released: false }]);
+    expect(lease.released).toEqual([leaseLockRef(leaseId)]);
+  });
+
   it("with the module off, every delivery route answers 404", async () => {
     await q("UPDATE `module_settings` SET `lifecycle` = 'off' WHERE `module_id` = 'crowdpool'"); // module-review-ok: turns the crowdpool module off in the scratch schema this suite provisioned
     await loadModuleSettings(pool);
@@ -217,5 +331,6 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     expect((await call("POST", "/api/admin/crowdpool/deliveries/dv-role2/confirm", "st-1", {})).status).toBe(404);
     expect((await call("POST", "/api/crowdpool/deliveries/dv-cash/yes", "maker", { fingerprint: "fp-1" })).status).toBe(404);
     expect((await call("POST", "/api/crowdpool/deliveries/dv-role2/said", "holder", {})).status).toBe(404);
+    expect((await call("POST", `/api/admin/crowdpool/offers/${lotOffer}/lease`, "st-1", {})).status).toBe(404);
   });
 });

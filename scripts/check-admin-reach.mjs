@@ -107,11 +107,12 @@ const WRITE_METHODS = new Set(["post", "put", "delete", "patch"]);
  */
 const ALLOWED = {
   // The crowdpool's delivery keys (lane FLOW, K15), server slice. The Store's Crowdpool room (lane ROOM,
-  // client/src/components/admin/store/Crowdpool*) is their door. Delete these four lines when the room lands.
+  // client/src/components/admin/store/Crowdpool*) is their door. Delete these five lines when the room lands.
   "POST /api/admin/crowdpool/deliveries/:id/confirm": "The crowdpool, a delivery's first key (cash with the day it arrived), server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
   "POST /api/admin/crowdpool/deliveries/:id/second-key": "The crowdpool, the second key on cash and goods, which is money_in's sign-off, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
   "POST /api/admin/crowdpool/deliveries/:id/pause": "The crowdpool, pausing a delivery's chase, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
   "POST /api/admin/crowdpool/deliveries/:id/issue": "The crowdpool, settling what a confirmed delivery still owes, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
+  "POST /api/admin/crowdpool/offers/:id/lease": "The crowdpool, recording an offer's lot lease again when it was not due on the issue, server slice. The Store's Crowdpool room is its door. Delete this line when the room lands.",
   "POST /api/admin/backup/heartbeat":
     "A backup job's note after each run, authenticated by BACKUP_EXPORT_TOKEN like the uploads export. A machine's door by design: no founder sends it, and the Host stone reads what it stores (server/routes/seedVault.ts).",
   "POST /api/admin/site-pull":
