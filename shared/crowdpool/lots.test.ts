@@ -13,7 +13,7 @@ const CSV = [
 
 describe("the pinned CSV [SPEC-C39]", () => {
   it("reads categories and lots, every lot a draft until a steward confirms it", () => {
-    const r = parseLotCsv(`﻿${CSV}\r\n`, "EUR");
+    const r = parseLotCsv(`\uFEFF${CSV}\r\n`, "EUR");
     expect(r.problems).toEqual([]);
     expect(r.categories).toEqual([
       { id: "category-a", label: "Category A", minimumMinor: 5_000_000 },
