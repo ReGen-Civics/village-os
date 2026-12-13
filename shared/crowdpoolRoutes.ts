@@ -49,6 +49,7 @@ export const CROWDPOOL_ADMIN_CODES = [
   "OWN_OFFER",
   "OWN_OFFER_NO_OTHER_HOLDER",
   "LOT_TAKEN",
+  "LOT_OUT_OF_REACH",
   "LOT_UNASSIGNED",
   "LOT_HELD",
   "LOTS_REFUSED",
@@ -58,6 +59,8 @@ export const CROWDPOOL_ADMIN_CODES = [
   "ACCEPT_ALL_SHUT",
   "PREVIEW_STALE",
   "CASH_AT_FACE",
+  "VALUE_OVER_CAP",
+  "SECOND_KEY_SAME_PERSON",
   "NOTHING_CHANGED",
 ] as const;
 export type CrowdpoolAdminCode = (typeof CROWDPOOL_ADMIN_CODES)[number];

@@ -52,6 +52,7 @@ import {
   defaultCampaignSettings,
   offersOpen,
   parseLotCsv,
+  partValue,
   effectiveTargets,
   inTier,
   LOT_ASSIGNMENTS,
@@ -74,8 +75,11 @@ import {
 } from "../../shared/crowdpool";
 import type { Capability } from "../../shared/capabilities";
 import { emitCrowdpoolEvent } from "./crowdpoolEvents";
+import { ackWordsOf } from "./crowdpoolAck";
 import type { CrowdpoolAdminCode } from "../../shared/crowdpoolRoutes";
+import { emailKeyOf } from "../../shared/comms/address";
 import {
+  acknowledgementOf,
   addAgreementVersion,
   addDraftLots,
   addUpdate,
@@ -107,6 +111,8 @@ import {
 import {
   agreePartValue,
   answerAddOn,
+  proposePartValue,
+  secondKeyPartValue,
   appendOfferEvent,
   assignLot,
   moveOffer,
@@ -121,6 +127,16 @@ export { CROWDPOOL_ADMIN_CODES, type CrowdpoolAdminCode } from "../../shared/cro
 
 export const MANAGE: Capability = "crowdpool.manage";
 
+/** K11, K12: the fewest offers a public tier needs before its totals show. No village sets it lower. */
+export const PUBLIC_FLOOR_MIN = 3;
+
+/**
+ * K10: the most any steward-set value may be for one part, in minor units, whatever the currency: a sanity cap
+ * against a slipped key (a steward once agreed 999,999,999). Anything above the contract's own figure for the
+ * part also needs a second holder's key.
+ */
+export const AGREED_VALUE_CAP_MINOR = 10_000_000_000;
+
 export interface CrowdpoolAdminDeps {
   getPool(): Pool;
   guardCapability(req: Request, res: Response, cap: Capability): Promise<boolean>;
@@ -131,6 +147,8 @@ export interface CrowdpoolAdminDeps {
    * it: a steward never acts on their own offer while another holder exists. Absent: nobody else is known.
    */
   liveHoldersOf?(capability: string): Promise<string[]>;
+  /** The village's IANA zone, which the room reads every date in (ROOM's gap 1). */
+  timezone?(): string;
   today(): string;
   now(): Date;
 }
@@ -190,7 +208,8 @@ export function readCampaignBody(raw: unknown, status: CampaignRowStatus, shared
   const floorCash = field<number>(f, "cashMinor", isWhole, null);
   const confirmWindow = field<number>(b, "confirmWindowDays", (v) => intIn(v, 1, 365), 14);
   const answerWithin = field<number>(b, "answerWithinDays", (v) => intIn(v, 1, 365), null);
-  const publicFloor = field<number>(b, "publicFloor", (v) => intIn(v, 1, 100), 3);
+  // K11, K12: the public floor is a platform minimum of 3 no village can lower.
+  const publicFloor = field<number>(b, "publicFloor", (v) => intIn(v, PUBLIC_FLOOR_MIN, 100), 3);
   const behind = field<number>(b, "behindAfterDays", (v) => intIn(v, 0, 3650), 30);
   const commentWindow = field<number>(b, "commentWindowDays", (v) => intIn(v, 1, 365), null);
   const closesOn = field<string>(b, "closesOn", (v) => typeof v === "string" && DAY.test(v), null);
@@ -311,9 +330,12 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   const pool = () => deps.getPool();
   const no = (res: Response, status: number, code: CrowdpoolAdminCode, extra: Record<string, unknown> = {}) => res.status(status).json({ error: code, ...extra });
   const { guardCapability } = deps;
-  const actorId = async (req: Request): Promise<string | null> => {
+  const actorId = async (req: Request): Promise<string | null> => (await actorOf(req))?.id ?? null;
+  /** The person pressing, by account and by the address they signed in with (K6 matches both). */
+  const actorOf = async (req: Request): Promise<{ id: string; emailKey: string | null } | null> => {
     const u = await deps.authedUser(req);
-    return u?.id ? String(u.id) : null;
+    if (!u?.id) return null;
+    return { id: String(u.id), emailKey: typeof u.email === "string" && u.email ? emailKeyOf(u.email) : null };
   };
   async function campaignOf(req: Request, res: Response, key = "id"): Promise<CampaignRecord | null> {
     const c = await campaignById(pool(), String(req.params[key] ?? req.body?.campaignId ?? ""));
@@ -333,16 +355,22 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       no(res, 404, "NO_CAMPAIGN");
       return null;
     }
-    const actor = await actorId(req);
-    if (!opts.ownAllowed && actor !== null && isMine(rec, actor)) {
-      await ownOfferRefusal(res, [rec], actor);
+    const who = await actorOf(req);
+    const actor = who?.id ?? null;
+    if (!opts.ownAllowed && who !== null && isMine(rec, who)) {
+      await ownOfferRefusal(res, [rec], who.id);
       return null;
     }
     return { rec, campaign, actor };
   }
 
-  /** Whether the actor is the maker of the offer or one of its holders. */
-  const isMine = (rec: OfferRecord, actor: string) => rec.userId === actor || rec.holders.some((h) => h.userId === actor);
+  /**
+   * Whether the actor is anybody the offer names (K6, K10): its maker or any holder, matched by account, or the
+   * maker matched by the verified address the offer was made with. A household member named only by a typed
+   * name, with no account, cannot be matched by anything the server holds.
+   */
+  const isMine = (rec: OfferRecord, who: { id: string; emailKey: string | null }) =>
+    rec.userId === who.id || rec.holders.some((h) => h.userId === who.id) || (who.emailKey !== null && rec.emailKey === who.emailKey);
 
   /**
    * K6: a steward never acts on their own offer. While another holder of the power exists, they answer it
@@ -361,6 +389,15 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     else no(res, 409, "OWN_OFFER_NO_OTHER_HOLDER", { offers: offers.map((o) => o.offer.id), votePath: { tier: "village", subject: "crowdpool.manage", where: "Admin, Store, Crowdpool room" } });
   }
 
+  /** ROOM's gap 2: whether the maker and each holder with an account acknowledged the words in force (R32). */
+  async function acknowledgementsOf(c: CampaignRecord, rec: OfferRecord) {
+    const version = ackWordsOf(c).version;
+    const out: Array<{ who: string; acknowledgedAt: string | null }> = [];
+    out.push({ who: "maker", acknowledgedAt: (await acknowledgementOf(pool(), { userId: rec.userId, emailKey: rec.emailKey }, version))?.at ?? null });
+    for (const h of rec.holders) if (h.userId && h.userId !== rec.userId) out.push({ who: h.ref, acknowledgedAt: (await acknowledgementOf(pool(), { userId: h.userId, emailKey: null }, version))?.at ?? null });
+    return out;
+  }
+
   /** Lots held by an offer in the shortlisted tier (shortlisted, accepted, confirmed and on), other than `except`. */
   const heldLots = (offers: readonly OfferRecord[], except: string) =>
     new Set(offers.filter((o) => o.offer.id !== except && o.offer.place.kind === "lot" && o.offer.place.assignedLotId && inTier(o.offer.state, "shortlisted")).map((o) => (o.offer.place as { assignedLotId: string }).assignedLotId));
@@ -371,6 +408,9 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const lot = campaign.settings.lots.find((l) => l.id === lotId);
     if (!lot || lot.categoryId !== rec.offer.place.categoryId) return "BAD_BODY";
     if (heldLots(offers, rec.offer.id).has(lotId)) return "LOT_TAKEN";
+    // K10's canPlace: a lot whose own minimum the offer does not reach is refused, never assigned and then refused.
+    const placed = { ...rec.offer, place: { ...rec.offer.place, assignedLotId: lotId } };
+    if (checkOffer(placed, campaign.settings, campaign.table).refusals.some((r) => r.code === "VALUE_BELOW_MINIMUM")) return "LOT_OUT_OF_REACH";
     return null;
   }
 
@@ -400,8 +440,11 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       agreement: await currentAgreement(pool(), c.id),
       updates: await updatesOf(pool(), c.id),
       interest: await interestCount(pool(), c.id),
-      approvals: await approvalsLog(pool(), c.id),
+      approvalsLog: await approvalsLog(pool(), c.id),
       offersOpen: offersOpen(c.settings, deps.today()),
+      timeZone: deps.timezone?.() ?? null,
+      today: deps.today(),
+      ackVersion: ackWordsOf(c).version,
     });
   });
 
@@ -567,7 +610,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const waitlist = waitlistOrder(offers.filter((o) => o.offer.state === "waitlisted").map((o) => ({ offerId: o.offer.id, position: o.waitlistPosition ?? Number.MAX_SAFE_INTEGER, waitlistedAt: o.waitlistedAt ?? o.updatedAt })));
     res.json({
       campaign: campaignSummary(c),
-      offers: await Promise.all(offers.map((o) => stewardOffer(pool(), c, o))),
+      offers: await Promise.all(offers.map(async (o) => ({ ...(await stewardOffer(pool(), c, o)), acknowledgements: await acknowledgementsOf(c, o) }))),
       tally,
       publicTally: publicTally(tally, c.settings),
       publicTallies: c.settings.publicTallies,
@@ -585,7 +628,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (!(await guardCapability(req, res, MANAGE))) return;
     const o = await offerOf(req, res, { ownAllowed: true });
     if (!o) return;
-    res.json({ ...(await stewardOffer(pool(), o.campaign, o.rec)), log: await offerEvents(pool(), o.rec.offer.id) });
+    res.json({ ...(await stewardOffer(pool(), o.campaign, o.rec)), acknowledgements: await acknowledgementsOf(o.campaign, o.rec), log: await offerEvents(pool(), o.rec.offer.id) });
   });
 
   // A steward's answer. `canMove` decides who may press it and whether it needs a reason. A move to
@@ -607,7 +650,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const stamps: MoveStamps = { reason, alternative: to === "declined" ? alternative : null };
     if (to === "shortlisted" && typeof req.body?.lotId === "string") {
       const refused = lotRefusal(campaign, rec, offers, req.body.lotId);
-      if (refused) return no(res, refused === "LOT_TAKEN" ? 409 : 400, refused, { field: "lotId" });
+      if (refused) return no(res, refused === "BAD_BODY" ? 400 : 409, refused, { field: "lotId" });
       stamps.assignedLotId = req.body.lotId;
     } else if (to === "shortlisted" && rec.offer.place.kind === "lot" && rec.offer.place.assignedLotId && heldLots(offers, rec.offer.id).has(rec.offer.place.assignedLotId)) {
       return no(res, 409, "LOT_TAKEN", { field: "lotId" });
@@ -636,7 +679,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (lotId === undefined) return no(res, 400, "BAD_BODY", { field: "lotId" });
     if (lotId !== null) {
       const refused = lotRefusal(campaign, rec, await offersOfCampaign(pool(), campaign.id, { withDrafts: false }), lotId);
-      if (refused) return no(res, refused === "LOT_TAKEN" ? 409 : 400, refused, { field: "lotId" });
+      if (refused) return no(res, refused === "BAD_BODY" ? 400 : 409, refused, { field: "lotId" });
     }
     if (!(await assignLot(pool(), rec.offer.id, rec.offer.state, lotId, deps.now()))) return no(res, 409, "NOTHING_CHANGED");
     await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: lotId ? "lot-assigned" : "lot-cleared", actorRole: "steward", note: lotId }, deps.now());
@@ -654,6 +697,12 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (!part) return no(res, 404, "NO_OFFER");
     const actor = o.actor ?? "steward";
     if (req.body?.addOn === "accepted" || req.body?.addOn === "declined") {
+      // An accepted add-on counts from then on, so the offer must still pass with it (a no-role offer gains no cash, K7).
+      if (req.body.addOn === "accepted") {
+        const withIt = { ...rec.offer, parts: rec.offer.parts.map((p) => (p.id === part.id ? { ...p, addOn: "accepted" as const } : p)) };
+        const check = checkOffer(withIt, campaign.settings, campaign.table);
+        if (!check.ok) return no(res, 422, "OFFER_REFUSED", { codes: check.refusals.map((r) => r.code) });
+      }
       if (!(await answerAddOn(pool(), rec.offer.id, part.id, req.body.addOn, actor, deps.now()))) return no(res, 409, "NOTHING_CHANGED");
       await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: `add-on-${req.body.addOn}`, actorRole: "steward" }, deps.now());
       await emitCrowdpoolEvent({ kind: "add-on-answered", campaignId: campaign.id, offerId: rec.offer.id, partId: part.id, answer: req.body.addOn });
@@ -661,8 +710,23 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       if (part.kind === "cash") return no(res, 409, "CASH_AT_FACE");
       const v = req.body?.valueMinor;
       if (v !== null && !isWhole(v)) return no(res, 400, "BAD_BODY", { field: "valueMinor" });
-      if (!(await agreePartValue(pool(), rec.offer.id, part.id, v, actor, deps.now()))) return no(res, 409, "NOTHING_CHANGED");
-      await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: v === null ? "value-cleared" : "value-agreed", actorRole: "steward", note: v === null ? null : String(v) }, deps.now());
+      if (v !== null && v > AGREED_VALUE_CAP_MINOR) return no(res, 422, "VALUE_OVER_CAP", { capMinor: AGREED_VALUE_CAP_MINOR });
+      // K10: above what the contract itself computes for the part, a second holder's key.
+      const computed = partValue({ ...part, agreedValueMinor: null } as typeof part, campaign.settings, campaign.table).valueMinor;
+      const pending = rec.partLinks[part.id]?.pendingValueMinor ?? null;
+      if (v !== null && req.body?.secondKey === true) {
+        if (pending !== v) return no(res, 409, "NOTHING_CHANGED");
+        if (rec.partLinks[part.id]?.pendingBy === actor) return no(res, 403, "SECOND_KEY_SAME_PERSON");
+        if (!(await secondKeyPartValue(pool(), rec.offer.id, part.id, v, actor, deps.now()))) return no(res, 409, "NOTHING_CHANGED");
+        await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "value-agreed", actorRole: "second steward", note: String(v) }, deps.now());
+      } else if (v !== null && (computed === null || v > computed)) {
+        if (!(await proposePartValue(pool(), rec.offer.id, part.id, v, actor))) return no(res, 409, "NOTHING_CHANGED");
+        await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "value-proposed", actorRole: "steward", note: String(v) }, deps.now());
+        return res.status(202).json({ ...(await stewardOffer(pool(), campaign, (await offerById(pool(), rec.offer.id))!)), secondKeyNeeded: true });
+      } else {
+        if (!(await agreePartValue(pool(), rec.offer.id, part.id, v, actor, deps.now()))) return no(res, 409, "NOTHING_CHANGED");
+        await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: v === null ? "value-cleared" : "value-agreed", actorRole: "steward", note: v === null ? null : String(v) }, deps.now());
+      }
     }
     res.json(await stewardOffer(pool(), campaign, (await offerById(pool(), rec.offer.id))!));
   });
@@ -676,17 +740,20 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const offers = await offersOfCampaign(pool(), c.id, { withDrafts: false });
     const verdict = acceptAll(offers.map((o) => o.offer), c.settings, c.table);
     if (String(req.query?.preview ?? "") === "1") return res.json({ preview: verdict });
-    const actor = await actorId(req);
-    const own = actor === null ? [] : offers.filter((o) => verdict.toAccept.includes(o.offer.id) && isMine(o, actor));
-    if (own.length > 0 && actor !== null) return ownOfferRefusal(res, own, actor);
+    const who = await actorOf(req);
+    const own = who === null ? [] : offers.filter((o) => verdict.toAccept.includes(o.offer.id) && isMine(o, who));
+    if (own.length > 0 && who !== null) return ownOfferRefusal(res, own, who.id);
     if (!verdict.ok) return no(res, 409, "ACCEPT_ALL_SHUT", { codes: verdict.codes, preview: verdict });
     const expect = Array.isArray(req.body?.expect) ? [...req.body.expect].map(String).sort() : null;
     if (!expect || expect.join("\u0000") !== [...verdict.toAccept].sort().join("\u0000")) return no(res, 409, "PREVIEW_STALE", { preview: verdict });
     const now = deps.now();
     const accepted: string[] = [];
+    // R27, R29 item 2: by first come, first served each offer takes the lot the contract's plan gives it.
+    const planned = new Map(verdict.plannedLots.map((p) => [p.offerId, p.lotId]));
     for (const id of verdict.toAccept) {
       if (!canMove("shortlisted", "accepted", "steward").ok) break;
-      if (await moveOffer(pool(), id, "shortlisted", "accepted", { acceptedAt: now }, now)) {
+      const lot = planned.get(id);
+      if (await moveOffer(pool(), id, "shortlisted", "accepted", { acceptedAt: now, ...(lot ? { assignedLotId: lot } : {}) }, now)) {
         accepted.push(id);
         await appendOfferEvent(pool(), { offerId: id, kind: "moved", fromState: "shortlisted", toState: "accepted", actorRole: "steward", note: "accept all" }, now);
       }
@@ -714,7 +781,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       lotId = typeof req.body?.lotId === "string" ? req.body.lotId : rec.offer.place.assignedLotId;
       if (!lotId) return no(res, 409, "LOT_UNASSIGNED");
       const refused = lotRefusal(campaign, rec, offers, lotId);
-      if (refused) return no(res, refused === "LOT_TAKEN" ? 409 : 400, refused, { field: "lotId" });
+      if (refused) return no(res, refused === "BAD_BODY" ? 400 : 409, refused, { field: "lotId" });
     } else if (rec.offer.place.kind === "seat" && tally.shortlisted.places >= effectiveTargets(campaign.settings).places) {
       return no(res, 409, "NO_FREE_PLACE");
     }

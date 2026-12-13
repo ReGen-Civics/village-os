@@ -671,4 +671,76 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     await call("POST", `/api/admin/crowdpool/offers/${id}/move`, { user: "u-steward", body: { to: "withdrawn", reason: "left after a conversation" } });
     expect(await commitmentStillLive(pool, { offerId: id, partId: "r1" })).toBe(false);
   });
+
+  // ── K6 by email, K10, K12, add-ons, first come ────────────────────────────
+
+  it("K6: a steward is matched to an offer made from their own verified address", async () => {
+    const id = await sent("seats", { visitor: "sam@example.test" }, bodyOf([roleIn()]));
+    const r = await steward("shortlisted", id);
+    expect(r.status).toBe(403);
+    expect(r.body.error).toBe("OWN_OFFER");
+  });
+
+  it("K12: no campaign sets its public floor below 3", async () => {
+    const c = (await campaignById(pool, ids.seats))!;
+    const body = { slug: "seats", title: "Seats", mode: "seats", currency: "EUR", valuePerSeatMinor: 5_000_000, targets: { cashMinor: 0, seats: 40 }, publicFloor: 2 };
+    const r = await call("PUT", `/api/admin/crowdpool/campaigns/${c.id}`, { user: "u-steward", body });
+    expect(r.status).toBe(400);
+    expect(r.body.field).toBe("publicFloor");
+    expect((await call("PUT", `/api/admin/crowdpool/campaigns/${c.id}`, { user: "u-steward", body: { ...body, publicFloor: 3 } })).status).toBe(200);
+  });
+
+  it("an add-on is accepted only if the offer still passes with it: a no-role offer gains no cash (K7)", async () => {
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([goodsIn(1_000_00)], { place: { kind: "none" } }));
+    await steward("waitlisted", id, { reason: "waiting" });
+    expect((await call("POST", `/api/admin/crowdpool/offers/${id}/offer-place`, { user: "u-steward" })).status).toBe(200);
+    expect((await call("POST", `/api/crowdpool/offers/${id}/add-ons`, { user: "u-wren", body: { part: cashIn(5_000_00, { id: "c9" }) } })).status).toBe(201);
+    const r = await call("POST", `/api/admin/crowdpool/offers/${id}/parts/c9/agree`, { user: "u-steward", body: { addOn: "accepted" } });
+    expect(r.status).toBe(422);
+    expect(r.body.codes).toContain("CASH_NEEDS_ROLE");
+    expect((await offerById(pool, id))!.offer.parts.find((p) => p.id === "c9")?.addOn).toBe("pending");
+  });
+
+  it("K10 canPlace: a lot whose own minimum the offer does not reach is refused", async () => {
+    // 3,000 a month at 50% for 3 years: 54,000, enough for a1 (50,000) and short of a3 (60,000).
+    const id = await sent("lots", { user: "u-wren" }, bodyOf([roleIn({ years: 3 })], { place: { kind: "lot", categoryId: "cat-a", preferredLotIds: ["a3", "a1"] } }));
+    const far = await steward("shortlisted", id, { lotId: "a3" });
+    expect(far.status).toBe(409);
+    expect(far.body.error).toBe("LOT_OUT_OF_REACH");
+    expect((await steward("shortlisted", id, { lotId: "a1" })).status).toBe(200);
+  });
+
+  it("K10: a value above the computed one needs a second holder's key, and none passes the cap", async () => {
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(10_000_00)]));
+    const agree = (user: string, body: Record<string, unknown>) => call("POST", `/api/admin/crowdpool/offers/${id}/parts/g1/agree`, { user, body });
+    expect((await agree("u-steward", { valueMinor: 10_000_000_001 })).body.error).toBe("VALUE_OVER_CAP");
+    const proposed = await agree("u-steward", { valueMinor: 20_000_00 });
+    expect(proposed.status).toBe(202);
+    expect(proposed.body.secondKeyNeeded).toBe(true);
+    expect((await offerById(pool, id))!.offer.parts.find((p) => p.id === "g1")?.agreedValueMinor).toBeNull();
+    expect((await agree("u-steward", { valueMinor: 20_000_00, secondKey: true })).body.error).toBe("SECOND_KEY_SAME_PERSON");
+    expect((await agree("u-other", { valueMinor: 20_000_00, secondKey: true })).status).toBe(200);
+    expect((await offerById(pool, id))!.offer.parts.find((p) => p.id === "g1")?.agreedValueMinor).toBe(20_000_00);
+    // At or below the computed figure, one key is enough.
+    expect((await agree("u-steward", { valueMinor: 8_000_00 })).status).toBe(200);
+    expect((await offerById(pool, id))!.offer.parts.find((p) => p.id === "g1")?.agreedValueMinor).toBe(8_000_00);
+  });
+
+  it("accept all gives lots first come, first served: the earliest to commit gets the lot both ranked first", async () => {
+    const c = (await campaignById(pool, ids.lots))!;
+    await updateCampaign(pool, c.id, writeOf({ ...c.settings, lotAssignment: "first-come", acceptFloors: { valueMinor: 1, cashMinor: 0 } }, "lots", {}));
+    await pool.query("UPDATE `crowdpool_campaigns` SET `lot_assignment` = 'first-come' WHERE `id` = ?", [c.id]); // module-review-ok: fixture SQL, writeOf pins steward
+    clock = new Date("2026-12-12T10:00:00.000Z");
+    const early = await sent("lots", { user: "u-ana" }, bodyOf([roleIn()], { place: { kind: "lot", categoryId: "cat-a", preferredLotIds: ["a1", "a2"] } }));
+    clock = new Date("2026-12-12T11:00:00.000Z");
+    const late = await sent("lots", { user: "u-bo" }, bodyOf([roleIn()], { place: { kind: "lot", categoryId: "cat-a", preferredLotIds: ["a1", "a2"] } }));
+    await steward("shortlisted", late);
+    await steward("shortlisted", early);
+    const preview = await call("POST", `/api/admin/crowdpool/campaigns/${c.id}/accept-all`, { user: "u-steward", query: { preview: "1" } });
+    expect(preview.body.preview.plannedLots.map((p: any) => [p.offerId, p.lotId]).sort()).toEqual([[early, "a1"], [late, "a2"]].sort());
+    const press = await call("POST", `/api/admin/crowdpool/campaigns/${c.id}/accept-all`, { user: "u-steward", body: { expect: preview.body.preview.toAccept } });
+    expect(press.status, JSON.stringify(press.body)).toBe(200);
+    expect((await offerById(pool, early))!.offer.place).toMatchObject({ assignedLotId: "a1" });
+    expect((await offerById(pool, late))!.offer.place).toMatchObject({ assignedLotId: "a2" });
+  });
 });

@@ -23,7 +23,7 @@
 -- DEDUPE KEYS ARE NOT NULL. MySQL unique indexes exempt NULLs, so every column inside a UNIQUE
 -- key that exists to stop a repeat is NOT NULL (interest per address, a delivery per due date).
 --
--- EXPAND ONLY. Sixteen new tables and no change to any existing one, so the previous release
+-- EXPAND ONLY. Seventeen new tables and no change to any existing one, so the previous release
 -- never reads or writes anything here. No function is called but CURRENT_TIMESTAMP. Every
 -- statement is `CREATE TABLE IF NOT EXISTS`, so a second run, or a renumber at landing that
 -- replays the file under its new name, is a no-op.
@@ -291,6 +291,9 @@ CREATE TABLE IF NOT EXISTS `crowdpool_offer_parts` (
   `agreed_value_minor` bigint NULL,
   `agreed_by` varchar(64) NULL,
   `agreed_at` timestamp(3) NULL,
+  -- K10: a steward's value above what the contract computes waits for a second holder's key.
+  `agreed_pending_minor` bigint NULL,
+  `agreed_pending_by` varchar(64) NULL,
   `application_id` varchar(40) NULL,
   `open_proposal_id` varchar(24) NULL,
   `sort` int NOT NULL DEFAULT 0,
@@ -394,6 +397,18 @@ CREATE TABLE IF NOT EXISTS `crowdpool_approvals` (
   `note` text NOT NULL,
   PRIMARY KEY (`id`),
   KEY `crowdpool_approvals_campaign` (`campaign_id`, `recorded_at`)
+);
+
+-- ── crowdpool_token_carry ────────────────────────────────────────────────────
+-- Lane FLOW's remainder per person per campaign: the part of a token a delivered value earned that
+-- the token's scale could not issue yet, carried to the next posting so nothing is floored away
+-- (`tokensWithCarry`). A remainder, never a balance: what a person holds is the ledger's.
+CREATE TABLE IF NOT EXISTS `crowdpool_token_carry` (
+  `campaign_id` varchar(40) NOT NULL,
+  `user_id` varchar(64) NOT NULL,
+  `carry_minor` bigint NOT NULL DEFAULT 0,
+  `updated_at` timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`campaign_id`, `user_id`)
 );
 
 -- ── crowdpool_updates ────────────────────────────────────────────────────────

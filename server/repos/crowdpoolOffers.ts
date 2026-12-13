@@ -66,6 +66,9 @@ export interface PartLink {
   applicationId: string | null;
   openProposalId: string | null;
   agreedBy: string | null;
+  /** K10: a value above the computed one, waiting for a second holder's key, and who proposed it. */
+  pendingValueMinor: number | null;
+  pendingBy: string | null;
 }
 
 export interface OfferRecord {
@@ -119,7 +122,7 @@ function placeColumns(place: OfferPlace): { placeKind: string; categoryId: strin
 const PART_COLUMNS = [
   "offer_id", "id", "kind", "need_id", "years", "start_season_id", "add_on", "holder_ref", "role_id", "commitment_pct", "band_json",
   "commitment_min", "amount_minor", "instalments_json", "goods_mode", "quantity", "unit", "stated_value_minor",
-  "agreed_value_minor", "agreed_by", "agreed_at", "application_id", "open_proposal_id", "sort", "created_at",
+  "agreed_value_minor", "agreed_by", "agreed_at", "agreed_pending_minor", "agreed_pending_by", "application_id", "open_proposal_id", "sort", "created_at",
 ] as const;
 const PART_INSERT = `INSERT INTO \`crowdpool_offer_parts\` (${PART_COLUMNS.map((c) => `\`${c}\``).join(", ")}) VALUES (${PART_COLUMNS.map(() => "?").join(", ")})`;
 
@@ -133,7 +136,7 @@ function partValues(offerId: string, p: OfferPart, sort: number, now: Date): unk
     cash?.amountMinor ?? null, cash?.instalments ? JSON.stringify(cash.instalments) : null,
     goods?.mode ?? null, goods?.quantity ?? null, goods?.unit ?? null, goods?.statedValueMinor ?? null,
     // A body the maker writes never carries an agreed value: only a steward's press writes one.
-    null, null, null, null, null, sort, now,
+    null, null, null, null, null, null, null, sort, now,
   ];
 }
 
@@ -221,6 +224,25 @@ export async function agreePartValue(db: Db, offerId: string, partId: string, va
   const [r] = await db.query<ResultSetHeader>(
     "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = ?, `agreed_by` = ?, `agreed_at` = ? WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash'",
     [valueMinor, valueMinor === null ? null : by, valueMinor === null ? null : now, offerId, partId],
+  );
+  return r.affectedRows > 0;
+}
+
+/** K10: a value above the computed one waits for a second key. Replaces any earlier pending value. */
+export async function proposePartValue(db: Db, offerId: string, partId: string, valueMinor: number, by: string): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE `crowdpool_offer_parts` SET `agreed_pending_minor` = ?, `agreed_pending_by` = ? WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash'",
+    [valueMinor, by, offerId, partId],
+  );
+  return r.affectedRows > 0;
+}
+
+/** K10: a second holder's key makes the pending value the agreed one, only if it is still the value they saw. */
+export async function secondKeyPartValue(db: Db, offerId: string, partId: string, valueMinor: number, by: string, now: Date = new Date()): Promise<boolean> {
+  const [r] = await db.query<ResultSetHeader>(
+    "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = `agreed_pending_minor`, `agreed_by` = ?, `agreed_at` = ?, `agreed_pending_minor` = NULL, `agreed_pending_by` = NULL " +
+      "WHERE `offer_id` = ? AND `id` = ? AND `agreed_pending_minor` = ? AND `agreed_pending_by` IS NOT NULL AND `agreed_pending_by` <> ?",
+    [by, now, offerId, partId, valueMinor, by],
   );
   return r.affectedRows > 0;
 }
@@ -440,7 +462,7 @@ async function hydrate(db: Db, rows: RowDataPacket[]): Promise<OfferRecord[]> {
     list.push(partOf(p, deliveredOf.get(`${offerId}\u0000${p.id}`) ?? 0));
     partsOf.set(offerId, list);
     const links = linksOf.get(offerId) ?? {};
-    links[String(p.id)] = { applicationId: str(p.application_id), openProposalId: str(p.open_proposal_id), agreedBy: str(p.agreed_by) };
+    links[String(p.id)] = { applicationId: str(p.application_id), openProposalId: str(p.open_proposal_id), agreedBy: str(p.agreed_by), pendingValueMinor: num(p.agreed_pending_minor), pendingBy: str(p.agreed_pending_by) };
     linksOf.set(offerId, links);
   }
   return rows.map((r) => {

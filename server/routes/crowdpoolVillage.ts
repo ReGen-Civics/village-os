@@ -88,6 +88,7 @@ import { balanceOf, memberAccount, tokenDef } from "../lib/ledger";
 import { sectionsForMany } from "../lib/roleCardSections";
 import { register as registerAdmin } from "./crowdpoolAdmin";
 import { emitCrowdpoolEvent } from "./crowdpoolEvents";
+import { ackWordsOf } from "./crowdpoolAck";
 import type { PayCeiling } from "../../shared/roleCardSections";
 import {
   acknowledgementOf,
@@ -358,11 +359,7 @@ export function publicSettings(s: CampaignSettings): CampaignSettings {
   };
 }
 
-/** The acknowledgement words in force for a campaign, and their version (R32). */
-export function ackWordsOf(campaign: Pick<CampaignRecord, "ackText">): { text: string; version: string } {
-  const text = campaign.ackText && campaign.ackText.trim() !== "" ? campaign.ackText.trim() : PLATFORM_ACKNOWLEDGEMENT;
-  return { text, version: ackVersionOf(text) };
-}
+export { ackWordsOf };
 
 /** An offer as its maker reads it: the offer, the contract's answer on it, and its log. */
 async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord) {
@@ -837,5 +834,5 @@ export function registerCrowdpoolVillage(app: Express, d: CrowdpoolMountDeps): v
   const now = () => new Date();
   const today = () => todayIn(d.timezone(), now());
   register(app, { ...d, today, now, roleCards: roleCardsFrom(d.getPool), equityHeld: d.equityHeld ?? equityHeldFrom(d.getPool) });
-  registerAdmin(app, { getPool: d.getPool, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, today, now });
+  registerAdmin(app, { getPool: d.getPool, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, today, now });
 }
