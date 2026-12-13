@@ -289,6 +289,8 @@ import { register as registerRoleGuideRoutes } from "./routes/roleGuide";
 import { register as registerMapOrgRoutes } from "./routes/mapOrg";
 import { register as registerMapMasterplanRoutes } from "./routes/mapMasterplan";
 import { registerCrowdpoolHolderConfirm, registerCrowdpoolVillage } from "./routes/crowdpoolVillage"; // crowdpool lane ENGINE: the village's own campaign
+import { answerCommitmentLive, createTaggedApplication, createTaggedOpenProposal, crowdpoolRoleLibrary } from "./lib/crowdpoolRoles"; // crowdpool lane ROLES: the tag, the library, the season turn's live check (wired at composition)
+import { commitmentStillLive } from "./repos/crowdpoolOffers"; // crowdpool lane ENGINE: whether a tagged role's commitment still holds
 import { register as registerAgentMapRoutes } from "./routes/agentMap";
 import { register as registerAgentMcpRoutes } from "./routes/agentMcp";
 import { register as registerAgentConfirmationRoutes } from "./routes/agentConfirmations";
@@ -13169,7 +13171,15 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
       campaigns: crowdpoolStatus(),
     });
   });
-  registerCrowdpoolVillage(app, { getPool, authedUser, guardCapability, overLimit, clientIp, liveHoldersOf, userById: (id) => members.byId(id), verifiedAddress: (req) => entrance.verifiedAddress(req), timezone: () => getSeasonConfig().timezone, instanceId: () => instanceIdentity().instanceId, villageName: () => mergedConfig().project.name, origin: () => notifyDeps.origin() }); // the village's own campaign, behind the two mounts above (server/routes/crowdpoolVillage.ts)
+  registerCrowdpoolVillage(app, { getPool, authedUser, guardCapability, overLimit, clientIp, liveHoldersOf, userById: (id) => members.byId(id), verifiedAddress: (req) => entrance.verifiedAddress(req), timezone: () => getSeasonConfig().timezone, instanceId: () => instanceIdentity().instanceId, villageName: () => mergedConfig().project.name, origin: () => notifyDeps.origin(),
+    // Lane ROLES' seams (server/lib/crowdpoolRoles.ts), wired at composition per ENGINE's final hand-over note.
+    // The library route carries no request, so it reads as a visitor reads: a band shows when the village or the card shows it.
+    roleLibrary: () => crowdpoolRoleLibrary(getPool(), { villageShows: boolVar("org.show_pay_ranges"), readsTerms: false, edits: false }),
+    tagRole: ({ offer, part, candidate, confirmedOn }) => createTaggedApplication({ getPool, capabilityCtx }, { offer: { id: offer.offer.id, campaignId: offer.offer.campaignId, state: offer.offer.state }, part, candidate, confirmedOn }),
+    // The decision's work: the parts of server/routes/openProposals.ts's own `decide` that confirmAndAsk and tellTheCircle read.
+    tagOpenProposal: ({ offer, part, holder, confirmedOn }) => createTaggedOpenProposal({ decide: { getPool, notify, notifyAdmins, members, liveHoldersOf, calendar: seatCalendar, consentAfterInterviews: () => boolVar("org.consent_after_interviews"), now: () => new Date() } }, { offer: { id: offer.offer.id, campaignId: offer.offer.campaignId, state: offer.offer.state }, part, holder, confirmedOn }),
+  }); // the village's own campaign, behind the two mounts above (server/routes/crowdpoolVillage.ts)
+  answerCommitmentLive((terms) => commitmentStillLive(getPool(), terms)); // ROLES: until this is registered the season turn opens no crowdpool renewal
   // ── End crowdpool zone ─────────────────────────────────────────────────────
 
   app.use("/api/network", requireModule("network"));
