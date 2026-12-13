@@ -28,6 +28,7 @@ import {
   GOODS_MODES,
   OFFER_STATES,
   SEAT_KINDS,
+  TIER_STATES,
   type AppraisedKind,
   type CashPart,
   type GoodsMode,
@@ -216,6 +217,16 @@ export async function replaceOfferBody(pool: Pool, offerId: string, body: OfferB
   });
 }
 
+/**
+ * K32: a part's value is open to a steward until its offer is confirmed (the contract's confirmed tier); after that
+ * only an add-on still waiting for its own answer is. Appended to every value-setting UPDATE (agree, propose, second
+ * key), so no caller moves the value of a deal a co-founder confirmed: the update finds no row and answers false.
+ */
+export const VALUE_OPEN =
+  "AND (`add_on` = 'pending' OR NOT EXISTS (SELECT 1 FROM `crowdpool_offers` o WHERE o.`id` = `crowdpool_offer_parts`.`offer_id` AND o.`state` IN (" +
+  TIER_STATES.confirmed.map((st) => `'${st}'`).join(", ") +
+  ")))";
+
 /** A part added after acceptance, waiting for a steward's answer (research REC-18). False when its id is taken. */
 export async function addOnPart(db: Db, offerId: string, part: OfferPart, now: Date = new Date()): Promise<boolean> {
   const [rows] = await db.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM `crowdpool_offer_parts` WHERE `offer_id` = ?", [offerId]);
@@ -240,7 +251,7 @@ export async function answerAddOn(db: Db, offerId: string, partId: string, answe
 /** A steward's agreed value for a part (null clears it). Cash is never agreed: it counts at face. */
 export async function agreePartValue(db: Db, offerId: string, partId: string, valueMinor: number | null, by: string, now: Date = new Date()): Promise<boolean> {
   const [r] = await db.query<ResultSetHeader>(
-    "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = ?, `agreed_by` = ?, `agreed_at` = ?, `agreed_second_key_by` = NULL WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash'",
+    "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = ?, `agreed_by` = ?, `agreed_at` = ?, `agreed_second_key_by` = NULL WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash' " + VALUE_OPEN,
     [valueMinor, valueMinor === null ? null : by, valueMinor === null ? null : now, offerId, partId],
   );
   return r.affectedRows > 0;
@@ -249,7 +260,7 @@ export async function agreePartValue(db: Db, offerId: string, partId: string, va
 /** K10: a value above the computed one waits for a second key. Replaces any earlier pending value. */
 export async function proposePartValue(db: Db, offerId: string, partId: string, valueMinor: number, by: string): Promise<boolean> {
   const [r] = await db.query<ResultSetHeader>(
-    "UPDATE `crowdpool_offer_parts` SET `agreed_pending_minor` = ?, `agreed_pending_by` = ? WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash'",
+    "UPDATE `crowdpool_offer_parts` SET `agreed_pending_minor` = ?, `agreed_pending_by` = ? WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash' " + VALUE_OPEN,
     [valueMinor, by, offerId, partId],
   );
   return r.affectedRows > 0;
@@ -259,7 +270,7 @@ export async function proposePartValue(db: Db, offerId: string, partId: string, 
 export async function secondKeyPartValue(db: Db, offerId: string, partId: string, valueMinor: number, by: string, now: Date = new Date()): Promise<boolean> {
   const [r] = await db.query<ResultSetHeader>(
     "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = `agreed_pending_minor`, `agreed_by` = `agreed_pending_by`, `agreed_second_key_by` = ?, `agreed_at` = ?, `agreed_pending_minor` = NULL, `agreed_pending_by` = NULL " +
-      "WHERE `offer_id` = ? AND `id` = ? AND `agreed_pending_minor` = ? AND `agreed_pending_by` IS NOT NULL AND `agreed_pending_by` <> ?",
+      "WHERE `offer_id` = ? AND `id` = ? AND `agreed_pending_minor` = ? AND `agreed_pending_by` IS NOT NULL AND `agreed_pending_by` <> ? " + VALUE_OPEN,
     [by, now, offerId, partId, valueMinor, by],
   );
   return r.affectedRows > 0;
