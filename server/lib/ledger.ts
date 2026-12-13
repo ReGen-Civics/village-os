@@ -2059,7 +2059,9 @@ export async function lockUnits(pool: Pool, input: UnitLockInput): Promise<UnitL
         if (existing.accountId !== input.account || existing.tokenType !== input.tokenType || existing.units !== units) {
           return fail(`the lock ${JSON.stringify(ref)} already holds ${existing.units} ${existing.tokenType} in ${existing.accountId}`);
         }
-        if ((await lockBackingIds(pool, existing.id)).join(",") !== backedBy.join(",")) {
+        // On this connection, never a second one from the pool: twenty duplicates on a pool of eight held every
+        // connection and each waited for another, for good (ADV, 72c0713b).
+        if ((await lockBackingIds(conn, existing.id)).join(",") !== backedBy.join(",")) {
           return fail(`the lock ${JSON.stringify(ref)} already stands, backed by other records`);
         }
         return { ok: true, duplicate: true, lockId: existing.id };

@@ -752,7 +752,8 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
       await setCarry(conn, where.key, step.carry);
       await moveMoneyIn(conn, id, "signed_off", "issued", { issuedAt: at ?? new Date() });
       await conn.commit();
-      const after = (await moneyInRowById(pool, id)) as MoneyInRow;
+      // Read back on this connection: a second one from the pool while this is held starves a busy pool (ADV).
+      const after = (await moneyInRowById(conn, id)) as MoneyInRow;
       return { ok: true, duplicate, record: toRecord(after) };
     } catch (e) {
       try { await conn.rollback(); } catch { /* already rolled back */ }
