@@ -82,7 +82,9 @@ export const PLATFORM_DISCLAIMER =
 /**
  * The words a person acknowledges before the crowdpool opens to them (R32), when the village wrote
  * none. Their version is a digest of the words (`ackVersionOf`, server/repos/crowdpool.ts), so changing
- * a word asks everybody again.
+ * a word asks everybody again. R32 in Rye's words: "a co-founder opportunity where you're going to be part
+ * of the mission of making it succeed and sharing in the benefits of our success", never "an investment
+ * vehicle with passive upside" (walk W7 restored the mission line, wording from lane MEMBER).
  */
 export const PLATFORM_ACKNOWLEDGEMENT =
-  "I am joining as a co-founder of this village. What I bring is my own part in making it happen, and every co-founder gives some of their own time through a role. This is a way to co-found the village. It is no investment, and it promises no passive return.";
+  "I am joining as a co-founder of this village. I will be part of the mission of making it succeed, and I will share in the benefits of its success. What I bring is my own part in making it happen, and every co-founder gives some of their own time through a role. It is no investment, and it promises no passive return.";
