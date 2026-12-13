@@ -33,7 +33,7 @@ vi.mock("./lib/variables", async (importOriginal) => {
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "./db/testDb";
 import { checkLedgerInvariants, loadTokenRegistry, lockUnits, memberAccount, postTransfer, balanceOf } from "./lib/ledger";
 import { EQUITY_MINT, VILLAGE_VOICE, VOICE_MINT, ensureVoiceToken, keys, villageId, EARNED_EQUITY } from "./lib/economy";
-import { confirmMoneyIn, issueMoneyInVoice, issuePendingMoneyIn, moneyInRecord, pressMoneyInRestatement, recordMoneyIn, restateMoneyInVoiceBasis, reverseMoneyIn, signOffMoneyIn, type RecordMoneyInInput } from "./lib/moneyIn";
+import { confirmMoneyIn, issueMoneyInVoice, issuePendingMoneyIn, moneyInRecord, pressMoneyInRestatement, recordMoneyIn, restateMoneyInVoiceBasis, reverseMoneyIn, setMembershipSignedCheck, signOffMoneyIn, type RecordMoneyInInput } from "./lib/moneyIn";
 import { writeConfigDocument } from "./repos/appConfigDocs";
 import { hasSignedMembership } from "./lib/membershipSigned";
 import { signMembershipLetter, signedLetterVersion } from "./lib/crowdpoolMembership";
@@ -63,6 +63,8 @@ describe.skipIf(!configured)("Voice for cash, behind the signing gate", () => {
   let pool: mysql.Pool;
 
   beforeAll(async () => {
+    // As server/index.ts wires it at boot (K31): money_in asks the real gate.
+    setMembershipSignedCheck(hasSignedMembership);
     db = await provisionTestDb();
     pool = testPool(db, { connectionLimit: 6 });
     await loadTokenRegistry(pool);
@@ -313,6 +315,27 @@ describe.skipIf(!configured)("Voice for cash, behind the signing gate", () => {
       expect(await voiceRows(rec.voicePostingKey)).toEqual([
         { from_account: VOICE_MINT, to_account: memberAccount(who), token_type: VILLAGE_VOICE, amount: await expectedVoice(1_000_00), source: "crowdpool_cash_voice" },
       ]);
+      await conserves();
+    });
+
+    it("counts nobody as signed while no membership gate is wired, and issues the held Voice once it is (K31)", async () => {
+      const who = person();
+      await sign(who);
+      setMembershipSignedCheck(null);
+      let id = "";
+      let key = "";
+      try {
+        const rec = await issued({ userId: who });
+        id = rec.id;
+        key = rec.voicePostingKey;
+        expect(rec.voiceStatus).toBe("held");
+        expect(await voiceRows(key)).toEqual([]);
+        expect((await issuePendingMoneyIn(pool)).voiceIssued).not.toContain(id);
+      } finally {
+        setMembershipSignedCheck(hasSignedMembership);
+      }
+      expect((await issuePendingMoneyIn(pool)).voiceIssued).toContain(id);
+      expect(await voiceRows(key)).toHaveLength(1);
       await conserves();
     });
 

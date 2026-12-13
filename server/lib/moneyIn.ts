@@ -33,7 +33,7 @@
  * VOICE IS NOT ISSUED HERE, and that is a stop, not an oversight. Constitution
  * II.18 as amended 2026-11-09: only a member who has signed the membership
  * agreement earns Voice, and the signing gate that every Voice mint must ask
- * first (`hasSignedMembership`, voice-from-money US10) is not built. Minting
+ * first (`hasSignedMembership`, voice-from-money US10, injected through `setMembershipSignedCheck`) is not built. Minting
  * investment Voice without it would break the article, so the units issue and
  * the Voice waits for that slice.
  *
@@ -112,7 +112,6 @@ import { lockedUnitsBackedBy, lockedUnitsNow, locksReleasedBy, releaseActiveLock
 import { clawbacksToFaucet, mintedBySource, sourcesOfKeys } from "../repos/voiceLedger";
 import { cashTokensOn } from "./cashSwitch";
 import { EARNED_EQUITY, EQUITY_MINT, VILLAGE_VOICE, VOICE_MINT, decimalsFor, faucetFor, keyTooLong, keys, reverse, villageId } from "./economy";
-import { hasSignedMembership } from "./membershipSigned";
 import { currentModel } from "./valuationStore";
 import { readConfigDocument } from "../repos/appConfigDocs";
 import { FX_BASE } from "../../shared/money";
@@ -139,6 +138,21 @@ let leaseShortListener: LeaseShortListener | null = null;
 
 export function setLeaseShortListener(listener: LeaseShortListener | null): void {
   leaseShortListener = listener;
+}
+
+/**
+ * HAS THIS PERSON SIGNED THE MEMBERSHIP AGREEMENT (constitution II.18: only they earn Voice)? Asked before any cash
+ * Voice issues. INJECTED (K31): money code imports no governance module, and the real answer
+ * (`hasSignedMembership`, server/lib/membershipSigned.ts) reaches the alignment and seat modules, which no
+ * value-moving module may reach (shared/seatSettings.boundary.test.ts). server/index.ts wires it at boot. With nothing
+ * wired, nobody counts as signed: the Voice waits `held` and issues once the gate is wired and says yes, never before.
+ */
+export type MembershipSignedCheck = (pool: Pool, userId: string, now: Date) => Promise<boolean>;
+const NOBODY_SIGNED: MembershipSignedCheck = async () => false;
+let membershipSigned: MembershipSignedCheck = NOBODY_SIGNED;
+
+export function setMembershipSignedCheck(check: MembershipSignedCheck | null): void {
+  membershipSigned = check ?? NOBODY_SIGNED;
 }
 
 /**
@@ -1068,7 +1082,7 @@ export async function issueMoneyInVoice(pool: Pool, id: string, now: Date = new 
       await moveMoneyInVoice(pool, id, "none", "zero", { voiceMinor: 0, voiceRateSnapshot: snapshot });
       return { ok: true, status: "zero", duplicate: false };
     }
-    if (!(await hasSignedMembership(pool, row.userId, now))) {
+    if (!(await membershipSigned(pool, row.userId, now))) {
       await moveMoneyInVoice(pool, id, "none", "held", { voiceMinor, voiceRateSnapshot: snapshot });
       return { ok: true, status: "held", duplicate: false };
     }
@@ -1076,7 +1090,7 @@ export async function issueMoneyInVoice(pool: Pool, id: string, now: Date = new 
       const now2 = (await moneyInRowById(pool, id)) as MoneyInRow;
       return { ok: true, status: now2.voiceStatus as MoneyInVoiceStatus, duplicate: true };
     }
-  } else if (!(await hasSignedMembership(pool, row.userId, now))) {
+  } else if (!(await membershipSigned(pool, row.userId, now))) {
     return { ok: true, status: "held", duplicate: true };
   }
   // From `held`, with the person signed: post it, and mark it issued in the same transaction.
