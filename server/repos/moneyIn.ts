@@ -25,7 +25,6 @@ export interface MoneyInRow {
   agreementRef: string | null;
   earmark: string;
   commitmentId: string | null;
-  deliveryRef: string | null;
   receivedOn: string;
   tokenSlug: string;
   units: number;
@@ -57,7 +56,7 @@ export interface MoneyInRow {
 
 const COLUMNS =
   "id, kind, form, user_id, amount_minor, currency, channel, receipt_ref, dedupe_key, agreement_ref, earmark, " +
-  "commitment_id, delivery_ref, DATE_FORMAT(received_on, '%Y-%m-%d') AS received_on, token_slug, units, issued_units, debt_units, written_off_units, written_off_by, written_off_note, written_off_at, writeoff_first_by, writeoff_first_keys, writeoff_first_note, writeoff_first_at, rate_snapshot, fingerprint, " +
+  "commitment_id, DATE_FORMAT(received_on, '%Y-%m-%d') AS received_on, token_slug, units, issued_units, debt_units, written_off_units, written_off_by, written_off_note, written_off_at, writeoff_first_by, writeoff_first_keys, writeoff_first_note, writeoff_first_at, rate_snapshot, fingerprint, " +
   "status, recorded_by, recorded_at, confirmed_at, signed_by, signed_at, posting_key, notice_ends_at, issued_at, ended_at, ended_by, end_reason";
 
 const date = (v: unknown): Date | null => (v == null ? null : v instanceof Date ? v : new Date(String(v)));
@@ -76,7 +75,6 @@ function toRow(r: RowDataPacket): MoneyInRow {
     agreementRef: r.agreement_ref == null ? null : String(r.agreement_ref),
     earmark: String(r.earmark ?? ""),
     commitmentId: r.commitment_id == null ? null : String(r.commitment_id),
-    deliveryRef: r.delivery_ref == null ? null : String(r.delivery_ref),
     receivedOn: String(r.received_on),
     tokenSlug: String(r.token_slug),
     units: Number(r.units),
@@ -120,7 +118,6 @@ export interface NewMoneyInRow {
   agreementRef: string | null;
   earmark: string;
   commitmentId: string | null;
-  deliveryRef: string | null;
   receivedOn: string;
   tokenSlug: string;
   units: number;
@@ -136,8 +133,8 @@ export interface NewMoneyInRow {
 export async function insertMoneyIn(db: Db, r: NewMoneyInRow): Promise<void> {
   await db.query(
     "INSERT INTO money_in (id, kind, form, user_id, amount_minor, currency, channel, receipt_ref, dedupe_key, agreement_ref, " +
-      "earmark, commitment_id, delivery_ref, received_on, token_slug, units, rate_snapshot, fingerprint, status, recorded_by, recorded_at, posting_key) " +
-      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "earmark, commitment_id, received_on, token_slug, units, rate_snapshot, fingerprint, status, recorded_by, recorded_at, posting_key) " +
+      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
     [
       r.id,
       r.kind,
@@ -151,7 +148,6 @@ export async function insertMoneyIn(db: Db, r: NewMoneyInRow): Promise<void> {
       r.agreementRef,
       r.earmark,
       r.commitmentId,
-      r.deliveryRef,
       r.receivedOn,
       r.tokenSlug,
       r.units,

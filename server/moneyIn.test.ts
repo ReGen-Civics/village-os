@@ -187,15 +187,17 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       const delivery = `dlv-${randomUUID()}`;
       const facts = input({ kind: "contribution", earmark: "campaign:c-one-delivery", receiptRef: `crowdpool:delivery:${delivery}`, deliveryRef: delivery });
       const first = await recordMoneyIn(pool, facts);
-      expect(first).toMatchObject({ ok: true, duplicate: false, record: { deliveryRef: delivery } });
+      expect(first).toMatchObject({ ok: true, duplicate: false });
       const firstId = first.ok ? first.record.id : "";
       // The same delivery by another channel, and by another receipt text: the first record, as a duplicate.
       for (const channel of ["cash", "card", "zeffy"] as const) {
         expect(await recordMoneyIn(pool, { ...facts, channel })).toMatchObject({ ok: true, duplicate: true, record: { id: firstId } });
       }
       expect(await recordMoneyIn(pool, { ...facts, receiptRef: "a steward's own words", deliveryRef: ` ${delivery.toUpperCase()} ` })).toMatchObject({ ok: true, duplicate: true, record: { id: firstId } });
-      // Other facts for the same delivery are refused, never a second record.
-      expect(await recordMoneyIn(pool, { ...facts, channel: "cash", amountMinor: 2_000_00 })).toMatchObject({ ok: false, code: "duplicate_receipt" });
+      // Other facts for the same delivery still answer the first record, unchanged, naming what differed: a refusal would
+      // strand a delivery whose first ask committed here and crashed before it kept the id (ADV).
+      const other = await recordMoneyIn(pool, { ...facts, channel: "cash", amountMinor: 2_000_00, receivedOn: "2026-12-02" });
+      expect(other).toMatchObject({ ok: true, duplicate: true, record: { id: firstId, amountMinor: facts.amountMinor }, differs: ["amountMinor", "receivedOn"] });
 
       // A1: four channels at once on each of six deliveries make one record each.
       const raced = await Promise.all(
