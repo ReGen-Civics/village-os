@@ -476,7 +476,8 @@ export function SettingsPart(props: PartProps) {
         {whole("publicFloor", "cp-field-public-floor", t({ message: "Fewest offers before a tally shows its totals in public", context: "the Store, Crowdpool: a setting" }), t({ message: "Below it the public sees the count alone, so nobody's figures can be read off a total.", context: "the Store, Crowdpool: under the public floor" }))}
         <label className="block space-y-1">
           <span className={LABEL}>{t({ message: "Village equity per unit of value delivered", context: "the Store, Crowdpool: a setting" })}</span>
-          <input id="cp-field-rate" className={FIELD} value={d.tokensPerUnit} onChange={(e) => set("tokensPerUnit", e.target.value)} data-crowdpool-setting="tokensPerUnit" />
+          {/* textbox-ok: a token rate, digits with a point, a slash or the word per (16.06, 2/3, 2 per 3); a figure, never words */}
+          <input id="cp-field-rate" className={FIELD} autoComplete="off" spellCheck={false} value={d.tokensPerUnit} onChange={(e) => set("tokensPerUnit", e.target.value)} data-crowdpool-setting="tokensPerUnit" />
           {rateRead.ok && rateExact ? (
             <span className={HINT} data-crowdpool-rate-read={rateExact}>
               {next.currency
