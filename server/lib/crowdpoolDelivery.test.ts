@@ -20,6 +20,7 @@ import {
   assertPostable,
   confirmStep,
   issueConfirmedDelivery,
+  healMoneyInIssued,
   issuePlan,
   moneyInIssued,
   moneyInSeamFrom,
@@ -284,6 +285,9 @@ describe("what a confirmed delivery earns (L1 to L4, L8, L10)", () => {
     const input: MoneyInRecordInput = { kind: "contribution", deliveryId: "dl-9", offerId: "of-9", campaignId: "camp-1", earmark: "campaign:camp-1", form: "cash", amountMinor: 500, currency: "USD", channel: "bank", receivedOn: "2027-02-01", tokensPerUnit: 1, userId: "u-1", recordedBy: "u-a" };
     expect(await seam.record(input)).toEqual({ ok: true, moneyInId: "mi-1" });
     expect(seen[0]).toMatchObject({ kind: "contribution", form: "cash", receiptRef: "crowdpool:delivery:dl-9", earmark: "campaign:camp-1", receivedOn: "2027-02-01", recordedBy: "u-a" });
+    // ADV round 2, finding 3: the delivery travels as the record's source, so money_in can hold one record per delivery
+    // on any channel.
+    expect(seen[0].sourceRef).toBe("crowdpool:delivery:dl-9");
     expect(await seam.signOff({ moneyInId: "mi-1", signerId: "u-b", signoffHolders: ["u-a", "u-b"] })).toEqual({ ok: true, issued: true });
     expect(seen[1]).toEqual({ id: "mi-1", signerId: "u-b", signoffHolders: ["u-a", "u-b"] });
     // The kind is passed through, never defaulted: an investment would arrive as one, and nothing makes one up.
@@ -537,6 +541,24 @@ describe("issued by money_in's own job (ADV at the integration head, finding 4)"
     expect(await moneyInIssued(d, { moneyInId: "mi-9" })).toEqual({ stamped: false });
     expect(seen).toHaveLength(1);
     expect(store.rows.get("dl-held")!.issuedAt).toEqual(new Date("2027-03-01T06:00:00Z"));
+  });
+
+  it("ADV round 2, L3: the daily heal stamps a delivery money_in says issued, with money_in's own time, once, and runs the step", async () => {
+    log.length = 0;
+    const store = memoryStore([facts({ id: "dl-lost", kind: "cash", moneyInId: "mi-lost", confirmedAt: now, secondKeyBy: "u-signer" }), facts({ id: "dl-held2", kind: "cash", moneyInId: "mi-held" })]);
+    const seen: IssuedFor[] = [];
+    const states = new Map([["mi-lost", { status: "issued", issuedAt: "2027-03-01T06:00:00.000Z" }], ["mi-held", { status: "held", issuedAt: null }]]);
+    const d = { pool: loggingPool, store, now: () => now, afterIssue: async (e: IssuedFor) => void (log.push("step"), seen.push(e)), moneyInOf: async (ids: string[]) => new Map(ids.filter((id) => states.has(id)).map((id) => [id, states.get(id)!])) };
+    expect(await healMoneyInIssued(d, "mi-lost")).toEqual({ stamped: true });
+    expect(store.rows.get("dl-lost")!.issuedAt).toEqual(new Date("2027-03-01T06:00:00Z"));
+    expect(seen).toEqual([{ offerId: "of-1", userId: "u-maker" }]);
+    // The next morning: stamped already, so nothing.
+    expect(await healMoneyInIssued(d, "mi-lost")).toEqual({ stamped: false });
+    // Held (the switch still off), or a record money_in does not know: the row keeps saying it has not issued.
+    expect(await healMoneyInIssued(d, "mi-held")).toEqual({ stamped: false });
+    expect(await healMoneyInIssued(d, "mi-nobody")).toEqual({ stamped: false });
+    expect(store.rows.get("dl-held2")!.issuedAt).toBeNull();
+    expect(seen).toHaveLength(1);
   });
 
   it("a record no delivery made changes nothing; a person with no account gets the stamp and no step", async () => {

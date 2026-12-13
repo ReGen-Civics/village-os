@@ -14,11 +14,11 @@ import { seedEconomy } from "../lib/economySeed";
 import { loadModuleSettings } from "../lib/modules";
 import { insertCampaign, replaceLotTable } from "../repos/crowdpool";
 import { insertOffer, offerEvents, type OfferBody } from "../repos/crowdpoolOffers";
-import { pressDeliveryKey, type MoneyInSeam } from "../lib/crowdpoolDelivery";
+import { healMoneyInIssued, pressDeliveryKey, type MoneyInSeam } from "../lib/crowdpoolDelivery";
 import { askLeaseForOffer, endLeasesOfOffer, leaseIdFor, leaseLockRef, placeLockName, type LeaseLedger, type LockUnits } from "../lib/crowdpoolLots";
 import { crowdpoolLeaseDeps } from "../lib/crowdpoolLeaseLedger";
 import { crowdpoolScheduleListener } from "../lib/crowdpoolSchedule";
-import { runLeaseSweep, type CrowdpoolJobDeps } from "../lib/crowdpoolJobs";
+import { runIssuedSweep, runLeaseSweep, type CrowdpoolJobDeps } from "../lib/crowdpoolJobs";
 import { campaignRate, deliveryStore, jobStore } from "../repos/flowStore";
 import { EARNED_EQUITY_TOKEN, defaultCampaignSettings } from "../../shared/crowdpool";
 import { register } from "./crowdpoolDeliveries";
@@ -416,6 +416,43 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     expect(r.status).toBe(200);
     // One month of a $100 band at 50%, at one token per dollar.
     expect(r.body.outcome).toMatchObject({ tokenUnits: 50 * 10 ** dec, holds: [] });
+  });
+
+  it("ADV round 2, L3: a delivery money_in issued while its listener's call was lost is stamped by the next morning's heal, once", async () => {
+    await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES ('heal-person', 'heal-person', 'heal-person@examples.invalid', 'x')");
+    const id = await insertOffer(pool, {
+      campaignId, userId: "heal-person", emailKey: "heal-person@examples.invalid",
+      body: { seatKind: "person", holders: [{ ref: "h1", userId: "heal-person", name: null }], place: { kind: "seat" }, parts: [{ id: "p-cash", kind: "cash", years: 1, amountMinor: 30_000, instalments: [{ dueOn: "2027-01-15", amountMinor: 30_000 }] }] },
+    });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = ? WHERE `id` = ?", [new Date("2026-12-31T15:00:00Z"), id]);
+    await crowdpoolScheduleListener({ pool, timeZone: () => "UTC", now: () => new Date("2027-02-10T15:00:00Z") })({ kind: "offer-confirmed", campaignId, offerId: id });
+    const [[row]] = (await q("SELECT `id` FROM `crowdpool_deliveries` WHERE `offer_id` = ?", [id])) as any;
+    // The steward's key records the cash in money_in; the sign-off and the issue happen later, and the listener's call is lost.
+    const saved = moneyIn;
+    moneyIn = { async record() { return { ok: true, moneyInId: "mi-heal" }; }, async personYes() { return { ok: true }; }, async signOff() { return { ok: true, issued: false }; } };
+    try {
+      expect((await call("POST", `/api/admin/crowdpool/deliveries/${row.id}/confirm`, "st-1", { receivedOn: "2027-01-15" })).status).toBe(200);
+    } finally {
+      moneyIn = saved;
+    }
+    const store = jobStore(pool);
+    expect(await store.moneyInAwaitingIssueStamp()).toContain("mi-heal");
+    const steps: string[] = [];
+    const sweep = {
+      store,
+      moduleOn: () => true,
+      issuedDue: (moneyInId: string) => healMoneyInIssued({
+        pool, store: deliveryStore, now: () => new Date("2027-03-02T09:00:00Z"),
+        afterIssue: async (e) => void steps.push(e.offerId),
+        moneyInOf: async (ids) => new Map(ids.filter((x) => x === "mi-heal").map((x) => [x, { status: "issued", issuedAt: "2027-03-01T06:00:00.000Z" }])),
+      }, moneyInId),
+    } as unknown as CrowdpoolJobDeps;
+    expect(await runIssuedSweep(sweep)).toBe("1 issued delivery(ies) stamped, 0 skipped");
+    const [[after]] = (await q("SELECT `issued_at` FROM `crowdpool_deliveries` WHERE `id` = ?", [row.id])) as any;
+    expect(new Date(after.issued_at).toISOString()).toBe("2027-03-01T06:00:00.000Z");
+    expect(steps).toEqual([id]);
+    expect(await store.moneyInAwaitingIssueStamp()).not.toContain("mi-heal");
+    expect(await runIssuedSweep(sweep)).toBe("0 issued delivery(ies) stamped, 0 skipped");
   });
 
   it("with the module off, every delivery route answers 404", async () => {

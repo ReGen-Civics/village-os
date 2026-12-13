@@ -13,7 +13,8 @@
  *                                and one kind note to the person, once per delivery, and CHANGES NOTHING ELSE: no
  *                                seat, token, lot or state moves because a delivery is behind (REC-35).
  *                                The same run first writes any confirmed offer's missing delivery schedule
- *                                (`runScheduleSweep`, server/lib/crowdpoolSchedule.ts), and last sweeps the leases due
+ *                                (`runScheduleSweep`, server/lib/crowdpoolSchedule.ts), heals any delivery money_in
+ *                                issued while ECON's issued listener call was lost (`runIssuedSweep`), and last sweeps the leases due
  *                                (R19): every confirmed or delivering offer
  *                                holding a lot with no holding lease is asked for it again (`runLeaseSweep`), so
  *                                units that arrived outside any FLOW press (money_in's own issue after a notice
@@ -177,6 +178,8 @@ export interface CrowdpoolJobStore {
    * schedule's backfill, for an offer whose `offer-confirmed` was missed or whose part was priced later.
    */
   offersAwaitingSchedule(): Promise<string[]>;
+  /** money_in records a delivery points at while it still says it has not issued: the issued heal's candidates. */
+  moneyInAwaitingIssueStamp(): Promise<string[]>;
 }
 
 export interface StewardNotice {
@@ -204,6 +207,11 @@ export interface CrowdpoolJobDeps {
   leaseDue?(offerId: string): Promise<{ ok: boolean; code?: string }>;
   /** Write an offer's delivery schedule for its parts with none (`scheduleOffer`). Absent: the backfill asks nothing. */
   scheduleDue?(offerId: string): Promise<{ ok: boolean; written?: number }>;
+  /**
+   * Heal one delivery money_in issued while ECON's issued listener call was lost (`healMoneyInIssued`): stamp it and
+   * run the lease step when money_in says issued. Absent: the heal asks nothing.
+   */
+  issuedDue?(moneyInId: string): Promise<{ stamped: boolean }>;
   mail: CrowdpoolMailDeps;
   /** The notification spine (`insertNotification`), bound to its deps. Never throws by contract. */
   notify(n: StewardNotice): Promise<{ fresh: boolean }>;
@@ -370,13 +378,34 @@ export async function runScheduleSweep(deps: CrowdpoolJobDeps): Promise<string> 
 }
 
 /**
- * The daily run: the schedule's backfill, the behind chase, then the lease sweep. Each runs whatever the others did; a
- * failure is reported after all three.
+ * The issued heal (ADV round 2, L3): one lost call of ECON's issued listener heals by the next morning. Every delivery
+ * money_in recorded and that still says it has not issued is checked against money_in; one money_in says issued is
+ * stamped with its own issue time and gets its lease step. Each on its own; one that fails waits until tomorrow.
+ */
+export async function runIssuedSweep(deps: CrowdpoolJobDeps): Promise<string> {
+  if (!deps.moduleOn()) return OFF;
+  if (!deps.issuedDue) return "no money_in reader is wired, so nothing issued was checked";
+  let stamped = 0;
+  let failed = 0;
+  for (const moneyInId of await deps.store.moneyInAwaitingIssueStamp()) {
+    try {
+      if ((await deps.issuedDue(moneyInId)).stamped) stamped += 1;
+    } catch (err) {
+      failed += 1;
+      console.warn(`[crowdpool] the issued heal skipped money_in record ${moneyInId} until tomorrow`, err);
+    }
+  }
+  return `${stamped} issued delivery(ies) stamped, ${failed} skipped`;
+}
+
+/**
+ * The daily run: the schedule's backfill, the behind chase, the issued heal, then the lease sweep. Each runs whatever
+ * the others did; a failure is reported after all four.
  */
 export async function runDaily(deps: CrowdpoolJobDeps): Promise<string> {
   const said: string[] = [];
   let failure: unknown = null;
-  for (const run of [runScheduleSweep, runBehind, runLeaseSweep]) {
+  for (const run of [runScheduleSweep, runBehind, runIssuedSweep, runLeaseSweep]) {
     try {
       said.push(await run(deps));
     } catch (err) {
