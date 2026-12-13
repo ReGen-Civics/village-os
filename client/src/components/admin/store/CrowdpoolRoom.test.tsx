@@ -19,8 +19,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { formatMoney } from "@shared/money";
-import { defaultCampaignSettings, PUBLIC_ROUNDING_MIN_WHOLE, type Offer } from "@shared/crowdpool/model";
-import { acceptAll, publicStepMinor, publicTally, roundDownToStep, tallyOf, toTallyRow } from "@shared/crowdpool/tally";
+import { defaultCampaignSettings, type Offer } from "@shared/crowdpool/model";
+import { acceptAll, publicTally, tallyOf, toTallyRow } from "@shared/crowdpool/tally";
 import { settingsProblems } from "@shared/crowdpool/checks";
 import { fixtureBoard, fixtureBoardOpen, fixtureCampaignRead, fixtureDeliveries, fixtureEngineBoard, fixtureVariables } from "./CrowdpoolRoom.fixture";
 import type { BoardRead } from "./CrowdpoolApi";
@@ -163,8 +163,8 @@ describe("ROOM-2: every blank setting is named in words, with a door to its fiel
     expect(put.method).toBe("PUT");
     expect(put.url).toContain("/api/admin/crowdpool/campaigns/camp");
     expect(put.body).toMatchObject({ slug: "cofound", mode: "lots", currency: "EUR", lotAssignment: "first-come", publicTallies: { offered: true, shortlisted: true, confirmed: true, delivered: false } });
-    // K11: the rounding step travels with the settings, never below the contract's floor.
-    expect((put.body as { publicRoundingWhole?: unknown }).publicRoundingWhole).toBe(PUBLIC_ROUNDING_MIN_WHOLE);
+    // R45: public figures are live and exact, so no rounding step is set here.
+    expect(put.body).not.toHaveProperty("publicRoundingWhole");
   });
 });
 
@@ -232,6 +232,12 @@ describe("R35: the legal switch for cash", () => {
     expect(document.querySelector('[data-crowdpool-cash-switch-door="on"]')).toBeTruthy();
     expect(document.querySelector("[data-crowdpool-cash-switch-latest]")!.textContent).toContain("recorded by you");
   });
+  it("R36: the cash Voice percent opens ECON's own dial, voice.cash_pct, for all cash", () => {
+    room(fixtureBoard(), "settings");
+    const voice = document.querySelector("[data-crowdpool-cash-voice]")!;
+    expect(voice.getAttribute("data-crowdpool-cash-voice")).toBe("10");
+    expect(voice.querySelector("a")!.getAttribute("href")).toBe("/admin?place=greenhouse&view=dials&variable=voice.cash_pct");
+  });
   it("on: the deliveries carry no line about it", () => {
     const b = fixtureBoard();
     room({ ...b, dials: { ...b.dials, cashTokensOn: true } }, "deliveries");
@@ -272,15 +278,6 @@ describe("ROOM-3: the room's numbers are tallyOf's, and the member page's are pu
     expect(line("shortlisted")).toContain("kept to the admin side");
     expect(shown.confirmed!.valueMinor).toBeNull();
     expect(line("confirmed")).toContain(`${shown.confirmed!.offers} offers, totals hidden below the public floor of ${shown.floor}`);
-  });
-  it("K11: the member page's money figures are rounded down to the village's step; this room shows them exact", () => {
-    const b = fixtureBoard();
-    const tally = tallyOf(b.offers.map((o) => toTallyRow(o, b.settings, b.table)));
-    const rounded = roundDownToStep(tally.offered.valueMinor, publicStepMinor(b.settings));
-    expect(rounded).not.toBe(tally.offered.valueMinor);
-    room(b, "shortlist");
-    expect(document.querySelector('[data-crowdpool-member-tier="offered"]')!.textContent).toContain(money(rounded));
-    expect(document.querySelector('[data-crowdpool-tally-value="offered"]')!.textContent).toBe(money(tally.offered.valueMinor));
   });
   it("the meters read the shortlisted tier against acceptAll's floors", () => {
     const b = fixtureBoard();

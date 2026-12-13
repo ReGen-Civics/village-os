@@ -185,12 +185,6 @@ msgid "Every offer"
 msgstr "Todas las ofertas"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
-#: client/src/components/admin/store/CrowdpoolSetup.tsx
-msgctxt "the Store, Crowdpool: a setting (K11), no currency yet"
-msgid "Public money figures round down to a step of this many whole units"
-msgstr "Las cifras públicas de dinero se redondean hacia abajo en pasos de esta cantidad de unidades enteras"
-
-# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
 msgctxt "the Store, Crowdpool: an offer with no refusal"
 msgid "Passes every check."
@@ -405,12 +399,6 @@ msgstr "borrador del agente de quien funda"
 msgctxt "the Store, Crowdpool: a lot file's problem"
 msgid "the lot names no category"
 msgstr "el lote no nombra categoría"
-
-# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
-#: client/src/components/admin/store/CrowdpoolSetup.tsx
-msgctxt "the Store, Crowdpool: a setting (K11)"
-msgid "Public money figures round down to a step of this many {0}"
-msgstr "Las cifras públicas de dinero se redondean hacia abajo en pasos de esta cantidad de {0}"
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolSetup.tsx
@@ -759,12 +747,6 @@ msgstr "Toma un lugar en la aldea."
 msgctxt "the Store, Crowdpool: the door to a blank setting"
 msgid "Set the close date"
 msgstr "Fijar la fecha de cierre"
-
-# needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
-#: client/src/components/admin/store/CrowdpoolSetup.tsx
-msgctxt "the Store, Crowdpool: under the public rounding (K11)"
-msgid "Never below {0}. The public sees each figure rounded down and refreshed once a day, so one offer's value cannot be read off a change; counts stay exact, and this room shows exact figures."
-msgstr "Nunca por debajo de {0}. El público ve cada cifra redondeada hacia abajo y actualizada una vez al día, así que el valor de una oferta no se puede deducir de un cambio; los recuentos siguen exactos, y esta sala muestra cifras exactas."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts

@@ -54,9 +54,9 @@ export const CROWDPOOL_ROUTES = {
   masterplan: "/map/masterplan",
 } as const;
 
-/** The dial keys the room reads. The legal switch is ENGINE's registration (R35); the cash Voice key is ECON's (R36, GAP). */
+/** The dial keys the room reads. The legal switch is ENGINE's registration (R35); the cash Voice key is ECON's `voice.cash_pct` (R36, #2500), for all cash. */
 export const CASH_TOKENS_DIAL = "crowdpool.cash_tokens_on";
-export const CASH_VOICE_DIAL = "crowdpool.cash_voice_pct";
+export const CASH_VOICE_DIAL = "voice.cash_pct";
 /** Where a dial is changed: its own page in the Greenhouse, the one home of every dial. */
 export const dialDoor = (key: string) => `/admin?place=greenhouse&view=dials&variable=${c(key)}`;
 
@@ -485,8 +485,6 @@ export interface CampaignBody {
   confirmWindowDays: number | null;
   answerWithinDays: number | null;
   publicFloor: number;
-  /** K11: public money figures round down to this many whole units (never below the contract's floor). */
-  publicRoundingWhole: number;
   behindAfterDays: number | null;
   commentWindowDays: number | null;
   closesOn: string | null;
