@@ -515,7 +515,9 @@ export async function sendCrowdpoolLetter(deps: CrowdpoolMailDeps, input: Crowdp
 /**
  * The acts ENGINE's routes announce after they are written (server/routes/crowdpoolEvents.ts on wt/crowdpool-engine,
  * `CrowdpoolEvent`), by shape, so this file imports nothing of a lane not yet on main. The server subscribes with one
- * line: `onCrowdpoolEvent(crowdpoolLetterListener(deps))`.
+ * line: `onCrowdpoolEvent(crowdpoolLetterListener(deps))`. The listener returns at once (ADV at the integration head:
+ * ENGINE awaits each listener inside the request, so every letter's mail time was added to the person's answer); the
+ * letters go on in the background, and a failure there is logged, never thrown.
  */
 export type CrowdpoolActEvent =
   | { kind: "campaign-opened"; campaignId: string }
@@ -544,10 +546,26 @@ async function makerOf(pool: Pool, rec: OfferRecord): Promise<{ email: string; n
 }
 
 /**
- * One listener for every act that has a letter (plan.md section 7). It re-reads the offer and writes only when the
- * state the act reported still holds: an offer withdrawn a moment after it was shortlisted gets no shortlist letter.
+ * The listener ENGINE's acts call: it returns at once and the letters follow in the background, so no request waits on
+ * the mail. `inBackground` sees each piece of background work (tests await it); a failure is logged, never thrown.
  */
-export function crowdpoolLetterListener(deps: LetterListenerDeps): (e: CrowdpoolActEvent) => Promise<void> {
+export function crowdpoolLetterListener(deps: LetterListenerDeps & { inBackground?(work: Promise<void>): void }): (e: CrowdpoolActEvent) => Promise<void> {
+  const handle = crowdpoolLetterHandler(deps);
+  return (e) => {
+    const work = Promise.resolve()
+      .then(() => handle(e))
+      .catch((err) => console.error(`[crowdpool] a letter on ${e.kind} could not be sent`, err));
+    deps.inBackground?.(work);
+    return Promise.resolve();
+  };
+}
+
+/**
+ * Every act that has a letter (plan.md section 7), awaited: the work the listener runs in the background. It re-reads
+ * the offer and writes only when the state the act reported still holds: an offer withdrawn a moment after it was
+ * shortlisted gets no shortlist letter.
+ */
+export function crowdpoolLetterHandler(deps: LetterListenerDeps): (e: CrowdpoolActEvent) => Promise<void> {
   // Each letter in its recipient's language: the server's reader when it passes one, else the platform's own from the pool.
   const mail: CrowdpoolMailDeps = { postEmail: (e) => deps.postEmail(e), languageOf: deps.languageOf ?? ((to) => crowdpoolLanguageOf(deps.pool, to)) };
   const base = (c: CampaignRecord) => ({ villageName: deps.villageName(), campaignTitle: c.title, timeZone: deps.timeZone(), disclaimer: { text: c.disclaimer, investorUrl: c.investorUrl } });

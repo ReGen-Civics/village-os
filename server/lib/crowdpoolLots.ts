@@ -43,7 +43,7 @@ import {
   holdingLeaseOn,
   endLease,
   holdingLeasesOf,
-  leaseForUpdate,
+  leaseById,
   insertLease,
   leasesOfOffer,
   markLeaseShortRow,
@@ -219,37 +219,21 @@ export async function endLotLease(
   input: { leaseId: string; endedBy: string },
   deps: { releaseUnits: ReleaseUnits | null; now(): Date },
 ): Promise<{ ok: true; ended: boolean; released: boolean } | { ok: false; code: "NO_SUCH_LEASE" | "LEDGER_RELEASE_REFUSED"; message: string }> {
-  const conn = await pool.getConnection();
-  try {
-    await conn.beginTransaction();
-    const lease = await leaseForUpdate(conn, input.leaseId);
-    if (!lease) {
-      await conn.rollback();
-      return { ok: false, code: "NO_SUCH_LEASE", message: "There is no such lease." };
-    }
-    const ended = await endLease(conn, lease.id, deps.now());
-    let released = false;
-    if (deps.releaseUnits) {
-      const r = await deps.releaseUnits({ lockRef: leaseLockRef(lease.id), releasedBy: input.endedBy });
-      const verdict = releaseVerdict(r);
-      if (verdict === "refused") {
-        await conn.rollback();
-        return { ok: false, code: "LEDGER_RELEASE_REFUSED", message: r.error ?? "The ledger refused to release the lease's units." };
-      }
-      released = verdict === "released";
-    }
-    await conn.commit();
-    return { ok: true, ended, released };
-  } catch (err) {
-    try {
-      await conn.rollback();
-    } catch {
-      /* the connection is already gone */
-    }
-    throw err;
-  } finally {
-    conn.release();
+  // K30 (c): the ledger is asked with no connection held. The lease is read by its STORED id, its lock released through
+  // ECON's door, and only then is the row ended: a refused release ends nothing. A crash between the two leaves the lease
+  // holding with its lock already gone, which still counts as locked (the safe side); the next ending finds the release
+  // done (a duplicate, or notFound) and ends the row.
+  const lease = await leaseById(pool, input.leaseId);
+  if (!lease) return { ok: false, code: "NO_SUCH_LEASE", message: "There is no such lease." };
+  let released = false;
+  if (deps.releaseUnits) {
+    const r = await deps.releaseUnits({ lockRef: leaseLockRef(lease.id), releasedBy: input.endedBy });
+    const verdict = releaseVerdict(r);
+    if (verdict === "refused") return { ok: false, code: "LEDGER_RELEASE_REFUSED", message: r.error ?? "The ledger refused to release the lease's units." };
+    released = verdict === "released";
   }
+  const ended = await endLease(pool, lease.id, deps.now());
+  return { ok: true, ended, released };
 }
 
 /** A steward notice, the notification spine's shape (server/lib/notify.ts). */
@@ -314,7 +298,34 @@ export async function endLeasesOfOffer(
 
 export type LeaseResult =
   | { ok: true; leaseId: string; units: number; duplicate: boolean; ledgerLocked: boolean }
-  | { ok: false; code: "LEASE_RATE_UNSET" | "LEASE_UNITS_SHORT" | "LOT_NOT_HELD_FOR_PERSON" | "LOT_ALREADY_LEASED" | "LEDGER_LOCK_REFUSED"; message: string };
+  | { ok: false; code: "LEASE_RATE_UNSET" | "LEASE_UNITS_SHORT" | "LOT_NOT_HELD_FOR_PERSON" | "LOT_ALREADY_LEASED" | "LEDGER_LOCK_REFUSED" | "LEASE_RACED"; message: string };
+
+type LeaseInput = { campaignId: string; lotId: string; offerId: string; userId: string; heldWholeUnits: number };
+
+/** What the checks found: an answer to give now, or the lease to lock and record. */
+type LeaseStep = { kind: "answer"; result: LeaseResult } | { kind: "record"; leaseId: string };
+
+/**
+ * The lease's checks, on whatever connection the caller holds: the offer holds the lot for the person, no other lease
+ * holds it, and they hold N beyond what their other leases lock. A lease of this offer already holding is a duplicate.
+ */
+async function leaseStep(db: Pool | PoolConnection, input: LeaseInput, n: number, ledgerLocked: boolean): Promise<LeaseStep> {
+  if (!(await offerHoldsLotFor(db, input))) {
+    return { kind: "answer", result: { ok: false, code: "LOT_NOT_HELD_FOR_PERSON", message: "No confirmed offer holds this lot for this person." } };
+  }
+  // A lease that went short (its backing was reversed) is recorded again as the next generation, never reused.
+  const generations = await leasesOfOffer(db, input.offerId);
+  const current = generations.find((l) => l.holds);
+  const leaseId = current ? current.id : leaseIdFor(input.offerId, generations.length);
+  const standing = await holdingLeaseOn(db, input.campaignId, input.lotId);
+  if (standing && standing.id !== leaseId) return { kind: "answer", result: { ok: false, code: "LOT_ALREADY_LEASED", message: "Another lease already holds this lot." } };
+  if (standing) return { kind: "answer", result: { ok: true, leaseId, units: standing.units, duplicate: true, ledgerLocked } };
+  const lock = await leaseLockedUnits(db, input.userId);
+  if (movableUnits(input.heldWholeUnits, lock.units) < n) {
+    return { kind: "answer", result: { ok: false, code: "LEASE_UNITS_SHORT", message: "They do not yet hold the units this lot's lease needs, beyond what their other leases lock." } };
+  }
+  return { kind: "record", leaseId };
+}
 
 /**
  * Record a co-founder's lot lease (Q16) once they hold the lot's N units beyond what their other leases already lock
@@ -337,42 +348,59 @@ export async function recordLotLease(
     heldWholeUnits: number;
     recordedBy: string;
   },
-  deps: { lockUnits: LockUnits | null; earnedEquityDecimals: number; account(userId: string): string; token: string; now(): Date },
+  deps: { lockUnits: LockUnits | null; releaseUnits?: ReleaseUnits | null; earnedEquityDecimals: number; account(userId: string): string; token: string; now(): Date },
 ): Promise<LeaseResult> {
   const n = leaseUnitsForLot(input.lotMinimumMinor, minorDigits(input.currency || undefined), input.tokensPerUnit);
   if (n === null) return { ok: false, code: "LEASE_RATE_UNSET", message: "The campaign has no rate yet, so the lease's units cannot be worked out." };
-  return withPlaceLock(pool, input.placeRef ?? `lot:${input.campaignId}:${input.lotId}`, async (conn) => {
-    if (!(await offerHoldsLotFor(conn, input))) {
-      return { ok: false, code: "LOT_NOT_HELD_FOR_PERSON", message: "No confirmed offer holds this lot for this person." };
-    }
-    // A lease that went short (its backing was reversed) is recorded again as the next generation, never reused.
-    const generations = await leasesOfOffer(conn, input.offerId);
-    const current = generations.find((l) => l.holds);
-    const leaseId = current ? current.id : leaseIdFor(input.offerId, generations.length);
-    const standing = await holdingLeaseOn(conn, input.campaignId, input.lotId);
-    if (standing && standing.id !== leaseId) return { ok: false, code: "LOT_ALREADY_LEASED", message: "Another lease already holds this lot." };
-    if (standing) return { ok: true, leaseId, units: standing.units, duplicate: true, ledgerLocked: deps.lockUnits !== null };
-    const lock = await leaseLockedUnits(conn, input.userId);
-    if (movableUnits(input.heldWholeUnits, lock.units) < n) {
-      return { ok: false, code: "LEASE_UNITS_SHORT", message: "They do not yet hold the units this lot's lease needs, beyond what their other leases lock." };
-    }
-    // The ledger's lock first, under the lease's own reference, so a lease row never stands without its lock.
-    if (deps.lockUnits) {
-      const backedBy = await moneyInIdsOfOffer(conn, input.offerId);
-      const r = await deps.lockUnits({
-        backedBy,
-        account: deps.account(input.userId),
-        tokenType: deps.token,
-        units: n * 10 ** deps.earnedEquityDecimals,
-        lockRef: leaseLockRef(leaseId),
-        reason: `Lease on lot ${input.lotLabel}`.slice(0, 200),
-        lockedBy: input.recordedBy,
-      });
-      if (!r.ok) return { ok: false, code: "LEDGER_LOCK_REFUSED", message: r.error ?? "The ledger refused to lock the lease's units." };
-    }
-    const fresh = await insertLease(conn, { id: leaseId, campaignId: input.campaignId, lotId: input.lotId, offerId: input.offerId, userId: input.userId, units: n }, deps.now());
-    return { ok: true, leaseId, units: n, duplicate: !fresh, ledgerLocked: deps.lockUnits !== null };
-  });
+  const locked = deps.lockUnits !== null;
+  // K30 (c): the ledger is never asked while a connection is held. 1. The checks, read on the pool. 2. The ledger's
+  // lock, under the lease's own reference (a retry is its duplicate), with nothing held. 3. The same checks again under
+  // the place lock, and the row: a lease row never stands without its lock. 4. A lock no row stands behind is given back.
+  const first = await leaseStep(pool, input, n, locked);
+  if (first.kind === "answer") return first.result;
+  const lockRef = leaseLockRef(first.leaseId);
+  if (deps.lockUnits) {
+    const backedBy = await moneyInIdsOfOffer(pool, input.offerId);
+    const r = await deps.lockUnits({
+      backedBy,
+      account: deps.account(input.userId),
+      tokenType: deps.token,
+      units: n * 10 ** deps.earnedEquityDecimals,
+      lockRef,
+      reason: `Lease on lot ${input.lotLabel}`.slice(0, 200),
+      lockedBy: input.recordedBy,
+    });
+    if (!r.ok) return { ok: false, code: "LEDGER_LOCK_REFUSED", message: r.error ?? "The ledger refused to lock the lease's units." };
+  }
+  let final: LeaseResult;
+  try {
+    final = await withPlaceLock(pool, input.placeRef ?? `lot:${input.campaignId}:${input.lotId}`, async (conn): Promise<LeaseResult> => {
+      const again = await leaseStep(conn, input, n, locked);
+      if (again.kind === "answer") return again.result;
+      if (again.leaseId !== first.leaseId) return { ok: false, code: "LEASE_RACED", message: "Another press changed this offer's lease while its units were being locked; ask again." };
+      const fresh = await insertLease(conn, { id: first.leaseId, campaignId: input.campaignId, lotId: input.lotId, offerId: input.offerId, userId: input.userId, units: n }, deps.now());
+      return { ok: true, leaseId: first.leaseId, units: n, duplicate: !fresh, ledgerLocked: locked };
+    });
+  } catch (err) {
+    if (deps.lockUnits) await giveBackLeaseLock(deps.releaseUnits ?? null, lockRef, input.recordedBy);
+    throw err;
+  }
+  if (deps.lockUnits && !(final.ok && final.leaseId === first.leaseId)) await giveBackLeaseLock(deps.releaseUnits ?? null, lockRef, input.recordedBy);
+  return final;
+}
+
+/** A lease lock that no lease row stands behind is released; failing that, it is said loudly, never silently kept. */
+async function giveBackLeaseLock(releaseUnits: ReleaseUnits | null, lockRef: string, by: string): Promise<void> {
+  if (!releaseUnits) {
+    console.error(`[crowdpool] the lease lock ${lockRef} stands with no lease row, and no release door is wired`);
+    return;
+  }
+  try {
+    const r = await releaseUnits({ lockRef, releasedBy: by });
+    if (releaseVerdict(r) === "refused") console.error(`[crowdpool] the lease lock ${lockRef} stands with no lease row: the ledger refused its release (${r.error ?? "no reason"})`);
+  } catch (err) {
+    console.error(`[crowdpool] the lease lock ${lockRef} stands with no lease row: its release failed`, err);
+  }
 }
 
 // ── The lease for an offer's lot, once its person holds the units (R19, K17, K24) ──────────────────────────
@@ -436,7 +464,7 @@ export async function leaseForOffer(pool: Pool, input: { offerId: string; userId
         campaignId: c.id, lotId, lotLabel: lot.label, offerId: input.offerId, userId, placeRef: lot.placeRef ?? null,
         lotMinimumMinor: minimum, currency: c.settings.currency, tokensPerUnit: c.table.tokensPerUnit, heldWholeUnits, recordedBy: input.recordedBy,
       },
-      { lockUnits: deps.ledger ? deps.ledger.lockUnits : null, earnedEquityDecimals: decimals, account: deps.account, token: deps.token, now: deps.now },
+      { lockUnits: deps.ledger ? deps.ledger.lockUnits : null, releaseUnits: deps.ledger ? deps.ledger.releaseUnits : null, earnedEquityDecimals: decimals, account: deps.account, token: deps.token, now: deps.now },
     );
     outcomes.push(r);
     if (r.ok) break;

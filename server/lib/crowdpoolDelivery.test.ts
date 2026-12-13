@@ -21,6 +21,7 @@ import {
   confirmStep,
   issueConfirmedDelivery,
   issuePlan,
+  moneyInIssued,
   moneyInSeamFrom,
   personSaysYes,
   pressDeliveryKey,
@@ -355,7 +356,8 @@ describe("the step after an issue (R19): after the commit, never inside it, and 
     const seen: IssuedFor[] = [];
     const r = await signOffDelivery(withStep(memoryStore([cash()]), true, async (e) => { log.push("step"); seen.push(e); }), signer);
     expect(r).toEqual({ ok: true, issued: true });
-    expect(log).toEqual(["begin", "commit", "step"]);
+    // The checks commit, money_in is asked with nothing held, the delivery says so, and only then the step.
+    expect(log).toEqual(["begin", "commit", "begin", "commit", "step"]);
     expect(seen).toEqual([{ offerId: "of-1", userId: "u-maker" }]);
   });
 
@@ -439,8 +441,110 @@ function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string,
       const r = map.get(id)!;
       if (r.saidAt === null && r.confirmedAt === null) r.saidAt = at;
     },
+    async deliveryOfMoneyIn(_c, moneyInId) {
+      return Array.from(map.values()).find((r) => r.moneyInId === moneyInId)?.id ?? null;
+    },
+    async recordIssued(_c, id, at) {
+      const r = map.get(id)!;
+      if (r.issuedAt !== null) return false;
+      r.issuedAt = at;
+      return true;
+    },
   };
 }
+
+describe("K30 (c): money_in is never asked while a press holds a connection (ADV at the integration head)", () => {
+  /** A pool of `limit` connections that waits for a free one, as mysql2's does with no acquire timeout. */
+  function limitedPool(limit: number) {
+    let free = limit;
+    const waiting: Array<() => void> = [];
+    const take = () => new Promise<void>((resolve) => (free > 0 ? (free -= 1, resolve()) : waiting.push(() => (free -= 1, resolve()))));
+    const give = () => {
+      free += 1;
+      waiting.shift()?.();
+    };
+    const conn = () => ({ beginTransaction: async () => {}, commit: async () => {}, rollback: async () => {}, release: give, query: async () => [[], []] });
+    return {
+      async getConnection() {
+        await take();
+        return conn();
+      },
+      async query() {
+        await take();
+        give();
+        return [[], []];
+      },
+    } as unknown as mysql.Pool;
+  }
+  const at = new Date("2027-02-10T15:00:00Z");
+  const twelve = () => memoryStore(Array.from({ length: 12 }, (_, i) => facts({ id: `dl-f${i}`, kind: "cash", moneyInId: `mi-${i}`, confirmedAt: at, confirmedBy: "u-steward", receivedOn: "2027-02-01" })));
+  /** Settles within the deadline, or says it froze. */
+  const within = <T,>(work: Promise<T>, ms = 3_000) => Promise.race([work, new Promise<"frozen">((r) => setTimeout(() => r("frozen"), ms))]);
+  const deps = (pool: mysql.Pool, store: DeliveryStore): DeliveryDeps => ({
+    pool,
+    store,
+    context: async () => ({ currency: "USD", tokensPerUnit: 1 }),
+    // money_in reaches the same pool for every answer, as ECON's does.
+    moneyIn: {
+      ...fakeMoneyIn().seam,
+      async personYes() { await pool.query("SELECT 1"); return { ok: true }; },
+      async signOff() { await pool.query("SELECT 1"); return { ok: true, issued: true }; },
+    },
+    now: () => at,
+    today: () => TODAY,
+  });
+
+  it("twelve yeses at once on a pool of eight all settle", async () => {
+    const pool = limitedPool(8);
+    const d = deps(pool, twelve());
+    const got = await within(Promise.all(Array.from({ length: 12 }, (_, i) => personSaysYes(d, { deliveryId: `dl-f${i}`, userId: "u-maker", fingerprint: "fp" }))));
+    expect(got).not.toBe("frozen");
+    expect((got as Array<{ ok: boolean }>).every((r) => r.ok)).toBe(true);
+  });
+
+  it("twelve second keys at once on a pool of eight all settle, each delivery saying who signed and that it issued", async () => {
+    const pool = limitedPool(8);
+    const store = twelve();
+    const d = deps(pool, store);
+    const got = await within(Promise.all(Array.from({ length: 12 }, (_, i) => signOffDelivery(d, { deliveryId: `dl-f${i}`, by: "u-signer", signoffHolders: ["u-signer", "u-other"] }))));
+    expect(got).not.toBe("frozen");
+    expect((got as Array<{ ok: boolean }>).every((r) => r.ok)).toBe(true);
+    expect(Array.from(store.rows.values()).every((r) => r.secondKeyBy === "u-signer" && r.issuedAt !== null)).toBe(true);
+  });
+});
+
+describe("issued by money_in's own job (ADV at the integration head, finding 4)", () => {
+  const log: string[] = [];
+  const loggingPool = {
+    getConnection: async () => ({ beginTransaction: async () => void log.push("begin"), commit: async () => void log.push("commit"), rollback: async () => void log.push("rollback"), release: () => {} }),
+  } as unknown as mysql.Pool;
+  const now = new Date("2027-03-02T09:00:00Z");
+
+  it("the delivery says it issued, once, on the day money_in issued, and the step after an issue follows the commit", async () => {
+    log.length = 0;
+    const store = memoryStore([facts({ id: "dl-held", kind: "cash", moneyInId: "mi-9", confirmedAt: now, secondKeyBy: "u-signer" })]);
+    const seen: IssuedFor[] = [];
+    const d = { pool: loggingPool, store, now: () => now, afterIssue: async (e: IssuedFor) => void (log.push("step"), seen.push(e)) };
+    expect(await moneyInIssued(d, { moneyInId: "mi-9", issuedAt: "2027-03-01T06:00:00Z" })).toEqual({ stamped: true });
+    expect(store.rows.get("dl-held")!.issuedAt).toEqual(new Date("2027-03-01T06:00:00Z"));
+    expect(log).toEqual(["begin", "commit", "step"]);
+    expect(seen).toEqual([{ offerId: "of-1", userId: "u-maker" }]);
+    // Told again (the job re-runs, or the listener fires twice): nothing more.
+    expect(await moneyInIssued(d, { moneyInId: "mi-9" })).toEqual({ stamped: false });
+    expect(seen).toHaveLength(1);
+    expect(store.rows.get("dl-held")!.issuedAt).toEqual(new Date("2027-03-01T06:00:00Z"));
+  });
+
+  it("a record no delivery made changes nothing; a person with no account gets the stamp and no step", async () => {
+    const store = memoryStore([facts({ id: "dl-x", kind: "cash", moneyInId: "mi-x", recipientUserId: null })]);
+    const seen: IssuedFor[] = [];
+    const d = { pool: loggingPool, store, now: () => now, afterIssue: async (e: IssuedFor) => void seen.push(e) };
+    expect(await moneyInIssued(d, { moneyInId: "mi-nobody" })).toEqual({ stamped: false });
+    expect(await moneyInIssued(d, { moneyInId: "mi-x" })).toEqual({ stamped: true });
+    expect(store.rows.get("dl-x")!.issuedAt).toEqual(now);
+    expect(seen).toEqual([]);
+  });
+});
 
 /** money_in as the economics lane builds it, by its two rules: one record per receipt, and who may sign off. */
 function fakeMoneyIn() {

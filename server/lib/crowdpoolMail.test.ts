@@ -7,7 +7,7 @@
  * unique index on `comms_messages`). Everything else about the post office is its own suite's.
  */
 import mysql from "mysql2/promise";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { addInterest, insertCampaign } from "../repos/crowdpool";
 import { insertOffer, moveOffer, type OfferBody } from "../repos/crowdpoolOffers";
@@ -19,6 +19,7 @@ import {
   DEFAULT_CROWDPOOL_DISCLAIMER,
   LETTER_WORDS,
   crowdpoolLanguageOf,
+  crowdpoolLetterHandler,
   crowdpoolLetterListener,
   crowdpoolLetter,
   crowdpoolMailKey,
@@ -71,6 +72,35 @@ const EVERY: LetterDetails[] = [
   { event: "offers-open", emailKey: "ek-1" },
   { event: "holder-confirm", mark: "a1b2c3" },
 ];
+
+describe("the letters listener returns at once (ADV at the integration head)", () => {
+  const base = { postEmail: async (): Promise<PostResult> => ({ status: "sent", messageId: "m1" }), villageName: () => "V", timeZone: () => "UTC", origin: () => "https://village.example" };
+
+  it("an act's request never waits on its letters: the work goes on in the background", async () => {
+    // A store that never answers: awaited, the act's request would hang with it.
+    const stuck = { query: () => new Promise(() => {}) } as unknown as mysql.Pool;
+    const work: Array<Promise<void>> = [];
+    const listen = crowdpoolLetterListener({ ...base, pool: stuck, inBackground: (w) => void work.push(w) });
+    const answer = await Promise.race([listen({ kind: "campaign-opened", campaignId: "camp-1" }).then(() => "returned"), new Promise((r) => setTimeout(() => r("waited"), 200))]);
+    expect(answer).toBe("returned");
+    expect(work).toHaveLength(1);
+  });
+
+  it("a letter that fails is logged and never thrown, at the act or later", async () => {
+    const broken = { query: () => Promise.reject(new Error("the store is gone")) } as unknown as mysql.Pool;
+    const work: Array<Promise<void>> = [];
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const listen = crowdpoolLetterListener({ ...base, pool: broken, inBackground: (w) => void work.push(w) });
+      await expect(listen({ kind: "campaign-opened", campaignId: "camp-1" })).resolves.toBeUndefined();
+      await expect(Promise.all(work)).resolves.toBeDefined();
+      expect(logged).toHaveBeenCalledTimes(1);
+      expect(String(logged.mock.calls[0][0])).toContain("campaign-opened");
+    } finally {
+      logged.mockRestore();
+    }
+  });
+});
 
 describe("a crowdpool letter's key", () => {
   it("is cp:<offer>:<event>, with the mark after when one offer can hold more than one", () => {
@@ -299,7 +329,7 @@ const body = (userId: string | null): OfferBody => ({
 describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
   let campaignId = "";
   const po = fakePostOffice();
-  let listen: ReturnType<typeof crowdpoolLetterListener>;
+  let listen: ReturnType<typeof crowdpoolLetterHandler>;
 
   beforeAll(async () => {
     db = await provisionTestDb();
@@ -310,7 +340,7 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
       slug: "letters", title: "Founding", summary: null, status: "open", shared: false, disclaimer: "Co-founders only here.", ackText: null, investorUrl: "https://village.example/invest", answerWithinDays: null,
       settings, tokensPerUnit: 1,
     }, null);
-    listen = crowdpoolLetterListener({ pool, postEmail: po.postEmail, villageName: () => "Test Village", timeZone: () => "UTC", origin: () => "https://village.example/" });
+    listen = crowdpoolLetterHandler({ pool, postEmail: po.postEmail, villageName: () => "Test Village", timeZone: () => "UTC", origin: () => "https://village.example/" });
   });
 
   afterAll(async () => {

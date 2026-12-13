@@ -17,6 +17,7 @@ import { insertOffer, offerEvents, type OfferBody } from "../repos/crowdpoolOffe
 import { pressDeliveryKey, type MoneyInSeam } from "../lib/crowdpoolDelivery";
 import { askLeaseForOffer, endLeasesOfOffer, leaseIdFor, leaseLockRef, placeLockName, type LeaseLedger, type LockUnits } from "../lib/crowdpoolLots";
 import { crowdpoolLeaseDeps } from "../lib/crowdpoolLeaseLedger";
+import { crowdpoolScheduleListener } from "../lib/crowdpoolSchedule";
 import { runLeaseSweep, type CrowdpoolJobDeps } from "../lib/crowdpoolJobs";
 import { campaignRate, deliveryStore, jobStore } from "../repos/flowStore";
 import { EARNED_EQUITY_TOKEN, defaultCampaignSettings } from "../../shared/crowdpool";
@@ -361,7 +362,12 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     expect(await store.offersAwaitingLease()).not.toContain(shortOffer);
   });
 
-  it("R19: while another press holds the lot's place, the retry answers PLACE_BUSY and writes nothing", async () => {
+  it("R19: while another press holds the lot's place, the retry answers PLACE_BUSY, writes nothing, and gives its lock back", async () => {
+    // A lease that stands is answered from the checks alone, with no place lock; so the lease must need recording. Its
+    // first lease goes short for the moment, and the next generation is the one asked for.
+    const gen0 = leaseIdFor(lotOffer, 0);
+    const gen1 = leaseIdFor(lotOffer, 1);
+    await q("UPDATE `crowdpool_lot_leases` SET `holds` = 0 WHERE `id` = ?", [gen0]);
     const other = await pool.getConnection();
     // The lot has no place of its own, so its lock is named for the campaign and the lot, as withPlaceLock names it.
     const [[{ d }]] = (await other.query("SELECT DATABASE() AS d")) as any;
@@ -371,21 +377,45 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
       expect(Number(got.g)).toBe(1);
       const locksBefore = lease.locks.length;
       expect(await call("POST", `/api/admin/crowdpool/offers/${lotOffer}/lease`, "st-1", {})).toEqual({ status: 409, body: { error: "PLACE_BUSY" } });
-      expect(lease.locks).toHaveLength(locksBefore);
+      // K30 (c): the ledger's lock was taken with nothing held, before the place lock; with no row behind it, it went back.
+      expect(lease.locks.slice(locksBefore).map((l) => l.lockRef)).toEqual([leaseLockRef(gen1)]);
+      expect(lease.released).toEqual([leaseLockRef(gen1)]);
+      expect(await leasesOf(lotOffer)).toEqual([{ id: gen0, userId: "lessee-a", units: 500, holds: 0 }]);
     } finally {
       await other.query("SELECT RELEASE_LOCK(?)", [name]);
       other.release();
+      await q("UPDATE `crowdpool_lot_leases` SET `holds` = 1 WHERE `id` = ?", [gen0]);
     }
   }, 30_000);
 
   it("R19: a lapse ends the offer's lease and frees exactly its lock through the same ledger value, once", async () => {
     const leaseId = leaseIdFor(lotOffer, 0);
     const end = () => endLeasesOfOffer(pool, { offerId: lotOffer, endedBy: "the village" }, { releaseUnits: lease.ledger.releaseUnits, now: () => new Date("2027-03-01T00:00:00Z") });
+    const before = lease.released.length;
     expect(await end()).toEqual([{ ok: true, ended: true, released: true }]);
-    expect(lease.released).toEqual([leaseLockRef(leaseId)]);
+    expect(lease.released.slice(before)).toEqual([leaseLockRef(leaseId)]);
     expect(await leasesOf(lotOffer)).toEqual([{ id: leaseId, userId: "lessee-a", units: 500, holds: 0 }]);
     expect(await end()).toEqual([{ ok: true, ended: false, released: false }]);
-    expect(lease.released).toEqual([leaseLockRef(leaseId)]);
+    expect(lease.released.slice(before)).toEqual([leaseLockRef(leaseId)]);
+  });
+
+  it("from a confirmed offer (ADV, finding 1): ENGINE's act schedules it, the stewards' list shows its rows, and a key on a role period issues it", async () => {
+    await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES ('sched-person', 'sched-person', 'sched-person@examples.invalid', 'x')");
+    const id = await insertOffer(pool, {
+      campaignId, userId: "sched-person", emailKey: "sched-person@examples.invalid",
+      body: { seatKind: "person", holders: [{ ref: "h1", userId: "sched-person", name: null }], place: { kind: "seat" }, parts: [{ id: "p1", kind: "role", roleId: "role-a", holderRef: "h1", commitmentPct: 50, years: 1, band: { amount: 100, currency: "USD", per: "month" }, commitmentMin: null }] },
+    });
+    await q("UPDATE `crowdpool_offers` SET `state` = 'confirmed', `confirmed_at` = ? WHERE `id` = ?", [new Date("2026-12-31T15:00:00Z"), id]);
+    await crowdpoolScheduleListener({ pool, timeZone: () => "UTC", now: () => new Date("2027-02-10T15:00:00Z") })({ kind: "offer-confirmed", campaignId, offerId: id });
+    const list = await call("GET", `/api/admin/crowdpool/campaigns/${campaignId}/deliveries`, "st-1");
+    const mine = (list.body.deliveries as any[]).filter((d) => d.offerId === id);
+    expect(mine).toHaveLength(12);
+    expect(mine[0]).toMatchObject({ dueOn: "2027-01-31", kind: "role", confirmed: false, issued: false });
+    const dec = tokenDef(EARNED_EQUITY_TOKEN)?.decimals as number;
+    const r = await call("POST", `/api/admin/crowdpool/deliveries/${mine[0].id}/confirm`, "st-2", {});
+    expect(r.status).toBe(200);
+    // One month of a $100 band at 50%, at one token per dollar.
+    expect(r.body.outcome).toMatchObject({ tokenUnits: 50 * 10 ** dec, holds: [] });
   });
 
   it("with the module off, every delivery route answers 404", async () => {

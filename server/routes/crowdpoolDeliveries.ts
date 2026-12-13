@@ -102,6 +102,7 @@ const STATUS: Record<string, number> = {
   LOT_NOT_HELD_FOR_PERSON: 409,
   LOT_ALREADY_LEASED: 409,
   LEDGER_LOCK_REFUSED: 409,
+  LEASE_RACED: 409,
 };
 
 function refusal(res: Response, r: { code: string; moneyInCode?: string; error?: string }): Response {
