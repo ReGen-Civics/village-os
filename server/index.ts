@@ -304,7 +304,7 @@ import { endLeasesOfOffer, endLotLease, markLeaseShort } from "./lib/crowdpoolLo
 import { holdingLeasesOf as crowdpoolLeasesHeldBy } from "./repos/placeHolds"; // crowdpool lane FLOW: the leases a leaver holds
 import { deliveriesOfOffer as crowdpoolMakerDeliveries, jobStore as crowdpoolJobStore, moneyInOfFrom, shareSource as crowdpoolShareSource } from "./repos/flowStore"; // crowdpool lane FLOW
 import { moneyInSeamFrom } from "./lib/crowdpoolDelivery"; // crowdpool lane FLOW: cash and goods deliveries record through money_in
-import { confirmMoneyIn, moneyInRecord, recordMoneyIn, setLeaseShortListener, signOffMoneyIn } from "./lib/moneyIn"; // crowdpool lane ECON: money_in (E1, E2, K17), wired at composition
+import { confirmMoneyIn, issuePendingMoneyIn, moneyInRecord, recordMoneyIn, setLeaseShortListener, signOffMoneyIn } from "./lib/moneyIn"; // crowdpool lane ECON: money_in (E1, E2, K17), wired at composition
 import { crowdpoolLeaseLedger } from "./lib/crowdpoolLeaseLedger"; // crowdpool lane FLOW: ECON's lock and release for a lease, as one value
 import { register as registerAgentProposalsRoutes } from "./routes/agentProposals";
 import { register as registerLetterDraftsRoutes } from "./routes/letterDrafts";
@@ -5248,6 +5248,12 @@ async function startServer() {
   // K17 (ECON, FLOW 9b0eb4d1): reversing the record that backed a lease's units marks the lease short and tells the stewards
   // once per reversal. `notify` goes by reference so the notice-keys gate reads it; the stewards are the jobs' own list.
   setLeaseShortListener((pool, e) => markLeaseShort(pool, e, { notify, stewards: async () => Array.from(new Set([...(await liveHoldersOf("crowdpool.manage")), ...(await accountsWithAdminReach()).map((u: any) => String(u.id))])) }));
+  // ECON's money_in on a schedule (ECON's seams note): a hold lifted (R35, once crowdpool.cash_tokens_on is on, R33), a
+  // member notice run out (K6), K17 debts paid down, and cash Voice waiting on a signature. Every move is compare-and-set.
+  registerJob("money-in-pending", 60 * 60 * 1000, async () => {
+    const r = await issuePendingMoneyIn(getPool());
+    return `${r.issued.length} issued, ${r.released.length} released, ${r.noticeEnded.length} notice(s) ended, ${r.debtsPaid.length} debt(s) paid, ${r.voiceIssued.length} Voice, ${r.refused.length} refused`;
+  });
   // ECON's exit ends the leaver's leases through FLOW's endLotLease before the sweep reads balances; K24 then releases any
   // lock still standing and pays K17 debts down, and a debt left over never stops the exit (server/lib/exit.ts).
   // The release is the lease ledger's, the same door FLOW's lapse job and delivery routes use (FLOW-wiring.md 3).
