@@ -217,6 +217,15 @@ describe("the village's token already held (R25)", () => {
     expect(q("[data-held]")?.textContent).toContain(moneyMinor(c.heldMinor, "EUR"));
     expect(q('[data-refusal="VALUE_BELOW_MINIMUM"]')).toBeNull();
   });
+
+  it("prices them at a fractional rate as the contract does: 2 tokens per 3 euros (v1.2.4)", () => {
+    const withRate = fixtureCampaign({ settings: { maxYears: 7 }, table: { tokensPerUnit: { numerator: 2, denominator: 3 } }, withSettings: true });
+    const start = { ...emptyDraft(withRate.settings), place: { kind: "lot" as const, categoryId: CAT_A, preferredLotIds: [], assignedLotId: null }, parts: [role({ id: "r9", years: 1, commitmentPct: 30 })] };
+    // 200 whole tokens at 2 per 3 euros are worth 300 euros.
+    render(<Harness read={withRate} start={{ ...start, heldUnits: [{ holderRef: "self", units: 200, decimals: 0 }] }} />);
+    expect(q("[data-held]")?.dataset.held).toBe("30000");
+    expect(q("[data-held]")?.textContent).toContain(moneyMinor(30_000, "EUR"));
+  });
 });
 
 describe("cash with no role on a partner's offer (K7, R40)", () => {
