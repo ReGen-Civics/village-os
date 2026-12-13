@@ -23,7 +23,7 @@ never computed two ways and a refusal the server sends is the refusal the page a
 
 ### The store
 
-One migration, `drizzle/9999_crowdpool_village_campaigns.sql` (numbered at landing), sixteen
+One migration, `drizzle/9999_crowdpool_village_campaigns.sql` (numbered at landing), eighteen
 tables, expand only. They hold PROMISES (what a co-founder offers, what a steward agreed a
 thing is worth) and SCHEDULES (what falls due when), never a balance: what a person holds lives
 only in the ledger and in `money_in`. All SQL is in `server/repos/crowdpool.ts` (campaigns,
@@ -82,6 +82,7 @@ offer belongs to the account or the proved address that made it, and to nobody e
 | `POST /api/crowdpool/offers/:id/add-ons` | its maker, once accepted | the part waits for its own answer |
 | `POST /api/crowdpool/offers/:id/confirm` | its maker | `canMove`, `lapseDue`, and the agreement's id and hash |
 | `PUT /api/crowdpool/offers/:id/show-name` | its maker | `publishableName` |
+| `POST /api/crowdpool/holders/confirm` | whoever holds a holder's link | K16: the token's sha256 confirms that holder's address, once; bounded by the caller |
 | `GET /api/crowdpool/status/:token` | whoever holds the private link | the token's sha256; bounded by the CALLER's address, never by the token, so guessing buys nothing |
 
 Every offer write (start, edit, send, add-on, confirm) also needs the person's acknowledgement of
@@ -94,6 +95,19 @@ balance, less what their lot leases lock and what their other live offers alread
 campaign's value. `committedAt`, the offer's place in line for first come, first served, is set
 the first time it is sent and never again.
 
+**Every person named is a verified person (K16).** The maker is known by the account or proved
+address they write with. Anybody else an offer names (a household member, an organisation's
+person) gives an address, and at Send each is sent a link (the `holder-confirm-requested` event;
+lane FLOW's mail sends it, and the store keeps only the token's sha256). Until every holder has
+confirmed, a steward cannot shortlist, value, place or accept the offer (`HOLDER_UNVERIFIED`). An
+edit keeps a confirmation only for the same holder at the same address.
+
+**Public figures change once a day (K11).** The tallies, the lot table, the cash line, the needs
+and the named co-founders in the campaign read are the day's one snapshot
+(`crowdpool_public_snapshots`, taken by the first read of the village's day), so reading before
+and after one change cannot give that offer's figures. Stewards read live figures on the board.
+The rounding of public money figures is the contract's (`publicTally`).
+
 A role part's band and least commitment are COPIED OFF THE ROLE CARD on the server (listed,
 open cards only), never taken from the body, so nobody raises their own offer by sending a
 bigger band. Agreed values, delivered figures, an add-on's answer and an assigned lot are a
@@ -103,7 +117,8 @@ the maker; no body can name another member's account.
 The steward's routes (server/routes/crowdpoolAdmin.ts). Every one asks the one gate for
 `crowdpool.manage` before it reads or writes (`guardCapability`, which also marks the admin
 default-deny): admins pass as the gate says, a role carrying the power passes, and with no
-live holder a village vote takes the act. **A steward never acts on their own offer** (K6):
+live holder a village vote takes the act. **A steward never acts on their own offer** (K6), matched
+against everybody the offer names, by account and by address:
 while another holder of the power exists, the act is refused `OWN_OFFER` and the other holder
 answers it; with nobody else, it is refused `OWN_OFFER_NO_OTHER_HOLDER`, naming the village vote
 as its path. (K6 asks for a 7-day member notice a vote can stop, investor path R2's fallback; no
@@ -159,6 +174,9 @@ listener that throws is logged and the act stands.
   (server/repos/crowdpoolOffers.ts) through its `answerCommitmentLive`.
 - The member pages are lane MEMBER's; the Store's Crowdpool room is lane ROOM's.
 - `forgetCrowdpoolPerson` is written and tested but not yet called by the erasure sweep.
+- Lots' leases are lane FLOW's; ENGINE calls FLOW's `endLotLease` (injected) when an offer is
+  withdrawn or completed and when its lot moves, so every lease's units are freed exactly once.
+- The 7-day member notice K6 asks for with no other holder (K14) is its own follow-up change.
 
 ## The hub bridge (the second mode)
 

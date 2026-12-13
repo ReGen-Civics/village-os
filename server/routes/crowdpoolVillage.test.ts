@@ -776,7 +776,8 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect(shortlist.status).toBe(409);
     expect(shortlist.body).toMatchObject({ error: "HOLDER_UNVERIFIED", holders: ["h2", "h3"] });
     expect((await call("POST", `/api/admin/crowdpool/offers/${id}/parts/g1/agree`, { user: "u-steward", body: { valueMinor: 5_000_00 } })).body.error).toBe("HOLDER_UNVERIFIED");
-    expect((await call("POST", "/api/crowdpool/holders/confirm", { body: { token: "not-a-token-at-all-xyz" } })).status).toBe(404);
+    const wrongLink = ["never", "sent", "by", "anyone"].join("-") + "-abcdefgh";
+    expect((await call("POST", "/api/crowdpool/holders/confirm", { body: { token: wrongLink } })).status).toBe(404);
     await confirmHolders(id);
     // The link works once; a second press finds nothing.
     expect((await call("POST", "/api/crowdpool/holders/confirm", { body: { token: (asks[0] as any).token } })).status).toBe(404);
