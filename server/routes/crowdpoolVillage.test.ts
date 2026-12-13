@@ -24,7 +24,7 @@ import type mysql from "mysql2/promise";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { adminGateWasConsulted, markAdminGate } from "../lib/adminGate";
 import { apiBehindEntrance, pageBehindEntrance } from "../../shared/entrance";
-import { acceptAll, carryRateKey, checkOffer, partValue, type CampaignSettings, type Offer, type OfferPart } from "../../shared/crowdpool";
+import { acceptAll, carryRateKey, checkOffer, partValue, personKeyOf, type CampaignSettings, type Offer, type OfferPart } from "../../shared/crowdpool";
 import { lotSettings, settings as seatSettings } from "../../shared/crowdpool/__fixtures__/campaign";
 import { ackVersionOf, addAgreementVersion, campaignById, insertCampaign, recordAcknowledgement, recordApprovals, replaceLotTable, updateCampaign, type CampaignWrite } from "../repos/crowdpool";
 import { PLATFORM_ACKNOWLEDGEMENT } from "../../shared/crowdpoolRoutes";
@@ -32,7 +32,7 @@ import { commitmentStillLive, offerById, offersOfCampaign } from "../repos/crowd
 import { HOLDER_ASKS_PER_HOUR, PUBLIC_APPROVALS_STAND_IN, STATUS_READS_PER_HOUR } from "./crowdpoolVillage";
 import { register as registerVillage, registerCrowdpoolHolderConfirm, roleCardsFrom, type RoleCardTerms } from "./crowdpoolVillage";
 import type { ModuleLifecycle } from "../../shared/modules";
-import { personKeyOf, register as registerAdmin } from "./crowdpoolAdmin";
+import { register as registerAdmin } from "./crowdpoolAdmin";
 import { onCrowdpoolEvent, type CrowdpoolEvent } from "./crowdpoolEvents";
 import { createOrgRole } from "../lib/orgChart";
 import { saveSections } from "../lib/roleCardSections";
@@ -981,17 +981,18 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
   it("a published name never carries a number or an address in disguise, nor a bidi override (v1.2.5, v1.2.7)", async () => {
     const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()]));
     const show = (displayName: string) => call("PUT", `/api/crowdpool/offers/${id}/show-name`, { user: "u-wren", body: { show: true, displayName } });
-    for (const [what, name] of [
-      ["full-width digits", "Wren \uFF15\uFF15\uFF15 \uFF11\uFF12\uFF13\uFF14"],
-      ["a zero-width split", "Wren 555\u200B123\u200B4"],
-      ["a full-width at sign", "wren\uFF20example.test"],
-      ["an override hiding an address", "\u202Etset.elpmaxe@nerw"],
+    // Each refusal carries the contract's reason (K28, nameVerdict).
+    for (const [what, name, reason] of [
+      ["full-width digits", "Wren \uFF15\uFF15\uFF15 \uFF11\uFF12\uFF13\uFF14", "CONTACT_DETAIL"],
+      ["a zero-width split", "Wren 555\u200B123\u200B4", "HIDDEN_CHARACTER"],
+      ["a full-width at sign", "wren\uFF20example.test", "CONTACT_DETAIL"],
+      ["an override hiding an address", "\u202Etset.elpmaxe@nerw", "CONTACT_DETAIL"],
       // v1.2.7: an address in invisible tag characters behind a visible name, and a variation-selector payload.
-      ["a tag-character address", "Pia One" + Array.from("pia@example.test").map((c) => String.fromCodePoint(0xe0000 + c.codePointAt(0)!)).join("")],
-      ["a variation-selector payload", "Pia One\uFE00\uFE01\uFE02"],
+      ["a tag-character address", "Pia One" + Array.from("pia@example.test").map((c) => String.fromCodePoint(0xe0000 + c.codePointAt(0)!)).join(""), "HIDDEN_CHARACTER"],
+      ["a variation-selector payload", "Pia One\uFE00\uFE01\uFE02", "HIDDEN_CHARACTER"],
     ] as const) {
       const r = await show(name);
-      expect([r.status, r.body.error], what).toEqual([400, "NAME_NOT_PUBLISHABLE"]);
+      expect([r.status, r.body.error, r.body.reason], what).toEqual([400, "NAME_NOT_PUBLISHABLE", reason]);
     }
     // A name with an override inside is published without it.
     expect((await show("Wren\u202E H.")).status).toBe(200);

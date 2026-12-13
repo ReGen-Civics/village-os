@@ -68,7 +68,7 @@ import {
   offersOpen,
   partCounts,
   PART_KINDS,
-  publishableName,
+  nameVerdict,
   PREFERRED_LOTS_MAX,
   SEAT_KINDS,
   tallyOf,
@@ -827,8 +827,10 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const own = await ownOffer(req, res);
     if (!own) return;
     const show = req.body?.show === true;
-    const name = show ? publishableName(String(req.body?.displayName ?? "")) : null;
-    if (show && !name) return no(res, 400, "NAME_NOT_PUBLISHABLE");
+    // K28: the contract's verdict, so the page can tell a pasted invisible character from a phone number.
+    const verdict = show ? nameVerdict(String(req.body?.displayName ?? "")) : null;
+    if (verdict && !verdict.ok) return no(res, 400, "NAME_NOT_PUBLISHABLE", { reason: verdict.reason });
+    const name = verdict && verdict.ok ? verdict.name : null;
     await setShowName(pool(), own.rec.offer.id, show, name, deps.now());
     await appendOfferEvent(pool(), { offerId: own.rec.offer.id, kind: show ? "name-shown" : "name-hidden", actorRole: "the person" }, deps.now());
     res.json(await makerView(pool(), own.campaign, (await offerById(pool(), own.rec.offer.id))!, deps.today()));

@@ -90,7 +90,7 @@ offer belongs to the account or the proved address that made it, and to nobody e
 | `POST /api/crowdpool/offers/:id/withdraw` | its maker | `canMove(..., "person")`: on their own until they confirm |
 | `POST /api/crowdpool/offers/:id/add-ons` | its maker, once accepted | the part waits for its own answer |
 | `POST /api/crowdpool/offers/:id/confirm` | its maker | `canMove`, `lapseDue`, and the agreement's id and hash |
-| `PUT /api/crowdpool/offers/:id/show-name` | its maker | `publishableName` |
+| `PUT /api/crowdpool/offers/:id/show-name` | its maker | the contract's `nameVerdict` (K28): a refused name answers `NAME_NOT_PUBLISHABLE` with its `reason` (`EMPTY`, `HIDDEN_CHARACTER`, `CONTACT_DETAIL`, `MIXED_SCRIPT`) |
 | `POST /api/crowdpool/holders/confirm` | whoever holds a holder's link, signed in or not | K16: the token's sha256 confirms that holder's address, once; bounded by the caller. Mounted BEFORE the module's gate (a holder may have no account), so it reads the lifecycle itself: off and preview answer 404 |
 | `GET /api/crowdpool/status/:token` | whoever holds the private link | the token's sha256; bounded by the CALLER's address, never by the token, so guessing buys nothing |
 
@@ -157,7 +157,7 @@ The steward's routes (server/routes/crowdpoolAdmin.ts). Every one asks the one g
 default-deny): admins pass as the gate says, a role carrying the power passes, and with no
 live holder a village vote takes the act. **A steward never acts on their own offer** (K6), matched
 against everybody the offer names, by account and by address. An address names the person, not
-the spelling (K26): it is compared after NFKC, lowercasing and dropping everything from the first +
+the spelling (K26, the contract's `personKeyOf`): it is compared after NFKC, lowercasing and dropping everything from the first +
 in the local part, with the domain's trailing dot dropped and its punycode and Unicode spellings
 read as one, so steward+cp@ is the steward. Gmail dots, -tags and look-alike letters are not folded:
 while another holder of the power exists, the act is refused `OWN_OFFER` and the other holder
