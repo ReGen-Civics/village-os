@@ -77,7 +77,7 @@ export function goods(statedWhole: number, over: Partial<GoodsPart> = {}): Goods
 }
 
 export function offer(parts: OfferPart[], over: Partial<Offer> = {}): Offer {
-  return { id: "o1", campaignId: "camp", seatKind: "person", holders: [{ ref: "h1" }], place: { kind: "seat" }, parts, state: "submitted", ...over };
+  return { id: "o1", campaignId: "camp", seatKind: "person", holders: [{ ref: "h1", accountRef: "acct-h1" }], place: { kind: "seat" }, parts, state: "submitted", ...over };
 }
 
 export function lotOffer(parts: OfferPart[], categoryId: string, assignedLotId: string | null = null, over: Partial<Offer> = {}): Offer {

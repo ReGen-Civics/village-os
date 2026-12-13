@@ -3,7 +3,7 @@
  * checks.ts and the named test must turn red.
  */
 import { describe, expect, it } from "vitest";
-import { CASH_REFUSAL_WORDS, REFUSALS, canPlace, checkOffer, needsAcknowledgement, settingsProblems } from "./checks";
+import { CASH_REFUSAL_WORDS, REFUSALS, canPlace, checkOffer, holderVerified, needsAcknowledgement, settingsProblems, unverifiedHolders } from "./checks";
 import { defaultCampaignSettings, emptyValueTable } from "./model";
 import { EUR, cash, goods, lotOffer, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
 
@@ -112,7 +112,7 @@ describe("an offer that takes no place (clarify Q15) [SPEC-C7]", () => {
 });
 
 describe("households (R9, clarify Q14) [SPEC-C8]", () => {
-  const household = { seatKind: "household" as const, holders: [{ ref: "a" }, { ref: "b" }, { ref: "c" }] };
+  const household = { seatKind: "household" as const, holders: [{ ref: "a", accountRef: "acct-a" }, { ref: "b", verifiedEmail: true }, { ref: "c", accountRef: "acct-c" }] };
 
   it("meets one place's minimum as a whole, with one role in total", () => {
     const c = checkOffer(offer([role({ holderRef: "a", commitmentPct: 20 }), cash(20_000)], household), settings(), table());
@@ -373,5 +373,31 @@ describe("a lot is given only to an offer that reaches it (K10) [SPEC-C65]", () 
   it("counts village equity already held toward the reach (R25)", () => {
     const withHeld = { ...o, heldUnits: [{ holderRef: "h1", units: 6_000, decimals: 0 }] };
     expect(canPlace(withHeld, "a3", lotSettings(), table({ tokensPerUnit: 1 }))).toEqual({ ok: true });
+  });
+});
+
+describe("every person named on an offer is a verified person (K16) [SPEC-C84, C85]", () => {
+  const hh = (holders: Array<{ ref: string; accountRef?: string | null; verifiedEmail?: boolean }>) => ({ seatKind: "household" as const, holders });
+  const parts = () => [role({ holderRef: "a", commitmentPct: 20 }), cash(20_000)];
+
+  it("a holder is verified by an account or a confirmed address, nothing else", () => {
+    expect(holderVerified({ ref: "a", accountRef: "acct-a" })).toBe(true);
+    expect(holderVerified({ ref: "a", verifiedEmail: true })).toBe(true);
+    for (const h of [{ ref: "a" }, { ref: "a", accountRef: "" }, { ref: "a", accountRef: " \u200B" }, { ref: "a", accountRef: null, verifiedEmail: false }]) {
+      expect(holderVerified(h)).toBe(false);
+    }
+  });
+
+  it("refuses the offer while any holder is unverified, naming each one", () => {
+    const o = offer(parts(), hh([{ ref: "a", accountRef: "acct-a" }, { ref: "b" }, { ref: "c", verifiedEmail: false }]));
+    expect(unverifiedHolders(o)).toEqual(["b", "c"]);
+    expect(checkOffer(o, settings(), table()).refusals.filter((r) => r.code === "HOLDER_UNVERIFIED").map((r) => r.ref)).toEqual(["b", "c"]);
+    const ok = offer(parts(), hh([{ ref: "a", accountRef: "acct-a" }, { ref: "b", verifiedEmail: true }]));
+    expect(checkOffer(ok, settings(), table()).refusals).toEqual([]);
+  });
+
+  it("gives no lot to an offer with an unverified holder", () => {
+    const o = lotOffer([role({ commitmentPct: 30 })], "cat-a", null, { holders: [{ ref: "h1" }] });
+    expect(canPlace(o, "a1", lotSettings(), table())).toEqual({ ok: false, code: "HOLDER_UNVERIFIED" });
   });
 });

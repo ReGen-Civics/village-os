@@ -63,9 +63,16 @@ export type SeatKind = (typeof SEAT_KINDS)[number];
 /**
  * Someone on the offer who may hold a role. `ref` is opaque to this file: a user id for a member, or the offer's
  * own local ref for a person with no account yet (an open role proposal). Never a name.
+ *
+ * K16: every person named on an offer is a verified person, an account or an address they confirmed through an
+ * emailed link, so K6 can match each of them. The server sets both fields; the builder never does.
  */
 export interface OfferHolder {
   ref: string;
+  /** The holder's account, when they have one. */
+  accountRef?: string | null;
+  /** True once the holder confirmed their address through the emailed link (ENGINE sends and records it). */
+  verifiedEmail?: boolean;
 }
 
 // ── Lots or seats (R9, R10) ─────────────────────────────────────────────────

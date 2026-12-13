@@ -20,8 +20,8 @@
  *
  * Pure: no clock, no database.
  */
-import { CAMPAIGN_MODES, MIN_ROLE_COMMITMENT_PCT, MIN_ROLE_YEARS, PART_KINDS, PREFERRED_LOTS_MAX, SEAT_KINDS, type CampaignSettings, type CofounderAcknowledgement, type Offer, type RolePart, type ValueTable } from "./model";
-import { approvalsValid, daysBetween } from "./states";
+import { CAMPAIGN_MODES, MIN_ROLE_COMMITMENT_PCT, MIN_ROLE_YEARS, PART_KINDS, PREFERRED_LOTS_MAX, SEAT_KINDS, type CampaignSettings, type CofounderAcknowledgement, type Offer, type OfferHolder, type RolePart, type ValueTable } from "./model";
+import { approvalsValid, daysBetween, visibleText } from "./states";
 import { liveLots, lotMinimumMinor, offerValue, partCounts, placeMinimumMinor, type UnpricedReason } from "./value";
 
 export interface VotePath {
@@ -37,6 +37,8 @@ const ROOM = "Admin, Store, Crowdpool room, Settings";
 const LOTS = "Admin, Store, Crowdpool room, Lots";
 
 export const REFUSALS = {
+  /** A person named on the offer is neither an account nor a confirmed address yet (K16): no steward move until they are. */
+  HOLDER_UNVERIFIED: { tier: "highest", subject: "every person named on an offer is verified (K16)", where: "the offer" },
   /** A campaign with no approvals recorded takes no offers (R33). A steward records them. */
   APPROVALS_MISSING: { tier: "village", subject: "crowdpool.approvals", where: ROOM },
   /** A campaign whose currency, places, minimums or targets are blank takes no offers (fails closed). */
@@ -226,6 +228,8 @@ export function checkOffer(offer: Pick<Offer, "seatKind" | "holders" | "place" |
   if (cashWithoutRole && !takesPlace) refusals.push(refusal("CASH_NEEDS_ROLE"));
   const holderRefs = new Set(offer.holders.map((h) => h.ref).filter((r) => typeof r === "string" && r.trim() !== ""));
   if (takesPlace && holderRefs.size === 0) refusals.push(refusal("NO_HOLDERS"));
+  // K16: an offer with a holder who is not yet a verified person cannot be sent, shortlisted, valued or accepted.
+  for (const ref of unverifiedHolders(offer)) refusals.push(refusal("HOLDER_UNVERIFIED", { ref }));
   // A non-role part named under a member must name one on the offer (research REC-17).
   for (const part of offer.parts) {
     if (part.kind === "role") continue;
@@ -292,15 +296,29 @@ export const CASH_REFUSAL_WORDS: Record<"CASH_ONLY" | "CASH_NEEDS_ROLE", string>
   CASH_NEEDS_ROLE: "Cash comes with a role here. Add a role to bring cash, or use the investor route for cash alone.",
 };
 
-export type PlaceVerdict = { ok: true } | { ok: false; code: "PLACE_WRONG_MODE" | "UNKNOWN_LOT" | "VALUE_BELOW_MINIMUM" };
+/** Whether a holder is a verified person (K16): an account, or an address they confirmed through the emailed link. */
+export function holderVerified(h: OfferHolder): boolean {
+  return (typeof h?.accountRef === "string" && visibleText(h.accountRef) !== "") || h?.verifiedEmail === true;
+}
+
+/**
+ * The refs of an offer's holders who are not yet verified persons (K16). Every steward move on the offer (valuing a
+ * part, shortlisting, assigning a lot, accepting) asks this first and refuses `HOLDER_UNVERIFIED` while one remains.
+ */
+export function unverifiedHolders(offer: Pick<Offer, "holders">): string[] {
+  return (offer.holders ?? []).filter((h) => !holderVerified(h)).map((h) => (typeof h?.ref === "string" ? h.ref : ""));
+}
+
+export type PlaceVerdict = { ok: true } | { ok: false; code: "PLACE_WRONG_MODE" | "UNKNOWN_LOT" | "VALUE_BELOW_MINIMUM" | "HOLDER_UNVERIFIED" };
 
 /**
  * Whether an offer may be given a lot (K10): the lot exists, a steward confirmed it, it sits in the offer's own
  * category, and what the offer brings (its value plus village equity already held, R25) reaches the lot's own
  * minimum. Shortlisting and assignment ask this before they give a lot; a lot out of reach is refused.
  */
-export function canPlace(offer: Pick<Offer, "place" | "parts" | "heldUnits">, lotId: string, settings: CampaignSettings, table: ValueTable): PlaceVerdict {
+export function canPlace(offer: Pick<Offer, "place" | "parts" | "heldUnits" | "holders">, lotId: string, settings: CampaignSettings, table: ValueTable): PlaceVerdict {
   if (offer.place.kind !== "lot" || settings.mode !== "lots") return { ok: false, code: "PLACE_WRONG_MODE" };
+  if (unverifiedHolders(offer).length > 0) return { ok: false, code: "HOLDER_UNVERIFIED" };
   const lot = liveLots(settings).find((l) => l.id === lotId);
   if (!lot || lot.categoryId !== offer.place.categoryId) return { ok: false, code: "UNKNOWN_LOT" };
   const min = lotMinimumMinor(lot, settings.categories);
