@@ -513,23 +513,35 @@ async function journeyC(ctx) {
       return { evidence: { codes, gapMinor: check.gapMinor } };
     });
 
-    await j.step("the role library lists the village's roles with their bands (ROLES-3)", { expected: "every banded role in the pack is in the library with its band", route: "GET /api/crowdpool/village/:slug/roles", lane: "ROLES", file: "server/lib/crowdpoolRoles.ts crowdpoolRoleLibrary, ENGINE's mount (roleLibrary)", independent: true }, async () => {
+    const library = async () => {
       const r = await caller(ctx.v.base, 223)("GET", R.roles(ctx.slug), undefined, who.token);
-      const lib = r.json?.roles ?? [];
+      return { r, lib: r.json?.roles ?? [] };
+    };
+    await j.step("the role library lists every role the village marked (ROLES-3)", { expected: "every banded role in the pack is in the library", route: "GET /api/crowdpool/village/:slug/roles", lane: "ROLES", file: "server/lib/crowdpoolRoles.ts crowdpoolRoleLibrary, and the mark route PUT /api/admin/crowdpool/roles/:roleId", independent: true }, async () => {
+      const { r, lib } = await library();
       const ids = new Set(lib.map((x) => x.roleId ?? x.id));
-      const banded = ctx.v.pack?.banded ?? [];
-      const missing = banded.filter((b) => !ids.has(b.roleId)).map((b) => b.name);
+      const missing = (ctx.v.pack?.banded ?? []).filter((b) => !ids.has(b.roleId)).map((b) => b.name);
       expect(r.status === 200 && lib.length && !missing.length, "the role library is missing banded roles", { status: r.status, size: lib.length, missing: missing.slice(0, 5) });
-      return { evidence: { roles: lib.length, bandsShown: lib.filter((x) => x.band).length, bandsHidden: lib.filter((x) => x.bandHidden).length } };
+      return { evidence: { roles: lib.length } };
     });
 
-    // R3: a co-founder picks from the roles the village marked. The stand-up leaves one listed role unmarked.
+    // K29: the library shows every crowdpool-listed role's band to anyone past the gate, whatever org.show_pay_ranges says.
+    await j.step("every role in the library shows its band to a co-founder, none hidden (K29)", { expected: "each banded role carries its band; bandHidden on none", route: "GET /api/crowdpool/village/:slug/roles", lane: "ENGINE", file: "server/index.ts roleLibrary's reader (villageShows: org.show_pay_ranges), server/lib/crowdpoolRoles.ts crowdpoolRoleLibrary", severity: "medium", independent: true }, async () => {
+      const { r, lib } = await library();
+      const byId = new Map(lib.map((x) => [x.roleId ?? x.id, x]));
+      const bandless = (ctx.v.pack?.banded ?? []).filter((b) => byId.has(b.roleId) && !byId.get(b.roleId).band).map((b) => b.name);
+      const hidden = lib.filter((x) => x.bandHidden).map((x) => x.name);
+      expect(r.status === 200 && !bandless.length && !hidden.length, "a band is hidden from the co-founder", { status: r.status, bandless: bandless.slice(0, 5), hidden: hidden.slice(0, 5) });
+      return { evidence: { roles: lib.length, bandsShown: lib.filter((x) => x.band).length, bandsHidden: hidden.length } };
+    });
+
+    // R3 and K29: a co-founder picks from the roles the village marked. The stand-up leaves one listed role unmarked.
     const spare = ctx.v.pack?.unmarked ?? null;
-    await j.step("an offer naming a role outside the crowdpool's library is refused (R3)", { expected: "UNKNOWN_ROLE (or another refusal) when the role is listed but not marked for the crowdpool", route: "POST /api/crowdpool/village/:slug/offers", lane: "ENGINE", file: "server/routes/crowdpoolVillage.ts roleCardsFrom (reads listed cards, not the library mark)", severity: "medium", independent: true }, async () => {
+    await j.step("an offer naming a role outside the crowdpool's library is refused UNKNOWN_ROLE (R3, K29)", { expected: "UNKNOWN_ROLE when the role is listed but not marked for the crowdpool", route: "POST /api/crowdpool/village/:slug/offers", lane: "ENGINE", file: "server/routes/crowdpoolVillage.ts roleCardsFrom (reads listed cards, not the library mark)", severity: "medium", independent: true }, async () => {
       expect(spare && cheapest, "the stand-up left no unmarked role to test with (village.json pack.unmarked)", spare);
       const r = await makeOffer(ctx, who, offerBody({ place: lotPlace(cheapest.id), parts: [rolePart("r1", spare.roleId, 100, maxYears)] }), { submit: false });
       const codes = codesOf(r.create);
-      expect(r.create.status >= 400, "an offer naming an unmarked role was taken", { status: r.create.status, role: spare.name, id: r.id });
+      expect(r.create.status >= 400 && codes.includes("UNKNOWN_ROLE"), "an offer naming an unmarked role was not refused UNKNOWN_ROLE", { status: r.create.status, codes, role: spare.name, id: r.id });
       return { evidence: { status: r.create.status, codes, role: spare.name } };
     });
 
