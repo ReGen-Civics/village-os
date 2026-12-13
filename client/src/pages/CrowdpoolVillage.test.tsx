@@ -38,6 +38,9 @@ import CrowdpoolVillage from "./CrowdpoolVillage";
 let raw: EngineCampaign;
 let payload: CampaignRead;
 let mine: EngineOffer[] = [];
+/** ENGINE's holder view (REC-17): the offers others made that name the reader; null answers 401 as for a signed-out reader. */
+let named: unknown[] | null = [];
+const posted: string[] = [];
 /** The gate ENGINE answers with (R32); null: no route, so the page keeps its own record. */
 let gate: EngineGate | null = null;
 const acknowledged: string[] = [];
@@ -52,6 +55,8 @@ function serve(r: EngineCampaign) {
 beforeEach(() => {
   serve(fixtureEngineCampaign());
   mine = [];
+  named = [];
+  posted.length = 0;
   gate = null;
   acknowledged.length = 0;
   window.sessionStorage.clear();
@@ -70,6 +75,11 @@ beforeEach(() => {
       }
       if (url === "/api/crowdpool/village/test-campaign") return json(raw);
       if (url === "/api/crowdpool/village/test-campaign/mine") return json({ offers: mine });
+      if (url === "/api/crowdpool/village/test-campaign/named") return named === null ? new Response(JSON.stringify({ error: "SIGN_IN_FIRST" }), { status: 401 }) : json({ offers: named });
+      if (url.startsWith("/api/crowdpool/deliveries/") && init?.method === "POST") {
+        posted.push(`POST ${url} ${init.body ?? ""}`);
+        return json({ ok: true });
+      }
       if (url === "/api/season") return json({ timezone: seasonZone });
       return new Response(JSON.stringify({ error: "NO_CAMPAIGN" }), { status: 404 });
     }),
@@ -294,5 +304,54 @@ describe("the approvals record stays with the stewards (ENGINE 49f5b6f9)", () =>
     const text = document.body.textContent ?? "";
     expect(text).not.toContain("Ana Ruiz-Steward");
     expect(text).not.toContain("Counsel advised yes");
+  });
+});
+
+describe("the offers others made that name the reader (REC-17)", () => {
+  const cashPart = { id: "c-sam", kind: "cash" as const, amountMinor: 2_000_000, years: 1, holderRef: "h2" };
+  const view = (over: Record<string, unknown> = {}) => ({
+    offer: { id: "o-other", state: "confirmed", seatKind: "household" },
+    campaign: { id: "camp", slug: "test-campaign", title: "Co-found the village" },
+    namedBy: "Wren",
+    holders: [{ ref: "h2", name: "Sam", verified: true }],
+    parts: [cashPart],
+    deliveries: [{ id: "d-sam", partId: "c-sam", kind: "cash", dueOn: "2026-12-01", valueMinor: 2_000_000, saidDelivered: true, confirmed: false, paused: false, tokenUnits: null, holds: [], issued: false, held: false, receivedOn: "2026-12-10", issuedAt: null, moneyIn: { fingerprint: "MI-SAM1", awaitingYes: true } }],
+    ...over,
+  });
+
+  it("shows the reader's own part and lets them say yes to their payment by its fingerprint", async () => {
+    named = [view()];
+    await open();
+    await waitFor(() => expect(q("[data-named-offers]")).not.toBeNull());
+    expect(q('[data-named-offer="o-other"]')?.textContent).toContain("Wren named you on their offer.");
+    expect(q('[data-named-part="c-sam"]')?.textContent).toContain(moneyMinor(2_000_000, "EUR"));
+    expect(q("[data-money-in-yes]")?.textContent).toContain("MI-SAM1");
+    fireEvent.click(q("[data-money-in-yes-button]") as HTMLElement);
+    await waitFor(() => expect(posted).toContain('POST /api/crowdpool/deliveries/d-sam/yes {"fingerprint":"MI-SAM1"}'));
+  });
+
+  it("asks a reader who has not confirmed their address to do so, and says so when nothing is under their name", async () => {
+    named = [view({ holders: [{ ref: "h2", name: "Sam", verified: false }], parts: [], deliveries: [], namedBy: null })];
+    await open();
+    await waitFor(() => expect(q("[data-named-offers]")).not.toBeNull());
+    expect(q('[data-named-offer="o-other"]')?.textContent).toContain("Someone named you on their offer.");
+    expect(q("[data-named-confirm]")).not.toBeNull();
+    expect(q("[data-named-no-parts]")).not.toBeNull();
+  });
+
+  it("marks a stated value as awaiting a steward's valuation (K19)", async () => {
+    named = [view({ parts: [{ id: "g-sam", kind: "equipment", mode: "give", quantity: 1, unit: "tractor", statedValueMinor: 500_000, years: 1, holderRef: "h2" }], deliveries: [] })];
+    await open();
+    await waitFor(() => expect(q('[data-named-part="g-sam"]')).not.toBeNull());
+    expect(q('[data-named-part="g-sam"] [data-named-awaiting]')).not.toBeNull();
+  });
+
+  it("shows nothing to a reader named nowhere, or signed out", async () => {
+    await open();
+    expect(q("[data-named-offers]")).toBeNull();
+    cleanup();
+    named = null;
+    await open();
+    expect(q("[data-named-offers]")).toBeNull();
   });
 });

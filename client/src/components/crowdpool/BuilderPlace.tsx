@@ -1,0 +1,241 @@
+/**
+ * The builder's first two steps (lane MEMBER, split out of Builder.tsx with no change in behaviour): the place
+ * (category, ranked lots, the first-come rule before the picker; research REC-07, REC-15, REC-16; R27) and who is
+ * offering (R1, R9; K16's named people and their confirmations).
+ */
+import { useId, useState } from "react";
+import { ArrowDown, ArrowUp, Plus, Trash2, X } from "lucide-react";
+import { useLingui } from "@lingui/react/macro";
+import { PREFERRED_LOTS_MAX, SEAT_KINDS, type OfferCheck } from "@shared/crowdpool";
+import MicInput from "@/components/form/MicInput";
+import { BTN_NOTICE, BTN_SECONDARY, CARD, EYEBROW, FIELD, H2, HINT, LABEL, NOTE, QUIET, TICK, TILE } from "@/components/journey/look";
+import { sendableEmail, type CampaignRead, type OfferDraft } from "./api";
+import { moneyMinor } from "./format";
+import { MAKER_REF, addHolder, setHolderEmail, canRankMore, chooseCategory, choosePlaceKind, moveLot, rankLot, removeHolder, renameHolder, setSeatKind, unrankLot } from "./offerDraft";
+import { lotRuleWords, rankWord, seatKindWord } from "./words";
+
+// ── 1. The place (research REC-07, REC-15, REC-16; R27) ──────────────────────
+
+export function PlaceSection({ read, draft, onChange, check }: { read: CampaignRead; draft: OfferDraft; onChange: (d: OfferDraft) => void; check: OfferCheck }) {
+  const { t, i18n } = useLingui();
+  const s = read.settings;
+  const cur = s.currency;
+  const ids = useId();
+  const place = draft.place;
+  const openLots = new Set(read.cash.perLot.map((l) => l.lotId));
+  const rule = lotRuleWords(i18n, read.lotRule);
+  const partner = place.kind === "none";
+  return (
+    <section className={CARD} aria-labelledby={`${ids}-h`} data-builder-place="">
+      <h2 id={`${ids}-h`} className={H2}>
+        {s.mode === "lots" ? t({ message: "1. Your lot", context: "crowdpool builder: step heading" }) : t({ message: "1. Your place", context: "crowdpool builder: step heading, by places" })}
+      </h2>
+
+      {s.mode === "lots" && !partner && (
+        <fieldset className="mt-4 grid gap-2" data-builder-categories="">
+          <legend className={`${LABEL} mb-2`}>{t({ message: "Choose a category", context: "crowdpool builder: the first choice, research REC-15" })}</legend>
+          {s.categories.map((c) => {
+            const on = place.kind === "lot" && place.categoryId === c.id;
+            return (
+              <label key={c.id} className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${on ? "border-notice bg-muted" : "border-border"}`} data-category-option={c.id}>
+                <span className="inline-flex min-w-0 flex-1 items-center gap-3">
+                  <input type="radio" name={`${ids}-category`} className={TICK} checked={on} onChange={() => onChange(chooseCategory(draft, c.id))} />
+                  <span className="font-medium text-foreground">{c.label}</span>
+                </span>
+                <span className="shrink-0 whitespace-nowrap text-right font-display text-lg text-notice" data-category-minimum="">{t({ message: `minimum ${moneyMinor(c.minimumMinor, cur)}`, context: "crowdpool builder: a category's minimum" })}</span>
+              </label>
+            );
+          })}
+        </fieldset>
+      )}
+
+      {s.mode === "seats" && !partner && (
+        <p className={`${NOTE} mt-3`} data-builder-seat="">
+          {t({ message: `Your offer takes one place in the village, which asks ${moneyMinor(s.valuePerSeatMinor, cur)} of value.`, context: "crowdpool builder: the place, by places" })}
+        </p>
+      )}
+
+      {place.kind === "lot" && place.categoryId !== "" && (
+        <div className="mt-6 grid gap-3" data-builder-lots="">
+          <p className={EYEBROW}>{t({ message: "The lots you'd like most", context: "crowdpool builder: ranked lots, heading" })}</p>
+          {/* The rule comes BEFORE the picker (research REC-16): people read how lots are given out before they choose. */}
+          <div className={QUIET} data-lot-rule="">
+            <p className={NOTE}>{rule.rule}</p>
+            <p className={`${HINT} mt-1`}>{rule.promise}</p>
+          </div>
+          {place.preferredLotIds.length > 0 && (
+            <ol className="grid gap-2" data-ranked-lots="">
+              {place.preferredLotIds.map((id, i) => {
+                const lot = s.lots.find((l) => l.id === id);
+                const outOfReach = check.preferredLotsOutOfReach.includes(id);
+                return (
+                  <li key={id} className={`${TILE} flex flex-wrap items-center justify-between gap-2`} data-ranked-lot={id}>
+                    <span>
+                      <span className="block text-xs font-semibold uppercase tracking-widest text-notice">{rankWord(i18n, i + 1)}</span>
+                      <span className="font-medium text-foreground">{lot?.label ?? id}</span>
+                      {outOfReach && <span className={`${HINT} block`}>{t({ message: "Your offer does not reach this lot's own minimum yet.", context: "crowdpool builder: a ranked lot priced above the offer" })}</span>}
+                    </span>
+                    <span className="flex gap-1">
+                      <button type="button" className={BTN_SECONDARY} disabled={i === 0} onClick={() => onChange(moveLot(draft, id, -1))} aria-label={t({ message: `Move ${lot?.label ?? id} up`, context: "crowdpool builder: reorder a ranked lot" })}>
+                        <ArrowUp className="size-4" aria-hidden="true" />
+                      </button>
+                      <button type="button" className={BTN_SECONDARY} disabled={i === place.preferredLotIds.length - 1} onClick={() => onChange(moveLot(draft, id, 1))} aria-label={t({ message: `Move ${lot?.label ?? id} down`, context: "crowdpool builder: reorder a ranked lot" })}>
+                        <ArrowDown className="size-4" aria-hidden="true" />
+                      </button>
+                      <button type="button" className={BTN_SECONDARY} onClick={() => onChange(unrankLot(draft, id))} aria-label={t({ message: `Take ${lot?.label ?? id} off your list`, context: "crowdpool builder: remove a ranked lot" })}>
+                        <X className="size-4" aria-hidden="true" />
+                      </button>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          {!canRankMore(place) && (
+            <p className={HINT} data-rank-full="">{t({ message: `You have ranked ${PREFERRED_LOTS_MAX} lots, the most you can. Take one off to choose another.`, context: "crowdpool builder: no more lots can be ranked" })}</p>
+          )}
+          <ul className="grid gap-1" data-lot-picker="">
+            {s.lots
+              .filter((l) => l.categoryId === place.categoryId && !place.preferredLotIds.includes(l.id))
+              .map((l) => {
+                const taken = !openLots.has(l.id);
+                return (
+                  <li key={l.id} className={`${QUIET} flex flex-wrap items-center justify-between gap-2`} data-pick-lot={l.id}>
+                    <span className="font-medium text-foreground">
+                      {l.label}
+                      {taken && <span className={`${HINT} ml-2`}>{t({ message: "Taken", context: "crowdpool builder: a lot another offer holds" })}</span>}
+                    </span>
+                    <button type="button" className={BTN_NOTICE} disabled={taken || !canRankMore(place)} onClick={() => onChange(rankLot(draft, l.id))}>
+                      <Plus className="size-4" aria-hidden="true" />
+                      {t({ message: `Add as ${rankWord(i18n, place.preferredLotIds.length + 1).toLowerCase()}`, context: "crowdpool builder: rank a lot next" })}
+                    </button>
+                  </li>
+                );
+              })}
+          </ul>
+        </div>
+      )}
+
+      <label className="mt-6 flex min-h-11 cursor-pointer items-center gap-3" data-partner-toggle="">
+        <input type="checkbox" className={TICK} checked={partner} onChange={(e) => onChange(choosePlaceKind(draft, s, e.target.checked ? "none" : "place"))} />
+        <span className={NOTE}>
+          {s.mode === "lots"
+            ? t({ message: "I'm a partner bringing things, and I won't take a lot.", context: "crowdpool builder: a partner taking no place, clarify Q15" })
+            : t({ message: "I'm a partner bringing things, and I won't take a place.", context: "crowdpool builder: a partner taking no place, by places" })}
+        </span>
+      </label>
+    </section>
+  );
+}
+
+// ── 2. Who is offering (R1, R9) ──────────────────────────────────────────────
+
+export function WhoSection({ draft, onChange, onCheckHolders }: { draft: OfferDraft; onChange: (d: OfferDraft) => void; onCheckHolders?: () => Promise<void> }) {
+  const { t, i18n } = useLingui();
+  const ids = useId();
+  const [newName, setNewName] = useState("");
+  const [checking, setChecking] = useState(false);
+  const others = draft.holders.filter((h) => h.ref !== MAKER_REF);
+  // Someone has an address and has not confirmed yet: the person can ask the server again (K16).
+  const waiting = others.some((h) => draft.holderVerified?.[h.ref] !== true && sendableEmail(draft.holderEmails[h.ref]) !== null);
+  return (
+    <section className={CARD} aria-labelledby={`${ids}-h`} data-builder-who="">
+      <h2 id={`${ids}-h`} className={H2}>{t({ message: "2. Who is offering", context: "crowdpool builder: step heading" })}</h2>
+      <fieldset className="mt-4 grid gap-2">
+        <legend className="sr-only">{t({ message: "Who is offering", context: "crowdpool builder: who offers, for screen readers" })}</legend>
+        {SEAT_KINDS.map((k) => {
+          const w = seatKindWord(i18n, k);
+          const on = draft.seatKind === k;
+          return (
+            <label key={k} className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${on ? "border-notice bg-muted" : "border-border"}`} data-seat-kind={k}>
+              <input type="radio" name={`${ids}-kind`} className={`${TICK} mt-0.5`} checked={on} onChange={() => onChange(setSeatKind(draft, k))} />
+              <span>
+                <span className="block font-medium text-foreground">{w.title}</span>
+                <span className={HINT}>{w.line}</span>
+              </span>
+            </label>
+          );
+        })}
+      </fieldset>
+      {draft.seatKind !== "person" && (
+        <div className="mt-4 grid gap-2" data-holders="">
+          <p className={LABEL}>{t({ message: "The people on this offer", context: "crowdpool builder: household or organisation members" })}</p>
+          <p className={HINT}>{t({ message: "Names and addresses stay between you and the stewards.", context: "crowdpool builder: member names are private" })}</p>
+          {/* K16: everyone named confirms their own address, so the stewards know who is on the offer. */}
+          <p className={NOTE} data-holders-confirm="">
+            {t({ message: "Each person you name gets an email to confirm their address as soon as your offer saves. The stewards can shortlist your offer once everyone named on it has confirmed.", context: "crowdpool builder: every named person confirms before the stewards act, K16" })}
+          </p>
+          <p className={`${QUIET} text-foreground`}>{t({ message: "You", context: "crowdpool offer: the maker, in a household's list" })}</p>
+          {others.map((h) => {
+            const email = draft.holderEmails[h.ref] ?? "";
+            const verified = draft.holderVerified?.[h.ref] === true;
+            const malformed = email.trim() !== "" && sendableEmail(email) === null;
+            return (
+              <div key={h.ref} className={`${QUIET} grid gap-2`} data-holder={h.ref} data-holder-state={verified ? "confirmed" : sendableEmail(email) ? "waiting" : "no-address"}>
+                <div className="flex items-center gap-2">
+                  <MicInput className={FIELD} value={draft.holderLabels[h.ref] ?? ""} onChange={(e) => onChange(renameHolder(draft, h.ref, e.target.value))} aria-label={t({ message: "Name", context: "crowdpool builder: a member's name" })} />
+                  <button type="button" className={BTN_SECONDARY} onClick={() => onChange(removeHolder(draft, h.ref))} aria-label={t({ message: "Remove this person", context: "crowdpool builder: remove a member" })}>
+                    <Trash2 className="size-4" aria-hidden="true" />
+                  </button>
+                </div>
+                <input
+                  type="email"
+                  inputMode="email"
+                  autoComplete="off"
+                  className={FIELD}
+                  value={email}
+                  disabled={verified}
+                  aria-invalid={malformed || undefined}
+                  onChange={(e) => onChange(setHolderEmail(draft, h.ref, e.target.value))}
+                  aria-label={t({ message: "Their email", context: "crowdpool builder: a member's email, K16" })}
+                  data-holder-email=""
+                />
+                <p className={HINT}>
+                  {verified
+                    ? t({ message: "Confirmed their address.", context: "crowdpool builder: a member confirmed, K16" })
+                    : malformed
+                      ? t({ message: "That address does not look complete yet.", context: "crowdpool builder: a member's malformed email, K16" })
+                      : sendableEmail(email)
+                        ? t({ message: "They confirm from the email we send them.", context: "crowdpool builder: a member not yet confirmed, K16" })
+                        : t({ message: "Add their email so they can confirm.", context: "crowdpool builder: a member with no email yet, K16" })}
+                </p>
+              </div>
+            );
+          })}
+          {waiting && onCheckHolders && (
+            <button
+              type="button"
+              className={`${BTN_SECONDARY} justify-self-start`}
+              disabled={checking}
+              onClick={() => {
+                setChecking(true);
+                void onCheckHolders().finally(() => setChecking(false));
+              }}
+              data-holders-check=""
+            >
+              {t({ message: "Check who has confirmed", context: "crowdpool builder: ask the server again who has confirmed, K16" })}
+            </button>
+          )}
+          <div className="flex items-end gap-2">
+            <div className="grid flex-1 gap-1">
+              <label htmlFor={`${ids}-new`} className={LABEL}>{t({ message: "Add a person", context: "crowdpool builder: add a member" })}</label>
+              <MicInput id={`${ids}-new`} className={FIELD} value={newName} onChange={(e) => setNewName(e.target.value)} />
+            </div>
+            <button
+              type="button"
+              className={BTN_NOTICE}
+              disabled={newName.trim() === ""}
+              onClick={() => {
+                onChange(addHolder(draft, newName.trim()));
+                setNewName("");
+              }}
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              {t({ message: "Add", context: "crowdpool builder: add a member, button" })}
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

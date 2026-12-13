@@ -22,6 +22,7 @@ import { useModule, useModules } from "@/modules/ModuleProvider";
 import { CHIP_SOFT, EYEBROW, H1, HINT, LEDE, LINK, LINK_DOOR, NOTE, QUIET, WORLD } from "@/components/journey/look";
 import { crowdpoolApi, type CampaignRead } from "@/components/crowdpool/api";
 import { CofounderGate, CofounderLine } from "@/components/crowdpool/Cofounder";
+import NamedOffers from "@/components/crowdpool/NamedOffers";
 import { AskPanel, CashLine, LotTable, NeedsList, TallyPanel } from "@/components/crowdpool/CampaignPieces";
 import { campaignStatusWord } from "@/components/crowdpool/words";
 import { villageMoment, zonePlace } from "@/components/crowdpool/format";
@@ -110,6 +111,8 @@ export default function CrowdpoolVillage() {
                   </Link>
                 </p>
               )}
+              {/* REC-17: the offers others made that name the reader, with their own part and its yes. Nothing when none. */}
+              <NamedOffers read={read} />
               {/* The ask first on a phone's first screen (research REC-04); the co-founder line right under it, and in the pop-up. */}
               <AskPanel read={read} href={`/crowdpool/${encodeURIComponent(read.campaign.slug)}/offer`} />
               <CofounderLine text={read.campaign.disclaimer.text} investorUrl={read.campaign.disclaimer.investorUrl} />

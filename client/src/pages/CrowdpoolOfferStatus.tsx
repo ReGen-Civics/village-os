@@ -13,7 +13,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useRoute } from "wouter";
 import { ArrowLeft } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
-import { canEditCore, canMove, confirmBy, deliveryState, publishableName, shortlistCheck } from "@shared/crowdpool";
+import { canEditCore, canMove, confirmBy, deliveryState, publishableName, shortlistCheck, type OfferState } from "@shared/crowdpool";
 import Layout from "@/components/Layout";
 import LoadFailed from "@/components/LoadFailed";
 import ModuleGate from "@/components/modules/ModuleGate";
@@ -38,6 +38,9 @@ function sessionToken(id: string): string | null {
   }
 }
 
+/** The states in which the membership signature is offered: with the confirmation, and after it while not signed. */
+const MEMBERSHIP_STATES: readonly OfferState[] = ["accepted", "confirmed", "delivering", "complete"];
+
 export default function CrowdpoolOfferStatus() {
   const { t, i18n } = useLingui();
   const [byId, idParams] = useRoute("/crowdpool/offer/:id");
@@ -55,6 +58,8 @@ export default function CrowdpoolOfferStatus() {
   const [signToo, setSignToo] = useState(false);
   // The membership signature (X4): "signed", the unsigned read, or null while ECON's route does not answer.
   const [membership, setMembership] = useState<"signed" | MembershipRead | null>(null);
+  // What the last signing attempt said: the letter changed under the page, it went through, or it failed.
+  const [membershipNote, setMembershipNote] = useState<"changed" | "signed" | "failed" | null>(null);
   const tokens = tokensNoun(useShareNames().equity);
   const justSent = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("sent") === "1";
   const key = byId ? `id:${idParams?.id ?? ""}` : `token:${tokenParams?.token ?? ""}`;
@@ -79,8 +84,11 @@ export default function CrowdpoolOfferStatus() {
     };
   }, [open, key, attempt]);
 
+  // The membership signature is offered with the confirmation, and asked for again after it while it is not signed
+  // (a letter that changed under the page, or a person who left the tick blank).
+  const membershipAsked = read !== null && MEMBERSHIP_STATES.includes(read.offer.state);
   useEffect(() => {
-    if (read?.offer.state !== "accepted") return;
+    if (!membershipAsked) return;
     let live = true;
     crowdpoolApi
       .membership()
@@ -89,7 +97,22 @@ export default function CrowdpoolOfferStatus() {
     return () => {
       live = false;
     };
-  }, [read?.offer.state]);
+  }, [membershipAsked, attempt]);
+
+  /** Signs the letter at `version`. A letter that changed (ECON's 409 `letter_changed`) is redrawn and asked again. */
+  const signMembership = async (version: string) => {
+    const r = await crowdpoolApi.signMembership(version).catch(() => null);
+    if (r && r.ok) {
+      setMembership(r.data.signed ? "signed" : r.data);
+      setMembershipNote(r.data.signed ? "signed" : "failed");
+    } else if (r && !r.ok && r.refusal?.error === "letter_changed") {
+      const agreement = r.refusal.agreement ?? null;
+      setMembership(agreement ? { signed: false, agreement } : null);
+      setMembershipNote(agreement ? "changed" : null);
+    } else {
+      setMembershipNote("failed");
+    }
+  };
 
   // The role library names each role; until it answers, a role reads by its kind.
   const [roleTitles, setRoleTitles] = useState<Record<string, string>>({});
@@ -184,6 +207,40 @@ export default function CrowdpoolOfferStatus() {
           )}
           <p className={`${NOTE} mt-2`}>{state.next}</p>
 
+          {/* After the confirmation, the membership signature is asked for while it is not signed (II.18, X4). */}
+          {offer.state !== "accepted" && membershipAsked && (membershipNote === "signed" || (membership !== null && membership !== "signed" && membership.agreement)) && (
+            <div className={`${QUIET} mt-4 grid gap-2`} data-membership-after={membership === "signed" ? "signed" : "unsigned"}>
+              {membership === "signed" ? (
+                <p className="text-foreground">{t({ message: "You have signed the village's membership agreement.", context: "crowdpool status: the membership agreement signed, X4" })}</p>
+              ) : (
+                membership !== null &&
+                membership.agreement && (
+                  <>
+                    <p className={HINT}>{t({ message: "Your Voice in the village waits until you sign its membership agreement.", context: "crowdpool status: Voice waits for the membership signature, X4" })}</p>
+                    {membershipNote === "changed" && (
+                      <p className="text-foreground" role="alert" data-membership-note="changed">
+                        {t({ message: "The membership agreement changed since this page opened. Read the new version, then sign it.", context: "crowdpool status: the membership letter changed, ECON's letter_changed" })}
+                      </p>
+                    )}
+                    {membershipNote === "failed" && (
+                      <p className="text-foreground" role="alert" data-membership-note="failed">{t({ message: "That did not go through. Try again in a moment.", context: "crowdpool status: an act failed" })}</p>
+                    )}
+                    <p className={HINT}>
+                      {t({ message: `The membership agreement, version ${membership.agreement.version}.`, context: "crowdpool status: the membership letter's version, X4" })}{" "}
+                      {membership.agreement.url && (
+                        <a href={membership.agreement.url} className={LINK}>
+                          {t({ message: "Read the membership agreement", context: "crowdpool status: open the membership letter, X4" })}
+                        </a>
+                      )}
+                    </p>
+                    <button type="button" className={`${BTN_NOTICE} justify-self-start`} disabled={busy} onClick={() => void signMembership(membership.agreement!.version)} data-membership-sign="">
+                      {t({ message: "Sign the membership agreement", context: "crowdpool status: sign the membership letter after confirming, X4" })}
+                    </button>
+                  </>
+                )
+              )}
+            </div>
+          )}
           {offer.state === "accepted" && deadline && (
             <div className={`${QUIET} mt-4 grid gap-3`} data-confirm="">
               <p className="text-foreground" data-confirm-by="">
@@ -219,7 +276,7 @@ export default function CrowdpoolOfferStatus() {
                   onClick={() =>
                     void act(async () => {
                       const r = await crowdpoolApi.confirmOffer(offer.id, read.agreement!);
-                      if (r.ok && signToo && membership !== null && membership !== "signed" && membership.agreement) await crowdpoolApi.signMembership(membership.agreement.version);
+                      if (r.ok && signToo && membership !== null && membership !== "signed" && membership.agreement) await signMembership(membership.agreement.version);
                       return r;
                     })
                   }

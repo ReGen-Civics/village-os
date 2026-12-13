@@ -110,6 +110,21 @@ export interface EngineOffer {
   log?: OfferEvent[];
 }
 
+/**
+ * REC-17: an offer somebody else made that names the reader (ENGINE's holder view, `holderViewOf`, 87698c7e): only the
+ * reader's own holder entries, their own parts and those parts' deliveries. Never the maker's other parts, the other
+ * holders, an address, the status link, the check or the log.
+ */
+export interface HolderView {
+  offer: { id: string; state: OfferState; seatKind: SeatKind };
+  campaign: { id: string; slug: string; title: string };
+  /** The name the maker typed for themselves, or null. Never an address. */
+  namedBy: string | null;
+  holders: Array<{ ref: string; name: string | null; verified: boolean }>;
+  parts: OfferPart[];
+  deliveries: DeliveryRecord[];
+}
+
 /** One entry in an offer's history, as ENGINE's maker view serves it. */
 export interface OfferEvent {
   partId: string | null;
@@ -353,6 +368,8 @@ export interface ServerRefusal {
   error: RouteCode | string;
   codes?: RefusalCode[];
   field?: string;
+  /** ECON's `letter_changed` (409) carries the membership letter as it stands now, or null when there is none. */
+  agreement?: MembershipRead["agreement"];
 }
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; refusal: ServerRefusal | null };
@@ -582,6 +599,8 @@ export const crowdpoolApi = {
     const r = await call<{ offers: EngineOffer[] }>(`/village/${enc(slug)}/mine`);
     return r.ok ? r.data.offers.map((v) => ({ ok: true as const, data: { ...draftFromEngine(v), id: v.offer.id, state: v.offer.state } })) : [];
   },
+  /** REC-17: the offers others made that name the reader (signed in, or by the address they proved). */
+  named: (slug: string) => call<{ offers: HolderView[] }>(`/village/${enc(slug)}/named`),
   /** The first save makes the offer as a draft; `checkOffer` may still fail on a draft. */
   createOffer: async (slug: string, draft: OfferDraft) => offerIdOf(await call<EngineOffer>(`/village/${enc(slug)}/offers`, { method: "POST", body: offerBody(draft) })),
   saveOffer: async (id: string, draft: OfferDraft) => offerIdOf(await call<EngineOffer>(`/offers/${enc(id)}`, { method: "PUT", body: offerBody(draft) })),
@@ -598,7 +617,11 @@ export const crowdpoolApi = {
   acknowledge: (slug: string, textVersion: string) => call<{ needed: boolean; version: string }>(`/village/${enc(slug)}/acknowledgement`, { method: "POST", body: { version: textVersion } }),
   /** E1: the person's own yes to a money-in record, by the fingerprint they were shown (ENGINE over FLOW's `personSaysYes`). */
   deliveryYes: (deliveryId: string, fingerprint: string) => call<{ id: string }>(`/deliveries/${enc(deliveryId)}/yes`, { method: "POST", body: { fingerprint } }),
-  /** II.18 and X4: the membership signature, offered at confirm. A stub until ECON names its route (asked). */
+  /**
+   * II.18 and X4: the membership signature (ECON, #2500, wt/crowdpool-econ-voice 9bea694d). GET answers
+   * `{ signed, agreement: { version, url } | null }`; POST `/sign` with `{ version }` answers the same plus `duplicate`,
+   * or 409 `letter_changed` with the letter as it stands now. Signed out: 401 `auth_required`.
+   */
   membership: () => call<MembershipRead>(`/membership`),
   signMembership: (version: string) => call<MembershipRead>(`/membership/sign`, { method: "POST", body: { version } }),
   /** Lane FLOW's route for "I've delivered this". */

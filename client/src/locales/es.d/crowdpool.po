@@ -1988,3 +1988,55 @@ msgstr "El arriendo de su lote está registrado. {n, plural, one {# de sus {toke
 msgctxt "crowdpool status: the lot lease recorded, no ledger lock yet"
 msgid "Your lot's lease is recorded for {n} of your {tokens}."
 msgstr "El arriendo de su lote está registrado por {n} de sus {tokens}."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 13 Dec 2026, REC-17 the partner's view
+msgctxt "crowdpool campaign: the reader named on an offer with no part of their own, REC-17"
+msgid "Nothing on this offer is under your name yet."
+msgstr "Todavía no hay nada a su nombre en esta oferta."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 13 Dec 2026, REC-17 the partner's view
+msgctxt "crowdpool campaign: offers others made that name the reader, REC-17"
+msgid "Offers you are named on"
+msgstr "Ofertas en las que usted figura"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 13 Dec 2026, REC-17 the partner's view
+msgctxt "crowdpool campaign: the reader has not confirmed their address yet, K16"
+msgid "Confirm your address from the email we sent you. The stewards can consider the offer once everyone named on it has confirmed."
+msgstr "Confirme su dirección desde el correo que le enviamos. Los custodios pueden considerar la oferta cuando todas las personas nombradas en ella hayan confirmado."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 13 Dec 2026, REC-17 the partner's view
+msgctxt "crowdpool campaign: the reader named on an offer, the maker's name not given, REC-17"
+msgid "Someone named you on their offer."
+msgstr "Alguien le nombró en su oferta."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 13 Dec 2026, REC-17 the partner's view
+#. placeholder {0}: v.namedBy.trim()
+msgctxt "crowdpool campaign: who named the reader on an offer, REC-17"
+msgid "{0} named you on their offer."
+msgstr "{0} le nombró en su oferta."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 13 Dec 2026, the membership signature (ECON #2500)
+#. placeholder {0}: membership.agreement.version
+msgctxt "crowdpool status: the membership letter's version, X4"
+msgid "The membership agreement, version {0}."
+msgstr "El acuerdo de membresía, versión {0}."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 13 Dec 2026, the membership signature (ECON #2500)
+msgctxt "crowdpool status: the membership letter changed, ECON's letter_changed"
+msgid "The membership agreement changed since this page opened. Read the new version, then sign it."
+msgstr "El acuerdo de membresía cambió desde que se abrió esta página. Lea la nueva versión y luego fírmela."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 13 Dec 2026, the membership signature (ECON #2500)
+msgctxt "crowdpool status: sign the membership letter after confirming, X4"
+msgid "Sign the membership agreement"
+msgstr "Firmar el acuerdo de membresía"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 13 Dec 2026, the membership signature (ECON #2500)
+msgctxt "crowdpool status: the membership agreement signed, X4"
+msgid "You have signed the village's membership agreement."
+msgstr "Usted firmó el acuerdo de membresía de la aldea."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 13 Dec 2026, the membership signature (ECON #2500)
+msgctxt "crowdpool status: open the membership letter, X4"
+msgid "Read the membership agreement"
+msgstr "Leer el acuerdo de membresía"

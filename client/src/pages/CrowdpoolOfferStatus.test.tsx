@@ -18,10 +18,11 @@ import { villageMoment, villageToday } from "@/components/crowdpool/format";
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 /** Which of the page's two routes is open: the maker's own (`/crowdpool/offer/:id`) or the private link. */
 let route: "id" | "token" = "id";
-const STATUS_TOKEN = "Status_token-1234567890abcdefghij";
+/** A private status link key shaped like the real one. A fixture, never a credential. */
+const STATUS_LINK_FIXTURE = "test-token-not-a-secret-0002";
 vi.mock("wouter", () => ({
   useRoute: (p: string) =>
-    p === "/crowdpool/offer/:id" && route === "id" ? [true, { id: "offer-1" }] : p === "/crowdpool/status/:token" && route === "token" ? [true, { token: STATUS_TOKEN }] : [false, null],
+    p === "/crowdpool/offer/:id" && route === "id" ? [true, { id: "offer-1" }] : p === "/crowdpool/status/:token" && route === "token" ? [true, { token: STATUS_LINK_FIXTURE }] : [false, null],
   useLocation: () => ["/crowdpool/offer/offer-1", vi.fn()],
   Link: ({ children, href, ...rest }: { children: ReactNode; href?: string }) => (
     <a href={href} {...rest}>
@@ -43,22 +44,29 @@ let offer: EngineOffer;
 const posted: string[] = [];
 /** ECON's membership route (X4): null while it does not exist. */
 let membership: unknown = null;
+/** What ECON's POST /membership/sign answers (#2500): the signed read, or 409 letter_changed with the letter now. */
+let signAnswer: { status: number; body: unknown } = { status: 200, body: { signed: true, agreement: { version: "m2", url: "/love-letter" }, duplicate: false } };
 const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { "Content-Type": "application/json" } });
 beforeEach(() => {
   route = "id";
   signedIn = true;
   posted.length = 0;
   membership = null;
+  signAnswer = { status: 200, body: { signed: true, agreement: { version: "m2", url: "/love-letter" }, duplicate: false } };
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/crowdpool/membership/sign") {
+        posted.push(`${init?.method} ${url} ${init?.body ?? ""}`);
+        return new Response(JSON.stringify(signAnswer.body), { status: signAnswer.status, headers: { "Content-Type": "application/json" } });
+      }
       if ((init?.method ?? "GET") !== "GET") {
         posted.push(`${init?.method} ${url} ${init?.body ?? ""}`);
         return json(offer);
       }
       if (url === "/api/crowdpool/membership") return membership ? json(membership) : new Response("{}", { status: 404 });
       if (url === "/api/crowdpool/offers/offer-1") return json(offer);
-      if (url === `/api/crowdpool/status/${STATUS_TOKEN}`) return json(offer);
+      if (url === `/api/crowdpool/status/${STATUS_LINK_FIXTURE}`) return json(offer);
       if (url === "/api/crowdpool/village/test-campaign") return json(fixtureEngineCampaign());
       if (url === "/api/crowdpool/village/test-campaign/agreement") return json(FIXTURE_AGREEMENT);
       if (url === "/api/crowdpool/village/test-campaign/roles") return json({ roles: [{ roleId: ROLE_A, name: "Garden lead", circleId: null, aim: null, band: null, bandHidden: false, commitmentMin: null, comingSoon: false }] });
@@ -334,5 +342,42 @@ describe("the lot lease, from the offer's history (FLOW, R19)", () => {
     cleanup();
     await open("confirmed");
     expect(q("[data-lease]")).toBeNull();
+  });
+});
+
+describe("the membership signature after confirming (II.18, X4; ECON #2500)", () => {
+  it("asks a confirmed person who has not signed, and signs the letter at its version", async () => {
+    membership = { signed: false, agreement: { version: "m2", url: "/love-letter" } };
+    await open("confirmed");
+    await waitFor(() => expect(q("[data-membership-after]")?.dataset.membershipAfter).toBe("unsigned"));
+    expect(q("[data-membership-after]")?.textContent).toContain("version m2");
+    expect(q('[data-membership-after] a[href="/love-letter"]')).not.toBeNull();
+    fireEvent.click(q("[data-membership-sign]") as HTMLElement);
+    await waitFor(() => expect(posted).toContain('POST /api/crowdpool/membership/sign {"version":"m2"}'));
+    await waitFor(() => expect(q("[data-membership-after]")?.dataset.membershipAfter).toBe("signed"));
+    expect(q("[data-membership-after]")?.textContent).toContain("You have signed the village's membership agreement.");
+  });
+
+  it("redraws with the letter as it stands now when it changed, and signs that version next", async () => {
+    membership = { signed: false, agreement: { version: "m2", url: "/love-letter" } };
+    signAnswer = { status: 409, body: { error: "letter_changed", agreement: { version: "m3", url: "/love-letter" } } };
+    await open("confirmed");
+    await waitFor(() => expect(q("[data-membership-sign]")).not.toBeNull());
+    fireEvent.click(q("[data-membership-sign]") as HTMLElement);
+    await waitFor(() => expect(q('[data-membership-note="changed"]')).not.toBeNull());
+    expect(q("[data-membership-after]")?.textContent).toContain("version m3");
+    signAnswer = { status: 200, body: { signed: true, agreement: { version: "m3", url: "/love-letter" }, duplicate: false } };
+    fireEvent.click(q("[data-membership-sign]") as HTMLElement);
+    await waitFor(() => expect(posted).toContain('POST /api/crowdpool/membership/sign {"version":"m3"}'));
+  });
+
+  it("says nothing more to a person who has signed, or before an offer is accepted", async () => {
+    membership = { signed: true, agreement: { version: "m2", url: "/love-letter" } };
+    await open("confirmed");
+    expect(q("[data-membership-after]")).toBeNull();
+    cleanup();
+    membership = { signed: false, agreement: { version: "m2", url: "/love-letter" } };
+    await open("submitted");
+    expect(q("[data-membership-after]")).toBeNull();
   });
 });
