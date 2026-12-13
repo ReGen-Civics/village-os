@@ -294,7 +294,7 @@ import { register as registerAgentConfirmationRoutes } from "./routes/agentConfi
 import { register as registerAgentNestRoutes } from "./routes/agentNest";
 import { register as registerCrowdpoolShareRoutes, crowdpoolShareDiscovery } from "./routes/crowdpoolShare"; // crowdpool lane FLOW: the signed share document
 import { register as registerCrowdpoolDeliveryRoutes } from "./routes/crowdpoolDeliveries"; // crowdpool lane FLOW: the delivery routes (K15)
-import { registerCrowdpoolJobs } from "./lib/crowdpoolJobs"; // crowdpool lane FLOW: lapse, reminders, behind, digest
+import { registerCrowdpoolJobs } from "./lib/crowdpoolJobs"; // crowdpool lane FLOW: lapse, reminders, behind, digest
 import { endLeasesOfOffer } from "./lib/crowdpoolLots"; // crowdpool lane FLOW: a lapse ends the offer's leases
 import { jobStore as crowdpoolJobStore, shareSource as crowdpoolShareSource } from "./repos/flowStore"; // crowdpool lane FLOW
 import { register as registerAgentProposalsRoutes } from "./routes/agentProposals";
