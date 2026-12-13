@@ -15,7 +15,7 @@ import { loadModuleSettings } from "../lib/modules";
 import { insertCampaign, replaceLotTable } from "../repos/crowdpool";
 import { insertOffer, offerEvents, type OfferBody } from "../repos/crowdpoolOffers";
 import type { MoneyInSeam } from "../lib/crowdpoolDelivery";
-import { endLeasesOfOffer, leaseIdFor, leaseLockRef, type LeaseLedger, type LockUnits } from "../lib/crowdpoolLots";
+import { endLeasesOfOffer, leaseIdFor, leaseLockRef, placeLockName, type LeaseLedger, type LockUnits } from "../lib/crowdpoolLots";
 import { EARNED_EQUITY_TOKEN, defaultCampaignSettings } from "../../shared/crowdpool";
 import { register } from "./crowdpoolDeliveries";
 
@@ -233,6 +233,7 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
   });
 
   // ── R19: the lease on an offer's lot, once its person holds the lot's units ──
+  let lotsCampaign = "";
   let lotOffer = "";
   let shortOffer = "";
   const leasesOf = async (id: string) => {
@@ -246,7 +247,7 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
       await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES (?,?,?,'x')", [id, id, `${id}@examples.invalid`]);
     }
     const { categories: _c, lots: _l, approvals: _a, ...settings } = { ...defaultCampaignSettings(), mode: "lots" as const, currency: "USD", valuePerSeatMinor: 100_000, targets: { valueMinor: null, cashMinor: 0, seats: 10 } };
-    const lots = await insertCampaign(pool, { slug: "lots-lease", title: "Lots", summary: null, status: "open", shared: false, disclaimer: null, ackText: null, investorUrl: null, answerWithinDays: null, settings, tokensPerUnit: 1 }, null);
+    const lots = (lotsCampaign = await insertCampaign(pool, { slug: "lots-lease", title: "Lots", summary: null, status: "open", shared: false, disclaimer: null, ackText: null, investorUrl: null, answerWithinDays: null, settings, tokensPerUnit: 1 }, null));
     // Lot A1 asks its category's $500, so its lease needs 500 units; B1 asks $5,000, so 5,000.
     await replaceLotTable(pool, lots, [{ id: "cat-a", label: "Garden lots", minimumMinor: 50_000 }], [
       { id: "lot-a", label: "A1", categoryId: "cat-a", minimumMinor: null, placeRef: null, source: "hand", confirmed: true },
@@ -313,6 +314,22 @@ describe.skipIf(!configured)("the delivery routes (K15)", () => {
     expect(await call("POST", path, "st-1", { userId: "lessee-b" })).toEqual({ status: 409, body: { error: "LOT_NOT_HELD_FOR_PERSON" } });
     expect(lease.locks).toHaveLength(1);
   });
+
+  it("R19: while another press holds the lot's place, the retry answers PLACE_BUSY and writes nothing", async () => {
+    const other = await pool.getConnection();
+    // The lot has no place of its own, so its lock is named for the campaign and the lot, as withPlaceLock names it.
+    const [[{ d }]] = (await other.query("SELECT DATABASE() AS d")) as any;
+    const name = placeLockName(String(d), `lot:${lotsCampaign}:lot-a`);
+    try {
+      const [[got]] = (await other.query("SELECT GET_LOCK(?, 0) AS g", [name])) as any;
+      expect(Number(got.g)).toBe(1);
+      expect(await call("POST", `/api/admin/crowdpool/offers/${lotOffer}/lease`, "st-1", {})).toEqual({ status: 409, body: { error: "PLACE_BUSY" } });
+      expect(lease.locks).toHaveLength(1);
+    } finally {
+      await other.query("SELECT RELEASE_LOCK(?)", [name]);
+      other.release();
+    }
+  }, 30_000);
 
   it("R19: a lapse ends the offer's lease and frees exactly its lock through the same ledger value, once", async () => {
     const leaseId = leaseIdFor(lotOffer, 0);
