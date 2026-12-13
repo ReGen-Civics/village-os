@@ -167,9 +167,9 @@ export function boardFigures(board: BoardRead): BoardFigures {
     ? null
     : board.deliveries.map((row) => {
         const needsSecond = SECOND_KEY_KINDS.includes(row.kind);
-        const waitingSecondKey = needsSecond && !!row.recordedBy && !row.secondKeyBy && !row.confirmed;
-        // Recorded once and waiting for its second key, it has arrived: it reads as delivered, never as due or behind.
-        const state = deliveryState({ dueOn: row.dueOn, saidDelivered: row.saidDelivered || !!row.recordedBy, confirmed: row.confirmed, paused: row.paused, issueHeld: row.held }, board.today, settings.behindAfterDays);
+        // FLOW's first key confirms (it arrived, and it counts); cash and goods then wait for money in's sign-off.
+        const waitingSecondKey = needsSecond && !!row.recordedBy && !row.secondKeyBy;
+        const state = deliveryState({ dueOn: row.dueOn, saidDelivered: row.saidDelivered, confirmed: row.confirmed, paused: row.paused, issueHeld: row.held }, board.today, settings.behindAfterDays);
         return { row, offerId: row.offerId, partKind: row.kind, state, waitingSecondKey };
       });
 

@@ -170,6 +170,18 @@ export function useCrowdpoolWords(currency: string) {
     "legal-ruling": t({ message: "Waits for the village's switch for cash tokens", context: "the Store, Crowdpool: why a delivery's units wait" }),
     "money-in-unbuilt": t({ message: "Waits until the village can record money and goods in", context: "the Store, Crowdpool: why a delivery's units wait" }),
   };
+  /** FLOW's holds: the contract's, its owe reasons, and `awaiting-money-in`. One it does not know reads plainly. */
+  const holdOf = (h: string): string => {
+    if (h in hold) return hold[h as Hold];
+    const flow: Record<string, string> = {
+      "awaiting-money-in": t({ message: "Waits for the person's own yes and the second key", context: "the Store, Crowdpool: why a delivery's units wait" }),
+      "rate-unset": t({ message: "Waits for the village's token rate", context: "the Store, Crowdpool: why a delivery's units wait" }),
+      "no-account": t({ message: "Waits until the person has an account to receive it", context: "the Store, Crowdpool: why a delivery's units wait" }),
+      "not-launched": t({ message: "Waits until the village's tokens are launched", context: "the Store, Crowdpool: why a delivery's units wait" }),
+      refused: t({ message: "The ledger refused it; a steward looks at it", context: "the Store, Crowdpool: why a delivery's units wait" }),
+    };
+    return flow[h] ?? t({ message: "Waits on something the room has no words for yet", context: "the Store, Crowdpool: why a delivery's units wait, unknown" });
+  };
 
   const tier: Record<TallyKey, { name: string; line: string }> = {
     offered: { name: t({ message: "Offered", context: "the Store, Crowdpool: a tally" }), line: t({ message: "Every offer sent and still live", context: "the Store, Crowdpool: a tally's line" }) },
@@ -254,6 +266,27 @@ export function useCrowdpoolWords(currency: string) {
       NOTHING_CHANGED: t({ message: "Nothing changed: it was already so.", context: "the Store, Crowdpool: a press refused" }),
       CASH_AT_FACE: t({ message: "Cash counts at its amount; it is never agreed.", context: "the Store, Crowdpool: a press refused" }),
       APPROVALS_MISSING: t({ message: "Offers open once the village has recorded that its approvals are in place.", context: "the Store, Crowdpool: why offers cannot open" }),
+      BAD_BODY: t({ message: "Something in the form was missing or unreadable. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),
+      NO_CAMPAIGN: t({ message: "That campaign is not on record any more. Read the room again.", context: "the Store, Crowdpool: a press refused" }),
+      NO_OFFER: t({ message: "That offer is not on record any more. Read the room again.", context: "the Store, Crowdpool: a press refused" }),
+      NOT_FOUND: t({ message: "That record is not on file any more. Read the room again.", context: "the Store, Crowdpool: a press refused" }),
+      ACCEPT_THROUGH_ACCEPT_ALL: t({ message: "An offer is accepted through accept all, or by offering it a freed place.", context: "the Store, Crowdpool: a press refused" }),
+      OWN_OFFER_NO_OTHER_HOLDER: t({ message: "You are named on this offer and nobody else holds the power to answer it. It waits for a village vote on who runs the crowdpool.", context: "the Store, Crowdpool: a press refused" }),
+      LOT_OUT_OF_REACH: t({ message: "The offer does not reach that lot's own minimum, so that lot cannot be held for it.", context: "the Store, Crowdpool: a press refused" }),
+      LOTS_REFUSED: t({ message: "The file has problems, so no lot was kept. Read its dry run again.", context: "the Store, Crowdpool: a press refused" }),
+      VALUE_OVER_CAP: t({ message: "That value is above what this part may be agreed at.", context: "the Store, Crowdpool: a press refused" }),
+      SECOND_KEY_SAME_PERSON: t({ message: "You gave the first key on this delivery, so someone else gives the second.", context: "the Store, Crowdpool: a press refused" }),
+      NOTICE_REQUIRED: t({ message: "Everyone who holds the power is named on this offer, so its keys wait for the village's notice.", context: "the Store, Crowdpool: a press refused" }),
+      ALREADY_CONFIRMED: t({ message: "It was already confirmed. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),
+      ALREADY_SIGNED_OFF: t({ message: "Its second key was already given. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),
+      PAUSED: t({ message: "This delivery is paused. Resume it first.", context: "the Store, Crowdpool: a press refused" }),
+      NOT_CONFIRMED: t({ message: "Its units issue once the delivery is confirmed.", context: "the Store, Crowdpool: a press refused" }),
+      NOT_THROUGH_MONEY_IN: t({ message: "Only cash and goods take a second key.", context: "the Store, Crowdpool: a press refused" }),
+      NOT_RECORDED_IN_MONEY_IN: t({ message: "It is not recorded as money in yet, so its second key waits.", context: "the Store, Crowdpool: a press refused" }),
+      MONEY_IN_REFUSED: t({ message: "Money in refused the second key. Nothing issued.", context: "the Store, Crowdpool: a press refused" }),
+      RECEIVED_ON_REQUIRED: t({ message: "Cash needs the day it arrived.", context: "the Store, Crowdpool: a press refused" }),
+      RECEIVED_ON_INVALID: t({ message: "The day it arrived must be a real day, up to today.", context: "the Store, Crowdpool: a press refused" }),
+      NO_ACTOR: t({ message: "Your sign-in could not be read. Sign in again.", context: "the Store, Crowdpool: a press refused" }),
     };
     if (code && code in known) return known[code]!;
     if (server && !/^[A-Z_]+$/.test(server) && !/^[a-z_]+$/.test(server)) return server;
@@ -263,7 +296,7 @@ export function useCrowdpoolWords(currency: string) {
   const noName = t({ message: "An offer with no name on record", context: "the Store, Crowdpool: an offer whose people have no name" });
   const nameJoin = t({ message: " and ", context: "the Store, Crowdpool: joining two names on one offer" });
 
-  return { locale, money, count, day, noName, nameJoin, open, assignment, source, lotProblem, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, tier, phase, chase, mode, seatKind };
+  return { locale, money, count, day, noName, nameJoin, open, assignment, source, lotProblem, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, holdOf, tier, phase, chase, mode, seatKind };
 }
 
 export type CrowdpoolWords = ReturnType<typeof useCrowdpoolWords>;

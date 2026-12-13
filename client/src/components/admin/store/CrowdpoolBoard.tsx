@@ -22,7 +22,6 @@ import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, L
 import type { Offer, OfferPart, OfferState } from "@shared/crowdpool/model";
 import { canMove, MOVES } from "@shared/crowdpool/states";
 import { partValue } from "@shared/crowdpool/value";
-import { needsAcknowledgement } from "@shared/crowdpool/checks";
 import { acceptAllNow, CROWDPOOL_ROUTES, getJson, holdLot, isOfferWithLog, moveOffer, offerPlace, type BoardRead, type Got, type OfferEvent } from "./CrowdpoolApi";
 import { floorGap, queueOf } from "./CrowdpoolFigures";
 import { whenText, type CrowdpoolWords } from "./CrowdpoolWords";
@@ -198,7 +197,11 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
   );
 }
 
-/** Each person the offer names, and whether they acknowledged the co-founder words now in force (R32). */
+/**
+ * Each person the offer names, and whether they acknowledged the co-founder words now in force (R32). ENGINE answers
+ * per person with the moment they acknowledged THIS version, or null: an acknowledgement of older words reads as none,
+ * because a new version asks everybody again.
+ */
 function Acknowledged({ board, w, offerId }: { board: BoardRead; w: CrowdpoolWords; offerId: string }) {
   const { t } = useLingui();
   const facts = board.facts.find((f) => f.offerId === offerId);
@@ -206,24 +209,28 @@ function Acknowledged({ board, w, offerId }: { board: BoardRead; w: CrowdpoolWor
   if (!facts || facts.acknowledgements === null || facts.acknowledgements === undefined) {
     return <p className={HINT} data-crowdpool-offer-ack="absent">{t({ message: "Who acknowledged the co-founder words is not served yet.", context: "the Store, Crowdpool: acknowledgements not served (R32)" })}</p>;
   }
-  const current = board.campaign.ackVersion ?? "";
+  const version = board.campaign.ackVersion;
   return (
-    <ul className="space-y-1" data-crowdpool-offer-ack="">
-      {facts.acknowledgements.map((a) => {
-        const name = a.name ?? w.noName;
-        const ack = a.acknowledgement;
-        const stale = needsAcknowledgement({ ref: a.personRef, acknowledgement: ack }, current);
-        return (
-          <li key={a.personRef} className={HINT} data-crowdpool-ack-person={a.personRef} data-current={stale ? "no" : "yes"}>
-            {!ack
-              ? t({ message: `${name} has not acknowledged the co-founder words.`, context: "the Store, Crowdpool: a person with no acknowledgement (R32)" })
-              : stale
-                ? t({ message: `${name} acknowledged an earlier version (${ack.textVersion}) on ${whenText(ack.at, zone, w.locale)}, and is asked again.`, context: "the Store, Crowdpool: an acknowledgement of older words (R32)" })
-                : t({ message: `${name} acknowledged the co-founder words on ${whenText(ack.at, zone, w.locale)}, version ${ack.textVersion}.`, context: "the Store, Crowdpool: an acknowledgement (R32)" })}
-          </li>
-        );
-      })}
-    </ul>
+    <div className="space-y-1" data-crowdpool-offer-ack="">
+      {version ? (
+        <p className={HINT} data-crowdpool-ack-version={version}>
+          {t({ message: `The co-founder words in force are version ${version.slice(0, 12)}.`, context: "the Store, Crowdpool: which acknowledgement words are in force (R32)" })}
+        </p>
+      ) : null}
+      <ul className="space-y-1">
+        {facts.acknowledgements.map((a) => {
+          const name = a.who === "maker" ? t({ message: "Who made the offer", context: "the Store, Crowdpool: the person who made an offer, in an acknowledgement line" }) : facts.people.find((p) => p.ref === a.who)?.name ?? w.noName;
+          const done = a.acknowledgedAt !== null;
+          return (
+            <li key={a.who} className={HINT} data-crowdpool-ack-person={a.who} data-current={done ? "yes" : "no"}>
+              {done
+                ? t({ message: `${name}: acknowledged them on ${whenText(a.acknowledgedAt!, zone, w.locale)}.`, context: "the Store, Crowdpool: an acknowledgement of the words in force (R32)" })
+                : t({ message: `${name}: has not acknowledged them, and is asked before the crowdpool opens to them.`, context: "the Store, Crowdpool: a person with no acknowledgement of the words in force (R32)" })}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

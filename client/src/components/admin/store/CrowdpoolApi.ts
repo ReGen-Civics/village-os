@@ -14,10 +14,9 @@
  */
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { moduleOffOf } from "@/lib/moduleOff";
-import type { CampaignApprovals, CampaignNeed, CampaignSettings, CofounderAcknowledgement, Offer, OfferState, PartKind, ValueTable } from "@shared/crowdpool/model";
+import type { CampaignApprovals, CampaignNeed, CampaignSettings, Offer, OfferState, PartKind, ValueTable } from "@shared/crowdpool/model";
 import type { OfferCheck } from "@shared/crowdpool/checks";
 import type { LotImport } from "@shared/crowdpool/lots";
-import type { Hold } from "@shared/crowdpool/tokens";
 
 const c = encodeURIComponent;
 
@@ -38,14 +37,14 @@ export const CROWDPOOL_ROUTES = {
   lot: (id: string) => `/admin/crowdpool/offers/${c(id)}/lot`,
   agree: (offerId: string, partId: string) => `/admin/crowdpool/offers/${c(offerId)}/parts/${c(partId)}/agree`,
   offerPlace: (id: string) => `/admin/crowdpool/offers/${c(id)}/offer-place`,
-  /** GAP (R33): the approvals record, append only. */
+  /** R33: the approvals record, append only (ENGINE `e3669d36`). */
   approvals: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/approvals`,
-  /** GAP (Q19, R23): the pinned CSV through ENGINE, as a dry run first. */
+  /** R23: the pinned CSV through ENGINE, as a dry run first (ENGINE-15). */
   importLots: (id: string, dryRun: boolean) => `/admin/crowdpool/campaigns/${c(id)}/lots/import${dryRun ? "?dryRun=1" : ""}`,
-  /** GAP (FLOW's deliveries, served by ENGINE). */
+  /** FLOW's delivery routes (K15, `server/routes/crowdpoolDeliveries.ts`). */
   deliveries: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/deliveries`,
   delivery: (id: string, act: DeliveryAct) => `/admin/crowdpool/deliveries/${c(id)}/${act}`,
-  /** GAP (R35): the legal switch with its note, and how many held records it would issue. */
+  /** GAP (R35): the legal switch's state and how many held records it would issue. A READ only: K13, no route writes the dial. */
   cashTokens: "/admin/crowdpool/cash-tokens",
   /** The village's dials, the one store for them (the Greenhouse edits them). */
   variables: "/admin/variables",
@@ -121,7 +120,7 @@ export interface StoredNeed extends CampaignNeed {
   dueOn: string | null;
 }
 
-/** `GET /admin/crowdpool/campaigns/:id`. The three GAP fields are optional until ENGINE serves them. */
+/** `GET /admin/crowdpool/campaigns/:id` (ENGINE `e3669d36` serves the zone, the day, the ack version and the log). */
 export interface CampaignRead {
   campaign: CampaignRecord;
   problems: string[];
@@ -129,12 +128,12 @@ export interface CampaignRead {
   agreement: AgreementVersion | null;
   updates: CampaignUpdate[];
   interest: number;
-  /** GAP: the village's zone (IANA) and its day in that zone. */
-  timeZone?: string;
+  /** The village's zone (IANA), null when the server has none set, and its day in that zone. */
+  timeZone?: string | null;
   today?: string;
-  /** GAP (R32): the version of the acknowledgement words now in force. */
+  /** R32: the version of the acknowledgement words now in force. */
   ackVersion?: string;
-  /** GAP (R33): every approvals record, newest first. */
+  /** R33: every approvals record, newest first. */
   approvalsLog?: CampaignApprovals[];
 }
 
@@ -160,9 +159,12 @@ export interface StewardOffer {
   agreement: { id: string; hash: string } | null;
   showName: boolean;
   displayName: string | null;
-  /** GAP (R32): each person the offer names, and their acknowledgement of the words, if any. */
-  acknowledgements?: Array<{ personRef: string; name: string | null; acknowledgement: CofounderAcknowledgement | null }>;
-  /** GAP (K6): the 7-day member notice an act on the steward's own offer opens, when there is no other holder. */
+  /**
+   * R32, as ENGINE serves it: the offer's maker (`who: "maker"`) and each holder with an account (`who`: the holder's
+   * ref), with when they acknowledged the words NOW in force (`ackVersion`), or null when they have not.
+   */
+  acknowledgements?: Array<{ who: string; acknowledgedAt: string | null }>;
+  /** GAP (K6, K14): the 7-day member notice an act on the steward's own offer opens, when there is no other holder. */
   notice?: { act: string; opensAt: string; endsAt: string; stoppedAt: string | null } | null;
 }
 
@@ -200,12 +202,15 @@ export interface DeliveryRow {
   tokenUnits: number | null;
   /** The token's decimals, from the token registry (village equity is whole units). Absent reads as 0. */
   tokenDecimals?: number;
-  holds: Hold[];
+  /** What keeps it from issuing now: owe reasons, or FLOW's `awaiting-money-in`. Empty once issued. */
+  holds: string[];
   issued: boolean;
   /** Confirmed, and its units wait on a hold (R35). */
   held: boolean;
-  recordedBy: { id: string; name: string } | null;
-  secondKeyBy: { id: string; name: string } | null;
+  /** The accounts that gave the first key and the second (FLOW serves ids; names are a gap). */
+  recordedBy: string | null;
+  secondKeyBy: string | null;
+  moneyInId?: string | null;
   /** The day it arrived (K8, `received_on`), and the moment its units issued. */
   receivedOn: string | null;
   issuedAt: string | null;
@@ -247,6 +252,8 @@ export interface OfferFacts {
   names: string[];
   /** Accounts on the offer, so the room can refuse a key on one's own offer before the press (K6, K9). */
   userIds: string[];
+  /** Each holder by ref, with a name when one is on record, for the lines that name a holder (R32). */
+  people: Array<{ ref: string; name: string | null }>;
   committedAt: string | null;
   completedAt: string | null;
   stateReason: string | null;
@@ -341,6 +348,7 @@ export function roomReadOf(
       offerId: s.offer.id,
       names: s.holders.map((h) => h.name).filter((n): n is string => !!n && n.trim() !== ""),
       userIds: s.holders.map((h) => h.userId).filter((u): u is string => !!u),
+      people: s.holders.map((h) => ({ ref: h.ref, name: h.name && h.name.trim() !== "" ? h.name : null })),
       committedAt: s.committedAt,
       completedAt: s.completedAt,
       stateReason: s.reason,
@@ -492,11 +500,21 @@ export const agreePart = (token: string, offerId: string, partId: string, body: 
  * `PREVIEW_STALE` when its own list differs, so nobody is emailed whom the steward never saw.
  */
 export const acceptAllNow = (token: string, campaignId: string, offerIds: readonly string[]) => send<{ accepted: string[] }>(CROWDPOOL_ROUTES.acceptAll(campaignId), token, "POST", { expect: offerIds });
-export const pressDelivery = (token: string, id: string, act: DeliveryAct) => send<unknown>(CROWDPOOL_ROUTES.delivery(id, act), token, "POST", {});
+/**
+ * FLOW's delivery presses (`server/routes/crowdpoolDeliveries.ts`, K15). The first key on cash carries the day it
+ * arrived (`receivedOn`, never later than today); pause carries `paused`; the second key carries nothing.
+ */
+export type DeliveryPress = { act: "confirm"; receivedOn: string | null } | { act: "second-key" } | { act: "pause"; paused: boolean };
+export const pressDelivery = (token: string, id: string, press: DeliveryPress) =>
+  send<unknown>(CROWDPOOL_ROUTES.delivery(id, press.act), token, "POST", press.act === "confirm" ? (press.receivedOn ? { receivedOn: press.receivedOn } : {}) : press.act === "pause" ? { paused: press.paused } : {});
 export const setShared = (token: string, campaignId: string, shared: boolean) => send<unknown>(CROWDPOOL_ROUTES.share(campaignId), token, "PUT", { shared });
 export const postUpdate = (token: string, campaignId: string, body: { title: string; body: string }) => send<unknown>(CROWDPOOL_ROUTES.updates(campaignId), token, "POST", body);
-/** The CSV text through ENGINE's import (GAP): a dry run first, then the same text kept, as drafts to confirm. */
-export const importLots = (token: string, campaignId: string, csv: string, dryRun: boolean) => send<LotImport>(CROWDPOOL_ROUTES.importLots(campaignId, dryRun), token, "POST", { csv });
+/**
+ * The CSV text through ENGINE's import (ENGINE-15): a dry run answers the contract's `LotImport` and keeps nothing;
+ * kept, it answers the lots it added and skipped, every one a draft to confirm. A file with a problem keeps nothing
+ * (`LOTS_REFUSED`, with the problems).
+ */
+export type LotsKept = { dryRun: false; added: string[]; skipped: string[]; categoriesAdded?: string[] };
+export const importLots = (token: string, campaignId: string, csv: string, dryRun: boolean) => send<LotImport | LotsKept>(CROWDPOOL_ROUTES.importLots(campaignId, dryRun), token, "POST", { csv });
 export const confirmLots = (token: string, campaignId: string, lotIds: readonly string[]) => send<unknown>(CROWDPOOL_ROUTES.confirmLots, token, "POST", { campaignId, lotIds });
-/** The legal switch, with who, when and a note (R35, GAP). */
-export const setCashTokens = (token: string, on: boolean, note: string) => send<CashTokens>(CROWDPOOL_ROUTES.cashTokens, token, "POST", { on, note });
+

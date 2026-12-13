@@ -181,15 +181,22 @@ function LotImportBox({ token, board, w, reload }: PartProps) {
     const r = await importLots(token, board.campaign.id, csv, false);
     setBusy(false);
     if (r.ok) {
-      const kept = Array.isArray(r.body?.lots) ? r.body.lots.length : null;
-      setSaid({
-        text: kept === null
-          ? t({ message: "Kept as drafts. Confirm them above.", context: "the Store, Crowdpool: the lots were kept as drafts, count unknown" })
-          : t({ message: plural(kept, { one: "Kept as a draft: # lot. Confirm it above.", other: "Kept as drafts: # lots. Confirm them above." }), context: "the Store, Crowdpool: the lots were kept as drafts" }),
-      });
+      // ENGINE answers the lots it added and the ones it skipped because the campaign already holds their ids.
+      const body = r.body as { added?: unknown; skipped?: unknown } | null;
+      const kept = Array.isArray(body?.added) ? body.added.length : null;
+      const skipped = Array.isArray(body?.skipped) ? body.skipped.length : 0;
+      const keptWords = kept === null
+        ? t({ message: "Kept as drafts. Confirm them above.", context: "the Store, Crowdpool: the lots were kept as drafts, count unknown" })
+        : t({ message: plural(kept, { one: "Kept as a draft: # lot. Confirm it above.", other: "Kept as drafts: # lots. Confirm them above." }), context: "the Store, Crowdpool: the lots were kept as drafts" });
+      const skippedWords = skipped > 0 ? ` ${t({ message: plural(skipped, { one: "# lot was left out: the campaign already has its id.", other: "# lots were left out: the campaign already has their ids." }), context: "the Store, Crowdpool: lots the import skipped" })}` : "";
+      setSaid({ text: keptWords + skippedWords });
       setDry(null);
       setCsv(null);
       reload();
+    } else if (r.code === "LOTS_REFUSED" && dry && Array.isArray((r.extra as { problems?: unknown } | null)?.problems)) {
+      // The server's own reading found problems: show them where the dry run's are, and keep nothing.
+      setDry({ ...dry, problems: (r.extra as { problems: LotImport["problems"] }).problems });
+      setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
     } else
       setSaid({
         text: r.status === 404 && !r.code ? t({ message: "This village's server does not take a lot file yet. Nothing changed.", context: "the Store, Crowdpool: the import route not built yet" }) : w.pressRefused(r.code, r.message),
@@ -233,8 +240,8 @@ function LotImportBox({ token, board, w, reload }: PartProps) {
               {dry.problems.map((p) => (
                 <li key={`${p.line}-${p.code}-${p.column ?? ""}`} className="text-sm text-destructive" data-crowdpool-dry-problem={p.code}>
                   {p.column
-                    ? t({ message: `Line ${p.line}, ${p.column}: ${w.lotProblem[p.code]}`, context: "the Store, Crowdpool: a row the import could not read, by column" })
-                    : t({ message: `Line ${p.line}: ${w.lotProblem[p.code]}`, context: "the Store, Crowdpool: a row the import could not read" })}
+                    ? t({ message: `Line ${p.line}, ${p.column}: ${w.lotProblem[p.code] ?? w.lotProblem.BAD_ROW}`, context: "the Store, Crowdpool: a row the import could not read, by column" })
+                    : t({ message: `Line ${p.line}: ${w.lotProblem[p.code] ?? w.lotProblem.BAD_ROW}`, context: "the Store, Crowdpool: a row the import could not read" })}
                 </li>
               ))}
             </ul>

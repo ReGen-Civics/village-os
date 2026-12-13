@@ -28,11 +28,11 @@ import { effectiveTargets } from "@shared/crowdpool/value";
 import {
   CASH_TOKENS_DIAL,
   CASH_VOICE_DIAL,
+  dayIn,
   dialDoor,
   moveCampaign,
   recordApprovals,
   saveCampaign,
-  setCashTokens,
   startCampaign,
   writeAgreement,
   type BoardRead,
@@ -472,6 +472,7 @@ function LaunchChecklist({ token, board, fig, w, reload, go }: PartProps) {
   const [said, setSaid] = useState<Said>(null);
   const zone = board.campaign.timeZone;
   const approvals = board.settings.approvals;
+  const approvalsWho = !approvals ? "" : approvals.recordedBy === board.you.id ? t({ message: "you", context: "the Store, Crowdpool: who recorded a note, the reader" }) : t({ message: "another steward", context: "the Store, Crowdpool: who recorded a note, someone else" });
   const drafts = fig.lots.filter((l) => l.draft).length;
   const confirmedLots = fig.lots.filter((l) => !l.draft).length;
   const lotsOk = board.settings.mode !== "lots" || (confirmedLots > 0 && drafts === 0);
@@ -527,7 +528,7 @@ function LaunchChecklist({ token, board, fig, w, reload, go }: PartProps) {
         {step(
           !!approvals,
           "approvals",
-          approvals ? t({ message: `Approvals are in place: recorded by ${approvals.recordedBy} on ${whenText(approvals.recordedAt, zone, w.locale)}. "${approvals.note}"`, context: "the Store, Crowdpool: the approvals record (R33)" }) : t({ message: "The village's approvals are recorded as in place.", context: "the Store, Crowdpool: a launch step (R33)" }),
+          approvals ? t({ message: `Approvals are in place: recorded by ${approvalsWho} on ${whenText(approvals.recordedAt, zone, w.locale)}. "${approvals.note}"`, context: "the Store, Crowdpool: the approvals record (R33)" }) : t({ message: "The village's approvals are recorded as in place.", context: "the Store, Crowdpool: a launch step (R33)" }),
         )}
         {step(
           !!agreement,
@@ -561,7 +562,9 @@ function LaunchChecklist({ token, board, fig, w, reload, go }: PartProps) {
           <ul className="space-y-1">
             {board.campaign.approvalsLog.slice(1).map((a) => (
               <li key={a.recordedAt} className={HINT}>
-                {t({ message: `${a.recordedBy}, ${whenText(a.recordedAt, zone, w.locale)}: ${a.note}`, context: "the Store, Crowdpool: an earlier approvals record" })}
+                {a.recordedBy === board.you.id
+                  ? t({ message: `Recorded by you, ${whenText(a.recordedAt, zone, w.locale)}: ${a.note}`, context: "the Store, Crowdpool: an earlier approvals record" })
+                  : t({ message: `Recorded by another steward, ${whenText(a.recordedAt, zone, w.locale)}: ${a.note}`, context: "the Store, Crowdpool: an earlier approvals record" })}
               </li>
             ))}
           </ul>
@@ -616,18 +619,27 @@ function MoneySwitches({ token, board, w, reload }: PartProps) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>(null);
+  const [noted, setNoted] = useState(false);
   const on = board.dials.cashTokensOn;
   const held = board.dials.heldRecords ?? (board.deliveries ? board.deliveries.filter((x) => x.held).length : null);
   const voice = board.dials.cashVoicePct ?? board.table.cashVoicePct ?? CASH_VOICE_PCT_DEFAULT;
-  const turnOn = async () => {
+  const zone = board.campaign.timeZone;
+  const latest = board.campaign.approvalsLog?.[0] ?? board.settings.approvals ?? null;
+  // K13: no crowdpool route writes the switch. The note goes into the approvals log, then the dial's own page in the
+  // Greenhouse turns it on. The door opens once a note is on record from you today, so a reload keeps it open.
+  const latestWho = !latest ? "" : latest.recordedBy === board.you.id ? t({ message: "you", context: "the Store, Crowdpool: who recorded a note, the reader" }) : t({ message: "another steward", context: "the Store, Crowdpool: who recorded a note, someone else" });
+  const notedToday = noted || (!!latest && latest.recordedBy === board.you.id && dayIn(zone, new Date(latest.recordedAt)) === board.today);
+  const recordNote = async () => {
     setBusy(true);
     setSaid(null);
-    const r = await setCashTokens(token, true, note.trim());
+    const r = await recordApprovals(token, board.campaign.id, note.trim());
     setBusy(false);
     if (r.ok) {
       setNote("");
+      setNoted(true);
+      setSaid({ text: t({ message: "The note is on record. The switch itself is turned on in the Greenhouse.", context: "the Store, Crowdpool: the switch's note recorded (K13)" }) });
       reload();
-    } else setSaid({ text: r.status === 404 && !r.code ? t({ message: "This village's server cannot record the switch with its note yet. It can be turned on in the Greenhouse.", context: "the Store, Crowdpool: the switch route not built yet" }) : w.pressRefused(r.code, r.message), alert: true });
+    } else setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
   };
   const door = (key: string) => (e: { preventDefault: () => void }) => {
     e.preventDefault();
@@ -644,6 +656,11 @@ function MoneySwitches({ token, board, w, reload }: PartProps) {
               ? t({ message: "On: cash earns village equity and Voice on the day it arrives.", context: "the Store, Crowdpool: the legal switch on (R35)" })
               : t({ message: "Off: cash is recorded and signed off, and its village equity and Voice wait until this is on.", context: "the Store, Crowdpool: the legal switch off (R35)" })}
         </p>
+        {latest ? (
+          <p className={HINT} data-crowdpool-cash-switch-latest="">
+            {t({ message: `The latest approvals note: "${latest.note}", recorded by ${latestWho} on ${whenText(latest.recordedAt, zone, w.locale)}.`, context: "the Store, Crowdpool: the approvals note beside the switch (K13)" })}
+          </p>
+        ) : null}
         {on === false ? (
           <>
             {held !== null ? (
@@ -659,18 +676,26 @@ function MoneySwitches({ token, board, w, reload }: PartProps) {
             </label>
             <KitAct
               kind="cannot-undo"
-              does={t({ message: "Turns on cash tokens for the village: every held record issues once, dated to the day its cash arrived, and new cash earns as it arrives. Your name, now and this note are recorded.", context: "the Store, Crowdpool: what turning the switch on does" })}
-              told={[t({ message: "Each person whose held cash issues sees it on their ledger.", context: "the Store, Crowdpool: who the switch tells" })]}
+              does={t({ message: "Records this note in the campaign's approvals log: your name, now and the note. The switch itself is then turned on in the Greenhouse, by whoever holds that dial.", context: "the Store, Crowdpool: what recording the switch's note does (K13)" })}
+              told={[t({ message: "Nobody is told by this press.", context: "the Store, Crowdpool: who is told" })]}
             >
-              <button type="button" className={BTN_PRIMARY} disabled={busy || note.trim() === ""} onClick={() => void turnOn()} data-crowdpool-cash-switch-press="">
-                {t({ message: "Turn on cash tokens", context: "the Store, Crowdpool: a button" })}
+              <button type="button" className={BTN_SECONDARY} disabled={busy || note.trim() === ""} onClick={() => void recordNote()} data-crowdpool-cash-switch-press="">
+                {t({ message: "Record the note", context: "the Store, Crowdpool: a button" })}
               </button>
             </KitAct>
+            {notedToday ? (
+              <a href={dialDoor(CASH_TOKENS_DIAL)} className={BTN_PRIMARY} onClick={door(CASH_TOKENS_DIAL)} data-crowdpool-cash-switch-door="on">
+                {t({ message: "Turn it on in the Greenhouse", context: "the Store, Crowdpool: the door to turn the legal switch on (K13)" })}
+              </a>
+            ) : (
+              <p className={HINT} data-crowdpool-cash-switch-door="waits">{t({ message: "Record the note first; then the Greenhouse opens the switch.", context: "the Store, Crowdpool: the switch's door waits for the note (K13)" })}</p>
+            )}
           </>
-        ) : null}
-        <a href={dialDoor(CASH_TOKENS_DIAL)} className={LINK_DOOR} onClick={door(CASH_TOKENS_DIAL)}>
-          {t({ message: "Open the switch in the Greenhouse", context: "the Store, Crowdpool: the door to the legal switch's dial" })}
-        </a>
+        ) : (
+          <a href={dialDoor(CASH_TOKENS_DIAL)} className={LINK_DOOR} onClick={door(CASH_TOKENS_DIAL)} data-crowdpool-cash-switch-door="open">
+            {t({ message: "Open the switch in the Greenhouse", context: "the Store, Crowdpool: the door to the legal switch's dial" })}
+          </a>
+        )}
       </div>
       <div className="space-y-1 border-t border-border pt-3" data-crowdpool-cash-voice={voice}>
         <p className="text-sm text-foreground">{t({ message: `Cash earns Voice at ${voice}% of the work-Voice scale, when its units issue.`, context: "the Store, Crowdpool: the cash Voice percent (R36)" })}</p>

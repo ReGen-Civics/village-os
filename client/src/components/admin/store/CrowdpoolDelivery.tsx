@@ -1,11 +1,12 @@
 /**
  * THE CROWDPOOL ROOM AFTER CONFIRMATION: deliveries over the years (ROOM-7), updates and the share switch (ROOM-8).
  *
- * DELIVERIES. Each scheduled delivery shows its state (`deliveryState`, the contract's), what holds its tokens
- * (`routeFor`'s holds, sent with the row), and who recorded it. Confirming is drawn as the kit's slip, because a
- * confirmed delivery can issue tokens (tokens on delivery, never on pledge, R0). Cash and land take a second key from
- * someone other than the recorder (research REC-38): the room refuses the recorder's own second key before the press,
- * names both people, and the server refuses it again.
+ * DELIVERIES, on FLOW's routes (K15, `server/routes/crowdpoolDeliveries.ts`). Each scheduled delivery shows its
+ * state (`deliveryState`, the contract's), what holds its tokens (FLOW's holds, sent with the row), and who recorded
+ * it. The first key confirms it arrived, and for cash it carries the day it arrived (K8, never later than today).
+ * Cash and goods then take a second key, money in's own sign-off, from someone other than the recorder (research
+ * REC-38, K10): the room refuses the recorder's own second key before the press, and the server refuses it again.
+ * Confirming is drawn as the kit's slip, because a confirmed delivery can issue tokens (never on pledge, R0).
  *
  * SHARING (C2). "Share on the hub" publishes the campaign's signed public document; the hub shows it with a button to
  * this village's own page, and never takes an offer itself.
@@ -18,7 +19,7 @@ import type { KitSlipProps, SlipRecord } from "@/components/kit/KitSlip";
 import MicInput from "@/components/form/MicInput";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, LABEL } from "@/components/journey/look";
 import type { OfferState } from "@shared/crowdpool/model";
-import { CROWDPOOL_ROUTES, getJson, isDeliveries, postUpdate, pressDelivery, setShared, type DeliveryAct, type DeliveryRow } from "./CrowdpoolApi";
+import { CROWDPOOL_ROUTES, getJson, isDeliveries, postUpdate, pressDelivery, setShared, type DeliveryAct, type DeliveryPress, type DeliveryRow } from "./CrowdpoolApi";
 import { SECOND_KEY_KINDS, type DeliveryFigure } from "./CrowdpoolFigures";
 import { whenText } from "./CrowdpoolWords";
 import { namesOf } from "./CrowdpoolBoard";
@@ -107,15 +108,18 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
   const kindWord = d.partKind in w.part ? w.part[d.partKind as keyof typeof w.part] : t({ message: "A part", context: "the Store, Crowdpool: a part of unknown kind" });
   const needsSecond = SECOND_KEY_KINDS.includes(d.partKind);
   const you = board.you.id;
-  const isRecorder = !!row.recordedBy && you !== null && row.recordedBy.id === you;
+  const isRecorder = !!row.recordedBy && you !== null && row.recordedBy === you;
   // K6, K9: nobody the offer names gives either key on it, and nothing is delivered before the person confirmed.
   const namedOnOffer = you !== null && (fig.facts.get(d.offerId)?.userIds ?? []).includes(you);
   const offerState = board.offers.find((o) => o.id === d.offerId)?.state;
   const notConfirmed = !offerState || !CONFIRMED_STATES.includes(offerState);
   const names = namesOf(board, d.offerId, w);
   const canConfirm = !row.recordedBy && !row.confirmed && !row.paused;
-  const canSecond = needsSecond && !!row.recordedBy && !row.secondKeyBy && !row.confirmed;
-  const canPause = !row.confirmed && !row.recordedBy && !row.paused;
+  // FLOW's second key is money in's sign-off: only once the first key put the delivery in money in (`moneyInId`).
+  const canSecond = d.waitingSecondKey && !!row.moneyInId;
+  const canPause = !row.confirmed && !row.recordedBy;
+  const [arrived, setArrived] = useState(board.today);
+  const arrivedOk = /^\d{4}-\d{2}-\d{2}$/.test(arrived) && arrived <= board.today;
   const blocked = namedOnOffer ? "own" : notConfirmed ? "unconfirmed" : null;
   const decimals = row.tokenDecimals ?? 0;
   const tokenName = t({ message: "village equity", context: "the Store, Crowdpool: the one token a delivery earns (R18)" });
@@ -128,8 +132,9 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
     if (!again) return { rows: [{ label: t({ message: "The press went through, and the record did not show yet. Read again.", context: "the Store, Crowdpool: a read-back that found nothing" }) }] };
     return {
       rows: [
-        ...(again.recordedBy ? [{ label: t({ message: `Recorded by ${again.recordedBy.name}`, context: "the Store, Crowdpool: who recorded a delivery" }) }] : []),
-        ...(again.secondKeyBy ? [{ label: t({ message: `Second key by ${again.secondKeyBy.name}`, context: "the Store, Crowdpool: who gave the second key" }) }] : []),
+        ...(again.recordedBy ? [{ label: again.recordedBy === you ? t({ message: "Recorded by you", context: "the Store, Crowdpool: who recorded a delivery" }) : t({ message: "Recorded by another steward", context: "the Store, Crowdpool: who recorded a delivery" }) }] : []),
+        ...(again.secondKeyBy ? [{ label: again.secondKeyBy === you ? t({ message: "Second key by you", context: "the Store, Crowdpool: who gave the second key" }) : t({ message: "Second key by another steward", context: "the Store, Crowdpool: who gave the second key" }) }] : []),
+        ...(again.receivedOn ? [{ label: t({ message: `Arrived ${w.day(again.receivedOn)}`, context: "the Store, Crowdpool: the day a delivery arrived (K8)" }) }] : []),
       ],
     };
   };
@@ -137,7 +142,7 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
   const slipFor = (act: "confirm" | "second-key"): KitSlipProps => {
     const rateBlank = board.table.tokensPerUnit === null;
     const issuesNow = !rateBlank && row.holds.length === 0 && row.tokenUnits !== null && row.tokenUnits > 0 && (act === "second-key" || !needsSecond);
-    const holdsWords = row.holds.map((h) => w.hold[h]).join(". ");
+    const holdsWords = row.holds.map((h) => w.holdOf(h)).join(". ");
     return {
       title: act === "confirm" ? t({ message: `${kindWord} from ${names}, due ${w.day(row.dueOn)}`, context: "the Store, Crowdpool: the slip's heading" }) : t({ message: `Second key: ${kindWord} from ${names}`, context: "the Store, Crowdpool: the slip's heading" }),
       moves: issuesNow
@@ -159,7 +164,8 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
       },
       actLabel: act === "confirm" ? t({ message: `Confirm ${w.money(row.valueMinor)} delivered`, context: "the Store, Crowdpool: the slip's press" }) : t({ message: `Give the second key for ${w.money(row.valueMinor)}`, context: "the Store, Crowdpool: the slip's press" }),
       onAct: async () => {
-        const r = await pressDelivery(token, row.id, act);
+        const press: DeliveryPress = act === "confirm" ? { act, receivedOn: needsSecond ? arrived : null } : { act };
+        const r = await pressDelivery(token, row.id, press);
         return r.ok ? { ok: true } : { ok: false, said: w.pressRefused(r.code, r.message) };
       },
       readBack,
@@ -167,13 +173,13 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
     };
   };
 
-  const pause = async () => {
+  const pause = async (paused: boolean) => {
     setBusy(true);
     setSaid(null);
-    const r = await pressDelivery(token, row.id, "pause");
+    const r = await pressDelivery(token, row.id, { act: "pause", paused });
     setBusy(false);
     if (r.ok) {
-      setSaid({ text: t({ message: "Paused.", context: "the Store, Crowdpool: a delivery paused" }) });
+      setSaid({ text: paused ? t({ message: "Paused.", context: "the Store, Crowdpool: a delivery paused" }) : t({ message: "Resumed.", context: "the Store, Crowdpool: a delivery resumed" }) });
       reload();
     } else setSaid({ text: w.pressRefused(r.code, r.message), alert: true });
   };
@@ -188,14 +194,14 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
       </div>
       {row.recordedBy || row.secondKeyBy ? (
         <p className={HINT} data-crowdpool-delivery-keys="">
-          {row.recordedBy ? t({ message: `Recorded by ${row.recordedBy.name}`, context: "the Store, Crowdpool: who recorded a delivery" }) : null}
-          {row.secondKeyBy ? ` · ${t({ message: `second key by ${row.secondKeyBy.name}`, context: "the Store, Crowdpool: who gave the second key" })}` : null}
+          {row.recordedBy ? (row.recordedBy === you ? t({ message: "Recorded by you", context: "the Store, Crowdpool: who recorded a delivery" }) : t({ message: "Recorded by another steward", context: "the Store, Crowdpool: who recorded a delivery" })) : null}
+          {row.secondKeyBy ? ` · ${row.secondKeyBy === you ? t({ message: "second key by you", context: "the Store, Crowdpool: who gave the second key" }) : t({ message: "second key by another steward", context: "the Store, Crowdpool: who gave the second key" })}` : null}
         </p>
       ) : null}
       {row.holds.length ? (
         <ul className="space-y-1">
           {row.holds.map((h) => (
-            <li key={h} className={HINT} data-crowdpool-hold={h}>{w.hold[h]}</li>
+            <li key={h} className={HINT} data-crowdpool-hold={h}>{w.holdOf(h)}</li>
           ))}
         </ul>
       ) : null}
@@ -227,25 +233,49 @@ function DeliveryLine({ token, board, fig, w, reload, d }: PartProps & { d: Deli
             {t({ message: "Give the second key", context: "the Store, Crowdpool: a button" })}
           </button>
         ) : null}
-        {canPause ? (
+        {canPause && !row.paused ? (
           <KitAct
             kind="everyday"
             does={t({ message: "Pauses this delivery, agreed with the person: it stops reading as behind until it has new dates. What was already delivered keeps what it earned.", context: "the Store, Crowdpool: what pausing does" })}
             told={t({ message: "Nobody is told by this press.", context: "the Store, Crowdpool: who is told" })}
             line={t({ message: "Pauses it. Nobody is told.", context: "the Store, Crowdpool: pausing, one line" })}
           >
-            <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void pause()} data-crowdpool-delivery-pause={row.id}>
+            <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void pause(true)} data-crowdpool-delivery-pause={row.id}>
               {t({ message: "Pause", context: "the Store, Crowdpool: a button" })}
+            </button>
+          </KitAct>
+        ) : null}
+        {canPause && row.paused ? (
+          <KitAct
+            kind="everyday"
+            does={t({ message: "Resumes this delivery: it reads as due or behind by its dates again.", context: "the Store, Crowdpool: what resuming does" })}
+            told={t({ message: "Nobody is told by this press.", context: "the Store, Crowdpool: who is told" })}
+            line={t({ message: "Resumes it. Nobody is told.", context: "the Store, Crowdpool: resuming, one line" })}
+          >
+            <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void pause(false)} data-crowdpool-delivery-resume={row.id}>
+              {t({ message: "Resume", context: "the Store, Crowdpool: a button" })}
             </button>
           </KitAct>
         ) : null}
       </div>
       {canSecond && isRecorder ? (
         <p className="text-sm text-foreground" data-crowdpool-second-key-refused="">
-          {t({ message: `You recorded this, so someone other than you gives the second key. Recorded by ${row.recordedBy!.name}; second key: nobody yet.`, context: "the Store, Crowdpool: the recorder cannot give the second key" })}
+          {t({ message: "You recorded this, so someone other than you gives the second key. Second key: nobody yet.", context: "the Store, Crowdpool: the recorder cannot give the second key" })}
         </p>
       ) : null}
-      {open === "confirm" || open === "second-key" ? <KitAct kind="moves-value" does={open === "confirm" ? t({ message: "Records that this part arrived as promised.", context: "the Store, Crowdpool: what confirming a delivery does" }) : t({ message: "Confirms someone else's record of this delivery, as the second key.", context: "the Store, Crowdpool: what the second key does" })} slip={slipFor(open)} /> : null}
+      {d.waitingSecondKey && !row.moneyInId ? (
+        <p className={HINT} data-crowdpool-second-key-waits="">
+          {t({ message: "Its second key waits until it is recorded as money in.", context: "the Store, Crowdpool: a second key with no money-in record yet" })}
+        </p>
+      ) : null}
+      {open === "confirm" && needsSecond ? (
+        <label className="block max-w-xs space-y-1">
+          <span className={LABEL}>{t({ message: "The day it arrived", context: "the Store, Crowdpool: a delivery's arrival day (K8)" })}</span>
+          <input type="date" className={FIELD} value={arrived} max={board.today} onChange={(e) => setArrived(e.target.value)} data-crowdpool-delivery-arrived={row.id} />
+          {!arrivedOk ? <span className="block text-sm text-destructive" role="alert">{t({ message: "Choose a day up to today.", context: "the Store, Crowdpool: an arrival day in the future" })}</span> : null}
+        </label>
+      ) : null}
+      {(open === "confirm" && (!needsSecond || arrivedOk)) || open === "second-key" ? <KitAct kind="moves-value" does={open === "confirm" ? t({ message: "Records that this part arrived as promised.", context: "the Store, Crowdpool: what confirming a delivery does" }) : t({ message: "Confirms someone else's record of this delivery, as the second key.", context: "the Store, Crowdpool: what the second key does" })} slip={slipFor(open)} /> : null}
       <SaidLine said={said} />
     </div>
   );

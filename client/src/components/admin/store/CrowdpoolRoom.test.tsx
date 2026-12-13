@@ -167,10 +167,17 @@ describe("ROOM-2: every blank setting is named in words, with a door to its fiel
 });
 
 describe("R33: approvals before offers open", () => {
-  const noApprovals = (): BoardRead => {
+  // A draft with every other step done (no drafted lot left, the agreement written), so approvals are the one gap.
+  const ready = (approvals: boolean): BoardRead => {
     const b = fixtureBoard();
-    return { ...b, campaign: { ...b.campaign, status: "draft" }, settings: { ...b.settings, approvals: null } };
+    const lots = b.settings.lots.filter((l) => l.confirmed === true);
+    return { ...b, campaign: { ...b.campaign, status: "draft" }, settings: { ...b.settings, lots, approvals: approvals ? b.settings.approvals : null } };
   };
+  const noApprovals = () => ready(false);
+  it("with approvals and every other step done, the open press is live", () => {
+    room(ready(true), "settings");
+    expect((document.querySelector("[data-crowdpool-open-press]") as HTMLButtonElement).disabled).toBe(false);
+  });
   it("with none recorded, the step is open, opening is shut and says why", () => {
     room(noApprovals(), "settings");
     expect(document.querySelector('[data-crowdpool-launch-step="approvals"]')!.getAttribute("data-done")).toBe("no");
@@ -203,13 +210,25 @@ describe("R35: the legal switch for cash", () => {
     expect(sw.getAttribute("data-crowdpool-cash-switch")).toBe("off");
     expect(sw.textContent).toContain("Off: cash is recorded and signed off, and its village equity and Voice wait until this is on.");
     expect(document.querySelector("[data-crowdpool-held-records]")!.getAttribute("data-crowdpool-held-records")).toBe(String(fixtureDeliveries().filter((d) => d.held).length));
+    // K13: no door to the switch until a note is on record, and the note goes to the approvals log, never the dial.
+    expect(document.querySelector('[data-crowdpool-cash-switch-door="on"]')).toBeNull();
     const press = document.querySelector("[data-crowdpool-cash-switch-press]") as HTMLButtonElement;
     expect(press.disabled).toBe(true);
     fireEvent.change(document.querySelector("[data-crowdpool-cash-switch-note]")!, { target: { value: "Counsel cleared cash tokens" } });
     fireEvent.click(press);
     await waitFor(() => expect(posts().length).toBe(1));
-    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/cash-tokens");
-    expect(posts()[0]!.body).toEqual({ on: true, note: "Counsel cleared cash tokens" });
+    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/campaigns/camp/approvals");
+    expect(posts()[0]!.body).toEqual({ note: "Counsel cleared cash tokens" });
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-cash-switch-door="on"]')).toBeTruthy());
+    expect(document.querySelector('[data-crowdpool-cash-switch-door="on"]')!.getAttribute("href")).toBe("/admin?place=greenhouse&view=dials&variable=crowdpool.cash_tokens_on");
+    expect(calls.some((c) => c.url.includes("cash-tokens") && c.method !== "GET")).toBe(false);
+  });
+  it("a note you put on record today keeps the door open after a reload", () => {
+    const b = fixtureBoard();
+    const mine = { recordedBy: "u-you", recordedAt: "2026-12-12T09:00:00.000Z", note: "Counsel cleared cash tokens" };
+    room({ ...b, campaign: { ...b.campaign, approvalsLog: [mine, ...(b.campaign.approvalsLog ?? [])] } }, "settings");
+    expect(document.querySelector('[data-crowdpool-cash-switch-door="on"]')).toBeTruthy();
+    expect(document.querySelector("[data-crowdpool-cash-switch-latest]")!.textContent).toContain("recorded by you");
   });
   it("on: the deliveries carry no line about it", () => {
     const b = fixtureBoard();
@@ -367,13 +386,18 @@ describe("ROOM-4: answers carry a reason, a decline an alternative, and the log 
   it("R32: each person's acknowledgement, and who must acknowledge again", () => {
     const ines = openCard("o3").querySelector("[data-crowdpool-ack-person]")!;
     expect(ines.getAttribute("data-current")).toBe("no");
-    expect(ines.textContent).toContain("has not acknowledged");
+    expect(ines.textContent).toContain("has not acknowledged them");
     cleanup();
-    const tomas = openCard("o2").querySelector("[data-crowdpool-ack-person]")!;
-    expect(tomas.getAttribute("data-current")).toBe("no");
-    expect(tomas.textContent).toContain("an earlier version");
+    const o1 = openCard("o1");
+    expect(o1.querySelector("[data-crowdpool-ack-person]")!.getAttribute("data-current")).toBe("yes");
+    expect(o1.querySelector("[data-crowdpool-ack-version]")!.getAttribute("data-crowdpool-ack-version")).toBe(fixtureCampaignRead().ackVersion);
     cleanup();
-    expect(openCard("o1").querySelector("[data-crowdpool-ack-person]")!.getAttribute("data-current")).toBe("yes");
+    // The second holder is named by their ref's name, and is asked while the maker is done.
+    const o10 = openCard("o10");
+    const second = o10.querySelector('[data-crowdpool-ack-person="h2"]')!;
+    expect(second.getAttribute("data-current")).toBe("no");
+    expect(second.textContent).toContain("Ana Moana");
+    expect(o10.querySelector('[data-crowdpool-ack-person="maker"]')!.getAttribute("data-current")).toBe("yes");
   });
   it("K6: the member notice on an offer a steward is named on", () => {
     expect(openCard("o10").querySelector("[data-crowdpool-offer-notice]")!.textContent).toContain("A village vote can stop it.");
@@ -430,11 +454,41 @@ describe("ROOM-5: accept all", () => {
 });
 
 describe("ROOM-7: deliveries and their keys", () => {
-  it("the recorder's own second key is refused before the press, both names shown", () => {
+  it("the recorder's own second key is refused before the press, and says who recorded it", () => {
     room(fixtureBoard(), "deliveries");
     const d3 = document.querySelector('[data-crowdpool-delivery="d3"]') as HTMLElement;
     expect(d3.querySelector('[data-crowdpool-delivery-open="second-key"]')).toBeNull();
-    expect(d3.querySelector("[data-crowdpool-second-key-refused]")!.textContent).toContain("Recorded by You Reading; second key: nobody yet.");
+    expect(d3.querySelector("[data-crowdpool-second-key-refused]")!.textContent).toContain("someone other than you gives the second key");
+    expect(d3.querySelector("[data-crowdpool-delivery-keys]")!.textContent).toContain("Recorded by you");
+  });
+  it("a second key waits until the delivery is recorded as money in", () => {
+    const b = fixtureBoard();
+    room({ ...b, you: { id: "u-other" }, deliveries: b.deliveries!.map((d) => (d.id === "d3" ? { ...d, moneyInId: null } : d)) }, "deliveries");
+    const d3 = document.querySelector('[data-crowdpool-delivery="d3"]') as HTMLElement;
+    expect(d3.querySelector('[data-crowdpool-delivery-open="second-key"]')).toBeNull();
+    expect(d3.querySelector("[data-crowdpool-second-key-waits]")).toBeTruthy();
+  });
+  it("goods and cash: the first key carries the day it arrived, never later than today", async () => {
+    room({ ...fixtureBoard(), you: { id: "u-other" } }, "deliveries");
+    const d6 = document.querySelector('[data-crowdpool-delivery="d6"]') as HTMLElement;
+    fireEvent.click(d6.querySelector('[data-crowdpool-delivery-open="confirm"]')!);
+    const day = d6.querySelector("[data-crowdpool-delivery-arrived]") as HTMLInputElement;
+    expect(day.value).toBe("2026-12-12");
+    fireEvent.change(day, { target: { value: "2026-12-20" } });
+    expect(d6.querySelector("[data-kit-slip]")).toBeNull();
+    fireEvent.change(day, { target: { value: "2026-12-01" } });
+    fireEvent.click(d6.querySelector("[data-kit-slip-press]")!);
+    fireEvent.click(d6.querySelector("[data-kit-slip-confirm] button")!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/deliveries/d6/confirm");
+    expect(posts()[0]!.body).toEqual({ receivedOn: "2026-12-01" });
+  });
+  it("pause sends FLOW's paused flag", async () => {
+    room({ ...fixtureBoard(), you: { id: "u-other" } }, "deliveries");
+    fireEvent.click(document.querySelector('[data-crowdpool-delivery-pause="d5"]')!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/deliveries/d5/pause");
+    expect(posts()[0]!.body).toEqual({ paused: true });
   });
   it("someone else's record can take this person's second key", () => {
     room({ ...fixtureBoard(), you: { id: "u-other" } }, "deliveries");
@@ -454,8 +508,9 @@ describe("ROOM-7: deliveries and their keys", () => {
     expect(state("d5")).toBe("due");
     expect(state("d7")).toBe("upcoming");
     expect(state("d2")).toBe("delivered");
-    // Recorded once, waiting for the second key: arrived, so never chased as due.
-    expect(state("d3")).toBe("delivered");
+    // FLOW's first key confirms; cash then waits for money in's sign-off, and says so.
+    expect(state("d3")).toBe("confirmed");
+    expect(document.querySelector('[data-crowdpool-delivery="d3"]')!.textContent).toContain("Waiting for a second key");
     // Confirmed while the legal switch is off (R35).
     expect(state("d8")).toBe("held");
   });

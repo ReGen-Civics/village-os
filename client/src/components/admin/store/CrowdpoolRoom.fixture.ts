@@ -62,7 +62,6 @@ const PEOPLE: Record<string, Array<{ name: string; userId: string }>> = {
 };
 
 const ACK_NOW = "ack-0000000000000002";
-const ACK_OLD = "ack-0000000000000001";
 
 export const FIXTURE_TODAY = "2026-12-12";
 
@@ -124,7 +123,8 @@ const steward = (o: Offer, read: CampaignRead, over: Partial<StewardOffer> = {})
     agreement: null,
     showName: false,
     displayName: null,
-    acknowledgements: people.map((p) => ({ personRef: `user:${p.userId}`, name: p.name, acknowledgement: { personRef: `user:${p.userId}`, at: at("2026-09-20"), textVersion: ACK_NOW } })),
+    // ENGINE's shape: the maker, then each other holder with an account, with when they acknowledged the words in force.
+    acknowledgements: people.map((_, i) => ({ who: i === 0 ? "maker" : o.holders[i]!.ref, acknowledgedAt: at("2026-09-20") })),
     notice: null,
     ...over,
   };
@@ -137,23 +137,28 @@ export function fixtureEngineBoard(read: CampaignRead = fixtureCampaignRead()): 
   return {
     offers: [
       steward(by("o1"), read),
-      steward(by("o2"), read, { acknowledgements: [{ personRef: "user:u-tomas", name: "Tomas Lind", acknowledgement: { personRef: "user:u-tomas", at: at("2026-09-01"), textVersion: ACK_OLD } }] }), // i18n-ok: test fixture data, only imported by tests
-      steward(by("o3"), read, { acknowledgements: [{ personRef: "user:u-ines", name: "Ines Varga", acknowledgement: null }] }), // i18n-ok: test fixture data, only imported by tests
+      // Tomas acknowledged older words, so at the version in force ENGINE answers null; Ines never acknowledged.
+      steward(by("o2"), read, { acknowledgements: [{ who: "maker", acknowledgedAt: null }] }),
+      steward(by("o3"), read, { acknowledgements: [{ who: "maker", acknowledgedAt: null }] }),
       steward(by("o4"), read),
       steward(by("o5"), read, { reason: "two offers want the one category C lot", waitlistPosition: 1 }), // i18n-ok: test fixture data, only imported by tests
       steward(by("o6"), read, { acceptedAt: at("2026-12-05") }),
       steward(by("o7"), read, { acceptedAt: at("2026-10-15"), confirmedAt: at("2026-10-18") }),
       steward(by("o8"), read, { reason: "the role is below the lot's minimum", alternative: "a partner place with no lot is open to you" }), // i18n-ok: test fixture data, only imported by tests
       steward(by("o9"), read, { acceptedAt: at("2026-10-15"), confirmedAt: at("2026-10-16") }),
-      steward(by("o10"), read, { notice: { act: "shortlist", opensAt: at("2026-12-10"), endsAt: at("2026-12-17"), stoppedAt: null } }),
+      steward(by("o10"), read, {
+        acknowledgements: [{ who: "maker", acknowledgedAt: at("2026-09-20") }, { who: by("o10").holders[1]!.ref, acknowledgedAt: null }],
+        notice: { act: "shortlist", opensAt: at("2026-12-10"), endsAt: at("2026-12-17"), stoppedAt: null },
+      }),
     ],
     waitlist: ["o5"],
   };
 }
 
-const STEWARD = { id: "u-steward", name: "Lia Brandt" }; // i18n-ok: test fixture data, only imported by tests
-const SECOND = { id: "u-second", name: "Omar Sy" }; // i18n-ok: test fixture data, only imported by tests
-const YOU = { id: "u-you", name: "You Reading" }; // i18n-ok: test fixture data, only imported by tests
+// FLOW serves the keys' accounts by id.
+const STEWARD = "u-steward";
+const SECOND = "u-second";
+const YOU = "u-you";
 
 const delivery = (id: string, offerId: string, partId: string, kind: DeliveryRow["kind"], dueOn: string, valueWhole: number, over: Partial<DeliveryRow> = {}): DeliveryRow => ({
   id,
@@ -172,18 +177,22 @@ const delivery = (id: string, offerId: string, partId: string, kind: DeliveryRow
   held: false,
   recordedBy: null,
   secondKeyBy: null,
+  moneyInId: null,
   receivedOn: null,
   issuedAt: null,
   ...over,
 });
 
-/** The deliveries ENGINE would serve from FLOW (the room's ask), in FLOW's maker shape plus the steward's facts. */
+/**
+ * `GET /admin/crowdpool/campaigns/:id/deliveries`, as FLOW serves it (K15): the maker's row plus the offer, the keys'
+ * accounts and the money-in record. FLOW's first key confirms; cash and goods then wait for money in's sign-off.
+ */
 export function fixtureDeliveries(): DeliveryRow[] {
   return [
     delivery("d1", "o7", "o7-role", "role", "2026-11-01", 3_000, { saidDelivered: true, confirmed: true, recordedBy: STEWARD, tokenUnits: 3_000, issued: true, issuedAt: at("2026-11-03") }),
     delivery("d2", "o7", "o7-role", "role", "2026-12-01", 3_000, { saidDelivered: true }),
-    delivery("d3", "o7", "o7-cash", "cash", "2026-11-15", 30_000, { recordedBy: YOU, holds: ["legal-ruling"], tokenUnits: 30_000, receivedOn: "2026-11-15" }),
-    delivery("d8", "o7", "o7-cash", "cash", "2026-10-20", 10_000, { saidDelivered: true, confirmed: true, held: true, recordedBy: STEWARD, secondKeyBy: SECOND, holds: ["legal-ruling"], tokenUnits: 10_000, receivedOn: "2026-10-20" }),
+    delivery("d3", "o7", "o7-cash", "cash", "2026-11-15", 30_000, { confirmed: true, recordedBy: YOU, moneyInId: "mi-3", holds: ["awaiting-money-in"], tokenUnits: 30_000, receivedOn: "2026-11-15" }),
+    delivery("d8", "o7", "o7-cash", "cash", "2026-10-20", 10_000, { saidDelivered: true, confirmed: true, held: true, recordedBy: STEWARD, secondKeyBy: SECOND, moneyInId: "mi-8", holds: ["legal-ruling"], tokenUnits: 10_000, receivedOn: "2026-10-20" }),
     delivery("d4", "o9", "o9-role", "role", "2026-11-01", 1_500, { saidDelivered: true, confirmed: true, recordedBy: STEWARD, tokenUnits: 1_500, issued: true, issuedAt: at("2026-11-02") }),
     delivery("d5", "o9", "o9-role", "role", "2026-12-01", 1_500),
     delivery("d6", "o9", "o9-materials", "materials", "2026-10-01", 20_000),
@@ -199,7 +208,7 @@ export function fixtureVariables(cashOn = false) {
 /** The room's whole read: accept all shut, both floors short (the targets are the floors). */
 export function fixtureBoard(over: Partial<BoardRead> = {}): BoardRead {
   const read = fixtureCampaignRead();
-  const room = roomReadOf(read, fixtureEngineBoard(read), { deliveries: fixtureDeliveries(), youId: YOU.id, variables: fixtureVariables(), cashTokens: null, now: new Date(at(FIXTURE_TODAY)) });
+  const room = roomReadOf(read, fixtureEngineBoard(read), { deliveries: fixtureDeliveries(), youId: YOU, variables: fixtureVariables(), cashTokens: null, now: new Date(at(FIXTURE_TODAY)) });
   return { ...room, ...over };
 }
 
