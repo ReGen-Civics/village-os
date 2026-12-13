@@ -48,7 +48,7 @@
  * Pure: no clock, no database, no ledger. The engine posts `crowdpool_delivery` units through `postOwed` /
  * `postOwedOn` (server/lib/economy.ts), under the key `deliveryKey` builds.
  */
-import type { PartKind } from "./model";
+import type { PartKind, TokenRate } from "./model";
 import { voiceForUnits } from "../voiceFromMoney";
 
 /** The one village equity token every route issues (R18). The engine asserts it equals `EARNED_EQUITY` in server/lib/economy.ts. */
@@ -177,40 +177,64 @@ export function leaseLockRef(leaseId: string): string {
 }
 
 /**
- * EXACT ARITHMETIC (ADV contract finding 1, K12). A rate is read as an exact fraction, n / 10^9 tokens per whole
- * unit of currency, and every conversion runs in BigInt, so no rate a village writes drifts: 3 tokens per $1 is
- * exactly 3, 0.3 exactly 0.3, and a third is read as 0.333333333 (never above a third). Floored, the payments rule
- * "floor what the member receives".
+ * EXACT ARITHMETIC (ADV contract findings, K12, v1.2.4). A rate is an exact fraction of tokens per whole unit of
+ * currency, and every conversion runs in BigInt on it, so for every rate a village can set a person's cumulative units
+ * equal the floor of their cumulative value times the rate: never one more, never one less. A typed decimal is exact
+ * (3 is 3, 0.3 is 3/10, 16.06 is 803/50); a rate no decimal can hold is set as a fraction (2/3, 5/7). Floored, the
+ * payments rule "floor what the member receives".
  */
-export const RATE_SCALE = 1_000_000_000;
+export interface RateFraction {
+  num: bigint;
+  den: bigint;
+}
 
 function pow10(k: number): bigint {
   return BigInt("1" + "0".repeat(k));
 }
 
-/**
- * The rate in billionths of a token per unit, read from the rate's own shortest decimal form and TRUNCATED to nine
- * places (ADV on v1.2.3). A terminating rate is read exactly however large (16.06 is 16.06, never 16.059999999), and a
- * repeating one (2/3 is 0.6666666666666666) is read below itself, so no posting ever issues above the exact amount.
- */
-function rateNumerator(tokensPerUnit: number | null): bigint | null {
-  if (tokensPerUnit === null || !Number.isFinite(tokensPerUnit) || tokensPerUnit <= 0) return null;
-  const form = /^(\d+)(?:\.(\d+))?(?:e([+-]\d+))?$/.exec(String(tokensPerUnit));
-  if (!form) return null;
-  let digits = form[1]! + (form[2] ?? "");
-  let point = form[1]!.length + Number(form[3] ?? 0);
-  if (point < 0) {
-    digits = "0".repeat(-point) + digits;
-    point = 0;
+function gcd(a: bigint, b: bigint): bigint {
+  let x = a;
+  let y = b;
+  while (y !== BigInt(0)) {
+    const t = x % y;
+    x = y;
+    y = t;
   }
-  if (point > digits.length) digits += "0".repeat(point - digits.length);
-  const billionths = (digits.slice(point) + "000000000").slice(0, 9);
-  const n = BigInt(digits.slice(0, point) || "0") * BigInt(RATE_SCALE) + BigInt(billionths);
-  return n > BigInt(0) && n <= BigInt(Number.MAX_SAFE_INTEGER) ? n : null;
+  return x;
 }
 
-function exactUnits(valueMinor: number, n: bigint, currencyDigits: number, tokenDecimals: number): number {
-  return Number((BigInt(valueMinor) * n * pow10(tokenDecimals)) / (BigInt(RATE_SCALE) * pow10(currencyDigits)));
+/**
+ * A rate as an exact reduced fraction, or null when it is blank or no rate. A number is read from its own shortest
+ * decimal form in full, with nothing truncated or rounded; a fraction needs a positive whole numerator and denominator.
+ */
+export function rateFraction(rate: TokenRate | null | undefined): RateFraction | null {
+  if (rate === null || rate === undefined) return null;
+  let num: bigint;
+  let den: bigint;
+  if (typeof rate === "number") {
+    if (!Number.isFinite(rate) || rate <= 0) return null;
+    const form = /^(\d+)(?:\.(\d+))?(?:e([+-]\d+))?$/.exec(String(rate));
+    if (!form) return null;
+    const decimals = (form[2] ?? "").length - Number(form[3] ?? 0);
+    const digits = BigInt(form[1]! + (form[2] ?? ""));
+    num = decimals >= 0 ? digits : digits * pow10(-decimals);
+    den = decimals >= 0 ? pow10(decimals) : BigInt(1);
+  } else {
+    if (typeof rate !== "object" || !Number.isSafeInteger(rate.numerator) || !Number.isSafeInteger(rate.denominator) || rate.numerator <= 0 || rate.denominator <= 0) return null;
+    num = BigInt(rate.numerator);
+    den = BigInt(rate.denominator);
+  }
+  if (num <= BigInt(0)) return null;
+  const g = gcd(num, den);
+  return { num: num / g, den: den / g };
+}
+
+const SAFE = BigInt(Number.MAX_SAFE_INTEGER);
+
+/** Token minor units for a value at an exact rate, floored; null when the answer would not be a safe integer. */
+function exactUnits(valueMinor: number, r: RateFraction, currencyDigits: number, tokenDecimals: number): number | null {
+  const units = (BigInt(valueMinor) * r.num * pow10(tokenDecimals)) / (r.den * pow10(currencyDigits));
+  return units <= SAFE ? Number(units) : null;
 }
 
 const scalesOk = (currencyDigits: number, tokenDecimals: number) =>
@@ -220,11 +244,11 @@ const scalesOk = (currencyDigits: number, tokenDecimals: number) =>
  * Token minor units for a delivered value. Null when the village has not written a rate: nothing issues and the
  * value waits as owed. Zero when the floor takes it to nothing.
  */
-export function tokenUnitsFor(valueMinor: number, currencyDigits: number, tokensPerUnit: number | null, tokenDecimals: number): number | null {
-  const n = rateNumerator(tokensPerUnit);
-  if (n === null || !scalesOk(currencyDigits, tokenDecimals)) return null;
+export function tokenUnitsFor(valueMinor: number, currencyDigits: number, tokensPerUnit: TokenRate | null, tokenDecimals: number): number | null {
+  const r = rateFraction(tokensPerUnit);
+  if (r === null || !scalesOk(currencyDigits, tokenDecimals)) return null;
   if (!Number.isSafeInteger(valueMinor) || valueMinor <= 0) return 0;
-  return exactUnits(valueMinor, n, currencyDigits, tokenDecimals);
+  return exactUnits(valueMinor, r, currencyDigits, tokenDecimals);
 }
 
 /**
@@ -247,14 +271,14 @@ export interface CarryState {
 export const EMPTY_CARRY: CarryState = Object.freeze({ paidMinor: 0, issuedUnits: 0 });
 
 /**
- * The key a carry row is stored under: the rate in billionths of a token per unit, the very integer
- * `tokensWithCarry` computes with, so a stored carry and the posting can never disagree about the rate. A carry
- * belongs to one rate; a new rate is a new row (plan.md section 4, `crowdpool_token_carry`). Null while the rate
- * is blank, when nothing issues.
+ * The key a carry row is stored under: the exact rate as its reduced fraction, "803/50" for 16.06 or "2/3", the very
+ * fraction `tokensWithCarry` computes with, so a stored carry and the posting can never disagree about the rate. A
+ * carry belongs to one rate; a new rate is a new row (plan.md section 4, `crowdpool_token_carry`). Null while the
+ * rate is blank, when nothing issues.
  */
-export function carryRateKey(tokensPerUnit: number | null): number | null {
-  const n = rateNumerator(tokensPerUnit);
-  return n === null ? null : Number(n);
+export function carryRateKey(tokensPerUnit: TokenRate | null): string | null {
+  const r = rateFraction(tokensPerUnit);
+  return r === null ? null : `${r.num.toString()}/${r.den.toString()}`;
 }
 
 export interface CarryResult {
@@ -264,14 +288,15 @@ export interface CarryResult {
   carry: CarryState;
 }
 
-export function tokensWithCarry(valueMinor: number, carry: CarryState, currencyDigits: number, tokensPerUnit: number | null, tokenDecimals: number): CarryResult | null {
-  const n = rateNumerator(tokensPerUnit);
-  if (n === null || !scalesOk(currencyDigits, tokenDecimals)) return null;
+export function tokensWithCarry(valueMinor: number, carry: CarryState, currencyDigits: number, tokensPerUnit: TokenRate | null, tokenDecimals: number): CarryResult | null {
+  const r = rateFraction(tokensPerUnit);
+  if (r === null || !scalesOk(currencyDigits, tokenDecimals)) return null;
   const value = Number.isSafeInteger(valueMinor) && valueMinor > 0 ? valueMinor : 0;
   const paid = Number.isSafeInteger(carry?.paidMinor) && carry.paidMinor > 0 ? carry.paidMinor : 0;
   const issued = Number.isSafeInteger(carry?.issuedUnits) && carry.issuedUnits > 0 ? carry.issuedUnits : 0;
   const total = paid + value;
-  const due = exactUnits(total, n, currencyDigits, tokenDecimals);
+  const due = exactUnits(total, r, currencyDigits, tokenDecimals);
+  if (due === null) return null;
   const units = Math.max(0, due - issued);
   return { units, carry: { paidMinor: total, issuedUnits: issued + units } };
 }
@@ -281,10 +306,15 @@ export function tokensWithCarry(valueMinor: number, carry: CarryState, currencyD
  * a lease is never granted short. It is the N `homeLeaseCheck` (shared/investorPath.ts) reads, per lot instead of
  * one village figure. Null when the rate is blank: the lease check then fails closed, as its own blank does.
  */
-export function leaseUnitsForLot(lotMinimumMinor: number, currencyDigits: number, tokensPerUnit: number | null): number | null {
-  if (tokensPerUnit === null || !Number.isFinite(tokensPerUnit) || tokensPerUnit <= 0) return null;
+export function leaseUnitsForLot(lotMinimumMinor: number, currencyDigits: number, tokensPerUnit: TokenRate | null): number | null {
+  const r = rateFraction(tokensPerUnit);
+  if (r === null || !Number.isInteger(currencyDigits) || currencyDigits < 0 || currencyDigits > 6) return null;
   if (!Number.isSafeInteger(lotMinimumMinor) || lotMinimumMinor <= 0) return null;
-  return Math.ceil((lotMinimumMinor * tokensPerUnit) / 10 ** currencyDigits - 1e-7);
+  // Rounded UP, exactly, so a lease is never granted short at any rate.
+  const top = BigInt(lotMinimumMinor) * r.num;
+  const bottom = r.den * pow10(currencyDigits);
+  const units = (top + bottom - BigInt(1)) / bottom;
+  return units <= SAFE ? Number(units) : null;
 }
 
 /**

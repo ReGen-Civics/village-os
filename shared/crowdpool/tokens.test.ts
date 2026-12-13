@@ -6,7 +6,7 @@ import { EQUITY_LEDGER_TOKENS, CROWDPOOL_CASH_SOURCE, CROWDPOOL_ROLE_SOURCE, cas
 import { INVESTMENT_EQUITY_SOURCE } from "../voiceFromMoney";
 import { EARNED_EQUITY } from "../../server/lib/economy";
 import { voiceSourceKind } from "../voiceFromMoney";
-import { PART_KINDS } from "./model";
+import { PART_KINDS, type TokenRate } from "./model";
 
 const ctx = { campaignId: "camp-1", moneyInBuilt: false, offerHasRole: true, cashTokensOn: false, cashVoicePct: 10 };
 const partner = { ...ctx, offerHasRole: false };
@@ -249,73 +249,95 @@ describe("cash earns Voice at the village's percent, goods none (R36) [SPEC-C49]
 });
 
 describe("a carry belongs to one rate (ADV finding 1) [SPEC-C83]", () => {
-  it("keys the carry row by the rate's billionths, the integer the posting computes with", () => {
-    expect(carryRateKey(3)).toBe(3_000_000_000);
-    expect(carryRateKey(1)).toBe(1_000_000_000);
-    expect(carryRateKey(0.333)).toBe(333_000_000);
-    expect(carryRateKey(1 / 3)).toBe(333_333_333);
-    expect(carryRateKey(1 / 3)).not.toBe(carryRateKey(0.333));
+  it("keys the carry row by the rate's exact reduced fraction, the one the posting computes with", () => {
+    expect(carryRateKey(3)).toBe("3/1");
+    expect(carryRateKey(0.333)).toBe("333/1000");
+    expect(carryRateKey(16.06)).toBe("803/50");
+    expect(carryRateKey({ numerator: 2, denominator: 6 })).toBe("1/3");
+    expect(carryRateKey({ numerator: 1, denominator: 3 })).not.toBe(carryRateKey(0.333));
   });
 
   it("has no key while the rate is blank or nonsense", () => {
-    for (const r of [null, 0, -1, Number.NaN, Number.POSITIVE_INFINITY]) expect(carryRateKey(r)).toBeNull();
+    const nonsense = [null, 0, -1, Number.NaN, Number.POSITIVE_INFINITY, { numerator: 0, denominator: 3 }, { numerator: 2, denominator: 0 }, { numerator: 1.5, denominator: 3 }];
+    for (const r of nonsense) expect(carryRateKey(r as TokenRate | null)).toBeNull();
   });
 });
 
-describe("a repeating rate never issues above the exact amount (ADV on v1.2.2) [SPEC-C118]", () => {
-  // 150,000,000.00 at 2 token decimals: enough for a billionth read too high to show.
-  const paid = 15_000_000_000;
+describe("every rate a village can set issues exactly the floor of the total, never one more or one less (v1.2.4) [SPEC-C121, C127]", () => {
+  // A typed decimal is exact as typed; a rate no decimal can hold is set as a fraction.
+  const rates: Array<{ rate: TokenRate; num: number; den: number }> = [
+    { rate: 16.06, num: 1606, den: 100 },
+    { rate: 16.08, num: 1608, den: 100 },
+    { rate: 0.3, num: 3, den: 10 },
+    { rate: 0.125, num: 125, den: 1000 },
+    { rate: 1.25, num: 125, den: 100 },
+    { rate: { numerator: 2, denominator: 3 }, num: 2, den: 3 },
+    { rate: { numerator: 1, denominator: 7 }, num: 1, den: 7 },
+    { rate: { numerator: 5, denominator: 7 }, num: 5, den: 7 },
+  ];
 
-  it("2/3 and 1/7 issue at most the exact floor, and miss it by a hair at most", () => {
-    for (const [num, den] of [[2, 3], [1, 7], [5, 7], [1, 3]] as const) {
-      const exact = Number((BigInt(paid) * BigInt(num)) / BigInt(den));
-      const once = tokenUnitsFor(paid, 2, num / den, 2)!;
-      expect(once).toBeLessThanOrEqual(exact);
-      expect(exact - once).toBeLessThan(100);
-      const carried = tokensWithCarry(paid, EMPTY_CARRY, 2, num / den, 2)!;
-      expect(carried.units).toBeLessThanOrEqual(exact);
+  it("over twelve postings each of 0.34, 3, 7 and 100, in whole tokens and at two decimals", () => {
+    for (const { rate, num, den } of rates) {
+      for (const posting of [34, 3_00, 7_00, 100_00]) {
+        for (const decimals of [0, 2]) {
+          let carry = EMPTY_CARRY;
+          let issued = 0;
+          for (let i = 1; i <= 12; i += 1) {
+            const r = tokensWithCarry(posting, carry, 2, rate, decimals)!;
+            issued += r.units;
+            carry = r.carry;
+            const exact = Number((BigInt(posting * i) * BigInt(num) * BigInt(10 ** decimals)) / (BigInt(den) * BigInt(100)));
+            expect(issued).toBe(exact);
+          }
+        }
+      }
     }
   });
 
-  it("a terminating rate stays exact", () => {
-    expect(tokenUnitsFor(paid, 2, 0.3, 2)).toBe(4_500_000_000);
-    expect(tokenUnitsFor(paid, 2, 0.125, 2)).toBe(1_875_000_000);
-    expect(tokenUnitsFor(paid, 2, 1.25, 2)).toBe(18_750_000_000);
-    expect(carryRateKey(0.3)).toBe(300_000_000);
-    expect(carryRateKey(2 / 3)).toBe(666_666_666);
+  it("5/7 at $7 issues 5 each time: 5, 10, 15 and so on to 60", () => {
+    let carry = EMPTY_CARRY;
+    const totals: number[] = [];
+    for (let i = 0; i < 12; i += 1) {
+      const r = tokensWithCarry(7_00, carry, 2, { numerator: 5, denominator: 7 }, 0)!;
+      carry = r.carry;
+      totals.push(carry.issuedUnits);
+    }
+    expect(totals).toEqual([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60]);
   });
-});
 
-describe("a terminating rate is read exactly, however large (ADV on v1.2.3) [SPEC-C121, C122]", () => {
-  it("every two-decimal rate from 0.01 to 999.99 is read as itself", () => {
-    const misread: number[] = [];
-    for (let k = 1; k <= 99_999; k += 1) if (carryRateKey(k / 100) !== k * 10_000_000) misread.push(k);
-    expect(misread).toEqual([]);
+  it("every two-decimal rate from 0.01 to 999.99 is exact: $100 at k/100 issues k", () => {
+    const off: number[] = [];
+    for (let k = 1; k <= 99_999; k += 1) if (tokenUnitsFor(100_00, 2, k / 100, 0) !== k) off.push(k);
+    // The count, never the whole list: a 99,999-entry diff would drown the run (and once killed the controls' runner).
+    expect(off.length, `first misread: ${off.slice(0, 5).join(", ")}`).toBe(0);
   });
 
   it("ADV's cases issue the exact count", () => {
-    expect(carryRateKey(16.06)).toBe(16_060_000_000);
     expect(tokenUnitsFor(100_00, 2, 16.06, 0)).toBe(1_606);
     expect(tokenUnitsFor(50_00, 2, 16.08, 0)).toBe(804);
     expect(tokenUnitsFor(25_00, 2, 32.12, 0)).toBe(803);
   });
 
-  it("a repeating rate still never issues above the exact floor", () => {
+  it("a repeating rate typed as a decimal is exact as typed, never above the fraction it stands for", () => {
     const paid = 15_000_000_000;
     for (const [num, den] of [[2, 3], [1, 7], [5, 7]] as const) {
-      const exact = Number((BigInt(paid) * BigInt(num)) / BigInt(den));
-      expect(tokenUnitsFor(paid, 2, num / den, 2)!).toBeLessThanOrEqual(exact);
-      expect(tokensWithCarry(paid, EMPTY_CARRY, 2, num / den, 2)!.units).toBeLessThanOrEqual(exact);
+      const exactFraction = Number((BigInt(paid) * BigInt(num)) / BigInt(den));
+      expect(tokenUnitsFor(paid, 2, num / den, 2)!).toBeLessThanOrEqual(exactFraction);
+      expect(tokenUnitsFor(paid, 2, { numerator: num, denominator: den }, 2)).toBe(exactFraction);
     }
-    expect(carryRateKey(2 / 3)).toBe(666_666_666);
-    expect(carryRateKey(1 / 7)).toBe(142_857_142);
   });
 
-  it("reads exponent forms, and has no key below a billionth or past a safe integer", () => {
-    expect(carryRateKey(1.5e-7)).toBe(150);
-    expect(carryRateKey(2.5e-9)).toBe(2);
-    expect(carryRateKey(1e-10)).toBeNull();
-    expect(carryRateKey(9_000_000)).toBe(9_000_000_000_000_000);
-    expect(carryRateKey(1e7)).toBeNull();
+  it("reads exponent forms exactly, and issues nothing past a safe integer", () => {
+    expect(carryRateKey(1.5e-7)).toBe("3/20000000");
+    expect(carryRateKey(1e-10)).toBe("1/10000000000");
+    expect(carryRateKey(1e21)).toBe("1000000000000000000000/1");
+    expect(tokenUnitsFor(1_000_000_000_000_000, 0, 1e7, 0)).toBeNull();
+    expect(tokensWithCarry(1_000_000_000_000_000, EMPTY_CARRY, 0, 1e7, 0)).toBeNull();
+  });
+
+  it("a lease's units are rounded up exactly, at a fraction too", () => {
+    expect(leaseUnitsForLot(70_00, 2, { numerator: 5, denominator: 7 })).toBe(50);
+    expect(leaseUnitsForLot(70_01, 2, { numerator: 5, denominator: 7 })).toBe(51);
+    expect(leaseUnitsForLot(100_00, 2, 16.06)).toBe(1_606);
   });
 });
