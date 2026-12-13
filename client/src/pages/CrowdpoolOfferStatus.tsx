@@ -13,7 +13,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useRoute } from "wouter";
 import { ArrowLeft } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
-import { canEditCore, canMove, confirmBy, deliveryState } from "@shared/crowdpool";
+import { canEditCore, canMove, confirmBy, deliveryState, shortlistCheck } from "@shared/crowdpool";
 import Layout from "@/components/Layout";
 import LoadFailed from "@/components/LoadFailed";
 import ModuleGate from "@/components/modules/ModuleGate";
@@ -26,8 +26,8 @@ import { tokensNoun } from "@shared/contributionToken";
 import { CofounderLine, DOOR_EDGED, DOOR_FILLED, DoorPair } from "@/components/crowdpool/Cofounder";
 import OfferSummary, { partTitle } from "@/components/crowdpool/OfferSummary";
 import { moneyMinor, villageDay, villageMoment, villageToday, zonePlace } from "@/components/crowdpool/format";
-import { draftPointerKey } from "@/components/crowdpool/offerDraft";
-import { deliveryStateWord, offerStateWords, rankWord, routeCodeOf, routeCodeWords } from "@/components/crowdpool/words";
+import { asContractOffer, draftPointerKey } from "@/components/crowdpool/offerDraft";
+import { deliveryStateWord, offerStateWords, rankWord, refusalWords, routeCodeOf, routeCodeWords } from "@/components/crowdpool/words";
 import MicInput from "@/components/form/MicInput";
 
 /** The private link's token the submit handed back, kept for this tab (CrowdpoolOffer.tsx). */
@@ -128,6 +128,11 @@ export default function CrowdpoolOfferStatus() {
   const body = (() => {
     if (!read) return null;
     const { offer, settings, campaign } = read;
+    // K19: before the stewards can shortlist or place an offer, a steward values each part still at the person's own
+    // figure (`shortlistCheck`'s VALUE_NOT_AGREED). ENGINE serves no verdict, so the contract's own check reads it here.
+    // Who still has to confirm (its HOLDER_UNVERIFIED) is said by the list of the people on the offer below.
+    const shortlist = offer.state === "submitted" || offer.state === "waitlisted" ? shortlistCheck(asContractOffer({ ...offer, holderVerified: read.draft.holderVerified }), settings, read.table) : null;
+    const valuationWait = shortlist && !shortlist.ok && shortlist.code === "VALUE_NOT_AGREED" ? refusalWords("VALUE_NOT_AGREED", { mode: settings.mode, gap: "", minimum: "", minCash: "", cashGap: "", maxYears: settings.maxYears, minRoleYears: settings.minRoleYears, roleMin: null }) : null;
     const zone = zonePlace(campaign.timezone);
     const state = offerStateWords(i18n, offer.state);
     const deadline = read.acceptedAt ? confirmBy(new Date(read.acceptedAt), settings.confirmWindowDays) : null;
@@ -327,6 +332,12 @@ export default function CrowdpoolOfferStatus() {
           <div className="mt-4">
             <OfferSummary draft={{ ...offer, holderLabels: read.draft.holderLabels, holderVerified: read.draft.holderVerified }} settings={settings} table={read.table} roleTitles={roleTitles} asOf={campaign.today ?? villageToday(campaign.timezone)} />
           </div>
+          {valuationWait && (
+            <div className={`${QUIET} mt-4 grid gap-1`} data-shortlist-waits="VALUE_NOT_AGREED">
+              <p className="text-foreground">{i18n._(valuationWait.says)}</p>
+              <p className={HINT}>{i18n._(valuationWait.next)}</p>
+            </div>
+          )}
           {/* K16: everyone named beside the maker confirms their address before the stewards can move the offer. */}
           {Object.keys(read.draft.holderVerified ?? {}).length > 0 && (
             <div className="mt-4 grid gap-1" data-holders-status="">

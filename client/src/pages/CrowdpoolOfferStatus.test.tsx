@@ -248,3 +248,25 @@ describe("the private link reads signed out (REC-25)", () => {
     expect(q("[data-offer-state]")).toBeNull();
   });
 });
+
+describe("a part awaiting a steward's valuation (K19)", () => {
+  const goods = { id: "g1", kind: "equipment" as const, mode: "give" as const, quantity: 1, unit: "tractor", statedValueMinor: 1_000_000, years: 1 };
+
+  it("a sent offer with a stated value says the stewards value it before they shortlist", async () => {
+    const base = fixtureEngineOffer("submitted");
+    await open("submitted", { offer: { ...base.offer, parts: [...base.offer.parts, goods] } });
+    expect(q('[data-shortlist-waits="VALUE_NOT_AGREED"]')?.textContent).toContain("A steward has not yet valued every part of this offer.");
+    expect(q('[data-summary-part="g1"] [data-summary-awaiting]')).not.toBeNull();
+  });
+
+  it("says nothing of valuation when every part already counts", async () => {
+    await open("submitted");
+    expect(q("[data-shortlist-waits]")).toBeNull();
+  });
+
+  it("says nothing of it once the offer is shortlisted", async () => {
+    const base = fixtureEngineOffer("shortlisted");
+    await open("shortlisted", { offer: { ...base.offer, parts: [...base.offer.parts, goods] } });
+    expect(q("[data-shortlist-waits]")).toBeNull();
+  });
+});
