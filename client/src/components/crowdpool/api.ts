@@ -106,6 +106,43 @@ export interface EngineOffer {
   statusToken?: string;
   /** Asked of FLOW; used when present. */
   deliveries?: DeliveryRecord[];
+  /** The offer's history (ENGINE's `offerEvents`); FLOW writes each lot-lease attempt to it as kind `lease`. */
+  log?: OfferEvent[];
+}
+
+/** One entry in an offer's history, as ENGINE's maker view serves it. */
+export interface OfferEvent {
+  partId: string | null;
+  kind: string;
+  fromState: string | null;
+  toState: string | null;
+  actorRole: string | null;
+  note: string | null;
+  at: string;
+}
+
+/**
+ * The refusal codes FLOW writes for a lot-lease attempt (`noteLeaseAttempt`, wt/crowdpool-flow `56a9207a`): the five
+ * of `recordLotLease` and the three of `leaseForOffer` it does not skip. FLOW's union lives in server code, so this
+ * is a mirror; a code it does not hold reads as no line, never a wrong one.
+ */
+export const LEASE_NOTE_CODES = ["LEASE_UNITS_SHORT", "LEASE_RATE_UNSET", "LOT_NOT_HELD_FOR_PERSON", "LOT_ALREADY_LEASED", "LEDGER_LOCK_REFUSED", "LOT_MINIMUM_UNSET", "NO_ACCOUNT", "TOKEN_UNREGISTERED"] as const;
+export type LeaseNoteCode = (typeof LEASE_NOTE_CODES)[number];
+
+/** Where the person's lot lease stands: recorded for N units (locked in the ledger or not), or the code it waits on. */
+export type LeaseState = { kind: "recorded"; units: number; locked: boolean } | { kind: "waiting"; code: LeaseNoteCode };
+
+/**
+ * The latest lot-lease attempt in an offer's history, read from FLOW's note: `<leaseId>: N units` with ", locked"
+ * when the ledger holds them, or a code. A note in neither shape is no state.
+ */
+export function leaseStateOf(log: readonly OfferEvent[] | undefined): LeaseState | null {
+  const last = (log ?? []).filter((e) => e.kind === "lease").pop();
+  const note = last?.note?.trim() ?? "";
+  if (note === "") return null;
+  const done = /^.+: (\d+) units(, locked)?$/.exec(note);
+  if (done) return { kind: "recorded", units: Number(done[1]), locked: done[2] !== undefined };
+  return (LEASE_NOTE_CODES as readonly string[]).includes(note) ? { kind: "waiting", code: note as LeaseNoteCode } : null;
 }
 
 /** ENGINE's gate read (R32): whether this person must acknowledge, the words in force and their version. */
@@ -301,6 +338,8 @@ export interface OfferRead {
   preferenceRank: number | null;
   deliveries: DeliveryRecord[];
   statusToken: string | null;
+  /** The person's lot lease, from the latest `lease` entry in the offer's history (FLOW, R19). */
+  lease: LeaseState | null;
 }
 
 /** ENGINE's answer to a named person's confirmation (K16). Only `ok` is served today. */
@@ -511,6 +550,7 @@ async function offerRead(v: EngineOffer): Promise<ApiResult<OfferRead>> {
       preferenceRank: preferenceRankOf(v.offer.place),
       deliveries: v.deliveries ?? [],
       statusToken: v.statusToken ?? null,
+      lease: leaseStateOf(v.log),
     },
   };
 }
