@@ -220,6 +220,16 @@ describe("what a confirmed delivery earns (L1 to L4, L8, L10)", () => {
     expect(carryRateKey({ numerator: 10, denominator: 14 })).toBe("5/7");
   });
 
+  it("past a safe integer (v1.2.5): nothing issues, the value stays owed and says why, and the carry is not used up", () => {
+    // Work: a carry so large the next total would pass 2^53.
+    const huge = { paidMinor: Number.MAX_SAFE_INTEGER, issuedUnits: 0 };
+    expect(issuePlan(facts({ valueMinor: 100 }), CTX, 0, huge)).toEqual({ kind: "owe", units: null, reasons: ["past-safe-integer"], countsFrom: null });
+    // Cash: a value whose units at six token decimals pass 2^53. Never confused with a blank rate.
+    const cash = { ...facts(), kind: "cash" as const, receivedOn: "2027-02-01", valueMinor: 9_000_000_000_000_000 };
+    expect(issuePlan(cash, { ...CTX, moneyInBuilt: true }, 6)).toMatchObject({ kind: "owe", units: null, reasons: ["past-safe-integer"] });
+    expect(issuePlan(cash, { ...CTX, moneyInBuilt: true, tokensPerUnit: null }, 6)).toMatchObject({ kind: "owe", reasons: ["rate-unset"] });
+  });
+
   it("K7: cash on an offer with no role earns nothing here and says why; goods from one go to money_in as an investment", () => {
     const noRole = facts({ offerHasRole: false });
     expect(issuePlan({ ...noRole, kind: "cash", receivedOn: "2027-02-01" }, { ...CTX, moneyInBuilt: true }, 0)).toMatchObject({ kind: "owe", reasons: ["refused"], refusal: "CASH_NEEDS_ROLE" });

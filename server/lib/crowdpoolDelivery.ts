@@ -73,6 +73,7 @@ import {
   EMPTY_CARRY,
   GOODS_KINDS,
   NEVER_POSTED,
+  PAST_SAFE_INTEGER,
   carryRateKey,
   deliveryKey,
   engineMayPost,
@@ -202,7 +203,11 @@ export interface IssueContext {
   moneyInBuilt: boolean;
 }
 
-export type OweReason = "money-in-unbuilt" | "rate-unset" | "no-account" | "not-launched" | "refused";
+/**
+ * Why a confirmed delivery's value waits. `past-safe-integer` (contract v1.2.5): the conversion would pass 2^53, so nothing
+ * issues and the carry stays as it was; never confused with a blank rate (`rate-unset`).
+ */
+export type OweReason = "money-in-unbuilt" | "rate-unset" | "no-account" | "not-launched" | "refused" | "past-safe-integer";
 
 /**
  * THE CARRY (ADV's ECON finding 1, contract v1.2.2 `tokensWithCarry`). Earned Equity is whole units, so the carry is
@@ -248,10 +253,12 @@ export function issuePlan(f: DeliveryFacts, ctx: IssueContext, tokenDecimals: nu
   if ("ok" in route) return { kind: "owe", units: null, reasons: ["refused"], countsFrom, refusal: route.code };
   const digits = minorDigits(ctx.currency || undefined);
   if (route.kind === "contribution" || route.kind === "investment") {
-    const units = tokenUnitsFor(f.valueMinor, digits, ctx.tokensPerUnit, tokenDecimals);
+    const converted = tokenUnitsFor(f.valueMinor, digits, ctx.tokensPerUnit, tokenDecimals);
+    const units = typeof converted === "number" ? converted : null;
     const reasons: OweReason[] = [];
     if (!ctx.moneyInBuilt) reasons.push("money-in-unbuilt");
-    if (units === null) reasons.push("rate-unset");
+    if (converted === null) reasons.push("rate-unset");
+    if (converted === PAST_SAFE_INTEGER) reasons.push("past-safe-integer");
     if (f.recipientUserId === null) reasons.push("no-account");
     if (reasons.length || units === null || countsFrom === null) return { kind: "owe", units, reasons, countsFrom };
     return { kind: "money-in", recordKind: route.moneyIn.kind, form: route.moneyIn.form, earmark: route.earmark, units, countsFrom };
@@ -260,8 +267,10 @@ export function issuePlan(f: DeliveryFacts, ctx: IssueContext, tokenDecimals: nu
   const carried = tokensWithCarry(f.valueMinor, carryIn, digits, ctx.tokensPerUnit, tokenDecimals);
   const reasons: OweReason[] = [];
   if (carried === null) reasons.push("rate-unset");
+  // Past a safe integer (v1.2.5): nothing issues and the carry is not saved, so no value is used up; the delivery waits.
+  if (carried !== null && carried.refused === PAST_SAFE_INTEGER) reasons.push("past-safe-integer");
   if (f.recipientUserId === null) reasons.push("no-account");
-  if (reasons.length || carried === null) return { kind: "owe", units: carried ? carried.units : null, reasons, countsFrom };
+  if (reasons.length || carried === null) return { kind: "owe", units: carried && !carried.refused ? carried.units : null, reasons, countsFrom };
   if (carried.units === 0) return { kind: "nothing", carryOut: carried.carry };
   return {
     kind: "post",
