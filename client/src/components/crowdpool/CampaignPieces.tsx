@@ -53,11 +53,6 @@ export function AskPanel({ read, href }: { read: CampaignRead; href: string }) {
       )}
 
       <ul className={`${NOTE} mt-4 grid gap-2`}>
-        <li data-ask-offer-parts="">
-          {s.mode === "lots"
-            ? t({ message: "Choose a category, rank the lots you'd like most, and build your offer from a role plus anything else you can bring: cash, equipment, land, materials, connections and know-how.", context: "crowdpool campaign: how to build an offer, by lots" })
-            : t({ message: "Build your offer from a role plus anything else you can bring: cash, equipment, land, materials, connections and know-how.", context: "crowdpool campaign: how to build an offer, by places" })}
-        </li>
         <li data-ask-role="">
           {t({ message: `Every co-founder takes a role. It counts toward your place at the role's pay, for the years you offer, up to ${s.maxYears}.`, context: "crowdpool campaign: the role-required line, research section 13" })}
         </li>
@@ -67,6 +62,11 @@ export function AskPanel({ read, href }: { read: CampaignRead; href: string }) {
               ? t({ message: `Offers close on ${close}, ${zone} time, after the one extension.`, context: "crowdpool campaign: the extended close date with the village's zone, Q22" })
               : t({ message: `Offers close on ${close}, ${zone} time.`, context: "crowdpool campaign: the close date with the village's zone" })
             : t({ message: "The village has not set a closing date yet.", context: "crowdpool campaign: no close date" })}
+        </li>
+        <li data-ask-offer-parts="">
+          {s.mode === "lots"
+            ? t({ message: "Choose a category, rank the lots you'd like most, and build your offer from a role plus anything else you can bring: cash, equipment, land, materials, connections and know-how.", context: "crowdpool campaign: how to build an offer, by lots" })
+            : t({ message: "Build your offer from a role plus anything else you can bring: cash, equipment, land, materials, connections and know-how.", context: "crowdpool campaign: how to build an offer, by places" })}
         </li>
       </ul>
 
