@@ -948,8 +948,9 @@ free above the locks it does not back (`money_in_repay`), and the rest stands on
 every one (`moneyInDebts`). At an exit the leaver's locks release first, because their
 leases end with them; K17's pay-down then takes their debts back from the units that freed,
 and only then does the sweep split what is left (coordinator ruling K24). A debt still owed
-stops the settle until two stewards write it off together with a note
-(`writeOffMoneyInDebt`); the record keeps the units, both names, the note and the moment.
+never stops the exit: it stays on its record, which stewards see, until two stewards write it
+off together with a note (`writeOffMoneyInDebt`); the record keeps the units, both names, the
+note and the moment.
 A lock that somehow stands at the sweep is left out of the split and counted as kept.
 `releaseUnits` ends a lock; the row stays as the record.
 

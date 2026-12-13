@@ -902,15 +902,10 @@ export async function sweepBalances(
     );
   }
 
-  // K24: the leaver's locks release (their leases end with them), K17 debts are paid down from the units that
-  // freed, and a debt still owed stops the settle until two stewards write it off with a note.
-  const moneyIn = await settleMoneyInForExit(pool, { userId: input.userId, exitId: input.exitId, now });
-  if (moneyIn.stillOwed.length > 0) {
-    const units = moneyIn.stillOwed.reduce((sum, d) => sum + d.units, 0);
-    return nothing(
-      `This member still owes ${units} equity unit(s) on ${moneyIn.stillOwed.length} money-in record(s) whose money never arrived, after their released units paid what they could. Two stewards write the rest off with a note, and then the balances settle.`,
-    );
-  }
+  // K24: the leaver's locks release (their leases end with them) and K17 debts are paid down from the units that
+  // freed. A debt still owed after that never stops the exit: it stays on its record, which stewards see, until two
+  // of them write it off with a note (`writeOffMoneyInDebt`).
+  await settleMoneyInForExit(pool, { userId: input.userId, exitId: input.exitId, now });
 
   const account = memberAccount(input.userId);
   const balances = await balancesFor(pool, account);

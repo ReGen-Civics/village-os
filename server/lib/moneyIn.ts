@@ -1056,9 +1056,10 @@ export async function moneyInDebts(pool: Pool): Promise<Array<{ recordId: string
  * A LEAVER'S MONEY IN, AT THE EXIT (coordinator ruling K24), run by the settle
  * before it sweeps: every lock still standing on the leaver's account releases
  * (their leases end with them), then K17's pay-down takes their debts back from
- * the units that freed, and what is still owed comes back. The settle refuses to
- * sweep past a debt still owed: two stewards write the remainder off with a note
- * (`writeOffMoneyInDebt`), and only then does it go on. Safe to run again.
+ * the units that freed, and what is still owed comes back. A debt still owed
+ * never stops the exit: it stays on its record, which stewards see through
+ * `moneyInDebts`, until two of them write it off with a note
+ * (`writeOffMoneyInDebt`). Safe to run again.
  */
 export async function settleMoneyInForExit(
   pool: Pool,

@@ -1078,27 +1078,32 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       await conserves();
     });
 
-    it("stops the settle while a debt is still owed, and only two stewards with a note write it off (K24)", async () => {
+    it("settles the exit with a debt still owed, and keeps the debt on its record for the stewards (K24)", async () => {
       const rec = await owing();
       // Owing more than the leaver will ever hold: the pay-down can take 80, and 40 stays owed.
       await pool.query("UPDATE money_in SET debt_units = 120 WHERE id = ?", [rec.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
       const exit = await leaving(rec.userId);
-      const blocked = await exit.settle();
-      expect(blocked.refusal).toMatch(/still owes 40 equity unit/);
+      const result = await exit.settle();
+      expect(result.refusal).toBeNull();
+      expect(result.errors).toEqual([]);
+      expect(await equityOf(rec.userId)).toBe(0);
       expect((await moneyInRecord(pool, rec.id))?.debtUnits).toBe(40);
+      expect((await moneyInDebts(pool)).find((d) => d.recordId === rec.id)).toMatchObject({ debtUnits: 40, userId: rec.userId });
+      await conserves();
+    });
+
+    it("lets only two different stewards, with a note, write a debt off (K24)", async () => {
+      const rec = await owing();
       const stewards = ["u-steward-a", "u-steward-b"];
       const writeOff = (by: readonly [string, string], note: string) => writeOffMoneyInDebt(pool, { id: rec.id, by, note, stewardHolders: stewards });
       expect(await writeOff(["u-steward-a", "u-steward-a"], "gone")).toMatchObject({ ok: false, code: "writeoff_needs_two" });
       expect(await writeOff(["u-steward-a", "u-someone"], "gone")).toMatchObject({ ok: false, code: "writeoff_needs_two" });
       expect(await writeOff(["u-steward-a", "u-steward-b"], "  ")).toMatchObject({ ok: false, code: "invalid" });
-      expect((await moneyInRecord(pool, rec.id))?.debtUnits).toBe(40);
+      expect((await moneyInRecord(pool, rec.id))?.debtUnits).toBe(80);
       const done = await writeOff(["u-steward-a", "u-steward-b"], "The cheque bounced and the member has left.");
       expect(done.ok).toBe(true);
-      const after = await moneyInRecord(pool, rec.id);
-      expect(after).toMatchObject({ debtUnits: 0, writtenOffUnits: 40, writtenOffBy: ["u-steward-a", "u-steward-b"], writtenOffNote: "The cheque bounced and the member has left." });
-      const settled = await exit.settle();
-      expect(settled.refusal).toBeNull();
-      expect(settled.errors).toEqual([]);
+      expect(await moneyInRecord(pool, rec.id)).toMatchObject({ debtUnits: 0, writtenOffUnits: 80, writtenOffBy: ["u-steward-a", "u-steward-b"], writtenOffNote: "The cheque bounced and the member has left." });
+      expect((await moneyInDebts(pool)).some((d) => d.recordId === rec.id)).toBe(false);
       await conserves();
     });
   });
