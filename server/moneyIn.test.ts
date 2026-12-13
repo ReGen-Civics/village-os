@@ -186,6 +186,42 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       expect(other).toMatchObject({ ok: false, code: "duplicate_receipt" });
     });
 
+    it("records one delivery once on any channel: a second record answers the first, raced or after a crash (ADV round 2, A1 and A2)", async () => {
+      const delivery = `dlv-${randomUUID()}`;
+      const facts = input({ kind: "contribution", earmark: "campaign:c-one-delivery", receiptRef: `crowdpool:delivery:${delivery}`, deliveryRef: delivery });
+      const first = await recordMoneyIn(pool, facts);
+      expect(first).toMatchObject({ ok: true, duplicate: false, record: { deliveryRef: delivery } });
+      const firstId = first.ok ? first.record.id : "";
+      // The same delivery by another channel, and by another receipt text: the first record, as a duplicate.
+      for (const channel of ["cash", "card", "zeffy"] as const) {
+        expect(await recordMoneyIn(pool, { ...facts, channel })).toMatchObject({ ok: true, duplicate: true, record: { id: firstId } });
+      }
+      expect(await recordMoneyIn(pool, { ...facts, receiptRef: "a steward's own words", deliveryRef: ` ${delivery.toUpperCase()} ` })).toMatchObject({ ok: true, duplicate: true, record: { id: firstId } });
+      // Other facts for the same delivery are refused, never a second record.
+      expect(await recordMoneyIn(pool, { ...facts, channel: "cash", amountMinor: 2_000_00 })).toMatchObject({ ok: false, code: "duplicate_receipt" });
+
+      // A1: four channels at once on each of six deliveries make one record each.
+      const raced = await Promise.all(
+        Array.from({ length: 6 }, async () => {
+          const d = `dlv-${randomUUID()}`;
+          const f = input({ kind: "contribution", earmark: "campaign:c-raced", receiptRef: `crowdpool:delivery:${d}`, deliveryRef: d });
+          const all = await Promise.all((["bank", "cash", "card", "zeffy"] as const).map((channel) => recordMoneyIn(pool, { ...f, channel })));
+          return new Set(all.map((r) => (r.ok ? r.record.id : `refused:${r.code}`)));
+        }),
+      );
+      for (const ids of raced) expect(ids.size).toBe(1);
+
+      // Without a delivery, a receipt still keys by its channel, as before.
+      const plain = input();
+      expect((await recordMoneyIn(pool, plain)).ok).toBe(true);
+      expect(await recordMoneyIn(pool, { ...plain, channel: "cash" })).toMatchObject({ ok: true, duplicate: false });
+
+      // A record that ends frees its delivery for a new one.
+      expect((await disownMoneyIn(pool, { id: firstId, userId: facts.userId })).ok).toBe(true);
+      const again = await recordMoneyIn(pool, { ...facts, channel: "cash" });
+      expect(again.ok && !again.duplicate && again.record.id !== firstId).toBe(true);
+    });
+
     it("frees the receipt when a record ends without standing", async () => {
       const facts = input();
       const first = await recorded(facts);
@@ -514,7 +550,7 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
         expect(await signOffMoneyIn(pool, { id: plain.id, signerId: SIGNER, signoffHolders: HOLDERS })).toMatchObject({ ok: true, issued: true });
         const issuedPlain = await moneyInRecord(pool, plain.id);
         expect(heard).toEqual([{ recordId: plain.id, duplicate: false, issuedAt: issuedPlain?.issuedAt, issuedUnits: issuedPlain?.issuedUnits }]);
-        // Pressed again: answered duplicate, and heard again as a duplicate, so a delivery an earlier call missed heals.
+        // Issued again: answered duplicate, and heard again as a duplicate, so the listener must be idempotent.
         expect(await issueMoneyIn(pool, plain.id)).toMatchObject({ ok: true, duplicate: true });
         expect(heard.slice(1)).toEqual([{ recordId: plain.id, duplicate: true, issuedAt: issuedPlain?.issuedAt, issuedUnits: issuedPlain?.issuedUnits }]);
 

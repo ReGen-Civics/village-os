@@ -32,6 +32,8 @@
 --                   the person's carry at this record's rate (adversary finding
 --                   1; coordinator ruling K22). Written in the issue's own
 --                   transaction, and the ledger refuses any other amount
+--   delivery_ref    the crowdpool delivery a record stands behind, when one does:
+--                   its dedupe key is then the delivery's own, whatever the channel
 --   rate_snapshot   the rate and scales the units were computed at, as text
 --   fingerprint     sha-256 of the issuing fields: the person confirms THIS
 --   status          awaiting_holder_yes, awaiting_signoff, in_notice, held,
@@ -106,6 +108,7 @@ CREATE TABLE IF NOT EXISTS `money_in` (
   `agreement_ref` varchar(200) NULL,
   `earmark` varchar(128) NOT NULL DEFAULT '',
   `commitment_id` varchar(64) NULL,
+  `delivery_ref` varchar(100) NULL,
   `received_on` date NOT NULL,
   `token_slug` varchar(32) NOT NULL,
   `units` bigint NOT NULL,

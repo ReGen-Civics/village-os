@@ -14,6 +14,7 @@ import {
   moneyInRate,
   normalizeEarmark,
   moneyInDedupeKey,
+  moneyInDeliveryKey,
   moneyInSource,
   X6_BAND_PCT,
   X6_WINDOW_DAYS,
@@ -234,6 +235,10 @@ describe("money in: X6's bound and the frozen Voice price (K25)", () => {
 describe("money in: one receipt, one record; one fingerprint per record", () => {
   it("keys a receipt by its channel, in one spelling (lead 2)", () => {
     expect(moneyInDedupeKey("bank", " TX-1 ")).toBe("bank:tx-1");
+    // A delivery's key names no channel, so one delivery is one record on any channel (ADV round 2, A1 and A2).
+    expect(moneyInDeliveryKey(" DLV-1 ")).toBe("delivery:dlv-1");
+    expect(moneyInDeliveryKey("dlv-1")).toBe(moneyInDeliveryKey("\uFF44\uFF4C\uFF56-1"));
+    expect(moneyInDeliveryKey("dlv-1")).not.toBe(moneyInDedupeKey("bank", "dlv-1"));
     expect(moneyInDedupeKey("bank", "tx-1")).toBe(moneyInDedupeKey("bank", "\uFF34\uFF38-1"));
     expect(moneyInDedupeKey("bank", "TX  1")).toBe(moneyInDedupeKey("bank", "tx 1"));
     expect(moneyInDedupeKey("bank", "TX-1")).not.toBe(moneyInDedupeKey("zeffy", "TX-1"));

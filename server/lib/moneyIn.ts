@@ -64,6 +64,8 @@ import {
   moneyInDedupeKey,
   X6_BAND_PCT,
   X6_WINDOW_DAYS,
+  moneyInDeliveryKey,
+  normalDeliveryRef,
   asTokenRate,
   frozenVoicePrice,
   x6Verdict,
@@ -160,9 +162,11 @@ export function setMembershipSignedCheck(check: MembershipSignedCheck | null): v
  * commits: the issue press, the second key (`signOffMoneyIn`) and the hourly `issuePendingMoneyIn`, which all
  * issue through `issueMoneyIn`. FLOW registers one at boot to stamp its delivery's `issued_at` and run the lease
  * step. It runs with the issue's connection already released, so it may use the pool freely. It is also called
- * when `issueMoneyIn` finds the record already issued (`duplicate: true`), so pressing issue again heals a
- * delivery an earlier call missed: the listener must be idempotent. Whatever it throws is logged and never undoes
- * the issue, and never turns the issue's answer into a refusal.
+ * when `issueMoneyIn` finds the record already issued (`duplicate: true`), so the listener must be idempotent.
+ * That second call is no healing path: no route issues a record twice to reach it. A delivery an earlier call
+ * missed (a throw, a crash between the commit and the listener) is healed by FLOW's daily sweep, which reads
+ * money_in. Whatever the listener throws is logged and never undoes the issue, and never turns its answer into a
+ * refusal.
  */
 export type MoneyInIssuedListener = (
   pool: Pool,
@@ -217,6 +221,8 @@ export interface MoneyInRecord {
   agreementRef: string | null;
   earmark: string;
   commitmentId: string | null;
+  /** The crowdpool delivery it stands behind, when one does. */
+  deliveryRef: string | null;
   receivedOn: string;
   tokenSlug: string;
   /** The record's own units, floored (the contract's `tokenUnitsFor`): what it shows and the person confirms. */
@@ -293,6 +299,7 @@ function toRecord(r: MoneyInRow): MoneyInRecord {
     agreementRef: r.agreementRef,
     earmark: r.earmark,
     commitmentId: r.commitmentId,
+    deliveryRef: r.deliveryRef,
     receivedOn: r.receivedOn,
     tokenSlug: r.tokenSlug,
     units: r.units,
@@ -420,6 +427,12 @@ export interface RecordMoneyInInput {
   agreementRef?: string | null;
   earmark?: string;
   commitmentId?: string | null;
+  /**
+   * The crowdpool delivery this record stands behind (FLOW passes the delivery's id). When given, ONE DELIVERY BACKS ONE
+   * RECORD on any channel: a second record for it, on any channel or receipt, answers the first as a duplicate when its
+   * facts agree, and is refused `duplicate_receipt` when they do not (ADV round 2, A1 and A2). Up to 100 characters.
+   */
+  deliveryRef?: string | null;
   /** YYYY-MM-DD: the day it arrived. Cash is counted from it (R24). */
   receivedOn: string;
   /**
@@ -477,6 +490,8 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
   if (!/^[A-Z]{3}$/.test(currency)) return refuse("invalid", "the currency is a three-letter code");
   if (receiptRef === "" || receiptRef.length > 120) return refuse("invalid", "a money-in record carries its receipt (up to 120 characters)");
   if (earmark.length > 128) return refuse("invalid", "the earmark is up to 128 characters");
+  const deliveryRef = input.deliveryRef == null ? null : normalDeliveryRef(String(input.deliveryRef));
+  if (deliveryRef !== null && (deliveryRef === "" || deliveryRef.length > 100)) return refuse("invalid", "a delivery reference is 1 to 100 characters");
   if (!validDay(String(input.receivedOn ?? ""), now)) return refuse("invalid", "the day it arrived is a real date, YYYY-MM-DD, and not in the future");
 
   const def = tokenDef(MONEY_IN_TOKEN);
@@ -500,7 +515,8 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
   // A carry can add at most one unit at issue, and one posting moves at most MAX_POSTABLE_UNITS.
   if (units >= MAX_POSTABLE_UNITS - 1) return refuse("too_large", "one record can issue at most 2,147,483,645 units; record it as more than one receipt");
 
-  const dedupeKey = moneyInDedupeKey(input.channel, receiptRef);
+  // A record that names a delivery is keyed by the delivery alone: one delivery, one record, on any channel.
+  const dedupeKey = deliveryRef !== null ? moneyInDeliveryKey(deliveryRef) : moneyInDedupeKey(input.channel, receiptRef);
   if (dedupeKey.length > MAX_DEDUPE_KEY) return refuse("invalid", "the receipt is too long for this channel");
 
   // K25 and X6: cash freezes the village's Voice currency, its value in it (checked against the day's reference rate
@@ -559,7 +575,7 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
   const fingerprint = sha256(fingerprintInput(fields));
 
   try {
-    await insertMoneyIn(pool, { ...fields, dedupeKey, fingerprint, status: "awaiting_holder_yes", recordedBy, recordedAt: now, postingKey, voicePostingKey, voicePrice, voiceRef });
+    await insertMoneyIn(pool, { ...fields, deliveryRef, dedupeKey, fingerprint, status: "awaiting_holder_yes", recordedBy, recordedAt: now, postingKey, voicePostingKey, voicePrice, voiceRef });
   } catch (e: any) {
     if (e?.code !== "ER_DUP_ENTRY") throw e;
     const existing = await moneyInRowByDedupeKey(pool, dedupeKey);
@@ -577,6 +593,9 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
       existing.units === units
     ) {
       return { ok: true, duplicate: true, record: toRecord(existing) };
+    }
+    if (deliveryRef !== null) {
+      return refuse("duplicate_receipt", `delivery ${JSON.stringify(deliveryRef)} already backs a record with other facts: one delivery, one record`);
     }
     return refuse("duplicate_receipt", `receipt ${JSON.stringify(receiptRef)} on ${input.channel} already backs another record: one receipt, one record`);
   }
