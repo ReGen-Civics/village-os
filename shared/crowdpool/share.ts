@@ -26,9 +26,11 @@
  * Pure: no clock (the caller hands `generatedAt`), no database, no key.
  */
 import { canonicalJson } from "../canonicalJson";
-import { CAMPAIGN_MODES, CROWDPOOL_CONTRACT_VERSION, HUB_RESOURCE, PART_KINDS, SEAT_KINDS, type CampaignMode, type CampaignNeed, type CampaignSettings, type PartKind, type SeatKind } from "./model";
+import { CAMPAIGN_MODES, CROWDPOOL_CONTRACT_VERSION, HUB_RESOURCE, PART_KINDS, PLATFORM_PUBLIC_FLOOR, PUBLIC_ROUNDING_MIN_WHOLE, SEAT_KINDS, type CampaignMode, type CampaignNeed, type CampaignSettings, type PartKind, type SeatKind } from "./model";
 import { floorOf, isPublicTally, publicCashPerOpenPlace, publicTally, type NeedFill, type PublicTally, type Tally } from "./tally";
 import { effectiveTargets, liveLots, lotMinimumMinor } from "./value";
+import { visibleText } from "./states";
+import { minorDigits } from "../seatSettings";
 
 /** The document's own version. The hub reads it and refuses a version it does not know. */
 export const SHARE_DOC_VERSION = 1 as const;
@@ -235,6 +237,7 @@ export type ShareProblem =
   | "NAMED_ENTRY_CARRIES_MORE"
   | "CASH_NEED_PRESENT"
   | "TOTAL_BELOW_FLOOR"
+  | "TOTAL_NOT_ROUNDED"
   | "NO_DISCLAIMER";
 
 const NAMED_KEYS = ["displayName", "seatKind"];
@@ -253,11 +256,12 @@ export function readShareDoc(raw: unknown): { ok: true; doc: ShareDoc } | { ok: 
   if (d.shared === false) return { ok: true, doc: d as ShareDocWithdrawn };
   if (
     d.shared !== true || !d.village || typeof d.village.origin !== "string" || !d.tally || !Array.isArray(d.needs) || !Array.isArray(d.lots) || !Array.isArray(d.categories) ||
-    !d.cofounders || !Array.isArray(d.cofounders.named) || typeof d.joinUrl !== "string" || !(CAMPAIGN_MODES as readonly string[]).includes(d.campaign.mode)
+    !d.cofounders || !Array.isArray(d.cofounders.named) || typeof d.joinUrl !== "string" || !(CAMPAIGN_MODES as readonly string[]).includes(d.campaign.mode) || typeof d.campaign.currency !== "string"
   ) {
     return { ok: false, problem: "MISSING_FIELD" };
   }
-  if (!d.disclaimer || typeof d.disclaimer.text !== "string" || d.disclaimer.text.trim() === "") return { ok: false, problem: "NO_DISCLAIMER" };
+  // Visible words, after zero-width and space characters are stripped (K12).
+  if (!d.disclaimer || visibleText(d.disclaimer.text) === "") return { ok: false, problem: "NO_DISCLAIMER" };
   let join: URL;
   let origin: URL;
   try {
@@ -271,18 +275,28 @@ export function readShareDoc(raw: unknown): { ok: true; doc: ShareDoc } | { ok: 
     if (!n || typeof n !== "object" || Object.keys(n).some((k) => !NAMED_KEYS.includes(k)) || !(SEAT_KINDS as readonly string[]).includes(n.seatKind)) {
       return { ok: false, problem: "NAMED_ENTRY_CARRIES_MORE" };
     }
+    // The reader re-runs the builder's own name rule: no address, no long number, nothing blank.
+    if (typeof n.displayName !== "string" || publishableName(n.displayName) !== n.displayName) return { ok: false, problem: "NAMED_ENTRY_CARRIES_MORE" };
   }
   for (const n of d.needs) {
     if (!n || !(PART_KINDS as readonly string[]).includes(n.kind)) return { ok: false, problem: "MISSING_FIELD" };
     if (n.kind === "cash") return { ok: false, problem: "CASH_NEED_PRESENT" };
   }
-  const floor = floorOf({ publicFloor: Number(d.tally.floor) });
+  // The reader's own floor (K11): the document's if higher, never below the platform's 3, whatever it says.
+  const floor = Math.max(PLATFORM_PUBLIC_FLOOR, floorOf({ publicFloor: Number(d.tally.floor) }));
+  const step = PUBLIC_ROUNDING_MIN_WHOLE * 10 ** minorDigits(d.campaign.currency);
+  // The waiting count travels only with a public shortlist (share contract section 4.3).
+  if (d.tally.shortlisted === null && d.tally.waitingOnPerson !== null && d.tally.waitingOnPerson !== undefined) return { ok: false, problem: "TOTAL_BELOW_FLOOR" };
   for (const key of ["offered", "shortlisted", "confirmed", "delivered"] as const) {
     if (!(key in d.tally)) return { ok: false, problem: "MISSING_FIELD" };
     const t = d.tally[key];
     if (t === null) continue;
     if (typeof t !== "object" || typeof t.offers !== "number") return { ok: false, problem: "MISSING_FIELD" };
     if (t.offers < floor && (t.valueMinor !== null || t.cashMinor !== null)) return { ok: false, problem: "TOTAL_BELOW_FLOOR" };
+    // Public money moves only in whole steps of at least 10,000 (K11): a finer figure lets a reader difference it.
+    for (const money of [t.valueMinor, t.cashMinor]) {
+      if (money !== null && !(Number.isSafeInteger(money) && money >= 0 && money % step === 0)) return { ok: false, problem: "TOTAL_NOT_ROUNDED" };
+    }
   }
   return { ok: true, doc: d as ShareDocShared };
 }

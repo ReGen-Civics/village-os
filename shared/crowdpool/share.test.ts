@@ -173,3 +173,49 @@ describe("the document carries only the public tallies (R29 item 7) and no draft
     expect(readShareDoc(JSON.parse(JSON.stringify(doc)))).toMatchObject({ ok: true });
   });
 });
+
+describe("the reader trusts only itself (K11, K12) [SPEC-C71 to C75]", () => {
+  const doc = buildShareDoc(input(offers, people));
+  const copy = () => JSON.parse(JSON.stringify(doc));
+
+  it("holds its own floor of 3, whatever floor the document claims", () => {
+    for (const claimed of [1, 0, -5, "x", null]) {
+      const t = copy();
+      t.tally.floor = claimed;
+      t.tally.confirmed = { offers: 2, places: 2, placesByCategory: {}, valueMinor: 0, cashMinor: 0 };
+      expect(readShareDoc(t)).toEqual({ ok: false, problem: "TOTAL_BELOW_FLOOR" });
+    }
+  });
+
+  it("refuses public money finer than the 10,000 step", () => {
+    const t = copy();
+    t.tally.offered = { offers: 5, places: 5, placesByCategory: {}, valueMinor: EUR(20_000), cashMinor: EUR(15_000) };
+    expect(readShareDoc(t)).toEqual({ ok: false, problem: "TOTAL_NOT_ROUNDED" });
+    t.tally.offered.cashMinor = EUR(10_000);
+    expect(readShareDoc(t)).toMatchObject({ ok: true });
+    const n = copy();
+    delete n.campaign.currency;
+    expect(readShareDoc(n)).toEqual({ ok: false, problem: "MISSING_FIELD" });
+  });
+
+  it("a disclaimer of characters nobody can see is no disclaimer", () => {
+    const d = copy();
+    d.disclaimer.text = "\u200B\u200C\u200D\uFEFF \t\u00A0";
+    expect(readShareDoc(d)).toEqual({ ok: false, problem: "NO_DISCLAIMER" });
+  });
+
+  it("re-runs the name rule on every named entry", () => {
+    for (const bad of ["someone@mail.example", "call 5551234567", "  ", "Zed  Person"]) {
+      const d = copy();
+      d.cofounders.named[0].displayName = bad;
+      expect(readShareDoc(d)).toEqual({ ok: false, problem: "NAMED_ENTRY_CARRIES_MORE" });
+    }
+  });
+
+  it("the waiting count travels only with a public shortlist", () => {
+    const d = copy();
+    expect(d.tally.shortlisted).toBeNull();
+    d.tally.waitingOnPerson = 2;
+    expect(readShareDoc(d)).toEqual({ ok: false, problem: "TOTAL_BELOW_FLOOR" });
+  });
+});

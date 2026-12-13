@@ -19,7 +19,7 @@ export function settings(over: Partial<CampaignSettings> = {}): CampaignSettings
     valuePerSeatMinor: EUR(50_000),
     maxYears: 5,
     targets: { valueMinor: null, cashMinor: EUR(900_000), seats: 40 },
-    approvals: { recordedBy: "steward-1", recordedAt: "2027-01-01T00:00:00.000Z", note: "Test approvals on record" },
+    approvals: { recordedBy: "steward-1", recordedAt: "2027-01-01T00:00:00.000Z", approved: true, note: "Test approvals on record" },
     ...over,
   };
 }
@@ -77,7 +77,7 @@ export function goods(statedWhole: number, over: Partial<GoodsPart> = {}): Goods
 }
 
 export function offer(parts: OfferPart[], over: Partial<Offer> = {}): Offer {
-  return { id: "o1", campaignId: "camp", seatKind: "person", holders: [{ ref: "h1" }], place: { kind: "seat" }, parts, state: "submitted", ...over };
+  return { id: "o1", campaignId: "camp", seatKind: "person", holders: [{ ref: "h1", accountRef: "acct-h1" }], place: { kind: "seat" }, parts, state: "submitted", ...over };
 }
 
 export function lotOffer(parts: OfferPart[], categoryId: string, assignedLotId: string | null = null, over: Partial<Offer> = {}): Offer {

@@ -2,7 +2,7 @@
  * Tokens on delivery, by route. Controls in tasks.md (SPEC-C21, C22).
  */
 import { describe, expect, it } from "vitest";
-import { EQUITY_LEDGER_TOKENS, CROWDPOOL_CASH_SOURCE, CROWDPOOL_ROLE_SOURCE, cashVoiceFor, CROWDPOOL_GOODS_SOURCE, DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, INVESTMENT_SOURCE, availableHeldUnits, deliveryKey, tokensWithCarry, displayedEquityUnits, engineMayPost, freeUnits, leaseLockRef, leaseUnitsForLot, lockAllows, lockedUnits, routeFor, tokenUnitsFor } from "./tokens";
+import { EQUITY_LEDGER_TOKENS, CROWDPOOL_CASH_SOURCE, CROWDPOOL_ROLE_SOURCE, cashVoiceFor, CROWDPOOL_GOODS_SOURCE, DELIVERY_SOURCE, EARNED_EQUITY_TOKEN, INVESTMENT_SOURCE, availableHeldUnits, deliveryKey, EMPTY_CARRY, carryRateKey, tokensWithCarry, displayedEquityUnits, engineMayPost, freeUnits, leaseLockRef, leaseUnitsForLot, lockAllows, lockedUnits, routeFor, tokenUnitsFor } from "./tokens";
 import { INVESTMENT_EQUITY_SOURCE } from "../voiceFromMoney";
 import { EARNED_EQUITY } from "../../server/lib/economy";
 import { voiceSourceKind } from "../voiceFromMoney";
@@ -153,45 +153,81 @@ describe("a lease locks its units (R19) [SPEC-C37]", () => {
   });
 });
 
-describe("whole units, the remainder carried to the same person's next posting [SPEC-C45]", () => {
+describe("whole units: each posting issues the floor of all paid so far, less what was issued [SPEC-C45, C55]", () => {
   // One token per whole unit of a two-decimal currency, into Earned Equity's whole units.
-  it("floors to whole tokens and carries the cents", () => {
-    expect(tokensWithCarry(1_234_56, 0, 2, 1, 0)).toEqual({ units: 1_234, carryOutMinor: 56 });
+  it("floors to whole tokens and keeps the running totals", () => {
+    expect(tokensWithCarry(1_234_56, EMPTY_CARRY, 2, 1, 0)).toEqual({ units: 1_234, carry: { paidMinor: 1_234_56, issuedUnits: 1_234 } });
   });
 
-  it("counts the carry on the next posting, so nothing is lost", () => {
-    const first = tokensWithCarry(1_234_56, 0, 2, 1, 0)!;
-    const second = tokensWithCarry(1_234_56, first.carryOutMinor, 2, 1, 0)!;
-    expect(second).toEqual({ units: 1_235, carryOutMinor: 12 });
-    // Two postings of 1,234.56 are 2,469.12 in all: 2,469 tokens, 12 cents carried.
-    expect(first.units + second.units).toBe(2_469);
+  it("counts what the first posting left on the next, so nothing is lost", () => {
+    const first = tokensWithCarry(1_234_56, EMPTY_CARRY, 2, 1, 0)!;
+    const second = tokensWithCarry(1_234_56, first.carry, 2, 1, 0)!;
+    // Two postings of 1,234.56 are 2,469.12 in all: 2,469 tokens.
+    expect(second).toEqual({ units: 1_235, carry: { paidMinor: 2_469_12, issuedUnits: 2_469 } });
   });
 
-  it("never issues more than the value, at any rate a village writes", () => {
-    for (const rate of [1, 2, 10, 0.5, 0.01, 3]) {
-      let carry = 0;
+  it("is exact at any rate: one hundred postings of 0.34 at 3 per unit issue 102, never 100 (ADV finding 1)", () => {
+    let carry = EMPTY_CARRY;
+    let issued = 0;
+    for (let i = 0; i < 100; i += 1) {
+      const r = tokensWithCarry(34, carry, 2, 3, 0)!;
+      issued += r.units;
+      carry = r.carry;
+    }
+    expect(issued).toBe(102);
+    expect(carry).toEqual({ paidMinor: 34_00, issuedUnits: 102 });
+  });
+
+  it("always holds exactly the floor of the total, at every rate a village writes", () => {
+    for (const rate of [1, 2, 3, 7, 10, 0.5, 0.3, 0.01, 1.25, 0.333]) {
+      let carry = EMPTY_CARRY;
       let issued = 0;
       let paid = 0;
-      for (const v of [1_99, 50_01, 333_33, 7, 1_000_00]) {
+      for (const v of [1_99, 50_01, 333_33, 7, 1_000_00, 34, 34, 34]) {
         const r = tokensWithCarry(v, carry, 2, rate, 0)!;
+        expect(r.units).toBeGreaterThanOrEqual(0);
         issued += r.units;
-        carry = r.carryOutMinor;
+        carry = r.carry;
         paid += v;
-        expect(carry).toBeGreaterThanOrEqual(0);
-        expect(issued).toBeLessThanOrEqual(Math.floor((paid * rate) / 100 + 1e-9));
+        // Integer arithmetic on the rate's billionths: the same floor the contract promises.
+        const exact = Number((BigInt(paid) * BigInt(Math.round(rate * 1e9))) / BigInt("100000000000"));
+        expect(issued).toBe(exact);
+        expect(carry).toEqual({ paidMinor: paid, issuedUnits: issued });
       }
     }
   });
 
-  it("is exact at a whole rate or a whole reciprocal: the carry plus what was issued is all the value", () => {
-    for (const rate of [1, 2, 0.5, 0.01]) {
-      const r = tokensWithCarry(12_345, 0, 2, rate, 0)!;
-      expect(Math.round((r.units * 100) / rate) + r.carryOutMinor).toBe(12_345);
-    }
+  it("issues nothing while the rate is blank, and refuses a scale it cannot hold", () => {
+    expect(tokensWithCarry(1_00, EMPTY_CARRY, 2, null, 0)).toBeNull();
+    expect(tokensWithCarry(1_00, EMPTY_CARRY, 2, 0, 0)).toBeNull();
+    expect(tokensWithCarry(1_00, EMPTY_CARRY, 2.5, 1, 0)).toBeNull();
   });
 
-  it("issues nothing while the rate is blank", () => {
-    expect(tokensWithCarry(1_00, 0, 2, null, 0)).toBeNull();
+  it("a nonsense value posts nothing and leaves the totals as they were", () => {
+    const carry = { paidMinor: 1_00, issuedUnits: 1 };
+    expect(tokensWithCarry(-5_00, carry, 2, 1, 0)).toEqual({ units: 0, carry });
+    expect(tokensWithCarry(Number.NaN, carry, 2, 1, 0)).toEqual({ units: 0, carry });
+  });
+
+  it("tokenUnitsFor is the same exact floor for one posting", () => {
+    expect(tokenUnitsFor(34_00, 2, 3, 0)).toBe(102);
+    expect(tokenUnitsFor(10, 2, 0.3, 0)).toBe(0);
+    expect(tokenUnitsFor(1_00, 2, 0.3, 2)).toBe(30);
+  });
+});
+
+describe("the lease lock fails closed (K12) [SPEC-C69, C70]", () => {
+  const leases = [{ lotId: "a1", units: 100.5, holds: true }];
+
+  it("refuses an action it does not know, even for free units", () => {
+    expect(lockAllows("withdraw" as never, 1, 60_000, leases, 0)).toMatchObject({ ok: false, code: "UNKNOWN_ACTION" });
+    expect(lockAllows("send", 1, 60_000, leases, 0)).toEqual({ ok: true });
+  });
+
+  it("rounds a lease's units up before it locks, and refuses a nonsense amount", () => {
+    expect(lockedUnits(leases, 0)).toBe(101);
+    expect(lockAllows("send", Number.NaN, 60_000, leases, 0)).toMatchObject({ ok: false, code: "UNITS_LOCKED_BY_LEASE" });
+    expect(lockAllows("send", -1, 60_000, leases, 0)).toMatchObject({ ok: false, code: "UNITS_LOCKED_BY_LEASE" });
   });
 });
 
@@ -209,5 +245,19 @@ describe("cash earns Voice at the village's percent, goods none (R36) [SPEC-C49]
   it("the route carries the percent for cash and 0 for goods", () => {
     expect(routeFor("cash", { ...ctx, cashVoicePct: 15 })).toMatchObject({ voicePct: 15 });
     expect(routeFor("equipment", { ...ctx, cashVoicePct: 15 })).toMatchObject({ voicePct: 0 });
+  });
+});
+
+describe("a carry belongs to one rate (ADV finding 1) [SPEC-C83]", () => {
+  it("keys the carry row by the rate's billionths, the integer the posting computes with", () => {
+    expect(carryRateKey(3)).toBe(3_000_000_000);
+    expect(carryRateKey(1)).toBe(1_000_000_000);
+    expect(carryRateKey(0.333)).toBe(333_000_000);
+    expect(carryRateKey(1 / 3)).toBe(333_333_333);
+    expect(carryRateKey(1 / 3)).not.toBe(carryRateKey(0.333));
+  });
+
+  it("has no key while the rate is blank or nonsense", () => {
+    for (const r of [null, 0, -1, Number.NaN, Number.POSITIVE_INFINITY]) expect(carryRateKey(r)).toBeNull();
   });
 });
