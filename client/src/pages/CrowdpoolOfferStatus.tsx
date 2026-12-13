@@ -296,7 +296,9 @@ export default function CrowdpoolOfferStatus() {
                       {d.moneyIn?.awaitingYes && (
                         <span className="mt-2 grid gap-2" data-money-in-yes="">
                           <span className={NOTE}>
-                            {t({ message: `The stewards recorded ${moneyMinor(d.valueMinor, settings.currency)}${arrived ? `, arriving ${arrived}` : ""}. Its record reads ${d.moneyIn.fingerprint}. If that is your payment, say so.`, context: "crowdpool status: the person's yes to a money-in record, E1" })}
+                            {arrived
+                              ? t({ message: `The stewards recorded ${moneyMinor(d.valueMinor, settings.currency)}, arriving ${arrived}. Its record reads ${d.moneyIn.fingerprint}. If that is your payment, say so.`, context: "crowdpool status: the person's yes to a money-in record, E1" })
+                              : t({ message: `The stewards recorded ${moneyMinor(d.valueMinor, settings.currency)}. Its record reads ${d.moneyIn.fingerprint}. If that is your payment, say so.`, context: "crowdpool status: the person's yes to a money-in record with no arrival day, E1" })}
                           </span>
                           <button type="button" className={`${BTN_NOTICE} justify-self-start`} disabled={busy} onClick={() => void act(() => crowdpoolApi.deliveryYes(d.id, d.moneyIn!.fingerprint))} data-money-in-yes-button="">
                             {t({ message: "Yes, that is my payment", context: "crowdpool status: the person's yes, E1" })}
