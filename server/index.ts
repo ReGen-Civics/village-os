@@ -300,12 +300,12 @@ import { register as registerCrowdpoolDeliveryRoutes } from "./routes/crowdpoolD
 import { registerCrowdpoolJobs } from "./lib/crowdpoolJobs"; // crowdpool lane FLOW: lapse, reminders, behind, digest
 import { crowdpoolLanguageOf, crowdpoolLetterListener } from "./lib/crowdpoolMail"; // crowdpool lane FLOW: each letter in its recipient's language
 import { onCrowdpoolEvent } from "./routes/crowdpoolEvents"; // crowdpool lane ENGINE: the acts its routes announce, for FLOW's letters
-import { endLeasesOfOffer, endLotLease, markLeaseShort } from "./lib/crowdpoolLots"; // crowdpool lane FLOW: leases end once each; a reversal marks one short
+import { askLeaseForOffer, endLeasesOfOffer, endLotLease, markLeaseShort } from "./lib/crowdpoolLots"; // crowdpool lane FLOW: leases end once each; a reversal marks one short; the daily sweep asks for those due
 import { holdingLeasesOf as crowdpoolLeasesHeldBy } from "./repos/placeHolds"; // crowdpool lane FLOW: the leases a leaver holds
 import { deliveriesOfOffer as crowdpoolMakerDeliveries, jobStore as crowdpoolJobStore, moneyInOfFrom, shareSource as crowdpoolShareSource } from "./repos/flowStore"; // crowdpool lane FLOW
 import { moneyInSeamFrom } from "./lib/crowdpoolDelivery"; // crowdpool lane FLOW: cash and goods deliveries record through money_in
 import { confirmMoneyIn, issuePendingMoneyIn, moneyInRecord, recordMoneyIn, setLeaseShortListener, signOffMoneyIn } from "./lib/moneyIn"; // crowdpool lane ECON: money_in (E1, E2, K17), wired at composition
-import { crowdpoolLeaseLedger } from "./lib/crowdpoolLeaseLedger"; // crowdpool lane FLOW: ECON's lock and release for a lease, as one value
+import { crowdpoolLeaseDeps, crowdpoolLeaseLedger } from "./lib/crowdpoolLeaseLedger"; // crowdpool lane FLOW: ECON's lock and release for a lease, as one value
 import { register as registerAgentProposalsRoutes } from "./routes/agentProposals";
 import { register as registerLetterDraftsRoutes } from "./routes/letterDrafts";
 import { register as registerApprovalInboxRoutes } from "./routes/approvalInbox";
@@ -5244,7 +5244,7 @@ async function startServer() {
   registerJob("retention-sweep", 24 * 60 * 60 * 1000, async () => runRetentionSweep());
   // crowdpool lane FLOW (server/lib/crowdpoolJobs.ts): the lapse is the only timer, and no job releases value.
   const crowdpoolJobs = crowdpoolJobStore(getPool());
-  registerCrowdpoolJobs(registerJob, { store: crowdpoolJobs, endLeasesOf: async (offerId) => void (await endLeasesOfOffer(getPool(), { offerId, endedBy: "the village" }, { releaseUnits: crowdpoolLeaseLedger(getPool())?.releaseUnits ?? null, now: () => new Date() })), submittedCount: (id) => crowdpoolJobs.submittedCount(id), mail: { postEmail: (e) => postToOffice(commsPostOffice, e), languageOf: (to) => crowdpoolLanguageOf(getPool(), to) }, notify, stewards: async () => Array.from(new Set([...(await liveHoldersOf("crowdpool.manage")), ...(await accountsWithAdminReach()).map((u: any) => String(u.id))])), moduleOn: () => ["members", "public"].includes(effectiveLifecycle("crowdpool")), villageName: () => mergedConfig().project.name, timeZone: () => villageTimezone(), origin: deploymentOrigin, now: () => new Date() });
+  registerCrowdpoolJobs(registerJob, { store: crowdpoolJobs, endLeasesOf: async (offerId) => void (await endLeasesOfOffer(getPool(), { offerId, endedBy: "the village" }, { releaseUnits: crowdpoolLeaseLedger(getPool())?.releaseUnits ?? null, now: () => new Date() })), leaseDue: (offerId) => askLeaseForOffer(getPool(), { offerId, recordedBy: "the village" }, crowdpoolLeaseDeps(getPool(), () => new Date())), submittedCount: (id) => crowdpoolJobs.submittedCount(id), mail: { postEmail: (e) => postToOffice(commsPostOffice, e), languageOf: (to) => crowdpoolLanguageOf(getPool(), to) }, notify, stewards: async () => Array.from(new Set([...(await liveHoldersOf("crowdpool.manage")), ...(await accountsWithAdminReach()).map((u: any) => String(u.id))])), moduleOn: () => ["members", "public"].includes(effectiveLifecycle("crowdpool")), villageName: () => mergedConfig().project.name, timeZone: () => villageTimezone(), origin: deploymentOrigin, now: () => new Date() });
   // K17 (ECON, FLOW 9b0eb4d1): reversing the record that backed a lease's units marks the lease short and tells the stewards
   // once per reversal. `notify` goes by reference so the notice-keys gate reads it; the stewards are the jobs' own list.
   setLeaseShortListener((pool, e) => markLeaseShort(pool, e, { notify, stewards: async () => Array.from(new Set([...(await liveHoldersOf("crowdpool.manage")), ...(await accountsWithAdminReach()).map((u: any) => String(u.id))])) }));

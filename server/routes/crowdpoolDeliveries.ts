@@ -44,9 +44,8 @@ import {
   type MoneyInSeam,
 } from "../lib/crowdpoolDelivery";
 import { campaignRate, deliveriesOfCampaign, deliveryStore, type MoneyInReader } from "../repos/flowStore";
-import { PlaceBusyError, leaseForOffer, noteLeaseAttempt, type LeaseLedger, type OfferLeaseDeps } from "../lib/crowdpoolLots";
-import { balanceOf, memberAccount, tokenDef } from "../lib/ledger";
-import { EARNED_EQUITY_TOKEN } from "../../shared/crowdpool";
+import { PlaceBusyError, askLeaseForOffer, type LeaseLedger } from "../lib/crowdpoolLots";
+import { crowdpoolLeaseDeps } from "../lib/crowdpoolLeaseLedger";
 
 export const MANAGE = "crowdpool.manage" as Capability;
 
@@ -118,21 +117,10 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
       fn(req, res).catch(next);
     });
 
-  const leaseDeps = (): OfferLeaseDeps => ({
-    ledger: deps.leaseLedger ?? null,
-    balanceOf: (userId) => balanceOf(deps.getPool(), memberAccount(userId), EARNED_EQUITY_TOKEN),
-    earnedEquityDecimals: () => tokenDef(EARNED_EQUITY_TOKEN)?.decimals,
-    account: memberAccount,
-    token: EARNED_EQUITY_TOKEN,
-    now: () => deps.now(),
-  });
-
-  /** The lease for an offer's lot, and what it came to written for the stewards. */
-  const lease = async (offerId: string, userId: string | null, recordedBy: string) => {
+  /** The lease for an offer's lot, and what it came to written for the stewards (once per change). */
+  const lease = (offerId: string, userId: string | null, recordedBy: string) => {
     const pool = deps.getPool();
-    const outcome = await leaseForOffer(pool, { offerId, userId, recordedBy }, leaseDeps());
-    await noteLeaseAttempt(pool, offerId, outcome, deps.now());
-    return outcome;
+    return askLeaseForOffer(pool, { offerId, userId, recordedBy }, crowdpoolLeaseDeps(pool, () => deps.now(), deps.leaseLedger ?? null));
   };
 
   const deliveryDeps = (): DeliveryDeps => ({
@@ -258,7 +246,7 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
       if (!user) return res.status(401).json({ error: "auth_required" });
       const offerId = String(req.params.id ?? "");
       if (!ID.test(offerId)) return res.status(404).json({ error: "OFFER_NOT_FOUND" });
-      // Whose units: a holder the steward names, else the offer's maker.
+      // Whose units: a holder the steward names, else everyone the offer holds the lot for, the maker first.
       const named = req.body?.userId;
       if (named !== undefined && named !== null && (typeof named !== "string" || !ID.test(named))) return res.status(400).json({ error: "USER_ID_INVALID" });
       let r: Awaited<ReturnType<typeof lease>>;

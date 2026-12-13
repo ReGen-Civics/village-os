@@ -12,10 +12,15 @@
  *   crowdpool-behind     daily   A delivery past its due date by the village's behind point makes one steward task
  *                                and one kind note to the person, once per delivery, and CHANGES NOTHING ELSE: no
  *                                seat, token, lot or state moves because a delivery is behind (REC-35).
+ *                                The same run then sweeps the leases due (R19): every confirmed or delivering offer
+ *                                holding a lot with no holding lease is asked for it again (`runLeaseSweep`), so
+ *                                units that arrived outside any FLOW press (money_in's own issue after a notice
+ *                                window or a hold, Earned Equity from roles or quests) still get their lot's lease.
  *   crowdpool-digest     weekly  One notice per steward per week with the chase lists' counts (REC-44).
  *
  * NO JOB RELEASES VALUE (server/lib/scheduler.ts). Nothing here posts to the ledger, confirms a delivery, or calls
- * money_in; the delivery's tokens move only on a steward's press (server/lib/crowdpoolDelivery.ts).
+ * money_in; the delivery's tokens move only on a steward's press (server/lib/crowdpoolDelivery.ts). The sweep's one
+ * ledger act is a lease's LOCK on units the person already holds, through ECON's door: it moves no units anywhere.
  *
  * EVERY MESSAGE SENDS ONCE. Letters go through the post office under `crowdpoolMailKey`; steward notices through
  * the notification spine under one key per (event, steward). A re-run job lands on the same keys.
@@ -160,6 +165,11 @@ export interface CrowdpoolJobStore {
   lapsedSince(campaignId: string, since: Date): Promise<LapsedOffer[]>;
   /** Deliveries not yet confirmed. */
   openDeliveries(campaignId: string): Promise<OpenDelivery[]>;
+  /**
+   * Offers a lease may be due on (R19): confirmed or delivering, holding an assigned lot, with no lease holding for
+   * them. Never `complete` (ENGINE ends a completed offer's lease), never one that lapsed or was withdrawn.
+   */
+  offersAwaitingLease(): Promise<string[]>;
 }
 
 export interface StewardNotice {
@@ -180,6 +190,11 @@ export interface CrowdpoolJobDeps {
    * A lapsed offer never reached confirmation, so it normally holds none; the call is the guarantee. Absent: nothing to end.
    */
   endLeasesOf?(offerId: string): Promise<void>;
+  /**
+   * Ask for an offer's lot lease and write what it came to for the stewards, once per change (`askLeaseForOffer`
+   * with ECON's doors). Absent: the sweep has no door and asks nothing.
+   */
+  leaseDue?(offerId: string): Promise<{ ok: boolean; code?: string }>;
   mail: CrowdpoolMailDeps;
   /** The notification spine (`insertNotification`), bound to its deps. Never throws by contract. */
   notify(n: StewardNotice): Promise<{ fresh: boolean }>;
@@ -298,6 +313,47 @@ export async function runBehind(deps: CrowdpoolJobDeps): Promise<string> {
   return `${behind} delivery(ies) behind`;
 }
 
+// ── The daily lease sweep (R19) ─────────────────────────────────────────────
+
+/**
+ * Ask again for every lease that may be due. Each offer on its own: one that fails (a busy place, a read that broke)
+ * is skipped until tomorrow, never stopping the rest. A refusal is a state, and the door writes it to the offer's
+ * history only when it changed, so a person still short of their lot's units is not written up every day.
+ */
+export async function runLeaseSweep(deps: CrowdpoolJobDeps): Promise<string> {
+  if (!deps.moduleOn()) return OFF;
+  if (!deps.leaseDue) return "no lease door is wired, so no lease was asked for";
+  let leased = 0;
+  let waiting = 0;
+  let failed = 0;
+  for (const offerId of await deps.store.offersAwaitingLease()) {
+    try {
+      const r = await deps.leaseDue(offerId);
+      if (r.ok) leased += 1;
+      else waiting += 1;
+    } catch (err) {
+      failed += 1;
+      console.warn(`[crowdpool] the lease sweep skipped offer ${offerId} until tomorrow`, err);
+    }
+  }
+  return `${leased} lease(s) recorded, ${waiting} still waiting, ${failed} skipped`;
+}
+
+/** The daily run: the behind chase, then the lease sweep. Each runs whatever the other did; a failure is reported after both. */
+export async function runDaily(deps: CrowdpoolJobDeps): Promise<string> {
+  const said: string[] = [];
+  let failure: unknown = null;
+  for (const run of [runBehind, runLeaseSweep]) {
+    try {
+      said.push(await run(deps));
+    } catch (err) {
+      failure ??= err;
+    }
+  }
+  if (failure !== null) throw failure;
+  return said.join("; ");
+}
+
 // ── crowdpool-digest ────────────────────────────────────────────────────────
 
 /** Pure: the chase lists' counts for one campaign from what the store read. */
@@ -352,6 +408,6 @@ export type RegisterJob = (name: string, everyMs: number, fn: () => Promise<stri
 export function registerCrowdpoolJobs(registerJob: RegisterJob, deps: CrowdpoolJobDeps & { submittedCount(campaignId: string): Promise<number> }): void {
   registerJob(CROWDPOOL_JOBS.lapse, HOUR_MS, () => runLapse(deps));
   registerJob(CROWDPOOL_JOBS.reminders, HOUR_MS, () => runReminders(deps));
-  registerJob(CROWDPOOL_JOBS.behind, DAY_MS, () => runBehind(deps));
+  registerJob(CROWDPOOL_JOBS.behind, DAY_MS, () => runDaily(deps));
   registerJob(CROWDPOOL_JOBS.digest, 7 * DAY_MS, () => runDigest(deps));
 }

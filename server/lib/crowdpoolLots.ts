@@ -407,8 +407,10 @@ export interface OfferLeaseDeps {
  * needs: the offer's assigned lot and its minimum (the lot's own, else its category's), the campaign's currency and
  * rate, and the person's whole units. Then it records the lease once they hold the N units beyond their other
  * leases, and locks them when ECON's doors are wired. `userId` is the person whose units it locks: the one whose units
- * just arrived, or (from the steward's route) the maker when none is named. Idempotent by the offer's own reference: a
- * second call is a duplicate. A refusal (`LEASE_UNITS_SHORT`, `LEASE_RATE_UNSET`, ...) is a state, never an error.
+ * just arrived, or one a steward names. With nobody named (the steward's retry, the daily sweep) it asks for everyone
+ * the offer holds the lot for, the maker first, and the first who holds the units gets the lease (`leaseCandidates`,
+ * `pickLeaseOutcome`). Idempotent by the offer's own reference: a second call is a duplicate. A refusal
+ * (`LEASE_UNITS_SHORT`, `LEASE_RATE_UNSET`, ...) is a state, never an error.
  */
 export async function leaseForOffer(pool: Pool, input: { offerId: string; userId?: string | null; recordedBy: string }, deps: OfferLeaseDeps): Promise<OfferLeaseOutcome> {
   const rec = await offerById(pool, input.offerId);
@@ -416,8 +418,8 @@ export async function leaseForOffer(pool: Pool, input: { offerId: string; userId
   const place = rec.offer.place;
   const lotId = place.kind === "lot" ? place.assignedLotId : null;
   if (!lotId) return { ok: false, code: "OFFER_HOLDS_NO_LOT", message: "This offer holds no lot, so there is no lease to record." };
-  const userId = input.userId ?? rec.userId;
-  if (!userId) return { ok: false, code: "NO_ACCOUNT", message: "The person has no account yet, so no units can be locked for them." };
+  const people = leaseCandidates(rec.userId, rec.holders.map((h) => h.userId), input.userId);
+  if (people.length === 0) return { ok: false, code: "NO_ACCOUNT", message: "The person has no account yet, so no units can be locked for them." };
   const c = await campaignById(pool, rec.offer.campaignId);
   const lot = c ? c.settings.lots.find((l) => l.id === lotId) : undefined;
   if (!c || !lot) return { ok: false, code: "OFFER_HOLDS_NO_LOT", message: "The offer's lot is missing from its campaign." };
@@ -425,15 +427,54 @@ export async function leaseForOffer(pool: Pool, input: { offerId: string; userId
   if (minimum === null) return { ok: false, code: "LOT_MINIMUM_UNSET", message: "The lot has no minimum yet, so its lease's units cannot be worked out." };
   const decimals = deps.earnedEquityDecimals();
   if (decimals === undefined || !Number.isInteger(decimals) || decimals < 0) return { ok: false, code: "TOKEN_UNREGISTERED", message: "Earned Equity is not registered on this village." };
-  const heldWholeUnits = Math.floor((await deps.balanceOf(userId)) / 10 ** decimals);
-  return recordLotLease(
-    pool,
-    {
-      campaignId: c.id, lotId, lotLabel: lot.label, offerId: input.offerId, userId, placeRef: lot.placeRef ?? null,
-      lotMinimumMinor: minimum, currency: c.settings.currency, tokensPerUnit: c.table.tokensPerUnit, heldWholeUnits, recordedBy: input.recordedBy,
-    },
-    { lockUnits: deps.ledger ? deps.ledger.lockUnits : null, earnedEquityDecimals: decimals, account: deps.account, token: deps.token, now: deps.now },
-  );
+  const outcomes: LeaseResult[] = [];
+  for (const userId of people) {
+    const heldWholeUnits = Math.floor((await deps.balanceOf(userId)) / 10 ** decimals);
+    const r = await recordLotLease(
+      pool,
+      {
+        campaignId: c.id, lotId, lotLabel: lot.label, offerId: input.offerId, userId, placeRef: lot.placeRef ?? null,
+        lotMinimumMinor: minimum, currency: c.settings.currency, tokensPerUnit: c.table.tokensPerUnit, heldWholeUnits, recordedBy: input.recordedBy,
+      },
+      { lockUnits: deps.ledger ? deps.ledger.lockUnits : null, earnedEquityDecimals: decimals, account: deps.account, token: deps.token, now: deps.now },
+    );
+    outcomes.push(r);
+    if (r.ok) break;
+  }
+  return pickLeaseOutcome(outcomes);
+}
+
+/**
+ * Whose units a lease may lock: the one a steward or an issue names, else everyone the offer holds the lot for who has
+ * an account, the maker first, each once.
+ */
+export function leaseCandidates(maker: string | null, holders: readonly (string | null)[], named?: string | null): string[] {
+  if (named) return [named];
+  const out: string[] = [];
+  for (const id of [maker, ...holders]) if (id && !out.includes(id)) out.push(id);
+  return out;
+}
+
+/**
+ * One answer from asking for each person in turn: the lease when anybody got it; else the first refusal that is not
+ * about one person's units (the rate, the lot, the ledger), since that is what the stewards can act on; else the first.
+ */
+export function pickLeaseOutcome(outcomes: readonly LeaseResult[]): LeaseResult {
+  const got = outcomes.find((o) => o.ok);
+  if (got) return got;
+  return outcomes.find((o) => !o.ok && o.code !== "LEASE_UNITS_SHORT") ?? outcomes[0] ?? { ok: false, code: "LEASE_UNITS_SHORT", message: "Nobody was asked." };
+}
+
+/**
+ * What a lease attempt writes to the offer's history, given the last lease line written there: a new lease, or a
+ * refusal that differs from the last line. Never the same line twice running (the daily sweep asks every day), never
+ * a duplicate lease, and nothing for an offer with no lot. Null: write nothing.
+ */
+export function leaseNoteFor(outcome: OfferLeaseOutcome, lastNote: string | null): string | null {
+  if (outcome.ok && outcome.duplicate) return null;
+  if (!outcome.ok && (outcome.code === "OFFER_NOT_FOUND" || outcome.code === "OFFER_HOLDS_NO_LOT")) return null;
+  const note = outcome.ok ? `${outcome.leaseId}: ${outcome.units} units${outcome.ledgerLocked ? ", locked" : ""}` : outcome.code;
+  return note === lastNote ? null : note;
 }
 
 /**
@@ -443,13 +484,19 @@ export async function leaseForOffer(pool: Pool, input: { offerId: string; userId
  */
 export async function noteLeaseAttempt(pool: Pool, offerId: string, outcome: OfferLeaseOutcome, now: Date): Promise<void> {
   try {
-    if (outcome.ok && outcome.duplicate) return;
-    if (!outcome.ok && (outcome.code === "OFFER_NOT_FOUND" || outcome.code === "OFFER_HOLDS_NO_LOT")) return;
-    const note = outcome.ok ? `${outcome.leaseId}: ${outcome.units} units${outcome.ledgerLocked ? ", locked" : ""}` : outcome.code;
+    if (leaseNoteFor(outcome, "") === null) return;
     const last = (await offerEvents(pool, offerId)).filter((e) => e.kind === "lease").pop();
-    if (last && last.note === note) return;
+    const note = leaseNoteFor(outcome, last?.note ?? null);
+    if (note === null) return;
     await appendOfferEvent(pool, { offerId, kind: "lease", actorRole: "the village", note }, now);
   } catch (err) {
     console.warn("[crowdpool] a lease attempt could not be written to the offer's history", err);
   }
+}
+
+/** Ask for an offer's lease and write what it came to for the stewards (once per change): the retry's and the sweep's one door. */
+export async function askLeaseForOffer(pool: Pool, input: { offerId: string; userId?: string | null; recordedBy: string }, deps: OfferLeaseDeps): Promise<OfferLeaseOutcome> {
+  const outcome = await leaseForOffer(pool, input, deps);
+  await noteLeaseAttempt(pool, input.offerId, outcome, deps.now());
+  return outcome;
 }

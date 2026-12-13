@@ -395,8 +395,22 @@ export function jobStore(pool: Pool): CrowdpoolJobStore & { submittedCount(campa
       const [[r]] = await pool.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM crowdpool_offers WHERE campaign_id = ? AND state = 'submitted'", [campaignId]);
       return Number(r?.n ?? 0);
     },
+    async offersAwaitingLease(): Promise<string[]> {
+      // Confirmed or delivering, never complete: ENGINE ends a completed offer's lease, and the sweep must not record it again.
+      const [rows] = await pool.query<RowDataPacket[]>(
+        "SELECT o.id FROM crowdpool_offers o " +
+          "WHERE o.place_kind = 'lot' AND o.assigned_lot_id IS NOT NULL AND o.state IN ('confirmed', 'delivering') " +
+          "AND NOT EXISTS (SELECT 1 FROM crowdpool_lot_leases l WHERE l.offer_id = o.id AND l.holds = 1) " +
+          "ORDER BY o.id LIMIT ?",
+        [LEASE_SWEEP_MAX],
+      );
+      return rows.map((r) => String(r.id));
+    },
   };
 }
+
+/** The most offers one daily sweep asks about; the rest wait a day. A village's lot offers are far fewer. */
+export const LEASE_SWEEP_MAX = 500;
 
 // ── The share publisher (crowdpoolShare.ts) ─────────────────────────────────
 
