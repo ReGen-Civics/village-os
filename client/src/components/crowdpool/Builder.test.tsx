@@ -8,13 +8,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { checkOffer, offerValue, roleValueMinor, type RolePart } from "@shared/crowdpool";
+import { checkOffer, offerValue, roleValueMinor, type OfferCheck, type RolePart } from "@shared/crowdpool";
 import { fixtureCampaign, FIXTURE_ROLES, CAT_A } from "./api.fixtures";
 import type { CampaignRead, OfferDraft } from "./api";
 import Builder from "./Builder";
 import { DOOR_SIZE } from "./Cofounder";
 import { moneyMinor } from "./format";
-import { emptyDraft } from "./offerDraft";
+import { emptyDraft, newRolePart } from "./offerDraft";
 import { role } from "@shared/crowdpool/__fixtures__/campaign";
 
 vi.mock("@/components/roleCard/ValueCallout", () => ({ default: () => <div data-testid="value-callout" /> }));
@@ -30,10 +30,10 @@ vi.mock("@/lib/gameApi", () => ({ authToken: () => null, useGameConfig: () => nu
 afterEach(cleanup);
 
 let last: OfferDraft | null = null;
-function Harness({ read, start }: { read: CampaignRead; start?: OfferDraft }) {
+function Harness({ read, start, serverCheck = null }: { read: CampaignRead; start?: OfferDraft; serverCheck?: OfferCheck | null }) {
   const [draft, setDraft] = useState<OfferDraft>(start ?? emptyDraft(read.settings));
   last = draft;
-  return <Builder read={read} roles={FIXTURE_ROLES} draft={draft} onChange={setDraft} saveState="idle" onRetrySave={() => undefined} onSend={() => undefined} sending={false} serverRefusals={[]} serverRoute={null} />;
+  return <Builder read={read} roles={FIXTURE_ROLES} draft={draft} onChange={setDraft} saveState="idle" onRetrySave={() => undefined} onSend={() => undefined} sending={false} serverRefusals={[]} serverRoute={null} serverCheck={serverCheck} />;
 }
 
 const q = (sel: string) => document.querySelector(sel) as HTMLElement | null;
@@ -212,6 +212,48 @@ describe("the village's token already held (R25)", () => {
     expect(c.heldMinor).toBeGreaterThanOrEqual(short.gapMinor);
     expect(q("[data-held]")?.dataset.held).toBe(String(c.heldMinor));
     expect(q("[data-held]")?.textContent).toContain(moneyMinor(c.heldMinor, "EUR"));
+    expect(q('[data-refusal="VALUE_BELOW_MINIMUM"]')).toBeNull();
+  });
+});
+
+describe("cash with no role on a partner's offer (K7, R40)", () => {
+  it("refuses it and opens the investor door with the contract's words", () => {
+    render(<Harness read={read} />);
+    fireEvent.click(q("[data-partner-toggle] input") as HTMLElement);
+    fireEvent.click(q('[data-add-part="equipment"]') as HTMLElement);
+    fireEvent.change(q('[data-part-kind="equipment"] input[inputmode="decimal"]') as HTMLInputElement, { target: { value: "5000" } });
+    expect(q("[data-cash-only-door]")).toBeNull();
+    fireEvent.click(q('[data-add-part="cash"]') as HTMLElement);
+    fireEvent.change(q('[data-part-kind="cash"] input[inputmode="decimal"]') as HTMLInputElement, { target: { value: "1000" } });
+    expect(checkOffer(last!, read.settings, read.table).refusals.map((r) => r.code)).toContain("CASH_NEEDS_ROLE");
+    const door = q("[data-cash-only-door]") as HTMLElement;
+    expect(door.querySelector("[data-door-code]")?.getAttribute("data-door-code")).toBe("CASH_NEEDS_ROLE");
+    expect(door.textContent).toContain("Cash comes with a role here.");
+    expect(door.querySelector("[data-investor-door]")).not.toBeNull();
+    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("a role whose band this reader may not read (bandHidden)", () => {
+  it("shows no figure the band could be read from, and lets the server's own check decide Send", () => {
+    const start = { ...emptyDraft(read.settings), place: { kind: "lot" as const, categoryId: CAT_A, preferredLotIds: [], assignedLotId: null } };
+    const withHidden = { ...start, parts: [newRolePart(FIXTURE_ROLES.find((r) => r.bandHidden)!, "self", read.settings)] };
+    // The server values the role from its card; here a check that passes stands for its answer.
+    const server: OfferCheck = { ...checkOffer(withHidden, read.settings, read.table), ok: true, refusals: [], gapMinor: 0, valueMinor: 123_456_00 };
+    render(<Harness read={read} start={withHidden} serverCheck={server} />);
+    expect(q("[data-role-value]")?.dataset.roleValue).toBe("hidden");
+    expect(q('[data-total="hidden"]')?.textContent).toContain("Your offer reaches the minimum.");
+    expect(q("[data-subtotal='role']")).toBeNull();
+    expect(document.body.textContent).not.toContain(moneyMinor(123_456_00, "EUR"));
+    expect(q('[data-summary-part-value="hidden"]')?.textContent).toBe("Valued by the village");
+    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("without the server's answer yet, Send waits and no figure shows", () => {
+    const start = { ...emptyDraft(read.settings), place: { kind: "lot" as const, categoryId: CAT_A, preferredLotIds: [], assignedLotId: null } };
+    render(<Harness read={read} start={{ ...start, parts: [newRolePart(FIXTURE_ROLES.find((r) => r.bandHidden)!, "self", read.settings)] }} />);
+    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(true);
+    expect(q('[data-total="hidden"]')).not.toBeNull();
     expect(q('[data-refusal="VALUE_BELOW_MINIMUM"]')).toBeNull();
   });
 });

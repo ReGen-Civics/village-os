@@ -84,6 +84,8 @@ export interface BuilderProps {
   seasons?: Array<{ id: string; name: string; startsOn: string; endsOn: string }>;
   /** Today in the village's zone, YYYY-MM-DD: seasons already over are not offered. */
   today?: string | null;
+  /** The server's own checkOffer on the last saved offer: it decides when a role's band is hidden from this reader. */
+  serverCheck?: OfferCheck | null;
 }
 
 /** Who brings a cash or goods part in a household (research REC-17): one member, or the household together. */
@@ -132,7 +134,9 @@ export function refusalFacts(check: OfferCheck, read: CampaignRead, roleMin: num
 export function shownRefusals(check: OfferCheck, draft: OfferDraft) {
   const seen = new Set<string>();
   return check.refusals.filter((r) => {
-    if (r.code === "CASH_ONLY") return false;
+    // Cash with no role is said once, in the door that offers the investor route (R40, K7).
+    if (r.code === "CASH_ONLY" || r.code === "CASH_NEEDS_ROLE") return false;
+    if (r.code === "NO_ROLE" && check.investorDoor) return false;
     if (r.code === "UNKNOWN_CATEGORY" && !categoryChosen(draft.place)) return false;
     const key = `${r.code}:${r.partId ?? ""}`;
     if (seen.has(key)) return false;
@@ -359,7 +363,8 @@ function RoleBlock({ part, read, roles, draft, onChange, seasons }: { part: Role
   const cur = s.currency;
   const value = partValue(part, s, read.table);
   const period = rolePeriodValueMinor(part, cur);
-  const role = roles.find((r) => r.id === part.roleId) ?? null;
+  const role = roles.find((r) => r.roleId === part.roleId) ?? null;
+  const hidden = role?.bandHidden === true;
   const set = (change: Partial<RolePart>) => onChange(updatePart(draft, part.id, (p) => ({ ...(p as RolePart), ...change })));
   const holderName = (ref: string) => (ref === MAKER_REF ? t({ message: "You", context: "crowdpool offer: the maker, in a household's list" }) : draft.holderLabels[ref] || ref);
   return (
@@ -371,17 +376,17 @@ function RoleBlock({ part, read, roles, draft, onChange, seasons }: { part: Role
           className={FIELD}
           value={part.roleId}
           onChange={(e) => {
-            const next = roles.find((r) => r.id === e.target.value);
+            const next = roles.find((r) => r.roleId === e.target.value);
             if (next) onChange(updatePart(draft, part.id, () => switchRole(part, next)));
           }}
         >
           {roles.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.title}
+            <option key={r.roleId} value={r.roleId}>
+              {r.comingSoon ? t({ message: `${r.name} (opening soon)`, context: "crowdpool builder: a coming-soon role in the picker" }) : r.name}
             </option>
           ))}
         </select>
-        {role?.summary && <p className={HINT}>{role.summary}</p>}
+        {role?.aim && <p className={HINT}>{role.aim}</p>}
       </div>
 
       {draft.holders.length > 1 && (
@@ -406,7 +411,7 @@ function RoleBlock({ part, read, roles, draft, onChange, seasons }: { part: Role
           min={part.commitmentMin ?? 10}
           value={part.commitmentPct}
           onChange={(pct) => set({ commitmentPct: pct })}
-          amounts={value.valueMinor !== null ? moneyMinor(value.valueMinor, cur) : null}
+          amounts={!hidden && value.valueMinor !== null ? moneyMinor(value.valueMinor, cur) : null}
         />
       )}
 
@@ -436,13 +441,15 @@ function RoleBlock({ part, read, roles, draft, onChange, seasons }: { part: Role
         </div>
       )}
 
-      <div className="grid gap-1" data-role-value={value.valueMinor === null ? "unpriced" : value.valueMinor}>
+      <div className="grid gap-1" data-role-value={hidden ? "hidden" : value.valueMinor === null ? "unpriced" : value.valueMinor}>
         <p className="font-display text-xl text-notice">
-          {value.valueMinor !== null
+          {hidden
+            ? t({ message: "The village works out this role's value from what it pays for it, and counts it toward your place.", context: "crowdpool builder: a role whose band this reader may not read" })
+            : value.valueMinor !== null
             ? t({ message: `This role is worth ${moneyMinor(value.valueMinor, cur)} toward your place.`, context: "crowdpool builder: a role's value, research REC-14" })
             : t({ message: "A steward agrees this role's value with you, because its card lists no pay in this campaign's currency.", context: "crowdpool builder: a role nobody can price yet" })}
         </p>
-        {value.valueMinor !== null && period !== null && part.band && (
+        {!hidden && value.valueMinor !== null && period !== null && part.band && (
           <p className={HINT} data-role-method="">
             {t({
               message: `How this is worked out: the village values a role at what it pays for it. At ${part.commitmentPct}% that is ${moneyMinor(period, cur)} ${perWord(i18n, part.band.per)}, for ${plural(part.years, { one: "# year", other: "# years" })}.`,
@@ -635,9 +642,14 @@ function PartsSection({ read, draft, onChange }: { read: CampaignRead; draft: Of
   );
 }
 
+/** Which cash refusal the investor door says: cash alone, or cash with other help and no role (K7, R40). */
+export function doorCode(check: OfferCheck): "CASH_ONLY" | "CASH_NEEDS_ROLE" {
+  return check.refusals.some((r) => r.code === "CASH_ONLY") ? "CASH_ONLY" : "CASH_NEEDS_ROLE";
+}
+
 // ── The running total (research REC-13, REC-17, REC-20, REC-21, REC-22) ──────
 
-function TotalPanel({ read, draft, check, onAddRole }: { read: CampaignRead; draft: OfferDraft; check: OfferCheck; onAddRole: () => void }) {
+function TotalPanel({ read, draft, check, onAddRole, hideFigures }: { read: CampaignRead; draft: OfferDraft; check: OfferCheck; onAddRole: () => void; hideFigures: boolean }) {
   const { t, i18n } = useLingui();
   const tokens = tokensNoun(useShareNames().equity);
   const s = read.settings;
@@ -647,7 +659,8 @@ function TotalPanel({ read, draft, check, onAddRole }: { read: CampaignRead; dra
   const roles = draft.parts.filter((p) => p.kind === "role");
   const cash = draft.parts.filter((p) => p.kind === "cash");
   const things = draft.parts.filter((p) => p.kind !== "role" && p.kind !== "cash");
-  const refusals = shownRefusals(check, draft);
+  // With a hidden band, the gap's figure would give the band away: its sentence is said without one, below.
+  const refusals = shownRefusals(check, draft).filter((r) => !(hideFigures && r.code === "VALUE_BELOW_MINIMUM"));
   const minLabel = s.mode === "lots" ? t({ message: "Your lot's minimum", context: "crowdpool builder: the minimum, by lots" }) : t({ message: "A place's minimum", context: "crowdpool builder: the minimum, by places" });
   return (
     <section className={CARD} aria-labelledby="cp-total-h" data-builder-total="">
@@ -659,7 +672,7 @@ function TotalPanel({ read, draft, check, onAddRole }: { read: CampaignRead; dra
         </p>
       )}
       <dl className="mt-3 grid gap-1 text-sm">
-        {roles.length > 0 && (
+        {roles.length > 0 && !hideFigures && (
           <div className="flex justify-between gap-3" data-subtotal="role">
             <dt className="text-muted-foreground">{t({ message: "Roles", context: "crowdpool builder: subtotal" })}</dt>
             <dd className="text-foreground">{moneyMinor(sub(roles), cur)}</dd>
@@ -679,6 +692,7 @@ function TotalPanel({ read, draft, check, onAddRole }: { read: CampaignRead; dra
         )}
         {/* A household: what each member brings, and what all of them bring together (research REC-17). */}
         {draft.holders.length > 1 &&
+          !hideFigures &&
           draft.holders.map((h) => {
             const mine = draft.parts.filter((p) => p.holderRef === h.ref);
             return (
@@ -699,11 +713,21 @@ function TotalPanel({ read, draft, check, onAddRole }: { read: CampaignRead; dra
       </dl>
       {/* A screen reader hears the new total as it changes (research REC-13). */}
       <div aria-live="polite" className="mt-3 grid gap-1">
-        <p className="flex items-baseline justify-between gap-3 font-semibold text-foreground" data-total={check.valueMinor}>
-          <span>{t({ message: "Total", context: "crowdpool builder: the offer's total" })}</span>
-          <span className="font-display text-2xl text-notice">{moneyMinor(check.valueMinor, cur)}</span>
-        </p>
-        {takesPlace && categoryChosen(draft.place) && check.gapMinor > 0 && (
+        {hideFigures ? (
+          <p className={NOTE} data-total="hidden">
+            {takesPlace && categoryChosen(draft.place)
+              ? check.gapMinor > 0
+                ? t({ message: "A role you chose is valued by the village, so this page shows no total. Your offer does not reach the minimum yet: add years, raise your commitment, or add another part.", context: "crowdpool builder: below the minimum with a hidden role band" })
+                : t({ message: "A role you chose is valued by the village, so this page shows no total. Your offer reaches the minimum.", context: "crowdpool builder: at or above the minimum with a hidden role band" })
+              : t({ message: "A role you chose is valued by the village, so this page shows no total.", context: "crowdpool builder: a hidden role band, no place" })}
+          </p>
+        ) : (
+          <p className="flex items-baseline justify-between gap-3 font-semibold text-foreground" data-total={check.valueMinor}>
+            <span>{t({ message: "Total", context: "crowdpool builder: the offer's total" })}</span>
+            <span className="font-display text-2xl text-notice">{moneyMinor(check.valueMinor, cur)}</span>
+          </p>
+        )}
+        {!hideFigures && takesPlace && categoryChosen(draft.place) && check.gapMinor > 0 && (
           <p className={NOTE} data-gap={check.gapMinor}>
             {s.mode === "lots"
               ? t({ message: `Still needed to reach your lot's minimum: ${moneyMinor(check.gapMinor, cur)}`, context: "crowdpool builder: the gap in money, clarify Q17" })
@@ -711,7 +735,7 @@ function TotalPanel({ read, draft, check, onAddRole }: { read: CampaignRead; dra
           </p>
         )}
         {/* Said once, and only for an offer that can be sent: a cash-only offer above the minimum gets the door below instead. */}
-        {takesPlace && check.ok && check.valueMinor > check.needValueMinor && (
+        {!hideFigures && takesPlace && check.ok && check.valueMinor > check.needValueMinor && (
           <p className={NOTE} data-over-minimum="">
             {s.mode === "lots"
               ? t({ message: "Your offer is above your lot's minimum. All of it is recorded, each part counts when you deliver it, and it still takes one lot.", context: "crowdpool builder: over the minimum, said once, research REC-20" })
@@ -741,7 +765,7 @@ function TotalPanel({ read, draft, check, onAddRole }: { read: CampaignRead; dra
 
       {check.investorDoor && (
         <div className={`${QUIET} mt-4 grid gap-3`} data-cash-only-door="">
-          <p className={NOTE}>{i18n._(refusalWords("CASH_ONLY", refusalFacts(check, read, null)).says)}</p>
+          <p className={NOTE} data-door-code={doorCode(check)}>{i18n._(refusalWords(doorCode(check), refusalFacts(check, read, null)).says)}</p>
           <DoorPair>
             <button type="button" className={DOOR_FILLED} onClick={onAddRole} data-cash-only-add-role="">
               {t({ message: "Add a role", context: "crowdpool builder: the cash-only door, research section 13" })}
@@ -776,7 +800,8 @@ function SendSection({ props, check }: { props: BuilderProps; check: OfferCheck 
   const { read, draft, onChange, onSend, sending, serverRefusals, serverRoute, roles } = props;
   const s = read.settings;
   const lockId = useId();
-  const roleTitles = useMemo(() => Object.fromEntries(roles.map((r) => [r.id, r.title])), [roles]);
+  const roleTitles = useMemo(() => Object.fromEntries(roles.map((r) => [r.roleId, r.name])), [roles]);
+  const hiddenRoleIds = useMemo(() => roles.filter((r) => r.bandHidden).map((r) => r.roleId), [roles]);
   const first = check.refusals.find((r) => !(r.code === "UNKNOWN_CATEGORY" && !categoryChosen(draft.place)));
   const lockedBy = !categoryChosen(draft.place)
     ? t({ message: "Choose a lot category to begin.", context: "crowdpool builder: no category yet" })
@@ -788,7 +813,7 @@ function SendSection({ props, check }: { props: BuilderProps; check: OfferCheck 
     <section className={CARD} aria-labelledby="cp-send-h" data-builder-send="">
       <h2 id="cp-send-h" className={H2}>{t({ message: "5. Check and send", context: "crowdpool builder: step heading" })}</h2>
       <div className="mt-4">
-        <OfferSummary draft={draft} settings={s} table={read.table} roleTitles={roleTitles} />
+        <OfferSummary draft={draft} settings={s} table={read.table} roleTitles={roleTitles} hiddenRoleIds={hiddenRoleIds} check={check} />
       </div>
       <ul className={`${NOTE} mt-4 grid gap-1`}>
         <li>
@@ -867,9 +892,13 @@ function SaveLine({ state, onRetry }: { state: SaveState; onRetry: () => void })
 
 export default function Builder(props: BuilderProps) {
   const { read, roles, draft, onChange, saveState, onRetrySave } = props;
+  // A role whose band this reader may not read is valued by the server alone (bandHidden): then the server's check on
+  // the saved offer decides, and the page shows no figure a hidden band could be read off.
+  const hiddenBand = draft.parts.some((p) => p.kind === "role" && roles.some((r) => r.roleId === p.roleId && r.bandHidden));
   // Seasons not yet over, in the village's zone: a role can start in one of them.
   const seasonsAhead = (props.seasons ?? []).filter((se) => !props.today || se.endsOn >= props.today);
-  const check = useMemo(() => checkOffer(draft, read.settings, read.table), [draft, read.settings, read.table]);
+  const localCheck = useMemo(() => checkOffer(draft, read.settings, read.table), [draft, read.settings, read.table]);
+  const check = hiddenBand && props.serverCheck ? props.serverCheck : localCheck;
   const addRole = () => {
     if (roles.length > 0) onChange(addPart(draft, newRolePart(roles[0], MAKER_REF, read.settings)));
     (document.querySelector("[data-builder-roles]") as HTMLElement | null)?.scrollIntoView?.({ block: "start" });
@@ -881,7 +910,7 @@ export default function Builder(props: BuilderProps) {
       <WhoSection draft={draft} onChange={onChange} />
       <RoleSection read={read} roles={roles} draft={draft} onChange={onChange} seasons={seasonsAhead} />
       <PartsSection read={read} draft={draft} onChange={onChange} />
-      <TotalPanel read={read} draft={draft} check={check} onAddRole={addRole} />
+      <TotalPanel read={read} draft={draft} check={check} onAddRole={addRole} hideFigures={hiddenBand} />
       <SendSection props={props} check={check} />
     </div>
   );

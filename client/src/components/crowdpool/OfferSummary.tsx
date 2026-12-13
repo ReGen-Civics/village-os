@@ -27,16 +27,24 @@ export default function OfferSummary({
   table,
   roleTitles,
   showRule = true,
+  hiddenRoleIds = [],
+  check: given,
 }: {
   draft: Pick<OfferDraft, "seatKind" | "holders" | "place" | "parts" | "holderLabels">;
   settings: CampaignSettings;
   table: ValueTable;
   roleTitles: Record<string, string>;
   showRule?: boolean;
+  /** Roles whose band this reader may not read: valued by the server, shown with no figure. */
+  hiddenRoleIds?: readonly string[];
+  /** The check to read the total from, when the page has a better one than this draft's own (the server's). */
+  check?: ReturnType<typeof checkOffer>;
 }) {
   const { t, i18n } = useLingui();
   const cur = settings.currency;
-  const check = checkOffer(draft, settings, table);
+  const check = given ?? checkOffer(draft, settings, table);
+  const hidden = (p: OfferPart) => p.kind === "role" && hiddenRoleIds.includes(p.roleId);
+  const anyHidden = draft.parts.some(hidden);
   const place = draft.place;
   const category = place.kind === "lot" ? settings.categories.find((c) => c.id === place.categoryId) ?? null : null;
   const holderName = (ref: string) => draft.holderLabels[ref] || (ref === MAKER_REF ? t({ message: "You", context: "crowdpool offer: the maker, in a household's list" }) : ref);
@@ -79,6 +87,7 @@ export default function OfferSummary({
           <ul className="mt-1 grid gap-1">
             {draft.parts.map((p) => {
               const v = partValue(p, settings, table);
+              const shown = hidden(p) ? "hidden" : v.valueMinor === null ? "unpriced" : v.valueMinor;
               return (
                 <li key={p.id} className={`${QUIET} grid gap-1`} data-summary-part={p.id}>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -86,8 +95,12 @@ export default function OfferSummary({
                       {partTitle(i18n, p, roleTitles)}
                       {p.holderRef && draft.holders.length > 1 && ` (${holderName(p.holderRef)})`}
                     </span>
-                    <span className="text-foreground" data-summary-part-value={v.valueMinor === null ? "unpriced" : v.valueMinor}>
-                      {v.valueMinor === null ? t({ message: "Value agreed with a steward", context: "crowdpool summary: a part nobody can price yet" }) : moneyMinor(v.valueMinor, cur)}
+                    <span className="text-foreground" data-summary-part-value={shown}>
+                      {shown === "hidden"
+                        ? t({ message: "Valued by the village", context: "crowdpool summary: a role whose band this reader may not read" })
+                        : v.valueMinor === null
+                          ? t({ message: "Value agreed with a steward", context: "crowdpool summary: a part nobody can price yet" })
+                          : moneyMinor(v.valueMinor, cur)}
                     </span>
                   </div>
                   <p className={HINT}>
@@ -115,9 +128,13 @@ export default function OfferSummary({
       <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl border border-border bg-muted px-4 py-3" data-summary-total="">
         <span className="font-semibold text-foreground">{t({ message: "Total", context: "crowdpool summary: the offer's total" })}</span>
         <span className="font-display text-xl text-notice">
-          {place.kind === "none"
-            ? moneyMinor(check.valueMinor, cur)
-            : t({ message: `${moneyMinor(check.valueMinor, cur)} against a minimum of ${moneyMinor(check.needValueMinor, cur)}`, context: "crowdpool summary: total against the minimum" })}
+          {anyHidden
+            ? place.kind === "none"
+              ? t({ message: "Worked out by the village", context: "crowdpool summary: a total with a hidden role band" })
+              : t({ message: `Worked out by the village, against a minimum of ${moneyMinor(check.needValueMinor, cur)}`, context: "crowdpool summary: a total with a hidden role band, against the minimum" })
+            : place.kind === "none"
+              ? moneyMinor(check.valueMinor, cur)
+              : t({ message: `${moneyMinor(check.valueMinor, cur)} against a minimum of ${moneyMinor(check.needValueMinor, cur)}`, context: "crowdpool summary: total against the minimum" })}
         </span>
       </div>
 

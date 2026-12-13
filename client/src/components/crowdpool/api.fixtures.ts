@@ -33,9 +33,10 @@ export const ROLE_A = role().roleId;
 export const ENGINE_DISCLAIMER = "Crowdpooling is for people joining as co-founders, to help make the village happen. If you want to invest, please use the investor route."; // i18n-ok: test data mirroring the server's default
 
 export const FIXTURE_ROLES: CrowdpoolRole[] = [
-  { id: ROLE_A, title: "Garden lead", summary: "Plans and tends the food gardens with the team.", band: { amount: 3000, currency: "EUR", per: "month" }, commitmentMin: 30 }, // i18n-ok: test data for the tests and the preview, never shipped to a page
-  { id: "role-b", title: "Builder", summary: "Builds and keeps up the shared buildings.", band: { amount: 2500, currency: "EUR", per: "month" }, commitmentMin: null }, // i18n-ok: test data for the tests and the preview, never shipped to a page
-  { id: "role-c", title: "Steward of welcome", summary: null, band: { amount: 1800, currency: "EUR", per: "month" }, commitmentMin: 100 }, // i18n-ok: test data for the tests and the preview, never shipped to a page
+  { roleId: ROLE_A, name: "Garden lead", circleId: null, aim: "Plans and tends the food gardens with the team.", band: { amount: 3000, currency: "EUR", per: "month" }, bandHidden: false, commitmentMin: 30, comingSoon: false }, // i18n-ok: test data for the tests and the preview, never shipped to a page
+  { roleId: "role-b", name: "Builder", circleId: null, aim: "Builds and keeps up the shared buildings.", band: { amount: 2500, currency: "EUR", per: "month" }, bandHidden: false, commitmentMin: null, comingSoon: false }, // i18n-ok: test data for the tests and the preview, never shipped to a page
+  { roleId: "role-c", name: "Steward of welcome", circleId: null, aim: null, band: { amount: 1800, currency: "EUR", per: "month" }, bandHidden: false, commitmentMin: 100, comingSoon: false },
+  { roleId: "role-d", name: "Treasurer", circleId: null, aim: null, band: null, bandHidden: true, commitmentMin: 50, comingSoon: false }, // i18n-ok: test data for the tests and the preview, never shipped to a page
 ];
 
 export const FIXTURE_NEEDS: CampaignNeed[] = [

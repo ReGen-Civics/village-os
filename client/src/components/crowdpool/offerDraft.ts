@@ -106,7 +106,7 @@ export function newRolePart(role: CrowdpoolRole, holderRef: string, settings: Pi
   return {
     id: localId("role"),
     kind: "role",
-    roleId: role.id,
+    roleId: role.roleId,
     holderRef,
     commitmentPct: min !== null && Number.isFinite(min) ? Math.min(100, Math.max(10, Math.ceil(min / 10) * 10)) : 50,
     years: Math.max(1, Math.floor(settings.maxYears)),
@@ -118,7 +118,7 @@ export function newRolePart(role: CrowdpoolRole, holderRef: string, settings: Pi
 /** The same role part moved to another role card: the band and minimum come with the new card. */
 export function switchRole(part: RolePart, role: CrowdpoolRole): RolePart {
   const fresh = newRolePart(role, part.holderRef, { maxYears: part.years });
-  return { ...part, roleId: role.id, band: role.band, commitmentMin: role.commitmentMin, commitmentPct: Math.max(part.commitmentPct, fresh.commitmentPct) };
+  return { ...part, roleId: role.roleId, band: role.band, commitmentMin: role.commitmentMin, commitmentPct: Math.max(part.commitmentPct, fresh.commitmentPct) };
 }
 
 export function newCashPart(): CashPart {

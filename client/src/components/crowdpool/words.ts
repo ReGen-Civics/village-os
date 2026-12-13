@@ -71,6 +71,10 @@ export function refusalWords(code: RefusalCode, f: RefusalFacts): RefusalWords {
       says: msg({ message: "Every co-founder brings a role. Add one to send this offer. To put in cash alone, use the investor route.", context: "crowdpool offer: the cash-only door, research section 13" }),
       next: msg({ message: "Add a role, or go to the investor route.", context: "crowdpool offer: next step, cash only" }),
     },
+    CASH_NEEDS_ROLE: {
+      says: msg({ message: "Cash comes with a role here. Add a role to bring cash, or use the investor route for cash alone.", context: "crowdpool offer: refusal, cash with no role on an offer taking no place, K7 and R40" }),
+      next: msg({ message: "Add a role, or go to the investor route.", context: "crowdpool offer: next step, cash only" }),
+    },
     NO_ROLE: {
       says: msg({ message: "Every co-founder takes a role. It is how you help build the village.", context: "crowdpool offer: refusal, no role" }),
       next: msg({ message: "Add a role to your offer.", context: "crowdpool offer: next step, no role" }),

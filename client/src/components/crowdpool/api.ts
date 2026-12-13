@@ -190,13 +190,24 @@ export interface CampaignRead {
   updatedAt: string;
 }
 
-/** A role a co-founder may take, from the village's role library (lane ROLES' read). */
+/**
+ * A role a co-founder may take: lane ROLES' `CrowdpoolLibraryRole` (server/lib/crowdpoolRoles.ts on wt/crowdpool-roles
+ * 0c121f98), field for field, as ENGINE serves it at `GET /api/crowdpool/village/:slug/roles`.
+ */
 export interface CrowdpoolRole {
-  id: string;
-  title: string;
-  summary: string | null;
+  roleId: string;
+  name: string;
+  circleId: string | null;
+  /** The role's aim, the village's words, or null. */
+  aim: string | null;
+  /** The card's band at 100%. Null when the card lists none, or when this reader may not read it. */
   band: PayCeiling | null;
+  /** True when the card has a band this reader may not read: the server values the role, and the page shows no figure. */
+  bandHidden: boolean;
+  /** The card's least commitment, in tens, or null when it sets none (R8). */
   commitmentMin: number | null;
+  /** A coming-soon role: it keeps a waitlist before it opens. */
+  comingSoon: boolean;
 }
 
 /** The offer as its maker edits it. Names live beside the contract's `Offer`, private to the maker and stewards. */

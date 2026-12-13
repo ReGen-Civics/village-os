@@ -177,3 +177,11 @@ describe("the adapter to ENGINE's routes (api.ts)", () => {
     expect(offerBody(d).holders).toEqual([{ ref: "self", name: null }, { ref: "h2", name: "Sam" }]);
   });
 });
+
+describe("the cash refusals say the contract's own words (K7, R40)", () => {
+  it("CASH_ONLY and CASH_NEEDS_ROLE read exactly as CASH_REFUSAL_WORDS", async () => {
+    const { CASH_REFUSAL_WORDS } = await import("@shared/crowdpool");
+    const facts: RefusalFacts = { mode: "lots", gap: "", minimum: "", minCash: "", cashGap: "", maxYears: 7, minRoleYears: 1, roleMin: null };
+    for (const code of ["CASH_ONLY", "CASH_NEEDS_ROLE"] as const) expect(i18n._(refusalWords(code, facts).says)).toBe(CASH_REFUSAL_WORDS[code]);
+  });
+});

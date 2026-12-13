@@ -79,7 +79,7 @@ export default function CrowdpoolOfferStatus() {
     let live = true;
     crowdpoolApi
       .roles(slug)
-      .then((r) => live && r.ok && setRoleTitles(Object.fromEntries(r.data.roles.map((x) => [x.id, x.title]))))
+      .then((r) => live && r.ok && setRoleTitles(Object.fromEntries(r.data.roles.map((x) => [x.roleId, x.name]))))
       .catch(() => undefined);
     return () => {
       live = false;

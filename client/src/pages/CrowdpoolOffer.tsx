@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useRoute } from "wouter";
 import { ArrowLeft } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
-import { canEditCore, type RefusalCode } from "@shared/crowdpool";
+import { canEditCore, type OfferCheck, type RefusalCode } from "@shared/crowdpool";
 import Layout from "@/components/Layout";
 import LoadFailed from "@/components/LoadFailed";
 import ModuleGate from "@/components/modules/ModuleGate";
@@ -61,6 +61,7 @@ export default function CrowdpoolOffer() {
   const [sending, setSending] = useState(false);
   const [serverRefusals, setServerRefusals] = useState<RefusalCode[]>([]);
   const [serverRoute, setServerRoute] = useState<RouteCode | null>(null);
+  const [serverCheck, setServerCheck] = useState<OfferCheck | null>(null);
   const idRef = useRef<string | null>(null);
   const draftRef = useRef<OfferDraft | null>(null);
 
@@ -119,6 +120,7 @@ export default function CrowdpoolOffer() {
       idRef.current = r.data.id;
       writePointer(slug, r.data.id);
     }
+    setServerCheck(r.data.check);
     // What the people on the offer already hold is the server's snapshot (R25): taken back, never sent, no new save.
     const heldUnits = r.data.heldUnits;
     const before = draftRef.current;
@@ -218,6 +220,7 @@ export default function CrowdpoolOffer() {
               serverRefusals={serverRefusals}
               serverRoute={serverRoute}
               seasons={season?.seasons ?? []}
+              serverCheck={serverCheck}
               today={season?.today ?? null}
             />
             </CofounderGate>

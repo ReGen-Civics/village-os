@@ -45,7 +45,7 @@ beforeEach(() => {
       if (url === "/api/crowdpool/offers/offer-1") return json(offer);
       if (url === "/api/crowdpool/village/test-campaign") return json(fixtureEngineCampaign());
       if (url === "/api/crowdpool/village/test-campaign/agreement") return json(FIXTURE_AGREEMENT);
-      if (url === "/api/crowdpool/village/test-campaign/roles") return json({ roles: [{ id: ROLE_A, title: "Garden lead", summary: null, band: null, commitmentMin: null }] });
+      if (url === "/api/crowdpool/village/test-campaign/roles") return json({ roles: [{ roleId: ROLE_A, name: "Garden lead", circleId: null, aim: null, band: null, bandHidden: false, commitmentMin: null, comingSoon: false }] });
       return new Response("{}", { status: 404 });
     }),
   );
