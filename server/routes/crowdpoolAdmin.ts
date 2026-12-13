@@ -54,7 +54,9 @@ import {
   parseLotCsv,
   agreedValueCeiling,
   canPlace,
+  rateFraction,
   shortlistCheck,
+  type TokenRate,
   unverifiedHolders,
   effectiveTargets,
   inTier,
@@ -158,6 +160,17 @@ const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const REF = /^[A-Za-z0-9_-]{1,80}$/;
 const isWhole = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
+/** A token rate a steward may set (v1.2.4): exact, positive, at most a million tokens per unit of currency. */
+function rateOk(v: unknown): boolean {
+  if (typeof v === "number") {
+    const r = rateFraction(v);
+    return r !== null && BigInt(1_000_000) % r.den === BigInt(0) && v <= 1_000_000;
+  }
+  if (!v || typeof v !== "object" || Array.isArray(v) || Object.keys(v).sort().join(",") !== "denominator,numerator") return false;
+  const f = v as { numerator: unknown; denominator: unknown };
+  if (!intIn(f.numerator, 1, 1_000_000_000_000) || !intIn(f.denominator, 1, 1_000_000_000_000)) return false;
+  return f.numerator <= f.denominator * 1_000_000;
+}
 const intIn = (v: unknown, min: number, max: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
 const twoPlaces = (v: unknown, min: number, max: number): v is number =>
   typeof v === "number" && Number.isFinite(v) && v >= min && v <= max && Math.abs(Math.round(v * 100) - v * 100) < 1e-9;
@@ -213,7 +226,9 @@ export function readCampaignBody(raw: unknown, status: CampaignRowStatus, shared
   const commentWindow = field<number>(b, "commentWindowDays", (v) => intIn(v, 1, 365), null);
   const closesOn = field<string>(b, "closesOn", (v) => typeof v === "string" && DAY.test(v), null);
   const extendedTo = field<string>(b, "extendedTo", (v) => typeof v === "string" && DAY.test(v), null);
-  const rate = field<number>(b, "tokensPerUnit", (v) => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= 1_000_000, null);
+  // v1.2.4: a decimal with at most six places (the column's own, so it reads back exactly as typed), or an exact
+  // fraction of positive whole numbers for a rate no decimal holds. Never above a million tokens per unit.
+  const rate = field<TokenRate>(b, "tokensPerUnit", rateOk, null);
   const checks: Array<[string, unknown]> = [
     ["valuePerSeatMinor", valuePerSeat], ["minCashPerPlaceMinor", minCash], ["maxYears", maxYears], ["minRoleYears", minRoleYears],
     ["targets.valueMinor", targetValue], ["targets.cashMinor", targetCash], ["targets.seats", seats], ["acceptFloors.valueMinor", floorValue],
@@ -279,7 +294,7 @@ export function readCampaignBody(raw: unknown, status: CampaignRowStatus, shared
       investorUrl,
       answerWithinDays: n(answerWithin),
       settings,
-      tokensPerUnit: n(rate),
+      tokensPerUnit: rate === false ? null : rate,
     },
   };
 }
@@ -394,7 +409,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const v = shortlistCheck(placed, campaign.settings, campaign.table);
     if (v.ok) return false;
     if (v.code === "HOLDER_UNVERIFIED") no(res, 409, "HOLDER_UNVERIFIED", { offer: rec.offer.id, holders: v.refs });
-    else if (v.code === "VALUE_NOT_AGREED") no(res, 409, "VALUE_NOT_AGREED", { offer: rec.offer.id, parts: v.partIds });
+    else if (v.code === "VALUE_NOT_AGREED" || v.code === "VALUE_ABOVE_CAP" || v.code === "BAD_PART") no(res, 409, v.code, { offer: rec.offer.id, parts: v.partIds });
     else no(res, 409, placed.place.kind === "lot" && placed.place.assignedLotId ? "LOT_OUT_OF_REACH" : "VALUE_BELOW_MINIMUM", { offer: rec.offer.id });
     return true;
   };

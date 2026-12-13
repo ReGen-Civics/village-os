@@ -37,9 +37,15 @@ lots, needs, interest, agreement versions, updates) and `server/repos/crowdpoolO
   lot from a CSV or the founder's own agent is a draft until a steward confirms it (R23).
   `settings.approvals` is the latest row of `crowdpool_approvals` (R33): with none, no offer is
   taken. No token scale is stored: each held-units snapshot carries its own decimals.
-- `crowdpool_token_carry` is lane FLOW's exact carry (contract v1.2.2 `tokensWithCarry`): per
-  campaign, person and rate (`rate_key` is `carryRateKey(rate)`), two running totals, the value
-  paid in and the units issued for it, so no fraction of a token is floored away or issued twice.
+- The token rate is exact (contract v1.2.4): a decimal of up to six places in `tokens_per_unit`,
+  read back as typed (16.06 is 803/50), or a fraction in `tokens_per_unit_numerator` and
+  `tokens_per_unit_denominator` for a rate no decimal holds (5 tokens per 7 units). When both
+  halves are set they are the rate. A steward's body sends `tokensPerUnit` as either form; a
+  decimal with more places, a zero, a negative or a malformed fraction is refused.
+- `crowdpool_token_carry` is lane FLOW's exact carry (`tokensWithCarry`): per campaign, person and
+  rate (`rate_key` is `carryRateKey(rate)`, the reduced fraction such as "803/50"), two running
+  totals, the value paid in and the units issued for it, so no token is ever issued above or
+  below the exact amount.
 - `crowdpool_acknowledgements` (R32) keeps one row per person per version of the words a person
   acknowledges before the crowdpool opens to them; the version is a digest of the words.
 - `first_shared_at` is stamped the first time the share switch goes on, and `received_on` on a
@@ -112,9 +118,10 @@ Before shortlisting, a sent offer may name somebody new, who is sent a link at o
 Send check reads what they stated. Everything the village counts (the floors, accept all, the
 tallies, the public figures, `canPlace`) reads only agreed values for goods and help: cash at
 face, a role at the contract's value, and nothing while a part awaits valuation. Shortlisting
-and accepting refuse an offer with a part still at its stated figure (`VALUE_NOT_AGREED`, naming
-the parts), and then re-check the place's minimum on agreed values (`VALUE_BELOW_MINIMUM`, at a
-lot `LOT_OUT_OF_REACH`).
+and accepting refuse an offer with a part over the cap (`VALUE_ABOVE_CAP`, since the cap may have
+come back down after Send) or with a bad amount (`BAD_PART`), then one with a part still at its
+stated figure (`VALUE_NOT_AGREED`), each naming the parts, and then re-check the place's minimum
+on agreed values (`VALUE_BELOW_MINIMUM`, at a lot `LOT_OUT_OF_REACH`).
 
 **One part's cap scales with the campaign (K20 (d)).** No part is worth more than ten times the
 largest live place minimum (or the campaign's value per place), in any currency. A village may raise

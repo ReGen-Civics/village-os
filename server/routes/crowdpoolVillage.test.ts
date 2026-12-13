@@ -24,7 +24,7 @@ import type mysql from "mysql2/promise";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { adminGateWasConsulted, markAdminGate } from "../lib/adminGate";
 import { apiBehindEntrance, pageBehindEntrance } from "../../shared/entrance";
-import { acceptAll, checkOffer, partValue, type CampaignSettings, type Offer, type OfferPart } from "../../shared/crowdpool";
+import { acceptAll, carryRateKey, checkOffer, partValue, type CampaignSettings, type Offer, type OfferPart } from "../../shared/crowdpool";
 import { lotSettings, settings as seatSettings } from "../../shared/crowdpool/__fixtures__/campaign";
 import { ackVersionOf, addAgreementVersion, campaignById, insertCampaign, recordAcknowledgement, recordApprovals, replaceLotTable, updateCampaign, type CampaignWrite } from "../repos/crowdpool";
 import { PLATFORM_ACKNOWLEDGEMENT } from "../../shared/crowdpoolRoutes";
@@ -746,6 +746,38 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect(r.status).toBe(400);
     expect(r.body.field).toBe("publicFloor");
     expect((await call("PUT", `/api/admin/crowdpool/campaigns/${c.id}`, { user: "u-steward", body: { ...body, publicFloor: 3 } })).status).toBe(200);
+  });
+
+  it("K20 (d): a part over the cap since the village lowered its raise is never shortlisted (v1.2.4)", async () => {
+    const c = (await campaignById(pool, ids.seats))!;
+    // Ten times the seat (50,000) is 500,000; the village's raise lets a 600,000 tractor be sent.
+    await updateCampaign(pool, c.id, writeOf({ ...c.settings, partValueCapWhole: 1_000_000 }, "seats", {}));
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(600_000_00)]));
+    // The raise is withdrawn: the part can never be accepted now, so it holds no place on the shortlist.
+    await updateCampaign(pool, c.id, writeOf({ ...c.settings, partValueCapWhole: null }, "seats", {}));
+    const r = await steward("shortlisted", id);
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ error: "VALUE_ABOVE_CAP", parts: ["g1"] });
+  });
+
+  it("v1.2.4: a steward sets the token rate exactly, as a decimal of up to six places or as a fraction", async () => {
+    const c = (await campaignById(pool, ids.seats))!;
+    const body = { slug: "seats", title: "Seats", mode: "seats", currency: "EUR", valuePerSeatMinor: 5_000_000, targets: { cashMinor: 0, seats: 40 }, publicFloor: 3 };
+    const put = (tokensPerUnit: unknown) => call("PUT", `/api/admin/crowdpool/campaigns/${c.id}`, { user: "u-steward", body: { ...body, tokensPerUnit } });
+    expect((await put(16.06)).status).toBe(200);
+    expect((await campaignById(pool, c.id))!.table.tokensPerUnit).toBe(16.06);
+    expect(carryRateKey((await campaignById(pool, c.id))!.table.tokensPerUnit)).toBe("803/50");
+    expect((await put({ numerator: 5, denominator: 7 })).status).toBe(200);
+    expect((await campaignById(pool, c.id))!.table.tokensPerUnit).toEqual({ numerator: 5, denominator: 7 });
+    expect((await call("GET", "/api/crowdpool/village/seats")).body.table.tokensPerUnit).toEqual({ numerator: 5, denominator: 7 });
+    for (const bad of [0.0000001, 0, -3, 2_000_000, { numerator: 5, denominator: 0 }, { numerator: 5.5, denominator: 7 }, { numerator: 5, denominator: 7, extra: 1 }, "5/7"]) {
+      const r = await put(bad);
+      expect([r.status, r.body.field], JSON.stringify(bad)).toEqual([400, "tokensPerUnit"]);
+    }
+    expect((await campaignById(pool, c.id))!.table.tokensPerUnit).toEqual({ numerator: 5, denominator: 7 });
+    // A decimal again clears the fraction.
+    expect((await put(3)).status).toBe(200);
+    expect((await campaignById(pool, c.id))!.table.tokensPerUnit).toBe(3);
   });
 
   it("K20 (d): the village's raise of the per-part cap is kept through a steward's save, and no steward body sets it", async () => {
