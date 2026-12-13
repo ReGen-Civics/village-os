@@ -332,6 +332,8 @@ export interface DeliveryStore {
   deliveryOfMoneyIn(conn: PoolConnection, moneyInId: string): Promise<string | null>;
   /** Stamps `issued_at` once, on a delivery not yet stamped. True when this call stamped it. */
   recordIssued(conn: PoolConnection, deliveryId: string, issuedAt: Date): Promise<boolean>;
+  /** The day the cash or the thing arrived, written once on a delivery whose row holds none (L5, K8). */
+  recordReceivedOn(conn: PoolConnection, deliveryId: string, receivedOn: string): Promise<void>;
   /** The person said they delivered it (L14): stamps `said_at` once, and never on a delivery a steward confirmed. */
   recordSaid(conn: PoolConnection, deliveryId: string, saidAt: Date): Promise<void>;
   /**
@@ -559,9 +561,12 @@ async function recordAfterCommit(deps: DeliveryDeps, p: PendingRecord, settled: 
   return inTransaction<DeliveryOutcome | null>(deps.pool, async (conn) => {
     const f = await deps.store.lockForUpdate(conn, p.deliveryId);
     if (!f) return settled;
-    if (f.moneyInId) return { ...owed(f, p.units, ["awaiting-money-in"]), moneyInId: f.moneyInId };
+    // The outcome the press settled, never one rebuilt from the row read back: an arrival day a later press was handed
+    // (L5) dates the settlement and money_in's record, and the stored row may not hold it (K8's "counts from").
+    const base = settled ?? owed(f, p.units, ["awaiting-money-in"]);
+    if (f.moneyInId) return { ...base, holds: ["awaiting-money-in"], moneyInId: f.moneyInId };
     if (f.issuedAt) return settled;
-    const outcome = r.ok ? { ...owed(f, p.units, ["awaiting-money-in"]), moneyInId: r.moneyInId } : owed(f, p.units, ["refused"], r.error);
+    const outcome: DeliveryOutcome = r.ok ? { ...base, holds: ["awaiting-money-in"], moneyInId: r.moneyInId, refusal: null } : { ...base, holds: ["refused"], moneyInId: null, refusal: r.error };
     await deps.store.recordOutcome(conn, f.id, outcome);
     return outcome;
   });
@@ -714,6 +719,8 @@ export async function issueConfirmedDelivery(deps: DeliveryDeps, deliveryId: str
     if (receivedOn !== null && (!isDay(receivedOn) || receivedOn > deps.today())) return { rollback: { ok: false, code: "RECEIVED_ON_INVALID" } };
     if (f.kind === "cash" && receivedOn === null && !f.issuedAt && !f.moneyInId) return { rollback: { ok: false, code: "RECEIVED_ON_REQUIRED" } };
     const { outcome, record } = await settleOn(conn, deps, { ...f, receivedOn }, opts.channel || "other");
+    // L5: the arrival day this press was handed dated what it settled, so the row says it too (K8's "Arrived").
+    if (outcome !== null && f.receivedOn === null && receivedOn !== null) await deps.store.recordReceivedOn(conn, f.id, receivedOn);
     after.issued = issuedFor(f, outcome);
     after.record = record;
     return { ok: true, outcome };

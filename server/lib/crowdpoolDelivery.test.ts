@@ -444,6 +444,10 @@ function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string,
     async deliveryOfMoneyIn(_c, moneyInId) {
       return Array.from(map.values()).find((r) => r.moneyInId === moneyInId)?.id ?? null;
     },
+    async recordReceivedOn(_c, id, day) {
+      const r = map.get(id)!;
+      if (r.receivedOn === null) r.receivedOn = day;
+    },
     async recordIssued(_c, id, at) {
       const r = map.get(id)!;
       if (r.issuedAt !== null) return false;
@@ -747,6 +751,10 @@ describe.skipIf(!configured)("a delivery against a real ledger", () => {
     expect(mi.calls.record).toBe(0);
     expect(await issueConfirmedDelivery(deps(store, mi.seam), "dl-cash-later", { receivedOn: "2027-01-28", channel: "bank" })).toMatchObject({ ok: true, outcome: { moneyInId: "mi-1", countsFrom: "2027-01-28" } });
     expect(mi.records.get("mi-1")).toMatchObject({ receivedOn: "2027-01-28", channel: "bank" });
+    // The row says the day it arrived too, once (K8's "Arrived"); a later press cannot move it.
+    expect(store.rows.get("dl-cash-later")!.receivedOn).toBe("2027-01-28");
+    expect(await issueConfirmedDelivery(deps(store, mi.seam), "dl-cash-later", { receivedOn: "2027-01-20" })).toEqual({ ok: true, outcome: null });
+    expect(store.rows.get("dl-cash-later")!.receivedOn).toBe("2027-01-28");
   });
 
   it("the carry against the ledger: two role periods of $15.50 post 15 then 16 units, and nothing is lost", async () => {
