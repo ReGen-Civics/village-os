@@ -299,10 +299,10 @@ import { register as registerCrowdpoolShareRoutes, crowdpoolShareDiscovery } fro
 import { register as registerCrowdpoolDeliveryRoutes } from "./routes/crowdpoolDeliveries"; // crowdpool lane FLOW: the delivery routes (K15)
 import { registerCrowdpoolJobs } from "./lib/crowdpoolJobs"; // crowdpool lane FLOW: lapse, reminders, behind, digest
 import { crowdpoolLanguageOf } from "./lib/crowdpoolMail"; // crowdpool lane FLOW: each letter in its recipient's language
-import { endLeasesOfOffer } from "./lib/crowdpoolLots"; // crowdpool lane FLOW: a lapse ends the offer's leases
+import { endLeasesOfOffer, markLeaseShort } from "./lib/crowdpoolLots"; // crowdpool lane FLOW: a lapse ends the offer's leases; a reversal marks one short
 import { deliveriesOfOffer as crowdpoolMakerDeliveries, jobStore as crowdpoolJobStore, moneyInOfFrom, shareSource as crowdpoolShareSource } from "./repos/flowStore"; // crowdpool lane FLOW
 import { moneyInSeamFrom } from "./lib/crowdpoolDelivery"; // crowdpool lane FLOW: cash and goods deliveries record through money_in
-import { confirmMoneyIn, moneyInRecord, recordMoneyIn, signOffMoneyIn } from "./lib/moneyIn"; // crowdpool lane ECON: money_in (E1, E2), wired at composition
+import { confirmMoneyIn, moneyInRecord, recordMoneyIn, setLeaseShortListener, signOffMoneyIn } from "./lib/moneyIn"; // crowdpool lane ECON: money_in (E1, E2, K17), wired at composition
 import { register as registerAgentProposalsRoutes } from "./routes/agentProposals";
 import { register as registerLetterDraftsRoutes } from "./routes/letterDrafts";
 import { register as registerApprovalInboxRoutes } from "./routes/approvalInbox";
@@ -5242,6 +5242,9 @@ async function startServer() {
   // crowdpool lane FLOW (server/lib/crowdpoolJobs.ts): the lapse is the only timer, and no job releases value.
   const crowdpoolJobs = crowdpoolJobStore(getPool());
   registerCrowdpoolJobs(registerJob, { store: crowdpoolJobs, endLeasesOf: async (offerId) => void (await endLeasesOfOffer(getPool(), { offerId, endedBy: "the village" }, { releaseUnits: null, now: () => new Date() })), submittedCount: (id) => crowdpoolJobs.submittedCount(id), mail: { postEmail: (e) => postToOffice(commsPostOffice, e), languageOf: (to) => crowdpoolLanguageOf(getPool(), to) }, notify, stewards: async () => Array.from(new Set([...(await liveHoldersOf("crowdpool.manage")), ...(await accountsWithAdminReach()).map((u: any) => String(u.id))])), moduleOn: () => ["members", "public"].includes(effectiveLifecycle("crowdpool")), villageName: () => mergedConfig().project.name, timeZone: () => villageTimezone(), origin: deploymentOrigin, now: () => new Date() });
+  // K17 (ECON, FLOW 9b0eb4d1): reversing the record that backed a lease's units marks the lease short and tells the stewards
+  // once per reversal. `notify` goes by reference so the notice-keys gate reads it; the stewards are the jobs' own list.
+  setLeaseShortListener((pool, e) => markLeaseShort(pool, e, { notify, stewards: async () => Array.from(new Set([...(await liveHoldersOf("crowdpool.manage")), ...(await accountsWithAdminReach()).map((u: any) => String(u.id))])) }));
   // The hidden map keeps who-looked rows for a dial's worth of days and lets stale export asks lapse.
   registerJob("hidden-map-sweep", 24 * 60 * 60 * 1000, async () => sweepHiddenMap(getPool()));
   // Sera's agent, B7: once a day the people who approve moons (live holders of moon.approve or
