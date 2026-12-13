@@ -8,7 +8,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
-import { checkOffer, lotMinimumMinor, needsValuation, partValue, publishableName, type CampaignSettings, type OfferPart, type ValueTable } from "@shared/crowdpool";
+import { checkOffer, lotMinimumMinor, nameVerdict, needsValuation, partValue, type CampaignSettings, type OfferPart, type ValueTable } from "@shared/crowdpool";
 import MicInput from "@/components/form/MicInput";
 import { EYEBROW, FIELD, HINT, LABEL, NOTE, QUIET } from "@/components/journey/look";
 import type { OfferDraft } from "./api";
@@ -157,25 +157,26 @@ export default function OfferSummary({
 }
 
 /**
- * The name to show on the public list (R15), with the contract's own name rule (`publishableName`, v1.2.5): when it
- * refuses a name the field says why in one plain sentence, and when it would publish a cleaned form (invisible
- * characters taken out, or cut to the longest a name may be) the field shows that form. The rule gives no reason
- * code, so the sentence names every cause rather than guess one. The builder and the status page share it.
+ * The name to show on the public list (R15), with the contract's own name rule (`nameVerdict`, v1.2.9): when it
+ * refuses a name the field says why, in the sentence for the contract's reason (hidden characters, a contact detail,
+ * a word in two alphabets); when it would publish a different form (control characters out, cut to the longest a name
+ * may be) the field shows that form. A blank name says nothing. The builder and the status page share it.
  */
 export function NameField({ id, value, onChange, className = "" }: { id: string; value: string; onChange: (v: string) => void; className?: string }) {
   const { t, i18n } = useLingui();
   const typed = value.trim();
-  const shown = typed === "" ? null : publishableName(value);
-  const refused = typed !== "" && shown === null;
+  const verdict = typed === "" ? null : nameVerdict(value);
+  const shown = verdict && verdict.ok ? verdict.name : null;
+  const reason = verdict && !verdict.ok && verdict.reason !== "EMPTY" ? verdict.reason : null;
+  const refused = reason !== null;
   const cleaned = shown !== null && shown !== typed;
   return (
     <div className={`grid gap-1 ${className}`} data-display-name="">
       <label htmlFor={id} className={LABEL}>{t({ message: "The name to show", context: "crowdpool builder: the public name, R15" })}</label>
       <MicInput id={id} className={FIELD} maxLength={60} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={refused || undefined} aria-describedby={refused || cleaned ? `${id}-why` : undefined} />
       {refused && (
-        <p id={`${id}-why`} className={HINT} data-name-refused="">
-          {/* v1.2.7 gives no reason; with v1.2.8 this reads the contract's reason (NAME_REFUSAL_WORDS). */}
-          {i18n._(NAME_REFUSAL_WORDS.CONTACT_DETAIL)}
+        <p id={`${id}-why`} className={HINT} data-name-refused={reason}>
+          {i18n._(NAME_REFUSAL_WORDS[reason])}
         </p>
       )}
       {cleaned && (

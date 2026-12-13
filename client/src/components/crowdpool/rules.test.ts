@@ -245,7 +245,7 @@ describe("the draft as the contract reads it (K16, v1.2.2)", () => {
   });
 });
 
-describe("why the name rule refuses a name (v1.2.8's reasons, staged)", () => {
+describe("why the name rule refuses a name (nameVerdict's reasons, v1.2.9)", () => {
   it("words each reason as relayed, one sentence each", async () => {
     const { NAME_REFUSAL_WORDS } = await import("./words");
     expect(Object.fromEntries(Object.entries(NAME_REFUSAL_WORDS).map(([k, m]) => [k, i18n._(m)]))).toEqual({

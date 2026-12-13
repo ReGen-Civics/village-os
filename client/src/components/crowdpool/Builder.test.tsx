@@ -374,6 +374,7 @@ describe("the name to show follows the contract's name rule (v1.2.5)", () => {
 
   it("says why it refuses a name with a phone number in it", () => {
     nameField("Ana 555 123 456");
+    expect(q("[data-name-refused]")?.dataset.nameRefused).toBe("CONTACT_DETAIL");
     expect(q("[data-name-refused]")?.textContent).toBe("This name cannot be shown. Use a name with letters and spaces, and leave out phone numbers and email or web addresses.");
     expect(q("[data-display-name] input")?.getAttribute("aria-invalid")).toBe("true");
   });
@@ -383,13 +384,29 @@ describe("the name to show follows the contract's name rule (v1.2.5)", () => {
     expect(q("[data-name-refused]")).not.toBeNull();
   });
 
-  it("refuses six digits split by commas (v1.2.6), and a name hiding a zero-width space (v1.2.7)", () => {
+  it("refuses six digits split by commas (v1.2.6) as a contact detail", () => {
     nameField("Ana 12,34,56");
-    expect(q("[data-name-refused]")).not.toBeNull();
-    cleanup();
+    expect(q("[data-name-refused]")?.dataset.nameRefused).toBe("CONTACT_DETAIL");
+  });
+
+  it("says a pasted hidden character is the reason, in its own sentence (v1.2.9)", () => {
     // A hidden character can carry an address, so the rule refuses the name rather than publish it.
     nameField("A\u200Bna");
-    expect(q("[data-name-refused]")?.textContent).toContain("leave out phone numbers and email or web addresses");
+    expect(q("[data-name-refused]")?.dataset.nameRefused).toBe("HIDDEN_CHARACTER");
+    expect(q("[data-name-refused]")?.textContent).toBe("Your name has hidden characters, often from copying and pasting. Please type it in.");
+    expect(q("[data-name-shown]")).toBeNull();
+  });
+
+  it("says a word in two alphabets is the reason (v1.2.9)", () => {
+    // A Cyrillic A in an otherwise Latin word.
+    nameField("\u0410nna Ruiz");
+    expect(q("[data-name-refused]")?.dataset.nameRefused).toBe("MIXED_SCRIPT");
+    expect(q("[data-name-refused]")?.textContent).toBe("One word in your name mixes letters from different alphabets. Please type each word in one alphabet.");
+  });
+
+  it("says nothing of a blank name", () => {
+    nameField("   ");
+    expect(q("[data-name-refused]")).toBeNull();
     expect(q("[data-name-shown]")).toBeNull();
   });
 

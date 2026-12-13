@@ -13,7 +13,7 @@ import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core
 import { msg, plural } from "@lingui/core/macro";
 import type { CeilingPeriod } from "@shared/roleCardSections";
 import { ROUTE_CODES, type RouteCode } from "./routeCodes";
-import { MIN_ROLE_COMMITMENT_PCT, type CampaignMode, type CampaignStatus, type DeliveryState, type OfferState, type PartKind, type RefusalCode, type SeatKind } from "@shared/crowdpool";
+import { MIN_ROLE_COMMITMENT_PCT, type NameRefusal, type CampaignMode, type CampaignStatus, type DeliveryState, type OfferState, type PartKind, type RefusalCode, type SeatKind } from "@shared/crowdpool";
 
 /** The figures a refusal's sentence may name, already formatted for the reader. */
 export interface RefusalFacts {
@@ -410,12 +410,11 @@ export function perWord(i18n: I18n, per: CeilingPeriod): string {
 }
 
 /**
- * Why the name rule refuses a name to show (contract v1.2.8, relayed by the coordinator on 2026-12-12; v1.2.8 is not
- * published yet). Until it is, the contract's `publishableName` only says no, and the name field says the
- * CONTACT_DETAIL sentence, which names every cause v1.2.7 has. When v1.2.8 lands, this key becomes the contract's own
- * reason type, so a reason it adds is a compile error here and never an empty line.
+ * Why the name rule refuses a name to show: the contract's own `nameVerdict` reason (v1.2.9, K28). Keyed by the
+ * contract's type, so a reason it adds is a compile error here and never an empty line. EMPTY means only a blank name,
+ * which the field leaves unsaid.
  */
-export type NameRefusalReason = "HIDDEN_CHARACTER" | "CONTACT_DETAIL" | "MIXED_SCRIPT";
+export type NameRefusalReason = Exclude<NameRefusal, "EMPTY">;
 
 export const NAME_REFUSAL_WORDS: Record<NameRefusalReason, MessageDescriptor> = {
   HIDDEN_CHARACTER: msg({ message: "Your name has hidden characters, often from copying and pasting. Please type it in.", context: "crowdpool: the public name refused, hidden characters, v1.2.8" }),
