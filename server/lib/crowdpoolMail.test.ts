@@ -9,7 +9,7 @@
 import mysql from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
-import { DEFAULT_PUBLIC_TALLIES, addInterest, insertCampaign } from "../repos/crowdpool";
+import { addInterest, insertCampaign } from "../repos/crowdpool";
 import { insertOffer, moveOffer, type OfferBody } from "../repos/crowdpoolOffers";
 import { defaultCampaignSettings } from "../../shared/crowdpool";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
@@ -208,10 +208,10 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
     db = await provisionTestDb();
     pool = testPool(db, { connectionLimit: 10 }); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
     await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES ('ml-u', 'Mel Member', 'mel@examples.invalid', 'x')");
-    const { categories: _c, lots: _l, ...settings } = { ...defaultCampaignSettings(), mode: "seats" as const, currency: "USD", valuePerSeatMinor: 100_000, targets: { valueMinor: null, cashMinor: 0, seats: 10 }, confirmWindowDays: 14 };
+    const { categories: _c, lots: _l, approvals: _a, ...settings } = { ...defaultCampaignSettings(), mode: "seats" as const, currency: "USD", valuePerSeatMinor: 100_000, targets: { valueMinor: null, cashMinor: 0, seats: 10 }, confirmWindowDays: 14 };
     campaignId = await insertCampaign(pool, {
-      slug: "letters", title: "Founding", summary: null, status: "open", shared: false, disclaimer: "Co-founders only here.", investorUrl: "https://village.example/invest", answerWithinDays: null,
-      publicTallies: DEFAULT_PUBLIC_TALLIES, lotAssignment: "first-come", assignmentCriteria: null, tokenDecimals: 0, settings, tokensPerUnit: 1,
+      slug: "letters", title: "Founding", summary: null, status: "open", shared: false, disclaimer: "Co-founders only here.", ackText: null, investorUrl: "https://village.example/invest", answerWithinDays: null,
+      settings, tokensPerUnit: 1,
     }, null);
     listen = crowdpoolLetterListener({ pool, postEmail: po.postEmail, villageName: () => "Test Village", timeZone: () => "UTC", origin: () => "https://village.example/" });
   });

@@ -12,7 +12,7 @@ import { seedEconomy } from "../lib/economySeed";
 import { pressDeliveryKey, type DeliveryDeps } from "../lib/crowdpoolDelivery";
 import { runLapse, type CrowdpoolJobDeps } from "../lib/crowdpoolJobs";
 import { shareDocFor } from "../routes/crowdpoolShare";
-import { DEFAULT_PUBLIC_TALLIES, insertCampaign } from "./crowdpool";
+import { insertCampaign, setCampaignShared } from "./crowdpool";
 import { insertOffer, moveOffer, setShowName, type OfferBody } from "./crowdpoolOffers";
 import { campaignRate, deliveriesOfOffer, deliveryStore, jobStore, partLabel, shareSource } from "./flowStore";
 import { EARNED_EQUITY_TOKEN, deliveryKey, defaultCampaignSettings, readShareDoc, type CampaignSettings } from "../../shared/crowdpool";
@@ -29,16 +29,19 @@ async function member(id: string, email: string): Promise<string> {
   return id;
 }
 
-function seats(over: Partial<CampaignSettings> = {}): Omit<CampaignSettings, "categories" | "lots"> {
-  const { categories: _c, lots: _l, ...s } = { ...defaultCampaignSettings(), mode: "seats" as const, currency: "USD", valuePerSeatMinor: 100_000, targets: { valueMinor: null, cashMinor: 0, seats: 10 }, confirmWindowDays: 14, ...over };
+function seats(over: Partial<CampaignSettings> = {}): Omit<CampaignSettings, "categories" | "lots" | "approvals"> {
+  const { categories: _c, lots: _l, approvals: _a, ...s } = { ...defaultCampaignSettings(), mode: "seats" as const, currency: "USD", valuePerSeatMinor: 100_000, targets: { valueMinor: null, cashMinor: 0, seats: 10 }, confirmWindowDays: 14, ...over };
   return s;
 }
 
 async function campaign(slug: string, shared: boolean): Promise<string> {
-  return insertCampaign(pool, {
-    slug, title: `Campaign ${slug}`, summary: "Test data", status: "open", shared, disclaimer: null, investorUrl: null, answerWithinDays: null,
-    publicTallies: DEFAULT_PUBLIC_TALLIES, lotAssignment: "first-come", assignmentCriteria: null, tokenDecimals: 0, settings: seats(), tokensPerUnit: 1,
+  const id = await insertCampaign(pool, {
+    slug, title: `Campaign ${slug}`, summary: "Test data", status: "open", shared: false, disclaimer: null, ackText: null, investorUrl: null, answerWithinDays: null,
+    settings: seats(), tokensPerUnit: 1,
   }, null);
+  // Through the share switch, which stamps first_shared_at once (ENGINE's repo).
+  if (shared) await setCampaignShared(pool, id, true);
+  return id;
 }
 
 const roleBody = (holderUserId: string | null, holderRef = "h1", partHolder: string | null = holderRef): OfferBody => ({
@@ -193,8 +196,9 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     expect(readShareDoc(doc).ok).toBe(true);
     if (!doc || !doc.shared) throw new Error("expected a shared document");
     expect(doc.cofounders.named).toEqual([{ displayName: "Shown Person", seatKind: "person" }]);
-    expect(doc.tally.confirmed.offers).toBe(3);
-    expect(doc.tally.delivered.offers).toBe(1);
+    expect(doc.tally.confirmed!.offers).toBe(3);
+    // Delivered is admin-only unless the village makes it public (R29 item 7): absent, never a zero.
+    expect(doc.tally.delivered).toBeNull();
     expect(JSON.stringify(doc)).not.toContain("Hidden Person");
     expect(await src.campaignBySlug("no-such")).toBeNull();
   });

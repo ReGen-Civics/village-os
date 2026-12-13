@@ -7,13 +7,14 @@
  * Reuses ENGINE's own repo wherever it already answers (`campaignBySlug`, `listCampaigns`, `offersOfCampaign`,
  * `needsOf`, `moveOffer`, `appendOfferEvent`), so a campaign or an offer is read one way.
  *
- * TWO COLUMNS ENGINE WAS ASKED FOR AND DOES NOT HAVE YET, and what stands in:
- *   `crowdpool_deliveries.received_on`  read as null; a later issue press on cash is handed the arrival day again
- *                                       (crowdpoolDelivery.ts `issueConfirmedDelivery`), never dated by its confirmation.
- *   `crowdpool_campaigns.first_shared_at`  a campaign counts as ever shared only while it is shared now, so a
- *                                       switched-off campaign answers 404 instead of a withdrawn document. The hub
- *                                       hides a campaign after three 404s over a day (share-contract section 7), so
- *                                       the cost is a delay, and nothing is published that should not be.
+ * ENGINE's v1.2 store (wt/crowdpool-engine ecbccd25) carries `received_on` on deliveries (the arrival day every rule
+ * about arrival reads, K8) and `first_shared_at` on campaigns (a withdrawn document for a campaign once shared, a 404
+ * for one never shared).
+ *
+ * THE CARRY'S TABLE IS ASKED OF ENGINE AND NOT IN ITS HEAD YET: `crowdpool_token_carry` (campaign_id, user_id,
+ * carry_minor, updated_at; one row per person per campaign). Until it exists `lockCarry` answers 0 and `saveCarry`
+ * keeps nothing, which is the behaviour before the carry (each posting floored, the remainder not carried). Only
+ * MySQL's "no such table" answers that way; every other error throws.
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 import { inTier, type CampaignStatus, type CofounderEntry, type Offer, type PartKind } from "../../shared/crowdpool";
@@ -40,7 +41,8 @@ export const deliveryStore: DeliveryStore = {
   async lockForUpdate(conn, deliveryId) {
     const [rows] = await conn.query<RowDataPacket[]>(
       "SELECT d.id, d.offer_id, d.part_id, d.due_on, d.value_minor, d.confirmed_at, d.confirmed_by, d.second_key_by, d.paused_at, d.issued_at, d.money_in_id, " +
-        "p.kind, p.holder_ref, o.campaign_id, o.user_id AS maker, o.confirmed_at AS offer_confirmed_at, h.user_id AS holder_user " +
+        "p.kind, p.holder_ref, o.campaign_id, o.user_id AS maker, o.confirmed_at AS offer_confirmed_at, h.user_id AS holder_user, d.received_on, " +
+        "EXISTS(SELECT 1 FROM crowdpool_offer_parts rp WHERE rp.offer_id = d.offer_id AND rp.kind = 'role' AND (rp.add_on IS NULL OR rp.add_on = 'accepted')) AS has_role " +
         "FROM crowdpool_deliveries d " +
         "JOIN crowdpool_offer_parts p ON p.offer_id = d.offer_id AND p.id = d.part_id " +
         "JOIN crowdpool_offers o ON o.id = d.offer_id " +
@@ -65,10 +67,11 @@ export const deliveryStore: DeliveryStore = {
       recipientUserId: recipient,
       offerPeople: people,
       offerConfirmed: r.offer_confirmed_at != null,
+      offerHasRole: Number(r.has_role) === 1,
       confirmedBy: r.confirmed_by == null ? null : String(r.confirmed_by),
       confirmedAt: at(r.confirmed_at),
       secondKeyBy: r.second_key_by == null ? null : String(r.second_key_by),
-      receivedOn: null,
+      receivedOn: r.received_on == null ? null : day(r.received_on),
       pausedAt: at(r.paused_at),
       issuedAt: at(r.issued_at),
       moneyInId: r.money_in_id == null ? null : String(r.money_in_id),
@@ -76,7 +79,7 @@ export const deliveryStore: DeliveryStore = {
     return f;
   },
   async recordConfirm(conn, deliveryId, c) {
-    await conn.query("UPDATE crowdpool_deliveries SET confirmed_at = ?, confirmed_by = ? WHERE id = ? AND confirmed_at IS NULL", [c.confirmedAt, c.confirmedBy, deliveryId]);
+    await conn.query("UPDATE crowdpool_deliveries SET confirmed_at = ?, confirmed_by = ?, received_on = ? WHERE id = ? AND confirmed_at IS NULL", [c.confirmedAt, c.confirmedBy, c.receivedOn, deliveryId]);
   },
   async recordSignOff(conn, deliveryId, c) {
     await conn.query("UPDATE crowdpool_deliveries SET second_key_by = ?, issued_at = COALESCE(issued_at, ?) WHERE id = ? AND second_key_by IS NULL", [c.secondKeyBy, c.issuedAt, deliveryId]);
@@ -90,7 +93,27 @@ export const deliveryStore: DeliveryStore = {
   async setPaused(conn, deliveryId, pausedAt) {
     await conn.query("UPDATE crowdpool_deliveries SET paused_at = ? WHERE id = ? AND confirmed_at IS NULL", [pausedAt, deliveryId]);
   },
+  async lockCarry(conn, campaignId, userId) {
+    try {
+      await conn.query("INSERT IGNORE INTO crowdpool_token_carry (campaign_id, user_id, carry_minor, updated_at) VALUES (?, ?, 0, ?)", [campaignId, userId, new Date()]);
+      const [rows] = await conn.query<RowDataPacket[]>("SELECT carry_minor FROM crowdpool_token_carry WHERE campaign_id = ? AND user_id = ? FOR UPDATE", [campaignId, userId]);
+      const n = Number(rows[0]?.carry_minor ?? 0);
+      return Number.isSafeInteger(n) && n > 0 ? n : 0;
+    } catch (e) {
+      if (noTable(e)) return 0;
+      throw e;
+    }
+  },
+  async saveCarry(conn, campaignId, userId, carryMinor) {
+    try {
+      await conn.query("UPDATE crowdpool_token_carry SET carry_minor = ?, updated_at = ? WHERE campaign_id = ? AND user_id = ?", [Math.max(0, Math.floor(carryMinor)), new Date(), campaignId, userId]);
+    } catch (e) {
+      if (!noTable(e)) throw e;
+    }
+  },
 };
+
+const noTable = (e: unknown): boolean => (e as { code?: string })?.code === "ER_NO_SUCH_TABLE";
 
 /** The campaign's currency and rate, on the caller's transaction. */
 export async function campaignRate(conn: PoolConnection, campaignId: string): Promise<{ currency: string; tokensPerUnit: number | null }> {
@@ -119,7 +142,7 @@ export interface MakerDelivery {
   held: boolean;
   /**
    * K8's two dates: the day it arrived (`received_on`, what every rule about arrival reads) and the moment its units
-   * issued. The arrival is null until ENGINE adds the column.
+   * issued.
    */
   receivedOn: string | null;
   issuedAt: string | null;
@@ -132,7 +155,7 @@ export interface MakerDelivery {
  */
 export async function deliveriesOfOffer(db: Db, offerId: string, opts: { moneyInStatusOf?(ids: string[]): Promise<Map<string, string>> } = {}): Promise<MakerDelivery[]> {
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT d.id, d.part_id, d.due_on, d.value_minor, d.said_at, d.confirmed_at, d.paused_at, d.token_units, d.holds_json, d.issued_at, d.money_in_id, p.kind " +
+    "SELECT d.id, d.part_id, d.due_on, d.value_minor, d.said_at, d.confirmed_at, d.paused_at, d.token_units, d.holds_json, d.issued_at, d.money_in_id, d.received_on, p.kind " +
       "FROM crowdpool_deliveries d JOIN crowdpool_offer_parts p ON p.offer_id = d.offer_id AND p.id = d.part_id WHERE d.offer_id = ? ORDER BY d.due_on, d.id",
     [offerId],
   );
@@ -159,7 +182,7 @@ export async function deliveriesOfOffer(db: Db, offerId: string, opts: { moneyIn
       holds,
       issued: r.issued_at != null,
       held: r.money_in_id != null && status.get(String(r.money_in_id)) === "held",
-      receivedOn: null,
+      receivedOn: r.received_on == null ? null : day(r.received_on),
       issuedAt: r.issued_at == null ? null : (at(r.issued_at) as Date).toISOString(),
     };
   });
@@ -296,7 +319,7 @@ export function shareSource(pool: Pool): { campaignBySlug(slug: string): Promise
         summary: c.summary ?? "",
         status: c.status as CampaignStatus,
         shared: c.shared,
-        everShared: c.shared,
+        everShared: c.shared || c.firstSharedAt !== null,
         settings: c.settings,
         table: c.table,
         needs: await needsOf(pool, c.id),

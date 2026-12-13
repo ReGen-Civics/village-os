@@ -48,6 +48,7 @@ const facts = (over: Partial<DeliveryFacts> = {}): DeliveryFacts => ({
   recipientUserId: "u-maker",
   offerPeople: ["u-maker"],
   offerConfirmed: true,
+  offerHasRole: true,
   confirmedBy: null,
   confirmedAt: null,
   secondKeyBy: null,
@@ -153,7 +154,7 @@ describe("what a confirmed delivery earns (L1 to L4, L8, L10)", () => {
   it("L3, L5: once money_in is wired, cash and goods go to it with the campaign's earmark, dated by the day they arrived", () => {
     const wired = { ...CTX, moneyInBuilt: true };
     expect(issuePlan(facts({ kind: "cash", receivedOn: "2027-01-20", confirmedAt: new Date("2027-02-09T15:00:00Z") }), wired, 2)).toEqual({
-      kind: "money-in", form: "cash", earmark: "campaign:camp-1", units: 150_000, countsFrom: "2027-01-20",
+      kind: "money-in", recordKind: "contribution", form: "cash", earmark: "campaign:camp-1", units: 150_000, countsFrom: "2027-01-20",
     });
     expect(issuePlan(facts({ kind: "land", confirmedAt: new Date("2027-02-09T15:00:00Z") }), wired, 2)).toMatchObject({ kind: "money-in", form: "goods", countsFrom: "2027-02-09" });
     // money_in records nothing with a blank rate or for someone with no account: owed, and says which.
@@ -166,8 +167,25 @@ describe("what a confirmed delivery earns (L1 to L4, L8, L10)", () => {
     expect(issuePlan(facts({ recipientUserId: null }), CTX, 2)).toMatchObject({ kind: "owe", units: 150_000, reasons: ["no-account"] });
   });
 
-  it("a value the floor takes to nothing issues nothing, and is not owed", () => {
-    expect(issuePlan(facts({ valueMinor: 0 }), CTX, 2)).toEqual({ kind: "nothing" });
+  it("a value the floor takes to nothing issues nothing now, and carries all of it", () => {
+    expect(issuePlan(facts({ valueMinor: 0 }), CTX, 2)).toEqual({ kind: "nothing", carryOutMinor: 0 });
+    // $0.50 at 1 token per $1, whole units: nothing now, the 50 cents carried to the next posting.
+    expect(issuePlan(facts({ valueMinor: 50 }), CTX, 0)).toEqual({ kind: "nothing", carryOutMinor: 50 });
+  });
+
+  it("the carry: each posting floors, the remainder rides to the same person's next posting, and none is ever lost", () => {
+    const first = issuePlan(facts({ valueMinor: 1550 }), CTX, 0, 0);
+    expect(first.kind === "post" && [first.posting.units, first.carryOutMinor]).toEqual([15, 50]);
+    const second = issuePlan(facts({ valueMinor: 1550 }), CTX, 0, 50);
+    expect(second.kind === "post" && [second.posting.units, second.carryOutMinor]).toEqual([16, 0]);
+  });
+
+  it("K7: cash on an offer with no role earns nothing here and says why; goods from one go to money_in as an investment", () => {
+    const noRole = facts({ offerHasRole: false });
+    expect(issuePlan({ ...noRole, kind: "cash", receivedOn: "2027-02-01" }, { ...CTX, moneyInBuilt: true }, 0)).toMatchObject({ kind: "owe", reasons: ["refused"], refusal: "CASH_NEEDS_ROLE" });
+    const day = new Date("2027-02-05T10:00:00Z");
+    expect(issuePlan({ ...noRole, kind: "land", confirmedAt: day }, { ...CTX, moneyInBuilt: true }, 0)).toMatchObject({ kind: "money-in", recordKind: "investment", form: "goods" });
+    expect(issuePlan({ ...facts(), kind: "land", confirmedAt: day }, { ...CTX, moneyInBuilt: true }, 0)).toMatchObject({ kind: "money-in", recordKind: "contribution" });
   });
 
   it("L3, R31: the adapter tells money_in a co-founder's money is a contribution, its receipt the delivery itself", async () => {
@@ -203,12 +221,20 @@ let pool: mysql.Pool;
 let units = (whole: number) => whole;
 
 /** ENGINE's repo, stood in by a map. Ignores the connection: atomicity with the ledger is not what it proves. */
-function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string, DeliveryFacts>; outcomes: Map<string, DeliveryOutcome> } {
+function memoryStore(rows: DeliveryFacts[]): DeliveryStore & { rows: Map<string, DeliveryFacts>; outcomes: Map<string, DeliveryOutcome>; carry: Map<string, number> } {
   const map = new Map(rows.map((r) => [r.id, { ...r }]));
   const outcomes = new Map<string, DeliveryOutcome>();
+  const carry = new Map<string, number>();
   return {
     rows: map,
     outcomes,
+    carry,
+    async lockCarry(_c, campaignId, userId) {
+      return carry.get(`${campaignId}|${userId}`) ?? 0;
+    },
+    async saveCarry(_c, campaignId, userId, minor) {
+      carry.set(`${campaignId}|${userId}`, minor);
+    },
     async lockForUpdate(_c, id) {
       const r = map.get(id);
       return r ? { ...r } : null;
@@ -407,6 +433,25 @@ describe.skipIf(!configured)("a delivery against a real ledger", () => {
     expect(mi.calls.record).toBe(0);
     expect(await issueConfirmedDelivery(deps(store, mi.seam), "dl-cash-later", { receivedOn: "2027-01-28", channel: "bank" })).toMatchObject({ ok: true, outcome: { moneyInId: "mi-1", countsFrom: "2027-01-28" } });
     expect(mi.records.get("mi-1")).toMatchObject({ receivedOn: "2027-01-28", channel: "bank" });
+  });
+
+  it("the carry against the ledger: two role periods of $15.50 post 15 then 16 units, and nothing is lost", async () => {
+    const u = await member("cp-carry");
+    const store = memoryStore([
+      facts({ id: "dl-c1", partId: "pc", offerId: "of-carry", valueMinor: 1550, recipientUserId: u }),
+      facts({ id: "dl-c2", partId: "pc", offerId: "of-carry", valueMinor: 1550, recipientUserId: u }),
+    ]);
+    const dec = tokenDef(EARNED_EQUITY_TOKEN)?.decimals as number;
+    await pressDeliveryKey(deps(store), { deliveryId: "dl-c1", by: "u-a" });
+    expect(await rowsUnder(deliveryKey("of-carry", "pc", "dl-c1"))).toEqual([{ amount: 15 * 10 ** dec + (dec > 0 ? 50 * 10 ** (dec - 2) : 0), token: EARNED_EQUITY_TOKEN, source: ROLE_PERIOD_SOURCE }]);
+    if (dec === 0) {
+      expect(store.carry.get(`camp-1|${u}`)).toBe(50);
+      await pressDeliveryKey(deps(store), { deliveryId: "dl-c2", by: "u-a" });
+      expect(await rowsUnder(deliveryKey("of-carry", "pc", "dl-c2"))).toEqual([{ amount: 16, token: EARNED_EQUITY_TOKEN, source: ROLE_PERIOD_SOURCE }]);
+      expect(store.carry.get(`camp-1|${u}`)).toBe(0);
+      // Every cent of $31.00 is in the ledger: 31 whole units at 1 per $1, nothing carried, nothing lost.
+      expect(await balanceOf(pool, memberAccount(u), EARNED_EQUITY_TOKEN)).toBe(31);
+    }
   });
 
   it("L8: a blank rate leaves a confirmed delivery owed, and the issue press posts it once the village writes the rate", async () => {

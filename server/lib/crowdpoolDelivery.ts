@@ -64,32 +64,34 @@ import type { Pool, PoolConnection } from "mysql2/promise";
 import { EARNED_EQUITY, faucetFor, postOwedOn, type OwedPosting } from "./economy";
 import { tokenDef } from "./ledger";
 import {
+  CROWDPOOL_ROLE_SOURCE,
   DELIVERY_SOURCE,
   EARNED_EQUITY_TOKEN,
-  GOODS_INVESTMENT_KINDS,
+  GOODS_KINDS,
   NEVER_POSTED,
   deliveryKey,
   engineMayPost,
   routeFor,
   tokenUnitsFor,
+  tokensWithCarry,
   type PartKind,
 } from "../../shared/crowdpool";
 import { minorDigits } from "../../shared/seatSettings";
 
 /**
- * K5: a confirmed role period is WORK, posted under its own ledger source so the Voice rules can count it as work
- * (the economics lane adds it to `WORK_VOICE_SOURCES`, shared/voiceFromMoney.ts). Knowledge, connections and other
- * help keep the contract's `DELIVERY_SOURCE`, which earns no Voice until the founder names it (S3).
+ * K5: a confirmed role period is WORK, posted under the contract's `CROWDPOOL_ROLE_SOURCE` (`crowdpool_role`, which
+ * the economics lane adds to `WORK_VOICE_SOURCES`). Knowledge, connections and other help keep `DELIVERY_SOURCE`,
+ * which earns no Voice until the founder names it (S3). The route names the source; this file never picks one.
  */
-export const ROLE_PERIOD_SOURCE = "crowdpool_role" as const;
+export const ROLE_PERIOD_SOURCE = CROWDPOOL_ROLE_SOURCE;
 
 /** The two sources this file ever posts under. */
-export const CROWDPOOL_POSTING_SOURCES: readonly string[] = [ROLE_PERIOD_SOURCE, DELIVERY_SOURCE];
+export const CROWDPOOL_POSTING_SOURCES: readonly string[] = [CROWDPOOL_ROLE_SOURCE, DELIVERY_SOURCE];
 
 // ── Which kinds go through money_in (L3, L6) ────────────────────────────────
 
 /** Cash and the goods a campaign needs: recorded through `money_in`, signed off there (L3, L6). */
-export const MONEY_IN_KINDS: readonly PartKind[] = ["cash", ...GOODS_INVESTMENT_KINDS];
+export const MONEY_IN_KINDS: readonly PartKind[] = ["cash", ...GOODS_KINDS];
 
 export function throughMoneyIn(kind: PartKind): boolean {
   return MONEY_IN_KINDS.includes(kind);
@@ -112,6 +114,8 @@ export interface DeliveryFacts {
   offerPeople: string[];
   /** Whether the offer was ever confirmed by its person (L13). */
   offerConfirmed: boolean;
+  /** Whether the offer carries a counted role (R5, R31): with one, cash and goods are a co-founder's contribution. */
+  offerHasRole: boolean;
   confirmedBy: string | null;
   confirmedAt: Date | null;
   /** Who gave `money_in`'s sign-off, mirrored here once it accepted (L6). */
@@ -177,11 +181,17 @@ export interface IssueContext {
 
 export type OweReason = "money-in-unbuilt" | "rate-unset" | "no-account" | "not-launched" | "refused";
 
+/**
+ * THE CARRY (ADV's ECON finding 1, contract v1.2 `tokensWithCarry`). Earned Equity is whole units, so each posting is
+ * floored and the value not yet turned into tokens carries to the SAME person's next FLOW posting in the same campaign
+ * (in the campaign's minor units). Nothing is ever lost: a posting that floors to zero issues nothing and carries all
+ * of it. FLOW's carry covers what FLOW posts (role periods and other help); `money_in` keeps its own for cash and goods.
+ */
 export type IssuePlan =
-  | { kind: "post"; posting: OwedPosting }
-  | { kind: "nothing" }
-  | { kind: "owe"; units: number | null; reasons: OweReason[]; countsFrom: string | null }
-  | { kind: "money-in"; form: "cash" | "goods"; earmark: string; units: number; countsFrom: string };
+  | { kind: "post"; posting: OwedPosting; carryOutMinor: number }
+  | { kind: "nothing"; carryOutMinor: number }
+  | { kind: "owe"; units: number | null; reasons: OweReason[]; countsFrom: string | null; refusal?: string }
+  | { kind: "money-in"; recordKind: "contribution" | "investment"; form: "cash" | "goods"; earmark: string; units: number; countsFrom: string };
 
 /**
  * The delivery's one ledger key (L1). Spelled here as a template so the economics doc's key table can read its shape
@@ -205,35 +215,40 @@ export function countsFromOf(f: Pick<DeliveryFacts, "receivedOn" | "confirmedAt"
  * What a confirmed delivery earns, and what keeps it owed. Pure: the same facts always plan the same.
  * `tokenDecimals` is Earned Equity's scale as the registry holds it (0 on a fresh village, drizzle 0266), handed in.
  */
-export function issuePlan(f: DeliveryFacts, ctx: IssueContext, tokenDecimals: number): IssuePlan {
-  // L4: R33 lifted the legal hold, so the contract's route is read with the switch on.
-  const route = routeFor(f.kind, { campaignId: ctx.campaignId, cashTokensOn: true, moneyInBuilt: ctx.moneyInBuilt });
-  if ("ok" in route) throw new Error(`a crowdpool delivery has no route: ${route.code}`);
-  const units = tokenUnitsFor(f.valueMinor, minorDigits(ctx.currency || undefined), ctx.tokensPerUnit, tokenDecimals);
+export function issuePlan(f: DeliveryFacts, ctx: IssueContext, tokenDecimals: number, carryInMinor = 0): IssuePlan {
+  // L4: the legal switch is money_in's to read, never this file's, so the route is read with it on and FLOW holds
+  // nothing; Voice for cash is money_in's too (R36), so its percent is not this file's to pass.
+  const route = routeFor(f.kind, { campaignId: ctx.campaignId, offerHasRole: f.offerHasRole, moneyInBuilt: ctx.moneyInBuilt, cashTokensOn: true, cashVoicePct: 0 });
   const countsFrom = countsFromOf(f);
-  if (route.kind === "cash" || route.kind === "goods") {
+  // A route the contract refuses (cash on an offer with no role, K7) earns nothing here and says why.
+  if ("ok" in route) return { kind: "owe", units: null, reasons: ["refused"], countsFrom, refusal: route.code };
+  const digits = minorDigits(ctx.currency || undefined);
+  if (route.kind === "contribution" || route.kind === "investment") {
+    const units = tokenUnitsFor(f.valueMinor, digits, ctx.tokensPerUnit, tokenDecimals);
     const reasons: OweReason[] = [];
     if (!ctx.moneyInBuilt) reasons.push("money-in-unbuilt");
     if (units === null) reasons.push("rate-unset");
     if (f.recipientUserId === null) reasons.push("no-account");
     if (reasons.length || units === null || countsFrom === null) return { kind: "owe", units, reasons, countsFrom };
-    return { kind: "money-in", form: route.kind === "cash" ? "cash" : "goods", earmark: route.kind === "cash" ? route.earmark : route.route.earmark, units, countsFrom };
+    return { kind: "money-in", recordKind: route.moneyIn.kind, form: route.moneyIn.form, earmark: route.earmark, units, countsFrom };
   }
-  // A role or other work: Earned Equity, posted by this file under the delivery's one key (L1).
+  // A role or other work: Earned Equity, posted by this file under the delivery's one key (L1), floored with the carry.
+  const carried = tokensWithCarry(f.valueMinor, carryInMinor, digits, ctx.tokensPerUnit, tokenDecimals);
   const reasons: OweReason[] = [];
-  if (units === null) reasons.push("rate-unset");
+  if (carried === null) reasons.push("rate-unset");
   if (f.recipientUserId === null) reasons.push("no-account");
-  if (reasons.length) return { kind: "owe", units, reasons, countsFrom };
-  if (units === 0) return { kind: "nothing" };
+  if (reasons.length || carried === null) return { kind: "owe", units: carried ? carried.units : null, reasons, countsFrom };
+  if (carried.units === 0) return { kind: "nothing", carryOutMinor: carried.carryOutMinor };
   return {
     kind: "post",
+    carryOutMinor: carried.carryOutMinor,
     posting: {
       toUserId: f.recipientUserId as string,
       tokenSlug: EARNED_EQUITY_TOKEN,
-      units: units as number,
+      units: carried.units,
       decimals: tokenDecimals,
       from: faucetFor(EARNED_EQUITY) as string,
-      source: route.kind === "role" ? ROLE_PERIOD_SOURCE : DELIVERY_SOURCE,
+      source: route.ledgerSource,
       sourceRef: f.id,
       description: route.kind === "role" ? `Crowdpool role delivered, due ${f.dueOn}` : `Crowdpool delivery confirmed, due ${f.dueOn}`,
       idempotencyKey: postingKeyFor(f),
@@ -277,6 +292,13 @@ export interface DeliveryStore {
   recordSignOff(conn: PoolConnection, deliveryId: string, change: { secondKeyBy: string; issuedAt: Date | null }): Promise<void>;
   recordOutcome(conn: PoolConnection, deliveryId: string, outcome: DeliveryOutcome): Promise<void>;
   setPaused(conn: PoolConnection, deliveryId: string, pausedAt: Date | null): Promise<void>;
+  /**
+   * The carry: the person's value not yet turned into tokens in this campaign, read LOCKED for this transaction, and
+   * written back in it. A store with nowhere to keep it answers 0 and keeps nothing (a remainder is then floored away,
+   * as before the carry); it says so in its own header.
+   */
+  lockCarry(conn: PoolConnection, campaignId: string, userId: string): Promise<number>;
+  saveCarry(conn: PoolConnection, campaignId: string, userId: string, carryMinor: number): Promise<void>;
 }
 
 /** What `money_in` is told about one delivery (L3, L5). */
@@ -381,17 +403,21 @@ async function settleOn(conn: PoolConnection, deps: DeliveryDeps, f: DeliveryFac
   if (decimals === undefined || !Number.isInteger(decimals) || decimals < 0) {
     outcome = owed(f, null, ["refused"], "Earned Equity is not registered on this village");
   } else {
-    const plan = issuePlan(f, ctx, decimals);
+    // The carry is read only for work this file can post now (a person, a rate), and locked for this transaction.
+    const mayPost = f.recipientUserId !== null && c.tokensPerUnit !== null && !throughMoneyIn(f.kind);
+    const carryIn = mayPost ? await deps.store.lockCarry(conn, f.campaignId, f.recipientUserId as string) : 0;
+    const plan = issuePlan(f, ctx, decimals, carryIn);
     switch (plan.kind) {
       case "nothing":
+        await deps.store.saveCarry(conn, f.campaignId, f.recipientUserId as string, plan.carryOutMinor);
         outcome = { ...owed(f, 0, []), issuedAt: now };
         break;
       case "owe":
-        outcome = owed(f, plan.units, plan.reasons);
+        outcome = owed(f, plan.units, plan.reasons, plan.refusal ?? null);
         break;
       case "money-in": {
         const r = await (deps.moneyIn as MoneyInSeam).record({
-          kind: "contribution",
+          kind: plan.recordKind,
           deliveryId: f.id, offerId: f.offerId, campaignId: f.campaignId, earmark: plan.earmark, form: plan.form, amountMinor: f.valueMinor,
           currency: c.currency, channel: plan.form === "goods" ? "other" : channel, receivedOn: plan.countsFrom, tokensPerUnit: c.tokensPerUnit as number,
           userId: f.recipientUserId as string, recordedBy: f.confirmedBy as string,
@@ -405,6 +431,9 @@ async function settleOn(conn: PoolConnection, deps: DeliveryDeps, f: DeliveryFac
         await conn.query("SAVEPOINT crowdpool_issue"); // module-review-ok: transaction control on the caller's connection, no table read or written
         const r = await postOwedOn(conn, plan.posting);
         if (r.outcome === "posted" || r.outcome === "duplicate") {
+          // The carry moves only with a fresh posting: a duplicate is a posting an earlier transaction made, whose
+          // carry that transaction already wrote.
+          if (r.outcome === "posted") await deps.store.saveCarry(conn, f.campaignId, f.recipientUserId as string, plan.carryOutMinor);
           outcome = { ...owed(f, plan.posting.units, []), postingKey: plan.posting.idempotencyKey, issuedAt: now };
         } else {
           await conn.query("ROLLBACK TO SAVEPOINT crowdpool_issue"); // module-review-ok: transaction control on the caller's connection, no table read or written
