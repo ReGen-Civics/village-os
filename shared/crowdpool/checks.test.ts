@@ -3,7 +3,7 @@
  * checks.ts and the named test must turn red.
  */
 import { describe, expect, it } from "vitest";
-import { REFUSALS, checkOffer, needsAcknowledgement, settingsProblems } from "./checks";
+import { CASH_REFUSAL_WORDS, REFUSALS, checkOffer, needsAcknowledgement, settingsProblems } from "./checks";
 import { defaultCampaignSettings, emptyValueTable } from "./model";
 import { EUR, cash, goods, lotOffer, lotSettings, offer, role, settings, table } from "./__fixtures__/campaign";
 
@@ -91,6 +91,19 @@ describe("an offer that takes no place (clarify Q15) [SPEC-C7]", () => {
     const c = checkOffer(offer([cash(1_000_000)], none), settings(), table());
     expect(codes(c)).toEqual(["CASH_ONLY"]);
     expect(c.investorDoor).toBe(true);
+  });
+
+  it("never brings cash beside other parts either: cash comes with a role (K7) [SPEC-C52]", () => {
+    const c = checkOffer(offer([goods(5_000), cash(1_000)], none), settings(), table());
+    expect(codes(c)).toEqual(["CASH_NEEDS_ROLE"]);
+    expect(c.investorDoor).toBe(true);
+    expect(CASH_REFUSAL_WORDS.CASH_NEEDS_ROLE).toContain("investor route");
+  });
+
+  it("takes goods, knowledge and connections from a supporter with no role", () => {
+    const c = checkOffer(offer([goods(5_000), goods(1_000, { id: "g2", kind: "knowledge", mode: "give" })], none), settings(), table());
+    expect(c.refusals).toEqual([]);
+    expect(c.investorDoor).toBe(false);
   });
 
   it("refuses an empty offer", () => {
