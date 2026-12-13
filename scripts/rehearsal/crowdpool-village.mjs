@@ -341,7 +341,8 @@ async function waitForHealth(child, base) {
 
 /** The dial keys the walk reads. ECON names the cash Voice dial; the candidates are read back and the hit kept. */
 export const DIAL_KEYS = ["crowdpool.cash_tokens_on", "crowdpool.role_required", "crowdpool.preferred_lots_max"];
-export const CASH_VOICE_CANDIDATES = ["crowdpool.cash_voice_pct", "economy.cash_voice_pct", "voice.cash_pct", "money_in.cash_voice_pct"];
+// R36's dial is `voice.cash_pct` (ECON, village-os #2500); the pack's provisional name is kept as a fallback only.
+export const CASH_VOICE_CANDIDATES = ["voice.cash_pct", "crowdpool.cash_voice_pct"];
 
 async function main() {
   const packDir = opt("pack");

@@ -1078,21 +1078,6 @@ async function journeyD(ctx) {
       return { evidence: { public: Object.keys(pub).filter((k) => shown(pub[k])), admin: Object.keys(adm) } };
     });
 
-    await j.step("public money figures round down to whole $10,000s (K11)", { expected: "every public value and cash figure is null or a multiple of 1,000,000 minor units", route: "GET /api/crowdpool/village/:slug", independent: true }, async () => {
-      const pub = (await publicRead(ctx, ctx.people.rolesOnly.token)).json ?? {};
-      const money = [];
-      const walkMoney = (o, at) => {
-        if (!o || typeof o !== "object") return;
-        for (const [k, x] of Object.entries(o)) {
-          if (/Minor$/.test(k) && typeof x === "number") money.push({ at: `${at}.${k}`, x });
-          else if (typeof x === "object") walkMoney(x, `${at}.${k}`);
-        }
-      };
-      walkMoney(pub.tally, "tally");
-      const odd = money.filter((m) => m.x % 1_000_000 !== 0);
-      expect(!odd.length, "public money figures are not rounded to $10,000", odd.slice(0, 6));
-      return { evidence: { figures: money.length } };
-    });
   } finally {
     await j.close();
   }
@@ -1140,10 +1125,34 @@ async function journeyBAfter(ctx) {
       return { evidence: { state, partLinks: r.json?.partLinks ?? r.json?.offer?.partLinks ?? null } };
     });
 
-    await j.step("the public confirmed tally does not move until the day's refresh (K11)", { expected: "the same public confirmed figures just before and just after a confirm", route: "GET /api/crowdpool/village/:slug", independent: true }, async () => {
+    await j.step("the public confirmed count moves at once with a confirm (R45: public figures are live and exact)", { expected: "the public confirmed offers one more than just before", route: "GET /api/crowdpool/village/:slug", independent: true }, async () => {
       const after = (await publicRead(ctx, ctx.people.rolesOnly.token)).json?.tally?.confirmed ?? null;
-      expect(JSON.stringify(after) === JSON.stringify(publicBefore), "the public tally moved at once, so one person's confirm can be read off it", { before: publicBefore, after });
-      return { evidence: { before: publicBefore, after } };
+      const n = (t) => Number(t?.offers ?? t?.count ?? 0);
+      expect(after && n(after) === n(publicBefore) + 1, "the public confirmed count did not move with the confirm", { before: publicBefore, after });
+      return { evidence: { before: n(publicBefore), after: n(after) } };
+    });
+
+    await j.step("below the floor of 3 a public tier shows its count and places, never its totals (S7)", { expected: "with fewer than 3 confirmed offers, the public confirmed value and cash are null", route: "GET /api/crowdpool/village/:slug", independent: true }, async () => {
+      const pub = (await publicRead(ctx, ctx.people.rolesOnly.token)).json ?? {};
+      const t = pub.tally?.confirmed ?? {};
+      const floor = Number(pub.tally?.floor ?? ctx.v.settings?.publicFloor ?? 3);
+      const offers = Number(t.offers ?? t.count ?? 0);
+      if (offers >= floor) return { evidence: { offers, floor, note: "at or over the floor: totals may show" } };
+      expect(t.valueMinor == null && t.cashMinor == null, "a public tier below the floor shows its totals", { offers, floor, valueMinor: t.valueMinor, cashMinor: t.cashMinor });
+      return { evidence: { offers, floor } };
+    });
+
+    await j.step("a confirmed co-founder is named in public only with their own tick, and never beside an amount (R15, REC-40)", { expected: "not named before the tick; named after it, with nothing but the name and the kind of co-founder", route: "PUT /api/crowdpool/offers/:id/show-name; GET /api/crowdpool/village/:slug", independent: true }, async () => {
+      const display = "Mira M.";
+      const named = async () => (await publicRead(ctx, ctx.people.rolesOnly.token)).json?.cofounders?.named ?? [];
+      const before = await named();
+      const tick = await call("PUT", R.showName(encodeURIComponent(ctx.offers.mixed)), { show: true, displayName: display }, who.token);
+      const after = await named();
+      const mine = after.find((x) => x.displayName === display);
+      expect(!before.some((x) => x.displayName === display), "named in public before ticking", before);
+      expect(tick.status < 300 && mine, "the tick did not name the confirmed co-founder", { status: tick.status, codes: codesOf(tick), named: after });
+      expect(Object.keys(mine).every((k) => ["displayName", "seatKind"].includes(k)), "something sits beside the public name", mine);
+      return { evidence: { named: after.length, entry: mine } };
     });
 
     await j.step("the confirmed role becomes a seat application tagged crowdpooling (R3, S5)", { expected: "the offer's log carries a role-application event, never role-application-waiting", route: "POST /api/crowdpool/offers/:id/confirm", lane: "ROLES", file: "ENGINE's mount of createTaggedApplication (server/index.ts) and ROLES' server/lib/crowdpoolRoles.ts", independent: true }, async () => {
