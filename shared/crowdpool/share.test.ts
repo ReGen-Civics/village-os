@@ -249,7 +249,7 @@ describe("no control character reaches the public page (ADV on v1.2.3) [SPEC-C13
   });
 });
 
-describe("the name rule holds in every script (ADV on v1.2.4) [SPEC-C130, C131]", () => {
+describe("the name rule holds in every script (ADV on v1.2.4) [SPEC-C130]", () => {
   it("refuses a long number however it is written", () => {
     for (const raw of [
       "Ana \uFF18\uFF18\uFF18\uFF15\uFF15\uFF15\uFF11\uFF12\uFF13\uFF14",

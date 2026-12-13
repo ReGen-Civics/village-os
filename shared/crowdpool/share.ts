@@ -148,8 +148,6 @@ export interface ShareInput {
  * the person's own text.
  */
 const PUBLISH_STRIP = new RegExp("[\\p{Cc}\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]", "gu");
-/** What the TEST copy drops before it is checked: every control, format and default-ignorable character (ADV on v1.2.4). */
-const TEST_STRIP = new RegExp("[\\p{Cc}\\p{Cf}\\p{Default_Ignorable_Code_Point}]", "gu");
 /** One invisible character of the kinds the test copy drops: in a published name it is refused unless allowed below (v1.2.7). */
 const HIDDEN = new RegExp("[\\p{Cc}\\p{Cf}\\p{Default_Ignorable_Code_Point}]", "u");
 /** A subdivision flag (England, Scotland, Wales): U+1F3F4, two tag letters, one to three tag letters or digits, U+E007F. */
@@ -193,12 +191,14 @@ function cutAtGrapheme(text: string, max: number): string {
  *
  * Two copies (ADV on v1.2.5). What is PUBLISHED is the person's own text, less controls and bidi controls only, never
  * re-normalised, so running the rule on its own answer changes nothing: the hub's reader re-runs it and must see the
- * same name. What is TESTED is a separate copy in NFKC with every invisible character dropped, so a full-width @ is an
- * @ and no invisible character can split a number.
+ * same name. What is TESTED is a separate copy in NFKC, so a full-width @ is an @; a name carrying text a viewer cannot
+ * see is refused before that (v1.2.7), so no invisible character can split a number or hide an address.
  */
 export function publishableName(raw: string): string | null {
   const published = cutAtGrapheme(String(raw ?? "").replace(/\s+/g, " ").replace(PUBLISH_STRIP, "").replace(/\s+/g, " ").trim(), NAME_MAX).trim();
-  const test = published.normalize("NFKC").replace(TEST_STRIP, "");
+  // Since v1.2.7 no hidden character reaches the checks (a name carrying one is refused first), and the few allowed
+  // invisibles are no letters, so a digit run counts straight across them.
+  const test = published.normalize("NFKC");
   // A name nobody can see is no name (HUB, v1.2.3): the reader refuses it, so the builder never publishes it.
   if (visibleText(published) === "" || carriesHiddenText(published) || test.includes("@") || LONG_NUMBER.test(test)) return null;
   return published;
