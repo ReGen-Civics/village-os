@@ -121,6 +121,8 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
   const place = offer.place;
   // K19: parts at the person's own figure until a steward values them; they count for nothing until then.
   const awaiting = new Set(needsValuation(offer, board.settings, board.table));
+  // One named value in both plural branches (the edit-words shape rule).
+  const awaitingWords = w.money(value?.awaitingMinor ?? 0);
   return (
     <article id={`cp-offer-${offer.id}`} tabIndex={-1} className={`${CARD} space-y-3`} data-crowdpool-offer={offer.id} data-state={offer.state}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -164,7 +166,7 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
       </p>
       {awaiting.size > 0 && value ? (
         <p className="text-sm text-foreground" data-crowdpool-offer-awaiting={Array.from(awaiting).join(" ")}>
-          {t({ message: plural(awaiting.size, { one: `Awaiting valuation: # part, ${w.money(value.awaitingMinor)} as the person states it. It counts once a steward agrees its value, and the offer is shortlisted only then.`, other: `Awaiting valuation: # parts, ${w.money(value.awaitingMinor)} as the person states them. They count once a steward agrees each value, and the offer is shortlisted only then.` }), context: "the Store, Crowdpool: parts awaiting a steward's valuation (K19)" })}
+          {t({ message: plural(awaiting.size, { one: `Awaiting valuation: # part, ${awaitingWords} as the person states it. It counts once a steward agrees its value, and the offer is shortlisted only then.`, other: `Awaiting valuation: # parts, ${awaitingWords} as the person states them. They count once a steward agrees each value, and the offer is shortlisted only then.` }), context: "the Store, Crowdpool: parts awaiting a steward's valuation (K19)" })}
         </p>
       ) : null}
       {value && value.heldMinor > 0 ? (
@@ -588,11 +590,14 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
       ) : null}
 
       {board.settings.mode === "lots" ? (
-        board.settings.categories.map((c) => (
+        board.settings.categories.map((c) => {
+          // One named value in both plural branches (the edit-words shape rule).
+          const shortlisted = sl.placesByCategory[c.id] ?? 0;
+          return (
           <div key={c.id} className={`${CARD} space-y-3`} data-crowdpool-board-category={c.id}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h4 className="font-semibold text-foreground">{c.label}</h4>
-              <span className={HINT}>{t({ message: plural(fig.lots.filter((l) => l.lot.categoryId === c.id && !l.draft).length, { one: `${sl.placesByCategory[c.id] ?? 0} shortlisted of # lot`, other: `${sl.placesByCategory[c.id] ?? 0} shortlisted of # lots` }), context: "the Store, Crowdpool: a category's places on the shortlist" })}</span>
+              <span className={HINT}>{t({ message: plural(fig.lots.filter((l) => l.lot.categoryId === c.id && !l.draft).length, { one: `${shortlisted} shortlisted of # lot`, other: `${shortlisted} shortlisted of # lots` }), context: "the Store, Crowdpool: a category's places on the shortlist" })}</span>
             </div>
             <ul className="space-y-2">
               {fig.lots
@@ -617,7 +622,8 @@ export function ShortlistPart({ token, board, fig, w, reload }: PartProps) {
                 })}
             </ul>
           </div>
-        ))
+          );
+        })
       ) : (
         <p className="text-sm text-foreground">{t({ message: `${sl.places} of ${fig.targets.places} places are shortlisted.`, context: "the Store, Crowdpool: places on the shortlist" })}</p>
       )}
