@@ -17,7 +17,7 @@
  * Only MySQL's "no such table" answers that way; every other error throws.
  */
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
-import { EMPTY_CARRY, inTier, type CampaignStatus, type CofounderEntry, type Offer, type PartKind } from "../../shared/crowdpool";
+import { EMPTY_CARRY, inTier, type CampaignStatus, type CofounderEntry, type Offer, type PartKind, type TokenRate } from "../../shared/crowdpool";
 import { campaignBySlug, inTransaction, listCampaigns, needsOf } from "./crowdpool";
 import { appendOfferEvent, moveOffer, offersOfCampaign } from "./crowdpoolOffers";
 import type { DeliveryFacts, DeliveryOutcome, DeliveryStore } from "../lib/crowdpoolDelivery";
@@ -131,11 +131,21 @@ export const deliveryStore: DeliveryStore = {
 
 const noTable = (e: unknown): boolean => (e as { code?: string })?.code === "ER_NO_SUCH_TABLE";
 
-/** The campaign's currency and rate, on the caller's transaction. */
-export async function campaignRate(conn: PoolConnection, campaignId: string): Promise<{ currency: string; tokensPerUnit: number | null }> {
-  const [rows] = await conn.query<RowDataPacket[]>("SELECT currency, tokens_per_unit FROM crowdpool_campaigns WHERE id = ?", [campaignId]);
+/**
+ * The campaign's currency and rate, on the caller's transaction. The rate is ENGINE's as stored (v1.2.4): the exact fraction
+ * when both its halves are set, else the decimal, else blank; the same reading as ENGINE's own repo.
+ */
+export async function campaignRate(conn: PoolConnection, campaignId: string): Promise<{ currency: string; tokensPerUnit: TokenRate | null }> {
+  const [rows] = await conn.query<RowDataPacket[]>(
+    "SELECT currency, tokens_per_unit, tokens_per_unit_numerator, tokens_per_unit_denominator FROM crowdpool_campaigns WHERE id = ?",
+    [campaignId],
+  );
   const r = rows[0];
-  return { currency: r?.currency == null ? "" : String(r.currency), tokensPerUnit: r?.tokens_per_unit == null ? null : Number(r.tokens_per_unit) };
+  const whole = (v: unknown): number | null => (v == null || !Number.isFinite(Number(v)) ? null : Number(v));
+  const numerator = whole(r?.tokens_per_unit_numerator);
+  const denominator = whole(r?.tokens_per_unit_denominator);
+  const tokensPerUnit: TokenRate | null = numerator !== null && denominator !== null ? { numerator, denominator } : whole(r?.tokens_per_unit);
+  return { currency: r?.currency == null ? "" : String(r.currency), tokensPerUnit };
 }
 
 // ── Deliveries in the maker's own view (MEMBER-8) ───────────────────────────

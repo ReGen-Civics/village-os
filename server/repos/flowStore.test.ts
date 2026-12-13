@@ -156,7 +156,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     const deps: DeliveryDeps = { pool, store: deliveryStore, context: campaignRate, moneyIn: null, now: () => new Date("2027-02-10T15:00:00Z"), today: () => "2027-02-10" };
     // ENGINE's migration makes the table. A database without it (an older store) reads an empty carry and keeps
     // nothing, and nothing throws: set the table aside to prove that, then put it back.
-    const rateKey = carryRateKey(1) as number;
+    const rateKey = carryRateKey(1) as string;
     await q("RENAME TABLE `crowdpool_token_carry` TO `crowdpool_token_carry_aside`");
     const conn = await pool.getConnection();
     try {
@@ -171,7 +171,7 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     await pressDeliveryKey(deps, { deliveryId: "fc-1", by: "fs-steward" });
     const totals = async () => {
       const [rows] = (await q("SELECT `rate_key`, `paid_minor`, `issued_units` FROM `crowdpool_token_carry` WHERE `campaign_id` = ? AND `user_id` = ?", [camp, u])) as any;
-      return rows.map((r: any) => [Number(r.rate_key), Number(r.paid_minor), Number(r.issued_units)]);
+      return rows.map((r: any) => [String(r.rate_key), Number(r.paid_minor), Number(r.issued_units)]);
     };
     const dec = tokenDef(EARNED_EQUITY_TOKEN)?.decimals ?? 0;
     if (dec === 0) {
@@ -181,6 +181,15 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
       const [led] = (await q("SELECT `amount` FROM `token_ledger` WHERE `idempotency_key` IN (?, ?) ORDER BY `amount`", [deliveryKey(offerId, "p1", "fc-1"), deliveryKey(offerId, "p1", "fc-2")])) as any;
       expect(led.map((r: any) => Number(r.amount))).toEqual([15, 16]);
       expect(await totals()).toEqual([[rateKey, 3100, 31]]);
+    }
+    // v1.2.4: the campaign's rate as ENGINE stores it, an exact fraction when both halves are set, else the decimal.
+    const c5 = await pool.getConnection();
+    try {
+      expect((await campaignRate(c5, camp)).tokensPerUnit).toBe(1);
+      await q("UPDATE `crowdpool_campaigns` SET `tokens_per_unit_numerator` = 5, `tokens_per_unit_denominator` = 7 WHERE `id` = ?", [camp]);
+      expect((await campaignRate(c5, camp)).tokensPerUnit).toEqual({ numerator: 5, denominator: 7 });
+    } finally {
+      c5.release();
     }
   });
 

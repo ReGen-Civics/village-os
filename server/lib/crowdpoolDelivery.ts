@@ -81,6 +81,7 @@ import {
   tokensWithCarry,
   type CarryState,
   type PartKind,
+  type TokenRate,
 } from "../../shared/crowdpool";
 import { minorDigits } from "../../shared/seatSettings";
 
@@ -195,8 +196,8 @@ export interface IssueContext {
   campaignId: string;
   /** The campaign's ISO 4217 currency. */
   currency: string;
-  /** Tokens per one whole unit of the currency (R13). Null: blank, nothing issues (L8). */
-  tokensPerUnit: number | null;
+  /** Tokens per one whole unit of the currency (R13): a decimal or an exact fraction (v1.2.4). Null: blank, nothing issues (L8). */
+  tokensPerUnit: TokenRate | null;
   /** Whether `money_in` is wired here. Derived from `deps.moneyIn`, never typed (L3). */
   moneyInBuilt: boolean;
 }
@@ -322,8 +323,8 @@ export interface DeliveryStore {
    * transaction and written back in it. A store with nowhere to keep it answers `EMPTY_CARRY` and keeps nothing (each
    * posting is then floored alone, as before the carry); it says so in its own header.
    */
-  lockCarry(conn: PoolConnection, campaignId: string, userId: string, rateKey: number): Promise<CarryState>;
-  saveCarry(conn: PoolConnection, campaignId: string, userId: string, rateKey: number, carry: CarryState): Promise<void>;
+  lockCarry(conn: PoolConnection, campaignId: string, userId: string, rateKey: string): Promise<CarryState>;
+  saveCarry(conn: PoolConnection, campaignId: string, userId: string, rateKey: string, carry: CarryState): Promise<void>;
 }
 
 /** What `money_in` is told about one delivery (L3, L5). */
@@ -345,7 +346,8 @@ export interface MoneyInRecordInput {
   /** How it arrived (`bank`, `cash`, `card`, `zeffy`, `other`); goods are `other`. */
   channel: string;
   receivedOn: string;
-  tokensPerUnit: number;
+  /** The campaign's rate (contract v1.2.4): a decimal, or an exact fraction such as 5 tokens per 7 units. */
+  tokensPerUnit: TokenRate;
   userId: string;
   recordedBy: string;
 }
@@ -374,6 +376,9 @@ export function moneyInSeamFrom(
 ): MoneyInSeam {
   return {
     async record(i) {
+      // ECON's money_in reads a decimal rate. A rate only a fraction can hold (5 tokens per 7 units) is refused here, never
+      // rounded into one, so the delivery stays owed until money_in reads the exact rate (contract v1.2.4).
+      if (typeof i.tokensPerUnit !== "number") return { ok: false, error: "money_in reads a decimal rate, and this campaign's rate is an exact fraction; the delivery stays owed until money_in reads it" };
       const r = await econ.recordMoneyIn(pool, {
         kind: i.kind,
         form: i.form,
@@ -384,7 +389,7 @@ export function moneyInSeamFrom(
         receiptRef: `crowdpool:delivery:${i.deliveryId}`,
         earmark: i.earmark,
         receivedOn: i.receivedOn,
-        tokensPerUnit: i.tokensPerUnit,
+        tokensPerUnit: i.tokensPerUnit as number,
         recordedBy: i.recordedBy,
       });
       return r.ok ? { ok: true, moneyInId: r.record.id } : { ok: false, error: r.error };
@@ -404,7 +409,7 @@ export interface DeliveryDeps {
   pool: Pool;
   store: DeliveryStore;
   /** The campaign's currency and rate, read on the same transaction. */
-  context(conn: PoolConnection, campaignId: string): Promise<{ currency: string; tokensPerUnit: number | null }>;
+  context(conn: PoolConnection, campaignId: string): Promise<{ currency: string; tokensPerUnit: TokenRate | null }>;
   /** Null while `money_in` is not wired (K1). */
   moneyIn: MoneyInSeam | null;
   now(): Date;
@@ -432,11 +437,11 @@ async function settleOn(conn: PoolConnection, deps: DeliveryDeps, f: DeliveryFac
     // for this transaction.
     const rateKey = carryRateKey(c.tokensPerUnit);
     const mayPost = f.recipientUserId !== null && rateKey !== null && !throughMoneyIn(f.kind);
-    const carryIn = mayPost ? await deps.store.lockCarry(conn, f.campaignId, f.recipientUserId as string, rateKey as number) : EMPTY_CARRY;
+    const carryIn = mayPost ? await deps.store.lockCarry(conn, f.campaignId, f.recipientUserId as string, rateKey as string) : EMPTY_CARRY;
     const plan = issuePlan(f, ctx, decimals, carryIn);
     switch (plan.kind) {
       case "nothing":
-        await deps.store.saveCarry(conn, f.campaignId, f.recipientUserId as string, rateKey as number, plan.carryOut);
+        await deps.store.saveCarry(conn, f.campaignId, f.recipientUserId as string, rateKey as string, plan.carryOut);
         outcome = { ...owed(f, 0, []), issuedAt: now };
         break;
       case "owe":
@@ -446,7 +451,7 @@ async function settleOn(conn: PoolConnection, deps: DeliveryDeps, f: DeliveryFac
         const r = await (deps.moneyIn as MoneyInSeam).record({
           kind: plan.recordKind,
           deliveryId: f.id, offerId: f.offerId, campaignId: f.campaignId, earmark: plan.earmark, form: plan.form, amountMinor: f.valueMinor,
-          currency: c.currency, channel: plan.form === "goods" ? "other" : channel, receivedOn: plan.countsFrom, tokensPerUnit: c.tokensPerUnit as number,
+          currency: c.currency, channel: plan.form === "goods" ? "other" : channel, receivedOn: plan.countsFrom, tokensPerUnit: c.tokensPerUnit as TokenRate,
           userId: f.recipientUserId as string, recordedBy: f.confirmedBy as string,
         });
         outcome = r.ok ? { ...owed(f, plan.units, ["awaiting-money-in"]), moneyInId: r.moneyInId } : owed(f, plan.units, ["refused"], r.error);
@@ -460,7 +465,7 @@ async function settleOn(conn: PoolConnection, deps: DeliveryDeps, f: DeliveryFac
         if (r.outcome === "posted" || r.outcome === "duplicate") {
           // The carry moves only with a fresh posting: a duplicate is a posting an earlier transaction made, whose
           // carry that transaction already wrote.
-          if (r.outcome === "posted") await deps.store.saveCarry(conn, f.campaignId, f.recipientUserId as string, rateKey as number, plan.carryOut);
+          if (r.outcome === "posted") await deps.store.saveCarry(conn, f.campaignId, f.recipientUserId as string, rateKey as string, plan.carryOut);
           outcome = { ...owed(f, plan.posting.units, []), postingKey: plan.posting.idempotencyKey, issuedAt: now };
         } else {
           await conn.query("ROLLBACK TO SAVEPOINT crowdpool_issue"); // module-review-ok: transaction control on the caller's connection, no table read or written

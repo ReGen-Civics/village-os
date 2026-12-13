@@ -32,7 +32,7 @@
  */
 import crypto from "node:crypto";
 import type { Pool, PoolConnection } from "mysql2/promise";
-import { leaseUnitsForLot } from "../../shared/crowdpool";
+import { leaseUnitsForLot, type TokenRate } from "../../shared/crowdpool";
 import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import { minorDigits } from "../../shared/seatSettings";
 import {
@@ -330,7 +330,7 @@ export async function recordLotLease(
     placeRef: string | null;
     lotMinimumMinor: number;
     currency: string;
-    tokensPerUnit: number | null;
+    tokensPerUnit: TokenRate | null;
     /** Whole units of the village's equity the person holds now (Earned Equity, plus invested once money_in exists). */
     heldWholeUnits: number;
     recordedBy: string;

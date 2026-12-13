@@ -206,6 +206,20 @@ describe("what a confirmed delivery earns (L1 to L4, L8, L10)", () => {
     expect(carry).toEqual({ paidMinor: 3400, issuedUnits: 102 });
   });
 
+  it("the carry is exact at a rate only a fraction holds (v1.2.4): seven periods of $1.00 at 5 tokens per 7 units issue 5, never 4 or 6", () => {
+    let carry = { paidMinor: 0, issuedUnits: 0 };
+    let issued = 0;
+    for (let i = 0; i < 7; i += 1) {
+      const p = issuePlan(facts({ valueMinor: 100 }), { ...CTX, tokensPerUnit: { numerator: 5, denominator: 7 } }, 0, carry);
+      if (p.kind !== "post" && p.kind !== "nothing") throw new Error(`unexpected ${p.kind}`);
+      if (p.kind === "post") issued += p.posting.units;
+      carry = p.carryOut;
+    }
+    expect(issued).toBe(5);
+    expect(carry).toEqual({ paidMinor: 700, issuedUnits: 5 });
+    expect(carryRateKey({ numerator: 10, denominator: 14 })).toBe("5/7");
+  });
+
   it("K7: cash on an offer with no role earns nothing here and says why; goods from one go to money_in as an investment", () => {
     const noRole = facts({ offerHasRole: false });
     expect(issuePlan({ ...noRole, kind: "cash", receivedOn: "2027-02-01" }, { ...CTX, moneyInBuilt: true }, 0)).toMatchObject({ kind: "owe", reasons: ["refused"], refusal: "CASH_NEEDS_ROLE" });
@@ -231,6 +245,10 @@ describe("what a confirmed delivery earns (L1 to L4, L8, L10)", () => {
     expect(seen[2]).toMatchObject({ kind: "investment" });
     expect(await seam.personYes({ moneyInId: "mi-1", userId: "u-1", fingerprint: "fp" })).toEqual({ ok: true });
     expect(seen[3]).toEqual({ id: "mi-1", userId: "u-1", fingerprint: "fp" });
+    // money_in reads a decimal rate: an exact fraction is refused here, never rounded into one (v1.2.4), and money_in is not asked.
+    const asked = seen.length;
+    expect(await seam.record({ ...input, tokensPerUnit: { numerator: 5, denominator: 7 } })).toMatchObject({ ok: false });
+    expect(seen.length).toBe(asked);
   });
 });
 
