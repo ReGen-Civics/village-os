@@ -157,8 +157,9 @@ describe("accept all (R4, R11, C7) [SPEC-C18]", () => {
 
   it("by lots, every shortlisted offer holds its own lot (clarify Q13)", () => {
     const ls = lotSettings({ targets: { valueMinor: EUR(100_000), cashMinor: 0, seats: 0 } });
+    // Ranking no lot takes the category's first free one (K33); with none of them free, nothing is left to give.
     const unassigned = [lotOffer([full()], "cat-a", null, { id: "a", state: "shortlisted" })];
-    expect(acceptAll(unassigned, ls, table()).codes).toContain("LOT_UNASSIGNED");
+    expect(acceptAll(unassigned, ls, table(), { takenElsewhere: ["a1", "a2", "a3"] }).codes).toContain("LOT_UNASSIGNED");
     const twice = [lotOffer([full()], "cat-a", "a1", { id: "a", state: "shortlisted" }), lotOffer([full()], "cat-a", "a1", { id: "b", state: "confirmed" })];
     const v = acceptAll(twice, ls, table());
     expect(v.codes).toContain("LOT_TWICE");
@@ -272,6 +273,42 @@ describe("first come, first served (R27, R29 item 2) [SPEC-C35]", () => {
   it("an offer that never committed comes after every one that did", () => {
     const plan = assignLotsFirstCome([c("a", null, ["a1"]), c("z", "2027-03-01T00:00:00Z", ["a1"])], s, []);
     expect(plan.assigned).toEqual([{ offerId: "z", lotId: "a1", rank: 1 }]);
+  });
+});
+
+describe("an offer that ranks no lot gets its category's first free lot in reach (K33) [SPEC-C186 to C191]", () => {
+  const s = lotSettings();
+  const c = (offerId: string, committedAt: string | null, preferredLotIds: string[], reachWhole = 180_000, categoryId = "cat-a") =>
+    ({ offerId, categoryId, preferredLotIds, committedAt, reachMinor: EUR(reachWhole) });
+
+  it("is placed after every ranked offer, however early it committed, at rank 0", () => {
+    const plan = assignLotsFirstCome([c("u", "2027-01-01T00:00:00Z", []), c("r", "2027-02-01T00:00:00Z", ["a1"])], s, []);
+    expect(plan.assigned).toEqual([{ offerId: "r", lotId: "a1", rank: 1 }, { offerId: "u", lotId: "a2", rank: 0 }]);
+    expect(plan.unassigned).toEqual([]);
+  });
+
+  it("takes the lots in the campaign's own order, earliest commitment first", () => {
+    const plan = assignLotsFirstCome([c("u2", "2027-01-02T00:00:00Z", []), c("u1", "2027-01-01T00:00:00Z", [])], s, []);
+    expect(plan.assigned).toEqual([{ offerId: "u1", lotId: "a1", rank: 0 }, { offerId: "u2", lotId: "a2", rank: 0 }]);
+    expect(assignLotsFirstCome([c("u", "2027-01-01T00:00:00Z", [])], s, ["a1"]).assigned).toEqual([{ offerId: "u", lotId: "a2", rank: 0 }]);
+  });
+
+  it("never gives a lot out of reach, held elsewhere, or in another category", () => {
+    // A3 asks 60,000 and this offer brings 55,000: with A1 and A2 held, nothing is left to give it.
+    const short = assignLotsFirstCome([c("u", "2027-01-01T00:00:00Z", [], 55_000)], s, ["a1", "a2"]);
+    expect(short).toEqual({ assigned: [], unassigned: ["u"] });
+    const reach = assignLotsFirstCome([c("u", "2027-01-01T00:00:00Z", [], 60_000)], s, ["a1", "a2"]);
+    expect(reach.assigned).toEqual([{ offerId: "u", lotId: "a3", rank: 0 }]);
+    // Category B asks 120,000; A1 is free and cheaper, and still not this offer's.
+    expect(assignLotsFirstCome([c("b", "2027-01-01T00:00:00Z", [], 180_000, "cat-b")], s, []).assigned).toEqual([{ offerId: "b", lotId: "b1", rank: 0 }]);
+  });
+
+  it("accept all opens on it: the press gives the lot, and nothing is left unassigned", () => {
+    const ls = lotSettings({ targets: { valueMinor: EUR(100_000), cashMinor: 0, seats: 0 } });
+    const v = acceptAll([lotOffer([full()], "cat-a", null, { id: "u", state: "shortlisted", committedAt: "2027-01-01T00:00:00Z" })], ls, table());
+    expect(v.plannedLots).toEqual([{ offerId: "u", lotId: "a1", rank: 0 }]);
+    expect(v.unassigned).toEqual([]);
+    expect(v.codes).toEqual([]);
   });
 });
 
