@@ -388,9 +388,8 @@ export function moneyInSeamFrom(
 ): MoneyInSeam {
   return {
     async record(i) {
-      // ECON's money_in reads a decimal rate. A rate only a fraction can hold (5 tokens per 7 units) is refused here, never
-      // rounded into one, so the delivery stays owed until money_in reads the exact rate (contract v1.2.4).
-      if (typeof i.tokensPerUnit !== "number") return { ok: false, error: "money_in reads a decimal rate, and this campaign's rate is an exact fraction; the delivery stays owed until money_in reads it" };
+      // The campaign's rate as it is, a decimal or an exact fraction: money_in reads a TokenRate (ECON's K22), so a rate only a
+      // fraction can hold (5 tokens per 7 units) reaches it exactly, never rounded into a decimal on the way.
       const r = await econ.recordMoneyIn(pool, {
         kind: i.kind,
         form: i.form,
@@ -401,7 +400,7 @@ export function moneyInSeamFrom(
         receiptRef: `crowdpool:delivery:${i.deliveryId}`,
         earmark: i.earmark,
         receivedOn: i.receivedOn,
-        tokensPerUnit: i.tokensPerUnit as number,
+        tokensPerUnit: i.tokensPerUnit,
         recordedBy: i.recordedBy,
       });
       return r.ok ? { ok: true, moneyInId: r.record.id } : { ok: false, error: r.error };

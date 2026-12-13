@@ -289,10 +289,9 @@ describe("what a confirmed delivery earns (L1 to L4, L8, L10)", () => {
     expect(seen[2]).toMatchObject({ kind: "investment" });
     expect(await seam.personYes({ moneyInId: "mi-1", userId: "u-1", fingerprint: "fp" })).toEqual({ ok: true });
     expect(seen[3]).toEqual({ id: "mi-1", userId: "u-1", fingerprint: "fp" });
-    // money_in reads a decimal rate: an exact fraction is refused here, never rounded into one (v1.2.4), and money_in is not asked.
-    const asked = seen.length;
-    expect(await seam.record({ ...input, tokensPerUnit: { numerator: 5, denominator: 7 } })).toMatchObject({ ok: false });
-    expect(seen.length).toBe(asked);
+    // money_in reads a TokenRate (ECON's K22): an exact fraction reaches it as the fraction, never rounded into a decimal.
+    expect(await seam.record({ ...input, tokensPerUnit: { numerator: 5, denominator: 7 } })).toEqual({ ok: true, moneyInId: "mi-1" });
+    expect(seen[seen.length - 1]).toMatchObject({ tokensPerUnit: { numerator: 5, denominator: 7 } });
   });
 });
 
