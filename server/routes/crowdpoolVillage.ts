@@ -95,7 +95,7 @@ import { sectionsForMany } from "../lib/roleCardSections";
 import { register as registerAdmin } from "./crowdpoolAdmin";
 import { emitCrowdpoolEvent } from "./crowdpoolEvents";
 import { ackWordsOf } from "./crowdpoolAck";
-import type { PayCeiling } from "../../shared/roleCardSections";
+import type { PayCeiling } from "../../shared/crowdpool";
 import {
   acknowledgementOf,
   ackVersionOf,
