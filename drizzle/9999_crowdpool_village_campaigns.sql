@@ -23,7 +23,7 @@
 -- DEDUPE KEYS ARE NOT NULL. MySQL unique indexes exempt NULLs, so every column inside a UNIQUE
 -- key that exists to stop a repeat is NOT NULL (interest per address, a delivery per due date).
 --
--- EXPAND ONLY. Eighteen new tables and no change to any existing one, so the previous release
+-- EXPAND ONLY. Seventeen new tables and no change to any existing one, so the previous release
 -- never reads or writes anything here. No function is called but CURRENT_TIMESTAMP. Every
 -- statement is `CREATE TABLE IF NOT EXISTS`, so a second run, or a renumber at landing that
 -- replays the file under its new name, is a no-op.
@@ -67,6 +67,8 @@ CREATE TABLE IF NOT EXISTS `crowdpool_campaigns` (
   -- The tier the public cash figures read: shortlisted or confirmed.
   `public_basis` varchar(12) NOT NULL DEFAULT 'confirmed',
   `public_floor` int NOT NULL DEFAULT 3,
+  -- K11: public money figures round down to this many whole units of the currency (never below 10,000).
+  `public_rounding_whole` int NOT NULL DEFAULT 10000,
   -- R29 item 7: four tallies, offered and confirmed public by default.
   `public_offered` tinyint NOT NULL DEFAULT 1,
   `public_shortlisted` tinyint NOT NULL DEFAULT 0,
@@ -301,6 +303,8 @@ CREATE TABLE IF NOT EXISTS `crowdpool_offer_parts` (
   `agreed_value_minor` bigint NULL,
   `agreed_by` varchar(64) NULL,
   `agreed_at` timestamp(3) NULL,
+  -- K18: the second holder whose key an agreed value needed, never the one who proposed it.
+  `agreed_second_key_by` varchar(64) NULL,
   -- K10: a steward's value above what the contract computes waits for a second holder's key.
   `agreed_pending_minor` bigint NULL,
   `agreed_pending_by` varchar(64) NULL,
@@ -410,27 +414,18 @@ CREATE TABLE IF NOT EXISTS `crowdpool_approvals` (
 );
 
 -- ── crowdpool_token_carry ────────────────────────────────────────────────────
--- Lane FLOW's remainder per person per campaign: the part of a token a delivered value earned that
--- the token's scale could not issue yet, carried to the next posting so nothing is floored away
--- (`tokensWithCarry`). A remainder, never a balance: what a person holds is the ledger's.
+-- Lane FLOW's exact carry per person per campaign per rate (contract v1.2.2, `tokensWithCarry`):
+-- two running totals, the value paid in and the units issued for it, so no fraction of a token is
+-- ever floored away and none is issued twice. `rate_key` is `carryRateKey(rate)`. Totals of
+-- issuance, never a balance: what a person holds is the ledger's.
 CREATE TABLE IF NOT EXISTS `crowdpool_token_carry` (
   `campaign_id` varchar(40) NOT NULL,
   `user_id` varchar(64) NOT NULL,
-  `carry_minor` bigint NOT NULL DEFAULT 0,
+  `rate_key` bigint NOT NULL,
+  `paid_minor` bigint NOT NULL DEFAULT 0,
+  `issued_units` bigint NOT NULL DEFAULT 0,
   `updated_at` timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  PRIMARY KEY (`campaign_id`, `user_id`)
-);
-
--- ── crowdpool_public_snapshots ───────────────────────────────────────────────
--- K11: what the public reads of a campaign's figures, taken once per day in the village's zone, so
--- reading before and after one change cannot give that one offer's value. One row per campaign,
--- replaced by the next day's. Derived and public by construction; stewards read live figures.
-CREATE TABLE IF NOT EXISTS `crowdpool_public_snapshots` (
-  `campaign_id` varchar(40) NOT NULL,
-  `day` date NOT NULL,
-  `body` json NOT NULL,
-  `taken_at` timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  PRIMARY KEY (`campaign_id`)
+  PRIMARY KEY (`campaign_id`, `user_id`, `rate_key`)
 );
 
 -- ── crowdpool_updates ────────────────────────────────────────────────────────
