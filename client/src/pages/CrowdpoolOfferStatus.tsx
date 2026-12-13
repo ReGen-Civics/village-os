@@ -13,22 +13,21 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useRoute } from "wouter";
 import { ArrowLeft } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
-import { canEditCore, canMove, confirmBy, deliveryState, shortlistCheck } from "@shared/crowdpool";
+import { canEditCore, canMove, confirmBy, deliveryState, publishableName, shortlistCheck } from "@shared/crowdpool";
 import Layout from "@/components/Layout";
 import LoadFailed from "@/components/LoadFailed";
 import ModuleGate from "@/components/modules/ModuleGate";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { useModule, useModules } from "@/modules/ModuleProvider";
-import { BTN_NOTICE, BTN_SECONDARY, CARD, CARD_FEATURED, EYEBROW, FIELD, H1, H2, HINT, LABEL, LINK, LINK_DOOR, NOTE, QUIET, STATEMENT, TICK, WORLD } from "@/components/journey/look";
+import { BTN_NOTICE, BTN_SECONDARY, CARD, CARD_FEATURED, EYEBROW, H1, H2, HINT, LABEL, LINK, LINK_DOOR, NOTE, QUIET, STATEMENT, TICK, WORLD } from "@/components/journey/look";
 import { crowdpoolApi, type ApiResult, type MembershipRead, type OfferRead } from "@/components/crowdpool/api";
 import { useShareNames } from "@/components/ContributionWord";
 import { tokensNoun } from "@shared/contributionToken";
 import { CofounderLine, DOOR_EDGED, DOOR_FILLED, DoorPair } from "@/components/crowdpool/Cofounder";
-import OfferSummary, { partTitle } from "@/components/crowdpool/OfferSummary";
+import OfferSummary, { NameField, partTitle } from "@/components/crowdpool/OfferSummary";
 import { moneyMinor, villageDay, villageMoment, villageToday, zonePlace } from "@/components/crowdpool/format";
 import { asContractOffer, draftPointerKey } from "@/components/crowdpool/offerDraft";
 import { deliveryStateWord, offerStateWords, rankWord, refusalWords, routeCodeOf, routeCodeWords } from "@/components/crowdpool/words";
-import MicInput from "@/components/form/MicInput";
 
 /** The private link's token the submit handed back, kept for this tab (CrowdpoolOffer.tsx). */
 function sessionToken(id: string): string | null {
@@ -356,17 +355,14 @@ export default function CrowdpoolOfferStatus() {
               )}
             </div>
           )}
-          <div className="mt-4 grid gap-1" data-display-name="">
-            <label htmlFor="cp-status-name" className={LABEL}>{t({ message: "The name to show", context: "crowdpool builder: the public name, R15" })}</label>
-            <MicInput id="cp-status-name" className={FIELD} maxLength={60} value={name ?? read.draft.displayName} onChange={(e) => setName(e.target.value)} />
-          </div>
+          <NameField id="cp-status-name" className="mt-4" value={name ?? read.draft.displayName} onChange={setName} />
           <label className="mt-2 flex min-h-11 cursor-pointer items-start gap-3" data-show-name="">
             <input
               type="checkbox"
               className={`${TICK} mt-0.5`}
               checked={read.draft.showName}
-              disabled={busy || (!read.draft.showName && (name ?? read.draft.displayName).trim() === "")}
-              onChange={(e) => void act(() => crowdpoolApi.showName(offer.id, e.target.checked, (name ?? read.draft.displayName).trim()))}
+              disabled={busy || (!read.draft.showName && publishableName(name ?? read.draft.displayName) === null)}
+              onChange={(e) => void act(() => crowdpoolApi.showName(offer.id, e.target.checked, publishableName(name ?? read.draft.displayName) ?? (name ?? read.draft.displayName).trim()))}
             />
             <span className={NOTE}>{t({ message: "Show my name on the public list of co-founders once I confirm. Amounts are never shown beside a name.", context: "crowdpool builder: the name tick, R15, starts unticked" })}</span>
           </label>

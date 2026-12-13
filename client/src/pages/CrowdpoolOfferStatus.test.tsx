@@ -270,3 +270,19 @@ describe("a part awaiting a steward's valuation (K19)", () => {
     expect(q("[data-shortlist-waits]")).toBeNull();
   });
 });
+
+describe("the name to show on the status page (v1.2.5)", () => {
+  it("keeps the tick shut while the name rule refuses the name, and says why", async () => {
+    await open("submitted");
+    fireEvent.change(q("[data-display-name] input") as HTMLInputElement, { target: { value: "ana@example.org" } });
+    expect(q("[data-name-refused]")).not.toBeNull();
+    expect((q("[data-show-name] input") as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it("sends the cleaned name with the tick", async () => {
+    await open("submitted");
+    fireEvent.change(q("[data-display-name] input") as HTMLInputElement, { target: { value: "A\u200Bna" } });
+    fireEvent.click(q("[data-show-name] input") as HTMLElement);
+    await waitFor(() => expect(posted).toContain('PUT /api/crowdpool/offers/offer-1/show-name {"show":true,"displayName":"Ana"}'));
+  });
+});

@@ -22,6 +22,9 @@ import {
   SEAT_KINDS,
   checkOffer,
   needsValuation,
+  subtotalsByHolder,
+  WHOLE_OFFER,
+  type HolderSubtotal,
   offerValue,
   partValue,
   rolePeriodValueMinor,
@@ -42,7 +45,7 @@ import { CofounderLine, DOOR_FILLED, DoorPair, InvestorDoor } from "./Cofounder"
 import { useShareNames } from "@/components/ContributionWord";
 import { tokensNoun } from "@shared/contributionToken";
 import { minorFromTyped, moneyMinor, typedFromMinor, villageDay, villageToday, zonePlace } from "./format";
-import OfferSummary from "./OfferSummary";
+import OfferSummary, { NameField } from "./OfferSummary";
 import {
   MAKER_REF,
   addHolder,
@@ -705,6 +708,21 @@ export function doorCode(check: OfferCheck): "CASH_ONLY" | "CASH_NEEDS_ROLE" {
 
 // ── The running total (research REC-13, REC-17, REC-20, REC-21, REC-22) ──────
 
+/** One member's subtotal: the stated value, and the part of it still awaiting a steward's valuation (K19). */
+function MemberSubtotal({ st, cur }: { st: HolderSubtotal | undefined; cur: string }) {
+  const { t } = useLingui();
+  return (
+    <dd className="text-right text-foreground">
+      <span data-member-value="">{moneyMinor(st?.valueMinor ?? 0, cur)}</span>
+      {st && st.awaitingMinor > 0 && (
+        <span className={`block ${HINT}`} data-member-awaiting={st.awaitingMinor}>
+          {t({ message: `${moneyMinor(st.awaitingMinor, cur)} awaiting valuation`, context: "crowdpool builder: a member's stated value awaiting a steward's valuation, K19" })}
+        </span>
+      )}
+    </dd>
+  );
+}
+
 function TotalPanel({ read, draft, check, onAddRole, hideFigures }: { read: CampaignRead; draft: OfferDraft; check: OfferCheck; onAddRole: () => void; hideFigures: boolean }) {
   const { t, i18n } = useLingui();
   const tokens = tokensNoun(useShareNames().equity);
@@ -718,6 +736,9 @@ function TotalPanel({ read, draft, check, onAddRole, hideFigures }: { read: Camp
   const waitingOnStewards = awaitingIds.filter((id) => noFigure.has(id)).length;
   const statedAwaiting = awaitingIds.length - waitingOnStewards;
   const sub = (parts: OfferPart[]) => offerValue({ parts }, s, read.table).valueMinor;
+  // Each member's share, the contract's own (`subtotalsByHolder`, v1.2.5): the stated value, and of it what still
+  // awaits a steward's valuation (K19). The person's own page may show the stated figure; public pages never do.
+  const byHolder = subtotalsByHolder(draft, s, read.table);
   const roles = draft.parts.filter((p) => p.kind === "role");
   const cash = draft.parts.filter((p) => p.kind === "cash");
   const things = draft.parts.filter((p) => p.kind !== "role" && p.kind !== "cash");
@@ -755,21 +776,18 @@ function TotalPanel({ read, draft, check, onAddRole, hideFigures }: { read: Camp
         {/* A household: what each member brings, and what all of them bring together (research REC-17). */}
         {draft.holders.length > 1 &&
           !hideFigures &&
-          draft.holders.map((h) => {
-            const mine = draft.parts.filter((p) => p.holderRef === h.ref);
-            return (
-              <div key={h.ref} className="flex justify-between gap-3" data-member-subtotal={h.ref}>
-                <dt className="text-muted-foreground">
-                  {t({ message: `Brought by ${h.ref === MAKER_REF ? t({ message: "you", context: "crowdpool builder: the maker, lower case" }) : draft.holderLabels[h.ref] || h.ref}`, context: "crowdpool builder: a household member's subtotal" })}
-                </dt>
-                <dd className="text-foreground">{moneyMinor(sub(mine), cur)}</dd>
-              </div>
-            );
-          })}
+          draft.holders.map((h) => (
+            <div key={h.ref} className="flex justify-between gap-3" data-member-subtotal={h.ref}>
+              <dt className="text-muted-foreground">
+                {t({ message: `Brought by ${h.ref === MAKER_REF ? t({ message: "you", context: "crowdpool builder: the maker, lower case" }) : draft.holderLabels[h.ref] || h.ref}`, context: "crowdpool builder: a household member's subtotal" })}
+              </dt>
+              <MemberSubtotal st={byHolder[h.ref]} cur={cur} />
+            </div>
+          ))}
         {draft.holders.length > 1 && draft.parts.some((p) => p.kind !== "role" && !p.holderRef) && (
           <div className="flex justify-between gap-3" data-member-subtotal="together">
             <dt className="text-muted-foreground">{t({ message: "Brought by all of you together", context: "crowdpool builder: a household's shared parts subtotal" })}</dt>
-            <dd className="text-foreground">{moneyMinor(sub(draft.parts.filter((p) => p.kind !== "role" && !p.holderRef)), cur)}</dd>
+            <MemberSubtotal st={byHolder[WHOLE_OFFER]} cur={cur} />
           </div>
         )}
       </dl>
@@ -894,12 +912,7 @@ function SendSection({ props, check }: { props: BuilderProps; check: OfferCheck 
         <input type="checkbox" className={`${TICK} mt-0.5`} checked={draft.showName} onChange={(e) => onChange({ ...draft, showName: e.target.checked })} />
         <span className={NOTE}>{t({ message: "Show my name on the public list of co-founders once I confirm. Amounts are never shown beside a name.", context: "crowdpool builder: the name tick, R15, starts unticked" })}</span>
       </label>
-      {draft.showName && (
-        <div className="mt-2 grid gap-1" data-display-name="">
-          <label htmlFor={`${lockId}-name`} className={LABEL}>{t({ message: "The name to show", context: "crowdpool builder: the public name, R15" })}</label>
-          <MicInput id={`${lockId}-name`} className={FIELD} maxLength={60} value={draft.displayName} onChange={(e) => onChange({ ...draft, displayName: e.target.value })} />
-        </div>
-      )}
+      {draft.showName && <NameField id={`${lockId}-name`} className="mt-2" value={draft.displayName} onChange={(v) => onChange({ ...draft, displayName: v })} />}
 
       {/* The co-founder line again, above Send and outside anything folded (R29 item 8, research REC-24). */}
       <div className="mt-6 grid gap-3" data-at-send="">

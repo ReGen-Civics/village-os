@@ -1937,3 +1937,19 @@ msgstr "El valor que usted dio, en espera de la valoración de un custodio"
 msgctxt "crowdpool holder confirm: what the yes does, K16"
 msgid "If that is right, confirm below. The stewards can consider the offer once everyone named on it has confirmed."
 msgstr "Si es así, confirme abajo. Los custodios pueden considerar la oferta cuando todas las personas nombradas en ella hayan confirmado."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.5
+msgctxt "crowdpool: the public name refused by the name rule, v1.2.5"
+msgid "This name cannot be shown. Use a name with letters and spaces, and leave out phone numbers and email or web addresses."
+msgstr "Este nombre no se puede mostrar. Use un nombre con letras y espacios, y deje fuera números de teléfono y direcciones de correo o web."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.5
+#. placeholder {0}: moneyMinor(st.awaitingMinor, cur)
+msgctxt "crowdpool builder: a member's stated value awaiting a steward's valuation, K19"
+msgid "{0} awaiting valuation"
+msgstr "{0} en espera de valoración"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.5
+msgctxt "crowdpool: the public name as the name rule will publish it, v1.2.5"
+msgid "It will be shown as: {shown}"
+msgstr "Se mostrará así: {shown}"

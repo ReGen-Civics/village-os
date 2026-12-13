@@ -195,9 +195,12 @@ describe("a household's parts under each member (research REC-17, contract v1.2)
     const sam = d.parts.filter((p) => p.holderRef === "h2");
     expect(sam.map((p) => p.kind)).toEqual(["cash"]);
     const value = (parts: typeof d.parts) => moneyMinor(offerValue({ parts }, read.settings, read.table).valueMinor, "EUR");
-    expect(q('[data-member-subtotal="h2"] dd')?.textContent).toBe(value(sam));
-    expect(q('[data-member-subtotal="self"] dd')?.textContent).toBe(value(d.parts.filter((p) => p.holderRef === "self")));
-    expect(q('[data-member-subtotal="together"] dd')?.textContent).toBe(value(d.parts.filter((p) => p.kind !== "role" && !p.holderRef)));
+    expect(q('[data-member-subtotal="h2"] [data-member-value]')?.textContent).toBe(value(sam));
+    expect(q('[data-member-subtotal="self"] [data-member-value]')?.textContent).toBe(value(d.parts.filter((p) => p.holderRef === "self")));
+    expect(q('[data-member-subtotal="together"] [data-member-value]')?.textContent).toBe(value(d.parts.filter((p) => p.kind !== "role" && !p.holderRef)));
+    // K19 (v1.2.5): the stated equipment awaits a steward's valuation, said under its subtotal; Sam's cash counts at face.
+    expect(q('[data-member-subtotal="together"] [data-member-awaiting]')?.textContent).toBe(`${moneyMinor(500_000, "EUR")} awaiting valuation`);
+    expect(q('[data-member-subtotal="h2"] [data-member-awaiting]')).toBeNull();
   });
 });
 
@@ -359,5 +362,36 @@ describe("the approvals record stays with the stewards in the builder (ENGINE 49
     const text = document.body.textContent ?? "";
     expect(text).not.toContain("Ana Ruiz-Steward");
     expect(text).not.toContain("Counsel advised yes");
+  });
+});
+
+describe("the name to show follows the contract's name rule (v1.2.5)", () => {
+  function nameField(value: string) {
+    render(<Harness read={read} />);
+    fireEvent.click(q("[data-show-name] input") as HTMLElement);
+    fireEvent.change(q("[data-display-name] input") as HTMLInputElement, { target: { value } });
+  }
+
+  it("says why it refuses a name with a phone number in it", () => {
+    nameField("Ana 555 123 456");
+    expect(q("[data-name-refused]")?.textContent).toBe("This name cannot be shown. Use a name with letters and spaces, and leave out phone numbers and email or web addresses.");
+    expect(q("[data-display-name] input")?.getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("refuses an email address too", () => {
+    nameField("ana@example.org");
+    expect(q("[data-name-refused]")).not.toBeNull();
+  });
+
+  it("shows the cleaned form it would publish", () => {
+    nameField("A\u200Bna");
+    expect(q("[data-name-shown]")?.textContent).toBe("It will be shown as: Ana");
+    expect(q("[data-name-refused]")).toBeNull();
+  });
+
+  it("says nothing of a plain name", () => {
+    nameField("Wren Halloway");
+    expect(q("[data-name-refused]")).toBeNull();
+    expect(q("[data-name-shown]")).toBeNull();
   });
 });

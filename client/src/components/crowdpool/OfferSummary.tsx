@@ -8,8 +8,9 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
-import { checkOffer, lotMinimumMinor, needsValuation, partValue, type CampaignSettings, type OfferPart, type ValueTable } from "@shared/crowdpool";
-import { EYEBROW, HINT, NOTE, QUIET } from "@/components/journey/look";
+import { checkOffer, lotMinimumMinor, needsValuation, partValue, publishableName, type CampaignSettings, type OfferPart, type ValueTable } from "@shared/crowdpool";
+import MicInput from "@/components/form/MicInput";
+import { EYEBROW, FIELD, HINT, LABEL, NOTE, QUIET } from "@/components/journey/look";
 import type { OfferDraft } from "./api";
 import { moneyMinor, villageDay } from "./format";
 import { MAKER_REF, asContractOffer } from "./offerDraft";
@@ -151,6 +152,36 @@ export default function OfferSummary({
       </div>
 
       {showRule && <p className={NOTE} data-withdraw-rule="">{withdrawRule(i18n)}</p>}
+    </div>
+  );
+}
+
+/**
+ * The name to show on the public list (R15), with the contract's own name rule (`publishableName`, v1.2.5): when it
+ * refuses a name the field says why in one plain sentence, and when it would publish a cleaned form (invisible
+ * characters taken out, or cut to the longest a name may be) the field shows that form. The rule gives no reason
+ * code, so the sentence names every cause rather than guess one. The builder and the status page share it.
+ */
+export function NameField({ id, value, onChange, className = "" }: { id: string; value: string; onChange: (v: string) => void; className?: string }) {
+  const { t } = useLingui();
+  const typed = value.trim();
+  const shown = typed === "" ? null : publishableName(value);
+  const refused = typed !== "" && shown === null;
+  const cleaned = shown !== null && shown !== typed;
+  return (
+    <div className={`grid gap-1 ${className}`} data-display-name="">
+      <label htmlFor={id} className={LABEL}>{t({ message: "The name to show", context: "crowdpool builder: the public name, R15" })}</label>
+      <MicInput id={id} className={FIELD} maxLength={60} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={refused || undefined} aria-describedby={refused || cleaned ? `${id}-why` : undefined} />
+      {refused && (
+        <p id={`${id}-why`} className={HINT} data-name-refused="">
+          {t({ message: "This name cannot be shown. Use a name with letters and spaces, and leave out phone numbers and email or web addresses.", context: "crowdpool: the public name refused by the name rule, v1.2.5" })}
+        </p>
+      )}
+      {cleaned && (
+        <p id={`${id}-why`} className={HINT} data-name-shown="">
+          {t({ message: `It will be shown as: ${shown}`, context: "crowdpool: the public name as the name rule will publish it, v1.2.5" })}
+        </p>
+      )}
     </div>
   );
 }

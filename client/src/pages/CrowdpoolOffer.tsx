@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useRoute } from "wouter";
 import { ArrowLeft } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
-import { canEditCore, type OfferCheck, type RefusalCode } from "@shared/crowdpool";
+import { canEditCore, publishableName, type OfferCheck, type RefusalCode } from "@shared/crowdpool";
 import Layout from "@/components/Layout";
 import LoadFailed from "@/components/LoadFailed";
 import ModuleGate from "@/components/modules/ModuleGate";
@@ -177,7 +177,9 @@ export default function CrowdpoolOffer() {
       if (r.ok) {
         const d = draftRef.current;
         // The name tick is its own act on the server (R15): sent once the offer is, with the name to show.
-        if (d && d.showName && d.displayName.trim()) await crowdpoolApi.showName(r.data.id, true, d.displayName.trim());
+        // The name as the contract's rule publishes it (v1.2.5); a name it refuses is not sent, and its field said why.
+        const clean = d ? publishableName(d.displayName) : null;
+        if (d && d.showName && clean) await crowdpoolApi.showName(r.data.id, true, clean);
         // The private link's token is handed back once: kept for this tab so the receipt can show it (REC-25).
         try {
           if (r.data.statusToken) window.sessionStorage.setItem(`crowdpool-status:${r.data.id}`, r.data.statusToken);
