@@ -253,24 +253,40 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
 
     it("opens a seven-day member notice when the recorder is the only holder, and issues once it ends", async () => {
       const rec = await confirmed({ recordedBy: RECORDER });
-      const signedAt = new Date("2026-12-02T10:00:00Z");
-      const r = await signOffMoneyIn(pool, { id: rec.id, signerId: RECORDER, signoffHolders: [RECORDER], now: signedAt });
+      const before = Date.now();
+      const r = await signOffMoneyIn(pool, { id: rec.id, signerId: RECORDER, signoffHolders: [RECORDER] });
       expect(r).toMatchObject({ ok: true, issued: false, notice: true });
-      expect((await moneyInRecord(pool, rec.id))?.status).toBe("in_notice");
+      const opened = await moneyInRecord(pool, rec.id);
+      expect(opened?.status).toBe("in_notice");
+      const ends = new Date(opened?.noticeEndsAt ?? 0).getTime();
+      expect(ends - before).toBeGreaterThanOrEqual(7 * 86_400_000 - 5_000);
+      expect(ends - before).toBeLessThanOrEqual(7 * 86_400_000 + 60_000);
       expect(await issueMoneyIn(pool, rec.id)).toMatchObject({ ok: false, code: "wrong_state" });
-      const early = await issuePendingMoneyIn(pool, new Date("2026-12-08T10:00:00Z"));
+      const early = await issuePendingMoneyIn(pool);
       expect(early.noticeEnded).not.toContain(rec.id);
       expect(await rowsUnder(rec.postingKey)).toEqual([]);
-      const later = await issuePendingMoneyIn(pool, new Date("2026-12-09T10:00:01Z"));
+      // Seven days pass (the stored end moves into the past: the server's clock is what decides).
+      await pool.query("UPDATE money_in SET notice_ends_at = ? WHERE id = ?", [new Date(Date.now() - 60_000), rec.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+      const later = await issuePendingMoneyIn(pool);
       expect(later.noticeEnded).toContain(rec.id);
       expect(later.issued).toContain(rec.id);
       expect(await rowsUnder(rec.postingKey)).toHaveLength(1);
       await conserves();
     });
 
+    it("ends a notice by the server's clock only: a caller's later `now` cannot end it early", async () => {
+      const rec = await confirmed({ recordedBy: RECORDER });
+      await signOffMoneyIn(pool, { id: rec.id, signerId: RECORDER, signoffHolders: [RECORDER], now: new Date("2020-01-01T00:00:00Z") });
+      const opened = await moneyInRecord(pool, rec.id);
+      expect(new Date(opened?.noticeEndsAt ?? 0).getTime()).toBeGreaterThan(Date.now() + 6 * 86_400_000);
+      const out = await issuePendingMoneyIn(pool, new Date("2099-01-01T00:00:00Z"));
+      expect(out.noticeEnded).not.toContain(rec.id);
+      expect(await rowsUnder(rec.postingKey)).toEqual([]);
+    });
+
     it("lets a village vote stop a record in its notice, and then nothing issues", async () => {
       const rec = await confirmed({ recordedBy: RECORDER });
-      await signOffMoneyIn(pool, { id: rec.id, signerId: RECORDER, signoffHolders: [RECORDER], now: new Date("2026-12-02T10:00:00Z") });
+      await signOffMoneyIn(pool, { id: rec.id, signerId: RECORDER, signoffHolders: [RECORDER] });
       expect(await stopMoneyInByVote(pool, { id: rec.id, ballotId: "ballot-1" })).toMatchObject({ ok: true, duplicate: false });
       expect((await moneyInRecord(pool, rec.id))?.status).toBe("declined");
       const out = await issuePendingMoneyIn(pool, new Date("2027-01-01T00:00:00Z"));
@@ -280,11 +296,12 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
 
     it("opens the notice when nobody signs in seven days, or nobody can", async () => {
       const rec = await confirmed();
-      const confirmedAt = new Date((await moneyInRecord(pool, rec.id))?.confirmedAt ?? Date.now());
-      const soon = await openDueSignoffNotices(pool, { signoffHolders: HOLDERS, now: new Date(confirmedAt.getTime() + 6 * 86_400_000) });
-      expect(soon).not.toContain(rec.id);
-      const late = await openDueSignoffNotices(pool, { signoffHolders: HOLDERS, now: new Date(confirmedAt.getTime() + 7 * 86_400_000 + 1000) });
-      expect(late).toContain(rec.id);
+      const setConfirmedDaysAgo = (days: number) =>
+        pool.query("UPDATE money_in SET confirmed_at = ? WHERE id = ?", [new Date(Date.now() - days * 86_400_000), rec.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+      await setConfirmedDaysAgo(6);
+      expect(await openDueSignoffNotices(pool, { signoffHolders: HOLDERS })).not.toContain(rec.id);
+      await setConfirmedDaysAgo(7.01);
+      expect(await openDueSignoffNotices(pool, { signoffHolders: HOLDERS })).toContain(rec.id);
       const nobody = await confirmed();
       expect(await openDueSignoffNotices(pool, { signoffHolders: [nobody.userId] })).toContain(nobody.id);
       expect(await rowsUnder(rec.postingKey)).toEqual([]);

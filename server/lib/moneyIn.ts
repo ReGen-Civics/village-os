@@ -491,7 +491,8 @@ export async function signOffMoneyIn(pool: Pool, input: SignOffInput): Promise<S
     const opened = await moveMoneyIn(pool, row.id, "awaiting_signoff", "in_notice", {
       signedBy: signerId,
       signedAt,
-      noticeEndsAt: new Date(signedAt.getTime() + NOTICE_DAYS * 86_400_000),
+      // The SERVER's clock sets the notice, never a caller's `now` (adversary, ECON report at 0ab8a2a7).
+      noticeEndsAt: noticeEndsFromNow(),
     });
     const after = (await moneyInRowById(pool, row.id)) as MoneyInRow;
     if (!opened) return refuse("wrong_state", `money-in record ${row.id} moved to ${after.status} while it was being signed off`);
@@ -560,6 +561,11 @@ export async function signoffStateFor(
   return route;
 }
 
+/** When a member notice opened now ends: seven days on the server's own clock. */
+function noticeEndsFromNow(): Date {
+  return new Date(Date.now() + NOTICE_DAYS * 86_400_000);
+}
+
 /**
  * Open the member notice on every confirmed record nobody has signed off in
  * seven days, or that no eligible holder can sign at all (investor path R2:
@@ -568,16 +574,17 @@ export async function signoffStateFor(
  */
 export async function openDueSignoffNotices(
   pool: Pool,
-  input: { signoffHolders: readonly string[]; now?: Date },
+  input: { signoffHolders: readonly string[] },
 ): Promise<string[]> {
-  const now = input.now ?? new Date();
+  // The server's clock decides when seven days have passed: a caller cannot pass a later `now` to open a notice early.
+  const now = new Date();
   const opened: string[] = [];
   for (const id of await moneyInIdsInStatus(pool, ["awaiting_signoff"])) {
     const row = await moneyInRowById(pool, id);
     if (!row) continue;
     const route = signoffRoute({ investorId: row.userId, signoffHolders: input.signoffHolders, recordedAt: row.confirmedAt ?? row.recordedAt, now });
     if (route.state !== "notice") continue;
-    if (await moveMoneyIn(pool, id, "awaiting_signoff", "in_notice", { noticeEndsAt: new Date(now.getTime() + NOTICE_DAYS * 86_400_000) })) opened.push(id);
+    if (await moveMoneyIn(pool, id, "awaiting_signoff", "in_notice", { noticeEndsAt: noticeEndsFromNow() })) opened.push(id);
   }
   return opened;
 }
@@ -728,7 +735,8 @@ export async function issuePendingMoneyIn(pool: Pool, now: Date = new Date()): P
   // A member notice that ran its seven days with no vote stopping it goes on, into a hold or to issue.
   for (const id of await moneyInIdsInStatus(pool, ["in_notice"])) {
     const row = await moneyInRowById(pool, id);
-    if (!row || !row.noticeEndsAt || row.noticeEndsAt.getTime() > now.getTime()) continue;
+    // By the server's clock: `now` here only stamps what issues, so no caller can end a notice early.
+    if (!row || !row.noticeEndsAt || row.noticeEndsAt.getTime() > Date.now()) continue;
     const holds = holdsFor({ kind: row.kind as MoneyInKind, form: row.form as MoneyInForm, earmark: row.earmark }, { cashTokensOn: switchOn });
     if (await moveMoneyIn(pool, id, "in_notice", holds.length > 0 ? "held" : "signed_off")) out.noticeEnded.push(id);
   }
