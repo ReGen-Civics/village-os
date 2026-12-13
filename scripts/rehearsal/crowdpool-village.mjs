@@ -24,13 +24,22 @@
  *   --scheduler on      run the village's own scheduler (SCHEDULER_ENABLED=1), so jobs such as crowdpool-lapse tick every
  *                       five minutes as they would live. Default off: nothing moves by itself.
  *   --no-keep           stop the server once set up (default: keep it up until Ctrl-C or its pid is stopped)
+ *   --front <port>      THE WALKABLE VILLAGE (R46): a person walks it in their own browser. A front door
+ *                       (crowdpool-front.mjs) stands on this fixed loopback port in front of the server and prints one
+ *                       sign-in link per test account, the three journeys first; the letters' links come back through
+ *                       it. Its own schema (_walk) and server port (5881), so it never clobbers the walk's village.
+ *                       Use 5880. Not with --public-origin: the front door's address is the village's address.
  *
  * Environment:
  *   REHEARSAL_DB_SERVER   mysql://user:pass@127.0.0.1:3306, the server WITHOUT a schema. Default: the host and
  *                         credentials of TEST_DATABASE_URL in .env. Never DATABASE_URL: that may name production.
- *   CROWDPOOL_SCHEMA      default village_rehearsal_crowdpool (village_rehearsal_crowdpool_off with --legal off);
- *                         it must start with village_rehearsal_crowdpool, and it is DROPPED first
- *   CROWDPOOL_PORT        default 5874 (5875 with --legal off); refused when something already listens there
+ *   CROWDPOOL_SCHEMA      default village_rehearsal_crowdpool (village_rehearsal_crowdpool_off with --legal off, and
+ *                         _walk added with --front); it must start with village_rehearsal_crowdpool, and it is DROPPED first
+ *   CROWDPOOL_PORT        default 5874 (5875 with --legal off, 5881 with --front); refused when something already listens there
+ *
+ * STOPPING IT. village.json names two pids: `pid` (the village server) and `standupPid` (this script, which holds the
+ * captured mail, the AI stub and the front door). Stop both, by those pids; on Windows a stop does not reach the
+ * child through this script's signal handlers.
  *
  * THE GUARDS. The base URL must be loopback; the database server must be on this machine; the schema must carry
  * this rehearsal's own prefix, so neither the roles rehearsal's schema nor an app schema can be dropped by a typo.
@@ -351,20 +360,27 @@ async function main() {
   if (!snapFile || !fs.existsSync(snapFile)) throw new Error("give --snapshot <file> (scripts/rehearsal/roles-snapshot.mjs writes one)");
   const legalArg = opt("legal");
   const off = legalArg === "off";
-  const PORT = Number(process.env.CROWDPOOL_PORT || (off ? 5875 : 5874));
+  const frontArg = opt("front");
+  const FRONT = frontArg === null ? null : Number(frontArg);
+  if (FRONT !== null && !(Number.isInteger(FRONT) && FRONT > 1024 && FRONT < 49152)) throw new Error(`--front wants a port between 1025 and 49151, got ${frontArg}`);
+  if (FRONT !== null && opt("public-origin")) throw new Error("--front and --public-origin together: the front door's address is the village's address");
+  const PORT = Number(process.env.CROWDPOOL_PORT || (FRONT !== null ? 5881 : off ? 5875 : 5874));
+  if (FRONT === PORT) throw new Error(`--front ${FRONT} is the server's own port; give CROWDPOOL_PORT another`);
   const BASE = `http://127.0.0.1:${PORT}`;
-  const SCHEMA = process.env.CROWDPOOL_SCHEMA || (off ? `${CROWDPOOL_SCHEMA_PREFIX}_off` : CROWDPOOL_SCHEMA_PREFIX);
-  const OUT = path.resolve(opt("out", path.join(ROOT, ".rehearsal", off ? "crowdpool-off" : "crowdpool")));
+  const SCHEMA = process.env.CROWDPOOL_SCHEMA || `${CROWDPOOL_SCHEMA_PREFIX}${off ? "_off" : ""}${FRONT !== null ? "_walk" : ""}`;
+  const OUT = path.resolve(opt("out", path.join(ROOT, ".rehearsal", `crowdpool${off ? "-off" : ""}${FRONT !== null ? "-walk" : ""}`)));
   const server = dbServer();
   assertRehearsalTarget({ base: BASE, server, schema: SCHEMA });
-  const PUBLIC_ORIGIN = opt("public-origin", BASE);
-  if (PUBLIC_ORIGIN !== BASE && !/^https:\/\/[a-z0-9.-]+\.test$/.test(PUBLIC_ORIGIN)) throw new Error(`refusing --public-origin ${PUBLIC_ORIGIN}: use an https address on the reserved .test domain, so no link can reach a real site`);
+  const FRONT_ORIGIN = FRONT === null ? null : `http://127.0.0.1:${FRONT}`;
+  const PUBLIC_ORIGIN = FRONT_ORIGIN ?? opt("public-origin", BASE);
+  if (PUBLIC_ORIGIN !== BASE && PUBLIC_ORIGIN !== FRONT_ORIGIN && !/^https:\/\/[a-z0-9.-]+\.test$/.test(PUBLIC_ORIGIN)) throw new Error(`refusing --public-origin ${PUBLIC_ORIGIN}: use an https address on the reserved .test domain, so no link can reach a real site`);
 
   const pack = readPack(packDir);
   if (pack.problems.length) throw new Error(`the pack has problems:\n  ${pack.problems.join("\n  ")}`);
   const dist = path.join(ROOT, "dist", "index.js");
   if (!fs.existsSync(dist)) throw new Error("no dist/index.js: run pnpm build first");
   if (!(await portIsFree(PORT))) throw new Error(`something already listens on 127.0.0.1:${PORT}; set CROWDPOOL_PORT to a free port`);
+  if (FRONT !== null && !(await portIsFree(FRONT))) throw new Error(`something already listens on 127.0.0.1:${FRONT}; is a walkable village already up? Its village.json names its pids`);
 
   const closesOn = opt("closes-on", new Date(Date.now() + 120 * 86_400_000).toISOString().slice(0, 10));
   const { settings, dials, village, provisional } = campaignSettings(pack, { closesOn, legalSwitchOn: off ? false : undefined });
@@ -426,7 +442,9 @@ async function main() {
   child.stdout.pipe(serverLog);
   child.stderr.pipe(serverLog);
   fs.writeFileSync(path.join(OUT, "server.pid"), String(child.pid));
+  let front = null;
   const stop = async () => {
+    await front?.close().catch(() => {});
     await outbox.stop();
     await pool.end().catch(() => {});
     if (child.exitCode === null) child.kill();
@@ -489,6 +507,16 @@ async function main() {
     const stewardRole = await powerRole({ call, attempt, admin, name: "Crowdpool Stewards", purpose: "Run the village's crowdpool campaign from the Store's Crowdpool room (rehearsal test group).", capability: "crowdpool.manage", holder: people.steward });
     const signerRole = await powerRole({ call, attempt, admin, name: "Cash Key Holders", purpose: "Give the second key on cash the village receives (rehearsal test group).", capability: "cash.pay", holder: people.signer });
 
+    // 5b. The crowdpool's role library (R3, ROLES-3): the steward marks every banded role, the roles the pack offers.
+    // Lane ROLES' mark route; the library is empty without it, and the member pages then offer no role at all.
+    for (const b of banded) {
+      await attempt(`${b.name} marked for the crowdpool's role library`, "PUT /api/admin/crowdpool/roles/:roleId", call("PUT", `/api/admin/crowdpool/roles/${encodeURIComponent(b.roleId)}`, { listed: true }, people.steward.token));
+    }
+    // One listed role left unmarked, for the walk's R3 check (an offer may name only a role in the library).
+    const bandedIds = new Set(banded.map((b) => b.roleId));
+    const spare = seeded.roles.find((r) => !bandedIds.has(r.id) && r.listed !== false && r.active !== false && !r.comingSoon && !r.futureVenture && !r.isExample);
+    const unmarked = spare ? { roleId: spare.id, name: spare.name } : null;
+
     // 6. The village's token already held by the mixed account (R25), so it can count toward their minimum.
     // Under the per-cycle mint cap (10,000 on a fresh village, measured on main 12 Dec), so one press issues it.
     const heldUnits = 9_000;
@@ -503,19 +531,25 @@ async function main() {
     const campaign = await setUpCampaign({ call, attempt, steward: people.steward, pack, settings, slug, title: "Rehearsal crowdpool (TEST DATA)" });
 
     const conditions = await readConditions({ call, admin, campaign, dialKeys: [...DIAL_KEYS, ...(cashVoiceKey ? [cashVoiceKey] : [])] });
+    // The library as a co-founder reads it, read back: every banded role in it, the unmarked one not.
+    const lib = await call("GET", `/api/crowdpool/village/${encodeURIComponent(slug)}/roles`, undefined, people.rolesOnly?.token);
+    const libIds = new Set((lib.json?.roles ?? []).map((r) => r.roleId ?? r.id));
+    conditions.roleLibrary = lib.status === 200 ? { size: libIds.size, missingBanded: banded.filter((b) => !libIds.has(b.roleId)).map((b) => b.name), unmarkedListed: unmarked ? libIds.has(unmarked.roleId) : null, bandsHidden: (lib.json?.roles ?? []).filter((r) => r.bandHidden).length } : { status: lib.status, answer: lib.text.slice(0, 200) };
+    if (lib.status !== 200 || conditions.roleLibrary.missingBanded.length) steps.push({ what: "the role library holds every banded role (read back)", route: "GET /api/crowdpool/village/:slug/roles", ok: false, status: lib.status, answer: JSON.stringify(conditions.roleLibrary).slice(0, 400) });
     const failed = steps.filter((s) => !s.ok);
     const villageFile = {
       base: BASE,
       publicOrigin: PUBLIC_ORIGIN,
       port: PORT,
       pid: child.pid,
+      standupPid: process.pid,
       schema: SCHEMA,
       outbox: path.join(OUT, "outbox"),
       serverLog: path.join(OUT, "server.log"),
       build: health?.build ?? health?.marker ?? null,
       legal: dials.cashTokensOn ? "on" : "off",
       scheduler: opt("scheduler") === "on" ? "on" : "off",
-      pack: { dir: path.resolve(packDir), lots: pack.lots.length, lotsByCategory: lotCounts(pack), banded, tokenName: village.tokenName ?? null },
+      pack: { dir: path.resolve(packDir), lots: pack.lots.length, lotsByCategory: lotCounts(pack), banded, unmarked, tokenName: village.tokenName ?? null },
       settings,
       provisional,
       campaign,
@@ -536,7 +570,26 @@ async function main() {
       return 3;
     }
     if (flag("no-keep")) return 0;
-    log(`the village is up at ${BASE}, pid ${child.pid}. Ctrl-C to stop.`);
+    if (FRONT !== null) {
+      const { startFront } = await import("./crowdpool-front.mjs");
+      const accounts = Object.fromEntries(Object.entries(people).map(([k, p]) => [k, { name: p.name, email: p.email, password: p.password, token: p.token }]));
+      front = await startFront({
+        port: FRONT,
+        target: BASE,
+        accounts,
+        slug,
+        outboxDir: villageFile.outbox,
+        facts: { campaign: slug, status: conditions.campaign?.status ?? null, "legal switch": villageFile.legal, build: villageFile.build, schema: SCHEMA, "set-up steps failed": failed.length },
+        log,
+      });
+      villageFile.front = { url: `${front.url}/__rehearsal/`, links: front.links };
+      fs.writeFileSync(path.join(OUT, "village.json"), JSON.stringify(villageFile, null, 1));
+      log("");
+      log(`WALK IT at ${front.url}/__rehearsal/  (TEST DATA; letters captured at ${front.url}/__rehearsal/outbox/)`);
+      for (const l of front.links) log(`  ${l.journey.padEnd(44)} ${String(l.name).padEnd(14)} ${l.signIn}`);
+      log(`stop it: the server pid ${child.pid} and this stand-up's pid ${process.pid}`);
+    }
+    log(`the village is up at ${FRONT_ORIGIN ?? BASE}, pid ${child.pid}. Ctrl-C to stop.`);
     await new Promise(() => {});
   } finally {
     await stop();

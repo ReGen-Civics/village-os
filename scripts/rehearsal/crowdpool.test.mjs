@@ -194,7 +194,7 @@ test("the real pack, when one is named, reads whole and lands every lot in a kno
 
 // ── The walk's machinery (crowdpool-e2e.mjs) ─────────────────────────────────────────────────────────────────────
 
-import { findingsOf, laneFor, linksIn, markdownReport, stepRecord } from "./crowdpool-e2e.mjs";
+import { cellOf, findingsOf, homeLink, laneFor, linksIn, markdownReport, stepRecord } from "./crowdpool-e2e.mjs";
 import { codesOf, offerBody, lotPlace, rolePart, cashPart } from "./crowdpool-walk.mjs";
 
 test("a failed step becomes a finding with its repro, its lane and its screenshot; passes, skips and not-runs do not", () => {
@@ -215,6 +215,33 @@ test("a failed step becomes a finding with its repro, its lane and its screensho
   const md = markdownReport({ meta: { startedAt: "s", finishedAt: "f", base: "http://127.0.0.1:1", schema: "x", conditions: {} }, steps, findings: f });
   assert.match(md, /\| B \| 2 \| 1 \| 1 \| 0 \|/);
   assert.match(md, /### B-01 \(high\) second key issues units/);
+});
+
+test("a report cell holds a value's own backslashes and pipes and never splits (CodeQL js/incomplete-sanitization)", () => {
+  /** The cell's pipes that a markdown table splits on: one not preceded by an odd run of backslashes. */
+  const splits = (cell) => [...cell.matchAll(/(\\*)\|/g)].filter((m) => m[1].length % 2 === 0).length;
+  for (const v of ["a|b", "a\\|b", "a\\\\|b", "C:\\shots\\b.png", "\\", "|\\|\\\\|"]) {
+    const cell = cellOf(v);
+    assert.equal(splits(cell), 0, `${JSON.stringify(v)} -> ${JSON.stringify(cell)}`);
+    assert.equal(cell.replace(/\\(.)/g, "$1"), v, "unescaping gives the value back");
+  }
+  assert.equal(cellOf("a \n\t b"), "a b");
+  const long = cellOf("\\".repeat(400));
+  assert.equal(long, "\\\\".repeat(300), "cut before escaping: never half an escape");
+  const steps = [stepRecord({ journey: "B", account: "mixed", name: "x", ok: false, expected: "a\\|b", actual: "c" })];
+  const row = markdownReport({ meta: { startedAt: "s", finishedAt: "f", base: "http://127.0.0.1:1", schema: "x", conditions: {} }, steps, findings: findingsOf(steps) }).split("\n").find((l) => l.startsWith("| 1 |"));
+  assert.equal(splits(row) - 1, 7, "the step row keeps its seven columns");
+});
+
+test("a letter's link under the village's public origin comes home to the loopback village, a lookalike host does not", () => {
+  const v = { publicOrigin: "https://village.example.test", base: "http://127.0.0.1:5874" };
+  assert.equal(homeLink("https://village.example.test/crowdpool/offer/x?t=1", v.publicOrigin, v.base), "http://127.0.0.1:5874/crowdpool/offer/x?t=1");
+  assert.equal(homeLink("https://village.example.test", v.publicOrigin, v.base), "http://127.0.0.1:5874");
+  assert.equal(homeLink("https://village.example.test.evil.org/x", v.publicOrigin, v.base), "https://village.example.test.evil.org/x");
+  assert.equal(homeLink("https://village.example.testing/x", v.publicOrigin, v.base), "https://village.example.testing/x");
+  const mail = { html: '<a href="https://village.example.test/crowdpool/status/abc">see</a> <a href="https://village.example.test.evil.org/x">no</a>', text: "" };
+  assert.deepEqual(linksIn(mail, v), ["http://127.0.0.1:5874/crowdpool/status/abc"]);
+  assert.deepEqual(linksIn(mail), [], "without the village's origin nothing is followed");
 });
 
 test("lanes: a step that names its lane keeps it; else the route decides, then the surface", () => {

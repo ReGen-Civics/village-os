@@ -513,14 +513,36 @@ async function journeyC(ctx) {
       return { evidence: { codes, gapMinor: check.gapMinor } };
     });
 
-    await j.step("the role library lists the village's roles with their bands (ROLES-3)", { expected: "every banded role in the pack is in the library with its band", route: "GET /api/crowdpool/village/:slug/roles", lane: "ROLES", file: "server/lib/crowdpoolRoles.ts crowdpoolRoleLibrary, ENGINE's mount (roleLibrary)", independent: true }, async () => {
+    const library = async () => {
       const r = await caller(ctx.v.base, 223)("GET", R.roles(ctx.slug), undefined, who.token);
-      const lib = r.json?.roles ?? [];
+      return { r, lib: r.json?.roles ?? [] };
+    };
+    await j.step("the role library lists every role the village marked (ROLES-3)", { expected: "every banded role in the pack is in the library", route: "GET /api/crowdpool/village/:slug/roles", lane: "ROLES", file: "server/lib/crowdpoolRoles.ts crowdpoolRoleLibrary, and the mark route PUT /api/admin/crowdpool/roles/:roleId", independent: true }, async () => {
+      const { r, lib } = await library();
       const ids = new Set(lib.map((x) => x.roleId ?? x.id));
-      const banded = ctx.v.pack?.banded ?? [];
-      const missing = banded.filter((b) => !ids.has(b.roleId)).map((b) => b.name);
+      const missing = (ctx.v.pack?.banded ?? []).filter((b) => !ids.has(b.roleId)).map((b) => b.name);
       expect(r.status === 200 && lib.length && !missing.length, "the role library is missing banded roles", { status: r.status, size: lib.length, missing: missing.slice(0, 5) });
       return { evidence: { roles: lib.length } };
+    });
+
+    // K29: the library shows every crowdpool-listed role's band to anyone past the gate, whatever org.show_pay_ranges says.
+    await j.step("every role in the library shows its band to a co-founder, none hidden (K29)", { expected: "each banded role carries its band; bandHidden on none", route: "GET /api/crowdpool/village/:slug/roles", lane: "ENGINE", file: "server/index.ts roleLibrary's reader (villageShows: org.show_pay_ranges), server/lib/crowdpoolRoles.ts crowdpoolRoleLibrary", severity: "medium", independent: true }, async () => {
+      const { r, lib } = await library();
+      const byId = new Map(lib.map((x) => [x.roleId ?? x.id, x]));
+      const bandless = (ctx.v.pack?.banded ?? []).filter((b) => byId.has(b.roleId) && !byId.get(b.roleId).band).map((b) => b.name);
+      const hidden = lib.filter((x) => x.bandHidden).map((x) => x.name);
+      expect(r.status === 200 && !bandless.length && !hidden.length, "a band is hidden from the co-founder", { status: r.status, bandless: bandless.slice(0, 5), hidden: hidden.slice(0, 5) });
+      return { evidence: { roles: lib.length, bandsShown: lib.filter((x) => x.band).length, bandsHidden: hidden.length } };
+    });
+
+    // R3 and K29: a co-founder picks from the roles the village marked. The stand-up leaves one listed role unmarked.
+    const spare = ctx.v.pack?.unmarked ?? null;
+    await j.step("an offer naming a role outside the crowdpool's library is refused UNKNOWN_ROLE (R3, K29)", { expected: "UNKNOWN_ROLE when the role is listed but not marked for the crowdpool", route: "POST /api/crowdpool/village/:slug/offers", lane: "ENGINE", file: "server/routes/crowdpoolVillage.ts roleCardsFrom (reads listed cards, not the library mark)", severity: "medium", independent: true }, async () => {
+      expect(spare && cheapest, "the stand-up left no unmarked role to test with (village.json pack.unmarked)", spare);
+      const r = await makeOffer(ctx, who, offerBody({ place: lotPlace(cheapest.id), parts: [rolePart("r1", spare.roleId, 100, maxYears)] }), { submit: false });
+      const codes = codesOf(r.create);
+      expect(r.create.status >= 400 && codes.includes("UNKNOWN_ROLE"), "an offer naming an unmarked role was not refused UNKNOWN_ROLE", { status: r.create.status, codes, role: spare.name, id: r.id });
+      return { evidence: { status: r.create.status, codes, role: spare.name } };
     });
 
     await j.step("the builder shows the role's value and the method (REC-06)", { expected: "the role's value with how it is worked out", surface: "page /crowdpool/offer role block", shot: true, independent: true }, async (page) => {
@@ -627,7 +649,7 @@ async function journeyBOffer(ctx) {
     await j.step("a receipt email with a private status link arrives (REC-25)", { expected: "an email to the maker with a loopback status link and the disclaimer", surface: "mail receipt" , independent: true}, async () => {
       await new Promise((r) => setTimeout(r, 1500));
       const mails = mailTo(ctx.v.outbox, who.email);
-      const receipt = mails.reverse().find((m) => isCrowdpoolMail(m) && linksIn(m).some((u) => /status|crowdpool/.test(u)));
+      const receipt = mails.reverse().find((m) => isCrowdpoolMail(m) && linksIn(m, ctx.v).some((u) => /status|crowdpool/.test(u)));
       expect(receipt, "no receipt email with a status link", mails.map((m) => m.subject));
       return { evidence: { subject: receipt.subject, file: receipt.file } };
     });
@@ -1098,14 +1120,14 @@ async function journeyBAfter(ctx) {
     await j.step("the confirm email opens the confirm step with the agreement, its version and the deadline in the village's zone", { expected: "an email link to the offer; the page shows the agreement version and the date with its zone", surface: "mail confirm; page /crowdpool/offer status", shot: true , independent: true}, async (page) => {
       const mails = mailTo(ctx.v.outbox, who.email).filter((m) => isCrowdpoolMail(m) && /confirm/i.test(m.subject + m.text + m.html));
       expect(mails.length, "no crowdpool confirm email", mailTo(ctx.v.outbox, who.email).map((m) => m.subject));
-      const link = linksIn(mails[mails.length - 1]).map((u) => u.replace(ctx.v.publicOrigin ?? ctx.v.base, ctx.v.base)).find((u) => /crowdpool|offer|status/.test(u));
+      const link = linksIn(mails[mails.length - 1], ctx.v).find((u) => /crowdpool|offer|status/.test(u));
       expect(link, "the confirm email has no link back to the offer", mails[mails.length - 1].subject);
       await page.goto(link, { waitUntil: "domcontentloaded" });
       await page.waitForTimeout(800);
       const text = await page.locator("main").innerText();
       agreement = (await call("GET", R.agreement(ctx.slug), undefined, who.token)).json?.agreement;
       expect(agreement, "no agreement in force");
-      expect(new RegExp(String(agreement.version ?? "")).test(text) || /agreement/i.test(text), "the agreement is not on the confirm step", text.slice(0, 300));
+      expect((agreement.version != null && text.includes(String(agreement.version))) || /agreement/i.test(text), "the agreement is not on the confirm step", text.slice(0, 300));
       return { evidence: { link, version: agreement.version } };
     });
 
@@ -1246,8 +1268,9 @@ async function journeyBAfter(ctx) {
       return { evidence: rows };
     });
 
-    await j.step("the lease lock: units backing the lot cannot be sent, while Voice and the balance stay (R19)", { expected: "a send that cuts into the locked units refused; the balance unchanged", route: "ledger unit_locks", file: "FLOW's server/lib/crowdpoolLots.ts records the lease; ECON's server/repos/unitLocks.ts locks it", independent: true }, async () => {
-      const all = await q(ctx, "SELECT * FROM unit_locks WHERE account = ?", [memberAccount(who.id)]).catch((e) => [{ error: e.message }]);
+    // Only the lock's presence: a send refused against it is ECON's own test (server/repos/unitLocks.ts), not this walk's.
+    await j.step("the lease lock: the units backing the lot are locked on the person's account (R19)", { expected: "a live unit_locks row on the person's account", route: "ledger unit_locks", file: "FLOW's server/lib/crowdpoolLots.ts records the lease; ECON's server/repos/unitLocks.ts locks it", independent: true }, async () => {
+      const all = await q(ctx, "SELECT * FROM unit_locks WHERE account_id = ?", [memberAccount(who.id)]).catch((e) => [{ error: e.message }]);
       const locks = all.filter((l) => l.error || !(l.released_at ?? l.releasedAt));
       expect(locks.length && !locks[0].error, "no lease lock on the person's units", locks);
       return { evidence: locks.slice(0, 2) };
