@@ -376,11 +376,28 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
     expect(await acknowledgementOf(pool, { userId: "u-ana", emailKey: "ana@example.test" }, v1)).toBeNull();
   });
 
+  /**
+   * K32 under a race, held at both isolation levels a host may run. At REPEATABLE READ the guarded UPDATE's subquery
+   * happens to lock the offer row on its own; at READ COMMITTED it is a plain read and locks nothing, which is the case
+   * the explicit row lock (`underOfferLock`) exists for. The same two orders run on each.
+   */
   it("K32 under a race: a value move waits on a confirm in flight and finds the deal locked; a confirm waits on a value move", async () => {
-    const campaignId = await lotCampaign(pool);
+    const readCommitted = testPool(db, { connectionLimit: 4 });
+    readCommitted.on("connection", (c: any) => c.query("SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED"));
+    try {
+      for (const [p, level] of [[pool, "repeatable read"], [readCommitted, "read committed"]] as const) {
+        await raceAt(p, level);
+      }
+    } finally {
+      await readCommitted.end();
+    }
+  });
+
+  async function raceAt(p: mysql.Pool, level: string): Promise<void> {
+    const campaignId = await lotCampaign(pool, `race-${level.replace(/\s+/g, "-")}`);
     const offerOf = async () => {
-      const id = await insertOffer(pool, { campaignId, userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [{ ref: "h1", userId: "u-wren", name: null }], place: { kind: "none" }, parts: [goods(10, { id: "g1" })] } });
-      await pool.query("UPDATE `crowdpool_offers` SET `state` = 'accepted' WHERE `id` = ?", [id]); // module-review-ok: fixture SQL, an offer waiting for its yes
+      const id = await insertOffer(p, { campaignId, userId: "u-wren", emailKey: null, body: { seatKind: "person", holders: [{ ref: "h1", userId: "u-wren", name: null }], place: { kind: "none" }, parts: [goods(10, { id: "g1" })] } });
+      await p.query("UPDATE `crowdpool_offers` SET `state` = 'accepted' WHERE `id` = ?", [id]); // module-review-ok: fixture SQL, an offer waiting for its yes
       return id;
     };
     const settled = <T,>(p: Promise<T>) => { const box = { done: false, value: undefined as T | undefined }; void p.then((v) => { box.done = true; box.value = v; }); return box; };
@@ -388,42 +405,42 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
 
     // The yes lands first and is still open: the agree and a second key on a figure proposed BEFORE the yes both wait, then find no row.
     const first = await offerOf();
-    expect(await proposePartValue(pool, first, "g1", 6_000, "u-steward")).toBe(true);
-    const yes = await pool.getConnection();
+    expect(await proposePartValue(p, first, "g1", 6_000, "u-steward")).toBe(true);
+    const yes = await p.getConnection();
     try {
       await yes.beginTransaction();
       await yes.query("UPDATE `crowdpool_offers` SET `state` = 'confirmed' WHERE `id` = ? AND `state` = 'accepted'", [first]); // module-review-ok: fixture SQL, the person's confirm held open
-      const agree = settled(agreePartValue(pool, first, "g1", 3_000, "u-steward"));
-      const key = settled(secondKeyPartValue(pool, first, "g1", 6_000, "u-other"));
+      const agree = settled(agreePartValue(p, first, "g1", 3_000, "u-steward"));
+      const key = settled(secondKeyPartValue(p, first, "g1", 6_000, "u-other"));
       await pause(400);
-      expect([agree.done, key.done], "both wait on the offer's lock").toEqual([false, false]);
+      expect([agree.done, key.done], `${level}: both wait on the offer's lock`).toEqual([false, false]);
       await yes.commit();
     } finally {
       yes.release();
     }
     await pause(200);
-    const agreed = (await offerById(pool, first))!.offer.parts[0];
+    const agreed = (await offerById(p, first))!.offer.parts[0];
     expect(agreed.agreedValueMinor).toBeNull();
-    expect(await agreePartValue(pool, first, "g1", 3_000, "u-steward")).toBe(false);
+    expect(await agreePartValue(p, first, "g1", 3_000, "u-steward")).toBe(false);
 
     // The value move lands first and is still open: the confirm waits for it, so the yes is given on the new value.
     const second = await offerOf();
-    const steward = await pool.getConnection();
+    const steward = await p.getConnection();
     try {
       await steward.beginTransaction();
       expect(await agreePartValue(steward, second, "g1", 4_000, "u-steward")).toBe(true);
-      const confirm = settled(moveOffer(pool, second, "accepted", "confirmed", {}));
+      const confirm = settled(moveOffer(p, second, "accepted", "confirmed", {}));
       await pause(400);
-      expect(confirm.done, "the confirm waits on the steward's open update").toBe(false);
+      expect(confirm.done, `${level}: the confirm waits on the steward's open update`).toBe(false);
       await steward.commit();
       await pause(200);
       expect(confirm.done && confirm.value).toBe(true);
     } finally {
       steward.release();
     }
-    const after = (await offerById(pool, second))!;
+    const after = (await offerById(p, second))!;
     expect([after.offer.state, after.offer.parts[0].agreedValueMinor]).toEqual(["confirmed", 4_000]);
-  });
+  }
 
   it("K10: the store itself refuses the proposer's own second key, and a value changed since", async () => {
     const campaignId = await lotCampaign(pool);
