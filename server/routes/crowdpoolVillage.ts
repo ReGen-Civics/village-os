@@ -130,6 +130,7 @@ import {
   setShowName,
   setStatusTokenHash,
   statusTokenHash,
+  type DeliveryRow,
   type OfferBody,
   type OfferRecord,
   type StoredHolder,
@@ -406,6 +407,17 @@ export function holdersAsKept(body: readonly StoredHolder[], stored: readonly St
   });
 }
 
+/**
+ * Lane FLOW's maker shape for an offer's deliveries (each one's value, units, holds, held, both dates and the money-in
+ * fingerprint the person says yes to, E1), registered at composition because this lane cannot import FLOW's store.
+ * Absent, the maker view serves the store's states-only rows.
+ */
+export type MakerDeliveries = (offerId: string) => Promise<DeliveryRow[]>;
+let makerDeliveries: MakerDeliveries | null = null;
+export function serveMakerDeliveries(fn: MakerDeliveries | null): void {
+  makerDeliveries = fn;
+}
+
 async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord, asOf?: string) {
   const check = checkOffer(rec.offer, campaign.settings, campaign.table, asOf);
   return {
@@ -426,7 +438,7 @@ async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord,
     showName: rec.showName,
     displayName: rec.displayName,
     agreement: rec.agreementTextId ? { id: rec.agreementTextId, hash: rec.agreementTextHash } : null,
-    deliveries: await deliveriesOfOffer(pool, rec.offer.id),
+    deliveries: makerDeliveries ? await makerDeliveries(rec.offer.id) : await deliveriesOfOffer(pool, rec.offer.id),
     log: (await offerEvents(pool, rec.offer.id)).map(({ id: _i, offerId: _o, ...e }) => e),
   };
 }

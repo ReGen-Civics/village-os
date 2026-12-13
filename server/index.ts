@@ -288,7 +288,7 @@ import { freezeLaunchSelection, powerInPlainWords, readLaunchSelection } from ".
 import { register as registerRoleGuideRoutes } from "./routes/roleGuide";
 import { register as registerMapOrgRoutes } from "./routes/mapOrg";
 import { register as registerMapMasterplanRoutes } from "./routes/mapMasterplan";
-import { registerCrowdpoolHolderConfirm, registerCrowdpoolVillage } from "./routes/crowdpoolVillage"; // crowdpool lane ENGINE: the village's own campaign
+import { registerCrowdpoolHolderConfirm, registerCrowdpoolVillage, serveMakerDeliveries } from "./routes/crowdpoolVillage"; // crowdpool lane ENGINE: the village's own campaign
 import { answerCommitmentLive, createTaggedApplication, createTaggedOpenProposal, crowdpoolRoleLibrary } from "./lib/crowdpoolRoles"; // crowdpool lane ROLES: the tag, the library, the season turn's live check (wired at composition)
 import { commitmentStillLive } from "./repos/crowdpoolOffers"; // crowdpool lane ENGINE: whether a tagged role's commitment still holds
 import { register as registerAgentMapRoutes } from "./routes/agentMap";
@@ -300,7 +300,7 @@ import { register as registerCrowdpoolDeliveryRoutes } from "./routes/crowdpoolD
 import { registerCrowdpoolJobs } from "./lib/crowdpoolJobs"; // crowdpool lane FLOW: lapse, reminders, behind, digest
 import { crowdpoolLanguageOf } from "./lib/crowdpoolMail"; // crowdpool lane FLOW: each letter in its recipient's language
 import { endLeasesOfOffer } from "./lib/crowdpoolLots"; // crowdpool lane FLOW: a lapse ends the offer's leases
-import { jobStore as crowdpoolJobStore, moneyInOfFrom, shareSource as crowdpoolShareSource } from "./repos/flowStore"; // crowdpool lane FLOW
+import { deliveriesOfOffer as crowdpoolMakerDeliveries, jobStore as crowdpoolJobStore, moneyInOfFrom, shareSource as crowdpoolShareSource } from "./repos/flowStore"; // crowdpool lane FLOW
 import { moneyInSeamFrom } from "./lib/crowdpoolDelivery"; // crowdpool lane FLOW: cash and goods deliveries record through money_in
 import { confirmMoneyIn, moneyInRecord, recordMoneyIn, signOffMoneyIn } from "./lib/moneyIn"; // crowdpool lane ECON: money_in (E1, E2), wired at composition
 import { register as registerAgentProposalsRoutes } from "./routes/agentProposals";
@@ -13182,6 +13182,8 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
     tagOpenProposal: ({ offer, part, holder, confirmedOn }) => createTaggedOpenProposal({ decide: { getPool, notify, notifyAdmins, members, liveHoldersOf, calendar: seatCalendar, consentAfterInterviews: () => boolVar("org.consent_after_interviews"), now: () => new Date() } }, { offer: { id: offer.offer.id, campaignId: offer.offer.campaignId, state: offer.offer.state }, part, holder, confirmedOn }),
   }); // the village's own campaign, behind the two mounts above (server/routes/crowdpoolVillage.ts)
   answerCommitmentLive((terms) => commitmentStillLive(getPool(), terms)); // ROLES: until this is registered the season turn opens no crowdpool renewal
+  // FLOW's maker shape on ENGINE's maker view (FLOW-wiring.md 1), with money_in's fingerprint where MEMBER's status page reads it (`moneyIn`).
+  serveMakerDeliveries(async (offerId) => (await crowdpoolMakerDeliveries(getPool(), offerId, { moneyInOf: moneyInOfFrom(getPool(), moneyInRecord) })).map((d) => ({ ...d, moneyIn: d.fingerprint ? { fingerprint: d.fingerprint, awaitingYes: true } : null })));
   // ── End crowdpool zone ─────────────────────────────────────────────────────
 
   app.use("/api/network", requireModule("network"));
