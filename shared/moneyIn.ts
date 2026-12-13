@@ -99,9 +99,11 @@ export type MoneyInStatus = (typeof MONEY_IN_STATUSES)[number];
 const MOVES: Readonly<Record<MoneyInStatus, readonly MoneyInStatus[]>> = {
   awaiting_holder_yes: ["awaiting_signoff", "disowned"],
   awaiting_signoff: ["in_notice", "held", "signed_off", "declined"],
-  in_notice: ["held", "signed_off", "declined"],
-  held: ["signed_off"],
-  signed_off: ["issued", "held"],
+  // A record that has not issued can always END (adversary finding 5): a bounced transfer is declined or
+  // reversed before it ever mints, whatever it was waiting on.
+  in_notice: ["held", "signed_off", "declined", "reversed"],
+  held: ["signed_off", "disowned", "declined", "reversed"],
+  signed_off: ["issued", "held", "declined", "reversed"],
   issued: ["reversed"],
   reversed: [],
   disowned: [],
@@ -113,6 +115,9 @@ export function canMove(from: MoneyInStatus, to: MoneyInStatus): boolean {
   return MOVES[from]?.includes(to) ?? false;
 }
 
+/** The statuses a record may END from without ever having issued: nothing to take back from the ledger. */
+export const UNISSUED_ENDABLE: readonly MoneyInStatus[] = ["in_notice", "held", "signed_off"];
+
 /** How long the member notice runs before a record in it may go on (investor path R2: seven days). */
 export const NOTICE_DAYS = 7;
 
@@ -121,27 +126,36 @@ export const ENDED_STATUSES: readonly MoneyInStatus[] = ["reversed", "disowned",
 
 export type MoneyInHold = "legal-ruling";
 
-/**
- * A campaign earmark, as the investor path writes it (`inKindRoute`, `campaign:<id>`).
- *
- * CASE-INSENSITIVE ON PURPOSE (adversary lead L-3). The hold reads this, and a
- * byte-exact test let `Campaign:<id>` cash recorded as an investment walk past
- * the legal switch. A spelling that only collates as a campaign is still a
- * campaign here, and `recordMoneyIn` refuses to store it in any spelling but
- * the canonical lowercase one, so the two never disagree about a stored row.
- */
-export function isCampaignEarmark(earmark: string): boolean {
-  return /^campaign:\s*\S/i.test(earmark.trim());
+/** Unicode compatibility form, trimmed, inner whitespace collapsed: one spelling for what reads the same. */
+function normalText(raw: string): string {
+  return String(raw ?? "").normalize("NFKC").replace(/\s+/g, " ").trim();
 }
 
-/** Whether an earmark that reads as a campaign is written the one canonical way. */
-export function isCanonicalCampaignEarmark(earmark: string): boolean {
-  return /^campaign:\S+$/.test(earmark);
+/**
+ * THE ONE STORED FORM OF AN EARMARK (adversary finding 6). The hold reads the
+ * earmark, so every spelling of a campaign must store as one: `Campaign:x`,
+ * `CAMPAIGN:x`, `campaign: x`, `campaign :x` and a full-width c all become
+ * `campaign:x` (NFKC, then the prefix case-folded and the spaces around the
+ * colon dropped). Anything that starts like a campaign but does not parse as
+ * `campaign:<id>` is refused, so no near-miss is ever stored as "not a campaign".
+ * The id keeps its own case: it is the campaign's id, matched by other lanes.
+ */
+export function normalizeEarmark(raw: string): { ok: true; earmark: string } | { ok: false } {
+  const text = normalText(raw);
+  if (!/^campaign/i.test(text)) return { ok: true, earmark: text };
+  const m = /^campaign\s*:\s*([A-Za-z0-9][A-Za-z0-9._-]*)$/i.exec(text);
+  return m ? { ok: true, earmark: `campaign:${m[1]}` } : { ok: false };
+}
+
+/** A campaign earmark, in its stored form (`normalizeEarmark`). Read case-insensitively all the same. */
+export function isCampaignEarmark(earmark: string): boolean {
+  const n = normalizeEarmark(earmark);
+  return n.ok && /^campaign:\S/.test(n.earmark);
 }
 
 /**
  * What holds a signed-off record from issuing. Cash for a crowdpool campaign
- * waits on the legal switch (R5), whichever kind it was recorded under: the
+ * waits on the legal switch (R35), whichever kind it was recorded under: the
  * earmark is read as well, so the hold cannot be stepped around by recording
  * a co-founder's cash as an investment. Goods are never held by it.
  */
@@ -150,27 +164,77 @@ export function holdsFor(record: { kind: MoneyInKind; form: MoneyInForm; earmark
   return campaignCash && !ctx.cashTokensOn ? ["legal-ruling"] : [];
 }
 
-/** The ledger's `amount` column is a signed INT. A record that cannot post is refused when it is recorded. */
+/** The ledger's `amount` column is a signed INT. One posting can move at most this many units. */
 export const MAX_POSTABLE_UNITS = 2147483647;
 
-/**
- * Units for a value: `tokensPerUnit` tokens per one whole unit of the
- * currency, in the token's minor units, floored (the payments rule: floor what
- * the member receives). Null when the rate is blank or not positive: nothing
- * can be recorded until the village writes one (R13). The same arithmetic as
- * the crowdpool contract's `tokenUnitsFor`.
- */
-export function moneyInUnits(valueMinor: number, currencyDigits: number, tokensPerUnit: number | null, tokenDecimals: number): number | null {
-  if (tokensPerUnit === null || !Number.isFinite(tokensPerUnit) || tokensPerUnit <= 0) return null;
-  if (!Number.isSafeInteger(valueMinor) || valueMinor <= 0) return 0;
-  if (!Number.isInteger(currencyDigits) || currencyDigits < 0 || !Number.isInteger(tokenDecimals) || tokenDecimals < 0) return null;
-  const units = (valueMinor * tokensPerUnit * 10 ** tokenDecimals) / 10 ** currencyDigits;
-  return Math.floor(units + 1e-7);
+/** A record's exact units are kept in millionths of a unit, so a remainder can carry (adversary finding 1). */
+export const MICRO = 1_000_000;
+
+/** A positive finite number as an exact decimal ratio (`0.002` is 2/1000), or null. */
+function ratio(n: number): { num: bigint; den: bigint } | null {
+  if (!Number.isFinite(n) || n <= 0) return null;
+  let text = String(n);
+  if (/e/i.test(text)) text = n.toFixed(12).replace(/0+$/, "").replace(/\.$/, "");
+  const m = /^(\d*)(?:\.(\d+))?$/.exec(text);
+  if (!m) return null;
+  const frac = m[2] ?? "";
+  return { num: BigInt((m[1] || "0") + frac), den: BigInt("1" + "0".repeat(frac.length)) };
 }
 
-/** The dedupe key: one receipt, on one channel, backs one record (E3, E5). */
+/**
+ * A record's EXACT units, in millionths of a token unit: `tokensPerUnit` tokens
+ * per one whole unit of the currency, at the token's own scale. Integer
+ * arithmetic throughout (BigInt), so a large receipt loses nothing to floating
+ * point. Null when the rate is blank or not positive (R13). The only rounding is
+ * below a millionth of a unit.
+ */
+export function moneyInUnitsMicro(valueMinor: number, currencyDigits: number, tokensPerUnit: number | null, tokenDecimals: number): number | null {
+  if (tokensPerUnit === null) return null;
+  const r = ratio(tokensPerUnit);
+  if (!r) return null;
+  if (!Number.isInteger(currencyDigits) || currencyDigits < 0 || !Number.isInteger(tokenDecimals) || tokenDecimals < 0) return null;
+  if (!Number.isSafeInteger(valueMinor) || valueMinor <= 0) return 0;
+  const ten = (k: number) => BigInt("1" + "0".repeat(k));
+  const micro = (BigInt(valueMinor) * r.num * ten(tokenDecimals) * BigInt(MICRO)) / (r.den * ten(currencyDigits));
+  return micro > BigInt(Number.MAX_SAFE_INTEGER) ? null : Number(micro);
+}
+
+/** Whole units for a value, floored: what one record alone would issue with nothing carried. */
+export function moneyInUnits(valueMinor: number, currencyDigits: number, tokensPerUnit: number | null, tokenDecimals: number): number | null {
+  const micro = moneyInUnitsMicro(valueMinor, currencyDigits, tokensPerUnit, tokenDecimals);
+  return micro === null ? null : Math.floor(micro / MICRO);
+}
+
+/**
+ * THE CARRY STEP (adversary finding 1): a record's exact units plus what the same
+ * person carries in that token, floored to whole units, and the remainder
+ * carried on. Nothing is lost and nothing issues twice: over any run of records,
+ * units issued plus the carry equals the exact units of the records standing.
+ * A carry may be negative after a reversal (a fraction the person was given and
+ * then lost); it is paid down from the next record before anything issues.
+ */
+export function issueWithCarry(unitsMicro: number, carryInMicro: number): { issued: number; carryOutMicro: number } {
+  const total = unitsMicro + carryInMicro;
+  const issued = total > 0 ? Math.floor(total / MICRO) : 0;
+  return { issued, carryOutMicro: total - issued * MICRO };
+}
+
+/**
+ * The dedupe key: one receipt, on one channel, backs one record (E3, E5). The
+ * receipt is folded to one spelling first (adversary lead 2): NFKC, trimmed,
+ * inner whitespace collapsed, case-folded. The record keeps the receipt as written.
+ */
 export function moneyInDedupeKey(channel: MoneyInChannel, receiptRef: string): string {
-  return `${channel}:${receiptRef.trim()}`;
+  return `${channel}:${normalText(receiptRef).toLowerCase()}`;
+}
+
+/**
+ * The one stored form of a lock reference (`lease:<id>`): NFKC, trimmed,
+ * case-folded. Lock and release both store and match this, so a different
+ * spelling of the same lease can never strand its lock.
+ */
+export function canonicalLockRef(raw: string): string {
+  return normalText(raw).toLowerCase();
 }
 
 export const MAX_DEDUPE_KEY = 160;
@@ -192,6 +256,8 @@ export interface MoneyInIssuingFields {
   receivedOn: string;
   tokenSlug: string;
   units: number;
+  /** The exact units in millionths (`MICRO`): what the carry works from. */
+  unitsMicro: number;
   rateSnapshot: string;
 }
 
@@ -217,6 +283,7 @@ export function fingerprintInput(f: MoneyInIssuingFields): string {
     receivedOn: f.receivedOn,
     tokenSlug: f.tokenSlug,
     units: f.units,
+    unitsMicro: f.unitsMicro,
     userId: f.userId,
   });
 }

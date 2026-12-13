@@ -25,9 +25,12 @@
 --                   record that ends without standing (disowned, declined,
 --                   reversed) has its key rewritten to `ended:<id>`, which
 --                   frees the receipt for a corrected record
---   units           the equity units the record issues, in the token's minor
---                   units, frozen when it is recorded; the person confirms this
---                   number and the posting must equal it
+--   units_micro     the record's EXACT units, in millionths of a token unit,
+--                   frozen when it is recorded; the person confirms this
+--   units           the same, floored to whole units, for reading
+--   issued_units    what actually posted: the exact units plus the person's
+--                   carry, floored (adversary finding 1). Written in the issue's
+--                   own transaction, and the ledger refuses any other amount
 --   rate_snapshot   the rate and scales the units were computed at, as text
 --   fingerprint     sha-256 of the issuing fields: the person confirms THIS
 --   status          awaiting_holder_yes, awaiting_signoff, in_notice, held,
@@ -39,15 +42,27 @@
 --                   fixed when it is recorded. The ledger finds the record by
 --                   this key and refuses an issuing posting under any other
 --
+-- money_in_carry, per person and token: the fraction of a unit issued records
+-- have not yet paid out (positive), or a fraction a reversal took back
+-- (negative). Sum over a person's standing records of units_micro equals
+-- issued units times a million plus this carry.
+--
+-- unit_lock_backing, which money-in records back a lock. Only the reversal of a
+-- record that backs a lock may take that lock's units, and it releases the lock
+-- in the same transaction (coordinator ruling K6, adversary findings 2 and 7).
+--
 -- unit_locks, units a member holds that may not leave their account while the
 -- lock stands (R19: the units backing a lease are not claimed across, redeemed,
 -- sent or taken at exit). The ledger reads the active sum on every debit of a
 -- non-faucet account and refuses one that would cut into it. A lock is
 -- released by stamping `released_at`; the row stays as the record.
---   lock_ref        the caller's occurrence (for a lease, `lease:<id>`); UNIQUE,
+--   lock_ref        the caller's occurrence (for a lease, `lease:<id>`), stored
+--                   in one canonical form (NFKC, trimmed, case-folded); UNIQUE,
 --                   so a retried lock is the same lock
+--   released_by     who released it, or `reversal:<record>` when the
+--                   reversal of a backing record took its units
 --
--- EXPAND, NEVER CONTRACT. Two new tables, no change to any existing one, no
+-- EXPAND, NEVER CONTRACT. Four new tables, no change to any existing one, no
 -- function call, no backfill. Both statements are IF NOT EXISTS, so a second
 -- run is a no-op (server/moneyIn.migration.test.ts runs it twice).
 
@@ -67,6 +82,8 @@ CREATE TABLE IF NOT EXISTS `money_in` (
   `received_on` date NOT NULL,
   `token_slug` varchar(32) NOT NULL,
   `units` bigint NOT NULL,
+  `units_micro` bigint NOT NULL,
+  `issued_units` bigint NULL,
   `rate_snapshot` text NOT NULL,
   `fingerprint` char(64) NOT NULL,
   `status` varchar(24) NOT NULL,
@@ -98,8 +115,22 @@ CREATE TABLE IF NOT EXISTS `unit_locks` (
   `locked_by` varchar(64) NOT NULL,
   `locked_at` datetime NOT NULL,
   `released_at` datetime NULL,
-  `released_by` varchar(64) NULL,
+  `released_by` varchar(200) NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `unit_locks_ref` (`lock_ref`),
   KEY `unit_locks_account` (`account_id`, `token_type`)
+);
+
+CREATE TABLE IF NOT EXISTS `unit_lock_backing` (
+  `lock_id` varchar(36) NOT NULL,
+  `record_id` varchar(36) NOT NULL,
+  PRIMARY KEY (`lock_id`, `record_id`),
+  KEY `unit_lock_backing_record` (`record_id`)
+);
+
+CREATE TABLE IF NOT EXISTS `money_in_carry` (
+  `user_id` varchar(64) NOT NULL,
+  `token_slug` varchar(32) NOT NULL,
+  `carry_micro` bigint NOT NULL DEFAULT 0,
+  PRIMARY KEY (`user_id`, `token_slug`)
 );

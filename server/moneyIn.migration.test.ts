@@ -55,15 +55,19 @@ describe.skipIf(!configured)("the money_in migration, run twice", () => {
     await db?.drop();
   });
 
-  it("is one file the runner discovers, as two statements", () => {
+  it("is one file the runner discovers, as four statements", () => {
     expect(FILE).not.toBe("");
-    expect(splitStatements(fs.readFileSync(MIGRATION, "utf-8"))).toHaveLength(2);
+    expect(splitStatements(fs.readFileSync(MIGRATION, "utf-8"))).toHaveLength(4);
   });
 
-  it("created both tables on the first run, empty, with their unique keys NOT NULL", async () => {
+  it("created its four tables on the first run, empty, with their unique keys NOT NULL", async () => {
     const s = await shape();
     expect(s.money_in?.rows).toBe(0);
     expect(s.unit_locks?.rows).toBe(0);
+    expect(s.unit_lock_backing?.rows).toBe(0);
+    expect(s.money_in_carry?.rows).toBe(0);
+    expect(s.unit_lock_backing.create).toMatch(/PRIMARY KEY \(`lock_id`,`record_id`\)/);
+    expect(s.money_in_carry.create).toMatch(/PRIMARY KEY \(`user_id`,`token_slug`\)/);
     expect(s.money_in.create).toMatch(/UNIQUE KEY `money_in_dedupe` \(`dedupe_key`\)/);
     expect(s.money_in.create).toMatch(/UNIQUE KEY `money_in_posting` \(`posting_key`\)/);
     expect(s.money_in.create).toMatch(/`dedupe_key` varchar\(160\)[^,]*NOT NULL/);

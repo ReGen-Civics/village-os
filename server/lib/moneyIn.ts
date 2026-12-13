@@ -50,20 +50,22 @@ import { signoffRoute, signoffVerdict } from "../../shared/investorPath";
 import {
   MAX_DEDUPE_KEY,
   MAX_POSTABLE_UNITS,
+  MICRO,
   MONEY_IN_TOKEN,
   NOTICE_DAYS,
-  canMove,
+  UNISSUED_ENDABLE,
   fingerprintInput,
   holdsFor,
   isCampaignEarmark,
-  isCanonicalCampaignEarmark,
   isChannel,
   isForm,
   isKind,
   isStatus,
+  issueWithCarry,
   moneyInDedupeKey,
   moneyInSource,
-  moneyInUnits,
+  moneyInUnitsMicro,
+  normalizeEarmark,
   type MoneyInChannel,
   type MoneyInForm,
   type MoneyInHold,
@@ -73,33 +75,41 @@ import {
 import { minorDigits } from "../../shared/seatSettings";
 import { lostConcurrencyRace } from "../db/concurrency";
 import {
+  heldMoneyInByEarmark,
   insertMoneyIn,
+  lockedCarryMicro,
   lockedMoneyInRowById,
   moneyInIdsInStatus,
   moneyInRowByDedupeKey,
   moneyInRowById,
   moneyInRowsForUser,
   moveMoneyIn,
+  setCarryMicro,
   type MoneyInRow,
 } from "../repos/moneyIn";
+import { locksReleasedBy } from "../repos/unitLocks";
 import { clawbacksToFaucet, mintedBySource, sourcesOfKeys } from "../repos/voiceLedger";
+import { cashTokensOn } from "./cashSwitch";
 import { EARNED_EQUITY, EQUITY_MINT, decimalsFor, faucetFor, keyTooLong, keys, reverse, villageId } from "./economy";
 import { lockLedgerAccounts, memberAccount, originalKeyOf, postTransferOn, tokenDef } from "./ledger";
-import { boolVar } from "./variables";
+
+export { CASH_TOKENS_DIAL, cashTokensOn } from "./cashSwitch";
 
 /**
- * The village's legal switch for cash tokens (R5), registered by lane ENGINE
- * (crowdpool tasks ENGINE-11, `shared/gameVariables.ts`). Read fail-closed: a
- * deployment that does not know the dial yet holds every campaign's cash.
+ * WHAT A LEASE'S OWNER IS TOLD WHEN A REVERSAL TAKES ITS LOCKED UNITS (coordinator
+ * ruling K6; adversary finding 7). The ledger releases the locks a backing
+ * record's reversal cut into, in the reversal's own transaction; money in then
+ * calls this, once per released lock, so the lease is marked short and its
+ * stewards hear of it, never silently. The crowdpool's lot code registers its
+ * `markLeaseShort` here at boot; a call twice for one reversal must be a no-op on
+ * its side (`reversalRef` is the dedupe). With nothing registered, the released
+ * lock is still on record (`locksReleasedBy`).
  */
-export const CASH_TOKENS_DIAL = "crowdpool.cash_tokens_on";
+export type LeaseShortListener = (pool: Pool, event: { lockRef: string; reversalRef: string; reason: string }) => Promise<unknown>;
+let leaseShortListener: LeaseShortListener | null = null;
 
-export function cashTokensOn(): boolean {
-  try {
-    return boolVar(CASH_TOKENS_DIAL);
-  } catch {
-    return false;
-  }
+export function setLeaseShortListener(listener: LeaseShortListener | null): void {
+  leaseShortListener = listener;
 }
 
 export type MoneyInRefusalCode =
@@ -135,7 +145,12 @@ export interface MoneyInRecord {
   commitmentId: string | null;
   receivedOn: string;
   tokenSlug: string;
+  /** The exact units the record is worth, floored to whole units: what it shows. */
   units: number;
+  /** The exact units in millionths (`MICRO`): what the person confirms and the carry works from. */
+  unitsMicro: number;
+  /** What actually posted when it issued: the exact units plus the person's carry, floored. Null before issue. */
+  issuedUnits: number | null;
   /** The ledger source the units issue under: the door the value came through. */
   source: string;
   status: MoneyInStatus;
@@ -174,6 +189,8 @@ function toRecord(r: MoneyInRow): MoneyInRecord {
     receivedOn: r.receivedOn,
     tokenSlug: r.tokenSlug,
     units: r.units,
+    unitsMicro: r.unitsMicro,
+    issuedUnits: r.issuedUnits,
     source: isKind(kind) && isForm(form) ? moneyInSource(kind, form) : "",
     status: (isStatus(r.status) ? r.status : "awaiting_holder_yes") as MoneyInStatus,
     fingerprint: r.fingerprint,
@@ -212,6 +229,7 @@ function fingerprintOf(r: MoneyInRow): string {
       receivedOn: r.receivedOn,
       tokenSlug: r.tokenSlug,
       units: r.units,
+      unitsMicro: r.unitsMicro,
       rateSnapshot: r.rateSnapshot,
     }),
   );
@@ -275,7 +293,9 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
   const userId = String(input.userId ?? "").trim();
   const recordedBy = String(input.recordedBy ?? "").trim();
   const receiptRef = String(input.receiptRef ?? "").trim();
-  const earmark = String(input.earmark ?? "").trim();
+  const earmarked = normalizeEarmark(String(input.earmark ?? ""));
+  if (!earmarked.ok) return refuse("invalid", "an earmark that starts like a campaign is written campaign:<id>");
+  const earmark = earmarked.earmark;
   const currency = String(input.currency ?? "").trim().toUpperCase();
   const amountMinor = Number(input.amountMinor);
 
@@ -291,9 +311,6 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
   if (input.kind === "contribution" && !isCampaignEarmark(earmark)) {
     return refuse("invalid", "a crowdpool contribution names its campaign as campaign:<id>");
   }
-  if (isCampaignEarmark(earmark) && !isCanonicalCampaignEarmark(earmark)) {
-    return refuse("invalid", "a campaign earmark is written campaign:<id>, in lowercase and with no spaces");
-  }
   if (userId === "" || userId.length > 64) return refuse("invalid", "a money-in record names the person who brought it");
   if (recordedBy === "" || recordedBy.length > 64) return refuse("invalid", "a money-in record names who recorded it");
   if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) return refuse("invalid", "the amount is a positive whole number of minor units");
@@ -308,10 +325,17 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
   }
   const currencyDigits = minorDigits(currency);
   const tokenDecimals = decimalsFor(MONEY_IN_TOKEN);
-  const units = moneyInUnits(amountMinor, currencyDigits, input.tokensPerUnit, tokenDecimals);
-  if (units === null) return refuse("rate_unset", "the village has not written how many tokens a unit of value earns, so nothing is recorded yet");
-  if (units <= 0) return refuse("too_small", "at this rate the amount earns less than one unit");
-  if (units > MAX_POSTABLE_UNITS) return refuse("too_large", "one record can issue at most 2,147,483,647 units; record it as more than one receipt");
+  if (input.tokensPerUnit === null || !Number.isFinite(input.tokensPerUnit) || input.tokensPerUnit <= 0) {
+    return refuse("rate_unset", "the village has not written how many tokens a unit of value earns, so nothing is recorded yet");
+  }
+  const unitsMicro = moneyInUnitsMicro(amountMinor, currencyDigits, input.tokensPerUnit, tokenDecimals);
+  if (unitsMicro === null) return refuse("too_large", "this amount is too large to keep exactly in one record; record it as more than one receipt");
+  // Less than a whole unit is fine: it carries to the person's next record (adversary finding 1). Less than a
+  // millionth of one is nothing at all.
+  if (unitsMicro <= 0) return refuse("too_small", "at this rate the amount is worth less than a millionth of a unit");
+  const units = Math.floor(unitsMicro / MICRO);
+  // A carry can add at most one unit at issue, and one posting moves at most MAX_POSTABLE_UNITS.
+  if (units >= MAX_POSTABLE_UNITS - 1) return refuse("too_large", "one record can issue at most 2,147,483,645 units; record it as more than one receipt");
 
   const dedupeKey = moneyInDedupeKey(input.channel, receiptRef);
   if (dedupeKey.length > MAX_DEDUPE_KEY) return refuse("invalid", "the receipt is too long for this channel");
@@ -337,6 +361,7 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
     receivedOn: input.receivedOn,
     tokenSlug: MONEY_IN_TOKEN,
     units,
+    unitsMicro,
     rateSnapshot,
   };
   const fingerprint = sha256(fingerprintInput(fields));
@@ -356,7 +381,7 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
       existing.currency === currency &&
       existing.earmark === earmark &&
       existing.receivedOn === input.receivedOn &&
-      existing.units === units
+      existing.unitsMicro === unitsMicro
     ) {
       return { ok: true, duplicate: true, record: toRecord(existing) };
     }
@@ -397,12 +422,14 @@ export async function disownMoneyIn(pool: Pool, input: { id: string; userId: str
   if (!row) return refuse("not_found", "no such money-in record");
   if (row.userId !== String(input.userId ?? "")) return refuse("not_yours", "only the person it names can say a money-in record is not theirs");
   if (row.status === "disowned") return { ok: true, duplicate: true, record: toRecord(row) };
-  const moved = await moveMoneyIn(pool, row.id, "awaiting_holder_yes", "disowned", {
+  const ending = {
     endedAt: input.now ?? new Date(),
     endedBy: row.userId,
     endReason: String(input.reason ?? "not mine").slice(0, 2000),
     dedupeKey: `ended:${row.id}`,
-  });
+  };
+  // Before the person's yes, or while a hold keeps it from issuing (the cash never arrived): never once it issued.
+  const moved = (await moveMoneyIn(pool, row.id, "awaiting_holder_yes", "disowned", ending)) || (await moveMoneyIn(pool, row.id, "held", "disowned", ending));
   const after = (await moneyInRowById(pool, row.id)) as MoneyInRow;
   if (moved) return { ok: true, duplicate: false, record: toRecord(after) };
   return refuse("wrong_state", `money-in record ${row.id} is ${after.status}: once confirmed, only a sign-off holder can decline it`);
@@ -503,8 +530,15 @@ export async function declineMoneyIn(pool: Pool, input: SignOffInput & { reason:
   const reason = String(input.reason ?? "").trim();
   if (reason === "") return refuse("invalid", "a decline says why, for the person and the record");
   const ending = { endedAt: input.now ?? new Date(), endedBy: signerId, endReason: reason.slice(0, 2000), dedupeKey: `ended:${row.id}` };
-  // A holder may decline it while it waits for a sign-off, or while its member notice runs.
-  const moved = (await moveMoneyIn(pool, row.id, "awaiting_signoff", "declined", ending)) || (await moveMoneyIn(pool, row.id, "in_notice", "declined", ending));
+  // A holder may decline it at any point before it issues: waiting for a sign-off, in its member notice, held, or
+  // signed off and not yet posted (adversary finding 5: bounced cash never mints).
+  let moved = false;
+  for (const from of ["awaiting_signoff", "in_notice", "held", "signed_off"] as const) {
+    if (await moveMoneyIn(pool, row.id, from, "declined", ending)) {
+      moved = true;
+      break;
+    }
+  }
   const after = (await moneyInRowById(pool, row.id)) as MoneyInRow;
   if (moved) return { ok: true, duplicate: false, record: toRecord(after) };
   return refuse("wrong_state", `money-in record ${row.id} is ${after.status} and cannot be declined`);
@@ -578,6 +612,16 @@ export type IssueOutcome = { ok: true; duplicate: boolean; record: MoneyInRecord
 /**
  * Post a signed-off record's units, once, under its own posting key, and mark
  * it issued in the same transaction. Both or neither.
+ *
+ * THE HOLD IS READ HERE, at the moment of issue (adversary finding 4): campaign
+ * cash whose switch is off moves back to `held` instead, whatever made it
+ * `signed_off` earlier. The ledger reads it again in its own money-in law.
+ *
+ * THE CARRY (adversary finding 1). What posts is the record's exact units plus
+ * the person's carry in this token, floored; the remainder carries on. Written
+ * to the record as `issued_units` before it posts, which is the one amount the
+ * ledger accepts. A record worth less than a unit issues 0 and posts nothing;
+ * its value waits in the carry for the next one.
  */
 export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<IssueOutcome> {
   const first = await moneyInRowById(pool, id);
@@ -621,24 +665,37 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
         await conn.rollback();
         return refuse("not_the_record", `money-in record ${id} carries a posting key that is not its own`);
       }
-      const posted = await postTransferOn(conn, {
-        from: faucet,
-        to,
-        tokenType: row.tokenSlug,
-        amount: row.units,
-        source: moneyInSource(row.kind as MoneyInKind, row.form as MoneyInForm),
-        sourceRef: row.id,
-        description: `${row.form === "cash" ? "Cash" : "Goods"} received ${row.receivedOn}`,
-        idempotencyKey: keys.moneyIn(villageId(), row.id),
-      });
-      if (!posted.ok) {
-        await conn.rollback();
-        return refuse("ledger_refused", posted.error ?? "the ledger refused the issue");
+      if (holdsFor({ kind: row.kind as MoneyInKind, form: row.form as MoneyInForm, earmark: row.earmark }, { cashTokensOn: cashTokensOn() }).length > 0) {
+        await moveMoneyIn(conn, id, "signed_off", "held");
+        await conn.commit();
+        return refuse("held", `money-in record ${id} is campaign cash and the village's legal switch for cash tokens is off, so it waits held`);
       }
+      const carryIn = await lockedCarryMicro(conn, row.userId, row.tokenSlug);
+      const { issued, carryOutMicro } = issueWithCarry(row.unitsMicro, carryIn);
+      await moveMoneyIn(conn, id, "signed_off", "signed_off", { issuedUnits: issued });
+      let duplicate = false;
+      if (issued > 0) {
+        const posted = await postTransferOn(conn, {
+          from: faucet,
+          to,
+          tokenType: row.tokenSlug,
+          amount: issued,
+          source: moneyInSource(row.kind as MoneyInKind, row.form as MoneyInForm),
+          sourceRef: row.id,
+          description: `${row.form === "cash" ? "Cash" : "Goods"} received ${row.receivedOn}`,
+          idempotencyKey: keys.moneyIn(villageId(), row.id),
+        });
+        if (!posted.ok) {
+          await conn.rollback();
+          return refuse("ledger_refused", posted.error ?? "the ledger refused the issue");
+        }
+        duplicate = posted.duplicate;
+      }
+      await setCarryMicro(conn, row.userId, row.tokenSlug, carryOutMicro);
       await moveMoneyIn(conn, id, "signed_off", "issued", { issuedAt: at ?? new Date() });
       await conn.commit();
       const after = (await moneyInRowById(pool, id)) as MoneyInRow;
-      return { ok: true, duplicate: posted.duplicate, record: toRecord(after) };
+      return { ok: true, duplicate, record: toRecord(after) };
     } catch (e) {
       try { await conn.rollback(); } catch { /* already rolled back */ }
       if (!lostConcurrencyRace(e) || attempt >= 3) throw e;
@@ -679,7 +736,7 @@ export async function issuePendingMoneyIn(pool: Pool, now: Date = new Date()): P
     const row = await moneyInRowById(pool, id);
     if (!row) continue;
     const holds = holdsFor({ kind: row.kind as MoneyInKind, form: row.form as MoneyInForm, earmark: row.earmark }, { cashTokensOn: switchOn });
-    if (row.status === "held" && holds.length === 0 && canMove("held", "signed_off")) {
+    if (row.status === "held" && holds.length === 0) {
       if (await moveMoneyIn(pool, id, "held", "signed_off")) out.released.push(id);
     } else if (row.status === "signed_off" && holds.length > 0) {
       if (await moveMoneyIn(pool, id, "signed_off", "held")) out.reheld.push(id);
@@ -701,31 +758,113 @@ export async function issuePendingMoneyIn(pool: Pool, now: Date = new Date()): P
  * `reversal` source (`reverse()` derives the mirror from the posting, so it
  * cannot take more or less). Never twice. The record's amounts are never
  * edited: it moves to `reversed` and its receipt is free for a corrected one.
+ *
+ * BEFORE IT ISSUES (adversary finding 5), a record in its notice, held, or
+ * signed off but not yet posted ends `reversed` with nothing to take back, so
+ * cash that bounced while the switch was off never mints when it turns on.
+ *
+ * THE CARRY comes back too (finding 1): the person's carry loses exactly what
+ * the record put in beyond what it issued, so over their standing records
+ * issued units and carry still add up to the exact units, never more.
+ *
+ * A LEASE LOCK the record backs (finding 7): if taking the units back cut into
+ * a lock that names this record, the ledger released that lock in the
+ * reversal's own transaction; this tells the lease's owner, once per lock,
+ * through `setLeaseShortListener`.
  */
 export async function reverseMoneyIn(pool: Pool, input: { id: string; by: string; reason: string; now?: Date }): Promise<MoveOutcome> {
   const row = await moneyInRowById(pool, input.id);
   if (!row) return refuse("not_found", "no such money-in record");
   if (row.status === "reversed") return { ok: true, duplicate: true, record: toRecord(row) };
-  if (row.status !== "issued") {
-    return refuse("wrong_state", `money-in record ${row.id} is ${row.status}: only issued units are reversed; before that the person disowns it or a sign-off holder declines it`);
-  }
   const reason = String(input.reason ?? "").trim();
   if (reason === "") return refuse("invalid", "a reversal says why");
-  const undone = await reverse(pool, row.postingKey, {
-    from: memberAccount(row.userId),
-    to: EQUITY_MINT,
-    tokenSlug: row.tokenSlug,
-    amount: row.units,
-    note: reason.slice(0, 200),
-  });
-  if (!undone.ok) return refuse("ledger_refused", undone.error);
-  await moveMoneyIn(pool, row.id, "issued", "reversed", {
+  const ending = {
     endedAt: input.now ?? new Date(),
-    endedBy: String(input.by ?? ""),
+    endedBy: String(input.by ?? "").slice(0, 64),
     endReason: reason.slice(0, 2000),
     dedupeKey: `ended:${row.id}`,
-  });
-  return { ok: true, duplicate: undone.duplicate, record: toRecord((await moneyInRowById(pool, row.id)) as MoneyInRow) };
+  };
+  for (const from of UNISSUED_ENDABLE) {
+    if (await moveMoneyIn(pool, row.id, from, "reversed", ending)) {
+      return { ok: true, duplicate: false, record: toRecord((await moneyInRowById(pool, row.id)) as MoneyInRow) };
+    }
+  }
+  const current = (await moneyInRowById(pool, row.id)) as MoneyInRow;
+  if (current.status === "reversed") return { ok: true, duplicate: true, record: toRecord(current) };
+  if (current.status !== "issued") {
+    return refuse("wrong_state", `money-in record ${row.id} is ${current.status}: before the person's yes it is disowned, before a sign-off it is declined`);
+  }
+  const issued = current.issuedUnits ?? 0;
+  let duplicate = false;
+  if (issued > 0) {
+    const undone = await reverse(pool, current.postingKey, {
+      from: memberAccount(current.userId),
+      to: EQUITY_MINT,
+      tokenSlug: current.tokenSlug,
+      amount: issued,
+      note: reason.slice(0, 200),
+    });
+    if (!undone.ok) return refuse("ledger_refused", undone.error);
+    duplicate = undone.duplicate;
+  }
+  // The status and the carry move together, under the same locks an issue takes.
+  for (let attempt = 1; ; attempt++) {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await lockLedgerAccounts(conn, EQUITY_MINT, memberAccount(current.userId));
+      const locked = await lockedMoneyInRowById(conn, current.id);
+      if (locked?.status === "issued") {
+        const carry = await lockedCarryMicro(conn, current.userId, current.tokenSlug);
+        await setCarryMicro(conn, current.userId, current.tokenSlug, carry - (current.unitsMicro - issued * MICRO));
+        await moveMoneyIn(conn, current.id, "issued", "reversed", ending);
+      }
+      await conn.commit();
+      break;
+    } catch (e) {
+      try { await conn.rollback(); } catch { /* already rolled back */ }
+      if (!lostConcurrencyRace(e) || attempt >= 3) throw e;
+      await new Promise((r) => setTimeout(r, 25 * attempt + Math.floor(Math.random() * 25)));
+    } finally {
+      conn.release();
+    }
+  }
+  await tellLeaseOwners(pool, current.id, reason);
+  return { ok: true, duplicate, record: toRecord((await moneyInRowById(pool, current.id)) as MoneyInRow) };
+}
+
+/** Tell the lease's owner about every lock a record's reversal released. Safe to call again. */
+async function tellLeaseOwners(pool: Pool, recordId: string, reason: string): Promise<void> {
+  if (!leaseShortListener) return;
+  for (const lock of await locksReleasedBy(pool, `reversal:${recordId}`)) {
+    await leaseShortListener(pool, {
+      lockRef: lock.lockRef,
+      reversalRef: `money-in-reversal:${recordId}`,
+      reason: `The money behind this lease was taken back: ${reason}`.slice(0, 500),
+    });
+  }
+}
+
+/**
+ * HOW MANY RECORDS WAIT ON THE LEGAL SWITCH: held cash, for the village and for
+ * each campaign (by its earmark), with the exact units each group will issue
+ * when the switch turns on (before any carry). Counts and units, no names.
+ */
+export async function heldMoneyInCounts(
+  pool: Pool,
+): Promise<{ village: { records: number; unitsMicro: number }; byCampaign: Record<string, { records: number; unitsMicro: number }> }> {
+  const village = { records: 0, unitsMicro: 0 };
+  const byCampaign: Record<string, { records: number; unitsMicro: number }> = {};
+  for (const g of await heldMoneyInByEarmark(pool)) {
+    village.records += g.records;
+    village.unitsMicro += g.unitsMicro;
+    if (isCampaignEarmark(g.earmark)) {
+      const campaignId = g.earmark.slice("campaign:".length);
+      const prior = byCampaign[campaignId] ?? { records: 0, unitsMicro: 0 };
+      byCampaign[campaignId] = { records: prior.records + g.records, unitsMicro: prior.unitsMicro + g.unitsMicro };
+    }
+  }
+  return { village, byCampaign };
 }
 
 // ── Reads ───────────────────────────────────────────────────────────────────

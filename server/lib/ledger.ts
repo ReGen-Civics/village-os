@@ -54,15 +54,22 @@ import {
 } from "../repos/tokenLedger";
 import { refusalWords } from "./refuse";
 import { USAGE_EXPIRED, USAGE_EXPIRY_SOURCE, parseExpiryPolicy, type ExpiryPolicy } from "../../shared/usageCredits";
-import { MONEY_IN_SOURCES, moneyInSource, isForm, isKind } from "../../shared/moneyIn";
+import { MICRO, MONEY_IN_SOURCES, canonicalLockRef, holdsFor, moneyInSource, isForm, isKind } from "../../shared/moneyIn";
 import { lockedMoneyInRowByPostingKey } from "../repos/moneyIn";
 import {
   activeLockedUnits,
+  activeLocksBackedBy,
+  insertLockBacking,
   insertUnitLock,
+  lockBackingIds,
   lockedUnitLockByRef,
   lockedUnitsNow,
   markUnitLockReleased,
+  moneyInIdByPostingKey,
+  moneyInIdsOfUser,
+  releaseLocksByIds,
 } from "../repos/unitLocks";
+import { cashTokensOn } from "./cashSwitch";
 import { randomUUID } from "node:crypto";
 
 export type TokenType = string;
@@ -1071,9 +1078,15 @@ async function clawbackRefusal(
  *     replay reaches the UNIQUE index and reports itself as the duplicate it
  *     is: the key is the record's, so a second row under it cannot exist;
  *  3. the leg pays the record's own person: `to` is their member account;
- *  4. in the record's token, the record's exact units;
+ *  4. in the record's token, exactly the units the record's issue wrote
+ *     (`issued_units`: its exact units plus the person's carry, floored), and
+ *     never more than two units from its exact value, the most a carry can
+ *     move it;
  *  5. under the source the record's door names (`moneyInSource`);
- *  6. out of a faucet, so the units are issued and never taken from anyone.
+ *  6. out of a faucet, so the units are issued and never taken from anyone;
+ *  7. no hold stands on it NOW: campaign cash while the village's legal switch
+ *     is off is refused here whatever the record's status says (adversary
+ *     finding 4: the hold is read at issue, not only when a status changes).
  *
  * The record row is read FOR UPDATE, after the account locks: every issuing
  * posting takes the same two account locks first, so the lock order is the
@@ -1099,14 +1112,20 @@ async function moneyInRefusal(
   if (tokenType !== row.tokenSlug) {
     return `money-in record ${row.id} issues ${row.tokenSlug}, and this posting moves ${tokenType}`;
   }
-  if (amount !== row.units) {
-    return `money-in record ${row.id} issues exactly ${row.units} units, and this posting moves ${amount}`;
+  if (row.issuedUnits === null || amount !== row.issuedUnits) {
+    return `money-in record ${row.id} issues exactly the units its issue wrote (${row.issuedUnits ?? "none yet"}), and this posting moves ${amount}`;
+  }
+  if (Math.abs(row.issuedUnits * MICRO - row.unitsMicro) >= 2 * MICRO) {
+    return `money-in record ${row.id} is worth ${row.unitsMicro / MICRO} units, and ${row.issuedUnits} is further from that than any carry can move it`;
   }
   if (!isKind(row.kind) || !isForm(row.form) || input.source !== moneyInSource(row.kind, row.form)) {
     return `money-in record ${row.id} issues under its own door's source, and this posting carries ${JSON.stringify(input.source)}`;
   }
   if (!fromFaucet) {
     return `money-in record ${row.id} issues out of the token's faucet; "${input.from}" is not one`;
+  }
+  if (row.status === "signed_off" && holdsFor({ kind: row.kind, form: row.form, earmark: row.earmark }, { cashTokensOn: cashTokensOn() }).length > 0) {
+    return `money-in record ${row.id} is campaign cash and the village's legal switch for cash tokens is off, so it is held`;
   }
   return null;
 }
@@ -1122,48 +1141,55 @@ async function moneyInRefusal(
  * not four checks in four modules, any of which could be the one forgotten:
  * after the debit, the sender must still hold at least what its locks hold.
  *
- * WHAT PASSES A LOCK, and only this (coordinator ruling K6, from the adversary
- * lane's Q-ADV-5): a clawback mirror that returns units to the FAUCET that
- * issued them, which is an issue being undone because the money never arrived.
- * Refusing that would leave the ledger asserting a payment both parties know
- * was undone; the lease it leaves short is the steward's to see
- * (`lockShortfall`). Every other debit of locked units is refused, debt proof
- * or not: a payment reversal, a grace night, the clawback of a member's own
- * send (whose mirror goes to another member, not a faucet). A lock is a sum,
- * not a set of marked units, so "the record that issued them" is read as "an
- * issue": with one token there is no telling one unit from another. What a lock
- * never stops is anything that ADDS to an account, and nothing about Voice or
- * any right the units carry: the units are still the member's, they only
- * cannot leave.
+ * WHAT PASSES A LOCK, and only this (coordinator ruling K6; adversary findings
+ * 2 and 7): the reversal of a money-in record THE LOCK NAMES AS BACKING IT
+ * (`lockUnits`' `backedBy`), returning that record's units to the faucet that
+ * issued them because the money never arrived. It may take the account below
+ * that lock, and only that lock: every other standing lock must still be
+ * covered afterwards. In the same transaction it RELEASES the locks it cut
+ * into, stamped `reversal:<record>`, so a lease is never left locked over units
+ * that are gone; money in then tells the lease's owner (`setLeaseShortListener`
+ * in server/lib/moneyIn.ts). The reversal of a record no lock names, a payment
+ * reversal, a grace night, the clawback of a member's own send: all refused
+ * when they would cut into a lock, debt proof or not. A lock is a sum, so the
+ * records behind it are NAMED, never guessed: with one token there is no
+ * telling one unit from another. What a lock never stops is anything that ADDS
+ * to an account, and nothing about Voice or any right the units carry: the
+ * units are still the member's, they only cannot leave.
  *
- * `locking` says whether the read must lock: in a transaction this file opened
+ * `locking` says whether the reads must lock: in a transaction this file opened
  * the account locks came first and the snapshot after them, so every committed
  * lock on this account is visible to a plain read (a lock is created under the
  * same account lock, `lockUnits`). A caller-owned transaction may have read
  * long before, so it reads with a lock.
  */
-async function unitLockRefusal(
+async function unitLockLaw(
   conn: PoolConnection,
-  account: string,
+  input: TransferInput,
   tokenType: string,
   balanceAfter: number,
   locking: boolean,
+  reversalOfAnIssue: boolean,
 ): Promise<string | null> {
+  const account = input.from;
   const locked = locking ? await activeLockedUnits(conn, account, tokenType) : await lockedUnitsNow(conn, account, tokenType);
   if (locked <= 0 || balanceAfter >= locked) return null;
+  if (reversalOfAnIssue) {
+    const original = originalKeyOf(input.idempotencyKey);
+    const record = original === null ? null : await moneyInIdByPostingKey(conn, original);
+    if (record && record.postingKey === original) {
+      const backed = await activeLocksBackedBy(conn, account, tokenType, record.id);
+      const backedUnits = backed.reduce((sum, l) => sum + l.units, 0);
+      if (backed.length > 0 && balanceAfter >= locked - backedUnits) {
+        await releaseLocksByIds(conn, backed.map((l) => l.id), `reversal:${record.id}`, new Date());
+        return null;
+      }
+    }
+  }
   return (
     `${locked} ${tokenType} in "${account}" are locked (a lease or another hold the village recorded), and this posting ` +
     `would leave ${balanceAfter}. Locked units stay in the account until the lock is released`
   );
-}
-
-/**
- * The one debit a lock lets through: a clawback mirror (source `reversal`, holding
- * the ledger's own debt proof, already checked by `clawbackRefusal` to mirror a
- * posting that exists) whose credit side is a faucet, so it undoes an ISSUE.
- */
-function undoesAnIssue(input: TransferInput, negativeAllowed: boolean, toIsFaucet: boolean): boolean {
-  return negativeAllowed && input.source === "reversal" && toIsFaucet;
 }
 
 export type TransferGuard = (conn: PoolConnection) => Promise<string | null>;
@@ -1397,10 +1423,11 @@ async function postTransferInside(
     };
   }
 
-  // The unit-lock law: what a lock holds does not leave, whatever the door. The one posting that passes is a
-  // clawback mirror returning units to the faucet that issued them (see `undoesAnIssue`).
-  if (!fromAcct.faucet && !undoesAnIssue(input, negativeAllowed, accounts.get(input.to)?.faucet === true)) {
-    const refusal = await unitLockRefusal(conn, input.from, tokenType, fromBalance, snapshot === "caller");
+  // The unit-lock law: what a lock holds does not leave, whatever the door. The one posting that may cut into a
+  // lock is the reversal, back to its faucet, of a money-in record that lock names (see `unitLockLaw`).
+  if (!fromAcct.faucet) {
+    const reversalOfAnIssue = negativeAllowed && input.source === "reversal" && accounts.get(input.to)?.faucet === true;
+    const refusal = await unitLockLaw(conn, input, tokenType, fromBalance, snapshot === "caller", reversalOfAnIssue);
     if (refusal) return { ok: false, duplicate: false, toBalance: 0, error: refusal };
   }
 
@@ -1784,7 +1811,7 @@ async function postTransferPairOnce(
     for (let i = 0; i < 2; i++) {
       const sender = legs[i].from;
       if (accounts.get(sender)?.faucet) continue;
-      const refusal = await unitLockRefusal(conn, sender, meta[i].tokenType, balances[`${sender}|${meta[i].tokenType}`], false);
+      const refusal = await unitLockLaw(conn, legs[i], meta[i].tokenType, balances[`${sender}|${meta[i].tokenType}`], false, false);
       if (refusal) {
         await conn.rollback();
         return fail(refusal);
@@ -1893,11 +1920,22 @@ export interface UnitLockInput {
   tokenType: string;
   /** In the token's minor units: what `token_balances` holds. */
   units: number;
-  /** The caller's occurrence, e.g. `lease:<id>`. A retry under the same ref is the same lock. */
+  /**
+   * The caller's occurrence, e.g. `lease:<id>`. Stored and matched in one canonical
+   * form (`canonicalLockRef`: NFKC, trimmed, case-folded), so another spelling of
+   * the same lease is the same lock. A retry under the same ref is the same lock.
+   */
   lockRef: string;
   /** Words for the record, e.g. "Lease on lot 14". Shown to the member and a steward. */
   reason: string;
   lockedBy: string;
+  /**
+   * The money-in records whose units this lock holds (their ids). Only the
+   * reversal of one of these may take the lock's units, and it releases the lock
+   * as it does (adversary findings 2 and 7). Each must be the same person's own
+   * record. None named: no reversal may cut into this lock at all.
+   */
+  backedBy?: readonly string[];
   at?: Date;
 }
 
@@ -1932,12 +1970,13 @@ const MAX_LOCK_REF = 160;
 export async function lockUnits(pool: Pool, input: UnitLockInput): Promise<UnitLockOutcome> {
   const fail = (error: string): UnitLockOutcome => ({ ok: false, duplicate: false, error });
   const units = Number(input.units);
-  const ref = String(input.lockRef ?? "");
+  const ref = canonicalLockRef(String(input.lockRef ?? ""));
   if (!input.account?.startsWith("mem:")) return fail("only a member's units can be locked");
   if (!Number.isSafeInteger(units) || units <= 0) return fail("a lock holds a positive whole number of units");
-  if (ref === "" || ref.trim() !== ref || ref.length > MAX_LOCK_REF) {
-    return fail(`a lock needs a reference of 1 to ${MAX_LOCK_REF} characters with no space at either end`);
+  if (ref === "" || ref.length > MAX_LOCK_REF) {
+    return fail(`a lock needs a reference of 1 to ${MAX_LOCK_REF} characters`);
   }
+  const backedBy = Array.from(new Set((input.backedBy ?? []).map((id) => String(id)))).sort();
   const def = tokenDef(input.tokenType);
   if (!def) return fail(`unknown token "${input.tokenType}"`);
   if (def.governance !== "platform") return fail(`${input.tokenType} is issued on Hypha and only read here; the platform cannot lock it`);
@@ -1960,7 +1999,18 @@ export async function lockUnits(pool: Pool, input: UnitLockInput): Promise<UnitL
         if (existing.accountId !== input.account || existing.tokenType !== input.tokenType || existing.units !== units) {
           return fail(`the lock ${JSON.stringify(ref)} already holds ${existing.units} ${existing.tokenType} in ${existing.accountId}`);
         }
+        if ((await lockBackingIds(pool, existing.id)).join(",") !== backedBy.join(",")) {
+          return fail(`the lock ${JSON.stringify(ref)} already stands, backed by other records`);
+        }
         return { ok: true, duplicate: true, lockId: existing.id };
+      }
+      if (backedBy.length > 0) {
+        const owner = input.account.slice("mem:".length);
+        const known = await moneyInIdsOfUser(conn, owner, backedBy);
+        if (known.length !== backedBy.length) {
+          await conn.rollback();
+          return fail("a lock may name only the same person's own money-in records as backing it");
+        }
       }
       const held = await balanceOf(conn, input.account, input.tokenType);
       const already = await lockedUnitsNow(conn, input.account, input.tokenType);
@@ -1981,6 +2031,7 @@ export async function lockUnits(pool: Pool, input: UnitLockInput): Promise<UnitL
         lockedBy: String(input.lockedBy ?? ""),
         lockedAt: at,
       });
+      await insertLockBacking(conn, lockId, backedBy);
       await conn.commit();
       return { ok: true, duplicate: false, lockId };
     } catch (e: any) {
@@ -2004,7 +2055,7 @@ export async function releaseUnits(
   pool: Pool,
   input: { lockRef: string; releasedBy: string; at?: Date },
 ): Promise<UnitLockOutcome> {
-  const ref = String(input.lockRef ?? "");
+  const ref = canonicalLockRef(String(input.lockRef ?? ""));
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();

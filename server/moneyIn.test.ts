@@ -47,12 +47,15 @@ import {
   postPaymentReversalLeg,
 } from "./lib/ledger";
 import { LEDGER_SOURCE_PAYS_A_CONTRIBUTION } from "./lib/contributionPay";
+import { carryMicroNow } from "./repos/moneyIn";
 import { MONEY_IN_SOURCES } from "../shared/moneyIn";
 import { CREDITS, EARNED_EQUITY, EQUITY_BRIDGE, EQUITY_MINT, keys, reverse, villageId } from "./lib/economy";
 import {
   confirmMoneyIn,
   declineMoneyIn,
   disownMoneyIn,
+  heldMoneyInCounts,
+  setLeaseShortListener,
   openDueSignoffNotices,
   stopMoneyInByVote,
   equityProvenance,
@@ -396,9 +399,9 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
     it("refuses a posting whose amount, person, token or source differs from its record", async () => {
       const rec = await confirmed();
       // Signed off by hand so the record stands ready and only the leg is wrong.
-      await pool.query("UPDATE money_in SET status = 'signed_off', signed_by = ? WHERE id = ?", [SIGNER, rec.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+      await pool.query("UPDATE money_in SET status = 'signed_off', signed_by = ?, issued_units = units WHERE id = ?", [SIGNER, rec.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
       for (const [over, says] of [
-        [{ amount: rec.units + 1 }, /exactly/],
+        [{ amount: rec.units + 1 }, /exactly the units its issue wrote/],
         [{ to: memberAccount("u-someone-else") }, /own person/],
         [{ tokenType: CREDITS }, /issues earned-equity/],
         [{ source: "crowdpool_cash" }, /door's source/],
@@ -466,10 +469,68 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       await conserves();
     });
 
-    it("refuses a campaign earmark in any spelling but the canonical one (lead L-3)", async () => {
-      for (const earmark of ["Campaign:c-case", "CAMPAIGN:c-case", "campaign: c-case"]) {
+    it("stores every spelling of a campaign earmark as one, and holds it (finding 6)", async () => {
+      for (const earmark of ["Campaign:c-case", "CAMPAIGN:c-case", "campaign: c-case", "campaign :c-case", "\uFF43ampaign:c-case"]) {
+        const r = await recordMoneyIn(pool, input({ kind: "investment", earmark }));
+        expect(r.ok, earmark).toBe(true);
+        if (!r.ok) continue;
+        expect(r.record.earmark, earmark).toBe("campaign:c-case");
+        const c = await confirmMoneyIn(pool, { id: r.record.id, userId: r.record.userId, fingerprint: r.record.fingerprint });
+        expect(c.ok).toBe(true);
+        const signed = await signOffMoneyIn(pool, { id: r.record.id, signerId: SIGNER, signoffHolders: HOLDERS });
+        expect(signed, earmark).toMatchObject({ ok: true, issued: false, holds: ["legal-ruling"] });
+      }
+      for (const earmark of ["campaigns:x", "campaign-x", "campaign"]) {
         expect(await recordMoneyIn(pool, input({ kind: "investment", earmark })), earmark).toMatchObject({ ok: false, code: "invalid" });
       }
+    });
+
+    it("reads the hold at the moment of issue, in the seam and in the ledger (finding 4)", async () => {
+      const rec = await confirmed({ kind: "contribution", earmark: "campaign:c-issue-time" });
+      flags.cashOn = true;
+      // Signed off while the switch was on, then left signed_off (as a refused issue would leave it).
+      await pool.query("UPDATE money_in SET status = 'signed_off', signed_by = ? WHERE id = ?", [SIGNER, rec.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+      flags.cashOn = false;
+      expect(await issueMoneyIn(pool, rec.id)).toMatchObject({ ok: false, code: "held" });
+      expect((await moneyInRecord(pool, rec.id))?.status).toBe("held");
+      // The ledger refuses it too, even for a record standing signed off with its issue written.
+      await pool.query("UPDATE money_in SET status = 'signed_off', issued_units = units WHERE id = ?", [rec.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+      const direct = await postTransfer(pool, { from: EQUITY_MINT, to: memberAccount(rec.userId), tokenType: EARNED_EQUITY, amount: rec.units, source: rec.source, idempotencyKey: rec.postingKey });
+      expect(direct.ok).toBe(false);
+      expect(direct.error).toMatch(/legal switch/);
+      expect(await rowsUnder(rec.postingKey)).toEqual([]);
+    });
+
+    it("lets a held record end, so bounced cash never mints when the switch turns on (finding 5)", async () => {
+      const ends = [
+        async (r: MoneyInRecord) => disownMoneyIn(pool, { id: r.id, userId: r.userId, reason: "it never left my bank" }),
+        async (r: MoneyInRecord) => declineMoneyIn(pool, { id: r.id, signerId: "u-treasurer-2", signoffHolders: [...HOLDERS, "u-treasurer-2"], reason: "bounced" }),
+        async (r: MoneyInRecord) => reverseMoneyIn(pool, { id: r.id, by: SIGNER, reason: "bounced" }),
+      ];
+      const recs: MoneyInRecord[] = [];
+      for (const end of ends) {
+        const rec = await confirmed({ kind: "contribution", earmark: "campaign:c-bounce" });
+        await signOffMoneyIn(pool, { id: rec.id, signerId: SIGNER, signoffHolders: HOLDERS });
+        expect((await moneyInRecord(pool, rec.id))?.status).toBe("held");
+        expect((await end(rec)).ok).toBe(true);
+        recs.push(rec);
+      }
+      flags.cashOn = true;
+      const out = await issuePendingMoneyIn(pool);
+      for (const rec of recs) {
+        expect(out.issued).not.toContain(rec.id);
+        expect(await rowsUnder(rec.postingKey)).toEqual([]);
+      }
+      expect((await moneyInRecord(pool, recs[2].id))?.status).toBe("reversed");
+    });
+
+    it("counts held records for the village and each campaign", async () => {
+      const a = await confirmed({ kind: "contribution", earmark: "campaign:c-count", amountMinor: 120_00 });
+      const b = await confirmed({ kind: "contribution", earmark: "campaign:c-count", amountMinor: 30_50 });
+      for (const r of [a, b]) await signOffMoneyIn(pool, { id: r.id, signerId: SIGNER, signoffHolders: HOLDERS });
+      const counts = await heldMoneyInCounts(pool);
+      expect(counts.byCampaign["c-count"]).toEqual({ records: 2, unitsMicro: 150_500_000 });
+      expect(counts.village.records).toBeGreaterThanOrEqual(2);
     });
 
     it("holds campaign cash recorded as an investment", async () => {
@@ -528,9 +589,53 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       await conserves();
     });
 
-    it("refuses to reverse what never issued", async () => {
-      const rec = await confirmed();
+    it("refuses to reverse what the person has not yet confirmed or a holder has not signed", async () => {
+      const rec = await recorded();
       expect(await reverseMoneyIn(pool, { id: rec.id, by: SIGNER, reason: "x" })).toMatchObject({ ok: false, code: "wrong_state" });
+      const confirmedRec = await confirmed();
+      expect(await reverseMoneyIn(pool, { id: confirmedRec.id, by: SIGNER, reason: "x" })).toMatchObject({ ok: false, code: "wrong_state" });
+    });
+  });
+
+  // ── The carry ──────────────────────────────────────────────────────────────
+
+  describe("the carry: nothing lost, nothing issued twice (finding 1)", () => {
+    it("issues the floor of the total over 84 monthly instalments, not the sum of 84 floors", async () => {
+      const who = person();
+      for (let i = 0; i < 84; i++) {
+        const rec = await confirmed({ userId: who, amountMinor: 238_095 });
+        const r = await signOffMoneyIn(pool, { id: rec.id, signerId: SIGNER, signoffHolders: HOLDERS });
+        expect(r.ok).toBe(true);
+      }
+      expect(await equityOf(who)).toBe(199_999);
+      expect(await carryMicroNow(pool, who, EARNED_EQUITY)).toBe(800_000);
+      await conserves();
+    });
+
+    it("accepts an instalment worth less than a unit and carries it", async () => {
+      const who = person();
+      for (const cents of [150, 150, 150, 150, 50]) {
+        const rec = await confirmed({ userId: who, amountMinor: cents });
+        const r = await signOffMoneyIn(pool, { id: rec.id, signerId: SIGNER, signoffHolders: HOLDERS });
+        expect(r.ok, String(cents)).toBe(true);
+      }
+      expect(await equityOf(who)).toBe(6);
+      expect(await carryMicroNow(pool, who, EARNED_EQUITY)).toBe(500_000);
+    });
+
+    it("takes the carry back with a reversal, so issued plus carry always equals what stands", async () => {
+      const who = person();
+      const a = await confirmed({ userId: who, amountMinor: 1_050 });
+      const b = await confirmed({ userId: who, amountMinor: 1_070 });
+      for (const r of [a, b]) await signOffMoneyIn(pool, { id: r.id, signerId: SIGNER, signoffHolders: HOLDERS });
+      expect(await equityOf(who)).toBe(21);
+      await reverseMoneyIn(pool, { id: a.id, by: SIGNER, reason: "returned" });
+      const standing = 10_700_000;
+      expect((await equityOf(who)) * 1_000_000 + (await carryMicroNow(pool, who, EARNED_EQUITY))).toBe(standing);
+      const c = await confirmed({ userId: who, amountMinor: 30 });
+      await signOffMoneyIn(pool, { id: c.id, signerId: SIGNER, signoffHolders: HOLDERS });
+      expect((await equityOf(who)) * 1_000_000 + (await carryMicroNow(pool, who, EARNED_EQUITY))).toBe(standing + 300_000);
+      await conserves();
     });
   });
 
@@ -626,13 +731,56 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       expect((await postTransfer(pool, { from: memberAccount(a), to: memberAccount(b), tokenType: CREDITS, amount: 100, source: "transfer", idempotencyKey: `transfer:local:${randomUUID()}` })).ok).toBe(true);
     });
 
-    it("lets a clawback mirror through a lock: an undone payment is the truth", async () => {
+    it("lets the reversal of a record the lock names take its units, releases the lock, and tells the lease (findings 2, 7)", async () => {
       const rec = await confirmed({ amountMinor: 100_00 });
       await signOffMoneyIn(pool, { id: rec.id, signerId: SIGNER, signoffHolders: HOLDERS });
-      await lockUnits(pool, { account: memberAccount(rec.userId), tokenType: EARNED_EQUITY, units: 100, lockRef: `lease:${randomUUID()}`, reason: "t", lockedBy: "steward" });
-      expect((await reverseMoneyIn(pool, { id: rec.id, by: SIGNER, reason: "bank returned it" })).ok).toBe(true);
+      const lease = `lease:${randomUUID()}`;
+      expect((await lockUnits(pool, { account: memberAccount(rec.userId), tokenType: EARNED_EQUITY, units: 100, lockRef: lease, reason: "t", lockedBy: "steward", backedBy: [rec.id] })).ok).toBe(true);
+      const told: Array<{ lockRef: string; reversalRef: string }> = [];
+      setLeaseShortListener(async (_pool, e) => told.push(e));
+      try {
+        expect((await reverseMoneyIn(pool, { id: rec.id, by: SIGNER, reason: "bank returned it" })).ok).toBe(true);
+      } finally {
+        setLeaseShortListener(null);
+      }
       expect(await equityOf(rec.userId)).toBe(0);
+      expect(await lockedUnits(pool, memberAccount(rec.userId), EARNED_EQUITY)).toBe(0);
+      expect(told).toEqual([{ lockRef: lease, reversalRef: `money-in-reversal:${rec.id}`, reason: "The money behind this lease was taken back: bank returned it" }]);
       await conserves();
+    });
+
+    it("refuses the reversal of a record the lock does not name when it would cut into the lock (finding 2)", async () => {
+      const a = await confirmed({ amountMinor: 100_00 });
+      await signOffMoneyIn(pool, { id: a.id, signerId: SIGNER, signoffHolders: HOLDERS });
+      const account = memberAccount(a.userId);
+      await lockUnits(pool, { account, tokenType: EARNED_EQUITY, units: 100, lockRef: `lease:${randomUUID()}`, reason: "t", lockedBy: "steward", backedBy: [a.id] });
+      const b = await confirmed({ userId: a.userId, amountMinor: 50_00 });
+      await signOffMoneyIn(pool, { id: b.id, signerId: SIGNER, signoffHolders: HOLDERS });
+      expect((await postTransfer(pool, { from: account, to: EQUITY_BRIDGE, tokenType: EARNED_EQUITY, amount: 50, source: "equity_claim", idempotencyKey: `door:${randomUUID()}` })).ok).toBe(true);
+      const r = await reverseMoneyIn(pool, { id: b.id, by: SIGNER, reason: "bounced" });
+      expect(r).toMatchObject({ ok: false, code: "ledger_refused" });
+      expect(await equityOf(a.userId)).toBe(100);
+      expect(await lockedUnits(pool, account, EARNED_EQUITY)).toBe(100);
+      expect((await moneyInRecord(pool, b.id))?.status).toBe("issued");
+    });
+
+    it("refuses a lock that names another person's record as backing it", async () => {
+      const mine = await confirmed();
+      await signOffMoneyIn(pool, { id: mine.id, signerId: SIGNER, signoffHolders: HOLDERS });
+      const theirs = await confirmed();
+      const r = await lockUnits(pool, { account: memberAccount(mine.userId), tokenType: EARNED_EQUITY, units: 10, lockRef: `lease:${randomUUID()}`, reason: "t", lockedBy: "steward", backedBy: [theirs.id] });
+      expect(r).toMatchObject({ ok: false });
+    });
+
+    it("stores and matches one spelling of a lock reference, so another spelling cannot strand it", async () => {
+      const rec = await confirmed();
+      await signOffMoneyIn(pool, { id: rec.id, signerId: SIGNER, signoffHolders: HOLDERS });
+      const id = randomUUID();
+      const account = memberAccount(rec.userId);
+      expect((await lockUnits(pool, { account, tokenType: EARNED_EQUITY, units: 10, lockRef: `LEASE:${id.toUpperCase()}`, reason: "t", lockedBy: "steward" })).ok).toBe(true);
+      expect(await lockUnits(pool, { account, tokenType: EARNED_EQUITY, units: 10, lockRef: ` lease:${id} `, reason: "t", lockedBy: "steward" })).toMatchObject({ ok: true, duplicate: true });
+      expect((await releaseUnits(pool, { lockRef: `Lease:${id}`, releasedBy: "steward" })).ok).toBe(true);
+      expect(await lockedUnits(pool, account, EARNED_EQUITY)).toBe(0);
     });
 
     it("refuses a payment reversal, a grace night and the clawback of a member's send that would cut into a lock (K6)", async () => {
@@ -654,14 +802,14 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       expect(await lockShortfall(pool, memberAccount(b), CREDITS)).toBe(0);
     });
 
-    it("shows the shortfall a reversed issue leaves under a lock", async () => {
+    it("refuses the reversal of a record no lock names when it would cut into a lock", async () => {
       const rec = await confirmed({ amountMinor: 80_00 });
       await signOffMoneyIn(pool, { id: rec.id, signerId: SIGNER, signoffHolders: HOLDERS });
       const account = memberAccount(rec.userId);
       await lockUnits(pool, { account, tokenType: EARNED_EQUITY, units: 80, lockRef: `lease:${randomUUID()}`, reason: "t", lockedBy: "steward" });
+      expect(await reverseMoneyIn(pool, { id: rec.id, by: SIGNER, reason: "never arrived" })).toMatchObject({ ok: false, code: "ledger_refused" });
       expect(await lockShortfall(pool, account, EARNED_EQUITY)).toBe(0);
-      await reverseMoneyIn(pool, { id: rec.id, by: SIGNER, reason: "never arrived" });
-      expect(await lockShortfall(pool, account, EARNED_EQUITY)).toBe(80);
+      expect(await equityOf(rec.userId)).toBe(80);
     });
 
     it("is idempotent on its reference and refuses to re-use a released one", async () => {

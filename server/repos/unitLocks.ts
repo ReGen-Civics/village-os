@@ -96,3 +96,60 @@ export async function unitLocksForAccount(db: Db, accountId: string): Promise<Un
   );
   return rows.map(toRow);
 }
+
+/** The standing locks on an account and token that one money-in record backs. Locking read. */
+export async function activeLocksBackedBy(
+  conn: PoolConnection,
+  accountId: string,
+  tokenType: string,
+  recordId: string,
+): Promise<Array<{ id: string; lockRef: string; units: number }>> {
+  const [rows] = await conn.query<RowDataPacket[]>(
+    "SELECT l.id, l.lock_ref, l.units FROM unit_locks l JOIN unit_lock_backing b ON b.lock_id = l.id " +
+      "WHERE l.account_id = ? AND l.token_type = ? AND l.released_at IS NULL AND b.record_id = ? ORDER BY l.locked_at, l.id LOCK IN SHARE MODE",
+    [accountId, tokenType, recordId],
+  );
+  return rows.map((r) => ({ id: String(r.id), lockRef: String(r.lock_ref), units: Number(r.units) }));
+}
+
+/** Record which money-in records back a lock. */
+export async function insertLockBacking(conn: PoolConnection, lockId: string, recordIds: readonly string[]): Promise<void> {
+  for (const recordId of recordIds) {
+    await conn.query("INSERT IGNORE INTO unit_lock_backing (lock_id, record_id) VALUES (?,?)", [lockId, recordId]);
+  }
+}
+
+/** The records a lock names as backing it, sorted. */
+export async function lockBackingIds(db: Db, lockId: string): Promise<string[]> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT record_id FROM unit_lock_backing WHERE lock_id = ? ORDER BY record_id", [lockId]);
+  return rows.map((r) => String(r.record_id));
+}
+
+/** The money-in records, by id, that exist and belong to one person: the ones a lock may name. */
+export async function moneyInIdsOfUser(db: Db, userId: string, ids: readonly string[]): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT id FROM money_in WHERE user_id = ? AND id IN (${ids.map(() => "?").join(",")})`,
+    [userId, ...ids],
+  );
+  return rows.map((r) => String(r.id));
+}
+
+/** The money-in record whose posting a key names, or null. Locking read; compared byte for byte by the caller. */
+export async function moneyInIdByPostingKey(conn: PoolConnection, postingKey: string): Promise<{ id: string; postingKey: string } | null> {
+  const [rows] = await conn.query<RowDataPacket[]>("SELECT id, posting_key FROM money_in WHERE posting_key = ? LOCK IN SHARE MODE", [postingKey]);
+  return rows[0] ? { id: String(rows[0].id), postingKey: String(rows[0].posting_key) } : null;
+}
+
+/** Release the given locks, once each, naming who or what released them. */
+export async function releaseLocksByIds(conn: PoolConnection, ids: readonly string[], releasedBy: string, at: Date): Promise<void> {
+  for (const id of ids) {
+    await conn.query("UPDATE unit_locks SET released_at = ?, released_by = ? WHERE id = ? AND released_at IS NULL", [at, releasedBy, id]);
+  }
+}
+
+/** The locks one releaser released (for a reversal, `reversal:<record>`), oldest first. */
+export async function locksReleasedBy(db: Db, releasedBy: string): Promise<UnitLockRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT ${COLUMNS} FROM unit_locks WHERE released_by = ? ORDER BY locked_at, id`, [releasedBy]);
+  return rows.map(toRow);
+}

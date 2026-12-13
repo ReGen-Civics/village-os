@@ -27,6 +27,8 @@ export interface MoneyInRow {
   receivedOn: string;
   tokenSlug: string;
   units: number;
+  unitsMicro: number;
+  issuedUnits: number | null;
   rateSnapshot: string;
   fingerprint: string;
   status: string;
@@ -45,7 +47,7 @@ export interface MoneyInRow {
 
 const COLUMNS =
   "id, kind, form, user_id, amount_minor, currency, channel, receipt_ref, dedupe_key, agreement_ref, earmark, " +
-  "commitment_id, DATE_FORMAT(received_on, '%Y-%m-%d') AS received_on, token_slug, units, rate_snapshot, fingerprint, " +
+  "commitment_id, DATE_FORMAT(received_on, '%Y-%m-%d') AS received_on, token_slug, units, units_micro, issued_units, rate_snapshot, fingerprint, " +
   "status, recorded_by, recorded_at, confirmed_at, signed_by, signed_at, posting_key, notice_ends_at, issued_at, ended_at, ended_by, end_reason";
 
 const date = (v: unknown): Date | null => (v == null ? null : v instanceof Date ? v : new Date(String(v)));
@@ -67,6 +69,8 @@ function toRow(r: RowDataPacket): MoneyInRow {
     receivedOn: String(r.received_on),
     tokenSlug: String(r.token_slug),
     units: Number(r.units),
+    unitsMicro: Number(r.units_micro),
+    issuedUnits: r.issued_units == null ? null : Number(r.issued_units),
     rateSnapshot: String(r.rate_snapshot),
     fingerprint: String(r.fingerprint),
     status: String(r.status),
@@ -100,6 +104,7 @@ export interface NewMoneyInRow {
   receivedOn: string;
   tokenSlug: string;
   units: number;
+  unitsMicro: number;
   rateSnapshot: string;
   fingerprint: string;
   status: string;
@@ -112,8 +117,8 @@ export interface NewMoneyInRow {
 export async function insertMoneyIn(db: Db, r: NewMoneyInRow): Promise<void> {
   await db.query(
     "INSERT INTO money_in (id, kind, form, user_id, amount_minor, currency, channel, receipt_ref, dedupe_key, agreement_ref, " +
-      "earmark, commitment_id, received_on, token_slug, units, rate_snapshot, fingerprint, status, recorded_by, recorded_at, posting_key) " +
-      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "earmark, commitment_id, received_on, token_slug, units, units_micro, rate_snapshot, fingerprint, status, recorded_by, recorded_at, posting_key) " +
+      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
     [
       r.id,
       r.kind,
@@ -130,6 +135,7 @@ export async function insertMoneyIn(db: Db, r: NewMoneyInRow): Promise<void> {
       r.receivedOn,
       r.tokenSlug,
       r.units,
+      r.unitsMicro,
       r.rateSnapshot,
       r.fingerprint,
       r.status,
@@ -189,6 +195,7 @@ export interface MoneyInStatusPatch {
   signedAt?: Date;
   noticeEndsAt?: Date;
   issuedAt?: Date;
+  issuedUnits?: number;
   endedAt?: Date;
   endedBy?: string;
   endReason?: string;
@@ -213,10 +220,43 @@ export async function moveMoneyIn(db: Db, id: string, from: string, to: string, 
   if (patch.signedAt !== undefined) put("signed_at", patch.signedAt);
   if (patch.noticeEndsAt !== undefined) put("notice_ends_at", patch.noticeEndsAt);
   if (patch.issuedAt !== undefined) put("issued_at", patch.issuedAt);
+  if (patch.issuedUnits !== undefined) put("issued_units", patch.issuedUnits);
   if (patch.endedAt !== undefined) put("ended_at", patch.endedAt);
   if (patch.endedBy !== undefined) put("ended_by", patch.endedBy);
   if (patch.endReason !== undefined) put("end_reason", patch.endReason);
   if (patch.dedupeKey !== undefined) put("dedupe_key", patch.dedupeKey);
   const [res] = await db.query<ResultSetHeader>(`UPDATE money_in SET ${sets.join(", ")} WHERE id = ? AND status = ?`, [...args, id, from]);
   return res.affectedRows === 1;
+}
+
+/**
+ * The person's carry in one token, locked for this transaction (created at 0 the
+ * first time). Taken after the account locks, so every issue and reversal for
+ * one person serialises on it in the same order.
+ */
+export async function lockedCarryMicro(conn: PoolConnection, userId: string, tokenSlug: string): Promise<number> {
+  await conn.query("INSERT IGNORE INTO money_in_carry (user_id, token_slug, carry_micro) VALUES (?,?,0)", [userId, tokenSlug]);
+  const [rows] = await conn.query<RowDataPacket[]>(
+    "SELECT carry_micro FROM money_in_carry WHERE user_id = ? AND token_slug = ? FOR UPDATE",
+    [userId, tokenSlug],
+  );
+  return Number(rows[0]?.carry_micro ?? 0);
+}
+
+export async function setCarryMicro(conn: PoolConnection, userId: string, tokenSlug: string, carryMicro: number): Promise<void> {
+  await conn.query("UPDATE money_in_carry SET carry_micro = ? WHERE user_id = ? AND token_slug = ?", [carryMicro, userId, tokenSlug]);
+}
+
+/** A person's carry in one token, for a reader. 0 when none was ever kept. */
+export async function carryMicroNow(db: Db, userId: string, tokenSlug: string): Promise<number> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT carry_micro FROM money_in_carry WHERE user_id = ? AND token_slug = ?", [userId, tokenSlug]);
+  return Number(rows[0]?.carry_micro ?? 0);
+}
+
+/** Held records grouped by earmark: how many, and their exact units in millionths. */
+export async function heldMoneyInByEarmark(db: Db): Promise<Array<{ earmark: string; records: number; unitsMicro: number }>> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT earmark, COUNT(*) AS n, COALESCE(SUM(units_micro), 0) AS micro FROM money_in WHERE status = 'held' GROUP BY earmark ORDER BY earmark",
+  );
+  return rows.map((r) => ({ earmark: String(r.earmark ?? ""), records: Number(r.n), unitsMicro: Number(r.micro) }));
 }

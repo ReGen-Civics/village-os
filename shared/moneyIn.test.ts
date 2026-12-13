@@ -9,7 +9,11 @@ import {
   fingerprintInput,
   holdsFor,
   isCampaignEarmark,
-  isCanonicalCampaignEarmark,
+  MICRO,
+  canonicalLockRef,
+  issueWithCarry,
+  moneyInUnitsMicro,
+  normalizeEarmark,
   moneyInDedupeKey,
   moneyInSource,
   moneyInUnits,
@@ -75,9 +79,12 @@ describe("money in: the hold (R5) reads the earmark as well as the kind", () => 
     expect(isCampaignEarmark("campaign:")).toBe(false);
     expect(isCampaignEarmark("campaigns:x")).toBe(false);
     expect(isCampaignEarmark("Campaign:x")).toBe(true);
-    expect(isCanonicalCampaignEarmark("campaign:x")).toBe(true);
-    expect(isCanonicalCampaignEarmark("Campaign:x")).toBe(false);
-    expect(isCanonicalCampaignEarmark("campaign: x")).toBe(false);
+    expect(normalizeEarmark("Campaign:x")).toEqual({ ok: true, earmark: "campaign:x" });
+    expect(normalizeEarmark(" campaign : x ")).toEqual({ ok: true, earmark: "campaign:x" });
+    expect(normalizeEarmark("\uFF43ampaign:x")).toEqual({ ok: true, earmark: "campaign:x" });
+    expect(normalizeEarmark("campaign:AbC")).toEqual({ ok: true, earmark: "campaign:AbC" });
+    expect(normalizeEarmark("campaign-x")).toEqual({ ok: false });
+    expect(normalizeEarmark("founding")).toEqual({ ok: true, earmark: "founding" });
     expect(isCampaignEarmark("")).toBe(false);
   });
 });
@@ -98,8 +105,12 @@ describe("money in: the life of a record", () => {
     }
   });
 
-  it("reverses only what was issued", () => {
-    for (const from of MONEY_IN_STATUSES) expect(canMove(from, "reversed")).toBe(from === "issued");
+  it("reverses what issued, and ends what has not issued yet (finding 5)", () => {
+    for (const from of MONEY_IN_STATUSES) {
+      expect(canMove(from, "reversed")).toBe(["issued", "in_notice", "held", "signed_off"].includes(from));
+      expect(canMove(from, "declined")).toBe(["awaiting_signoff", "in_notice", "held", "signed_off"].includes(from));
+    }
+    expect(canMove("held", "disowned")).toBe(true);
   });
 });
 
@@ -125,8 +136,10 @@ describe("money in: units", () => {
 });
 
 describe("money in: one receipt, one record; one fingerprint per record", () => {
-  it("keys a receipt by its channel", () => {
-    expect(moneyInDedupeKey("bank", " TX-1 ")).toBe("bank:TX-1");
+  it("keys a receipt by its channel, in one spelling (lead 2)", () => {
+    expect(moneyInDedupeKey("bank", " TX-1 ")).toBe("bank:tx-1");
+    expect(moneyInDedupeKey("bank", "tx-1")).toBe(moneyInDedupeKey("bank", "\uFF34\uFF38-1"));
+    expect(moneyInDedupeKey("bank", "TX  1")).toBe(moneyInDedupeKey("bank", "tx 1"));
     expect(moneyInDedupeKey("bank", "TX-1")).not.toBe(moneyInDedupeKey("zeffy", "TX-1"));
   });
 
@@ -145,6 +158,7 @@ describe("money in: one receipt, one record; one fingerprint per record", () => 
     receivedOn: "2026-12-01",
     tokenSlug: "earned-equity",
     units: 500,
+    unitsMicro: 500_000_000,
     rateSnapshot: "{}",
   };
 
@@ -158,5 +172,40 @@ describe("money in: one receipt, one record; one fingerprint per record", () => 
   it("does not depend on the order the fields were written in", () => {
     const reordered = Object.fromEntries(Object.entries(base).reverse()) as unknown as MoneyInIssuingFields;
     expect(fingerprintInput(reordered)).toBe(fingerprintInput(base));
+  });
+});
+
+describe("money in: exact units and the carry (finding 1)", () => {
+  it("keeps exact units in millionths, in integers, for any rate", () => {
+    expect(moneyInUnitsMicro(238_095, 2, 1, 0)).toBe(2_380_950_000);
+    expect(moneyInUnitsMicro(1, 2, 1, 0)).toBe(10_000);
+    expect(moneyInUnitsMicro(1_000_000, 0, 0.002, 0)).toBe(2_000 * MICRO);
+    expect(moneyInUnitsMicro(100, 2, null, 0)).toBeNull();
+    expect(moneyInUnitsMicro(900_000_000_000, 2, 1, 0)).toBe(9_000_000_000 * MICRO);
+    // Past what a millionth can hold exactly: null, and recording refuses it as too large.
+    expect(moneyInUnitsMicro(9_000_000_000_000, 2, 1, 0)).toBeNull();
+  });
+
+  it("issues the floor of what is carried in plus the record, and carries the rest", () => {
+    expect(issueWithCarry(2_500_000, 0)).toEqual({ issued: 2, carryOutMicro: 500_000 });
+    expect(issueWithCarry(500_000, 600_000)).toEqual({ issued: 1, carryOutMicro: 100_000 });
+    expect(issueWithCarry(300_000, -300_000)).toEqual({ issued: 0, carryOutMicro: 0 });
+    expect(issueWithCarry(200_000, -500_000)).toEqual({ issued: 0, carryOutMicro: -300_000 });
+    let carry = 0;
+    let issued = 0;
+    for (let i = 0; i < 84; i++) {
+      const step = issueWithCarry(2_380_950_000, carry);
+      issued += step.issued;
+      carry = step.carryOutMicro;
+    }
+    expect(issued).toBe(199_999);
+    expect(issued * MICRO + carry).toBe(84 * 2_380_950_000);
+  });
+});
+
+describe("money in: a lock reference has one stored form", () => {
+  it("folds case, width and edge spaces", () => {
+    expect(canonicalLockRef(" LEASE:AbC ")).toBe("lease:abc");
+    expect(canonicalLockRef("\uFF4Cease:abc")).toBe("lease:abc");
   });
 });
