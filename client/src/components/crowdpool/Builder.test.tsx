@@ -383,8 +383,17 @@ describe("the name to show follows the contract's name rule (v1.2.5)", () => {
     expect(q("[data-name-refused]")).not.toBeNull();
   });
 
-  it("shows the cleaned form it would publish", () => {
+  it("refuses six digits split by commas, and publishes a zero-width space as typed (v1.2.6)", () => {
+    nameField("Ana 12,34,56");
+    expect(q("[data-name-refused]")).not.toBeNull();
+    cleanup();
     nameField("A\u200Bna");
+    expect(q("[data-name-refused]")).toBeNull();
+    expect(q("[data-name-shown]")).toBeNull();
+  });
+
+  it("shows the cleaned form it would publish", () => {
+    nameField("A\u202Ena");
     expect(q("[data-name-shown]")?.textContent).toBe("It will be shown as: Ana");
     expect(q("[data-name-refused]")).toBeNull();
   });

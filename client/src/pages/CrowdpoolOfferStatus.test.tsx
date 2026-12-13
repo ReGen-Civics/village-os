@@ -281,7 +281,7 @@ describe("the name to show on the status page (v1.2.5)", () => {
 
   it("sends the cleaned name with the tick", async () => {
     await open("submitted");
-    fireEvent.change(q("[data-display-name] input") as HTMLInputElement, { target: { value: "A\u200Bna" } });
+    fireEvent.change(q("[data-display-name] input") as HTMLInputElement, { target: { value: "A\u202Ena" } });
     fireEvent.click(q("[data-show-name] input") as HTMLElement);
     await waitFor(() => expect(posted).toContain('PUT /api/crowdpool/offers/offer-1/show-name {"show":true,"displayName":"Ana"}'));
   });

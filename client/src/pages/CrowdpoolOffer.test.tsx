@@ -240,7 +240,7 @@ describe("the name sent is the one the name rule publishes (v1.2.5)", () => {
   it("sends the cleaned name", async () => {
     await build("5");
     fireEvent.click(q("[data-show-name] input") as HTMLElement);
-    fireEvent.change(q("[data-display-name] input") as HTMLInputElement, { target: { value: "  A\u200Bna " } });
+    fireEvent.change(q("[data-display-name] input") as HTMLInputElement, { target: { value: "  A\u202Ena " } });
     fireEvent.click(q("[data-send]") as HTMLElement);
     await waitFor(() => expect(navigate).toHaveBeenCalled());
     expect(shown).toEqual({ show: true, displayName: "Ana" });
