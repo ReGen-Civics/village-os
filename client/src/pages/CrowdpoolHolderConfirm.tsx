@@ -15,7 +15,8 @@ import { useLingui } from "@lingui/react/macro";
 import Layout from "@/components/Layout";
 import ModuleGate from "@/components/modules/ModuleGate";
 import { useModule, useModules } from "@/modules/ModuleProvider";
-import { BTN_NOTICE, CARD, H1, HINT, LINK, NOTE, QUIET, STATEMENT, WORLD } from "@/components/journey/look";
+import { CARD, H1, HINT, LINK, NOTE, QUIET, STATEMENT, WORLD } from "@/components/journey/look";
+import { DOOR_FILLED } from "@/components/crowdpool/Cofounder";
 import { crowdpoolApi, type HolderConfirmed } from "@/components/crowdpool/api";
 import { routeCodeOf, routeCodeWords } from "@/components/crowdpool/words";
 
@@ -106,7 +107,7 @@ export default function CrowdpoolHolderConfirm() {
                 </p>
               )}
               {!(stage.kind === "refused" && stage.used) && (
-                <button type="button" className={`${BTN_NOTICE} mt-4`} disabled={busy} onClick={() => void confirm()} data-holder-confirm-button="">
+                <button type="button" className={`${DOOR_FILLED} mt-4`} disabled={busy} onClick={() => void confirm()} data-holder-confirm-button="">
                   {t({ message: "Yes, I am part of this offer", context: "crowdpool holder confirm: the yes, K16" })}
                 </button>
               )}
