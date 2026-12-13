@@ -510,7 +510,7 @@ export const pressDelivery = (token: string, id: string, press: DeliveryPress) =
 export const setShared = (token: string, campaignId: string, shared: boolean) => send<unknown>(CROWDPOOL_ROUTES.share(campaignId), token, "PUT", { shared });
 export const postUpdate = (token: string, campaignId: string, body: { title: string; body: string }) => send<unknown>(CROWDPOOL_ROUTES.updates(campaignId), token, "POST", body);
 /**
- * The CSV text through ENGINE's import (ENGINE-15): a dry run answers the contract's `LotImport` and keeps nothing;
+ * The CSV text through ENGINE's lot route (ENGINE-15): a dry run answers the contract's `LotImport` and keeps nothing;
  * kept, it answers the lots it added and skipped, every one a draft to confirm. A file with a problem keeps nothing
  * (`LOTS_REFUSED`, with the problems).
  */

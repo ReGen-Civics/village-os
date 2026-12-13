@@ -1576,8 +1576,8 @@ msgstr "Falta reunir: {0} de valor y {1} de efectivo."
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolWords.ts
 msgctxt "the Store, Crowdpool: a press refused"
-msgid "It is not recorded as money in yet, so its second key waits."
-msgstr "Todavía no está registrado como dinero que entra, así que su segunda llave espera."
+msgid "Money in holds no record of it yet, so its second key waits."
+msgstr "El registro de dinero que entra aún no lo tiene, así que su segunda llave espera."
 
 # needs-native-review: the Store's Crowdpool room (crowdpool-room), usted, 12 Dec 2026
 #: client/src/components/admin/store/CrowdpoolBoard.tsx
