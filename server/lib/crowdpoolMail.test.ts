@@ -65,6 +65,7 @@ const EVERY: LetterDetails[] = [
   { event: "reconfirm", changes: ["Your lot's minimum changed."] },
   { event: "behind", deliveryId: "dl-9", partLabel: "The tractor", dueOn: "2027-04-01" },
   { event: "offers-open", emailKey: "ek-1" },
+  { event: "holder-confirm", mark: "a1b2c3" },
 ];
 
 describe("a crowdpool letter's key", () => {
@@ -260,6 +261,22 @@ describe.skipIf(!configured)("the letters ENGINE's acts send", () => {
     // The joiner between day and time differs across ICU versions ("," or "at"), so the parts are checked apart.
     expect(a?.text).toContain("Please confirm by 15 March 2027");
     expect(a?.text).toContain("12:00 (UTC).");
+  });
+
+  it("K16: asks a named holder to confirm by their own link, once per token, and a new token is a new letter", async () => {
+    const id = await insertOffer(pool, { campaignId, userId: "ml-u", emailKey: null, body: body("ml-u") });
+    const ask = { kind: "holder-confirm-requested", campaignId, offerId: id, holderRef: "partner", email: "partner@examples.invalid", name: "Pat Partner", token: "tok-AAA" } as const;
+    await listen(ask);
+    await listen(ask);
+    let mine = po.sent.filter((e) => e.origin === "crowdpool.holder-confirm" && e.to.email === "partner@examples.invalid");
+    expect(mine).toHaveLength(1);
+    expect(mine[0].kind).toBe("essential");
+    expect(mine[0].text).toContain("https://village.example/crowdpool/holders/confirm?token=tok-AAA");
+    expect(mine[0].text.startsWith("Hello Pat,")).toBe(true);
+    expect(mine[0].text).toContain("Co-founders only here.");
+    await listen({ ...ask, token: "tok-BBB" });
+    mine = po.sent.filter((e) => e.origin === "crowdpool.holder-confirm" && e.to.email === "partner@examples.invalid");
+    expect(mine).toHaveLength(2);
   });
 
   it("tells the interest list once offers open, and marks each address told", async () => {

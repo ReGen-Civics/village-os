@@ -275,6 +275,17 @@ export async function markLeaseShort(
   return { ok: true, marked };
 }
 
+/** End every lease an offer has that has not ended (a lapse, a withdrawal): each through `endLotLease`, by its stored id. */
+export async function endLeasesOfOffer(
+  pool: Pool,
+  input: { offerId: string; endedBy: string },
+  deps: { releaseUnits: ReleaseUnits | null; now(): Date },
+): Promise<Array<Awaited<ReturnType<typeof endLotLease>>>> {
+  const out: Array<Awaited<ReturnType<typeof endLotLease>>> = [];
+  for (const l of await leasesOfOffer(pool, input.offerId)) out.push(await endLotLease(pool, { leaseId: l.id, endedBy: input.endedBy }, deps));
+  return out;
+}
+
 export type LeaseResult =
   | { ok: true; leaseId: string; units: number; duplicate: boolean; ledgerLocked: boolean }
   | { ok: false; code: "LEASE_RATE_UNSET" | "LEASE_UNITS_SHORT" | "LOT_NOT_HELD_FOR_PERSON" | "LOT_ALREADY_LEASED" | "LEDGER_LOCK_REFUSED"; message: string };

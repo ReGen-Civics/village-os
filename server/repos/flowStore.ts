@@ -52,8 +52,10 @@ export const deliveryStore: DeliveryStore = {
     );
     const r = rows[0];
     if (!r) return null;
-    const [named] = await conn.query<RowDataPacket[]>("SELECT user_id FROM crowdpool_offer_holders WHERE offer_id = ? AND user_id IS NOT NULL", [r.offer_id]);
-    const people = Array.from(new Set([...(r.maker == null ? [] : [String(r.maker)]), ...named.map((n) => String(n.user_id))]));
+    const [named] = await conn.query<RowDataPacket[]>("SELECT user_id, email_key, verified_at FROM crowdpool_offer_holders WHERE offer_id = ?", [r.offer_id]);
+    const people = Array.from(new Set([...(r.maker == null ? [] : [String(r.maker)]), ...named.filter((n) => n.user_id != null).map((n) => String(n.user_id))]));
+    // K6, K10 through a household (ENGINE's K16): each holder's address once they VERIFIED it, beside the maker's own.
+    const holderKeys = named.filter((n) => n.email_key != null && n.verified_at != null).map((n) => String(n.email_key).trim().toLowerCase());
     // A part named under a holder earns for that holder, and for nobody while they have no account (L10).
     const recipient = r.holder_ref != null ? (r.holder_user == null ? null : String(r.holder_user)) : r.maker == null ? null : String(r.maker);
     const f: DeliveryFacts = {
@@ -66,7 +68,7 @@ export const deliveryStore: DeliveryStore = {
       valueMinor: Number(r.value_minor),
       recipientUserId: recipient,
       offerPeople: people,
-      offerEmailKeys: r.maker_email_key == null || String(r.maker_email_key).trim() === "" ? [] : [String(r.maker_email_key).trim().toLowerCase()],
+      offerEmailKeys: Array.from(new Set([...(r.maker_email_key == null || String(r.maker_email_key).trim() === "" ? [] : [String(r.maker_email_key).trim().toLowerCase()]), ...holderKeys])),
       offerConfirmed: r.offer_confirmed_at != null,
       offerHasRole: Number(r.has_role) === 1,
       confirmedBy: r.confirmed_by == null ? null : String(r.confirmed_by),

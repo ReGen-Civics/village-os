@@ -132,12 +132,16 @@ const offer = (id: string, acceptedAt = ACCEPTED): AcceptedOffer => ({ id, accep
 describe("crowdpool-lapse", () => {
   it("lapses only an accepted offer past its window, once, with one letter and one notice per steward", async () => {
     const w = world({ accepted: [offer("of-late"), offer("of-fresh", new Date("2027-03-19T12:00:00Z"))] });
+    const ended: string[] = [];
+    w.deps.endLeasesOf = async (id) => void ended.push(id);
     expect(await runLapse(w.deps)).toBe("1 offer(s) lapsed, 1 letter(s) posted");
     expect(w.isLapsed("of-late")).toBe(true);
     expect(w.isLapsed("of-fresh")).toBe(false);
     expect(w.letters.map((l) => l.idempotencyKey)).toEqual(["cp:of-late:lapsed"]);
     expect(w.letters[0].text).toContain("15 March 2027");
     expect(w.notices.map((n) => n.dedupeKey)).toEqual(["cp:of-late:lapsed:s-1", "cp:of-late:lapsed:s-2"]);
+    // Any lease the lapsed offer held is ended with it, and nothing else's.
+    expect(ended).toEqual(["of-late"]);
     // A second hour: nothing more moves, nothing more is sent.
     expect(await runLapse(w.deps)).toBe("0 offer(s) lapsed, 0 letter(s) posted");
     expect(w.letters).toHaveLength(1);
@@ -156,7 +160,10 @@ describe("crowdpool-lapse", () => {
 
   it("tells nobody anything when the store did not move it (the person confirmed a moment before)", async () => {
     const w = world({ accepted: [offer("of-raced")], refuseLapse: ["of-raced"] });
+    const ended: string[] = [];
+    w.deps.endLeasesOf = async (id) => void ended.push(id);
     await runLapse(w.deps);
+    expect(ended).toEqual([]);
     expect(w.writes).toEqual(["lapse:of-raced"]);
     expect(w.letters).toEqual([]);
     expect(w.notices).toEqual([]);

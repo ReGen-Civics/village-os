@@ -172,6 +172,11 @@ export interface StewardNotice {
 
 export interface CrowdpoolJobDeps {
   store: CrowdpoolJobStore;
+  /**
+   * End every lease an offer holds when it lapses (R19; ENGINE ends them on withdrawal, completion and reassignment).
+   * A lapsed offer never reached confirmation, so it normally holds none; the call is the guarantee. Absent: nothing to end.
+   */
+  endLeasesOf?(offerId: string): Promise<void>;
   mail: CrowdpoolMailDeps;
   /** The notification spine (`insertNotification`), bound to its deps. Never throws by contract. */
   notify(n: StewardNotice): Promise<{ fresh: boolean }>;
@@ -211,6 +216,7 @@ export async function runLapse(deps: CrowdpoolJobDeps): Promise<string> {
       if (!canMove("accepted", "lapsed", "system").ok) continue;
       if (!(await deps.store.lapse(o.id, now))) continue;
       lapsed += 1;
+      if (deps.endLeasesOf) await deps.endLeasesOf(o.id);
       for (const s of await deps.stewards()) {
         await deps.notify({
           userId: s,

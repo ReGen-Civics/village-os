@@ -56,6 +56,7 @@ export const CROWDPOOL_LETTERS = [
   "reconfirm",
   "behind",
   "offers-open",
+  "holder-confirm",
 ] as const;
 export type CrowdpoolLetterEvent = (typeof CROWDPOOL_LETTERS)[number];
 
@@ -106,7 +107,9 @@ export type LetterDetails =
   | { event: "place-offered"; confirmBy: Date | null }
   | { event: "reconfirm"; changes: string[] }
   | { event: "behind"; deliveryId: string; partLabel: string; dueOn: string }
-  | { event: "offers-open"; emailKey: string };
+  | { event: "offers-open"; emailKey: string }
+  /** K16: somebody named on an offer (a household member, a partner) is asked to confirm by the link only they hold. */
+  | { event: "holder-confirm"; mark: string };
 
 export interface CrowdpoolLetterInput {
   /** The offer the letter is about. For `offers-open`, the campaign id (the interest list holds no offer). */
@@ -233,6 +236,15 @@ function wordsFor(i: CrowdpoolLetterInput): { subject: string; body: string[]; a
         body: [`You asked to hear when ${t} opens. It is open now, and you can make your offer:`],
         action: "Make my offer",
       };
+    case "holder-confirm":
+      return {
+        subject: `Please confirm you are part of an offer: ${t}`,
+        body: [
+          `Someone named you on their offer to ${t} at ${i.villageName}, as part of their household or group.`,
+          "If that is right, please confirm with this link. It is yours alone, so keep it to yourself. If you know nothing of this offer, leave this letter be: nothing is recorded in your name without your yes.",
+        ],
+        action: "Confirm I am part of it",
+      };
   }
 }
 
@@ -241,6 +253,7 @@ function markOf(d: LetterDetails): string | null {
   if (d.event === "reminder") return d.mark;
   if (d.event === "behind") return d.deliveryId;
   if (d.event === "offers-open") return d.emailKey;
+  if (d.event === "holder-confirm") return d.mark;
   return null;
 }
 
@@ -291,6 +304,7 @@ export type CrowdpoolActEvent =
   | { kind: "offer-moved"; campaignId: string; offerId: string; from: OfferState; to: OfferState }
   | { kind: "offers-accepted"; campaignId: string; offerIds: string[] }
   | { kind: "place-offered"; campaignId: string; offerId: string }
+  | { kind: "holder-confirm-requested"; campaignId: string; offerId: string; holderRef: string; email: string; name: string | null; token: string }
   | { kind: string; campaignId: string; [k: string]: unknown };
 
 export interface LetterListenerDeps extends CrowdpoolMailDeps {
@@ -367,6 +381,19 @@ export function crowdpoolLetterListener(deps: LetterListenerDeps): (e: Crowdpool
       const a = await about(e.offerId, e.campaignId);
       if (!a || a.rec.offer.state !== "accepted") return;
       await sendCrowdpoolLetter(deps, { ...base(a.c), scope: e.offerId, details: { event: "place-offered", confirmBy: windowEnd(a.rec, a.c) }, to: a.to, link: offerLink(e.offerId) });
+      return;
+    }
+    // K16: a holder named on an offer is asked to confirm, by a link carrying the one token that proves it (MEMBER's page
+    // posts it to POST /api/crowdpool/holders/confirm). The token travels in essential mail, whose body the post office
+    // never stores, and the dedupe mark is a hash of the holder and the token, so a new token is a new letter.
+    if (e.kind === "holder-confirm-requested" && typeof e.offerId === "string" && typeof e.token === "string" && typeof e.email === "string") {
+      const c = await campaignById(deps.pool, e.campaignId);
+      if (!c) return;
+      const mark = crypto.createHash("sha256").update(`${String(e.holderRef ?? "")}\u0000${e.token}`).digest("hex").slice(0, 32);
+      await sendCrowdpoolLetter(deps, {
+        ...base(c), scope: e.offerId, details: { event: "holder-confirm", mark }, to: { email: e.email, name: typeof e.name === "string" ? e.name : null, userId: null },
+        link: `${root()}/crowdpool/holders/confirm?token=${encodeURIComponent(e.token)}`,
+      });
       return;
     }
     if (e.kind === "campaign-opened") {

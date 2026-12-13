@@ -170,6 +170,16 @@ describe.skipIf(!configured)("FLOW's store on ENGINE's tables", () => {
     // K10: a steward with no account link to the offer, whose verified address is the one the offer was made with.
     await q("UPDATE `crowdpool_offers` SET `email_key` = 'maker2@examples.invalid' WHERE `id` = ?", [offerId]);
     expect(await pressDeliveryKey(deps, { deliveryId: "fd-2", by: "fs-other-steward", byEmailKeys: ["proved-elsewhere@examples.invalid", "MAKER2@examples.invalid"] })).toEqual({ ok: false, code: "OWN_DELIVERY" });
+    // K16: a household holder's address counts once they verified it, and not before.
+    await q("UPDATE `crowdpool_offer_holders` SET `email_key` = 'partner@examples.invalid' WHERE `offer_id` = ?", [offerId]);
+    const c3 = await pool.getConnection();
+    try {
+      expect((await deliveryStore.lockForUpdate(c3, "fd-2"))?.offerEmailKeys).toEqual(["maker2@examples.invalid"]);
+      await q("UPDATE `crowdpool_offer_holders` SET `verified_at` = NOW(3) WHERE `offer_id` = ?", [offerId]);
+      expect((await deliveryStore.lockForUpdate(c3, "fd-2"))?.offerEmailKeys).toEqual(["maker2@examples.invalid", "partner@examples.invalid"]);
+    } finally {
+      c3.release();
+    }
     expect(await pressDeliveryKey(deps, { deliveryId: "fd-2", by: "fs-steward" })).toMatchObject({ ok: true, outcome: { holds: ["no-account"], issuedAt: null } });
     // L13: an offer that never reached confirmation earns nothing, whatever its schedule says.
     const never = await insertOffer(pool, { campaignId: camp, userId: maker, emailKey: null, body: roleBody(null) });
