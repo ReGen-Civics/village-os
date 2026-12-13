@@ -862,4 +862,11 @@ describe.skipIf(!DB_CONFIGURED)("an admin route of a module that is off (R102)",
     expect(r.json?.error).toBe("module_disabled");
     expect(r.json?.module).toBe(module);
   });
+  it("the crowdpool holder's confirm link answers before the module gate, and still hides while the module is off", async () => {
+    // K16: a holder may have no account, so the link mounts BEFORE requireModule("crowdpool") (which answers 401 to
+    // anybody signed out at members) and reads the lifecycle itself. Its own 404, never the gate's, proves the order.
+    const r = await call("POST", "/api/crowdpool/holders/confirm", { token: "x".repeat(32) }, "");
+    expect(r.status, r.text).toBe(404);
+    expect(r.json?.error).toBe("not_found");
+  });
 });

@@ -18,7 +18,10 @@
  *   GET  /api/crowdpool/status/:token                 my offer by its private link (REC-25)
  *
  * ── WHO ──────────────────────────────────────────────────────────────────
- * Every path is under `/api/crowdpool`, so `requireModule("crowdpool")` covers it: 404 while the
+ * One exception first: POST `/api/crowdpool/holders/confirm` (K16) is mounted BEFORE that gate by
+ * `registerCrowdpoolHolderConfirm`, because a named holder may have no account; it reads the lifecycle
+ * itself (off and preview 404) and the token is its only credential.
+ * Every other path is under `/api/crowdpool`, so `requireModule("crowdpool")` covers it: 404 while the
  * module is off. A READ also passes the village's visitor gate (server/lib/entrance.ts): no path
  * here is in `OPEN_APIS`, so while `entrance.required` is on a stranger is refused 401 before a
  * handler runs (R29 item 6, X1: the gate stays; strangers read the ask on the hub). A WRITE asks
@@ -83,6 +86,7 @@ import { emailKeyOf } from "../../shared/comms/address";
 import { ipBucket } from "../../shared/openProposals";
 import { PLATFORM_ACKNOWLEDGEMENT, PLATFORM_DISCLAIMER, type CrowdpoolRouteCode } from "../../shared/crowdpoolRoutes";
 import type { Capability } from "../../shared/capabilities";
+import type { ModuleLifecycle } from "../../shared/modules";
 import { todayIn } from "../../shared/canvasSeason";
 import { listOrgRoles } from "../lib/orgChart";
 import { balanceOf, memberAccount, tokenDef } from "../lib/ledger";
@@ -505,9 +509,11 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const view = await publicCampaignView(pool(), campaign, { instanceId: deps.instanceId(), villageName: deps.villageName(), origin: deps.origin(), today: deps.today(), now: deps.now() });
     const { share } = view;
     // K11: what moves with offers is served from the day's one snapshot, never live, so reading before and
-    // after one change cannot give that offer's figures. The first read of the village's day takes it.
+    // after one change cannot give that offer's figures. The first read of the village's day takes it. The
+    // snapshot holds FIGURES only: names are read live, so a person who unticks their name leaves the page at
+    // once and never waits for tomorrow's snapshot (ADV at 12d17f8b, K19's privacy rule).
     const today = deps.today();
-    const live = { tally: share.tally, cashPerOpenPlace: share.cashPerOpenPlace, categories: share.categories, lots: share.lots, needs: share.needs, cofounders: share.cofounders, generatedAt: share.generatedAt };
+    const live = { tally: share.tally, cashPerOpenPlace: share.cashPerOpenPlace, categories: share.categories, lots: share.lots, needs: share.needs, cofounders: { confirmed: share.cofounders.confirmed }, generatedAt: share.generatedAt };
     let figures = (await publicSnapshotOf(pool(), campaign.id, today)) as typeof live | null;
     if (!figures) {
       await putPublicSnapshot(pool(), campaign.id, today, live, deps.now());
@@ -523,7 +529,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
       categories: figures.categories,
       lots: figures.lots,
       needs: figures.needs,
-      cofounders: figures.cofounders,
+      cofounders: { confirmed: figures.cofounders.confirmed, named: share.cofounders.named },
       snapshotDay: today,
       disclaimer: share.disclaimer,
       lotAssignment: { rule: campaign.settings.lotAssignment, criteria: campaign.settings.assignmentCriteria },
@@ -836,16 +842,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     res.json(await makerView(pool(), own.campaign, (await offerById(pool(), own.rec.offer.id))!, deps.today()));
   });
 
-  // K16: a named holder confirms the address the offer gave for them, by the link sent to it. The token is the
-  // key; a wrong one and a used one answer alike. Bounded by the caller, never by the token.
-  app.post("/api/crowdpool/holders/confirm", async (req, res) => {
-    if (await deps.overLimit(`crowdpool-holder:${ipBucket(deps.clientIp(req))}`, STATUS_READS_PER_HOUR, 60 * 60 * 1000)) return no(res, 429, "SLOW_DOWN");
-    const token = typeof req.body?.token === "string" ? req.body.token : "";
-    const done = /^[A-Za-z0-9_-]{20,64}$/.test(token) ? await confirmHolderByToken(pool(), token, deps.now()) : null;
-    if (!done) return no(res, 404, "NO_OFFER");
-    await appendOfferEvent(pool(), { offerId: done.offerId, kind: "holder-confirmed", actorRole: "a named holder", note: done.ref }, deps.now());
-    res.json({ ok: true });
-  });
+  // K16: the holder's confirm link is `registerCrowdpoolHolderConfirm`, mounted before the module's member gate.
 
   // REC-25: the private status link. The token is the key; the same answer for a wrong token and none.
   app.get("/api/crowdpool/status/:token", async (req, res) => {
@@ -919,6 +916,36 @@ export interface CrowdpoolMountDeps {
   userById?: CrowdpoolVillageDeps["userById"];
   equityHeld?: CrowdpoolVillageDeps["equityHeld"];
   endLotLease?: CrowdpoolVillageDeps["endLotLease"];
+}
+
+/** What the holder's confirm link needs: no account, no address, nothing that names a person. */
+export interface HolderConfirmDeps {
+  getPool(): Pool;
+  overLimit(bucket: string, max: number, windowMs: number): Promise<boolean>;
+  clientIp(req: Request): string;
+  /** The module's lifecycle now. Off and preview answer 404, as `requireModule` hides them. */
+  lifecycle(): ModuleLifecycle;
+  now(): Date;
+}
+
+/**
+ * K16, the holder's own link (ADV at `12d17f8b`). A person named on an offer may have no account, so this route is
+ * mounted BEFORE the `requireModule("crowdpool")` gate, which answers 401 to anybody signed out at `members`. It reads
+ * the lifecycle itself instead, like FLOW's share routes: off and preview answer 404. The token is the only
+ * credential, compared by its hash, used once, and the route is limited by the caller, never by the token.
+ */
+export function registerCrowdpoolHolderConfirm(app: Express, deps: HolderConfirmDeps): void {
+  const pool = () => deps.getPool();
+  app.post("/api/crowdpool/holders/confirm", async (req, res) => {
+    const life = deps.lifecycle();
+    if (life !== "members" && life !== "public") return res.status(404).json({ error: "not_found" });
+    if (await deps.overLimit(`crowdpool-holder:${ipBucket(deps.clientIp(req))}`, STATUS_READS_PER_HOUR, 60 * 60 * 1000)) return res.status(429).json({ error: "SLOW_DOWN" });
+    const token = typeof req.body?.token === "string" ? req.body.token : "";
+    const done = /^[A-Za-z0-9_-]{20,64}$/.test(token) ? await confirmHolderByToken(pool(), token, deps.now()) : null;
+    if (!done) return res.status(404).json({ error: "NO_OFFER" });
+    await appendOfferEvent(pool(), { offerId: done.offerId, kind: "holder-confirmed", actorRole: "a named holder", note: done.ref }, deps.now());
+    res.json({ ok: true });
+  });
 }
 
 /** The co-founder's routes and the steward's, mounted together behind the module's existing gates. */

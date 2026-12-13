@@ -23,14 +23,15 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type mysql from "mysql2/promise";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { adminGateWasConsulted, markAdminGate } from "../lib/adminGate";
-import { apiBehindEntrance } from "../../shared/entrance";
+import { apiBehindEntrance, pageBehindEntrance } from "../../shared/entrance";
 import { acceptAll, checkOffer, partValue, publicStepMinor, roundDownToStep, type CampaignSettings, type Offer, type OfferPart } from "../../shared/crowdpool";
 import { lotSettings, settings as seatSettings } from "../../shared/crowdpool/__fixtures__/campaign";
 import { ackVersionOf, addAgreementVersion, campaignById, insertCampaign, recordAcknowledgement, recordApprovals, replaceLotTable, updateCampaign, type CampaignWrite } from "../repos/crowdpool";
 import { PLATFORM_ACKNOWLEDGEMENT } from "../../shared/crowdpoolRoutes";
 import { commitmentStillLive, offerById, offersOfCampaign } from "../repos/crowdpoolOffers";
 import { HOLDER_ASKS_PER_HOUR, PUBLIC_APPROVALS_STAND_IN, STATUS_READS_PER_HOUR } from "./crowdpoolVillage";
-import { register as registerVillage, roleCardsFrom, type RoleCardTerms } from "./crowdpoolVillage";
+import { register as registerVillage, registerCrowdpoolHolderConfirm, roleCardsFrom, type RoleCardTerms } from "./crowdpoolVillage";
+import type { ModuleLifecycle } from "../../shared/modules";
 import { register as registerAdmin } from "./crowdpoolAdmin";
 import { onCrowdpoolEvent, type CrowdpoolEvent } from "./crowdpoolEvents";
 import { createOrgRole } from "../lib/orgChart";
@@ -61,6 +62,7 @@ let clock = new Date("2026-12-12T15:00:00.000Z");
 const TODAY = "2026-12-12";
 const TODAY_NEXT = "2026-12-13";
 let todayOverride: string | null = null;
+let lifecycle: ModuleLifecycle = "members";
 
 interface Call {
   ip?: string;
@@ -179,6 +181,17 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
       today: () => todayOverride ?? TODAY,
       now: () => clock,
     };
+    registerCrowdpoolHolderConfirm(app, {
+      getPool: () => pool,
+      overLimit: async (bucket: string, max: number) => {
+        const n = (limits.get(bucket) ?? 0) + 1;
+        limits.set(bucket, n);
+        return n > max;
+      },
+      clientIp: (req: any) => req.clientIp ?? "10.0.0.1",
+      lifecycle: () => lifecycle,
+      now: () => clock,
+    });
     registerVillage(app, {
       ...common,
       verifiedAddress: async (req: any) => req.visitorKey ?? null,
@@ -241,6 +254,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     failTagging.clear();
     events.length = 0;
     pressed.clear();
+    lifecycle = "members";
     await campaign("seats", seatSettings());
     await campaign("lots", lotSettings());
     const version = ackVersionOf(PLATFORM_ACKNOWLEDGEMENT);
@@ -827,6 +841,23 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await steward("shortlisted", id)).status).toBe(200);
   });
 
+  it("K16: the holder's link works signed out and hides while the module is off or in preview", async () => {
+    // The page the email links to opens for a stranger, as an applicant's confirm link does.
+    expect(pageBehindEntrance("/crowdpool/holders/confirm?token=abc")).toBe(false);
+    const made = await call("POST", "/api/crowdpool/village/seats/offers", { user: "u-wren", body: bodyOf([roleIn()], { seatKind: "household", holders: [{ ref: "self" }, { ref: "h2", name: "Partner", email: "partner@example.test" }] }) });
+    const ask = events.find((e) => e.kind === "holder-confirm-requested" && e.offerId === made.body.offer.id) as any;
+    for (const hidden of ["off", "preview"] as const) {
+      lifecycle = hidden;
+      const r = await call("POST", "/api/crowdpool/holders/confirm", { body: { token: ask.token } });
+      expect([r.status, r.body.error], hidden).toEqual([404, "not_found"]);
+    }
+    expect((await offerById(pool, made.body.offer.id))!.holders.find((h) => h.ref === "h2")?.verifiedAt).toBeNull();
+    lifecycle = "members";
+    // Nobody signed in: the token is the only credential.
+    expect((await call("POST", "/api/crowdpool/holders/confirm", { user: null, body: { token: ask.token } })).status).toBe(200);
+    expect((await offerById(pool, made.body.offer.id))!.holders.find((h) => h.ref === "h2")?.verifiedAt).not.toBeNull();
+  });
+
   it("K16's second line: a stored offer with an unconfirmed holder is not shortlisted, valued or placed", async () => {
     const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(10_000_00)], { seatKind: "household", holders: [{ ref: "self" }, { ref: "h2", name: "Partner", email: "partner@example.test" }] }));
     // A record from before the contract held K16 at sending.
@@ -910,5 +941,21 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
       todayOverride = null;
     }
     expect(first).toBeTruthy();
+  });
+
+  it("a name the person unticks leaves the public page at once; only figures wait for the next snapshot", async () => {
+    const id = await acceptedOffer({ user: "u-wren" }, bodyOf([roleIn()]));
+    const v1 = await addAgreementVersion(pool, ids.seats, "Co-founder agreement", "The words.", "u-steward");
+    expect((await call("POST", `/api/crowdpool/offers/${id}/confirm`, { user: "u-wren", body: { agreementId: v1.id, agreementHash: v1.contentHash } })).status).toBe(200);
+    expect((await call("PUT", `/api/crowdpool/offers/${id}/show-name`, { user: "u-wren", body: { show: true, displayName: "Wren H." } })).status).toBe(200);
+    expect((await call("GET", "/api/crowdpool/village/seats")).body.cofounders.named.map((n: any) => n.displayName)).toEqual(["Wren H."]);
+    expect((await call("PUT", `/api/crowdpool/offers/${id}/show-name`, { user: "u-wren", body: { show: false } })).status).toBe(200);
+    const gone = await call("GET", "/api/crowdpool/village/seats");
+    expect(gone.body.cofounders.named).toEqual([]);
+    expect(JSON.stringify(gone.body)).not.toContain("Wren H.");
+    // The stored snapshot itself never held the name.
+    const [rows]: any = await pool.query("SELECT `body` FROM `crowdpool_public_snapshots` WHERE `campaign_id` = ?", [ids.seats]); // module-review-ok: fixture SQL reads the snapshot back
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) expect(String(typeof r.body === "string" ? r.body : JSON.stringify(r.body))).not.toContain("Wren H.");
   });
 });

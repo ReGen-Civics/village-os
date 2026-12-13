@@ -288,7 +288,7 @@ import { freezeLaunchSelection, powerInPlainWords, readLaunchSelection } from ".
 import { register as registerRoleGuideRoutes } from "./routes/roleGuide";
 import { register as registerMapOrgRoutes } from "./routes/mapOrg";
 import { register as registerMapMasterplanRoutes } from "./routes/mapMasterplan";
-import { registerCrowdpoolVillage } from "./routes/crowdpoolVillage"; // crowdpool lane ENGINE: the village's own campaign
+import { registerCrowdpoolHolderConfirm, registerCrowdpoolVillage } from "./routes/crowdpoolVillage"; // crowdpool lane ENGINE: the village's own campaign
 import { register as registerAgentMapRoutes } from "./routes/agentMap";
 import { register as registerAgentMcpRoutes } from "./routes/agentMcp";
 import { register as registerAgentConfirmationRoutes } from "./routes/agentConfirmations";
@@ -13092,6 +13092,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
   // the module ships off. The proxy itself lives in server/lib/crowdpool.ts;
   // these handlers only pick the ref out of config and serve what the cache
   // answers. Nothing here writes anything anywhere.
+  registerCrowdpoolHolderConfirm(app, { getPool, overLimit, clientIp, lifecycle: () => effectiveLifecycle("crowdpool"), now: () => new Date() }); // K16: a holder's link works signed out, so it mounts BEFORE the gate below and reads the lifecycle itself (server/routes/crowdpoolVillage.ts)
   app.use("/api/crowdpool", requireModule("crowdpool"));
   app.use("/api/admin/crowdpool", requireModule("crowdpool")); // R102
 

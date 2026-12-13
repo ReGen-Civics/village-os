@@ -37,6 +37,9 @@ lots, needs, interest, agreement versions, updates) and `server/repos/crowdpoolO
   lot from a CSV or the founder's own agent is a draft until a steward confirms it (R23).
   `settings.approvals` is the latest row of `crowdpool_approvals` (R33): with none, no offer is
   taken. No token scale is stored: each held-units snapshot carries its own decimals.
+- `crowdpool_token_carry` is lane FLOW's exact carry (contract v1.2.2 `tokensWithCarry`): per
+  campaign, person and rate (`rate_key` is `carryRateKey(rate)`), two running totals, the value
+  paid in and the units issued for it, so no fraction of a token is floored away or issued twice.
 - `crowdpool_acknowledgements` (R32) keeps one row per person per version of the words a person
   acknowledges before the crowdpool opens to them; the version is a digest of the words.
 - `first_shared_at` is stamped the first time the share switch goes on, and `received_on` on a
@@ -82,7 +85,7 @@ offer belongs to the account or the proved address that made it, and to nobody e
 | `POST /api/crowdpool/offers/:id/add-ons` | its maker, once accepted | the part waits for its own answer |
 | `POST /api/crowdpool/offers/:id/confirm` | its maker | `canMove`, `lapseDue`, and the agreement's id and hash |
 | `PUT /api/crowdpool/offers/:id/show-name` | its maker | `publishableName` |
-| `POST /api/crowdpool/holders/confirm` | whoever holds a holder's link | K16: the token's sha256 confirms that holder's address, once; bounded by the caller |
+| `POST /api/crowdpool/holders/confirm` | whoever holds a holder's link, signed in or not | K16: the token's sha256 confirms that holder's address, once; bounded by the caller. Mounted BEFORE the module's gate (a holder may have no account), so it reads the lifecycle itself: off and preview answer 404 |
 | `GET /api/crowdpool/status/:token` | whoever holds the private link | the token's sha256; bounded by the CALLER's address, never by the token, so guessing buys nothing |
 
 Every offer write (start, edit, send, add-on, confirm) also needs the person's acknowledgement of
@@ -97,16 +100,32 @@ the first time it is sent and never again.
 
 **Every person named is a verified person (K16).** The maker is known by the account or proved
 address they write with. Anybody else an offer names (a household member, an organisation's
-person) gives an address, and at Send each is sent a link (the `holder-confirm-requested` event;
-lane FLOW's mail sends it, and the store keeps only the token's sha256). Until every holder has
-confirmed, a steward cannot shortlist, value, place or accept the offer (`HOLDER_UNVERIFIED`). An
-edit keeps a confirmation only for the same holder at the same address.
+person) gives an address, and each is sent a link from the draft, on every save (the
+`holder-confirm-requested` event; lane FLOW's mail sends it, and the store keeps only the token's
+sha256), at most `HOLDER_ASKS_PER_HOUR` links an hour per maker. The contract's `checkOffer`
+refuses to send an offer while anybody named is unconfirmed (`HOLDER_UNVERIFIED`), and a steward
+cannot shortlist, value, place or accept one either (`unverifiedHolders`, `canPlace`). An edit
+keeps a confirmation only for the same holder at the same address, so a sent offer cannot take a
+new address: the edit is refused in the contract's words, and the person withdraws and sends anew.
 
 **Public figures change once a day (K11).** The tallies, the lot table, the cash line, the needs
-and the named co-founders in the campaign read are the day's one snapshot
+and the count of confirmed co-founders in the campaign read are the day's one snapshot
 (`crowdpool_public_snapshots`, taken by the first read of the village's day), so reading before
-and after one change cannot give that offer's figures. Stewards read live figures on the board.
-The rounding of public money figures is the contract's (`publicTally`).
+and after one change cannot give that offer's figures. The snapshot holds figures only: the named
+co-founders are read live, so a person who unticks their name leaves the page at once. Stewards
+read live figures on the board. Public money rounds DOWN to the campaign's
+`publicRoundingWhole` (never below the contract's 10,000 whole units) through the contract's
+`publicTally`; counts stay exact.
+
+**Stewards value down, never up (K18).** An agreed value never passes the contract's
+`agreedValueCeiling`: what the person stated for the part (`VALUE_ABOVE_STATED`). Where they
+stated nothing (a role whose card has no price, or a band in another currency), the ceiling is
+the campaign's largest place minimum (`VALUE_OVER_CAP`) and a second steward must key the same
+figure; the store records both (`agreed_by`, `agreed_second_key_by`), so the contract's
+`hasSecondKey` counts it only when two different people keyed it.
+
+**Dates are the village's (v1.2.2).** Every `checkOffer` and `acceptAll` call passes the
+village's today as `asOf`, which instalment due dates are read against.
 
 A role part's band and least commitment are COPIED OFF THE ROLE CARD on the server (listed,
 open cards only), never taken from the body, so nobody raises their own offer by sending a
