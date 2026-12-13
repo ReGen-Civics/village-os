@@ -22,7 +22,7 @@ import { KitTextBox } from "@/components/kit/textBox";
 import MicInput from "@/components/form/MicInput";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, LABEL, LINK_DOOR, TICK } from "@/components/journey/look";
 import { minorDigits } from "@shared/seatSettings";
-import { CAMPAIGN_MODES, CASH_VOICE_PCT_DEFAULT, LOT_ASSIGNMENTS, TALLY_TIERS, type CampaignMode, type CampaignSettings, type LotAssignment, type PublicBasis, type TallyTier } from "@shared/crowdpool/model";
+import { CAMPAIGN_MODES, CASH_VOICE_PCT_DEFAULT, LOT_ASSIGNMENTS, PUBLIC_ROUNDING_MIN_WHOLE, TALLY_TIERS, type CampaignMode, type CampaignSettings, type LotAssignment, type PublicBasis, type TallyTier } from "@shared/crowdpool/model";
 import { settingsProblems } from "@shared/crowdpool/checks";
 import { effectiveTargets } from "@shared/crowdpool/value";
 import {
@@ -150,6 +150,7 @@ export interface Draft {
   answerDays: string;
   publicBasis: PublicBasis;
   publicFloor: string;
+  publicRoundingWhole: string;
   publicTallies: Record<TallyTier, boolean>;
   lotAssignment: LotAssignment;
   criteria: string;
@@ -184,6 +185,7 @@ export function draftOf(board: BoardRead): Draft {
     answerDays: n(board.campaign.answerWithinDays),
     publicBasis: s.publicBasis,
     publicFloor: n(s.publicFloor),
+    publicRoundingWhole: n(s.publicRoundingWhole),
     publicTallies: { ...s.publicTallies },
     lotAssignment: s.lotAssignment,
     criteria: s.assignmentCriteria ?? "",
@@ -213,6 +215,8 @@ export function settingsOf(d: Draft, base: CampaignSettings): CampaignSettings {
     confirmWindowDays: toInt(d.confirmDays),
     publicBasis: d.publicBasis,
     publicFloor: toInt(d.publicFloor) ?? 3,
+    // K11: never below the contract's floor; blank reads as that floor.
+    publicRoundingWhole: Math.max(PUBLIC_ROUNDING_MIN_WHOLE, toInt(d.publicRoundingWhole) ?? PUBLIC_ROUNDING_MIN_WHOLE),
     publicTallies: { ...d.publicTallies },
     lotAssignment: d.lotAssignment,
     assignmentCriteria: d.criteria.trim() || null,
@@ -242,6 +246,7 @@ export function bodyOf(d: Draft, board: BoardRead): CampaignBody {
     confirmWindowDays: s.confirmWindowDays,
     answerWithinDays: toInt(d.answerDays),
     publicFloor: s.publicFloor,
+    publicRoundingWhole: s.publicRoundingWhole,
     behindAfterDays: s.behindAfterDays,
     commentWindowDays: s.commentWindowDays,
     closesOn: s.closesOn,
@@ -290,7 +295,7 @@ export function SettingsPart(props: PartProps) {
       {hint ? <span className={HINT}>{hint}</span> : null}
     </label>
   );
-  const whole = (k: "seats" | "confirmDays" | "answerDays" | "publicFloor" | "behindDays" | "commentDays" | "maxYears" | "minRoleYears" | "tokensPerUnit", id: string, label: string, hint?: string) => (
+  const whole = (k: "seats" | "confirmDays" | "answerDays" | "publicFloor" | "publicRoundingWhole" | "behindDays" | "commentDays" | "maxYears" | "minRoleYears" | "tokensPerUnit", id: string, label: string, hint?: string) => (
     <label className="block space-y-1">
       <span className={LABEL}>{label}</span>
       <input id={id} className={FIELD} inputMode="decimal" value={d[k]} onChange={(e) => set(k, e.target.value)} data-crowdpool-setting={k} />
@@ -426,6 +431,7 @@ export function SettingsPart(props: PartProps) {
           ))}
         </fieldset>
         {whole("publicFloor", "cp-field-public-floor", t({ message: "Fewest offers before a tally shows its totals in public", context: "the Store, Crowdpool: a setting" }), t({ message: "Below it the public sees the count alone, so nobody's figures can be read off a total.", context: "the Store, Crowdpool: under the public floor" }))}
+        {whole("publicRoundingWhole", "cp-field-public-rounding", t({ message: `Public money figures round down to a step of this many ${board.settings.currency || "units"}`, context: "the Store, Crowdpool: a setting (K11)" }), t({ message: `Never below ${PUBLIC_ROUNDING_MIN_WHOLE.toLocaleString(w.locale)}. The public sees each figure rounded down and refreshed once a day, so one offer's value cannot be read off a change; counts stay exact, and this room shows exact figures.`, context: "the Store, Crowdpool: under the public rounding (K11)" }))}
         {whole("tokensPerUnit", "cp-field-rate", t({ message: "Village equity per unit of value delivered", context: "the Store, Crowdpool: a setting" }), t({ message: "Blank until the village sets it, and nothing issues until then. Village equity comes only on delivery.", context: "the Store, Crowdpool: under the token rate" }))}
         <label className="block space-y-1">
           <span className={LABEL}>{t({ message: "The co-founder line on every crowdpool page", context: "the Store, Crowdpool: a setting" })}</span>

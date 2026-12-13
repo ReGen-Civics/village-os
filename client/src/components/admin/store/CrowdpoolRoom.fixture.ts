@@ -42,7 +42,8 @@ export function fixtureOffers(): Offer[] {
     offerOf("o9", "delivering", CAT_D, ["d2"], "d2", [roleOf("o9", 50, { deliveredMinor: EUR(1_500), needId: "n-role" }), goods(20_000, { id: "o9-materials", kind: "materials", unit: "cubic metres of timber", quantity: 12 })], "2026-09-25"),
     offerOf("o10", "submitted", CAT_C, ["c1"], null, [roleOf("o10", 100), roleOf("o10", 60, { id: "o10-role-2", holderRef: "h2" }), cashOf("o10", 50_000)], "2026-11-30", {
       seatKind: "household",
-      holders: [{ ref: "h1" }, { ref: "h2" }],
+      // K16: Kai has an account; Ana has not confirmed her address yet.
+      holders: [{ ref: "h1", accountRef: "acct-o10-h1" }, { ref: "h2" }],
     }),
   ];
 }

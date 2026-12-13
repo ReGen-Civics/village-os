@@ -21,9 +21,11 @@ import { KitTextBox } from "@/components/kit/textBox";
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, FIELD, HINT, LABEL } from "@/components/journey/look";
 import type { Offer, OfferPart, OfferState } from "@shared/crowdpool/model";
 import { canMove, MOVES } from "@shared/crowdpool/states";
+import { canPlace } from "@shared/crowdpool/checks";
 import { partValue } from "@shared/crowdpool/value";
 import { acceptAllNow, CROWDPOOL_ROUTES, getJson, holdLot, isOfferWithLog, moveOffer, offerPlace, type BoardRead, type Got, type OfferEvent } from "./CrowdpoolApi";
 import { floorGap, queueOf } from "./CrowdpoolFigures";
+import { ValueAgreement } from "./CrowdpoolValue";
 import { whenText, type CrowdpoolWords } from "./CrowdpoolWords";
 import type { PartProps } from "./CrowdpoolRoom";
 
@@ -167,6 +169,11 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
         </p>
       ) : null}
       <Acknowledged board={board} w={w} offerId={offer.id} />
+      {facts && facts.unverified.length > 0 ? (
+        <p className="text-sm text-foreground" data-crowdpool-offer-unverified={facts.unverified.join(" ")}>
+          {t({ message: `Waiting for ${facts.unverified.map((ref) => facts.people.find((p) => p.ref === ref)?.name ?? w.noName).join(w.nameJoin)} to confirm their address. Until then no steward shortlists, values, places or accepts this offer.`, context: "the Store, Crowdpool: holders not yet verified (K16)" })}
+        </p>
+      ) : null}
       {facts?.notice ? (
         <p className="text-sm text-foreground" data-crowdpool-offer-notice="">
           {facts.notice.stoppedAt
@@ -189,6 +196,8 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
       ) : null}
       {facts?.stateReason ? <p className="text-sm text-foreground">{t({ message: `The stewards' reason: ${facts.stateReason}`, context: "the Store, Crowdpool: the reason given with an answer" })}</p> : null}
       {facts?.alternative ? <p className="text-sm text-foreground">{t({ message: `The alternative offered: ${facts.alternative}`, context: "the Store, Crowdpool: the alternative given with a decline" })}</p> : null}
+
+      <ValueAgreement token={token} board={board} w={w} reload={reload} offer={offer} />
 
       <OfferLog token={token} board={board} w={w} offerId={offer.id} />
 
@@ -295,9 +304,18 @@ export function AnswerBox({ token, board, w, reload, offer }: { token: string; b
   const choosesLot = to === "shortlisted" && place.kind === "lot";
   // First come gives the lot at accept all (R27); by the stewards' criteria, they hold one when they shortlist.
   const needsLot = choosesLot && !firstCome;
+  // K16: nobody shortlists an offer while someone named on it is unverified.
+  const unverified = board.facts.find((f) => f.offerId === offer.id)?.unverified ?? [];
+  const waitsOnHolder = to === "shortlisted" && unverified.length > 0;
   const verdict = to ? canMove(offer.state, to, "steward", reason) : null;
-  const ready = !!verdict?.ok && (to !== "declined" || alternative.trim() !== "") && (!needsLot || lotId !== "");
-  const lotChoices = place.kind === "lot" ? board.settings.lots.filter((l) => l.categoryId === place.categoryId && l.confirmed === true) : [];
+  const ready = !!verdict?.ok && !waitsOnHolder && (to !== "declined" || alternative.trim() !== "") && (!needsLot || lotId !== "");
+  // K10: only a confirmed lot of its category whose own minimum the offer reaches (`canPlace`) is offered.
+  const categoryLots = place.kind === "lot" ? board.settings.lots.filter((l) => l.categoryId === place.categoryId && l.confirmed === true) : [];
+  const lotChoices = categoryLots.filter((l) => canPlace(offer, l.id, board.settings, board.table).ok);
+  const outOfReach = categoryLots.filter((l) => {
+    const v = canPlace(offer, l.id, board.settings, board.table);
+    return !v.ok && v.code === "VALUE_BELOW_MINIMUM";
+  });
   const answerWord = (s: OfferState) =>
     s === "shortlisted" ? t({ message: "Shortlist", context: "the Store, Crowdpool: an answer" }) : s === "waitlisted" ? t({ message: "Waitlist", context: "the Store, Crowdpool: an answer" }) : s === "declined" ? t({ message: "Decline", context: "the Store, Crowdpool: an answer" }) : t({ message: "Back to waiting", context: "the Store, Crowdpool: an answer that takes an offer off the shortlist" });
   const does =
@@ -354,6 +372,11 @@ export function AnswerBox({ token, board, w, reload, offer }: { token: string; b
                   );
                 })}
               </select>
+              {outOfReach.length ? (
+                <span className={HINT} data-crowdpool-answer-out-of-reach={outOfReach.map((l) => l.id).join(" ")}>
+                  {t({ message: `Out of this offer's reach: ${outOfReach.map((l) => l.label).join(", ")}. Its value does not meet their own minimums.`, context: "the Store, Crowdpool: lots an offer cannot be held for (K10)" })}
+                </span>
+              ) : null}
             </label>
           ) : null}
           <label className="block space-y-1">
@@ -371,7 +394,9 @@ export function AnswerBox({ token, board, w, reload, offer }: { token: string; b
           ) : null}
           {!ready ? (
             <p className={HINT} data-crowdpool-answer-needs="">
-              {verdict && !verdict.ok && verdict.code === "REASON_REQUIRED"
+              {waitsOnHolder
+                ? t({ message: "Someone named on it has not confirmed their address yet, so it cannot be shortlisted.", context: "the Store, Crowdpool: a shortlist waiting on a holder (K16)" })
+                : verdict && !verdict.ok && verdict.code === "REASON_REQUIRED"
                 ? t({ message: "A reason is needed to waitlist or decline.", context: "the Store, Crowdpool: an answer missing its reason" })
                 : to === "declined" && alternative.trim() === ""
                   ? t({ message: "A decline carries one real alternative.", context: "the Store, Crowdpool: a decline missing its alternative" })
@@ -562,7 +587,8 @@ function HoldLots({ token, board, w, reload }: { token: string; board: BoardRead
       <ul className="space-y-3">
         {waiting.map((o) => {
           const place = o.place as Extract<typeof o.place, { kind: "lot" }>;
-          const free = board.settings.lots.filter((l) => l.confirmed === true && l.categoryId === place.categoryId && !held.has(l.id));
+          // K10: a free, confirmed lot of its category whose own minimum the offer reaches.
+          const free = board.settings.lots.filter((l) => l.confirmed === true && l.categoryId === place.categoryId && !held.has(l.id) && canPlace(o, l.id, board.settings, board.table).ok);
           return (
             <li key={o.id} className="flex flex-wrap items-end gap-2" data-crowdpool-hold-lot={o.id}>
               <label className="block min-w-48 flex-1 space-y-1">

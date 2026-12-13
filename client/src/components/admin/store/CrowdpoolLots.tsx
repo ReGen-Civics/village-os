@@ -17,6 +17,7 @@ import { KitAct } from "@/components/kit/KitAct";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, HINT } from "@/components/journey/look";
 import { MasterplanCard } from "@/components/map/MapSlate";
 import { LOT_CSV_COLUMNS, parseLotCsv, type LotImport } from "@shared/crowdpool/lots";
+import { minorDigits } from "@shared/seatSettings";
 import { ModuleOff } from "./ModuleOffNote";
 import { confirmLots, CROWDPOOL_ROUTES, getJson, importLots, isMasterplan, type Got, type MasterplanSeen } from "./CrowdpoolApi";
 import { whenText } from "./CrowdpoolWords";
@@ -159,6 +160,9 @@ function textOf(file: File): Promise<string> {
   });
 }
 
+/** Under this many whole units, a lot's or category's minimum is most likely a misread amount, and the dry run says so. */
+export const SANE_MINIMUM_WHOLE = 1000;
+
 function LotImportBox({ token, board, w, reload }: PartProps) {
   const { t } = useLingui();
   const currency = board.settings.currency;
@@ -235,6 +239,20 @@ function LotImportBox({ token, board, w, reload }: PartProps) {
               </li>
             ))}
           </ul>
+          {(() => {
+            // A sanity floor (the coordinator, 12 Dec): a minimum under 1,000 whole units is most often a misread
+            // amount, so the room says so before anything is kept. It warns; the steward decides.
+            const floor = SANE_MINIMUM_WHOLE * 10 ** minorDigits(currency || undefined);
+            const low = [
+              ...dry.categories.filter((c) => c.minimumMinor < floor).map((c) => `${c.label} (${w.money(c.minimumMinor)})`),
+              ...dry.lots.filter((l) => l.minimumMinor !== null && l.minimumMinor < floor).map((l) => `${l.label} (${w.money(l.minimumMinor!)})`),
+            ];
+            return low.length ? (
+              <p className="text-sm text-foreground" role="status" data-crowdpool-dry-low={low.length}>
+                {t({ message: `These minimums read under ${SANE_MINIMUM_WHOLE.toLocaleString(w.locale)} ${currency}: ${low.join(", ")}. Check that the file wrote each amount in whole digits with no separators.`, context: "the Store, Crowdpool: a dry run's minimums that look too low" })}
+              </p>
+            ) : null;
+          })()}
           {dry.problems.length ? (
             <ul className="space-y-1" data-crowdpool-dry-problems={dry.problems.length}>
               {dry.problems.map((p) => (

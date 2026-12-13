@@ -12,7 +12,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { formatMoney } from "@shared/money";
 import type { CampaignMode, LotAssignment, LotSource, OfferState, PartKind, SeatKind } from "@shared/crowdpool/model";
-import type { RefusalCode, SettingsProblem } from "@shared/crowdpool/checks";
+import type { PlaceVerdict, RefusalCode, SettingsProblem } from "@shared/crowdpool/checks";
 import type { AcceptAllCode } from "@shared/crowdpool/tally";
 import type { DeliveryState, OpenVerdict } from "@shared/crowdpool/states";
 import type { LotRowProblem } from "@shared/crowdpool/lots";
@@ -81,6 +81,9 @@ export function useCrowdpoolWords(currency: string) {
     APPROVALS_MISSING: t({ message: "The village has not recorded that its approvals are in place, so the campaign takes no offers yet.", context: "the Store, Crowdpool: an offer's check" }),
     CASH_ONLY: t({ message: "It brings cash and nothing else. Every co-founder brings a role; cash alone goes to the investor route.", context: "the Store, Crowdpool: an offer's check" }),
     CASH_NEEDS_ROLE: t({ message: "It brings cash with no role. Cash comes with a role here; cash alone goes to the investor route.", context: "the Store, Crowdpool: an offer's check" }),
+    HOLDER_UNVERIFIED: t({ message: "Someone named on it has not confirmed their address yet, so no steward answers it until they do.", context: "the Store, Crowdpool: an offer's check (K16)" }),
+    ROLE_TOO_SMALL: t({ message: "A role here commits at least 10% of the time, and at most all of it.", context: "the Store, Crowdpool: an offer's check (K12)" }),
+    VALUE_ABOVE_CAP: t({ message: "A part's value is above the most one part may count for.", context: "the Store, Crowdpool: an offer's check (K10)" }),
     NO_ROLE: t({ message: "It takes a place and holds no role. Every co-founder brings a role.", context: "the Store, Crowdpool: an offer's check" }),
     EMPTY_OFFER: t({ message: "It holds nothing yet.", context: "the Store, Crowdpool: an offer's check" }),
     NO_HOLDERS: t({ message: "It names nobody to hold its role.", context: "the Store, Crowdpool: an offer's check" }),
@@ -275,7 +278,9 @@ export function useCrowdpoolWords(currency: string) {
       LOT_OUT_OF_REACH: t({ message: "The offer does not reach that lot's own minimum, so that lot cannot be held for it.", context: "the Store, Crowdpool: a press refused" }),
       LOTS_REFUSED: t({ message: "The file has problems, so no lot was kept. Read its dry run again.", context: "the Store, Crowdpool: a press refused" }),
       VALUE_OVER_CAP: t({ message: "That value is above what this part may be agreed at.", context: "the Store, Crowdpool: a press refused" }),
-      SECOND_KEY_SAME_PERSON: t({ message: "You gave the first key on this delivery, so someone else gives the second.", context: "the Store, Crowdpool: a press refused" }),
+      SECOND_KEY_SAME_PERSON: t({ message: "You gave the first key, so someone else gives the second.", context: "the Store, Crowdpool: a press refused" }),
+      HOLDER_UNVERIFIED: t({ message: "Someone named on the offer has not confirmed their address yet. It waits until they do.", context: "the Store, Crowdpool: a press refused (K16)" }),
+      VALUE_ABOVE_STATED: t({ message: "That is above what the person stated for this part. To go higher, the person edits their own offer.", context: "the Store, Crowdpool: a press refused (K18)" }),
       NOTICE_REQUIRED: t({ message: "Everyone who holds the power is named on this offer, so its keys wait for the village's notice.", context: "the Store, Crowdpool: a press refused" }),
       ALREADY_CONFIRMED: t({ message: "It was already confirmed. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),
       ALREADY_SIGNED_OFF: t({ message: "Its second key was already given. Nothing changed.", context: "the Store, Crowdpool: a press refused" }),
@@ -293,10 +298,18 @@ export function useCrowdpoolWords(currency: string) {
     return t({ message: "It did not go through. Nothing changed.", context: "the Store, Crowdpool: a press refused" });
   };
 
+  /** Why a lot cannot be given to an offer (K10's `canPlace`). */
+  const place: Record<Extract<PlaceVerdict, { ok: false }>["code"], string> = {
+    PLACE_WRONG_MODE: t({ message: "this campaign does not give lots", context: "the Store, Crowdpool: why a lot cannot be held for an offer (K10)" }),
+    UNKNOWN_LOT: t({ message: "the lot is not a confirmed lot of its category", context: "the Store, Crowdpool: why a lot cannot be held for an offer (K10)" }),
+    VALUE_BELOW_MINIMUM: t({ message: "the offer does not reach the lot's own minimum", context: "the Store, Crowdpool: why a lot cannot be held for an offer (K10)" }),
+    HOLDER_UNVERIFIED: t({ message: "someone named on the offer has not confirmed their address", context: "the Store, Crowdpool: why a lot cannot be held for an offer (K10)" }),
+  };
+
   const noName = t({ message: "An offer with no name on record", context: "the Store, Crowdpool: an offer whose people have no name" });
   const nameJoin = t({ message: " and ", context: "the Store, Crowdpool: joining two names on one offer" });
 
-  return { locale, money, count, day, noName, nameJoin, open, assignment, source, lotProblem, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, holdOf, tier, phase, chase, mode, seatKind };
+  return { locale, money, count, day, noName, nameJoin, place, open, assignment, source, lotProblem, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, holdOf, tier, phase, chase, mode, seatKind };
 }
 
 export type CrowdpoolWords = ReturnType<typeof useCrowdpoolWords>;

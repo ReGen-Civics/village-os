@@ -15,7 +15,7 @@
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { moduleOffOf } from "@/lib/moduleOff";
 import type { CampaignApprovals, CampaignNeed, CampaignSettings, Offer, OfferState, PartKind, ValueTable } from "@shared/crowdpool/model";
-import type { OfferCheck } from "@shared/crowdpool/checks";
+import { unverifiedHolders, type OfferCheck } from "@shared/crowdpool/checks";
 import type { LotImport } from "@shared/crowdpool/lots";
 
 const c = encodeURIComponent;
@@ -141,6 +141,15 @@ export interface StoredHolder {
   ref: string;
   userId: string | null;
   name: string | null;
+  /** K16, ENGINE's own record: when this holder's account or address was confirmed; null while unverified. */
+  verifiedAt?: string | null;
+}
+
+/** ENGINE's per-part links: who agreed a value, and a value proposed above the computed one waiting for a second key (K18). */
+export interface PartLinkRead {
+  agreedBy?: string | null;
+  pendingValueMinor: number | null;
+  pendingBy: string | null;
 }
 
 /** One sent offer as the steward reads it (ENGINE's `stewardOffer`). */
@@ -159,6 +168,7 @@ export interface StewardOffer {
   agreement: { id: string; hash: string } | null;
   showName: boolean;
   displayName: string | null;
+  partLinks?: Record<string, PartLinkRead>;
   /**
    * R32, as ENGINE serves it: the offer's maker (`who: "maker"`) and each holder with an account (`who`: the holder's
    * ref), with when they acknowledged the words NOW in force (`ackVersion`), or null when they have not.
@@ -254,6 +264,13 @@ export interface OfferFacts {
   userIds: string[];
   /** Each holder by ref, with a name when one is on record, for the lines that name a holder (R32). */
   people: Array<{ ref: string; name: string | null }>;
+  /**
+   * K16: the refs of holders not yet verified persons, by the contract's `unverifiedHolders` on the offer as served,
+   * so the room, ENGINE's checks and the member page read one answer. ENGINE carries `accountRef` / `verifiedEmail`.
+   */
+  unverified: string[];
+  /** K18: a value proposed for a part and waiting for another steward's second key, by part id. */
+  pending: Record<string, { valueMinor: number; by: string | null }>;
   committedAt: string | null;
   completedAt: string | null;
   stateReason: string | null;
@@ -349,6 +366,12 @@ export function roomReadOf(
       names: s.holders.map((h) => h.name).filter((n): n is string => !!n && n.trim() !== ""),
       userIds: s.holders.map((h) => h.userId).filter((u): u is string => !!u),
       people: s.holders.map((h) => ({ ref: h.ref, name: h.name && h.name.trim() !== "" ? h.name : null })),
+      unverified: unverifiedHolders(s.offer),
+      pending: Object.fromEntries(
+        Object.entries(s.partLinks ?? {})
+          .filter(([, l]) => typeof l?.pendingValueMinor === "number")
+          .map(([partId, l]) => [partId, { valueMinor: l.pendingValueMinor as number, by: l.pendingBy ?? null }]),
+      ),
       committedAt: s.committedAt,
       completedAt: s.completedAt,
       stateReason: s.reason,
@@ -462,6 +485,8 @@ export interface CampaignBody {
   confirmWindowDays: number | null;
   answerWithinDays: number | null;
   publicFloor: number;
+  /** K11: public money figures round down to this many whole units (never below the contract's floor). */
+  publicRoundingWhole: number;
   behindAfterDays: number | null;
   commentWindowDays: number | null;
   closesOn: string | null;
@@ -494,7 +519,11 @@ export const writeAgreement = (token: string, id: string, title: string, body: s
 export const moveOffer = (token: string, offerId: string, body: MoveBody) => send<unknown>(CROWDPOOL_ROUTES.move(offerId), token, "POST", body);
 export const holdLot = (token: string, offerId: string, lotId: string | null) => send<unknown>(CROWDPOOL_ROUTES.lot(offerId), token, "POST", { lotId });
 export const offerPlace = (token: string, offerId: string, lotId: string | null) => send<unknown>(CROWDPOOL_ROUTES.offerPlace(offerId), token, "POST", lotId ? { lotId } : {});
-export const agreePart = (token: string, offerId: string, partId: string, body: { valueMinor?: number | null; addOn?: "accepted" | "declined" }) => send<unknown>(CROWDPOOL_ROUTES.agree(offerId, partId), token, "POST", body);
+/**
+ * A part's value (K18): never above `agreedValueCeiling`. Where the person stated none, the first steward's figure is
+ * proposed (ENGINE answers 202 with `secondKeyNeeded`) and another steward's `secondKey` agrees that same figure.
+ */
+export const agreePart = (token: string, offerId: string, partId: string, body: { valueMinor?: number | null; secondKey?: true; addOn?: "accepted" | "declined" }) => send<unknown>(CROWDPOOL_ROUTES.agree(offerId, partId), token, "POST", body);
 /**
  * Accept all shortlisted offers (R4). The press carries the list its preview showed (`expect`), and ENGINE refuses
  * `PREVIEW_STALE` when its own list differs, so nobody is emailed whom the steward never saw.

@@ -125,7 +125,8 @@ export function boardFigures(board: BoardRead): BoardFigures {
   const rows = offers.map((o) => toTallyRow(o, settings, table));
   const tally = tallyOf(rows);
   const facts = new Map(board.facts.map((f) => [f.offerId, f] as const));
-  const checks = new Map(offers.map((o) => [o.id, checkOffer(o, settings, table)] as const));
+  // v1.2.2: every due date is read against the village's own today (S14, K12), as ENGINE and the member page read it.
+  const checks = new Map(offers.map((o) => [o.id, checkOffer(o, settings, table, board.today)] as const));
   const values = new Map(offers.map((o) => [o.id, offerValue(o, settings, table)] as const));
 
   const entriesFor = (lotId: string): PreferenceEntry[] =>
@@ -181,7 +182,7 @@ export function boardFigures(board: BoardRead): BoardFigures {
     targets: effectiveTargets(settings),
     problems: settingsProblems(settings),
     open: offersOpen(settings, board.today),
-    accept: acceptAll(offers, settings, table, { commentWindowOpen: board.commentWindowOpen }),
+    accept: acceptAll(offers, settings, table, { commentWindowOpen: board.commentWindowOpen, asOf: board.today }),
     checks,
     values,
     facts,
