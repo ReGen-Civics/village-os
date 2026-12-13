@@ -140,6 +140,35 @@ export function setLeaseShortListener(listener: LeaseShortListener | null): void
   leaseShortListener = listener;
 }
 
+/**
+ * WHAT THE CROWDPOOL HEARS WHEN A RECORD ISSUES (K30; ADV, integration head 294136d9). Called after ANY issue
+ * commits: the issue press, the second key (`signOffMoneyIn`) and the hourly `issuePendingMoneyIn`, which all
+ * issue through `issueMoneyIn`. FLOW registers one at boot to stamp its delivery's `issued_at` and run the lease
+ * step. It runs with the issue's connection already released, so it may use the pool freely. It is also called
+ * when `issueMoneyIn` finds the record already issued (`duplicate: true`), so pressing issue again heals a
+ * delivery an earlier call missed: the listener must be idempotent. Whatever it throws is logged and never undoes
+ * the issue, and never turns the issue's answer into a refusal.
+ */
+export type MoneyInIssuedListener = (
+  pool: Pool,
+  event: { recordId: string; userId: string; issuedUnits: number | null; issuedAt: string | null; duplicate: boolean; record: MoneyInRecord },
+) => Promise<unknown>;
+let issuedListener: MoneyInIssuedListener | null = null;
+
+export function setMoneyInIssuedListener(listener: MoneyInIssuedListener | null): void {
+  issuedListener = listener;
+}
+
+/** Tell the registered listener a record issued. Never throws: the issue stands whatever the listener does. */
+async function tellIssued(pool: Pool, record: MoneyInRecord, duplicate: boolean): Promise<void> {
+  if (!issuedListener || record.status !== "issued") return;
+  try {
+    await issuedListener(pool, { recordId: record.id, userId: record.userId, issuedUnits: record.issuedUnits, issuedAt: record.issuedAt, duplicate, record });
+  } catch (err) {
+    console.error(`[money-in] the issued listener failed for ${record.id}; the issue stands:`, err);
+  }
+}
+
 export type MoneyInRefusalCode =
   | "invalid"
   | "rate_unset"
@@ -784,7 +813,11 @@ export type IssueOutcome = { ok: true; duplicate: boolean; record: MoneyInRecord
 export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<IssueOutcome> {
   const first = await moneyInRowById(pool, id);
   if (!first) return refuse("not_found", "no such money-in record");
-  if (first.status === "issued") return { ok: true, duplicate: true, record: toRecord(first) };
+  if (first.status === "issued") {
+    const record = toRecord(first);
+    await tellIssued(pool, record, true);
+    return { ok: true, duplicate: true, record };
+  }
   if (first.status === "held") return refuse("held", `money-in record ${id} is held: cash for a campaign waits for the village's legal switch`);
   if (first.status !== "signed_off") return refuse("wrong_state", `money-in record ${id} is ${first.status}: it issues once it is signed off`);
   const faucet = faucetFor(first.tokenSlug);
@@ -793,6 +826,8 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
   }
   const to = memberAccount(first.userId);
 
+  // Set inside the loop and acted on after it, once `finally` has released the connection (ADV: never hold one
+  // while the pool is asked for another, and the listener uses the pool).
   let issuedDuplicate = false;
   for (let attempt = 1; ; attempt++) {
     const conn = await pool.getConnection();
@@ -807,7 +842,8 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
       }
       if (row.status === "issued") {
         await conn.rollback();
-        return { ok: true, duplicate: true, record: toRecord(row) };
+        issuedDuplicate = true;
+        break;
       }
       if (row.status !== "signed_off") {
         await conn.rollback();
@@ -877,8 +913,10 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
   // With the issue's connection released: cash Voice follows its units (R36) in its own keyed step, which takes its
   // own connection and locks, so it never runs while the issue holds one (ADV). A refusal there never undoes the units.
   if (first.form === "cash") await issueMoneyInVoice(pool, id, at ?? new Date());
-  const after = (await moneyInRowById(pool, id)) as MoneyInRow;
-  return { ok: true, duplicate: issuedDuplicate, record: toRecord(after) };
+  // Then read back on the pool, and tell the crowdpool.
+  const record = toRecord((await moneyInRowById(pool, id)) as MoneyInRow);
+  await tellIssued(pool, record, issuedDuplicate);
+  return { ok: true, duplicate: issuedDuplicate, record };
 }
 
 export interface PendingOutcome {
