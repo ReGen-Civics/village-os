@@ -65,6 +65,7 @@ import {
   moneyInRate,
   moneyInSource,
   normalizeEarmark,
+  samePerson,
   type MoneyInChannel,
   type MoneyInForm,
   type MoneyInHold,
@@ -87,6 +88,7 @@ import {
   moneyInRowsForUser,
   moneyInIdsWithDebt,
   moveMoneyIn,
+  setWriteOffFirstKey,
   writeOffMoneyInDebtRow,
   setCarry,
   setMoneyInDebt,
@@ -168,6 +170,9 @@ export interface MoneyInRecord {
   writtenOffBy: string[];
   writtenOffNote: string | null;
   writtenOffAt: string | null;
+  /** A write-off waiting for its second steward (K24): who pressed first, and when. */
+  writeOffFirstBy: string | null;
+  writeOffFirstAt: string | null;
   /** The ledger source the units issue under: the door the value came through. */
   source: string;
   status: MoneyInStatus;
@@ -212,6 +217,8 @@ function toRecord(r: MoneyInRow): MoneyInRecord {
     writtenOffBy: r.writtenOffBy ? r.writtenOffBy.split(",") : [],
     writtenOffNote: r.writtenOffNote,
     writtenOffAt: iso(r.writtenOffAt),
+    writeOffFirstBy: r.writeOffFirstBy,
+    writeOffFirstAt: iso(r.writeOffFirstAt),
     source: isKind(kind) && isForm(form) ? moneyInSource(kind, form) : "",
     status: (isStatus(r.status) ? r.status : "awaiting_holder_yes") as MoneyInStatus,
     fingerprint: r.fingerprint,
@@ -1082,6 +1089,74 @@ export async function settleMoneyInForExit(
  * the moment; its debt goes to 0. Nothing moves in the ledger: the units were
  * never there to take.
  */
+/**
+ * A WRITE-OFF BY TWO PRESSES (K24, through the stewards' route). The first steward's
+ * press records their key and the note; a second press by ANOTHER person (K26: not
+ * the same account and no address naming the same person, `byKeys` from the route)
+ * writes the debt off with both names and the first note. The same person pressing
+ * again only replaces their own first key. The decision is taken under the record's
+ * row lock and committed before the write-off runs on its own connection, so no
+ * connection is ever held while another is asked for.
+ */
+export type WriteOffPress = { ok: true; stage: "first" | "done"; duplicate: boolean; record: MoneyInRecord } | MoneyInRefusal;
+
+export async function pressMoneyInWriteOff(
+  pool: Pool,
+  input: { id: string; by: string; byKeys: readonly string[]; note?: string; stewardHolders: readonly string[]; now?: Date },
+): Promise<WriteOffPress> {
+  const by = String(input.by ?? "").trim();
+  const note = String(input.note ?? "").trim().slice(0, 2000);
+  if (by === "" || by.includes(",") || by.length > 64) return refuse("writeoff_needs_two", "a write-off press names its steward");
+  if (!new Set((input.stewardHolders ?? []).map(String)).has(by)) return refuse("writeoff_needs_two", "only a holder of the steward's power writes a debt off");
+  const me = { id: by, keys: Array.from(new Set((input.byKeys ?? []).map(String))) };
+  const conn = await pool.getConnection();
+  let second: { first: string; note: string } | null = null;
+  let firstPress: { duplicate: boolean } | null = null;
+  try {
+    await conn.beginTransaction();
+    const row = await lockedMoneyInRowById(conn, input.id);
+    if (!row) {
+      await conn.rollback();
+      return refuse("not_found", "no such money-in record");
+    }
+    if (row.debtUnits <= 0) {
+      await conn.rollback();
+      return { ok: true, stage: "done", duplicate: true, record: toRecord(row) };
+    }
+    const first = row.writeOffFirstBy ? { id: row.writeOffFirstBy, keys: parseKeys(row.writeOffFirstKeys) } : null;
+    if (!first || samePerson(first, me)) {
+      const why = note || (first ? row.writeOffFirstNote ?? "" : "");
+      if (why === "") {
+        await conn.rollback();
+        return refuse("invalid", "a write-off says why");
+      }
+      await setWriteOffFirstKey(conn, row.id, { by, keys: JSON.stringify(me.keys), note: why, at: input.now ?? new Date() });
+      firstPress = { duplicate: first !== null };
+    } else {
+      second = { first: first.id, note: row.writeOffFirstNote ?? note };
+    }
+    await conn.commit();
+  } catch (e) {
+    try { await conn.rollback(); } catch { /* already rolled back */ }
+    throw e;
+  } finally {
+    conn.release();
+  }
+  if (firstPress) return { ok: true, stage: "first", duplicate: firstPress.duplicate, record: toRecord((await moneyInRowById(pool, input.id)) as MoneyInRow) };
+  const done = await writeOffMoneyInDebt(pool, { id: input.id, by: [second!.first, by], note: second!.note, stewardHolders: input.stewardHolders, now: input.now });
+  return done.ok ? { ok: true, stage: "done", duplicate: done.duplicate, record: done.record } : done;
+}
+
+/** The person keys a first press stored, as JSON; none when unreadable. */
+function parseKeys(stored: string | null): string[] {
+  try {
+    const v = JSON.parse(stored ?? "[]");
+    return Array.isArray(v) ? v.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function writeOffMoneyInDebt(
   pool: Pool,
   input: { id: string; by: readonly [string, string]; note: string; stewardHolders: readonly string[]; now?: Date },

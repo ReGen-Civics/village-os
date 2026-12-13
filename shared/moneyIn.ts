@@ -34,6 +34,7 @@ import { canonicalJson } from "./canonicalJson";
 import { INVESTMENT_EQUITY_SOURCE } from "./voiceFromMoney";
 import type { TokenRate } from "./crowdpool/model";
 import { rateFraction } from "./crowdpool/tokens";
+import { personKeyOf } from "./crowdpool/checks";
 
 /** The one token a record issues (R18). The server asserts it equals `EARNED_EQUITY` in server/lib/economy.ts. */
 export const MONEY_IN_TOKEN = "earned-equity" as const;
@@ -302,4 +303,21 @@ export function isChannel(v: unknown): v is MoneyInChannel {
 }
 export function isStatus(v: unknown): v is MoneyInStatus {
   return typeof v === "string" && (MONEY_IN_STATUSES as readonly string[]).includes(v);
+}
+
+/**
+ * ONE PERSON, BY K26'S KEY. The keys of a person's addresses (the contract's
+ * `personKeyOf`: NFKC, case-folded, a +tag off the local part, the domain in its
+ * ASCII form), for "is this record the steward's own" and "is the second key
+ * another person". Two presses are the same person when they come from the same
+ * account OR any of their addresses names the same person.
+ */
+export function personKeysOf(addresses: readonly (string | null | undefined)[]): string[] {
+  return Array.from(new Set(addresses.map((a) => personKeyOf(a)).filter((k): k is string => k !== null)));
+}
+
+export function samePerson(a: { id: string; keys: readonly string[] }, b: { id: string; keys: readonly string[] }): boolean {
+  if (a.id !== "" && a.id === b.id) return true;
+  const theirs = new Set(a.keys);
+  return b.keys.some((k) => theirs.has(k));
 }

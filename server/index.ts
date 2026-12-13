@@ -349,6 +349,7 @@ import { register as registerRedemptionRoutes } from "./routes/redemption";
 import { register as registerOrgRedemptionRoutes } from "./routes/orgRedemptions";
 import { register as registerPayRoutes } from "./routes/pay";
 import { register as registerCashOwedRoutes } from "./routes/cashOwed";
+import { registerCrowdpoolMoneyInRoutes } from "./routes/crowdpoolMoneyIn"; // crowdpool lane ECON: money_in's steward doors (cash-tokens, debts, reverse, decline, K24 write-off)
 import { register as registerStoreMoonFlowRoutes } from "./routes/storeMoonFlow";
 import { register as registerMemberTimeZoneRoutes } from "./routes/memberTimeZone"; // role journey L6
 import { register as registerMyCardRoutes } from "./routes/myCard"; // today's card for yourself (profile overhaul)
@@ -18102,6 +18103,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   registerMemberTimeZoneRoutes(app, { authedUser, getPool, overLimit });
   registerMyCardRoutes(app, { authedUser, getPool, overLimit, members, villageName: () => mergedConfig().project.name, guideName: () => guidePromptName(getWorkWithUs().assistantName) });
   registerCashOwedRoutes(app, { authedUser, getPool, guardCapability, members, notify, overLimit, cashKeyHolders: () => liveHoldersOf("cash.pay"), rolesCarrying, roleHolders: loadRoleHolders });
+  registerCrowdpoolMoneyInRoutes(app, { getPool, guardCapability, authedUser, liveHoldersOf, verifiedAddress: (req) => entrance.verifiedAddress(req), userById: (id) => members.byId(id), now: () => new Date() }); // crowdpool lane ECON (fleet 27c, 13 Dec)
   registerStoreMoonFlowRoutes(app, { authedUser, getPool, isAdmin, mayAct, overLimit }); // the Store's money in and out this moon, read-only, admin or cash.pay (server/routes/storeMoonFlow.ts)
   registerBudgetRoutes(app, { authedUser, capabilityCtx, getPool, overLimit, seasonState, guardCapability, liveHoldersOf, projectCurrency: () => String(mergedConfig().project.fiatCurrency ?? ""), commitmentName: () => String(mergedConfig().project.commitmentName ?? "").trim(), rolesCarrying, roleHolders: loadRoleHolders, revisionSecret: AUTH_TOKEN_SECRET }); // the cash budget (0360): every write through one door, role.pay (server/routes/budgets.ts)
   registerValuationRoutes(app, { authedUser, getPool, guardCapability, capabilityCtx, overLimit, liveHoldersOf, projectCurrency: () => mergedConfig().project.fiatCurrency, eeMeaningWritten: earnedEquityMeaningWritten, tokenName: (s: string) => tokenDef(s)?.name ?? s, quests: questsRepo, claims: claimsRepo }); // 0336, 0342

@@ -16,6 +16,8 @@ import {
   moneyInDedupeKey,
   moneyInSource,
   type MoneyInIssuingFields,
+  personKeysOf,
+  samePerson,
 } from "./moneyIn";
 import { INVESTMENT_EQUITY_SOURCE, voiceSourceKind } from "./voiceFromMoney";
 import { EARNED_EQUITY_TOKEN, EMPTY_CARRY, carryRateKey, tokenUnitsFor, tokensWithCarry, type CarryState, type TokenRate } from "./crowdpool";
@@ -238,5 +240,20 @@ describe("money in: a lock reference has one stored form", () => {
   it("folds case, width and edge spaces", () => {
     expect(canonicalLockRef(" LEASE:AbC ")).toBe("lease:abc");
     expect(canonicalLockRef("\uFF4Cease:abc")).toBe("lease:abc");
+  });
+});
+
+describe("one person, by K26's key (the stewards' routes)", () => {
+  it("keys every address the contract's way, and drops what names nobody", () => {
+    expect(personKeysOf(["Steward+cp@Example.COM", "steward@example.com", null, "", "  "])).toEqual(["steward@example.com"]);
+  });
+
+  it("is the same person by account, or by any address naming the same person", () => {
+    const a = { id: "u-1", keys: personKeysOf(["a@example.com"]) };
+    expect(samePerson(a, { id: "u-1", keys: [] })).toBe(true);
+    expect(samePerson(a, { id: "u-2", keys: personKeysOf(["A+phone@EXAMPLE.com"]) })).toBe(true);
+    expect(samePerson(a, { id: "u-2", keys: personKeysOf(["b@example.com"]) })).toBe(false);
+    // An empty account id never matches another empty one.
+    expect(samePerson({ id: "", keys: [] }, { id: "", keys: [] })).toBe(false);
   });
 });
