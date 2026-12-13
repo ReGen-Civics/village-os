@@ -649,7 +649,7 @@ async function journeyBOffer(ctx) {
     await j.step("a receipt email with a private status link arrives (REC-25)", { expected: "an email to the maker with a loopback status link and the disclaimer", surface: "mail receipt" , independent: true}, async () => {
       await new Promise((r) => setTimeout(r, 1500));
       const mails = mailTo(ctx.v.outbox, who.email);
-      const receipt = mails.reverse().find((m) => isCrowdpoolMail(m) && linksIn(m).some((u) => /status|crowdpool/.test(u)));
+      const receipt = mails.reverse().find((m) => isCrowdpoolMail(m) && linksIn(m, ctx.v).some((u) => /status|crowdpool/.test(u)));
       expect(receipt, "no receipt email with a status link", mails.map((m) => m.subject));
       return { evidence: { subject: receipt.subject, file: receipt.file } };
     });
@@ -1120,14 +1120,14 @@ async function journeyBAfter(ctx) {
     await j.step("the confirm email opens the confirm step with the agreement, its version and the deadline in the village's zone", { expected: "an email link to the offer; the page shows the agreement version and the date with its zone", surface: "mail confirm; page /crowdpool/offer status", shot: true , independent: true}, async (page) => {
       const mails = mailTo(ctx.v.outbox, who.email).filter((m) => isCrowdpoolMail(m) && /confirm/i.test(m.subject + m.text + m.html));
       expect(mails.length, "no crowdpool confirm email", mailTo(ctx.v.outbox, who.email).map((m) => m.subject));
-      const link = linksIn(mails[mails.length - 1]).map((u) => u.replace(ctx.v.publicOrigin ?? ctx.v.base, ctx.v.base)).find((u) => /crowdpool|offer|status/.test(u));
+      const link = linksIn(mails[mails.length - 1], ctx.v).find((u) => /crowdpool|offer|status/.test(u));
       expect(link, "the confirm email has no link back to the offer", mails[mails.length - 1].subject);
       await page.goto(link, { waitUntil: "domcontentloaded" });
       await page.waitForTimeout(800);
       const text = await page.locator("main").innerText();
       agreement = (await call("GET", R.agreement(ctx.slug), undefined, who.token)).json?.agreement;
       expect(agreement, "no agreement in force");
-      expect(new RegExp(String(agreement.version ?? "")).test(text) || /agreement/i.test(text), "the agreement is not on the confirm step", text.slice(0, 300));
+      expect((agreement.version != null && text.includes(String(agreement.version))) || /agreement/i.test(text), "the agreement is not on the confirm step", text.slice(0, 300));
       return { evidence: { link, version: agreement.version } };
     });
 

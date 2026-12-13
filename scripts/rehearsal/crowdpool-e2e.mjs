@@ -87,7 +87,17 @@ export function findingsOf(steps) {
   return out;
 }
 
-const cellOf = (v) => String(v ?? "").replace(/\|/g, "\\|").replace(/\s+/g, " ").slice(0, 300);
+/**
+ * One markdown table cell. The backslash is escaped FIRST, then the pipe: escaping only the pipe turns a value's own
+ * `\|` into `\\|`, a literal backslash and a bare pipe that splits the cell (CodeQL js/incomplete-sanitization).
+ * Cut to 300 before escaping, so the cut can never land between a backslash and the character it escapes.
+ */
+export const cellOf = (v) =>
+  String(v ?? "")
+    .replace(/\s+/g, " ")
+    .slice(0, 300)
+    .replace(/\\/g, "\\\\")
+    .replace(/\|/g, "\\|");
 
 /** The report as markdown: conditions, then each journey's steps, then the findings with their repros. */
 export function markdownReport({ meta, steps, findings }) {
@@ -143,10 +153,21 @@ export function mailTo(dir, email) {
 }
 
 /** Every loopback link in an email's body. A link that leaves this machine is never followed. */
-export function linksIn(mail) {
+export function linksIn(mail, { publicOrigin = null, base = null } = {}) {
   const hrefs = [...String(mail.html).matchAll(/href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&"));
   const bare = [...String(mail.text).matchAll(/https?:\/\/[^\s)>"]+/g)].map((m) => m[0]);
-  return [...new Set([...hrefs, ...bare])].filter((u) => isLoopbackUrl(u));
+  return [...new Set([...hrefs, ...bare].map((u) => homeLink(u, publicOrigin, base)))].filter((u) => isLoopbackUrl(u));
+}
+
+/**
+ * A letter's link back to the loopback village, when the village signs its letters with a public origin (journey F's
+ * https .test address). Only a whole origin is swapped, at the start: `https://village.example.test.evil.org/` is not
+ * the village and stays as it is, so the loopback filter drops it.
+ */
+export function homeLink(u, publicOrigin, base) {
+  if (!publicOrigin || !base || publicOrigin === base || !u.startsWith(publicOrigin)) return u;
+  const rest = u.slice(publicOrigin.length);
+  return rest === "" || /^[/?#]/.test(rest) ? base + rest : u;
 }
 
 /**
