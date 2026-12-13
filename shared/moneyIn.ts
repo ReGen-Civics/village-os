@@ -177,56 +177,35 @@ export function holdsFor(record: { kind: MoneyInKind; form: MoneyInForm; earmark
 /** The ledger's `amount` column is a signed INT. One posting can move at most this many units. */
 export const MAX_POSTABLE_UNITS = 2147483647;
 
-/** A record's exact units are kept in millionths of a unit, so a remainder can carry (adversary finding 1). */
-export const MICRO = 1_000_000;
-
-/** A positive finite number as an exact decimal ratio (`0.002` is 2/1000), or null. */
-function ratio(n: number): { num: bigint; den: bigint } | null {
-  if (!Number.isFinite(n) || n <= 0) return null;
-  let text = String(n);
-  if (/e/i.test(text)) text = n.toFixed(12).replace(/0+$/, "").replace(/\.$/, "");
-  const m = /^(\d*)(?:\.(\d+))?$/.exec(text);
-  if (!m) return null;
-  const frac = m[2] ?? "";
-  return { num: BigInt((m[1] || "0") + frac), den: BigInt("1" + "0".repeat(frac.length)) };
-}
-
 /**
- * A record's EXACT units, in millionths of a token unit: `tokensPerUnit` tokens
- * per one whole unit of the currency, at the token's own scale. Integer
- * arithmetic throughout (BigInt), so a large receipt loses nothing to floating
- * point. Null when the rate is blank or not positive (R13). The only rounding is
- * below a millionth of a unit.
+ * THE RATE A RECORD ISSUES AT, read back from its frozen `rate_snapshot` (the
+ * canonical JSON `recordMoneyIn` wrote: tokensPerUnit, currencyDigits,
+ * tokenDecimals). Its issue, its reversal and the ledger's check all read the
+ * rate from here, so all three use the very figure the person confirmed. The
+ * units and the carry are the crowdpool contract's (`tokenUnitsFor`,
+ * `tokensWithCarry`, `carryRateKey`; coordinator ruling K22): money in keeps no
+ * arithmetic of its own. Null for a snapshot that does not parse or names no
+ * positive rate.
  */
-export function moneyInUnitsMicro(valueMinor: number, currencyDigits: number, tokensPerUnit: number | null, tokenDecimals: number): number | null {
-  if (tokensPerUnit === null) return null;
-  const r = ratio(tokensPerUnit);
-  if (!r) return null;
-  if (!Number.isInteger(currencyDigits) || currencyDigits < 0 || !Number.isInteger(tokenDecimals) || tokenDecimals < 0) return null;
-  if (!Number.isSafeInteger(valueMinor) || valueMinor <= 0) return 0;
-  const ten = (k: number) => BigInt("1" + "0".repeat(k));
-  const micro = (BigInt(valueMinor) * r.num * ten(tokenDecimals) * BigInt(MICRO)) / (r.den * ten(currencyDigits));
-  return micro > BigInt(Number.MAX_SAFE_INTEGER) ? null : Number(micro);
+export interface MoneyInRate {
+  tokensPerUnit: number;
+  currencyDigits: number;
+  tokenDecimals: number;
 }
 
-/** Whole units for a value, floored: what one record alone would issue with nothing carried. */
-export function moneyInUnits(valueMinor: number, currencyDigits: number, tokensPerUnit: number | null, tokenDecimals: number): number | null {
-  const micro = moneyInUnitsMicro(valueMinor, currencyDigits, tokensPerUnit, tokenDecimals);
-  return micro === null ? null : Math.floor(micro / MICRO);
-}
-
-/**
- * THE CARRY STEP (adversary finding 1): a record's exact units plus what the same
- * person carries in that token, floored to whole units, and the remainder
- * carried on. Nothing is lost and nothing issues twice: over any run of records,
- * units issued plus the carry equals the exact units of the records standing.
- * A carry may be negative after a reversal (a fraction the person was given and
- * then lost); it is paid down from the next record before anything issues.
- */
-export function issueWithCarry(unitsMicro: number, carryInMicro: number): { issued: number; carryOutMicro: number } {
-  const total = unitsMicro + carryInMicro;
-  const issued = total > 0 ? Math.floor(total / MICRO) : 0;
-  return { issued, carryOutMicro: total - issued * MICRO };
+export function moneyInRate(rateSnapshot: string): MoneyInRate | null {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(rateSnapshot);
+  } catch {
+    return null;
+  }
+  if (!raw || typeof raw !== "object") return null;
+  const { tokensPerUnit, currencyDigits, tokenDecimals } = raw as Record<string, unknown>;
+  if (typeof tokensPerUnit !== "number" || !Number.isFinite(tokensPerUnit) || tokensPerUnit <= 0) return null;
+  if (typeof currencyDigits !== "number" || !Number.isInteger(currencyDigits) || currencyDigits < 0) return null;
+  if (typeof tokenDecimals !== "number" || !Number.isInteger(tokenDecimals) || tokenDecimals < 0) return null;
+  return { tokensPerUnit, currencyDigits, tokenDecimals };
 }
 
 /**
@@ -265,9 +244,8 @@ export interface MoneyInIssuingFields {
   /** YYYY-MM-DD, the day the cash or goods arrived (R24). */
   receivedOn: string;
   tokenSlug: string;
+  /** The record's own units, floored (the contract's `tokenUnitsFor` at `rateSnapshot`). */
   units: number;
-  /** The exact units in millionths (`MICRO`): what the carry works from. */
-  unitsMicro: number;
   rateSnapshot: string;
 }
 
@@ -293,7 +271,6 @@ export function fingerprintInput(f: MoneyInIssuingFields): string {
     receivedOn: f.receivedOn,
     tokenSlug: f.tokenSlug,
     units: f.units,
-    unitsMicro: f.unitsMicro,
     userId: f.userId,
   });
 }

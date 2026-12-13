@@ -8,6 +8,7 @@
  * answer from it (the same reason `keyClashRows` locks).
  */
 import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import type { CarryState } from "../../shared/crowdpool/tokens";
 
 type Db = Pool | PoolConnection;
 
@@ -27,7 +28,6 @@ export interface MoneyInRow {
   receivedOn: string;
   tokenSlug: string;
   units: number;
-  unitsMicro: number;
   issuedUnits: number | null;
   debtUnits: number;
   rateSnapshot: string;
@@ -48,7 +48,7 @@ export interface MoneyInRow {
 
 const COLUMNS =
   "id, kind, form, user_id, amount_minor, currency, channel, receipt_ref, dedupe_key, agreement_ref, earmark, " +
-  "commitment_id, DATE_FORMAT(received_on, '%Y-%m-%d') AS received_on, token_slug, units, units_micro, issued_units, debt_units, rate_snapshot, fingerprint, " +
+  "commitment_id, DATE_FORMAT(received_on, '%Y-%m-%d') AS received_on, token_slug, units, issued_units, debt_units, rate_snapshot, fingerprint, " +
   "status, recorded_by, recorded_at, confirmed_at, signed_by, signed_at, posting_key, notice_ends_at, issued_at, ended_at, ended_by, end_reason";
 
 const date = (v: unknown): Date | null => (v == null ? null : v instanceof Date ? v : new Date(String(v)));
@@ -70,7 +70,6 @@ function toRow(r: RowDataPacket): MoneyInRow {
     receivedOn: String(r.received_on),
     tokenSlug: String(r.token_slug),
     units: Number(r.units),
-    unitsMicro: Number(r.units_micro),
     issuedUnits: r.issued_units == null ? null : Number(r.issued_units),
     debtUnits: Number(r.debt_units ?? 0),
     rateSnapshot: String(r.rate_snapshot),
@@ -106,7 +105,6 @@ export interface NewMoneyInRow {
   receivedOn: string;
   tokenSlug: string;
   units: number;
-  unitsMicro: number;
   rateSnapshot: string;
   fingerprint: string;
   status: string;
@@ -119,8 +117,8 @@ export interface NewMoneyInRow {
 export async function insertMoneyIn(db: Db, r: NewMoneyInRow): Promise<void> {
   await db.query(
     "INSERT INTO money_in (id, kind, form, user_id, amount_minor, currency, channel, receipt_ref, dedupe_key, agreement_ref, " +
-      "earmark, commitment_id, received_on, token_slug, units, units_micro, rate_snapshot, fingerprint, status, recorded_by, recorded_at, posting_key) " +
-      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "earmark, commitment_id, received_on, token_slug, units, rate_snapshot, fingerprint, status, recorded_by, recorded_at, posting_key) " +
+      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
     [
       r.id,
       r.kind,
@@ -137,7 +135,6 @@ export async function insertMoneyIn(db: Db, r: NewMoneyInRow): Promise<void> {
       r.receivedOn,
       r.tokenSlug,
       r.units,
-      r.unitsMicro,
       r.rateSnapshot,
       r.fingerprint,
       r.status,
@@ -231,36 +228,54 @@ export async function moveMoneyIn(db: Db, id: string, from: string, to: string, 
   return res.affectedRows === 1;
 }
 
+/** Which carry a record moves: its person, token, currency and exact rate (the contract's `carryRateKey`; K22). */
+export interface CarryKey {
+  userId: string;
+  tokenSlug: string;
+  currency: string;
+  rateKey: string;
+}
+
 /**
- * The person's carry in one token, locked for this transaction (created at 0 the
- * first time). Taken after the account locks, so every issue and reversal for
- * one person serialises on it in the same order.
+ * The carry at one key, locked for this transaction (created empty the first
+ * time). Taken after the account locks, so every issue and reversal for one
+ * person serialises on it in the same order. In the contract's shape: the value
+ * paid in at this rate, and the units issued against it.
  */
-export async function lockedCarryMicro(conn: PoolConnection, userId: string, tokenSlug: string): Promise<number> {
-  await conn.query("INSERT IGNORE INTO money_in_carry (user_id, token_slug, carry_micro) VALUES (?,?,0)", [userId, tokenSlug]);
+export async function lockedCarry(conn: PoolConnection, k: CarryKey): Promise<CarryState> {
+  await conn.query(
+    "INSERT IGNORE INTO money_in_carry (user_id, token_slug, currency, rate_key, paid_minor, issued_units) VALUES (?,?,?,?,0,0)",
+    [k.userId, k.tokenSlug, k.currency, k.rateKey],
+  );
   const [rows] = await conn.query<RowDataPacket[]>(
-    "SELECT carry_micro FROM money_in_carry WHERE user_id = ? AND token_slug = ? FOR UPDATE",
-    [userId, tokenSlug],
+    "SELECT paid_minor, issued_units FROM money_in_carry WHERE user_id = ? AND token_slug = ? AND currency = ? AND rate_key = ? FOR UPDATE",
+    [k.userId, k.tokenSlug, k.currency, k.rateKey],
   );
-  return Number(rows[0]?.carry_micro ?? 0);
+  return { paidMinor: Number(rows[0]?.paid_minor ?? 0), issuedUnits: Number(rows[0]?.issued_units ?? 0) };
 }
 
-export async function setCarryMicro(conn: PoolConnection, userId: string, tokenSlug: string, carryMicro: number): Promise<void> {
-  await conn.query("UPDATE money_in_carry SET carry_micro = ? WHERE user_id = ? AND token_slug = ?", [carryMicro, userId, tokenSlug]);
+export async function setCarry(conn: PoolConnection, k: CarryKey, carry: CarryState): Promise<void> {
+  await conn.query(
+    "UPDATE money_in_carry SET paid_minor = ?, issued_units = ? WHERE user_id = ? AND token_slug = ? AND currency = ? AND rate_key = ?",
+    [carry.paidMinor, carry.issuedUnits, k.userId, k.tokenSlug, k.currency, k.rateKey],
+  );
 }
 
-/** A person's carry in one token, for a reader. 0 when none was ever kept. */
-export async function carryMicroNow(db: Db, userId: string, tokenSlug: string): Promise<number> {
-  const [rows] = await db.query<RowDataPacket[]>("SELECT carry_micro FROM money_in_carry WHERE user_id = ? AND token_slug = ?", [userId, tokenSlug]);
-  return Number(rows[0]?.carry_micro ?? 0);
-}
-
-/** Held records grouped by earmark: how many, and their exact units in millionths. */
-export async function heldMoneyInByEarmark(db: Db): Promise<Array<{ earmark: string; records: number; unitsMicro: number }>> {
+/** The carry at one key, for a reader. Empty when none was ever kept. */
+export async function carryNow(db: Db, k: CarryKey): Promise<CarryState> {
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT earmark, COUNT(*) AS n, COALESCE(SUM(units_micro), 0) AS micro FROM money_in WHERE status = 'held' GROUP BY earmark ORDER BY earmark",
+    "SELECT paid_minor, issued_units FROM money_in_carry WHERE user_id = ? AND token_slug = ? AND currency = ? AND rate_key = ?",
+    [k.userId, k.tokenSlug, k.currency, k.rateKey],
   );
-  return rows.map((r) => ({ earmark: String(r.earmark ?? ""), records: Number(r.n), unitsMicro: Number(r.micro) }));
+  return { paidMinor: Number(rows[0]?.paid_minor ?? 0), issuedUnits: Number(rows[0]?.issued_units ?? 0) };
+}
+
+/** Held records grouped by earmark: how many, and their units. */
+export async function heldMoneyInByEarmark(db: Db): Promise<Array<{ earmark: string; records: number; units: number }>> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT earmark, COUNT(*) AS n, COALESCE(SUM(units), 0) AS u FROM money_in WHERE status = 'held' GROUP BY earmark ORDER BY earmark",
+  );
+  return rows.map((r) => ({ earmark: String(r.earmark ?? ""), records: Number(r.n), units: Number(r.u) }));
 }
 
 /** Set a reversed record's outstanding debt, only from the value the caller read (compare-and-set). */

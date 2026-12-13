@@ -47,7 +47,8 @@ import {
   postPaymentReversalLeg,
 } from "./lib/ledger";
 import { LEDGER_SOURCE_PAYS_A_CONTRIBUTION } from "./lib/contributionPay";
-import { carryMicroNow } from "./repos/moneyIn";
+import { carryNow } from "./repos/moneyIn";
+import { carryRateKey } from "../shared/crowdpool";
 import { MONEY_IN_SOURCES } from "../shared/moneyIn";
 import { CREDITS, EARNED_EQUITY, EQUITY_BRIDGE, EQUITY_MINT, keys, reverse, villageId } from "./lib/economy";
 import {
@@ -430,6 +431,12 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
         expect(r.ok, JSON.stringify(over)).toBe(false);
         expect(r.error).toMatch(says);
       }
+      // An issue written further from the record's exact value at its rate than any carry moves it is refused too (K22).
+      await pool.query("UPDATE money_in SET issued_units = units + 5 WHERE id = ?", [rec.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+      const far = await postTransfer(pool, issueLeg(rec, { amount: rec.units + 5 }));
+      expect(far.ok).toBe(false);
+      expect(far.error).toMatch(/further from that than any carry/);
+      await pool.query("UPDATE money_in SET issued_units = units WHERE id = ?", [rec.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
       expect(await rowsUnder(rec.postingKey)).toEqual([]);
       const right = await postTransfer(pool, issueLeg(rec));
       expect(right.ok).toBe(true);
@@ -548,7 +555,7 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       const b = await confirmed({ kind: "contribution", earmark: "campaign:c-count", amountMinor: 30_50 });
       for (const r of [a, b]) await signOffMoneyIn(pool, { id: r.id, signerId: SIGNER, signoffHolders: HOLDERS });
       const counts = await heldMoneyInCounts(pool);
-      expect(counts.byCampaign["c-count"]).toEqual({ records: 2, unitsMicro: 150_500_000 });
+      expect(counts.byCampaign["c-count"]).toEqual({ records: 2, units: 150 });
       expect(counts.village.records).toBeGreaterThanOrEqual(2);
     });
 
@@ -618,7 +625,11 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
 
   // ── The carry ──────────────────────────────────────────────────────────────
 
-  describe("the carry: nothing lost, nothing issued twice (finding 1)", () => {
+  describe("the carry: nothing lost, nothing issued twice (finding 1; the contract's carry, K22)", () => {
+    /** The person's carry at one rate, in the contract's shape: value paid in, units issued against it. */
+    const carryAt = (userId: string, rate: number, currency = "USD") =>
+      carryNow(pool, { userId, tokenSlug: EARNED_EQUITY, currency, rateKey: carryRateKey(rate) as string });
+
     it("issues the floor of the total over 84 monthly instalments, not the sum of 84 floors", async () => {
       const who = person();
       for (let i = 0; i < 84; i++) {
@@ -627,7 +638,35 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
         expect(r.ok).toBe(true);
       }
       expect(await equityOf(who)).toBe(199_999);
-      expect(await carryMicroNow(pool, who, EARNED_EQUITY)).toBe(800_000);
+      expect(await carryAt(who, 1)).toEqual({ paidMinor: 84 * 238_095, issuedUnits: 199_999 });
+      await conserves();
+    });
+
+    it("issues the floor of all the value at one rate: seven $3.00 receipts at 5/7 issue 15, where flooring each record to millionths issued 14 (K22)", async () => {
+      const who = person();
+      for (let i = 0; i < 7; i++) {
+        const rec = await confirmed({ userId: who, amountMinor: 300, tokensPerUnit: 5 / 7 });
+        const r = await signOffMoneyIn(pool, { id: rec.id, signerId: SIGNER, signoffHolders: HOLDERS });
+        expect(r.ok).toBe(true);
+      }
+      expect(await equityOf(who)).toBe(15);
+      expect(await carryAt(who, 5 / 7)).toEqual({ paidMinor: 2_100, issuedUnits: 15 });
+      await conserves();
+    });
+
+    it("keeps one carry per rate: a record at another rate starts its own, so fractions never pool across rates (K22)", async () => {
+      const who = person();
+      const sign = async (amountMinor: number, tokensPerUnit: number) => {
+        const rec = await confirmed({ userId: who, amountMinor, tokensPerUnit });
+        expect((await signOffMoneyIn(pool, { id: rec.id, signerId: SIGNER, signoffHolders: HOLDERS })).ok).toBe(true);
+      };
+      await sign(150, 1); // 1.5 units at 1 per $1: 1 issues, half a unit waits
+      await sign(50, 3); // 1.5 units at 3 per $1: its own carry, so 1 issues (pooled, the two halves would have made 2)
+      expect(await equityOf(who)).toBe(2);
+      await sign(50, 1); // back at 1 per $1: $2.00 there in all, so 2 there in all
+      expect(await equityOf(who)).toBe(3);
+      expect(await carryAt(who, 1)).toEqual({ paidMinor: 200, issuedUnits: 2 });
+      expect(await carryAt(who, 3)).toEqual({ paidMinor: 50, issuedUnits: 1 });
       await conserves();
     });
 
@@ -639,21 +678,24 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
         expect(r.ok, String(cents)).toBe(true);
       }
       expect(await equityOf(who)).toBe(6);
-      expect(await carryMicroNow(pool, who, EARNED_EQUITY)).toBe(500_000);
+      expect(await carryAt(who, 1)).toEqual({ paidMinor: 650, issuedUnits: 6 });
     });
 
-    it("takes the carry back with a reversal, so issued plus carry always equals what stands", async () => {
+    it("takes the record off its carry with a reversal, so the next record issues the floor of what still stands", async () => {
       const who = person();
       const a = await confirmed({ userId: who, amountMinor: 1_050 });
       const b = await confirmed({ userId: who, amountMinor: 1_070 });
       for (const r of [a, b]) await signOffMoneyIn(pool, { id: r.id, signerId: SIGNER, signoffHolders: HOLDERS });
       expect(await equityOf(who)).toBe(21);
       await reverseMoneyIn(pool, { id: a.id, by: SIGNER, reason: "returned" });
-      const standing = 10_700_000;
-      expect((await equityOf(who)) * 1_000_000 + (await carryMicroNow(pool, who, EARNED_EQUITY))).toBe(standing);
+      // a issued 10 and gives them back; its $10.50 comes off the carry. b's $10.70 stands against the 11 b issued.
+      expect(await equityOf(who)).toBe(11);
+      expect(await carryAt(who, 1)).toEqual({ paidMinor: 1_070, issuedUnits: 11 });
       const c = await confirmed({ userId: who, amountMinor: 30 });
       await signOffMoneyIn(pool, { id: c.id, signerId: SIGNER, signoffHolders: HOLDERS });
-      expect((await equityOf(who)) * 1_000_000 + (await carryMicroNow(pool, who, EARNED_EQUITY))).toBe(standing + 300_000);
+      // $11.00 stands in all, and 11 is its floor: c issues nothing.
+      expect(await equityOf(who)).toBe(11);
+      expect(await carryAt(who, 1)).toEqual({ paidMinor: 1_100, issuedUnits: 11 });
       await conserves();
     });
   });

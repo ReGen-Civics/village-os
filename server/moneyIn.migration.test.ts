@@ -67,7 +67,11 @@ describe.skipIf(!configured)("the money_in migration, run twice", () => {
     expect(s.unit_lock_backing?.rows).toBe(0);
     expect(s.money_in_carry?.rows).toBe(0);
     expect(s.unit_lock_backing.create).toMatch(/PRIMARY KEY \(`lock_id`,`record_id`\)/);
-    expect(s.money_in_carry.create).toMatch(/PRIMARY KEY \(`user_id`,`token_slug`\)/);
+    // The contract's carry (K22): one row per person, token, currency and exact rate, two running totals.
+    expect(s.money_in_carry.create).toMatch(/PRIMARY KEY \(`user_id`,`token_slug`,`currency`,`rate_key`\)/);
+    expect(s.money_in_carry.create).toMatch(/`paid_minor` bigint NOT NULL/);
+    expect(s.money_in_carry.create).toMatch(/`issued_units` bigint NOT NULL/);
+    expect(s.money_in.create).not.toMatch(/units_micro/);
     expect(s.money_in.create).toMatch(/UNIQUE KEY `money_in_dedupe` \(`dedupe_key`\)/);
     expect(s.money_in.create).toMatch(/UNIQUE KEY `money_in_posting` \(`posting_key`\)/);
     expect(s.money_in.create).toMatch(/`dedupe_key` varchar\(160\)[^,]*NOT NULL/);

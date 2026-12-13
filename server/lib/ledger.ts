@@ -54,7 +54,8 @@ import {
 } from "../repos/tokenLedger";
 import { refusalWords } from "./refuse";
 import { USAGE_EXPIRED, USAGE_EXPIRY_SOURCE, parseExpiryPolicy, type ExpiryPolicy } from "../../shared/usageCredits";
-import { MICRO, MONEY_IN_REPAY_SOURCE, MONEY_IN_SOURCES, canonicalLockRef, holdsFor, moneyInSource, isForm, isKind } from "../../shared/moneyIn";
+import { MONEY_IN_REPAY_SOURCE, MONEY_IN_SOURCES, canonicalLockRef, holdsFor, moneyInRate, moneyInSource, isForm, isKind } from "../../shared/moneyIn";
+import { rateFraction } from "../../shared/crowdpool/tokens";
 import { lockedMoneyInRowById, lockedMoneyInRowByPostingKey } from "../repos/moneyIn";
 import {
   activeLockedUnits,
@@ -1135,8 +1136,16 @@ async function moneyInRefusal(
   if (row.issuedUnits === null || amount !== row.issuedUnits) {
     return `money-in record ${row.id} issues exactly the units its issue wrote (${row.issuedUnits ?? "none yet"}), and this posting moves ${amount}`;
   }
-  if (Math.abs(row.issuedUnits * MICRO - row.unitsMicro) >= 2 * MICRO) {
-    return `money-in record ${row.id} is worth ${row.unitsMicro / MICRO} units, and ${row.issuedUnits} is further from that than any carry can move it`;
+  // Within two units of the record's own exact value at its frozen rate (K22: the contract's carry moves an issue
+  // by under one unit either way). In integers: issued x den x 10^digits against amount x num x 10^decimals.
+  const rate = moneyInRate(row.rateSnapshot);
+  const fraction = rate ? rateFraction(rate.tokensPerUnit) : null;
+  if (!rate || !fraction) return `money-in record ${row.id} carries a rate that cannot be read back, so nothing issues against it`;
+  const scale = fraction.den * BigInt("1" + "0".repeat(rate.currencyDigits));
+  const exact = BigInt(row.amountMinor) * fraction.num * BigInt("1" + "0".repeat(rate.tokenDecimals));
+  const gap = BigInt(row.issuedUnits) * scale - exact;
+  if ((gap < BigInt(0) ? -gap : gap) >= BigInt(2) * scale) {
+    return `money-in record ${row.id} is worth ${Number(exact) / Number(scale)} units, and ${row.issuedUnits} is further from that than any carry can move it`;
   }
   if (!isKind(row.kind) || !isForm(row.form) || input.source !== moneyInSource(row.kind, row.form)) {
     return `money-in record ${row.id} issues under its own door's source, and this posting carries ${JSON.stringify(input.source)}`;

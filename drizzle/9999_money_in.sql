@@ -25,12 +25,13 @@
 --                   record that ends without standing (disowned, declined,
 --                   reversed) has its key rewritten to `ended:<id>`, which
 --                   frees the receipt for a corrected record
---   units_micro     the record's EXACT units, in millionths of a token unit,
---                   frozen when it is recorded; the person confirms this
---   units           the same, floored to whole units, for reading
---   issued_units    what actually posted: the exact units plus the person's
---                   carry, floored (adversary finding 1). Written in the issue's
---                   own transaction, and the ledger refuses any other amount
+--   units           the record's own units, floored, frozen when it is
+--                   recorded (the crowdpool contract's `tokenUnitsFor`); the
+--                   person confirms this
+--   issued_units    what actually posted: the contract's `tokensWithCarry` over
+--                   the person's carry at this record's rate (adversary finding
+--                   1; coordinator ruling K22). Written in the issue's own
+--                   transaction, and the ledger refuses any other amount
 --   rate_snapshot   the rate and scales the units were computed at, as text
 --   fingerprint     sha-256 of the issuing fields: the person confirms THIS
 --   status          awaiting_holder_yes, awaiting_signoff, in_notice, held,
@@ -46,10 +47,13 @@
 --                   fixed when it is recorded. The ledger finds the record by
 --                   this key and refuses an issuing posting under any other
 --
--- money_in_carry, per person and token: the fraction of a unit issued records
--- have not yet paid out (positive), or a fraction a reversal took back
--- (negative). Sum over a person's standing records of units_micro equals
--- issued units times a million plus this carry.
+-- money_in_carry, the crowdpool contract's carry (K22): one row per person,
+-- token, currency and exact rate (`carryRateKey`, "803/50" for 16.06), holding
+-- two running totals, the value paid in and the units issued against it. Each
+-- issue posts the floor of ALL the value at that rate less what already issued,
+-- so a person holds exactly the floor of their total. A reversal takes its own
+-- value and units back off its row. A fraction never pools across rates or
+-- currencies: a carry belongs to one rate.
 --
 -- unit_lock_backing, which money-in records back a lock. Only the reversal of a
 -- record that backs a lock may take that lock's units, and it releases the lock
@@ -86,7 +90,6 @@ CREATE TABLE IF NOT EXISTS `money_in` (
   `received_on` date NOT NULL,
   `token_slug` varchar(32) NOT NULL,
   `units` bigint NOT NULL,
-  `units_micro` bigint NOT NULL,
   `issued_units` bigint NULL,
   `debt_units` bigint NOT NULL DEFAULT 0,
   `rate_snapshot` text NOT NULL,
@@ -136,6 +139,9 @@ CREATE TABLE IF NOT EXISTS `unit_lock_backing` (
 CREATE TABLE IF NOT EXISTS `money_in_carry` (
   `user_id` varchar(64) NOT NULL,
   `token_slug` varchar(32) NOT NULL,
-  `carry_micro` bigint NOT NULL DEFAULT 0,
-  PRIMARY KEY (`user_id`, `token_slug`)
+  `currency` char(3) NOT NULL,
+  `rate_key` varchar(80) NOT NULL,
+  `paid_minor` bigint NOT NULL DEFAULT 0,
+  `issued_units` bigint NOT NULL DEFAULT 0,
+  PRIMARY KEY (`user_id`, `token_slug`, `currency`, `rate_key`)
 );

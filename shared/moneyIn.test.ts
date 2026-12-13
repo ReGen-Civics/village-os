@@ -9,18 +9,15 @@ import {
   fingerprintInput,
   holdsFor,
   isCampaignEarmark,
-  MICRO,
   canonicalLockRef,
-  issueWithCarry,
-  moneyInUnitsMicro,
+  moneyInRate,
   normalizeEarmark,
   moneyInDedupeKey,
   moneyInSource,
-  moneyInUnits,
   type MoneyInIssuingFields,
 } from "./moneyIn";
 import { INVESTMENT_EQUITY_SOURCE, voiceSourceKind } from "./voiceFromMoney";
-import { EARNED_EQUITY_TOKEN, tokenUnitsFor, tokensWithCarry, type CarryState } from "./crowdpool";
+import { EARNED_EQUITY_TOKEN, carryRateKey, tokenUnitsFor } from "./crowdpool";
 
 describe("money in: one token, the source behind the scenes (R18)", () => {
   it("issues the village's own equity token, the one the crowdpool engine posts, and never the Hypha mirror", () => {
@@ -114,24 +111,35 @@ describe("money in: the life of a record", () => {
   });
 });
 
-describe("money in: units", () => {
-  it("is the crowdpool contract's own arithmetic, so FLOW and the record agree to the unit", () => {
-    for (const [value, digits, rate, decimals] of [
-      [20_000_000, 2, 1, 0],
-      [1_000_050, 2, 1, 0],
-      [10_000_00, 2, 0.002, 2],
-      [7, 0, 3, 0],
-      [1, 2, 1, 0],
-    ] as const) {
-      expect(moneyInUnits(value, digits, rate, decimals)).toBe(tokenUnitsFor(value, digits, rate, decimals));
+describe("money in: a record's rate, read back from its snapshot (K22)", () => {
+  const snapshot = (o: Record<string, unknown>) => JSON.stringify(o);
+
+  it("reads the rate and scales a record was frozen at, and nothing else", () => {
+    expect(moneyInRate(snapshot({ currencyDigits: 2, tokenDecimals: 0, tokensPerUnit: 16.06 }))).toEqual({ tokensPerUnit: 16.06, currencyDigits: 2, tokenDecimals: 0 });
+    expect(moneyInRate(snapshot({ currencyDigits: 0, tokenDecimals: 2, tokensPerUnit: 0.002 }))).toEqual({ tokensPerUnit: 0.002, currencyDigits: 0, tokenDecimals: 2 });
+    for (const bad of [
+      "",
+      "{",
+      "null",
+      snapshot({ currencyDigits: 2, tokenDecimals: 0 }),
+      snapshot({ currencyDigits: 2, tokenDecimals: 0, tokensPerUnit: 0 }),
+      snapshot({ currencyDigits: 2, tokenDecimals: 0, tokensPerUnit: -1 }),
+      snapshot({ currencyDigits: 2, tokenDecimals: 0, tokensPerUnit: "3" }),
+      snapshot({ currencyDigits: 1.5, tokenDecimals: 0, tokensPerUnit: 3 }),
+      snapshot({ currencyDigits: 2, tokenDecimals: -1, tokensPerUnit: 3 }),
+    ]) {
+      expect(moneyInRate(bad), bad).toBeNull();
     }
   });
 
-  it("is blank until the village writes a rate (R13), and floors what the member receives", () => {
-    expect(moneyInUnits(100_00, 2, null, 0)).toBeNull();
-    expect(moneyInUnits(100_00, 2, 0, 0)).toBeNull();
-    expect(moneyInUnits(100_99, 2, 1, 0)).toBe(100);
-    expect(moneyInUnits(0, 2, 1, 0)).toBe(0);
+  it("takes the record's units and its carry key from the crowdpool contract, so FLOW and the record agree to the unit", () => {
+    // $100 at 16.06 is 1,606 units, and its carry lives under the exact fraction 803/50 (v1.2.4).
+    expect(tokenUnitsFor(100_00, 2, 16.06, 0)).toBe(1_606);
+    expect(carryRateKey(16.06)).toBe("803/50");
+    expect(carryRateKey(3)).toBe("3/1");
+    expect(tokenUnitsFor(100_99, 2, 1, 0)).toBe(100);
+    expect(tokenUnitsFor(100_00, 2, null, 0)).toBeNull();
+    expect(carryRateKey(null)).toBeNull();
   });
 });
 
@@ -158,7 +166,6 @@ describe("money in: one receipt, one record; one fingerprint per record", () => 
     receivedOn: "2026-12-01",
     tokenSlug: "earned-equity",
     units: 500,
-    unitsMicro: 500_000_000,
     rateSnapshot: "{}",
   };
 
@@ -172,53 +179,6 @@ describe("money in: one receipt, one record; one fingerprint per record", () => 
   it("does not depend on the order the fields were written in", () => {
     const reordered = Object.fromEntries(Object.entries(base).reverse()) as unknown as MoneyInIssuingFields;
     expect(fingerprintInput(reordered)).toBe(fingerprintInput(base));
-  });
-});
-
-describe("money in: exact units and the carry (finding 1)", () => {
-  it("keeps exact units in millionths, in integers, for any rate", () => {
-    expect(moneyInUnitsMicro(238_095, 2, 1, 0)).toBe(2_380_950_000);
-    expect(moneyInUnitsMicro(1, 2, 1, 0)).toBe(10_000);
-    expect(moneyInUnitsMicro(1_000_000, 0, 0.002, 0)).toBe(2_000 * MICRO);
-    expect(moneyInUnitsMicro(100, 2, null, 0)).toBeNull();
-    expect(moneyInUnitsMicro(900_000_000_000, 2, 1, 0)).toBe(9_000_000_000 * MICRO);
-    // Past what a millionth can hold exactly: null, and recording refuses it as too large.
-    expect(moneyInUnitsMicro(9_000_000_000_000, 2, 1, 0)).toBeNull();
-  });
-
-  it("issues the floor of what is carried in plus the record, and carries the rest", () => {
-    expect(issueWithCarry(2_500_000, 0)).toEqual({ issued: 2, carryOutMicro: 500_000 });
-    expect(issueWithCarry(500_000, 600_000)).toEqual({ issued: 1, carryOutMicro: 100_000 });
-    expect(issueWithCarry(300_000, -300_000)).toEqual({ issued: 0, carryOutMicro: 0 });
-    expect(issueWithCarry(200_000, -500_000)).toEqual({ issued: 0, carryOutMicro: -300_000 });
-    let carry = 0;
-    let issued = 0;
-    for (let i = 0; i < 84; i++) {
-      const step = issueWithCarry(2_380_950_000, carry);
-      issued += step.issued;
-      carry = step.carryOutMicro;
-    }
-    expect(issued).toBe(199_999);
-    expect(issued * MICRO + carry).toBe(84 * 2_380_950_000);
-  });
-
-  it("is exact at any rate, and agrees with the contract's carry posting by posting: 100 x $0.34 at 3 per $1 issue 102, at 7 issue 238", () => {
-    for (const [rate, want] of [[3, 102], [7, 238], [1, 34]] as const) {
-      let carry = 0;
-      let issued = 0;
-      let theirs: CarryState = { paidMinor: 0, issuedUnits: 0 };
-      for (let i = 0; i < 100; i++) {
-        const step = issueWithCarry(moneyInUnitsMicro(34, 2, rate, 0)!, carry);
-        issued += step.issued;
-        carry = step.carryOutMicro;
-        const contract = tokensWithCarry(34, theirs, 2, rate, 0)!;
-        theirs = contract.carry;
-        expect(step.issued).toBe(contract.units);
-      }
-      expect(issued).toBe(want);
-      expect(theirs.issuedUnits).toBe(want);
-      expect(issued * MICRO + carry).toBe(100 * moneyInUnitsMicro(34, 2, rate, 0)!);
-    }
   });
 });
 

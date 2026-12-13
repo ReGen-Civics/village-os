@@ -910,11 +910,16 @@ and the record it names must be `signed_off`, pay its own person exactly the uni
 issue wrote in its own token under its own door's source, out of a faucet, with no hold
 standing at that moment. A money-in source is never a pair leg.
 
-**Nothing is lost to rounding (the carry).** A record keeps its exact units in millionths;
-its issue posts those plus the person's carry in that token, floored to whole units, and
-the remainder carries to their next record (`money_in_carry`). So 84 monthly instalments of
-2,380.95 issue 199,999 units, the floor of the total, and an instalment worth less than a
-unit is accepted and carried. A reversal takes its share of the carry back too.
+**Nothing is lost to rounding (the carry).** Money in keeps no arithmetic of its own: its
+units and its carry are the crowdpool contract's (`tokenUnitsFor`, `tokensWithCarry`;
+coordinator ruling K22), so a delivery and the record it becomes agree to the unit. A
+person's carry is one row per token, currency and exact rate (`money_in_carry`, keyed by
+`carryRateKey`) holding the value paid in and the units issued against it, and each issue
+posts the floor of all the value at that rate less what already issued. So 84 monthly
+instalments of 2,380.95 issue 199,999 units, the floor of the total; seven receipts of 3.00
+at 5/7 issue 15; and an instalment worth less than a unit is accepted and carried. A
+fraction never pools across rates or currencies. A reversal takes its record's value and
+units back off its carry.
 
 **Cash for a campaign waits on the legal switch (R35).** While `crowdpool.cash_tokens_on` is
 off, cash given toward a crowdpool campaign waits `held`, whichever kind it was recorded

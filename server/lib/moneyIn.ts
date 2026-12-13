@@ -50,7 +50,6 @@ import { signoffRoute, signoffVerdict } from "../../shared/investorPath";
 import {
   MAX_DEDUPE_KEY,
   MAX_POSTABLE_UNITS,
-  MICRO,
   MONEY_IN_TOKEN,
   NOTICE_DAYS,
   UNISSUED_ENDABLE,
@@ -61,23 +60,24 @@ import {
   isForm,
   isKind,
   isStatus,
-  issueWithCarry,
   moneyInDedupeKey,
+  moneyInRate,
   moneyInSource,
-  moneyInUnitsMicro,
   normalizeEarmark,
   type MoneyInChannel,
   type MoneyInForm,
   type MoneyInHold,
   type MoneyInKind,
+  type MoneyInRate,
   type MoneyInStatus,
 } from "../../shared/moneyIn";
+import { carryRateKey, tokenUnitsFor, tokensWithCarry, type CarryState } from "../../shared/crowdpool/tokens";
 import { minorDigits } from "../../shared/seatSettings";
 import { lostConcurrencyRace } from "../db/concurrency";
 import {
   heldMoneyInByEarmark,
   insertMoneyIn,
-  lockedCarryMicro,
+  lockedCarry,
   lockedMoneyInRowById,
   moneyInIdsInStatus,
   moneyInRowByDedupeKey,
@@ -85,8 +85,9 @@ import {
   moneyInRowsForUser,
   moneyInIdsWithDebt,
   moveMoneyIn,
-  setCarryMicro,
+  setCarry,
   setMoneyInDebt,
+  type CarryKey,
   type MoneyInRow,
 } from "../repos/moneyIn";
 import { lockedUnitsBackedBy, lockedUnitsNow, locksReleasedBy, releaseLocksByIds } from "../repos/unitLocks";
@@ -118,7 +119,6 @@ export function setLeaseShortListener(listener: LeaseShortListener | null): void
 export type MoneyInRefusalCode =
   | "invalid"
   | "rate_unset"
-  | "too_small"
   | "too_large"
   | "duplicate_receipt"
   | "not_found"
@@ -148,11 +148,9 @@ export interface MoneyInRecord {
   commitmentId: string | null;
   receivedOn: string;
   tokenSlug: string;
-  /** The exact units the record is worth, floored to whole units: what it shows. */
+  /** The record's own units, floored (the contract's `tokenUnitsFor`): what it shows and the person confirms. */
   units: number;
-  /** The exact units in millionths (`MICRO`): what the person confirms and the carry works from. */
-  unitsMicro: number;
-  /** What actually posted when it issued: the exact units plus the person's carry, floored. Null before issue. */
+  /** What actually posted when it issued: the contract's carry at this record's rate (K22). Null before issue. */
   issuedUnits: number | null;
   /**
    * What a reversed record still owes back (K17): its reversal could take only the
@@ -199,7 +197,6 @@ function toRecord(r: MoneyInRow): MoneyInRecord {
     receivedOn: r.receivedOn,
     tokenSlug: r.tokenSlug,
     units: r.units,
-    unitsMicro: r.unitsMicro,
     issuedUnits: r.issuedUnits,
     debtUnits: r.debtUnits,
     source: isKind(kind) && isForm(form) ? moneyInSource(kind, form) : "",
@@ -219,6 +216,27 @@ function toRecord(r: MoneyInRow): MoneyInRecord {
 }
 
 const refuse = (code: MoneyInRefusalCode, error: string): MoneyInRefusal => ({ ok: false, code, error });
+
+/** The longest carry key `money_in_carry.rate_key` holds. */
+const MAX_RATE_KEY = 80;
+
+/**
+ * Which carry a record moves (coordinator ruling K22): its person, token,
+ * currency and exact rate, read back from its frozen rate snapshot. Null when the
+ * snapshot names no usable rate, which `recordMoneyIn` never writes.
+ */
+function carryOf(r: MoneyInRow): { key: CarryKey; rate: MoneyInRate } | null {
+  const rate = moneyInRate(r.rateSnapshot);
+  const rateKey = rate ? carryRateKey(rate.tokensPerUnit) : null;
+  if (!rate || rateKey === null) return null;
+  return { rate, key: { userId: r.userId, tokenSlug: r.tokenSlug, currency: r.currency, rateKey } };
+}
+
+/** A reversed record no longer counts at its rate: its value and its units come back off the carry. */
+const carryWithout = (c: CarryState, paidMinor: number, issuedUnits: number): CarryState => ({
+  paidMinor: Math.max(0, c.paidMinor - paidMinor),
+  issuedUnits: Math.max(0, c.issuedUnits - issuedUnits),
+});
 
 const sha256 = (text: string): string => createHash("sha256").update(text, "utf8").digest("hex");
 
@@ -240,7 +258,6 @@ function fingerprintOf(r: MoneyInRow): string {
       receivedOn: r.receivedOn,
       tokenSlug: r.tokenSlug,
       units: r.units,
-      unitsMicro: r.unitsMicro,
       rateSnapshot: r.rateSnapshot,
     }),
   );
@@ -339,12 +356,13 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
   if (input.tokensPerUnit === null || !Number.isFinite(input.tokensPerUnit) || input.tokensPerUnit <= 0) {
     return refuse("rate_unset", "the village has not written how many tokens a unit of value earns, so nothing is recorded yet");
   }
-  const unitsMicro = moneyInUnitsMicro(amountMinor, currencyDigits, input.tokensPerUnit, tokenDecimals);
-  if (unitsMicro === null) return refuse("too_large", "this amount is too large to keep exactly in one record; record it as more than one receipt");
-  // Less than a whole unit is fine: it carries to the person's next record (adversary finding 1). Less than a
-  // millionth of one is nothing at all.
-  if (unitsMicro <= 0) return refuse("too_small", "at this rate the amount is worth less than a millionth of a unit");
-  const units = Math.floor(unitsMicro / MICRO);
+  const rateKey = carryRateKey(input.tokensPerUnit);
+  if (rateKey === null || rateKey.length > MAX_RATE_KEY) {
+    return refuse("invalid", "the rate has more digits than one record can carry exactly; write it with fewer decimal places");
+  }
+  // Less than a whole unit is fine: its value waits in the carry for the person's next record at this rate (K22).
+  const units = tokenUnitsFor(amountMinor, currencyDigits, input.tokensPerUnit, tokenDecimals);
+  if (units === null || !Number.isSafeInteger(units)) return refuse("too_large", "this amount is too large to keep exactly in one record; record it as more than one receipt");
   // A carry can add at most one unit at issue, and one posting moves at most MAX_POSTABLE_UNITS.
   if (units >= MAX_POSTABLE_UNITS - 1) return refuse("too_large", "one record can issue at most 2,147,483,645 units; record it as more than one receipt");
 
@@ -372,7 +390,6 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
     receivedOn: input.receivedOn,
     tokenSlug: MONEY_IN_TOKEN,
     units,
-    unitsMicro,
     rateSnapshot,
   };
   const fingerprint = sha256(fingerprintInput(fields));
@@ -392,7 +409,8 @@ export async function recordMoneyIn(pool: Pool, input: RecordMoneyInInput): Prom
       existing.currency === currency &&
       existing.earmark === earmark &&
       existing.receivedOn === input.receivedOn &&
-      existing.unitsMicro === unitsMicro
+      existing.rateSnapshot === rateSnapshot &&
+      existing.units === units
     ) {
       return { ok: true, duplicate: true, record: toRecord(existing) };
     }
@@ -635,11 +653,13 @@ export type IssueOutcome = { ok: true; duplicate: boolean; record: MoneyInRecord
  * cash whose switch is off moves back to `held` instead, whatever made it
  * `signed_off` earlier. The ledger reads it again in its own money-in law.
  *
- * THE CARRY (adversary finding 1). What posts is the record's exact units plus
- * the person's carry in this token, floored; the remainder carries on. Written
- * to the record as `issued_units` before it posts, which is the one amount the
- * ledger accepts. A record worth less than a unit issues 0 and posts nothing;
- * its value waits in the carry for the next one.
+ * THE CARRY (adversary finding 1; coordinator ruling K22). What posts is the
+ * crowdpool contract's `tokensWithCarry` over the person's carry at this
+ * record's rate and currency: the floor of all the value paid at that rate, less
+ * what already issued, so a person holds exactly the floor of their total.
+ * Written to the record as `issued_units` before it posts, which is the one
+ * amount the ledger accepts. A record worth less than a unit may issue 0 and post
+ * nothing; its value waits in the carry for the next one at the same rate.
  */
 export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<IssueOutcome> {
   const first = await moneyInRowById(pool, id);
@@ -688,8 +708,17 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
         await conn.commit();
         return refuse("held", `money-in record ${id} is campaign cash and the village's legal switch for cash tokens is off, so it waits held`);
       }
-      const carryIn = await lockedCarryMicro(conn, row.userId, row.tokenSlug);
-      const { issued, carryOutMicro } = issueWithCarry(row.unitsMicro, carryIn);
+      const where = carryOf(row);
+      if (!where) {
+        await conn.rollback();
+        return refuse("invalid", `money-in record ${id} carries a rate that cannot be read back, so nothing issues`);
+      }
+      const step = tokensWithCarry(row.amountMinor, await lockedCarry(conn, where.key), where.rate.currencyDigits, where.rate.tokensPerUnit, where.rate.tokenDecimals);
+      if (!step) {
+        await conn.rollback();
+        return refuse("too_large", `money-in record ${id} is too large to carry exactly`);
+      }
+      const issued = step.units;
       await moveMoneyIn(conn, id, "signed_off", "signed_off", { issuedUnits: issued });
       let duplicate = false;
       if (issued > 0) {
@@ -709,7 +738,7 @@ export async function issueMoneyIn(pool: Pool, id: string, at?: Date): Promise<I
         }
         duplicate = posted.duplicate;
       }
-      await setCarryMicro(conn, row.userId, row.tokenSlug, carryOutMicro);
+      await setCarry(conn, where.key, step.carry);
       await moveMoneyIn(conn, id, "signed_off", "issued", { issuedAt: at ?? new Date() });
       await conn.commit();
       const after = (await moneyInRowById(pool, id)) as MoneyInRow;
@@ -785,9 +814,9 @@ export async function issuePendingMoneyIn(pool: Pool, now: Date = new Date()): P
  * signed off but not yet posted ends `reversed` with nothing to take back, so
  * cash that bounced while the switch was off never mints when it turns on.
  *
- * THE CARRY comes back too (finding 1): the person's carry loses exactly what
- * the record put in beyond what it issued, so over their standing records
- * issued units and carry still add up to the exact units, never more.
+ * THE CARRY comes back too (finding 1, K22): the record's value and the units it
+ * issued come off its rate's carry, so it no longer counts there and the next
+ * record at that rate issues the floor of what still stands, never more.
  *
  * A LEASE LOCK the record backs (finding 7): if taking the units back cut into
  * a lock that names this record, the ledger released that lock in the
@@ -855,8 +884,9 @@ export async function reverseMoneyIn(pool: Pool, input: { id: string; by: string
       await lockLedgerAccounts(conn, EQUITY_MINT, memberAccount(current.userId));
       const locked = await lockedMoneyInRowById(conn, current.id);
       if (locked?.status === "issued") {
-        const carry = await lockedCarryMicro(conn, current.userId, current.tokenSlug);
-        await setCarryMicro(conn, current.userId, current.tokenSlug, carry - (current.unitsMicro - issued * MICRO));
+        // Always readable: the record issued through this very key.
+        const where = carryOf(current);
+        if (where) await setCarry(conn, where.key, carryWithout(await lockedCarry(conn, where.key), current.amountMinor, issued));
         await moveMoneyIn(conn, current.id, "issued", "reversed", ending);
       }
       await conn.commit();
@@ -900,8 +930,8 @@ async function reverseIntoDebt(
       const locked = await lockedUnitsNow(conn, account, row.tokenSlug);
       const backed = await lockedUnitsBackedBy(conn, account, row.tokenSlug, row.id);
       const take = Math.max(0, Math.min(issued, balance - (locked - backed.units)));
-      const carry = await lockedCarryMicro(conn, row.userId, row.tokenSlug);
-      await setCarryMicro(conn, row.userId, row.tokenSlug, carry - (row.unitsMicro - issued * MICRO));
+      const where = carryOf(row);
+      if (where) await setCarry(conn, where.key, carryWithout(await lockedCarry(conn, where.key), row.amountMinor, issued));
       await moveMoneyIn(conn, row.id, "issued", "reversed", ending);
       await setMoneyInDebt(conn, row.id, 0, issued);
       if (take > 0) {
@@ -1013,21 +1043,21 @@ async function tellLeaseOwners(pool: Pool, recordId: string, reason: string): Pr
 
 /**
  * HOW MANY RECORDS WAIT ON THE LEGAL SWITCH: held cash, for the village and for
- * each campaign (by its earmark), with the exact units each group will issue
- * when the switch turns on (before any carry). Counts and units, no names.
+ * each campaign (by its earmark), with the units each group is worth on its own
+ * (before any carry). Counts and units, no names.
  */
 export async function heldMoneyInCounts(
   pool: Pool,
-): Promise<{ village: { records: number; unitsMicro: number }; byCampaign: Record<string, { records: number; unitsMicro: number }> }> {
-  const village = { records: 0, unitsMicro: 0 };
-  const byCampaign: Record<string, { records: number; unitsMicro: number }> = {};
+): Promise<{ village: { records: number; units: number }; byCampaign: Record<string, { records: number; units: number }> }> {
+  const village = { records: 0, units: 0 };
+  const byCampaign: Record<string, { records: number; units: number }> = {};
   for (const g of await heldMoneyInByEarmark(pool)) {
     village.records += g.records;
-    village.unitsMicro += g.unitsMicro;
+    village.units += g.units;
     if (isCampaignEarmark(g.earmark)) {
       const campaignId = g.earmark.slice("campaign:".length);
-      const prior = byCampaign[campaignId] ?? { records: 0, unitsMicro: 0 };
-      byCampaign[campaignId] = { records: prior.records + g.records, unitsMicro: prior.unitsMicro + g.unitsMicro };
+      const prior = byCampaign[campaignId] ?? { records: 0, units: 0 };
+      byCampaign[campaignId] = { records: prior.records + g.records, units: prior.units + g.units };
     }
   }
   return { village, byCampaign };
