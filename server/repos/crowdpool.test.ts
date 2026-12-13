@@ -134,7 +134,7 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
   });
 
   it("a lots campaign reads back as the same contract settings, and they take offers", async () => {
-    const s = lotSettings({ minCashPerPlaceMinor: 1_000_00, acceptFloors: { valueMinor: 500_000_00, cashMinor: null }, closesOn: "2027-03-01", publicTallies: { offered: true, shortlisted: true, confirmed: true, delivered: false }, lotAssignment: "steward", assignmentCriteria: "Those who live here most of the year first.", partValueCapWhole: 25_000_000 });
+    const s = lotSettings({ minCashPerPlaceMinor: 1_000_00, acceptFloors: { valueMinor: 500_000_00, cashMinor: null }, closesOn: "2027-03-01", publicTallies: { offered: true, shortlisted: true, confirmed: true, delivered: false }, lotAssignment: "steward", assignmentCriteria: "Those who live here most of the year first." });
     const id = await lotCampaign(pool, "test-campaign", s);
     await replaceValueGuides(pool, id, { land: { unit: "hectare", valuePerUnitMinor: 2_500_000 } });
     const back = await campaignById(pool, id);

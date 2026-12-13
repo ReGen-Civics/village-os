@@ -125,9 +125,10 @@ on agreed values (`VALUE_BELOW_MINIMUM`, at a lot `LOT_OUT_OF_REACH`).
 
 **One part's cap scales with the campaign (K20 (d)).** No part is worth more than ten times the
 largest live place minimum (or the campaign's value per place), in any currency. A village may raise
-it (`part_value_cap_whole`), never lower it. Raising it is a village-tier decision
-(`crowdpool.part_value_cap`), so no steward route writes it, and a steward's settings save keeps
-what is stored.
+it, never lower it, with the game variable `crowdpool.part_value_cap_whole` (K21: ring open, so the
+village governs it; blank keeps the formula). The campaign store reads it into every campaign's
+`partValueCapWhole`, so every lane prices parts under the same cap. No steward route writes it, and
+nothing stores it per campaign.
 
 **The public read is live (R45).** Rye ruled that people guessing who made which offer is
 acceptable, so the campaign read shows the same moment the room does, with no daily snapshot. What
@@ -175,14 +176,14 @@ server door builds that notice yet, so nothing moves until one does.)
 | `POST /api/admin/crowdpool/campaigns/:id/lots/import` | `parseLotCsv`; `?dryRun=1` stores nothing; a file with any problem imports nothing; every lot a draft |
 | `POST /api/admin/crowdpool/campaigns/:id/agreement`, `.../updates` | append only |
 | `PUT /api/admin/crowdpool/campaigns/:id/share` | the share switch |
-| `GET /api/admin/crowdpool/campaigns/:id/board` | `tallyOf`, `publicTally`, `lotConflicts`, `preferenceQueue`, `waitlistOrder`, `acceptAll` |
+| `GET /api/admin/crowdpool/campaigns/:id/board` | `tallyOf`, `publicTally`, `lotConflicts`, `preferenceQueue`, `waitlistOrder`, `acceptAll`; each offer carries `names` |
 | `POST /api/admin/crowdpool/offers/:id/move` | `canMove(..., "steward", reason)`; never to `accepted` one by one |
 | `POST /api/admin/crowdpool/offers/:id/lot` | a confirmed lot of its category nobody shortlisted holds |
 | `POST /api/admin/crowdpool/offers/:id/parts/:partId/agree` | an agreed value (cash counts at face) or an add-on's answer |
 | `POST /api/admin/crowdpool/campaigns/:id/accept-all` | `acceptAll`; `?preview=1` shows the list, and the press must carry that same list |
 | `POST /api/admin/crowdpool/offers/:id/offer-place` | only the first on the waitlist (`waitlistOrder`), meeting its minimum on that place |
 | `POST /api/admin/crowdpool/lots/confirm` | drafted lots become lots |
-| `GET /api/admin/crowdpool/offers/:id` | one offer with its holders' names and log |
+| `GET /api/admin/crowdpool/offers/:id` | one offer with its log and `names`: the maker's and each holder's account name beside the name the maker typed (`stewardNamesOf`). Admin only; the public read names a person only while their tick is on |
 
 ### What the rest of the server hears
 

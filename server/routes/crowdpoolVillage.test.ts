@@ -34,6 +34,7 @@ import { register as registerVillage, registerCrowdpoolHolderConfirm, roleCardsF
 import type { ModuleLifecycle } from "../../shared/modules";
 import { register as registerAdmin } from "./crowdpoolAdmin";
 import { onCrowdpoolEvent, type CrowdpoolEvent } from "./crowdpoolEvents";
+import { setVariable } from "../lib/variables";
 import { createOrgRole } from "../lib/orgChart";
 import { saveSections } from "../lib/roleCardSections";
 import { EMPTY_SECTIONS } from "../../shared/roleCardSections";
@@ -227,6 +228,7 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     registerAdmin(app, {
       ...common,
       endLotLease: endLease,
+      userById: async (id: string) => USERS[id] ?? null,
       liveHoldersOf: async () => Array.from(holders),
       guardCapability: async (req: any, res: any, cap: string) => {
         markAdminGate(req);
@@ -750,14 +752,19 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
 
   it("K20 (d): a part over the cap since the village lowered its raise is never shortlisted (v1.2.4)", async () => {
     const c = (await campaignById(pool, ids.seats))!;
-    // Ten times the seat (50,000) is 500,000; the village's raise lets a 600,000 tractor be sent.
-    await updateCampaign(pool, c.id, writeOf({ ...c.settings, partValueCapWhole: 1_000_000 }, "seats", {}));
-    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(600_000_00)]));
-    // The raise is withdrawn: the part can never be accepted now, so it holds no place on the shortlist.
-    await updateCampaign(pool, c.id, writeOf({ ...c.settings, partValueCapWhole: null }, "seats", {}));
-    const r = await steward("shortlisted", id);
-    expect(r.status).toBe(409);
-    expect(r.body).toMatchObject({ error: "VALUE_ABOVE_CAP", parts: ["g1"] });
+    // Ten times the seat (50,000) is 500,000; the village's raise (K21, a game variable) lets a 600,000 tractor be sent.
+    expect(c.settings.partValueCapWhole).toBeNull();
+    expect((await setVariable(pool, "crowdpool.part_value_cap_whole", "1000000")).ok).toBe(true);
+    try {
+      const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn(), goodsIn(600_000_00)]));
+      // The raise is withdrawn: the part can never be accepted now, so it holds no place on the shortlist.
+      expect((await setVariable(pool, "crowdpool.part_value_cap_whole", "")).ok).toBe(true);
+      const r = await steward("shortlisted", id);
+      expect(r.status).toBe(409);
+      expect(r.body).toMatchObject({ error: "VALUE_ABOVE_CAP", parts: ["g1"] });
+    } finally {
+      await setVariable(pool, "crowdpool.part_value_cap_whole", "");
+    }
   });
 
   it("v1.2.4: a steward sets the token rate exactly, as a decimal of up to six places or as a fraction", async () => {
@@ -780,16 +787,33 @@ describe.skipIf(!testDbConfigured())("the village crowdpool's routes", () => {
     expect((await campaignById(pool, c.id))!.table.tokensPerUnit).toBe(3);
   });
 
-  it("K20 (d): the village's raise of the per-part cap is kept through a steward's save, and no steward body sets it", async () => {
+  it("K21: the per-part cap's raise is the village's game variable, read into every campaign; no steward body sets it", async () => {
     const c = (await campaignById(pool, ids.seats))!;
-    // The village's raise, as its own decision path would record it.
-    await updateCampaign(pool, c.id, writeOf({ ...c.settings, partValueCapWhole: 9_000_000 }, "seats", {}));
     const body = { slug: "seats", title: "Seats", mode: "seats", currency: "EUR", valuePerSeatMinor: 5_000_000, targets: { cashMinor: 0, seats: 40 }, publicFloor: 3 };
-    expect((await call("PUT", `/api/admin/crowdpool/campaigns/${c.id}`, { user: "u-steward", body: { ...body, partValueCapWhole: 1 } })).status).toBe(200);
-    expect((await campaignById(pool, c.id))!.settings.partValueCapWhole).toBe(9_000_000);
-    const made = await call("POST", "/api/admin/crowdpool/campaigns", { user: "u-steward", body: { ...body, slug: "seats-new", partValueCapWhole: 9_999_999_999 } });
-    expect(made.status).toBe(201);
-    expect((await campaignById(pool, made.body.campaign.id))!.settings.partValueCapWhole).toBeNull();
+    expect((await setVariable(pool, "crowdpool.part_value_cap_whole", "9000000")).ok).toBe(true);
+    try {
+      expect((await call("PUT", `/api/admin/crowdpool/campaigns/${c.id}`, { user: "u-steward", body: { ...body, partValueCapWhole: 1 } })).status).toBe(200);
+      expect((await campaignById(pool, c.id))!.settings.partValueCapWhole).toBe(9_000_000);
+      const made = await call("POST", "/api/admin/crowdpool/campaigns", { user: "u-steward", body: { ...body, slug: "seats-new", partValueCapWhole: 1 } });
+      expect(made.status).toBe(201);
+      expect((await campaignById(pool, made.body.campaign.id))!.settings.partValueCapWhole).toBe(9_000_000);
+    } finally {
+      await setVariable(pool, "crowdpool.part_value_cap_whole", "");
+    }
+    expect((await campaignById(pool, c.id))!.settings.partValueCapWhole).toBeNull();
+  });
+
+  it("the room's reads name the people on an offer (admin only); the public read still names nobody without the tick", async () => {
+    const id = await sent("seats", { user: "u-wren" }, bodyOf([roleIn()], { seatKind: "household", holders: [{ ref: "self", name: "Wren" }, { ref: "h2", name: "Partner Typed", email: "partner@example.test" }] }));
+    const one = await call("GET", `/api/admin/crowdpool/offers/${id}`, { user: "u-steward" });
+    expect(one.status).toBe(200);
+    expect(one.body.names).toEqual({ maker: "Wren Halloway", holders: [{ ref: "self", name: "Wren", accountName: "Wren Halloway" }, { ref: "h2", name: "Partner Typed", accountName: null }] });
+    const board = await call("GET", `/api/admin/crowdpool/campaigns/${ids.seats}/board`, { user: "u-steward" });
+    expect(board.body.offers.find((o: any) => o.offer.id === id).names.maker).toBe("Wren Halloway");
+    // Behind the power: a member without it reads nothing, and the public read carries no name.
+    expect((await call("GET", `/api/admin/crowdpool/offers/${id}`, { user: "u-ana" })).status).toBe(403);
+    const pub = JSON.stringify((await call("GET", "/api/crowdpool/village/seats")).body);
+    for (const leak of ["Wren Halloway", "Partner Typed"]) expect(pub).not.toContain(leak);
   });
 
   it("an add-on is accepted only if the offer still passes with it: a no-role offer gains no cash (K7)", async () => {
