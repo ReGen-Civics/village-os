@@ -41,6 +41,7 @@ import {
 } from "./CrowdpoolApi";
 import { PROBLEM_FIELD, PROBLEM_PART, whenText } from "./CrowdpoolWords";
 import { openAddress } from "./openAddress";
+import { RolesCard } from "./CrowdpoolRoles";
 import type { PartProps } from "./CrowdpoolRoom";
 
 export type Said = { text: string; alert?: boolean } | null;
@@ -359,6 +360,7 @@ export function SettingsPart(props: PartProps) {
         )}
       </div>
 
+      <RolesCard token={props.token} w={props.w} />
       <MoneySwitches {...props} />
 
       <div className={`${CARD} space-y-4`}>
@@ -683,6 +685,11 @@ function MoneySwitches({ token, board, w, reload }: PartProps) {
   const on = board.dials.cashTokensOn;
   const held = board.dials.heldRecords ?? (board.deliveries ? board.deliveries.filter((x) => x.held).length : null);
   const voice = board.dials.cashVoicePct ?? board.table.cashVoicePct ?? CASH_VOICE_PCT_DEFAULT;
+  // ECON's held count, read only (K13); each count phrase is its own plural, outside the sentence.
+  const units = (n: number) => t({ message: plural(n, { one: "# unit", other: "# units" }), context: "the Store, Crowdpool: a count of units" });
+  const records = (n: number) => t({ message: plural(n, { one: "# record", other: "# records" }), context: "the Store, Crowdpool: a count of records" });
+  const heldUnitsAll = board.dials.heldUnits !== null ? units(board.dials.heldUnits) : null;
+  const heldHere = board.dials.campaignHeld ? { records: records(board.dials.campaignHeld.records), units: units(board.dials.campaignHeld.units) } : null;
   const zone = board.campaign.timeZone;
   const latest = board.campaign.approvalsLog?.[0] ?? board.settings.approvals ?? null;
   // K13: no crowdpool route writes the switch. The note goes into the approvals log, then the dial's own page in the
@@ -724,9 +731,17 @@ function MoneySwitches({ token, board, w, reload }: PartProps) {
         {on === false ? (
           <>
             {held !== null ? (
-              <p className="text-sm text-foreground" data-crowdpool-held-records={held}>
+              <>
+              <p className="text-sm text-foreground" data-crowdpool-held-records={held} data-crowdpool-held-units={board.dials.heldUnits ?? ""}>
                 {t({ message: plural(held, { one: "Turning it on issues # held record, dated to the day its cash arrived.", other: "Turning it on issues # held records, each dated to the day its cash arrived." }), context: "the Store, Crowdpool: what turning the switch on issues" })}
               </p>
+              {board.dials.heldUnits !== null || board.dials.campaignHeld !== null ? (
+                <p className={HINT} data-crowdpool-held-campaign={board.dials.campaignHeld ? board.dials.campaignHeld.records : ""}>
+                  {heldUnitsAll !== null ? t({ message: `They hold ${heldUnitsAll} in all.`, context: "the Store, Crowdpool: held units in the village (ECON, K13)" }) : ""}
+                  {heldHere ? ` ${t({ message: `This campaign: ${heldHere.records}, ${heldHere.units}.`, context: "the Store, Crowdpool: held records and units in this campaign (ECON, K13)" })}` : ""}
+                </p>
+              ) : null}
+              </>
             ) : (
               <p className={HINT}>{t({ message: "How many held records it would issue is not served yet.", context: "the Store, Crowdpool: held count not served" })}</p>
             )}

@@ -11,7 +11,7 @@
 import { cash, goods, lotOffer, lotSettings, role, table, EUR } from "@shared/crowdpool/__fixtures__/campaign";
 import type { CashPart, Offer, OfferPart, RolePart } from "@shared/crowdpool/model";
 import { checkOffer } from "@shared/crowdpool/checks";
-import { CASH_TOKENS_DIAL, CASH_VOICE_DIAL, roomReadOf, type BoardRead, type CampaignRead, type DeliveryRow, type EngineBoard, type OfferEvent, type StewardOffer } from "./CrowdpoolApi";
+import { CASH_TOKENS_DIAL, CASH_VOICE_DIAL, roomReadOf, type BoardRead, type CampaignRead, type DeliveryRow, type EngineBoard, type MoneyInDebt, type OfferEvent, type RoleMarkRow, type RoleSeatRow, type StewardOffer } from "./CrowdpoolApi";
 
 /** The contract fixture's own ids, read from it so this file never retypes them. */
 const [CAT_A, CAT_B, CAT_C, CAT_D] = lotSettings().categories.map((c) => c.id) as [string, string, string, string];
@@ -211,6 +211,37 @@ export function fixtureOfferLog(offerId: string): OfferEvent[] {
   if (offerId === "o7") return [e("l2", "lease", "lease-o7: 12000 units, locked", "2026-11-10"), e("l1", "lease", "LEASE_UNITS_SHORT", "2026-11-04")];
   if (offerId === "o9") return [e("l3", "lease", "LEASE_RATE_UNSET", "2026-11-03")];
   return [];
+}
+
+/**
+ * `GET /admin/crowdpool/roles` (ROLES): one role offered, one marked whose card is unlisted (so not offered), and one
+ * unmarked role whose card says coming soon.
+ */
+export function fixtureRoleMarks(): RoleMarkRow[] {
+  return [
+    { roleId: ROLE_ID, name: "Kitchen lead", circleId: null, listed: true, roleListed: true, comingSoon: false, inLibrary: true }, // i18n-ok: test fixture data, only imported by tests
+    { roleId: "role-b", name: "Gardener", circleId: null, listed: true, roleListed: false, comingSoon: false, inLibrary: false }, // i18n-ok: test fixture data, only imported by tests
+    { roleId: "role-c", name: "Bookkeeper", circleId: null, listed: false, roleListed: true, comingSoon: true, inLibrary: false }, // i18n-ok: test fixture data, only imported by tests
+  ];
+}
+
+/** `GET /admin/crowdpool/offers/:id/role-seats` (ROLES): o7's last renewal was not adopted; o9's first is adopted. */
+export function fixtureRoleSeats(offerId: string): RoleSeatRow[] {
+  if (offerId === "o7") {
+    return [{ partId: "o7-role", roleId: ROLE_ID, candidateUserId: "u-sade", applications: [{ id: "ap1", status: "adopted", termEndsAt: at("2026-09-28") }, { id: "ap2", status: "not-adopted", termEndsAt: null }], refusedRenewal: true }];
+  }
+  if (offerId === "o9") return [{ partId: "o9-role", roleId: ROLE_ID, candidateUserId: "u-elena", applications: [{ id: "ap3", status: "adopted", termEndsAt: at("2027-09-25") }], refusedRenewal: false }];
+  return [];
+}
+
+/** `GET /admin/crowdpool/money-in/debts` (ECON, K17): Sade's reversed cash still owes 4,000 units. */
+export function fixtureDebts(): MoneyInDebt[] {
+  return [{ recordId: "mi-8", userId: "u-sade", debtUnits: 4000, tokenSlug: "village-equity", receivedOn: "2026-10-20", endReason: "the bank returned the transfer" }]; // i18n-ok: test fixture data, only imported by tests
+}
+
+/** `GET /admin/crowdpool/cash-tokens` (ECON, K13): two held records in the village, one of them in this campaign. */
+export function fixtureCashTokens() {
+  return { on: false, heldRecords: 2, heldUnits: 14000, byCampaign: { camp: { records: 1, units: 10000 } } };
 }
 
 /** The dials as `GET /admin/variables` answers them: the legal switch off (R35), cash Voice at 10% (R36). */

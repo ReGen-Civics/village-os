@@ -26,6 +26,7 @@ import { needsValuation, partValue, subtotalsByHolder, WHOLE_OFFER } from "@shar
 import { acceptAllNow, CROWDPOOL_ROUTES, getJson, holdLot, isOfferWithLog, leaseStateOf, moveOffer, offerPlace, type BoardRead, type Got, type OfferEvent } from "./CrowdpoolApi";
 import { floorGap, queueOf } from "./CrowdpoolFigures";
 import { ValueAgreement } from "./CrowdpoolValue";
+import { RoleSeats } from "./CrowdpoolRoles";
 import { whenText, type CrowdpoolWords } from "./CrowdpoolWords";
 import type { PartProps } from "./CrowdpoolRoom";
 
@@ -180,6 +181,7 @@ function OfferCard({ token, board, fig, w, reload, offer }: PartProps & { offer:
         </p>
       ) : null}
       <HolderFigures board={board} w={w} offer={offer} />
+      <RoleSeats token={token} board={board} w={w} offer={offer} />
       <Acknowledged board={board} w={w} offerId={offer.id} />
       {facts && facts.unverified.length > 0 ? (
         <p className="text-sm text-foreground" data-crowdpool-offer-unverified={facts.unverified.join(" ")}>

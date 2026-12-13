@@ -41,6 +41,13 @@ export const CROWDPOOL_ROUTES = {
   approvals: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/approvals`,
   /** R23: the pinned CSV through ENGINE, as a dry run first (ENGINE-15). */
   importLots: (id: string, dryRun: boolean) => `/admin/crowdpool/campaigns/${c(id)}/lots/import${dryRun ? "?dryRun=1" : ""}`,
+  /** ROLES' doors into the one role system (R3; `server/routes/crowdpoolRoles.ts`, `ROLE_MARK_ROUTES`). */
+  roles: "/admin/crowdpool/roles",
+  roleMark: (roleId: string) => `/admin/crowdpool/roles/${c(roleId)}`,
+  roleSeats: (offerId: string) => `/admin/crowdpool/offers/${c(offerId)}/role-seats`,
+  /** ECON's money_in steward doors (`server/routes/crowdpoolMoneyIn.ts`). */
+  moneyInDebts: "/admin/crowdpool/money-in/debts",
+  moneyIn: (recordId: string, act: MoneyInAct) => `/admin/crowdpool/money-in/${c(recordId)}/${act}`,
   /** FLOW's lot lease, asked again by a steward (R19, K17, K24; `server/routes/crowdpoolDeliveries.ts`). */
   lease: (id: string) => `/admin/crowdpool/offers/${c(id)}/lease`,
   /** FLOW's delivery routes (K15, `server/routes/crowdpoolDeliveries.ts`). */
@@ -273,7 +280,91 @@ export interface CashTokens {
   on: boolean;
   /** Held records that turning the switch on would issue. */
   heldRecords: number;
+  /** ECON: the units those records hold, and both counts per campaign (read only, K13). */
+  heldUnits?: number;
+  byCampaign?: Record<string, { records: number; units: number }>;
 }
+
+/** A role of the village's own, with the crowdpool's mark (ROLES, `CrowdpoolRoleMark`). */
+export interface RoleMarkRow {
+  roleId: string;
+  name: string;
+  circleId: string | null;
+  /** The crowdpool's mark (`org_roles.crowdpool_listed`), the PUT body's word. */
+  listed: boolean;
+  /** The role card's own listing (0362): an unlisted card stays out of the library even when marked. */
+  roleListed: boolean;
+  comingSoon: boolean;
+  /** What the offer builder offers now: marked AND the card listed. */
+  inLibrary: boolean;
+}
+/** ROLES' refusals, keyed for the room's words. */
+export const ROLE_MARK_CODES = ["module_off", "listed_boolean", "no_such_role", "bad_id"] as const;
+export type RoleMarkCode = (typeof ROLE_MARK_CODES)[number];
+
+/** Where one role part stands in the role system (ROLES, `CrowdpoolRoleSeat`). */
+export interface RoleSeatRow {
+  partId: string;
+  roleId: string;
+  candidateUserId: string;
+  /** In chain order: the first application, then each renewal. */
+  applications: Array<{ id: string; status: string; termEndsAt: string | null }>;
+  /** The village did not adopt the last renewal: the steward decides whether to pause; nothing pauses on its own. */
+  refusedRenewal: boolean;
+}
+
+/** ECON's money_in steward acts. */
+export type MoneyInAct = "reverse" | "decline" | "write-off" | "restate-voice";
+/** A reversed money_in record still owing (K17), as ECON's debts list serves it. */
+export interface MoneyInDebt {
+  recordId: string;
+  userId: string;
+  debtUnits: number;
+  tokenSlug: string;
+  receivedOn: string;
+  endReason: string | null;
+}
+/** The fields of ECON's `MoneyInRecord` a press's answer shows (two-steward states, K24, K25). */
+export interface MoneyInRecordSeen {
+  id: string;
+  status?: string;
+  debtUnits?: number;
+  writtenOffUnits?: number;
+  writeOffFirstBy?: string | null;
+  writeOffFirstAt?: string | null;
+  voiceBasisMinor?: number | null;
+  voiceCurrency?: string | null;
+  voiceRestatedBasisMinor?: number | null;
+  restateFirstBy?: string | null;
+  restateFirstBasisMinor?: number | null;
+  restateFirstAt?: string | null;
+}
+/**
+ * Every refusal ECON's money_in doors answer: money_in's `MoneyInRefusalCode` and the routes' own (`reason_required`,
+ * `not_a_holder`, `own_record`). Keyed for the room's words, so a code added here fails to compile until worded.
+ */
+export const MONEY_IN_CODES = [
+  "invalid",
+  "rate_unset",
+  "too_large",
+  "duplicate_receipt",
+  "not_found",
+  "not_yours",
+  "not_the_record",
+  "wrong_state",
+  "signoff_self",
+  "signoff_not_role",
+  "signoff_recorder",
+  "held",
+  "ledger_refused",
+  "writeoff_needs_two",
+  "currency_unset",
+  "needs_two_stewards",
+  "reason_required",
+  "not_a_holder",
+  "own_record",
+] as const;
+export type MoneyInCode = (typeof MONEY_IN_CODES)[number];
 
 // ── What the room computes from ─────────────────────────────────────────────
 
@@ -306,7 +397,7 @@ export interface OfferFacts {
   /** Accounts on the offer, so the room can refuse a key on one's own offer before the press (K6, K9). */
   userIds: string[];
   /** Each holder by ref, with a name when one is on record, for the lines that name a holder (R32). */
-  people: Array<{ ref: string; name: string | null }>;
+  people: Array<{ ref: string; name: string | null; userId: string | null }>;
   /**
    * K16: the refs of holders not yet verified persons, by the contract's `unverifiedHolders` on the offer as served,
    * so the room, ENGINE's checks and the member page read one answer. ENGINE carries `accountRef` / `verifiedEmail`.
@@ -342,7 +433,7 @@ export interface BoardRead {
   /** ENGINE's board asks `acceptAll` with no comment window; the room asks it the same way. */
   commentWindowOpen: boolean;
   you: { id: string | null };
-  dials: { cashTokensOn: boolean | null; cashVoicePct: number | null; heldRecords: number | null };
+  dials: { cashTokensOn: boolean | null; cashVoicePct: number | null; heldRecords: number | null; heldUnits: number | null; campaignHeld: { records: number; units: number } | null };
 }
 
 /** The day in a zone, YYYY-MM-DD. PURE but for the clock handed in. */
@@ -408,7 +499,7 @@ export function roomReadOf(
       offerId: s.offer.id,
       names: s.holders.map((h) => h.name).filter((n): n is string => !!n && n.trim() !== ""),
       userIds: s.holders.map((h) => h.userId).filter((u): u is string => !!u),
-      people: s.holders.map((h) => ({ ref: h.ref, name: h.name && h.name.trim() !== "" ? h.name : null })),
+      people: s.holders.map((h) => ({ ref: h.ref, name: h.name && h.name.trim() !== "" ? h.name : null, userId: h.userId })),
       unverified: unverifiedHolders(s.offer),
       pending: Object.fromEntries(
         Object.entries(s.partLinks ?? {})
@@ -434,6 +525,8 @@ export function roomReadOf(
       cashTokensOn: extra.cashTokens ? extra.cashTokens.on : cashOn === undefined ? null : cashOn === true || String(cashOn) === "true",
       cashVoicePct: voice === undefined || voice === null || !Number.isFinite(Number(voice)) ? null : Number(voice),
       heldRecords: extra.cashTokens ? extra.cashTokens.heldRecords : null,
+      heldUnits: typeof extra.cashTokens?.heldUnits === "number" ? extra.cashTokens.heldUnits : null,
+      campaignHeld: extra.cashTokens?.byCampaign?.[rec.id] ?? null,
     },
   };
 }
@@ -500,6 +593,9 @@ export const isDeliveries = (b: unknown): b is { deliveries: DeliveryRow[] } => 
 export const isProfile = (b: unknown): b is { id: string | number } => isObj(b) && (typeof b.id === "string" || typeof b.id === "number");
 export const isVariables = (b: unknown): b is { categories: unknown[] } => isObj(b) && Array.isArray(b.categories);
 export const isCashTokens = (b: unknown): b is CashTokens => isObj(b) && typeof b.on === "boolean" && typeof b.heldRecords === "number";
+export const isRoleMarks = (b: unknown): b is { roles: RoleMarkRow[] } => isObj(b) && Array.isArray(b.roles);
+export const isRoleSeats = (b: unknown): b is { seats: RoleSeatRow[] } => isObj(b) && Array.isArray(b.seats);
+export const isMoneyInDebts = (b: unknown): b is { debts: MoneyInDebt[] } => isObj(b) && Array.isArray(b.debts);
 export const isMasterplan = (b: unknown): b is { masterplan: MasterplanSeen | null } => isObj(b) && "masterplan" in b;
 
 /** The map's masterplan record, as far as the room reads it (`MasterplanRecord`, shared/mapFromMasterplan.ts). */
@@ -578,6 +674,21 @@ export const acceptAllNow = (token: string, campaignId: string, offerIds: readon
 export type DeliveryPress = { act: "confirm"; receivedOn: string | null } | { act: "second-key" } | { act: "pause"; paused: boolean };
 export const pressDelivery = (token: string, id: string, press: DeliveryPress) =>
   send<unknown>(CROWDPOOL_ROUTES.delivery(id, press.act), token, "POST", press.act === "confirm" ? (press.receivedOn ? { receivedOn: press.receivedOn } : {}) : press.act === "pause" ? { paused: press.paused } : {});
+/** Mark or unmark a role for the crowdpool (ROLES, R3): `{ listed }`, answered `{ roleId, listed, inLibrary }`. */
+export const markRole = (token: string, roleId: string, listed: boolean) =>
+  send<{ roleId: string; listed: boolean; inLibrary: boolean }>(CROWDPOOL_ROUTES.roleMark(roleId), token, "PUT", { listed });
+/**
+ * ECON's money_in acts on one record: reverse and decline carry a reason; the write-off a note (the second steward's
+ * may be blank, the first note stands); the restatement a basis in the village model's currency, minor units.
+ */
+export type MoneyInPress = { act: "reverse" | "decline"; reason: string } | { act: "write-off"; note: string } | { act: "restate-voice"; basisMinor: number };
+export const pressMoneyIn = (token: string, recordId: string, press: MoneyInPress) =>
+  send<{ ok: true; duplicate: boolean; stage?: "first" | "done"; record: MoneyInRecordSeen }>(
+    CROWDPOOL_ROUTES.moneyIn(recordId, press.act),
+    token,
+    "POST",
+    press.act === "write-off" ? (press.note.trim() ? { note: press.note.trim() } : {}) : press.act === "restate-voice" ? { basisMinor: press.basisMinor } : { reason: press.reason.trim() },
+  );
 /** Ask FLOW to record the offer's lot lease again, for its maker (R19). Answers `LeaseResult`'s code when refused. */
 export const recordLease = (token: string, offerId: string) =>
   send<{ ok: true; leaseId: string; units: number; duplicate: boolean; ledgerLocked: boolean }>(CROWDPOOL_ROUTES.lease(offerId), token, "POST", {});

@@ -23,8 +23,8 @@ import { defaultCampaignSettings, type Offer } from "@shared/crowdpool/model";
 import { acceptAll, publicTally, tallyOf, toTallyRow } from "@shared/crowdpool/tally";
 import { settingsProblems } from "@shared/crowdpool/checks";
 import { partValueCapMinor, subtotalsByHolder, WHOLE_OFFER } from "@shared/crowdpool/value";
-import { fixtureBoard, fixtureBoardOpen, fixtureCampaignRead, fixtureDeliveries, fixtureEngineBoard, fixtureOfferLog, fixtureVariables } from "./CrowdpoolRoom.fixture";
-import { leaseStateOf } from "./CrowdpoolApi";
+import { fixtureBoard, fixtureBoardOpen, fixtureCampaignRead, fixtureCashTokens, fixtureDebts, fixtureDeliveries, fixtureEngineBoard, fixtureOfferLog, fixtureRoleMarks, fixtureRoleSeats, fixtureVariables } from "./CrowdpoolRoom.fixture";
+import { leaseStateOf, roomReadOf } from "./CrowdpoolApi";
 import { useCrowdpoolWords } from "./CrowdpoolWords";
 import { leaseOffers } from "./CrowdpoolLease";
 import type { BoardRead } from "./CrowdpoolApi";
@@ -72,6 +72,11 @@ beforeEach(() => {
       if (one) return json({ ...fixtureEngineBoard().offers.find((s) => s.offer.id === one[1]), log: fixtureOfferLog(one[1]!) });
       if (u.endsWith("/profile")) return json({ id: "u-you" });
       if (u.endsWith("/admin/variables")) return json(fixtureVariables());
+      if (u.endsWith("/admin/crowdpool/roles")) return json({ roles: fixtureRoleMarks() });
+      const seats = /\/admin\/crowdpool\/offers\/(o\d+)\/role-seats$/.exec(u);
+      if (seats) return json({ seats: fixtureRoleSeats(seats[1]!) });
+      if (u.endsWith("/admin/crowdpool/money-in/debts")) return json({ debts: fixtureDebts() });
+      if (u.endsWith("/admin/crowdpool/cash-tokens")) return json(fixtureCashTokens());
       return json({ error: "not_here" }, 404);
     }),
   );
@@ -527,6 +532,142 @@ describe("every code a press can meet has words of its own", () => {
     const admin = Object.values(engineRoutes)[0]?.CROWDPOOL_ADMIN_CODES ?? ADMIN_CODES_AT_294136D9;
     const unworded = [...admin, ...FLOW_PRESS_CODES_AT_294136D9].filter((code) => w.pressRefused(code, null) === fallback);
     expect(unworded).toEqual([]);
+  });
+});
+
+/** Answer one path's POST or PUT with a body of its own; every other call goes to the stub above. */
+const answering = (match: (u: string, method: string) => boolean, status: number, body: unknown) => {
+  const base = globalThis.fetch;
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    if (match(String(url), init?.method ?? "GET")) {
+      calls.push({ url: String(url), method: init?.method ?? "GET", body: init?.body && typeof init.body === "string" ? JSON.parse(init.body) : null });
+      return new Response(JSON.stringify(body), { status });
+    }
+    return base(url, init);
+  }));
+};
+
+describe("ROLES: the crowdpool's role marks and where each role stands (R3, S1)", () => {
+  it("each role shows whether the offer builder offers it, and why not; the press flips the mark", async () => {
+    room(fixtureBoard(), "settings");
+    await waitFor(() => expect(document.querySelectorAll("[data-crowdpool-role]").length).toBe(3));
+    const role = (id: string) => document.querySelector(`[data-crowdpool-role="${id}"]`) as HTMLElement;
+    const a = fixtureRoleMarks()[0]!.roleId;
+    expect(role(a).getAttribute("data-in-library")).toBe("yes");
+    expect(role("role-b").textContent).toContain("its role card is unlisted");
+    expect(role("role-c").textContent).toContain("coming soon");
+    expect(document.querySelector("[data-crowdpool-roles-empty]")).toBeNull();
+    const reads = () => calls.filter((c) => c.method === "GET" && c.url.endsWith("/admin/crowdpool/roles")).length;
+    const before = reads();
+    fireEvent.click(role("role-c").querySelector("[data-crowdpool-role-press]")!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.method).toBe("PUT");
+    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/roles/role-c");
+    expect(posts()[0]!.body).toEqual({ listed: true });
+    await waitFor(() => expect(reads()).toBe(before + 1));
+    fireEvent.click(role(a).querySelector("[data-crowdpool-role-press]")!);
+    await waitFor(() => expect(posts().length).toBe(2));
+    expect(posts()[1]!.body).toEqual({ listed: false });
+  });
+  it("with no role in the library, the room says nobody can send an offer, even when a role is marked", async () => {
+    answering((u, m) => m === "GET" && u.endsWith("/admin/crowdpool/roles"), 200, { roles: fixtureRoleMarks().map((r) => ({ ...r, inLibrary: false, listed: r.roleId === "role-b" })) });
+    room(fixtureBoard(), "settings");
+    await waitFor(() => expect(document.querySelector("[data-crowdpool-roles-empty]")).toBeTruthy());
+    expect(document.querySelector("[data-crowdpool-roles-empty]")!.textContent).toContain("nobody can send an offer");
+  });
+  it("a refused mark says ROLES' reason in words", async () => {
+    answering((u, m) => m === "PUT" && u.includes("/admin/crowdpool/roles/"), 404, { error: "no_such_role", message: "There is no role by that id." });
+    room(fixtureBoard(), "settings");
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-role="role-c"] [data-crowdpool-role-press]')).toBeTruthy());
+    fireEvent.click(document.querySelector('[data-crowdpool-role="role-c"] [data-crowdpool-role-press]')!);
+    await waitFor(() => expect(document.querySelector("#cp-roles [role='alert']")).toBeTruthy());
+    expect(document.querySelector("#cp-roles [role='alert']")!.textContent).toContain("That role is not on record any more");
+  });
+  it("a confirmed offer's roles show their chain, a refused renewal names the steward's decision, and a sent offer reads none", async () => {
+    room(fixtureBoard(), "offers");
+    fireEvent.click(document.querySelector('[data-crowdpool-queue-filter="all"]')!);
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-role-seat="o7-role"]')).toBeTruthy());
+    const o7 = document.querySelector('[data-crowdpool-role-seat="o7-role"]') as HTMLElement;
+    expect(o7.getAttribute("data-refused-renewal")).toBe("yes");
+    expect(o7.textContent).toContain("not adopted");
+    expect(o7.textContent).toContain("Decide whether to pause this commitment");
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-role-seat="o9-role"]')).toBeTruthy());
+    expect(document.querySelector('[data-crowdpool-role-seat="o9-role"]')!.textContent).toContain("adopted, term ends");
+    expect(document.querySelector('[data-crowdpool-role-seat="o9-role"] [role="alert"]')).toBeNull();
+    expect(fixtureRoleSeats("o3")).toEqual([]);
+    expect(calls.some((c) => c.url.endsWith("/offers/o3/role-seats"))).toBe(false);
+  });
+});
+
+describe("ECON: money in's steward acts, the debts and the held count", () => {
+  it("before sign-off a record can be declined; once signed off only reversed; both need a reason", async () => {
+    room(fixtureBoard(), "deliveries");
+    const d3 = document.querySelector('[data-crowdpool-money-in="mi-3"]') as HTMLElement;
+    const d8 = document.querySelector('[data-crowdpool-money-in="mi-8"]') as HTMLElement;
+    expect(d3.querySelector("[data-crowdpool-money-in-decline]")).toBeTruthy();
+    expect(d8.querySelector("[data-crowdpool-money-in-decline]")).toBeNull();
+    expect(d8.querySelector("[data-crowdpool-money-in-reverse]")).toBeTruthy();
+    const reverse = d3.querySelector("[data-crowdpool-money-in-reverse]") as HTMLButtonElement;
+    expect(reverse.disabled).toBe(true);
+    fireEvent.change(d3.querySelector("[data-crowdpool-money-in-reason]")!, { target: { value: "The transfer bounced" } });
+    expect(reverse.disabled).toBe(false);
+    fireEvent.click(d3.querySelector("[data-crowdpool-money-in-decline]")!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/money-in/mi-3/decline");
+    expect(posts()[0]!.body).toEqual({ reason: "The transfer bounced" });
+    fireEvent.click(reverse);
+    await waitFor(() => expect(posts().length).toBe(2));
+    expect(posts()[1]!.url).toContain("/api/admin/crowdpool/money-in/mi-3/reverse");
+  });
+  it("a restatement sends the basis in minor units and shows its first press waiting for a second steward at that value", async () => {
+    answering((u, m) => m === "POST" && u.endsWith("/money-in/mi-3/restate-voice"), 200, { ok: true, stage: "first", duplicate: false, record: { id: "mi-3", voiceCurrency: "EUR", restateFirstBy: "u-you", restateFirstBasisMinor: 30_000, restateFirstAt: "2026-12-13T09:00:00.000Z" } });
+    room(fixtureBoard(), "deliveries");
+    const d3 = document.querySelector('[data-crowdpool-restate="mi-3"]') as HTMLElement;
+    expect(document.querySelector('[data-crowdpool-restate="mi-6"]')).toBeNull();
+    fireEvent.change(d3.querySelector("[data-crowdpool-restate-basis]")!, { target: { value: "300" } });
+    fireEvent.click(d3.querySelector("[data-crowdpool-restate-press]")!);
+    await waitFor(() => expect(d3.querySelector("[data-crowdpool-restate-waiting]")).toBeTruthy());
+    expect(posts()[0]!.body).toEqual({ basisMinor: 30_000 });
+    expect(d3.querySelector("[data-crowdpool-restate-waiting]")!.textContent).toContain(money(30_000));
+  });
+  it("a refused act says ECON's reason in words", async () => {
+    answering((u, m) => m === "POST" && u.endsWith("/money-in/mi-8/reverse"), 403, { error: "not_a_holder", message: "not a holder" });
+    room(fixtureBoard(), "deliveries");
+    const d8 = document.querySelector('[data-crowdpool-money-in="mi-8"]') as HTMLElement;
+    fireEvent.change(d8.querySelector("[data-crowdpool-money-in-reason]")!, { target: { value: "Never arrived" } });
+    fireEvent.click(d8.querySelector("[data-crowdpool-money-in-reverse]")!);
+    await waitFor(() => expect(d8.querySelector('[role="alert"]')).toBeTruthy());
+    expect(d8.querySelector('[role="alert"]')!.textContent).toContain("Only someone who holds the power to pay out cash can reverse money in");
+  });
+  it("each debt names its person; the first write-off press carries its note, a second steward's blank note sends none", async () => {
+    answering((u, m) => m === "POST" && u.endsWith("/money-in/mi-8/write-off"), 200, { ok: true, stage: "first", duplicate: false, record: { id: "mi-8", writeOffFirstBy: "u-you", writeOffFirstAt: "2026-12-13T09:00:00.000Z" } });
+    room(fixtureBoard(), "deliveries");
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-debt="mi-8"]')).toBeTruthy());
+    const debt = document.querySelector('[data-crowdpool-debt="mi-8"]') as HTMLElement;
+    expect(debt.textContent).toContain("Sade Mensah: 4,000 village-equity still owed");
+    // The first steward writes the note.
+    fireEvent.change(debt.querySelector("[data-crowdpool-debt-note]")!, { target: { value: "The bank will not return it" } });
+    fireEvent.click(debt.querySelector("[data-crowdpool-debt-press]")!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/money-in/mi-8/write-off");
+    expect(posts()[0]!.body).toEqual({ note: "The bank will not return it" });
+    await waitFor(() => expect(debt.querySelector("[data-crowdpool-debt-waiting]")).toBeTruthy());
+    // A second steward may leave it blank: no note is sent, and the first note stands.
+    fireEvent.change(debt.querySelector("[data-crowdpool-debt-note]")!, { target: { value: "   " } });
+    fireEvent.click(debt.querySelector("[data-crowdpool-debt-press]")!);
+    await waitFor(() => expect(posts().length).toBe(2));
+    expect(posts()[1]!.body).toEqual({});
+    expect(fixtureDebts()).toHaveLength(1);
+  });
+  it("the held count is ECON's read: units in all, and this campaign's records and units", () => {
+    const read = fixtureCampaignRead();
+    const b = roomReadOf(read, fixtureEngineBoard(read), { deliveries: fixtureDeliveries(), youId: "u-you", variables: fixtureVariables(), cashTokens: fixtureCashTokens(), now: new Date("2026-12-12T12:00:00Z") });
+    expect(b.dials.heldUnits).toBe(14_000);
+    expect(b.dials.campaignHeld).toEqual({ records: 1, units: 10_000 });
+    room(b, "settings");
+    expect(document.querySelector("[data-crowdpool-held-units]")!.getAttribute("data-crowdpool-held-units")).toBe("14000");
+    expect(document.querySelector("[data-crowdpool-held-campaign]")!.textContent).toContain("This campaign: 1 record, 10,000 units");
+    expect(document.querySelector("[data-crowdpool-held-campaign]")!.textContent).toContain("They hold 14,000 units in all");
   });
 });
 
