@@ -587,7 +587,7 @@ function GoodsBlock({ part, read, draft, onChange }: { part: GoodsPart; read: Ca
         </div>
         <div className="grid gap-1">
           <label htmlFor={`${ids}-unit`} className={LABEL}>{t({ message: "Of what", context: "crowdpool builder: goods unit" })}</label>
-          <MicInput id={`${ids}-unit`} className={FIELD} value={part.unit} onChange={(e) => set({ unit: e.target.value })} placeholder={t({ message: "hectares, tools, introductions", context: "crowdpool builder: goods unit examples" })} />
+          <MicInput id={`${ids}-unit`} className={FIELD} value={part.unit} onChange={(e) => set({ unit: e.target.value })} placeholder={t({ message: "tools, seedlings, introductions", context: "crowdpool builder: goods unit examples" })} />
         </div>
       </div>
       <MoneyField id={`${ids}-value`} minor={part.statedValueMinor} currency={cur} onChange={(m) => set({ statedValueMinor: m })} label={t({ message: "What you think it is worth", context: "crowdpool builder: stated value" })} />

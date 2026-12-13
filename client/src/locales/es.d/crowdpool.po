@@ -195,8 +195,8 @@ msgstr "De qué"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool builder: goods unit examples"
-msgid "hectares, tools, introductions"
-msgstr "hectáreas, herramientas, presentaciones"
+msgid "tools, seedlings, introductions"
+msgstr "herramientas, plántulas, presentaciones"
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool builder: heading"
