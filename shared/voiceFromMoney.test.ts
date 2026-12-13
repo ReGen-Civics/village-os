@@ -23,6 +23,7 @@ import {
   workShare,
   workVoiceFromPaid,
 } from "./voiceFromMoney";
+import { CROWDPOOL_ROLE_SOURCE as CONTRACT_ROLE_SOURCE } from "./crowdpool";
 
 const PER_THOUSAND = 0.001;
 const rates = { donationPct: DONATION_RATE_PCT_DEFAULT, investmentPct: INVESTMENT_RATE_PCT_DEFAULT };
@@ -104,6 +105,8 @@ describe("which Voice is work", () => {
 
   it("counts a crowdpool role period as work, and other crowdpool help and gifts as neither (K5, S3)", () => {
     expect(CROWDPOOL_ROLE_SOURCE).toBe("crowdpool_role");
+    // One name for one source: the crowdpool contract posts role periods under the same string.
+    expect(CROWDPOOL_ROLE_SOURCE).toBe(CONTRACT_ROLE_SOURCE);
     expect(voiceSourceKind(CROWDPOOL_ROLE_SOURCE)).toBe("work");
     expect(voiceSourceKind("crowdpool_delivery")).toBe("unclassified");
     expect(voiceSourceKind("crowdpool_cash")).toBe("unclassified");

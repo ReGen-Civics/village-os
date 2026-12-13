@@ -72,7 +72,7 @@ import {
   type RecordMoneyInInput,
   writeOffMoneyInDebt,
 } from "./lib/moneyIn";
-import { createExit, sweepBalances, type ExitSplitPolicy } from "./lib/exit";
+import { createExit, setExitLeaseEnder, sweepBalances, type ExitSplitPolicy } from "./lib/exit";
 
 const configured = testDbConfigured();
 if (!configured) {
@@ -1032,6 +1032,34 @@ describe.skipIf(!configured)("money in, against a real ledger", () => {
       ]);
       expect(r.ok).toBe(false);
       expect(r.error).toMatch(/locked/);
+    });
+
+    it("ends a leaver's leases through the registered ender before the sweep, so their units settle too", async () => {
+      const who = await holderOf(100);
+      await pool.query( // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+        "INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES (?,?,?,'h')",
+        [who, who, `${who}@example.test`],
+      );
+      const lease = `lease:${randomUUID()}`;
+      await lockUnits(pool, { account: memberAccount(who), tokenType: EARNED_EQUITY, units: 60, lockRef: lease, reason: "Lease on lot 9", lockedBy: "steward" });
+      const ended: string[] = [];
+      setExitLeaseEnder(async (p, e) => {
+        ended.push(e.userId);
+        await releaseUnits(p, { lockRef: lease, releasedBy: `exit:${e.exitId}` });
+      });
+      try {
+        const made = await createExit(pool, { userId: who, kind: "voluntary", openedBy: "admin", noticeDays: 0 });
+        if (!made.ok) throw new Error(made.error);
+        const policy: ExitSplitPolicy = { keepPct: { credit: 100, voice: 100, recognition: 0, equity: 0 }, remainderAccount: "burn", coolingDays: 0, voiceOnExit: "keep", voiceConvertRate: "0" };
+        const result = await sweepBalances(pool, { exitId: made.exit.id, userId: who, policy });
+        expect(result.errors).toEqual([]);
+        expect(ended).toEqual([who]);
+        expect(await equityOf(who)).toBe(0);
+        expect(result.swept[EARNED_EQUITY]).toBe(100);
+      } finally {
+        setExitLeaseEnder(null);
+      }
+      await conserves();
     });
 
     /** A leaver: the users row an exit needs, an exit with no notice, and the policy the sweep runs on. */
