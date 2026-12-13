@@ -126,7 +126,7 @@ function placeColumns(place: OfferPlace): { placeKind: string; categoryId: strin
 const PART_COLUMNS = [
   "offer_id", "id", "kind", "need_id", "years", "start_season_id", "add_on", "holder_ref", "role_id", "commitment_pct", "band_json",
   "commitment_min", "amount_minor", "instalments_json", "goods_mode", "quantity", "unit", "stated_value_minor",
-  "agreed_value_minor", "agreed_by", "agreed_at", "agreed_pending_minor", "agreed_pending_by", "application_id", "open_proposal_id", "sort", "created_at",
+  "agreed_value_minor", "agreed_by", "agreed_at", "agreed_second_key_by", "agreed_pending_minor", "agreed_pending_by", "application_id", "open_proposal_id", "sort", "created_at",
 ] as const;
 const PART_INSERT = `INSERT INTO \`crowdpool_offer_parts\` (${PART_COLUMNS.map((c) => `\`${c}\``).join(", ")}) VALUES (${PART_COLUMNS.map(() => "?").join(", ")})`;
 
@@ -140,7 +140,7 @@ function partValues(offerId: string, p: OfferPart, sort: number, now: Date): unk
     cash?.amountMinor ?? null, cash?.instalments ? JSON.stringify(cash.instalments) : null,
     goods?.mode ?? null, goods?.quantity ?? null, goods?.unit ?? null, goods?.statedValueMinor ?? null,
     // A body the maker writes never carries an agreed value: only a steward's press writes one.
-    null, null, null, null, null, null, null, sort, now,
+    null, null, null, null, null, null, null, null, sort, now,
   ];
 }
 
@@ -240,7 +240,7 @@ export async function answerAddOn(db: Db, offerId: string, partId: string, answe
 /** A steward's agreed value for a part (null clears it). Cash is never agreed: it counts at face. */
 export async function agreePartValue(db: Db, offerId: string, partId: string, valueMinor: number | null, by: string, now: Date = new Date()): Promise<boolean> {
   const [r] = await db.query<ResultSetHeader>(
-    "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = ?, `agreed_by` = ?, `agreed_at` = ? WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash'",
+    "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = ?, `agreed_by` = ?, `agreed_at` = ?, `agreed_second_key_by` = NULL WHERE `offer_id` = ? AND `id` = ? AND `kind` <> 'cash'",
     [valueMinor, valueMinor === null ? null : by, valueMinor === null ? null : now, offerId, partId],
   );
   return r.affectedRows > 0;
@@ -258,7 +258,7 @@ export async function proposePartValue(db: Db, offerId: string, partId: string, 
 /** K10: a second holder's key makes the pending value the agreed one, only if it is still the value they saw. */
 export async function secondKeyPartValue(db: Db, offerId: string, partId: string, valueMinor: number, by: string, now: Date = new Date()): Promise<boolean> {
   const [r] = await db.query<ResultSetHeader>(
-    "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = `agreed_pending_minor`, `agreed_by` = ?, `agreed_at` = ?, `agreed_pending_minor` = NULL, `agreed_pending_by` = NULL " +
+    "UPDATE `crowdpool_offer_parts` SET `agreed_value_minor` = `agreed_pending_minor`, `agreed_by` = `agreed_pending_by`, `agreed_second_key_by` = ?, `agreed_at` = ?, `agreed_pending_minor` = NULL, `agreed_pending_by` = NULL " +
       "WHERE `offer_id` = ? AND `id` = ? AND `agreed_pending_minor` = ? AND `agreed_pending_by` IS NOT NULL AND `agreed_pending_by` <> ?",
     [by, now, offerId, partId, valueMinor, by],
   );
@@ -452,6 +452,8 @@ function partOf(r: RowDataPacket, delivered: number): OfferPart {
     needId: str(r.need_id),
     years: num(r.years) ?? 0,
     agreedValueMinor: num(r.agreed_value_minor),
+    agreedBy: str(r.agreed_by),
+    agreedSecondKeyBy: str(r.agreed_second_key_by),
     deliveredMinor: delivered,
     ...(r.add_on == null ? {} : { addOn: String(r.add_on) as "pending" | "accepted" | "declined" }),
   };
@@ -534,7 +536,8 @@ async function hydrate(db: Db, rows: RowDataPacket[]): Promise<OfferRecord[]> {
         id,
         campaignId: String(r.campaign_id),
         seatKind,
-        holders: h.map((x) => ({ ref: x.ref })),
+        // K16 in the contract's words: an account, or an address confirmed by link (the maker's by the one they wrote with).
+        holders: h.map((x) => ({ ref: x.ref, accountRef: x.userId, verifiedEmail: !!x.verifiedAt })),
         place,
         parts: partsOf.get(id) ?? [],
         state,

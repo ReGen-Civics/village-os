@@ -50,6 +50,7 @@ import {
   insertOffer,
   moveOffer,
   offerById,
+  agreePartValue,
   proposePartValue,
   secondKeyPartValue,
   offerEvents,
@@ -133,7 +134,7 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
   });
 
   it("a lots campaign reads back as the same contract settings, and they take offers", async () => {
-    const s = lotSettings({ minCashPerPlaceMinor: 1_000_00, acceptFloors: { valueMinor: 500_000_00, cashMinor: null }, closesOn: "2027-03-01", publicTallies: { offered: true, shortlisted: true, confirmed: true, delivered: false }, lotAssignment: "steward", assignmentCriteria: "Those who live here most of the year first." });
+    const s = lotSettings({ minCashPerPlaceMinor: 1_000_00, acceptFloors: { valueMinor: 500_000_00, cashMinor: null }, closesOn: "2027-03-01", publicTallies: { offered: true, shortlisted: true, confirmed: true, delivered: false }, lotAssignment: "steward", assignmentCriteria: "Those who live here most of the year first.", publicRoundingWhole: 25_000 });
     const id = await lotCampaign(pool, "test-campaign", s);
     await replaceValueGuides(pool, id, { land: { unit: "hectare", valuePerUnitMinor: 2_500_000 } });
     const back = await campaignById(pool, id);
@@ -207,18 +208,21 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
       id,
       campaignId,
       seatKind: "household",
-      holders: [{ ref: "h1" }, { ref: "h2" }],
+      // K16: an account is a verified person; a holder with neither an account nor a confirmed address is not.
+      holders: [{ ref: "h1", accountRef: "u-wren", verifiedEmail: false }, { ref: "h2", accountRef: null, verifiedEmail: false }],
       place: body.place,
-      parts: body.parts.map((p) => ({ ...p, needId: p.needId ?? null, agreedValueMinor: null, deliveredMinor: 0 })),
+      parts: body.parts.map((p) => ({ ...p, needId: p.needId ?? null, agreedValueMinor: null, agreedBy: null, agreedSecondKeyBy: null, deliveredMinor: 0 })),
       state: "draft",
       committedAt: null,
       heldUnits: [],
     });
     expect(rec.holders).toEqual(body.holders.map((h) => ({ ...h, emailKey: null, verifiedAt: null })));
-    const direct = checkOffer({ ...body, holders: [{ ref: "h1" }, { ref: "h2" }] }, campaign.settings, campaign.table);
-    const stored = checkOffer(rec.offer, campaign.settings, campaign.table);
+    const direct = checkOffer({ ...body, holders: [{ ref: "h1", accountRef: "u-wren" }, { ref: "h2", accountRef: null }] }, campaign.settings, campaign.table, "2026-12-12");
+    // As the server calls it: with the village's today, the anchor instalment dates are read from (v1.2.2).
+    const stored = checkOffer(rec.offer, campaign.settings, campaign.table, "2026-12-12");
     expect(stored).toEqual(direct);
-    expect(stored.ok).toBe(true);
+    // K16: the holder with neither an account nor a confirmed address is the one refusal.
+    expect(stored.refusals.map((r) => [r.code, (r as { ref?: string }).ref ?? null])).toEqual([["HOLDER_UNVERIFIED", "h2"]]);
     expect((await offersByMaker(pool, { userId: null, emailKey: "wren@example.test" })).map((o) => o.offer.id)).toEqual([id]);
   });
 
@@ -341,7 +345,7 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
     expect((await campaignById(pool, id))!.settings.approvals).toBeNull();
     await recordApprovals(pool, id, "u-steward", "Council met on the first.", new Date("2027-01-01T00:00:00.000Z"));
     await recordApprovals(pool, id, "u-other", "Counsel's letter filed.", new Date("2027-01-05T00:00:00.000Z"));
-    expect((await campaignById(pool, id))!.settings.approvals).toEqual({ recordedBy: "u-other", recordedAt: "2027-01-05T00:00:00.000Z", note: "Counsel's letter filed." });
+    expect((await campaignById(pool, id))!.settings.approvals).toEqual({ recordedBy: "u-other", recordedAt: "2027-01-05T00:00:00.000Z", approved: true, note: "Counsel's letter filed." });
     expect((await approvalsLog(pool, id)).map((a) => a.recordedBy)).toEqual(["u-other", "u-steward"]);
   });
 
@@ -364,6 +368,10 @@ describe.skipIf(!testDbConfigured())("the crowdpool store against a real schema"
     expect(await secondKeyPartValue(pool, id, "g1", 5_000, "u-steward")).toBe(false);
     expect(await secondKeyPartValue(pool, id, "g1", 4_000, "u-other")).toBe(false);
     expect(await secondKeyPartValue(pool, id, "g1", 5_000, "u-other")).toBe(true);
-    expect((await offerById(pool, id))!.offer.parts[0].agreedValueMinor).toBe(5_000);
+    const part = (await offerById(pool, id))!.offer.parts[0];
+    // Both keys are on the part, so the contract's hasSecondKey can tell two people from one (K18).
+    expect([part.agreedValueMinor, part.agreedBy, part.agreedSecondKeyBy]).toEqual([5_000, "u-steward", "u-other"]);
+    expect(await agreePartValue(pool, id, "g1", 4_000, "u-steward")).toBe(true);
+    expect((await offerById(pool, id))!.offer.parts[0].agreedSecondKeyBy).toBeNull();
   });
 });

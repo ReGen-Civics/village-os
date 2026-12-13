@@ -73,6 +73,7 @@ import {
   type CampaignNeed,
   type CampaignSettings,
   type HeldTokens,
+  type OfferHolder,
   type OfferPart,
   type OfferPlace,
   type RolePart,
@@ -367,6 +368,12 @@ export async function publicCampaignView(pool: Pool, campaign: CampaignRecord, c
 }
 
 /**
+ * What the public settings carry in place of the approvals record's author and words, which stay in the room.
+ * Both are non-empty, so the builder's own `checkOffer` (`approvalsValid`) answers as the server's does.
+ */
+export const PUBLIC_APPROVALS_STAND_IN = { recordedBy: "village", note: "Approvals on record." } as const;
+
+/**
  * The settings the member page's builder runs `checkOffer` on (MEMBER's ask): the campaign's own, with what
  * is not the public's taken out. Lots are the confirmed ones only (a draft is the stewards' own, R23), and
  * the approvals record keeps its existence and date while its author and words stay in the room.
@@ -375,15 +382,30 @@ export function publicSettings(s: CampaignSettings): CampaignSettings {
   return {
     ...s,
     lots: liveLots(s),
-    approvals: s.approvals ? { recordedBy: "", recordedAt: s.approvals.recordedAt, note: "" } : null,
+    approvals: s.approvals ? { ...PUBLIC_APPROVALS_STAND_IN, recordedAt: s.approvals.recordedAt, approved: true } : null,
   };
 }
 
 export { ackWordsOf };
 
 /** An offer as its maker reads it: the offer, the contract's answer on it, and its log. */
-async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord) {
-  const check = checkOffer(rec.offer, campaign.settings, campaign.table);
+/** The most confirmation links one maker's saves send in an hour (K16 asks go out from the draft). */
+export const HOLDER_ASKS_PER_HOUR = 20;
+
+/**
+ * The holders of an edited body as the contract sees them: the verification the store keeps on a save (same ref,
+ * same address; `replaceOfferBody`) is carried, so the edit check answers what the stored offer will answer.
+ */
+export function holdersAsKept(body: readonly StoredHolder[], stored: readonly StoredHolder[]): OfferHolder[] {
+  return body.map((h) => {
+    const was = stored.find((x) => x.ref === h.ref);
+    const kept = !!was?.verifiedAt && was.emailKey === h.emailKey;
+    return { ref: h.ref, accountRef: h.userId, verifiedEmail: !!h.verifiedAt || kept };
+  });
+}
+
+async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord, asOf?: string) {
+  const check = checkOffer(rec.offer, campaign.settings, campaign.table, asOf);
   return {
     offer: rec.offer,
     holders: rec.holders.map((h) => ({ ref: h.ref, name: h.name, self: h.ref === "self", email: h.ref === "self" ? null : (h.emailKey ?? null), verified: !!h.verifiedAt })),
@@ -560,7 +582,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const campaign = await bySlug(req, res);
     if (!campaign) return;
     const mine = await offersByMaker(pool(), maker, campaign.id);
-    res.json({ offers: await Promise.all(mine.map((o) => makerView(pool(), campaign, o))) });
+    res.json({ offers: await Promise.all(mine.map((o) => makerView(pool(), campaign, o, deps.today()))) });
   });
 
   // ENGINE-4: interest before offers open (REC-03). Only the asker's own address: no typed address,
@@ -593,14 +615,15 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!read.ok) return no(res, 400, read.code, { field: read.field });
     const id = await insertOffer(pool(), { campaignId: campaign.id, userId: maker.userId, emailKey: maker.emailKey, body: read.body }, deps.now());
     await appendOfferEvent(pool(), { offerId: id, kind: "created", toState: "draft", actorRole: "the person" }, deps.now());
+    await askHolders(campaign, id, maker);
     const rec = (await offerById(pool(), id))!;
-    res.status(201).json(await makerView(pool(), campaign, rec));
+    res.status(201).json(await makerView(pool(), campaign, rec, deps.today()));
   });
 
   app.get("/api/crowdpool/offers/:id", async (req, res) => {
     const own = await ownOffer(req, res);
     if (!own) return;
-    res.json(await makerView(pool(), own.campaign, own.rec));
+    res.json(await makerView(pool(), own.campaign, own.rec, deps.today()));
   });
 
   // An edit in place, only while the offer may change (REC-18). Once sent, an edit that would fail
@@ -614,13 +637,13 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const read = await readOfferBody(req.body, maker, deps.roleCards, deps.now());
     if (!read.ok) return no(res, 400, read.code, { field: read.field });
     if (rec.offer.state !== "draft") {
-      const check = checkOffer({ ...read.body, holders: read.body.holders.map((h) => ({ ref: h.ref })), heldUnits: rec.offer.heldUnits }, campaign.settings, campaign.table);
+      const check = checkOffer({ ...read.body, holders: holdersAsKept(read.body.holders, rec.holders), heldUnits: rec.offer.heldUnits }, campaign.settings, campaign.table, deps.today());
       if (!check.ok) return no(res, 422, "OFFER_REFUSED", { codes: check.refusals.map((r) => r.code), check });
     }
     if (!(await replaceOfferBody(pool(), rec.offer.id, read.body, deps.now()))) return no(res, 409, "NOT_EDITABLE");
     await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "edited", actorRole: "the person" }, deps.now());
-    if (rec.offer.state !== "draft") await askHolders(campaign, rec.offer.id);
-    res.json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!));
+    await askHolders(campaign, rec.offer.id, maker);
+    res.json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today()));
   });
 
   // Sending: the contract's checks must pass on what is stored. The private status link is made here
@@ -637,7 +660,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     // R25: village equity the holders already have counts toward the minimum, snapshot as it is sent.
     const heldUnits = await heldSnapshot(rec);
     const offer = { ...rec.offer, heldUnits };
-    const check = checkOffer(offer, campaign.settings, campaign.table);
+    const check = checkOffer(offer, campaign.settings, campaign.table, deps.today());
     if (!check.ok) return no(res, 422, "OFFER_REFUSED", { codes: check.refusals.map((r) => r.code), check });
     await setHeld(pool(), rec.offer.id, heldUnits);
     const now = deps.now();
@@ -648,8 +671,8 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     await setStatusTokenHash(pool(), rec.offer.id, statusTokenHash(token));
     await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "moved", fromState: rec.offer.state, toState: "submitted", actorRole: "the person" }, now);
     await emitCrowdpoolEvent({ kind: "offer-submitted", campaignId: campaign.id, offerId: rec.offer.id, statusToken: token });
-    await askHolders(campaign, rec.offer.id);
-    res.json({ ...(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!)), statusToken: token });
+    await askHolders(campaign, rec.offer.id, maker);
+    res.json({ ...(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today())), statusToken: token });
   });
 
   // One withdrawal rule (REC-26): the person withdraws on their own until they confirm.
@@ -663,7 +686,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "moved", fromState: rec.offer.state, toState: "withdrawn", actorRole: "the person" }, deps.now());
     await endLeases(rec.offer.id, rec.userId ?? "the person");
     await emitCrowdpoolEvent({ kind: "offer-withdrawn", campaignId: campaign.id, offerId: rec.offer.id });
-    res.json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!));
+    res.json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today()));
   });
 
   // A part added after acceptance waits for its own answer and counts for nothing until then (REC-18).
@@ -680,12 +703,17 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!(await addOnPart(pool(), rec.offer.id, part, deps.now()))) return no(res, 400, "BAD_BODY", { field: "part.id" });
     await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "add-on", actorRole: "the person" }, deps.now());
     await emitCrowdpoolEvent({ kind: "add-on-sent", campaignId: campaign.id, offerId: rec.offer.id, partId: part.id });
-    res.status(201).json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!));
+    res.status(201).json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today()));
   });
 
-  /** K16: a link to each named holder still unconfirmed and never asked. The token leaves only in the event. */
-  async function askHolders(campaign: CampaignRecord, offerId: string): Promise<void> {
+  /**
+   * K16: a link to each named holder still unconfirmed and never asked. The token leaves only in the event. The
+   * contract's `checkOffer` refuses to send an offer while anybody named is unconfirmed, so the ask goes out from the
+   * draft, on every save. Bounded per maker: a holder past the bound stays unasked and the next save asks again.
+   */
+  async function askHolders(campaign: CampaignRecord, offerId: string, maker: Maker): Promise<void> {
     for (const h of await holdersToAsk(pool(), offerId)) {
+      if (await deps.overLimit(`crowdpool-holder-ask:${maker.userId ?? maker.emailKey}`, HOLDER_ASKS_PER_HOUR, 60 * 60 * 1000)) return;
       const token = crypto.randomBytes(24).toString("base64url");
       if (await setHolderConfirmToken(pool(), offerId, h.ref, h.emailKey, statusTokenHash(token), deps.now())) {
         await emitCrowdpoolEvent({ kind: "holder-confirm-requested", campaignId: campaign.id, offerId, holderRef: h.ref, email: h.emailKey, name: h.name, token });
@@ -772,7 +800,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!(await acknowledged(maker, campaign, res))) return;
     if (rec.offer.state === "confirmed" || rec.offer.state === "delivering" || rec.offer.state === "complete") {
       await tagRoles(campaign, rec.offer.id, deps.now(), maker);
-      return res.json({ ...(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!)), already: true });
+      return res.json({ ...(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today())), already: true });
     }
     const move = canMove(rec.offer.state, "confirmed", "person");
     if (!move.ok) return no(res, 409, "NOT_A_MOVE", { code: move.code, state: rec.offer.state });
@@ -786,13 +814,13 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const moved = await moveOffer(pool(), rec.offer.id, "accepted", "confirmed", { confirmedAt: now, agreementTextId: agreement.id, agreementTextHash: agreement.contentHash }, now);
     if (!moved) {
       const again = await offerById(pool(), rec.offer.id);
-      if (again && inTier(again.offer.state, "confirmed")) return res.json({ ...(await makerView(pool(), campaign, again)), already: true });
+      if (again && inTier(again.offer.state, "confirmed")) return res.json({ ...(await makerView(pool(), campaign, again, deps.today())), already: true });
       return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
     }
     await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "moved", fromState: "accepted", toState: "confirmed", actorRole: "the person", note: `agreement ${agreement.id}` }, now);
     await tagRoles(campaign, rec.offer.id, now, maker);
     await emitCrowdpoolEvent({ kind: "offer-confirmed", campaignId: campaign.id, offerId: rec.offer.id });
-    res.json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!));
+    res.json(await makerView(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today()));
   });
 
   // R15: a person's own tick, unticked by default. The name is checked the way the share document
@@ -805,7 +833,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (show && !name) return no(res, 400, "NAME_NOT_PUBLISHABLE");
     await setShowName(pool(), own.rec.offer.id, show, name, deps.now());
     await appendOfferEvent(pool(), { offerId: own.rec.offer.id, kind: show ? "name-shown" : "name-hidden", actorRole: "the person" }, deps.now());
-    res.json(await makerView(pool(), own.campaign, (await offerById(pool(), own.rec.offer.id))!));
+    res.json(await makerView(pool(), own.campaign, (await offerById(pool(), own.rec.offer.id))!, deps.today()));
   });
 
   // K16: a named holder confirms the address the offer gave for them, by the link sent to it. The token is the
@@ -828,7 +856,7 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!rec) return no(res, 404, "NO_OFFER");
     const campaign = await campaignById(pool(), rec.offer.campaignId);
     if (!campaign) return no(res, 404, "NO_OFFER");
-    res.json(await makerView(pool(), campaign, rec));
+    res.json(await makerView(pool(), campaign, rec, deps.today()));
   });
 }
 

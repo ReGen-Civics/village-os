@@ -33,6 +33,7 @@ import {
   emptyValueTable,
   LOT_ASSIGNMENTS,
   LOT_SOURCES,
+  PUBLIC_ROUNDING_MIN_WHOLE,
   type AppraisedKind,
   type CampaignApprovals,
   type CampaignMode,
@@ -141,7 +142,7 @@ const pick = <T extends string>(v: unknown, allowed: readonly T[], fallback: T):
 const CAMPAIGN_COLUMNS = [
   "id", "slug", "title", "summary", "status", "mode", "currency", "value_per_seat_minor", "min_cash_per_place_minor",
   "max_years", "target_value_minor", "target_cash_minor", "target_seats", "floor_value_minor", "floor_cash_minor",
-  "min_role_years", "confirm_window_days", "answer_within_days", "public_basis", "public_floor", "public_offered",
+  "min_role_years", "confirm_window_days", "answer_within_days", "public_basis", "public_floor", "public_rounding_whole", "public_offered",
   "public_shortlisted", "public_confirmed", "public_delivered", "behind_after_days", "lot_assignment",
   "assignment_criteria", "comment_window_days", "closes_on", "extended_to", "tokens_per_unit",
   "disclaimer", "ack_text", "investor_url", "shared", "created_by", "created_at", "updated_at",
@@ -158,7 +159,7 @@ function campaignValues(id: string, w: CampaignWrite, createdBy: string | null, 
     s.mode === "seats" ? blankZero(s.valuePerSeatMinor) : null, Math.max(0, s.minCashPerPlaceMinor), s.maxYears,
     s.targets.valueMinor, s.targets.cashMinor,
     s.mode === "seats" ? blankZero(s.targets.seats) : null, s.acceptFloors.valueMinor, s.acceptFloors.cashMinor,
-    s.minRoleYears, s.confirmWindowDays, w.answerWithinDays, s.publicBasis, s.publicFloor,
+    s.minRoleYears, s.confirmWindowDays, w.answerWithinDays, s.publicBasis, s.publicFloor, s.publicRoundingWhole,
     s.publicTallies.offered ? 1 : 0, s.publicTallies.shortlisted ? 1 : 0, s.publicTallies.confirmed ? 1 : 0, s.publicTallies.delivered ? 1 : 0,
     s.behindAfterDays, s.lotAssignment, s.assignmentCriteria, s.commentWindowDays, s.closesOn, s.extendedTo,
     w.tokensPerUnit, w.disclaimer, w.ackText, w.investorUrl, w.shared ? 1 : 0, createdBy, createdAt, updatedAt,
@@ -242,6 +243,7 @@ function settingsOf(r: RowDataPacket, categories: LotCategory[], lots: Lot[], ap
     closesOn: day(r.closes_on),
     extendedTo: day(r.extended_to),
     publicFloor: num(r.public_floor) ?? 3,
+    publicRoundingWhole: num(r.public_rounding_whole) ?? PUBLIC_ROUNDING_MIN_WHOLE,
   };
 }
 
@@ -588,7 +590,7 @@ export async function approvalsOf(db: Db, campaignId: string): Promise<CampaignA
     [campaignId],
   );
   const r = rows[0];
-  return r ? { recordedBy: String(r.recorded_by), recordedAt: iso(r.recorded_at) ?? "", note: String(r.note) } : null;
+  return r ? { recordedBy: String(r.recorded_by), recordedAt: iso(r.recorded_at) ?? "", approved: true as const, note: String(r.note) } : null;
 }
 
 /** Every approvals record a campaign has had, newest first: the log. */
@@ -597,7 +599,7 @@ export async function approvalsLog(db: Db, campaignId: string): Promise<Campaign
     "SELECT `recorded_by`, `recorded_at`, `note` FROM `crowdpool_approvals` WHERE `campaign_id` = ? ORDER BY `recorded_at` DESC, `id` DESC",
     [campaignId],
   );
-  return rows.map((r) => ({ recordedBy: String(r.recorded_by), recordedAt: iso(r.recorded_at) ?? "", note: String(r.note) }));
+  return rows.map((r) => ({ recordedBy: String(r.recorded_by), recordedAt: iso(r.recorded_at) ?? "", approved: true as const, note: String(r.note) }));
 }
 
 /** Records that the village's approvals are in place (R33). Only a `crowdpool.manage` holder's route calls it. */
@@ -606,7 +608,7 @@ export async function recordApprovals(db: Db, campaignId: string, by: string, no
     "INSERT INTO `crowdpool_approvals` (`id`, `campaign_id`, `recorded_by`, `recorded_at`, `note`) VALUES (?, ?, ?, ?, ?)",
     [newCrowdpoolId("cap"), campaignId, by, now, note],
   );
-  return { recordedBy: by, recordedAt: now.toISOString(), note };
+  return { recordedBy: by, recordedAt: now.toISOString(), approved: true, note };
 }
 
 // ── The co-founder acknowledgement (R32) ────────────────────────────────────
