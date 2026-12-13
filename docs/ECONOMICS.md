@@ -2940,6 +2940,18 @@ measured here. The other 151 cases in `server/economy.test.ts`, including its
 concurrent mint races, passed on MariaDB 12.3.2. CI pins MySQL 8 and cannot see
 this class at all.
 
+### 10.41 A busy pool could freeze for good on a double-posted swap. Fixed on `wt/ledger-pool-freeze`, measured.
+
+`postTransferPair`'s duplicate-key path read the stored keys through the pool
+while still holding its own connection. When every connection in the pool was
+held that way, each one waited for a second connection nobody could release, and
+the server stopped answering with no timeout. Measured with twenty identical pairs
+on a pool of eight, the shape of a double-clicked swap on a busy village. The path
+now reads the keys on its own connection (`keysCollatingWith(conn, ...)`), and
+nothing a member sees changes: one pair posts and the rest answer as duplicates.
+Proven by `server/ledgerPairPoolFreeze.test.ts`, which goes red with "still
+waiting after 30000 ms: the pool starved" when `pool` is put back.
+
 ## 11. Open decisions
 
 1. **Decimals. SETTLED 2026-09-04, AND SHIPPED. This entry stated the ruling
