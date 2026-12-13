@@ -285,3 +285,37 @@ describe("a repeating rate never issues above the exact amount (ADV on v1.2.2) [
     expect(carryRateKey(2 / 3)).toBe(666_666_666);
   });
 });
+
+describe("a terminating rate is read exactly, however large (ADV on v1.2.3) [SPEC-C121, C122]", () => {
+  it("every two-decimal rate from 0.01 to 999.99 is read as itself", () => {
+    const misread: number[] = [];
+    for (let k = 1; k <= 99_999; k += 1) if (carryRateKey(k / 100) !== k * 10_000_000) misread.push(k);
+    expect(misread).toEqual([]);
+  });
+
+  it("ADV's cases issue the exact count", () => {
+    expect(carryRateKey(16.06)).toBe(16_060_000_000);
+    expect(tokenUnitsFor(100_00, 2, 16.06, 0)).toBe(1_606);
+    expect(tokenUnitsFor(50_00, 2, 16.08, 0)).toBe(804);
+    expect(tokenUnitsFor(25_00, 2, 32.12, 0)).toBe(803);
+  });
+
+  it("a repeating rate still never issues above the exact floor", () => {
+    const paid = 15_000_000_000;
+    for (const [num, den] of [[2, 3], [1, 7], [5, 7]] as const) {
+      const exact = Number((BigInt(paid) * BigInt(num)) / BigInt(den));
+      expect(tokenUnitsFor(paid, 2, num / den, 2)!).toBeLessThanOrEqual(exact);
+      expect(tokensWithCarry(paid, EMPTY_CARRY, 2, num / den, 2)!.units).toBeLessThanOrEqual(exact);
+    }
+    expect(carryRateKey(2 / 3)).toBe(666_666_666);
+    expect(carryRateKey(1 / 7)).toBe(142_857_142);
+  });
+
+  it("reads exponent forms, and has no key below a billionth or past a safe integer", () => {
+    expect(carryRateKey(1.5e-7)).toBe(150);
+    expect(carryRateKey(2.5e-9)).toBe(2);
+    expect(carryRateKey(1e-10)).toBeNull();
+    expect(carryRateKey(9_000_000)).toBe(9_000_000_000_000_000);
+    expect(carryRateKey(1e7)).toBeNull();
+  });
+});

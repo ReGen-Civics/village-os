@@ -167,10 +167,11 @@ export const OPEN_REFUSAL_WORDS: Record<"APPROVALS_MISSING" | "CAMPAIGN_CLOSED",
 const INVISIBLE = /[\u00AD\u180E\u200B-\u200F\u2028-\u202F\u205F-\u206F\uFEFF]/g;
 /**
  * Every Unicode default-ignorable code point (Hangul fillers, variation selectors, tag characters, the combining
- * grapheme joiner and the like) and the Braille blank (ADV on v1.2.2). Built from a string so the compiler's older
+ * grapheme joiner and the like), every control and format character (ADV on v1.2.3: U+0001, U+FFF9, U+13430), and
+ * the Braille blank (ADV on v1.2.2). An emoji joined with ZWJ keeps its visible base characters. Built from a string so the compiler's older
  * target accepts it; every runtime this ships to reads Unicode property escapes.
  */
-const IGNORABLE = new RegExp("[\\p{Default_Ignorable_Code_Point}\\u2800]", "gu");
+const IGNORABLE = new RegExp("[\\p{Default_Ignorable_Code_Point}\\p{Cc}\\p{Cf}\\u2800]", "gu");
 
 /** A text with every invisible character and every space removed: empty means nothing a person can read (K12). */
 export function visibleText(text: unknown): string {

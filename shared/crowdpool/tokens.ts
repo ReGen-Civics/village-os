@@ -188,15 +188,25 @@ function pow10(k: number): bigint {
   return BigInt("1" + "0".repeat(k));
 }
 
+/**
+ * The rate in billionths of a token per unit, read from the rate's own shortest decimal form and TRUNCATED to nine
+ * places (ADV on v1.2.3). A terminating rate is read exactly however large (16.06 is 16.06, never 16.059999999), and a
+ * repeating one (2/3 is 0.6666666666666666) is read below itself, so no posting ever issues above the exact amount.
+ */
 function rateNumerator(tokensPerUnit: number | null): bigint | null {
   if (tokensPerUnit === null || !Number.isFinite(tokensPerUnit) || tokensPerUnit <= 0) return null;
-  const exact = tokensPerUnit * RATE_SCALE;
-  let n = Math.round(exact);
-  // A repeating rate (2/3, 1/7) rounds UP to its nearest billionth; read it one billionth lower, so no posting ever
-  // issues above the exact amount (ADV on v1.2.2). A terminating rate differs from its billionths by float noise
-  // alone, far below this margin, and stays exact.
-  if (n - exact > 1e-6) n -= 1;
-  return Number.isSafeInteger(n) && n > 0 ? BigInt(n) : null;
+  const form = /^(\d+)(?:\.(\d+))?(?:e([+-]\d+))?$/.exec(String(tokensPerUnit));
+  if (!form) return null;
+  let digits = form[1]! + (form[2] ?? "");
+  let point = form[1]!.length + Number(form[3] ?? 0);
+  if (point < 0) {
+    digits = "0".repeat(-point) + digits;
+    point = 0;
+  }
+  if (point > digits.length) digits += "0".repeat(point - digits.length);
+  const billionths = (digits.slice(point) + "000000000").slice(0, 9);
+  const n = BigInt(digits.slice(0, point) || "0") * BigInt(RATE_SCALE) + BigInt(billionths);
+  return n > BigInt(0) && n <= BigInt(Number.MAX_SAFE_INTEGER) ? n : null;
 }
 
 function exactUnits(valueMinor: number, n: bigint, currencyDigits: number, tokenDecimals: number): number {
