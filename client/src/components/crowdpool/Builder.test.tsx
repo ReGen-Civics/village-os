@@ -252,6 +252,17 @@ describe("a role whose band this reader may not read (bandHidden)", () => {
     expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it("the server's check, once it refuses a person still to confirm (v1.2.2), holds the stewards and not Send (K16)", () => {
+    const start = addHolder(setSeatKind({ ...emptyDraft(read.settings), place: { kind: "lot" as const, categoryId: CAT_A, preferredLotIds: [], assignedLotId: null } }, "household"), "Sam", "sam@example.org");
+    const withHidden = { ...start, parts: [newRolePart(FIXTURE_ROLES.find((r) => r.bandHidden)!, "self", read.settings)] };
+    const passing = checkOffer(asContractOffer({ ...withHidden, holderVerified: { h2: true } }), read.settings, read.table, TODAY);
+    // The server's answer on a role it values from its card, with Sam not yet confirmed.
+    const server: OfferCheck = { ...passing, ok: false, refusals: [{ code: "HOLDER_UNVERIFIED", votePath: { tier: "highest", subject: "every person named on an offer is verified (K16)", where: "the offer" }, ref: "h2" }], gapMinor: 0, valueMinor: 123_456_00 };
+    render(<Harness read={read} start={withHidden} serverCheck={server} />);
+    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false);
+    expect(q('[data-refusal="HOLDER_UNVERIFIED"]')).toBeNull();
+  });
+
   it("without the server's answer yet, Send waits and no figure shows", () => {
     const start = { ...emptyDraft(read.settings), place: { kind: "lot" as const, categoryId: CAT_A, preferredLotIds: [], assignedLotId: null } };
     render(<Harness read={read} start={{ ...start, parts: [newRolePart(FIXTURE_ROLES.find((r) => r.bandHidden)!, "self", read.settings)] }} />);
