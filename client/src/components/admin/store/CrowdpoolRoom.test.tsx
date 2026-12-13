@@ -23,7 +23,9 @@ import { defaultCampaignSettings, type Offer } from "@shared/crowdpool/model";
 import { acceptAll, publicTally, tallyOf, toTallyRow } from "@shared/crowdpool/tally";
 import { settingsProblems } from "@shared/crowdpool/checks";
 import { partValueCapMinor, subtotalsByHolder, WHOLE_OFFER } from "@shared/crowdpool/value";
-import { fixtureBoard, fixtureBoardOpen, fixtureCampaignRead, fixtureDeliveries, fixtureEngineBoard, fixtureVariables } from "./CrowdpoolRoom.fixture";
+import { fixtureBoard, fixtureBoardOpen, fixtureCampaignRead, fixtureDeliveries, fixtureEngineBoard, fixtureOfferLog, fixtureVariables } from "./CrowdpoolRoom.fixture";
+import { leaseStateOf } from "./CrowdpoolApi";
+import { leaseOffers } from "./CrowdpoolLease";
 import type { BoardRead } from "./CrowdpoolApi";
 
 const modules = vi.hoisted(() => ({ state: { modules: [] as Array<{ id: string; lifecycle: string }>, loaded: true, failed: false } }));
@@ -65,6 +67,8 @@ beforeEach(() => {
           ],
         });
       }
+      const one = /\/admin\/crowdpool\/offers\/(o\d+)$/.exec(u);
+      if (one) return json({ ...fixtureEngineBoard().offers.find((s) => s.offer.id === one[1]), log: fixtureOfferLog(one[1]!) });
       if (u.endsWith("/profile")) return json({ id: "u-you" });
       if (u.endsWith("/admin/variables")) return json(fixtureVariables());
       return json({ error: "not_here" }, 404);
@@ -504,6 +508,70 @@ describe("ROOM-5: accept all", () => {
     room(fixtureBoard(), "shortlist");
     const lots = Array.from(document.querySelectorAll("[data-crowdpool-conflict]")).map((e) => e.getAttribute("data-crowdpool-conflict"));
     expect(lots).toEqual(["a1", "c1"]);
+  });
+});
+
+describe("R19: lot leases (FLOW's lease, its history and the steward's retry)", () => {
+  it("each confirmed offer holding a lot shows its NEWEST lease attempt in words", async () => {
+    const b = fixtureBoard();
+    room(b, "deliveries");
+    expect(leaseOffers(b.offers).map((o) => o.id)).toEqual(["o7", "o9"]);
+    expect(Array.from(document.querySelectorAll("[data-crowdpool-lease]")).map((e) => e.getAttribute("data-crowdpool-lease"))).toEqual(["o7", "o9"]);
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-lease="o7"]')!.getAttribute("data-state")).toBe("leased"));
+    const o7 = document.querySelector('[data-crowdpool-lease="o7"]') as HTMLElement;
+    expect(o7.textContent).toContain("Leased: 12,000 village equity locked for this lot");
+    expect(o7.querySelector("[data-crowdpool-lease-press]")).toBeNull();
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-lease="o9"]')!.getAttribute("data-state")).toBe("refused"));
+    const o9 = document.querySelector('[data-crowdpool-lease="o9"]') as HTMLElement;
+    expect(o9.textContent).toContain("The village has not set its token rate");
+    expect(o9.textContent).not.toContain("LEASE_RATE_UNSET");
+    expect(o9.querySelector("[data-crowdpool-lease-press]")).toBeTruthy();
+  });
+  it("Record the lease asks FLOW's retry route, then reads the history again", async () => {
+    room(fixtureBoard(), "deliveries");
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-lease-press="o9"]')).toBeTruthy());
+    const reads = () => calls.filter((c) => c.method === "GET" && c.url.endsWith("/admin/crowdpool/offers/o9")).length;
+    const before = reads();
+    fireEvent.click(document.querySelector('[data-crowdpool-lease-press="o9"]')!);
+    await waitFor(() => expect(posts().length).toBe(1));
+    expect(posts()[0]!.url).toContain("/api/admin/crowdpool/offers/o9/lease");
+    expect(posts()[0]!.body).toEqual({});
+    await waitFor(() => expect(reads()).toBe(before + 1));
+  });
+  it("a refused retry says FLOW's reason in words", async () => {
+    const base = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).endsWith("/offers/o9/lease") && init?.method === "POST") return new Response(JSON.stringify({ error: "LEASE_UNITS_SHORT" }), { status: 409 });
+      return base(url, init);
+    }));
+    room(fixtureBoard(), "deliveries");
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-lease-press="o9"]')).toBeTruthy());
+    fireEvent.click(document.querySelector('[data-crowdpool-lease-press="o9"]')!);
+    await waitFor(() => expect(document.querySelector('[data-crowdpool-lease="o9"] [role="alert"]')).toBeTruthy());
+    expect(document.querySelector('[data-crowdpool-lease="o9"] [role="alert"]')!.textContent).toContain("They do not hold the lot's units yet");
+  });
+  it("the offer's own log words each lease attempt, never the raw note", async () => {
+    room(fixtureBoard(), "offers");
+    fireEvent.click(document.querySelector('[data-crowdpool-queue-filter="all"]')!);
+    const card = document.querySelector('[data-crowdpool-offer="o7"]') as HTMLElement;
+    const details = card.querySelector("[data-crowdpool-offer-log]") as HTMLDetailsElement;
+    details.open = true;
+    fireEvent(details, new Event("toggle"));
+    await waitFor(() => expect(card.querySelectorAll("[data-crowdpool-log-entry]").length).toBe(2));
+    const entries = Array.from(card.querySelectorAll("[data-crowdpool-log-entry]")).map((e) => e.textContent!);
+    expect(entries.some((e) => e.includes("lot lease recorded, 12,000 village equity, locked"))).toBe(true);
+    expect(entries.some((e) => e.includes("lot lease not recorded: They do not hold the lot's units yet"))).toBe(true);
+    for (const e of entries) {
+      expect(e).not.toContain("LEASE_UNITS_SHORT");
+      expect(e).not.toContain("lease-o7");
+    }
+  });
+  it("the reading is pure: newest by time, a lease with or without its lock, an unknown note kept as said", () => {
+    const e = (note: string, day: string) => ({ id: day, offerId: "x", partId: null, kind: "lease", fromState: null, toState: null, actorRole: null, note, at: `${day}T10:00:00.000Z` });
+    expect(leaseStateOf([])).toEqual({ kind: "none" });
+    expect(leaseStateOf([e("L1: 5 units", "2026-11-02"), e("NO_ACCOUNT", "2026-11-01")])).toMatchObject({ kind: "leased", leaseId: "L1", units: 5, locked: false });
+    expect(leaseStateOf([e("L1: 5 units, locked", "2026-11-01"), e("NO_ACCOUNT", "2026-11-02")])).toMatchObject({ kind: "refused", code: "NO_ACCOUNT" });
+    expect(leaseStateOf([e("SOMETHING_NEW", "2026-11-01")])).toMatchObject({ kind: "refused", code: null, note: "SOMETHING_NEW" });
   });
 });
 

@@ -17,7 +17,7 @@ import type { AcceptAllCode } from "@shared/crowdpool/tally";
 import type { DeliveryState, OpenVerdict } from "@shared/crowdpool/states";
 import type { LotRowProblem } from "@shared/crowdpool/lots";
 import type { Hold } from "@shared/crowdpool/tokens";
-import type { CampaignPhase } from "./CrowdpoolApi";
+import type { CampaignPhase, LeaseCode } from "./CrowdpoolApi";
 import type { ChaseKey, TallyKey } from "./CrowdpoolFigures";
 import { dayText } from "./storeWords";
 
@@ -308,10 +308,24 @@ export function useCrowdpoolWords(currency: string) {
     HOLDER_UNVERIFIED: t({ message: "someone named on the offer has not confirmed their address", context: "the Store, Crowdpool: why a lot cannot be held for an offer (K10)" }),
   };
 
+  /** Why FLOW has not recorded a lot's lease, for stewards (R19, K17, K24). Keyed by FLOW's codes. */
+  const lease: Record<LeaseCode, string> = {
+    LEASE_UNITS_SHORT: t({ message: "They do not hold the lot's units yet, beyond what their other leases lock.", context: "the Store, Crowdpool: why a lot lease is not recorded (R19)" }),
+    LEASE_RATE_UNSET: t({ message: "The village has not set its token rate, so the lease's units cannot be worked out.", context: "the Store, Crowdpool: why a lot lease is not recorded (R19)" }),
+    LOT_NOT_HELD_FOR_PERSON: t({ message: "No confirmed offer holds this lot for this person.", context: "the Store, Crowdpool: why a lot lease is not recorded (R19)" }),
+    LOT_ALREADY_LEASED: t({ message: "Another lease already holds this lot.", context: "the Store, Crowdpool: why a lot lease is not recorded (R19)" }),
+    LEDGER_LOCK_REFUSED: t({ message: "The ledger refused to lock the lease's units.", context: "the Store, Crowdpool: why a lot lease is not recorded (R19)" }),
+    LOT_MINIMUM_UNSET: t({ message: "The lot has no minimum, so the lease has no size.", context: "the Store, Crowdpool: why a lot lease is not recorded (R19)" }),
+    NO_ACCOUNT: t({ message: "The person has no account to hold the units yet.", context: "the Store, Crowdpool: why a lot lease is not recorded (R19)" }),
+    TOKEN_UNREGISTERED: t({ message: "Village equity is not registered in the ledger yet.", context: "the Store, Crowdpool: why a lot lease is not recorded (R19)" }),
+    OFFER_HOLDS_NO_LOT: t({ message: "This offer holds no lot, so there is no lease to record.", context: "the Store, Crowdpool: why a lot lease is not recorded (R19)" }),
+    PLACE_BUSY: t({ message: "Another press holds this lot's place right now. Nothing was written; record it again in a moment.", context: "the Store, Crowdpool: why a lot lease is not recorded (R19)" }),
+  };
+
   const noName = t({ message: "An offer with no name on record", context: "the Store, Crowdpool: an offer whose people have no name" });
   const nameJoin = t({ message: " and ", context: "the Store, Crowdpool: joining two names on one offer" });
 
-  return { locale, money, count, day, noName, nameJoin, place, open, assignment, source, lotProblem, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, holdOf, tier, phase, chase, mode, seatKind };
+  return { locale, money, count, day, noName, nameJoin, place, lease, open, assignment, source, lotProblem, pressRefused, refusal, acceptCode, problem, state, part, delivery, hold, holdOf, tier, phase, chase, mode, seatKind };
 }
 
 export type CrowdpoolWords = ReturnType<typeof useCrowdpoolWords>;

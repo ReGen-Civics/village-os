@@ -23,6 +23,7 @@ import { CROWDPOOL_ROUTES, getJson, isDeliveries, postUpdate, pressDelivery, set
 import { SECOND_KEY_KINDS, type DeliveryFigure } from "./CrowdpoolFigures";
 import { whenText } from "./CrowdpoolWords";
 import { namesOf } from "./CrowdpoolBoard";
+import { LeasesCard } from "./CrowdpoolLease";
 import type { PartProps } from "./CrowdpoolRoom";
 
 type Said = { text: string; alert?: boolean } | null;
@@ -92,6 +93,7 @@ export function DeliveriesPart(props: PartProps) {
           </div>
         ))
       )}
+      <LeasesCard token={props.token} board={board} w={w} />
     </section>
   );
 }

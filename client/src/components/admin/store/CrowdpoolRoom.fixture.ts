@@ -11,7 +11,7 @@
 import { cash, goods, lotOffer, lotSettings, role, table, EUR } from "@shared/crowdpool/__fixtures__/campaign";
 import type { CashPart, Offer, OfferPart, RolePart } from "@shared/crowdpool/model";
 import { checkOffer } from "@shared/crowdpool/checks";
-import { CASH_TOKENS_DIAL, CASH_VOICE_DIAL, roomReadOf, type BoardRead, type CampaignRead, type DeliveryRow, type EngineBoard, type StewardOffer } from "./CrowdpoolApi";
+import { CASH_TOKENS_DIAL, CASH_VOICE_DIAL, roomReadOf, type BoardRead, type CampaignRead, type DeliveryRow, type EngineBoard, type OfferEvent, type StewardOffer } from "./CrowdpoolApi";
 
 /** The contract fixture's own ids, read from it so this file never retypes them. */
 const [CAT_A, CAT_B, CAT_C, CAT_D] = lotSettings().categories.map((c) => c.id) as [string, string, string, string];
@@ -199,6 +199,18 @@ export function fixtureDeliveries(): DeliveryRow[] {
     delivery("d6", "o9", "o9-materials", "materials", "2026-10-01", 20_000),
     delivery("d7", "o9", "o9-role", "role", "2027-01-01", 1_500),
   ];
+}
+
+/**
+ * An offer's history as `GET /admin/crowdpool/offers/:id` serves it, with FLOW's lot lease attempts (kind `lease`).
+ * o7's newest attempt is a locked lease, LISTED FIRST, after an older refusal: the room reads the newest by time.
+ * o9's only attempt is a refusal. Every other offer has no lease entry.
+ */
+export function fixtureOfferLog(offerId: string): OfferEvent[] {
+  const e = (id: string, kind: string, note: string | null, day: string): OfferEvent => ({ id, offerId, partId: null, kind, fromState: null, toState: null, actorRole: "the village", note, at: at(day) });
+  if (offerId === "o7") return [e("l2", "lease", "lease-o7: 12000 units, locked", "2026-11-10"), e("l1", "lease", "LEASE_UNITS_SHORT", "2026-11-04")];
+  if (offerId === "o9") return [e("l3", "lease", "LEASE_RATE_UNSET", "2026-11-03")];
+  return [];
 }
 
 /** The dials as `GET /admin/variables` answers them: the legal switch off (R35), cash Voice at 10% (R36). */

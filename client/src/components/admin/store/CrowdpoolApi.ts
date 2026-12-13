@@ -41,6 +41,8 @@ export const CROWDPOOL_ROUTES = {
   approvals: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/approvals`,
   /** R23: the pinned CSV through ENGINE, as a dry run first (ENGINE-15). */
   importLots: (id: string, dryRun: boolean) => `/admin/crowdpool/campaigns/${c(id)}/lots/import${dryRun ? "?dryRun=1" : ""}`,
+  /** FLOW's lot lease, asked again by a steward (R19, K17, K24; `server/routes/crowdpoolDeliveries.ts`). */
+  lease: (id: string) => `/admin/crowdpool/offers/${c(id)}/lease`,
   /** FLOW's delivery routes (K15, `server/routes/crowdpoolDeliveries.ts`). */
   deliveries: (id: string) => `/admin/crowdpool/campaigns/${c(id)}/deliveries`,
   delivery: (id: string, act: DeliveryAct) => `/admin/crowdpool/deliveries/${c(id)}/${act}`,
@@ -224,6 +226,47 @@ export interface DeliveryRow {
   /** The day it arrived (K8, `received_on`), and the moment its units issued. */
   receivedOn: string | null;
   issuedAt: string | null;
+}
+
+/**
+ * Every refusal FLOW writes to an offer's history as kind `lease`, or answers from the retry route (`LeaseResult` and
+ * `OfferLeaseOutcome` in FLOW's `server/lib/crowdpoolLots.ts`, plus the route's own `PLACE_BUSY`). Keyed words in the
+ * room make a code added here fail to compile until it has words.
+ */
+export const LEASE_CODES = [
+  "LEASE_UNITS_SHORT",
+  "LEASE_RATE_UNSET",
+  "LOT_NOT_HELD_FOR_PERSON",
+  "LOT_ALREADY_LEASED",
+  "LEDGER_LOCK_REFUSED",
+  "LOT_MINIMUM_UNSET",
+  "NO_ACCOUNT",
+  "TOKEN_UNREGISTERED",
+  "OFFER_HOLDS_NO_LOT",
+  "PLACE_BUSY",
+] as const;
+export type LeaseCode = (typeof LEASE_CODES)[number];
+
+/** An offer's lot lease as its newest `lease` history entry says. */
+export type LeaseState =
+  | { kind: "none" }
+  | { kind: "leased"; leaseId: string; units: number; locked: boolean; at: string }
+  | { kind: "refused"; code: LeaseCode | null; note: string; at: string };
+
+/**
+ * The lease state from an offer's history (FLOW's `noteLeaseAttempt`): the NEWEST `lease` entry by time, never the
+ * first or the last in the list. Its note is a code, or `<leaseId>: N units` with `, locked` when the ledger locked
+ * them. A note the room does not know reads as a refusal with no code. PURE.
+ */
+export function leaseStateOf(log: readonly OfferEvent[]): LeaseState {
+  const leases = log.filter((e) => e.kind === "lease").sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const last = leases[leases.length - 1];
+  if (!last) return { kind: "none" };
+  const note = (last.note ?? "").trim();
+  const held = /^(.+): (\d+) units(, locked)?$/.exec(note);
+  if (held) return { kind: "leased", leaseId: held[1]!, units: Number(held[2]), locked: held[3] !== undefined, at: last.at };
+  const code = (LEASE_CODES as readonly string[]).includes(note) ? (note as LeaseCode) : null;
+  return { kind: "refused", code, note, at: last.at };
 }
 
 export interface CashTokens {
@@ -535,6 +578,9 @@ export const acceptAllNow = (token: string, campaignId: string, offerIds: readon
 export type DeliveryPress = { act: "confirm"; receivedOn: string | null } | { act: "second-key" } | { act: "pause"; paused: boolean };
 export const pressDelivery = (token: string, id: string, press: DeliveryPress) =>
   send<unknown>(CROWDPOOL_ROUTES.delivery(id, press.act), token, "POST", press.act === "confirm" ? (press.receivedOn ? { receivedOn: press.receivedOn } : {}) : press.act === "pause" ? { paused: press.paused } : {});
+/** Ask FLOW to record the offer's lot lease again, for its maker (R19). Answers `LeaseResult`'s code when refused. */
+export const recordLease = (token: string, offerId: string) =>
+  send<{ ok: true; leaseId: string; units: number; duplicate: boolean; ledgerLocked: boolean }>(CROWDPOOL_ROUTES.lease(offerId), token, "POST", {});
 export const setShared = (token: string, campaignId: string, shared: boolean) => send<unknown>(CROWDPOOL_ROUTES.share(campaignId), token, "PUT", { shared });
 export const postUpdate = (token: string, campaignId: string, body: { title: string; body: string }) => send<unknown>(CROWDPOOL_ROUTES.updates(campaignId), token, "POST", body);
 /**
