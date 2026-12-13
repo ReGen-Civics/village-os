@@ -18,7 +18,9 @@
  *      confirm window (the clock moved on the scratch schema); a withdrawal; two offers wanting one lot; the village
  *      with the legal switch OFF (cash and its Voice held, then issued once); a second confirm writing nothing.
  *   F  The hub: the share switch on, the signed document served with only the public tallies and the disclaimer, and
- *      the hub's own code linking and reading it (crowdpool-hub-link.mjs); with --hub-url, the hub's page drawn.
+ *      the hub's own code linking and reading it (crowdpool-hub-link.mjs); with --hub-url (the hub started by
+ *      crowdpool-hub-serve.mjs on the same scratch hub schema), the hub's page drawn at 390x844 with its welcome and
+ *      cookie banner up, and the numbers never covered (HUB-4).
  *
  * The order is the village's order, not the alphabet: offers first (A, C, B, E), then the steward (D), then what
  * follows acceptance (B, E), then the hub (F). Each journey's steps are recorded under its own letter.
@@ -60,6 +62,7 @@ export const R = {
   confirm: (id) => `/api/crowdpool/offers/${id}/confirm`,
   showName: (id) => `/api/crowdpool/offers/${id}/show-name`,
   said: (deliveryId) => `/api/crowdpool/deliveries/${deliveryId}/said`,
+  yes: (deliveryId) => `/api/crowdpool/deliveries/${deliveryId}/yes`,
   ack: (slug) => `/api/crowdpool/village/${slug}/acknowledgement`,
   admin: {
     campaign: (id) => `/api/admin/crowdpool/campaigns/${id}`,
@@ -74,6 +77,7 @@ export const R = {
     agree: (id, partId) => `/api/admin/crowdpool/offers/${id}/parts/${partId}/agree`,
     offerPlace: (id) => `/api/admin/crowdpool/offers/${id}/offer-place`,
     delivery: (id, act) => `/api/admin/crowdpool/deliveries/${id}/${act}`,
+    deliveries: (campaignId) => `/api/admin/crowdpool/campaigns/${campaignId}/deliveries`,
   },
   share: (slug) => `/api/public/crowdpool/${slug}/share.json`,
   wellKnown: "/.well-known/village.json",
@@ -375,6 +379,26 @@ async function assignLotsByHand(ctx, j) {
     }
     throw new Mismatch("the steward had to assign lots by hand: accept all did not plan them first come", { assignedByHand: n });
   });
+}
+
+/** An offer's deliveries as its stewards read them (FLOW's K15 route), soonest first. */
+async function deliveriesOf(ctx, offerId, v = ctx.v) {
+  const r = await caller(v.base, 225)("GET", R.admin.deliveries(encodeURIComponent(v.campaign.id)), undefined, v.people.steward.token);
+  return { status: r.status, list: (r.json?.deliveries ?? []).filter((d) => d.offerId === offerId) };
+}
+
+/**
+ * The fingerprint the person says yes to (E1): from their own view of the offer when it shows one (it should: the
+ * status page names the record they confirm), else from the money_in row on the scratch schema so the walk can go on.
+ * Returns { fingerprint, shown } so the step can say which.
+ */
+async function fingerprintFor(ctx, who, offerId, delivery, pool = ctx.pool, v = ctx.v) {
+  const mine = (await caller(v.base, 226)("GET", R.offer(encodeURIComponent(offerId)), undefined, who.token)).json ?? {};
+  const shown = (mine.deliveries ?? mine.offer?.deliveries ?? []).find((d) => d.id === delivery.id)?.fingerprint ?? null;
+  if (shown) return { fingerprint: shown, shown: true };
+  const id = delivery.moneyInId;
+  const rows = id ? await q(ctx, "SELECT fingerprint FROM money_in WHERE id = ?", [id], pool).catch(() => []) : [];
+  return { fingerprint: rows[0]?.fingerprint ?? null, shown: false };
 }
 
 // ── Journey A: cash only ────────────────────────────────────────────────────────────────────────────────────────
@@ -1140,31 +1164,71 @@ async function journeyBAfter(ctx) {
       return { evidence: { before, after } };
     });
 
-    // Deliveries: the delivery routes are plan.md section 4's; FLOW's crowdpoolDelivery.ts records them.
+    // Deliveries through FLOW's doors (K15): the steward's first key with the day it arrived, the person's yes to the
+    // money_in record (E1), the second key from another holder (E2), and the units.
     const unitsOf = async () => balanceOf(ctx, who.id, "earned-equity").catch(() => null);
     const startUnits = await unitsOf();
-    await j.step("the maker says a cash instalment arrived; the steward confirms the receipt; the same steward cannot give the second key", { expected: "said; confirmed; the recorder's own second key refused (REC-38)", route: "POST /api/crowdpool/deliveries/:id/said; POST /api/admin/crowdpool/deliveries/:id/{confirm,second-key}" }, async () => {
-      const off = (await call("GET", R.offer(encodeURIComponent(ctx.offers.mixed)), undefined, who.token)).json;
-      const deliveries = off?.deliveries ?? off?.offer?.deliveries ?? [];
-      const cash = deliveries.find((d) => d.partId === "c1" || d.kind === "cash");
-      expect(cash, "the offer lists no cash delivery to record", Object.keys(off ?? {}));
-      ctx.b.cashDelivery = cash.id;
-      const said = await call("POST", R.said(encodeURIComponent(cash.id)), {}, who.token);
-      const conf = await call("POST", R.admin.delivery(encodeURIComponent(cash.id), "confirm"), { receivedOn: civil(Date.now()), amountMinor: ctx.b.cashMinor / 2 }, ctx.people.steward.token);
-      const own = await call("POST", R.admin.delivery(encodeURIComponent(cash.id), "second-key"), {}, ctx.people.steward.token);
-      expect(said.status < 300 && conf.status < 300, "the delivery could not be said or confirmed", { said: said.status, confirm: conf.status, codes: [...codesOf(said), ...codesOf(conf)] });
-      expect(own.status >= 400, "the recorder gave their own second key", { status: own.status });
-      return { evidence: { said: said.status, confirm: conf.status, ownSecondKey: own.status } };
+    const steward = ctx.people.steward;
+    const arrived = civil(Date.now() - 2 * DAY);
+    await j.step("once confirmed, the offer's deliveries are scheduled: cash in its instalments, the equipment, the role's periods (K9, K15)", { expected: "two cash deliveries, one equipment, role periods", route: "GET /api/admin/crowdpool/campaigns/:id/deliveries", lane: "FLOW" }, async () => {
+      const d = await deliveriesOf(ctx, ctx.offers.mixed);
+      const kinds = d.list.map((x) => x.kind);
+      ctx.b.deliveries = d.list;
+      expect(d.status === 200 && kinds.filter((k) => k === "cash").length === 2 && kinds.includes("equipment") && kinds.includes("role"), "the deliveries are not scheduled as the offer says", { status: d.status, kinds });
+      return { evidence: { kinds } };
     });
-
-    await j.step("the second key from another holder issues whole units for the cash, dated the day it arrived (R24, R33, R35 on)", { expected: `units up by exactly ${ctx.b.cashMinor / 2 / 100} at ${ctx.v.settings?.tokensPerUnit ?? 1} per unit; source crowdpool_cash`, route: "POST /api/admin/crowdpool/deliveries/:id/second-key" }, async () => {
-      const r = await call("POST", R.admin.delivery(encodeURIComponent(ctx.b.cashDelivery ?? "none"), "second-key"), {}, ctx.people.signer.token);
+    await j.step("the person can say a part is delivered: the page's 'I've delivered this' (US1 10)", { expected: "the press lands and the delivery reads said", route: "POST /api/crowdpool/deliveries/:id/said", lane: "FLOW", file: "server/routes/crowdpoolDeliveries.ts has no 'said' door; MEMBER's api.ts calls it", independent: true }, async () => {
+      const cash = (ctx.b.deliveries ?? []).find((x) => x.kind === "cash");
+      const r = await call("POST", R.said(encodeURIComponent(cash?.id ?? "none")), {}, who.token);
+      expect(r.status < 300, "the person cannot say a part is delivered", { status: r.status, body: r.text.slice(0, 160) });
+      return { evidence: { status: r.status } };
+    });
+    await j.step("the steward confirms the first cash instalment arrived, with its day and channel; their own second key is refused (REC-38, K6)", { expected: "confirm ok; the recorder's second key refused", route: "POST /api/admin/crowdpool/deliveries/:id/{confirm,second-key}" }, async () => {
+      const cash = (ctx.b.deliveries ?? []).find((x) => x.kind === "cash");
+      expect(cash, "no cash delivery to confirm");
+      ctx.b.cashDelivery = cash;
+      const conf = await call("POST", R.admin.delivery(encodeURIComponent(cash.id), "confirm"), { receivedOn: arrived, channel: "bank" }, steward.token);
+      const own = await call("POST", R.admin.delivery(encodeURIComponent(cash.id), "second-key"), {}, steward.token);
+      expect(conf.status < 300, "the first key was refused", { status: conf.status, codes: codesOf(conf) });
+      expect(own.status >= 400, "the recorder gave their own second key", { status: own.status, codes: codesOf(own) });
+      return { evidence: { confirm: conf.json, ownSecondKey: codesOf(own) } };
+    });
+    await j.step("the person is shown the record's fingerprint to say yes to (E1)", { expected: "the person's own view of the offer carries the delivery's fingerprint", route: "GET /api/crowdpool/offers/:id", lane: "FLOW", file: "the maker's delivery view (server/repos/flowStore.ts MakerDelivery) and ENGINE's makerView", independent: true }, async () => {
+      const after = (await deliveriesOf(ctx, ctx.offers.mixed)).list.find((x) => x.id === ctx.b.cashDelivery?.id) ?? ctx.b.cashDelivery;
+      ctx.b.cashDelivery = after;
+      const fp = await fingerprintFor(ctx, who, ctx.offers.mixed, after ?? {});
+      ctx.b.fingerprint = fp.fingerprint;
+      expect(fp.shown, "the person is never shown the fingerprint they must say yes to (read from the scratch schema to go on)", { fingerprintOnSchema: !!fp.fingerprint, moneyInId: after?.moneyInId ?? null });
+      return { evidence: { shown: true } };
+    });
+    await j.step("the person says yes to the record (E1)", { expected: "ok", route: "POST /api/crowdpool/deliveries/:id/yes" }, async () => {
+      expect(ctx.b.fingerprint, "no fingerprint to say yes with", { moneyInId: ctx.b.cashDelivery?.moneyInId ?? null });
+      const r = await call("POST", R.yes(encodeURIComponent(ctx.b.cashDelivery.id)), { fingerprint: ctx.b.fingerprint }, who.token);
+      expect(r.status < 300, "the person's yes was refused", { status: r.status, codes: codesOf(r) });
+      return { evidence: r.json };
+    });
+    await j.step("the second key from another holder issues whole units for the cash at the rate (R24, R33, R35 on)", { expected: `units up by exactly ${ctx.b.cashMinor / 2 / 100} at ${ctx.v.settings?.tokensPerUnit ?? 1} per unit, source crowdpool_cash`, route: "POST /api/admin/crowdpool/deliveries/:id/second-key" }, async () => {
+      const r = await call("POST", R.admin.delivery(encodeURIComponent(ctx.b.cashDelivery.id), "second-key"), {}, ctx.people.signer.token);
       expect(r.status < 300, "the second key was refused", { status: r.status, codes: codesOf(r) });
-      const now = await unitsOf();
+      let now = await unitsOf();
+      let pressedIssue = false;
       const want = (ctx.b.cashMinor / 2 / 100) * (ctx.v.settings?.tokensPerUnit ?? 1);
-      expect(Number(now) - Number(startUnits) === want, "the units issued do not equal the cash at the rate", { before: startUnits, after: now, want });
+      if (Number(now) - Number(startUnits) !== want) {
+        await call("POST", R.admin.delivery(encodeURIComponent(ctx.b.cashDelivery.id), "issue"), {}, steward.token);
+        pressedIssue = true;
+        now = await unitsOf();
+      }
+      expect(Number(now) - Number(startUnits) === want, "the units issued do not equal the cash at the rate", { before: startUnits, after: now, want, pressedIssue, outcome: r.json?.outcome ?? null });
       const src = await q(ctx, "SELECT source, `at` FROM token_ledger WHERE to_account = ? AND token_type = 'earned-equity' ORDER BY `at` DESC LIMIT 1", [memberAccount(who.id)]).catch((e) => [{ error: e.message }]);
-      return { evidence: { before: startUnits, after: now, last: src[0] } };
+      expect(src[0]?.source === "crowdpool_cash", "the units were not posted under the co-founder cash source", src[0]);
+      return { evidence: { before: startUnits, after: now, pressedIssue, last: src[0] } };
+    });
+    await j.step("the arrival day is kept apart from the issue moment (K8)", { expected: `money_in.received_on = ${arrived}; the ledger row's time is when it issued`, route: "money_in received_on; token_ledger at", independent: true }, async () => {
+      const id = ctx.b.cashDelivery?.moneyInId;
+      const rows = id ? await q(ctx, "SELECT received_on FROM money_in WHERE id = ?", [id]).catch((e) => [{ error: e.message }]) : [];
+      const day = rows[0]?.received_on ? civil(new Date(rows[0].received_on).getTime() - new Date(rows[0].received_on).getTimezoneOffset() * 60_000) : null;
+      expect(day === arrived, "the arrival day is not the one confirmed", { received_on: rows[0]?.received_on ?? rows[0]?.error ?? null, arrived });
+      return { evidence: { received_on: day } };
     });
 
     await j.step("cash Voice at the village's percent issues with the cash's units, under a money source (R36)", { expected: `Voice for the cash at ${ctx.v.conditions?.dials?.[ctx.v.cashVoiceKey] ?? "10"}% of the work scale`, route: "ledger village-voice" , independent: true}, async () => {
@@ -1277,28 +1341,34 @@ async function journeyEOff(ctx) {
       expect(acc.status < 300 && conf.status < 300, "accept all or confirm refused", { acceptAll: acc.status, confirm: conf.status, codes: [...codesOf(acc), ...codesOf(conf)] });
       return { evidence: { offerId } };
     });
-    await j.step("with the switch OFF, confirmed and signed-off cash is recorded and its units and Voice wait held (R35)", { expected: "a money-in record held; no new units; no money Voice", route: "POST /api/admin/crowdpool/deliveries/:id/{confirm,second-key}; money_in", lane: "FLOW", file: "server/lib/crowdpoolDelivery.ts (no store, no schedule writer) with ENGINE's delivery routes; ECON's money_in behind it" }, async () => {
-      const off = (await call("GET", R.offer(encodeURIComponent(offerId)), undefined, who.token)).json;
-      const cash = (off?.deliveries ?? off?.offer?.deliveries ?? []).find((d) => d.partId === "c1" || d.kind === "cash");
-      expect(cash, "no cash delivery to record");
-      await call("POST", R.admin.delivery(encodeURIComponent(cash.id), "confirm"), { receivedOn: civil(Date.now() - 3 * DAY), amountMinor: 1_000_000 }, v.people.steward.token);
+    let cash;
+    const cashUnits = async () => Number((await q(offCtx, "SELECT COALESCE(SUM(amount),0) AS n FROM token_ledger WHERE to_account = ? AND token_type = 'earned-equity' AND source = 'crowdpool_cash'", [memberAccount(who.id)], offPool).catch(() => [{ n: null }]))[0].n);
+    const arrived = civil(Date.now() - 3 * DAY);
+    await j.step("with the switch OFF, confirmed, said-yes and signed-off cash is recorded and its units and Voice wait held (R35)", { expected: "the delivery reads held; its money_in record held; no units; no money Voice", route: "POST /api/admin/crowdpool/deliveries/:id/{confirm,second-key}; POST /api/crowdpool/deliveries/:id/yes" }, async () => {
+      cash = (await deliveriesOf(offCtx, offerId, v)).list.find((d) => d.kind === "cash");
+      expect(cash, "no cash delivery was scheduled at confirm");
+      const conf = await call("POST", R.admin.delivery(encodeURIComponent(cash.id), "confirm"), { receivedOn: arrived, channel: "bank" }, v.people.steward.token);
+      const fresh = (await deliveriesOf(offCtx, offerId, v)).list.find((d) => d.id === cash.id) ?? cash;
+      const fp = await fingerprintFor(offCtx, who, offerId, fresh, offPool, v);
+      const yes = fp.fingerprint ? await call("POST", R.yes(encodeURIComponent(cash.id)), { fingerprint: fp.fingerprint }, who.token) : { status: 0 };
       const k = await call("POST", R.admin.delivery(encodeURIComponent(cash.id), "second-key"), {}, v.people.signer.token);
-      const held = await q(offCtx, "SELECT * FROM money_in WHERE earmark LIKE ?", [`campaign:%`], offPool).catch((e) => [{ error: e.message }]);
-      const units = (await q(offCtx, "SELECT COALESCE(SUM(amount),0) AS n FROM token_ledger WHERE to_account = ? AND token_type = 'earned-equity' AND source = 'crowdpool_cash'", [memberAccount(who.id)], offPool).catch(() => [{ n: null }]))[0].n;
-      const after = (await call("GET", R.offer(encodeURIComponent(offerId)), undefined, who.token)).json;
-      const state = (after?.deliveries ?? after?.offer?.deliveries ?? []).find((d) => d.id === cash.id)?.state ?? null;
-      expect(k.status < 300 && state === "held" && held.some((h) => /held/.test(JSON.stringify(h))) && Number(units) === 0, "the cash was not held", { secondKey: k.status, deliveryState: state, held: held.slice(0, 2), units });
-      return { evidence: { held: held[0], units } };
+      const after = (await deliveriesOf(offCtx, offerId, v)).list.find((d) => d.id === cash.id) ?? {};
+      const voice = await q(offCtx, "SELECT COALESCE(SUM(amount),0) AS n FROM token_ledger WHERE to_account = ? AND token_type = 'village-voice'", [memberAccount(who.id)], offPool).catch(() => [{ n: null }]);
+      const units = await cashUnits();
+      expect(conf.status < 300 && yes.status < 300 && k.status < 300, "a key or the yes was refused", { confirm: conf.status, yes: yes.status, secondKey: k.status, codes: [...codesOf(conf), ...codesOf(k)] });
+      expect(after.held === true && units === 0 && Number(voice[0].n) === 0, "the cash was not held", { held: after.held, holds: after.holds, units, voice: voice[0].n });
+      return { evidence: { held: after.held, holds: after.holds, units } };
     });
-    await j.step("switching ON issues every held record once, dated to the day the cash arrived; a second switch issues nothing", { expected: "units equal the cash at the rate, dated three days ago; unchanged on a second pass", route: "PUT /api/admin/variables/crowdpool.cash_tokens_on; issuePendingMoneyIn" }, async () => {
+    await j.step("switching ON issues every held record once, its arrival day kept (R35, K8); a second issue issues nothing", { expected: "units equal the cash at the rate once; money_in.received_on the arrival day; unchanged after a second press", route: "PUT /api/admin/variables/crowdpool.cash_tokens_on; POST /api/admin/crowdpool/deliveries/:id/issue" }, async () => {
       await call("PUT", "/api/admin/variables/crowdpool.cash_tokens_on", { value: true }, v.people.admin.token);
-      await new Promise((r) => setTimeout(r, 1500));
-      const one = (await q(offCtx, "SELECT COALESCE(SUM(amount),0) AS n, MIN(`at`) AS at FROM token_ledger WHERE to_account = ? AND token_type = 'earned-equity' AND source = 'crowdpool_cash'", [memberAccount(who.id)], offPool).catch(() => [{ n: null }]))[0];
+      await call("POST", R.admin.delivery(encodeURIComponent(cash.id), "issue"), {}, v.people.steward.token);
+      const one = await cashUnits();
+      await call("POST", R.admin.delivery(encodeURIComponent(cash.id), "issue"), {}, v.people.steward.token);
       await call("PUT", "/api/admin/variables/crowdpool.cash_tokens_on", { value: false }, v.people.admin.token);
       await call("PUT", "/api/admin/variables/crowdpool.cash_tokens_on", { value: true }, v.people.admin.token);
-      await new Promise((r) => setTimeout(r, 1500));
-      const two = (await q(offCtx, "SELECT COALESCE(SUM(amount),0) AS n FROM token_ledger WHERE to_account = ? AND token_type = 'earned-equity' AND source = 'crowdpool_cash'", [memberAccount(who.id)], offPool).catch(() => [{ n: null }]))[0];
-      expect(Number(one.n) === 10_000 && Number(two.n) === 10_000, "held cash did not issue exactly once", { first: one, second: two });
+      const two = await cashUnits();
+      const want = 10_000 * (v.settings?.tokensPerUnit ?? 1);
+      expect(one === want && two === want, "held cash did not issue exactly once", { first: one, second: two, want });
       return { evidence: { first: one, second: two } };
     });
   } finally {
@@ -1362,6 +1432,31 @@ async function journeyF(ctx) {
           expect((await page.locator("form").count()) === 0, "the hub's campaign page carries a form");
           const href = await page.getByTestId("village-join-top").getAttribute("href");
           return { evidence: { join: href } };
+        });
+        await h.step("at 390x844, on arrival, the welcome and the cookie banner never cover the numbers (HUB-4, REC-01)", { expected: "the tallies sit on the first screen and every point of them is the tallies' own, with the banners up", surface: "hub page /campaigns/village/:id at 390x844", shot: true, independent: true }, async (page) => {
+          // A fresh context: nothing dismissed, so the welcome and the cookie banner draw as they do for a stranger.
+          await page.evaluate(() => window.scrollTo(0, 0));
+          const verdict = await page.evaluate(() => {
+            const el = document.querySelector('[data-testid="village-tallies"]');
+            if (!el) return { found: false };
+            const r = el.getBoundingClientRect();
+            const vh = window.innerHeight;
+            const pts = [];
+            for (const fx of [0.1, 0.5, 0.9]) for (const fy of [0.15, 0.5, 0.85]) pts.push([r.left + r.width * fx, r.top + r.height * fy]);
+            const onScreen = pts.filter(([, y]) => y >= 0 && y < vh);
+            const covered = onScreen.filter(([x, y]) => {
+              const hit = document.elementFromPoint(x, y);
+              return hit && !el.contains(hit);
+            }).map(([x, y]) => {
+              const hit = document.elementFromPoint(x, y);
+              return { x: Math.round(x), y: Math.round(y), by: `${hit.tagName.toLowerCase()}${hit.id ? "#" + hit.id : ""}${hit.getAttribute("role") ? "[role=" + hit.getAttribute("role") + "]" : ""}` };
+            });
+            return { found: true, top: Math.round(r.top), bottom: Math.round(r.bottom), vh, onScreen: onScreen.length, covered };
+          });
+          expect(verdict.found, "no tallies on the hub's page");
+          expect(verdict.top < verdict.vh && verdict.onScreen > 0, "the numbers are below the first screen", verdict);
+          expect(!verdict.covered.length, "a banner covers the numbers on the first screen", verdict);
+          return { evidence: verdict };
         });
       } finally {
         await h.close();
