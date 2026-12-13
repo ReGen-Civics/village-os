@@ -266,3 +266,21 @@ describe("who can never be reached (K33 b)", () => {
     expect(unreachableHolders({ ...d, holderVerified: { h2: true } })).toEqual([]);
   });
 });
+
+describe("a computed share in whole units (walk W2)", () => {
+  it("rounds a share's cents away, and keeps a whole amount as it is", async () => {
+    const { moneyWhole } = await import("./format");
+    expect(moneyWhole(4_096_835, "USD")).toBe("$40,968");
+    expect(moneyWhole(4_096_850, "USD")).toBe("$40,969");
+    expect(moneyWhole(4_000_000, "USD")).toBe("$40,000");
+  });
+});
+
+describe("the gate's platform words in the reader's language (walk W7)", () => {
+  it("each line is keyed by ENGINE's English verbatim, and other words read as served", async () => {
+    const { PLATFORM_GATE_TEXTS, gateTextIn } = await import("./words");
+    for (const [english, message] of Object.entries(PLATFORM_GATE_TEXTS)) expect(i18n._(message)).toBe(english);
+    expect(Object.keys(PLATFORM_GATE_TEXTS).some((k) => k.includes("part of the mission of making it succeed") && k.includes("share in the benefits of its success"))).toBe(true);
+    expect(gateTextIn(i18n, "  Our village's own words.  ")).toBe("Our village's own words.");
+  });
+});

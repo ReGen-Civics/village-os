@@ -20,7 +20,7 @@ import { effectiveTargets, lotMinimumMinor, type CampaignSettings, type PublicBa
 import { CARD, CARD_FEATURED, EYEBROW, H2, HINT, LINK, NOTE, QUIET, STATEMENT, TILE } from "@/components/journey/look";
 import type { CampaignRead, CashView, NeedView } from "./api";
 import { DOOR_FILLED, DoorPair, InvestorDoor } from "./Cofounder";
-import { moneyMinor, villageDay, villageMoment, zonePlace } from "./format";
+import { moneyMinor, moneyWhole, villageDay, villageMoment, zonePlace } from "./format";
 
 // ── The ask (research REC-04, REC-05, REC-29) ────────────────────────────────
 
@@ -266,7 +266,7 @@ export function LotTable({ read }: { read: CampaignRead }) {
               </p>
               {share && (
                 <p className={`${HINT} mt-1`} data-lot-cash-share="">
-                  {t({ message: `Cash share of an open lot at this minimum: ${moneyMinor(share.shareMinor, cur)}`, context: "crowdpool lot table: one open lot's share of the cash still needed, research REC-10" })}
+                  {t({ message: `Cash share of an open lot at this minimum: ${moneyWhole(share.shareMinor, cur)}`, context: "crowdpool lot table: one open lot's share of the cash still needed, research REC-10" })}
                 </p>
               )}
             </li>
@@ -289,7 +289,7 @@ export function LotTable({ read }: { read: CampaignRead }) {
                 <span className="text-sm text-muted-foreground">
                   {stateWord(state)}
                   {own !== null && ` · ${t({ message: `its own minimum ${moneyMinor(own, cur)}`, context: "crowdpool lot: a lot priced apart from its category, R9" })}`}
-                  {share && ` · ${t({ message: `cash share ${moneyMinor(share.shareMinor, cur)}`, context: "crowdpool lot: this open lot's share of the cash still needed" })}`}
+                  {share && ` · ${t({ message: `cash share ${moneyWhole(share.shareMinor, cur)}`, context: "crowdpool lot: this open lot's share of the cash still needed" })}`}
                 </span>
               </li>
             );
@@ -324,7 +324,7 @@ export function CashLine({ settings: s, cash }: { settings: CampaignSettings; ca
       <div className={QUIET} data-cash-line="seats">
         <p className={NOTE}>
           {cash.perSeatMinor !== null
-            ? t({ message: `Each open place carries about ${moneyMinor(cash.perSeatMinor, cur)} of the cash the village still needs. Offers that bring at least that much cash are more likely to be accepted.`, context: "crowdpool cash line: by places, research section 13" })
+            ? t({ message: `Each open place carries about ${moneyWhole(cash.perSeatMinor, cur)} of the cash the village still needs. Offers that bring at least that much cash are more likely to be accepted.`, context: "crowdpool cash line: by places, research section 13" })
             : t({ message: "Offers that bring cash are welcome beside the role every co-founder takes.", context: "crowdpool cash line: by places, no open place" })}{" "}
           {love}
         </p>
@@ -354,8 +354,8 @@ export function CashLine({ settings: s, cash }: { settings: CampaignSettings; ca
           {small && (
             <p data-cash-example="">
               {large
-                ? t({ message: `For example, an open lot with a minimum of ${moneyMinor(small.minimumMinor, cur)} carries ${moneyMinor(small.shareMinor, cur)}, and one with a minimum of ${moneyMinor(large.minimumMinor, cur)} carries ${moneyMinor(large.shareMinor, cur)}.`, context: "crowdpool cash line: a worked example with two real lots" })
-                : t({ message: `For example, an open lot with a minimum of ${moneyMinor(small.minimumMinor, cur)} carries ${moneyMinor(small.shareMinor, cur)}.`, context: "crowdpool cash line: a worked example with one real lot" })}
+                ? t({ message: `For example, an open lot with a minimum of ${moneyMinor(small.minimumMinor, cur)} carries ${moneyWhole(small.shareMinor, cur)}, and one with a minimum of ${moneyMinor(large.minimumMinor, cur)} carries ${moneyWhole(large.shareMinor, cur)}.`, context: "crowdpool cash line: a worked example with two real lots" })
+                : t({ message: `For example, an open lot with a minimum of ${moneyMinor(small.minimumMinor, cur)} carries ${moneyWhole(small.shareMinor, cur)}.`, context: "crowdpool cash line: a worked example with one real lot" })}
             </p>
           )}
         </div>

@@ -2050,3 +2050,13 @@ msgstr "Alguien nombrado en su oferta todavía no tiene dirección de correo, as
 msgctxt "crowdpool offer: next step, a named person with no address, K33 b"
 msgid "Add an email address for each person you name, or take them off the offer."
 msgstr "Agregue una dirección de correo para cada persona que nombre, o quítela de la oferta."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), the gate's platform words in the first person, 13 Dec 2026, walk W7
+msgctxt "crowdpool gate: ENGINE's platform words, served verbatim, R32"
+msgid "I am joining as a co-founder of this village. What I bring is my own part in making it happen, and every co-founder gives some of their own time through a role. This is a way to co-found the village. It is no investment, and it promises no passive return."
+msgstr "Me uno a esta aldea como parte de quienes la cofundan. Lo que aporto es mi propia parte para hacerla realidad, y cada persona cofundadora da algo de su propio tiempo a través de un rol. Esta es una forma de cofundar la aldea. No es una inversión y no promete ningún rendimiento pasivo."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), the gate's platform words in the first person, 13 Dec 2026, walk W7
+msgctxt "crowdpool gate: ENGINE's platform words with Rye's mission line, served verbatim, R32 and walk W7"
+msgid "I am joining as a co-founder of this village. I will be part of the mission of making it succeed, and I will share in the benefits of its success. What I bring is my own part in making it happen, and every co-founder gives some of their own time through a role. It is no investment, and it promises no passive return."
+msgstr "Me uno a esta aldea como parte de quienes la cofundan. Seré parte de la misión de hacer que tenga éxito, y compartiré los beneficios de ese éxito. Lo que aporto es mi propia parte para hacerla realidad, y cada persona cofundadora da algo de su propio tiempo a través de un rol. No es una inversión y no promete ningún rendimiento pasivo."
