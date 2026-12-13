@@ -31,14 +31,18 @@
  * IN THE RECIPIENT'S LANGUAGE (the email-words rule, docs/I18N.md): every word this file writes is a typed English and
  * Spanish table (`LETTER_WORDS`), and each letter is built in the language the platform's own reader gives for its
  * recipient (`crowdpoolLanguageOf`: the account's saved language, the address book's, the village's default, English).
+ * A person with no account whose language nobody knows (a household holder named by address) gets both languages in
+ * one letter, the village's own first (the coordinator, 2026-12-12).
  * The Spanish follows the words the members' crowdpool page already uses (custodio, preselección, lista de espera,
  * ruta para inversionistas, usted). A steward's own words (a reason, an alternative, a change) travel as written.
  */
 import crypto from "node:crypto";
 import type { Pool } from "mysql2/promise";
+import { emailKeyOf } from "../../shared/comms/address";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { confirmBy, type OfferState } from "../../shared/crowdpool";
 import type { MailLanguage } from "../../shared/mailLanguage";
+import { contactByEmailKey } from "../repos/commsContacts";
 import { campaignById, interestToTell, markInterestTold, type CampaignRecord } from "../repos/crowdpool";
 import { offerById, type OfferRecord } from "../repos/crowdpoolOffers";
 import { crowdpoolMakerAccount, partLabel } from "../repos/flowStore";
@@ -85,6 +89,9 @@ export function crowdpoolMailKey(scope: string, event: CrowdpoolLetterEvent, mar
   if (mark !== undefined && mark !== null && !ID.test(mark)) throw new Error("a crowdpool letter mark must be a plain id");
   return mark === undefined || mark === null ? `cp:${scope}:${event}` : `cp:${scope}:${event}:${mark}`;
 }
+
+/** A letter in one language, or in both, the first named first: for a person whose language nobody knows. */
+export type LetterLanguage = MailLanguage | "en+es" | "es+en";
 
 /** The calendar each language writes its dates in. */
 const DATE_LOCALE: Record<MailLanguage, string> = { en: "en-GB", es: "es" };
@@ -140,8 +147,8 @@ export interface CrowdpoolLetterInput {
   timeZone: string;
   /** The village's disclaimer words (R16) and investor route. Blank words fall back to the platform default. */
   disclaimer: { text: string | null; investorUrl: string | null };
-  /** The letter's language. Absent, the letter is built in English; `sendCrowdpoolLetter` asks the recipient's first. */
-  lang?: MailLanguage;
+  /** The letter's language, or both in order. Absent, the letter is built in English; `sendCrowdpoolLetter` asks first. */
+  lang?: LetterLanguage;
 }
 
 /** The person's first name for a greeting, or null when there is none worth using (an address, a long string). */
@@ -412,13 +419,21 @@ export const LETTER_WORDS: Record<MailLanguage, LanguageWords> = {
 
 /**
  * The language a crowdpool letter is written in, by the platform's own rule (server/lib/mailLanguage.ts): the account's
- * saved language when the letter goes to an account, the address book's, the village's default, then English. Never
- * throws: a letter in English beats no letter.
+ * saved language when the letter goes to an account, the address book's, the village's default, then English. A person
+ * with no account whose language the address book does not hold gets both, the village's own first. Never throws: a
+ * letter in English beats no letter.
  */
-export async function crowdpoolLanguageOf(pool: Pool | null, to: { email: string; userId?: string | null }): Promise<MailLanguage> {
+export async function crowdpoolLanguageOf(pool: Pool | null, to: { email: string; userId?: string | null }): Promise<LetterLanguage> {
   try {
-    const member = pool && to.userId ? ((await usersRepo(pool).byId(String(to.userId))) as { prefs?: unknown } | null) : null;
-    return await languageForAddress(pool, String(to.email ?? ""), { member });
+    const email = String(to.email ?? "");
+    if (to.userId) {
+      const member = pool ? ((await usersRepo(pool).byId(String(to.userId))) as { prefs?: unknown } | null) : null;
+      return await languageForAddress(pool, email, { member });
+    }
+    // No account: the address book's language when it holds one, else both, the village's own first.
+    const known = pool ? ((await contactByEmailKey(pool, emailKeyOf(email)))?.locale ?? null) : null;
+    if (known) return await languageForAddress(pool, email, {});
+    return (await languageForAddress(null, email, {})) === "es" ? "es+en" : "en+es";
   } catch (err) {
     console.warn("[crowdpool] a letter's language could not be read; English is used", err);
     return "en";
@@ -438,6 +453,7 @@ function markOf(d: LetterDetails): string | null {
 export function crowdpoolLetter(i: CrowdpoolLetterInput): OutgoingEmail {
   const d = i.details;
   const key = crowdpoolMailKey(i.scope, d.event, markOf(d));
+  if (i.lang === "en+es" || i.lang === "es+en") return bothLanguagesLetter(i, key, i.lang === "es+en" ? ["es", "en"] : ["en", "es"]);
   const lang: MailLanguage = i.lang === "es" ? "es" : "en";
   const w = LETTER_WORDS[lang].letter(i);
   const foot = disclaimerFoot(i.disclaimer, lang);
@@ -454,11 +470,32 @@ export function crowdpoolLetter(i: CrowdpoolLetterInput): OutgoingEmail {
   };
 }
 
+/**
+ * One letter in both languages, the first named first, for a person whose language nobody knows: each language's
+ * greeting and paragraphs, the link once, then the disclaimer (the village's own words once when they are the same).
+ * The key is the one-language letter's: a person is never sent the same letter twice because of its language.
+ */
+function bothLanguagesLetter(i: CrowdpoolLetterInput, key: string, order: [MailLanguage, MailLanguage]): OutgoingEmail {
+  const [a, b] = order.map((l) => ({ l, w: LETTER_WORDS[l].letter(i) }));
+  const feet = Array.from(new Set([disclaimerFoot(i.disclaimer, a.l), disclaimerFoot(i.disclaimer, b.l)]));
+  const paras = [greeting(i.to.name, a.l), ...a.w.body, "* * *", greeting(i.to.name, b.l), ...b.w.body, i.link, ...feet];
+  const text = paras.join("\n\n");
+  return {
+    idempotencyKey: key,
+    kind: "essential",
+    origin: `crowdpool.${i.details.event}`,
+    to: { email: i.to.email, ...(i.to.name ? { name: i.to.name } : {}), ...(i.to.userId ? { userId: i.to.userId } : {}) },
+    subject: `${a.w.subject} / ${b.w.subject}`,
+    html: plainLetterHtml(text, { action: /^https?:\/\//.test(i.link) ? { href: i.link, label: `${a.w.action} / ${b.w.action}` } : null }),
+    text,
+  };
+}
+
 export interface CrowdpoolMailDeps {
   /** The one door: `(e) => post(commsPostOffice, e)` in the server, a fake in tests. Never throws by contract. */
   postEmail(email: OutgoingEmail): Promise<PostResult>;
   /** The recipient's language (`crowdpoolLanguageOf` in the server). Absent, a letter with no `lang` is English. */
-  languageOf?(to: { email: string; userId?: string | null }): Promise<MailLanguage>;
+  languageOf?(to: { email: string; userId?: string | null }): Promise<LetterLanguage>;
 }
 
 /**

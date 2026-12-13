@@ -18,6 +18,7 @@ import {
   CROWDPOOL_LETTERS,
   DEFAULT_CROWDPOOL_DISCLAIMER,
   LETTER_WORDS,
+  crowdpoolLanguageOf,
   crowdpoolLetterListener,
   crowdpoolLetter,
   crowdpoolMailKey,
@@ -244,6 +245,34 @@ describe("a letter in the recipient's language (the email-words rule)", () => {
     // A reader that fails writes English rather than nothing.
     await sendCrowdpoolLetter({ ...po, languageOf: async () => { throw new Error("down"); } }, base({ event: "lapsed", closedAt: CONFIRM_BY }));
     expect(po.sent[2].subject).toBe("The time to confirm has passed: Founding");
+  });
+
+  it("writes both languages in one letter for a person whose language nobody knows, the first named first, on the same key", () => {
+    for (const d of EVERY) {
+      const one = crowdpoolLetter(base(d));
+      const both = crowdpoolLetter(base(d, { lang: "es+en" }));
+      expect(both.idempotencyKey, d.event).toBe(one.idempotencyKey);
+      expect(both.text.startsWith("Hola Ada,"), d.event).toBe(true);
+      expect(both.text, d.event).toContain("\n\nHello Ada,\n\n");
+      expect(both.subject, d.event).toBe(`${crowdpoolLetter(base(d, { lang: "es" })).subject} / ${one.subject}`);
+      // The village's own disclaimer once, and the investor route in both languages.
+      expect(both.text.split("Crowdpooling here is for co-founders.").length - 1, d.event).toBe(2);
+      expect(both.text, d.event).toContain("La ruta para inversionistas: https://village.example/invest");
+      expect(both.text, d.event).toContain("The investor route: https://village.example/invest");
+    }
+    // With no words of the village's own, the platform's in both languages.
+    const plain = crowdpoolLetter(base({ event: "offers-open", emailKey: "ek-1" }, { lang: "en+es", disclaimer: { text: null, investorUrl: null } }));
+    expect(plain.text.startsWith("Hello Ada,")).toBe(true);
+    expect(plain.text).toContain(CROWDPOOL_DISCLAIMER_DEFAULT.en);
+    expect(plain.text.endsWith(CROWDPOOL_DISCLAIMER_DEFAULT.es)).toBe(true);
+  });
+
+  it("asks both languages for a person with no account and no language on record, and one for an account", async () => {
+    // No pool: no address book to read, so nobody knows this person's language.
+    expect(["en+es", "es+en"]).toContain(await crowdpoolLanguageOf(null, { email: "holder@examples.invalid" }));
+    expect(["en+es", "es+en"]).toContain(await crowdpoolLanguageOf(null, { email: "holder@examples.invalid", userId: null }));
+    // An account: one language, the platform's answer for it.
+    expect(["en", "es"]).toContain(await crowdpoolLanguageOf(null, { email: "ada@examples.invalid", userId: "u-ada" }));
   });
 
   it("is typed English and Spanish: both languages carry every frame word", () => {
