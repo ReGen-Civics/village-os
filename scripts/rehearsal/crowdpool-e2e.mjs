@@ -17,25 +17,33 @@ import path from "node:path";
 import { isLoopbackUrl } from "./guard.mjs";
 
 /**
- * The lane that owns a surface, by the file or route a failure points at (PROGRAM.md section 5). First match wins.
- * Used to route a finding; the coordinator may re-route it.
+ * The lane that owns a failure, by what it points at (PROGRAM.md section 5). A step that names its lane keeps it. Else
+ * its route decides first, since a route names its file: the public share document and the jobs are FLOW's; the ledger,
+ * money in, Voice and the lease lock are ECON's; every other crowdpool route is ENGINE's (plan.md section 4: "ENGINE
+ * builds"). Then the surface: the Store's room is ROOM's, a member page is MEMBER's, the hub is HUB's; letters are
+ * FLOW's. The coordinator may re-route any.
  */
+export const LANE_BY_ROUTE = [
+  { lane: "FLOW", re: /\/api\/public\/crowdpool|share\.json|^job |crowdpool-(lapse|reminders|behind|digest)/i, file: "server/routes/crowdpoolShare.ts, server/lib/crowdpoolJobs.ts (and their mounts in server/index.ts)" },
+  { lane: "ECON", re: /token_ledger|money_in|unit_locks|village-voice|ledger/i, file: "server/lib/moneyIn.ts, server/lib/ledger.ts, server/repos/unitLocks.ts" },
+  { lane: "HUB", re: /\bhub\b|linkVillageCampaign/i, file: "the hub's repository: server/lib/village-share*.ts" },
+  { lane: "ENGINE", re: /\/api\/(admin\/)?crowdpool|scratch schema crowdpool_/i, file: "server/routes/crowdpool{Village,Admin}.ts, server/repos/crowdpool*.ts" },
+];
 export const LANE_BY_SURFACE = [
-  { lane: "FLOW", re: /share\.json|crowdpoolShare|\/share\b|outbox|mail|lapse|reminder|crowdpool-(lapse|reminders|behind|digest)|deliver|lease|crowdpoolDelivery|crowdpoolLots|crowdpoolMail|crowdpoolJobs/i, file: "server/lib/crowdpool{Mail,Jobs,Lots,Delivery}.ts, server/routes/crowdpoolShare.ts" },
-  { lane: "ECON", re: /money.?in|moneyIn|cash_tokens_on|cash.?voice|ledger|voice|mint|units? (issued|held)|sign.?off|second key/i, file: "server/lib/moneyIn.ts, server/lib/ledger.ts, server/lib/economy.ts" },
-  { lane: "ROLES", re: /tagged|seat application|open proposal|role library|\/roles\b|crowdpoolRoles|founding seeder|renewal/i, file: "server/lib/crowdpoolRoles.ts" },
-  { lane: "ROOM", re: /\/admin|store|room|board|shortlist board|accept all button|steward page/i, file: "client/src/components/admin/store/Crowdpool*" },
-  { lane: "HUB", re: /\bhub\b|villageCampaign|campaigns\/village/i, file: "the hub's repository: server/lib/village-share*.ts, client/src/pages/VillageCampaign.tsx" },
-  { lane: "MEMBER", re: /(?<!api)\/crowdpool\/|\bpage\b|builder|gate|acknowledg|investor door|button|screen|offer page|status page/i, file: "client/src/pages/Crowdpool*.tsx, client/src/components/crowdpool/**" },
-  { lane: "ENGINE", re: /\/api\/crowdpool|\/api\/admin\/crowdpool|refus|checkOffer|accept.?all|approvals|campaign|offer|route/i, file: "server/routes/crowdpool{Village,Admin}.ts, server/repos/crowdpool*.ts" },
+  { lane: "ROOM", re: /^room\b|store's crowdpool room/i, file: "client/src/components/admin/store/Crowdpool*" },
+  { lane: "HUB", re: /^hub\b/i, file: "the hub's repository: client/src/pages/VillageCampaign.tsx" },
+  { lane: "FLOW", re: /^mail\b/i, file: "server/lib/crowdpoolMail.ts (and its listener at boot)" },
+  { lane: "MEMBER", re: /^page\b/i, file: "client/src/pages/Crowdpool*.tsx, client/src/components/crowdpool/**" },
 ];
 
-/** The owning lane for a step: its own `lane` when it names one, else the first surface its text matches. */
+/** The owning lane for a step: its own `lane`, else its route, else its surface. */
 export function laneFor(step) {
   if (step.lane) return { lane: step.lane, file: step.file ?? null };
-  const text = [step.surface, step.route, step.name, step.actual].filter(Boolean).join(" ");
-  const hit = LANE_BY_SURFACE.find((l) => l.re.test(text));
-  return hit ? { lane: hit.lane, file: step.file ?? hit.file } : { lane: "UNKNOWN (the coordinator routes it)", file: step.file ?? null };
+  const byRoute = step.route ? LANE_BY_ROUTE.find((l) => l.re.test(step.route)) : null;
+  if (byRoute) return { lane: byRoute.lane, file: step.file ?? byRoute.file };
+  const bySurface = step.surface ? LANE_BY_SURFACE.find((l) => l.re.test(step.surface)) : null;
+  if (bySurface) return { lane: bySurface.lane, file: step.file ?? bySurface.file };
+  return { lane: "UNKNOWN (the coordinator routes it)", file: step.file ?? null };
 }
 
 /** A severity from what failed: money, tokens, privacy and refusals that let something through are highest. */
@@ -183,6 +191,27 @@ export class Journey {
     await this.page.waitForTimeout(400);
   }
 
+  /**
+   * A screenshot of the evidence itself, for a step with no page of its own (an API read, a ledger row): a plain card
+   * with the journey, account, step, route, expected and actual, drawn in a page of its own so the finding has a
+   * picture like every other.
+   */
+  async evidenceShot(name, rec) {
+    const page = await this.browser.newPage({ viewport: { width: 900, height: 600 } });
+    try {
+      const esc = (x) => String(x ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+      await page.setContent(`<!doctype html><meta charset="utf-8"><body style="font:14px system-ui,sans-serif;margin:24px;max-width:860px"><h1 style="font-size:18px">Journey ${esc(rec.journey)}: ${esc(rec.name)}</h1><p><b>Account</b> ${esc(rec.account)}<br><b>Route</b> ${esc(rec.route)}<br><b>When</b> ${new Date().toISOString()}<br><b>Village</b> ${esc(this.base)}</p><h2 style="font-size:15px">Expected</h2><pre style="white-space:pre-wrap">${esc(rec.expected)}</pre><h2 style="font-size:15px">Actual</h2><pre style="white-space:pre-wrap;background:#f6f6f6;padding:8px">${esc(rec.actual)}</pre></body>`);
+      this.n++;
+      const file = path.join(this.shotsDir, `${this.id}-${this.account}-${String(this.n).padStart(2, "0")}-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 50)}.png`);
+      await page.screenshot({ path: file, fullPage: true });
+      return file;
+    } catch {
+      return null;
+    } finally {
+      await page.close().catch(() => {});
+    }
+  }
+
   async shot(name) {
     if (!this.page) return null;
     this.n++;
@@ -209,8 +238,11 @@ export class Journey {
       this.steps.push(stepRecord({ ...base, ok: true, actual: out.actual, evidence: out.evidence, shot: s, url: this.page?.url() ?? null, ms: Date.now() - started }));
       return out.value ?? out;
     } catch (e) {
-      const s = await this.shot(`FAIL-${name}`);
-      this.steps.push(stepRecord({ ...base, ok: false, actual: e?.actual ?? String(e?.message ?? e).split("\n")[0].slice(0, 400), error: e?.actual ? String(e?.message ?? "").slice(0, 300) : null, shot: s, url: this.page?.url() ?? null, ms: Date.now() - started }));
+      const actual = e?.actual ?? String(e?.message ?? e).split("\n")[0].slice(0, 400);
+      const error = e?.actual ? String(e?.message ?? "").slice(0, 300) : null;
+      // A step about a page gets the page; a step about a route or a row gets its evidence drawn as a card.
+      const s = surface || !route ? (await this.shot(`FAIL-${name}`)) ?? (await this.evidenceShot(`FAIL-${name}`, { ...base, actual: `${error ? `${error}\n` : ""}${actual}` })) : await this.evidenceShot(`FAIL-${name}`, { ...base, actual: `${error ? `${error}\n` : ""}${actual}` });
+      this.steps.push(stepRecord({ ...base, ok: false, actual, error, shot: s, url: this.page?.url() ?? null, ms: Date.now() - started }));
       if (!independent) this.stopped = true;
       return undefined;
     }

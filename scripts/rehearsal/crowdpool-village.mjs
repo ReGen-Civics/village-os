@@ -277,7 +277,7 @@ export async function setUpCampaign({ call, attempt, steward, pack, settings, sl
   const appr = await attempt(
     "the steward records the campaign's approvals (R33)",
     "PUT /api/admin/crowdpool/campaigns/:id/approvals",
-    call("PUT", `/api/admin/crowdpool/campaigns/${id}/approvals`, { note: "Rehearsal: the village's approvals are recorded as in place (TEST DATA)." }, steward.token),
+    call("PUT", `/api/admin/crowdpool/campaigns/${id}/approvals`, { approved: true, note: "Rehearsal: the village's approvals are recorded as in place (TEST DATA)." }, steward.token),
   );
   out.approvalsBy = appr.status < 300 ? "route" : null;
   const agreement = await attempt(

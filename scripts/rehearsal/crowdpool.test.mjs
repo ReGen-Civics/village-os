@@ -196,19 +196,25 @@ test("a failed step becomes a finding with its repro, its lane and its screensho
   assert.equal(f.length, 1);
   assert.deepEqual(f[0].repro, ["gate", "send the offer", "second key issues units"]);
   assert.equal(f[0].screenshot, "C:/shots/b.png");
-  assert.equal(f[0].lane, "FLOW", "a delivery route belongs to FLOW");
+  assert.equal(f[0].lane, "ENGINE", "a delivery ROUTE is ENGINE's (plan.md section 4); FLOW owns the library behind it");
   assert.equal(f[0].severity, "high", "units are money");
   const md = markdownReport({ meta: { startedAt: "s", finishedAt: "f", base: "http://127.0.0.1:1", schema: "x", conditions: {} }, steps, findings: f });
   assert.match(md, /\| B \| 2 \| 1 \| 1 \| 0 \|/);
   assert.match(md, /### B-01 \(high\) second key issues units/);
 });
 
-test("lanes: a step that names its lane keeps it; others route by surface", () => {
-  assert.equal(laneFor({ lane: "ENGINE", name: "x" }).lane, "ENGINE");
+test("lanes: a step that names its lane keeps it; else the route decides, then the surface", () => {
+  assert.equal(laneFor({ lane: "ROLES", name: "x", route: "POST /api/crowdpool/offers/:id/confirm" }).lane, "ROLES");
   assert.equal(laneFor({ name: "the room draws", surface: "room /admin store crowdpool" }).lane, "ROOM");
   assert.equal(laneFor({ name: "x", route: "GET /api/public/crowdpool/:slug/share.json" }).lane, "FLOW");
   assert.equal(laneFor({ name: "the builder", surface: "page /crowdpool/offer builder" }).lane, "MEMBER");
   assert.equal(laneFor({ name: "x", route: "POST /api/crowdpool/offers/:id/submit" }).lane, "ENGINE");
+  // The first run's mis-routes, 12 Dec: an admin route is ENGINE's, never ROOM's; the acknowledgement route is ENGINE's.
+  assert.equal(laneFor({ name: "the steward records approvals", route: "GET /api/admin/crowdpool/campaigns/:id" }).lane, "ENGINE");
+  assert.equal(laneFor({ name: "the acknowledgement is recorded", route: "GET /api/crowdpool/acknowledgement" }).lane, "ENGINE");
+  assert.equal(laneFor({ name: "cash Voice", route: "ledger village-voice" }).lane, "ECON");
+  assert.equal(laneFor({ name: "the lapse", route: "job crowdpool-lapse" }).lane, "FLOW");
+  assert.equal(laneFor({ name: "a receipt", surface: "mail receipt" }).lane, "FLOW");
 });
 
 test("only loopback links are followed out of an email", () => {

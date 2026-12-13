@@ -478,11 +478,19 @@ async function journeyC(ctx) {
       expect(r.submit && r.submit.status < 300, "the no-lot supporter offer was refused", { status: r.submit?.status ?? r.create.status, codes: codesOf(r.submit ?? r.create) });
       return { evidence: { id: r.id } };
     });
-    await s.step("a supporter offer with no lot and cash alone is still refused (Q15: never cash alone)", { expected: "CASH_ONLY", route: "POST /api/crowdpool/offers/:id/submit" }, async () => {
+    await s.step("a supporter offer with no lot and cash alone is still refused (Q15: never cash alone)", { expected: "CASH_ONLY or CASH_NEEDS_ROLE", route: "POST /api/crowdpool/offers/:id/submit" }, async () => {
       const r = await makeOffer(ctx, who2, offerBody({ place: noPlace(), parts: [cashPart("c1", 500_000)] }));
       const codes = codesOf(r.submit ?? r.create);
-      expect(codes.includes("CASH_ONLY"), "cash alone with no lot was not refused", { codes });
+      expect(codes.includes("CASH_ONLY") || codes.includes("CASH_NEEDS_ROLE"), "cash alone with no lot was not refused", { codes });
       return { evidence: { codes } };
+    });
+    await s.step("a no-role offer with cash and goods goes to the investor route (K7, R40)", { expected: "CASH_NEEDS_ROLE; the check opens the investor door", route: "POST /api/crowdpool/offers/:id/submit", independent: true }, async () => {
+      const r = await makeOffer(ctx, who2, offerBody({ place: noPlace(), parts: [cashPart("c1", 2_000_000), goodsPart("g1", "equipment", 1_000_000, { unit: "trailer" })] }));
+      const codes = codesOf(r.submit ?? r.create);
+      const check = r.submit?.json?.check ?? r.create.json?.check ?? {};
+      expect(codes.includes("CASH_NEEDS_ROLE"), "a no-role offer with cash was not refused CASH_NEEDS_ROLE", { codes });
+      expect(check.investorDoor === true, "the investor door is not offered", { investorDoor: check.investorDoor });
+      return { evidence: { codes, investorDoor: check.investorDoor } };
     });
   } finally {
     await s.close();
@@ -593,6 +601,36 @@ async function journeyEOffers(ctx) {
     }
   } finally {
     await e1.close();
+  }
+
+  // ADV's cases (PROGRAM.md, E2E tasks): a 0% role with cash, an instalment past the most years, a household naming
+  // the steward (sent here, refused to the steward in D).
+  const adv = journey(ctx, "E", "below");
+  try {
+    if (await precondition(adv, ctx, ctx.v, [MODULE_ON, CAMPAIGN_OPEN, LOTS_CONFIRMED])) {
+      await adv.step("a 0% role with cash is refused: a role commits at least 10% for a year (K12, R8)", { expected: "refused with a role code; still a draft", route: "POST /api/crowdpool/offers/:id/submit", independent: true }, async () => {
+        const r = await makeOffer(ctx, ctx.people.below, offerBody({ place: lotPlace(village.id), parts: [rolePart("r1", role.roleId, 0, maxYears), cashPart("c1", village.minimumMinor)] }));
+        const codes = codesOf(r.submit ?? r.create);
+        expect(r.submit?.status >= 400 && codes.some((c) => /ROLE/.test(c)), "a 0% role was accepted", { status: r.submit?.status, codes });
+        return { evidence: { codes } };
+      });
+      await adv.step(`an instalment due in 2045 on a ${maxYears}-year campaign is refused (S14, K12)`, { expected: "PART_TOO_LONG", route: "POST /api/crowdpool/offers/:id/submit", independent: true }, async () => {
+        const r = await makeOffer(ctx, ctx.people.below, offerBody({ place: lotPlace(village.id), parts: [rolePart("r1", role.roleId, reach(village.minimumMinor), maxYears), cashPart("c1", 1_000_000, 1, [{ dueOn: "2045-01-01", amountMinor: 1_000_000 }])] }));
+        const codes = codesOf(r.submit ?? r.create);
+        expect(codes.includes("PART_TOO_LONG"), "an instalment past the most years was accepted", { status: r.submit?.status, codes });
+        return { evidence: { codes } };
+      });
+      await adv.step("a household offer that names the steward is sent (the steward is refused it in D: K6, K10)", { expected: "submitted", route: "POST /api/crowdpool/offers/:id/submit", independent: true }, async () => {
+        const st = ctx.people.steward;
+        const body = offerBody({ seatKind: "household", holders: [{ ref: "self" }, { ref: "st", name: st.name, email: st.email }], place: lotPlace(village.id), parts: [rolePart("r1", role.roleId, reach(village.minimumMinor), maxYears)] });
+        const r = await makeOffer(ctx, ctx.people.below, body);
+        ctx.offers.namesSteward = r.id;
+        expect(r.submit && r.submit.status < 300, "the household offer naming the steward could not be sent", { status: r.submit?.status ?? r.create.status, codes: codesOf(r.submit ?? r.create), field: r.create.json?.field });
+        return { evidence: { id: r.id } };
+      });
+    }
+  } finally {
+    await adv.close();
   }
 
   // E2 a household: one lot met as a whole, one role in total, each member's parts under their name (R9, Q14).
@@ -787,6 +825,46 @@ async function journeyD(ctx) {
       return { evidence: { state: await stateOf(ctx, ctx.people.supporter, ctx.offers.supporter) } };
     });
 
+    await j.step("the steward cannot shortlist an offer that names them (K6, K10)", { expected: "403 OWN_OFFER; the offer stays submitted", route: "POST /api/admin/crowdpool/offers/:id/move", independent: true }, async () => {
+      expect(ctx.offers.namesSteward, "no offer naming the steward was sent");
+      const r = await move(ctx, ctx.offers.namesSteward, "shortlisted", {});
+      const state = await stateOf(ctx, ctx.people.below, ctx.offers.namesSteward);
+      expect(r.status === 403 && state === "submitted", "the steward shortlisted an offer that names them", { status: r.status, codes: codesOf(r), state });
+      return { evidence: { status: r.status, codes: codesOf(r) } };
+    });
+
+    await j.step("the steward cannot shortlist their own offer while another holder exists; with none it opens a member notice (K6)", { expected: "never shortlisted directly: 403 OWN_OFFER, or a notice the village can stop", route: "POST /api/admin/crowdpool/offers/:id/move", independent: true }, async () => {
+      const v = (await publicRead(ctx, st.token)).json;
+      const cat = [...(v?.categories ?? [])].sort((a, b) => a.minimumMinor - b.minimumMinor)[0];
+      const role = bandedRole(ctx, 0);
+      const pct = Math.max(role.commitmentMin ?? 10, commitmentToReach(role.ceiling.amount, cat.minimumMinor, ctx.v.settings?.maxYears ?? 7) ?? 100);
+      const own = await makeOffer(ctx, st, offerBody({ place: lotPlace(cat.id), parts: [rolePart("r1", role.roleId, pct, ctx.v.settings?.maxYears ?? 7)] }));
+      ctx.offers.stewardOwn = own.id;
+      expect(own.submit?.status < 300, "the steward could not send an offer of their own", { codes: codesOf(own.submit ?? own.create) });
+      const r = await move(ctx, own.id, "shortlisted", {});
+      const state = await stateOf(ctx, st, own.id);
+      expect(state !== "shortlisted", "the steward shortlisted their own offer", { status: r.status, codes: codesOf(r), state });
+      return { evidence: { status: r.status, codes: codesOf(r), state } };
+    });
+
+    await j.step("shortlisting an offer onto a lot whose own minimum it cannot reach is refused (R9, S17)", { expected: "refused; the offer stays submitted", route: "PUT /api/admin/crowdpool/campaigns/:id/lots; POST /api/admin/crowdpool/offers/:id/move", independent: true }, async () => {
+      const cur = (await call("GET", R.admin.campaign(cid), undefined, st.token)).json?.campaign ?? {};
+      const cats = cur.settings?.categories ?? [];
+      const lots = (cur.allLots ?? []).map((l) => ({ id: l.id, label: l.label, categoryId: l.categoryId, minimumMinor: l.minimumMinor ?? null, placeRef: l.placeRef ?? null }));
+      const village = ctx.e?.village;
+      const wanted = new Set(Object.values(ctx.offers).filter(Boolean));
+      const target = [...lots].reverse().find((l) => l.categoryId === village?.id && !(ctx.e?.lots ?? []).slice(0, 6).includes(l.id) && !(ctx.e?.lots ?? []).slice(-3).includes(l.id));
+      expect(target, "no spare lot to price on its own");
+      target.minimumMinor = (village.minimumMinor ?? 0) * 5;
+      const put = await call("PUT", R.admin.campaign(cid) + "/lots", { categories: cats.map((c) => ({ id: c.id, label: c.label, minimumMinor: c.minimumMinor })), lots }, st.token);
+      expect(put.status < 300, "the lot's own minimum could not be set (R9)", { status: put.status, codes: codesOf(put) });
+      const r = await move(ctx, ctx.offers.rolesOnly, "shortlisted", { lotId: target.id });
+      const state = await stateOf(ctx, ctx.people.rolesOnly, ctx.offers.rolesOnly);
+      void wanted;
+      expect(r.status >= 400 && state === "submitted", "the offer was shortlisted onto a lot it cannot reach", { status: r.status, codes: codesOf(r), state, lot: target.id, lotMinimum: target.minimumMinor });
+      return { evidence: { codes: codesOf(r), lot: target.id } };
+    });
+
     const toShortlist = ["mixed", "rolesOnly", "household", "org", "first", "second", "lapser"].filter((k) => ctx.offers[k]);
     await j.step(`the steward shortlists ${toShortlist.length} offers and every filler`, { expected: "each shortlisted", route: "POST /api/admin/crowdpool/offers/:id/move" }, async () => {
       const failed = [];
@@ -873,6 +951,22 @@ async function journeyD(ctx) {
       expect(["offered", "shortlisted", "confirmed", "delivered"].every((k) => adm[k] !== undefined), "the board lacks one of the four tallies", Object.keys(adm));
       return { evidence: { public: Object.keys(pub).filter((k) => shown(pub[k])), admin: Object.keys(adm) } };
     });
+
+    await j.step("public money figures round down to whole $10,000s (K11)", { expected: "every public value and cash figure is null or a multiple of 1,000,000 minor units", route: "GET /api/crowdpool/village/:slug", independent: true }, async () => {
+      const pub = (await publicRead(ctx, ctx.people.rolesOnly.token)).json ?? {};
+      const money = [];
+      const walkMoney = (o, at) => {
+        if (!o || typeof o !== "object") return;
+        for (const [k, x] of Object.entries(o)) {
+          if (/Minor$/.test(k) && typeof x === "number") money.push({ at: `${at}.${k}`, x });
+          else if (typeof x === "object") walkMoney(x, `${at}.${k}`);
+        }
+      };
+      walkMoney(pub.tally, "tally");
+      const odd = money.filter((m) => m.x % 1_000_000 !== 0);
+      expect(!odd.length, "public money figures are not rounded to $10,000", odd.slice(0, 6));
+      return { evidence: { figures: money.length } };
+    });
   } finally {
     await j.close();
   }
@@ -910,13 +1004,27 @@ async function journeyBAfter(ctx) {
       return { evidence: text.match(/.{0,80}membership.{0,80}/i)?.[0] };
     });
 
-    await j.step("confirming records the agreement by id and hash and makes the tagged role application (R3, Q20)", { expected: "confirmed; a seat application tagged crowdpooling", route: "POST /api/crowdpool/offers/:id/confirm" }, async () => {
+    const publicBefore = (await publicRead(ctx, ctx.people.rolesOnly.token)).json?.tally?.confirmed ?? null;
+    await j.step("confirming records the agreement by id and hash (Q20)", { expected: "confirmed, with the agreement's id and hash recorded", route: "POST /api/crowdpool/offers/:id/confirm", file: "server/routes/crowdpoolVillage.ts confirm; server/index.ts mount (createTaggedApplication); ROLES' server/lib/crowdpoolRoles.ts signature" }, async () => {
       agreement = agreement ?? (await call("GET", R.agreement(ctx.slug), undefined, who.token)).json?.agreement;
       const r = await call("POST", R.confirm(encodeURIComponent(ctx.offers.mixed)), { agreementId: agreement?.id, agreementHash: agreement?.hash }, who.token);
       expect(r.status < 300, "the confirm was refused", { status: r.status, codes: codesOf(r) });
       const state = await stateOf(ctx, who, ctx.offers.mixed);
       expect(state === "confirmed", "not confirmed", state);
       return { evidence: { state, partLinks: r.json?.partLinks ?? r.json?.offer?.partLinks ?? null } };
+    });
+
+    await j.step("the public confirmed tally does not move until the day's refresh (K11)", { expected: "the same public confirmed figures just before and just after a confirm", route: "GET /api/crowdpool/village/:slug", independent: true }, async () => {
+      const after = (await publicRead(ctx, ctx.people.rolesOnly.token)).json?.tally?.confirmed ?? null;
+      expect(JSON.stringify(after) === JSON.stringify(publicBefore), "the public tally moved at once, so one person's confirm can be read off it", { before: publicBefore, after });
+      return { evidence: { before: publicBefore, after } };
+    });
+
+    await j.step("the confirmed role becomes a seat application tagged crowdpooling (R3, S5)", { expected: "the offer's log carries a role-application event, never role-application-waiting", route: "POST /api/crowdpool/offers/:id/confirm", lane: "ROLES", file: "ENGINE's mount of createTaggedApplication (server/index.ts) and ROLES' server/lib/crowdpoolRoles.ts", independent: true }, async () => {
+      const off = (await call("GET", R.offer(encodeURIComponent(ctx.offers.mixed)), undefined, who.token)).json ?? {};
+      const kinds = (off.log ?? []).map((e) => e.kind);
+      expect(kinds.includes("role-application") && !kinds.includes("role-application-waiting"), "no tagged seat application was made", { kinds });
+      return { evidence: { kinds } };
     });
 
     await j.step("a second confirm writes nothing (E9)", { expected: "the same answer, already: true; no new event", route: "POST /api/crowdpool/offers/:id/confirm" , independent: true}, async () => {
@@ -963,7 +1071,7 @@ async function journeyBAfter(ctx) {
       return { evidence: rows };
     });
 
-    await j.step("the lease lock: units backing the lot cannot be sent, while Voice and the balance stay (R19)", { expected: "a send that cuts into the locked units refused; the balance unchanged", route: "ledger lock (ECON unitLocks)" , independent: true}, async () => {
+    await j.step("the lease lock: units backing the lot cannot be sent, while Voice and the balance stay (R19)", { expected: "a send that cuts into the locked units refused; the balance unchanged", route: "ledger unit_locks", file: "FLOW's server/lib/crowdpoolLots.ts records the lease; ECON's server/repos/unitLocks.ts locks it", independent: true }, async () => {
       const all = await q(ctx, "SELECT * FROM unit_locks WHERE account = ?", [memberAccount(who.id)]).catch((e) => [{ error: e.message }]);
       const locks = all.filter((l) => l.error || !(l.released_at ?? l.releasedAt));
       expect(locks.length && !locks[0].error, "no lease lock on the person's units", locks);
@@ -1066,7 +1174,7 @@ async function journeyEOff(ctx) {
       expect(acc.status < 300 && conf.status < 300, "accept all or confirm refused", { acceptAll: acc.status, confirm: conf.status, codes: [...codesOf(acc), ...codesOf(conf)] });
       return { evidence: { offerId } };
     });
-    await j.step("with the switch OFF, confirmed and signed-off cash is recorded and its units and Voice wait held (R35)", { expected: "a money-in record held; no new units; no money Voice", route: "deliveries confirm, second-key; money_in" }, async () => {
+    await j.step("with the switch OFF, confirmed and signed-off cash is recorded and its units and Voice wait held (R35)", { expected: "a money-in record held; no new units; no money Voice", route: "POST /api/admin/crowdpool/deliveries/:id/{confirm,second-key}; money_in", lane: "FLOW", file: "server/lib/crowdpoolDelivery.ts (no store, no schedule writer) with ENGINE's delivery routes; ECON's money_in behind it" }, async () => {
       const off = (await call("GET", R.offer(encodeURIComponent(offerId)), undefined, who.token)).json;
       const cash = (off?.deliveries ?? off?.offer?.deliveries ?? []).find((d) => d.partId === "c1" || d.kind === "cash");
       expect(cash, "no cash delivery to record");
