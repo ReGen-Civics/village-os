@@ -31,6 +31,7 @@
  * they make, and the server wires ENGINE's repos to it.
  */
 import { canMove, confirmBy, deliveryState, lapseDue } from "../../shared/crowdpool";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import { civilDate, civilDateKey, zonedTimeToUtc } from "../../shared/lunar";
 import { sendCrowdpoolLetter, type CrowdpoolMailDeps, type ReminderMark } from "./crowdpoolMail";
 
@@ -129,8 +130,6 @@ export interface LapsedOffer {
 export interface OpenDelivery {
   id: string;
   offerId: string;
-  /** The part in the person's own words, for the steward's note ("The tractor"). */
-  partLabel: string;
   /** The part's kind and the person's unit word, so the person's letter names it in their own language. */
   part: { kind: string; unit: string | null };
   dueOn: string;
@@ -170,6 +169,8 @@ export interface StewardNotice {
   body: string;
   link: string;
   dedupeKey: string;
+  /** The notice's key and values (shared/noticeAreas/crowdpool.ts), so the bell, the email and the digest say it in the reader's language. */
+  words?: NoticeWordsRef;
 }
 
 export interface CrowdpoolJobDeps {
@@ -227,6 +228,7 @@ export async function runLapse(deps: CrowdpoolJobDeps): Promise<string> {
           body: "The person did not confirm in time. The next offer on the waitlist can be offered the place from the Crowdpool room.",
           link: roomLink,
           dedupeKey: `cp:${o.id}:lapsed:${s}`,
+          words: { key: "crowdpool.placeCameFree", params: { title: c.title } },
         });
       }
     }
@@ -273,14 +275,19 @@ export async function runBehind(deps: CrowdpoolJobDeps): Promise<string> {
       const state = deliveryState({ dueOn: d.dueOn, saidDelivered: d.saidDelivered, confirmed: d.confirmed, paused: d.paused }, today, c.behindAfterDays);
       if (state !== "behind") continue;
       behind += 1;
+      // The person's own word for the part, when they gave one: it travels as they wrote it, in either language.
+      const unit = d.part.unit === null ? "" : d.part.unit.trim();
       for (const s of await deps.stewards()) {
         await deps.notify({
           userId: s,
           type: "crowdpool.behind",
           title: `A delivery in ${c.title} is behind`,
-          body: `${d.partLabel || "A delivery"} was due on ${d.dueOn}. Talk it through with the person; nothing about their offer changes on its own.`,
+          body: unit
+            ? `The ${unit} was due on ${d.dueOn}. Talk it through with the person; nothing about their offer changes on its own.`
+            : `A delivery was due on ${d.dueOn}. Talk it through with the person; nothing about their offer changes on its own.`,
           link: roomLink,
           dedupeKey: `cp:${d.offerId}:behind:${d.id}:${s}`,
+          words: unit ? { key: "crowdpool.deliveryBehind", params: { title: c.title, unit, dueOn: d.dueOn } } : { key: "crowdpool.deliveryBehindDeliveryDue", params: { title: c.title, dueOn: d.dueOn } },
         });
       }
       if (d.to) {
@@ -330,7 +337,7 @@ export async function runDigest(deps: CrowdpoolJobDeps & { submittedCount(campai
       `${counts.behind} delivery(ies) behind`,
     ].join("\n");
     for (const s of await deps.stewards()) {
-      const r = await deps.notify({ userId: s, type: "crowdpool.digest", title: `This week in ${c.title}`, body, link: roomLink, dedupeKey: `cp:digest:${c.id}:${week}:${s}` });
+      const r = await deps.notify({ userId: s, type: "crowdpool.digest", title: `This week in ${c.title}`, body, link: roomLink, dedupeKey: `cp:digest:${c.id}:${week}:${s}`, words: { key: "crowdpool.week", params: { title: c.title } } });
       if (r.fresh) sent += 1;
     }
   }

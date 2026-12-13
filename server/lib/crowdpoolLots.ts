@@ -33,6 +33,7 @@
 import crypto from "node:crypto";
 import type { Pool, PoolConnection } from "mysql2/promise";
 import { leaseUnitsForLot } from "../../shared/crowdpool";
+import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import { minorDigits } from "../../shared/seatSettings";
 import {
   crowdpoolHoldsOn,
@@ -257,6 +258,8 @@ export interface LeaseNotice {
   body: string;
   link: string;
   dedupeKey: string;
+  /** The notice's key and values (shared/noticeAreas/crowdpool.ts), so the steward reads it in their own language. */
+  words?: NoticeWordsRef;
 }
 
 /**
@@ -278,14 +281,19 @@ export async function markLeaseShort(
   const leaseId = m[1];
   const marked = await markLeaseShortRow(pool, leaseId);
   const ref = String(input.reversalRef ?? "").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 64) || "reversal";
+  // The economics lane's own reason for the reversal, when it gives one, travels as written.
+  const reason = String(input.reason ?? "").trim();
   for (const s of await deps.stewards()) {
     await deps.notify({
       userId: s,
       type: "crowdpool.lease_short",
       title: "A lot's lease is short",
-      body: `${String(input.reason ?? "").trim() || "The record that backed this lease was reversed."} The lease no longer counts as held until its units are met again.`,
+      body: reason
+        ? `${reason} The lease no longer counts as held until its units are met again.`
+        : "The record that backed this lease was reversed. The lease no longer counts as held until its units are met again.",
       link: "/admin/store?view=crowdpool",
       dedupeKey: `cp:lease-short:${leaseId}:${ref}:${s}`,
+      words: reason ? { key: "crowdpool.lotLeaseShort", params: { reason } } : { key: "crowdpool.lotLeaseShortRecordBacked", params: {} },
     });
   }
   return { ok: true, marked };

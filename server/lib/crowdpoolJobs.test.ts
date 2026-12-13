@@ -201,7 +201,7 @@ describe("crowdpool-reminders", () => {
 });
 
 const delivery = (over: Partial<OpenDelivery> = {}): OpenDelivery => ({
-  id: "dl-1", offerId: "of-1", partLabel: "The tractor", part: { kind: "equipment", unit: "tractor" }, dueOn: "2027-02-01", saidDelivered: false, confirmed: false, paused: false, to: PERSON, ...over,
+  id: "dl-1", offerId: "of-1", part: { kind: "equipment", unit: "tractor" }, dueOn: "2027-02-01", saidDelivered: false, confirmed: false, paused: false, to: PERSON, ...over,
 });
 
 describe("crowdpool-behind", () => {
