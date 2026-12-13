@@ -35,6 +35,17 @@
  */
 import type { PayCeiling } from "../roleCardSections";
 
+/** The least commitment a role is offered at (K12, R8): one step of ten, even when its card sets no minimum. */
+export const MIN_ROLE_COMMITMENT_PCT = 10;
+/** The least years a role is held for (K12, R8), whatever a village writes. */
+export const MIN_ROLE_YEARS = 1;
+/** The public floor no village can lower (K11, S7): a tier with fewer offers shows no totals. */
+export const PLATFORM_PUBLIC_FLOOR = 3;
+/** Public money figures round down to this many whole units of the campaign's currency at least (K11). */
+export const PUBLIC_ROUNDING_MIN_WHOLE = 10_000;
+/** No one part is worth more than this many whole units of currency (K10's sanity cap). */
+export const PART_VALUE_CAP_WHOLE = 100_000_000;
+
 /** R36's platform default: II.18's 1/10 for money in (`INVESTMENT_RATE_PCT_DEFAULT`, shared/voiceFromMoney.ts). */
 export const CASH_VOICE_PCT_DEFAULT = 10;
 
@@ -52,9 +63,16 @@ export type SeatKind = (typeof SEAT_KINDS)[number];
 /**
  * Someone on the offer who may hold a role. `ref` is opaque to this file: a user id for a member, or the offer's
  * own local ref for a person with no account yet (an open role proposal). Never a name.
+ *
+ * K16: every person named on an offer is a verified person, an account or an address they confirmed through an
+ * emailed link, so K6 can match each of them. The server sets both fields; the builder never does.
  */
 export interface OfferHolder {
   ref: string;
+  /** The holder's account, when they have one. */
+  accountRef?: string | null;
+  /** True once the holder confirmed their address through the emailed link (ENGINE sends and records it). */
+  verifiedEmail?: boolean;
 }
 
 // ── Lots or seats (R9, R10) ─────────────────────────────────────────────────
@@ -173,10 +191,15 @@ interface PartBase {
    */
   years: number;
   /**
-   * A steward's agreed value in minor units. Wins over the computed or stated value, cash aside. Null or absent
-   * until a steward agrees one.
+   * A steward's agreed value in minor units, cash aside. Null or absent until a steward agrees one. It counts only
+   * within `agreedValueCeiling` (K18): never above what the person stated for the part; where they stated none, at
+   * most the campaign's largest place minimum and only with a second key from another holder (`agreedSecondKeyBy`).
    */
   agreedValueMinor?: number | null;
+  /** Who agreed the value. */
+  agreedBy?: string | null;
+  /** A second holder who confirmed an agreed value where the person stated none (K10, K18). Never the one who agreed it. */
+  agreedSecondKeyBy?: string | null;
   /** Value delivered so far, in minor units, written by the server from its delivery records. Absent is 0. */
   deliveredMinor?: number;
   /**
@@ -367,9 +390,15 @@ export interface CampaignSettings {
   extendedTo: string | null;
   /**
    * The fewest offers a tier must hold before its totals are shown in public; below it the count shows and the
-   * totals do not, so one co-founder's figures can never be read off a total (spec clarify, default 3).
+   * totals do not, so one co-founder's figures can never be read off a total (S7, K11: never below 3).
    */
   publicFloor: number;
+  /**
+   * Public money figures round DOWN to this many whole units of the campaign's currency (K11: never below
+   * `PUBLIC_ROUNDING_MIN_WHOLE`), so reading a public tally before and after one change never gives one offer's
+   * value. Counts stay exact; admin sees exact figures. The public figures refresh in one daily batch (ENGINE).
+   */
+  publicRoundingWhole: number;
 }
 
 /**
@@ -378,9 +407,13 @@ export interface CampaignSettings {
  * Until it exists the campaign takes no offers.
  */
 export interface CampaignApprovals {
+  /** The account that recorded them. */
   recordedBy: string;
   /** ISO time. */
   recordedAt: string;
+  /** Explicitly true (K12): a record that says anything else opens nothing. */
+  approved: true;
+  /** Visible words: counsel's advice, a village council decision. */
   note: string;
 }
 
@@ -446,6 +479,7 @@ export function defaultCampaignSettings(): CampaignSettings {
     publicBasis: "confirmed",
     publicTallies: { offered: true, shortlisted: false, confirmed: true, delivered: false },
     publicFloor: 3,
+    publicRoundingWhole: PUBLIC_ROUNDING_MIN_WHOLE,
     behindAfterDays: 30,
     lotAssignment: "first-come",
     assignmentCriteria: null,
