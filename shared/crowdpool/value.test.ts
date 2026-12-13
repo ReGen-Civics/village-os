@@ -48,6 +48,8 @@ describe("the other kinds [SPEC-C2]", () => {
   it("cash counts at face, and an agreed value never overrides cash", () => {
     expect(partValue(cash(10_000), settings(), table())).toEqual({ valueMinor: EUR(10_000), agreed: true });
     expect(partValue({ ...cash(10_000), agreedValueMinor: EUR(1) }, settings(), table()).valueMinor).toBe(EUR(10_000));
+    // A stray figure on cash is never read at all, so even a nonsense one leaves the cash as it is.
+    expect(partValue({ ...cash(10_000), agreedValueMinor: -1 }, settings(), table())).toEqual({ valueMinor: EUR(10_000), agreed: true });
   });
 
   it("no part counts hours: time is a role, a commitment in percent (research section 0)", () => {
@@ -193,7 +195,7 @@ describe("a steward values down, never up, and nothing passes the cap (K10, K12,
   });
 });
 
-describe("stewards value down, never up (K18) [SPEC-C87, C88]", () => {
+describe("stewards value down, never up (K18) [SPEC-C87 to C91]", () => {
   it("the ceiling is what the person stated for the part", () => {
     expect(agreedValueCeiling(goods(10_000), settings())).toEqual({ ceilingMinor: EUR(10_000), needsSecondKey: false });
     expect(agreedValueCeiling(role(), settings())).toEqual({ ceilingMinor: EUR(90_000), needsSecondKey: false });
