@@ -36,7 +36,8 @@ import { leaseUnitsForLot, lotMinimumMinor, type TokenRate } from "../../shared/
 import { campaignById } from "../repos/crowdpool";
 import { appendOfferEvent, offerById, offerEvents } from "../repos/crowdpoolOffers";
 import type { NoticeWordsRef } from "../../shared/noticeKeys";
-import { minorDigits } from "../../shared/seatSettings";
+import { exponentOf } from "../../shared/money";
+import type { LeaseLedger, LockUnits, OfferLeaseDeps, ReleaseUnits } from "./crowdpoolLeaseLedger";
 import {
   crowdpoolHoldsOn,
   currentDatabase,
@@ -180,20 +181,6 @@ export function leaseIdFor(offerId: string, generation = 0): string {
   const id = `lease-${offerId}${tail}`;
   return id.length <= 40 ? id : `lease-${crypto.createHash("sha256").update(offerId).digest("hex").slice(0, 30)}${tail}`.slice(0, 40);
 }
-
-/**
- * The economics lane's `lockUnits` (server/lib/ledger.ts on wt/crowdpool-econ), injected once relayed. `backedBy` names
- * the offer's own money_in records: only the reversal of a NAMED record may take the lock's units, releasing the lock
- * and calling `markLeaseShort` (ECON, ADV finding 2, K6); naming none means no reversal can cut into it at all.
- */
-export type LockUnits = (input: { account: string; tokenType: string; units: number; lockRef: string; reason: string; lockedBy: string; backedBy: string[] }) => Promise<{ ok: boolean; duplicate: boolean; error?: string }>;
-
-/**
- * The economics lane's `releaseUnits` (server/lib/ledger.ts, #2500 at `a027573a`), injected once wired. `notFound` is
- * its answer for a reference no lock was ever made under: still a refusal, so a misspelt reference never reads as
- * released, but one a caller may branch on.
- */
-export type ReleaseUnits = (input: { lockRef: string; releasedBy: string }) => Promise<{ ok: boolean; duplicate?: boolean; notFound?: boolean; error?: string }>;
 
 /**
  * What a ledger answer means for ending a lease (ECON, 2026-12-12). Released, or released before (a duplicate);
@@ -350,7 +337,7 @@ export async function recordLotLease(
   },
   deps: { lockUnits: LockUnits | null; releaseUnits?: ReleaseUnits | null; earnedEquityDecimals: number; account(userId: string): string; token: string; now(): Date },
 ): Promise<LeaseResult> {
-  const n = leaseUnitsForLot(input.lotMinimumMinor, minorDigits(input.currency || undefined), input.tokensPerUnit);
+  const n = leaseUnitsForLot(input.lotMinimumMinor, exponentOf(input.currency || ""), input.tokensPerUnit);
   if (n === null) return { ok: false, code: "LEASE_RATE_UNSET", message: "The campaign has no rate yet, so the lease's units cannot be worked out." };
   const locked = deps.lockUnits !== null;
   // K30 (c): the ledger is never asked while a connection is held. 1. The checks, read on the pool. 2. The ledger's
@@ -405,30 +392,13 @@ async function giveBackLeaseLock(releaseUnits: ReleaseUnits | null, lockRef: str
 
 // ── The lease for an offer's lot, once its person holds the units (R19, K17, K24) ──────────────────────────
 
-/**
- * ECON's two ledger doors for a lease, as ONE value: wired together or not at all, so a lease's lock always has its
- * release (the coordinator, 12 Dec). FLOW takes it from `crowdpoolLeaseLedger` (server/lib/crowdpoolLeaseLedger.ts).
- */
-export interface LeaseLedger {
-  lockUnits: LockUnits;
-  releaseUnits: ReleaseUnits;
-}
+// ECON's door types live with ECON's doors (server/lib/crowdpoolLeaseLedger.ts), so the ledger's side imports nothing
+// of the contract; they are named here too for every caller of the lease.
+export type { LeaseLedger, LockUnits, OfferLeaseDeps, ReleaseUnits };
 
 export type OfferLeaseOutcome =
   | LeaseResult
   | { ok: false; code: "OFFER_NOT_FOUND" | "OFFER_HOLDS_NO_LOT" | "LOT_MINIMUM_UNSET" | "NO_ACCOUNT" | "TOKEN_UNREGISTERED"; message: string };
-
-export interface OfferLeaseDeps {
-  /** ECON's lock and release; null while they are not wired, when a lease is recorded with no ledger lock. */
-  ledger: LeaseLedger | null;
-  /** The person's Earned Equity balance in the token's minor units (the ledger's `balanceOf`). */
-  balanceOf(userId: string): Promise<number>;
-  /** Earned Equity's decimals as the token registry holds them; undefined when it is not registered. */
-  earnedEquityDecimals(): number | undefined;
-  account(userId: string): string;
-  token: string;
-  now(): Date;
-}
 
 /**
  * THE LEASE FOR AN OFFER'S LOT (R19: a lot's lease locks the lot's N units; K17, K24). Reads what `recordLotLease`
