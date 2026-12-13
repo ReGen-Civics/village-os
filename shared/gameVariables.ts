@@ -609,6 +609,25 @@ export const VARIABLES: VariableDef[] = [
     default: "false",
     ring: "founder",
   },
+  /**
+   * K20 (d), K21: the village's raise of the crowdpool's per-part cap, in whole units of the campaign's currency.
+   * The contract's own cap is ten times the largest live place minimum (`partValueCapMinor`), and a figure below it
+   * changes nothing. A village-tier rule (`crowdpool.part_value_cap`), so the village governs it (ring open) and no
+   * steward route writes it. Blank keeps the formula; the campaign store reads it into `partValueCapWhole`.
+   */
+  {
+    key: "crowdpool.part_value_cap_whole",
+    category: "Ledger",
+    label: "Raise the most one crowdpool part may be worth",
+    description:
+      "No single part of a co-founder's offer may be worth more than ten times the campaign's largest place minimum, in the campaign's own currency. Set a higher figure here, in whole units, to let an unusual offer through. A figure at or below that ceiling changes nothing, so the ceiling can be raised and never lowered. Leave it blank to keep ten times the largest place minimum. Stewards cannot change it.",
+    type: "integer",
+    default: "",
+    min: 0,
+    max: 1000000000000,
+    blank: "ten times the largest place minimum",
+    ring: "open",
+  },
   {
     key: "ledger.org_redemption_moon_cap",
     category: "Ledger",

@@ -151,6 +151,8 @@ export interface CrowdpoolAdminDeps {
   timezone?(): string;
   /** Lane FLOW's `endLotLease`, injected at composition: ends a lease and frees its units once (R19, ADV K-9). */
   endLotLease?(leaseId: string, endedBy: string): Promise<{ ok: boolean }>;
+  /** A member's account, for the names the room shows beside each person (admin only). Absent: no account names. */
+  userById?(id: string): Promise<any | null>;
   today(): string;
   now(): Date;
 }
@@ -278,8 +280,8 @@ export function readCampaignBody(raw: unknown, status: CampaignRowStatus, shared
     closesOn: d(closesOn),
     extendedTo: d(extendedTo),
     publicFloor: n(publicFloor) ?? 3,
-    // K20 (d): raising the per-part cap is a village-tier decision (`crowdpool.part_value_cap`), never a
-    // steward's body. A new campaign has none; an update keeps what is stored.
+    // K20 (d), K21: the per-part cap's raise is the village's game variable, read with the campaign; a steward's
+    // body never carries it, and nothing here stores it.
     partValueCapWhole: null,
   };
   return {
@@ -320,12 +322,33 @@ function campaignSummary(c: CampaignRecord) {
   };
 }
 
-async function stewardOffer(pool: Pool, campaign: CampaignRecord, rec: OfferRecord, asOf?: string) {
+/** The names a steward sees for the people on one offer: admin only, never public (R15 keeps the public's to the tick). */
+export interface StewardNames {
+  /** The maker: their account's name, else the name they typed for themselves, else null. */
+  maker: string | null;
+  /** Each holder by ref: the name the maker typed, and the account's own name where the holder has one. */
+  holders: Array<{ ref: string; name: string | null; accountName: string | null }>;
+}
+
+/**
+ * The room's names for an offer (the integration gap wave): stewards need people, not account ids. `accountName`
+ * answers an account id with that account's name, or null. Pure, so the rule is held without a database.
+ */
+export function stewardNamesOf(rec: Pick<OfferRecord, "userId" | "holders">, accountName: (userId: string) => string | null): StewardNames {
+  const named = (v: string | null | undefined) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
+  const self = rec.holders.find((h) => h.ref === "self");
+  const holders = rec.holders.map((h) => ({ ref: h.ref, name: named(h.name), accountName: h.userId ? named(accountName(h.userId)) : null }));
+  const maker = (rec.userId ? named(accountName(rec.userId)) : null) ?? named(self?.name);
+  return { maker, holders };
+}
+
+async function stewardOffer(pool: Pool, campaign: CampaignRecord, rec: OfferRecord, asOf?: string, names?: StewardNames) {
   const value = offerValue(rec.offer, campaign.settings, campaign.table);
   return {
     offer: rec.offer,
     holders: rec.holders,
     madeBy: { member: rec.userId !== null, address: rec.emailKey },
+    names: names ?? stewardNamesOf(rec, () => null),
     value: { valueMinor: value.valueMinor, cashMinor: value.cashMinor, unpriced: value.unpriced, unagreed: value.unagreed, setAside: value.setAside },
     check: checkOffer(rec.offer, campaign.settings, campaign.table, asOf),
     reason: rec.stateReason,
@@ -348,6 +371,16 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
   const pool = () => deps.getPool();
   const no = (res: Response, status: number, code: CrowdpoolAdminCode, extra: Record<string, unknown> = {}) => res.status(status).json({ error: code, ...extra });
   const { guardCapability } = deps;
+  /** An offer as a steward reads it, with the people's names (admin only, behind `crowdpool.manage`). */
+  const stewardView = async (campaign: CampaignRecord, rec: OfferRecord) => {
+    const ids = Array.from(new Set([rec.userId, ...rec.holders.map((h) => h.userId)].filter((id): id is string => typeof id === "string" && id !== "")));
+    const found = new Map<string, string | null>();
+    for (const id of ids) {
+      const u = deps.userById ? await deps.userById(id) : null;
+      found.set(id, u && typeof u.name === "string" ? u.name : null);
+    }
+    return stewardOffer(pool(), campaign, rec, deps.today(), stewardNamesOf(rec, (id) => found.get(id) ?? null));
+  };
   const actorId = async (req: Request): Promise<string | null> => (await actorOf(req))?.id ?? null;
   /** The person pressing, by account and by the address they signed in with (K6 matches both). */
   const actorOf = async (req: Request): Promise<{ id: string; emailKey: string | null } | null> => {
@@ -518,8 +551,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (await slugTaken(pool(), read.write.slug, c.id)) return no(res, 409, "SLUG_TAKEN");
     const sent = (await offersOfCampaign(pool(), c.id, { withDrafts: false })).length > 0;
     if (sent && (read.write.settings.mode !== c.settings.mode || read.write.settings.currency !== c.settings.currency)) return no(res, 409, "SETTINGS_LOCKED");
-    // K20 (d): a steward's save keeps the village's own raise of the per-part cap as it stands.
-    await updateCampaign(pool(), c.id, { ...read.write, settings: { ...read.write.settings, partValueCapWhole: c.settings.partValueCapWhole } }, deps.now());
+    await updateCampaign(pool(), c.id, read.write, deps.now());
     const back = (await campaignById(pool(), c.id))!;
     res.json({ campaign: back, problems: settingsProblems(back.settings) });
   });
@@ -670,7 +702,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     const waitlist = waitlistOrder(offers.filter((o) => o.offer.state === "waitlisted").map((o) => ({ offerId: o.offer.id, position: o.waitlistPosition ?? Number.MAX_SAFE_INTEGER, waitlistedAt: o.waitlistedAt ?? o.updatedAt })));
     res.json({
       campaign: campaignSummary(c),
-      offers: await Promise.all(offers.map(async (o) => ({ ...(await stewardOffer(pool(), c, o, deps.today())), acknowledgements: await acknowledgementsOf(c, o) }))),
+      offers: await Promise.all(offers.map(async (o) => ({ ...(await stewardView(c, o)), acknowledgements: await acknowledgementsOf(c, o) }))),
       tally,
       publicTally: publicTally(tally, c.settings),
       publicTallies: c.settings.publicTallies,
@@ -688,7 +720,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (!(await guardCapability(req, res, MANAGE))) return;
     const o = await offerOf(req, res, { ownAllowed: true });
     if (!o) return;
-    res.json({ ...(await stewardOffer(pool(), o.campaign, o.rec, deps.today())), acknowledgements: await acknowledgementsOf(o.campaign, o.rec), log: await offerEvents(pool(), o.rec.offer.id) });
+    res.json({ ...(await stewardView(o.campaign, o.rec)), acknowledgements: await acknowledgementsOf(o.campaign, o.rec), log: await offerEvents(pool(), o.rec.offer.id) });
   });
 
   // A steward's answer. `canMove` decides who may press it and whether it needs a reason. A move to
@@ -731,7 +763,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (to === "withdrawn" || to === "complete") await endLeases(rec.offer.id, o.actor ?? "steward");
     await emitCrowdpoolEvent({ kind: "offer-moved", campaignId: campaign.id, offerId: rec.offer.id, from: rec.offer.state, to });
     const back = (await offerById(pool(), rec.offer.id))!;
-    res.json(await stewardOffer(pool(), campaign, back, deps.today()));
+    res.json(await stewardView(campaign, back));
   });
 
   app.post("/api/admin/crowdpool/offers/:id/lot", async (req, res) => {
@@ -750,7 +782,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (!(await assignLot(pool(), rec.offer.id, rec.offer.state, lotId, deps.now()))) return no(res, 409, "NOTHING_CHANGED");
     await endLeases(rec.offer.id, o.actor ?? "steward", lotId);
     await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: lotId ? "lot-assigned" : "lot-cleared", actorRole: "steward", note: lotId }, deps.now());
-    res.json(await stewardOffer(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today()));
+    res.json(await stewardView(campaign, (await offerById(pool(), rec.offer.id))!));
   });
 
   // An agreed value for an appraised or role part (cash counts at face and is never agreed), or the
@@ -790,13 +822,13 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
       } else if (v !== null && ceiling.needsSecondKey) {
         if (!(await proposePartValue(pool(), rec.offer.id, part.id, v, actor))) return no(res, 409, "NOTHING_CHANGED");
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: "value-proposed", actorRole: "steward", note: String(v) }, deps.now());
-        return res.status(202).json({ ...(await stewardOffer(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today())), secondKeyNeeded: true });
+        return res.status(202).json({ ...(await stewardView(campaign, (await offerById(pool(), rec.offer.id))!)), secondKeyNeeded: true });
       } else {
         if (!(await agreePartValue(pool(), rec.offer.id, part.id, v, actor, deps.now()))) return no(res, 409, "NOTHING_CHANGED");
         await appendOfferEvent(pool(), { offerId: rec.offer.id, partId: part.id, kind: v === null ? "value-cleared" : "value-agreed", actorRole: "steward", note: v === null ? null : String(v) }, deps.now());
       }
     }
-    res.json(await stewardOffer(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today()));
+    res.json(await stewardView(campaign, (await offerById(pool(), rec.offer.id))!));
   });
 
   // R4, R11, C7: accept all, by the contract's own verdict. The press carries the list its preview
@@ -867,7 +899,7 @@ export function register(app: Express, deps: CrowdpoolAdminDeps): void {
     if (!(await moveOffer(pool(), rec.offer.id, "waitlisted", "accepted", stamps, now))) return no(res, 409, "NOT_A_MOVE", { code: "NOT_A_MOVE" });
     await appendOfferEvent(pool(), { offerId: rec.offer.id, kind: "moved", fromState: "waitlisted", toState: "accepted", actorRole: "steward", note: "a freed place, offered in waitlist order" }, now);
     await emitCrowdpoolEvent({ kind: "place-offered", campaignId: campaign.id, offerId: rec.offer.id });
-    res.json(await stewardOffer(pool(), campaign, (await offerById(pool(), rec.offer.id))!, deps.today()));
+    res.json(await stewardView(campaign, (await offerById(pool(), rec.offer.id))!));
   });
 
   // R33: the village records that its approvals are in place. Only a holder of the power; the record

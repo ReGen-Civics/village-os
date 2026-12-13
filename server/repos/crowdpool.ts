@@ -27,6 +27,7 @@
  */
 import crypto from "node:crypto";
 import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import { optionalNumberVar } from "../lib/variables";
 import {
   APPRAISED_KINDS,
   defaultCampaignSettings,
@@ -113,6 +114,16 @@ const num = (v: unknown): number | null => {
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 };
+/**
+ * K20 (d), K21: the village's raise of the per-part cap, the game variable `crowdpool.part_value_cap_whole`, or null for
+ * none. Every campaign read carries it, so every lane that reads a campaign prices parts under the same cap. The
+ * village governs it; no steward route writes it, and the contract never lets it lower the formula.
+ */
+export function villagePartCapWhole(): number | null {
+  const raise = optionalNumberVar("crowdpool.part_value_cap_whole");
+  return raise !== null && Number.isSafeInteger(raise) && raise > 0 ? raise : null;
+}
+
 /** The rate as stored: the fraction when both halves are set, else the decimal (read exactly as typed), else blank. */
 function rateOf(r: RowDataPacket): TokenRate | null {
   const numerator = num(r.tokens_per_unit_numerator);
@@ -155,7 +166,7 @@ const pick = <T extends string>(v: unknown, allowed: readonly T[], fallback: T):
 const CAMPAIGN_COLUMNS = [
   "id", "slug", "title", "summary", "status", "mode", "currency", "value_per_seat_minor", "min_cash_per_place_minor",
   "max_years", "target_value_minor", "target_cash_minor", "target_seats", "floor_value_minor", "floor_cash_minor",
-  "min_role_years", "confirm_window_days", "answer_within_days", "public_basis", "public_floor", "part_value_cap_whole", "public_offered",
+  "min_role_years", "confirm_window_days", "answer_within_days", "public_basis", "public_floor", "public_offered",
   "public_shortlisted", "public_confirmed", "public_delivered", "behind_after_days", "lot_assignment",
   "assignment_criteria", "comment_window_days", "closes_on", "extended_to", "tokens_per_unit", "tokens_per_unit_numerator", "tokens_per_unit_denominator",
   "disclaimer", "ack_text", "investor_url", "shared", "created_by", "created_at", "updated_at",
@@ -172,7 +183,7 @@ function campaignValues(id: string, w: CampaignWrite, createdBy: string | null, 
     s.mode === "seats" ? blankZero(s.valuePerSeatMinor) : null, Math.max(0, s.minCashPerPlaceMinor), s.maxYears,
     s.targets.valueMinor, s.targets.cashMinor,
     s.mode === "seats" ? blankZero(s.targets.seats) : null, s.acceptFloors.valueMinor, s.acceptFloors.cashMinor,
-    s.minRoleYears, s.confirmWindowDays, w.answerWithinDays, s.publicBasis, s.publicFloor, s.partValueCapWhole ?? null,
+    s.minRoleYears, s.confirmWindowDays, w.answerWithinDays, s.publicBasis, s.publicFloor,
     s.publicTallies.offered ? 1 : 0, s.publicTallies.shortlisted ? 1 : 0, s.publicTallies.confirmed ? 1 : 0, s.publicTallies.delivered ? 1 : 0,
     s.behindAfterDays, s.lotAssignment, s.assignmentCriteria, s.commentWindowDays, s.closesOn, s.extendedTo,
     ...rateColumns(w.tokensPerUnit), w.disclaimer, w.ackText, w.investorUrl, w.shared ? 1 : 0, createdBy, createdAt, updatedAt,
@@ -256,7 +267,7 @@ function settingsOf(r: RowDataPacket, categories: LotCategory[], lots: Lot[], ap
     closesOn: day(r.closes_on),
     extendedTo: day(r.extended_to),
     publicFloor: num(r.public_floor) ?? 3,
-    partValueCapWhole: num(r.part_value_cap_whole),
+    partValueCapWhole: villagePartCapWhole(),
   };
 }
 

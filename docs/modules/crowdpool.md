@@ -80,9 +80,10 @@ offer belongs to the account or the proved address that made it, and to nobody e
 | `GET /api/crowdpool/village/:slug` | past the visitor gate | `buildShareDoc`, the same projection the hub receives (only the public tallies, R29 item 7; confirmed lots; no cash need; names only by their own tick once confirmed), plus the settings and value table the builder runs `checkOffer` on (confirmed lots only; the approvals record without its author or words), the village's zone and the last update |
 | `GET /api/crowdpool/village/:slug/acknowledgement` | past the visitor gate | `needsAcknowledgement` for the words in force (R32) |
 | `POST /api/crowdpool/village/:slug/acknowledgement` | a member or a proved visitor | records the version the press names, once |
-| `GET /api/crowdpool/village/:slug/roles` | past the visitor gate | lane ROLES' library read, as it comes (503 until wired) |
+| `GET /api/crowdpool/village/:slug/roles` | past the visitor gate | lane ROLES' library read (503 until wired), each role's band shown from its card whatever `show_pay_ranges` says: marking a role for the crowdpool publishes its value (K29) |
 | `GET /api/crowdpool/village/:slug/agreement` | past the visitor gate | the agreement version in force |
 | `GET /api/crowdpool/village/:slug/mine` | a member or a proved visitor | their own offers only |
+| `GET /api/crowdpool/village/:slug/named` | a member or a proved visitor | REC-17: the sent offers somebody else made that name them as a holder (by account, or by a confirmed address after `personKeyOf`), each with only their own parts and those parts' deliveries, the money-in fingerprint they say yes to among them; never the maker's other parts, the other holders or an address |
 | `POST /api/crowdpool/village/:slug/interest` | a member or a proved visitor | their own address, once per campaign; bounded |
 | `POST /api/crowdpool/village/:slug/offers` | a member or a proved visitor | a draft; `checkOffer`'s answer comes back; at most five live offers per maker per campaign; bounded |
 | `GET, PUT /api/crowdpool/offers/:id` | its maker | `canEditCore`; once sent, an edit that fails `checkOffer` is refused |
@@ -125,9 +126,10 @@ on agreed values (`VALUE_BELOW_MINIMUM`, at a lot `LOT_OUT_OF_REACH`).
 
 **One part's cap scales with the campaign (K20 (d)).** No part is worth more than ten times the
 largest live place minimum (or the campaign's value per place), in any currency. A village may raise
-it (`part_value_cap_whole`), never lower it. Raising it is a village-tier decision
-(`crowdpool.part_value_cap`), so no steward route writes it, and a steward's settings save keeps
-what is stored.
+it, never lower it, with the game variable `crowdpool.part_value_cap_whole` (K21: ring open, so the
+village governs it; blank keeps the formula). The campaign store reads it into every campaign's
+`partValueCapWhole`, so every lane prices parts under the same cap. No steward route writes it, and
+nothing stores it per campaign.
 
 **The public read is live (R45).** Rye ruled that people guessing who made which offer is
 acceptable, so the campaign read shows the same moment the room does, with no daily snapshot. What
@@ -147,7 +149,8 @@ figure; the store records both (`agreed_by`, `agreed_second_key_by`), so the con
 village's today as `asOf`, which instalment due dates are read against.
 
 A role part's band and least commitment are COPIED OFF THE ROLE CARD on the server (listed,
-open cards only), never taken from the body, so nobody raises their own offer by sending a
+open cards the village marked for the crowdpool only, K29: any other role answers `UNKNOWN_ROLE`, and with
+ROLES' mark unwired every role does), never taken from the body, so nobody raises their own offer by sending a
 bigger band. Agreed values, delivered figures, an add-on's answer and an assigned lot are a
 steward's or the server's, and a body carrying them has them dropped. A holder named `self` is
 the maker; no body can name another member's account.
@@ -175,14 +178,14 @@ server door builds that notice yet, so nothing moves until one does.)
 | `POST /api/admin/crowdpool/campaigns/:id/lots/import` | `parseLotCsv`; `?dryRun=1` stores nothing; a file with any problem imports nothing; every lot a draft |
 | `POST /api/admin/crowdpool/campaigns/:id/agreement`, `.../updates` | append only |
 | `PUT /api/admin/crowdpool/campaigns/:id/share` | the share switch |
-| `GET /api/admin/crowdpool/campaigns/:id/board` | `tallyOf`, `publicTally`, `lotConflicts`, `preferenceQueue`, `waitlistOrder`, `acceptAll` |
+| `GET /api/admin/crowdpool/campaigns/:id/board` | `tallyOf`, `publicTally`, `lotConflicts`, `preferenceQueue`, `waitlistOrder`, `acceptAll`; each offer carries `names` |
 | `POST /api/admin/crowdpool/offers/:id/move` | `canMove(..., "steward", reason)`; never to `accepted` one by one |
 | `POST /api/admin/crowdpool/offers/:id/lot` | a confirmed lot of its category nobody shortlisted holds |
 | `POST /api/admin/crowdpool/offers/:id/parts/:partId/agree` | an agreed value (cash counts at face) or an add-on's answer |
 | `POST /api/admin/crowdpool/campaigns/:id/accept-all` | `acceptAll`; `?preview=1` shows the list, and the press must carry that same list |
 | `POST /api/admin/crowdpool/offers/:id/offer-place` | only the first on the waitlist (`waitlistOrder`), meeting its minimum on that place |
 | `POST /api/admin/crowdpool/lots/confirm` | drafted lots become lots |
-| `GET /api/admin/crowdpool/offers/:id` | one offer with its holders' names and log |
+| `GET /api/admin/crowdpool/offers/:id` | one offer with its log and `names`: the maker's and each holder's account name beside the name the maker typed (`stewardNamesOf`). Admin only; the public read names a person only while their tick is on |
 
 ### What the rest of the server hears
 

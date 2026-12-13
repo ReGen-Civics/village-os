@@ -305,6 +305,17 @@ describe("moduleCatalog", () => {
      *                           is right under any sky; the month ends in the
      *                           village's own season timezone, which the
      *                           village has already answered elsewhere.
+     *
+     * Judged on 2026-12-13, by crowdpool lane ENGINE (K21):
+     *
+     *   crowdpool.part_value_cap_whole
+     *                           matched on "currency". It ships blank, and
+     *                           blank keeps the contract's own cap, ten times
+     *                           the campaign's largest place minimum, which
+     *                           scales with the campaign in any money. The
+     *                           figure is in the campaign's own currency, which
+     *                           the campaign has already named, and only the
+     *                           village raises it.
      */
     expect(hits).toEqual([
       "calendar.cross_quarters",
@@ -313,6 +324,7 @@ describe("moduleCatalog", () => {
       "comms.quiet_end_hour",
       "comms.quiet_start_hour",
       "comms.time_poll_settle_minutes",
+      "crowdpool.part_value_cap_whole",
       "cycle.mode",
       "economy.claims_week_starts",
       "events.past_visible_days",

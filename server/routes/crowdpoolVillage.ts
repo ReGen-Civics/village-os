@@ -69,6 +69,7 @@ import {
   partCounts,
   PART_KINDS,
   nameVerdict,
+  personKeyOf,
   PREFERRED_LOTS_MAX,
   SEAT_KINDS,
   tallyOf,
@@ -94,7 +95,7 @@ import { sectionsForMany } from "../lib/roleCardSections";
 import { register as registerAdmin } from "./crowdpoolAdmin";
 import { emitCrowdpoolEvent } from "./crowdpoolEvents";
 import { ackWordsOf } from "./crowdpoolAck";
-import type { PayCeiling } from "../../shared/roleCardSections";
+import type { PayCeiling } from "../../shared/crowdpool";
 import {
   acknowledgementOf,
   ackVersionOf,
@@ -298,6 +299,9 @@ export async function readOfferBody(raw: unknown, maker: Maker, cards: Crowdpool
     const needId = q.needId === undefined || q.needId === null ? null : typeof q.needId === "string" && ID.test(q.needId) ? q.needId : undefined;
     if (needId === undefined) return bad(`parts.${q.id}.needId`);
     const base = { id: q.id, years, needId };
+    // REC-17: a cash or goods part may be named under one of the offer's holders (a household partner's own cash). The
+    // contract's `checkOffer` refuses a ref the offer does not name (BAD_PART); here only its shape is read.
+    const named = q.kind === "role" || q.holderRef === undefined || q.holderRef === null ? null : typeof q.holderRef === "string" && REF.test(q.holderRef) ? (q.holderRef as string) : false;
     if (q.kind === "role") {
       if (typeof q.roleId !== "string" || !REF.test(q.roleId)) return bad(`parts.${q.id}.roleId`);
       if (typeof q.holderRef !== "string" || !REF.test(q.holderRef)) return bad(`parts.${q.id}.holderRef`);
@@ -308,6 +312,7 @@ export async function readOfferBody(raw: unknown, maker: Maker, cards: Crowdpool
     } else if (q.kind === "cash") {
       const amount = whole(q.amountMinor);
       if (amount === null) return bad(`parts.${q.id}.amountMinor`);
+      if (named === false) return bad(`parts.${q.id}.holderRef`);
       let instalments: Array<{ dueOn: string; amountMinor: number }> | undefined;
       if (q.instalments !== undefined && q.instalments !== null) {
         if (!Array.isArray(q.instalments) || q.instalments.length > INSTALMENTS_MAX) return bad(`parts.${q.id}.instalments`);
@@ -317,7 +322,7 @@ export async function readOfferBody(raw: unknown, maker: Maker, cards: Crowdpool
           instalments.push({ dueOn: i.dueOn, amountMinor: i.amountMinor });
         }
       }
-      parts.push({ ...base, kind: "cash", amountMinor: amount, ...(instalments ? { instalments } : {}) });
+      parts.push({ ...base, kind: "cash", amountMinor: amount, ...(instalments ? { instalments } : {}), ...(named ? { holderRef: named } : {}) });
     } else {
       if (!(GOODS_MODES as readonly string[]).includes(q.mode)) return bad(`parts.${q.id}.mode`);
       const quantity = twoPlaces(q.quantity, 0, 1e11);
@@ -326,7 +331,8 @@ export async function readOfferBody(raw: unknown, maker: Maker, cards: Crowdpool
       if (quantity === null) return bad(`parts.${q.id}.quantity`);
       if (stated === null) return bad(`parts.${q.id}.statedValueMinor`);
       if (unit === false) return bad(`parts.${q.id}.unit`);
-      parts.push({ ...base, kind: q.kind, mode: q.mode, quantity, unit: unit ?? "", statedValueMinor: stated });
+      if (named === false) return bad(`parts.${q.id}.holderRef`);
+      parts.push({ ...base, kind: q.kind, mode: q.mode, quantity, unit: unit ?? "", statedValueMinor: stated, ...(named ? { holderRef: named } : {}) });
     }
   }
 
@@ -416,6 +422,38 @@ export type MakerDeliveries = (offerId: string) => Promise<DeliveryRow[]>;
 let makerDeliveries: MakerDeliveries | null = null;
 export function serveMakerDeliveries(fn: MakerDeliveries | null): void {
   makerDeliveries = fn;
+}
+
+/**
+ * REC-17: the refs a person is named under on somebody else's offer: by account, or by a CONFIRMED address that is
+ * theirs after the contract's `personKeyOf` (K26). Never `self` (the maker reads their own offer in the maker view),
+ * and never an address nobody confirmed. Pure.
+ */
+export function namedHolderRefs(rec: Pick<OfferRecord, "holders">, who: Pick<Maker, "userId" | "emailKey">): string[] {
+  const me = personKeyOf(who.emailKey);
+  return rec.holders
+    .filter((h) => h.ref !== "self")
+    .filter((h) => (who.userId !== null && h.userId === who.userId) || (me !== null && !!h.verifiedAt && personKeyOf(h.emailKey ?? null) === me))
+    .map((h) => h.ref);
+}
+
+/**
+ * REC-17: what a named holder reads of an offer: the campaign, the state, who named them (the name the maker typed for
+ * themselves), their own entry, their OWN parts, and the deliveries of those parts with the money-in fingerprint they
+ * say yes to. Never the maker's other parts, the other holders, an address, or the status link. Pure but for the rows.
+ */
+export function holderViewOf(campaign: Pick<CampaignRecord, "id" | "slug" | "title">, rec: OfferRecord, refs: readonly string[], deliveries: readonly DeliveryRow[]) {
+  const mine = new Set(refs);
+  const parts = rec.offer.parts.filter((p) => typeof p.holderRef === "string" && mine.has(p.holderRef));
+  const partIds = new Set(parts.map((p) => p.id));
+  return {
+    offer: { id: rec.offer.id, state: rec.offer.state, seatKind: rec.offer.seatKind },
+    campaign: { id: campaign.id, slug: campaign.slug, title: campaign.title },
+    namedBy: rec.holders.find((h) => h.ref === "self")?.name ?? null,
+    holders: rec.holders.filter((h) => mine.has(h.ref)).map((h) => ({ ref: h.ref, name: h.name, verified: !!h.verifiedAt })),
+    parts,
+    deliveries: deliveries.filter((d) => partIds.has(d.partId)),
+  };
 }
 
 async function makerView(pool: Pool, campaign: CampaignRecord, rec: OfferRecord, asOf?: string) {
@@ -574,7 +612,9 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     const campaign = await bySlug(req, res);
     if (!campaign) return;
     if (!deps.roleLibrary) return no(res, 503, "NO_ROLE_LIBRARY");
-    res.json({ roles: await deps.roleLibrary(campaign) });
+    const library = (await deps.roleLibrary(campaign)) as Array<{ roleId: string; band?: unknown; bandHidden?: boolean }>;
+    const cards = await deps.roleCards(library.map((r) => r.roleId).filter((id) => typeof id === "string"));
+    res.json({ roles: withCrowdpoolBands(library, cards) });
   });
 
   app.get("/api/crowdpool/village/:slug/agreement", async (req, res) => {
@@ -592,6 +632,23 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
     if (!campaign) return;
     const mine = await offersByMaker(pool(), maker, campaign.id);
     res.json({ offers: await Promise.all(mine.map((o) => makerView(pool(), campaign, o, deps.today()))) });
+  });
+
+  // REC-17: the offers a person is named on by somebody else, with only their own parts and those parts' deliveries
+  // (the money-in fingerprint they say yes to, E1). Signed in, or by the address they proved; behind the visitor gate.
+  app.get("/api/crowdpool/village/:slug/named", async (req, res) => {
+    const who = await needMaker(req, res);
+    if (!who) return;
+    const campaign = await bySlug(req, res);
+    if (!campaign) return;
+    const out = [];
+    for (const rec of await offersOfCampaign(pool(), campaign.id, { withDrafts: false })) {
+      const refs = namedHolderRefs(rec, who);
+      if (refs.length === 0 || owns(who, rec)) continue;
+      const rows = makerDeliveries ? await makerDeliveries(rec.offer.id) : await deliveriesOfOffer(pool(), rec.offer.id);
+      out.push(holderViewOf(campaign, rec, refs, rows));
+    }
+    res.json({ offers: out });
   });
 
   // ENGINE-4: interest before offers open (REC-03). Only the asker's own address: no typed address,
@@ -870,15 +927,47 @@ export function register(app: Express, deps: CrowdpoolVillageDeps): void {
  * applications (a coming-soon card is closed to them, shared/roleListing.ts), with the band and the
  * least commitment the offer copies. The crowdpool's own library mark is lane ROLES' (ROLES-3).
  */
-export function roleCardsFrom(getPool: () => Pool): CrowdpoolVillageDeps["roleCards"] {
+/**
+ * K29: the roles an offer may name. Listed, not coming soon, not a future venture, AND marked for the crowdpool
+ * (ROLES' `org_roles.crowdpool_listed`): an offer names a role from the crowdpool library or none (R3). `marked` is
+ * the set of role ids the village marked; null, the mark is unknown and NO role passes (fail closed). Pure.
+ */
+export function crowdpoolRolesAmong<R extends { id: string; listed?: boolean | null; comingSoon?: boolean; futureVenture?: boolean }>(
+  roles: readonly R[],
+  wanted: ReadonlySet<string>,
+  marked: ReadonlySet<string> | null,
+): R[] {
+  if (marked === null) return [];
+  return roles.filter((r) => wanted.has(r.id) && marked.has(r.id) && r.listed !== false && r.comingSoon !== true && r.futureVenture !== true);
+}
+
+/**
+ * The role cards, read from the org chart with each card's own band (never the body's). `markedForCrowdpool` is ROLES'
+ * reader of the crowdpool mark (`rolesMarkedForCrowdpool`), wired at composition because the mark is ROLES' column;
+ * absent, no role is marked, so every role answers UNKNOWN_ROLE until it is wired (K29, fail closed).
+ */
+export function roleCardsFrom(getPool: () => Pool, markedForCrowdpool?: () => Promise<ReadonlySet<string>>): CrowdpoolVillageDeps["roleCards"] {
   return async (roleIds) => {
-    const wanted = new Set(roleIds);
-    const roles = (await listOrgRoles(getPool())).filter((r) => wanted.has(r.id) && r.listed !== false && r.comingSoon !== true && r.futureVenture !== true);
+    const marked = markedForCrowdpool ? await markedForCrowdpool() : null;
+    const roles = crowdpoolRolesAmong(await listOrgRoles(getPool()), new Set(roleIds), marked);
     const sections = await sectionsForMany(getPool(), roles.map((r) => r.id));
     const out = new Map<string, RoleCardTerms>();
     for (const r of roles) out.set(r.id, { band: sections.get(r.id)?.payCeiling ?? null, commitmentMin: typeof r.commitmentMin === "number" ? r.commitmentMin : null });
     return out;
   };
+}
+
+/**
+ * K29: a crowdpool-listed role's band is served to anybody past the crowdpool's gate, whatever the village's site-wide
+ * `show_pay_ranges` says: marking a role for the crowdpool is the village publishing that value, and a co-founder
+ * cannot meet a place's minimum blind. Each library role the cards know (the same card the server values the role by)
+ * carries that card's band, shown; a role the cards do not know is passed through as the library had it. Pure.
+ */
+export function withCrowdpoolBands<L extends { roleId: string; band?: unknown; bandHidden?: boolean }>(library: readonly L[], cards: ReadonlyMap<string, RoleCardTerms>): L[] {
+  return library.map((role) => {
+    const card = cards.get(role.roleId);
+    return card ? { ...role, band: card.band, bandHidden: false } : role;
+  });
 }
 
 /**
@@ -922,6 +1011,8 @@ export interface CrowdpoolMountDeps {
   userById?: CrowdpoolVillageDeps["userById"];
   equityHeld?: CrowdpoolVillageDeps["equityHeld"];
   endLotLease?: CrowdpoolVillageDeps["endLotLease"];
+  /** ROLES' reader of the crowdpool mark (K29), as the ids of the roles marked. Absent: no role is marked (fail closed). */
+  markedForCrowdpool?(): Promise<ReadonlySet<string>>;
 }
 
 /** What the holder's confirm link needs: no account, no address, nothing that names a person. */
@@ -958,6 +1049,6 @@ export function registerCrowdpoolHolderConfirm(app: Express, deps: HolderConfirm
 export function registerCrowdpoolVillage(app: Express, d: CrowdpoolMountDeps): void {
   const now = () => new Date();
   const today = () => todayIn(d.timezone(), now());
-  register(app, { ...d, today, now, roleCards: roleCardsFrom(d.getPool), equityHeld: d.equityHeld ?? equityHeldFrom(d.getPool) });
-  registerAdmin(app, { getPool: d.getPool, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, endLotLease: d.endLotLease, today, now });
+  register(app, { ...d, today, now, roleCards: roleCardsFrom(d.getPool, d.markedForCrowdpool), equityHeld: d.equityHeld ?? equityHeldFrom(d.getPool) });
+  registerAdmin(app, { getPool: d.getPool, guardCapability: d.guardCapability, authedUser: d.authedUser, liveHoldersOf: d.liveHoldersOf, timezone: d.timezone, endLotLease: d.endLotLease, userById: d.userById, today, now });
 }

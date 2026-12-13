@@ -1299,7 +1299,7 @@ export const MODULES: ModuleDef[] = [
     requires: [],
     recommends: ["map"],
     capabilities: ["crowdpool.manage"],
-    variableKeys: ["crowdpool.cash_tokens_on"],
+    variableKeys: ["crowdpool.cash_tokens_on", "crowdpool.part_value_cap_whole"],
     apiPrefixes: ["/api/crowdpool", "/api/admin/crowdpool"],
     defaultConfig: { villageCampaigns: [] },
     validateConfig: (c: any) => {
