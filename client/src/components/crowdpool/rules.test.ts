@@ -221,16 +221,27 @@ describe("everyone named on an offer confirms their address (K16)", () => {
 });
 
 describe("the draft as the contract reads it (K16, v1.2.2)", () => {
-  it("the maker is known by their account and each other person by their confirmation, and only Send drops HOLDER_UNVERIFIED", async () => {
-    const { asContractOffer, sendCheck } = await import("./offerDraft");
+  it("the maker is known by their account and each other person by their confirmation, as the server last said", async () => {
+    const { asContractOffer } = await import("./offerDraft");
     const { checkOffer } = await import("@shared/crowdpool");
     let d = addHolder(setSeatKind(emptyDraft(lots), "household"), "Sam", "sam@example.org");
     expect(asContractOffer(d).holders).toEqual([{ ref: "self", accountRef: "self" }, { ref: "h2", verifiedEmail: false }]);
-    const c = checkOffer(asContractOffer(d), lots, { guides: {}, tokensPerUnit: null, cashVoicePct: 0 });
-    expect(c.refusals.filter((r) => r.code === "HOLDER_UNVERIFIED").map((r) => r.ref)).toEqual(["h2"]);
-    expect(sendCheck(c).refusals.some((r) => r.code === "HOLDER_UNVERIFIED")).toBe(false);
-    expect(sendCheck(c).refusals.length).toBe(c.refusals.length - 1);
+    const table = { guides: {}, tokensPerUnit: null, cashVoicePct: 0 };
+    expect(checkOffer(asContractOffer(d), lots, table).refusals.filter((r) => r.code === "HOLDER_UNVERIFIED").map((r) => r.ref)).toEqual(["h2"]);
     d = { ...d, holderVerified: { h2: true } };
-    expect(checkOffer(asContractOffer(d), lots, { guides: {}, tokensPerUnit: null, cashVoicePct: 0 }).refusals.some((r) => r.code === "HOLDER_UNVERIFIED")).toBe(false);
+    expect(checkOffer(asContractOffer(d), lots, table).refusals.some((r) => r.code === "HOLDER_UNVERIFIED")).toBe(false);
+  });
+
+  it("takes the server's word on who has confirmed, only for the people still on the draft", async () => {
+    const { withConfirmations } = await import("./offerDraft");
+    const d = addHolder(setSeatKind(emptyDraft(lots), "household"), "Sam", "sam@example.org");
+    const next = withConfirmations(d, { h2: true, h9: true, self: true });
+    expect(next.holderVerified).toEqual({ h2: true });
+    expect(withConfirmations(next, { h2: true })).toBe(next);
+  });
+
+  it("reads who has confirmed off the maker view's holders", async () => {
+    const { holderVerifiedOf } = await import("./api");
+    expect(holderVerifiedOf({ holders: [{ ref: "self", name: null, self: true }, { ref: "h2", name: "Sam", self: false, verified: false }, { ref: "h3", name: "Kit", self: false, verified: true }] })).toEqual({ h2: false, h3: true });
   });
 });

@@ -252,15 +252,15 @@ describe("a role whose band this reader may not read (bandHidden)", () => {
     expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("the server's check, once it refuses a person still to confirm (v1.2.2), holds the stewards and not Send (K16)", () => {
+  it("the server's check refusing a person still to confirm keeps Send shut, with its sentence (K16)", () => {
     const start = addHolder(setSeatKind({ ...emptyDraft(read.settings), place: { kind: "lot" as const, categoryId: CAT_A, preferredLotIds: [], assignedLotId: null } }, "household"), "Sam", "sam@example.org");
     const withHidden = { ...start, parts: [newRolePart(FIXTURE_ROLES.find((r) => r.bandHidden)!, "self", read.settings)] };
     const passing = checkOffer(asContractOffer({ ...withHidden, holderVerified: { h2: true } }), read.settings, read.table, TODAY);
     // The server's answer on a role it values from its card, with Sam not yet confirmed.
     const server: OfferCheck = { ...passing, ok: false, refusals: [{ code: "HOLDER_UNVERIFIED", votePath: { tier: "highest", subject: "every person named on an offer is verified (K16)", where: "the offer" }, ref: "h2" }], gapMinor: 0, valueMinor: 123_456_00 };
     render(<Harness read={read} start={withHidden} serverCheck={server} />);
-    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false);
-    expect(q('[data-refusal="HOLDER_UNVERIFIED"]')).toBeNull();
+    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(true);
+    expect(q('[data-refusal="HOLDER_UNVERIFIED"]')?.textContent).toContain("Send opens once everyone named has confirmed");
   });
 
   it("without the server's answer yet, Send waits and no figure shows", () => {
@@ -300,15 +300,27 @@ describe("contract v1.2.2 in the builder", () => {
   /** A role offer in category A that meets every rule, with the parts given. */
   const ready = (d: OfferDraft = emptyDraft(read.settings)) => addPart(chooseCategoryOf(d, CAT_A), newRolePart(FIXTURE_ROLES[0], MAKER_REF, read.settings));
 
-  it("a person still to confirm holds the stewards' moves, never Send (K16)", () => {
+  it("Send waits until everyone named has confirmed, as ENGINE's Send does (K16, 49f5b6f9)", () => {
     const start = addHolder(setSeatKind(ready(), "household"), "Sam", "sam@example.org");
-    // The contract itself refuses the offer for a steward while Sam has not confirmed...
-    expect(checkOffer(asContractOffer(start), read.settings, read.table, TODAY).refusals.map((r) => r.code)).toContain("HOLDER_UNVERIFIED");
     render(<Harness read={read} start={start} />);
-    // ...and Send stays open, because Send is what asks Sam to confirm.
+    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(true);
+    expect(q('[data-refusal="HOLDER_UNVERIFIED"]')?.textContent).toContain("We email them as soon as your offer saves.");
+    expect(q("[data-send-locked]")?.textContent).toContain("has not confirmed their address yet");
+    expect(q('[data-holder="h2"]')?.dataset.holderState).toBe("waiting");
+  });
+
+  it("opens Send once the server says everyone named has confirmed", () => {
+    const start = { ...addHolder(setSeatKind(ready(), "household"), "Sam", "sam@example.org"), holderVerified: { h2: true } };
+    render(<Harness read={read} start={start} />);
     expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false);
     expect(q('[data-refusal="HOLDER_UNVERIFIED"]')).toBeNull();
-    expect(q('[data-holder="h2"]')?.dataset.holderState).toBe("waiting");
+  });
+
+  it("the read's own today is the check's today, before this browser's (ENGINE 49f5b6f9)", () => {
+    const later: CampaignRead = { ...read, campaign: { ...read.campaign, today: "2027-01-10" } };
+    const start = addPart(ready(), { id: "cash-1", kind: "cash", amountMinor: 500_000, years: 1, instalments: [{ dueOn: "2027-01-01", amountMinor: 500_000 }] });
+    render(<Harness read={later} start={start} />);
+    expect(q('[data-refusal="PART_TOO_LONG"]')).not.toBeNull();
   });
 
   it("refuses a payment date already past, by the village's today (PART_TOO_LONG, S14)", () => {
@@ -337,5 +349,16 @@ describe("parts with no value yet (v1.2.2's reasons)", () => {
   it("every reason a part has no value is decided: the stewards settle it, or the person fixes it", async () => {
     const { STEWARDS_SETTLE } = await import("./Builder");
     expect(STEWARDS_SETTLE).toEqual({ ROLE_UNPRICED: true, ROLE_OTHER_CURRENCY: true, NEEDS_SECOND_KEY: true, ABOVE_CEILING: true, BAD_AMOUNT: false, ABOVE_CAP: false });
+  });
+});
+
+describe("the approvals record stays with the stewards in the builder (ENGINE 49f5b6f9)", () => {
+  it("shows neither who recorded the approvals nor their note", () => {
+    const approvals = { recordedBy: "Ana Ruiz-Steward", recordedAt: "2026-11-30T10:00:00Z", approved: true as const, note: "Counsel advised yes on the thirtieth" };
+    const withRecord = fixtureCampaign({ settings: { maxYears: 7, approvals }, withSettings: true });
+    render(<Harness read={withRecord} start={addPart(chooseCategoryOf(emptyDraft(withRecord.settings), CAT_A), newRolePart(FIXTURE_ROLES[0], MAKER_REF, withRecord.settings))} />);
+    const text = document.body.textContent ?? "";
+    expect(text).not.toContain("Ana Ruiz-Steward");
+    expect(text).not.toContain("Counsel advised yes");
   });
 });

@@ -325,7 +325,7 @@ export default function CrowdpoolOfferStatus() {
         <section className={CARD} data-status-summary="">
           <h2 className={H2}>{t({ message: "Your offer", context: "crowdpool status: the summary's heading" })}</h2>
           <div className="mt-4">
-            <OfferSummary draft={{ ...offer, holderLabels: read.draft.holderLabels }} settings={settings} table={read.table} roleTitles={roleTitles} />
+            <OfferSummary draft={{ ...offer, holderLabels: read.draft.holderLabels, holderVerified: read.draft.holderVerified }} settings={settings} table={read.table} roleTitles={roleTitles} asOf={campaign.today ?? villageToday(campaign.timezone)} />
           </div>
           {/* K16: everyone named beside the maker confirms their address before the stewards can move the offer. */}
           {Object.keys(read.draft.holderVerified ?? {}).length > 0 && (

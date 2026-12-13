@@ -103,7 +103,7 @@ export default function CrowdpoolHolderConfirm() {
           {whole && stage.kind !== "done" && (
             <section className={CARD} data-holder-confirm="ask">
               <p className={STATEMENT}>{t({ message: "Someone named you on their offer to become a co-founder, as part of their household or group.", context: "crowdpool holder confirm: why this page, K16" })}</p>
-              <p className={`${NOTE} mt-2`}>{t({ message: "If that is right, confirm below. The stewards can consider the offer once everyone named on it has confirmed.", context: "crowdpool holder confirm: what the yes does, K16" })}</p>
+              <p className={`${NOTE} mt-2`}>{t({ message: "If that is right, confirm below. The offer can go to the stewards once everyone named on it has confirmed.", context: "crowdpool holder confirm: what the yes does, Send waits, K16" })}</p>
               <p className={`${HINT} mt-2`}>{t({ message: "If you know nothing of this offer, close this page. Nothing is recorded in your name without your yes.", context: "crowdpool holder confirm: no yes, nothing recorded, K16" })}</p>
               {stage.kind === "refused" && (
                 <p className={`${QUIET} mt-4 text-foreground`} role="alert" data-holder-confirm-refused={stage.used ? "used" : "other"}>

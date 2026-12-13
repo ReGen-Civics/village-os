@@ -25,7 +25,7 @@ import { crowdpoolApi, type CampaignRead, type CrowdpoolRole, type OfferDraft, t
 import { routeCodeOf, routeWordsFor } from "@/components/crowdpool/words";
 import Builder from "@/components/crowdpool/Builder";
 import { CofounderGate } from "@/components/crowdpool/Cofounder";
-import { draftPointerKey, emptyDraft } from "@/components/crowdpool/offerDraft";
+import { draftPointerKey, emptyDraft, withConfirmations } from "@/components/crowdpool/offerDraft";
 
 function readPointer(slug: string): string | null {
   try {
@@ -125,12 +125,17 @@ export default function CrowdpoolOffer() {
       writePointer(slug, r.data.id);
     }
     setServerCheck(r.data.check);
-    // What the people on the offer already hold is the server's snapshot (R25): taken back, never sent, no new save.
+    // What the people on the offer already hold is the server's snapshot (R25), and who has confirmed their address
+    // is the server's word (K16): both taken back, never sent, no new save.
     const heldUnits = r.data.heldUnits;
     const before = draftRef.current;
-    if (before && JSON.stringify(before.heldUnits ?? []) !== JSON.stringify(heldUnits)) {
-      draftRef.current = { ...before, heldUnits };
-      setDraft(draftRef.current);
+    if (before) {
+      let next = withConfirmations(before, r.data.holderVerified);
+      if (JSON.stringify(before.heldUnits ?? []) !== JSON.stringify(heldUnits)) next = { ...next, heldUnits };
+      if (next !== before) {
+        draftRef.current = next;
+        setDraft(next);
+      }
     }
     return { ok: true };
   }, [slug, i18n]);
@@ -138,6 +143,19 @@ export default function CrowdpoolOffer() {
   // One group: the whole offer is saved together. `useAutosave` keeps the role proposals' four groups; this page
   // borrows one of their names and sends the whole draft whichever it is.
   const autosave = useAutosave(send);
+
+  // K16: the people named confirm from their own email, elsewhere; the person asks the server again here.
+  const checkHolders = useCallback(async () => {
+    if (!idRef.current) return;
+    const r = await crowdpoolApi.offer(idRef.current).catch(() => null);
+    const before = draftRef.current;
+    if (!r?.ok || !before) return;
+    const next = withConfirmations(before, r.data.draft.holderVerified ?? {});
+    if (next !== before) {
+      draftRef.current = next;
+      setDraft(next);
+    }
+  }, []);
 
   const onChange = (d: OfferDraft) => {
     draftRef.current = d;
@@ -228,6 +246,7 @@ export default function CrowdpoolOffer() {
               serverField={serverField}
               seasons={season?.seasons ?? []}
               serverCheck={serverCheck}
+              onCheckHolders={checkHolders}
               today={season?.today ?? null}
             />
             </CofounderGate>

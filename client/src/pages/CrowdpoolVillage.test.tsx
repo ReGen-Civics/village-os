@@ -285,3 +285,14 @@ describe("the crowdpool's own gate (R32)", () => {
     expect(q("[data-ask-panel]")).toBeNull();
   });
 });
+
+describe("the approvals record stays with the stewards (ENGINE 49f5b6f9)", () => {
+  it("never shows who recorded the approvals or their note, even when the read carries a real record", async () => {
+    const approvals = { recordedBy: "Ana Ruiz-Steward", recordedAt: "2026-11-30T10:00:00Z", approved: true as const, note: "Counsel advised yes on the thirtieth" };
+    serve(fixtureEngineCampaign({ withSettings: true, settings: { approvals } }));
+    await open();
+    const text = document.body.textContent ?? "";
+    expect(text).not.toContain("Ana Ruiz-Steward");
+    expect(text).not.toContain("Counsel advised yes");
+  });
+});

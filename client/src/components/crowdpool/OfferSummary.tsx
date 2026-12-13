@@ -12,7 +12,7 @@ import { checkOffer, lotMinimumMinor, partValue, type CampaignSettings, type Off
 import { EYEBROW, HINT, NOTE, QUIET } from "@/components/journey/look";
 import type { OfferDraft } from "./api";
 import { moneyMinor, villageDay } from "./format";
-import { MAKER_REF, asContractOffer, sendCheck } from "./offerDraft";
+import { MAKER_REF, asContractOffer } from "./offerDraft";
 import { partKindWord, rankWord, withdrawRule } from "./words";
 
 export function partTitle(i18n: Parameters<typeof partKindWord>[0], part: OfferPart, roleTitles: Record<string, string>): string {
@@ -29,6 +29,7 @@ export default function OfferSummary({
   showRule = true,
   hiddenRoleIds = [],
   check: given,
+  asOf = null,
 }: {
   draft: Pick<OfferDraft, "seatKind" | "holders" | "place" | "parts" | "holderLabels" | "heldUnits" | "holderVerified">;
   settings: CampaignSettings;
@@ -39,11 +40,12 @@ export default function OfferSummary({
   hiddenRoleIds?: readonly string[];
   /** The check to read the total from, when the page has a better one than this draft's own (the server's). */
   check?: ReturnType<typeof checkOffer>;
+  /** The village's today for `checkOffer` (v1.2.2). The summary reads only the total and the minimum, which it does not move. */
+  asOf?: string | null;
 }) {
   const { t, i18n } = useLingui();
   const cur = settings.currency;
-  // The summary reads value and places; who is still to confirm is said on its own (K16), so it never counts here.
-  const check = given ?? sendCheck(checkOffer(asContractOffer(draft), settings, table));
+  const check = given ?? checkOffer(asContractOffer(draft), settings, table, asOf ?? undefined);
   const hidden = (p: OfferPart) => p.kind === "role" && hiddenRoleIds.includes(p.roleId);
   const anyHidden = draft.parts.some(hidden);
   const place = draft.place;

@@ -3,7 +3,7 @@
  * person may do next is testable without a page. Figures are never computed here; the builder asks the contract
  * (`checkOffer`, `partValue`, `offerValue`) for every number it shows.
  */
-import { PREFERRED_LOTS_MAX, type AppraisedKind, type CampaignSettings, type CashPart, type GoodsPart, type Offer, type OfferCheck, type OfferPart, type OfferPlace, type RolePart } from "@shared/crowdpool";
+import { PREFERRED_LOTS_MAX, type AppraisedKind, type CampaignSettings, type CashPart, type GoodsPart, type Offer, type OfferPart, type OfferPlace, type RolePart } from "@shared/crowdpool";
 import type { CrowdpoolRole, OfferDraft } from "./api";
 
 /** The maker's own holder ref on every offer, as ENGINE reads it (`self`). Household and organisation members get `h2`, `h3`... */
@@ -152,7 +152,9 @@ export const draftPointerKey = (slug: string) => `crowdpool-offer:${slug}`;
 
 /**
  * The draft as the contract reads it (K16, v1.2.2): the maker is known by the account they write with, and each other
- * person named by whether they confirmed their address, as the server last said (`holderVerified`).
+ * person named by whether they confirmed their address, as the server last said (`holderVerified`). ENGINE sends each
+ * one a link from the draft, on every save, and refuses Send while anybody named is unconfirmed (49f5b6f9), so the
+ * builder's check refuses it too: Send waits with a sentence that says why.
  */
 export function asContractOffer(d: Pick<OfferDraft, "seatKind" | "holders" | "place" | "parts" | "heldUnits" | "holderVerified">): Pick<Offer, "seatKind" | "holders" | "place" | "parts" | "heldUnits"> {
   return {
@@ -165,11 +167,13 @@ export function asContractOffer(d: Pick<OfferDraft, "seatKind" | "holders" | "pl
 }
 
 /**
- * The check Send reads (K16). Send is what asks each person named to confirm their address (ENGINE's letter goes out
- * at Send), so a confirmation still to come holds the stewards' moves and never Send: `HOLDER_UNVERIFIED` leaves this
- * check, and the builder says who is still to confirm in its own line. Every other refusal stands as the contract gave it.
+ * Takes the server's word on who has confirmed into the draft, for the people still on it. Not an edit: nothing is
+ * saved because of it. Returns the same draft when nothing changed.
  */
-export function sendCheck(check: OfferCheck): OfferCheck {
-  const refusals = check.refusals.filter((r) => r.code !== "HOLDER_UNVERIFIED");
-  return refusals.length === check.refusals.length ? check : { ...check, refusals, ok: refusals.length === 0 };
+export function withConfirmations(d: OfferDraft, verified: Record<string, boolean>): OfferDraft {
+  const next: Record<string, boolean> = {};
+  for (const h of d.holders) if (h.ref !== MAKER_REF && h.ref in verified) next[h.ref] = verified[h.ref] === true;
+  const before = d.holderVerified ?? {};
+  const same = Object.keys(next).length === Object.keys(before).length && Object.entries(next).every(([k, v]) => before[k] === v);
+  return same ? d : { ...d, holderVerified: next };
 }

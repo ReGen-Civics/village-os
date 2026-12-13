@@ -113,7 +113,7 @@ export function refusalWords(code: RefusalCode, f: RefusalFacts): RefusalWords {
     },
     HOLDER_UNVERIFIED: {
       says: msg({ message: "Someone named on this offer has not confirmed their address yet.", context: "crowdpool offer: refusal, a person named has not confirmed, K16" }),
-      next: msg({ message: "They confirm from the email we sent them. The stewards can shortlist the offer once everyone has.", context: "crowdpool offer: next step, a person named has not confirmed, K16" }),
+      next: msg({ message: "We email them as soon as your offer saves. Send opens once everyone named has confirmed from that email.", context: "crowdpool offer: next step, a person named has not confirmed, Send waits, K16" }),
     },
     VALUE_BELOW_MINIMUM: {
       says: lots

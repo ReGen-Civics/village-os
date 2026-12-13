@@ -269,11 +269,6 @@ msgid "Your offer is above your lot's minimum. All of it is recorded, each part 
 msgstr "Su oferta supera el mínimo de su lote. Todo queda registrado, cada parte cuenta cuando la entrega, y sigue tomando un solo lote."
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
-msgctxt "crowdpool builder: parts nobody can price yet"
-msgid "{0, plural, one {# part has} other {# parts have}} no value yet. A steward agrees it with you, and it is left out of the total until then."
-msgstr "{0, plural, one {# parte todavía no tiene} other {# partes todavía no tienen}} valor. Un custodio lo acuerda con usted y queda fuera del total hasta entonces."
-
-# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026
 msgctxt "crowdpool builder: proposed cash dates, clarify Q21"
 msgid "Payment dates (optional)"
 msgstr "Fechas de pago (opcional)"
@@ -1770,11 +1765,6 @@ msgid "Someone named you on their offer to become a co-founder, as part of their
 msgstr "Alguien le nombró en su oferta para ser cofundador o cofundadora, como parte de su hogar o grupo."
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
-msgctxt "crowdpool builder: every named person confirms, K16"
-msgid "Each person you name gets an email to confirm their address. The stewards can shortlist your offer once everyone named on it has confirmed."
-msgstr "Cada persona que nombre recibe un correo para confirmar su dirección. Los custodios pueden preseleccionar su oferta cuando todas las personas nombradas en ella hayan confirmado."
-
-# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
 msgctxt "crowdpool builder: a member confirmed, K16"
 msgid "Confirmed their address."
 msgstr "Confirmó su dirección."
@@ -1850,11 +1840,6 @@ msgid "One of the people you named could not be saved. Check each email is whole
 msgstr "No se pudo guardar a una de las personas que nombró. Revise que cada correo esté completo y dé a cada persona su propia dirección, no la suya."
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
-msgctxt "crowdpool holder confirm: what the yes does, K16"
-msgid "If that is right, confirm below. The stewards can consider the offer once everyone named on it has confirmed."
-msgstr "Si es así, confirme abajo. Los custodios pueden considerar la oferta cuando todas las personas nombradas en ella hayan confirmado."
-
-# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16
 #. placeholder {0}: campaign.title
 msgctxt "crowdpool holder confirm: which offer, K16"
 msgid "You are confirmed on the offer that named you, in {0}. The person who named you sees it on their offer's page."
@@ -1889,11 +1874,6 @@ msgid "One part is worth more than any single part can be recorded at."
 msgstr "Una parte vale más de lo que cualquier parte sola puede registrar."
 
 # needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.2
-msgctxt "crowdpool offer: next step, a person named has not confirmed, K16"
-msgid "They confirm from the email we sent them. The stewards can shortlist the offer once everyone has."
-msgstr "Confirman desde el correo que les enviamos. Los custodios pueden preseleccionar la oferta cuando todas hayan confirmado."
-
-# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, contract v1.2.2
 msgctxt "crowdpool offer: next step, a role under the least commitment any role takes, K12"
 msgid "Move your commitment up to {MIN_ROLE_COMMITMENT_PCT}% or more."
 msgstr "Suba su compromiso a {MIN_ROLE_COMMITMENT_PCT}% o más."
@@ -1907,3 +1887,28 @@ msgstr "Alguien nombrado en esta oferta todavía no ha confirmado su dirección.
 msgctxt "crowdpool offer: refusal, a role under the least commitment any role takes, K12"
 msgid "A role takes at least {MIN_ROLE_COMMITMENT_PCT}% of your time and attention."
 msgstr "Un rol toma al menos el {MIN_ROLE_COMMITMENT_PCT}% de su tiempo y atención."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16 Send waits
+msgctxt "crowdpool offer: next step, a person named has not confirmed, Send waits, K16"
+msgid "We email them as soon as your offer saves. Send opens once everyone named has confirmed from that email."
+msgstr "Les escribimos en cuanto su oferta se guarda. Enviar se abre cuando todas las personas nombradas hayan confirmado desde ese correo."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16 Send waits
+msgctxt "crowdpool holder confirm: what the yes does, Send waits, K16"
+msgid "If that is right, confirm below. The offer can go to the stewards once everyone named on it has confirmed."
+msgstr "Si es así, confirme abajo. La oferta puede ir a los custodios cuando todas las personas nombradas en ella hayan confirmado."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16 Send waits
+msgctxt "crowdpool builder: parts nobody can price yet"
+msgid "{waitingOnStewards, plural, one {# part has} other {# parts have}} no value yet. A steward agrees it with you, and it is left out of the total until then."
+msgstr "{waitingOnStewards, plural, one {# parte todavía no tiene} other {# partes todavía no tienen}} valor. Un custodio lo acuerda con usted y queda fuera del total hasta entonces."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16 Send waits
+msgctxt "crowdpool builder: every named person confirms before Send, K16"
+msgid "Each person you name gets an email to confirm their address as soon as your offer saves. You can send your offer once everyone named on it has confirmed."
+msgstr "Cada persona que nombre recibe un correo para confirmar su dirección en cuanto su oferta se guarda. Puede enviar su oferta cuando todas las personas nombradas en ella hayan confirmado."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, K16 Send waits
+msgctxt "crowdpool builder: ask the server again who has confirmed, K16"
+msgid "Check who has confirmed"
+msgstr "Ver quién ha confirmado"

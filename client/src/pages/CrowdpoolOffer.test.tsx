@@ -9,7 +9,7 @@
  * names in, `makerView` out, `{ error, codes }` on a refusal).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { checkOffer, type Offer } from "@shared/crowdpool";
 import { CAT_A, FIXTURE_ROLES, fixtureEngineCampaign, fixtureEngineOffer, fixtureSettings } from "@/components/crowdpool/api.fixtures";
@@ -36,13 +36,15 @@ import CrowdpoolOffer from "./CrowdpoolOffer";
 /** The stand-in server: one stored body and its state, and what the next submit answers. */
 interface Body {
   seatKind: Offer["seatKind"];
-  holders: Array<{ ref: string; name: string | null }>;
+  holders: Array<{ ref: string; name: string | null; email?: string | null }>;
   place: Offer["place"];
   parts: Offer["parts"];
 }
 let stored: { body: Body; state: Offer["state"] } | null = null;
 let submitAnswer: { status: number; body: unknown } | null = null;
 let shown: unknown = null;
+/** K16: the people named who have confirmed their address, as the stand-in server holds it. */
+const confirmed = new Set<string>();
 const calls: string[] = [];
 
 function json(body: unknown, status = 200) {
@@ -57,7 +59,7 @@ function view(statusToken?: string) {
   return {
     ...base,
     offer,
-    holders: b.holders.map((h) => ({ ref: h.ref, name: h.name, self: h.ref === "self" })),
+    holders: b.holders.map((h) => ({ ref: h.ref, name: h.name, self: h.ref === "self", email: h.email ?? null, verified: h.ref === "self" || confirmed.has(h.ref) })),
     check: checkOffer(offer, settings, table),
     ...(statusToken ? { statusToken } : {}),
   };
@@ -68,6 +70,7 @@ beforeEach(() => {
   stored = null;
   submitAnswer = null;
   shown = null;
+  confirmed.clear();
   calls.length = 0;
   navigate.mockReset();
   window.localStorage.clear();
@@ -201,5 +204,35 @@ describe("the builder stands behind the crowdpool's gate (R32)", () => {
     render(<CrowdpoolOffer />);
     await waitFor(() => expect(q("[data-cofounder-gate]")).not.toBeNull());
     expect(q("[data-builder]")).toBeNull();
+  });
+});
+
+describe("everyone named confirms before Send (K16)", () => {
+  async function withSam() {
+    await build("5");
+    fireEvent.click(q('[data-seat-kind="household"] input') as HTMLElement);
+    fireEvent.change(screen.getByLabelText("Add a person"), { target: { value: "Sam" } });
+    fireEvent.click(screen.getByText("Add"));
+    fireEvent.change(q('[data-holder="h2"] [data-holder-email]') as HTMLInputElement, { target: { value: "sam@example.org" } });
+    await waitFor(() => expect(stored?.body.holders).toContainEqual({ ref: "h2", name: "Sam", email: "sam@example.org" }));
+  }
+
+  it("Send waits for Sam, and opens when the person asks again after Sam confirms", async () => {
+    await withSam();
+    await waitFor(() => expect(q('[data-holder="h2"]')?.dataset.holderState).toBe("waiting"));
+    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(true);
+    confirmed.add("h2");
+    fireEvent.click(q("[data-holders-check]") as HTMLElement);
+    await waitFor(() => expect(q('[data-holder="h2"]')?.dataset.holderState).toBe("confirmed"));
+    expect(calls).toContain("GET /api/crowdpool/offers/o-9");
+    expect((q("[data-send]") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("takes who has confirmed from each save's answer", async () => {
+    await withSam();
+    confirmed.add("h2");
+    fireEvent.change(q("[data-role-years]") as HTMLSelectElement, { target: { value: "6" } });
+    await waitFor(() => expect(q('[data-holder="h2"]')?.dataset.holderState).toBe("confirmed"));
+    expect(calls).not.toContain("GET /api/crowdpool/offers/o-9");
   });
 });

@@ -49,7 +49,6 @@ import {
   addPart,
   setHolderEmail,
   asContractOffer,
-  sendCheck,
   canRankMore,
   categoryChosen,
   chooseCategory,
@@ -92,6 +91,8 @@ export interface BuilderProps {
   today?: string | null;
   /** The server's own checkOffer on the last saved offer: it decides when a role's band is hidden from this reader. */
   serverCheck?: OfferCheck | null;
+  /** K16: asks the server again who of the people named has confirmed, and takes its answer into the draft. */
+  onCheckHolders?: () => Promise<void>;
 }
 
 /** Who brings a cash or goods part in a household (research REC-17): one member, or the household together. */
@@ -299,11 +300,14 @@ function PlaceSection({ read, draft, onChange, check }: { read: CampaignRead; dr
 
 // ── 2. Who is offering (R1, R9) ──────────────────────────────────────────────
 
-function WhoSection({ draft, onChange }: { draft: OfferDraft; onChange: (d: OfferDraft) => void }) {
+function WhoSection({ draft, onChange, onCheckHolders }: { draft: OfferDraft; onChange: (d: OfferDraft) => void; onCheckHolders?: () => Promise<void> }) {
   const { t, i18n } = useLingui();
   const ids = useId();
   const [newName, setNewName] = useState("");
+  const [checking, setChecking] = useState(false);
   const others = draft.holders.filter((h) => h.ref !== MAKER_REF);
+  // Someone has an address and has not confirmed yet: the person can ask the server again (K16).
+  const waiting = others.some((h) => draft.holderVerified?.[h.ref] !== true && sendableEmail(draft.holderEmails[h.ref]) !== null);
   return (
     <section className={CARD} aria-labelledby={`${ids}-h`} data-builder-who="">
       <h2 id={`${ids}-h`} className={H2}>{t({ message: "2. Who is offering", context: "crowdpool builder: step heading" })}</h2>
@@ -329,7 +333,7 @@ function WhoSection({ draft, onChange }: { draft: OfferDraft; onChange: (d: Offe
           <p className={HINT}>{t({ message: "Names and addresses stay between you and the stewards.", context: "crowdpool builder: member names are private" })}</p>
           {/* K16: everyone named confirms their own address, so the stewards know who is on the offer. */}
           <p className={NOTE} data-holders-confirm="">
-            {t({ message: "Each person you name gets an email to confirm their address. The stewards can shortlist your offer once everyone named on it has confirmed.", context: "crowdpool builder: every named person confirms, K16" })}
+            {t({ message: "Each person you name gets an email to confirm their address as soon as your offer saves. You can send your offer once everyone named on it has confirmed.", context: "crowdpool builder: every named person confirms before Send, K16" })}
           </p>
           <p className={`${QUIET} text-foreground`}>{t({ message: "You", context: "crowdpool offer: the maker, in a household's list" })}</p>
           {others.map((h) => {
@@ -368,6 +372,20 @@ function WhoSection({ draft, onChange }: { draft: OfferDraft; onChange: (d: Offe
               </div>
             );
           })}
+          {waiting && onCheckHolders && (
+            <button
+              type="button"
+              className={`${BTN_SECONDARY} justify-self-start`}
+              disabled={checking}
+              onClick={() => {
+                setChecking(true);
+                void onCheckHolders().finally(() => setChecking(false));
+              }}
+              data-holders-check=""
+            >
+              {t({ message: "Check who has confirmed", context: "crowdpool builder: ask the server again who has confirmed, K16" })}
+            </button>
+          )}
           <div className="flex items-end gap-2">
             <div className="grid flex-1 gap-1">
               <label htmlFor={`${ids}-new`} className={LABEL}>{t({ message: "Add a person", context: "crowdpool builder: add a member" })}</label>
@@ -866,7 +884,7 @@ function SendSection({ props, check }: { props: BuilderProps; check: OfferCheck 
     <section className={CARD} aria-labelledby="cp-send-h" data-builder-send="">
       <h2 id="cp-send-h" className={H2}>{t({ message: "5. Check and send", context: "crowdpool builder: step heading" })}</h2>
       <div className="mt-4">
-        <OfferSummary draft={draft} settings={s} table={read.table} roleTitles={roleTitles} hiddenRoleIds={hiddenRoleIds} check={check} />
+        <OfferSummary draft={draft} settings={s} table={read.table} roleTitles={roleTitles} hiddenRoleIds={hiddenRoleIds} check={check} asOf={read.campaign.today} />
       </div>
       <ul className={`${NOTE} mt-4 grid gap-1`}>
         <li>
@@ -950,10 +968,11 @@ export default function Builder(props: BuilderProps) {
   const hiddenBand = draft.parts.some((p) => p.kind === "role" && roles.some((r) => r.roleId === p.roleId && r.bandHidden));
   // Seasons not yet over, in the village's zone: a role can start in one of them.
   const seasonsAhead = (props.seasons ?? []).filter((se) => !props.today || se.endsOn >= props.today);
-  // v1.2.2: the check knows today, so a payment date already past is refused (PART_TOO_LONG), in the village's zone.
-  const asOf = props.today ?? villageToday(read.campaign.timezone);
-  const localCheck = useMemo(() => sendCheck(checkOffer(asContractOffer(draft), read.settings, read.table, asOf)), [draft, read.settings, read.table, asOf]);
-  const check = hiddenBand && props.serverCheck ? sendCheck(props.serverCheck) : localCheck;
+  // v1.2.2: the check knows the village's today (the read's own, ENGINE 49f5b6f9), so a payment date already past is
+  // refused (PART_TOO_LONG); without it an instalment plan is refused outright while the close date is not set.
+  const asOf = read.campaign.today ?? props.today ?? villageToday(read.campaign.timezone);
+  const localCheck = useMemo(() => checkOffer(asContractOffer(draft), read.settings, read.table, asOf), [draft, read.settings, read.table, asOf]);
+  const check = hiddenBand && props.serverCheck ? props.serverCheck : localCheck;
   const addRole = () => {
     if (roles.length > 0) onChange(addPart(draft, newRolePart(roles[0], MAKER_REF, read.settings)));
     (document.querySelector("[data-builder-roles]") as HTMLElement | null)?.scrollIntoView?.({ block: "start" });
@@ -962,7 +981,7 @@ export default function Builder(props: BuilderProps) {
     <div className="grid gap-6" data-builder="">
       <SaveLine state={saveState} onRetry={onRetrySave} />
       <PlaceSection read={read} draft={draft} onChange={onChange} check={check} />
-      <WhoSection draft={draft} onChange={onChange} />
+      <WhoSection draft={draft} onChange={onChange} onCheckHolders={props.onCheckHolders} />
       <RoleSection read={read} roles={roles} draft={draft} onChange={onChange} seasons={seasonsAhead} />
       <PartsSection read={read} draft={draft} onChange={onChange} />
       <TotalPanel read={read} draft={draft} check={check} onAddRole={addRole} hideFigures={hiddenBand} />

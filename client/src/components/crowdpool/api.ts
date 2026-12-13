@@ -78,6 +78,8 @@ export interface EngineCampaign {
   table?: ValueTable;
   timezone?: string;
   lastUpdateAt?: string | null;
+  /** The village's own today, YYYY-MM-DD (ENGINE 49f5b6f9): what every `checkOffer` here is given as `asOf`. */
+  today?: string | null;
 }
 
 /** An offer as its maker reads it (ENGINE's `makerView`). */
@@ -181,6 +183,8 @@ export interface CampaignRead {
     extendedTo: string | null;
     /** The village's IANA zone: every date on these pages is read and labelled in it (research REC-41). */
     timezone: string;
+    /** The village's own today from the read, YYYY-MM-DD, or null when the server sent none. */
+    today: string | null;
     answerWithinDays: number | null;
     lastUpdateAt: string | null;
     disclaimer: { text: string | null; investorUrl: string | null };
@@ -365,6 +369,7 @@ export function toCampaignRead(r: EngineCampaign, zone: string): CampaignRead {
       closesOn: r.campaign.closesOn,
       extendedTo: r.terms.extendedTo,
       timezone: r.timezone ?? zone,
+      today: typeof r.today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.today) ? r.today : null,
       answerWithinDays: r.terms.answerWithinDays,
       lastUpdateAt: r.lastUpdateAt ?? null,
       disclaimer: { text: r.disclaimer.text && r.disclaimer.text.trim() ? r.disclaimer.text : null, investorUrl: r.disclaimer.investorUrl },
@@ -516,9 +521,15 @@ export interface SavedOffer {
   check: OfferCheck | null;
   statusToken: string | null;
   heldUnits: NonNullable<Offer["heldUnits"]>;
+  /** K16: who has confirmed their address, as the server says after this save. */
+  holderVerified: Record<string, boolean>;
+}
+/** Who of the people named beside the maker has confirmed, from the maker view's holders (K16). */
+export function holderVerifiedOf(v: Pick<EngineOffer, "holders">): Record<string, boolean> {
+  return Object.fromEntries(v.holders.filter((h) => !h.self).map((h) => [h.ref, h.verified === true]));
 }
 const offerIdOf = (r: ApiResult<EngineOffer>): ApiResult<SavedOffer> =>
-  r.ok ? { ok: true, data: { id: r.data.offer.id, state: r.data.offer.state, check: r.data.check ?? null, statusToken: r.data.statusToken ?? null, heldUnits: r.data.offer.heldUnits ?? [] } } : r;
+  r.ok ? { ok: true, data: { id: r.data.offer.id, state: r.data.offer.state, check: r.data.check ?? null, statusToken: r.data.statusToken ?? null, heldUnits: r.data.offer.heldUnits ?? [], holderVerified: holderVerifiedOf(r.data) } } : r;
 
 export const crowdpoolApi = {
   /** `GET /api/crowdpool/village`: the village's own campaigns (asked of ENGINE). */
