@@ -13,6 +13,7 @@ import { i18n as appI18n, type I18n, type MessageDescriptor } from "@lingui/core
 import { msg, plural } from "@lingui/core/macro";
 import type { CeilingPeriod } from "@shared/roleCardSections";
 import { ROUTE_CODES, type RouteCode } from "./routeCodes";
+import type { LeaseNoteCode, LeaseState } from "./api";
 import { MIN_ROLE_COMMITMENT_PCT, type NameRefusal, type CampaignMode, type CampaignStatus, type DeliveryState, type OfferState, type PartKind, type RefusalCode, type SeatKind } from "@shared/crowdpool";
 
 /** The figures a refusal's sentence may name, already formatted for the reader. */
@@ -421,3 +422,29 @@ export const NAME_REFUSAL_WORDS: Record<NameRefusalReason, MessageDescriptor> = 
   CONTACT_DETAIL: msg({ message: "This name cannot be shown. Use a name with letters and spaces, and leave out phone numbers and email or web addresses.", context: "crowdpool: the public name refused by the name rule, v1.2.5" }),
   MIXED_SCRIPT: msg({ message: "One word in your name mixes letters from different alphabets. Please type each word in one alphabet.", context: "crowdpool: the public name refused, one word in two alphabets, v1.2.8" }),
 };
+
+/**
+ * The person's lot lease in words (FLOW's `lease` history entries, relayed by the coordinator on 2026-12-12).
+ * `tokens` is the village's own word for its token. Keyed by the codes, so a code added to the mirror is a compile
+ * error here until it has words.
+ */
+export function leaseWords(i18n: I18n, lease: LeaseState, tokens: string): string {
+  if (lease.kind === "recorded") {
+    const n = lease.units;
+    return lease.locked
+      ? i18n._(msg({ message: `Your lot's lease is recorded. ${plural(n, { one: `# of your ${tokens} is set aside for it, and it keeps its Voice while it is.`, other: `# of your ${tokens} are set aside for it, and they keep their Voice while they are.` })}`, context: "crowdpool status: the lot lease recorded, its tokens locked in the ledger and keeping their Voice" }))
+      : i18n._(msg({ message: `Your lot's lease is recorded for ${n} of your ${tokens}.`, context: "crowdpool status: the lot lease recorded, no ledger lock yet" }));
+  }
+  const steward = msg({ message: "A steward is sorting out your lot. You don't need to do anything.", context: "crowdpool status: the lot lease waits on a steward" });
+  const words: Record<LeaseNoteCode, MessageDescriptor> = {
+    LEASE_UNITS_SHORT: msg({ message: `Your lot's lease will be recorded once you hold enough ${tokens} for it.`, context: "crowdpool status: the lot lease waits for enough tokens" }),
+    LEASE_RATE_UNSET: msg({ message: "The village hasn't set its token rate yet, so your lease waits.", context: "crowdpool status: the lot lease waits for the token rate" }),
+    LOT_NOT_HELD_FOR_PERSON: steward,
+    LOT_ALREADY_LEASED: steward,
+    LEDGER_LOCK_REFUSED: steward,
+    LOT_MINIMUM_UNSET: steward,
+    NO_ACCOUNT: steward,
+    TOKEN_UNREGISTERED: steward,
+  };
+  return i18n._(words[lease.code]);
+}

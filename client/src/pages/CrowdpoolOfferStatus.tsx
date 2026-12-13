@@ -27,7 +27,7 @@ import { CofounderLine, DOOR_EDGED, DOOR_FILLED, DoorPair } from "@/components/c
 import OfferSummary, { NameField, partTitle } from "@/components/crowdpool/OfferSummary";
 import { moneyMinor, villageDay, villageMoment, villageToday, zonePlace } from "@/components/crowdpool/format";
 import { asContractOffer, draftPointerKey } from "@/components/crowdpool/offerDraft";
-import { deliveryStateWord, offerStateWords, rankWord, refusalWords, routeCodeOf, routeCodeWords } from "@/components/crowdpool/words";
+import { deliveryStateWord, leaseWords, offerStateWords, rankWord, refusalWords, routeCodeOf, routeCodeWords } from "@/components/crowdpool/words";
 
 /** The private link's token the submit handed back, kept for this tab (CrowdpoolOffer.tsx). */
 function sessionToken(id: string): string | null {
@@ -159,6 +159,12 @@ export default function CrowdpoolOfferStatus() {
               {read.preferenceRank !== null
                 ? t({ message: `Held for ${heldLot.label}, your ${rankWord(i18n, read.preferenceRank).toLowerCase()}.`, context: "crowdpool status: which preference the person got, research REC-28" })
                 : t({ message: `Held for ${heldLot.label}.`, context: "crowdpool status: the lot held for the person" })}
+            </p>
+          )}
+          {/* The lot lease (R19): FLOW writes each attempt to the offer's history; the latest one says where it stands. */}
+          {read.lease && (
+            <p className={`${NOTE} mt-2`} data-lease={read.lease.kind === "recorded" ? (read.lease.locked ? "locked" : "recorded") : read.lease.code}>
+              {leaseWords(i18n, read.lease, tokens)}
             </p>
           )}
           {offer.state === "waitlisted" && read.waitlistPosition !== null && (

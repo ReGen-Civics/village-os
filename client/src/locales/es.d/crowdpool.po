@@ -1963,3 +1963,28 @@ msgstr "Una palabra de su nombre mezcla letras de alfabetos distintos. Por favor
 msgctxt "crowdpool: the public name refused, hidden characters, v1.2.8"
 msgid "Your name has hidden characters, often from copying and pasting. Please type it in."
 msgstr "Su nombre tiene caracteres ocultos, a menudo por copiar y pegar. Por favor, escríbalo usted."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, the lot lease (FLOW)
+msgctxt "crowdpool status: the lot lease waits for enough tokens"
+msgid "Your lot's lease will be recorded once you hold enough {tokens} for it."
+msgstr "El arriendo de su lote quedará registrado en cuanto usted tenga suficientes {tokens} para él."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, the lot lease (FLOW)
+msgctxt "crowdpool status: the lot lease waits on a steward"
+msgid "A steward is sorting out your lot. You don't need to do anything."
+msgstr "Un custodio está resolviendo lo de su lote. Usted no necesita hacer nada."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, the lot lease (FLOW)
+msgctxt "crowdpool status: the lot lease waits for the token rate"
+msgid "The village hasn't set its token rate yet, so your lease waits."
+msgstr "La aldea todavía no ha fijado el valor de su token, así que su arriendo espera."
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, the lot lease (FLOW)
+msgctxt "crowdpool status: the lot lease recorded, its tokens locked in the ledger and keeping their Voice"
+msgid "Your lot's lease is recorded. {n, plural, one {# of your {tokens} is set aside for it, and it keeps its Voice while it is.} other {# of your {tokens} are set aside for it, and they keep their Voice while they are.}}"
+msgstr "El arriendo de su lote está registrado. {n, plural, one {# de sus {tokens} está reservado para él, y conserva su Voz mientras lo esté.} other {# de sus {tokens} están reservados para él, y conservan su Voz mientras lo estén.}}"
+
+# needs-native-review: the co-founder's crowdpool pages (lane MEMBER), usted, 12 Dec 2026, the lot lease (FLOW)
+msgctxt "crowdpool status: the lot lease recorded, no ledger lock yet"
+msgid "Your lot's lease is recorded for {n} of your {tokens}."
+msgstr "El arriendo de su lote está registrado por {n} de sus {tokens}."

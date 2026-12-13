@@ -286,3 +286,53 @@ describe("the name to show on the status page (v1.2.5)", () => {
     await waitFor(() => expect(posted).toContain('PUT /api/crowdpool/offers/offer-1/show-name {"show":true,"displayName":"Ana"}'));
   });
 });
+
+describe("the lot lease, from the offer's history (FLOW, R19)", () => {
+  const entry = (note: string | null, kind = "lease") => ({ partId: null, kind, fromState: null, toState: null, actorRole: "the village", note, at: "2026-12-12T18:00:00.000Z" });
+
+  it("a lease recorded with its tokens locked says how many are set aside, and that they keep their Voice", async () => {
+    await open("confirmed", { log: [entry("lease-1: 40 units, locked")] });
+    expect(q("[data-lease]")?.dataset.lease).toBe("locked");
+    expect(q("[data-lease]")?.textContent).toContain("Your lot's lease is recorded. 40 of your");
+    expect(q("[data-lease]")?.textContent).toContain("are set aside for it, and they keep their Voice while they are.");
+  });
+
+  it("one token reads in the singular", async () => {
+    await open("confirmed", { log: [entry("lease-1: 1 units, locked")] });
+    expect(q("[data-lease]")?.textContent).toContain("1 of your");
+    expect(q("[data-lease]")?.textContent).toContain("is set aside for it, and it keeps its Voice while it is.");
+  });
+
+  it("a lease with no ledger lock yet says it is recorded for N tokens", async () => {
+    await open("confirmed", { log: [entry("lease-1: 40 units")] });
+    expect(q("[data-lease]")?.dataset.lease).toBe("recorded");
+    expect(q("[data-lease]")?.textContent).toContain("Your lot's lease is recorded for 40 of your");
+  });
+
+  it("words each code it waits on", async () => {
+    await open("confirmed", { log: [entry("LEASE_UNITS_SHORT")] });
+    expect(q("[data-lease]")?.textContent).toContain("Your lot's lease will be recorded once you hold enough");
+    cleanup();
+    await open("confirmed", { log: [entry("LEASE_RATE_UNSET")] });
+    expect(q("[data-lease]")?.textContent).toBe("The village hasn't set its token rate yet, so your lease waits.");
+    for (const code of ["LOT_NOT_HELD_FOR_PERSON", "LOT_ALREADY_LEASED", "LEDGER_LOCK_REFUSED", "LOT_MINIMUM_UNSET", "NO_ACCOUNT", "TOKEN_UNREGISTERED"]) {
+      cleanup();
+      await open("confirmed", { log: [entry(code)] });
+      expect(q("[data-lease]")?.dataset.lease, code).toBe(code);
+      expect(q("[data-lease]")?.textContent, code).toBe("A steward is sorting out your lot. You don't need to do anything.");
+    }
+  });
+
+  it("the latest attempt is the one said, and other history is not a lease", async () => {
+    await open("confirmed", { log: [entry("LEASE_UNITS_SHORT"), entry("moved", "moved"), entry("lease-1: 40 units, locked"), entry(null, "holder-confirmed")] });
+    expect(q("[data-lease]")?.dataset.lease).toBe("locked");
+  });
+
+  it("says nothing for a note it does not know, or no lease at all", async () => {
+    await open("confirmed", { log: [entry("SOMETHING_NEW")] });
+    expect(q("[data-lease]")).toBeNull();
+    cleanup();
+    await open("confirmed");
+    expect(q("[data-lease]")).toBeNull();
+  });
+});
