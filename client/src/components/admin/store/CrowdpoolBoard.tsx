@@ -23,7 +23,7 @@ import type { Offer, OfferPart, OfferState } from "@shared/crowdpool/model";
 import { canMove, MOVES } from "@shared/crowdpool/states";
 import { canPlace, shortlistCheck, type ShortlistVerdict } from "@shared/crowdpool/checks";
 import { needsValuation, partValue, subtotalsByHolder, WHOLE_OFFER } from "@shared/crowdpool/value";
-import { acceptAllNow, CROWDPOOL_ROUTES, getJson, holdLot, isOfferWithLog, moveOffer, offerPlace, type BoardRead, type Got, type OfferEvent } from "./CrowdpoolApi";
+import { acceptAllNow, CROWDPOOL_ROUTES, getJson, holdLot, isOfferWithLog, leaseStateOf, moveOffer, offerPlace, type BoardRead, type Got, type OfferEvent } from "./CrowdpoolApi";
 import { floorGap, queueOf } from "./CrowdpoolFigures";
 import { ValueAgreement } from "./CrowdpoolValue";
 import { whenText, type CrowdpoolWords } from "./CrowdpoolWords";
@@ -291,6 +291,16 @@ function OfferLog({ token, board, w, offerId }: { token: string; board: BoardRea
   const [open, setOpen] = useState(false);
   const [got, setGot] = useState<Got<{ log: OfferEvent[] }>>({ phase: "loading" });
   const zone = board.campaign.timeZone;
+  // A lease attempt (FLOW, R19) in words: the lease and its units, or why it was not recorded.
+  const leaseEntry = (e: OfferEvent): string => {
+    const s = leaseStateOf([e]);
+    if (s.kind === "leased")
+      return s.locked
+        ? t({ message: `lot lease recorded, ${w.count(s.units)} village equity, locked`, context: "the Store, Crowdpool: a lease in an offer's log, locked (R19)" })
+        : t({ message: `lot lease recorded, ${w.count(s.units)} village equity, not locked yet`, context: "the Store, Crowdpool: a lease in an offer's log, not locked (R19)" });
+    if (s.kind === "refused") return t({ message: `lot lease not recorded: ${s.code ? w.lease[s.code] : s.note}`, context: "the Store, Crowdpool: a lease refusal in an offer's log (R19)" });
+    return e.kind;
+  };
   useEffect(() => {
     if (!open) return;
     let live = true;
@@ -315,8 +325,8 @@ function OfferLog({ token, board, w, offerId }: { token: string; board: BoardRea
         <ol className="space-y-1">
           {events.map((e) => (
             <li key={e.id} className={HINT} data-crowdpool-log-entry={e.id}>
-              {whenText(e.at, zone, w.locale)} · {e.actorRole ?? t({ message: "the village", context: "the Store, Crowdpool: a log entry with no role" })} · {e.fromState && e.toState ? `${w.state[e.fromState]} → ${w.state[e.toState]}` : e.kind}
-              {e.note ? ` · ${e.note}` : ""}
+              {whenText(e.at, zone, w.locale)} · {e.actorRole ?? t({ message: "the village", context: "the Store, Crowdpool: a log entry with no role" })} · {e.kind === "lease" ? leaseEntry(e) : e.fromState && e.toState ? `${w.state[e.fromState]} → ${w.state[e.toState]}` : e.kind}
+              {e.note && e.kind !== "lease" ? ` · ${e.note}` : ""}
             </li>
           ))}
         </ol>
