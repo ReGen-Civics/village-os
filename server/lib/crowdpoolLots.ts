@@ -32,7 +32,9 @@
  */
 import crypto from "node:crypto";
 import type { Pool, PoolConnection } from "mysql2/promise";
-import { leaseUnitsForLot, type TokenRate } from "../../shared/crowdpool";
+import { leaseUnitsForLot, lotMinimumMinor, type TokenRate } from "../../shared/crowdpool";
+import { campaignById } from "../repos/crowdpool";
+import { appendOfferEvent, offerById, offerEvents } from "../repos/crowdpoolOffers";
 import type { NoticeWordsRef } from "../../shared/noticeKeys";
 import { minorDigits } from "../../shared/seatSettings";
 import {
@@ -371,4 +373,83 @@ export async function recordLotLease(
     const fresh = await insertLease(conn, { id: leaseId, campaignId: input.campaignId, lotId: input.lotId, offerId: input.offerId, userId: input.userId, units: n }, deps.now());
     return { ok: true, leaseId, units: n, duplicate: !fresh, ledgerLocked: deps.lockUnits !== null };
   });
+}
+
+// ── The lease for an offer's lot, once its person holds the units (R19, K17, K24) ──────────────────────────
+
+/**
+ * ECON's two ledger doors for a lease, as ONE value: wired together or not at all, so a lease's lock always has its
+ * release (the coordinator, 12 Dec). FLOW takes it from `crowdpoolLeaseLedger` (server/lib/crowdpoolLeaseLedger.ts).
+ */
+export interface LeaseLedger {
+  lockUnits: LockUnits;
+  releaseUnits: ReleaseUnits;
+}
+
+export type OfferLeaseOutcome =
+  | LeaseResult
+  | { ok: false; code: "OFFER_NOT_FOUND" | "OFFER_HOLDS_NO_LOT" | "LOT_MINIMUM_UNSET" | "NO_ACCOUNT" | "TOKEN_UNREGISTERED"; message: string };
+
+export interface OfferLeaseDeps {
+  /** ECON's lock and release; null while they are not wired, when a lease is recorded with no ledger lock. */
+  ledger: LeaseLedger | null;
+  /** The person's Earned Equity balance in the token's minor units (the ledger's `balanceOf`). */
+  balanceOf(userId: string): Promise<number>;
+  /** Earned Equity's decimals as the token registry holds them; undefined when it is not registered. */
+  earnedEquityDecimals(): number | undefined;
+  account(userId: string): string;
+  token: string;
+  now(): Date;
+}
+
+/**
+ * THE LEASE FOR AN OFFER'S LOT (R19: a lot's lease locks the lot's N units; K17, K24). Reads what `recordLotLease`
+ * needs: the offer's assigned lot and its minimum (the lot's own, else its category's), the campaign's currency and
+ * rate, and the person's whole units. Then it records the lease once they hold the N units beyond their other
+ * leases, and locks them when ECON's doors are wired. `userId` is the person whose units it locks: the one whose units
+ * just arrived, or (from the steward's route) the maker when none is named. Idempotent by the offer's own reference: a
+ * second call is a duplicate. A refusal (`LEASE_UNITS_SHORT`, `LEASE_RATE_UNSET`, ...) is a state, never an error.
+ */
+export async function leaseForOffer(pool: Pool, input: { offerId: string; userId?: string | null; recordedBy: string }, deps: OfferLeaseDeps): Promise<OfferLeaseOutcome> {
+  const rec = await offerById(pool, input.offerId);
+  if (!rec) return { ok: false, code: "OFFER_NOT_FOUND", message: "There is no such offer." };
+  const place = rec.offer.place;
+  const lotId = place.kind === "lot" ? place.assignedLotId : null;
+  if (!lotId) return { ok: false, code: "OFFER_HOLDS_NO_LOT", message: "This offer holds no lot, so there is no lease to record." };
+  const userId = input.userId ?? rec.userId;
+  if (!userId) return { ok: false, code: "NO_ACCOUNT", message: "The person has no account yet, so no units can be locked for them." };
+  const c = await campaignById(pool, rec.offer.campaignId);
+  const lot = c ? c.settings.lots.find((l) => l.id === lotId) : undefined;
+  if (!c || !lot) return { ok: false, code: "OFFER_HOLDS_NO_LOT", message: "The offer's lot is missing from its campaign." };
+  const minimum = lotMinimumMinor(lot, c.settings.categories);
+  if (minimum === null) return { ok: false, code: "LOT_MINIMUM_UNSET", message: "The lot has no minimum yet, so its lease's units cannot be worked out." };
+  const decimals = deps.earnedEquityDecimals();
+  if (decimals === undefined || !Number.isInteger(decimals) || decimals < 0) return { ok: false, code: "TOKEN_UNREGISTERED", message: "Earned Equity is not registered on this village." };
+  const heldWholeUnits = Math.floor((await deps.balanceOf(userId)) / 10 ** decimals);
+  return recordLotLease(
+    pool,
+    {
+      campaignId: c.id, lotId, lotLabel: lot.label, offerId: input.offerId, userId, placeRef: lot.placeRef ?? null,
+      lotMinimumMinor: minimum, currency: c.settings.currency, tokensPerUnit: c.table.tokensPerUnit, heldWholeUnits, recordedBy: input.recordedBy,
+    },
+    { lockUnits: deps.ledger ? deps.ledger.lockUnits : null, earnedEquityDecimals: decimals, account: deps.account, token: deps.token, now: deps.now },
+  );
+}
+
+/**
+ * A lease attempt, written to the offer's history for its stewards (kind `lease`): a new lease, or a refusal that
+ * differs from the last one written, never the same state twice and never a duplicate lease. An offer with no lot has
+ * nothing to say. Never throws: the history is a courtesy, and the units and the lease stand without it.
+ */
+export async function noteLeaseAttempt(pool: Pool, offerId: string, outcome: OfferLeaseOutcome, now: Date): Promise<void> {
+  try {
+    if (outcome.ok && outcome.duplicate) return;
+    if (!outcome.ok && (outcome.code === "OFFER_NOT_FOUND" || outcome.code === "OFFER_HOLDS_NO_LOT")) return;
+    const note = outcome.ok ? `${outcome.leaseId}: ${outcome.units} units${outcome.ledgerLocked ? ", locked" : ""}` : outcome.code;
+    const last = (await offerEvents(pool, offerId)).filter((e) => e.kind === "lease").pop();
+    if (last && last.note === note) return;
+    await appendOfferEvent(pool, { offerId, kind: "lease", actorRole: "the village", note }, now);
+  } catch (err) {
+    console.warn("[crowdpool] a lease attempt could not be written to the offer's history", err);
+  }
 }

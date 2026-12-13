@@ -8,6 +8,12 @@
  *   POST /api/admin/crowdpool/deliveries/:id/second-key       cash and goods: money_in's own sign-off (E2)
  *   POST /api/admin/crowdpool/deliveries/:id/pause            pause or resume a delivery's chase
  *   POST /api/admin/crowdpool/deliveries/:id/issue            settle what a confirmed delivery still owes
+ *   POST /api/admin/crowdpool/offers/:id/lease                record the offer's lot lease again (R19), if it is due
+ *
+ * THE LEASE AFTER AN ISSUE (R19, K17, K24). Every press that issues units hands the offer and the person to the step
+ * after the issue, which runs once the press has committed: the lot's lease is recorded once the person holds its N
+ * units, and locked through ECON's doors (`leaseLedger`, both or neither). A refusal is a state, written to the offer's
+ * history for its stewards; the retry route asks again.
  *
  * Every rule lives in server/lib/crowdpoolDelivery.ts; this file only reads a request, asks the one gate, and answers.
  *
@@ -38,6 +44,9 @@ import {
   type MoneyInSeam,
 } from "../lib/crowdpoolDelivery";
 import { campaignRate, deliveriesOfCampaign, deliveryStore, type MoneyInReader } from "../repos/flowStore";
+import { PlaceBusyError, leaseForOffer, noteLeaseAttempt, type LeaseLedger, type OfferLeaseDeps } from "../lib/crowdpoolLots";
+import { balanceOf, memberAccount, tokenDef } from "../lib/ledger";
+import { EARNED_EQUITY_TOKEN } from "../../shared/crowdpool";
 
 export const MANAGE = "crowdpool.manage" as Capability;
 
@@ -55,6 +64,8 @@ export interface CrowdpoolDeliveryRouteDeps {
   moneyIn(): MoneyInSeam | null;
   /** money_in's own record per id, for `held` (R35) and the fingerprint (E1); absent while it is not wired. */
   moneyInOf?: MoneyInReader;
+  /** ECON's lock and release for a lot lease, together (`crowdpoolLeaseLedger`); null while they are not wired. */
+  leaseLedger?: LeaseLedger | null;
   /** The village's calendar day, YYYY-MM-DD. */
   today(): string;
   now(): Date;
@@ -81,6 +92,17 @@ const STATUS: Record<string, number> = {
   RECEIVED_ON_REQUIRED: 400,
   RECEIVED_ON_INVALID: 400,
   NO_ACTOR: 401,
+  // The lease (R19): a refusal is a state the steward reads, and the offer's own absence a 404.
+  OFFER_NOT_FOUND: 404,
+  OFFER_HOLDS_NO_LOT: 409,
+  LOT_MINIMUM_UNSET: 409,
+  NO_ACCOUNT: 409,
+  TOKEN_UNREGISTERED: 409,
+  LEASE_RATE_UNSET: 409,
+  LEASE_UNITS_SHORT: 409,
+  LOT_NOT_HELD_FOR_PERSON: 409,
+  LOT_ALREADY_LEASED: 409,
+  LEDGER_LOCK_REFUSED: 409,
 };
 
 function refusal(res: Response, r: { code: string; moneyInCode?: string; error?: string }): Response {
@@ -96,6 +118,23 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
       fn(req, res).catch(next);
     });
 
+  const leaseDeps = (): OfferLeaseDeps => ({
+    ledger: deps.leaseLedger ?? null,
+    balanceOf: (userId) => balanceOf(deps.getPool(), memberAccount(userId), EARNED_EQUITY_TOKEN),
+    earnedEquityDecimals: () => tokenDef(EARNED_EQUITY_TOKEN)?.decimals,
+    account: memberAccount,
+    token: EARNED_EQUITY_TOKEN,
+    now: () => deps.now(),
+  });
+
+  /** The lease for an offer's lot, and what it came to written for the stewards. */
+  const lease = async (offerId: string, userId: string | null, recordedBy: string) => {
+    const pool = deps.getPool();
+    const outcome = await leaseForOffer(pool, { offerId, userId, recordedBy }, leaseDeps());
+    await noteLeaseAttempt(pool, offerId, outcome, deps.now());
+    return outcome;
+  };
+
   const deliveryDeps = (): DeliveryDeps => ({
     pool: deps.getPool(),
     store: deliveryStore,
@@ -103,6 +142,8 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
     moneyIn: deps.moneyIn(),
     now: () => deps.now(),
     today: () => deps.today(),
+    // R19: once units issue, the offer's lot lease (after the press commits; a refusal is a state, never an error).
+    afterIssue: (e) => lease(e.offerId, e.userId, "the village"),
   });
 
   /** EVERY address the presser holds: the one their device proved at the entrance AND their account's own (K10). */
@@ -205,6 +246,31 @@ export function register(app: Express, deps: CrowdpoolDeliveryRouteDeps): void {
       if (typeof req.body?.paused !== "boolean") return res.status(400).json({ error: "PAUSED_REQUIRED" });
       const r = await setDeliveryPaused(deliveryDeps(), { deliveryId: s.deliveryId, paused: req.body.paused });
       return r.ok ? res.json({ ok: true }) : refusal(res, r);
+    }),
+  );
+
+  // ── The lease for an offer's lot, asked again by a steward (R19) ──
+  app.post(
+    "/api/admin/crowdpool/offers/:id/lease",
+    withModule(async (req, res) => {
+      if (!(await deps.guardCapability(req, res, MANAGE))) return;
+      const user = await deps.authedUser(req);
+      if (!user) return res.status(401).json({ error: "auth_required" });
+      const offerId = String(req.params.id ?? "");
+      if (!ID.test(offerId)) return res.status(404).json({ error: "OFFER_NOT_FOUND" });
+      // Whose units: a holder the steward names, else the offer's maker.
+      const named = req.body?.userId;
+      if (named !== undefined && named !== null && (typeof named !== "string" || !ID.test(named))) return res.status(400).json({ error: "USER_ID_INVALID" });
+      let r: Awaited<ReturnType<typeof lease>>;
+      try {
+        r = await lease(offerId, typeof named === "string" ? named : null, String(user.id));
+      } catch (err) {
+        // Another press holds the lot's place lock: nothing was written, and asking again in a moment is the answer.
+        if (err instanceof PlaceBusyError) return res.status(409).json({ error: "PLACE_BUSY" });
+        throw err;
+      }
+      if (r.ok) return res.json({ ok: true, leaseId: r.leaseId, units: r.units, duplicate: r.duplicate, ledgerLocked: r.ledgerLocked });
+      return res.status(STATUS[r.code] ?? 409).json({ error: r.code });
     }),
   );
 
