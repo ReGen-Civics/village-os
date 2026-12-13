@@ -45,6 +45,12 @@
 --                   account's locks pay it down. 0 for every other record
 --   written_off_*   a debt two stewards wrote off with a note (K24): only so
 --                   may a remainder go, which an exit refuses to settle past
+--   voice_*         cash only (R36): voice_basis_minor is the value in the
+--                   currency Voice is scaled in when the cash came in another
+--                   (X6); voice_posting_key is the one Voice key, fixed at
+--                   record; voice_minor what it earns, worked out when its units
+--                   issue; voice_status none, zero, held (unsigned, II.18),
+--                   issued or reversed
 --   posting_key     the one ledger idempotency key the record issues under,
 --                   fixed when it is recorded. The ledger finds the record by
 --                   this key and refuses an issuing posting under any other
@@ -109,6 +115,12 @@ CREATE TABLE IF NOT EXISTS `money_in` (
   `signed_by` varchar(64) NULL,
   `signed_at` datetime NULL,
   `posting_key` varchar(191) NOT NULL,
+  `voice_basis_minor` bigint NULL,
+  `voice_posting_key` varchar(191) NOT NULL,
+  `voice_minor` bigint NULL,
+  `voice_status` varchar(16) NOT NULL DEFAULT 'none',
+  `voice_rate_snapshot` text NULL,
+  `voice_issued_at` datetime NULL,
   `notice_ends_at` datetime NULL,
   `issued_at` datetime NULL,
   `ended_at` datetime NULL,
@@ -117,6 +129,8 @@ CREATE TABLE IF NOT EXISTS `money_in` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `money_in_dedupe` (`dedupe_key`),
   UNIQUE KEY `money_in_posting` (`posting_key`),
+  UNIQUE KEY `money_in_voice_posting` (`voice_posting_key`),
+  KEY `money_in_voice_status` (`voice_status`),
   KEY `money_in_user` (`user_id`),
   KEY `money_in_status` (`status`)
 );

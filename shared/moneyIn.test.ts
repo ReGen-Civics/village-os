@@ -218,6 +218,7 @@ describe("money in: one receipt, one record; one fingerprint per record", () => 
     receivedOn: "2026-12-01",
     tokenSlug: "earned-equity",
     units: 500,
+    voiceBasisMinor: null,
     rateSnapshot: "{}",
   };
 

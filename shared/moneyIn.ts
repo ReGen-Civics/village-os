@@ -31,9 +31,9 @@
  * Pure: no pool, no clock, no ledger. The server is `server/lib/moneyIn.ts`.
  */
 import { canonicalJson } from "./canonicalJson";
-import { INVESTMENT_EQUITY_SOURCE } from "./voiceFromMoney";
 import type { TokenRate } from "./crowdpool/model";
 import { rateFraction } from "./crowdpool/tokens";
+import { CROWDPOOL_CASH_VOICE_SOURCE, INVESTMENT_EQUITY_SOURCE, INVESTMENT_VOICE_SOURCE, voiceForUnits } from "./voiceFromMoney";
 
 /** The one token a record issues (R18). The server asserts it equals `EARNED_EQUITY` in server/lib/economy.ts. */
 export const MONEY_IN_TOKEN = "earned-equity" as const;
@@ -262,6 +262,12 @@ export interface MoneyInIssuingFields {
   tokenSlug: string;
   /** The record's own units, floored (the contract's `tokenUnitsFor` at `rateSnapshot`). */
   units: number;
+  /**
+   * Cash only: the value in the currency the village's Voice is scaled in, when
+   * the cash arrived in another one (question X6: the amount the bank actually
+   * credited, or the steward's rate that day; never a live rate). Null otherwise.
+   */
+  voiceBasisMinor: number | null;
   rateSnapshot: string;
 }
 
@@ -288,6 +294,7 @@ export function fingerprintInput(f: MoneyInIssuingFields): string {
     tokenSlug: f.tokenSlug,
     units: f.units,
     userId: f.userId,
+    voiceBasisMinor: f.voiceBasisMinor,
   });
 }
 
@@ -302,4 +309,45 @@ export function isChannel(v: unknown): v is MoneyInChannel {
 }
 export function isStatus(v: unknown): v is MoneyInStatus {
   return typeof v === "string" && (MONEY_IN_STATUSES as readonly string[]).includes(v);
+}
+
+// ── Voice for cash (crowdpool ruling R36) ────────────────────────────────────
+
+/**
+ * The Voice sources a money-in record mints under: the investor path's
+ * `investment_voice` and a co-founder's `crowdpool_cash_voice`. Both are on
+ * `MONEY_VOICE_SOURCES`, so the per-source cash cap reads them as cash. The
+ * ledger binds them to the `money-in-voice:` key namespace both ways, as it binds
+ * the unit sources to `money-in:`.
+ */
+export const MONEY_IN_VOICE_SOURCES: readonly string[] = Object.freeze([INVESTMENT_VOICE_SOURCE, CROWDPOOL_CASH_VOICE_SOURCE]);
+
+export function moneyInVoiceSource(kind: MoneyInKind): string {
+  return kind === "investment" ? INVESTMENT_VOICE_SOURCE : CROWDPOOL_CASH_VOICE_SOURCE;
+}
+
+/**
+ * Where a record's Voice stands. Only cash earns Voice (R36; goods and other
+ * help earn none, S3), and only once its units have issued.
+ *
+ *   none      not decided yet (goods stay here: they earn none)
+ *   zero      decided, and it rounds to nothing (or the village set the dial to 0)
+ *   held      worked out and waiting: the person has not signed the membership
+ *             agreement (II.18). It issues, at this amount, once they sign
+ *   issued    posted, once, under the record's own Voice key
+ *   reversed  taken back with the record, or cancelled before it issued
+ */
+export const MONEY_IN_VOICE_STATUSES = ["none", "zero", "held", "issued", "reversed"] as const;
+export type MoneyInVoiceStatus = (typeof MONEY_IN_VOICE_STATUSES)[number];
+
+/**
+ * The Voice one cash record earns, in Voice's minor units: its value in whole
+ * units of the Voice scale's currency, times the model's `voicePerUnit`, at
+ * `cashPct` percent of it, floored at Voice's own decimals (`voiceForUnits`,
+ * the same arithmetic work Voice uses). 0 for anything that earns nothing.
+ */
+export function cashVoiceMinor(basisMinor: number, currencyDigits: number, voicePerUnit: number, cashPct: number, voiceDecimals: number): number {
+  if (!Number.isSafeInteger(basisMinor) || basisMinor <= 0) return 0;
+  const voice = voiceForUnits(basisMinor / 10 ** currencyDigits, voicePerUnit, cashPct);
+  return Math.round(voice * 10 ** voiceDecimals);
 }
